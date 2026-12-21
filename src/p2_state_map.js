@@ -59,24 +59,7 @@
   function saveSettings() { try { localStorage.setItem('yatd12-settings', JSON.stringify(S)); } catch (e) {} }
 
   /* ================= database (test log) ================= */
-  let dbPromise = null;
-  // Prototype 1.0, the web version (GitHub Pages): the same documents go to a small Google Apps Script web app that saves
-  // them as files on the author's Google Drive. Its answer cannot be read across sites (no-cors), so a send counts as done
-  // unless the network fails.
-  function remoteDb(R) {
-    const send = (c, id, d) => fetch(R.url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ t: R.token, c, id, d }) }).then(() => true);
-    return { collection: c => ({ doc: id => ({ set: d => send(c, id, d) }) }) };
-  }
-  function getDb() {
-    if (!dbPromise) {
-      dbPromise = (window.claude && typeof window.claude.use === 'function')
-        ? Promise.resolve(window.claude.use('db')).catch(() => null)
-        : Promise.resolve(window.YATD_REMOTE && window.YATD_REMOTE.url ? remoteDb(window.YATD_REMOTE) : null);
-    }
-    return dbPromise;
-  }
-  getDb();
-
+  function getDb() { return Promise.resolve(null); }
   /* ================= the dungeon layout (lives for the whole run) ================= */
   // Cells hold rooms; edges are corridors between neighbouring cells. Everything random is decided once, when a room or
   // corridor is created, so rebuilding the tile map after a change gives back exactly the same rooms.

@@ -1,0 +1,61 @@
+"""Verify the ZIP's HTML under its offline desktop origin in Playwright. No Windows host required."""
+import argparse
+import os
+from pathlib import Path
+from zipfile import ZipFile
+from playwright.sync_api import sync_playwright
+
+HOME = 'https://yatd.example/index.html'
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('package', type=Path)
+    args = parser.parse_args()
+    with ZipFile(args.package) as z:
+        assert z.testzip() is None, 'Damaged ZIP'
+        page_name, = (name for name in z.namelist() if name.endswith('/content/index.html'))
+        root = page_name[:-len('content/index.html')]
+        exe = z.read(root+'YATD.exe')
+        assert b'Microsoft.Web.WebView2.Core' in exe and 'https://yatd.example/index.html'.encode('utf-16le') in exe
+        for dll in ('Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll'):
+            assert z.read(root+dll)[:2] == b'MZ'
+        html = z.read(page_name)
+        assert b'script.google.com/macros/' not in html, 'Remote playtest target still present'
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
+        for lang, size in [('pl-PL',(1366,768)), ('en-US',(1920,1080))]:
+            context = browser.new_context(viewport=dict(zip(('width', 'height'),size)),
+                                          locale=lang, service_workers='block', offline=True)
+            context.add_init_script('window.YATD_DESKTOP=true;')
+            errors, unexpected = [], []
+            def route(request):
+                url = request.request.url
+                if url == HOME:
+                    request.fulfill(body=html,content_type='text/html; charset=utf-8')
+                else:
+                    unexpected.append(url)
+                    request.abort()
+            context.route('**/*', route)
+            page = context.new_page()
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.goto(HOME)
+            page.locator('#cv').wait_for(state='visible', timeout=5000)
+            page.locator('#yd-setup').click(timeout=5000)
+            page.locator('#yd-begin').click(timeout=5000)
+            page.wait_for_function("() => !!window.__yatd.run && (!document.querySelector('#yd-begin') || !document.querySelector('#yd-begin').offsetParent)", timeout=5000)
+            page.evaluate("window.yatdSuspend()")
+            page.evaluate("document.fonts.ready.then(() => localStorage.setItem('test.origin','ok'))")
+            page.reload()
+            page.locator('#cv').wait_for(state='visible', timeout=5000)
+            page.wait_for_function("() => document.querySelectorAll('button').length>5", timeout=5000)
+            page.locator('#start-continue').click(timeout=5000)
+            page.wait_for_function("() => !document.querySelector('#start-continue') || !document.querySelector('#start-continue').offsetParent", timeout=5000)
+            assert page.evaluate("localStorage.getItem('test.origin')==='ok'")
+            assert not errors, errors
+            assert not unexpected, unexpected
+            print(f'OK {lang} {size} | offline start, quick play, suspend, reload, continue')
+            context.close()
+        browser.close()
+
+if __name__ == '__main__':
+    main()

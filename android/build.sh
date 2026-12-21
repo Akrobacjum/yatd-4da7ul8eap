@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Standalone offline QA build. Requires SDK platform 36, Build Tools 36.0.0, JDK 17+ and zip.
+set -euo pipefail
+cd "$(dirname "$0")"
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+bt="$sdk/build-tools/${BUILD_TOOLS_VERSION:-36.0.0}"
+platform="$sdk/platforms/android-36/android.jar"
+variant="YATD"
+manifest=AndroidManifest.xml
+page=../index.html
+case "${1:-}" in
+    --demo) variant=YATD-Demo; page=../demo.html ;;
+    "") ;;
+    *) echo 'Usage: bash android/build.sh [--demo]' >&2; exit 1 ;;
+esac
+entry="${YATD_HTML:-$page}"
+output="$PWD/out/$variant-debug.apk"
+key="${YATD_QA_KEY:-$HOME/.android/yatd-preview.keystore}"
+if [[ ! -f "$entry" || ! -f "$platform" || ! -x "$bt/d8" ]]; then
+    echo 'Build the offline index.html and set ANDROID_HOME to the SDK root.' >&2
+    exit 1
+fi
+if grep -q 'script.google.com/macros' "$entry"; then
+    echo 'Refusing to package a game with legacy survey credentials.' >&2
+    exit 1
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp"/{classes,res/drawable-xxxhdpi,assets} out
+if [[ "$variant" = YATD-Demo ]]; then
+    sed -e 's/package="pl.akrobacjum.yatd.preview"/package="pl.akrobacjum.yatd.preview.demo"/' \
+        -e 's/android:name=".GameActivity"/android:name="pl.akrobacjum.yatd.preview.GameActivity"/' \
+        -e 's/android:label="You Are the Dungeon"/android:label="You Are the Dungeon Demo"/' \
+        "$manifest" > "$tmp/AndroidManifest.xml"
+    manifest="$tmp/AndroidManifest.xml"
+fi
+cp "$entry" "$tmp/assets/index.html"
+mkdir -p "$tmp/assets/licenses"
+cp ../assets/*-OFL.txt "$tmp/assets/licenses/"
+cp ../icon-512.png "$tmp/res/drawable-xxxhdpi/icon.png"
+cp -r res/values "$tmp/res/"
+"$bt/aapt2" compile --dir "$tmp/res" -o "$tmp/res.zip"
+"$bt/aapt2" link -I "$platform" --manifest "$manifest" -A "$tmp/assets" \
+    -o "$tmp/package.apk" "$tmp/res.zip"
+src=src/pl/akrobacjum/yatd/preview/GameActivity.java
+if [[ -n "${ECJ_JAR:-}" ]]; then
+    java -jar "$ECJ_JAR" -1.8 -proc:none -encoding UTF-8 -bootclasspath "$platform:$bt/core-lambda-stubs.jar" \
+        -d "$tmp/classes" "$src"
+else
+    javac -source 8 -target 8 -encoding UTF-8 -bootclasspath "$platform:$bt/core-lambda-stubs.jar" \
+        -d "$tmp/classes" "$src"
+fi
+"$bt/d8" --min-api 26 --lib "$platform" --output "$tmp" "$tmp"/classes/pl/akrobacjum/yatd/preview/*.class
+(cd "$tmp" && zip -q package.apk classes.dex)
+"$bt/zipalign" -f -P 16 4 "$tmp/package.apk" "$tmp/aligned.apk"
+if [[ ! -f "$key" ]]; then
+    (umask 077; mkdir -p "$(dirname "$key")"
+     keytool -genkeypair -keystore "$key" -storepass android -keypass android \
+       -alias yatd-preview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=YATD Local Preview")
+fi
+"$bt/apksigner" sign --ks "$key" --ks-key-alias yatd-preview --ks-pass pass:android \
+    --key-pass pass:android --v4-signing-enabled false --out "$output" "$tmp/aligned.apk"
+"$bt/apksigner" verify --verbose "$output"
+"$bt/zipalign" -c -P 16 4 "$output"
+"$bt/aapt" dump badging "$output" | grep -E '^package:|^sdkVersion:|^targetSdkVersion:|^uses-permission:|^launchable-activity:'
+echo "$output"
+if [[ -n "${BUNDLETOOL_JAR:-}" ]]; then
+    # Optional unsigned preview bundle. No production key is used.
+    "$bt/aapt2" link --proto-format -I "$platform" --manifest "$manifest" \
+      -A "$tmp/assets" -o "$tmp/base.proto" "$tmp/res.zip"
+    mkdir -p "$tmp/module/"{manifest,dex}
+    unzip -q "$tmp/base.proto" -d "$tmp/module"
+    mv "$tmp/module/AndroidManifest.xml" "$tmp/module/manifest/"
+    cp "$tmp/classes.dex" "$tmp/module/dex/"
+    (cd "$tmp/module" && zip -rq "$tmp/base.zip" .)
+    java -jar "$BUNDLETOOL_JAR" build-bundle --modules="$tmp/base.zip" --output="$tmp/bundle.aab"
+    java -jar "$BUNDLETOOL_JAR" validate --bundle="$tmp/bundle.aab"
+    cp "$tmp/bundle.aab" "out/$variant-preview-unsigned.aab"
+fi

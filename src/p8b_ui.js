@@ -13,8 +13,8 @@
   const upgCost = it => Math.ceil(ITEMS[it.type].cost * UPG_COST[(it.lvl || 1) + 1] * (1 - (mods.upgDisc || 0)));   // 1.26 Kuźnia ciemności
   // v14.1: the tray is one row scrolled sideways; each tab remembers where it was scrolled to
   const trayScroll = {}; let trayTab = null;
-  // 1.15: a komnata opens once one of its family is unlocked (nothing to make better before that)
-  const isOpenT = t => !!run && run.unlocked.has(t) && (!KINDS[t] || KIND_INFO[KINDS[t]].items.some(x => run.unlocked.has(x)));
+
+  const isOpenT = t => !!run && run.unlocked.has(t);
   // 1.14 (author: subcategories in the build bar, side by side like the tabs): the sub of each tab with subs (TABS[].subs),
   // remembered in this browser; a row of sub-tabs under the tabs shows only when at least two of the tab's subs have something
   // this stage brings (else all of the tab, as before). The row keeps its height on every tab, so the map does not jump.
@@ -99,7 +99,7 @@
     // 1.27.1 (author: in the tutorial the Obiekty tab vanished): a tab with nothing of this stage yet stays, dimmed with a lock, like the sub-tabs
     TABS.forEach(tb => { const tbb = $('#tab-' + tb.id), on = tabOn(tb); tbb.hidden = false; tbb.classList.toggle('off', !on); tbb.setAttribute('aria-disabled', String(!on)); tbb.title = on ? '' : tb.label + ': ' + subWhen(tb); tbb.setAttribute('aria-selected', String(tb === cur)); });
     const cs = curSub(cur), sb = $('#subs'), view = cur.id + (cs ? '/' + cs.id : '');
-    sb.classList.toggle('none', !cs);
+    sb.classList.toggle('none', !cs || subsOn(cur).length<2);
     if (cs && sb.dataset.tab !== cur.id) {
       sb.dataset.tab = cur.id; sb.innerHTML = '';
       cur.subs.forEach(s => {
@@ -153,8 +153,8 @@
       if (FAMILY_OF[t] && FAMILIES[FAMILY_OF[t]]) { const f = FAMILY_OF[t], lv = (run && run.famLv && run.famLv[f]) || 0; if (lv) fine.push(L('Rodzina: ', 'Family: ') + FAMILIES[f].glyph + ' ' + FAMILIES[f].name + (lv ? L(', poziom ' + lv + ' (+' + 8 * lv + '% mocy)', ', level ' + lv + ' (+' + 8 * lv + '% power)') : '') + '.'); }   // 1.26 (1.27.6: only with a level; the family is a tag now)
       if (LOOT_KIND[t]) { const n = lootCount(t); fine.push(L('Każdy kolejny taki łup jest o 15% droższy' + (n ? ' (w lochu już: ' + n + ')' : '') + '.', 'Each extra one costs 15% more' + (n ? ' (placed: ' + n + ')' : '') + '.')); }
       if (fine.length) box.appendChild(el('div', 'fine', fine.join(' '))); }
-    if (run && KINDS[t] && run.unlocked.has(t) && !isOpenT(t)) box.appendChild(el('div', 'tw', L('Zablokowana. Najpierw odblokuj kartą ze sklepu: ' + KIND_INFO[KINDS[t]].items.map(x => ITEMS[x].name).join(' albo ') + '.', 'Locked. First unlock ' + KIND_INFO[KINDS[t]].items.map(x => ITEMS[x].name).join(' or ') + ' with a shop card.')));
-    else if (run && !MODES[t] && !run.unlocked.has(t)) box.appendChild(el('div', 'tw', L('Do odblokowania kartą ze sklepu, na stałe.', 'Locked. A shop card unlocks it for good.')));
+
+
     box.hidden = false; box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
     // 1.25: zoomed on a big screen, so its place is given in its own (unzoomed) pixels; in the side panel it stands left of the panel, level with the tile
     const z = UIZ, side = document.documentElement.classList.contains('wide');
@@ -312,6 +312,7 @@
     return true;
   }
   function updateAction() {
+    ydAction();combatUI();
     const b = $('#btn-action'), build = !!(fl && fl.phase === 'build'), raid = !!(fl && fl.phase === 'raid');
     $('#btn-undo').hidden = raid;   // 1.07: no pause button: in a wave the build tray is the pause
     updateUndoBtn();
@@ -385,7 +386,7 @@
   const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const fmtK = n => n >= 10000 ? dec((n / 1000).toFixed(1)) + 'k' : String(Math.round(n));
   function updateHud() {
-    setText('h-wave', run.wave <= RUN_WAVES ? L('Fala ', 'Wave ') + run.wave + '/' + RUN_WAVES : L('Fala ', 'Wave ') + run.wave + ' ∞');
+    setText('h-wave', run.yd?.demo ? L('Fala ','Wave ')+run.wave+'/5' : run.wave <= RUN_WAVES ? L('Fala ', 'Wave ') + run.wave + '/' + RUN_WAVES : L('Fala ', 'Wave ') + run.wave + ' ∞');
     const tot = run.total + (fl.phase === 'raid' ? fl.score : 0), raidNow = fl.phase === 'raid';
     // the big number is the Esencja in your purse; in a wave, under it, what this wave has brought so far (the heart's share too)
     tickScore();
@@ -457,14 +458,14 @@
     const base = Math.floor((run.wave - 1) / 10) * 10, k = run.wave + '|' + run.waves.map(w => w.crystalLost || (w.hunger && w.hunger.ate) ? 1 : 0).join('');
     if (hudCache.pips === k) return; hudCache.pips = k;
     const box = $('#h-pips'); box.innerHTML = '';
-    for (let n = base + 1; n <= base + 10; n++) {
+    for (let n = base + 1; n <= base + (run.yd?.demo?5:10); n++) {
       const w = run.waves.find(x => x.wave === n), i = el('i');
       if (w) i.className = w.crystalLost || (w.hunger && w.hunger.ate) ? 'lost' : 'done'; else if (n === run.wave) i.className = 'cur';
       if (n % 5 === 0) i.classList.add('boss');
       i.title = L('Fala ', 'Wave ') + n + (n % 10 === 0 ? L(' (finał)', ' (finale)') : n % 5 === 0 ? L(' (czempion)', ' (champion)') : '');
       box.appendChild(i);
     }
-    box.setAttribute('aria-label', L('Postęp runu: fala ' + run.wave + ' z ' + RUN_WAVES, 'Run progress: wave ' + run.wave + ' of ' + RUN_WAVES));
+    box.setAttribute('aria-label', run.yd?.demo ? L('Fala ','Wave ')+run.wave+'/5' : L('Postęp runu: fala ' + run.wave + ' z ' + RUN_WAVES, 'Run progress: wave ' + run.wave + ' of ' + RUN_WAVES));
   }
   // 1.12 (author: the message box at the top of the map goes, all of it): what it explained is in the onboarding cards (Nowe w
   // tym runie), in the tile tips (hold a tile) and on the screens; what a tap did wrong is said for a moment right where you
@@ -581,20 +582,23 @@
   /* ================= modals ================= */
   function queueModal(m) { if (modalOpen) modalQueue.push(m); else openModal(m); }
   function closeModal() {
-    modalOpen = false; modalKind = null; curModal = null; $('#overlay').hidden = true;
+    if(modalKind==='shop'&&run&&fl?.phase==='build'){delete run.ydShop;saveRun('build');}
+    $('#overlay').classList.remove('home'); modalOpen = false; modalKind = null; curModal = null; $('#overlay').hidden = true;
     if (modalQueue.length) { openModal(modalQueue.shift()); return; }
     if (run && run.afterModals) { const f = run.afterModals; run.afterModals = null; f(); }
   }
   function openModal(m) {
+    $('#overlay').classList.toggle('home',m.type==='start');
     if (m.type === 'end' && WEB && !m.afterSurvey && !surveyState()) m = { type: 'survey', next: m };   // the first finished run on this phone: the survey first
     if (fl && run && fl.phase === 'build' && (m.type === 'news' || (m.type === 'hero' && m.entry))) notePreview();   // 1.24 (D, P0-6): the next wave looked at
     if (fl && run && fl.phase === 'raid' && m.type === 'hero') noteFearUi('card');   // 1.24 (D, P0-6): a hero card in the wave (it shows his fear)
     modalOpen = true; modalKind = m.type; curModal = m; ff = false; updateAction(); hideToast(); hideTip();
-    const card = $('#card'); card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
+    const card = $('#card'); delete card.dataset.page; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
     ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, over: renderOver, name: renderName, unspent: renderUnspent, end: renderEnd, survey: renderSurvey, victory: renderVictory, card: renderCard, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
     $('#overlay').hidden = false;
+    if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
   }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, title, sub, onClick) {
@@ -658,18 +662,14 @@
   function goFullscreen() {
     if (!WEB || standalone() || isFull() || UI.noFull) return;
     const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) return;
-    try { const p = f.call(d, { navigationUI: 'hide' }); if (p && p.then) p.then(lockPhone, () => {}); } catch (e) {}
+    try { const p = f.call(d, { navigationUI: 'hide' }); if (p && p.then) p.catch(() => {}); } catch (e) {}
   }
-  // 1.25: only a phone is held upright (a tablet may lie sideways: the panel layout); the installed app's manifest says 'any' now
-  const phoneScreen = () => Math.min(screen.width || 0, screen.height || 0) < 600;
-  function lockPhone() { if (phoneScreen()) try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} }
-  if (WEB && standalone()) lockPhone();
   function leaveFullscreen() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f && isFull()) try { f.call(document); } catch (e) {} }
   let installEvt = null;
   const restart = () => { if (modalKind === 'start') { const c = $('#card'); c.innerHTML = ''; renderStart(c); } };   // the start card again, in place
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; restart(); });
   window.addEventListener('appinstalled', () => { installEvt = null; });
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#start-tut, #start-play, #start-continue, #name-ok, #name-skip')) goFullscreen(); }, true);   // 1.24 (D): the name prompt's buttons start the run too
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#start-tut, #yd-begin, #start-continue, #name-ok, #name-skip')) goFullscreen(); }, true);   // 1.24 (D): the name prompt's buttons start the run too
   document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });   // iPhone: no pinch zoom of the whole page
   function webStartRow(card) {
     if (!WEB) return;
@@ -708,303 +708,6 @@
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
     card.appendChild(ok); card.appendChild(skip);
   }
-  function renderStart(card) {
-    card.appendChild(el('div', 'sub', 'Prototype 1.28.2 · ' + L('10 fal', '10 waves')));
-    card.appendChild(el('h1', null, 'You are the dungeon'));
-    card.appendChild(el('p', null, L('Jesteś lochem. Bohaterowie przychodzą falami po kryształy z Twojego serca, a Ty bronisz go pułapkami, potworami i łupem. Przetrwaj 10 fal.', 'You are the dungeon. Heroes come in waves to steal the crystals from your heart, and you defend it with traps, monsters and loot. Survive 10 waves.')));
-    const rec = loadRecords();
-    if (rec.best || rec.runs) card.appendChild(el('p', 'note', L('Twój rekord: ' + Math.round(rec.best) + ' Esencji w jednym runie (ranga: ' + rankOf(rec.best).name + ')', 'Your best: ' + Math.round(rec.best) + ' Essence in one run (rank: ' + rankOf(rec.best).name + ')') + (rec.wave ? L(' · najdalej: fala ', ' · furthest: wave ') + rec.wave : '') + (rec.runs ? L(' · wygrane: ' + rec.wins + ' z ' + rec.runs, ' · wins: ' + rec.wins + ' of ' + rec.runs) : '') + '.'));
-    const lab = el('label', 'field'); lab.textContent = L('Imię testera (opcjonalnie)', 'Tester name (optional)');
-    const inp = el('input'); inp.type = 'text'; inp.id = 'player-name'; inp.maxLength = 40; inp.value = playerName; inp.placeholder = L('np. imię znajomego', "e.g. a friend's name");
-    inp.addEventListener('input', () => { playerName = inp.value; try { localStorage.setItem('yatd-name', playerName); } catch (e) {} });
-    lab.appendChild(inp);
-    { const tw = el('details', 'testers'); tw.id = 'start-testers'; tw.appendChild(el('summary', null, L('Dla testerów', 'For testers'))); tw.appendChild(lab); if (playerName) tw.open = true; card.appendChild(tw); }   // 1.27: a tester thing, folded
-    const box = el('div', 'startbtns');
-    const sv = loadSave();
-    if (sv) {
-      const c = btn('primary big', sv.run.tutorial && sv.run.tut >= 0 ? L('Kontynuuj samouczek', 'Continue tutorial') : L('Kontynuuj run', 'Continue run'), L('fala ', 'wave ') + sv.run.wave + (sv.stage === 'summary' ? L(' zakończona', ' over') : '') + L(' · zebrano ' + Math.round(sv.run.total) + ' Esencji · zapis z ', ' · ' + Math.round(sv.run.total) + ' Essence gathered · saved ') + new Date(sv.at).toLocaleString(PL ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }), () => { closeModal(); userStarted = true; if (!resumeRun()) { setHint(L('Nie udało się wczytać zapisu.', 'Could not load the save.')); openModal({ type: 'start' }); } });
-      c.id = 'start-continue'; box.appendChild(c);
-    }
-    // 1.12: the first four runs open the game step by step (the first one with the guide); "Pomiń samouczek" opens it all
-    const onb = onbStage(), lost = sv ? L(' · zapisany run przepadnie', ' · your saved run will be lost') : '';
-    const drop = () => { if (sv) onbDone(Object.assign({}, sv.run, { result: 'quit' })); };   // a run of the first ones left after wave 5 counts as played
-    if (onb <= 1) {   // 1.24 (B): one guided run opens the game with its waves; a browser in the middle of the old four runs plays the full game
-      const first = !coachDone();
-      const a = btn((sv ? '' : 'primary ') + 'big', first ? L('Samouczek', 'Tutorial') : L('Nowy run', 'New run'), (first ? L('Pierwszy run z przewodnikiem', 'Your first run, with a guide') : L('Pierwszy run: gra odsłania się fala po fali', 'First run: the game opens up wave by wave')) + lost, () => withName(() => { closeModal(); userStarted = true; drop(); startGuided(); })); a.id = 'start-tut';   // 1.24 (D): withName
-      const b = btn('big', L('Pomiń samouczek', 'Skip tutorial'), L('Cała gra od razu', 'The whole game at once') + lost, () => withName(() => { closeModal(); userStarted = true; setOnb(5); newRun(false); })); b.id = 'start-play';
-      box.appendChild(a); box.appendChild(b);
-    } else {
-      const b = btn((sv ? '' : 'primary ') + 'big', L('Nowy run', 'New run'), sv ? L('zapisany run przepadnie', 'your saved run will be lost') : L('Pełna gra', 'Full game'), () => withName(() => { closeModal(); userStarted = true; newRun(false); })); b.id = 'start-play';   // 1.24 (D): withName
-      const a = btn('big', L('Samouczek', 'Tutorial'), L('Od nowa: run z przewodnikiem, gra odsłania się fala po fali', 'From scratch: a guided run that opens up wave by wave') + lost, () => withName(() => { closeModal(); userStarted = true; setOnb(1); try { localStorage.removeItem(COACH_KEY); localStorage.removeItem(POPS_KEY); } catch (e) {} startGuided(); })); a.id = 'start-tut';
-      box.appendChild(b); box.appendChild(a);
-    }
-    card.appendChild(box);
-    webStartRow(card);
-    const how = el('details'); how.id = 'start-how'; how.appendChild(el('summary', null, L('Jak grać', 'How to play')));
-    // 1.27 (UI/UX, author: general things clear, details in small print): a few short sections, one idea per line
-    [[L('Cel', 'Goal'), [
-       L('Bohaterowie chcą kryształu z Twojego serca (ostatni pokój). Kto go wyniesie z lochu, zabiera Ci go na dobre. Bez kryształów run się kończy.', 'Heroes want a crystal from your heart (the last room). If one carries it out, it is gone for good. Lose them all and the run is over.'),
-       L('Przetrwaj 10 fal. Ostatnią prowadzi bohater z przepowiedni.', 'Survive 10 waves. The hero of the prophecy leads the last one.')]],
-     [L('Budowa', 'Building'), [
-       L('Między falami stawiasz elementy z paska budowy. Przytrzymaj kafelek, żeby zobaczyć, co robi.', 'Between waves you place elements from the build bar. Hold a tile to see what it does.'),
-       L('Postawiony element: stuknij, żeby przenieść, stuknij dwa razy, żeby ulepszyć, przytrzymaj, żeby sprzedać.', 'A placed element: tap to move it, double-tap to upgrade it, hold to sell it.'),
-       L('Szybciej: dwa stuknięcia w wolne miejsce stawiają jeszcze raz ostatni element, a w karcie elementu "Ulepsz wszystkie w pokoju" ulepsza wszystkie takie same naraz.', 'Faster: double-tap a free spot to place your last element again, and "Upgrade all in this room" in an element\'s card upgrades all the same ones at once.'),
-       L('Karty w talii i schowku (w sklepie albo w zakładce Talia, między falami): przeciągnij kartę na inne miejsce, żeby zmienić kolejność (Kopista kopiuje kartę po prawej) albo przenieść ją do schowka i z powrotem; upuszczona na inną kartę zamienia się z nią. Przytrzymaj kartę, żeby ją sprzedać.', 'Cards in the deck and the stash (in the shop or the Deck tab, between waves): drag a card to another place to change the order (Copyist copies the card to its right) or to move it to the stash and back; dropped on another card, they swap. Hold a card to sell it.'),
-       L('Liczba przy pokoju to głębia: im bliżej serca, tym więcej dostajesz za bohaterów. Kropki to wolne miejsca.', 'The number by a room is its depth: the closer to the heart, the more the heroes are worth. Dots are free slots.')]],
-     [L('Esencja', 'Essence'), [
-       L('Rany i strach dają Grozę. Groza × Chciwość × Combo to Esencja, za którą budujesz.', 'Wounds and fear give Dread. Dread × Greed × Combo is Essence, which you build with.'),
-       L('Combo rośnie, gdy różne pułapki trafiają jedna po drugiej. Chciwość rośnie, gdy bohaterowie widzą i zbierają łup.', 'Combo grows when different traps hit one after another. Greed grows when heroes see and grab loot.')]],
-     [L('Serce', 'The heart'), [
-       L('Od fali 2 serce je pierwsze: bierze swoją porcję Esencji z fali. Gdy fala da za mało, dopłacasz z sakiewki, a gdy i tego zabraknie, pęka kryształ.', 'From wave 2 the heart eats first: it takes its share of the Essence a wave brings. If the wave falls short, you pay from your purse, and if that runs out too, a crystal breaks.'),
-       L('Syte serce rośnie i daje darmowe karty. Stuknij serce u góry ekranu, żeby zobaczyć szczegóły.', 'A full heart grows and gives free cards. Tap the heart at the top of the screen for details.')]],
-     [L('Fala', 'The wave'), [
-       L('Gdy bohater wejdzie w pułapkę, pojawi się skill check: stuknij mapę, gdy koralik jest w obwódce. Wypełniona strefa to krytyk.', 'When a hero steps into a trap, a skill check appears: tap the map while the bead is inside the outline. The filled zone is a crit.'),
-       L('Przytrzymaj palec na mapie, żeby przyspieszyć. Pułapki biją wtedy same, bez skill checków, więc nie trafisz nowego krytyka.', "Hold a finger on the map to speed up. Traps then fire on their own, with no skill checks, so you won't land a new crit."),
-       L('Stuknij bohatera, żeby zobaczyć, kim jest i czego się boi.', 'Tap a hero to see who they are and what they fear.')]],
-     [L('Karty', 'Cards'), [
-       L('Po każdej przetrwanej fali dostajesz darmową kartę, a w sklepie kupisz kolejne. Karty z talii działają do końca runu.', 'After every wave you survive you get a free card, and you can buy more in the shop. Cards in your deck work for the rest of the run.')]],
-     [L('Z czasem', 'Later on'), [
-       L('Z kolejnymi falami dochodzą straszenie, omeny, gildia ze specjalistami, obiekty i komnaty. Gra powie o nich, gdy się pojawią.', 'As the waves go on you unlock fear, omens, the guild and its specialists, objects and lairs. The game tells you about each one when it appears.')]]
-    ].forEach(([hd, items]) => { how.appendChild(el('h3', 'howh', hd)); const ul = el('ul', 'conseq'); items.forEach(t => ul.appendChild(el('li', null, t))); how.appendChild(ul); });
-    card.appendChild(how);
-    const nw = el('details'); nw.id = 'start-new'; nw.appendChild(el('summary', null, L('Co nowego w Prototype 1.28.2', "What's new in Prototype 1.28.2")));
-    const ul0 = el('ul', 'conseq');
-    [L('1.28.2: Odśwież w sklepie jest droższe: pierwsze kosztuje mniej więcej tyle co zwykła karta (5 Esencji na początku, 9 w fali 10), każde kolejne o 2 więcej.', '1.28.2: Refresh in the shop costs more: the first one about as much as a common card (5 Essence at the start, 9 in wave 10), each next one 2 more.'),
-     L('1.28.1: bohater niosący kryształ idzie wolniej (o 20% wolniej niż dotąd), więc łatwiej go dopaść przed wyjściem.', '1.28.1: a hero carrying a crystal walks slower (20% slower than before), so he is easier to catch before the exit.'),
-     L('1.28.0: płynniej na dużym lochu. Ściany rysują się raz i są potem tylko wklejane, a gdy kafelki są małe, drobne detale znikają wcześniej.', '1.28.0: smoother on big dungeons. Walls are drawn once and then just pasted, and when tiles are small, tiny details drop out sooner.'),
-     L('1.28.0: w Ustawieniach Grafika: Auto (sama zmniejsza detale, gdy urządzenie nie nadąża), Pełna albo Oszczędna.', '1.28.0: Graphics in the Settings: Auto (lowers details by itself when the device cannot keep up), Full or Saver.'),
-     L('1.27.8: karty w talii i schowku przeciągasz jak obiekty: na inne miejsce (kolejność, np. co kopiuje Kopista), do schowka i z powrotem, na inną kartę, żeby je zamienić. Przytrzymanie sprzedaje kartę. Kafelek Kopisty mówi, co kopiuje.', '1.27.8: you drag deck and stash cards like objects: to another place (the order, e.g. what Copyist copies), to the stash and back, onto another card to swap them. Holding a card sells it. Copyist\'s tile says what it copies.'),
-     L('1.27.7: Łucznik to teraz goblin z łukiem i kołczanem (należy do Zielonoskórych), a nie szkielet.', '1.27.7: the Archer is now a goblin with a bow and a quiver (he is a Greenskin), not a skeleton.'),
-     L('1.27.7: opisy elementów mają więcej znaczników: gdzie stoi (Podłoga, Ściana, Drzwi, Na meblu, Potwór, Łup, Obiekt), jak daleko sięga (Zwarcie, Dystans, Obszar, Jedno pole) i rodzinę.', '1.27.7: element descriptions have more tags: where it goes (Floor, Wall, Door, On furniture, Monster, Loot, Object), its reach (Melee, Ranged, Area, One tile) and its family.'),
-     L('1.27.6: opis karty w sklepie już nie znika. Gdy przy pięciu ofertach i pełnej talii brakuje miejsca, karty układają się w jeden rząd przewijany w bok.', '1.27.6: the card text in the shop no longer vanishes. When five offers and a full deck leave no room, the cards line up in one row you swipe sideways.'),
-     L('1.27.5: serce rośnie najwyżej o 1 poziom na falę. Nadmiar Nasycenia czeka w pasku i da poziom na początku następnej budowy.', '1.27.5: the heart grows at most 1 level per wave. Extra Satiety waits in the bar and gives a level when the next build starts.'),
-     L('1.27.5: karty z Daru serca nie zajmują miejsc w talii (mają swój rząd Serce). Poziomy serca nie dają już miejsc w talii.', "1.27.5: Heart's Gift cards no longer take deck slots (they have their own Heart row). Heart levels no longer add deck slots."),
-     L('1.27.5: Serce lochu, Rezonans i Głodomór są zwykłymi legendarnymi kartami w sklepie (każda raz na run). Żarłoczne serce trafia się w Darze najwyżej raz na run.', "1.27.5: Heart of the Dungeon, Resonance and Glutton are ordinary legendary shop cards (one of each per run). Ravenous Heart shows up in the Heart's Gift at most once a run."),
-     L('1.27.5: przycisk Wypuść falę pokazuje głód serca i Twój zapas. Czerwony napis: zapasu prawie nie ma, a słabsza fala może kosztować kryształ.', '1.27.5: the Release wave button shows the heart\'s hunger and your reserve. Red text: almost no reserve, and a weaker wave may cost a crystal.'),
-     L('1.27.5: wszystko poza bohaterami i potworami jest teraz bryłą 3D: pułapki (Portret, Lustro, Oczy, Strzały, Ogień, Wahadło, Runa piorunów, Wnyki, Przynęta, Zapadnia, Klatka, Sieć), serce, drzwi, pochodnie, łup, rekwizyty i ozdoby ścian komnat i efektów. Przy wystrzale lecą iskry, bełty, płomień albo błyskawice.', '1.27.5: everything except heroes and monsters is now a solid 3D shape: traps (Portrait, Mirror, Eyes, Arrows, Fire, Pendulum, Lightning Rune, Snare, Bait, Trapdoor, Cage, Web), the heart, doors, torches, loot, and the props and wall pieces of rooms and effects. When traps fire you see sparks, bolts, a flame or lightning.'),
-     L('1.27.5: efekty pokojów wyglądają jak komnaty: własna podłoga, małe przedmioty 3D, cząsteczki w powietrzu i ozdoby na ścianach (np. bąble w Bagnie, krople w Grocie, śnieg w Lodowni, kręcące się zębatki).', '1.27.5: room effects look like proper rooms: their own floor, small 3D props, particles in the air and wall details (bubbles in the Swamp, drips in the Grotto, snow in the Icehouse, turning cogs).'),
-     L('1.27.5: szybsza budowa. W opisie elementu przycisk Ulepsz wszystkie w pokoju (te same na tym samym poziomie), a dwa stuknięcia w wolne pole stawiają jeszcze raz to, co ostatnio.', '1.27.5: faster building. The element card has Upgrade all in room (the same ones at the same level), and a double tap on a free spot places your last element again.'),
-     L('1.27.4: Głusza słabsza. Zgubiony w niej bohater po 8 s sam znajduje drogę, a strach rośnie tam o 10% (było 20%). Po końcu cierpliwości zgubieni też sami wracają do wyjścia.', '1.27.4: a weaker Hush. A hero lost in it finds his own way after 8 s, and fear there grows by 10% (was 20%). Once patience runs out, lost heroes also walk out on their own.'),
-     L('1.27.4: karty w sklepie są pionowe jak prawdziwe karty: obrazek na całą kartę, nazwa i cena na dole. Na niskim telefonie przewijasz je w bok jak pasek budowy. Odśwież działa też w Darze serca.', '1.27.4: shop cards stand upright like real cards: the picture fills the card, the name and price sit at the bottom. On a short phone you scroll them sideways like the build bar. Refresh works in the Heart\'s Gift too.'),
-     L('1.27.4: fala trwająca ponad 4 minuty sama wysyła do analizy, co robią bohaterowie, a plik runu z Menu zawiera też trwającą falę.', '1.27.4: a wave that lasts over 4 minutes reports what the heroes are doing, and the run file from the Menu includes the wave in progress.'),
-     L('1.27.3: bohaterowie już nie znikają przy końcu fali. Kto utknie albo kręci się w miejscu, sam idzie do wyjścia najkrótszą drogą, mija przyjaciół i walczy tylko z potworem, który zastąpi mu drogę.', '1.27.3: heroes no longer vanish at the end of a wave. One who gets stuck or shuffles in place walks out on his own by the shortest way, past his friends, fighting only a monster that blocks his way.'),
-     L('1.27.3: sklep jak w karciance. Oferty to karty z obrazkiem, nazwą, ramką rzadkości i ceną. Stuknij kartę, a jej opis i przycisk pojawią się pod spodem. Runa rodu i Dar serca też są kartami, w swojej ramce.', '1.27.3: a card-game shop. Offers are cards with a picture, a name, a rarity frame and a price. Tap a card and its text and button show below. The Family Rune and the Heart\'s Gift are cards too, in their own frame.'),
-     L('1.27.2: poprawki. Zakładka Obiekty nie znika w samouczku (do fali 5 jest wyszarzona z kłódką), potwory po odrodzeniu nie są już białe, a opis kafelka po przytrzymaniu palca pojawia się raz.', '1.27.2: fixes. The Objects tab no longer vanishes in the tutorial (until wave 5 it is dimmed with a lock), revived monsters are no longer white, and a tile description shows once when you hold a finger.'),
-     L('1.27.1: kafelki w pasku budowy mają tło w kolorze rodziny (Mechanizmy niebieskie, Ogień pomarańczowy, Nawiedzenie fioletowe...), więc łatwiej je rozróżnić.', '1.27.1: tiles in the build bar have a backdrop in their family colour (Mechanisms blue, Fire orange, Haunting violet...), so they are easier to tell apart.'),
-     L('1.27.1: w zakładce Talia kafelek Rodziny pokazuje poziom każdej rodziny i to, co dają Runy rodów.', '1.27.1: in the Deck tab the Families tile shows each family level and what the Family Runes give.'),
-     L('1.27.1: Danina napełnia złoty pasek od razu, jak głód serca, bez czekania na koniec combo.', '1.27.1: the Tithe fills the gold bar right away, like the hunger bar, without waiting for the combo to end.'),
-     L('1.27.1: po kupnie Runy rodu jej miejsce w sklepie zostaje puste i nic się nie przesuwa. Równanie Esencji wysuwa się na początku fali i chowa po jej końcu, a znaczek omenu wygląda jak reszta interfejsu.', '1.27.1: after you buy a Family Rune its shop slot stays empty and nothing moves. The Essence equation slides in when a wave starts and away when it ends, and the omen badge matches the rest of the UI.'),
-     L('Gra jest teraz po angielsku, a polski wybierzesz w Ustawieniach. Polskie teksty są przepisane: krótsze i prostsze.', 'The game is now in English; Polish is in the Settings. The Polish texts were rewritten to be shorter and plainer.'),
-     L('Pasek budowy po nowemu: pułapki dzielą się na Ranią, Trzymają, Osłabiają i Straszą, potwory na Walczą, Wspierają i Straszą.', 'A new build bar: traps are split into Hurt, Bind, Weaken and Scare, monsters into Fight, Support and Scare.'),
-     L('Opis elementu mówi jednym zdaniem, co robi, a liczby i wyjątki są drobnym drukiem pod spodem.', "An element's description says what it does in one sentence, with the numbers and exceptions in small print below."),
-     L('Czempion i bohater z przepowiedni mają swoją kartę w wieściach z karczmy i na ekranie po fali, jak omeny: kto to, co robi i co dostaniesz.', 'The champion and the hero of the prophecy get their own card in the tavern news and on the summary screen, like omens: who they are, what they do and what you get.'),
-     L('Spokojniejszy ekran: równanie Esencji widać tylko w fali, wolne miejsca w pokoju to kropki, a koszt na kafelku ma znaczek kropli Esencji.', 'A calmer screen: the Essence equation shows only during a wave, free room slots are dots, and tile costs carry an Essence drop.')
-    ].forEach(t => ul0.appendChild(el('li', null, t)));
-    nw.appendChild(ul0);
-    const ul2 = el('ul', 'conseq');
-    if (PL) [
-     '1.26.1: Ukryte przejście (zakładka Loch, 6 Esencji). Maskujesz przejście między pokojami fałszywą ścianą: bohaterowie widzą mur i idą dłuższą drogą, dopóki ktoś go nie odkryje (najczęściej złodziej i tropiciel). Odkryte jest zwykłym skrótem, a uciekinier opowie o nim następnej fali. Do serca musi zostać jawna droga.',
-     '1.26.1: brakujące zachowania. Ogar piekielny idzie za krwawiącym do sąsiedniego pokoju (i wraca na miejsce w następnej budowie). Goblin saper chowa się za innymi potworami. Przesądny nie wchodzi pierwszy do pokoju z portretem albo lustrem, Ciekawski idzie sprawdzić usłyszaną pułapkę i dokładniej przeszukuje meble, Zapaleniec szarżuje na każdego potwora.',
-     '1.26.1: Dar serca po nowemu. Karty grupy Serce są tylko w rzędzie Dar serca (nie ma ich w zwykłym sklepie, więc darmowa karta z poziomu serca nie jest już tańsza od tego, co kupisz za Esencję). W rzędzie są tylko karty rzadkie (70%) i legendarne (30%), a do grupy doszło 8 uniwersalnych kart: Wola serca, Groza serca, Złote tętno, Cierpliwość serca, Rozrost serca, Serce lochu, Drugie serce i Rezonans.',
-     '1.26.1: poprawki zasad. Wnyki rozbraja się 1,5 raza dłużej, flaszka alchemika wyłącza strefę na 6 s (potem wraca), oślepieni bohaterowie nie zapamiętują pułapek, Pożar podpala 2 razy dłużej, Wyziewy przy pierwszym kontakcie dają jeden stos trucizny, Runa rodu wydłuża też statusy swojej rodziny, karty i Strażnik wzmacniają też zdolności potworów.',
-     '1.26: serce zabiera. Głodne serce po fali bierze brak z Twojej sakiewki, a kryształ pęka dopiero, gdy sakiewka nie wystarczy. Syte serce bierze Daninę (30% wypłat) w Nasycenie i rośnie poziomami. Stuknij serce u góry: zasady, z czego jest głód i co da następny poziom.',
-     '1.26: Dary serca są kartami. Po każdym poziomie serca w sklepie czeka rząd Dar serca: 3 karty grupy Serce, jedna za darmo. Poziomy 2, 4 i 6 dają miejsce w talii, 3, 5 i 7 mogą odrodzić kryształ (Odrost). Ofiara w budowie: Esencja w Nasycenie 1:1.',
-     '1.26: 10 nowych pułapek (wahadło, wnyki, wyziewy, plama oleju, runa piorunów, zalewnia, dzwon żałobny, fałszywe przejście, kocioł smoły, przynęta) i 10 nowych potworów (szkielet, zombie, licz, chochlik, ogar piekielny, kusicielka, demon otchłani, goblin saper, herszt, rój szczurów). Odblokujesz je kartami.',
-     '1.26: statusy i reakcje. Elementy nakładają stany (ikonki nad bohaterem), a status z właściwymi obrażeniami daje reakcję: Pożar, Detonację, Porażenie, Parę. Nowy typ obrażeń: porażenie.',
-     '1.26: rodziny i Runy rodów. Każdy element należy do rodziny, a Runa rodu ze sklepu wzmacnia całą rodzinę (do 5 poziomów). Trzy nowe komnaty: Laboratorium, Cmentarz, Wrota otchłani.',
-     '1.26: 3. poziom z wyborem A albo B dla każdego elementu, także starych.',
-     '1.26: potwory się odradzają. Powalony potwór wstaje w następnej budowie, a serce zje za niego o 1 Esencję więcej. Bohater zabity przez potwora karmi serce (Uczta).',
-     '1.26: nowi bohaterowie. Paladyn i tropiciel od fali 4, alchemik od fali 6, kultysta z omenem Pielgrzymka. 4 nowe cechy (przesądny, ciekawski, lojalny, zapaleniec) i 4 fobie (umarli, otchłań, hałas, roje). Serce krzyczy na kradnących, a zgraja potworów odstrasza drużynę od pokoju.',
-     '1.26: omeny fal 3, 6 i 8 (Oblężenie, Elita, Inkwizycja, Saperzy, Pośpiech, Krwawy księżyc, Złoty szał, Mgła wojny, Pielgrzymka, Noc strachu).',
-     '1.26: 34 nowe karty, w tym mnożniki Esencji (Koronacja strachu, Krwawa łaźnia, Przeklęta korona...), karty rosnące, Kopista i Lustro duszy (kolejność talii ma znaczenie: przesuniesz kartę w jej opisie).',
-     '1.26: nowa ekonomia. Tańsze elementy i budowle, dochód 6 po fali, start z 25 Esencji. Ilustracje kart, ikonki statusów, nowe kafelki i więcej detalu w pikselowej grafice; posąg jest teraz trójwymiarowy jak inne obiekty.',
-     '1.25.1: łagodniejszy początek runu. Fale 1-4 w połowie drogi między 1.24 a wcześniejszymi wersjami (fala 1 jak dawna druga), od fali 5 bez zmian. Pierwszy run z przewodnikiem ma znowu dawną, łagodną krzywą.',
-     '1.25.1: pytanie o niewydaną Esencję podpowiada, co kupić: jeden albo dwa elementy z powodem (np. pasuje na trasę bohaterów). Stuknięcie wybiera element, a Buduj dalej podświetla podpowiedzi w pasku.',
-     '1.25: telefon, tablet i komputer. Na tablecie i dużym ekranie interfejs jest większy, a na ekranie szerszym niż wysokim budowa jest w panelu po prawej, HUD w lewym górnym rogu mapy, a mapa zajmuje resztę.',
-     '1.25: mysz i touchpad. Przeciąganie przesuwa mapę także po włączeniu przyspieszenia i gdy widać cały loch, kółko przybliża, touchpad przesuwa mapę dwoma palcami i przybliża szczypaniem. Prawy przycisk: na kafelku opis, na postawionym elemencie zdjęcie (drugie kliknięcie potwierdza). Najechanie myszką pokazuje opis kafelka, elementu i bohatera.',
-     '1.25: klawiatura. WASD i strzałki przesuwają mapę, + i - przybliżają, 1-9 wybierają kafelki (numer w rogu), Q i E zmieniają zakładkę, Enter wypuszcza falę, B zwija budowę. Pełna lista: Menu > Sterowanie.',
-     '1.24: połączone karty. Druga kopia karty (ze sklepu, darmowego wyboru albo ze schowka) łączy się z pierwszą w złotą kartę ★: zajmuje jedno miejsce, działa jak 2,5 kopii i dostaje cechę swojej grupy (np. jej pułapka działa jak o poziom wyżej, +2 Esencji po fali, darmowe odświeżenie sklepu). Sprzedana daje cenę dwóch. Sklep pisze "Połączy się w ★".',
-     '1.24: zapadnia kosztuje 6. Bohater spada najwyżej 2 razy na falę (elita i poziom 12+: raz), potem widzi zapadnie i już mu nie grożą ("Zapadnie: 2/2" na karcie bohatera).',
-     '1.24: koniec fali. Minutę po końcu cierpliwości bohaterowie są wyczerpani ("Wyczerpany") i wychodzą z lochu na własnych nogach, zamiast znikać. Tylko ktoś, kto utknął, ucieka sam ("Ucieka") 2,5 minuty po końcu cierpliwości.',
-     '1.24: trudniejszy początek runu. Pierwsza fala jest jak dawna trzecia, druga i trzecia są trochę mocniejsze, od piątej fali bez zmian. Pierwsza fala samouczka zostaje łagodna.',
-     '1.24: spokojniejsze checki na start. W falach 1-2 (i w samouczku) po każdym checku następny dopiero po 1,5 s; pułapki, które w tym czasie chcą checku, biją same jak draśnięcie. Okno draśnięcia w kręgu (zapadnia, klatka, kości) i w wahadle (potwory) jest szersze, krytyk bez zmian.',
-     '1.24: niewydana Esencja. Licznik Esencji pulsuje, gdy stać Cię na jakiś element, a przed falą, gdy zostało ponad pół Esencji z początku budowy, gra pyta, czy na pewno ("Nie pytaj więcej" zapamiętuje ten telefon).',
-     '1.24: głód widać. Gdy serce zje kryształ, mówi to napis nad sercem i linia w podsumowaniu fali, a w budowie wiersz serca ostrzega (⚠), gdy ostatnia fala dała za mało na następną.',
-     '1.24: więcej dramatów. Zakłady, kłótnie, bunty, rozłamy, żałoba, docinki rywali, ostatni bastion (także za ciężko rannym przyjacielem) i przekazanie kryształu zdarzają się częściej, a każdy ma napis nad bohaterem.',
-     '1.24: mapa bez ramki. Loch wypełnia cały ekran, a pasek u góry, równanie, pasek budowy i przyciski stoją na nim na lekkim cieniu. Trzymając telefon poziomo, masz przyciski w kolumnie po prawej, a mapę po lewej.',   // 1.24 (B)
-     '1.24: ściany od frontu. Na niskich, ściętych ścianach też postawisz pułapkę ścienną: przy wyborze strzał, ognia, portretu, oczu albo lustra pokazują ramkę ze strzałką w stronę pokoju, w który strzelą.',
-     '1.24: nauka w jednym runie. Pierwszy run odsłania grę z falami: od fali 3 straszenie, od fali 5 gildię, budowle i typy pokoi, od fali 7 ciała, fobie, powracających i wyłom. Kolejne runy to od razu cała gra. Samouczek jest krótszy: stawiasz raz (kolce na trasie), przytrzymujesz kafelek, żeby przeczytać opis, a łup i kopanie tylko poznajesz.',
-     '1.24: kto przyjdzie. W budowie u góry mapy widać następną drużynę bez stukania: ile ich jest, klasy i poziomy, czempiona (korona), uzdrowicieli (zielony krzyżyk) i ich charaktery. Stuknięcie rozwija listę.',
-     '1.24: strach widać. Nad każdym bohaterem pod paskiem życia jest grubszy fioletowy pasek strachu (pełny: ucieka), w podsumowaniu fali linia "Wystraszeni: X (Y pkt)", a w opisie elementu słowo Rani albo Straszy.',
-     '1.24: animacje. Tarcza wojownika, światło kapłana, kula ognia i zakłócenie maga, nuty barda, furia i cios barbarzyńcy, iskry przy rozbrajaniu, unik, mikstura, talizman, amulet, buty, rzucona bomba, latarnia i łom; każda pułapka ma swój ruch (kolce, strzały, płomień, krata, zapadnia, klatka, sieć, proch, mimik, portret, oczy, lustro, trumna, kości, pozytywka, zawiasy). Bez nich przy ograniczonym ruchu.',
-     '1.24: telefon się nie grzeje. Gdy nic się nie dzieje (budujesz i 2 s niczego nie dotykasz, pauza, ekrany między falami), obraz stoi i nie jest rysowany od nowa; budowa idzie w 30 klatkach na sekundę, fala najwyżej w 60 (także na ekranach 90/120 Hz). Wygląd i zasady bez zmian.',   // 1.24 (C)
-     '1.24: szaman i krata. Leczenie szamana widać (zielone "+N" nad potworem), a za każde leczenie dostajesz odrobinę Grozy (karta szamana pokazuje Esencję i wyleczone HP). Krata zamyka się dopiero, gdy bohater jest najwyżej pole od drzwi.',   // 1.24 (C, addendum 2)
-     '1.23: Nemezis. Bohater, który wraca drugi raz albo uciekł z kryształem, staje się Nemezis: ma przydomek ("Borys Niezłomny", "Wanda Złodziejka Kryształu"), +2 poziomy, o 40% więcej odwagi, talizman albo amulet więcej i nie ucieka ze strachu, dopóki ma więcej niż 15% życia. Najwyżej dwóch naraz.',
-     '1.23: Nemezis pamięta. Pokoje, w których był, drużyna zna od wejścia (jak z mocnej plotki), a znane tam pułapki są od razu wykryte. Ostrzega przed pokojem z pułapką, którą pamięta, i prowadzi drużynę, jeśli nikt nie ma wyższej rangi.',
-     '1.23: uraza. To, co go najbardziej zraniło albo przestraszyło (pułapka albo potwór), jest na jego karcie ("Uraza: ..."). Gdy to zobaczy, idzie po to: złodziej rozbraja, barbarzyńca rozbija, inni omijają (podwójne niebezpieczeństwo), a z potworem walczy o 25% mocniej.',
-     '1.23: nagroda za głowę. Gdy w fali jest Nemezis, lista drużyny i podsumowanie pokazują "Nagroda za głowę: N Esencji" (10 + 5 za każdy powrót). Zabij go, a dostaniesz ją od razu. Ucieknie: wróci znowu, z wyższą nagrodą.',
-     '1.23: polegli. Karczma pamięta, gdzie w Twoim lochu ginęli bohaterowie (ostatnich 12): bohater następnych fal, wchodząc do takiego pokoju, czasem wspomina poległego po imieniu (najwyżej 3 razy na falę). Liczby: nowa komórka "Nemezis".',
-     '1.22: eskorta kryształu. Gdy ktoś niesie kryształ, przywódca (albo najsilniejszy) każe go otoczyć: kto widzi niosącego, idzie tuż przy nim (wojownik z przodu) zamiast każdy swoją drogą do wyjścia. Strażnik obok niosącego bierze na siebie połowę ciosu potwora (wojownik 70%). Eskorta ma słaby złoty krąg.',
-     '1.22: przekazanie kryształu. Niosący z mniej niż 35% życia oddaje kryształ zdrowszemu (60%+) towarzyszowi tuż obok (najwyżej 2 razy na falę, nie częściej niż co 6 s).',
-     '1.22: ostatni bastion. Gdy duch, cień, nietoperze albo potwór, z którym ktoś walczy, są 3 pola od niosącego, odważny (wojownik i barbarzyńca co drugi raz) staje w najbliższych drzwiach między nim a niosącym i trzyma go do 8 s albo do 25% życia, a potem ucieka. Latające potwory biorą się za niego. Raz na falę.',
-     '1.22: poświęcenie. Gdy jedyna znana droga do wyjścia prowadzi przez znaną, naładowaną pułapkę, jeden z nich wchodzi w nią celowo, a reszta czeka, aż się odpali, i przebiega w czasie odnowienia. Raz na falę.',
-     '1.22: "ty pierwszy". Tchórz albo ostrożny przed pokojem ze znaną pułapką posyła przodem kogoś innego (najchętniej rekruta albo rywala) i sam czeka 1,5 s. Ostrożny (albo złodziej-rekrut) wchodząc do nowego pokoju czasem opukuje podłogę: idzie tam o 30% wolniej, ale ukryte kolce, zapadnię, klatkę czy sieć tuż przy swojej drodze znajduje z szansą 35%.',
-     '1.22: "nie tędy". Weteran albo ten, kogo zraniła tam pułapka, nie chce iść przez pokój ze znaną pułapką, która w tej fali kogoś zraniła, i przywódca wybiera inny cel, jeśli jakiś jest (raz na falę).',
-     '1.22: szyk w walce. Wojownik staje z przodu i to on dostaje ciosy, kapłan i mag trzymają się 2+ pola od potwora, a ranny poniżej 30% cofa się za wojownika na 4 s. Niosący 6 pól od wyjścia mówi, że już blisko. Liczby: nowa komórka "Finał".',
-     '1.21: więzi. Część bohaterów przychodzi parami: przyjaciele, rodzeństwo, rywale, mistrz z uczniem (rekrutem). Para pokazuje się na liście następnej drużyny i na karcie bohatera ("Przyjaciel: Borys", "Rywalka: Wanda"); na początku fali i czasem w pogawędce mówią coś do siebie.',
-     '1.21: żałoba i zemsta. Gdy ginie ktoś z pary, drugi (jeśli to widzi, słyszy albo się dowie) opłakuje go po imieniu i boi się o połowę bardziej. Odważny, barbarzyńca, a czasem wojownik przysięga zemstę: furia, przez 30 s rzuca się na potwora, który zabił, i bije potwory o 30% mocniej. Uczeń po śmierci mistrza boi się bardziej, ale jeśli przeżyje 20 s, dorasta (+15% odwagi). Rywal przeżywa krótki szok.',
-     '1.21: "Nie zostawię cię". Gdy przywódca zostawia kogoś z pary w klatce albo zgubionego, drugi się nie zgadza i wraca po niego sam (druga grupa, jednoosobowa): otwiera klatkę albo szuka zgubionego, a potem obaj wracają do drużyny. Przy ratowaniu z klatki para idzie pierwsza.',
-     '1.21: mistrz i uczeń. Mistrz ostrzega ucznia, gdy ten wchodzi do pokoju ze znaną pułapką albo oberwie, i chwali go za rozbrojoną pułapkę albo przeżyty ciężki cios; uczeń trzyma się blisko mistrza i rzadziej się gubi.',
-     '1.21: rywale i kłótnie o łup. Rywal kpi, gdy drugiego zrani pułapka. Gdy chciwy, łowca albo rywal chce łupu, po który idzie już ktoś inny, a się widzą, kłócą się: wygrywa wyższy rangą (chciwy, barbarzyńca i przywódca +1), przegrany odpuszcza na 10 s, czasem się obraża i odchodzi; przywódca może przerwać kłótnię i wtedy nikt tego nie bierze przez 10 s. Rywal przywódcy częściej odchodzi własną drogą (Rozłam).',
-     '1.21: grabienie poległych. Kto bierze rzeczy z ciała, słyszy sprzeciw pary zmarłego (zawsze) albo kapłana czy ostrożnego, który wie o tej śmierci (co drugi raz); sprzeciw trochę obniża morale. Para nigdy nie grabi swojego zmarłego.',
-     '1.21: zakłady. Odważny albo rywal (weteran, zdrowy) zakłada się o monetę, że przejdzie przez znaną, naładowaną pułapkę bez draśnięcia, i idzie prosto przez nią (rzadko, mniej więcej raz na 3 fale): dobra okazja dla Ciebie. Liczby: nowa komórka "Więzi". Poprawka: rozmowa na trzy głosy nie zaczyna się bez trzeciego, który mógłby powiedzieć swoje kwestie.',
-     '1.20: ekwipunek i łup. Rzeczy poległego bohatera to już nie relikwie, tylko jego rzeczy: leżą jako zwykły ekwipunek (relikwią zostaje tylko relikwia z Twojego lochu) i ciągną chciwość o połowę słabiej. Kto wie o tej śmierci, mówi, czyje to; nowa drużyna czasem rozpozna rzeczy kogoś z poprzedniej wyprawy i trochę się boi.',
-     '1.20: ciało do przeszukania. Kto wejdzie na rzeczy poległego, klęka przy nich na sekundę (złodziej pół) i zabiera to, co mu się przyda; trafiony w tym czasie nie wstaje. Kapłan i ten, kto widział śmierć, rzadziej idą po rzeczy zmarłych, złodziej i chciwy chętniej; przyjaciel zmarłego może zaprotestować.',
-     '1.20: dzielenie się. Na postoju bohaterowie, którzy się widzą, podają sobie to, co komuś innemu bardziej się przyda (zbroja do wojownika, bomby do maga), albo się wymieniają; spokojny podaje swój amulet temu, kto zaraz wpadnie w panikę. Kto znajdzie coś, czego nie weźmie, mówi o tym, a ten, komu się przyda, idzie po to. Przywódca może przydzielić łup temu, kto go bardziej potrzebuje.',
-     '1.20: udźwig. Każdy przedmiot coś waży (zbroja 6 kg, bomba 2, amulet 0,5), a każda klasa unosi inaczej (barbarzyńca 16 kg, mag 8, +0,3 kg na poziom). Ponad 60% udźwigu bohater zwalnia (strzałka pod plecakiem) i częściej poślizgnie się na Lodowni; za ciężkiego nie weźmie.',
-     '1.20: narzędzia od gildii (od fali 4): latarnia (gdy w Twoim lochu ludzie błądzą albo jest Mgła) chroni przed zgubieniem się w Mgle tych, którzy są blisko niej; duch, cień i nietoperze mogą ją zgasić na 8 s. Łom (gdy zastawiasz przejścia albo masz kratę) podważa kratę i otwiera klatkę. Powracający, który kiedyś zabłądził, przynosi latarnię, a ten, kto wyniósł coś z Twojego lochu, wraca z tym.',
-     '1.20: przedmioty nie znikają. Krytyk wybija przedmiot na podłogę (właściciel chce go odzyskać), Pożeracz trzyma zjedzone przedmioty w brzuchu (do 6, gryzie o 10% mocniej za każdy) i wypluwa je, gdy wysadzi go bomba albo rozbije topór. Przeklęty przedmiot przeklina następnego, kto go weźmie. Płonący bohater z bombami może wylecieć w powietrze, a bomba rzucona w potwora rani stojących przy nim (weteran wtedy jej nie rzuca).',
-     '1.20: karta bohatera mówi, skąd ma każdy przedmiot (z domu, od gildii, z Twojego lochu, z rzeczy poległego, od przyjaciela, trofeum) i ile dźwiga; karta stosu mówi, czyje to rzeczy.',
-     '1.19: Rozłam. Drużyna może się podzielić na dwie grupy z dwoma przywódcami (obwódka bursztynowa). Przy rozwidleniu ktoś, kogo przywódca nie posłuchał (chciwy) albo uparty weteran, idzie drugą drogą, a 1-2 podobnych mu idzie z nim; obie grupy zwiedzają osobno i łączą się, gdy się spotkają (po ok. 40 s druga grupa wraca szukać reszty). Kto jest w drugiej grupie, nabija Grozę jak zwiadowca.',
-     '1.19: na naradzie po 2 minutach, gdy drużyna wraca do domu, 2-3 chcących szukać dalej albo szturmować może zostać razem jako druga grupa; gdy drużyna zostaje, a kilku chce do domu, wracają razem ("Idę z tobą").',
-     '1.19: bunt. Gdy idzie źle (śmierć, ciężkie rany albo strach, niskie morale), a przywódca prowadzi dalej, odważniejszy albo wyższy rangą rzuca mu wyzwanie przy całej grupie. Każdy staje po którejś stronie (wystraszeni i ranni za buntownikiem); wygrany prowadzi, a gdy drużyna jest wystraszona, zabiera ją do domu. Dumny przegrany odchodzi obrażony sam i wraca, gdy spotka resztę. Obrażony może też odejść ten, komu dwa razy kazano zostawić łup.',
-     '1.18: 28 nowych kart. Każda komnata i każdy efekt pokoju ma swoją kartę (21), a sklep pokazuje ją tylko wtedy, gdy ta komnata albo efekt jest w Twoim lochu: Zastawione szuflady (Graciarnia), Cela pod zapadnią (Więzienie), Spojrzenie z ramy (Galeria), Beczki z kuźni (Kuźnia), Usypianka (Pokój dziecięcy), Zasadzka w norze (Goblinia nora), Kokony (Leże pająków), Kocioł ogra (Jaskinia ogra), Spłoszeni w mrok (Gniazdo nietoperzy), Mur z czaszek (Kaplica czaszek), Zdarte pancerze (Zbrojownia), Fałszywe wołanie (Nawiedzona sala), Błędne ogniki (Mgła), Grzęzawisko (Bagno), Niosące się echo (Grota), Wstający umarli (Krypta), Zatrzask sezamu (Sezam), Sen bez przebudzenia (Sanktuarium), Sprzężone tryby (Zębatki), Odnalezione ciało (Głusza) i Gołoledź (Lodownia). Przychodzą od 3. runu, razem z komnatami i efektami.',
-     '1.18: karty na to, jak bohaterowie zwiedzają, słuchają i naradzają się: Wabiący hałas (pułapka usłyszana zza ściany ciągnie każdego przywódcę, także ostrożnego i tchórza), Jeszcze chwila (narada częściej wybiera "jeszcze chwila", która trwa 45 s), Grube mury (krzyk niesie się 8 kroków zamiast 14, więc wieści idą wolniej), Złe wieści (śmierć, o której dowiedzą się później, straszy 2 razy mocniej) i Podrzucone grosze (przeszukane meble częściej kryją monetę, a ta podbija chciwość). Do tego Zepsute mikstury (mikstura z Twojego łupu leczy słabiej i straszy) i Rytm lochu (okno combo o 1 s dłuższe).',
-     '1.18: poprawione karty. Szybki montaż: pułapka postawiona w fali ma pierwsze odpalenie o 50% mocniejsze. Pajęcze gniazdo nie dubluje już cechy z Leża pająków: pajęczyna każdego pająka trzyma 2 s dłużej. Krzyki w ścianach straszą tylko tych, którzy słyszą krzyk uciekiniera. Karta "Nowa pułapka: Portret" zniknęła (portret jest od początku i nigdy jej nie było w sklepie).',
-     '1.18: teksty kart mówią to, co karta robi: Głodne ściany (też oczy i lustra), Galeria grozy (portret z cechą 3. poziomu i tak straszy cały pokój), Zastrzyk Esencji, Skarbiec (bez kradzieży kryształu), Lepkie kolce (każdy spowolniony), Szybkie przeładowanie i Przeciążenie (też zdolności potworów), Hartowane ostrza (też nietoperze), Kręte korytarze (pierwsze 12 s) i Głuche ściany (przepada też połowa opowieści o łupie). Podpowiedź w sklepie "Pasuje do Twojego lochu" liczy oczy i lustra, nietoperze, Nawiedzoną galerię tylko z duchem i portretem, a przy kartach komnat i efektów pisze np. "Brak w lochu: Kuźnia".',
-     '1.17.1: bohaterowie mówią tylko o tym, co widzieli albo poczuli w tej fali. Każdy pamięta pokoje, w których był (efekt, komnata, budowle), potwory, łup, pułapki, które odpaliły przy nim albo o których wie, krew i śmierć towarzyszy. Kwestia o ogniu, ogrze czy mgle pada tylko u kogoś, kto je widział, a reszta mówi coś innego z tej samej puli. Kwestia o tym, co dzieje się właśnie teraz (łup, na który patrzy, pułapka, która odpaliła, potwór, na którego idzie, to, co go zraniło), musi dotyczyć właśnie tego.',
-     '1.17.1: nowe kwestie: 522 pogaduszki o tym, co widzieli w tej fali (po 9 na każdą pułapkę, potwora, rodzaj łupu, efekt, komnatę i budowlę; najczęściej o tym, co widzieli przed chwilą), 108 kwestii przy wejściu do komnaty (pierwszy, kto wejdzie, mówi, co to za miejsce) i 23 nowe rozmowy. Karta bohatera pokazuje, co widział w tej fali.',
-     '1.17.1: krwawienie z kolców (3. poziom albo Zbrojownia) to teraz rana kłuta, a nie ogień. Wcześniej liczyło się jako obrażenia od ognia, stąd trauma i fobia ognia oraz płomienie, które miały się śnić, w lochu bez ognia. Kapłan tamuje krwawienie innymi słowami niż gasi ogień.',
-     '1.17: bohaterowie zwiedzają. Gdy przywódca wejdzie do nowego pokoju, czasem pozwala się rozejrzeć: każdy podchodzi do czegoś (mebel, portret, lustro, trumna, kości, środek komnaty, goła ściana), ogląda to przez chwilę i mówi, co widzi. Meble przeszukują: czasem znajdą monetę, a mimik, beczka prochu albo pozytywka na meblu może przy tym odpalić (pod koniec, więc pierwsza szansa jest Twoja). Tchórz woli zostać przy przywódcy, a chciwy może poprosić o przeszukanie i usłyszeć "Nie ma czasu".',
-     '1.17: po 2 minutach nie ma już sztywnego odwrotu, tylko narada. Każdy, kto stoi przy przywódcy, głosuje według swojego stanu i charakteru: do domu, szturm na serce (tylko gdy wiedzą, gdzie jest) albo "jeszcze chwila" (+30 s, raz na falę). Przegłosowany przywódca ustępuje, a przegłosowany tchórz albo ranny może sam wrócić do domu. Bohater z przepowiedni dalej prowadzi szturm jak dotąd.',
-     '1.17: bohaterowie wiedzą tylko to, co widzą i słyszą. Na śmierć w pełni reagują ci, którzy ją widzieli; kto tylko usłyszał krzyk, boi się mniej i nie wie, kto zginął; reszta dowiaduje się, gdy spotka kogoś, kto wie ("Straciliśmy Borysa." - "Co?! Nie..."). Tak samo z ucieczką drużyny, kryształem, klatką, wołaniem kapłana i sercem wypatrzonym przez zwiadowcę. Zgubionego przywódca zauważa po chwili i wraca tam, gdzie go ostatnio widział. Kto nie usłyszał decyzji, robi swoje, dopóki nie dołączy do reszty.',
-     '1.17: dymków jest kilka razy więcej: ok. 2500 kwestii (było ok. 680), ok. 500 rozmów (było 143), ok. 430 kwestii w samotności (było 89) i ok. 200 odpowiedzi na small talk (było 31). Rozmowy zaczynają się też od kwestii mówionych po kolei w scenkach. Kwestie poprawiono tak, żeby mówiły prawdę: "Za mną" woła tylko wojownik, który naprawdę prowadzi, kapłan przy egzorcyzmie ma własne słowa, po miksturę nikt nie woła "Złoto!", a kto mówi, że coś zrobi, zwykle to robi.',
-     '1.17: pułapka odpalona w pokoju obok jest słyszana ("Słyszeliście?"): bohaterowie odwracają się w tę stronę, a odważny, chciwy albo zielony przywódca idzie sprawdzić, co to było (ostrożny i tchórz to omijają). Charakter przywódcy wpływa też na to, którędy idą.',
-     '1.17: poprawki AI: uwięziony w klatce nie ucieka już razem z drużyną (wcześniej nikt go potem nie uwalniał), przywódca, który każe zostawić łup, zwykle zostaje posłuchany (chciwy, łowca skarbów i nowicjusz się kłócą i idą), mag i kapłan nie czarują w panice, napoczęty kryształ powoli osiada z powrotem, gdy nikt przy nim nie stoi, druga osoba w klatce czeka na swoją kolej ratunku, a kapłan wezwany na pomoc idzie do tego, kto wołał.',
-     '1.16.1: pasek serca nie czeka na koniec combo. Serce je każde zdarzenie od razu, według mnożników z tej chwili, a gdy combo się kończy, dochodzi tylko to, co combo dołożyło (najpierw serce, potem Twoja sakiewka). Sumy z fali są takie same jak wcześniej.',
-     '1.16.1: ekran dzieli się trochę wcześniej, gdy grupy są ok. 1/5 bliżej siebie niż dotąd (próg 19 zamiast 16 pikseli na pole).',
-     '1.16.1: okienko Esencji w równaniu u góry pokazuje w trakcie serii tę samą wartość co przy wypłacie (wcześniej bez mnożnika ×1,1, więc przy wypłacie podskakiwało o ok. 10%).',
-     '1.16.1: Esencja na karcie pułapki ("Ostatnia fala: ... Esencji") to teraz to, ile były warte jej odpalenia. Wcześniej było tam prawie zawsze 0, bo Esencja wpływa przy wypłacie serii, a nie w chwili odpalenia.',
-     '1.16: bohaterowie mogą się rozdzielić celowo. Na naradzie przy rozwidleniu złodziej (a gdy go nie ma, czasem ktoś odważny) idzie na zwiad, w drużynie 4+ czasem z kimś do pary ("Idę z tobą"). Przy wejściu do nowego pokoju złodziej może powiedzieć "Zaczekajcie tu, sprawdzę, co dalej" i pójść przodem, a drużyna czeka na niego do 8 s (to działa także w lochu bez rozwidleń). Zwiadowca, który zobaczy jedno przejście, idzie do następnego po swojej stronie, dopóki ma czas. Na postoju zdrowy złodziej może iść się rozejrzeć, a nowicjusz, który rusza sam "sprawdzić tamte drzwi", też jest na zwiadzie. Taki bohater ma turkusowy pierścień i znaczek ›, a w karcie bohatera "na zwiadzie".',
-     '1.16: zwiad nabija Grozę wolniej niż zgubienie: 0,04 na sekundę i lekki strach, dopóki zwiadowca jest z dala od drużyny (sam bez planu: 0,09; zgubiony: 0,12, zwykle do tego samotność i mocny strach). Zwiadowca, który zabłądzi we mgle, nie znajdzie drogi albo zgubi się w drodze powrotnej, staje się zgubionym i od razu płaci pełną stawkę. Pułapki, które polują na samotnych (oczy, cień), widzą samotnego zwiadowcę jako samotnego.',
-     '1.16: podsumowanie fali ma wiersz Zwiad (celowo osobno), Szczegóły pokazują czas na zwiadzie, w samotności i zgubionych, a wśród ciekawostek może trafić się Rozdzieleni.',
-     '1.16: zły skręt przywódcy i błądzenie we mgle kończą się po swoim czasie. Wcześniej potrafiły wisieć dłużej, gdy przywódca zbierał łup, i blokowały nowe pomyłki.',
-     '1.15.1: każda porada samouczka w fali zatrzymuje grę, dopóki jej nie zatwierdzisz albo nie zrobisz tego, o co prosi. Pierwsza (o nowicjuszach) ma przycisk Rozumiem; przy pierwszym skill checku świat stoi, dopóki nie stukniesz; porada o karcie bohatera czeka, aż go stukniesz, a porada o przyspieszaniu, aż przytrzymasz palec (gra rusza wtedy od razu przyspieszona). Wcześniej pierwsza porada nie zatrzymywała gry.',
-     '1.15.1: porada samouczka w sklepie to kartka u góry sklepu, która zostaje, aż stukniesz Rozumiem albo weźmiesz kartę. Wcześniej gasła po ok. 2 s i zasłaniała talię.',
-     '1.15.1: podzakładki są widoczne zawsze. Ta, w której na tym etapie nauki nic jeszcze nie ma, jest wyszarzona z kłódką, a po stuknięciu mówi, od którego runu się pojawi (np. Strach od 2. runu, Komnaty i Efekty od 3.). Wcześniej w pierwszym runie rząd podzakładek znikał.',
-     '1.15: komnaty. Zakładka Loch dzieli się teraz na Kopanie (kopanie, tunel, poszerzanie, burzenie), Komnaty i Efekty (dawne typy pokoi: Mgła, Bagno, Grota i reszta). Komnata mówi, komu pokój służy: Goblinia nora, Leże pająków, Jaskinia ogra, Nawiedzona sala, Gniazdo nietoperzy, Kaplica czaszek, Zbrojownia, Kuźnia, Więzienie, Graciarnia, Galeria i Pokój dziecięcy. Każda pułapka i każdy potwór należy do jednej z nich.',
-     '1.15: pułapki i potwory z rodziny komnaty, postawione w jej pokoju (pułapka na ścianie liczy się w pokoju, w który patrzy), mają cechę 3. poziomu bez ulepszania, a te już na 3. poziomie dostają +25% mocy. Komnata kosztuje 12 Esencji, nie zajmuje miejsca w pokoju i może być w pokoju razem z efektem. Stuknięcie pokoju, który już ma tę komnatę, zdejmuje ją (wraca połowa), a inna komnata ją zastępuje. Komnata jest zablokowana, dopóki nie odblokujesz nikogo z jej rodziny.',
-     '1.15: w każdej komnacie stoją drobne przedmioty w 3D: w norze świecące grzybki, kamienie, totem i ognisko z polanami, w leżu kokony, skupiska jaj i małe pająki, u ogra kocioł z bulgoczącą zupą i stosy kości, w nawiedzonej sali świece z niebieskim płomieniem i przewrócone krzesła, u nietoperzy stalagmity, w kaplicy piramidki czaszek i świece, w zbrojowni stojaki z bronią, tarcze, strzały w podłodze i tarcza strzelecka, w kuźni kowadło, palenisko, wiadra i sztaby, w więzieniu wiadra, snopki słomy, kajdany i szczur, w graciarni skrzynki, beczki, butelki i książki, w galerii popiersia, wazy, kandelabry i słupki z liną, w pokoju dziecięcym klocki, piłki, bębenki, bączki i miś. Bohaterowie chodzą za nimi i przed nimi, a nic nie stoi na polu z pułapką, potworem albo meblem. Do tego trochę życia (zarodniki, para, iskry, ogniki, kurz, krople, nutki) i poświata w kolorze komnaty pod każdym elementem jej rodziny.',
-     '1.15: ściany komnaty są z innego materiału, mają inny kształt i rzeczy, które z nich wystają: belki i korzenie w norze, zwisający jedwab i kokony w leżu, bryły skał i czaszka na kolcu u ogra, kinkiety z niebieską świecą w nawiedzonej sali, sople skalne i wiszące nietoperze, kości wystające ze ściany czaszek, tarcze na skrzyżowanych włóczniach i blanki w zbrojowni, okap paleniska i kominy w kuźni, łańcuchy z kajdanami i kolce w więzieniu, półki ze słojami w graciarni, złocone ramy, kinkiety i gzyms w galerii, półeczki z zabawkami w pokoju dziecięcym.',
-     '1.15: wszystko poza postaciami ma bryłę: rzeczy dotąd płaskie (sieć, zapadnia, otwarta klatka, gruz po budowli, pułapki na ścianach, uchwyty pochodni, ozdoby ścian) lekko odstają od podłogi albo ściany i rzucają krótki cień. Wielkie pajęczyny malowane na podłodze leża zniknęły.',
-     '1.15: komnata i efekt nakładają się: pokój może być np. Goblinią norą we Mgle. Działają oba, a na obrazie efekt leży na podłodze komnaty i zostawia ślad na jej ścianach (mgła przy ich podstawie, szron i sople w Lodowni, mokry pas i mech w Bagnie, złote błyski w Sezamie, zębatka w Zębatkach, fiolet Krypty, ciepłe światło Sanktuarium, ciemność Głuszy, odblaski wody w Grocie).',
-     '1.15: zwykłe podłogi pokoi są szare (wcześniej im głębiej, tym bardziej czerwonobrązowe), więc komnaty i efekty bardziej się odróżniają.',
-     '1.14: podkategorie w pasku budowy: Pułapki i Potwory mają pod zakładkami przełącznik Rany / Strach (pasek pamięta wybór dla każdej zakładki). Pułapki, które zatrzymują, rozdzielają i spowalniają, są w Ranach.',
-     '1.14: odkryte pułapki i potwory zostają na stałe: to, co odblokujesz kartą ze sklepu, masz od początku w kolejnych runach (w pierwszych runach nadal tylko to, co dany etap wprowadza), a jego karta nie wraca do sklepu. Liczy się od tej wersji.',
-     '1.13.4: naprawione: złodziej prowadzący drużynę potrafił przestępować między dwoma polami przed pułapką ze strzałami i dostawać strzałę za strzałą (u jednego z testerów od 55 do 10 HP). Na miejscu rozbrajania gra uznawała, że pułapka nie leży już na drodze, więc ruszał dalej, a krok później wracał. Teraz drogą jest to, dokąd idzie drużyna, złodziej trzyma się wybranej pułapki, a gdy ta dwa razy odpali mu w twarz, odpuszcza. Tak samo poprawione: przywódca z bombą (podchodzi na bezpieczne pole w zasięgu rzutu) i odwrót, gdy przyjaciel odpoczywa tuż za drzwiami (reszta siada obok, zamiast przestępować w drzwiach).',
-     '1.13.3: krótsza scenka przed groźnym pokojem: mówi przywódca i najwyżej dwóch specjalistów (wcześniej każdy z nich, do 7 dymków i nawet ~19 s postoju). Pozostali specjaliści i tak robią swoje (osłona, zakłócenie, rozbrajanie, tarcza), a sygnałem do biegu jest okrzyk przywódcy na koniec. Średnio postój trwa ok. 8 s zamiast ok. 12,5 s.',
-     '1.13.2: naprawione: drużyna potrafiła utknąć w ślepym przejściu (np. wąski pas łupu między skrzyniami): przywódca w środku, reszta gęsiego za nim, i całe najazdy mijały na przesuwaniu się o jedno pole w tę i z powrotem. Teraz ten, kto stoi bezczynnie na drodze idącego, a nie ma jak zejść w bok, zamienia się z nim miejscem (mijają się), a bohater idący po skarb może poprosić stojącego na nim, żeby się przesunął.',
-     '1.13.1: sam bohater nie mówi do powietrza. Gdy nikt go nie słyszy, kwestie dla drużyny zamieniają się w myślenie na głos („Nie ma kogo zapytać. Idę tędy.”, „Usiądę na chwilę.”, „Mówię do siebie. To chyba zły znak.”), odpowiedzi i zachęty dla innych w ogóle nie padają, a samotny nie naradza się sam ze sobą. Okrzyki zostają okrzykami.',
-     '1.13.1: rozmowa zaczyna się, gdy pierwszy skończy mówić, więc rzadziej się urywa (wcześniej odpowiedź mogła przepaść, zanim pierwszy domówił).',
-     '1.13: bohaterowie naprawdę ze sobą rozmawiają. Kwestia jednego może zacząć krótką wymianę zdań: ktoś obok odpowiada, pierwszy odpowiada mu, czasem wtrąca się trzeci. Komentują wpadki (pułapka, zapadnia, nieudane rozbrajanie, poślizg), sukcesy (rozbrojenie, unik, zabity potwór, łup), swoje moce i lęki, a to, co powie słuchający, zależy od jego klasy i charakteru (chciwy, tchórzliwy, bohaterski, ostrożny). Jedna wymiana naraz w zasięgu słuchu; kwestia, która przyszłaby za późno, przepada razem z resztą wymiany.',
-     '1.13: narada dotyczy tylko tych, którzy stoją razem (ten sam pokój albo kilka kroków w korytarzu). Reszta robi swoje, a dwie grupy mogą się naradzać naraz. Wcześniej cała drużyna stawała w miejscu, także w innych pokojach i na pułapkach. Scenka odpoczynku też jest dla tych, którzy już siedzą razem.',
-     '1.13: bohater nie stoi i nie odpoczywa w pułapce. Gdy w trakcie narady, czekania albo odpoczynku stoi tam, gdzie drużyna zna zagrożenie, gdzie właśnie coś go trafiło (pamięta to pół minuty) albo na czymś Twoim, przechodzi na bezpieczne pole najwyżej 3 kroki dalej, przy przywódcy. Na odpoczynek wybiera wolne, bezpieczne miejsce w pokoju.',
-     '1.13: skill check jest teraz u góry mapy, pod ikonami drużyny (a w pierwszym runie pod kartą samouczka). Odpowiada się jak dotąd stuknięciem w dowolne miejsce mapy, więc kciuk, który stuka niżej, nie zasłania koralika. Dymek, który wpadłby na check, pokazuje się pod nim.',
-     '1.13: spokój trwa też wtedy, gdy bohaterowie odpoczywają albo się naradzają (także na postoju przed groźnym pokojem), gdy ktoś siedzi w zapadni (zapadnia z bohaterem w środku nie liczy się jako zagrożenie dla reszty, a gdy na górze nie ma nikogo, jest spokój) i gdy wszyscy siedzą w klatkach. Gra sama przyspiesza (×1,5), a zegar combo płynie wolniej, jak w każdej innej cichej chwili. W 1.12.1 scenki wyłączały spokój. Cierpliwość drużyny nadal płynie w scenkach 2 razy wolniej.',
-     '1.12.1: przychód Esencji wraca do poziomu sprzed 1.12. Zegar combo w ciszy (drużyna idzie, a nic jej nie grozi) płynie 4 razy wolniej, zamiast stać (do 1.11.1) albo biec jak zwykle (1.12); okno combo to 3 s. Groza i strach z ran liczą się od HP bohatera bez dodatku z 1.12, więc najazdy są dłuższe, a rany nie tanieją. Esencja z Grozy ×1,1. Odtworzenia dwóch runów autora: przychód z fal 2-10 o 3% i 5% wyższy niż w 1.11.1, serce syte mniej więcej tak samo często, najazdy o ok. 25-30% dłuższe.',
-     '1.12.1: jeden bohater na polu, tak jak potwory. Nikt nie wejdzie na zajęte pole, a mijający się odsuwają się lekko w bok. Kto stoi bezczynnie na drodze idącego, robi mu miejsce (krok w bok albo krok naprzód). Zablokowany chwilę czeka, potem obchodzi, a przeciska się dopiero, gdy nie ma innej drogi i za stojącym jest wolne pole (uciekający od razu).',
-     '1.12.1: dłuższe przerwy ze scenkami. Przed groźnym pokojem i na rozwidleniu drużyna zbiera się wokół przywódcy i omawia plan: każdy mówi swoje, przywódca zamyka. Na odpoczynku siadają, kapłan opatruje rany, ktoś marudzi, ktoś odpowiada; odpoczynek trwa co najmniej 10 s (najwyżej 26 s). W trakcie narady i na początku odpoczynku gra nie przyspiesza sama, a cierpliwość drużyny płynie wtedy 2 razy wolniej.',
-     '1.12.1: poprawki: komunikaty sklepu (np. "Za mało Esencji", "Talia i schowek są pełne") znowu widać, nad przyciskiem w sklepie; stuknięcie w "Fala X/10" znowu pokazuje wieści o fali (jako karta), "Jeszcze raz" w pierwszych runach prowadzi do kolejnego runu nauki, wszystkie źródła strachu mają polskie nazwy, ulepszenie pokazuje "Poziom N" raz.',
-     '1.12: samouczek rozłożony na pierwsze 4 runy. Run 1 to podstawy (pułapki i potwory, które ranią, łup, kopanie, sklep i talia, serce) z przewodnikiem przez pierwsze 3 fale. Run 2 dokłada to, co straszy (pułapki i potwory), run 3 gildię z jej specjalistami, budowle-kontry i typy pokoi, a run 4 to pełna gra: ciała i fobie bohaterów, powracający, łowcy skarbów i wyłom. Na starcie runów 2-4 karta mówi, co nowego, a pierwsze spotkanie z fobią, ciałem albo powracającym ma swoją krótką kartę. Pomiń samouczek otwiera wszystko od razu (kto grał wcześniej, ma już wszystko).',
-     '1.12: w pierwszym runie serce jest głodne od fali 2, jak w każdym (wcześniej w samouczku spało), a run liczy się do rekordów.',
-     '1.12: combo wzmacnia pułapki: każdy krok combo to +12% obrażeń i strachu kolejnych pułapek (wcześniej combo wzmacniało tylko strach, o 25% na krok). Combo trwa, póki następna pułapka odpali w ciągu 2,5 s (było 3,5 s), a ten czas płynie zawsze (wcześniej stał, gdy nic się nie działo). Combo wymaga więc pułapek ustawionych blisko siebie.',
-     '1.12: bohaterowie mają więcej życia: +10% w fali 3, +20% od fali 5. Kilka mądrze zgrupowanych pułapek ma wygrywać z masą porozrzucanych.',
-     '1.12: nie ma już podpowiedzi u góry ekranu. Gdy coś się nie uda, krótki napis pojawia się przy stukniętym miejscu, a kafelek w pasku drga i mówi, czego brakuje.',
-     '1.12: naprawione: karta samouczka zostawała na ekranie w nowym runie, gdy wyszło się z samouczka w trakcie.',
-     '1.11.1: serce znowu zabiera swoją porcję z każdej fali (tyle, ile wynosi próg), ale próg pasuje teraz do tego, ile naprawdę dają fale: to mniej więcej połowa typowej fali. Fala 2: 37, fala 5: 72, fala 8: 141, fala 10: 221 (+25% na falę). Fala, która da mniej, oddaje sercu wszystko i kryształ. Spichlerz dusz znowu −1 za zabitego.',
-     '1.11: serce nie zabiera już Esencji. Zamiast tego każda fala od fali 2 musi przebić próg serca: 60 Esencji w fali 2, potem o 25% więcej co falę (fala 10: 358, trzy razy więcej niż dawny głód). Cała Esencja zostaje u Ciebie, ale fala poniżej progu kosztuje kryształ. Spichlerz dusz obniża próg o 3 za zabitego.',
-     '1.11: rozmowy naprawione. Korytarz nie liczył się jako pokój, więc drużyna idąca korytarzem "nie słyszała się" i mówiła naraz, a każdy trafiony w ostatnich 1,5 s mógł przekrzykiwać innych. Teraz słyszą się na 7 pól, a przekrzykują się tylko okrzyki (ból, trafienie, strach, krzyk na pułapkę) i bohaterowie w panice albo w ucieczce.',
-     '1.10: bohaterowie rozmawiają po kolei. W jednym pokoju mówi jeden naraz, odpowiedź czeka, aż przeczytasz poprzednią kwestię (dymek wisi tyle, ile trzeba na przeczytanie), a mówiący odwraca się do słuchacza. Przekrzykują się tylko w chaosie (ranni, w panice, w ucieczce, w walce, przy krzyku) i w osobnych pokojach.',
-     '1.10: bohaterowie naprawdę biorą łup leżący blisko (wcześniej przez błąd uznawali go za "za daleko", gdy po drodze było jakieś znane niebezpieczeństwo). Po jeden skarb idzie jeden, a przywódca na niego czeka. Na postoju rozstawiają się obok siebie zamiast stać jeden na drugim, rozglądają się i odwracają do rannego.',
-     '1.10: orby chciwości (złote) i combo (lodowe) lecą do równania u góry, tak jak fioletowe orby grozy. Liczba w okienku rośnie, gdy dolatują.',
-     '1.10: w falach 4-10 przychodzi 4 bohaterów (w falach 1-3 trzech), a czempion (fala 5) i legenda (fala 10) dochodzą jako piąty. Tam, gdzie kiedyś było ich 5-6, są za to mocniejsi. Po finale stopniowo więcej: 5 od fali 11, 6 od fali 15.',
-     '1.10: chciwość rośnie coraz wolniej: każdy przyrost dzieli się przez obecną chciwość (przy ×2 połowa, przy ×3 jedna trzecia). To samo dotyczy chciwości na start fali.',
-     '1.10: cztery nowe typy pokoi w zakładce Loch. Sanktuarium: fałszywy azyl, ranni chcą tu odpocząć, ale leczą się 2 razy wolniej i mają koszmary. Zębatki: pułapki przeładowują się o 25% szybciej, a ta sama pułapka drugi raz z rzędu też podbija combo. Głusza: nic nie słychać, więc bohaterowie nie ostrzegają się, nie wołają kapłana, a strach rośnie o 20%. Lodownia: co trzeci krok bohater jedzie pole dalej, prosto w to, co tam leży.',
-     '1.09.1: ściany, których ruch drużyny nie dotyczy, już nie podskakują, a ściany położone płasko nie mrugają, gdy drużyna przechodzi między pokojami.',
-     '1.09: ściany są dwa razy wyższe. Które leżą płasko, zostaje jak było, a w fali kładą się całe pokoje stojące między kamerą a drużyną (i pokój, do którego ktoś właśnie wchodzi). Bloczki chowają się i wyskakują z popem, falą od drużyny, a pokój, z którego drużyna wyszła, staje z powrotem po chwili.',
-     '1.09: skill check pamięta wynik na kolejne fale. Pułapka pyta znowu po ulepszeniu albo gdy bohaterowie ją wyłączą (rozbroją, rozbiją, zabiją potwora, zablokują). Przeniesienie i ponowne postawienie w tym samym miejscu wyniku nie kasują. Pudło pyta znowu, czaszka zawsze. Znaczek wyniku widać też w budowie.',
-     '1.09: w trakcie checku świat zwalnia (×0,25) zamiast prawie stanąć, więc widać, co robią bohaterowie. Cios trafia tych, w których celował, nawet jeśli zdążą zrobić krok.',
-     '1.09: spokój ×1,5 i przytrzymanie palca ×3 (ustawią się tak raz u wszystkich). Pasek budowy znowu sam chowa się na starcie fali, a przycisk ▼/▲ Budowa reaguje tylko na siebie.',
-     '1.09: nowe animacje: bohater wskakuje w drzwiach, ugina się od ciosu, przewraca się, gdy ginie, zapada się w zapadnię i znika przy wyjściu; potwór ugina się i przewraca; postawiona, przeniesiona i ulepszona rzecz wyskakuje z kurzem; nowa zakładka paska rozdaje kafelki.',
-     '1.08: pasek budowy zwija się i rozwija razem z kamerą (ten sam czas, ten sam ruch).',
-     '1.08: dymki bohaterów w stylu reszty gry: ciemna płyta z żelazną krawędzią, pasek w kolorze mówiącego, ważne kwestie w mosiądzu. Dymek przesunięty w górę, żeby nie zasłaniać innego, ma nitkę do głowy mówiącego.',
-     '1.07: nowa kamera: loch jest obrócony o 45° (izometria). Z rozwiniętym paskiem budowy widzisz go z wysoka (wysoka izometria), a w fali i po zwinięciu paska w izometrii 2:1. Przy przełączaniu zmienia się tylko nachylenie, kierunki zostają te same.',
-     '1.07: w fali ▲ Budowa zatrzymuje grę i pokazuje widok budowy, a ▼ Budowa gra dalej. Przycisku pauzy już nie ma. Gdy wyjdziesz z gry w trakcie fali, pasek sam się rozwinie, więc po powrocie gra stoi.',
-     '1.07: ściany od strony kamery są ścięte do podłogi, więc nic się za nimi nie chowa. Pułapka na takiej ścianie stoi przy niej jak tabliczka, na pozostałych wisi na ścianie.',
-     '1.07: bohaterowie i potwory w pixel arcie (przygaszone kolory, 4 klatki chodu), a meble, pułapki, budowle, łup i serce stoją w lochu jako bryły. Co płaskie, leży na podłodze albo wisi na ścianie.',
-     '1.07: muzyka w stylu retro, jak w Balatro: jeden utwór w dwóch aranżacjach, które grają równo i płynnie przechodzą jedna w drugą. Spokojny "Loch" gra w budowie, sklepie i pauzie, mocniejsza "Fala" w trakcie fali. Głośność muzyki ustawisz osobno w Ustawieniach (0 wyłącza). Zaczyna grać po pierwszym stuknięciu.',
-     '1.06: przycisk paska budowy wygląda tak samo, gdy pasek jest rozwinięty i zwinięty: ▼ Budowa chowa, ▲ Budowa wysuwa.',
-     '1.05: skill check działa na całą falę. Trafiony krytyk albo draśnięcie pułapka pamięta (znaczek w rogu pola) i dalej bije sama z tą siłą. Pudło albo brak stuknięcia: check wraca przy następnym razie. Gdy cios miałby zabić, check z czaszką pyta zawsze, a odpuszczona czaszka usypia pułapkę, dopóki nie może trafić bez zabijania. W powtórkach Waszych runów checków było ok. 55% mniej.',
-     '1.05: dwie nowe klasy. Bard (lutnia) krzepi pieśnią po śmierci towarzysza i przy niskim morale, a zgubionych woła muzyką. Barbarzyńca (topór) wpada w furię (po śmierci towarzysza, po mocnym ciosie i zamiast paniki) i rozbija skrzynie, beczki, regały i budowle. Nowe kontry w zakładce Obiekty: Kamień wyjec i Okowy.',
-     '1.05: ikony klas na krążkach bohaterów (miecz, sztylet, krzyż, różdżka, lutnia, topór) i nigdy dwóch bohaterów tej samej klasy w drużynie (najwyżej 6, w falach bez końca rosną za to poziomy). Łowca skarbów to znak sakiewki przy dowolnej klasie, gildia przysyła jednego specjalistę, a nowe rodzaje gildii odpowiadają na loch, w którym ludzie błądzą (bard), i na zastawione przejścia (barbarzyńca).',
-     '1.05: bohaterowie mówią do rzeczy: nie cieszą się z bogactwa, gdy uciekają, odpowiadają sobie, wołają kapłana, zgubiony idzie na głos drużyny, a na rozwidleniach kłócą się charaktery (chciwy chce po złoto, ostrożny zwalnia, tchórz chce wracać, odważny go zawstydza).',
-     '1.05: plotki: uciekinier opowie tylko o pułapkach, które go zraniły albo przestraszyły (najwyżej o 3), a plotka żyje 2 fale zamiast 4.',
-     '1.05: kryształu nie da się już kupić za Esencję (wyjątek: karta Żarłoczne serce). Pierwsza fala nie ukradnie kryształu nawet z pustego lochu, bo serce ją odpycha, a fala 2 jest odrobinę łagodniejsza.',
-     '1.05: nowy ekran po fali: Esencja, serce, kryształy, rozliczenie, wykres (liczba na dole słupka), 2-3 ciekawostki i następna drużyna z klasami, umiejętnościami, sprzętem i słabościami. Reszta jest pod Szczegóły, a osobny ekran rozliczenia zniknął.',
-     '1.05: sklep podpowiada, czy karta pasuje do Twojego lochu. Rozbuduj pokazuje koszt kolejnej rozbudowy obok ceny nowego pokoju.',
-     '1.05: nowy font cyfr (Jersey 10): 2 i 8 już się nie mylą.',
-     '1.05: w fali pasek budowy się chowa (także w samouczku), a wysuwa go wyraźny przycisk ▲ Pułapki. Samouczek uczy przez działanie: rozwiń pasek, postaw portret, ulepsz pułapkę podwójnym stuknięciem, stuknij bohatera, przytrzymaj palec, żeby przyspieszyć.',
-     '1.05: logi zapisują checki na minutę, jaką część fali świat stał pod checkami i jak daleko doszedł samouczek.',
-     '1.04: skill check jak w Dead by Daylight: obwódka to draśnięcie, pełne pole to krytyk (bije ok. 2,5 raza mocniej). Po 6 checkach bez krytyka gra raz podpowie, gdzie celować.',
-     '1.04: na starcie fali drużyna czeka chwilę przy wejściu (ok. 2 s, gdy widać "Fala N"), więc pierwszy skill check nie wyskakuje od razu.',
-     '1.04: samouczek nie zasłania gry. W trakcie fali to jedna-dwie linijki u góry mapy, a kamera kadruje drużynę pod nimi. Ważne chwile (pierwszy skill check, pierwsza wypłata Esencji, kradzież kryształu, pierwsza ucieczka ze strachu) raz zatrzymują grę krótką kartą z przyciskiem Rozumiem, a skill check czeka pod kartą. Doszedł krok z przyspieszeniem (przytrzymaj palec na mapie), a dłuższa teoria przeszła do budowy przed falą 2.',
-     '1.04: dwie pułapki, które loch stawia na start, stoją na ostatnim odcinku drogi do serca, który złodziej przechodzi dwa razy.',
-     '1.04: przy dużym przybliżeniu (np. fala 1, gdy dwóch nowicjuszy idzie razem) podłogi i ściany znów rysują się bezpośrednio, jak w 1.02. W teście na komputerze fala 1 miała ok. 1,6-1,8 raza więcej klatek niż w 1.03. Logi fali zapisują teraz płynność (klatki na sekundę, najwolniejsze klatki).',
-     '1.04: naprawione zawieszenie gry: gdy ostatni bohater przy sercu ginął od jego oparzenia dokładnie w chwili, gdy odrywał kryształ, gra stawała. Błąd w jednej klatce nie zatrzymuje już gry, tylko trafia do logów.',
-     '1.03: dzielony ekran: gdy drużyna rozejdzie się po dużym lochu tak daleko, że nie mieści się już na ekranie, linia przez środek (pozioma, pionowa albo ukośna, prostopadła do kierunku między grupami) dzieli go na dwie części, a każda pokazuje swoją grupę. Gdy grupy się zejdą, połówki znów się łączą. Wyłączysz to w Ustawieniach.',
-     '1.03: Chciwość ma koszt bez sufitu: z chciwego lochu przychodzą coraz silniejsi bohaterowie (wcześniej najwyżej +3 poziomy przywódcy i 2 łowców skarbów). Rośnie to powoli: przy chciwości 8 przywódca ma ok. +4,2 poziomu, przy 23 ok. +6,1, od chciwości 9 przychodzi trzeci łowca.',
-     '1.03: każdy kolejny łup tego samego rodzaju w lochu kosztuje o 25% więcej (Relikwie: 10, 13, 16, 20, 25...). Zdjęty oddaje tyle, ile za niego zapłaciłeś.',
-     '1.03: Odwrotna chciwość po nowemu: bohaterowie zabierają łup jak zwykle, a zabrany łup podbija chciwość 3 razy mocniej. Każdy kolejny zabrany łup podbija ją trochę słabiej, tak jak zobaczony.',
-     '1.03: mniej grzania telefonu: podłogi i ściany rysują się raz i potem są tylko wklejane, poświaty to gotowe obrazki, nie rysuje się tego, czego nie widać, ekran ma najwyżej podwójną gęstość, a w budowie bez dotykania gra rysuje co drugą klatkę.',
-     '1.02: na pełnym ekranie telefonu góra nie jest już ucięta (aparat w ekranie, zaokrąglone rogi): gra zostawia u góry odstęp. Gdyby wciąż coś było ucięte, w Ustawieniach jest suwak "Odstęp od góry ekranu".',
-     '1.02: skill checki w stylu reszty gry i wszystkie w jednej oprawie: ta sama kamienna płyta z gotyckim tytułem, ten sam tor z żelazną krawędzią, zielona strefa jak mech, krwista strefa krytyku, która się żarzy, czaszka na strefie, która zabija, i jeden kościany koralik. Różnią się tylko kształtem toru: prosty pasek, falisty lont, zwisający łuk, okrąg, spirala, zamykający się pierścień.',
-     '1.02: ekran rozliczenia po fali czeka na przycisk Dalej (stuknięcie w ekran tylko przyspiesza liczenie).',
-     '1.02: w trakcie combo fioletowe kule Grozy lecą od bohatera do okienka Groza i liczba rośnie, gdy dolatują. Gdy combo się zamyka, wynik równania osobno zamienia się w Esencję: czerwone kule wylatują z okienka wyniku do serca i do sakiewki.',
-     '1.02: autoprzyspieszenie (▶▶ spokój) działa częściej i dłużej. Gra zwalnia dopiero, gdy bohater jest krok od pola, w które sięga gotowa pułapka, potwór albo łup, a nie od razu po wejściu do pokoju, w którym cokolwiek stoi. Pułapka, która się jeszcze przeładowuje, nie przerywa spokoju. Przyspieszenie rośnie płynnie, a zwalnia od razu.',
-     '1.01: combo jak w Balatro: Groza zbiera się, dopóki trwa combo (widać to w linii u góry), i wypłaca się na końcu po końcowym combo, więc combo działa wstecz na całą serię. Liczby nad bohaterami pokazują teraz Grozę (fiolet), a czerwona Esencja wpada przy wypłacie.',
-     '1.01: serce bierze pierwsze porcje Esencji z każdej fali, aż się naje, i chce dużo więcej niż wcześniej. Fala da za mało: zje to, co dostało, i kryształ. Nie ma już zapasu serca ani limitu Esencji. Na koniec fali rozliczenie: Groza, Esencja, porcja serca, reszta dla Ciebie (od 1.02 czeka na Dalej).',
-     '1.01: po końcu cierpliwości bohaterowie robią odwrót i wracają do domu (tylko bohater z przepowiedni szturmuje serce).',
-     '1.01: wyższe, stałe ceny: pułapki, potwory i łup ok. 1,4 raza, budowle i typy pokoi 2-2,5 raza (np. Runa 14, Mgła 10), łatanie wyłomu 20, kryształ 40. Na start 30 Esencji, po fali +8.',
-     '1.01: krata zamyka zawsze na 4 s i odnawia się dopiero 8 s po otwarciu; poziom 3 daje 2 zamknięcia więcej (zamiast bez limitu). Zablokowani przez kratę idą szukać w innych pokojach, a złodziej potrafi ją podważyć.',
-     '1.01: mgła naprawdę gubi: lider błądzi w niej po omacku, a każdy, kto odejdzie od niego choć na krok, może się zgubić.',
-     '1.01: silniejsi bohaterowie na starcie: w fali 1 jest 3 bohaterów, a w falach 1-5 są trochę silniejsi i mają więcej HP (przewaga znika w fali 6). Fala 1 nie kończy się już po 3 sekundach.',
-     '1.01: zakładki: Pułapki (ranią i straszą), Potwory (wszystkie), Łup, Obiekty (skrzynia i budowle), Loch (z typami pokoi), Talia. Proch, mimik i pozytywka stoją na meblu.',
-     '1.01: nowy wyłom: kamera jedzie do niego, a okno zajmuje tylko górę ekranu.',
-     '1.0: nowa oprawa dark fantasy: zimny szary kamień, czarne żelazo, kość i krew, pochodnie na ścianach, gotyckie nagłówki. Esencja ma wszędzie ten sam czerwony kolor: licznik, ceny, kulki, liczby nad bohaterami, wykres fal. Fiolet to teraz groza i strach.',
-     '1.0: animacje: Esencja nabija się u góry ekranu (licznik rośnie, wyskakuje +N), kulki dusz lecą z mapy prosto do licznika, baner na start fali, alarm, gdy znika kryształ, wjazd ekranów i wykresów.',
-     '1.0: opis pod mapą zniknął: przytrzymaj kafelek w pasku, żeby przeczytać, co robi. Krótkie komunikaty wyskakują na chwilę i same znikają (stuknięcie zamyka). Stuknięcie w Fala X/10 pokazuje wieści o fali jeszcze raz.',
-     '1.0: run z samouczkiem też się zapisuje: po zamknięciu strony wrócisz do niego razem z podpowiedziami.',
-     '1.0: ulepszanie: dwa szybkie stuknięcia w pułapkę albo potwora (kafelek Ulepsz zniknął). Koszt widać nad podniesionym elementem.',
-     '1.0: budowle stoją jak skrzynia i blokują przejście (nie przy drzwiach ani sercu, nie mogą przeciąć pokoju) i są teraz w zakładce Obiekty. Proch i Mimik przeszły do zakładki Pułapki. Zakładki: 7 zamiast 8.',
-     '1.0: w sklepie cały opis karty zawsze mieści się w kafelku, a każda karta ma własny przycisk kupna. Kartę z talii albo schowka otwierasz stuknięciem, na miejscu ofert.',
-     '15.2: stuknięcie elementu przenosi go, przytrzymanie zdejmuje (z Esencją), także pułapki od lochu i meble; przycisk Przenieś zniknął. Fala 1 startuje z dwiema pułapkami (18 Esencji na start zamiast 22).',
-     '15.2: sklep, podsumowanie fali i koniec runu mieszczą się na jednym ekranie: kafelki, wykres Esencji z fal, pasek źródeł Esencji, zakładki. Kartę w sklepie stukasz, czytasz i dopiero kupujesz; układ się nie przesuwa.',
-     '15.1: nowa zakładka Strach i 8 nowych elementów, które tylko straszą: Oczy, Kości, Lustro, Zawiasy, Trumna, Pozytywka oraz potwory Cień i Nietoperze. Oczy i Kości masz od startu, resztę odblokujesz kartami.',
-     '15.1: nowa linia u góry: Groza × Chciwość × Combo = Esencja dla każdej serii zdarzeń (stuknij ją: co nalicza Grozę i skąd Esencja w tej fali). Okrągłe skill checki są dwa razy większe, a auto-przyspieszenie w ciszy rusza szybciej.',
-     '15.1: strach daje więcej Grozy: pełny pasek strachu 1,6 zamiast 1,2, ucieczka 2,5 zamiast 1,8. Rany straszą za to o ok. 30% słabiej. Przestraszony uciekinier, który widział łup, podnosi chciwość na start następnej fali (do +0,3).',
-     '15: jedna waluta. Rany i strach to Groza, a Groza × Chciwość × Combo to Esencja, którą dostajesz od razu i możesz wydać jeszcze w tej samej fali. Nie ma już osobnych punktów, odnawiania co sekundę ani Esencji z dusz.',
-     '15: po każdej fali (od fali 2) serce zjada część Esencji: najpierw ze swojego zapasu, potem z Twojej puli. Zabraknie: zjada kryształ. Pasek z sercem pokazuje, czy masz dość.',
-     '15: limit Esencji na start 40 (+10 na falę). Esencja ponad limit trafia do zapasu serca. Po fali stały przychód +5. Utracony kryształ odkupisz w sklepie.',
-     '15: punkty nie dają już kart: darmowa karta tylko za przetrwaną falę (po bossie legendarna w ofercie). Zebrana w runie Esencja wyznacza rangę.',
-     '14.1: przestraszony bohater rzuca kryształ, uwięziony bez ratunku umiera w klatce, pasek elementów w jednym rzędzie przewijanym w bok, dłuższe opisy.',
-     '14: sklep między falami ze schowkiem, typy obrażeń, słabości ciała, fobie, trauma, powracający bohaterowie, karta bohatera, 7 kształtów skill checków, ok. 100 kart.'].forEach(t => ul2.appendChild(el('li', null, t)));
-    if (PL) { const old = el('details', 'older'); old.appendChild(el('summary', null, 'Starsze wersje')); old.appendChild(ul2); nw.appendChild(old); }
-    card.appendChild(nw);
-    const links = el('div', 'row small');
-    links.appendChild(btn('', L('Ustawienia', 'Settings'), L('język, dźwięk, wibracje, skill checki', 'language, sound, vibration, skill checks'), () => { closeModal(); openModal({ type: 'settings', back: 'start' }); }));
-    card.appendChild(links);
-  }
-  // The menu (the button bottom left): back to the game, settings, save and leave, download, end the run.
   function renderMenu(card, m) {
     const live = run && !run.over && fl && (fl.phase === 'build' || fl.phase === 'raid' || fl.phase === 'summary');
     const back = () => { closeModal(); if (m.unpause && fl && fl.phase === 'raid') setPaused(false); };
@@ -1012,22 +715,25 @@
     card.appendChild(el('h2', null, 'Menu'));
     const box = el('div', 'choices');
     const g = btn('primary', L('Wróć do gry', 'Back to game'), null, back); g.id = 'menu-back'; box.appendChild(g);
-    box.appendChild(btn('', L('Ustawienia', 'Settings'), L('język, dźwięk, wibracje, skill checki', 'language, sound, vibration, skill checks'), () => { closeModal(); openModal({ type: 'settings', back: 'menu', unpause: m.unpause }); }));
+    box.appendChild(btn('', L('Ustawienia', 'Settings'), L('Język, grafika, dźwięk i sterowanie', 'Language, graphics, sound and controls'), () => { closeModal(); openModal({ type: 'settings', back: 'menu', unpause: m.unpause }); }));
     if (PC()) box.appendChild(btn('', L('Sterowanie', 'Controls'), L('mysz, touchpad i klawiatura', 'mouse, touchpad and keyboard'), () => { closeModal(); openModal({ type: 'keys', unpause: m.unpause }); }));   // 1.25
     if (WEB && surveyState() !== 'done') box.appendChild(btn('', L('Ankieta', 'Survey'), L('5 krótkich pytań o grę', '5 quick questions about the game'), () => openModal({ type: 'survey', unpause: m.unpause })));
     if (WEB && !standalone() && (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {   // the web version: full screen on and off
       const full = isFull(); box.appendChild(btn('', full ? L('Wyjdź z pełnego ekranu', 'Exit full screen') : L('Pełny ekran', 'Full screen'), full ? L('wróci pasek przeglądarki', 'the browser bar comes back') : L('bez paska przeglądarki', 'no browser bar'), () => { UI.noFull = full; saveUI(); if (full) leaveFullscreen(); else goFullscreen(); back(); }));
     }
-    const note = el('p', 'note', run && run.logState ? logText(run.logState) : '');
-    if (live) box.appendChild(btn('', L('Zapisz i wyjdź', 'Save and quit'), fl.phase === 'raid' ? L('wrócisz do budowy przed tą falą', 'you come back to the build before this wave') : L('wrócisz w to samo miejsce', 'you come back right here'), () => { if (fl.phase === 'build') saveRun('build'); closeModal(); openModal({ type: 'start' }); }));
+    const note = el('p', 'note', '');
+    if (live) box.appendChild(btn('', L('Zapisz i wyjdź', 'Save & exit'), L('Wróć do menu głównego', 'Return to the title screen'), () => {
+      if (!ydCheckpoint()) { note.textContent=L('Brak miejsca na zapis. Gra dalej trwa.', 'Could not save. Your game is still running.'); return; }
+      closeModal(); openModal({ type: 'start' });
+    }));
     if (live && run.waves.length + (fl.phase === 'raid' ? 1 : 0) > 0) {
-      box.appendChild(btn('', L('Pobierz wyniki', 'Download results'), L('dla testerów: plik z przebiegiem runu', 'for testers: a file with the run log'), () => downloadRun(note)));
-      const q = btn('', L('Zakończ run', 'End run'), L('zapisze dotychczasowy przebieg', 'saves what you have so far'), () => {
+      const q = btn('', L('Zakończ run', 'End run'), L('zachowasz zdobyte Korony', 'keep earned Crowns'), () => {
         if (!q.dataset.sure) { q.dataset.sure = '1'; q.querySelector('b').textContent = L('Na pewno? Stuknij jeszcze raz', 'Sure? Tap again'); return; }
         closeModal(); quitRun();
       });
       box.appendChild(q);
     }
+    if(live && (run.waveDocs.length || fl.phase==='raid'))reportButton(box);
     card.appendChild(box); card.appendChild(note);
   }
   // 1.25: the controls on a computer
@@ -1053,6 +759,10 @@
      ['Enter', 'release the wave'], ['Space', 'skill check'], ['F (hold)', 'speed up a wave'],
      ['B, P', 'build bar (in a wave: pause)'], ['Ctrl+Z', 'undo (between waves)'], ['Esc', 'put down what you are holding']]).forEach(r => {
       const tr = el('tr'); const a = el('td'); r[0].split(', ').forEach((x, i) => { if (i) a.appendChild(document.createTextNode(', ')); a.appendChild(el('kbd', null, x)); }); tr.appendChild(a); tr.appendChild(el('td', null, r[1])); t.appendChild(tr); });
+    if(combatMode()!=='classic') {
+      t.querySelectorAll('tr').forEach(r=>{if(r.cells[1].textContent==='skill check')r.remove();else r.cells[1].textContent=r.cells[1].textContent.replace(', skill check','');});
+
+    }
     card.appendChild(t);
     const g = btn('primary', L('Wróć do gry', 'Back to game'), null, () => { closeModal(); if (m.unpause && fl && fl.phase === 'raid') setPaused(false); }); card.appendChild(g);
   }
@@ -1081,7 +791,7 @@
       const lw = el('div', 'langrow'); lw.appendChild(el('span', null, 'Język / Language'));
       const sg = el('div', 'seg'); sg.id = 'lang-seg';
       [['en', 'English'], ['pl', 'Polski']].forEach(([v, nm]) => { const b = el('button', LANG === v ? 'on' : '', nm); b.type = 'button'; b.dataset.lang = v;
-        b.addEventListener('click', () => { if (v === LANG) return; try { localStorage.setItem('yatd-lang', v); } catch (e) {} try { if (run && fl && fl.phase === 'build' && run.crystals > 0) saveRun('build'); } catch (e) {} location.reload(); });
+        b.addEventListener('click', () => { if(v===LANG)return; if(userStarted&&!ydCheckpoint()){b.textContent=L('Błąd zapisu','Save failed');return} try{localStorage.setItem('yatd-lang',v);location.reload()}catch(_){} });
         sg.appendChild(b); });
       lw.appendChild(sg); card.appendChild(lw); }
     { // 1.28.0: graphics: Auto / Full / Saver (saved on this device; p6_loop.js setGfxMode)
@@ -1093,9 +803,13 @@
       const show = () => { sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.gfx === GFX.mode)); const g = GM.find(q => q[0] === GFX.mode); why.textContent = g ? g[2] : ''; };
       GM.forEach(([v, nm]) => { const b = el('button', '', nm); b.type = 'button'; b.dataset.gfx = v; b.addEventListener('click', () => { setGfxMode(v); show(); }); sg.appendChild(b); });
       gw.appendChild(sg); card.appendChild(gw); card.appendChild(why); show(); }
-    GAME_SETTINGS.forEach(sd => card.appendChild(sliderRow(sd)));
+    GAME_SETTINGS.filter(sd => (combatMode()==="classic" || !["series","checkDiff"].includes(sd.k)) && (!PC() || !["haptics","topPad"].includes(sd.k))).forEach(sd => card.appendChild(sliderRow(sd)));
+    const anim=btn('',L('Animacje w menu','Title animation'),'',()=>{UI.calmTitle=!UI.calmTitle;saveUI();status()});
+    const status=()=>{anim.querySelector('b').textContent=L('Ruch w menu','Title motion')+' · '+(UI.calmTitle?L('wyłączony','off'):L('włączony','on'));anim.setAttribute('aria-pressed',String(!UI.calmTitle))};
+    status();card.appendChild(anim);
+    if(typeof reportSettings==='function')reportSettings(card);
     if (/perf/.test(location.hash + location.search)) card.appendChild(btn('', L('Test wydajności', 'Performance test'), L('loch z fali 17 i licznik klatek; zastępuje obecny run', 'the wave-17 dungeon and a frame counter; replaces the current run'), () => { closeModal(); perfTest(); }));   // 1.28.0: the author's phone test (#perf)
-    card.appendChild(el('p', 'note', L('Ustawienia działają od razu i zapisują się w tej przeglądarce.', 'Settings apply at once and are saved in this browser.')));
+    card.appendChild(el('p', 'note', L('Ustawienia zapisują się na tym urządzeniu.', 'Settings are saved on this device.')));
     const row = el('div', 'row');
     row.appendChild(btn('primary', L('Gotowe', 'Done'), null, settingsBack(m)));
     card.appendChild(row);
@@ -1107,13 +821,13 @@
   function perfTest() {
     const doc = JSON.parse(PERF_F17);
     while (modalKind) closeModal();
-    newRun(false); while (modalKind) closeModal();
+    newRun(false); run.ydBenchmark=true; while (modalKind) closeModal();
     const Lt = { cells: new Map(), edges: new Map(), entrance: doc.entrance, heartKey: doc.heart, entX: doc.entX };
     doc.cells.forEach(c => { const o = { cx: c[0], cy: c[1], x0: c[2], y0: c[3], x1: c[4], y1: c[5], lvl: c[6], born: 0, objs: c[7].map(q => q[3] ? [q[0], q[1], q[2], 1] : [q[0], q[1], q[2]]) }; if (c[8]) o.rt = c[8]; if (c[9]) o.rk = c[9]; Lt.cells.set(c[0] + ',' + c[1], o); });
     doc.edges.forEach(e => { const k = e[0] < e[1] ? e[0] + '|' + e[1] : e[1] + '|' + e[0]; Lt.edges.set(k, { key: k, a: e[0], b: e[1], horiz: !!e[2], pa: e[3], pb: e[4], lvl: e[5], born: 0 }); });
     run.layout = Lt; run.wave = 17; run.total = 763; run.crystals = 3;
     run.deck = (doc.deck || []).slice(); recomputeMods();
-    (doc.upgrades || []).forEach(id => { const u = UPG[id]; if (u && u.kind === 'unlock') run.unlocked.add(u.unlock); });
+
     run.items.clear();
     const LM = [1, 1, 1.5, 2.2];
     doc.items.forEach(([type, x, y, lvl]) => { const T = ITEMS[type]; if (!T) return; lvl = lvl || 1; const hp = T.hp ? T.hp * mods.monster * LM[lvl] : 0; run.items.set(x + ',' + y, { type, x, y, cd: 0, anim: 0, disabled: false, hp, max: hp, power: mods.monster * (T.hp ? LM[lvl] : 1), shot: 0.5, flash: 0, preview: 0, gx: x + 0.5, gy: y + 0.5, lvl, spent: T.cost, dropped: false }); run.unlocked.add(type); });
@@ -1124,7 +838,7 @@
   // Test sliders: the balance knobs for testing, kept apart from the player's settings.
   function renderTests(card, m) {
     card.appendChild(el('h2', null, L('Ustawienia testowe', 'Test settings')));
-    card.appendChild(el('p', 'note', L('Suwaki balansu do testów. Działają od razu i zapisują się w tej przeglądarce. Kryształy, Esencja na start i miejsca w talii zmieniają się od nowego runu.', 'Balance sliders for testing. They apply at once and are saved in this browser. Crystals, starting Essence and deck slots change from the next run.')));
+    card.appendChild(el('p', 'note', L('Suwaki balansu do testów. Działają od razu i zapisują się na tym urządzeniu. Kryształy, Esencja na start i miejsca w talii zmieniają się od nowego runu.', 'Balance sliders for testing. They apply at once and are saved in this browser. Crystals, starting Essence and deck slots change from the next run.')));
     SLIDERS.forEach(sd => card.appendChild(sliderRow(sd)));
     const row = el('div', 'row');
     row.appendChild(btn('', L('Przywróć domyślne', 'Reset to defaults'), L('także ustawienia gry', 'game settings too'), () => { S = Object.assign({}, DEFAULTS); saveSettings(); closeModal(); openModal(m); }));
@@ -1132,18 +846,18 @@
     card.appendChild(row);
   }
   // Three cards to choose from. Rarity follows the source: a wave gives mostly common cards (a rare one now and then),
-  // a points threshold opens all rare cards, a boss guarantees a legendary. New traps and monsters come as unlocks (no slot).
-  const reqOk = u => !u.req || (typeof u.req === 'function' ? u.req() : run.unlocked.has(u.req));
+  // Office purchases are frozen for this raid. Only compatible boosts can roll.
+  const reqOk = u => ydCardVisible(u) && (!u.req || (typeof u.req === 'function' ? u.req() : run.unlocked.has(u.req)));
   function upgradePicks(r) {
     const has = id => run.deck.includes(id) || (run.stash || []).includes(id);
-    const locked = shuffle(UPGRADES.filter(u => u.kind === 'unlock' && !run.unlocked.has(u.unlock) && onbOk(u.unlock)));   // 1.12: nothing from a later run
+
     const f = 0.75 * Math.max(0, run.wave - 1), rareP = r >= 2 ? 1 : Math.min(0.6, 0.15 + 0.02 * f), legP = r >= 3 ? 1 : r >= 2 ? Math.min(0.4, 0.15 + 0.01 * f) : Math.min(0.15, 0.03 + 0.005 * f);
     const rarOk = u => u.rar === 'c' || (u.rar === 'r' && Math.random() < rareP) || (u.rar === 'l' && Math.random() < legP);   // the more famous the dungeon, the better the cards
     const pool = UPGRADES.filter(u => u.kind !== 'unlock' && !u.heartOnly && u.group !== 'heart' && reqOk(u) && (ONB_CARD[u.id] || 1) <= stageOf() && !(u.unique && has(u.id)) && !isFused(u.id) && rarOk(u));   // 1.26: Odrost only in the Dar serca row   // 1.24: no third copy of a fused ★ card
     const picks = [];
     if (r === 3) { const leg = shuffle(pool.filter(u => u.rar === 'l')); if (leg.length) picks.push(leg[0]); }
-    if (locked.length && (r >= 2 || Math.random() < 0.5)) picks.push(locked[0]);
     const rest = shuffle(pool.filter(u => !picks.includes(u)));
+
     while (picks.length < 3 && rest.length) picks.push(rest.shift());
     return shuffle(picks);
   }
@@ -1167,7 +881,7 @@
   // 1.26 (10.2) Runa rodu: one in every shop, a family weighted 3 when one of its elements stands in the dungeon (else 1), never one at 5
   function runeRoll() {
     const has = new Set(); if (fl) fl.items.forEach(it => { if (FAMILY_OF[it.type] && !it.temp && !it.dropped) has.add(FAMILY_OF[it.type]); });
-    const fs = Object.keys(FAMILIES).filter(f => (run.famLv[f] || 0) < RUNE_MAX && (stageOf() >= 2 || has.has(f))), w = fs.map(f => has.has(f) ? 3 : 1), tot = w.reduce((a, b) => a + b, 0);
+    const fs = Object.keys(FAMILIES).filter(f => FAMILIES[f].items.some(x=>run.unlocked.has(x)) && (run.famLv[f] || 0) < RUNE_MAX && (stageOf() >= 2 || has.has(f))), w = fs.map(f => has.has(f) ? 3 : 1), tot = w.reduce((a, b) => a + b, 0);
     let x = Math.random() * tot; for (let i = 0; i < fs.length; i++) { x -= w[i]; if (x <= 0) return fs[i]; }
     return fs[0] || null;
   }
@@ -1229,8 +943,8 @@
   }
   function shopReroll(ad, heart) {
     if (!fl || fl.phase !== 'build') return false;
-    if (ad) { if (run.shop.ad) return false; run.shop.ad = true; }
-    else { const c = rerollCost(); if (fl.essence < c) return false; fl.essence -= c; run.shop.rerolls++; }
+    if (ad) return false;
+    const c = rerollCost(); if (fl.essence < c) return false; fl.essence -= c; run.shop.rerolls++;
     // 1.27.4 (author: Refresh did nothing over the Heart's Gift): with the Heart's Gift open it draws new heart cards (the offers stay)
     const pk = heart && run.heartPicks && run.heartPicks[0];
     if (pk) { delete pk.ids; delete pk.regrow; heartOffer(); fl.stats.heartRerolls = (fl.stats.heartRerolls || 0) + 1; run.essence = fl.essence; updateTray(); saveRunSoon(); return true; }
@@ -1292,7 +1006,7 @@
   // Esencja wave by wave. Every wave of the run has its place from the start (nothing moves); red = a crystal lost or eaten;
   // the pink tick = what the heart ate after that wave.
   function waveChart(parent, W, curWave) {
-    const n = Math.max(RUN_WAVES, curWave || 0, ...W.map(w => w.wave));
+    const n = Math.max(run.yd?.demo?5:RUN_WAVES, curWave || 0, ...W.map(w => w.wave));
     const maxS = Math.max(1, ...W.map(w => w.score), ...W.map(w => (w.hunger && w.hunger.need) || 0));
     const ch = el('div', 'wchart'); ch.setAttribute('aria-label', L('Esencja w kolejnych falach', 'Essence per wave'));
     for (let k = 1; k <= n; k++) {
@@ -1379,7 +1093,7 @@
     }
     const T = HEROES[e.type], fem = e.female, kn = new Set(e.known || []), all = mods.revealAll;
     const r = el('div', 'np'); r.dataset.cls = e.type;
-    const ic = el('span', 'npi'); ic.innerHTML = classIconSvg(e.type, T.color); r.appendChild(ic);
+    const ic = el('span', 'npi'); ic.append(ydPortrait(e,68)); r.appendChild(ic);
     const l1 = el('div', 'np1');
     const nm = el('b', null, nemName(e)); nm.style.color = T.color; l1.appendChild(nm);   // 1.23: with his title
     l1.appendChild(el('small', null, ' ' + T.name[fem ? 1 : 0] + ' ' + e.lvl));
@@ -1471,6 +1185,9 @@
         const p = el('p', 'note', L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(h.entry) + L(' Esencji · ', ' Essence · ') + heroName(h) + ': ' + (h.dead ? L('wypłacona.', 'paid.') : h.fled ? L((h.female ? 'uciekła' : 'uciekł') + ', wróci z wyższą nagrodą.', 'got away, will be back with a higher bounty.') : L('wciąż w lochu.', 'still in the dungeon.'))); p.style.color = '#ffd27a'; body.appendChild(p);
       });
       if (ate && !m.alarmed) { m.alarmed = true; setTimeout(() => { if (modalKind === 'wave') crystalAlarm(); }, reduceMotion ? 0 : 900); }
+      if(run.ydWaveCoins)body.appendChild(el('div','yd-unlock','♛ +'+run.ydWaveCoins+L(' do biura',' to the office')));
+      if(run.ydQuests?.length)body.appendChild(el('div','yd-unlock',run.ydQuests.join(' · ')));
+      if(run.ydAwards?.length) body.appendChild(el('div','yd-unlock','✦ '+run.ydAwards.join(' · ')));
       waveChart(panel(body, L('Esencja z fal', 'Essence per wave'), L('kreska: porcja serca', "tick: the heart's share")), run.waves, run.wave);
       m.fun = m.fun || waveFun();
       if (m.fun.length) {
@@ -1478,7 +1195,7 @@
         m.fun.forEach(f => { const d = el('div', 'fs'); d.appendChild(el('span', null, f.l)); d.appendChild(el('b', null, f.v)); d.appendChild(el('small', null, f.d)); fr.appendChild(d); });
         body.appendChild(fr);
       }
-      const nx = run.crystals > 0 && run.nextFor === run.wave + 1 ? run.next : null;
+      const nx = !run.demoDone && run.crystals > 0 && run.nextFor === run.wave + 1 ? run.next : null;
       if (nx && nx.length) {
         const lv = nx.map(e => e.lvl), lo = Math.min(...lv), hi = Math.max(...lv), g = run.guild;
         const fogN = nx.some(e => e.fog) && !mods.revealAll, om = OMENS[run.omens && run.omens[run.wave + 1]];
@@ -1499,22 +1216,23 @@
       row.appendChild(go); row.appendChild(end); foot.appendChild(row);
     } else {
       const pu = run.pendingUpgrades, fp = pu.length + (run.freePicks || 0), alive = run.crystals > 0 && !(run.wave === RUN_WAVES && !run.won);
-      const nb = btn('primary', run.crystals > 0 ? L('Dalej: sklep', 'Next: shop') : L('Dalej', 'Next'), alive && fp ? L('darmowe karty: ', 'free cards: ') + fp + (pu.some(p => p.src === 'boss') ? L(', w tym legendarna', ', one legendary') : '') : null, () => { closeModal(); afterSummary(); });
+
+      const nb = btn('primary', run.demoDone ? L('Koniec dema','Finish demo') : run.crystals > 0 ? L('Dalej: sklep', 'Next: shop') : L('Dalej', 'Next'), !run.demoDone && alive && fp ? L('darmowe karty: ', 'free cards: ') + fp + (pu.some(p => p.src === 'boss') ? L(', w tym legendarna', ', one legendary') : '') : null, () => { closeModal(); afterSummary(); });
       nb.id = 'wave-next'; foot.appendChild(nb);
     }
     const mr = el('div', 'minirow'), dn = el('p', 'note', '');
     const det = el('button', 'mini' + (m.details ? '' : ' strong'), m.details ? L('‹ Wróć', '‹ Back') : L('Szczegóły', 'Details')); det.type = 'button'; det.id = 'wave-details';
     det.addEventListener('click', () => { m.details = !m.details; card.classList.remove('enter'); card.innerHTML = ''; renderWave(card, m); });
     mr.appendChild(det);
-    if (run.crystals > 0 && !won) { const sq = el('button', 'mini', L('Wyjdź', 'Save & exit')); sq.type = 'button'; sq.title = L('Zapisz run i wróć do menu', 'Save the run and go to the menu'); sq.addEventListener('click', () => { saveRun('summary'); closeModal(); openModal({ type: 'start' }); }); mr.appendChild(sq); }
+    if (run.crystals > 0 && !won) { const sq = el('button', 'mini', L('Zapisz i wyjdź', 'Save & exit')); sq.type = 'button'; sq.title = L('Zapisz run i wróć do menu', 'Save the run and go to the menu'); sq.addEventListener('click', () => { saveRun('summary'); closeModal(); openModal({ type: 'start' }); }); mr.appendChild(sq); }
     if (run.crystals > 0 && !won) {
       const q = el('button', 'mini', L('Zakończ run', 'End run')); q.type = 'button';
-      q.addEventListener('click', () => { if (!q.dataset.sure) { q.dataset.sure = '1'; q.textContent = L('Na pewno?', 'Sure?'); return; } closeModal(); endRun(L('Run zakończony po fali ' + run.wave + '.', 'You ended the run after wave ' + run.wave + '.'), 'quit'); });
+      q.addEventListener('click', () => { if (!q.dataset.sure) { q.dataset.sure = '1'; q.textContent = L('Zakończyć bez powrotu?', 'End for good?'); return; } closeModal(); endRun(L('Run zakończony po fali ' + run.wave + '.', 'You ended the run after wave ' + run.wave + '.'), 'quit'); });
       mr.appendChild(q);
     }
     foot.appendChild(mr);
     dn.textContent = m.logNote || L('Zapisuję falę...', 'Saving the wave...'); if (m.details) foot.appendChild(dn);   // 1.27: the save note is for testers: only under Szczegóły
-    if (!m.logNote) Promise.resolve(run.lastLog).then(() => { m.logNote = (logText(run.logState) || '') + L(' Run zapisany w tej przeglądarce.', ' Run saved in this browser.'); if (dn.isConnected) dn.textContent = m.logNote; });
+    if (!m.logNote) Promise.resolve(run.lastLog).then(() => { m.logNote = (logText(run.logState) || '') + L(' Run zapisany na tym urządzeniu.', ' Run saved locally.'); if (dn.isConnected) dn.textContent = m.logNote; });
     if (won && !m.pushed) { m.pushed = true; pushLog(null); }
   }
   // Szczegóły: where the Esencja came from, then four views in one box (what comes next, the heroes, the elements, the numbers)
@@ -1540,7 +1258,7 @@
       if (H && H.ate) frow(list, L('Serce chciało ' + H.need + ' Esencji. Fala dała ' + fmtE(fl.score) + ', z sakiewki wzięło ' + fmtE(H.tookPurse || 0) + '. Za mało: pękł kryształ.', 'The heart wanted ' + H.need + ' Essence. The wave gave ' + fmtE(fl.score) + ', your purse ' + fmtE(H.tookPurse || 0) + '. Not enough: a crystal broke.'), 'heart');
       else if (H && !H.fedWave) frow(list, L('Serce chciało ' + H.need + ' Esencji, fala dała ' + fmtE(fl.score) + '. Brakujące ' + fmtE(H.tookPurse || 0) + ' wzięło z Twojej sakiewki' + (H.credit ? ' (Kredyt krwi: Głód następnej fali +' + H.credit + ')' : '') + '.', 'The heart wanted ' + H.need + ' Essence, the wave gave ' + fmtE(fl.score) + '. It took the missing ' + fmtE(H.tookPurse || 0) + ' from your purse' + (H.credit ? ' (Blood Credit: next Hunger +' + H.credit + ')' : '') + '.'), 'heart');
       else if (H) frow(list, L('Serce wzięło pierwsze ' + H.need + ' Esencji' + (H.fedAt != null ? ' (syte w ' + mmss(H.fedAt) + ')' : '') + ', potem Daninę ' + fmtE(H.tithe || 0) + ' do Nasycenia. Reszta trafiła do Ciebie.', 'The heart took the first ' + H.need + ' Essence' + (H.fedAt != null ? ' (full at ' + mmss(H.fedAt) + ')' : '') + ', then a Tithe of ' + fmtE(H.tithe || 0) + ' for Satiety. The rest went to you.'), 'heart');
-      if (run.wave < RUN_WAVES || run.won) frow(list, L('Fala ' + (run.wave + 1) + ': poziom ok. ' + Math.round(waveBase(run.wave + 1)) + (nb ? ', prowadzi ' + (nb === 'final' ? 'bohater z przepowiedni' : 'czempion') : '') + '.', 'Wave ' + (run.wave + 1) + ': about level ' + Math.round(waveBase(run.wave + 1)) + (nb ? ', led by ' + (nb === 'final' ? 'the hero of the prophecy' : 'a champion') : '') + '.'), 'wave');
+      if (!run.demoDone && (run.wave < RUN_WAVES || run.won)) frow(list, L('Fala ' + (run.wave + 1) + ': poziom ok. ' + Math.round(waveBase(run.wave + 1)) + (nb ? ', prowadzi ' + (nb === 'final' ? 'bohater z przepowiedni' : 'czempion') : '') + '.', 'Wave ' + (run.wave + 1) + ': about level ' + Math.round(waveBase(run.wave + 1)) + (nb ? ', led by ' + (nb === 'final' ? 'the hero of the prophecy' : 'a champion') : '') + '.'), 'wave');
       if (run.guild && run.crystals > 0) frow(list, L('Gildia ', 'The guild ') + run.guild.text, 'wave');
       if (hungerNeed(run.wave + 1)) frow(list, L('Następna fala: serce chce ' + hungerNeed(run.wave + 1) + ' Esencji (w sakiewce masz ' + Math.floor(run.essence) + '). Trzymaj bohaterów w lochu jak najdłużej.', 'Next wave: the heart wants ' + hungerNeed(run.wave + 1) + ' Essence (your purse: ' + Math.floor(run.essence) + '). Keep heroes in the dungeon as long as you can.'), 'heart');
       frow(list, L('Esencja: +' + run.lastIncome + ' po fali' + (run.lastInterest ? ' (odsetki ' + run.lastInterest + ')' : '') + ', masz ' + Math.floor(run.essence) + '.', 'Essence: +' + run.lastIncome + ' after the wave' + (run.lastInterest ? ' (interest ' + run.lastInterest + ')' : '') + ', you have ' + Math.floor(run.essence) + '.'), 'ess');
@@ -1572,8 +1290,13 @@
       if (!rows.length) frow(list, L('Żaden element nic nie dał w tej fali.', 'No element earned anything this wave.'));
     } else {
       const cell = (label, v) => { const c = el('div', 'cell'); c.appendChild(el('span', null, label)); c.appendChild(el('b', null, String(v))); list.appendChild(c); };
+      if (combatMode()==='classic') {
       cell(L('Krytyk / draśn. / pudło', 'Crit / graze / miss'), s.checkCrit + ' / ' + s.checkOk + ' / ' + s.checkMiss);
       cell(L('Ciosy z pamięci', 'Hits from memory'), String(s.memFires || 0));
+      } else {
+        cell(L('Automatyczne aktywacje', 'Automatic triggers'), s.autoFires||0);
+
+      }
       cell(L('Najwyższe combo', 'Top combo'), '×' + fmt2(1 + 0.25 * (s.maxCombo - 1)));
       cell(L('Łup: zobaczony / zabrany', 'Loot: seen / taken'), s.lootSeen + ' / ' + s.loot);
       cell(L('Rozbrojone / odczynione', 'Disarmed / dispelled'), s.disarmed + ' / ' + s.blessed);
@@ -1637,7 +1360,8 @@
     // that stays until Rozumiem or until a card is taken (it was a message over the big button, fading after 2 s)
     if (run.tutorial && !run.shopTipDone) {
       const tip = el('div', 'shoptip'); tip.id = 'shop-tip';
-      tip.appendChild(el('div', null, L('Po każdej fali jedna karta jest za darmo. Kolejne kupujesz za Esencję. Karta trafia do talii na dole i działa do końca runu. Odblokowanie (fioletowy pasek) daje na stałe nową pułapkę albo potwora.', 'After every wave one card is free. More cost Essence. A card goes to your deck below and works for the rest of the run. An unlock (purple bar) gives you a new trap or monster for good.')));
+      tip.appendChild(el('div', null, L('Wybierz kartę na ten run. Nowe projekty kupisz w biurze za Korony.',
+        'Choose a boost for this run. New blueprints cost Crowns in the office.')));
       const row = el('div', 'crow'); row.appendChild(el('span', 'step', L('Samouczek', 'Tutorial')));
       const ok = el('button', 'next', L('Rozumiem', 'Got it')); ok.type = 'button'; ok.id = 'shop-tip-ok'; ok.addEventListener('click', () => { run.shopTipDone = true; rerender(); }); row.appendChild(ok);
       tip.appendChild(row); card.appendChild(tip);
@@ -1731,7 +1455,7 @@
       dt.appendChild(el('span', 'ok', L('Runa rodu · poziom ', 'Family Rune · level ') + lv + ' → ' + (lv + 1) + ' (max ' + RUNE_MAX + ')'));
       const nm = el('b', null, F.glyph + ' ' + F.name); nm.style.color = F.color; dt.appendChild(nm);
       const tx = el('span', 'tx', f === 'treasure' ? L('Łup podbija chciwość o 8% mocniej.', 'Loot raises greed 8% more.') : L('Elementy rodziny: +8% mocy, -4% odnowienia.', 'Family elements: +8% power, -4% cooldown.'));
-      tx.appendChild(el('small', 'fine', F.items.filter(t => ITEMS[t]).map(t => ITEMS[t].name).join(', ') + L('. Działa od razu, bez miejsca w talii.', '. Works at once, takes no deck slot.')));
+      tx.appendChild(el('small', 'fine', F.items.filter(t => ITEMS[t] && onbOk(t)).map(t => ITEMS[t].name).join(', ') + L('. Działa od razu, bez miejsca w talii.', '. Works at once, takes no deck slot.')));
       dt.appendChild(tx);
       dbuy('rune-buy', fl.essence < c ? L('Za mało (', 'Not enough (') + c + ')' : L('Kup za ' + c + ' Esencji', 'Buy for ' + c + ' Essence'), fl.essence < c, null, () => { const r = runeBuy(); m.pick = null; m.msg = r === 'ok' ? L('Runa rodu: ' + F.name + ', poziom ' + (lv + 1) + '.', 'Family Rune: ' + F.name + ', level ' + (lv + 1) + '.') : L('Za mało Esencji.', 'Not enough Essence.'); rerender(); });
     } else dt.appendChild(el('span', 'tx empty', L('Wszystko kupione. Odśwież ofertę albo wróć do budowy.', 'All bought. Refresh the offer or go back to building.')));
@@ -1757,12 +1481,11 @@
         stage.appendChild(sh);
       }
     }
-    // refresh, refresh for an ad: two buttons that are always there (1.05, author: crystals are no longer bought back for Esencja)
+    // Refresh offers with Essence only.
     const acts = el('div', 'acts');
     const act = (id, title, sub, off, fn) => { const b = el('button'); b.type = 'button'; b.id = id; b.appendChild(el('b', null, title)); b.appendChild(el('span', / (Esencji|Essence)$/.test(sub) ? 'ess' : null, sub)); b.disabled = !!off; b.addEventListener('click', fn); acts.appendChild(b); return b; };
     const rc = rerollCost();
     act('shop-reroll', L('Odśwież', 'Refresh'), rc ? rc + L(' Esencji', ' Essence') : L('gratis', 'free'), fl.essence < rc, () => { if (shopReroll(false, heartView)) { m.pick = null; m.sel = null; m.msg = L('Nowa oferta.', 'New offer.'); } else m.msg = L('Za mało Esencji na odświeżenie.', 'Not enough Essence to refresh.'); rerender(); });
-    act('shop-ad', L('Za reklamę', 'Watch ad'), run.shop.ad ? L('już użyte', 'used') : L('odśwież raz', 'one refresh'), run.shop.ad, () => { shopReroll(true, heartView); m.pick = null; m.sel = null; m.msg = L('Nowa oferta (reklama, symulacja).', 'New offer (ad, simulated).'); rerender(); });
     body.appendChild(acts);
     // the deck and the stash: every slot has its place, empty ones too
     const dk = panel(body, L('Talia ', 'Deck ') + deckUsed() + '/' + run.deckSize + (run.deck.length > deckUsed() ? L(' · ♥ Serce ', ' · ♥ Heart ') + (run.deck.length - deckUsed()) : ''), L('schowek ', 'stash ') + run.stash.length + '/' + stashCap() + L(' · karty tu nie działają', ' · cards here are inactive'), 'deckp');
@@ -1821,7 +1544,7 @@
     m.wasBest = wasBest;
     const isBest = run.total > wasBest && run.total > 0;
     if (run.result === 'win') card.classList.add('vic');
-    scrHead(card, L('Koniec runu · ', 'Run over · ') + mmss(dur), run.result === 'win' ? L('Zwycięstwo', 'Victory') : run.result === 'quit' ? L('Run przerwany', 'Run ended') : L('Loch upadł', 'Your dungeon fell'), String(Math.round(run.total)), L('Esencji w runie', 'Essence this run'), [run.total, v => String(Math.round(v))]);
+    scrHead(card, L('Koniec runu · ', 'Run over · ') + mmss(dur), run.demoDone ? L('Demo ukończone','Demo complete') : run.result === 'win' ? L('Zwycięstwo', 'Victory') : run.result === 'quit' ? L('Run przerwany', 'Run ended') : L('Loch upadł', 'Your dungeon fell'), String(Math.round(run.total)), L('Esencji w runie', 'Essence this run'), [run.total, v => String(Math.round(v))]);
     const body = el('div', 'scr-body'); card.appendChild(body);
     body.appendChild(el('p', 'note', run.reason + (run.endless > 0 ? L(' Fale bez końca po zwycięstwie: ', ' Endless waves after the win: ') + run.endless + '.' : '')));
     const rk = rankOf(run.total), rr = el('div', 'rankrow'), pill = el('div', 'rank', L('Ranga: ', 'Rank: ') + rk.name);
@@ -1841,14 +1564,14 @@
     if (run.deck.length) frow(list, L('Talia: ', 'Deck: ') + run.deck.map(id => UPG[id] ? UPG[id].name : id).join(', ') + '.');
     frow(list, L('Rekordy na tym urządzeniu: ' + Math.round(rec.best) + ' Esencji w runie · najdalej fala ' + rec.wave + ' · wygrane ' + rec.wins + ' z ' + rec.runs + '.', 'Records on this device: ' + Math.round(rec.best) + ' Essence in a run · furthest wave ' + rec.wave + ' · wins ' + rec.wins + ' of ' + rec.runs + '.'));
     fitList(list);
+    reportButton(body);
     const foot = el('div', 'scr-foot'); card.appendChild(foot);
     const row = el('div', 'row');
     const again = btn('primary', L('Jeszcze raz', 'Play again'), null, () => { closeModal(); if (onbStage() <= 4) startGuided(); else newRun(false); }); again.id = 'end-again';   // 1.12.1: the first runs go on in order
+    foot.appendChild(el('div','yd-unlock','♛ +'+(run.ydCoins||0)+L(' z tej gry',' this run')));
+    row.appendChild(btn('',L('Biuro','Office'),'♛ '+ydStore().coins,()=>{closeModal();openModal({type:'start'});ydOffice($('#card'))}));
     row.appendChild(again); row.appendChild(btn('', 'Menu', null, () => { closeModal(); openModal({ type: 'start' }); })); foot.appendChild(row);
-    const mr = el('div', 'minirow'), dn = el('p', 'note', m.logNote || L('Zapisuję wynik do analizy...', 'Saving the result for analysis...'));
-    const db = el('button', 'mini', L('Pobierz wyniki (.json)', 'Download results (.json)')); db.type = 'button'; db.addEventListener('click', () => downloadRun(dn)); mr.appendChild(db);
-    foot.appendChild(mr); foot.appendChild(dn);
-    if (!m.pushed) { m.pushed = true; pushLog(null).then(res => { m.logNote = res === 'ok' ? L('Wynik zapisany. Claude może go przeanalizować przy balansie.', 'Result saved. Claude can analyse it for balancing.') : logText(res); if (dn.isConnected) dn.textContent = m.logNote; }); }
+    if (run.demoDone) foot.appendChild(el('div','yd-unlock',L('Pełna gra ma 10 fal i tryb bez końca.', 'The full game has 10 waves and an endless mode.')));
   }
   // 1.05: buying a crystal back for Esencja is gone (only a card, Żarłoczne serce, or the continue after a lost run give one back);
   // kept for old tests only, nothing in the game calls it
@@ -1951,7 +1674,7 @@
   }
   function addEss(n) { fl.essence += n; run.essence = fl.essence; updateTray(); }
   function applyUpgrade(u) {
-    if (u.kind === 'unlock') { run.unlocked.add(u.unlock); saveFound(u.unlock); }   // 1.14: for good, in later runs too
+    if (!u || u.kind==='unlock') return;
     else if (u.kind === 'instant') { const c0 = run.crystals; u.apply(); crystalEv(run.crystals - c0, 'card', u.id); }   // 1.24 (D, P0-2): Żarłoczne serce, Pakt
     else if (fuses(u)) fuseCard(u.id);   // 1.24: the second copy fuses with the first
     else { deckAdd(u.id); recomputeMods(); }   // 1.27.5: ordinary cards before the gift cards
@@ -1991,7 +1714,7 @@
     m.picks.forEach(u => ch.appendChild(cardBtn(u, () => takeCard(card, m, u))));
     box.appendChild(ch);
     if (!fl.rerolled && !(src && src.rerolled)) {
-      const rb = el('button', 'link', L('Losuj ponownie (reklama, raz na falę)', 'Reroll (ad, once per wave)')); rb.type = 'button';
+      const rb = el('button', 'link', L('Losuj ponownie (raz na falę)', 'Reroll (once per wave)')); rb.type = 'button';
       rb.addEventListener('click', () => { fl.rerolled = true; if (src) { src.rerolled = true; src.picks = null; } m.picks = null; box.innerHTML = ''; renderPickSection(box, card, m); });
       box.appendChild(rb);
     }
@@ -2001,7 +1724,7 @@
     const src = (m && m.src) || {};
     card.appendChild(el('div', 'sub', pickSub(src)));
     card.appendChild(el('h2', null, L('Wybierz kartę', 'Pick a card')));
-    if (run.tutorial && !run.upgrades.length) card.appendChild(el('p', 'tipnote', L('Twoja pierwsza karta! Trafia do talii (' + slotsTxt(run.deckSize) + ') i działa w każdej fali, dopóki jej nie sprzedasz. Odblokowanie (fioletowa ramka) daje nową pułapkę albo potwora i nie zajmuje miejsca. Talia jest w zakładce Talia.', 'Your first card! It goes to your deck (' + run.deckSize + ' slots) and works every wave until you sell it. An unlock (purple frame) gives a new trap or monster and takes no slot. Your deck is in the Deck tab.')));
+    if (run.tutorial && !run.upgrades.length) card.appendChild(el('p','tipnote',L('Wzmocnienia trafiają do talii i działają do końca gry lub sprzedaży karty.', 'Boosts stay in your deck until you sell them or finish the run.')));
     card.appendChild(el('p', 'note', L('Talia: ' + run.deck.length + ' z ' + run.deckSize + '. Druga kopia karty łączy się z pierwszą w ★ (jedno miejsce, moc ×2,5 i cecha).', 'Deck: ' + run.deck.length + ' of ' + run.deckSize + '. A second copy fuses with the first into ★ (one slot, ×2.5 power and a trait).')));   // 1.24
     const box = el('div'); renderPickSection(box, card, m); card.appendChild(box);
     card.appendChild(el('p', 'note', L('Kartę dostajesz za każdą przetrwaną falę. Im dalej, tym częściej trafiają się rzadkie i legendarne.', 'You get a card for every wave you hold. The further you go, the more often rare and legendary ones show up.')));
@@ -2057,7 +1780,7 @@
     const c = upgCost(it); if (fl.phase !== 'build' || !ACTIVE[it.type] || (it.lvl || 1) >= 3 || fl.essence < c) return false;
     if (!noUndo) pushUndo(L('ulepszenie: ', 'upgrade: ') + ITEMS[it.type].name);
     const was = it.lvl || 1;
-    fl.essence -= c; it.spent = (it.spent || ITEMS[it.type].cost) + c; it.lvl = was + 1;
+    fl.essence -= c; it.spent = (it.spent ?? ITEMS[it.type].cost) + c; it.lvl = was + 1;
     if (it.lvl === 3) it.branch = branch === 'B' && TRAITS_B[it.type] ? 'B' : 'A';
     if (mods.heartMem && it.memRes && it.memLvl === was) it.memLvl = it.lvl;   // 1.26 Pamięć serca
     if (MONSTERS[it.type]) { const k = LVL_MON[it.lvl] / LVL_MON[was]; it.max = Math.round(it.max * k); it.hp = it.max; it.power *= k; if (it.baseMax) it.baseMax = Math.round(it.baseMax * k); }
@@ -2141,7 +1864,10 @@
     if (!it || fl.phase !== 'build') { card.appendChild(el('p', null, L('Tego elementu już tu nie ma.', 'This element is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
     const T = ITEMS[it.type], lvl = it.lvl || 1, up = !!ACTIVE[it.type], tr = TRAITS[it.type], loot = isLoot(it.type);
     card.appendChild(el('div', 'sub', (BUILDINGS[it.type] ? L('Obiekt', 'Object') : MONSTERS[it.type] ? L('Potwór', 'Monster') : TRAPS[it.type] ? L('Pułapka', 'Trap') : loot ? (it.dropped ? L('Łup po bohaterze', 'Dropped by a hero') : L('Łup', 'Loot')) : 'Element') + (up ? L(' · poziom ' + lvl + ' z 3', ' · level ' + lvl + ' of 3') : '')));
-    card.appendChild(el('h2', null, T.name + (lvl > 1 ? ' ' + 'I'.repeat(lvl) : '')));
+    const head=el('div','yd-item-head'),preview=ydLevelPreview(it);
+    if(preview)head.append(preview);
+    head.append(el('h2',null,T.name+(up?' '+['','I','II','III'][lvl]+(lvl===3?' '+(it.branch||'A'):''):'')));
+    card.append(head);
     if (tagChips(it.type).length) { const tr0 = tagRow(it.type); tr0.classList.add('sheettags'); card.appendChild(tr0); }   // 1.27.6
     if (up) {   // what it did last wave: the quickest way to see what deserves an upgrade
       const s = (it.lf === undefined ? L('Nowy: jeszcze nie walczył.', 'New: has not fought yet.') : it.lf === 0 ? L('Ostatnia fala: ani razu nie zadziałał.', 'Last wave: never fired.') :
@@ -2160,12 +1886,12 @@
     const d = el('details'); d.appendChild(el('summary', null, L('Opis', 'Description')));
     d.appendChild(el('p', null, T.desc));
     if (T.more) d.appendChild(el('p', 'note', T.more));   // 1.27: the details under the one-line description
-    if (up) d.appendChild(el('p', 'note', L('Moc teraz: ', 'Power now: ') + (TRAPS[it.type] ? '×' + fmt2(LVL_POW[lvl]) : L('HP i siła ×', 'HP and strength ×') + fmt2(LVL_MON[lvl])) + '. ' + (lvl >= 3 && branchTrait(it) ? L('Cecha ', 'Trait ') + (it.branch || 'A') + ': ' + branchTrait(it)[0] + ' (' + branchTrait(it)[1] + ').' : tr ? L('Poziom 3 daje cechę do wyboru: A ', 'Level 3 adds a trait of your choice: A ') + tr[0] + ' (' + tr[1] + ')' + (TRAITS_B[it.type] ? L(' albo B ', ' or B ') + TRAITS_B[it.type][0] + ' (' + TRAITS_B[it.type][1] + ')' : '') + '.' : '') + L(' Ulepszenie nie zajmuje miejsca w pokoju. Wyższy poziom pułapki poszerza strefy skill checku.', ' Upgrades take no room space. A higher trap level widens the skill check zones.')));
+    if (up) d.appendChild(el('p', 'note', L('Moc teraz: ', 'Power now: ') + (TRAPS[it.type] ? '×' + fmt2(LVL_POW[lvl]) : L('HP i siła ×', 'HP and strength ×') + fmt2(LVL_MON[lvl])) + '. ' + (lvl >= 3 && branchTrait(it) ? L('Cecha ', 'Trait ') + (it.branch || 'A') + ': ' + branchTrait(it)[0] + ' (' + branchTrait(it)[1] + ').' : tr ? L('Poziom 3 daje cechę do wyboru: A ', 'Level 3 adds a trait of your choice: A ') + tr[0] + ' (' + tr[1] + ')' + (TRAITS_B[it.type] ? L(' albo B ', ' or B ') + TRAITS_B[it.type][0] + ' (' + TRAITS_B[it.type][1] + ')' : '') + '.' : '') + L(' Ulepszenie nie zajmuje miejsca w pokoju.', ' Upgrades take no room space.')+(TRAPS[it.type] && combatMode()==='classic'?L(' Wyższy poziom pułapki poszerza strefy skill checku.', ' A higher trap level widens the skill check zones.'):'')));
     if (rt) d.appendChild(el('p', 'note', L('Pokój: ', 'Room: ') + RT_INFO[rt].name + '. ' + ITEMS[RT_INFO[rt].item].desc.replace(/^[^\s:]+ \([^)]*\): /, '').replace(/ (Stuknij znacznik pokoju|Tap the room marker)\.$/, '')));
     if (KIND_OF[it.type] && inKind(it)) d.appendChild(el('p', 'note', L('Komnata: ', 'Lair: ') + KIND_INFO[KIND_OF[it.type]].name + '. ' + (lvl >= 3 ? L('Ma już 3. poziom, więc komnata daje mu +', 'Already level 3, so the lair gives it +') + Math.round((KIND_POW - 1) * 100) + L('% mocy.', '% power.') : L('Cecha 3. poziomu działa bez ulepszania', 'Its level 3 trait works without upgrading') + (tr ? ': ' + tr[0] + ' (' + tr[1] + ')' : '') + '.')));
     else if (KIND_OF[it.type]) d.appendChild(el('p', 'note', L('Pasuje do komnaty: ' + KIND_INFO[KIND_OF[it.type]].name + ' (zakładka Loch, Komnaty). Tam ma cechę 3. poziomu bez ulepszania.', 'Fits a lair: ' + KIND_INFO[KIND_OF[it.type]].name + ' (Dungeon tab, Lairs). There it gets its level 3 trait without upgrading.')));
     if (it.dropped) d.appendChild(el('p', 'note', L('Łup po bohaterach nic Cię nie kosztował, więc zdjęcie nic nie zwraca. Możesz go przenieść.', 'Dropped loot cost you nothing, so removing it refunds nothing. You can move it.')));
-    if (it.lf === undefined || !up) d.open = true;
+    if (!up && innerHeight>=600) d.open = true;
     card.appendChild(d);
     const row = el('div', 'row');
     if (up && lvl < 3) {
@@ -2203,9 +1929,9 @@
     const T = ITEMS[it.type], A = TRAITS[it.type], B = TRAITS_B[it.type], c = many ? upgradeAllCost(all) : upgCost(it), poor = fl.essence < c, kind = KIND_OF[it.type] && inKind(it);
     card.appendChild(el('div', 'sub', T.name + (many ? ' × ' + all.length : '') + L(' · poziom 3 · ', ' · level 3 · ') + c + L(' Esencji', ' Essence')));
     card.appendChild(el('h2', null, L('Wybierz cechę', 'Pick a trait')));
-    card.appendChild(el('p', 'note', L('Moc rośnie tak samo, różni się tylko cecha. Wyboru nie cofniesz (chyba że zdejmiesz element).', "Power grows the same way, only the trait differs. You can't undo the choice (unless you remove the element).") + (kind ? L(' Komnata i tak daje mu cechę A: wybierz B, a będzie miał obie.', ' Its lair already gives it trait A: pick B and it gets both.') : '')));
+    card.appendChild(el('p', 'note', L('Ten sam wzrost mocy, inny wygląd i zdolność.', "Same power boost, different looks and abilities.") + (kind ? L(' Komnata i tak daje mu cechę A: wybierz B, a będzie miał obie.', ' Its lair already gives it trait A: pick B and it gets both.') : '')));
     const box = el('div', 'choices branch');
-    [['A', A], ['B', B]].forEach(([k, t]) => { if (!t) return; const b = btn(k === 'B' ? 'gold' : '', k + ': ' + t[0], t[1], () => { if (many ? upgradeAll(it, k) : upgradeItem(it, k)) { closeModal(); setHint(T.name + L(': poziom 3, ', ': level 3, ') + t[0] + '.'); if (m.back) openModal(m.back); } }); b.id = 'branch-' + k; b.disabled = poor; box.appendChild(b); });
+    [['A', A], ['B', B]].forEach(([k, t]) => { if (!t) return; const b = btn(k === 'B' ? 'gold' : '', k + ': ' + t[0], t[1], () => { if (many ? upgradeAll(it, k) : upgradeItem(it, k)) { closeModal(); setHint(T.name + L(': poziom 3, ', ': level 3, ') + t[0] + '.'); if (m.back) openModal(m.back); } }); b.id = 'branch-' + k; const img=ydLevelPreview(it,3,k);if(img)b.prepend(img);b.disabled = poor; box.appendChild(b); });
     card.appendChild(box);
     card.appendChild(btn('primary', poor ? L('Za mało Esencji (', 'Not enough Essence (') + c + ')' : L('Anuluj', 'Cancel'), null, () => { closeModal(); if (m.back) openModal(m.back); }));
   }
@@ -2261,6 +1987,8 @@
     if (e.type === 'priest' && live) statTile(tiles, live.faith + '/' + live.faithMax, L('wiara', 'faith'));
     else statTile(tiles, String((live ? live.inv : e.inv).length), L('przedmioty', 'items'));
     card.appendChild(tiles);
+    ydInspect(card,h);
+    const exit=ydButton(card,'yd-hero-close','×',()=>window.yatdBack(),'yd-x');exit.setAttribute('aria-label',L('Zamknij','Close'));
     const ul = el('ul', 'conseq');
     const add = t => { if (t) ul.appendChild(el('li', null, t)); };
     if (live) {
@@ -2296,7 +2024,7 @@
     if (live && live.gold) il.appendChild(el('li', null, L('Sakwa: ' + live.gold + ' ' + plural(live.gold, 'moneta', 'monety', 'monet') + ' (spowalnia).', 'Pouch: ' + live.gold + (live.gold === 1 ? ' coin' : ' coins') + ' (slows them down).')));
     { const ld = loadOf(h), cy = carryOf(h), f1 = v => dec(v.toFixed(1)); il.appendChild(el('li', null, L('Ciężar: ', 'Load: ') + f1(ld) + ' / ' + f1(cy) + ' kg' + (burden(h) < 1 ? L(' (zwalnia)', ' (slowed)') : '') + '.')); }   // 1.20 Udźwig
     if (live && live.fled && !live.dead && (live.loot || live.gold)) il.appendChild(el('li', null, L((fem ? 'Zabrała' : 'Zabrał') + ' z lochu: ' + (live.loot || 0) + ' łupu, ' + (live.gold || 0) + ' monet.', 'Took from the dungeon: ' + (live.loot || 0) + ' loot, ' + (live.gold || 0) + ' coins.')));
-    card.appendChild(il);
+    il.classList.add('yd-gear');card.appendChild(il);
     if (live && !live.queued) {
       const db = Object.entries(live.dmgBy || {}).filter(x => x[1] >= 1).map(x => DMG_TYPES[x[0]] + ' ' + Math.round(x[1])).join(', ');
       const fb = Object.entries(live.fearBy || {}).filter(x => x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => fearSrcName(x[0]) + ' ' + Math.round(x[1])).join(', ');
@@ -2310,15 +2038,10 @@
   function renderHungerTip(card) {
     card.appendChild(el('div', 'sub', L('Fala 2', 'Wave 2')));
     card.appendChild(el('h2', null, L('Serce jest głodne', 'The heart is hungry')));
-    card.appendChild(el('p', 'lead', L('Od tej fali serce zjada pierwsze porcje Esencji z każdej fali, aż się naje: teraz ' + hungerNeed(run.wave) + ', potem coraz więcej. Reszta jest Twoja.', "From now on the heart eats the first share of every wave's Essence until it is full: " + hungerNeed(run.wave) + ' now, more later. The rest is yours.')));
-    const ul = el('ul', 'conseq');
-    L(['Pasek ♥ u góry napełnia się w trakcie fali. Pełny pasek: serce jest syte.',
-     'Fala dała za mało? Serce weźmie brak z Twojej sakiewki. Kryształ pęka dopiero wtedy, gdy sakiewka nie wystarczy.',
-     'Zostawiaj więc trochę Esencji na następną falę. Stuknij serce u góry, żeby zobaczyć, ile chce.'],
-     ['The ♥ bar at the top fills during the wave. When the bar is full, so is the heart.',
-     "Did the wave bring too little? The heart takes the rest from your purse. A crystal breaks only if your purse can't cover it.",
-     'So keep some Essence for the next wave. Tap the heart at the top to see how much it wants.']).forEach(t => ul.appendChild(el('li', null, t)));
-    card.appendChild(ul);
+    const cost = hungerNeed(run.wave);
+    card.appendChild(el('p', 'lead', L('Zdobądź w tej fali ' + cost + ' Esencji, żeby nakarmić serce.', 'Earn ' + cost + ' Essence this wave to feed your heart.')));
+    card.appendChild(el('p', null, L('Brakującą część serce zabierze z Twoich zapasów. Jeśli ich zabraknie, stracisz kryształ. Stuknij ♥, by sprawdzić głód.',
+      'The heart takes any shortfall from your reserves. If you run out, a crystal breaks. Tap ♥ to check hunger.')));
     card.appendChild(btn('primary', L('Rozumiem', 'Got it'), null, closeModal));
   }
   // The breach, tapped between waves: what it means and the patch.
@@ -2418,26 +2141,8 @@
     card.appendChild(el('div', 'sub', L('Serce lochu gaśnie', 'Your heart is fading')));
     const ate = fl.hunger && fl.hunger.ate;
     card.appendChild(el('h2', null, ate ? L('Serce zjadło ostatni kryształ', 'The heart ate its last crystal') : L('Ostatni kryształ skradziony', 'The last crystal is stolen')));
-    card.appendChild(el('p', null, (ate ? L('Fale nie dały sercu dość Esencji, więc zjadło samo siebie.', 'The waves did not feed the heart enough Essence, so it ate itself.') : L('Bohaterowie wynieśli wszystkie kryształy.', 'The heroes carried out every crystal.')) + L(' W pełnej grze tu będzie reklama: po obejrzeniu kryształ wraca i grasz dalej (raz na run).', ' In the full game an ad goes here: watch it, get a crystal back and play on (once a run).')));
-    const row = el('div', 'row');
-    if (!run.continueUsed) {
-      let gu = null;
-      const rv = btn('primary', L('Kontynuuj z 1 kryształem', 'Continue with 1 crystal'), L('symulacja reklamy', 'simulated ad'), () => {
-        rv.disabled = true; if (gu) gu.disabled = true;
-        let n = 3; rv.querySelector('b').textContent = L('Reklama... ', 'Ad... ') + n;
-        const timer = setInterval(() => {
-          n--;
-          if (n > 0) { rv.querySelector('b').textContent = L('Reklama... ', 'Ad... ') + n; return; }
-          clearInterval(timer);
-          { const c0 = run.crystals; run.continueUsed = true; run.crystals = 1; run.maxCrystals = Math.max(run.maxCrystals, 1); crystalEv(run.crystals - c0, 'other', 'continue'); }   // 1.24 (D, P0-2): the rewarded ad
-          closeModal(); proceedToBuild(); setHint(L('Serce znowu bije. Nie zmarnuj tego.', 'Your heart beats again. Make it count.'));
-        }, 700);
-      });
-      row.appendChild(rv);
-      gu = btn('', L('Zakończ run', 'End run'), null, () => { closeModal(); endRun(ate ? L('Serce zjadło ostatni kryształ.', 'The heart ate its last crystal.') : L('Bohaterowie wynieśli wszystkie kryształy.', 'The heroes carried out every crystal.'), 'end'); });
-      row.appendChild(gu);
-    } else row.appendChild(btn('primary', L('Zakończ run', 'End run'), null, () => { closeModal(); endRun(ate ? L('Serce zjadło ostatni kryształ.', 'The heart ate its last crystal.') : L('Bohaterowie wynieśli wszystkie kryształy.', 'The heroes carried out every crystal.'), 'end'); }));
-    card.appendChild(row);
+    card.appendChild(el('p', null, (ate ? L('Fale nie dały sercu dość Esencji, więc zjadło samo siebie.', 'The waves did not feed the heart enough Essence, so it ate itself.') : L('Bohaterowie wynieśli wszystkie kryształy.', 'The heroes carried out every crystal.'))));
+    card.appendChild(btn('primary', L('Podsumowanie', 'Run summary'), null, () => { closeModal(); endRun(ate ? L('Serce zjadło ostatni kryształ.', 'The heart ate its last crystal.') : L('Bohaterowie wynieśli wszystkie kryształy.', 'The heroes carried out every crystal.'), 'end'); }));
   }
   // After a reload at the final summary: the same choice as on the summary (win now or play on).
   function renderVictory(card) {
@@ -2456,12 +2161,12 @@
   /* ================= save between waves (this browser only) ================= */
   // Saved when a build phase starts, while you build, right before a wave and after each wave. A tab closed mid-wave
   // comes back to the build before that wave. The wave timelines stay out of the save (they are in the database).
-  const SAVE_KEY = 'yatd12-save', SAVE_VER = 1;
+  const SAVE_KEY = window.YD.demo ? 'yatd-demo-v3' : 'yatd-preview-v3', SAVE_VER = 1;
   let saveTimer = null, userStarted = false;   // the demo dungeon behind the start screen never saves
   function saveRunSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveRun('build'), 700); }
   function saveRunSoonSummary() { if (fl && fl.phase === 'summary') { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveRun('summary'), 300); } }
   function saveRun(stage) {
-    if (!userStarted || !run || run.over) return false;   // Prototype 1.0: the tutorial run is saved too (it goes on as a full run)
+    if (!userStarted || !run || run.over || fl?.phase==='raid' || fl?.phase!==stage) return false;   // Prototype 1.0: the tutorial run is saved too (it goes on as a full run)
     try {
       if (fl && fl.phase === 'build' && stage === 'build') run.essence = fl.essence;
       const prim = o => { const c = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function') c[k] = v; } if (o.item) c.item = Object.assign({}, o.item); if (o.fromNm) c.fromNm = o.fromNm.slice(); if (o.belly) c.belly = o.belly.map(x => Object.assign({}, x)); return c; };   // loot left by a hero keeps its exact item (1.20: and whose it was; a mimic its belly)
@@ -2484,11 +2189,13 @@
       return sv && sv.v === SAVE_VER && sv.run && sv.run.layout ? sv : null;
     } catch (e) { return null; }
   }
-  function clearSave() { clearTimeout(saveTimer); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function clearSave() { ydClearRaid(); clearTimeout(saveTimer); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
   function resumeRun() {
-    const sv = loadSave(); if (!sv) return false;
+    const sv = loadSave(); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();
     run = sv.run;
+    if (run.yd) Object.assign(window.YD,run.yd);
+    if (ydRestoreRaid(sv)) return true;
     if (!run.stage) run.stage = ONB_FULL;   // 1.12: a run saved before is the full game
     Object.assign(run, { afterModals: null, over: false, best: loadBest(), resumed: (run.resumed || 0) + 1, logState: '' });
     run.stacks = run.stacks || {};
@@ -2507,9 +2214,9 @@
     if (!run.shopOwed) run.shopOwed = 1;
     if (run.nextFor == null) run.nextFor = run.wave;   // 1.05: a run saved by 1.04 (the next party was made at the start of the build)
     if (run.builtFor == null) run.builtFor = run.wave;
-    if (run.stage >= 3) ['howl', 'shackles'].forEach(t => run.unlocked.add(t));   // 1.05: the new counter-buildings for a run saved before
-    (run.upgrades || []).forEach(id => { const u = UPG[id]; if (u && u.kind === 'unlock') saveFound(u.unlock); });   // 1.14: a run saved before keeps what it opened
-    loadFound().forEach(t => { if (onbOk(t, run.stage || ONB_FULL)) run.unlocked.add(t); });
+
+
+
     if (!sv.gv || sv.gv < 38) run.shop = null;
     run.deck = run.deck.filter(id => UPG[id]); run.stash = run.stash.filter(id => UPG[id]);
     if (!Array.isArray(run.fused)) run.fused = [];   // 1.24: a run saved before: two copies of a card become one ★ card (a third one is sold)
@@ -2527,7 +2234,7 @@
     } else {
       startBuild(true);
       if (!sv.gv || sv.gv < 38) { run.next = makeWave(run.wave); setHint(waveHint()); saveRun('build'); }   // a run saved before v14: the next party by the new rules (bodies, phobias, returners)
-      tutResume();   // a tutorial run: the coach comes back at its step
+      tutResume(); if(run.ydShop)queueModal({type:'shop'});   // a tutorial run: the coach comes back at its step
     }
     return true;
   }
@@ -2536,7 +2243,8 @@
   // Version 31. runs/<runId> holds the summary (status active / win / end / quit), updated after every wave and at the end.
   // waves/<runId>_<nn> holds one wave: its summary, the heroes, the dungeon as it stood when the wave started, and a timeline
   // (events plus a sample of every hero once a second). Closing the tab loses at most the wave in progress.
-  const LOG_VERSION = 64;   // 1.28.0: waves.summary.perf gets simMed/P90, drawMed/P90, stepsMed/Max, tileMed/Min, wallsMed, soMed/Max, dev {cores, mem, model} and the graphics level fields; 63: 1.27.5 (brief "Serce hamuje" E): waves.summary heartPicks (every Heart's Gift pick of the build: lv, took, offer, phase), heartUpBlocked, satietyOver, deckUsed, giftCards, reserveAtGo, reserveWarn; stats heartUpBlocked, heartRerolls, upgradeAll, repeatPlace, homeRun, hushFound
+  const LOG_VERSION = 65;   // 1.30: controls, difficulty, currencies, unlocks, stamina, mana and consumables.
+  //   // 1.28.0: waves.summary.perf gets simMed/P90, drawMed/P90, stepsMed/Max, tileMed/Min, wallsMed, soMed/Max, dev {cores, mem, model} and the graphics level fields; 63: 1.27.5 (brief "Serce hamuje" E): waves.summary heartPicks (every Heart's Gift pick of the build: lv, took, offer, phase), heartUpBlocked, satietyOver, deckUsed, giftCards, reserveAtGo, reserveWarn; stats heartUpBlocked, heartRerolls, upgradeAll, repeatPlace, homeRun, hushFound
   //   // 1.26: waves.summary satiety, satietyGain, heartLv, heartPick, regrow, feastPts, tithePts, ofiara, revived, stealMax, omen; stats essTithe, essDrained, reactN, antidotes, flasks, tracked, calls, freed, lootRetreat, crownPays...
   // 61:   // 1.25.1: waves.summary.previewVis {buildSec, sec, openSec, coveredSec, firstAt} (how long the next wave's preview was on screen in the build), stats.unspentPick / unspentPicks (the buy hint in the unspent-Esencja question). 1.25 (60): runs.screen (w, h, ui, wide, mouse, touch: which layout and pointer the run was played with). Before: 1.24 Part B (the same 59): runs: tut.stepTimes (seconds on each step, by TUT order) and tut.stepIds; stage now follows the wave in the first run (runs.stage = the stage reached); waves: fearUi.bar (taps on a fear bar), stats.tutSpike (the guide's spikes sprung once). 1.24 Part D (59):runs: status one of win/end/quit/active (won => win), playerId, crystals0 + crystalEvents [{t, delta, cause, wave, why}] (cause stolen/hunger/saved/card/other), activeSec, sessions [{start, end}], endBonus (total = sum of waveMini.sc + endBonus); waves summary: crystalEvents, essenceAtStart, essenceAtWaveStart, itemsCount, roomsCount, previewOpened, fearUi {card, bar}, stats.checkByShape {shape: {ok, crit, miss, skip, auto}}, stats.calmAuto, unspentAsk, unspentGo; settings calmWaves, calmGap, okPulse, okSwing. 58, 1.24 Part A adds runs/waves fused (the fused ★ card ids), stats: exhausted, forcedOut, tdSeen; timeline xh (worn out: how many inside) fo (forced out: id, x, y, state). 1.23 adds heroes[].nem and stats: nemeses, nemesisNew, nemesisDropped, nemRooms, nemTraps, nemesisReply, nemesisWarn, nemesisBoast, nemesisRage, nemesisDown, nemesisOut, nemesisCrystal, grudgeHits, grudgeDone, bounties, essBounty, bountyTalk, fallenMemory; timeline nn nm ng nd nx nr nb no nw2 bn fm. 1.22 adds stats: escortForms, escortGuards, guardSoaks, guardSoakDmg, handOvers, lastStands, lastStandT, sacrifices, sacrificeFired, youFirst, taps, tapFound, notThisWay, notThisWayMoved, frontLines, woundedBack, nearExit; timeline ef gs ho lx le sf sd yf tp tf nw fm wb ne. 1.21 adds heroes[].bond (type[:role]:id) and stats: bonds, bondsBy, bondLines, griefs, revengeVows, revengeFights, grownUp, noLeave, noLeaveSaved, mentorWatch, mentorProud, rivalMock, quarrels, quarrelStops, quarrelWins, quarrelSulks, bets, betsWon, betsLost, betsOff; timeline bo bk gf vw gu rm mw mp qq nl ns ob bt be. 1.20 adds heroes[].endSrc/took/load and stats: lootFallen, predecessorSeen, bodyLoot, bodyLootBy, gearGiven, gearTrades, amuletGiven, tooHeavy, loadSlowT, lootAssign, lootRival, lootOffer, lootOfferTaken, lanternSaves, lanternOut, lanterns, lanternGrope, crowbarGate, crowbarCage, gearKnocked, gearBack, mimicAte, mimicSpill, bombCook, bombFriendly, bombHeld, returnGear, cursePassed, greedBody, lootDeadObject; timeline gv bl pr qa qo qr la lm kn mx bx bf2 rq st (st: gear knocked off in a Zbrojownia, it was sp). 58: Prototype 1.13 (1.13.1 the same fields: solo lines when alone; 1.13.2 adds stats.swapWay: idle heroes who swapped places to let one pass; 1.13.3 the same fields: a shorter scene before a deadly room; 1.14 adds found (runs file): what the run started with from earlier discoveries; 1.15 adds layout cell [9]: the room's komnata (KIND_INFO id or null); 1.13.4 adds stats.disarmQuit: a thief who gave up a trap after it went off in his face twice, and stats.restBy: a retreating hero who sat down next to a friend resting in his way): conversations (stats.convos = exchanges started, stats.convoNo = why one did not start: breath, talk, queue, luck, hush, alone, fit), talks only for the ones standing together (h.talkUntil), alone a hero talks to himself (SOLO) or keeps quiet, nobody stands still in a trap (stats.toSafety); the check at the top of the map; talks, rests, the stop before a room, a hero down a trapdoor and everyone caged are quiet
   // 57: Prototype 1.12.1: one hero a tile (stats.sidesteps, squeezes, makeWay), longer talks and rests, patience at half speed in scenes (fl.patT), combo clock x S.comboQuiet in the quiet, window 3 s, wound Groza and fear against HP without comboHp
@@ -2555,11 +2263,11 @@
   // 1.24 (D, P0-1; two runs had status active with won true): one status: win (won at wave 10, also when it went on and fell later),
   // end (lost: no crystal left, also while the player still has to pick "Zakończ run" or the ad, or closed the tab there), quit (left
   // from the menu), active (going on, or the tab was closed in the middle)
-  const runStatus = () => run.won ? 'win' : run.result === 'quit' ? 'quit' : (run.result === 'end' || run.crystals <= 0) ? 'end' : 'active';
+  const runStatus = () => run.demoDone ? 'demo' : run.won ? 'win' : run.result === 'quit' ? 'quit' : (run.result === 'end' || run.crystals <= 0) ? 'end' : 'active';
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.30.0', mode:run.yd?.mode, difficulty:run.yd?.difficulty, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       crystals0: run.crystals0 != null ? run.crystals0 : null, crystalEvents: (run.crystalEv || []).slice(),   // 1.24 (D, P0-2)
@@ -2641,13 +2349,13 @@
     card.appendChild(el('p', 'note', L('Każdy element należy do jednej rodziny. Runa rodu ze sklepu podnosi poziom rodziny (najwyżej ' + RUNE_MAX + ') i działa od razu na wszystkie jej elementy.', 'Every element belongs to one family. A Family Rune from the shop raises the family level (up to ' + RUNE_MAX + ') and works at once on all its elements.')));
     const lv = run.famLv || {}, placed = {}; if (fl && fl.items) fl.items.forEach(it => { const f = FAMILY_OF[it.type]; if (f) placed[f] = (placed[f] || 0) + 1; });
     const list = el('div', 'famlist');
-    Object.keys(FAMILIES).sort((a, b) => (lv[b] || 0) - (lv[a] || 0) || (placed[b] || 0) - (placed[a] || 0)).forEach(f => {
+    Object.keys(FAMILIES).filter(f => FAMILIES[f].items.some(x=>onbOk(x))).sort((a, b) => (lv[b] || 0) - (lv[a] || 0) || (placed[b] || 0) - (placed[a] || 0)).forEach(f => {
       const F = FAMILIES[f], n = Math.min(RUNE_MAX, lv[f] || 0), row = el('div', 'famrow' + (n ? ' on' : ''));
       { const ru = ART.rune && ART.rune(f); if (ru) { const im = el('img', 'runeimg'); im.src = ru; im.alt = ''; row.appendChild(im); } else row.appendChild(el('span', 'fg', F.glyph)); }
       const tx = el('div', 'ft'), hd = el('div', 'fh'); hd.innerHTML = '<b style="color:' + F.color + '">' + F.glyph + ' ' + F.name + '</b>';
       const pips = el('span', 'fpips'); for (let i = 1; i <= RUNE_MAX; i++) pips.appendChild(el('i', i <= n ? 'f' : '')); hd.appendChild(pips); tx.appendChild(hd);
       tx.appendChild(el('span', 'fe', !n ? L('Poziom 0: bez premii.', 'Level 0: no bonus.') : f === 'treasure' ? L('Poziom ' + n + ': łup podbija Chciwość o ' + 8 * n + '% mocniej.', 'Level ' + n + ': loot raises Greed ' + 8 * n + '% more.') : L('Poziom ' + n + ': +' + 8 * n + '% mocy, -' + 4 * n + '% odnowienia, statusy o ' + 8 * n + '% dłużej.', 'Level ' + n + ': +' + 8 * n + '% power, -' + 4 * n + '% cooldown, statuses last ' + 8 * n + '% longer.')));
-      tx.appendChild(el('span', 'fi', F.items.filter(t => ITEMS[t]).map(t => ITEMS[t].name).join(', ') + (placed[f] ? L(' · w lochu: ', ' · in the dungeon: ') + placed[f] : '')));
+      tx.appendChild(el('span', 'fi', F.items.filter(t => ITEMS[t] && onbOk(t)).map(t => ITEMS[t].name).join(', ') + (placed[f] ? L(' · w lochu: ', ' · in the dungeon: ') + placed[f] : '')));
       row.appendChild(tx); list.appendChild(row);
     });
     card.appendChild(list);
@@ -2688,6 +2396,7 @@
     const w = run.waves[run.waves.length - 1];
     const doc = { version: LOG_VERSION, runId: run.id, wave: run.wave, at: new Date().toISOString(), partial: !!partial, summary: w,
       heroes: fl.heroes.map(h => ({ id: h.id, name: h.nm[0], female: h.female, type: h.type, lvl: h.lvl, boss: h.boss, trait: h.trait, max: h.max, courage: h.courage,
+        stamina:Math.round(h.stamina||0), staminaMax:h.staminaMax||0, mana:Math.round(h.mana||0), manaMax:h.manaMax||0, tonics:h.tonics||0, rations:h.rations||0,
         kit: h.entry.inv.map(i => i.type + i.r), end: h.inv.map(i => i.type + i.r), endSrc: h.inv.map(i => (i.src || 'kit')[0]), took: h.loot || 0, load: Math.round(loadOf(h) * 10) / 10, gold: h.gold || 0, cursed: h.cursed ? 1 : 0, lost: h.lost ? 1 : 0, hunter: h.hunter ? 1 : 0,   // 1.20: endSrc, took, load (1.21: the comment stood before cursed, lost and hunter and cut them off)
         bond: h.bond ? h.bond.type + (h.bond.role ? ':' + h.bond.role : '') + ':' + h.bond.id : null,   // 1.21
         nem: h.nemesis ? (h.entry.times || 1) : 0,   // 1.23: a Nemezis (his return count)
@@ -2725,45 +2434,7 @@
   function logLong() {
     const doc = longDoc(); doc.n = LONG_DOCS.filter(d => d.runId === run.id && d.wave === run.wave).length + 1;
     LONG_DOCS.push(doc); if (LONG_DOCS.length > 6) LONG_DOCS.shift();
-    if (run.logState === 'denied' || run.logState === 'off') return;
-    getDb().then(db => db && db.collection('waves').doc(run.id + '_' + String(run.wave).padStart(2, '0') + '_long' + doc.n).set(doc)).catch(() => {});
-  }
-  function pushLog(waveDoc) {
-    if (run.logState === 'denied' || run.logState === 'off') return Promise.resolve(run.logState);
-    return getDb().then(db => {
-      if (!db) { run.logState = 'off'; return 'off'; }
-      const fail = err => { run.logState = (err && err.code === 'invalid_argument') ? 'denied' : 'fail'; return run.logState; };
-      const wr = waveDoc ? db.collection('waves').doc(run.id + '_' + String(waveDoc.wave).padStart(2, '0')).set(waveDoc) : Promise.resolve();
-      return wr.then(() => db.collection('runs').doc(run.id).set(runSummary())).then(() => { run.logState = 'ok'; return 'ok'; }, fail);
-    }).catch(() => { run.logState = 'fail'; return 'fail'; });
-  }
-  const logText = st => st === 'ok' ? L('Zapisane do analizy.', 'Saved for analysis.') : st === 'off' ? ''
-    : st === 'denied' ? L('Ten widok nie może zapisać wyników (możesz pobrać plik).', 'This view cannot save results (you can download the file).') : st === 'fail' ? L('Nie udało się zapisać (możesz pobrać plik).', 'Could not save (you can download the file).') : '';
-  let dlPromise = null;
-  function getDownloads() {
-    if (!dlPromise) dlPromise = (window.claude && typeof window.claude.use === 'function') ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : Promise.resolve(null);
-    return dlPromise;
-  }
-  function downloadRun(note) {
-    if (!run || (!run.waveDocs.length && !(fl && fl.phase === 'raid'))) { note.textContent = L('Ten run nie ma jeszcze zapisanej fali.', 'No wave saved in this run yet.'); return; }
-    const live = fl && fl.phase === 'raid' ? [longDoc()] : [];   // 1.27.4: the wave still going on, as it is now
-    const data = JSON.stringify({ format: 'yatd-run', run: runSummary(), waves: run.waveDocs, long: LONG_DOCS.filter(d => d.runId === run.id).concat(live) }), name = 'yatd-run-' + run.id + '.json';
-    note.textContent = L('Przygotowuję plik...', 'Preparing the file...');
-    getDownloads().then(dl => {
-      if (!dl && WEB) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); note.textContent = L('Pobrano plik ', 'Downloaded ') + name + '.'; return; } catch (e) {} }
-      if (!dl) { copyFallback(data, note); return; }
-      dl.save({ filename: name, data: new Blob([data], { type: 'application/json' }) })
-        .then(() => { note.textContent = L('Zapisano plik ' + name + '. Możesz go wysłać albo wrzucić do rozmowy z Claude.', 'Saved ' + name + '. You can send it or drop it into a chat with Claude.'); },
-          err => { if (err && err.code === 'declined') note.textContent = L('Pobieranie anulowane.', 'Download cancelled.'); else copyFallback(data, note); });
-    });
-  }
-  function copyFallback(data, note) {
-    const show = () => {
-      note.textContent = L('Pobieranie tu nie działa. Zaznacz i skopiuj ten tekst, potem wklej go Claude albo do pliku .json:', 'Downloads do not work here. Select and copy this text, then paste it to Claude or into a .json file:');
-      const ta = el('textarea', 'dump'); ta.value = data; ta.readOnly = true; ta.rows = 4; note.after(ta); ta.focus(); ta.select();
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(data).then(() => { note.textContent = L('Pobieranie tu nie działa, więc wyniki są skopiowane: wklej je Claude albo do pliku .json.', 'Downloads do not work here, so the results are copied: paste them to Claude or into a .json file.'); }, show);
-    else show();
+    run.lastLog=pushLog(doc);
   }
 
   /* ================= input ================= */
@@ -3257,7 +2928,7 @@
   });
   { const hr = $('#h-hrow'), go = () => { if (modalOpen || !run || !fl) return; const pause = fl.phase === 'raid' && !paused; if (pause) setPaused(true); openModal({ type: 'heart', unpause: pause }); }; hr.addEventListener('click', go); hr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); }   // 1.26: the heart's card
   $('#btn-settings').addEventListener('click', () => { if (!modalOpen) { const pause = !!(fl && fl.phase === 'raid' && !paused); if (pause) setPaused(true); openModal({ type: 'menu', unpause: pause }); } });
-  window.addEventListener('resize', () => { applyLayout(); if (fl) resize(); coachSync(); hideHov(); });   // 1.25: the layout follows the screen (a tablet turned, a window resized)
+  window.addEventListener('resize', () => { applyLayout(); if (fl){resize();ydAction()} coachSync(); hideHov(); });   // 1.25: the layout follows the screen (a tablet turned, a window resized)
   try { new ResizeObserver(() => { if (fl) resize(); }).observe(stage); } catch (e) {}   // the tray grows to two rows on the deck tab
 
   /* ================= interactive tutorial ================= */
@@ -3279,49 +2950,82 @@
     for (let k = Math.floor(P.length * frac); k < P.length; k++) if (canPlace(type, P[k][0], P[k][1])) return P[k];
     return null;
   }
-  function tutWallTile(type) {
-    type = type || 'arrows';
-    const P = shortestPath(), on = new Set(P.slice(0, Math.ceil(P.length * 0.7)).map(p => key(p[0], p[1])));
-    for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) if (canPlace(type, x, y) && areaOf({ type, x, y }).some(a => on.has(key(a[0], a[1])))) return [x, y];
-    return null;
-  }
   const trayOpen = () => !$('#drawer').classList.contains('closed');
-  // 1.05: the item to upgrade in the tutorial: the newest trap the player placed (or any trap)
-  const tutUpTarget = () => { const its = [...fl.items.values()].filter(o => TRAPS[o.type] && (o.lvl || 1) < 3); return its.find(o => !o.sys && o.type === 'spikes') || its.find(o => !o.sys) || its[0] || null; };
-  // 1.04 (testers: the coach covered much of the map, and the checks): short steps; in a wave the coach sits at the top of the map
-  // in a line or two, and the moments that matter stop the game once with a short card (TUT_POP). The theory moved to wave 2's build.
-  // 1.05 (author: as much as possible by doing): open the build bar, move, place spikes, arrows, a portrait and coins, upgrade
-  // something; in the wave tap a check, a hero and hold to speed up (no timeouts: each waits for the player or Pomiń krok).
-  // 1.12 (author: the tutorial spread over a few runs): the guide covers the first run only, step by step over its first three
-  // waves (wave 1: placing, the check, the equation; wave 2: the heart, loot, upgrades, the deck; wave 3: digging). What the
-  // later runs add comes as a card at their start (ONB_STAGES) and as a short card the first time it happens (TUT_POP).
-  // 1.24 (B, author: slim the tutorial, show placing once, show that a held finger opens a tile's description): placing is shown once
-  // (spikes on the heroes' way); a held finger on a tile opens what it does; moving is optional; loot and digging are said, not
-  // demanded. What the rest of the run brings comes as a card at the wave it opens (ONB_WAVE).
+  // Three actions to launch the first wave. The player can launch early or
+  // leave the guide at any time. A classic check is the only timed lesson.
+  const guideStyle = document.createElement('style');
+  guideStyle.textContent = `
+    #app.guide-first #tabs, #app.guide-first #subs,
+    #app.guide-first #tray .item:not(#item-spikes) {display:none!important}
+    #app.guide-first #tray {padding:3px 4px;box-sizing:content-box}
+    #app.guide-first #tray::after {content:attr(data-guide);align-self:center;line-height:1.35;
+      color:var(--muted);font-size:13px;padding:0 6px;max-width:230px;grid-column:span 2}
+    #app.guide-first #tray #item-spikes {outline-offset:-2px}
+    #guide-preview {display:none}
+    @media(min-height:520px) {
+      html.wide #app.guide-first #tray {flex:0 0 62px}
+      html.wide #app.guide-first #guide-preview {display:grid;gap:12px;min-height:0;
+        overflow:auto;margin:22px 4px 0;padding-top:16px;border-top:1px solid var(--line2)}
+      #guide-preview h3 {font:700 22px/1.1 var(--font-display);margin:0;color:var(--gold-hi)}
+      #guide-preview .np {padding-block:10px}
+      #guide-preview .np1 {font-size:15px}
+    }
+    #coach .guide-party {background:none;border:0;padding:0;justify-self:start;text-align:left;
+      color:var(--gold-hi);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+    #coach .guide-party:focus-visible {outline:1px solid var(--gold-hi)}
+    #coach.guide-live {pointer-events:none;padding:7px 10px;line-height:1.3;font-size:13px}
+    #h-wave[role="button"] {cursor:pointer}
+    .guide-list .np .np1,.guide-list .np .np2 {white-space:normal;line-height:1.35}
+    .guide-list .np .np2 {font-size:13px}
+    .guide-list .np {grid-template-columns:26px minmax(0,1fr);padding-block:7px}
+    .guide-list .np .np2 {grid-column:2}
+    .guide-list .fog {cursor:default}
+    .guide-list .np:not(.fog):hover {background:#ffe5a00c}
+    @media(max-height:500px){
+      #coach:not(.top){padding:6px 9px;gap:3px;font-size:13px}
+      #coach.top.guide-live{top:29px;font-size:12px}
+    }
+    @media(prefers-reduced-motion:reduce){.tut-hl{animation:none!important}}
+  `;
+  document.head.appendChild(guideStyle);
+  const guidePreview = el('div'); guidePreview.id = 'guide-preview';
+  $('#drawer-body').appendChild(guidePreview);
+  const guideParty = () => (run.next || []).map(e => e.fog && !mods.revealAll ? '?' : HEROES[e.type].name[e.female ? 1 : 0]).join(' · ');
+  function guidePowerTip() {
+    if (combatMode() === 'auto') return L('Pułapki odpalają się same ze zwykłą siłą. Stuknij bohatera, żeby zobaczyć jego ekwipunek.', 'Traps fire at normal strength. Tap a hero to inspect their gear.');
+
+
+
+    return PC() ? L('Gdy pokaże się celownik, traf w jasne pole spacją lub kliknięciem.', 'When the meter appears, press Space or click in time with the bright zone.') :
+      L('Gdy pojawi się celownik, stuknij mapę w chwili, gdy znacznik wejdzie w jasne pole.', 'Tap the map when the moving marker enters the bright zone.');
+  }
   const TUT = [
-    { id: 'intro', text: L('To Twój loch. Bohaterowie przyjdą falami, żeby ukraść kryształy z serca (ostatni pokój). Dwie pułapki już stoją, ale to za mało.', 'This is your dungeon. Heroes come in waves to steal crystals from your heart (the last room). Two traps are already there, but that is not enough.'), next: true },
-    { id: 'spikes', text: L('Wybierz Kolce na pasku budowy.', 'Pick Spikes from the build bar.'), hl: ['#tab-traps', '#item-spikes'], prep: () => { movingKey = null; movingObj = null; pickTab('traps', 'spikes'); updateTray(); setTrayOpen(true); }, done: () => selected === 'spikes' || countType('spikes') > (tutFlags.sp0 || 0) },
-    { id: 'place', text: L('Stuknij pole z pulsującym kółkiem. Kolce staną na trasie bohaterów.', "Tap the tile with the pulsing ring. The spikes go on the heroes' path."), tile: () => tutPathTile(0.25, 'spikes'), done: () => countType('spikes') > (tutFlags.sp0 || 0) },
-    { id: 'hold', text: () => PC() ? L('Najedź myszką na kafelek Strzały (albo kliknij go prawym przyciskiem). Zobaczysz, co robią. Tak sprawdzisz każdy element.', 'Hover over the Arrows tile (or right-click it) to see what it does. This works for every element.') : L('Przytrzymaj palec na kafelku Strzały. Zobaczysz, co robią. Tak sprawdzisz każdy element.', 'Hold your finger on the Arrows tile to see what it does. This works for every element.'), hl: ['#item-arrows'], prep: () => { selected = null; tutFlags.tip0 = tutFlags.tipN || 0; pickTab('traps', 'arrows'); setTrayOpen(true); }, done: () => (tutFlags.tipN || 0) > (tutFlags.tip0 || 0), skip: true },
-    { id: 'move', text: () => movingKey ? L('Masz ją w ręce. Stuknij pole z przerywaną ramką.', 'It is in your hand. Tap the tile with the dashed frame.') : L('Pułapki przenosisz za darmo. Stuknij tę w kółku, żeby ją podnieść.', 'Moving traps is free. Tap the ringed one to pick it up.'), tile: () => { const it = [...fl.items.values()].find(o => o.sys); return it ? [it.x, it.y] : null; }, prep: () => { selected = null; updateTray(); }, done: () => !!tutFlags.moved, skip: true },
-    { id: 'spend', text: () => L('Masz jeszcze ' + Math.floor(fl.essence) + ' Esencji. Wydaj ją teraz: postaw więcej pułapek przy trasie. Kolce idą na podłogę, Strzały na ścianę.', 'You still have ' + Math.floor(fl.essence) + ' Essence. Spend it now: place more traps along the path. Spikes go on the floor, Arrows on a wall.'), hl: ['#tab-traps'], prep: () => { selected = null; tab = 'traps'; updateTray(); }, done: () => fl.phase !== 'build' || fl.essence < 3 || !tutAnySpot(), skip: true },
-    { id: 'go', text: L('Gotowe. Stuknij „Wypuść falę”.', 'Ready. Tap "Release wave".'), hl: ['#btn-action'], done: () => fl.phase === 'raid' },
-    // the wave: one line at the top; the first check jumps to 'check' (after its card)
-    { id: 'novice', text: L('Nadchodzą nowicjusze. Każda rana daje Grozę, a linia u góry zamienia Grozę w Esencję.', 'Rookies are coming. Every wound gives Dread, and the line at the top turns Dread into Essence.'), hl: ['#h-eq'], raid: true, ack: true },   // 1.15.1: the game stands until Rozumiem (was: gone after 9 s, the game going on)
-    { id: 'check', text: L('Stuknij w mapę, gdy koralik będzie w obwódce. Wypełniona strefa to krytyk.', 'Tap the map when the bead is inside the outline. The filled zone is a crit.'), raid: true, done: () => tutFlags.resolved || (!fl.check && tutT > 2) },
-    { id: 'herocard', text: L('Stuknij bohatera albo listę w rogu, żeby zobaczyć jego kartę.', 'Tap a hero, or the list in the corner, to see their card.'), raid: true, skip: true, done: () => tutFlags.heroCard },
-    { id: 'ff', text: () => L((PC() ? 'Przytrzymaj F (albo lewy przycisk myszy na mapie)' : 'Przytrzymaj palec na mapie') + ', żeby przyspieszyć grę. Pułapki biją wtedy same, bez skill checków, więc nie trafisz nowego krytyka.', (PC() ? 'Hold F (or the left mouse button on the map)' : 'Hold your finger on the map') + " to speed up. Traps then fire on their own, with no skill checks, so you won't land a new crit."), raid: true, skip: true, hold: true, done: () => tutFlags.ffUsed },
-    // wave 2 (after the first card from the shop and the card about the heart)
-    { id: 'loot', wave: 2, text: L('Łup wabi bohaterów i podbija Chciwość, a Chciwość mnoży Esencję. Stawiaj go na ich trasie.', 'Loot lures heroes and raises Greed, and Greed multiplies your Essence. Put it on their path.'), build: true, hl: ['#tab-loot'], prep: () => { pickTab('loot'); setTrayOpen(true); }, next: true },
-    { id: 'upgrade', wave: 2, text: () => { const it = tutUpTarget(); return L('Ulepszenie: stuknij dwa razy ' + (it ? ITEMS[it.type].name.toLowerCase() : 'pułapkę') + ' w kółku (' + (it ? upgCost(it) : 6) + ' Esencji). Ulepszona pułapka bije mocniej.', 'To upgrade, double tap the ringed ' + (it ? ITEMS[it.type].name : 'trap') + ' (' + (it ? upgCost(it) : 6) + ' Essence). Upgraded traps hit harder.'); }, build: true, tile: () => { const it = tutUpTarget(); return it ? [it.x, it.y] : null; }, prep: () => { selected = null; updateTray(); const it = tutUpTarget(); if (it && fl.essence < upgCost(it)) fl.essence = upgCost(it); }, done: () => !!tutFlags.upgraded, skip: true },
-    { id: 'deck', wave: 2, text: () => L('Twoja karta leży w talii i działa do końca runu. Po każdej fali dostajesz darmową kartę. Pierwszy kafelek otwiera sklep.', 'Your card is in your deck and works for the rest of the run. After each wave you get a free card. The first tile opens the shop.'), build: true, hl: ['#tab-deck'], prep: () => { tab = 'deck'; updateTray(); setTrayOpen(true); }, next: true },
-    // wave 3
-    { id: 'dig', wave: 3, text: L('Pokój mieści tylko kilka elementów. Gdy zabraknie miejsca, wykop nowy pokój w zakładce Loch.', 'A room holds only a few elements. When you run out of space, dig a new room in the Dungeon tab.'), build: true, hl: ['#tab-dungeon', '#item-dig'], prep: () => { pickTab('dungeon', 'dig'); setTrayOpen(true); }, next: true },
-    { id: 'end', wave: 3, text: L('To koniec samouczka. Resztę gry poznasz w tym runie, fala po fali. Powodzenia!', 'That is the end of the tutorial. You will meet the rest of the game in this run, wave by wave. Good luck!'), build: true, next: true }
+    { id: 'spikes', text: L('Obroń kryształy w sercu lochu. Wybierz Kolce.', 'Protect the crystals in your heart. Choose Spikes.'),
+      hl: ['#item-spikes'], prep: () => { selected = null; movingKey = null; movingObj = null; pickTab('traps', 'spikes'); setTrayOpen(true); },
+      done: () => selected === 'spikes' || countType('spikes') > tutFlags.sp0 },
+    { id: 'place', text: L('Postaw kolce w złotym kręgu. Tędy przejdą bohaterowie.', 'Place the spikes in the gold ring. Heroes will walk right over them.'),
+      prep: () => { selected = 'spikes'; movingKey = null; movingObj = null; pickTab('traps', 'spikes'); setTrayOpen(true); },
+      tile: () => tutPathTile(0.25, 'spikes'), done: () => countType('spikes') > tutFlags.sp0 },
+    { id: 'go', text: L('Wypuść falę i patrz, jak wpadają w pułapkę.', 'Release the wave and watch them walk into your trap.'),
+      hl: ['#btn-action'], prep: () => { selected = null; movingKey = null; movingObj = null; updateTray(); },
+      done: () => fl.phase === 'raid' },
+    { id: 'novice', text: guidePowerTip, raid: true, live: true, hideAfter: 6 },
+    { id: 'check', text: () => PC() ?
+      L('Spacja lub klik na mapie, gdy znacznik jest w obwódce. Jasne pole daje krytyk.', 'Press Space or click the map inside the outline. The bright zone lands a critical hit.') :
+      L('Stuknij mapę, gdy znacznik jest w obwódce. Jasne pole daje krytyk.', 'Tap the map when the marker is inside the outline. The bright zone lands a critical hit.'),
+      raid: true, done: () => tutFlags.resolved || !fl.check },
+    { id: 'loot', wave: 2, build: true, text: () => L('Zwab ich łupem na kolce. Dwa stuknięcia w pułapkę ją ulepszą.',
+      'Lure them onto spikes with loot. Double-tap a trap to upgrade it.'), hl: ['#tab-loot'],
+      prep: () => { pickTab('loot'); setTrayOpen(true); }, next: true },
+    { id: 'monster', wave: 3, build: true, text: () => PC() ?
+      L('Potwór zatrzyma bohaterów przy pułapce. Najedź na jego kafelek, by sprawdzić zdolności.', 'A monster can hold heroes near a trap. Hover over its tile to see its skills.') :
+      L('Potwór zatrzyma bohaterów przy pułapce. Przytrzymaj jego kafelek, by sprawdzić zdolności.', 'A monster can hold heroes near a trap. Hold its tile to see its skills.'),
+      hl: ['#tab-monster'], prep: () => { pickTab('monster'); setTrayOpen(true); }, next: true }
   ];
-  // 1.04: the moments that matter stop the game once, with a card at the top of the map (the check waits under it)
+  const guideStep = id => TUT.findIndex(s => s.id === id);
+  const FIRST_RAID_STEP = guideStep('novice'), READY_STEP = guideStep('go');
+  // Keep the catalogue of first encounters available between waves.
   const TUT_POP = {
-    check: L('Skill check! Stuknij w mapę, gdy koralik wjedzie w obwódkę. Wypełniona strefa to krytyk. Po trafieniu ta pułapka bije dalej sama z tym wynikiem, bez pytania.', "Skill check! Tap the map when the bead enters the outline. The filled zone is a crit. After a hit, this trap keeps firing with that result on its own."),
     pay: L('Koniec combo! Groza zamienia się w Esencję (czerwone kulki). Możesz ją wydać od razu, nawet w trakcie fali.', "Combo over! Your Dread turns into Essence (the red orbs). You can spend it right away, even mid-wave."),
     theft: L('Kryształ skradziony! Zabij albo wystrasz tego, kto go niesie, zanim dotrze do wyjścia. Wtedy kryształ wróci.', "A crystal is stolen! Kill or scare whoever carries it before they reach the exit, and it comes back."),
     flee: L('Bohater ucieka ze strachu (pełny fioletowy pasek). Dostaniesz za to Esencję, ale opowie innym o Twoich pułapkach.', "A hero flees in fear (full purple bar). You get Essence for it, but they will tell others about your traps."),
@@ -3338,40 +3042,21 @@
     omen: L('Omen! Ta fala ma specjalną zasadę. Trudniejszy omen daje nagrodę, łatwiejszy podnosi głód serca.', "Omen! This wave has a special rule. A harder omen gives a reward; an easier one makes the heart hungrier."),
     cultist: L('Kultysta! Nie kradnie kryształów, tylko wypija Esencję, którą zjadło serce. Zabij go szybko: zabity oddaje połowę.', "Cultist! They don't steal crystals: they drink the Essence your heart has eaten. Kill them fast: a slain cultist gives half back.")
   };
-  const TUT_NEW = { heartLv: 1, heartCry: 1, status: 1, reaction: 1, revive: 1, omen: 1, cultist: 1 };   // 1.26: shown in any run, not only in the first ones
-  let tutPopNow = null; const tutPopQ = [];
+  const tutPopNow = null; // Kept for older input hooks and the check meter.
   function coachSync() { const co = $('#coach'); coachInset = !co.hidden && co.classList.contains('top') ? Math.round(co.getBoundingClientRect().bottom - stage.getBoundingClientRect().top) : 0; }   // 1.25: on the screen (the coach is zoomed on a big screen)   // read once per change, not every frame
   // 1.12: the cards show in the first runs (with the guide or not), each once in this browser
   const POPS_KEY = 'yatd-pops';
   const popsSeen = () => { try { return JSON.parse(localStorage.getItem(POPS_KEY) || '{}') || {}; } catch (e) { return {}; } };
-  function tutPop(id) {   // true if the card shows (or waits for the one up now)
-    if (!run || !(run.guided || (run.tutorial && run.tut >= 0) || TUT_NEW[id]) || !fl || fl.phase !== 'raid' || fl.ending !== null || fl.finishing || modalOpen || !TUT_POP[id]) return false;   // not as the wave ends
-    const seen = popsSeen();
-    if (seen[id]) return false;
-    seen[id] = 1; try { localStorage.setItem(POPS_KEY, JSON.stringify(seen)); } catch (e) {}
-    if (tutPopNow) tutPopQ.push(id); else tutPopShow(id);
-    return true;
+  // Non-blocking discoveries. The player can review them in Tavern news,
+  // instead of losing sight of a combo to a chain of mandatory popups.
+  function tutPop(id) {
+    if (!run || !fl || fl.phase !== 'raid' || fl.finishing || !TUT_POP[id] || id === 'check') return false;
+    const notes = run.guideNotes || (run.guideNotes = []);
+    if (!notes.includes(id)) notes.push(id);
+    return false;
   }
-  function tutPopShow(id) {
-    const box = $('#coach');
-    tutPopNow = id; tutClearHl(); hideToast();
-    box.innerHTML = ''; box.classList.add('top', 'pop');
-    box.appendChild(el('div', null, TUT_POP[id]));
-    const row = el('div', 'crow'); row.appendChild(el('span', 'step', L('Gra stoi', 'Paused')));
-    const ok = el('button', 'next', L('Rozumiem', 'Got it')); ok.type = 'button'; ok.addEventListener('click', tutPopClose); row.appendChild(ok);
-    box.appendChild(row); box.hidden = false; coachSync();
-    setPaused(true, true);
-  }
-  function tutPopDrop() { if (!tutPopNow && !tutPopQ.length) return; tutPopNow = null; tutPopQ.length = 0; const box = $('#coach'); box.classList.remove('pop', 'top'); box.hidden = true; coachSync(); }   // the guide's own step comes back with the build (tutOnBuild)
-  function tutPopClose() {
-    if (tutPopQ.length) { tutPopShow(tutPopQ.shift()); return; }
-    tutPopNow = null; $('#coach').classList.remove('pop');
-    setPaused(false, true);
-    if (run && run.tut >= 0) tutShow(); else $('#coach').hidden = true;
-    coachSync();
-  }
-  // 1.12 (bug): a new run (or a saved one) never inherits the guide's card of the run before
-  function coachHide() { tutPopNow = null; tutPopQ.length = 0; tutClearHl(); const box = $('#coach'); box.hidden = true; box.classList.remove('top', 'pop'); coachSync(); }
+  function tutPopDrop() { if ($('#coach').classList.contains('top')) coachHide(); }
+  function coachHide() { tutClearHl(); const box = $('#coach'); box.hidden = true; box.classList.remove('top', 'pop'); coachSync(); }
   // 1.12: the first runs: 1-4 = the run to play next (ONB_STAGES), 5 = learnt (the full game, no cards). A browser that
   // has played before 1.12 starts at 5. A run moves it on when it ends (one quit before wave 5 does not).
   const ONB_KEY = 'yatd-onb', COACH_KEY = 'yatd-coach';
@@ -3409,59 +3094,122 @@
     if (!O.reward && !O.cost) t.appendChild(el('span', 'unk', L('Bez nagrody: zmienia tylko zasady.', 'No reward: it only changes the rules.')));
     d.appendChild(t); return d;
   }
-  function renderNews(card) {   // 1.12.1: what the tavern says about the next wave (a tap on "Fala X/10" in the build)
+  $('#h-wave').setAttribute('role','button'); $('#h-wave').tabIndex = 0;
+  $('#h-wave').title = L('Sprawdź, kto nadchodzi', 'Inspect the incoming party');
+  $('#h-wave').addEventListener('keydown', ev => {
+    if ((ev.key === 'Enter' || ev.key === ' ') && !modalOpen && fl && fl.phase === 'build') {
+      ev.preventDefault(); ev.stopPropagation(); $('#h-wave').click();
+    }
+  });
+  function guideRoster(card, back) {
+    if (run.nextFor === run.wave && run.next && run.next.length) {
+      const party = el('div','nplist guide-list');
+      for (const e of run.next) {
+        const hidden = e.fog && !mods.revealAll;
+        const row = el('div', 'np' + (hidden ? ' fog' : ''));
+        const icon = el('span','npi'); row.appendChild(icon);
+        if (hidden) {
+          icon.textContent = '?';
+          row.appendChild(el('b','np1',L('Mgła wojny','Fog of War')));
+          row.appendChild(el('span','np2',L('Klasa nieznana do początku fali.', 'Class hidden until the wave starts.')));
+        } else {
+          const type = HEROES[e.type], title = type.name[e.female ? 1 : 0] + ' · ' + L('poz. ','lv. ') + e.lvl;
+          icon.append(ydPortrait(e,68));
+          const nm = el('b','np1',title + ' ›'); nm.style.color = type.color; row.appendChild(nm);
+          const weaknesses = weakOf(e, new Set(e.known || []).has('phys') || mods.revealAll);
+          row.appendChild(el('span','np2', CLASS_SKILL[e.type] + (weaknesses.length ? L(' · słabość: ', ' · weak to: ') + weaknesses.join(', ') : '')));
+          row.tabIndex = 0; row.setAttribute('role','button');
+          row.addEventListener('click', () => openModal({type:'hero',entry:e,back}));
+          row.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') {ev.preventDefault(); ev.stopPropagation(); row.click();} });
+        }
+        party.appendChild(row);
+      }
+      card.appendChild(party);
+    }
+  }
+  function renderNews(card) {
     card.appendChild(el('div', 'sub', L('Wieści z karczmy', 'Tavern news')));
     card.appendChild(el('h2', null, waveName()));
+    guideRoster(card, curModal || {type:'news'});
     if (run.omens && OMENS[run.omens[run.wave]]) {   // 1.26: the omen first; the first time in this browser, what an omen is
       card.appendChild(omenBox(run.omens[run.wave]));
       const seen = popsSeen(); if (!seen.omenNews) { seen.omenNews = 1; try { localStorage.setItem(POPS_KEY, JSON.stringify(seen)); } catch (e) {} card.appendChild(el('p', 'note', L('Omen to specjalna zasada tylko tej fali. Trudniejszy omen daje nagrodę, łatwiejszy podnosi głód serca. Buduj pod niego.', 'An omen is a special rule for this wave only. A harder omen gives a reward; an easier one makes the heart hungrier. Build for it.'))); }
     }
     { const be = (run.nextFor === run.wave ? run.next : []).find(e => e.boss); if (be) card.appendChild(bossBox(be)); }   // 1.27: the champion or the hero of the prophecy
     waveHint().split(/(?<=[.!?])\s+(?=[A-ZŁŚŻŹĆŃÓĘĄ])/).forEach(t => card.appendChild(el('p', null, t)));
+    if (run.guideNotes && run.guideNotes.length) {
+      const notes = el('details'); notes.appendChild(el('summary',null,L('Co się wydarzyło w lochu?', 'What happened in the dungeon?')));
+      run.guideNotes.forEach(id => { if (TUT_POP[id]) notes.appendChild(el('p','note',TUT_POP[id])); });
+      card.appendChild(notes);
+    }
     const b = btn('primary', L('Zamknij', 'Close'), null, closeModal); b.id = 'news-close'; card.appendChild(b);
   }
   function renderOnb(card) {   // 1.24 (B): the stages this wave of the first run opens (m.stages), or the run's stage (a run saved before)
     const m = curModal || {}, list = (m.stages && m.stages.length ? m.stages : [run.stage || ONB_FULL]).filter(k => ONB_STAGES[k]), s = list[list.length - 1], perWave = !!(m.stages && m.stages.length);
     card.appendChild(el('div', 'sub', (perWave ? L('Fala ', 'Wave ') + run.wave : 'Run ' + s + L(' z 4', ' of 4')) + L(' · nauka', ' · learning')));
     card.appendChild(el('h2', null, L('Nowe: ', 'New: ') + list.map(k => ONB_STAGES[k].name.toLowerCase()).join(', ')));
-    const ul = el('ul', 'conseq'); list.forEach(k => ONB_STAGES[k].news.forEach(t => ul.appendChild(el('li', null, t)))); card.appendChild(ul);
-    card.appendChild(el('p', 'note', s < ONB_FULL ? (perWave ? L('Od fali ', 'From wave ') + ONB_WAVE[s + 1] + ': ' : L('Następny run doda: ', 'Next run adds: ')) + ONB_STAGES[s + 1].name.toLowerCase() + '.' : L('To już cała gra. Kolejne runy zaczną się od niej. Wszystkie zasady znajdziesz w Jak grać na ekranie startowym.', 'That is the whole game. Your next runs start with all of it. All the rules are in How to play on the start screen.')));
+    const lesson = [null, null,
+      L('Pełny fioletowy pasek strachu wypędza bohatera z lochu.', 'Fill a hero’s purple fear bar to drive them out.'),
+      L('Gildia wysyła specjalistów. Sprawdź skład fali u góry ekranu i sprawdź ich słabości.', 'The guild sends specialists. Check the incoming party at the top and look for weaknesses.'),
+      L('Szukaj słabości i fobii na kartach bohaterów. Uważaj na wyłomy, przez które ominą Twój plan.', 'Look for weaknesses and phobias on hero cards. Watch for breaches that bypass your traps.')];
+    if (lesson[s]) card.appendChild(el('p','lead',lesson[s]));
+    const more = el('details'); more.appendChild(el('summary',null,L('Wszystkie nowości', 'All new rules')));
+    const ul = el('ul', 'conseq'); list.forEach(k => ONB_STAGES[k].news.forEach(t => ul.appendChild(el('li', null, t)))); more.appendChild(ul);
+    card.appendChild(more);
     const b = btn('primary', L('Gramy', "Let's go"), null, closeModal); b.id = 'onb-go'; card.appendChild(b);
   }
-  function tutStart() { tutFlags = { sp0: countType('spikes'), ar0: countType('arrows'), po0: countType('portrait') }; run.tut = 0; run.tutLog = { max: 0, skipped: [], ended: null }; tutShow(); }
+  function tutStart() { tutFlags = { sp0: countType('spikes') }; run.tut = 0; run.tutLog = { max: 0, skipped: [], ended: null }; tutShow(); }
   // 1.05: how far the tutorial got (logged with the run): the furthest step, the steps skipped, how it ended
   const tutLogOf = () => run.tutLog || (run.tutLog = { max: 0, skipped: [], ended: null });
-  function tutClearHl() { document.querySelectorAll('.tut-hl').forEach(e => e.classList.remove('tut-hl')); }
+  function tutClearHl() {
+    $('#app').classList.remove('guide-first'); $('#coach').classList.remove('guide-live'); guidePreview.replaceChildren();
+    document.querySelectorAll('.tut-hl').forEach(e => e.classList.remove('tut-hl'));
+  }
   function tutShow() {
     const st = TUT[run.tut], box = $('#coach');
     tutClearHl();
     if (!st) { tutEnd(); return; }
-    if (st.skipIf && st.skipIf() && (fl.phase === 'raid') === !!st.raid) { run.tut++; tutShow(); return; }   // 1.08: a step already done is not shown
     tutT = 0; tutLast = realNow; st.cached = undefined;
     { const lg = tutLogOf(); lg.max = Math.max(lg.max, run.tut + 1); }
-    if (tutPopNow) return;   // a card is up: the step shows when it is closed
     const raid = fl.phase === 'raid';
     const letGo = () => { if (tutPausedIt) { tutPausedIt = false; if (paused) setPaused(false, true); } };
-    if ((st.build && raid) || (st.raid && !raid) || (st.wave && run.wave < st.wave) || (st.acked && raid)) { letGo(); box.hidden = true; coachSync(); return; }   // 1.04: a step of the other phase waits out of sight (1.12: and one of a later wave; 1.15.1: and one already read)
+    if ((st.build && raid) || (st.raid && !raid) || (st.wave && run.wave < st.wave)) { letGo(); box.hidden = true; coachSync(); return; }   // 1.04: a step of the other phase waits out of sight (1.12: and one of a later wave; 1.15.1: and one already read)
+    if (st.id === 'spikes' || st.id === 'place') {
+      $('#app').classList.add('guide-first');
+      $('#tray').dataset.guide = L('Kłują, gdy ktoś na nie wejdzie.', 'They pierce anyone who steps on them.');
+      guidePreview.appendChild(el('h3',null,L('Kto nadchodzi?', 'Who’s coming?')));
+      guideRoster(guidePreview, null);
+    }
     if (st.prep) st.prep();
     box.classList.toggle('top', raid);   // 1.04: in a wave the coach sits at the top of the map (1.12.1: and the check right under it)
     box.innerHTML = '';
     box.appendChild(el('div', null, typeof st.text === 'function' ? st.text() : st.text));
+    if (st.live) { box.classList.add('guide-live'); box.hidden = false; coachSync(); return; }
+    if (st.id === 'go') {
+      const people = el('button', 'guide-party', L('Nadchodzą · ', 'Incoming · ') + guideParty() + ' ›');
+      people.type = 'button'; people.addEventListener('click', () => { if (!modalOpen && fl.phase === 'build') openModal({type:'news'}); });
+      box.appendChild(people);
+    }
     const row = el('div', 'crow');
-    const holds = raid && st.raid;   // 1.15.1 (author: every tip stops the game until you confirm it or do what it says)
-    row.appendChild(el('span', 'step', holds ? (st.id === 'check' ? L('Gra czeka na Twój ruch', 'Your move') : L('Gra stoi', 'Paused')) : L('Samouczek ', 'Tutorial ') + (run.tut + 1) + '/' + TUT.length));
+    const holds = raid && st.raid;
+    row.appendChild(el('span', 'step', holds ? (st.id === 'check' ? L('Gra czeka na Twój ruch', 'Your move') : L('Gra stoi', 'Paused')) : (run.wave === 1 ? L('Budowa ', 'Build ') + (run.tut + 1) + '/3' : L('Fala ', 'Wave ') + run.wave)));
     const right = el('span'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.whiteSpace = 'nowrap';
-    const end = el('button', 'skip', L('Zakończ', 'End')); end.type = 'button';
+    const end = el('button', 'skip', L('Pomiń pomoc', 'Skip guide')); end.type = 'button';
     end.addEventListener('click', () => { tutLogOf().ended = 'quit@' + (st.id || run.tut); tutEnd(); });
     if (run.tut < TUT.length - 1) right.appendChild(end);
-    if (st.skip) { const sk = el('button', 'skip', L('Pomiń krok', 'Skip step')); sk.type = 'button'; sk.style.marginLeft = '12px'; sk.addEventListener('click', () => { tutLogOf().skipped.push(st.id || run.tut); tutAdvance(); }); right.appendChild(sk); }
-    if (st.ack) { const ok = el('button', 'next', L('Rozumiem', 'Got it')); ok.type = 'button'; ok.style.marginLeft = '12px'; ok.addEventListener('click', () => { st.acked = true; tutClearHl(); letGo(); box.hidden = true; coachSync(); }); right.appendChild(ok); }
     if (st.next) { const nx = el('button', 'next', run.tut === TUT.length - 1 ? L('Gramy!', "Let's play!") : L('Dalej', 'Next')); nx.type = 'button'; nx.style.marginLeft = '12px'; nx.addEventListener('click', () => { if (st.pause) setPaused(false, true); if (run.tut === TUT.length - 1) tutLogOf().ended = 'done'; tutAdvance(); }); right.appendChild(nx); }
     row.appendChild(right); box.appendChild(row);
     box.hidden = false; coachSync();
     (st.hl || []).forEach(sel => { const e = $(sel); if (e) { e.classList.add('tut-hl'); if (e.classList.contains('item') && e.parentElement) { const t = e.parentElement; t.scrollLeft = Math.max(0, e.offsetLeft - 8); } } });   // a highlighted tile scrolls into view
     if (holds && st.id !== 'check') { if (!paused) setPaused(true, true); tutPausedIt = true; } else letGo();   // the check step: the world stands while the check waits (timeScale)
-    const t = tutTarget(); if (t && fl.phase === 'build') { centerOn(t[0] + 0.5, t[1] + 0.5); cam.oy += ch * 0.14; clampCam(); cam.manualUntil = 0; }   // 1.07: the target a bit above the middle (the coach is at the bottom)
+    // Show the stakes first, then frame the actual placement ring above
+    // the coach. Neither view changes the player's chosen zoom.
+    const t = st.id === 'spikes' ? [fl.heart.x, fl.heart.y] : tutTarget();
+    if (t && fl.phase === 'build') {
+      centerOn(t[0] + 0.5, t[1] + 0.5);
+      cam.oy += ch * (st.id === 'spikes' ? 0.08 : 0.14);
+      clampCam(); cam.manualUntil = 0;
+    }
   }
   function tutTarget() {
     const st = run && run.tut >= 0 ? TUT[run.tut] : null;
@@ -3478,34 +3226,42 @@
     const dT = Math.min(0.1, realNow - tutLast);
     tutT += dT; tutLast = realNow;
     { const lg = tutLogOf(), a = lg.stepTimes || (lg.stepTimes = []); a[run.tut] = (a[run.tut] || 0) + dT; }   // 1.24 (B, P1-5): seconds on each step (tut.stepTimes)
-    if (st.id === 'move' && !!movingKey !== !!st.held && !$('#coach').hidden && $('#coach').firstChild) { st.held = !!movingKey; $('#coach').firstChild.textContent = st.text(); }   // 1.24 (B, P1-5): the trap in hand: what next
+    // Early launch, keyboard shortcuts, or a deselected tile must never strand a step.
+    if (fl.phase === 'raid' && run.wave === 1 && run.tut < FIRST_RAID_STEP) { run.tut = FIRST_RAID_STEP; tutShow(); return; }
+    if (fl.phase === 'raid' && run.wave >= 2 && st.build && st.wave <= run.wave) { tutAdvance(); return; }
+    if (fl.phase === 'build' && run.wave === 1 && (st.id === 'spikes' || st.id === 'place')) {
+      if (countType('spikes') > tutFlags.sp0 || (st.id === 'place' && !tutTarget()) || fl.essence < costOf('spikes')) { run.tut = READY_STEP; tutShow(); return; }
+      if (tab !== 'traps' || $('#item-spikes').hidden || (st.id === 'place' && selected !== 'spikes')) { run.tut = 0; tutShow(); return; }
+    }
     if (st.raid && fl.phase !== 'raid') return;
     if (st.build && fl.phase !== 'build') return;
     if (st.wave && run.wave < st.wave) return;
-    if (st.next || tutPopNow || (st.ack && !st.acked)) return;
+    if (st.next) return;
     if (st.hideAfter && tutT >= st.hideAfter && !$('#coach').hidden) { $('#coach').hidden = true; tutClearHl(); coachSync(); }   // said; the step waits for its event
     if ((st.done && st.done()) || (st.wait && tutT >= st.wait)) tutAdvance();
   }
   function tutEvent(ev) {
-    if (ev === 'check') {   // the first check: its card (the check waits under it), then the line that goes with it
-      const jump = TUT[run.tut] && TUT[run.tut].id === 'novice';
-      if (jump) run.tut = TUT.findIndex(s => s.id === 'check');
-      if (!tutPop('check') && jump) tutShow();
+    if (ev === 'check' && combatMode() === 'classic' && run.wave === 1 && !tutFlags.resolved) {
+      run.tut = guideStep('check');
+      tutShow();
     }
     if (ev === 'resolved') tutFlags.resolved = true;
     if (ev === 'tool') tutFlags.tool = true;
   }
   // 1.12: a new wave's build jumps to its first step (what was left of the wave before is let go)
   function tutOnBuild() { const i = TUT.findIndex(s => s.wave === run.wave); if (run.tut >= 0 && i >= 0 && run.tut < i) { run.tut = i; tutShow(); } else if (run.tut >= 0 && $('#coach').hidden) tutShow(); }
-  // Prototype 1.0: a tutorial run comes back from a save with its coach where it was. A step of the wave itself waits for the
-  // next wave, so it goes back to "release the wave"; the "place more" steps count from what stands now.
+  // The host can restore either a build or a live wave, including older
+  // saves whose tutorial indexes no longer correspond to these lessons.
   function tutResume() {
-    if (!run || !run.tutorial || run.tut < 0) return;
-    tutFlags = { sp0: countType('spikes'), ar0: countType('arrows'), po0: countType('portrait') };
-    { const i = TUT.findIndex(s => s.wave === run.wave); if (i >= 0 && run.tut < i) run.tut = i; }   // 1.12: the steps of this wave
+    if (!run || !run.tutorial || run.tut < 0 || !fl) return;
+    if (run.wave >= 4) { tutEnd(); return; }
+    tutFlags = { sp0: countType('spikes') };
     const st = TUT[run.tut];
-    if (st && st.raid && run.wave === 1) { const go = TUT.findIndex(s => s.hl && s.hl.includes('#btn-action')); if (go >= 0) run.tut = go; }
-    if (fl && fl.phase === 'build') tutShow();
+    if (run.wave === 1) {
+      if (fl.phase === 'raid') run.tut = FIRST_RAID_STEP;
+      else if (!st || st.raid || [...fl.items.values()].some(it => it.type === 'spikes' && !it.sys)) run.tut = READY_STEP;
+    } else if (!st || !st.wave || st.wave < run.wave) run.tut = TUT.findIndex(s => s.wave === run.wave);
+    tutShow();
   }
   // Is there still a free spot the player can afford for spikes or arrows? (cached until the dungeon or the purse changes)
   let tutSpotKey = '', tutSpotVal = true;
@@ -3518,7 +3274,7 @@
     }
     return tutSpotVal;
   }
-  function tutEnd() { tutPausedIt = false; if (run) run.tut = -1; try { localStorage.setItem(COACH_KEY, '1'); } catch (e) {} tutClearHl(); tutPopNow = null; tutPopQ.length = 0; const box = $('#coach'); box.hidden = true; box.classList.remove('top', 'pop'); coachSync(); if (paused) setPaused(false, true); }
+  function tutEnd() { tutPausedIt = false; if (run) run.tut = -1; try { localStorage.setItem(COACH_KEY, '1'); } catch (e) {} coachHide(); if (paused) setPaused(false, true); }
 
   /* ================= boot ================= */
   // An example dungeon sits behind the start screen so the page is never empty.

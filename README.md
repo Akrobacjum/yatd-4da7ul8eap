@@ -1,37 +1,72 @@
-# You are the dungeon: Prototype 1.28.2 (test)
+# You Are the Dungeon 1.30.0 Preview
 
-Prototyp gry mobilnej (roguelite: jesteś lochem). Ta strona służy do testów ze znajomymi. Link nie jest reklamowany, a strona prosi wyszukiwarki o pominięcie.
+[Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
-## Co tu jest
+## Pierwsza rozgrywka
 
-| Ścieżka | Co to |
+Wybierz poradnik albo nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z kryształem.
+
+Po fali Esencję wydajesz w lochu. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć gabloty lub kupić projekty. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 78 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
+
+W gabinecie znajdziesz pięć stałych zleceń oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
+
+## Zapis i wersje
+
+Pierwsze uruchomienie 1.30 zaczyna nową rozgrywkę. Dawne rekordy fal i zwycięstw są odczytywane z profilu 1.29. Zapis rozpoczętego runu 1.29 pozostaje w starym kluczu i nie jest wznawiany przez tę wersję. Historia kodu zachowuje poprzednie wersje. Postęp jest lokalny dla danego urządzenia, przeglądarki i wariantu gry. Usunięcie danych aplikacji lub witryny usuwa postęp.
+
+Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i kont graczy. Rubiny są zarezerwowane dla przyszłej integracji. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
+
+## Modele i rozwój
+
+Wszystkie 10 klas ma osobne kroje wyposażenia. Na wygląd wpływa aktualny ekwipunek, jego ranga i poziom bohatera. 25 typów pułapek i 18 gatunków potworów mają warianty I, II, III A i III B. Karta elementu pokazuje bieżący wygląd, a wybór III poziomu pozwala porównać obie specjalizacje. Runy rodziny zaznaczają się kamieniami na posadzce.
+
+Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzystają z poziomu miejsca, w którym stoją. Serce rośnie wraz z Nasyceniem. Dla poziomów bez limitu silnik wylicza kolejne ornamenty i sylwetki. Ilustracje pułapek w interfejsie po zmianach ich modeli można odświeżyć przez `TRAP_THUMBS=src/trap_thumbs.js python qa/trap_levels.py` i ponowne zbudowanie gry.
+
+## Raporty z testów
+
+Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
+
+Na stronie GitHub Pages w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Domyślnie jest wyłączony. Zgoda dotyczy nowych rozgrywek. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów i zdarzenia fal bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Aplikacje offline nie łączą się z odbiornikiem.
+
+## Budowanie
+
+Wymagany jest Python 3. Z katalogu głównego uruchom jedno z poleceń.
+
+| Polecenie | Wynik |
 |---|---|
-| `index.html` | gra w wersji web (GitHub Pages): pełny ekran, instalacja na telefonie, zapis wyników na Dysk Google |
-| `src/` | źródła gry w częściach: `p0` style, `p0b` HTML, `p1`-`p8` skrypt (konfiguracja, mapa, przebieg, pułapki, AI, pętla, rysowanie, ikony, interfejs) |
-| `build.py` | składa `src/` w `index.html` i `dist/artifact.html` (wersja do artefaktu w Claude) |
-| `web_config.json` | adres skryptu Google i znacznik, którym gra podpisuje wysyłane wyniki |
-| `apps-script/Code.gs` | skrypt Google Apps Script (aplikacja internetowa), który zapisuje wyniki jako pliki JSON |
-| `manifest.webmanifest`, `sw.js`, ikony | instalacja na telefonie i tryb pełnoekranowy |
-| `tests/` | testy w Playwright z pracy nad prototypem (ścieżki w nich wskazują stary katalog roboczy; przed użyciem trzeba je poprawić); `replay101.py` i `calib101.py` odtwarzają nagrane runy na nowej wersji gry, `ff102.py` i `ff102_real.py` mierzą autoprzyspieszenie na nagranych falach, `lag104.py` i `lag104w1.py` mierzą klatki w czasie rzeczywistym, `start104.py` liczy kradzieże w fali 1 samouczka przy różnych pułapkach startowych, `t105_classes.py` sprawdza skład drużyn (bez powtórzeń klas) i mechaniki barda i barbarzyńcy, `t105_ai.py` szukanie zgubionego (głos drużyny, wołanie barda) i furię barbarzyńcy, `t107_music.py` muzykę (start po pierwszym dotknięciu, Loch w budowie, Fala w fali, powrót do Loch przy pauzie, wyłączenie), `t108_tray.py` pasek budowy (rusza się razem z kamerą, płótno nie powstaje od nowa w trakcie ruchu, środek mapy stoi, fala wypuszczona z rozwiniętym paskiem czeka) i przyspieszenia (od 1.09 ×1,5 i ×3 także przy starych zapisanych ustawieniach), `t109_mem.py` pamięć wyniku checku między falami (ulepszenie i wyłączenie przez bohaterów kasują, przeniesienie i ponowne postawienie w tym samym miejscu nie), spowolnienie świata pod checkiem i przypięte cele, `t109_walls.py` wysokie ściany (cięcie jak dawniej, w fali kładą się pokoje między kamerą a drużyną, ruch bloczków, powrót po wyjściu drużyny), `t110_orbs.py` orby chciwości i combo (lecą do równania, liczba rośnie, gdy dolatują), `t110_ai.py` rozmowy po kolei (odpowiedź czeka, przekrzykują tylko okrzyki i panika, korytarz też jest w zasięgu słuchu, cała spokojna fala bez mówienia naraz, daleko w osobnych pokojach mówią naraz, Głusza), łup brany po krokach i jeden bohater na skarb, krzywa chciwości, liczba bohaterów w falach, `t110_rooms.py` nowe typy pokoi (Sanktuarium, Zębatki, Głusza, Lodownia), `t112_onb.py` pierwsze runy (zakładki i elementy etapów 1-4, karty nowości), `t1121_tiles.py` jedno pole na bohatera (stojący na jednym polu, mijanie, robienie miejsca, żadna fala nie utknie), `replay112.py` odtwarzanie runów autora na 1.12-1.13, `t113_talk.py` rozmowy, narady tylko dla stojących razem, schodzenie z pułapek i kwestie samotnego bohatera, `t1132_deadend.py` odtwarza falę 7 runu `mvh4wnpcy54a` (drużyna utknęła w ślepym przejściu; plik fali bez próbek pozycji: `tests/data/waves_mvh4wnpcy54a_07_part.json`, w katalogu roboczym `real113/w7.json`), `t113_quiet.py` check u góry mapy i spokój w scenkach, w zapadni i w klatkach |
-| `docs/unity/` | specyfikacja przeniesienia gry do Unity 6 (sekcje 00-11, załączniki A-C, dane z `src/p1_config.js` w JSON, wartości wzorcowe, wzorce odtworzeń runów, zrzuty ekranu, skrypty `tools/dump.js` i `tools/golden.py`); start od `docs/unity/00_README.md` |
-| `archiwum/` | stare wersje v1-v15.2 i Prototype 1.0-1.28.1, każda jako jedna strona (lista w `archiwum/README.md`) |
+| `python build.py` | `index.html`, samodzielna gra offline |
+| `python build.py --demo` | `demo.html`, pięć fal i osobny zapis |
+| `python build.py --web` | `web.html` z manifestem oraz rejestracją service workera |
 
-## Jak zbudować i opublikować
+Do publikacji przez GitHub Pages zastąp `index.html` kopią `web.html`. W repozytorium pozostaw pliki manifestu, ikon oraz `sw.js`. Szczegóły uruchamiania na innych platformach zawierają [Android](android/README.md) i [Windows](desktop/README.md).
 
-```
-python3 build.py
+## Sprawdzanie
+
+Po `python build.py` ustaw zmienną CHROMIUM na ścieżkę do Chromium i zainstaluj Playwright dla Pythona. Skrypty w `qa/` uruchamiają grę na jednorazowych profilach. Przykładowe polecenia
+
+```sh
 node --check dist/check.js
-git add -A && git commit -m "..." && git push
+node qa/service.cjs
+python qa/menus.py
+python qa/rotate.py
+python qa/turn_check.py
+python qa/actors.py
+python qa/gear.py
+python qa/monster_levels.py
+python qa/trap_levels.py
+python qa/room_levels.py
+python qa/fittings.py
+python qa/reports.py
+python build.py --web
+python qa/playtest.py
+python qa/rooms.py
+python qa/meta.py
+python qa/quests.py
+python qa/combat.py
+python qa/tactics.py
+python qa/strategy.py 6
 ```
 
-Strona odświeża się przy każdym pushu na `main`: robi to wbudowane publikowanie GitHub Pages z gałęzi `main`, a workflow `.github/workflows/pages.yml` jest zapasem (gdyby w Settings → Pages ustawiono źródło "GitHub Actions"). Oba publikują te same pliki. Nowa wersja jest na stronie po ok. minucie; postęp widać w zakładce Actions.
+Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
-## Gdzie lądują wyniki
-
-Po każdej fali gra wysyła przebieg do skryptu z `apps-script/Code.gs`, a ten zapisuje pliki w folderze **"YATD wyniki testów"** na Dysku Google autora:
-
-- `runs_<run>.json`: podsumowanie runu (nadpisywane po każdej fali; pole `device` grupuje runy z jednego telefonu),
-- `waves_<run>_<nr>.json`: jedna fala (bohaterowie, układ lochu, oś czasu),
-- `survey_<telefon>_<run>.json`: ankieta po pierwszym ukończonym runie (raz na telefon).
-
-Pole `version` rozdziela dane z różnych wersji gry: 43 = Prototype 1.0, 44 = Prototype 1.01, 45 = Prototype 1.02, 46 = Prototype 1.03, 47 = Prototype 1.04 (od 1.04 fala ma pole `perf` z płynnością gry i `errors` z błędami), 48 = Prototype 1.05 (fala ma `cpm`: skill checki na minutę, `frozen`: jaki procent fali świat stał pod checkami, `memFires`: ciosy z zapamiętanego wyniku, `classes`: klasy drużyny; podsumowanie runu ma `tut`: jak daleko doszedł samouczek, które kroki pominięto i jak się skończył), 49 = Prototype 1.06 (te same pola co 48; zmiana tylko w wyglądzie: bohaterowie jako figurki, jeden przycisk Budowa), 50 = Prototype 1.07 (kamera izometryczna, pasek budowy jako pauza; fala ma `trayPauses`: ile razy rozwinięty pasek zatrzymał grę, a `stats.pauseTime` mówi, jak długo stała), 51 = Prototype 1.08 (te same pola; pasek budowy rusza się tylko po stuknięciu, więc fala wypuszczona z rozwiniętym paskiem zaczyna się w pauzie i ten czas też jest w `stats.pauseTime`; przytrzymanie palca ×5 zamiast ×3), 52 = Prototype 1.09 (wynik checku zostaje przy pułapce między falami: fala ma `stats.memLost`, ile wyników bohaterowie skasowali; `frozen` to teraz udział fali pod checkiem, gdy świat zwalnia do ×0,25, a nie stoi; spokój ×1,5 i przytrzymanie ×3; ściany 2× wyższe), 53 = Prototype 1.10 (4 bohaterów w falach 4-10 plus boss jako piąty; chciwość = √(2 × surowa − 1), więc `greed` i `greedRep` są niższe niż wcześniej przy tym samym łupie; nowe typy pokoi `haven`, `gears`, `hush`, `ice` w układzie lochu; nowe statystyki fali `slips`, `naps`, `hushUnlearned`, `hushLost`; bohaterowie biorą łup częściej, więc `loot` rośnie), 54 = Prototype 1.11 (serce nie zabiera Esencji, tylko sprawdza próg: `hunger.need` = 60 × 1,25^(fala − 2), `hunger.fedAmt` = ile fala dobiła do progu, `hunger.ate` = kryształ zjedzony; `stats.essHeart` już nie ma), 55 = Prototype 1.11.1 (serce znowu zjada swoją porcję, czyli wartość progu; `hunger.need` = 37 × 1,25^(fala − 2), mniej więcej połowa typowej fali; `stats.essHeart` wraca), 56 = Prototype 1.12 (podsumowanie runu ma `stage`: który z pierwszych runów to był, 1-4, gdzie 4 = pełna gra, oraz `guided`: czy run zaczął się ze ścieżki nauki; combo wzmacnia rany i strach o 12% na stopień, okno combo 2,5 s czasu fali, bohaterowie +10% HP w fali 3 i +20% od fali 5; w pierwszym runie serce jest głodne od fali 2, a run liczy się do rekordów), 57 = Prototype 1.12.1 (te same pola; fala ma nowe statystyki `stats.squeezes` (przeciśnięcia), `stats.sidesteps` (zejścia na bok i objazdy) i `stats.makeWay` (zrobienie miejsca idącemu); Esencja z Grozy ×1,1, zegar combo w ciszy ×0,25, okno combo 3 s, więc `pts` wraca do poziomu 1.11.1, a fale są dłuższe), 58 = Prototype 1.13 (fala ma `stats.convos`: ile rozmów się zaczęło, `stats.convoNo`: dlaczego kwestia nie zaczęła rozmowy, `stats.toSafety`: ile razy bohater zszedł z niebezpiecznego pola; narady dotyczą tylko stojących razem, więc `stats.talks` liczy też małe narady; check u góry mapy, spokój w scenkach, w zapadni i w klatkach, więc `autoFFTime` rośnie; 1.13.1 ma te same pola, zmienia tylko kwestie: sam bohater myśli na głos albo milczy; 1.13.2 dokłada `stats.swapWay`: ile razy stojący zamienił się miejscem z idącym, żeby go przepuścić; 1.13.3 ma te same pola, skraca tylko scenkę przed groźnym pokojem: mniej kwestii i krótszy postój; 1.14 dokłada w pliku runu `found`: z czym run zaczął z wcześniejszych odkryć; 1.15 dokłada w układzie lochu komórkę `[9]`: komnatę pokoju (id z `KIND_INFO` albo `null`; `[8]` to efekt); 1.13.4 dokłada `stats.disarmQuit`: ile razy złodziej odpuścił pułapkę, która dwa razy odpaliła mu w twarz, i `stats.restBy`: ile razy bohater w odwrocie usiadł obok przyjaciela, który odpoczywał na jego drodze). Pliki z testu instalacji (19.10) do pominięcia: `ping.json`, `test_post_check.json` oraz run `mvey7v7bgnbt` (gracz "TEST Claude").
+Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.

@@ -92,12 +92,9 @@
   }
 
   /* ================= music ================= */
-  // 1.07 (author: two simple retro tracks like Balatro's, looped, working the way Balatro's do): one song in two arrangements
-  // that always play in step (same tempo, key and chords), and the game crossfades between them by what is happening, the
-  // way Balatro's music changes in the shop or at a boss. "Loch" (building, the shop, the summary, a paused wave): a slow
-  // swung groove, organ chords, a walking bass, a soft lead. "Fala" (a wave): the same chords with a driving bass, a
-  // chiptune arpeggio, a fuller beat and the lead an octave up. Everything is synthesised (no sound files); the melodies are
-  // our own. A slow "tape" wobble on the pitch gives the woozy retro feel. 96 BPM, A minor, 16 bars (40 s) per loop.
+  // One 16-bar score in five synchronized arrangements. The bass and
+  // chord progression stay in phase as the instrumentation and meter change.
+  const M_SCENES = ['A','B','market','march','prophecy'];
   const MUS = { on: false, bpm: 96, step: 0, next: 0, timer: null, bus: null, mix: null, lfo: null, noise: null, want: 'A', cur: 'A', g: { A: null, B: null } };
   const M_BARS = [   // root (bass), chord voicing (MIDI)
     [45, [57, 60, 64, 67, 71]], [41, [53, 57, 60, 64]], [38, [57, 60, 62, 65]], [40, [56, 59, 62, 64]],
@@ -115,8 +112,14 @@
     [14, 0, 74, 2], [14, 2, 77, 2], [14, 4, 81, 2], [14, 6, 77, 2], [15, 0, 76, 4], [15, 4, 74, 1], [15, 5, 71, 1], [15, 6, 68, 2]
   ];
   const mhz = n => 440 * Math.pow(2, (n - 69) / 12);
-  // which arrangement the moment asks for: a running wave = Fala, anything else (building, shop, pause, start) = Loch
-  const musicWant = () => (fl && fl.phase === 'raid' && !paused && !trayIsOpen() && !fl.finishing) ? 'B' : 'A';
+  function musicWant() {
+    if (modalKind === 'shop') return 'market';
+    if (!fl || fl.phase !== 'raid' || paused || trayIsOpen() || fl.finishing) return 'A';
+    const boss = run && bossOf(run.wave);
+    if (boss === 'final') return 'prophecy';
+    if (boss || run?.next?.some(h => h.nemesis)) return 'march';
+    return 'B';
+  }
   function musicInit() {
     if (MUS.bus || !actx) return;
     const a = actx;
@@ -127,8 +130,11 @@
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
     const verb = a.createConvolver(); verb.buffer = ir; const wet = a.createGain(); wet.gain.value = 0.22;
     MUS.bus.connect(warm); warm.connect(a.destination); warm.connect(verb); verb.connect(wet); wet.connect(a.destination);
-    MUS.g.A = a.createGain(); MUS.g.B = a.createGain(); MUS.g.A.gain.value = 1; MUS.g.B.gain.value = 0;
-    MUS.g.A.connect(MUS.bus); MUS.g.B.connect(MUS.bus);
+    for (const scene of M_SCENES) {
+      const out = MUS.g[scene] = a.createGain();
+      out.gain.value = scene === 'A' ? 1 : 0;
+      out.connect(MUS.bus);
+    }
     // the tape wobble: a slow wave on the pitch of every tuned voice (a few cents)
     MUS.lfo = a.createOscillator(); MUS.lfo.frequency.value = 0.35; MUS.lfoG = a.createGain(); MUS.lfoG.gain.value = 9; MUS.lfo.connect(MUS.lfoG); MUS.lfo.start();
     const nb = a.createBuffer(1, a.sampleRate, a.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; MUS.noise = nb;
@@ -160,7 +166,7 @@
     s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02);
     if (kind === 'snare') { const o = a.createOscillator(), g2 = a.createGain(); o.frequency.value = 185; g2.gain.setValueAtTime(vol * 0.5, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(g2); g2.connect(bus); o.start(t); o.stop(t + 0.1); }
   }
-  // one sixteenth of the loop for both arrangements (a quiet one is skipped)
+  // One sixteenth. Only render audible arrangements, including crossfades.
   function mStep(i, t) {
     const sx = 60 / MUS.bpm / 4, bar = Math.floor(i / 16) % 16, s16 = i % 16, s8 = s16 / 2, ch = M_BARS[bar % 8], nextRoot = M_BARS[(bar + 1) % 8][0];
     const live = k => MUS.g[k].gain.value > 0.004 || MUS.want === k;
@@ -190,13 +196,63 @@
       if (s16 === 4 || s16 === 12) mDrum(bus, 'snare', t, 0.2);
       mDrum(bus, s16 === 14 ? 'open' : 'hat', t, s16 % 2 ? 0.018 : 0.035);
     }
+    if (live('market')) {
+      // The merchant: hollow plucked arpeggios, answered by two glass chimes.
+      const bus = MUS.g.market, tones = ch[1];
+      if (s16 === 0 || s16 === 8)
+        mNote(bus, 'triangle', mhz(ch[0] + (s16 ? 7 : 0)), t, sx*3, .185, .008, .22);
+      if (s16 % 2 === 0) {
+        const k = [0,2,1,3,2,1,3,1][s8], n = tones[k] + (bar % 2 ? 12 : 0);
+        const t0 = t + (s8 % 2 ? sx*.2 : 0);
+        mNote(bus, 'triangle', mhz(n), t0, sx*1.1, .098, .007, .2, 2000);
+        if (s8 === 3 || s8 === 6) {
+          mNote(bus, 'sine', mhz(n+12), t0, sx*2, .061, .01, .4, 0, true);
+          mNote(bus, 'sine', mhz(n+24), t0, sx*.56, .019, .01, .12);
+        }
+      }
+      if (s16===4 || s16===12) mDrum(bus,'hat',t,.033);
+    }
+    if (live('march')) {
+      // A brass-like call above a walking military bass. Short rolls in bar four.
+      const bus = MUS.g.march, pick = [0,0,2,3,1,1,0,2][s8];
+      if (s16 % 2 === 0) {
+        const note = ch[1][pick];
+        mNote(bus,'triangle',mhz(ch[0]+(s8%4===3 ? 7 : 0)), t, sx*1.65,.17,.009,.08);
+        if ([0,3,4,6].includes(s8)) {
+          mNote(bus,'sawtooth',mhz(note),t,sx*1.8,.047,.03,.13,1150);
+          mNote(bus,'square',mhz(note+12),t,sx*1.5,.024,.025,.11,2000);
+        }
+      }
+      if (s16===0 || s16===8 || s16===11) mDrum(bus,'kick',t,.5);
+      if (s16===4 || s16===12) mDrum(bus,'snare',t,.18);
+      if (bar%4===3 && s16>12) mDrum(bus,'snare',t,.05+(s16-13)*.02);
+    }
+    if (live('prophecy')) {
+      // A low organ choir against a double heartbeat and a 3+3+2 bell pattern.
+      const bus = MUS.g.prophecy, upper = [81,79,77,76,81,84,82,80][bar%8];
+      if (s16 === 0) {
+        mNote(bus,'sawtooth',mhz(ch[0]),t,sx*15,.073,.06,.37,520);
+        for (const n of ch[1]) {
+          mNote(bus,'triangle',mhz(n),t,sx*14,.046,.33,.41);
+          mNote(bus,'sine',mhz(n+12),t,sx*14,.018,.8,.55);
+        }
+      }
+      if (s16===0 || s16===6 || s16===12) {
+        const n = s16===6 ? ch[1][2]+12 : upper;
+        mNote(bus,'sine',mhz(n),t,sx*2,.062,.015,.42,0,true);
+        mNote(bus,'square',mhz(n-12),t,sx*1.2,.028,.007,.16,2100);
+      }
+      if (s16%8===0 || s16%8===2) mDrum(bus,'kick',t,s16 % 8 === 0 ? .55 : .33);
+      if (s16%2 && bar>=8) mDrum(bus,'hat',t,.027);
+      if (bar%2 && s16===12) mDrum(bus,'snare',t,.14);
+    }
   }
   function musicTick() {
     if (!actx || !MUS.bus) return;
     const want = musicWant(), a = actx, now = a.currentTime;
     if (want !== MUS.want) {   // crossfade, both arrangements stay in step
       MUS.want = want;
-      ['A', 'B'].forEach(k => { const g = MUS.g[k].gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(k === want ? 1 : 0, now + 1.2); });
+      M_SCENES.forEach(k => { const g = MUS.g[k].gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(k === want ? 1 : 0, now + 1.2); });
     }
     const vol = (S.music || 0) * 0.55;
     if (Math.abs(MUS.bus.gain.value - vol) > 0.001) { MUS.bus.gain.cancelScheduledValues(now); MUS.bus.gain.setTargetAtTime(vol, now, 0.15); }
@@ -335,6 +391,7 @@
   const needsCheck = it => { const pw = memPw(it); return !pw || lethalFor(it, pw); };
   function checkTick() {
     if (fl.check || fl.ending !== null) return;
+    if (combatMode() !== 'classic') { combatFire(); return; }
     // what already has an answer fires by itself; with a finger held on the map (fast-forward) everything does,
     // and what has no answer yet fires at graze strength (v14)
     for (const it of fl.items.values()) {
@@ -420,6 +477,11 @@
     (c.extra || []).forEach(o => { if (fl.items.get(key(o.x, o.y)) === o && !o.disabled && !(o.jamUntil > fl.time) && !(MONSTERS[o.type] && o.hp <= 0)) fire(o, pw, { lock: lk(o) }); });
     if (res === 'crit') {
       fl.stats.checkCrit++; shake = Math.max(shake, 0.22); floatTile(c.it.x, c.it.y, all.length > 1 ? L('SERIA: KRYTYK!', 'VOLLEY CRIT!') : L('KRYTYK!', 'CRIT!'), '#ff6b6b', 19, -1.2);
+      knockCriticalLoot(victims);
+    }
+    else { fl.stats.checkOk++; floatTile(c.it.x, c.it.y, L('Draśnięcie', 'Graze'), '#8be38f', 14, -1.2); }
+  }
+  function knockCriticalLoot(victims) {
       victims.forEach(h => {   // a critical knocks a piece of gear out of the hero's pack (v13: no Esencja for it, so loot is a risk again)
         if (h.dead || !h.inv.length) return;
         const lost = h.inv.splice(rand(0, h.inv.length - 1), 1)[0];
@@ -431,8 +493,6 @@
           if (Math.random() < 0.6) fl.party.queueSay.push({ id: h.id, text: pick(SAY.gearKnocked), at: fl.time + 0.3, prio: 2 });
         }
       });
-    }
-    else { fl.stats.checkOk++; floatTile(c.it.x, c.it.y, L('Draśnięcie', 'Graze'), '#8be38f', 14, -1.2); }
   }
   function skipCheck() {
     const c = fl.check; if (!c || c.result) return;
@@ -468,6 +528,8 @@
   function takeCrystal(atHeart) {
     const P = fl.party, carrier = atHeart.slice().sort((a, b) => b.hp - a.hp)[0];
     if (!carrier) return;
+    fl.gemFlight = null;
+    carrier.crystalAt = fl.time; carrier.crystalSource = 'heart';
     carrier.crystal = true; carrier.fleeing = false; P.carrierId = carrier.id; P.plan = 'escape'; P.steal = 0;
     fl.stats.crystalTaken++; tl('ct', carrier.id); buzz(70);
     floatTile(fl.heart.x, fl.heart.y, L('Kryształ skradziony!', 'Crystal stolen!'), '#ff6b6b', 18, -1.2); shake = Math.max(shake, 0.2);
@@ -546,7 +608,10 @@
       // 1.26 (5.4) Ostatni zryw: one of them below 30% HP: the whole group pries x1,5 (desperation)
       const zryw = atHeart.some(h => h.hp < 0.3 * h.max);
       if (zryw && !fl.zrywSaid) { fl.zrywSaid = true; const d = atHeart.find(h => h.hp < 0.3 * h.max); floatHero(d, L('Ostatni zryw!', 'Last push!'), '#ff9a3c', 15, -1); say(d, pick(SAY.lastPush), 4, 2); fl.stats.lastPush = (fl.stats.lastPush || 0) + 1; }
-      P.steal += dt * (1 + 0.5 * (atHeart.length - 1)) * (zryw ? 1.5 : 1);
+      // Keep at least one second of visible effort even for a full party
+      // with Glass Heart. Being tired reduces leverage but never blocks theft.
+      const effort = atHeart.reduce((total, h, i) => total + (i ? .5 : 1) * (h.winded ? .75 : 1), 0);
+      P.steal += dt * Math.min(stealNeed(), effort * (zryw ? 1.5 : 1));
       fl.stats.stealMax = Math.max(fl.stats.stealMax || 0, P.steal / stealNeed());
       fl.heartHit = 0.12;
       damage(atHeart[0], 5 * dt, HEART);
@@ -567,7 +632,7 @@
         }
       }
       // 1.04: the heart's burn can kill the last one prying in this very tick (a bot found it: the step threw, the game froze)
-      if (P.steal >= stealNeed()) { const by = alive().filter(h => h.state === 'boss'); if (by.length) takeCrystal(by); }
+      if (P.steal >= stealNeed()) { const by = atHeart.filter(h => !h.dead && !h.fled && !h.gone && h.state === 'boss' && !rooted(h)); if (by.length) takeCrystal(by); }
     }
     // 1.26 Kultysta: Spijanie: he takes back what the heart already ate (fl.fed), 6 x (1 + 0,05 L) a second; it has to be fed again
     { const dr = alive().filter(h => h.state === 'drink'); if (dr.length && fl.ending === null) dr.forEach(h => { const x = Math.min(fl.fed, 6 * (1 + 0.05 * h.lvl) * dt); if (x > 0) { fl.fed -= x; h.drank = (h.drank || 0) + x; fl.stats.essDrained = (fl.stats.essDrained || 0) + x; fl.heartHit = 0.12; if (fl.time - (h.drinkFT || -9) > 1.5) { if (!h.drinkSaid || Math.random() < 0.15) { h.drinkSaid = true; say(h, pick(SAY.cultDrink), 2); } h.drinkFT = fl.time; floatTile(fl.heart.x, fl.heart.y, L('Spija −', 'Drinks −') + fmtE(x / dt * 1.5), '#c86a7a', 13, -1.1); } } }); }
@@ -796,6 +861,10 @@
         for (let i = 0; i < n && fl.phase === 'raid'; i++) step(dt / n);
         FRAME.sim = performance.now() - s0; FRAME.steps = n;   // 1.28.0
       }
+      if (fl.gemFlight && !paused && !modalOpen) {
+        fl.gemFlight.age += rdt;
+        if(fl.gemFlight.age >= fl.gemFlight.duration + .22 || fl.phase !== 'raid') fl.gemFlight=null;
+      }
       if (fl.phase === 'raid' && fl.ending !== null && !modalOpen && !paused) {
         fl.ending -= rdt;
         if (fl.ending <= 0) { fl.ending = null; finishWave(); }
@@ -805,6 +874,7 @@
       fl.fx = fl.fx.filter(f => f.life > 0);
       autoCam(rdt);
       updateHud();
+      combatUI();
       if (run.tut >= 0) tutTick();
     }
     orbs.forEach(o => { o.t += rdt; });

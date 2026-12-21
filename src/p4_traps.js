@@ -408,7 +408,7 @@
       case 'pendulum':
         it.cd = cdBase; it.anim = 0.5;
         fxTiles(area, '210,220,235', 0.3);
-        list.forEach(h => { damage(h, 45 * D * pw, it, cpow); if (t3B(it) && basePw >= mods.critPw - 1e-6 && !h.dead) setStatus(h, 'bleed', 4, 'pendulum'); hit++; });   // B: Ścięcie
+        list.forEach(h => { damage(h, 45 * D * pw, it, cpow); if (t3B(it) && !h.dead && (combatMode() === 'classic' ? basePw >= mods.critPw - 1e-6 : statusOn(h, 'slow') || rooted(h))) setStatus(h, 'bleed', 4, 'pendulum'); hit++; });   // B: Ścięcie
         if (t3(it) && !opt.echo) (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.6, pw: basePw * 0.5 });   // A: Podwójne
         break;
       case 'snare':
@@ -566,7 +566,14 @@
         break;
     }
     fl.surprise = false;
+    if (MONSTERS[it.type]) {
+      const cue = it.type === 'archer' ? 'archery' : it.type === 'warlord' ? 'rally' :
+        DRIFT[it.type] || it.type === 'shaman' || it.type === 'lich' ? 'cast' :
+        it.type === 'sapper' ? 'repair' : 'strike';
+      tacticalCue(it, cue, .56);
+    }
     trapFx(it, area);   // 1.24 (B): the trap's own animation
+    combatSound(it.type, combatMode() === 'classic' && basePw >= mods.critPw - 1e-6);
     // 1.18 Sprzężone tryby: a trap going off in Zębatki winds the other traps of that room on by 1 s a copy (not an echo or a choir, no loops)
     if (mods.gearlink && TRAPS[it.type] && !opt.echo && !opt.choir) {
       const gr = slotRoom(it.type, it.x, it.y);
@@ -576,6 +583,7 @@
     if (mods.overload && TRAPS[it.type] && it.type !== 'powder' && !opt.echo && fl.items.get(key(it.x, it.y)) === it && Math.random() < mods.overload) {   // Przeciążenie
       it.disabled = true; it.worn = true; fl.threatDirty = true; floatTile(it.x, it.y, L('Zepsuta!', 'Broken!'), '#a69bbb', 13, -1.1); fl.stats.broken = (fl.stats.broken || 0) + 1;
     }
+    if (!opt.echo && !opt.choir && hit > 0) goblinAssist(it);
     if (TRAPS[it.type] && list.some(h => h.rank === 0) && Math.random() < 0.3) {   // a veteran has seen this before
       const v = alive().find(o => o.rank >= 2 && !list.includes(o) && hdist(o, list[0]) < 7);
       if (v) say(v, pick(SAY.vetWarn), 2);
@@ -693,13 +701,92 @@
     h.hp = 0; h.dead = true; kill(h, 'trap', 'cage');
     if (it && fl.items.get(key(it.x, it.y)) === it) { it.anim = 0.4; it.cd = Math.max(it.cd, ITEMS.cage.cd * 0.5); }   // the bars open on a body: the cage is ready again soon
   }
+  // Help is limited to one adjacent ally. A second goblin cannot wind the
+  // same spring and an ogre can never transfer a blow to another ogre.
+  const WINDABLE = { spikes: 1, arrows: 1, snare: 1, pendulum: 1 };
+  function goblinAssist(it) {
+    if (!WINDABLE[it.type] || it.disabled || it.cd <= .6) return;
+    const r = slotRoom(it.type, it.x, it.y);
+    for (const g of fl.items.values()) {
+      if (g.type !== 'goblin' || g.hp <= 0 || g.down || g.disabled || hiddenAmbush(g) ||
+          g.assistWave === run.wave && g.assistUntil > fl.time ||
+          cheb(it.x, it.y, g.x, g.y) > 1 || r < 0 || roomOf(g.x, g.y) !== r) continue;
+      g.assistWave = run.wave;
+      g.assistUntil = fl.time + 6;
+      it.cd = Math.max(.6, it.cd - 1.25);
+      fl.threatDirty = true;
+      tacticalCue(g, 'repair', .75);
+      fxLine(g.x + .5, g.y + .5, it.x + .5, it.y + .5, .42, '215,188,128');
+      floatTile(g.x, g.y, L('Nakręcam!', 'Winding!'), '#e1c48b', 12, -.9);
+      if (!reduceMotion) burst(it.x + .5, it.y + .5, '#d6a86a', 5);
+      fl.stats.goblinAssists = (fl.stats.goblinAssists || 0) + 1;
+      return;
+    }
+  }
+  function guardMonster(m, dmg, by) {
+    if (m.type === 'ogre' || DRIFT[m.type] || m.hp > m.max / 2 || !by || dmg <= 0) return dmg;
+    for (const g of fl.items.values()) {
+      if (g.type !== 'ogre' || g.hp <= .3 * g.max || g.down || g.disabled ||
+          cheb(m.x, m.y, g.x, g.y) > 1 || roomOf(g.x, g.y) !== roomOf(m.x, m.y)) continue;
+      const absorb = Math.min(dmg * .35, g.hp - .3 * g.max);
+      if (g.guardWave !== run.wave || !(g.guardUntil > fl.time)) {
+        g.guardWave = run.wave;
+        g.guardUntil = fl.time + 2;
+        tacticalCue(g, 'block', .7);
+        fxLine(g.x + .5, g.y + .5, m.x + .5, m.y + .5, .55, '155,190,228');
+        floatTile(g.x, g.y, L('Osłaniam!', 'Cover!'), '#adceeb', 12, -.8);
+      }
+      hurtMonster(g, absorb, by);
+      fl.stats.ogreGuard = (fl.stats.ogreGuard || 0) + absorb;
+      return dmg - absorb;
+    }
+    return dmg;
+  }
+  function archerTarget(m, room) {
+    let best = null, top = -Infinity;
+    for (const h of alive()) {
+      if (roomOf(h.tx, h.ty) !== room) continue;
+      const distance = Math.hypot(h.tx - m.x, h.ty - m.y);
+      if (distance > 4) continue;
+      const score = (statusOn(h, 'marked') ? 14 : 0) + (h.crystal ? 10 : 0) +
+        (rooted(h) ? 5 : h.slowUntil > fl.time ? 3 : 0) + (h.winded ? 1 : 0) +
+        (h.type === 'priest' ? 1 : 0) - 2 * h.hp / h.max - distance;
+      if (score > top) { top = score; best = h; }
+    }
+    return best;
+  }
+  function interceptArrow(target) {
+    if (!target.crystal && target.hp >= target.max / 2 && target.type !== 'priest') return target;
+    for (const guard of alive()) {
+      if (guard === target || guard.type !== 'warrior' || guard.room !== target.room ||
+          guard.hp <= .45 * guard.max || guard.coverUntil > fl.time || guard.crystal ||
+          panicking(guard) || caged(guard) || rooted(guard) || hdist(guard, target) > 1.5 ||
+          !canSee(guard, target) || !spendStamina(guard, 12, 'block')) continue;
+      guard.coverUntil = fl.time + 4;
+      const a = heroPos(guard), b = heroPos(target);
+      lookAt(guard, target.tx, target.ty);
+      fxLine(a.x, a.y, b.x, b.y, .35, '155,190,228');
+      heroFx('shield', guard);
+      floatHero(guard, L('Za mną!', 'Behind me!'), '#a7c7ed', 12, -.8);
+      fl.stats.arrowsCaught = (fl.stats.arrowsCaught || 0) + 1;
+      return guard;
+    }
+    return target;
+  }
   function hurtMonster(m, dmg, by) {
     if (m.hp <= 0) return;
     const r = roomOf(m.x, m.y);
     if (m.type === 'imp' && fl.time > (m.blinkCd || 0) && Math.random() < 0.5) { m.blinkCd = fl.time + 2; const R = fl.rooms[r]; if (R) { const t = pick(R.tiles); m.gx = t[0] + 0.5; m.gy = t[1] + 0.5; } floatTile(m.x, m.y, 'Teleport!', '#ff7a5a', 12, -0.8); return; }   // 1.26 Chochlik: half the hits miss as it blinks
+    dmg = guardMonster(m, dmg, by);
     if (m.type === 'skeleton' && t3B(m) && by && by.type !== 'mage') dmg *= 0.6;   // 1.26 B: Kościany pancerz (blades and arrows, not the fire)
     if ([...fl.items.values()].some(o => o.type === 'shaman' && t3(o) && o.hp > 0 && roomOf(o.x, o.y) === r)) dmg *= 0.7;   // Tarcza ducha
-    m.hp -= dmg; m.flash = 0.12;
+    m.hp -= dmg;
+    // Continuous melee ticks must leave enough time to see the attack pose.
+    if (m.hitPoseWave !== run.wave || !(m.hitPoseUntil > fl.time) || m.hp <= 0) {
+      m.flash = .12;
+      m.hitPoseWave = run.wave;
+      m.hitPoseUntil = fl.time + .72;
+    }
     if (m.hp <= 0) {   // 1.26 Odrodzenie (4.7): knocked down for the rest of the wave; it stands again in the next build (+1 to the next hunger)
       m.hp = 0; fl.stats.monstersLost++; bt(m.type).died++; tl('mn', m.type, m.x, m.y);
       if (m.temp) fl.items.delete(key(m.x, m.y)); else { m.down = true; m.downR = realNow; m.foeT = 0; if (!monsterDown(m, by)) { floatTile(m.x, m.y, L('Rozsypał się... wstanie', 'Crumbled... will rise'), '#efe6cc', 13, -0.8); } }
@@ -769,6 +856,10 @@
   // at most its max HP in a wave (m.healGot)
   function shamanHeal(sh, m, amt) {
     const real = Math.min(m.max, m.hp + amt, m.hp + Math.max(0, m.max - (m.healGot || 0))) - m.hp; if (!(real > 0)) return;
+    if (!(sh.cueUntil > fl.time) && !hiddenAmbush(sh)) {
+      tacticalCue(sh, 'cast', .88);
+      if (m !== sh) fxLine(sh.x + .5, sh.y + .5, m.x + .5, m.y + .5, .35, '147,208,158');
+    }
     m.healGot = (m.healGot || 0) + real;
     m.hp += real; m.healAcc = (m.healAcc || 0) + real; m.healBy = sh; if (m.healT0 == null) m.healT0 = fl.time;
   }
@@ -823,15 +914,22 @@
       if (m.hp <= 0) { if (m.type === 'skeleton' && m.reAt) newMonsterTick(m, roomOf(m.x, m.y), dt); return; }   // 1.26: Składanie runs while it lies there
       const room = roomOf(m.x, m.y);
       if (m.type === 'shaman') fl.items.forEach(o => {
-        if (MONSTERS[o.type] && o.hp > 0 && o.hp < o.max && Math.max(Math.abs(o.x - m.x), Math.abs(o.y - m.y)) <= 2 && bestHealer(o) === m) shamanHeal(m, o, 8 * dt * (t3B(m) ? 1 : 1));   // 1.24 (C, addendum 2); 1.26: only the strongest shaman in reach
+        if (MONSTERS[o.type] && o.hp > 0 && o.hp < o.max && Math.max(Math.abs(o.x - m.x), Math.abs(o.y - m.y)) <= 2 && bestHealer(o) === m) shamanHeal(m, o, 8 * dt);   // 1.24 (C, addendum 2); 1.26: only the strongest shaman in reach
       });
       if (m.type === 'archer') {
         m.shot -= dt;
         if (m.shot <= 0) {
-          let tgt = null, bd = 4.01;
-          alive().forEach(h => { if (roomOf(h.tx, h.ty) !== room) return; const d = Math.hypot(h.tx - m.x, h.ty - m.y); if (d < bd) { bd = d; tgt = h; } });
-          if (tgt) { m.shot = 1.2; const p = heroPos(tgt); fxLine(m.x + 0.5, m.y + 0.5, p.x, p.y, 0.15); damage(tgt, 12 * monDmg(m), m); if (t3(m) && !tgt.dead) setStatus(tgt, 'burn', 3, 'archer'); if (t3B(m) && !tgt.dead) setStatus(tgt, 'poison', 1, 'archer'); }
-          else m.shot = 0.3;
+          const target = archerTarget(m, room);
+          if (target) {
+            const tgt = interceptArrow(target);
+            tacticalCue(m, 'archery', .48);
+            m.shot = 1.2;
+            const p = heroPos(tgt);
+            fxLine(m.x + .5, m.y + .5, p.x, p.y, .15);
+            damage(tgt, 12 * monDmg(m), m);
+            if (t3(m) && !tgt.dead) setStatus(tgt, 'burn', 3, 'archer');
+            if (t3B(m) && !tgt.dead) setStatus(tgt, 'poison', 1, 'archer');
+          } else m.shot = .3;
         }
       }
       newMonsterTick(m, room, dt);   // 1.26
@@ -839,6 +937,7 @@
       const fighters = fl.heroes.filter(h => !h.dead && !h.fled && !h.gone && h.state === 'fight' && h.foe === m);
       if (!fighters.length) return;
       if (hiddenAmbush(m)) showAmbush(m);   // 1.18 Zasadzka w norze: he ran into it; its first second of fighting hits twice as hard
+      tacticalCue(m, 'strike', .6);
       const ambK = fl.time < (m.ambushUntil || 0) ? 2 : 1;
       // 1.22: the warrior holding the front takes the blows first; a guard next to the carrier steps into half of a blow meant for
       // him (a warrior 70%)
@@ -851,16 +950,30 @@
       if (m.type === 'spider') {
         m.webT = (m.webT || 0) - dt;
         if (m.webT <= 0) {
-          m.webT = 3; const t = fighters[0];
+          m.webT = 3;
+          const t = fighters.find(h => !h.dead && !rooted(h) && !statusOn(h, 'slow')) || fighters.find(h => !h.dead);
+          if (t) {
+            tacticalCue(m, 'cast', .55);
+            const p = heroPos(t);
+            fxLine(m.x + .5, m.y + .5, p.x, p.y, .35, '200,212,228');
+          }
           const hold = mods.spiderNest ? 2 : 0;   // 1.18 Pajęcze gniazdo: 3x3 without the trait (as before) and every spider's web 2 s longer
           if (mods.spiderNest || t3(m)) { const tiles = areaOf(m); fl.zones.push({ keys: new Set(tiles.map(q => key(q[0], q[1]))), tiles, until: fl.time + 3 + hold, src: m }); }
           if (t) { t.slowUntil = fl.time + 2.5 + hold; sawAdd(t, ['web', 'spider', 'monster']); if (!t.spiderSaid) { t.spiderSaid = true; say(t, pick(SAY.spider), 2, null, 'loud'); } }
         }
       }
       let dmgIn = 0;
-      fighters.forEach(h => { dmgIn += h.T.dps * h.R.dps * (h.type === 'warrior' ? 1.4 : 1) * (h.type === 'paladin' && (FAMILY_OF[m.type] === 'undead' || FAMILY_OF[m.type] === 'demons') ? 1.5 : 1) * (raging(h) ? 1.5 : 1) * vowK(h) * nemK(h, m) * (1 + 0.25 * gearR(h, 'weapon') * itemPow(h)) * dt; });   // a weapon from your loot cuts monsters down faster; 1.05: so does fury; 1.21: a vow; 1.23: a grudge
+      const attackers = fighters.filter(h => !h.dead && !h.fled && !h.gone && !(h.stunUntil > fl.time) && h.foe === m && h.state === 'fight');
+      if (!attackers.length) return;
+      attackers.forEach(h => {
+        tacticalCue(h, 'strike', h.winded ? .85 : .55);
+        const holy = h.type === 'paladin' && (FAMILY_OF[m.type] === 'undead' || FAMILY_OF[m.type] === 'demons');
+        dmgIn += h.T.dps * h.R.dps * (h.type === 'warrior' ? 1.4 : 1) * (holy ? 1.5 : 1) *
+          (raging(h) ? 1.5 : 1) * vowK(h) * nemK(h, m) * (h.winded ? .68 : 1) *
+          (1 + .25 * gearR(h, 'weapon') * itemPow(h)) * dt;
+      });
       if (m.type === 'sapper' && [...fl.items.values()].some(o => o !== m && MONSTERS[o.type] && o.hp > 0 && !o.down && o.type !== 'sapper' && Math.max(Math.abs(o.x - m.x), Math.abs(o.y - m.y)) <= 1)) dmgIn *= 0.6;   // 1.26.1: the saper keeps behind the others
-      hurtMonster(m, dmgIn, fighters[0]);
+      hurtMonster(m, dmgIn, attackers[0]);
     });
   }
 
@@ -901,6 +1014,7 @@
       case 'marked': h.markUntil = Math.max(h.markUntil || -1, t + dur); break;
       case 'seduced': if (h.type === 'paladin' || (h.seduceImm || -1) > t) return false; h.seduceUntil = t + dur; h.seducer = src || null; h.needPlan = true; break;
     }
+    if (h.staminaMax && (k === 'root' || k === 'dazed')) h.stamina = Math.max(0, h.stamina - (k === 'root' ? 6 : 10));
     const by = fl.stats.status || (fl.stats.status = {}); by[k] = (by[k] || 0) + 1;
     if (!fl.statusShown) { fl.statusShown = true; tutPop('status'); }
     return true;
@@ -1053,7 +1167,7 @@
     } else if (m.type === 'lich') {
       alive().forEach(h => { if (h.room === room && Math.hypot(h.tx - m.x, h.ty - m.y) <= 2) addFear(h, 8 * dt, 'lich'); });
       const max = t3B(m) ? 2 : 1;
-      if ((m.raised || 0) < max) { const d = [...fl.items.values()].find(o => MONSTERS[o.type] && o.down && !o.temp && o !== m && roomOf(o.x, o.y) === room && !DRIFT[o.type]); if (d) { m.raised = (m.raised || 0) + 1; d.down = false; d.hp = Math.round(0.5 * d.max); d.downR = null; floatTile(d.x, d.y, L('Licz go podnosi!', 'The lich raises it!'), '#a6e8ff', 14, -1); burst(d.x + 0.5, d.y + 0.5, '#a6e8ff', 12); fl.stats.lichRaise = (fl.stats.lichRaise || 0) + 1; fl.threatDirty = true; } }
+      if ((m.raised || 0) < max) { const d = [...fl.items.values()].find(o => MONSTERS[o.type] && o.down && !o.temp && o !== m && roomOf(o.x, o.y) === room && !DRIFT[o.type]); if (d) { tacticalCue(m, 'cast', .85); m.raised = (m.raised || 0) + 1; d.down = false; d.hp = Math.round(0.5 * d.max); d.downR = null; floatTile(d.x, d.y, L('Licz go podnosi!', 'The lich raises it!'), '#a6e8ff', 14, -1); burst(d.x + 0.5, d.y + 0.5, '#a6e8ff', 12); fl.stats.lichRaise = (fl.stats.lichRaise || 0) + 1; fl.threatDirty = true; } }
     } else if (m.type === 'demon') {
       alive().forEach(h => { if (h.room === room && Math.hypot(h.tx - m.x, h.ty - m.y) <= 2.5) addFear(h, 6 * dt, 'demon'); });
     } else if (m.type === 'skeleton' && m.reAt && fl.time >= m.reAt) {
@@ -1071,7 +1185,7 @@
       if (R) R.tiles.filter(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && slotOf(t[0], t[1]) === 'floor').slice(0, 6).sort(() => Math.random() - 0.5).forEach(t => { if (n >= 2) return; n++; fl.items.set(key(t[0], t[1]), { type: 'rats', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp: 35, max: 35, power: 1, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true }); });
       if (n) floatTile(m.x, m.y, L('Rój się dzieli!', 'The swarm splits!'), '#9a8a70', 13, -0.9);
     }
-    if (m.type === 'goblin') fl.items.forEach(w => { if (w.type === 'warlord' && w.hp > 0 && roomOf(w.x, w.y) === roomOf(m.x, m.y)) w.furyUntil = fl.time + 6; });   // the warlord's band goes berserk
+    if (m.type === 'goblin') fl.items.forEach(w => { if (w.type === 'warlord' && w.hp > 0 && roomOf(w.x, w.y) === roomOf(m.x, m.y)) { w.furyUntil = fl.time + 6; tacticalCue(w, 'rally', 1); } });   // the warlord's band goes berserk
     return true;
   }
   // Wyziewy clouds, Kolczatki and the false door's lost time, every step (from step)

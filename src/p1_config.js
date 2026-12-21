@@ -186,17 +186,9 @@
     { id: 'deck', en: { label: 'Deck' }, label: 'Talia', items: [] }
   ];
   const ITEM_ORDER = TABS.flatMap(t => t.items).concat(['upgrade']);   // Ulepsz stays as a mode the code knows, with no tile in any tab
-  const START_UNLOCKED = ['spikes', 'trapdoor', 'arrows', 'portrait', 'eyes', 'bones', 'gate', 'crate', 'powder', 'goblin', 'archer', 'loot', 'lpotion', 'loot2', 'loot3', 'lcursed', 'dig', 'tunnel', 'secret', 'expand', 'demolish', 'rune', 'altar', 'decoy', 'acid', 'veil', 'fortify', 'howl', 'shackles', 'upgrade', 'move',
-    'r_fog', 'r_swamp', 'r_grotto', 'r_crypt', 'r_vault', 'r_haven', 'r_gears', 'r_hush', 'r_ice'];
-  // 1.12 (author: the tutorial spread over a few runs): the first runs open the game step by step. Run 1 is the core
-  // (what wounds: traps and monsters; loot, digging, the shop and the deck, the heart), run 2 adds what scares, run 3
-  // the guild's specialists with the counter-buildings and the room types, run 4 the heroes' bodies and phobias, the
-  // returners, the treasure hunters and the breach. The stage lives in the browser ('yatd-onb'): a run that ends (or one
-  // left after wave 5) moves it on, "Pomiń samouczek" opens everything at once. A run started any other way (the dungeon
-  // behind the start screen, the tests) is the full game.
+  // The guided run introduces enemies and special rules gradually.
+  // Its inventory, as in a free run, comes solely from the office.
   const ONB_FULL = 4;
-  // (both of the author's winning runs leaned on monsters: the kill run on the ogre, the archer and the goblin, so the wounding
-  // monsters stay in run 1; a run 1 of traps only would be another game)
   const ONB_ITEM = { secret: 3, ghost: 2, shade: 2, bats: 2, portrait: 2, eyes: 2, bones: 2, mirror: 2, creak: 2, coffin: 2, musicbox: 2,
     oilslick: 2, tar: 2, bell: 2, falsedoor: 2, bait: 2, imp: 2, siren: 2, hound: 2, rats: 2, skeleton: 2, zombie: 2,   // 1.26 (8.2): Wahadło and Wnyki from stage 1, the rest from stage 2-3
     miasma: 3, flood: 3, bolt: 3, lich: 3, demon: 3, sapper: 3, warlord: 3,
@@ -212,23 +204,21 @@
   const ONB_STAGES = [null,
     { name: 'Podstawy', news: [], en: { name: 'Basics', news: [] } },
     { name: 'Strach', news: [
-      'Nowe pułapki w grupie Straszą: portret, oczy i kości od razu, a z kart lustro, zawiasy, trumna i pozytywka. Nie ranią, ale strach też daje Grozę. Pełny fioletowy pasek wygania bohatera z lochu.',
-      'Potwory, które straszą (z kart w sklepie): duch, cień i nietoperze.',
-      'Przestraszony uciekinier daje Esencję, ale opowie następnej fali o pułapkach, które go zraniły albo przestraszyły. W sklepie pojawią się karty, które grają strachem.',
-      'Od fali 4 przychodzą też paladyn (uspokaja drużynę, nie zostawia nikogo) i tropiciel (wykrywa pułapki podłogowe i potwory w sąsiednich pokojach), a od fali 6 alchemik (zdejmuje statusy). Stuknij bohatera, żeby zobaczyć, co umie.'],
+      'Pełny fioletowy pasek strachu wypędza bohatera z lochu. Przerażony uciekinier daje Ci Esencję, ale ostrzeże kolejną drużynę przed pułapkami.',
+      'Chcesz budować loch nastawiony na strach? Po rozgrywce wydaj korony w biurze. Kupione tam projekty zostają na stałe.',
+      'Od fali 4 możesz spotkać paladyna i tropiciela, a od fali 6 także alchemika. Stuknij bohatera, żeby sprawdzić, co potrafi.'],
       en: { name: 'Fear', news: [
-      'New traps under Scare: Portrait, Eyes and Bones right away, plus Mirror, Creaky Hinges, Coffin and Music Box from cards. They do not hurt, but fear gives Dread too. A full purple bar drives a hero out of the dungeon.',
-      'Monsters that scare (from shop cards): Ghost, Shade and Bats.',
-      'A scared runaway gives you Essence, but tells the next wave about the traps that hurt or scared them. New shop cards play on fear.',
-      'From wave 4 a paladin (calms the party, leaves no one behind) and a ranger (spots floor traps and monsters in nearby rooms) join in, and from wave 6 an alchemist (removes statuses). Tap a hero to see what they can do.'] } },
+      'A full purple fear bar drives a hero out of the dungeon. Frightened runaways give you Essence but warn the next party about your traps.',
+      'Want to build a dungeon that scares people away? Spend Crowns at the office after the run. You keep the blueprints you buy there.',
+      'Paladins and rangers can appear from wave 4, and alchemists from wave 6. Tap a hero to inspect their abilities.'] } },
     { name: 'Gildia i loch', news: [
-      'Gildia czyta raporty z fal i przysyła specjalistę przeciw Twojemu stylowi, np. kapłana z amuletem, gdy dużo straszysz. Przed falą zobaczysz, kogo i dlaczego.',
-      'Zakładka Obiekty: skrzynia i budowle, które kontrują specjalistów (Ołtarz, Runa, Wabik, Kwas, Kamień wyjec, Okowy, Zasłona, Bastion).',
-      'Klimat na końcu zakładki Loch: Mgła, Bagno, Grota, Krypta, Sezam, Sanktuarium, Zębatki, Głusza i Lodownia. Każdy zmienia zasady w jednym pokoju. Przytrzymaj kafelek, żeby przeczytać, jak.'],
+      'Gildia czyta raporty i wysyła specjalistów. Jeżeli opierasz obronę na jednym rodzaju pułapek, kolejna drużyna może go skontrować.',
+      'Przed falą sprawdź, kogo przysyła gildia. Spróbuj przenieść pułapki lub zmienić trasę bohaterów.',
+      'W biurze znajdziesz projekty komnat i efektów. Jeden pokój może mieć jednocześnie specjalizację i klimat.'],
       en: { name: 'The guild and the dungeon', news: [
-      'The guild reads the wave reports and sends a specialist against your style, e.g. a priest with an amulet if you scare a lot. Before the wave you see who is coming and why.',
-      'Objects tab: the Crate and buildings that counter specialists (Altar, Rune, Decoy, Acid, Howling Stone, Shackles, Veil, Bastion).',
-      'Moods at the end of the Dungeon tab: Fog, Swamp, Grotto, Crypt, Vault, Sanctuary, Gears, Hush and Icehouse. Each one changes the rules in one room. Hold a tile to read how.'] } },
+      'The guild reads battle reports and sends specialists. If you rely on a single trap type, the next party may know how to counter it.',
+      'Check who the guild is sending before the wave. Try moving your traps or changing the route.',
+      'The office offers blueprints for lairs and moods. You can apply one of each to the same room.'] } },
     { name: 'Pełna gra', news: [
       'Ciała i fobie: niektórzy bohaterowie mają słabe albo odporne ciało i fobię, przez którą jedna rzecz straszy ich 2 razy mocniej. Karczma zdradza część z tego przed falą, resztę zobaczysz w lochu (stuknij bohatera).',
       'Powracający: uciekinier może wrócić po 2-3 falach, silniejszy, z blizną i pamięcią Twojego lochu.',
@@ -387,7 +377,7 @@
       desc: L('W tym pokoju ' + fam + ' ' + (many ? 'mają' : 'ma') + ' cechę 3. poziomu bez ulepszania.', 'In this room ' + fam + (many ? ' get' : ' gets') + ' the level 3 trait without upgrading.'),
       more: L(tr.join('; ') + '. Elementy, które już mają 3. poziom: +' + pw + '% mocy. Komnata nie zajmuje miejsca, a pokój może mieć naraz komnatę i klimat. Stuknij znacznik pokoju.',
         tr.join('; ') + '. Elements already at level 3 get +' + pw + '% power. A lair takes no slot, and a room can have a lair and a mood at once. Tap the room marker.') };
-    TOOLS[K.item] = 1; ONB_ITEM[K.item] = 3; START_UNLOCKED.push(K.item);
+    TOOLS[K.item] = 1; ONB_ITEM[K.item] = 3;
   });
   // 1.26 (10.1) families: every trap, monster and loot belongs to one; a Runa rodu from the shop raises a family's level (max 5):
   // +8% power (wounds, fear) and -4% cooldown a level for its elements (Skarby: +8% greed from loot)
@@ -611,45 +601,9 @@
   // 1.18: a card of a komnata or a room effect is offered only while that komnata or effect is in the dungeon (its req), so the
   // 21 new ones do not water down the pool: a dungeon has 2-4 of them at a time
   const hasRk = k => !!fl && fl.rooms.some(R => R.rk === k), hasRt = t => !!fl && fl.rooms.some(R => R.rt === t);
-  // Cards. "card" = lives in the deck (7 slots; a second copy takes another slot and stacks), "unlock" = a new trap or monster
-  // for good (no slot), "instant" = happens once (no slot). Rarity: c common, r rare, l legendary.
+  // Cards are temporary. Permanent purchases belong in the office.
   // Every card's apply() is re-run on fresh mods whenever the deck changes, so a card sold is a card gone.
   const UPGRADES = [
-    { id: 'u-web', kind: 'unlock', rar: 'c', unlock: 'web', name: 'Nowa pułapka: Sieć', text: 'Na podłogę. Oplata bohaterów: są wolniejsi i dostają +30% obrażeń.', en: { name: 'New Trap: Web', text: 'On the floor. Wraps heroes: they slow down and take +30% damage.' } },
-    { id: 'u-fire', kind: 'unlock', rar: 'c', unlock: 'fire', name: 'Nowa pułapka: Ogień', text: 'Na ścianę. Bucha płomieniem na 2×3 pola i podpala.', en: { name: 'New Trap: Fire', text: 'On a wall. Blasts flame over 2×3 tiles and sets heroes on fire.' } },
-    { id: 'u-mimic', kind: 'unlock', rar: 'c', unlock: 'mimic', name: 'Nowa pułapka: Mimik', text: 'Na mebel. Mebel ożywa i gryzie wszystkich dookoła.', en: { name: 'New Trap: Mimic', text: 'On furniture. The furniture comes alive and bites everyone around.' } },
-    { id: 'u-cage', kind: 'unlock', rar: 'c', unlock: 'cage', name: 'Nowa pułapka: Klatka', text: 'Na podłogę. Zamyka bohatera. Jeśli drużyna go nie uwolni, zginie w klatce.', en: { name: 'New Trap: Cage', text: 'On the floor. Locks a hero in. If the party does not free them, they die there.' } },
-    { id: 'u-spider', kind: 'unlock', rar: 'c', unlock: 'spider', name: 'Nowy potwór: Pająk', text: 'Blokuje przejście, gryzie i oplata siecią.', en: { name: 'New Monster: Spider', text: 'Blocks the way, bites and wraps heroes in webs.' } },
-    { id: 'u-ogre', kind: 'unlock', rar: 'c', unlock: 'ogre', name: 'Nowy potwór: Ogr', text: 'Dużo życia. Bije wszystkich, którzy z nim walczą.', en: { name: 'New Monster: Ogre', text: 'Loads of health. Hits everyone fighting it.' } },
-    { id: 'u-shaman', kind: 'unlock', rar: 'c', unlock: 'shaman', name: 'Nowy potwór: Szaman', text: 'Leczy potwory wokół siebie, a po skill checku cały pokój.', en: { name: 'New Monster: Shaman', text: 'Heals nearby monsters, the whole room on a skill check.' } },
-    { id: 'u-ghost', kind: 'unlock', rar: 'c', unlock: 'ghost', name: 'Nowy potwór: Duch', text: 'Krąży przy bohaterach i ich straszy. Zranią go tylko kapłan i mag.', en: { name: 'New Monster: Ghost', text: 'Circles heroes and scares them. Only priests and mages can hurt it.' } },
-    { id: 'u-mirror', kind: 'unlock', rar: 'c', unlock: 'mirror', name: 'Nowa pułapka: Lustro', text: 'Na ścianę. Im bardziej bohater się boi, tym mocniej go straszy.', en: { name: 'New Trap: Mirror', text: 'On a wall. The more scared a hero is, the harder it scares them.' } },
-    { id: 'u-creak', kind: 'unlock', rar: 'c', unlock: 'creak', name: 'Nowa pułapka: Zawiasy', text: 'Na drzwi. Skrzypią i mocno straszą każdego w progu.', en: { name: 'New Trap: Creaky Hinges', text: 'On a door. They creak and badly scare anyone in the doorway.' } },
-    { id: 'u-coffin', kind: 'unlock', rar: 'c', unlock: 'coffin', name: 'Nowa pułapka: Trumna', text: 'Na podłogę. Bardzo mocno straszy najbliższego bohatera, w Krypcie jeszcze mocniej.', en: { name: 'New Trap: Coffin', text: 'On the floor. Terrifies the nearest hero, even more in a Crypt.' } },
-    { id: 'u-musicbox', kind: 'unlock', rar: 'c', unlock: 'musicbox', name: 'Nowa pułapka: Pozytywka', text: 'Na mebel. Kołysanka przez kilka sekund straszy cały pokój.', en: { name: 'New Trap: Music Box', text: 'On furniture. Its lullaby scares the whole room for a few seconds.' } },
-    { id: 'u-shade', kind: 'unlock', rar: 'c', unlock: 'shade', name: 'Nowy potwór: Cień', text: 'Sunie za samotnym bohaterem i szepcze. Zrani go tylko kapłan.', en: { name: 'New Monster: Shade', text: 'Follows a lone hero and whispers. Only a priest can hurt it.' } },
-    { id: 'u-bats', kind: 'unlock', rar: 'c', unlock: 'bats', name: 'Nowy potwór: Nietoperze', text: 'Szybki rój: gryzie, straszy i rozpędza bohaterów.', en: { name: 'New Monster: Bats', text: 'A fast swarm: bites, scares and scatters heroes.' } },
-    // 1.26 (8.2, 9): the new traps and monsters come by unlock cards (Wahadło and Wnyki from stage 1, the rest from stage 2-3)
-    { id: 'u-pendulum', kind: 'unlock', rar: 'c', unlock: 'pendulum', name: 'Nowa pułapka: Wahadło', text: 'Na ścianę. Ostrze tnie pas 3×4 pól. Unieruchomieni i Spowolnieni dostają 1,5 raza więcej.', en: { name: 'New Trap: Pendulum', text: 'On a wall. A blade sweeps a 3×4 strip. Rooted and Slowed heroes take 1.5× damage.' } },
-    { id: 'u-snare', kind: 'unlock', rar: 'c', unlock: 'snare', name: 'Nowa pułapka: Wnyki', text: 'Na podłogę. Rani i unieruchamia na 5 s. Kolce i wahadło biją wtedy 1,5 raza mocniej.', en: { name: 'New Trap: Snare', text: 'On the floor. Hurts and roots for 5 s. Spikes and pendulums hit 1.5× harder meanwhile.' } },
-    { id: 'u-miasma', kind: 'unlock', rar: 'c', unlock: 'miasma', name: 'Nowa pułapka: Wyziewy', text: 'Na podłogę. Trująca chmura 3×3. Zatruty + ogień = Detonacja.', en: { name: 'New Trap: Miasma', text: 'On the floor. A 3×3 poison cloud. Poisoned + fire = Detonation.' } },
-    { id: 'u-oilslick', kind: 'unlock', rar: 'c', unlock: 'oilslick', name: 'Nowa pułapka: Plama oleju', text: 'Na podłogę. Oblewa olejem na 8 s i spowalnia. Oblany + ogień = Pożar.', en: { name: 'New Trap: Oil Slick', text: 'On the floor. Oils and slows heroes for 8 s. Oiled + fire = Blaze.' } },
-    { id: 'u-bolt', kind: 'unlock', rar: 'c', unlock: 'bolt', name: 'Nowa pułapka: Runa piorunów', text: 'Na ścianę. Piorun przeskakuje na Mokrych i wywołuje Porażenie.', en: { name: 'New Trap: Lightning Rune', text: 'On a wall. Lightning jumps to Wet heroes and causes Shock.' } },
-    { id: 'u-flood', kind: 'unlock', rar: 'c', unlock: 'flood', name: 'Nowa pułapka: Zalewnia', text: 'Na podłogę. Zalewa cały pokój: Mokry i spowolniony. Gasi podpalonych (Para).', en: { name: 'New Trap: Floodgate', text: 'On the floor. Floods the room: Wet and slowed. Puts out Burning heroes (Steam).' } },
-    { id: 'u-bell', kind: 'unlock', rar: 'c', unlock: 'bell', name: 'Nowa pułapka: Dzwon żałobny', text: 'Na mebel. Każda śmierć bohatera w lochu straszy wszystkich żywych.', en: { name: 'New Trap: Funeral Bell', text: 'On furniture. Every hero death in the dungeon scares all the living.' } },
-    { id: 'u-falsedoor', kind: 'unlock', rar: 'c', unlock: 'falsedoor', name: 'Nowa pułapka: Fałszywe przejście', text: 'Na drzwi. Pierwszy, kto przejdzie, gubi się na 12 s.', en: { name: 'New Trap: False Passage', text: 'On a door. The first hero through gets lost for 12 s.' } },
-    { id: 'u-tar', kind: 'unlock', rar: 'c', unlock: 'tar', name: 'Nowa pułapka: Kocioł smoły', text: 'Na drzwi. Leje smołę: parzy, oblewa i spowalnia. Z ogniem obok robi Pożar.', en: { name: 'New Trap: Tar Cauldron', text: 'On a door. Pours tar: burns, oils and slows. Fire nearby makes a Blaze.' } },
-    { id: 'u-bait', kind: 'unlock', rar: 'c', unlock: 'bait', name: 'Nowy łup: Przynęta', text: 'Wygląda jak sakwa monet. Kto ją podniesie, jest ranny i Unieruchomiony. Przynęta zostaje.', en: { name: 'New Loot: Bait', text: 'Looks like a coin purse. Whoever grabs it is hurt and Rooted. The bait stays.' } },
-    { id: 'u-skeleton', kind: 'unlock', rar: 'c', unlock: 'skeleton', name: 'Nowy potwór: Szkielet', text: 'Powalony pierwszy raz w fali, po 5 s wstaje z połową życia.', en: { name: 'New Monster: Skeleton', text: 'The first time it falls in a wave, it gets up after 5 s with half its health.' } },
-    { id: 'u-zombie', kind: 'unlock', rar: 'c', unlock: 'zombie', name: 'Nowy potwór: Zombie', text: 'Zaraża tych, z którymi walczy. Zarażony, który zginie, wstaje jako Twój zombie.', en: { name: 'New Monster: Zombie', text: 'Infects whoever it fights. An Infected hero who dies rises as your zombie.' } },
-    { id: 'u-lich', kind: 'unlock', rar: 'c', unlock: 'lich', name: 'Nowy potwór: Licz', text: 'Raz na falę wskrzesza powalonego potwora w swoim pokoju i straszy wokół.', en: { name: 'New Monster: Lich', text: 'Once a wave, raises a fallen monster in its room and scares those nearby.' } },
-    { id: 'u-imp', kind: 'unlock', rar: 'c', unlock: 'imp', name: 'Nowy potwór: Chochlik', text: 'Latający złodziejaszek: kradnie bohaterom przedmioty i rzuca je jako łup w innym pokoju.', en: { name: 'New Monster: Imp', text: 'A flying pickpocket: steals heroes\' items and drops them as loot in another room.' } },
-    { id: 'u-hound', kind: 'unlock', rar: 'c', unlock: 'hound', name: 'Nowy potwór: Ogar piekielny', text: 'Poluje na uciekających i spanikowanych. Bije ich 2 razy mocniej.', en: { name: 'New Monster: Hellhound', text: 'Hunts runaways and panicked heroes, hitting them twice as hard.' } },
-    { id: 'u-siren', kind: 'unlock', rar: 'c', unlock: 'siren', name: 'Nowy potwór: Kusicielka', text: 'Jej zew wabi najmniej odważnego i odciąga go od drużyny.', en: { name: 'New Monster: Temptress', text: 'Her call lures the least brave hero away from the party.' } },
-    { id: 'u-demon', kind: 'unlock', rar: 'c', unlock: 'demon', name: 'Nowy potwór: Demon otchłani', text: 'Ogromny i ognisty, ale dopóki stoi, głód każdej fali rośnie o 2.', en: { name: 'New Monster: Abyss Demon', text: 'Huge and fiery, but while it stands, each wave\'s Hunger is 2 higher.' } },
-    { id: 'u-sapper', kind: 'unlock', rar: 'c', unlock: 'sapper', name: 'Nowy potwór: Goblin saper', text: 'Rozrzuca kolczatki pod nogi bohaterów.', en: { name: 'New Monster: Goblin Sapper', text: 'Scatters caltrops at heroes\' feet.' } },
-    { id: 'u-warlord', kind: 'unlock', rar: 'c', unlock: 'warlord', name: 'Nowy potwór: Herszt goblinów', text: 'Zielonoskórzy obok niego biją 1,5 raza mocniej.', en: { name: 'New Monster: Goblin Warlord', text: 'Greenskins near him hit 1.5× harder.' } },
-    { id: 'u-rats', kind: 'unlock', rar: 'c', unlock: 'rats', name: 'Nowy potwór: Rój szczurów', text: 'Tani rój, który rośnie z każdą przeżytą falą.', en: { name: 'New Monster: Rat Swarm', text: 'A cheap swarm that grows with every wave it survives.' } },
     // instants
     { id: 'crystal', kind: 'instant', rar: 'l', group: 'heart', heartOnly: false, name: 'Żarłoczne serce', text: 'Serce dostaje kryształ, a jego maksimum rośnie o 1 do końca runu.', en: { name: 'Ravenous Heart', text: 'The heart gains a crystal, and its max goes up by 1 for the run.' }, apply: () => { run.crystals += 1; run.maxCrystals += 1; } },
     { id: 'infusion', kind: 'instant', rar: 'c', name: 'Zastrzyk Esencji', text: '+15 Esencji od razu.', en: { name: 'Essence Infusion', text: '+15 Essence right now.' }, apply: () => { fl.essence += 15; run.essence = fl.essence; } },

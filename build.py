@@ -1,30 +1,39 @@
-# You are the dungeon: builds the prototype from src/ into
-#   index.html          the web version served by GitHub Pages (full screen, installable, results to Google Drive)
-#   dist/artifact.html  the same game as a Claude artifact page (results to the artifact's database)
-#   dist/check.js       the script alone, for `node --check dist/check.js`
-# Run: python3 build.py
-import json, os, re
-
-R = os.path.dirname(os.path.abspath(__file__)) + '/'
-PARTS = ['p0_head.html', 'p0b_body.html', 'p1_config.js', 'p1e_en.js', 'p2_state_map.js', 'p3_flow.js', 'p4_traps.js',
-         'p5_ai.js', 'p6_loop.js', 'p7_draw.js', 'p7c_art.js', 'p8a_icons.js', 'p8b_ui.js']
-src = ''.join(open(R + 'src/' + p, encoding='utf-8').read() for p in PARTS)
-os.makedirs(R + 'dist', exist_ok=True)
-open(R + 'dist/artifact.html', 'w', encoding='utf-8').write(src)
-open(R + 'dist/check.js', 'w', encoding='utf-8').write(re.search(r'<script>(.*)</script>', src, re.S).group(1))
-
-cfg = json.load(open(R + 'web_config.json', encoding='utf-8'))
-cut = src.index('\n<div id="app">')
-head, body = src[:cut], src[cut:]
-web_head = ('<!doctype html><html lang="pl"><head><meta charset="utf-8">'
-  '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">'
-  '<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#09090b">'
-  '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'
-  '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dungeon">'
-  '<meta name="description" content="You are the dungeon: prototyp gry mobilnej (test).">'
-  '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
-  '<style>html,body{margin:0;padding:0}</style>'
-  '<script>window.YATD_WEB=1;window.YATD_REMOTE=' + json.dumps({'url': cfg['url'], 'token': cfg['token']}) + ';'
-  "if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>")
-open(R + 'index.html', 'w', encoding='utf-8').write(web_head + head + '</head><body>' + body + '</body></html>')
-print('built: index.html (web), dist/artifact.html; em-dash:', src.count('—'), '(must be 0)')
+"""Offline release builder. python build.py [--demo | --web]"""
+import base64, json,sys,re
+from pathlib import Path
+R=Path(__file__).resolve().parent
+src=R/'src'
+def data(name,mime):
+    return 'data:'+mime+';base64,'+base64.b64encode((R/'assets'/name).read_bytes()).decode()
+def read(name):
+    p=src/name
+    return p.read_text(encoding='utf8')
+demo='--demo' in sys.argv
+fonts=''
+for family,weight,name in [('Alegreya Sans','400','alegreyasans-AlegreyaSans-Regular.ttf'),('Alegreya Sans','700','alegreyasans-AlegreyaSans-Bold.ttf'),('Grenze Gotisch','100 900','GrenzeGotisch.ttf'),('Jersey 10','400','jersey10-Jersey10-Regular.ttf')]:
+    fonts+="@font-face{font-family:'%s';font-weight:%s;src:url(%s) format('truetype');font-display:swap}\n"%(family,weight,data(name,'font/ttf'))
+html='''<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#05070d"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'none'; base-uri 'none'"><style>html,body{margin:0;padding:0}'''+fonts+'</style>'+read('p0_head.html')+'<style>'+read('office.css')+read('release.css').replace('KEYART_URL',data('plate.webp','image/webp'))+'</style></head><body>'
+body=read('p0b_body.html')
+js='''window.YATD_LANG_DEFAULT=window.YATD_LANG_DEFAULT||(/^pl/i.test(navigator.language)?'pl':'en');
+window.YD={mode:'auto',difficulty:'normal',demo:%s};
+'''%json.dumps(demo)
+js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','p6_loop.js','p7_draw.js','p7c_art.js','p8a_icons.js','p8b_ui.js'])
+modules='\n'.join(read(x) for x in [
+    'p9_meta.js','p9_combat.js','p9_suspend.js','rooms.js','heartroom.js',
+    'level_art.js','trap_thumbs.js','monster_levels.js','characters.js','traps_art.js','office.js','meta_store.js','service.js',
+    'title.js','reports.js','release.js'])
+if '--web' in sys.argv: modules+='\n'+read('playtest.js')
+marker='  // An example dungeon sits behind'
+assert marker in js
+js=js.replace(marker,modules+'\n'+marker)
+html+=body+js+'<!--'+''.join(p.read_text(encoding='utf8').replace('--','- -') for p in sorted((R/'assets').glob('*OFL.txt')))+'--></body></html>'
+out=R/('demo.html' if demo else 'index.html')
+if '--web' in sys.argv:
+    if demo: raise SystemExit('Choose either --web or --demo')
+    out=R/'web.html'
+    html=html.replace("connect-src 'none'", "connect-src 'self' https://script.google.com https://script.googleusercontent.com")
+    html=html.replace('</head>',"""<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-512.png"><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></head>""").replace("default-src 'none';","default-src 'none'; worker-src 'self'; manifest-src 'self';").replace("img-src data:","img-src 'self' data:")
+out.write_text(html,encoding='utf8')
+(R/'dist').mkdir(exist_ok=True)
+(R/'dist'/'check.js').write_text(html.split('<script>')[-1].split('</script>')[0],encoding='utf8')
+print('Built',out.name,out.stat().st_size)

@@ -417,6 +417,7 @@
     run.deck.forEach(id => { const u = UPG[id]; if (!u || !u.apply) return; if (fz.has(id) && !u.unique) fuseApply(u, m); else u.apply(m); });
     // 1.26 Kopista (the card to its right) and Lustro duszy (the first card): a copy of a plain card, not a unique or a copying one
     run.deck.forEach((id, i) => { const t = id === 'copyist' ? run.deck[i + 1] : id === 'soulmirror' ? run.deck[0] : null, v = t && UPG[t]; if (v && copyOk(v)) v.apply(m); });
+    ydApplyMods(m);
     return m;
   }
   const copyOk = v => !!v && v.kind === 'card' && !v.unique && v.id !== 'copyist' && v.id !== 'soulmirror' && v.group !== 'heart';   // 1.26 (1.27.5: not a Heart's Gift card)
@@ -494,40 +495,35 @@
   }
   // 1.12: stage = which of the first runs this is (ONB_STAGES); the guide (tutorial) goes with the first one. Anything else is the full game.
   const stageOf = () => (run && run.stage) || ONB_FULL;
-  const onbOk = (t, stg) => (ONB_ITEM[t] || 1) <= (stg || stageOf());
-  // 1.14 (author: the traps you discover stay discovered between runs): what an unlock card opened goes into this browser's
-  // collection; every later run starts with it (still only what the run's stage brings), so its card no longer comes up in
-  // the shop
-  const FOUND_KEY = 'yatd-found';
-  function loadFound() { try { const a = JSON.parse(localStorage.getItem(FOUND_KEY) || '[]'); return Array.isArray(a) ? a.filter(t => ITEMS[t]) : []; } catch (e) { return []; } }
-  function saveFound(t) { const a = loadFound(); if (!ITEMS[t] || a.includes(t)) return; a.push(t); try { localStorage.setItem(FOUND_KEY, JSON.stringify(a)); } catch (e) {} }
+  // The guide introduces threats in stages. The build kit stays fixed for the
+  // entire run, including a save resumed after an office purchase.
+  const onbOk = t => !!run?.unlocked.has(t);
   function newRun(tutorial, stage) {
     stage = Math.max(1, Math.min(ONB_FULL, stage || (tutorial ? 1 : ONB_FULL)));
     coachHide();   // 1.12 (bug): the guide's card from a run left in the middle stayed on the screen in the next run
+    const kit = ydProgress().owned;
     run = { wave: 1, total: 0, waves: [], crystals: S.crystals, maxCrystals: S.crystals, grozaTotal: 0, greedRep: 1, returners: [], fallen: [], stash: [], freePicks: 0, shop: null, shopOwed: 1, stacks: {}, guild: null, resumed: 0, moleWave: 0, essence: S.essence,
-      items: new Map(), layout: null, rumor: { tiles: new Map(), traps: new Map(), loot: new Map(), heart: -1, gold: 0 }, upgrades: [], unlocked: new Set(START_UNLOCKED.concat(loadFound()).filter(t => onbOk(t, stage))), foundAtStart: loadFound().filter(t => onbOk(t, stage) && !START_UNLOCKED.includes(t)), stage, onbW: stage < ONB_FULL, onbNews: [],   /* 1.24 (B): a run below the full game opens it wave by wave */
+      items: new Map(), layout: null, rumor: { tiles: new Map(), traps: new Map(), loot: new Map(), heart: -1, gold: 0 }, upgrades: [], unlocked: new Set(kit), foundAtStart: kit, stage, onbW: stage < ONB_FULL, onbNews: [],   /* 1.24 (B): a run below the full game opens it wave by wave */
       pendingUpgrades: [], continueUsed: false, startedAt: Date.now(), result: null, reason: '', checkHints: 3, tut: tutorial ? 0 : -1, tutorial: !!tutorial,
       mode: 'check', fires: 0, buildSec: 0, raidSec: 0, best: loadBest(), next: null, lastIncome: 0, afterModals: null, over: false,
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), thrIdx: 0, greedKeep: 0, greedNext: 0, waveDocs: [], won: false, logState: '', waveStart: null, deck: [], deckSize: S.deckSize || DECK_SIZE, freeDigs: 0, lastInterest: 0,
       crystals0: S.crystals, crystalEv: [], crystalEvW: 0, crystalsSeen: S.crystals, activeSec: 0, sessions: [], playerId: playerIdNow(),
       satiety: 0, heartLv: 0, heartLvMax: 0, heartPicks: [], famLv: {}, heartCards: [], regrowCount: 0, ofiaraW: 0, ofiaraN: 0, revive: null, credit: null, bloodHunger: null, omens: {} };   // 1.26 (4.5, 4.7, 15)   // 1.24 (D): the crystal log (P0-2), the time played (P0-3), who plays (P0-5)
-    mods = freshMods();
+    ydBeginRun();
+    mods = buildMods();
     floats = []; particles = []; paused = false; ff = false;
     run.layout = genStartLayout();
     startBuild();
     seedStartTraps();
     if (run.tut >= 0) tutStart();
   }
-  // 1.24 (B, item 3): the guided run's stage follows the wave it gets to (ONB_WAVE); what the new stage opens is unlocked at the end of
-  // the wave before (so the next party, the summary and the shop already belong to it) and its card comes with the next build
-  // (onbNews). Reaching the full game counts the first run as learnt: the next run is the full game.
+  // Introduce each threat just before generating the next wave.
+  // This changes enemies and the tutorial, never the purchased build kit.
   function onbAdvance(w) {
     if (!run || !run.onbW) return false;
     const s = onbWaveStage(w), from = run.stage || ONB_FULL;
     if (s <= from) return false;
     run.stage = s;
-    START_UNLOCKED.concat(loadFound()).forEach(t => { if (onbOk(t, s)) run.unlocked.add(t); });
-    run.foundAtStart = loadFound().filter(t => onbOk(t, s) && !START_UNLOCKED.includes(t));
     for (let k = from + 1; k <= s; k++) (run.onbNews || (run.onbNews = [])).push(k);
     if (s >= ONB_FULL) { run.onbW = false; setOnb(5); }
     updateTray();
@@ -556,13 +552,14 @@
     const P = shortestPath(); if (!P.length) return;
     let n = 0;
     START_TRAPS.forEach(([type, f0, f1]) => {
-      const t = startTrapSpot(type, P, f0, f1);   // 1.26 (4.9): the two start traps are free (25 Esencji to spend instead of 30 - 6); taken down they give nothing back
+      const t = startTrapSpot(type, P, f0, f1);
+      const hp = MONSTERS[type] ? ITEMS[type].hp * mods.monster : 0;   // 1.26 (4.9): the two start traps are free (25 Esencji to spend instead of 30 - 6); taken down they give nothing back
       if (!t) return;
-      fl.items.set(key(t[0], t[1]), { type, x: t[0], y: t[1], cd: 0, anim: 0, disabled: false, hp: 0, max: 0, power: mods.monster, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, sys: true });
+      fl.items.set(key(t[0], t[1]), { type, x: t[0], y: t[1], cd: 0, anim: 0, disabled: false, hp, max: hp, power: mods.monster, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, sys: true });
       bt(type).placed++; n++;
     });
     run.essence = fl.essence; updateTray(); updateAction();
-    if (n && run.tut < 0) setHint(waveHint() + L(' Loch dał Ci ' + (n === 1 ? 'darmową pułapkę' : n + ' darmowe pułapki') + ' przy sercu. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' The dungeon gave you ' + (n === 1 ? 'a free trap' : n + ' free traps') + ' near the heart. Add more. Tap an element to move it, hold to remove it.'));
+    if (n && run.tut < 0) setHint(waveHint() + L(' Masz już obronę przy sercu. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' Your heart has a first line of defense. Add more. Tap an element to move it, hold to remove it.'));
     saveRun('build');
   }
   function freshParty() {
@@ -593,7 +590,7 @@
       if (it.memRes && !it.worn && (it.disabled || it.broken)) it.memRes = null;   // 1.09: put out of use by the heroes: it asks again
       it.worn = false; it.cd = 0; it.disabled = false; it.bent = false; it.anim = 0; it.sleep = false; it.detected = false; it.rumored = false; it.uses = 0; it.seenWave = 0; it.preview = 0; it.noGreed = false; it.cursedKnown = false;
       it.jamUntil = 0; it.skipUntil = 0; it.lastFire = null; it.broken = false; it.shown = false; it.ambushUntil = 0; it.quick = false; it.alarmed = false;   // 1.26 (14.5): the decoy alarms once a wave   // wave clocks restart at 0: stale timers from last wave would jam or mute a trap; smashed buildings stand again; 1.18: Zasadzka w norze hides again, Szybki montaż's first shot is spent
-      if (MONSTERS[it.type]) { it.hp = it.max; it.gx = it.x + 0.5; it.gy = it.y + 0.5; it.foeT = 0; it.down = false; it.downR = null; it.flash = 0; it.healGot = 0; it.raised = 0; it.reN = 0; it.reAt = 0; it.rangerHit = false; it.rewound = false; }   // 1.26: per-wave counters   // 1.26 Odrodzenie: knocked down, it stands again
+      if (MONSTERS[it.type]) { it.hp = it.max; it.gx = it.x + 0.5; it.gy = it.y + 0.5; it.foeT = 0; it.down = false; it.downR = null; it.flash = 0; it.healGot = 0; it.raised = 0; it.reN = 0; it.cueUntil = it.cueAt = it.furyUntil = 0; it.actionCue = null; it.reAt = 0; it.rangerHit = false; it.rewound = false; }   // 1.26: per-wave counters   // 1.26 Odrodzenie: knocked down, it stands again
     });
     fl.bRooms = computeBRooms();
   }
@@ -671,7 +668,7 @@
     let refund = 0;
     [...fl.items.values()].forEach(it => {
       if (BUILDINGS[it.type] ? blockerOk(it.x, it.y) : slotOf(it.x, it.y) === ITEMS[it.type].slot) return;   // Prototype 1.0: a building in the way of a door (an older save) goes back as Esencja
-      fl.items.delete(key(it.x, it.y)); refund += it.spent || ITEMS[it.type].cost;
+      fl.items.delete(key(it.x, it.y)); refund += it.spent ?? ITEMS[it.type].cost;
     });
     if (refund) { fl.essence += refund; if (!silent) floatTile(fl.ent.x, fl.ent.y + 1, '+' + refund + L(' Esencji', ' Essence'), '#ff7a86', 15); }
     return refund;
@@ -743,7 +740,7 @@
     const female = pre.nm ? pre.female : Math.random() < 0.4, pool = (female ? NAMES_F : NAMES_M).filter(nm => !used.has(nm[0]));
     const nm = pre.nm || pick(pool.length ? pool : (female ? NAMES_F : NAMES_M)); used.add(nm[0]);
     const R = levelStats(lvl), T = HEROES[type], bm = boss === 'final' ? 3 : boss ? 1.3 : 1;   // 1.26 (5.2): the champion x1,3 (was x1,7)
-    const max = Math.round(T.hp * R.hp * bm * S.heroHp / 100 * earlyHpK(n) * (omenK(n, 'hpK') || 1));   // 1.26: Krwawy księżyc   // 1.12: comboHp; 1.24: earlyHpK (the HP of the wave it plays like)
+    const max = Math.round(T.hp * R.hp * bm * ydDifficulty().hp * S.heroHp / 100 * earlyHpK(n) * (omenK(n, 'hpK') || 1));   // 1.26: Krwawy księżyc   // 1.12: comboHp; 1.24: earlyHpK (the HP of the wave it plays like)
     let trait = null;
     if (!boss && type !== 'cultist' && Math.random() < 0.6) trait = pick(Object.keys(HERO_TRAITS));   // about half of them have a personality (1.26: 60%, 8 traits)
     if (pre.trait !== undefined) trait = pre.trait;
@@ -782,20 +779,28 @@
     run.layout.cells.forEach(c => (c.objs || []).forEach(o => { if (o[2] === 'crate' && o[3]) blocks++; }));   // crates you built
     const lostShare = (st.lostPts + st.lonePts) / Math.max(1, st.fearPts + st.scarePts + st.dmgPts + st.killPts + st.lostPts + st.lonePts);
     const opts = [
-      { kind: 'fear', sc: fearShare > 0.55 ? fearShare : 0, text: L('wie, że straszysz, i przysyła kapłana z amuletem (od fali 6 amulet ma każdy). Kontra: Ołtarz (zakładka Obiekty).', 'knows you scare, so it sends a priest with an amulet (from wave 6, everyone has one). Counter: Altar (Objects tab).') },
-      { kind: 'kill', sc: killShare >= 0.5 ? killShare : 0, text: L('wie, że zabijasz, i przysyła wojownika z talizmanem (od fali 6 talizman ma każdy). Kontra: Kwas (zakładka Obiekty).', 'knows you kill, so it sends a warrior with a charm (from wave 6, everyone has one). Counter: Acid (Objects tab).') },
+      { kind: 'fear', sc: fearShare > 0.55 ? fearShare : 0, text: L('wie, że straszysz, i przysyła kapłana z amuletem (od fali 6 amulet ma każdy).', 'knows you scare, so it sends a priest with an amulet (from wave 6, everyone has one).') },
+      { kind: 'kill', sc: killShare >= 0.5 ? killShare : 0, text: L('wie, że zabijasz, i przysyła wojownika z talizmanem (od fali 6 talizman ma każdy).', 'knows you kill, so it sends a warrior with a charm (from wave 6, everyone has one).') },
       // a clear style (fear or kills) wins over a plain count of traps or monsters: counts top out at 0.8
-      { kind: 'traps', sc: traps >= 12 ? 0.5 + 0.3 * Math.min(1, (traps - 12) / 20) : 0, text: L('słyszała o masie pułapek i przysyła złodzieja. Kontra: Wabik (zakładka Obiekty).', 'has heard of your many traps, so it sends a thief. Counter: Decoy (Objects tab).') },
-      { kind: 'monsters', sc: mons >= 4 ? 0.5 + 0.3 * Math.min(1, (mons - 4) / 6) : 0, text: L('słyszała o potworach i przysyła maga. Kontra: Runa (zakładka Obiekty).', 'has heard of your monsters, so it sends a mage. Counter: Rune (Objects tab).') },
+      { kind: 'traps', sc: traps >= 12 ? 0.5 + 0.3 * Math.min(1, (traps - 12) / 20) : 0, text: L('słyszała o masie pułapek i przysyła złodzieja.', 'has heard of your many traps, so it sends a thief.') },
+      { kind: 'monsters', sc: mons >= 4 ? 0.5 + 0.3 * Math.min(1, (mons - 4) / 6) : 0, text: L('słyszała o potworach i przysyła maga.', 'has heard of your monsters, so it sends a mage.') },
       // 1.05: a dungeon where people get lost and wander alone gets a bard; one walled with crates and buildings gets a barbarian
-      { kind: 'lost', sc: (st.gotLost >= 2 || lostShare >= 0.15) ? 0.5 + Math.min(0.3, lostShare) : 0, text: L('słyszała, że w Twoim lochu ludzie błądzą i giną samotnie, i przysyła barda. Kontra: Kamień wyjec (zakładka Obiekty).', 'has heard that people get lost and die alone in your dungeon, so it sends a bard. Counter: Howling Stone (Objects tab).') },
-      { kind: 'block', sc: blocks >= 5 || (st.reroutes || 0) >= 2 ? 0.5 + 0.3 * Math.min(1, Math.max(blocks - 5, 2 * ((st.reroutes || 0) - 2)) / 6) : 0, text: L('słyszała o zastawionych przejściach i przysyła barbarzyńcę. Kontra: Okowy (zakładka Obiekty).', 'has heard of your blocked passages, so it sends a barbarian. Counter: Shackles (Objects tab).') },
+      { kind: 'lost', sc: (st.gotLost >= 2 || lostShare >= 0.15) ? 0.5 + Math.min(0.3, lostShare) : 0, text: L('słyszała, że w Twoim lochu ludzie błądzą i giną samotnie, i przysyła barda.', 'has heard that people get lost and die alone in your dungeon, so it sends a bard.') },
+      { kind: 'block', sc: blocks >= 5 || (st.reroutes || 0) >= 2 ? 0.5 + 0.3 * Math.min(1, Math.max(blocks - 5, 2 * ((st.reroutes || 0) - 2)) / 6) : 0, text: L('słyszała o zastawionych przejściach i przysyła barbarzyńcę.', 'has heard of your blocked passages, so it sends a barbarian.') },
       // 1.26 (5.6): the new styles (their specialist only from the waves his class comes in)
-      { kind: 'reactions', sc: n >= 6 && (st.reactPts || 0) >= 0.4 * Math.max(1, st.fearPts + st.scarePts + st.dmgPts + st.killPts) ? 0.85 : 0, text: L('słyszała o płonących i zatrutych i przysyła alchemika z antidotum. Kontra: Laboratorium, Zalewnia.', 'has heard of the burnt and the poisoned, so it sends an alchemist with an antidote. Counter: Laboratory, Floodgate.') },
-      { kind: 'holy', sc: n >= 4 && holyN >= 4 ? 0.6 + 0.2 * Math.min(1, (holyN - 4) / 6) : 0, text: L('słyszała o nieumarłych i demonach i przysyła paladyna. Kontra: Ołtarz (osłabia przysięgę), Kusicielka.', 'has heard of your undead and demons, so it sends a paladin. Counter: Altar (weakens the oath), Temptress.') },
-      { kind: 'flyers', sc: n >= 4 && flyN >= 3 ? 0.6 + 0.2 * Math.min(1, (flyN - 3) / 5) : 0, text: L('słyszała o latających potworach i przysyła tropiciela. Kontra: Zasłona, Mgła.', 'has heard of your flying monsters, so it sends a ranger. Counter: Veil, Fog.') }
+      { kind: 'reactions', sc: n >= 6 && (st.reactPts || 0) >= 0.4 * Math.max(1, st.fearPts + st.scarePts + st.dmgPts + st.killPts) ? 0.85 : 0, text: L('słyszała o płonących i zatrutych i przysyła alchemika z antidotum.', 'has heard of the burnt and the poisoned, so it sends an alchemist with an antidote.') },
+      { kind: 'holy', sc: n >= 4 && holyN >= 4 ? 0.6 + 0.2 * Math.min(1, (holyN - 4) / 6) : 0, text: L('słyszała o nieumarłych i demonach i przysyła paladyna.', 'has heard of your undead and demons, so it sends a paladin.') },
+      { kind: 'flyers', sc: n >= 4 && flyN >= 3 ? 0.6 + 0.2 * Math.min(1, (flyN - 3) / 5) : 0, text: L('słyszała o latających potworach i przysyła tropiciela.', 'has heard of your flying monsters, so it sends a ranger.') }
     ].filter(o => o.sc > 0).sort((a, b) => b.sc - a.sc);
-    return opts[0] || null;
+    const best = opts[0];
+    if (!best) return null;
+    const counters = {
+      fear: ['altar'], kill: ['acid'], traps: ['decoy'], monsters: ['rune'], lost: ['howl'],
+      block: ['shackles'], reactions: ['k_lab', 'flood'], holy: ['altar', 'siren'], flyers: ['veil', 'r_fog']
+    };
+    const tools = counters[best.kind].filter(onbOk).map(id => ITEMS[id].name);
+    if (tools.length) best.text += L(' Pomocne w obronie • ', ' Useful defenses • ') + tools.join(', ') + '.';
+    return best;
   }
   // The guild's level for wave n: a climb by wave number, no ceiling. v13: Groza no longer adds levels (the hunger already asks
   // for Groza; two penalties would punish feeding the heart). GROZA_TYP is what Groza used to add in the recorded runs.
@@ -841,7 +846,7 @@
   const earlyHpK = n => Math.max(hpK0(n), atW(hpK0, earlyW(n)));   // 1.24: never below its own (wave 4: the old wave 5 has less bonus)
   const waveBase = n => atW(waveBase0, earlyW(n));   // 1.24
   const bossOf = n => n % 5 === 0 ? (n % 10 === 0 ? 'final' : 'champion') : null;
-  const waveName = () => L('Fala ', 'Wave ') + run.wave + (run.wave <= RUN_WAVES ? '/' + RUN_WAVES : '');
+  const waveName = () => L('Fala ', 'Wave ') + run.wave + (run.yd?.demo ? '/5' : run.wave <= RUN_WAVES ? '/' + RUN_WAVES : '');
   // Each wave is new people: the first ones are rookies, then they keep getting better. Every 5th wave a boss leads them.
   function makeWave(n) {
     const om = OMENS[omenOf(n)] || {};   // 1.26 (15)
@@ -915,6 +920,7 @@
     }
     // 1.26 (14.1.4, author: only with the omen): Pielgrzymka: 2 cultists take the place of the last two ordinary heroes (not the boss, not a hunter)
     if (omenK(n, 'cultists')) { let k = 0; for (let i = list.length - 1; i >= 1 && k < omenK(n, 'cultists'); i--) { const e = list[i]; if (e.boss || e.hunter || e.returning) continue; list[i] = makeHero('cultist', e.lvl, n, used); k++; } }
+    if (n === 8 && run.yd) ydInquisitor(list);
     makeBonds(list, n);   // 1.21
     return list;
   }
@@ -958,6 +964,8 @@
   const greedStartNow = () => greedCurve(1 + mods.greedStart + (omenK(run.wave, 'greedStart') || 0) + 0.1 * (run.stacks.risinglegend || 0) * mods.risingLegend + run.rumor.gold + run.greedKeep + greedBonusNow());
   function startWave() {
     if (!fl || fl.phase !== 'build') return;
+    clearTimeout(saveTimer);
+    if (typeof ydClearRaid === 'function') ydClearRaid();
     run.buildSec += Math.max(0, realNow - fl.buildStart); fl.buildSec = Math.round(realNow - fl.buildStart);
     saveRun('build');   // a tab closed during the wave comes back to this build
     perfReset();
@@ -982,7 +990,8 @@
     { const bossE = fl.queue.find(e => e.boss), n = fl.queue.length;   // Prototype 1.0: a banner over the map says who is coming
       showBanner(L('Fala ', 'Wave ') + run.wave, (bossE ? (bossE.boss === 'final' ? L('prowadzi ich bohater z przepowiedni', 'led by the hero of the prophecy') : L('prowadzi ich czempion', 'led by a champion')) : n === 1 ? L('1 bohater', '1 hero') : n + L(' bohaterów', ' heroes')) +
         (fl.spawnAt === 'breach' ? L(' · wchodzą przez wyłom!', ' · coming through the breach!') : fl.breach ? L(' · wchodzą drzwiami', ' · coming through the door') : ''));
-      if (run.wave === 1 && run.tut < 0) setHint(PC() ? L('Kamera śledzi drużynę. Przytrzymaj F albo przycisk myszy na mapie, żeby przyspieszyć. Skill check: kliknij mapę albo naciśnij spację.', 'The camera follows the party. Hold F or the mouse button on the map to speed up. Skill check: click the map or press Space.') : L('Kamera śledzi drużynę. Przytrzymaj palec na mapie, żeby przyspieszyć. Skill check: stuknij mapę.', 'The camera follows the party. Hold the map to speed up. Skill check: tap the map.')); }
+      if (run.wave === 1 && run.tut < 0 && typeof combatMode === 'function' && combatMode() !== 'classic') setHint(combatHint());
+      else if (run.wave === 1 && run.tut < 0) setHint(PC() ? L('Kamera śledzi drużynę. Przytrzymaj F albo przycisk myszy na mapie, żeby przyspieszyć. Skill check: kliknij mapę albo naciśnij spację.', 'The camera follows the party. Hold F or the mouse button on the map to speed up. Skill check: click the map or press Space.') : L('Kamera śledzi drużynę. Przytrzymaj palec na mapie, żeby przyspieszyć. Skill check: stuknij mapę.', 'The camera follows the party. Hold the map to speed up. Skill check: tap the map.')); }
     fl.tl = { ev: [], smp: [], smpT: 0 };
     fl.essW0 = fl.essence; fl.itemsW0 = fl.items.size; fl.roomsW0 = run.layout.cells.size;   // 1.24 (D, P0-6): essenceAtWaveStart, itemsCount, roomsCount
     run.waveStart = snapshotLayout();
@@ -1046,6 +1055,7 @@
       bond: e.bond ? { type: e.bond.type, id: id + e.bond.with - Math.max(0, (run.next || []).indexOf(e)), role: e.bond.role || null } : null,   // 1.21
       nemesis: e.nemesis || null, rooms: new Set(), grudgeBy: new Map() };   // 1.23: the rooms he walked into, what hurt or scared him and where (for a Nemezis)
     h.inR = realNow;   // 1.09: pops in
+    initHeroResources(h);
     fl.heroes.push(h);
     if (h.bond && bondOf(h)) { const st = fl.stats, by = st.bondsBy || (st.bondsBy = {}); st.bonds = (st.bonds || 0) + 1; by[h.bond.type] = (by[h.bond.type] || 0) + 1; tl('bo', h.bond.id, h.id, h.bond.type); }   // 1.21: the pair is in
     if (h.returning) tutPop('returner');   // 1.12: the first returner in the first runs
@@ -1196,6 +1206,8 @@
   }
   function finishWave() {
     if (fl.phase !== 'raid') return;
+    clearTimeout(saveTimer);
+    if (typeof ydClearRaid === 'function') ydClearRaid();
     fl.check = null; ff = false; fl.finishing = true;   // 1.05: no tutorial card from here on (it used to pop up over the summary)
     fl.items.forEach(m => { if (m.healAcc > 0) healFlush(m); });   // 1.24 (C, addendum 2): the shaman's last heals count
     payChain();   // Prototype 1.01: an unfinished combo chain is cashed in before the heart is counted
@@ -1260,11 +1272,15 @@
     run.total += run.waves[run.waves.length - 1].score;   // 1.24 (D, P0-4): the wave's recorded (rounded) score, so total = the sum of the waves (was fl.score: 5724 against 5722)
     if (run.total > run.best) { run.best = run.total; saveBest(run.best); }
     // 1.05: the next party is known right away: the wave summary shows who comes (classes, skills, gear, what the tavern knows)
-    onbAdvance(run.wave + 1);   // 1.24 (B): the guided run opens the next stage before the next party is made
-    if (run.crystals > 0) { run.next = makeWave(run.wave + 1); run.nextFor = run.wave + 1; }
+    ydHeldWave();ydAwards();
+    if (!run.demoDone) onbAdvance(run.wave + 1);   // 1.24 (B): the guided run opens the next stage before the next party is made
+    if (run.crystals > 0 && !run.demoDone) { run.next = makeWave(run.wave + 1); run.nextFor = run.wave + 1; }
     logWave(false);
-    if (run.crystals > 0) saveRun('summary');
-    fl.phase = 'summary'; updateAction();
+    // saveRun refuses an in-flight build snapshot. Commit the new phase first,
+    // including losses, so killing the app here cannot roll a finished raid back.
+    fl.phase = 'summary';
+    saveRun('summary');
+    updateAction();
     queueModal({ type: 'wave', rr, rt, out });   // 1.05: one screen (the reckoning is part of it)
   }
   // Głód serca: the wave's score feeds the heart. Short: the reserve pays first, then a crystal. Surplus: the reserve
@@ -1382,10 +1398,12 @@
   // after the wave summary: game over, or upgrades and the next build phase
   function afterSummary() {
     if (run.crystals <= 0) { queueModal({ type: 'over' }); return; }
+    if (ydDemoEnd()) return;
     if (run.wave === RUN_WAVES && run.won && !run.victoryDone) { queueModal({ type: 'victory' }); return; }   // after a reload at the final summary: win or play on
     proceedToBuild();
   }
   function proceedToBuild() {
+    if (ydDemoEnd()) return;   // also covers a continue after losing wave five
     // v14: the cards earned (wave held, points thresholds, boss) become free picks in the shop, a screen of its own after every wave
     const picks = run.pendingUpgrades.splice(0);
     run.freePicks = (run.freePicks || 0) + picks.length + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0);
@@ -1398,7 +1416,9 @@
     if (run.won && run.result !== 'win') { run.endless = run.wave - RUN_WAVES; run.result = 'win'; }   // won at wave 10, ended later: still a win
     onbDone(run);   // 1.12: the next run opens more of the game
     clearSave();
+    if (typeof ydServices !== 'undefined') ydServices.afterRun(run, result);
     fl.phase = 'over'; ff = false; updateAction();
+    run.lastLog=pushLog();
     queueModal({ type: 'end' });
   }
   // Quitting mid-run still logs everything so far, including the unfinished wave.
@@ -1470,6 +1490,7 @@
   }
   function forgetTiles(tiles) { tiles.forEach(t => { run.rumor.tiles.delete(t[1] * WW + t[0]); }); }
   function applyTool(m) {
+    if (!m || !onbOk(m.tool)) return false;
     const L = run.layout, cost = toolCost(m.tool, m);
     if (fl.phase !== 'build') { note(LL('Tylko między falami', 'Only between waves')); return false; }
     if (fl.essence < cost) { note(LL('Za mało Esencji (' + cost + ')', 'Not enough Essence (' + cost + ')')); return false; }
@@ -1611,7 +1632,7 @@
     const tkey = kind === 'trap' && src.type ? src.type : null;
     if (tkey) {
       // self-defence first: the thief may dodge a single hit, a talisman's ward (a power the hero switches on) soaks part of it
-      if (h.type === 'thief' && (tkey === 'spikes' || tkey === 'arrows') && !held(h) && fl.time > h.dodgeCd && Math.random() < h.R.dodge) {
+      if (h.type === 'thief' && (tkey === 'spikes' || tkey === 'arrows') && !held(h) && fl.time > h.dodgeCd && Math.random() < h.R.dodge && spendStamina(h, 11, 'dodge')) {
         h.dodgeCd = fl.time + 3; fl.stats.dodges++; say(h, pick(SAY.dodge), 2, null, 'loud'); floatHero(h, L('Unik', 'Dodge'), '#c9f0b0', 14, -0.6); heroFx('dodge', h); return;   // 1.24 (B): an afterimage
       }
       if (fl.time < h.wardUntil && !(tkey === 'arrows' && t3(src))) {   // piercing arrows go through; acid corrodes the ward
@@ -1637,7 +1658,12 @@
     const real = Math.min(h.hp + h.shield, amt);
     let rest = amt;
     if (h.shield > 0) { const ab = Math.min(h.shield, rest * (inB('acid', h.room) ? 0.5 : 1)); h.shield -= ab; rest -= ab; }   // acid eats through half of a ward
-    h.hp -= rest; if (kind !== 'burn' && kind !== 'bleed' && kind !== 'poison') h.flash = 0.12; h.hurtAt = fl.time;   // 1.26: a tick of a status does not blink the hero white
+    h.hp -= rest;
+    if (kind !== 'burn' && kind !== 'bleed' && kind !== 'poison' && (kind !== 'monster' || !(h.hitPoseUntil > fl.time))) {
+      h.flash = 0.12;
+      h.hitPoseUntil = fl.time + 0.72;
+    }
+    h.hurtAt = fl.time;   // 1.26: a tick of a status does not blink the hero white
     if (h.hp < 0.4 * h.max && kind !== 'heart') sawNear(h, ['blood']);   // 1.17.1: badly hurt: the others see the blood
     fl.heroes.forEach(o => { if (o !== h && !o.dead && !o.fled && !o.gone && Math.abs(o.tx - h.tx) + Math.abs(o.ty - h.ty) <= 5) lookAt(o, h.x, h.y); });   // 1.10: the others turn to him
     if (kind !== 'heart') h.playerDmg += real * (kind === 'monster' ? MON_FACTOR : 1);
@@ -1797,6 +1823,7 @@
   }
   // The carrier loses the crystal (killed, or down a bottomless well): it rolls back to the heart and the others decide what now.
   function crystalReturns(h) {
+    ydSendCrystal(h, null);
     const P = fl.party;
     h.crystal = false; P.carrierId = -1; fl.stats.crystalSaved++; tl('cs', h.id); crystalEv(0, 'saved', h.type);   // 1.24 (D, P0-2)
     const cp = addPts(GZ.crystal, 'crystalPts');
@@ -1918,11 +1945,14 @@
     return z;
   }
   function riseGhost(h) {
-    if (!mods.risen || fl.phase !== 'raid' || !isRt(h.room, 'crypt') || (fl.risen || 0) >= 2) return null;
+    if (fl.phase !== 'raid') return null;
+    const crypt = mods.risen && isRt(h.room, 'crypt') && (fl.risenCrypt || 0) < 2;
+    if (!crypt) return null;
     const R = fl.rooms[h.room], p = heroPos(h); if (!R || !R.tiles) return null;
     const free = R.tiles.filter(q => slotOf(q[0], q[1]) === 'floor' && walkable(q[0], q[1]) && !fl.items.has(key(q[0], q[1])));
     if (!free.length) return null;
     const t = free.reduce((a, q) => Math.hypot(q[0] + 0.5 - p.x, q[1] + 0.5 - p.y) < Math.hypot(a[0] + 0.5 - p.x, a[1] + 0.5 - p.y) ? q : a, free[0]);
+    fl.risenCrypt = (fl.risenCrypt || 0) + 1;
     const hp = ITEMS.ghost.hp, g = { type: 'ghost', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp, max: hp, power: 1, shot: 0.5, flash: 0, preview: 0, gx: p.x, gy: p.y, lvl: 1, spent: 0, temp: true };
     fl.items.set(key(t[0], t[1]), g); fl.risen = (fl.risen || 0) + 1; fl.stats.risen = (fl.stats.risen || 0) + 1; fl.threatDirty = true; tl('rs', h.id, t[0], t[1]);
     floatTile(t[0], t[1], L('Wstaje jako duch!', 'Rises as a ghost!'), '#dfe6ff', 15, -0.9); burst(p.x, p.y, '#dfe6ff', 14);
@@ -2007,7 +2037,7 @@
         if (cur.r >= item.r) { if (!quiet) say(h, pick(SAY.noNeed), 1); return false; }
         if (heavy(cur)) return false;
         h.inv.splice(h.inv.indexOf(cur), 1); dropItem(h, cur, 0, true);
-        h.inv.push(item); fl.stats.swaps++; fl.stats.itemsGot++; tl('sw', h.id, cur.type + cur.r, item.type + item.r);
+        h.inv.push(item); if (H.use === 'gear') tacticalCue(h, 'equip', .72); fl.stats.swaps++; fl.stats.itemsGot++; tl('sw', h.id, cur.type + cur.r, item.type + item.r);
         if (!quiet) { say(h, pick(SAY.swap), 2); floatHero(h, itemLabel(cur) + ' → ' + itemLabel(item), '#c3b2ff', 12, -0.7); }
         return true;
       }
@@ -2021,7 +2051,7 @@
       fl.stats.swaps++; tl('sw', h.id, old.type + old.r, item.type + item.r);
       if (!quiet) { say(h, pick(SAY.swap), 2); floatHero(h, itemLabel(old) + ' → ' + itemLabel(item), '#c3b2ff', 12, -0.7); }
     } else { if (heavy(null)) return false; if (!quiet) say(h, L('Mam ' + itemAcc(item) + '!', 'Got ' + itemAcc(item) + '!'), item.r >= 2 ? 3 : 2); }
-    h.inv.push(item); fl.stats.itemsGot++;
+    h.inv.push(item); if (H.use === 'gear') tacticalCue(h, 'equip', .72); fl.stats.itemsGot++;
     return true;
   }
   // Greed grows when they SEE treasure (each kind its own pull, a Sezam doubles it); picking it up adds a little more.

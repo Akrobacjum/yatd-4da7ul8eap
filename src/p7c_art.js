@@ -1,11 +1,8 @@
 
   /* ================= 1.26: pictures painted in code (p7c_art.js) ================= */
-  // (author, 25.10: painterly pixel-art illustrations for the cards and the new systems, and horizontal little scenes on the build
-  // tiles instead of one icon, all drawn in code.) Every picture is painted with plain canvas shapes at its native size (a tile is
-  // 72 x 36, a card 72 x 48), lit by a warm candle and cooled in the shadows, then snapped to one 32-colour palette (the interface
-  // tokens and the dungeon's own stone, wood, flesh and fire) with a light ordered dither: the soft edges of the shapes turn into
-  // hand-placed patches of colour. A picture is painted once, on first use, and kept: the canvas for the map, a data URL for
-  // the page. Shown without smoothing (image-rendering: pixelated), one picture pixel = one CSS pixel on a tile.
+  // Cards are 72 × 48 with a dithered palette. A tray icon is 128 × 64 with
+  // separate 64 × 64 foreground art, shared by the build UI and display cases.
+  // Each image is generated once and cached as a canvas and a data URL.
   const ART = (() => {
     // the palette: 8 stone greys (from the void to bone), 4 cold blues for the shadows and steel, 4 woods, gold, fire, blood,
     // dread violet, goblin green and skin
@@ -471,10 +468,12 @@
   })();
   // ---------- the tray tiles: which stage and which painter ----------
   (() => {
-    const { EL, ROOMS, scene } = ART;
-    const SLOT_STAGE = { floor: 'floor', wall: 'wall', door: 'door', object: 'floor' };
-    const FLOOR_Y = 31;
-    const TILE_K = { spikes: 1.4, snare: 1.25, oilslick: 1.15, bait: 1.4, trapdoor: 1.3, coffin: 1.25, bones: 1.35, loot: 1.45, lpotion: 1.25, loot2: 1.35, loot3: 1.2, lcursed: 1.35, web: 1.2, cage: 1.15, eyes: 1.3, arrows: 1.15, decoy: 1.15, acid: 1.2, mimic: 1.1, musicbox: 1.05, upgrade: 1.0 };
+    const { ROOMS, scene } = ART;
+    const subjects = {
+      k_goblin:'goblin', k_spider:'spider', k_ogre:'ogre', k_bats:'bats', k_haunt:'ghost',
+      k_prison:'cage', k_junk:'crate', r_vault:'loot3'
+    };
+    ART.traySubjects=subjects;
     const STAGE_OF = { spikes: 'floor', web: 'floor', trapdoor: 'floor', cage: 'floor', bones: 'floor', coffin: 'floor', arrows: 'wall', fire: 'wall', portrait: 'wall', eyes: 'wall', mirror: 'wall',
       gate: 'door', creak: 'door', ogre: 'cave', k_ogre: 'cave', k_bats: 'dark', dig: 'cave', r_hush: 'dark', r_grotto: 'cave', k_spider: 'dark', shade: 'dark', tunnel: 'floor',
       pendulum: 'wall', bolt: 'wall', falsedoor: 'door', tar: 'door', snare: 'floor', miasma: 'floor', oilslick: 'floor', flood: 'floor', bell: 'floor', bait: 'floor', demon: 'cave', hound: 'cave', lich: 'dark', siren: 'dark', imp: 'cave', rats: 'floor' };
@@ -485,11 +484,33 @@
     const tintOf = t => FAM_TINT[FAMILY_OF[t]] || (BUILDINGS[t] || t === 'crate' ? OBJ_TINT : null);
     ART.tintOf = tintOf;
     function paintTile(type) {
-      if (ROOMS[type]) return scene('tile:' + type, STAGE_OF[type] || 'floor', P => ROOMS[type](P), { warm: type === 'r_ice' || type === 'r_hush' ? 0.05 : undefined });
-      const f = EL[type]; if (!f) return null;
-      const I = ITEMS[type], st = STAGE_OF[type] || (I && SLOT_STAGE[I.slot]) || 'floor';
-      const wallish = st === 'wall', doorish = st === 'door', k = TILE_K[type] || 1, ax = 36, ay = wallish ? 15 : doorish ? 29 : FLOOR_Y;
-      return scene('tile:' + type, st, P => { if (k !== 1) { P.g.save(); P.g.translate(ax, ay); P.g.scale(k, k); P.g.translate(-ax, -ay); } f(P, ax, ay); if (k !== 1) P.g.restore(); }, { tint: tintOf(type) });
+      const room=ROOMS[type], subject=subjects[type]||type;
+      const P=ART.pic(128,64,ART.hash(type)), g=P.g;
+      const tone=tintOf(subject)||[room?'#253348':'#312c29', room?'#aabccf':'#e6bd84'];
+      P.vgrad(0,0,128,64,'#11161e','#070910');
+      if(room) {
+        const back=scene('room:'+type, STAGE_OF[type]||'floor', p=>room(p),{warm:.03});
+        g.globalAlpha=.54;g.imageSmoothingEnabled=false;g.drawImage(back,0,0,128,64);g.globalAlpha=1;
+      }
+      P.glow(59,29,53,tone[0],.69).glow(58,26,38,tone[1],.21);
+      // A room is distinguished from its inhabitants by a gothic arch.
+      if(room) {
+        P.path([31,62,31,34,35,22,44,12,63,2,81,12,91,23,95,34,95,62],'#16121a',7);
+        P.path([31,62,31,34,35,22,44,12,63,2,81,12,91,23,95,34,95,62],'#af8954',2);
+        P.poly([32,63,32,34,36,22,45,13,63,4,80,13,90,23,94,34,94,63],'rgba(7,11,19,.58)');
+        [31,95].forEach(x=>P.rect(x-4,32,8,4,'#ac875b').rect(x-4,32,8,1,'#eacf96'));
+      }
+      const pic=ydMiniature(subject);
+      if(!pic)return null;
+      const actor=!!MONSTERS[subject],size=room?56:64;
+      g.save();g.imageSmoothingEnabled=false;g.shadowColor='#080812';g.shadowBlur=3;g.shadowOffsetY=2;
+      if(actor&&!room) {
+        // Crop at the waist for recognition on small screens.
+        const floating=/^(bats|spider|hound|rats)$/.test(type);
+        g.drawImage(pic,14,floating?-22:-6,94,94);
+      } else g.drawImage(pic,62-size/2,room?9:0,size,size);
+      g.restore();
+      return P.c;
     }
     ART.tile = type => ART.url('tile:' + type, () => paintTile(type));
     ART.tileCanvas = type => ART.keep('tile:' + type, () => paintTile(type));
@@ -835,8 +856,12 @@
       ctx.fillStyle = '#16171c'; ctx.fillRect(px + s * 0.24, py + s * 0.24, s * 0.52, s * 0.52);
       ctx.fillStyle = '#50555e'; for (let k = 0; k < 4; k++) ctx.fillRect(px + s * 0.24, py + s * (0.27 + k * 0.13), s * 0.52, s * 0.035);
       trapOnFloor(it, () => grateRim(it, 0.24, 0.52));   // 1.27.5: a raised iron rim round the grate
-      const big = it.anim > 0, R = big ? s * 1.3 : s * 0.42, t = realNow * 0.8 + it.x;
-      for (let k = 0; k < (big ? 7 : 3); k++) { const a = t + k * 2.4, rr0 = R * (0.25 + 0.5 * ((k * 0.37) % 1)); ctx.fillStyle = k % 2 ? 'rgba(124,190,90,0.22)' : 'rgba(156,194,126,0.26)'; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr0 * 0.6, cy + Math.sin(a) * rr0 * 0.6, R * (0.35 + 0.1 * Math.sin(t + k)), 0, Math.PI * 2); ctx.fill(); }
+      const big=it.anim>0, R=big?s*1.3:s*.42, t=(reduceMotion?0:realNow)*.8+it.x;
+      const cloud=glowSprite('miasma-soft',[[0,'rgba(189,210,136,.46)'],[.47,'rgba(123,162,100,.32)'],[1,'rgba(82,146,101,0)']]);
+      for(let k=0;k<(big?7:3);k++) {
+        const a=t+k*2.4,rr=R*(.25+.5*((k*.37)%1)),r=R*(.46+.12*Math.sin(t+k));
+        ctx.drawImage(cloud,cx+Math.cos(a)*rr*.6-r,cy+Math.sin(a)*rr*.6-r,r*2,r*2);
+      }
     },
     bait(it, T) {   // 1.27.5: a plate with real thickness and a little heap of coins on it, dull iron jaws lying round it (the heroes see only the loot); they spring up shut when someone grabs it
       const cx = it.x + 0.5, cy = it.y + 0.5, shut = it.anim > 0, R = 0.36, sp = sparkSet(it, shut), phi = shut ? 1.4 : 0.03;

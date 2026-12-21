@@ -1,0 +1,39 @@
+from pathlib import Path
+import tempfile, os
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+OUT=Path(os.environ.get('YATD_SCREENSHOTS',tempfile.mkdtemp()))
+OUT.mkdir(exist_ok=True)
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ for w,h,l in [(390,844,'pl'),(1366,768,'en'),(320,640,'pl'),(844,390,'en'),(1920,1080,'pl')]:
+  err=[]
+  p=b.new_page(viewport=dict(width=w,height=h),locale=l,has_touch=w<=844)
+  p.set_default_timeout(2500)
+  p.on('pageerror',lambda e:err.append(str(e)))
+  p.on('request',lambda r:err.append(r.url[:65]) if r.url.startswith('http') else None)
+  p.goto((ROOT/'index.html').as_uri())
+  p.evaluate("document.fonts.ready")
+  def click(x):p.locator('#'+x).click()
+  def snap(k):
+   p.wait_for_timeout(350)
+   p.screenshot(path=str(OUT/f'{w}-{k}.png'))
+   if err:print(err)
+   assert not err
+  snap('home')
+  click('yd-book')
+  for i in [1,2,3,4,0]:
+   click('section-'+str(i))
+   assert p.locator('.yd-entry').count()
+   if i==1:snap('book')
+  click('yd-back');click('yd-settings');p.keyboard.press('Escape')
+  click('yd-setup');click('yd-classic');click('yd-auto');click('yd-hard');snap('setup')
+  click('yd-begin');snap('build')
+  assert p.evaluate("__yatd.run.yd.mode==='auto'&&__yatd.run.yd.difficulty==='hard'")
+  p.keyboard.press('Escape');snap('menu');click('menu-back')
+  p.reload();click('yd-setup');click('yd-begin');click('yd-cancel');click('start-continue')
+  assert p.evaluate("__yatd.run.yd.mode==='auto'&&__yatd.run.yd.difficulty==='hard'")
+  p.reload();click('start-tut');click('yd-classic');click('yd-begin');click('yd-confirm');snap('tut');assert p.evaluate("__yatd.run.yd.mode==='classic'")
+  print('passed',w,h,l,flush=True)
+  p.close()
+ b.close()
