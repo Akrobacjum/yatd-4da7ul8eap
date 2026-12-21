@@ -18,6 +18,40 @@ window.craftQA=(()=>{
   const wallet=()=>({coins:profile().coins,...profile().workshop});
   const save=p=>ydSaveProfile(p,false);
   const cash=n=>{const p=profile();p.coins=n;save(p)};
+  function migration(){
+    const original=localStorage.getItem(ydOfficeKey(false));
+    const groups=['deck','runes','gifts','instant'];
+    for(const n of [0,1,2,3]){
+      const raw=JSON.parse(original);
+      raw.workshop.albums=n;
+      localStorage.setItem(ydOfficeKey(false),JSON.stringify(raw));ydProfiles.clear();
+      const p=profile();
+      check(groups.every(k=>p.workshop.albums[k]===n),'legacy level '+n);
+      check(p.coins===2000,'charged for migration');
+      if(n===2){
+        check(ydBuyBinding(null,'gifts',n).ok,'first purchase after migration');
+        check(!ydBuyBinding(null,'gifts',n).ok,'paid twice');
+        ydProfiles.clear();
+        const restored=profile();
+        check(restored.coins===1905&&groups.every(k=>restored.workshop.albums[k]===(k==='gifts'?3:2)),'migrated purchase');
+      }
+    }
+    localStorage.setItem(ydOfficeKey(false),original);ydProfiles.clear();
+    for(const invalid of [undefined,null,'','unknown','__proto__','toString']){
+      check(!ydBuyBinding(null,invalid,0).ok,'invalid category');
+    }
+    check(!ydBuyBinding(null,'deck',2).ok&&profile().coins===2000,'stale quote');
+    // Instant gifts from the heart always belong to Gifts, even if they can
+    // also appear in the shop. "gift" itself is the instant Generous Merchant.
+    const expected={spikes:'deck',fire:'deck','rune:fire':'runes',heartcry:'gifts',crystal:'gifts',regrow:'gifts',gift:'instant'};
+    for(const [id,key] of Object.entries(expected)){
+      check(ydBindingCategory(id)===key,'wrong category '+id);
+      for(const volume of groups){
+        const w={albums:{[volume]:2},frames:[]};
+        near(ydBonusOf(w,id),volume===key?.01:0,'album isolation '+id);
+      }
+    }
+  }
   function rejectWrites(){
     const before=JSON.stringify(wallet());
     const set=Storage.prototype.setItem;
@@ -31,7 +65,7 @@ window.craftQA=(()=>{
         check(JSON.stringify(wallet())===before,'write failure changed wallet');
       }
       check(!ydBuyHall('kitchen').ok&&!profile().halls.includes('kitchen'),'lost staff payment');
-      check(!ydBuyBinding(null).ok,'lost album payment');
+      check(!ydBuyBinding(null,'runes',0).ok,'lost album payment');
       check(JSON.stringify(wallet())===before,'uncommitted wallet');
     }finally{Storage.prototype.setItem=set;ydProfiles.clear()}
     check(JSON.stringify(wallet())===before,'write failure persisted');
@@ -58,16 +92,23 @@ window.craftQA=(()=>{
     check(p.workshop.forge===3&&p.workshop.polish===3,'workshop not persisted');
     check(p.halls.filter(x=>ydSocialRooms.includes(x)).length===5,'staff not persisted');
     p.collection.cards=['spikes'];p.collection.runes={fire:1};save(p);
-    for(const id of ['spikes','rune:fire',null])check(ydBuyBinding(id).ok,'setup binding '+id);
+    for(const id of ['spikes','rune:fire'])check(ydBuyBinding(id).ok,'setup binding '+id);
+    check(ydBuyBinding(null,'deck',0).ok,'deck binding');
+    check(!ydBuyBinding(null,'deck',0).ok,'duplicate binding');
+    check(ydBuyBinding(null,'gifts',0).ok,'gift binding');
+    check(ydBuyBinding(null,'gifts',1).ok,'second gift binding');
     ydPlay(false);
     const walletBefore=JSON.stringify(wallet());
-    check(!ydBuyBinding(null).ok&&!ydBuyHall('beast').ok&&!ydBuyWorkshop('forge',3).ok,'purchase in expedition');
+    check(!ydBuyBinding(null,'runes',0).ok&&!ydBuyHall('beast').ok&&!ydBuyWorkshop('forge',3).ok,'purchase in expedition');
     check(JSON.stringify(wallet())===walletBefore,'active wallet');
     const captured=JSON.stringify(run.benefits);
     function verify(){
       check(JSON.stringify(run.benefits)===captured,'benefit snapshot changed');
       near(ydBindingBonus('spikes'),.025,'saved card bonus');
-      near(ydBindingBonus('rune:fire'),.025,'saved rune bonus');
+      near(ydBindingBonus('rune:fire'),.02,'saved rune bonus');
+      near(ydBindingBonus('heartcry'),.01,'saved gift bonus');
+      near(ydBindingEssence('crystal'),.4,'instant heart gift bonus');
+      near(ydBindingEssence('gift'),0,'ordinary instant isolated');
       near(famK('spikes'),1.0225,'forge on trap');
       near(famK('loot'),1.03,'jeweller on loot');
       near(famK('goblin'),1.03,'staff on monster');
@@ -88,10 +129,19 @@ window.craftQA=(()=>{
     check(JSON.stringify(loadSave().run.benefits)===captured,'missing saved snapshot');
     // Simulate an office changed on another tab, then load the old checkpoint.
     p.halls=p.halls.filter(id=>!ydSocialRooms.includes(id));
-    p.workshop.forge=0;p.workshop.polish=0;p.workshop.albums=0;p.workshop.frames.length=0;save(p);
+    p.workshop.forge=0;p.workshop.polish=0;p.workshop.albums=ydAlbumLevels(0);p.workshop.frames.length=0;save(p);
     verify();
     check(!ydBuyWorkshop('forge',0).ok&&!ydBuyWorkshop('polish',0).ok,'active workshop');
     check(resumeRun(),'resume failed');verify();
+    // A real numeric 1.34.0 checkpoint must remain independent of today's profile.
+    run.benefits.albums=2;
+    for(const f of Object.keys(FAMILIES))run.benefits.runes[f]=f==='fire'?.03:.01;
+    check(saveRun('build')&&resumeRun(),'resume legacy checkpoint');
+    near(ydBindingBonus('spikes'),.03,'legacy bound card');
+    near(ydBindingBonus('rune:fire'),.03,'legacy bound rune');
+    near(ydBindingBonus('heartcry'),.01,'legacy gift');
+    near(ydBindingEssence('gift'),.4,'legacy instant');
+    run.famLv.fire=1;near(ydRunePower('fire'),1.03,'legacy rune effect');
     ydPlay(false);
     near(ydBindingBonus('spikes'),0,'fresh bindings');
     near(famK('spikes'),1,'fresh forge');near(famK('loot'),1,'fresh polish');near(famK('goblin'),1,'fresh staff');
@@ -143,7 +193,7 @@ window.craftQA=(()=>{
       for(const fused of u.unique?[false]:[false,true]){
         for(const [albums,frame,rate] of [[0,false,0],[0,true,.02],[3,false,.015],[3,true,.035]]){
           const w=run.benefits;
-          w.albums=albums;w.frames=frame?[id]:[];
+          w.albums=ydAlbumLevels({[ydBindingCategory(id)]:albums});w.frames=frame?[id]:[];
           check(ydBindingEssence(id)===0,'extra payout '+id);
           const expected=freshMods();
           function step(isFused){
@@ -177,11 +227,11 @@ window.craftQA=(()=>{
     for(const id of YD_COLLECTIBLE){
       if(boosts[id])continue;
       totals.fallback++;
-      run.benefits.albums=3;run.benefits.frames=[id];
+      run.benefits.albums=ydAlbumLevels({[ydBindingCategory(id)]:3});run.benefits.frames=[id];
       near(ydBindingEssence(id),1.4,id+' fallback');
       if(UPG[id].kind==='card'&&UPG[id].apply){
         run.deck=[id];run.fused=[];
-        const bound=buildMods();run.benefits.frames=[];run.benefits.albums=0;
+        const bound=buildMods();run.benefits.frames=[];run.benefits.albums=ydAlbumLevels(0);
         compare(bound,buildMods(),'fixed '+id);
       }
     }
@@ -189,7 +239,7 @@ window.craftQA=(()=>{
     run.deck=[];run.fused=[];run.famLv={};recomputeMods();fl.essence=500;
     const families=Object.keys(FAMILIES);
     run.benefits=ydStartBenefits({halls:[],collection:{cards:['gift'],runes:Object.fromEntries(families.map(f=>[f,5]))},
-      workshop:{albums:3,frames:['gift',...families.map(f=>'rune:'+f)]}});
+      workshop:{albums:{runes:3,instant:3},frames:['gift',...families.map(f=>'rune:'+f)]}});
     for(const f of families){
       for(let i=1;i<=5;i++){
         run.shop.rune=f;
@@ -209,7 +259,7 @@ window.craftQA=(()=>{
     near(fl.essence-before+price,1.4,'instant payout');
     return totals;
   }
-  return {cash,wallet,rejectWrites,duplicate,staff,snapshot,matrix};
+  return {cash,wallet,migration,rejectWrites,duplicate,staff,snapshot,matrix};
 })();
 """
 GEOMETRY="""()=>{
@@ -243,7 +293,7 @@ def test():
             p.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
             p.set_default_timeout(6500)
             p.goto(file.as_uri())
-            p.evaluate('craftQA.cash(2000);craftQA.rejectWrites()')
+            p.evaluate('craftQA.cash(2000);craftQA.migration();craftQA.rejectWrites()')
             p.tap('#yd-start')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             p.tap('#of-build')

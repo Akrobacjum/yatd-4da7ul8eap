@@ -223,7 +223,7 @@
       renderStart(card);ydGuideOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.34.0':'PREVIEW   /   1.34.0'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.34.1':'PREVIEW   /   1.34.1'));
     const img=new Image();
     img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
     Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{

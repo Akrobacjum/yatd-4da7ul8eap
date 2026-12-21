@@ -1,4 +1,4 @@
-# You Are the Dungeon 1.34.0 Preview
+# You Are the Dungeon 1.34.1 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -73,6 +73,12 @@ Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruch
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
 
+## Edycja 1.34.1
+
+W Skarbcu wybierz Kolekcję kart i Album. Każda kategoria ma osobną okładkę, postęp, ceny i premię. Dawny wspólny poziom z 1.34.0 przechodzi bez dopłaty na cztery albumy. Zapis rozpoczętego runu zachowuje wcześniejsze premie. Oprawy nadal działają wyłącznie na wybraną kartę albo runę. Jednorazowe dary Serca należą do Darów.
+
+Ścieżka w `src/score.js` ma dłuższe pętle. Ekran startowy ma 96 taktów (3 min 33 s), biuro 128 taktów w metrum 6/8 (3 min 55 s), a budowa i najazd po 128 taktów (4 min 8 s). Partytura zachowuje wspólny zegar lochu, również na granicy pętli. Skrypt `qa/score.py` sprawdza każdą granicę względem ciągłego renderu i zapisuje dokładne pętle do katalogu podanego przez `YATD_SCORE_OUT`.
+
 ## Edycja 1.34
 
 W nowej wyprawie bronisz jednego kryształu. Pierwsza fala daje czas na poznanie lochu. Od drugiej bohaterowie mogą wynieść kryształ. Pierwsze wyrwanie w każdej fali uruchamia alarm na 6 s i skraca o połowę pozostałą odnowę aktywnych pułapek podłogowych. Samo podniesienie jeszcze niczego nie rozstrzyga. Po wyniesieniu kryształu wyprawa się kończy.
@@ -86,7 +92,10 @@ W biurze Rozwój jest w lewym dolnym rogu mapy. Odległość zmienisz gestem dw�
 | Sala załogi | 45, 55, 70, 90 lub 110 | +0,6% mocy potworów za każdą, do 3% |
 | Kuźnia | 50, 95, 150 | +0,75% mocy pułapek za poziom |
 | Jubiler | 40, 80, 130 | +1% Chciwości z łupów za poziom |
-| Album w Skarbcu | 80, 140, 220 | +0,5% do efektów kart i run za poziom |
+| Album talii | 60, 100, 160 | +0,5% do efektów kart z talii za poziom |
+| Album run | 30, 50, 80 | +0,5% do efektów run za poziom |
+| Album darów Serca | 40, 65, 95 | +0,5% do efektów darów za poziom |
+| Album kart jednorazowych | 15, 25, 40 | +0,2 Esencji przy zdobyciu za poziom |
 | Złota oprawa | 20 | +2% do efektu wybranej, odkrytej karty lub runy |
 
 Oprawa z pełnym albumem zwiększa o 3,5% wartość bonusu samej karty. Karty z niepodzielnymi efektami lub ograniczeniami dają przy zdobyciu 0,2 Esencji za poziom albumu i 0,8 za ramkę. Nowe zakupy nie zmieniają wznowionej wyprawy. W każdej kategorii albumu zwykłe, rzadkie i legendarne karty mają stałe miejsca także przed odkryciem.
@@ -95,7 +104,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 88 wcześniejszych wydań, od v1 do 1.33.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 89 wcześniejszych wydań, od v1 do 1.34.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

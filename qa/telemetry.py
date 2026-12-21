@@ -48,11 +48,12 @@ window.testTelemetry=()=>{
   ok(after.meta.crowns===7&&after.meta.owned.includes('web')&&before.meta.crowns===20,'wallet');
   ok(!after.events.some(x=>x.kind==='food'),'events not repeated');
   p.coins=250;p.collection.cards.push('heavy');p.collection.runes.fire=1;ydSaveProfile(p,false);
-  ok(ydBuyBinding('heavy').ok&&ydBuyBinding('rune:fire').ok&&ydBuyBinding(null).ok,'bindings');
+  ok(ydBuyBinding('heavy').ok&&ydBuyBinding('rune:fire').ok&&ydBuyBinding(null,'deck',0).ok,'bindings');
   ok(ydBuyWorkshop('forge',0).ok&&ydBuyWorkshop('polish',0).ok,'workshop');
   const record=ydMetaSnapshot();inspect(record);
   const w=record.meta.workshop;
-  ok(w.forge===1&&w.polish===1&&w.albums===1&&w.frames.includes('rune:fire'),'workshop details');
+  ok(record.events.some(e=>e.kind==='binding'&&e.action==='albums'&&e.album==='deck'&&e.price===60),'named album');
+  ok(w.forge===1&&w.polish===1&&w.albums.deck===1&&w.albums.runes===0&&w.albums.gifts===0&&w.albums.instant===0&&w.frames.includes('rune:fire'),'workshop details');
   ok(record.events.some(e=>e.kind==='binding'&&e.family==='fire')&&record.events.some(e=>e.kind==='workshop'&&e.action==='forge'),'purchase details');
   ydPlay(false);
   while (modalKind) closeModal();

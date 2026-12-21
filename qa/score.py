@@ -1,51 +1,109 @@
-"""Render the complete score using the production Web Audio instruments.
-YATD_SCORE_OUT exports stereo WAVs plus a live A/B transition for listening."""
+"""Render and audit the production Web Audio score without a fade or postmix.
+Set YATD_SCORE_OUT to export 44.1 kHz stereo WAVs. The four themes loop;
+transition.wav is a 28-bar excerpt switching A -> B -> A over the wrap.
+"""
 from pathlib import Path
-import base64, tempfile, os, wave
+import os, tempfile, time, wave
 from playwright.sync_api import sync_playwright
+
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
 CHECK = r"""
-window.renderCue = async ([scene,hz]) => {
-  const clock=['A','B','transition'].includes(scene)?'dungeon':scene;
-  const s=ydScores[clock],step=15/s.bpm,offset=.08,N=s.bar*s.tune.length;
-  const count=scene==='transition'?16*16:N;
-  actx=new OfflineAudioContext(2,Math.ceil(hz*(step*count+offset+1)),hz);
+window.renderCue = async ([scene,hz,exportPCM]) => {
+  const expect=(ok,why)=>{if(!ok)throw Error(scene+': '+why)};
+  const mix=scene==='transition',lane=mix?'A':scene;
+  const clock=['A','B'].includes(lane)?'dungeon':lane;
+  const s=ydScores[clock],bar=s.bar,N=bar*s.tune.length;
+  expect(s.chords.length===s.tune.length,'missing chord');
+  const count=mix?28*bar:N,first=mix?N-12*bar:0;
+  // Align the cycle (not each bar) to a render quantum. This keeps k-rate
+  // pitch automation in phase across the cut, within 1.46 ms at 44.1 kHz.
+  const quantum=128,frames=quantum*Math.round(hz*count*15/s.bpm/quantum),pre=2*bar;
+  const pos=i=>Math.round((pre+i)*frames/count);
+  const start=pos(0),end=start+frames;
+  actx=new OfflineAudioContext(2,pos(count+bar),hz);
   musicInit();
   MUS.bus.gain.value=.71;
-  const lane=scene==='transition'?'A':scene;
   MUS.clock=clock;MUS.bpm=s.bpm;MUS.want=lane;
   for(const [k,v] of Object.entries(MUS.g))v.gain.value=lane===k?1:0;
   let notes=0;
   const note=mVoice;
-  mVoice=(...args)=>{if(!Number.isFinite(args[2]+args[3]+args[4]+args[5]))throw Error('Non-finite score');notes++;return note(...args)};
-  for(let i=0;i<count;i++)mStep(i,offset+i*step,clock);
+  mVoice=(...args)=>{
+    expect(Number.isFinite(args[2]+args[3]+args[4]+args[5]),'non-finite note');
+    notes++;return note(...args);
+  };
+  // Queue a bounded number of sources ahead, like the live scheduler. Pausing
+  // an OfflineAudioContext stops its clock and inserts no samples in the mix.
+  const jobs=[];
+  function at(i,fn){
+    jobs.push(actx.suspend(pos(i)/hz).then(()=>{
+      try{fn()}finally{actx.resume()}
+    }));
+  }
+  for(let i=-pre;i<count+bar;i+=bar){
+    const schedule=()=>{
+      for(let j=i;j<i+bar;j++)mStep((first+j+N)%N,pos(j)/hz,clock);
+    };
+    if(i===-pre)schedule();else at(i-2,schedule);
+  }
+  const changes=[];
+  if(mix){
+    for(const [i,target] of [[6*bar+7,'B'],[20*bar+3,'A']]){
+      at(i,()=>{
+        const t=actx.currentTime;
+        changes.push(t-start/hz);
+        mScene(target,t);
+      });
+      at(i+4,()=>{
+        const a=MUS.g.A.gain.value,b=MUS.g.B.gain.value;
+        expect(Math.abs(a+b-1)<.01&&Math.abs(a-.5)<.05,'broken live crossfade');
+      });
+      at(i+9,()=>expect(MUS.g[target].gain.value>.99,'unfinished crossfade'));
+    }
+  }
+  const [buffer]=await Promise.all([actx.startRendering(),...jobs]);
   mVoice=note;
-  if(scene==='transition'){
-    const a=MUS.g.A.gain,b=MUS.g.B.gain;
-    for(const [index,start] of [[16*4+7,1],[16*12+3,0]]){
-      const t=offset+index*step;
-      a.setValueAtTime(start,t);b.setValueAtTime(1-start,t);
-      a.linearRampToValueAtTime(1-start,t+step*8);b.linearRampToValueAtTime(start,t+step*8);
-    }
-  }
-  const buffer=await actx.startRendering();
-  let sum=0,peak=0,minBar=Infinity;
-  const pcm=window.pcm=new Int16Array(buffer.length*2);
+  let sum=0,peak=0,minBar=Infinity,edge=0,restartError=0;
+  const pcm=exportPCM?new Int16Array(frames*2):null;
+  const rms=(x,i,n)=>{
+    let e=0;
+    for(let j=i;j<i+n;j++)e+=x[j]*x[j];
+    return Math.sqrt(e/n);
+  };
   for(let k=0;k<2;k++){
-    const channel=buffer.getChannelData(k);
-    let power=0,bar=Math.round(hz*step*s.bar);
-    for(let i=0;i<channel.length;i++){
-      const x=channel[i];sum+=x*x;power+=x*x;peak=Math.max(peak,Math.abs(x));pcm[i*2+k]=x*32767;
-      if((i+1)%bar===0){minBar=Math.min(minBar,Math.sqrt(power/bar));power=0}
+    const x=buffer.getChannelData(k);
+    let power=0,j=0;
+    for(let i=start;i<end;i++,j++){
+      const v=x[i];power+=v*v;peak=Math.max(peak,Math.abs(v));
+      if(pcm)pcm[2*j+k]=Math.round(v*32767);
+    }
+    sum+=power;
+    for(let i=0;i<count;i+=bar)minBar=Math.min(minBar,rms(x,pos(i),pos(i+bar)-pos(i)));
+    if(mix){
+      for(const t of changes)for(const d of [0,60/s.bpm,120/s.bpm]){
+        const power=rms(x,start+Math.round(hz*(t+d-.05)),Math.round(.1*hz));
+        expect(power>.002,'silence in crossfade');
+      }
+    }else{
+      // Compare a hard repeat against the next downbeat of uninterrupted
+      // playback. Test both sides of the splice for unintended padding.
+      edge=Math.max(edge,Math.abs(x[start]-x[end-1]));
+      for(let j=-quantum;j<quantum;j++)
+        restartError=Math.max(restartError,Math.abs(x[start+j]-x[end+j]));
+      const n=Math.round(.12*hz);
+      for(const p of [start-n,start,end-n,end]){
+        expect(rms(x,p,n)>.00005,'silent edge');
+      }
     }
   }
-  return {rms:Math.sqrt(sum/pcm.length),peak,notes,duration:buffer.duration,minBar,size:pcm.byteLength};
+  window.pcm=pcm;
+  return {bars:count/bar,frames,duration:frames/hz,rms:Math.sqrt(sum/(frames*2)),
+    peak,minBar,notes,...(mix?{changes}:{edge,restartError})};
 };
-window.getPCM = ([offset,size])=>{
-  const b=new Uint8Array(window.pcm.buffer,offset,size);
-  let str='';for(let j=0;j<size;j+=16384)str+=String.fromCharCode(...b.subarray(j,j+16384));
-  return btoa(str);
+window.downloadPCM=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([window.pcm],{type:'application/octet-stream'}));
+  link.download='score.pcm';link.click();window.pcm=null;
 };
 window.verifyConductor=()=>{
   userStarted=false;ydLaunched=false;modalKind='start';if(musicWant()!=='title')throw Error('title');
@@ -62,6 +120,20 @@ window.verifyConductor=()=>{
   return 'title, office, build, wave, transitions, archive OK';
 };
 """
+
+def export_wav(page,path,hz,frames):
+    # A browser-local Blob avoids serialising tens of MB of floats or base64
+    # through Playwright. No listening socket or external requests are needed.
+    with page.expect_download() as download:
+        page.evaluate('downloadPCM()')
+    data=download.value.path()
+    assert data.stat().st_size==4*frames
+    with data.open('rb') as source, wave.open(str(path),'wb') as out:
+        out.setparams((2,2,hz,frames,'NONE','NONE'))
+        while block:=source.read(1<<20):
+            out.writeframesraw(block)
+    download.value.delete()
+
 def test():
     game = (ROOT/'index.html').read_text(encoding='utf8')
     assert game.count(HOOK)==1
@@ -76,16 +148,24 @@ def test():
         errs=[]
         page.on('pageerror',lambda e: errs.append(str(e)))
         page.goto(file.as_uri())
-        print(page.evaluate('verifyConductor()'))
+        print(page.evaluate('verifyConductor()'),flush=True)
+        durations={}
         for scene in ['title','office','A','B','transition']:
+            started=time.monotonic()
             page.goto(file.as_uri())
-            r=page.evaluate('renderCue',[scene,hz])
+            r=page.evaluate('renderCue',[scene,hz,bool(dest)])
             print(scene,r,flush=True)
             assert .005 < r['rms'] < .35 and .02 < r['peak'] < 1 and r['minBar']>.002 and not errs,(r,errs)
+            if scene=='transition':
+                assert 45<=r['duration']<=60 and len(r['changes'])==2
+            else:
+                durations[scene]=r['frames']
+                assert r['edge']<.15 and r['restartError']<.002,r
+                if scene=='B':
+                    assert durations['A']==durations['B'],'dungeon loops drift'
             if dest:
-                with wave.open(str(Path(dest)/(scene+'.wav')),'wb') as out:
-                    out.setnchannels(2);out.setsampwidth(2);out.setframerate(hz)
-                    for i in range(0,r['size'],393216):
-                        out.writeframesraw(base64.b64decode(page.evaluate('getPCM',[i,min(r['size']-i,393216)])))
+                export_wav(page,Path(dest)/(scene+'.wav'),hz,r['frames'])
+            print(f'{scene} checked in {time.monotonic()-started:.2f} s',flush=True)
         b.close()
+
 if __name__=='__main__':test()

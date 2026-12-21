@@ -28,7 +28,7 @@
     const jobs = new Set([...orders,...YD_JOBS.keys()]);
     const eventCodes = new Set([...projectIds,...cards,...families,...characters,...jobs,...gear,...scenes,
       'defense','last','night','endless','tonic','ration','chalk','jam','bomb','coin']);
-    const eventFields = {id:eventCodes,item:projectIds,card:cards,family:families,room:rooms,hero:characters,monster:beasts,
+    const eventFields = {album:words('deck runes gifts instant'),id:eventCodes,item:projectIds,card:cards,family:families,room:rooms,hero:characters,monster:beasts,
       action:new Set([...actions,...scenes]),board:boards,method:methods,result:results,quest:jobs,previous:jobs,next:jobs,
       mode:words('auto classic'),difficulty:words('easy normal hard'),branch:words('A B'),source:words('d s'),destination:words('d s')};
     const safeCode = (set,value) => set.has(value) ? value : undefined;
@@ -67,7 +67,7 @@
     }
     const bindings=new Set([...cards,...Array.from(families,f=>'rune:'+f)]);
     function workshop(w) {
-      return w?{...values(w,'albums forge polish social'),frames:known(w.frames,bindings,bindings.size)}:null;
+      return w?{...values(w,'forge polish social'),albums:ydAlbumLevels(w.albums),frames:known(w.frames,bindings,bindings.size)}:null;
     }
     function amounts(o,allowed) {
       const out={};

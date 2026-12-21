@@ -26,13 +26,15 @@
       ydBindingPercent(bonus)+L(' do siły efektu',' effect strength'))));
   }
   // The workshop cover uses the same 112 by 156 pixel grid as the card fronts.
-  function ydAlbumCover(level) {
+  function ydAlbumCover(level,category) {
     const canvas=el('canvas','al-art');
     canvas.width=112;canvas.height=156;canvas.setAttribute('aria-hidden','true');
     const g=canvas.getContext('2d');
     const ink='#110e17',deep='#341a26',brass='#a86b35',gold='#e7b866',pale='#fff0b0';
-    const leather=['#473144','#622737','#313b52','#4b2548'][level];
-    const red=['#766778','#bb4b3c','#71bacb','#e6ac58'][level];
+    const [leather,red]={
+      deck:['#4b2943','#ebac4c'],runes:['#253651','#61bfff'],
+      gifts:['#622534','#ff6671'],instant:['#1e4040','#5bdeb7']
+    }[category];
     function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
     function gem(x,y,r,c){
       for(let j=1-r;j<r;j++){const v=r-Math.abs(j);rect(x-v,y+j,2*v,1,c)}
@@ -80,26 +82,69 @@
       }
       g.restore();
     }
-    // A horned skull embossed over a compass rose.
+    // Each volume has its own metalwork. Its three sockets show paid levels.
     for(const [r,c] of [[35,ink],[33,brass],[32,gold],[31,deep],[28,brass],[27,ink]])gem(58,67,r,c);
-    for(const d of [-1,1]){
-      g.save();g.translate(58,66);g.scale(d,1);
-      for(let i=0;i<14;i++){
-        rect(7+i,-9-i,7-Math.floor(i/3),8,ink);
-        rect(7+i,-10-i,6-Math.floor(i/3),6,brass);
-        rect(7+i,-10-i,4-Math.floor(i/4),2,gold);
+    if(category==='runes'){
+      for(const d of [-1,1]){
+        g.save();g.translate(58,67);g.scale(d,1);
+        for(let i=0;i<17;i++){
+          rect(i,-19+i,3,2,pale);rect(i,17-i,3,2,brass);
+          rect(i-1,-11,2,2,gold);rect(i-1,9,2,2,gold);
+        }
+        gem(18,0,4,brass);gem(18,0,2,pale);g.restore();
       }
-      rect(21,-26,2,6,pale);rect(21,-19,2,5,brass);
-      if(level>1)for(let i=0;i<3;i++)gem(13+i*5,18-i*5,2,gold);
-      g.restore();
+      gem(58,67,13,gold);gem(58,67,12,'#293048');gem(58,67,10,red);
+      gem(58,67,6,deep);gem(58,67,3,pale);
+      rect(57,44,2,14,pale);rect(57,77,2,13,gold);
+    }else if(category==='gifts'){
+      for(const d of [-1,1]){
+        g.save();g.translate(58,67);g.scale(d,1);
+        for(let i=0;i<11;i++){
+          rect(10+i,-4-i,3,9-Math.floor(i/2),brass);
+          rect(10+i,-4-i,2,2,pale);
+        }
+        for(let y=-12;y<=16;y++){
+          const w=y<-8?14-(-8-y)*2:y<2?15:17-y;
+          const x=y<-8?-8-y:0;
+          rect(x,y,w-x,1,gold);
+          if(y>-12&&w-x>2)rect(x,y,w-x-2,1,d>0?'#912039':'#dc4654');
+        }
+        g.restore();
+      }
+      rect(48,60,6,3,'#ffb075');rect(50,58,4,2,pale);
+      for(let y=0;y<13;y++)rect(57-Math.floor(y/5),63+y,1+Math.floor(y/4),1,'#b52e42');
+      gem(58,87,3,'#e15652');
+    }else if(category==='instant'){
+      rect(52,50,12,15,brass);rect(54,50,8,15,'#2a606d');
+      rect(51,48,14,5,brass);rect(52,48,12,2,pale);
+      for(let y=-12;y<=12;y++){
+        const w=Math.round(Math.sqrt(169-y*y));
+        rect(58-w,71+y,w*2,1,y<0?pale:brass);
+        rect(60-w,71+y,w*2-4,1,y<-2?'#294559':y===-2?'#deffe5':y<5?'#44c4a0':'#22887d');
+      }
+      rect(50,65,3,6,pale);gem(62,74,2,'#b3ffd6');gem(55,78,2,'#b3ffd6');
+      for(const [x,y] of [[45,57],[68,51],[76,68]])gem(x,y,2,pale);
+    }else{
+      for(const d of [-1,1]){
+        g.save();g.translate(58,66);g.scale(d,1);
+        for(let i=0;i<14;i++){
+          rect(7+i,-9-i,7-Math.floor(i/3),8,ink);
+          rect(7+i,-10-i,6-Math.floor(i/3),6,brass);
+          rect(7+i,-10-i,4-Math.floor(i/4),2,gold);
+        }
+        rect(21,-26,2,6,pale);rect(21,-19,2,5,brass);
+        if(level>1)for(let i=0;i<3;i++)gem(13+i*5,18-i*5,2,gold);
+        g.restore();
+      }
+      rect(46,57,24,17,brass);rect(49,54,18,21,'#e1bd89');rect(53,53,10,7,'#f8e0b0');
+      rect(47,59,19,10,'#ecd3a1');rect(51,74,14,5,brass);
+      for(let x=51;x<65;x+=4)rect(x,74,2,5,'#edd19e');
+      for(const d of [-1,1]){
+        gem(58+6*d,67,5,ink);rect(57+6*d,67,2,2,level?red:'#9b392b');
+      }
+      gem(58,72,2,deep);
     }
-    rect(46,57,24,17,brass);rect(49,54,18,21,'#e1bd89');rect(53,53,10,7,'#f8e0b0');
-    rect(47,59,19,10,'#ecd3a1');rect(51,74,14,5,brass);
-    for(let x=51;x<65;x+=4)rect(x,74,2,5,'#edd19e');
-    for(const d of [-1,1]){
-      gem(58+6*d,67,5,ink);rect(57+6*d,67,2,2,level?red:'#9b392b');
-    }
-    gem(58,72,2,deep);stud(58,31,6,level===3);
+    stud(58,31,6,level===3);
     for(let i=0;i<3;i++)stud(41+i*17,115,7,level>i);
     for(const dx of [-1,1])gem(58+dx*31,67,3,pale);
     return canvas;
@@ -110,20 +155,29 @@
   function ydAlbum(card,back=()=>ydOffice(card),restore=null) {
     const data=ydCardCollection(), seen=new Set(data.cards), fused=new Set(data.fused);
     const groups=[
-      {label:L('Talia','Deck'),list:[]},
-      {label:L('Runy','Runes'),list:[]},
-      {label:L('Dary','Gifts'),list:[]},
-      {label:L('Jednorazowe','Instant'),list:[]}
+      {key:'deck',label:L('Talia','Deck'),title:L('Album talii','Deck album'),list:[],
+       effect:L('Każdy poziom wzmacnia efekty kart talii o 0,5%. Karty o stałym efekcie dają wtedy o 0,2 Esencji więcej.',
+                'Each level boosts deck card effects by 0.5%. Fixed effects grant 0.2 extra Essence on pickup.')},
+      {key:'runes',label:L('Runy','Runes'),title:L('Album run','Rune album'),list:[],
+       effect:L('Każdy poziom wzmacnia działanie wszystkich run rodów o 0,5%.',
+                'Each level boosts all family rune effects by 0.5%.')},
+      {key:'gifts',label:L('Dary','Gifts'),title:L('Album darów serca','Heart gift album'),list:[],
+       effect:L('Każdy poziom wzmacnia dary serca o 0,5%. Za dar o stałym efekcie dostajesz o 0,2 Esencji więcej.',
+                'Each level boosts heart gifts by 0.5%. Gifts with fixed effects grant 0.2 extra Essence on pickup.')},
+      {key:'instant',label:L('Jednorazowe','Instant'),title:L('Karty jednorazowe','Instant card album'),list:[],
+       effect:L('Każdy poziom dodaje 0,2 Esencji przy zdobyciu karty jednorazowej z tego albumu.',
+                'Each level grants 0.2 extra Essence when you obtain an instant card from this album.')}
     ];
+    const byKey=Object.fromEntries(groups.map(g=>[g.key,g]));
     for(const u of UPGRADES){
       if(u.kind!=='card'&&u.kind!=='instant')continue;
-      groups[u.group==='heart'?2:u.kind==='instant'?3:0].list.push({
+      byKey[ydBindingCategory(u.id)].list.push({
         ...u,owned:seen.has(u.id),fused:fused.has(u.id),color:RAR_COLOR[u.rar]
       });
     }
     for(const [id,f] of Object.entries(FAMILIES)){
       const level=data.runes[id]||0;
-      groups[1].list.push({id,name:f.name,level,owned:level>0,color:f.color,kind:'rune'});
+      byKey.runes.list.push({id,name:f.name,level,owned:level>0,color:f.color,kind:'rune'});
     }
     let count=0,total=0;
     for(const g of groups){
@@ -160,7 +214,7 @@
     }
     const buttons=groups.map((g,i)=>{
       const b=ydButton(tabs,'album-tab-'+i,g.label,()=>{
-        group=i;index=0;detail=workshop=false;draw();
+        group=i;index=0;detail=false;draw();
       });
       b.append(el('span','',g.owned+' / '+g.list.length));
       return b;
@@ -192,14 +246,16 @@
       const stage=el('article','al-detail'),info=el('div','al-copy');
       const mount=el('div','al-frame'),body=el('div','al-story'),craft=el('section','al-craft');
       const key=u?u.kind==='rune'?'rune:'+u.id:u.id:null;
-      const {albums,coins,frames,canBuy}=state;
-      const done=u?frames.includes(key):albums>=3;
+      const {category,level,coins,frames,canBuy}=state;
+      const volume=byKey[category];
+      const done=u?frames.includes(key):level>=3;
       const price=u?state.framePrice:state.albumPrice;
       const label=u?(u.kind==='rune'?L('Opraw runę','Add frame'):L('Opraw kartę','Add frame')):L('Ulepsz album','Upgrade album');
       const balance=L('Saldo ','Balance ')+'♛ '+coins;
       stage.style.setProperty('--tint',u?.color||'#e4bb77');
       body.append(info,craft);stage.append(mount,body);
       const benefit=el('div','al-benefit');
+      stage.dataset.album=category;
       if(u){
         const kind=u.kind==='rune'?L('Runa rodu','Family rune'):u.kind==='instant'?L('Jednorazowa','Instant'):
           u.group==='heart'?L('Dar serca',"Heart’s Gift"):L('Karta','Card');
@@ -208,39 +264,37 @@
         info.append(el('b','al-kind',kind+' · '+sub),el('h3','',u.name),el('p','',description));
         if(u.fused)info.append(el('strong','al-fused',L('★ Zdobyto także w fuzji','★ Fused version collected')));
         const essence=ydBindingEssence(key,true);
-        const ratio=ydBindingPercent(albums*.005+.02);
+        const ratio=ydBindingPercent(level*.005+.02);
         benefit.textContent=essence?'+'+ydBindingNumber(essence)+L(' Esencji przy zdobyciu',' Essence on pickup'):
-          albums?L('Oprawa +2% · łącznie ','Frame +2% · total ')+ratio:
+          level?L('Oprawa +2% · łącznie ','Frame +2% · total ')+ratio:
           ratio+L(' do siły efektu',' effect strength');
         mount.append(art(u));ydFoil(mount,key,done);
       }else{
-        mount.classList.add('al-volume');mount.append(ydAlbumCover(albums));
-        const titles=L(['Oprawa skórzana','Szkarłatny kodeks','Księga mrozu','Królewski grymuar'],
-                       ['Leather binding','Crimson codex','Frostbound tome','Royal grimoire']);
-        info.append(el('b','al-kind',L('Album · poziom ','Album · level ')+albums+' / 3'),
-          el('h3','',titles[albums]),el('p','',L('Każdy poziom wzmacnia efekty kart i run o 0,5%. Jeśli efekt nie rośnie, zyskujesz Esencję.',
-            'Each level boosts card and rune effects by 0.5%. Fixed effects grant extra Essence.')));
-        benefit.textContent=L('Premia albumu ','Album bonus ')+ydBindingPercent(albums*.005)+
-          (done?'':' → '+ydBindingPercent((albums+1)*.005));
+        mount.classList.add('al-volume');mount.append(ydAlbumCover(level,category));
+        info.append(el('b','al-kind',L('Album · poziom ','Album · level ')+level+' / 3'),
+          el('h3','',volume.title),el('p','',volume.effect));
+        const bonus=n=>!n?'0':category==='instant'?'+'+ydBindingNumber(.2*n):ydBindingPercent(n*.005);
+        benefit.textContent=L('Premia albumu · ','Album bonus · ')+bonus(level)+(done?'':' → '+bonus(level+1))+
+          (category==='instant'?L(' Esencji',' Essence'):'');
       }
       const line=el('div','al-deal'),status=el('div','al-notice');
       status.setAttribute('role','status');
       function preview(){
         if(u)ydFoil(mount,key,true);
-        else mount.replaceChildren(ydAlbumCover(albums+1));
-        if(u?.kind==='rune')info.querySelector('p').textContent=ydRuneBindingText(u.id,albums*.005+.02);
+        else mount.replaceChildren(ydAlbumCover(level+1,category));
+        if(u?.kind==='rune')info.querySelector('p').textContent=ydRuneBindingText(u.id,level*.005+.02);
         const prompt=el('div','al-prompt',u?L('Kupić złotą oprawę?','Buy a gold frame?'):
-          L('Ulepszyć album?','Upgrade the album?'));
+          volume.label+L(' · poziom ',' · level ')+level+' → '+(level+1)+'?');
         const buttons=el('div','al-deal');
         const accept=ydButton(buttons,'album-bind-yes',L('Kup','Buy')+' · ♛ '+price,()=>{
           accept.disabled=true;
           // Never charge for a different level if the profile changed meanwhile.
-          const now=ydBindery();
-          if(now.albums!==albums||now.coins!==coins||u&&now.frames.includes(key)) {
+          const now=ydBindery(category);
+          if(!accept.isConnected||now.level!==level||now.coins!==coins||u&&now.frames.includes(key)) {
             draw(L('Saldo lub kolekcja uległy zmianie.','Balance or collection changed.'));
             return;
           }
-          const result=ydBuyBinding(key);
+          const result=u?ydBuyBinding(key):ydBuyBinding(null,category,level);
           draw(result.ok?L('Zakupiono. Premia działa od nowej gry.','Purchased. Active from the next run.'):result.reason);
         });
         const cancel=ydButton(buttons,'album-bind-no',L('Anuluj','Cancel'),()=>{
@@ -255,29 +309,34 @@
       else{
         const button=ydButton(line,'album-bind',label+' · ♛ '+price,preview);
         button.disabled=!canBuy||coins<price;
-        button.setAttribute('aria-label',label+' · '+price+L(' koron',' Crowns'));
+        button.setAttribute('aria-label',label+' · '+(u?u.name:volume.label)+' · '+price+L(' koron',' Crowns'));
       }
       const reason=done?'':!canBuy?L('Zakupy między wyprawami.','Buy between runs.'):
         coins<price?L('Brakuje ♛ ','Short by ♛ ')+(price-coins):'';
-      if(u&&!done&&!albums)benefit.prepend(L('Po oprawieniu · ','With frame · '));
+      if(u&&!done&&(!level||ydBindingEssence(key,true)))benefit.prepend(L('Po oprawieniu · ','With frame · '));
       status.append(benefit);
       if(message||reason)status.append(el('span','al-feedback',message||reason));
       craft.append(line,status);
       field.append(stage);
     }
     function draw(message=''){
-      const state=ydBindery();
-      bindery.setAttribute('aria-pressed',String(workshop));
-      progress.textContent='Album '+state.albums+'/3';
-      bindery.setAttribute('aria-label',L('Ulepszenia albumu','Album upgrades')+' · '+state.albums+'/3');
       const g=groups[group],n=detail?g.owned:g.list.length;
+      const state=ydBindery(g.key);
+      bindery.setAttribute('aria-pressed',String(workshop));
+      progress.textContent=workshop?L('Karty','Cards'):'Album '+state.level+'/3';
+      bindery.setAttribute('aria-label',workshop?L('Wróć do kart','Back to cards'):g.title+' · '+state.level+'/3');
       const step=detail?1:size,start=detail?g.known.indexOf(index):Math.floor(index/step)*step;
-      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(!workshop&&i===group)));
+      buttons.forEach((b,i)=>{
+        const current=groups[i];
+        b.setAttribute('aria-pressed',String(i===group));
+        b.lastChild.textContent=workshop?L('Poz. ','Lv. ')+state.albums[current.key]+'/3':current.owned+' / '+current.list.length;
+      });
       field.replaceChildren();
       prev.hidden=next.hidden=workshop;
       if(workshop){
         prev.disabled=next.disabled=true;
-        pager.textContent=L('Złote oprawy · ','Gold frames · ')+state.frames.length+' / '+total;
+        const owned=state.frames.filter(id=>ydBindingCategory(id)===g.key).length;
+        pager.textContent=L('Złote oprawy · ','Gold frames · ')+owned+' / '+g.list.length;
         inspect(null,state,message);
         return;
       }

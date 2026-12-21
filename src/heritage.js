@@ -1,6 +1,24 @@
   // Bindings and workshop purchases are permanent. Their effects are frozen at run creation.
-  const ydWorkshopPrices = {albums:[80,140,220],forge:[50,95,150],polish:[40,80,130]};
+  const ydWorkshopPrices = {forge:[50,95,150],polish:[40,80,130]};
+  const ydAlbumPrices={deck:[60,100,160],runes:[30,50,80],gifts:[40,65,95],instant:[15,25,40]};
   const ydFramePrice=20;
+  // 1.34.0 used a single numeric level. A saved expedition may still contain
+  // that number even after the office profile has acquired four volumes.
+  function ydAlbumLevel(value,category){
+    if(!Object.hasOwn(ydAlbumPrices,category))return 0;
+    const level=typeof value==='number'?value:value?.[category];
+    return Math.min(ydAlbumPrices[category].length,ydNat(level));
+  }
+  function ydAlbumLevels(value){
+    return Object.fromEntries(Object.keys(ydAlbumPrices).map(key=>[key,ydAlbumLevel(value,key)]));
+  }
+  function ydBindingCategory(id){
+    if(typeof id!=='string')return null;
+    if(id.startsWith('rune:'))return Object.hasOwn(FAMILIES,id.slice(5))?'runes':null;
+    if(!YD_COLLECTIBLE.has(id))return null;
+    const u=UPG[id];
+    return u.group==='heart'?'gifts':u.kind==='instant'?'instant':'deck';
+  }
   const ydSocialRooms=['kitchen','games','sports','tavern','lounge'];
   function ydDiscovered(c,id){
     if(typeof id!=='string')return false;
@@ -12,10 +30,14 @@
   }
   function ydReadBenefits(data,c){
     const w={frames:[...new Set(Array.isArray(data?.frames)?data.frames:[])].filter(id=>ydDiscovered(c,id))};
+    w.albums=ydAlbumLevels(data?.albums);
     for(const k of Object.keys(ydWorkshopPrices))w[k]=Math.min(ydWorkshopPrices[k].length,ydNat(data?.[k]));
     return w;
   }
-  const ydBonusOf=(w,id)=>w?(w.albums*.005+(w.frames.includes(id) ? .02 : 0)):0;
+  function ydBonusOf(w,id,previewFrame=false){
+    const category=ydBindingCategory(id);
+    return w&&category?ydAlbumLevel(w.albums,category)*.005+(previewFrame||w.frames?.includes(id) ? .02 : 0):0;
+  }
   function ydStartBenefits(p){
     const w=ydReadBenefits(p.workshop,p.collection);
     w.social=ydSocialRooms.filter(id=>p.halls.includes(id)).length;
@@ -24,25 +46,34 @@
   }
   const ydInExpedition=()=>!!(userStarted&&run&&!run.over);
   function ydCurrentBenefits(){return ydInExpedition()?run.benefits:ydReadProfile().workshop;}
-  function ydBindery(){
+  function ydBindery(category='deck'){
     const p=ydAlbumOwner(!!window.YD.demo),w=p.workshop;
-    return {coins:p.coins,frames:w.frames.slice(),albums:w.albums,framePrice:ydFramePrice,
-      albumPrice:ydWorkshopPrices.albums[w.albums]||0,canBuy:!ydInExpedition()};
+    const albums=ydAlbumLevels(w.albums),level=ydAlbumLevel(albums,category);
+    const albumPrice=Object.hasOwn(ydAlbumPrices,category)?ydAlbumPrices[category][level]||0:0;
+    return {coins:p.coins,frames:w.frames.slice(),category,albums,level,framePrice:ydFramePrice,
+      albumPrice,canBuy:!ydInExpedition()};
   }
-  function ydBuyBinding(id){return ydCraft(id===null?'albums':'frames',id);}
+  function ydBuyBinding(id,category,expected){
+    return id===null?ydCraft('albums',null,expected,category):ydCraft('frames',id);
+  }
   function ydBuyWorkshop(k,expected){
     return ydCraft(k==='forge'||k==='polish'?k:'',null,expected);
   }
-  function ydCraft(k,id,expected){
+  function ydCraft(k,id,expected,category){
     const fail=(pl,en)=>({ok:false,reason:L(pl,en)});
     if(ydInExpedition())return fail('Kupuj między wyprawami.','Buy between runs.');
     const demo=!!window.YD.demo,p=ydAlbumOwner(demo),old=p.workshop,frame=k==='frames';
-    const cost=frame?ydFramePrice:ydWorkshopPrices[k]?.[old[k]];
-    if(!cost || (expected!=null && expected!==old[k]) || (frame&&(!ydDiscovered(p.collection,id)||old.frames.includes(id))))
+    const album=k==='albums';
+    if(album&&(typeof category!=='string'||!Object.hasOwn(ydAlbumPrices,category)))
+      return fail('Wybierz album.','Choose an album.');
+    const level=album?ydAlbumLevel(old.albums,category):old[k];
+    const cost=frame?ydFramePrice:album?ydAlbumPrices[category][level]:ydWorkshopPrices[k]?.[level];
+    if(!cost || (expected!=null && expected!==level) || (frame&&(!ydDiscovered(p.collection,id)||old.frames.includes(id))))
       return fail('Zakup niedostępny.','Purchase unavailable.');
     if(p.coins<cost)return fail('Za mało koron.','Not enough Crowns.');
     p.workshop={...old};
     if(frame)p.workshop.frames=[...old.frames,id];
+    else if(album)p.workshop.albums={...ydAlbumLevels(old.albums),[category]:level+1};
     else p.workshop[k]++;
     p.coins-=cost;
     ydSaveProfile(p,demo);
@@ -53,10 +84,10 @@
     sfx(frame||k==='albums'?'card':'improve');
     sfx('unlock');
     ydObserve(frame||k==='albums'?'binding':'workshop',{action:k,price:cost,balance:p.coins,
-      level:frame?1:p.workshop[k],...(frame?(id.startsWith('rune:')?{family:id.slice(5)}:{card:id}):{})});
+      level:frame?1:level+1,...(album?{album:category}:{}),...(frame?(id.startsWith('rune:')?{family:id.slice(5)}:{card:id}):{})});
     return {ok:true,reason:''};
   }
-  function ydFramed(id){return !!ydCurrentBenefits()?.frames.includes(id);}
+  function ydFramed(id){return !!ydCurrentBenefits()?.frames?.includes(id);}
   function ydBindingBonus(id){return ydBonusOf(ydCurrentBenefits(),id);}
   function ydOfficePower(t){
     const b=run?.benefits;
@@ -97,7 +128,7 @@
   function ydBindingEssence(id,previewFrame=false){
     if(!YD_COLLECTIBLE.has(id)||ydScales[id])return 0;
     const w=ydCurrentBenefits();
-    return Math.round(40*((w?.albums||0)*.005+(previewFrame||w?.frames.includes(id) ? .02 : 0))*10)/10;
+    return Math.round(400*ydBonusOf(w,id,previewFrame))/10;
   }
   function ydBindingReward(id){
     if(!run?.benefits||!fl)return;

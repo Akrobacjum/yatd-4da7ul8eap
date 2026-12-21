@@ -1,7 +1,7 @@
   // Optional 1.34 preview module. Exclude with --no-archive.
   // This is a fixed list of published builds, never a user-supplied URL.
   const ydArchiveVersions=[
-    ['1.29 – 1.33','1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
+    ['1.29 – 1.34','1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
     ['1.20 – 1.28','1.28.2 1.28.1 1.28.0 1.27.8 1.27.7 1.27.6 1.27.5 1.27.4 1.27.3 1.27.2 1.27.1 1.27 1.26.1 1.26 1.25.1 1.25 1.24 1.23 1.22 1.21 1.20'],
     ['1.0 – 1.19','1.19 1.18 1.17.1 1.17 1.16.1 1.16 1.15.1 1.15 1.14 1.13.4 1.13.3 1.13.2 1.13.1 1.13 1.12.1 1.12 1.11.1 1.11 1.10 1.09.1 1.09 1.08 1.07 1.06 1.05 1.04 1.03 1.02 1.01 1.0'],
     ['v1 – v15','v15.2 v15.1 v15 v14.1 v14 v13 v12.1 v12 v11 v10 v9 v8 v7 v6.1 v6 v5.5 v5.4 v5.3 v5.2 v5.1a v5.1 v5 v4.4 v4.3 v4.2 v4.1 v4 v3 v2.2 v2.1 v2 v1']
@@ -24,6 +24,9 @@
     for(const key of ['localStorage','sessionStorage']){
       Object.defineProperty(window,key,{value:memory(),configurable:false});
     }
+    // A previous preview may have an embedded catalogue. It may play,
+    // but must never become another archive launcher inside this frame.
+    Object.defineProperty(window,'ydArchiveHTML',{get:()=>undefined,set:()=>{}});
     window.YATD_LANG_DEFAULT=lang;
     localStorage.setItem('yatd-lang',lang);
     window.addEventListener('keydown',e=>{
@@ -72,6 +75,8 @@
         #yd-archive-window h3{display:flex;align-items:center;gap:12px;font:700 17px/1 var(--font-body);color:#e1b376;margin:16px 2px 9px}
         #yd-archive-window h3:after{content:'';height:1px;background:linear-gradient(90deg,#946738,transparent);flex:1}
         #yd-archive-window section div{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:7px}
+        #yd-archive-window section div:first-of-type{grid-template-columns:repeat(6,minmax(0,1fr))}
+        @media(max-width:470px){#yd-archive-window section div:first-of-type{grid-template-columns:repeat(3,minmax(0,1fr))}}
         #yd-archive-window iframe{border:0;width:100%;min-height:0;flex:1;background:#05070d}
         @media(max-height:460px){#yd-archive-window header{padding:1px 5px}#yd-archive-window h2{font-size:19px}#yd-archive-window #yd-archive-back{min-height:36px;font-size:15px}}
       `);

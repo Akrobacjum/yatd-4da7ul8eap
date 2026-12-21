@@ -104,13 +104,14 @@
   .al-detail:has(.al-prompt,.al-feedback) .al-frame{height:34%}
 }
 @media(max-height:355px){
+  .al-detail{height:98%}
   .al-story{width:min(72%,435px);gap:4px}
   .al-craft{padding-top:4px}
   .al-craft:has(.al-prompt){display:grid;grid-template-columns:1fr auto}
   .al-prompt ~ .al-notice{margin:0}
   .al-prompt + .al-deal{grid-row:2;grid-column:span 2}
   .al-fused{font-size:14px}
-  #card .al-copy p{margin:2px 0}
+  #card .al-copy p{margin:2px 0 0}
   #card .al-copy h3{margin:2px 0}
 
   .al-notice,.al-prompt{font-size:13px}

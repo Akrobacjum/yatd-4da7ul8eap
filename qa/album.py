@@ -14,8 +14,8 @@ window.albumTest=(empty=false)=>{
   const ids=['cooldown','web','fire','arrows','gate','walls','powder'].filter(id=>deck.some(u=>u.id===id));
   const gift=UPGRADES.find(u=>u.group==='heart'&&u.kind==='card');
   const profile=ydReadProfile();
-  profile.collection=ydEmptyCollection();profile.collectionImported=true;profile.coins=500;
-  window.alWallet=()=>ydBindery();
+  profile.collection=ydEmptyCollection();profile.collectionImported=true;profile.coins=820;
+  window.alWallet=k=>ydBindery(k);
   window.alShop=()=>{
     ydPlay(false);
     run.shop.ids=['cooldown','fire','web','gift'];run.shop.rune='fire';
@@ -157,20 +157,35 @@ def test():
                 p.tap('#yd-back')
                 assert p.locator('.al-face.yd-framed .yd-foil').count()==1
                 assert not p.evaluate(CHECK),(lang,i,p.evaluate(CHECK))
-            p.tap('#album-workshop')
-            for n,price in enumerate([80,140,220]):
-                before=p.evaluate('alWallet().coins')
-                assert str(price) in p.locator('#album-bind').inner_text()
-                p.tap('#album-bind');p.tap('#album-bind-no')
-                assert p.evaluate('alWallet().coins')==before
-                p.tap('#album-bind');p.tap('#album-bind-yes')
-                assert p.evaluate('alWallet().coins')==before-price
-                assert p.evaluate('alWallet().albums')==n+1
-                assert not p.evaluate(CHECK),(lang,n,p.evaluate(CHECK))
-                if n==1:snap('album-upgrade')
-            assert not p.locator('#album-bind').count()
             p.set_viewport_size(dict(width=390,height=844));p.wait_for_timeout(120)
-            snap('album-max')
+            p.tap('#album-workshop')
+            prices={'deck':[60,100,160],'runes':[30,50,80],'gifts':[40,65,95],'instant':[15,25,40]}
+            levels=dict.fromkeys(prices,0)
+            covers=set()
+            for tab,(key,steps) in enumerate(prices.items()):
+                p.tap(f'#album-tab-{tab}')
+                assert p.locator('.al-detail').get_attribute('data-album')==key
+                assert p.locator(f'#album-tab-{tab}').get_attribute('aria-pressed')=='true'
+                covers.add(p.locator('.al-volume canvas').evaluate('c=>c.toDataURL()'))
+                snap('album-'+key+'-start')
+                for n,price in enumerate(steps):
+                    before=p.evaluate('alWallet().coins')
+                    assert str(price) in p.locator('#album-bind').inner_text()
+                    p.tap('#album-bind')
+                    if not n:snap('album-'+key+'-confirm')
+                    prompt=p.locator('.al-prompt').inner_text()
+                    assert p.locator(f'#album-tab-{tab}').evaluate('b=>b.firstChild.textContent') in prompt
+                    p.tap('#album-bind-no')
+                    assert p.evaluate('alWallet().coins')==before
+                    p.tap('#album-bind');p.tap('#album-bind-yes')
+                    levels[key]=n+1
+                    state=p.evaluate('k=>alWallet(k)',key)
+                    assert state['coins']==before-price and state['albums']==levels and state['level']==n+1
+                    assert not p.evaluate(CHECK),(lang,tab,n,p.evaluate(CHECK))
+                assert not p.locator('#album-bind').count()
+                snap('album-'+key+'-max')
+            assert len(covers)==4
+            assert p.evaluate('alWallet().coins')==0
             p.tap('#yd-back')
             p.tap('#album-tab-1')
             p.locator('button.al-face').first.tap()
