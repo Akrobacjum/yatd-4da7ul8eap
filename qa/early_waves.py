@@ -3,7 +3,9 @@
 python build.py
 CHROMIUM=/path/to/chromium python qa/early_waves.py --before /path/to/old/index.html
 Use --raw /tmp/runs.json for individual samples. All times are simulated.
-For the full ten-wave run pass --waves 10 --normal-only. Classic deliberately
+For the full ten-wave run pass --waves 10 --normal-only. To reproduce the
+1.32 paired study use --seeds 16 in four separate invocations with --first-seed
+7110, 7310, 8110 and 8310. Classic deliberately
 hits the normal zone, never simulating a human player's reaction time. "score"
 includes feeding the heart; "net" is the purse delta including fixed income.
 "taken" counts pickups, whereas "lost" counts successful escapes.
@@ -49,7 +51,7 @@ def opening_bot():
     return js
 
 
-def simulate(browser, folder, version, path, seeds, waves, normal_only):
+def simulate(browser, folder, version, path, seeds, waves, normal_only, first_seed=7110):
     game = path.read_text(encoding="utf-8")
     assert game.count(HOOK) == 1
     file = folder / (version + '.html')
@@ -65,7 +67,7 @@ def simulate(browser, folder, version, path, seeds, waves, normal_only):
         cases += [('normal','auto','idle',1), ('easy','auto','line',1),
                   ('hard','auto','line',1), ('normal','classic','line',1)]
     runs = []
-    for seed in range(7110, 7110 + seeds):
+    for seed in range(first_seed, first_seed + seeds):
         for difficulty, mode, strategy, limit in cases:
             result = page.evaluate('window.testStrategy', [strategy, difficulty, seed, mode, limit])
             assert not errors, errors
@@ -92,6 +94,7 @@ def main():
     parser.add_argument('--before', type=Path)
     parser.add_argument('--after', type=Path, default=ROOT/'index.html')
     parser.add_argument('--seeds', type=int, default=12)
+    parser.add_argument('--first-seed', type=int, default=7110)
     parser.add_argument('--waves', type=int, default=4, choices=range(1,11))
     parser.add_argument('--normal-only', action='store_true')
     parser.add_argument('--raw', type=Path)
@@ -102,7 +105,7 @@ def main():
         for version, path in [('before',args.before), ('after',args.after)]:
             if path:
                 runs[version] = simulate(browser, Path(work), version, path, args.seeds,
-                                         args.waves, args.normal_only)
+                                         args.waves, args.normal_only, args.first_seed)
                 print(version, 'difficulty mode strategy wave n hp sec score net kills crystals hungerLosses taken lost')
                 summary(runs[version])
                 if args.waves == 10:

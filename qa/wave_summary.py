@@ -24,6 +24,7 @@ window.waveCase = (which) => {
   run.ydWaveCoins = boss ? 22 : 13;
   run.ydQuests = ['Królewskie łupy +10','Próba gladiatora +3'];
   fl.victory = boss;
+  fl.stats.keepBonus = boss ? YD_KEEP_BONUS : 0;
   fl.score = 36;
   fl.fed = boss ? 20 : 36;
   fl.stats.essHeart = fl.fed;
@@ -107,7 +108,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         click('#yd-start')
         if p.locator('#yd-skip-intro').is_visible():
             p.locator('#yd-skip-intro').click()
-        click('#yd-setup')
+        click('#of-study');click('#yd-setup')
         click('#yd-begin')
         p.evaluate('completeWave()')
         p.locator('#wave-next').wait_for()
@@ -127,6 +128,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
             verify(mode,mode in ['thief','victory'])
             if mode=='victory':
                 assert p.locator('#vic-end').count() and p.locator('#vic-continue').count()
+                assert '+5' in p.locator('.ws-tale b').inner_text()
             else:
                 assert p.locator('#wave-purse-loss').inner_text()=='−7'
                 assert p.locator('#wave-mine').inner_text()=='+0'

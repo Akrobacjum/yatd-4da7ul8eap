@@ -1,10 +1,10 @@
-# You Are the Dungeon 1.31.0 Preview
+# You Are the Dungeon 1.32.0 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
 ## Pierwsza rozgrywka
 
-Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz samouczek, kontynuuj zapis lub rozpocznij nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z kryształem.
+Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z kryształem.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 83 miejsca ekspozycyjne w 17 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 78 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
@@ -14,7 +14,7 @@ Wybierz Zlecenia w biurze. Znajdziesz tam pięć stałych zleceń oraz po trzy d
 
 Pierwsze uruchomienie 1.30 zaczyna nową rozgrywkę. Dawne rekordy fal i zwycięstw są odczytywane z profilu 1.29. Zapis rozpoczętego runu 1.29 pozostaje w starym kluczu i nie jest wznawiany przez tę wersję. Historia kodu zachowuje poprzednie wersje. Postęp jest lokalny dla danego urządzenia, przeglądarki i wariantu gry. Usunięcie danych aplikacji lub witryny usuwa postęp.
 
-Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i kont graczy. Rubiny są zarezerwowane dla przyszłej integracji. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
+Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i kont graczy. W Mennicy można wymienić rubiny z tygodniowych zleceń na korony. Zakupy i przepustka pozostają zablokowane. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
 
 ## Modele i rozwój
 
@@ -70,6 +70,16 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.32
+
+Przycisk Graj otwiera gabinet. Plan biura pokazuje 17 sal oraz gabinet, połączone 17 przejściami. Wybierz na mapie komnatę, potem drzwi lub nazwę sąsiedniej sali. Pokoje korzystają z kamienia, ornamentów, oświetlenia i mebli lochu. Potwory patrolują biuro, odpoczywają i jedzą. Zakładka Talia w lochu pokazuje wachlarze kart i schowek. Raport zwiadu prowadzi przyciskiem Do sklepu do jednej instancji sklepu. Własny zwiad można zamknąć krzyżykiem.
+
+Za wykonanie trzech zleceń tygodniowych przyznawany jest jeden rubin na tydzień. Dotknij salda w prawym górnym rogu i zatwierdź wymianę jednego rubinu na 10 koron lub wielokrotność tej kwoty. Wymiana korzysta wyłącznie z lokalnie zdobytych rubinów. Sklep i przepustka pokazują przykładową ofertę bez zakupów, punktów doświadczenia i odbioru nagród. Model sezonu i kontrola uprawnień w podglądzie są w `src/vault.js`. Wersja produkcyjna wymaga autorytatywnego konta i weryfikacji po stronie serwera.
+
+Goblin lub saper może przeszkodzić w rozbrojeniu. Sojusznik osłania bohatera, zużywając wytrzymałość. Postacie mogą opatrywać rany znalezionym materiałem i dzielić się jedzeniem. Kredowe kreski zastępują strzałki. Kampania na poziomach Normalnym i Trudnym wymaga więcej Esencji od szóstej fali. Na falach 8 do 10 powtórzenie tej samej pułapki w ciągu 5 s daje dodatkowe 20 punktów procentowych redukcji obrażeń przy skutecznej obronie gildii. Trafienie od potwora zakłóca obronę na 3 s. Wygrana bez kradzieży w dziesiątej fali daje dodatkowe 5 koron.
+
+Po zbudowaniu wersji offline sprawdź `qa/office_map.py`, `qa/roam.py`, `qa/vault.py`, `qa/deck_tray.py` i `qa/choreography.py`. Testy korzystają z Playwrighta oraz ścieżki do Chromium w zmiennej CHROMIUM. Wersję z testowymi raportami buduje się przez `python build.py --web`. Do publikacji na Pages plik web.html trafia jako index.html. Paczki natywne wymagają osobnego pliku offline z `python build.py`.
 
 ## Edycja 1.31
 

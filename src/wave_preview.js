@@ -1,3 +1,4 @@
+  function ydShopCta(){return L('Do sklepu  ›','Shop  ›')}
   // The number in the HUD is the single scouting control. During the raid
   // the existing live health and fear display takes over on the map.
   function ydWaveButton() {
@@ -104,10 +105,17 @@
       note.append(el('h3','',heading),el('div','',copy));
       notes.append(note);
     }
+    if(run.wave === RUN_WAVES && !run.yd?.demo)block(L('Ostatnia obrona','Last stand'),
+      L('Do zwycięstwa wystarczy jeden ocalały kryształ. Jeśli wygrasz i nikt nie wyniesie kryształu w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'One remaining crystal wins the run. Win without losing a crystal to theft this wave for ' + YD_KEEP_BONUS + ' extra Crowns.'));
     const guard = Math.round(guildGuardPower() * 100);
-    if(guard)block(L('Czujność gildii','Guild training'),
-      L('Po trafieniu drużyna rozpoznaje ten typ pułapki. Bohater w ruchu może wydać 6 wytrzymałości i zmniejszyć kolejne obrażenia o '+guard+'%. Mieszaj pułapki i zatrzymuj wrogów potworami.',
-        'After a hit the party learns that trap type. A mobile hero can spend 6 stamina to reduce repeat damage by '+guard+'%. Mix traps and pin heroes in combat.'));
+    if(guard) {
+      const {stamina, repeatSeconds, disruptionSeconds, extraBlock}=GUILD_DRILL;
+      const repeat=guard+Math.round(extraBlock*100);
+      block(L('Czujność gildii','Guild training'),
+        L(`Za ${stamina} wytrzymałości bohater w ruchu blokuje ${guard}% obrażeń od rozpoznanej pułapki. Dwa trafienia z rzędu tym samym typem w ciągu ${repeatSeconds} s? Blok rośnie do ${repeat}%. Cios potwora wyłącza blok na ${disruptionSeconds} s.`,
+          `A mobile hero can spend ${stamina} stamina to block ${guard}% damage from a known trap. Two consecutive hits of the same type within ${repeatSeconds} s raise the block to ${repeat}%. Monster hits disable it for ${disruptionSeconds} s.`));
+    }
     if(fl.breach) {
       const fresh=run.layout.breach?.fresh;
       block(L('Otwarty wyłom','Open breach'),
@@ -151,14 +159,18 @@
       for(const id of run.guideNotes)if(TUT_POP[id])extra.append(el('p','',TUT_POP[id]));
       notes.append(extra);
     }
-    ydButton(footer,'news-close','‹  '+L('Do budowy','Back to build'),closeModal);
-    const flag=fl.breach?L('Wyłom','Breach'):OMENS[omen]?.name|| (boss?BOSS_NAME[boss.boss][boss.female?1:0]:'');
-    if(flag)ydButton(footer,'scout-alert',flag+' ›',()=>{
-      switchTab(true);
-      notes.scrollTop=0;
-      notes.focus({preventScroll:true});
+    // Automatic scouting between waves already has a shop in the modal
+    // queue. Manual scouting can visit the shop or return to the dungeon.
+    if(!m.omen&&!run.tutorial){
+      const x=ydButton(header,'scout-dismiss','×',closeModal);
+      x.setAttribute('aria-label',L('Zamknij zwiad','Close scout report'));
+    }
+    const next=btn('primary',run.tutorial?L('Wróć','Back'):ydShopCta(),null,()=>{
+      if(modalKind!=='news'||!page.isConnected)return;
+      closeModal();
+      if(!run.tutorial&&!modalOpen&&fl.phase==='build')openModal({type:'shop'});
     });
-    else if(!fog)footer.append(el('span','',L('Wybierz postać, by zobaczyć ekwipunek.','Choose a hero to inspect gear.')));
+    next.id='news-close';footer.append(next);
     // Keep Tab inside this dialog. Escape follows the normal game back stack.
     page.addEventListener('keydown',e=>{
       if(e.key!=='Tab')return;

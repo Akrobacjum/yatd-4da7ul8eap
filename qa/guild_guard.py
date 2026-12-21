@@ -21,19 +21,31 @@ window.testGuildGuard=()=>{
   const baseSave=loadSave();run.wave=7;check(!guildGuardPower(),'no early guard');
   run.wave=11;check(!guildGuardPower(),'endless unchanged');
   run.wave=10;run.yd.difficulty='easy';check(!guildGuardPower(),'easy unchanged');
+  check([6,7,8,9,10,11].map(hungerTab).join()==='150,190,230,272,350,420','easy hunger unchanged');
   run.yd.difficulty='hard';const top=guildGuardPower();check(top>0,'hard');
   run.yd.difficulty='normal';check(guildGuardPower()===top,'normal');
+  check([1,5,6,7,8,9,10,11].map(hungerTab).join()==='0,104,160,210,270,330,390,420','campaign hunger and endless');
+  run.yd.demo=true;check(!guildGuardPower() && hungerTab(8)===230,'demo unchanged');run.yd.demo=false;
   run.wave=8;check(guildGuardPower()<top,'first drill');
   check(guildTrapGuard(h,'spikes')===1 && h.stamina===60,'first hit full');
   check(guildTrapGuard(h,'spikes')===1 && h.stamina===60,'same volley');
   // Give the disposable pre-wave checkpoint the same synthetic wave.
   run.wave=baseSave.run.wave;check(ydSaveRaid() && resumeRun(),'save party memory');
   run.wave=8;h=byId(id);fl.time+=1;
-  check(fl.drills.has('spikes') && guildTrapGuard(h,'spikes')<1 && h.stamina===54,'restore and react');
+  check(fl.drills.has('spikes') && Math.abs(guildTrapGuard(h,'spikes')-.70)<1e-6 && h.stamina===54 && fl.stats.guildReads===1,'restore and predict');
   check(guildTrapGuard(h,'arrows')===1,'new trap type');
   h.state='fight';check(guildTrapGuard(h,'spikes')===1 && h.stamina===54,'pinned');
   h.state='walk';h.stamina=4;check(guildTrapGuard(h,'spikes')===1 && h.stamina===4,'low stamina');
   h.stamina=54;h.winded=true;check(guildTrapGuard(h,'spikes')===1 && h.stamina===54,'exhausted');
+  h.winded=false;fl.time+=5;
+  check(Math.abs(guildTrapGuard(h,'spikes')-.90)<1e-6,'expired pattern');
+  check(Math.abs(guildTrapGuard(h,'arrows')-.90)<1e-6,'mixing traps');
+  damage(h,1,{kind:'monster',type:'goblin'});
+  const before=h.stamina;
+  fl.time+=2.99;
+  check(guildTrapGuard(h,'arrows')===1 && h.stamina===before,'monster distracts without draining stamina');
+  fl.time+=.02;
+  check(guildTrapGuard(h,'arrows')<1 && h.stamina===before-6,'guard recovers');
   return results;
 };
 """

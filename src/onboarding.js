@@ -45,6 +45,10 @@
        L('Linie prowadzą do kolejnych projektów. Przy kłódce sprawdź, czego brakuje. Zakupy zaczną działać w nowym lochu.',
          'Follow each branch down. A lock means you need an earlier project. Purchases apply to new dungeons.'),
        L('Wróć do biura','Back to office')],
+      ['of-study',L('Serce biura','Heart of the office'),
+       L('Przycisk Graj w centrum prowadzi do gabinetu. Tam rozpoczniesz grę, wczytasz zapis lub wrócisz do samouczka.',
+         'Play in the centre opens your study. Start a run there, continue your save or revisit this tutorial.'),
+       L('Otwórz gabinet','Visit the study')],
       ['yd-setup',L('Pierwszy najazd','Your first raid'),
        L('Pokażę Ci, jak zastawiać pułapki i chronić kryształy. Najpierw wybierz automatyczne albo ręczne sterowanie.',
          'Learn to set traps and guard the crystals. Start by choosing automatic or manual controls.'),
@@ -77,7 +81,7 @@
       if(guide)ydSetup(card,true);
       else {
         if(!card.querySelector('.of-overview'))ydOffice(card);
-        card.querySelector('#start-tut')?.focus({preventScroll:true});
+        card.querySelector('#of-study')?.focus({preventScroll:true});
       }
     }
     function guard(e){

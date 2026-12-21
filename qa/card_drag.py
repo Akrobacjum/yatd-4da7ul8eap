@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.goto(path.as_uri())
   p.locator('#yd-start').click()
   if p.locator('#yd-skip-intro').count():p.locator('#yd-skip-intro').click()
-  p.locator('#yd-setup').click();p.locator('#yd-begin').click()
+  p.locator('#of-study').click();p.locator('#yd-setup').click();p.locator('#yd-begin').click()
   def fixture(full=False,poor=False):
    p.evaluate('([a,b])=>cardsQA.arrange(a,b)',[full,poor]);p.wait_for_timeout(370)
   def center(s):
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
    p.mouse.move(*(center(end) if isinstance(end,str) else end),steps=7)
    if cancel:p.keyboard.press('Escape')
    p.mouse.up()
-   p.wait_for_timeout(310)
+   p.locator('.yd-lifted').first.wait_for(state='detached',timeout=1500)
    assert not p.locator('.yd-pop,.yd-lifted,#shop-sheet').count()
   d='.hand-zone .slot';s='.stash-zone .slot'
   a='[data-ci="0"]';z='[data-ci="1"]'

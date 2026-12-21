@@ -26,7 +26,7 @@ with sync_playwright() as pw:
  p.goto(url)
  def click(id):p.locator('#'+id).click()
  def begin():
-  click('yd-setup');click('yd-begin')
+  click('of-study');click('yd-setup');click('yd-begin')
   if p.locator('#yd-confirm').is_visible(): click('yd-confirm')
  def wave():
   p.evaluate("()=>{const t=__yatd;t.startWave();for(let i=0;i<36;i++)t.step(.05);t.finishWave()}")

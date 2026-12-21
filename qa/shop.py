@@ -157,7 +157,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
             p.wait_for_timeout(200)
 
         enter()
-        click('#yd-setup')
+        click('#of-study');click('#yd-setup')
         click('#yd-begin')
         p.evaluate("""() => {let g=window.__yatd;g.startWave();for(let i=0;i<20;i++)g.step(.05);g.finishWave()}""")
         click('#wave-next')
@@ -166,7 +166,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         p.evaluate('window.yatdSuspend()')
         p.reload()
         enter()
-        click('#start-continue')
+        click('#of-study');click('#start-continue')
         p.locator('#shop-close').wait_for()
         p.wait_for_timeout(700)
         verify('early')

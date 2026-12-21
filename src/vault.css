@@ -1,0 +1,67 @@
+/* Coinage and locked previews share the navigation and footer of the office. */
+#card .yd-pane.vault{width:min(870px,100%);overflow:hidden;gap:clamp(8px,2vh,20px);color:#e3ddcf;font:400 clamp(17px,2.4vh,20px)/1.18 var(--font-body);text-align:left;background:linear-gradient(145deg,#24232a,#151621 60%,#12141b)}
+.vault-wallet,.vault-tabs,.vault-amounts,.vault-after,.vault-stepper,.vault-footer,.vault-locked,.vault-track,.vault-track>span,.vault-tabs button{display:flex;align-items:center;justify-content:center;gap:10px}
+.vault-wallet{margin-left:auto;gap:16px;flex-wrap:wrap}
+.vault-wallet>span{font-size:1.12em}
+.vault svg{width:1.18em;height:1.18em;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.vault-tabs{border:1px solid #625344;gap:0;flex:none}
+#card .vault-tabs button{flex:1;min-width:0;min-height:44px;background:#0e1018;font-size:1em;line-height:1.04;color:#c3bdb7;padding:3px;gap:6px}
+#card .vault-tabs button+button{border-left:1px solid #474246}
+#card .vault-tabs button[aria-pressed=true]{color:#ffe2ae;background:linear-gradient(#2c2522,#3a2a21);box-shadow:inset 0 -2px #e6b869}
+.vault-tabs svg{width:.9em}
+.vault-main{display:grid;grid-template-columns:45% minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,26px);min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.vault-art{width:100%;height:auto;max-height:34vh;image-rendering:pixelated;object-fit:contain;pointer-events:none}
+.vault-copy{min-width:0;display:grid;justify-items:start;gap:10px;margin-block:auto}
+.vault-kicker{font-weight:700;color:#d9b477;letter-spacing:.08em;text-transform:uppercase;font-size:.8em}
+#card .vault h3{margin:0;color:#fae3bf;line-height:1.04;font:700 clamp(25px,3.8vh,37px)/1.03 var(--font-display)}
+.vault-amounts{font-size:1.24em;gap:12px;min-height:42px}
+.vault-amounts>span:nth-child(2){color:#9e8e82}
+#card .vault-stepper button{width:44px;height:44px;background:#22242b;border:1px solid #98764e;color:#ffe1b3;font-size:1.3em}
+#card .vault-stepper button:disabled{opacity:.42}
+.vault-after{flex-wrap:wrap;padding-top:4px;border-top:1px solid #624d3b}
+.vault-note{color:#c8c0bb;font-size:.94em;line-height:1.14}
+.vault-status{color:#c3dcab;font-weight:700}
+.vault-status.warn{color:#f7b19d}
+.vault-track{gap:7px;min-height:42px}
+.vault-track>span{padding:5px 8px;gap:3px;background:#110f18;border:1px solid #584539;min-height:38px;line-height:1.04}
+.vault-track.vault-tiers{width:min(315px,100%);gap:3px}
+#card .vault-tiers button{height:42px;padding:0;flex:1;background:#110f18;color:#dac698;border:1px solid #66513e;font:700 18px var(--font-body)}
+#card .vault-tiers button[aria-pressed=true]{background:#60252c;color:#ffe8b5;border-color:#d6a165;box-shadow:inset 0 -2px #c38951}
+.vault-rewards{display:grid;grid-template-columns:1fr auto;width:min(315px,100%);gap:2px 6px;font-size:.95em;text-align:left;color:#c9bfb1}
+.vault-rewards strong{text-align:right;color:#e3ddcf}
+.vault-rewards :nth-child(n+3){color:#eab880}
+.vault-footer{justify-content:space-between;border-top:1px solid #574838;padding-top:12px;flex:none}
+#card .vault-footer #yd-back{min-height:44px;min-width:100px;border:1px solid #6f563c;background:#13141c;font-size:1em}
+#card .vault-footer :is(.yd-major,.yd-minor){width:50%;min-height:48px;font-size:1.04em}
+.vault-locked{color:#d9c2a8;gap:6px;padding-right:8px}
+.of-contracts .vault-week{padding:6px 10px 6px 0;color:#e3cb9c}
+@media (max-aspect-ratio:1/1),(max-width:510px) {
+  #card .yd-pane.vault{max-width:560px;gap:clamp(9px,1.9vh,18px)}
+  .vault-main{grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vh,23px)}
+  .vault-copy{justify-items:center;text-align:center;padding:0 6px;gap:9px}
+  .vault-art{max-height:25vh}
+  #card .vault-tabs button{font-size:clamp(14px,4.2vw,18px);gap:3px}
+  #card .vault-footer :is(.yd-major,.yd-minor){width:60%;padding-inline:6px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  #card .yd-pane.vault{gap:6px;font-size:16px;padding:8px 12px}
+  #card .vault-tabs button{min-height:38px}
+  .vault-main{gap:12px;grid-template-columns:40% minmax(0,1fr)}
+  .vault-copy{gap:5px;padding:0}
+  .vault-art{max-height:39vh}
+  .vault-track{gap:4px}
+  .vault-footer{padding-top:6px}
+  #card .vault-footer :is(.yd-major,.yd-minor,#yd-back){min-height:40px;padding-block:4px}
+  .vault-amounts{min-height:34px}
+}
+@media(max-width:365px) {
+  #card .yd-pane.vault{font-size:16px;gap:8px;padding:11px}
+  #card .vault-tabs button{font-size:14px;gap:2px}
+  .vault-wallet{gap:6px}
+  .vault-track{gap:4px}
+  .vault-track>span{padding-inline:5px}
+  .vault-art{max-height:22vh}
+  .vault-footer{padding-top:8px}
+  #card .vault-footer #yd-back{min-width:85px}
+}
+#card .vault .yd-bar h2{line-height:1.45;margin:-.1em 0}

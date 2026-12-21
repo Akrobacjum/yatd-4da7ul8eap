@@ -69,13 +69,14 @@
   };
   const ydOfficeKey = demo => 'yatd-office-v1' + (demo ? '-demo' : '');
   const ydProfiles = new Map();
+  const ydProfileSource = new WeakMap();
   const ydNat = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
   function ydReadProfile(demo = !!window.YD.demo) {
     const key = ydOfficeKey(demo);
     if (ydProfiles.has(key)) return ydProfiles.get(key);
-    let raw = {}, persistent = true;
+    let raw = {}, persistent = true, data = null;
     try {
-      const data = localStorage.getItem(key);
+      data = localStorage.getItem(key);
       if (data) raw = JSON.parse(data) || {};
       else if (!demo) {
         // Keep historic records without importing discontinued heart bonuses.
@@ -86,6 +87,8 @@
     const owned = Array.isArray(raw.owned) ? raw.owned : [];
     const p = {
       persistent, coins: ydNat(raw.coins),
+      // Local weekly rewards are separate from verified native purchases.
+      earnedRubies: ydNat(raw.earnedRubies), bonusDay: ydNat(raw.bonusDay),
       daily: ydReadBoard(raw.daily,'daily'), weekly: ydReadBoard(raw.weekly,'weekly'),
       owned: YD_KIT.concat(YD_STOCK.filter(o => o.price && owned.includes(o.id)).map(o => o.id)),
       bestWave: ydNat(raw.bestWave), wins: ydNat(raw.wins), runs: ydNat(raw.runs),
@@ -94,11 +97,17 @@
       receipts: Array.isArray(raw.receipts) ? raw.receipts.filter(r =>
         typeof r?.id === 'string' && ydNat(r.wave) > 0 && ydNat(r.total) === r.total).slice(-32) : []
     };
+    ydProfileSource.set(p, data);
     ydProfiles.set(key, p);
     return p;
   }
   function ydSaveProfile(p, demo) {
-    try { localStorage.setItem(ydOfficeKey(demo), JSON.stringify(p)); p.persistent = true; }
+    try {
+      const data = JSON.stringify(p);
+      localStorage.setItem(ydOfficeKey(demo), data);
+      ydProfileSource.set(p, data);
+      p.persistent = true;
+    }
     catch (e) { p.persistent = false; }  // Keep the entire ledger in RAM for private WebViews.
   }
   window.addEventListener('storage', e => {
@@ -106,9 +115,9 @@
     else if (ydProfiles.get(e.key)?.persistent) ydProfiles.delete(e.key);
   });
   function ydProgress() {
-    const {coins, owned, bestWave, wins, runs, waves, persistent} = ydReadProfile();
-    const premium = typeof ydServices !== 'undefined' ? ydServices.wallet().rubies : 0;
-    return {coins, premium, bestWave, wins, runs, waves, persistent, owned: owned.slice()};
+    const {coins, earnedRubies, owned, bestWave, wins, runs, waves, persistent} = ydReadProfile();
+    const premium = earnedRubies + (typeof ydServices !== 'undefined' ? ydServices.wallet().rubies : 0);
+    return {coins, premium, earnedRubies, bestWave, wins, runs, waves, persistent, owned: owned.slice()};
   }
   function ydOwned(id) { return ydReadProfile().owned.includes(id); }
   function ydQuests(p, demo) {
@@ -119,7 +128,7 @@
       ['panic', L('Wyjście awaryjne', 'Emergency exit'), L('Przegoń 5 bohaterów strachem.', 'Scare off 5 heroes.'), p.fled, 5, 9],
       demo
         ? ['ten', L('Praca na dwie zmiany', 'Double shift'), L('Przetrwaj łącznie 10 fal.', 'Survive 10 waves in total.'), p.waves, 10, 12]
-        : ['win', L('Złodupiec roku', 'Villain of the year'), L('Pokonaj bohatera przepowiedni i przetrwaj falę 10.', 'Defeat the prophesied hero and survive wave 10.'), p.wins, 1, 20]
+        : ['win', L('Złodupiec roku', 'Villain of the year'), L('Zachowaj choć jeden kryształ po 10. fali.', 'Keep at least one crystal after wave 10.'), p.wins, 1, 20]
     ];
     return jobs.map(([id,name,desc,value,goal,reward]) => ({
       id, name, desc, goal, reward, progress: Math.min(goal,value), done: p.claimed.includes(id)
@@ -233,6 +242,13 @@
         run.ydQuests.push(name + ' +' + reward);
       });
     }
+    if (p.weekly.day > p.bonusDay && p.weekly.slots.every(q => q.done) &&
+        Number.isSafeInteger(p.earnedRubies + 1)) {
+      p.earnedRubies++;
+      p.bonusDay = p.weekly.day;
+      run.ydQuests.push(L('Komplet tygodniowy +1 rubin','Weekly set +1 ruby'));
+      ydObserve('claim',{board:'weekly',method:'rubies',reward:1});
+    }
     return earned;
   }
   let ydRerollBusy = false;
@@ -282,7 +298,7 @@
     const catalog = projects.filter(o => ydOfferable(o.id, p.owned))
       .sort((a,b) => a.price - b.price);
     return {...ydProgress(), projects, catalog, total:YD_STOCK.length, quests:ydQuests(p,!!window.YD.demo),
-      daily:ydBoard(p,'daily'), weekly:ydBoard(p,'weekly')};
+      daily:ydBoard(p,'daily'), weekly:ydBoard(p,'weekly'), bonusClaimed:p.bonusDay===p.weekly.day};
   }
   function ydBuy(id) {
     if (userStarted && run && !run.over) return {ok:false,reason:L('Zakupy dopiero między rozgrywkami.', 'Buy between runs.')};
@@ -296,6 +312,7 @@
     ydSaveProfile(p, !!window.YD.demo);
     return {ok:true,reason:''};
   }
+  const YD_KEEP_BONUS = 5;
   function ydRecordWave() {
     const p = ydReadProfile(run.yd.demo);
     // A kill/reload between the profile commit and saving the wave summary
@@ -320,6 +337,13 @@
     let earned = (held || first) ? 3 : 0;
     if (held && run.yd.difficulty === 'hard') earned++;
     if (held && run.wave % 5 === 0) earned += won ? 8 : 4;
+    // The finale still only requires surviving. Hunger is a separate risk,
+    // and recovering a stolen crystal before it leaves the dungeon counts.
+    if (won && !fl.crystalLost) {
+      earned += YD_KEEP_BONUS;
+      fl.stats.keepBonus = YD_KEEP_BONUS;
+      run.ydQuests.push(L('Finał bez kradzieży', 'No theft in the finale') + ' +' + YD_KEEP_BONUS);
+    }
     for (const q of ydQuests(p,run.yd.demo)) {
       if (q.done || q.progress < q.goal) continue;
       p.claimed.push(q.id);

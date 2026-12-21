@@ -34,9 +34,13 @@ def verify(apk):
             page.set_default_timeout(10000)
             page.on('pageerror',lambda e: issues.append(e.stack))
             page.goto(ORIGIN)
+            page.locator('#yd-start').tap()
+            if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
+            page.locator('#of-study').tap()
             page.locator('#yd-setup').tap()
             assert page.evaluate('window.yatdBack()')
             assert page.evaluate('!window.yatdBack()')
+            page.locator('#of-study').tap()
             page.locator('#yd-setup').tap()
             page.locator('#yd-begin').tap()
             page.locator('#btn-action').tap()
@@ -54,6 +58,9 @@ def verify(apk):
               return [__yatd.run.id, __yatd.run.wave, __yatd.fl.time, __yatd.fl.essence];
             }''')
             page.reload()
+            page.locator('#yd-start').tap()
+            if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
+            page.locator('#of-study').tap()
             page.locator('#start-continue').tap()
             assert page.evaluate('__yatd.paused && __yatd.trayIsOpen()')
             assert page.evaluate('[__yatd.run.id, __yatd.run.wave, __yatd.fl.time, __yatd.fl.essence]') == stamp

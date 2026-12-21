@@ -16,12 +16,12 @@ FIXTURE = """
       updateHud();resize();
       return {heroes:fl.heroes.length,natural:fl.stats.chalkTrails||0,phase:fl.phase};
     },
-    scene(kind) {
+    setup() {
       fl.time+=10;
       floats=[];particles=[];
       fl.heroes.slice(2).forEach(h=>{h.fled=true;h.bubble=null});
       fl.ydEncounters=null;
-      fl.items.clear();
+      fl.items.clear();fl.objects.clear();
       fl.ending=null;fl.gateOpen=true;
       const room=fl.rooms.find(r=>r.kind==='room'&&r.tiles.length>=9);
       const tiles=room.tiles.filter(q=>walkable(q[0],q[1]));
@@ -31,11 +31,17 @@ FIXTURE = """
       const r=roomOf(midx,midy);
       const [a,b]=fl.heroes;
       for(const [h,x,y] of [[a,midx-1,midy],[b,midx,midy-1]]) {
-        Object.assign(h,{x,y,tx:x,ty:y,room:r,nx:null,ny:null,prog:0,foe:null,state:'walk',
+        Object.assign(h,{x,y,tx:x,ty:y,room:r,nx:null,ny:null,prog:0,foe:null,state:'walk',gone:false,dream:false,panicUntil:0,bleedUntil:0,item:null,trait:null,
           dead:false,fled:false,sliding:false,lost:false,crystal:false,fleeing:false,fear:0,
           bubble:null,saidUntil:0,sayQ:[],gold:0,burnUntil:-1,stunUntil:0,rootUntil:0,
           noItemUntil:-1,cueUntil:0,stamina:60,winded:false,tonics:0,rations:0,nextSupply:0});
       }
+      cam.s=MAX_S;centerOn(midx+.5,midy+.5);cam.manualUntil=1e7;
+      this.actors=[a,b];
+      return [a,b,midx,midy];
+    },
+    scene(kind) {
+      const [a,b,midx,midy]=this.setup();
       const m={type:kind==='coin'?'spikes':'goblin',x:midx+1,y:midy,cd:3,detected:true,
         disabled:false,hp:30,max:40,power:1,anim:0,lvl:1};
       if(kind!=='tonic')fl.items.set(key(m.x,m.y),m);
@@ -50,8 +56,7 @@ FIXTURE = """
         a.nx=midx;a.ny=midy;
       }
       tickEncounters();
-      cam.s=MAX_S;centerOn(midx+.5,midy+.5);cam.manualUntil=1e7;
-      this.actors=[a,b,m];
+      this.actors.push(m);
       const s=fl.ydEncounters;
       if(kind!=='chalk') {
         if(s.flight?.kind!==kind)throw Error('Missing event '+kind);
@@ -68,10 +73,74 @@ FIXTURE = """
       if(kind==='ration')return a.rations===0&&m.hp===32&&ydMealPower(m)<1&&fl.stats.monsterMeals===1;
       return a.tonics===0&&b.burnUntil<=fl.time&&b.wetUntil>fl.time&&fl.stats.tonicSplashes===1;
     },
+    workshop(kind) {
+      const [a,b,x,y]=this.setup();
+      const place=(type,x,y,hp)=>{
+        const m={x,y,type,max:40,hp,power:1,cd:0,anim:0,lvl:1,shot:0,flash:0,shown:true,detected:true};
+        fl.items.set(key(x,y),m);return m;
+      };
+      if(kind.startsWith('cloth')) {
+        tickEncounters();
+        const lk={kind:'obj',sub:'crate',x,y};
+        fl.objects.set(key(x,y),{x,y,kind:'crate'});
+        place('mimic',x,y,10);
+        ydSalvage(a,lk);
+        if(fl.ydEncounters.cloth)throw Error('item on furniture');
+        fl.items.delete(key(x,y));
+        lookDone(a,lk);
+        if(fl.ydEncounters.cloth!==a)throw Error('search');
+        ydSalvage(b,lk);
+        if(fl.ydEncounters.cloth!==a)throw Error('extra bandage');
+        this.advance(.6);
+        b.bleedUntil=fl.time+5;
+        this.end=b.bleedUntil;
+        this.advance(.2);
+        if(fl.ydEncounters.patch?.to!==b||a.stamina!==56)throw Error('patch');
+        if(kind==='clothStop')a.stunUntil=fl.time+1;
+      } else {
+        const g=place('goblin',x+1,y,30);
+        this.goblin=g;
+        if(kind.startsWith('meal')) {
+          this.buddy=place('goblin',x+1,y+1,19);
+          a.foe=g;a.state='fight';a.rations=1;
+          tickEncounters();
+          this.advance(.58);
+          if(!fl.ydEncounters.share||g.hp!==31||a.rations!==0)throw Error('meal');
+          if(kind==='mealStop')this.buddy.hp=0;
+        } else {
+          const trap=place('spikes',x,y,0);
+          beginDisarm(a,trap);a.dur=a.timer=this.end=2;
+          b.trait='loyal';
+          if(kind==='tool')b.stamina=4;
+          tickEncounters();
+          if(fl.ydEncounters.flight?.kind!=='wrench')throw Error('wrench');
+          if(kind==='toolStop')fl.items.delete(key(x,y));
+          if(kind==='toolDisrupt')g.down=true;
+        }
+      }
+      const s=fl.ydEncounters;
+      const cp=ydUnpackGraph(ydPackGraph({s,team:[a,b],objects:fl.items}));
+      if(s.patch&&cp.s.patch.from!==cp.team[0])throw Error('patch link');
+      if(s.flight?.it&&cp.s.flight.it!==cp.team[0].item)throw Error('trap link');
+      if(s.share&&cp.s.share.from!==cp.team[0].foe)throw Error('share link');
+    },
+    workshopCheck(kind) {
+      const [a,b]=this.actors;
+      const s=fl.ydEncounters;
+      if(kind==='tool')return s.flight.landed&&a.timer===2.48&&a.dur===2.48&&b.stamina===4&&(fl.stats.toolHits||0)===1;
+      if(kind==='parry')return s.flight.blockedBy===b&&a.timer===2&&b.stamina===55&&(fl.stats.toolParries||0)===1;
+      if(kind==='toolStop')return !s.flight.landed&&a.timer===2&&b.stamina===60;
+      if(kind==='toolDisrupt')return !s.flight&&a.timer===2&&b.stamina===60;
+      if(kind==='cloth')return s.patch.hit&&b.bleedUntil===this.end-1.5&&(fl.stats.clothUsed||0)===1;
+      if(kind==='clothStop')return !s.patch&&b.bleedUntil===this.end&&s.usedCloth;
+      if(kind==='meal')return s.share.landed&&this.buddy.hp===20&&this.goblin.hp===31&&(fl.stats.sharedMeals||0)===1;
+      if(kind==='mealStop')return !s.share.landed&&this.buddy.hp===0;
+      return false;
+    },
     done() {
       this.advance(8);
       const [a,b,m]=this.actors;
-      return !fl.ydEncounters.flight&&ydMealPower(m)===1&&ydRouteRisk(b)===1;
+      return !fl.ydEncounters.flight&&!fl.ydEncounters.patch&&!fl.ydEncounters.share&&ydMealPower(m)===1&&ydRouteRisk(b)===1;
     }
   };
 """
@@ -104,8 +173,18 @@ def test():
                 capture(scene+'-impact')
                 assert p.evaluate('kind=>meet.check(kind)',scene),scene
                 assert p.evaluate('meet.done()'),scene
+            for scene in ['tool','parry','toolStop','toolDisrupt','cloth','clothStop','meal','mealStop']:
+                p.evaluate('kind=>meet.workshop(kind)',scene)
+                p.evaluate('meet.advance(.15)')
+                capture(scene+'-start')
+                p.evaluate('meet.advance(.32)')
+                capture(scene)
+                p.evaluate('meet.advance(.47)')
+                capture(scene+'-impact')
+                assert p.evaluate('kind=>meet.workshopCheck(kind)',scene),scene
+                assert p.evaluate('meet.done()'),scene
             assert not errors,errors
-            print(lang,'4 scenes and expiry OK')
+            print(lang,'12 scenes including interrupted actions, checkpoint links and expiry OK')
             p.close()
         b.close()
 if __name__=='__main__':test()

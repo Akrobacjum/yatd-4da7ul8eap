@@ -17,14 +17,15 @@
   }
   function ydThrowTo(s,kind,from,to) {
     const p=heroPos(from);
-    s.flight={kind,from,to,x:p.x,y:p.y,t:fl.time,dur:.56,hit:false};
-    tacticalCue(from,'help',.55);
+    s.flight={kind,from,to,x:p.x,y:p.y,t:fl.time,dur:.56,wind:.55*.45,hit:false};
+    tacticalCue(from,'throw',.55);from.cueItem=kind;
     s.nextAct=fl.time+1.85;
     if(kind!=='coin')from.nextSupply=fl.time+3;
   }
   function ydLandThrow(s,f) {
     f.hit=true;
     const target=f.to;
+    if(f.kind==='wrench')return ydLandTool(f);
     if(f.kind==='tonic') {
       if(target.dead||target.gone||target.fled)return;
       f.landed=true;
@@ -39,8 +40,10 @@
       if(target.hp<=0)return;
       s.fed=target;
       s.mealEnd=fl.time+1.1;
-      target.hp=Math.min(target.max,target.hp+Math.min(6,target.max*.05));
-      tacticalCue(target,'eat',1.1);
+      const heal=Math.min(6,target.max*.05),split=ydShareMeal(s,target,f.from,heal);
+      target.hp=Math.min(target.max,target.hp+heal-split);
+      f.split=!!split;
+      if(!split)tacticalCue(target,'eat',1.1);
       floatTile(target.x,target.y,L('Mniam!','Yum!'),'#ffcf89',14,-1.2);
       ydCountEncounter('monsterMeals',f.from);
     } else if(target.cd>0) {
@@ -114,7 +117,7 @@
       return;
     }
     if(t-a.t<.46)return;
-    // An exposed goblin can falsify the arrow from the same room. Hidden
+    // An exposed goblin can alter the chalk trail from the same room. Hidden
     // ambushers are never revealed by an early gesture or by a chalk mark.
     if(!a.forged && t-a.t<1.6)for(const m of fl.items.values()) {
       if(!['goblin','sapper','warlord'].includes(m.type)||m.hp<=0||m.disabled||
@@ -135,7 +138,7 @@
       h.ydWayUntil=t+5.5;
       h.ydWrongWay=!!a.forged;
       if(a.forged) {
-        if(!a.fooled)say(h,L('Kto dorysował rogi?!','Who drew the horns?!'),3,1.8);
+        if(!a.fooled)say(h,L('Były dwie kreski czy trzy?!','Was that two marks or three?!'),3,1.8);
         a.fooled=true;
         addFear(h,4,a.trickster.type);
         ydCountEncounter('misreadTrails',h);
@@ -145,20 +148,151 @@
       }
     }
   }
+  // Toolbox duels share the disarm timer. Never undo a completed disarm,
+  // trigger a trap, or interfere with a manual skill check.
+  const ydOnBoard = m=>m && fl.items.get(key(m.x,m.y))===m &&
+    !m.disabled&&!m.down&&!m.walking&&!m.broken;
+  const ydAlertMonster = m=>ydOnBoard(m)&&m.hp>0&&!hiddenAmbush(m)&&ydMealPower(m)===1;
+  function ydDisarming(h,it) {
+    return h.state==='disarm'&&h.intent==='disarm'&&h.item===it&&ydWalking(h)&&
+      h.timer>0&&ydOnBoard(it)&&it.detected&&WINDABLE[it.type];
+  }
+  function ydThrowTool(s,heroes) {
+    if(s.toolThrown)return;
+    for(const h of heroes) {
+      const it=h.item;
+      if(h.room<0||h.timer<.82||!ydDisarming(h,it))continue;
+      for(const m of fl.items.values()) {
+        if((m.type!=='goblin'&&m.type!=='sapper')||roomOf(m.x,m.y)!==h.room||
+          Math.hypot(m.x-it.x,m.y-it.y)>2.6||!ydAlertMonster(m)||m.cueUntil>fl.time)continue;
+        s.toolThrown=true;
+        s.flight={kind:'wrench',from:m,to:h,it,x:m.x+.5,y:m.y+.5,t:fl.time,dur:.76,wind:.58*.45,hit:false};
+        tacticalCue(m,'throw',.58);m.cueItem='wrench';
+        s.nextAct=fl.time+1.85;
+        return;
+      }
+    }
+  }
+  function ydLandTool(f) {
+    const h=f.to;
+    if(!ydDisarming(h,f.it))return;
+    // A close escort can still step between the flying tool and the thief.
+    const guard=alive().find(o=>o!==h&&o.room===h.room&&
+      (o.type==='warrior'||o.type==='paladin'||o.trait==='loyal')&&
+      o.state==='walk'&&ydWalking(o)&&!o.winded&&o.stamina>=5&&
+      !(o.cueUntil>fl.time)&&hdist(o,h)<=1.65);
+    if(guard&&spendStamina(guard,5,'block')) {
+      f.blockedBy=guard;
+      floatHero(guard,L('Odbicie!','Parried!'),'#b4e9f8',14,-.94);
+      ydCountEncounter('toolParries',guard);
+    } else {
+      h.timer+=.48;
+      h.dur+=.48;
+      tacticalCue(h,'block',.44);
+      floatHero(h,L('Rozbrajanie +0,48 s','Disarm +0.48 s'),'#ffcb8a',13,-.94);
+      ydCountEncounter('toolHits',h);
+    }
+    f.landed=true;
+  }
+  // An ordinary search has already cost 1.5–3 s. Salvage one clean strip of
+  // cloth per party. A trapped piece of furniture never gives cloth as well.
+  function ydSalvage(h,lk) {
+    const s=fl.ydEncounters,o=fl.objects.get(key(lk.x,lk.y));
+    if(!s||s.wave!==run.wave||s.cloth||!o||o.kind!==lk.sub||
+      fl.items.has(key(lk.x,lk.y))||!ydWalking(h))return;
+    s.cloth=h;
+    tacticalCue(h,'help',.55);
+    floatHero(h,L('+1 bandaż','+1 bandage'),'#f7e8ba',13,-.94);
+    ydCountEncounter('clothFound',h);
+  }
+  function ydPatchPossible(h,o) {
+    return ydWalking(h)&&!h.winded&&h.state==='walk'&&h.room>=0&&o.room===h.room&&
+      !o.gone&&!o.dead&&!o.fled&&!caged(o)&&hdist(h,o)<=1.65&&statusOn(o,'bleed');
+  }
+  function ydStartPatch(s,heroes) {
+    const h=s.cloth;
+    if(!h||s.usedCloth||!ydCanThrow(h)||h.stamina<4)return;
+    const o=heroes.filter(o=>o.bleedUntil>fl.time+.95&&ydPatchPossible(h,o))
+      .sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+    if(!o||!spendStamina(h,4))return;
+    s.patch={from:h,to:o,t:fl.time,dur:.85};
+    s.usedCloth=true;
+    s.nextAct=fl.time+1.85;
+    tacticalCue(h,'bandage',.85);
+  }
+  function ydPatchTick(s,a) {
+    if(!a.hit) {
+      if(!ydPatchPossible(a.from,a.to)) {
+        s.patch=null;
+        if(a.from.actionCue==='bandage')a.from.cueUntil=fl.time;
+        return;
+      }
+      if(fl.time-a.t<a.dur)return;
+      a.hit=true;
+      a.to.bleedUntil=Math.max(fl.time,a.to.bleedUntil-1.5);
+      floatHero(a.to,L('Opatrunek','Patched up'),'#c8edcd',14,-.94);
+      ydCountEncounter('clothUsed',a.from);
+    }
+    if(fl.time-a.t>a.dur+.56)s.patch=null;
+  }
+  // A goblin splits a bribe with its most wounded neighbour. The original
+  // healing budget is divided, never duplicated. A downed ally cannot revive.
+  function ydShareMeal(s,m,h,heal) {
+    if(m.type!=='goblin')return 0;
+    let buddy=null;
+    for(const n of fl.items.values()) {
+      if(n===m||!['goblin','hound','ogre','rats'].includes(n.type)||
+          roomOf(n.x,n.y)!==roomOf(m.x,m.y)||cheb(n.x,n.y,m.x,m.y)>1||
+          !ydAlertMonster(n)||n.hp>=n.max*.72)continue;
+      if(!buddy||n.hp/n.max<buddy.hp/buddy.max)buddy=n;
+    }
+    if(!buddy)return 0;
+    s.share={kind:'ration',from:m,to:buddy,hero:h,x:m.x+.5,y:m.y+.5,
+      t:fl.time,dur:.72,wind:.54*.45,heal:heal/2,hit:false};
+    tacticalCue(m,'throw',.54);
+    m.cueItem='ration';
+    return heal/2;
+  }
+  function ydShareTick(s,a) {
+    const t=fl.time-a.t;
+    if(!a.hit) {
+      if(t<a.wind&&!ydOnBoard(a.from)){s.share=null;return}
+      if(t<a.dur)return;
+      a.hit=true;
+      if(!ydAlertMonster(a.to))return;
+      a.landed=true;
+      a.to.hp=Math.min(a.to.max,a.to.hp+a.heal);
+      tacticalCue(a.to,'eat',.5);
+      floatTile(a.to.x,a.to.y,L('Po połowie!','Half each!'),'#ffce94',13,-1);
+      ydCountEncounter('sharedMeals',a.hero);
+    }
+    if(t>a.dur+.75)s.share=null;
+  }
   function tickEncounters() {
     if(fl.ending!==null||!fl.gateOpen)return;
     let s=fl.ydEncounters;
     if(!s||s.wave!==run.wave)s=fl.ydEncounters={wave:run.wave,nextCheck:0,nextMark:GATE_T+1,nextAct:0,rooms:[]};
     const t=fl.time,f=s.flight;
     if(f) {
+      if(!f.hit&&t-f.t<f.wind) {
+        if(f.kind==='wrench'&&!ydOnBoard(f.from))s.flight=null;
+        if(f.kind!=='wrench') {
+          const p=heroPos(f.from);
+          f.x=p.x;f.y=p.y;
+        }
+      }
       if(!f.hit&&t-f.t>=f.dur)ydLandThrow(s,f);
       if(t-f.t>f.dur+1.05)s.flight=null;
     }
+    if(s.share)ydShareTick(s,s.share);
+    if(s.patch)ydPatchTick(s,s.patch);
     if(t<s.nextCheck)return;
     s.nextCheck=t+.13;
     const heroes=alive();
     if(!heroes.length)return;
+    if(!s.flight&&t>=s.nextAct)ydThrowTool(s,heroes);
     if(!s.flight&&t>=s.nextAct)ydProvisions(s,heroes);
+    if(!s.flight&&t>=s.nextAct)ydStartPatch(s,heroes);
     ydChalk(s,heroes);
   }
   // Pixel silhouettes, not bitmap assets. Position is projected every frame,
@@ -174,6 +308,11 @@
       rect(-4,-10,8,7,ink);rect(-6,-5,12,13,ink);rect(-8,-2,16,8,ink);
       rect(-2,-9,4,3,'#e1aa70');rect(-2,-5,4,4,'#a8e7ff');
       rect(-5,-2,10,7,'#38619e');rect(-4,1,8,5,'#4bd5f7');rect(-4,-1,3,4,light);
+    } else if(kind==='wrench') {
+      rect(-3,-8,6,18,ink);rect(-6,-9,12,6,ink);rect(-7,-12,4,6,ink);rect(3,-12,4,6,ink);
+      rect(-2,-6,4,15,'#6886a1');rect(-2,-5,1,13,'#c7e6ea');
+      rect(-5,-8,10,4,'#a6c4d2');rect(-6,-11,2,6,'#ebf3ee');rect(4,-11,2,6,'#c0d5df');
+      rect(-2,3,4,2,'#dca460');rect(-1,6,2,2,ink);
     } else if(kind==='coin') {
       ctx.lineWidth=2;ctx.strokeStyle=ink;
       ctx.fillStyle='#ffcb59';ctx.beginPath();ctx.ellipse(0,0,6,8,0,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -187,26 +326,48 @@
     ctx.restore();
   }
   function ydDrawFlight(f,T) {
-    const age=fl.time-f.t, u=clamp(age/f.dur,0,1),tgt=f.to;
-    const tonic=f.kind==='tonic',coin=f.kind==='coin';
-    const p=tonic?heroPos(tgt):{x:tgt.gx??tgt.x+.5,y:tgt.gy??tgt.y+.5};
-    const [xa,ya]=W2S(f.x,f.y,0),[xb,yb]=W2S(p.x,p.y,0);
+    const age=fl.time-f.t,wind=f.wind??0;
+    if(age<wind)return; // The parcel is still in the thrower's hand.
+    const u=clamp((age-wind)/(f.dur-wind),0,1),tgt=f.to;
+    const tonic=f.kind==='tonic',coin=f.kind==='coin',tool=f.kind==='wrench';
+    const p=(tonic||tool)?heroPos(tgt):{x:tgt.gx??tgt.x+.5,y:tgt.gy??tgt.y+.5};
+    const [origin,ya]=W2S(f.x,f.y,0),[xb,yb]=W2S(p.x,p.y,0);
     if(!onScreen([xb,yb],T*5))return;
     const height=figH(T);
-    const y0=ya-height*.62,y1=yb-(coin?T*.24:height*.55);
-    const col=tonic?'#95e8ff':coin?'#ffe382':'#ffa95f';
-    const size=clamp(T*.48,14,30);
+    const xa=origin+Math.sign(xb-origin)*height*.2;
+    const y0=ya-height*.92,y1=yb-(coin?T*.24:height*.55);
+    const col=tonic?'#95e8ff':coin?'#ffe382':tool?'#c9e6f4':'#ffa95f';
+    const size=clamp(T*.48,14,30)*(f.heal ? .78 : 1);
+    ctx.globalAlpha=1;
     if(u<1) {
-      const px=xa+(xb-xa)*u, arc=Math.max(T*.78,26);
+      const px=xa+(xb-xa)*u, arc=Math.max(T*.78,26)*(tool ? .62 : 1);
       const py=y0+(y1-y0)*u-4*arc*u*(1-u);
       ctx.beginPath();ctx.moveTo(xa,y0);ctx.quadraticCurveTo((xa+xb)/2,(y0+y1)/2-arc*2,xb,y1);
       ctx.setLineDash([3,5]);ctx.globalAlpha=.72;ctx.lineWidth=1.6;ctx.strokeStyle=col;ctx.stroke();
       ctx.setLineDash([]);ctx.globalAlpha=1;
-      ydDrawParcel(f.kind,px,py,size,Math.PI*(u*1.6-.48));
+      ydDrawParcel(f.kind,px,py,size,Math.PI*(u*(tool?2.6:1.6)-.48));
     } else if(f.landed) {
       const k=clamp((age-f.dur)/.8,0,1);
-      if(!tonic && !coin)ydDrawParcel(f.kind,xb+size*.38,y1+Math.sin(k*14)*3,size*(1-k*.7),-.55+k*.5);
+      if(k>=1)return;
+      ctx.globalAlpha=1-k*k;
+      if(f.kind==='ration'&&!f.split)ydDrawParcel(f.kind,xb+size*.38,y1+Math.sin(k*14)*3,size*(1-k*.7),-.55+k*.5);
       if(coin)ydDrawParcel(f.kind,xb,y1,size*(1-k*.7),1);
+      if(tool) {
+        const d=f.blockedBy ? (Math.sign(xa-xb)||1)*size*2.35 : size*.4;
+        if(f.blockedBy) {
+          // A short glint travels along the guard's swing. Keep the two
+          // actors readable, without drawing a persistent line between them.
+          const g=heroPos(f.blockedBy),[gx,gy]=W2S(g.x,g.y,0);
+          const cy=gy-height*.62,side=Math.sign(gx-xb)||1;
+          ctx.save();ctx.globalAlpha=(1-k)*(1-k);
+          ctx.beginPath();ctx.moveTo(xb+side*size*.05,y1+size*.22);
+          ctx.quadraticCurveTo(xb+side*size*.62,y1-size*.65,gx-side*size*.4,cy);
+          ctx.lineWidth=size*.14;ctx.strokeStyle='rgba(158,208,239,.58)';ctx.stroke();
+          ctx.lineWidth=size*.055;ctx.strokeStyle='#ebfaff';ctx.stroke();
+          ctx.restore();
+        }
+        ydDrawParcel('wrench',xb+d*k,y1+size*k*(4.8*k-(f.blockedBy?4:1.6)),size*(1-k*.56),.4-6*k);
+      }
       ctx.globalAlpha=1-k;
       for(let i=0;i<11;i++) {
         const a=i*2.39,c=(.55+i%3*.17)*size*(tonic?2.45:1.55);
@@ -215,53 +376,97 @@
       }
     }
   }
-  function ydDrawChalk(a,T) {
-    const [x,y]=W2S(a.x,a.y,.08);
-    if(!onScreen([x,y],T*2))return;
-    const t=fl.time-a.t, forged=a.forged && fl.time-a.forged>.39;
-    const [xx,yy]=W2S(a.x+a.dx,a.y+a.dy,.08);
-    const size=clamp(T*.53,12,32),u=reduceMotion?1:clamp(t/.5,0,1);
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.scale(size/20,size/20);
-    ctx.lineJoin='round';ctx.lineCap='round';
-    ctx.globalAlpha=.91*(reduceMotion?1:clamp((6.5-t)*1.5,0,1));
-    const col=forged?'#ff8b74':'#b3edec';
-    ctx.fillStyle='#0c131dc7';ctx.beginPath();ctx.ellipse(0,0,19,13,0,0,2*Math.PI);ctx.fill();
-    ctx.strokeStyle=col;ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.ellipse(0,0,18,12,0,-.8,Math.PI*2*u-.85);ctx.stroke();
+  function ydDrawPatch(a,T) {
+    const p=heroPos(a.to),[x,y]=W2S(p.x,p.y,0);
+    if(!onScreen([x,y],T*3))return;
+    const age=fl.time-a.t,u=clamp(age/a.dur,0,1);
+    const r=clamp(T*.27,7,18),cy=y-figH(T)*.44;
+    ctx.globalAlpha=clamp(1-(age-a.dur)/.56,0,1);
+    if(a.from!==a.to&&!a.hit) {
+      const q=heroPos(a.from),[xx,yy]=W2S(q.x,q.y,0);
+      ctx.strokeStyle='#f9e3bc';ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(xx,yy-figH(T)*.56);
+      ctx.quadraticCurveTo((xx+x)*.5,cy+r*(1-u),x,cy);ctx.stroke();
+    }
+    for(let i=0;i<3;i++) {
+      const end=Math.min(1,3*u-i);
+      if(end<=0)break;
+      ctx.beginPath();
+      ctx.ellipse(x,cy+(i-1)*r*.35,r,r*.21,i%2?-.25:.16,0,Math.PI*2*end);
+      ctx.strokeStyle='#372630';ctx.lineWidth=4.5;ctx.stroke();
+      ctx.strokeStyle=i===1?'#e1cba5':'#fff4d1';ctx.lineWidth=2.8;ctx.stroke();
+    }
+    if(a.hit) {
+      const k=(age-a.dur)/.56;
+      ctx.fillStyle='#beffbf';
+      const py=cy-r*(.8+1.6*k);
+      ctx.fillRect(x-2,py-6,4,12);ctx.fillRect(x-6,py-2,12,4);
+    }
+  }
+  // Scuffed chalk on the flagstones. Paint in world space before the walls
+  // and actors, so a passer-by can cover it and camera movement keeps scale.
+  function ydDrawChalk(T) {
+    const s=fl.ydEncounters,a=s?.mark;
+    if(!a||s.wave!==run.wave||!onScreen(W2S(a.x,a.y,0),T))return;
+    const age=fl.time-a.t,u=reduceMotion?1:clamp(age/.48,0,1);
+    const forged=a.forged&&fl.time-a.forged>.39;
+    ctx.save();floorT(.016);ctx.translate(a.x*T,a.y*T);
+    ctx.rotate(Math.atan2(a.dy,a.dx));
+    ctx.lineCap='round';ctx.lineWidth=clamp(T*.033,.9,2.4);
+    ctx.globalAlpha=.78*(reduceMotion?1:clamp((6.5-age)*1.5,0,1));
+    ctx.strokeStyle='#e3ddc8';
+    function scratch(x,y,dx,dy,k) {
+      if(k<=0)return;
+      ctx.beginPath();ctx.moveTo(T*x,T*y);ctx.lineTo(T*(x+k*dx),T*(y+k*dy));ctx.stroke();
+    }
+    scratch(-.14,-.2,.19,.32,Math.min(1,u*2));
+    scratch(-.02,-.16,.19,.35,Math.max(0,u*2-1));
     if(forged) {
-      ctx.fillStyle=col;
-      for(const d of [-1,1]) {
-        ctx.beginPath();ctx.moveTo(6*d,-8);ctx.lineTo(13*d,-17);ctx.lineTo(12*d,-6);ctx.fill();
-      }
+      ctx.strokeStyle='#dc8564';
+      scratch(-.16,.05,.35,-.18,reduceMotion?1:clamp((fl.time-a.forged-.39)/.17,0,1));
     }
-    ctx.rotate(Math.atan2(yy-y,xx-x)+(forged?Math.PI:0));
-    ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(-10+20*u,0);
-    if(u>.84){ctx.moveTo(4,-6);ctx.lineTo(10,0);ctx.lineTo(4,6)}
-    ctx.lineWidth=3.5;ctx.stroke();
     ctx.restore();
-    if(a.forged&&!forged&&!reduceMotion) {
-      const m=a.trickster,[mx,my]=W2S(m.x+.5,m.y+.5,0);
-      const q=clamp((fl.time-a.forged)/.39,0,1);
-      ctx.strokeStyle='#ff774f';ctx.lineWidth=2.5;
-      ctx.beginPath();ctx.moveTo(mx,my-figH(T)*.62);
-      ctx.lineTo(mx+(x-mx)*q,(my-figH(T)*.62)*(1-q)+y*q);ctx.stroke();
+  }
+  // Disturb only the actual object being searched. The source clocks pause
+  // with the raid. No particle allocation or random draws in the simulation.
+  function ydDrawHandling(h,T) {
+    if(reduceMotion||rooted(h)||T<14)return;
+    const lk=h.look;
+    const rummage=lk?.kind==='obj'&&!lk.done&&lk.at>=0&&fl.time<lk.at+lk.dwell;
+    const disarm=h.state==='disarm'&&h.intent==='disarm'&&h.item;
+    let at,time;
+    if(disarm) {
+      at=itemAnchor(h.item);
+      time=h.dur-h.timer;
+    } else if(rummage) {
+      const o=fl.objects.get(key(lk.x,lk.y));
+      if(!o||!SEARCH_GOLD[o.kind])return;
+      at=W2S(o.x+.5,o.y+.5,objTopZ(o));
+      time=fl.time-lk.at;
+    } else return;
+    if(!onScreen(at,T))return;
+    const [x,y]=at,r=clamp(T*.056,1,3);
+    ctx.save();
+    // Metalwork strikes the same point in short bursts. Fine wood dust
+    // drifts up from a much wider area and settles after the last pull.
+    for(let i=0;i<6;i++) {
+      const u=disarm?((time*1.95)%1)*1.7-i*.044:(time*1.45+i*.41)%1;
+      if(u<0||u>1)continue;
+      const side=i%2?1:-1;
+      const dx=side*T*(.08+i*.04)*(disarm?u:u+.24);
+      const dy=-T*(.28+(i%3)*.1)*u;
+      ctx.globalAlpha=(1-u)*(disarm ? .98 : .71);
+      ctx.fillStyle=disarm?(i%2?'#ffcd76':'#fff1c1'):(i%2?'#b9a286':'#ead5aa');
+      ctx.fillRect(x+dx,y+dy+(disarm ? .26 : .03)*T*u*u,r,r);
     }
-    if(!reduceMotion)for(const h of fl.heroes) {
-      if(h.dead||h.fled||h.gone||!(h.ydWayRead>fl.time-.64))continue;
-      const p=heroPos(h),[hx,hy]=W2S(p.x,p.y,.1);
-      const u=(fl.time-h.ydWayRead)/.64;
-      ctx.globalAlpha=1-u;
-      ctx.strokeStyle='#c2fbf1';ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.ellipse(hx,hy,size*(.4+u),size*(.15+.45*u),0,0,Math.PI*2);ctx.stroke();
-    }
+    ctx.restore();
   }
   function drawEncounters(T) {
     const s=fl.ydEncounters;
-    if(!s||s.wave!==run.wave||(!s.mark&&!s.flight))return;
+    if(!s||s.wave!==run.wave||reduceMotion||(!s.flight&&!s.share&&!s.patch))return;
     ctx.save();
-    if(s.mark)ydDrawChalk(s.mark,T);
-    if(s.flight&&!reduceMotion)ydDrawFlight(s.flight,T);
+    if(s.flight)ydDrawFlight(s.flight,T);
+    if(s.share)ydDrawFlight(s.share,T);
+    if(s.patch)ydDrawPatch(s.patch,T);
     ctx.restore();
   }

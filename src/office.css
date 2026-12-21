@@ -318,3 +318,63 @@
 .of-frame .of-stage button.of-gate:hover {
   background:#ffd38814;box-shadow:0 0 9px #f4b96788,inset 0 0 0 1px #ffcf83;
 }
+
+/* Permanent rooms and the central run desk */
+#card .of-dock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:1070px}
+#card .of-dock>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#card .of-dock button,#card .of-panel .of-pager button.of-walk,#card #yd-exchange{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;line-height:1.04;
+  color:#efd9b7;background:linear-gradient(#25252d,#11131d);border:1px solid #66533d;
+  box-shadow:inset 0 0 0 2px #13131b,inset 0 2px #95826755;min-height:44px
+}
+#card .of-dock button svg,#card .of-frame .of-pager svg,#card .of-expedition svg{width:1.08em;height:1.08em;display:inline;color:#deb374}
+#card .of-dock button svg:nth-child(2){width:.8em;color:#baa68c}
+#card #yd-exchange{font-size:inherit;min-height:40px;padding:4px 10px;gap:11px}
+#card #yd-exchange .of-exchange-sign{width:17px;color:#dab87f}
+#card .of-frame .of-title{line-height:1.03;flex:1}
+#card .of-dock button:is(:hover,:focus-visible),#card .of-panel .of-pager button.of-walk:is(:hover,:focus-visible),#card #yd-exchange:is(:hover,:focus-visible){border-color:#e1b06b;background:linear-gradient(#3d3434,#221f25)}
+#card .of-labels #of-study{padding:9px 23px;font:700 clamp(20px,2.4vw,32px)/1 var(--font-display);gap:8px;
+  min-height:46px;color:#fff0c8;border:1px solid #f4c38d;box-shadow:0 3px 6px #03040a,inset 0 0 0 2px #361416,0 0 15px #fd915731;
+  background:linear-gradient(#a64436,#591c1a)}
+#card .of-labels #of-study svg{display:inline}
+#card .of-world .of-interior.of-dim{filter:none;opacity:.54}
+#card .of-panel .of-pager{justify-content:center;gap:6px;padding:0 0 6px;border-color:#514332}
+#card .of-panel .of-pager button.of-walk{flex:1;padding:4px;margin:0;font:700 clamp(14px,1.3vw,18px)/1.01 var(--font-body);color:#e6c392;min-height:43px;background:#14141e}
+#card .of-expedition{display:flex;flex-direction:column;gap:10px;max-width:460px;margin:10px auto 0;width:100%}
+#card .of-expedition button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;font:700 clamp(18px,1.7vw,24px)/1.05 var(--font-body)}
+#card .of-expedition button small{font-size:.77em;font-weight:400}
+#card .of-expedition button:disabled{opacity:.64;cursor:default}
+#card .of-frame .of-detail{align-content:safe center}
+@media(max-width:850px) and (orientation:portrait),(max-aspect-ratio:1/1){
+  #card .of-dock{grid-template-columns:1fr}
+  #card .of-labels button.of-door{min-height:38px;font-size:15px}
+}
+@media(max-width:760px) and (orientation:landscape),(max-width:395px){
+ #card .of-dock,#card .of-dock>div{gap:4px}
+ #card .of-dock button{padding:3px;gap:3px;font-size:14px}
+ #card .of-dock button svg:first-child{display:none}
+ #card #yd-exchange{gap:5px;padding:4px 6px}
+ #card .of-labels #of-study{padding:5px 12px;min-height:42px}
+ #card .of-labels button.of-door{min-height:34px;font-size:14px}
+}
+@media(max-height:460px) and (orientation:landscape),(max-width:360px) {
+ #card .of-expedition{margin-top:0;gap:6px}
+ #card .of-expedition button{min-height:42px;font-size:17px}
+ #card .of-frame .of-panel .of-pager button.of-walk{min-height:34px;padding:3px;gap:4px;font-size:14px}
+ #card .of-panel .of-pager{padding-bottom:3px}
+ #card .of-dock button,#card #yd-exchange{min-height:36px}
+ #card .of-frame .of-title{font-size:20px}
+}
+#card .of-scene #of-plan{position:absolute;left:2px;bottom:2px;z-index:3;display:flex;align-items:center;gap:6px;padding:4px 11px;background:#0d0e17ec;color:#ebcea1;border:1px solid #73573a;min-height:40px;font-size:16px}
+#card #of-plan svg{width:18px}
+#card .of-overview:not(.of-atlas) .of-scene::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 32px 5px #05060e;z-index:-1}
+#card .of-overview:not(.of-atlas) .of-world{z-index:-2}
+#card .of-atlas #of-study{padding:5px 12px;font-size:19px;min-height:36px}
+#card .of-atlas #of-study svg{display:none}
+@media (max-height:520px) and (orientation:landscape) {
+ #card .of-scene #of-plan{font-size:14px;min-height:34px;padding:3px 6px}
+ #card .of-labels #of-study{padding:5px 11px;min-height:36px;font-size:18px}
+}
+@media(max-width:850px) and (orientation:landscape){
+ #card .of-frame .of-extras button svg:last-child:not(:first-child){display:block;width:.76em}
+}

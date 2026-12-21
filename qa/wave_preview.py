@@ -22,6 +22,10 @@ FIXTURE = """
       mods.revealAll=false;
       openModal({type:'news'});
     },
+    champion(){
+      const e=run.next[0];e.boss='champion';e.female=true;e.fog=false;
+      openModal({type:'news',omen:true});queueModal({type:'shop',between:true});
+    },
     inspect:()=>[fl.phase,run.wave,modalKind,previewState()],
   };
 """
@@ -76,10 +80,22 @@ def test():
             p.locator('#yd-hero-close').tap()
             p.keyboard.press('Escape')
             assert p.evaluate('waveCheck.inspect()')==['build',4,None,'none']
+            p.locator('#h-wave').tap()
+            p.locator('#scout-dismiss').tap()
+            assert p.evaluate('waveCheck.inspect()')[2] is None
+            p.evaluate('waveCheck.champion()')
+            assert p.locator('.scout-footer button').count()==1
+            assert p.locator('#news-close').inner_text().lower().startswith('do sklepu' if lang=='pl' else 'shop')
+            assert not p.locator('#scout-alert,#scout-dismiss').count()
+            p.locator('#news-close').tap()
+            p.locator('#shop-close').tap()
+            assert p.evaluate('waveCheck.inspect()')[2] is None
             p.evaluate('waveCheck.hide()')
             assert p.locator('.scout-unit,.scout-art,.bossbox').count()==0
             assert p.locator('.scout-unknown').is_visible()
             p.locator('#news-close').tap()
+            p.locator('#shop-close').tap()
+            assert p.evaluate('waveCheck.inspect()')[2] is None
             assert not errors,errors
             print(lang,'wave four, raid intel, 5 layouts, hero details, back stack and fog OK')
             p.close()

@@ -3,7 +3,7 @@ from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-TARGETS=['of-den','of-item-goblin','of-eat','of-map','yd-contracts','yd-back','yd-tech','yd-back','yd-setup']
+TARGETS=['of-den','of-item-goblin','of-eat','of-map','yd-contracts','yd-back','yd-tech','yd-back','of-study','yd-setup']
 GEOMETRY="""id=>{
  const box=s=>document.querySelector(s).getBoundingClientRect();
  const r=box('#'+id), d=box('.yd-tour-note'), b=box('#yd-skip-intro');
@@ -35,10 +35,10 @@ def main():
         if w==390:
             page.evaluate('window.yatdSuspend()')
             page.reload();page.tap('#yd-start')
-            assert page.locator('#start-continue').is_visible() and not page.locator('#yd-intro').count()
+            page.tap('#of-study');assert page.locator('#start-continue').is_enabled() and not page.locator('#yd-intro').count()
             page.tap('#start-tut');page.tap('#yd-guide-dungeon')
             page.tap('#yd-begin');page.tap('#yd-cancel')
-            assert page.locator('#start-continue').is_visible()
+            page.tap('#of-study');assert page.locator('#start-continue').is_enabled()
         assert not errors,errors
         print('Tour + tutorial',lang,w,h,'OK',flush=True)
         page.close()
@@ -50,7 +50,7 @@ def main():
         if key is None:
             page.click('#yd-skip-intro')
             page.reload();page.click('#yd-start')
-        assert page.locator('#yd-setup').is_visible() and not page.locator('#yd-intro').count()
+        page.click('#of-study');assert page.locator('#yd-setup').is_visible() and not page.locator('#yd-intro').count()
         page.click('#start-tut')
         assert page.locator('#yd-guide-dungeon').is_visible()
         page.keyboard.press('Escape')

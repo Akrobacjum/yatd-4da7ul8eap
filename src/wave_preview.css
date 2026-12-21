@@ -83,8 +83,6 @@
 .scout-unknown strong {font-size:22px}
 .scout-footer {border-top:1px solid #695842;background:#16181e;padding:9px 14px}
 .scout-footer button {padding:8px 18px;min-height:44px;background:linear-gradient(#382e25,#201e22);border:1px solid #b98d5c;color:#ffe1ad;border-radius:4px}
-.scout-footer span {font-size:15px;color:#c6c1bd;text-align:right}
-.scout-footer #scout-alert {color:#efc0b9;border-color:#a77767;background:#351f24}
 @media (max-width:699px) {
   .scout {grid-template-rows:auto auto minmax(0,1fr) auto}
   .scout-tabs {display:flex;border-bottom:1px solid #604f40}
@@ -98,7 +96,6 @@
   .scout-summary span {font-size:13px}
   .scout-footer {padding:6px 9px}
   .scout-footer button {padding:5px 10px;white-space:nowrap}
-  .scout-footer span {font-size:14px}
   .scout-list {padding:8px;gap:8px}
   #card .scout-unit.np {grid-template-columns:clamp(66px,22vw,105px) minmax(0,1fr) 8px;gap:7px}
 }
@@ -114,8 +111,25 @@
   .scout-skill,.scout-weak,.scout-class {font-size:15px}
   .scout-notes {padding:6px}
   .scout-note {font-size:15px}
-  .scout-footer span {font-size:13px}
 }
 @media (prefers-reduced-motion:reduce) {
   #overlay #card.card[data-page=scout] {animation:none}
+}
+#card .scout-footer #news-close {
+ width:100%;margin:0;min-height:44px;padding:7px 10px;
+ background:linear-gradient(#f1d8a6,#c69a5e);border:1px solid #edc586;
+ color:#301e13;box-shadow:inset 0 0 0 1px #765131;text-shadow:none;
+ font:700 clamp(17px,2vw,22px)/1.08 var(--font-body);
+}
+#card #scout-dismiss {flex:none;font:24px/1 var(--font-body);color:#e6c699;border:1px solid #776046;border-radius:4px;width:40px;height:40px;background:#1f1b1b}
+.scout-head .scout-summary {margin-left:auto}
+@media (max-width:390px) {
+ .scout-head:has(#scout-dismiss) {gap:3px;padding-inline:5px}
+ .scout-head:has(#scout-dismiss) .scout-summary div {padding-inline:4px}
+ .scout-head:has(#scout-dismiss) .scout-summary span {font-size:12px}
+ .scout-head:has(#scout-dismiss) .scout-summary div:last-child {padding-right:3px}
+ #card #scout-dismiss {width:34px;height:38px}
+}
+@media(max-height:400px) {
+ #card .scout-footer #news-close {min-height:36px}
 }

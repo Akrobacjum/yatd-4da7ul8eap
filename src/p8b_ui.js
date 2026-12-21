@@ -38,6 +38,7 @@
       TABS.forEach(tb => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'tab'; b.id = 'tab-' + tb.id; b.setAttribute('role', 'tab'); b.textContent = tb.label;
+        if(tb.id==='deck')ydDeckTab(b);
         b.addEventListener('click', () => {
           if (b.classList.contains('off')) { nope(b, ''); note(tb.label + ': ' + subWhen(tb) + '.'); return; }   // 1.27.1: a tab of a later stage stays in its place, locked
           if (trayTab) trayScroll[trayTab] = tray.scrollLeft; tab = tb.id; try { localStorage.setItem('yatd-tab', tab); } catch (e) {} updateTray();
@@ -126,7 +127,7 @@
       if (!locked && lk) lk.remove();
     });
     renderDeckTiles(cur.id === 'deck' && !!run);
-    { let n = 0; tray.querySelectorAll(':scope > .item').forEach(b => { if (!b.hidden && n < 10) b.dataset.k = String(++n % 10); else delete b.dataset.k; }); }   // 1.25: the number keys 1-9 and 0 take these tiles
+    { let n = 0; tray.querySelectorAll('.item').forEach(b => { if (!b.hidden && n < 10) b.dataset.k = String(++n % 10); else delete b.dataset.k; }); }   // 1.25: the number keys 1-9 and 0 take these tiles
     if (trayTab !== view) { trayTab = view; tray.scrollLeft = trayScroll[view] || 0; tray.classList.remove('deal'); void tray.offsetWidth; tray.classList.add('deal'); clearTimeout(updateTray.dealT); updateTray.dealT = setTimeout(() => tray.classList.remove('deal'), 700); }   // 1.09: a new tab deals its tiles in
     trayFade();
     if (fl && fl.phase === 'build') updateAction();
@@ -191,8 +192,11 @@
     const tray = $('#tray'), k = show ? run.deck.join(',') + '|' + (run.fused || []).join(',') + '|' + run.deckSize + '|' + JSON.stringify(run.stacks || {}) + '|' + (run.stash || []).join(',') + '|' + (run.freePicks || 0) + '|' + (run.heartPicks || []).length + '|' + (fl ? fl.phase : '') + '|' + JSON.stringify(run.famLv || {}) : '';
     if (tray.dataset.deck === k) return;
     tray.dataset.deck = k;
-    tray.querySelectorAll('.dslot').forEach(e => e.remove());
+    tray.querySelector('.yd-rack')?.remove();
+    tray.classList.toggle('yd-hand',show);
     if (!show) return;
+    const rack=el('div','yd-rack'),buttons=el('div','yd-hand-actions');
+    const slots=el('div','slots'),hand=el('div','hand-zone'),stash=el('div','stash-zone');
     const raidNow = !!(fl && fl.phase === 'raid');   // v14: during a wave the shop and the stash are out of reach and out of sight
     if (!raidNow) { const b = document.createElement('button'), build = fl && fl.phase === 'build';   // the shop tile: back to the shop screen while building
       const hp = (run.heartPicks || []).length;
@@ -200,14 +204,14 @@
       b.innerHTML = '<span class="dtag"></span><span class="dnm">' + L('Sklep', 'Shop') + '</span>';
       b.querySelector('.dtag').textContent = !build ? L('między falami', 'between waves') : hp ? L('♥ Dar serca', "♥ Heart's Gift") + (run.freePicks > 0 ? ' + ' + run.freePicks : '') : run.freePicks > 0 ? L('gratis: ', 'free: ') + run.freePicks : L('wróć do sklepu', 'back to shop');
       b.disabled = !build; b.addEventListener('click', () => { if (!modalOpen && build) openModal({ type: 'shop' }); });
-      tray.appendChild(b); }
+      buttons.appendChild(b); }
     { // 1.27.1 (author): the families' levels (what the Family Runes do) are one tap away in the Deck tab
       const lv = run.famLv || {}, tot = Object.keys(FAMILIES).reduce((s, f) => s + Math.min(RUNE_MAX, lv[f] || 0), 0), b = document.createElement('button');
       b.type = 'button'; b.className = 'item dslot famtile'; b.id = 'tile-families';
       b.innerHTML = '<span class="dtag"></span><span class="dnm">' + L('Rodziny', 'Families') + '</span>';
       b.querySelector('.dtag').textContent = tot ? L('runy: ', 'runes: ') + tot : L('bez run', 'no runes');
       b.addEventListener('click', () => { if (!modalOpen && run) { const un = fl && fl.phase === 'raid' && !paused; if (un) setPaused(true); openModal({ type: 'families', unpause: un }); } });
-      tray.appendChild(b); }
+      buttons.appendChild(b); }
     // 1.27.5 (brief B): the ordinary cards in the deck's slots, then the Heart's Gift cards (no slots) in their own row
     const ordI = run.deck.map((id, i) => i).filter(i => !isGift(run.deck[i])), giftI = run.deck.map((id, i) => i).filter(i => isGift(run.deck[i]));
     for (let s = 0; s < Math.max(run.deckSize, ordI.length) + giftI.length; s++) {
@@ -216,14 +220,14 @@
       b.type = 'button'; b.className = 'item dslot ' + (u ? 'rar-' + u.rar : 'empty') + (u && isFused(u.id) ? ' fused' : '') + (gift ? ' giftcard' : '');   // 1.24: ★
       if (u) {
         b.innerHTML = '<span class="dtag"></span><span class="dnm"></span>';
-        { const ca = ART.cardImg(u.id); if (ca) { b.prepend(ca); b.classList.add('hasart'); } }   // 1.26: the card's picture on its tile
+        { const ca = ART.cardImg(u.id,false,true); if (ca) { b.prepend(ca); b.classList.add('hasart'); } }   // 1.26: the card's picture on its tile
         b.querySelector('.dtag').textContent = gift ? L('♥ Serce', '♥ Heart') : u.grows ? L('rośnie: ', 'grows: ') + (run.stacks[u.id] || 0) : u.tag; b.querySelector('.dnm').textContent = cardName(u.id);
         b.setAttribute('aria-label', u.name + ', ' + RAR_NAME[u.rar] + L(' karta. ', ' card. ') + u.text);
         b.addEventListener('click', () => { if (!modalOpen && run) { if (fl && fl.phase === 'raid' && !paused) setPaused(true); openModal({ type: 'card', idx: i }); } });
         if (u.id === 'copyist' || u.id === 'soulmirror') { const t = copyTarget(u.id); b.querySelector('.dtag').textContent = t ? L('kopiuje: ', 'copies: ') + cardName(t) : L('nic nie kopiuje', 'copies nothing'); }   // 1.27.8: what it copies, right on the tile
         cardGestures(b, 'd', i, trayDnD);   // drag to move, hold to inspect
       } else { b.innerHTML = '<span class="dnm">' + L('wolne miejsce', 'free slot') + '</span>'; b.disabled = true; b.dataset.ck = 'd'; b.dataset.ci = -1; }   // 1.27.8: a drop target
-      tray.appendChild(b);
+      ydDeckSlot(hand,b,u);
     }
     if (!raidNow) for (let i = 0; i < stashCap(); i++) {   // the stash: inactive cards waiting for their turn (hidden during a wave)
       const u = UPG[(run.stash || [])[i]], b = document.createElement('button');
@@ -231,8 +235,12 @@
       b.innerHTML = '<span class="dtag"></span><span class="dnm"></span>';
       b.querySelector('.dtag').textContent = L('schowek', 'stash'); b.querySelector('.dnm').textContent = u ? cardName(u.id) : L('pusto', 'empty');   // 1.24: ★
       if (u) { b.addEventListener('click', () => { if (!modalOpen && fl && fl.phase === 'build') openModal({ type: 'shop' }); }); cardGestures(b, 's', i, trayDnD); } else { b.disabled = true; b.dataset.ck = 's'; b.dataset.ci = -1; }   // 1.27.8
-      tray.appendChild(b);
+      ydDeckSlot(stash,b,u);
     }
+    slots.append(hand);
+    if(!raidNow)slots.append(stash);
+    rack.append(buttons,slots);tray.append(rack);
+    ydArrangeHand(tray,hand,stash,slots,raidNow);
   }
   // The slot order also determines which card Copyist sees.
   function moveCard(fk, fi, tk, ti) {
@@ -254,20 +262,16 @@
   function cardGestures(b, k, i, opt) {
     b.dataset.ck = k; b.dataset.ci = i;
     b.addEventListener('pointerdown', e => {
-      if (e.button > 0 || !fl || fl.phase !== 'build' || (opt.blocked && opt.blocked())) return;
+      if (e.button > 0 || !e.isPrimary || !fl || !['build','raid'].includes(fl.phase) || (opt.blocked && opt.blocked())) return;
       const arr = k === 'd' ? run.deck : run.stash, id = arr[i]; if (!id) return;
       const sx = e.clientX, sy = e.clientY, pid = e.pointerId; let drag = null, held = false, tgt = null;
-      const canDrag = !(k === 'd' && isGift(id));
+      const canDrag = fl.phase==='build' && !(k === 'd' && isGift(id));
       b.classList.add('pressing');
       let tip;
       const holdT=setTimeout(()=>{
         if(drag||!b.isConnected)return;
         held=true;b._eat=true;
-        tip=el('div','yd-pop');
-        tip.append(el('b','',cardName(id)),el('span','tx',UPG[id].text));
-        document.body.append(tip);
-        tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,sx-tip.offsetWidth*.5))+'px';
-        tip.style.top=Math.max(8,sy-tip.offsetHeight-44)+'px';
+        tip=ydDeckTip(b,id,k,sx,sy);
       },240);
       const over = (x, y) => { const el0 = document.elementFromPoint(x, y), s = el0 && el0.closest('[data-ck]'); return s && opt.slots().includes(s) ? s : null; };
       const move = ev => {
@@ -276,14 +280,15 @@
         if (!drag) {
           if (Math.hypot(dx, dy) < 9) return;
           clearTimeout(holdT); tip?.remove(); b.classList.remove('pressing', 'sellhold');
-          if (!canDrag || (opt.tray && Math.abs(dx) > Math.abs(dy) * 1.2 && -dy < 9)) { stop(); return; }   // the tray: a sideways swipe scrolls
-          drag = el('div', 'cardghost ' + [...b.classList].filter(c => /^rar-|fused|giftcard/.test(c)).join(' '), UPG[id] ? cardName(id) : '');
+          if (!canDrag) { stop(); return; }
+          drag = el('div','yd-lifted yd-moving-card');
+          const picture=ART.cardImg(id,false,true);if(picture)drag.append(picture);
+          drag.append(el('b','',cardName(id)));
           document.body.appendChild(drag); b.classList.add('dragging'); try { b.setPointerCapture(pid); } catch (er) {}
         }
         ev.preventDefault();
-        drag.style.left = (ev.clientX / UIZ) + 'px'; drag.style.top = (ev.clientY / UIZ) + 'px';
+        drag.style.transform='translate('+ev.clientX+'px,'+ev.clientY+'px) translate(-50%,-92%)';
         const t = over(ev.clientX, ev.clientY); if (t !== tgt) { if (tgt) tgt.classList.remove('droptarget'); tgt = t; if (tgt && tgt !== b) tgt.classList.add('droptarget'); }
-        if (opt.tray) { const tr = b.parentElement, r = tr.getBoundingClientRect(); if (ev.clientX < r.left + 30) tr.scrollLeft -= 8; else if (ev.clientX > r.right - 30) tr.scrollLeft += 8; }
       };
       const up = ev => {
         if (ev.pointerId !== pid) return;
@@ -291,14 +296,17 @@
         if (ev.type==='pointercancel'||held&&!was){b._eat=true;setTimeout(()=>{b._eat=false},400);return}
         if (was) {
           b._eat = true; setTimeout(() => { b._eat = false; }, 400);
-          if (t && t !== b) { const tk = t.dataset.ck, ti = +t.dataset.ci, u = UPG[id];
+          if (b.isConnected && !modalOpen && t?.isConnected && t !== b && (k==='d'?run.deck:run.stash)[i]===id) { const tk = t.dataset.ck, ti = +t.dataset.ci, u = UPG[id];
             const ok = moveCard(k, i, tk, ti); buzz(ok ? 12 : 20);
             opt.done(ok ? (k !== tk ? u.name + (tk === 's' ? L(': w schowku.', ': to the stash.') : L(': w talii.', ': into the deck.')) : '') : (tk === 'd' && deckFull() ? L('Talia pełna: upuść kartę na inną, żeby je zamienić.', 'The deck is full: drop it on a card to swap them.') : L('Schowek pełny.', 'The stash is full.')));
           }
         }
       };
       const cleanup = () => { clearTimeout(holdT); tip?.remove(); b.classList.remove('pressing', 'sellhold', 'dragging'); if (drag) drag.remove(); drag = null; if (tgt) tgt.classList.remove('droptarget'); };
-      const stop = () => { cleanup(); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
+      const cancel = () => {b._eat=true; stop(); setTimeout(()=>{b._eat=false},400)};
+      const escape = ev => {if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();cancel()}};
+      addEventListener('keydown',escape,true);addEventListener('blur',cancel);addEventListener('resize',cancel);
+      const stop = () => { cleanup(); removeEventListener('keydown',escape,true);removeEventListener('blur',cancel);removeEventListener('resize',cancel);removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
       addEventListener('pointermove', move, { capture: true, passive: false }); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
     });
     b.addEventListener('click', e => { if (b._eat) { e.stopImmediatePropagation(); e.preventDefault(); b._eat = false; } }, true);
@@ -1256,6 +1264,7 @@
       line = s.scared ? L('Strach też przynosi Esencję.', 'Fear pays in Essence too.')
         : s.kills ? L('Gildia ma wakaty.', 'The guild is hiring.') : L('Gildia chyba wysłała turystów.', 'The guild must have sent tourists.');
     }
+    if (fl.victory && s.keepBonus) caption = L('Bez kradzieży', 'No theft') + ' · +' + s.keepBonus + ' ♛';
     tale.append(el('b',null,caption),el('span',null,line)); event.append(art,tale);
     const counts = el('div','ws-counts');
     const count = (n,label,cls) => {const e=el('div',cls); e.append(el('b',null,n),el('span',null,label)); counts.append(e)};
@@ -1345,7 +1354,7 @@
     } else {
       const pu = run.pendingUpgrades, fp = pu.length + (run.freePicks || 0) + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0), alive = run.crystals > 0 && !(run.wave === RUN_WAVES && !run.won);
 
-      const nb = btn('primary', run.demoDone ? L('Koniec dema','Finish demo') : run.crystals > 0 ? L('Do sklepu  ›', 'Shop  ›') : L('Wynik runu  ›', 'Run results  ›'), !run.demoDone && alive && fp ? L('Gratis × ', 'Free × ') + fp + (pu.some(p => p.src === 'boss') ? ' ★' : '') : null, () => { closeModal(); afterSummary(); });
+      const nb = btn('primary', run.demoDone ? L('Koniec dema','Finish demo') : run.crystals > 0 ? ydShopCta() : L('Wynik runu  ›', 'Run results  ›'), !run.demoDone && alive && fp ? L('Gratis × ', 'Free × ') + fp + (pu.some(p => p.src === 'boss') ? ' ★' : '') : null, () => { closeModal(); afterSummary(); });
       nb.id = 'wave-next'; foot.appendChild(nb);
     }
     const mr = el('div', 'minirow'), dn = el('p', 'note', '');
@@ -2498,7 +2507,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.31.0', mode:run.yd?.mode, difficulty:run.yd?.difficulty, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.32.0', mode:run.yd?.mode, difficulty:run.yd?.difficulty, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       crystals0: run.crystals0 != null ? run.crystals0 : null, crystalEvents: (run.crystalEv || []).slice(),   // 1.24 (D, P0-2)
@@ -3151,7 +3160,7 @@
     if (k === 'Equal' || k === 'NumpadAdd') { keyZoom(1); return; }
     if (k === 'Minus' || k === 'NumpadSubtract') { keyZoom(-1); return; }
     const dg = /^(?:Digit|Numpad)([0-9])$/.exec(k);
-    if (dg && game) { const b = document.querySelector('#tray > .item[data-k="' + dg[1] + '"]'); if (b && !b.hidden) { e.preventDefault(); b.click(); } return; }
+    if (dg && game) { const b = document.querySelector('#tray .item[data-k="' + dg[1] + '"]'); if (b && !b.hidden) { e.preventDefault(); b.click(); } return; }
     if ((k === 'KeyQ' || k === 'KeyE') && game) { keyTab(k === 'KeyQ' ? -1 : 1); return; }
     if ((k === 'Enter' || k === 'NumpadEnter') && game && fl.phase === 'build') { e.preventDefault(); $('#btn-action').click(); return; }
     if (k === 'KeyB' && (fl.phase === 'build' || (fl.phase === 'raid' && !tutPopNow))) setTrayOpen(!trayIsOpen(), true);

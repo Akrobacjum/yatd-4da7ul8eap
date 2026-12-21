@@ -1364,6 +1364,7 @@
     drift.forEach(it => { if (it.gx === undefined) return; ctx.save(); tileMap(it.gx - 0.5, it.gy - 0.5, 0, null); statusUnit(it, T); ctx.restore(); });   // what floats: its signs on the floor under it
     drawSlots(x0, y0, x1, y1, T);
     drawHold(T);
+    if (fl.phase === 'raid') ydDrawChalk(T);
     if (fl.breach && fl.phase === 'build') drawBreachMark(T);
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid' && !WALL_ITEM[it.type]) { ctx.fillStyle = 'rgba(150,100,255,0.38)'; ctx.fillRect(it.x * T, it.y * T, T, T); } });
     if (run.tut >= 0) drawTutTarget(T);
@@ -4480,6 +4481,7 @@
       }
     }
     heroStatusUnder(h, x, feet, W, T);   // 1.26: puddles under the feet (wet, oiled), the siren's thread (p7c_art.js)
+    if(fl.phase==='raid'&&(h.look||h.state==='disarm'))ydDrawHandling(h,T);
     ydHeroArt(h,p,fo);
     if(ydGemMoving() && fl.gemFlight.to===h.id) fo.crystal=false;
     ydAilment(h,fo,x,feet,PH,face);

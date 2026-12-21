@@ -129,18 +129,23 @@
     function drawBeast(t,v,pose,phase,q) {
       const sleep=pose==='sleep', hurt=pose==='hurt', attack=pose==='attack'||pose==='cast', food=pose==='eat';
       const gallop=pose==='run',run=gallop||pose==='walk'||pose==='panic',flap=sin(phase),wag=cos(phase);
-      const j=attack?q*7:0, bash=hurt?-4:j, bob=sleep?0:gallop?R(-2-5*wag):R(flap*(run?2:1));
+      const sit=pose==='sit', cheer=pose==='cheer', talking=pose==='talk', sniff=pose==='work';
+      const lift=cheer?R(8*max(0,flap)):0;
+      const j=attack?q*7:0, bash=hurt?-4:j, bob=sleep?0:gallop?R(-2-5*wag):R(flap*(run?2:1))-lift;
+      const fold=sleep||sit;
       const body=[K,D,colors.hide,colors.smoke][v], mark=[V,colors.pine,colors.iris,colors.copper][v];
       const eye=hurt?B[4]:[0xff7154,0xc4ed7e,0xf997d6,0xffb95c][v];
       at();
       if(t==='spider') {
-        const sy=39+bob+(sleep?9:0)-(attack?5*q:0);
+        const sy=39+bob+(sleep?9:sit?6:sniff?4+R(3*wag):0)-(attack?5*q:0);
         for(const z of [-1,1]) {
           at(bash,sy,z);
           for(let i=0;i<4;i++){
             const jump=sin(phase+PI*(i+z*.5));
-            const x=24+3*i+(sleep?-6:0), y=-(sleep?5:27)+i*9+R(3*jump);
-            const toe=13+i*8+jump*(run?4:1), f=65-sy-max(0,jump)*(run?9:1);
+            const x=24+3*i+(fold?-6:0), y=-(fold?14:27)+i*(fold?5:9)+R(3*jump);
+            const toe=13+i*8+jump*(run?4:1);
+            // Two front legs applaud, while the other six carry the body.
+            const f=cheer&&i===0?-14-lift:65-sy-max(0,jump)*(run?9:1);
             link(body,6,0,x,y,4,2,1); link(body,x,y,toe,f,3,0,1);
             poly(B[2],x-2,y+2,x+4,y-8,x+2,y+2);
             if(i%2===0)gem(eye,x,y+5,1);
@@ -169,18 +174,26 @@
           else { oval(ink,x,y,3-i); oval(eye,x,y,max(1,2-i)); box(B[4],x,y-1); }
         }
         for(const s of [-1,1]) {
-          at(bash+6,sy+8,s); const l=attack?8*q:food?3*flap:0;
+          at(bash+6,sy+8,s); const l=attack?8*q:food||talking?3*flap:cheer?lift:0;
           poly(B[2],2,0,9,-2,7+l,6,3+l,10); line(B[4],2,0,3+l,8);
         }
-        return;
+        return {bash,bodyY:sy};
       }
       if(t==='bats') {
-        const h=42+bob*2+(sleep?7:food?3*wag:attack?-7*q:0);
+        const h=42+bob*2+(fold?5:food?3*wag:attack?-7*q:0);
+        const wing=fold?-11+R(wag):cheer?-19+flap*8:-22+flap*13;
+        const tip=fold?6:wing+flap*16;
         for(const s of [-1,1]) {
-          at(bash,h,s); const a=sleep?-11:-22+flap*13, b=sleep?14:36;
-          poly(mark[1],3,-3,16,a,b,a+flap*16,b-4,a+17,24,a+16,20,6,13,4,7,14);
-          poly(mark[2],8,-4,16,a+2,b-2,a+flap*16+3,19,a+10,14,3);
-          line(body[3],3,-4,16,a,3); line(body[3],16,a,b,a+flap*16,2);
+          at(bash,h,s); const a=wing, b=fold?11:36;
+          if(fold){
+            poly(mark[1],2,-2,16,a,18,3,13,15,7,12,4,16);
+            poly(mark[2],6,1,16,a+1,13,11,8,7);
+            line(body[3],3,-4,16,a,3);line(body[3],16,a,b,tip,2);
+            line(mark[3],16,a,15,7);continue;
+          }
+          poly(mark[1],3,-3,16,a,b,tip,b-4,a+17,24,a+16,20,6,13,4,7,14);
+          poly(mark[2],8,-4,16,a+2,b-2,tip+3,19,a+10,14,3);
+          line(body[3],3,-4,16,a,3); line(body[3],16,a,b,tip,2);
           line(body[2],16,a,20,6,2); line(body[1],16,a,31,a+15);
           poly(B[3],14,a,17,a-8,17,a);
           line(mark[3],17,a+2,29,a+14);
@@ -201,19 +214,19 @@
         poly(mark[2],-9,1,-1,6,9,2,7,10,0,15,-8,9);
         line(G[3],-7,1,1,6);line(G[3],1,6,7,2);gem(eye,1,8,2);
         if(!sleep){
-          poly(ink,-3,-1,7,-1,3,attack?8:food?5:3);
+          poly(ink,-3,-1,7,-1,3,attack||cheer?8:talking?5+3*wag:food?5:3);
           for(const j of [-2,5])poly(B[4],j-1,-1,j+1,-1,j,attack?6:3);
           if(food)potion(1,5+wag);
           if(attack)gleam(eye,12,1,2);
         }
-        box(mark[3],1,-3,3,2);return;
+        box(mark[3],1,-3,3,2);return {bash,bodyY:h,wing,tip,fold};
       }
-      const rat=t==='rats', h=sleep?52:rat?45:33;
-      const wave=food?4*flap:attack?-7*q:0;
-      const cy=h+bob,hy=cy+(sleep?3:food?(rat?6:17)+wave:rat?-5:-10+wave);
-      const hx=18+bash-(sleep?4:0)+(rat&&food?R(wag*2):0);
+      const rat=t==='rats', h=sleep?52:sit?48:rat?45:33;
+      const wave=food||sniff?4*flap:attack?-7*q:talking?3*wag:cheer?(rat?-4:-1):0;
+      const cy=h+bob,hy=cy+(sleep?3:food||sniff?(rat?6:17)+wave:sit?rat?-10:-17:(rat?-5:-10)+wave);
+      const hx=18+bash-(fold?4:0)+(rat&&food?R(wag*2):0);
       at(bash,cy);
-      const curl=flap*(sleep?1:6);
+      const curl=flap*(sleep?1:cheer?10:6);
       if(rat) {
         line(0xae706c,-18,0,-26,13,3); line(0xae706c,-26,13,-37,12,2);
         line(0xe69885,-37,12,-39,4+curl,2); line(0xe69885,-39,4+curl,-34,1+curl);
@@ -227,7 +240,8 @@
           const x=12*s+side*3, k=flap*s*side;
           // A hunting hound gathers both hind feet, then extends off the
           // ground. The forelegs take the weight just ahead of the rear pair.
-          const lift=gallop?max(0,cos(phase-.85*s+.24*side))*13:max(0,s*side*wag)*(run?7:0);
+          const lift=gallop?max(0,cos(phase-.85*s+.24*side))*13:
+            cheer&&s===1?10+5*wag:sit&&rat&&s===1?10:max(0,s*side*wag)*(run?7:0);
           const y=65-cy-lift,foot=x+(gallop?13*s*cos(phase-.35*side):run?8*k:side*2)+s*3;
           link(body,x,0,x-s*4,7,5,4,side<0?0:1);
           link(body,x-s*4,7,foot,y-3,3,2,side<0?0:1);
@@ -264,7 +278,7 @@
       else {poly(body[2],-5,-5,-9,-18,0,-12,6,-15,8,-5);poly(mark[1],-4,-6,-7,-14,0,-10);}
       oval(body[2],0,0,10,9);
       poly(body[3],-8,-5,-2,-9,8,-7,14,3,4,8,-3,7);
-      const bite=attack?5*q:food?2+flap*2:0;
+      const bite=attack?5*q:food||talking?2+flap*2:cheer?5:0;
       poly(body[2],0,2,13,5+bite,7,9+bite,0,7);line(ink,4,5,13,5+bite,2);
       box(rat?0xf9a39c:ink,11,0,4,4);
       poly(B[4],6,4,9,4,7,9);
@@ -282,6 +296,7 @@
       }
       if(sleep) line(ink,0,-2,5,-2,2);
       else { oval(ink,3,-3,3,3); box(eye,2,-4,4,3); box(0xfffcee,3,-4);line(body[1],-1,-8,6,-5,2); }
+      return {bash,bodyY:cy};
     }
     // Bespoke implements are anchored in the palm. Rotating each blade around its
     // tang gives a readable wind-up, contact and recovery even on very small tiles.
@@ -1391,7 +1406,48 @@
     const stride=[[-12,47,10,40],[5,50,14,39],[17,56,13,39],[12,62,11,45],
                   [0,62,7,48],[-12,62,2,47],[-19,52,-3,42],[-21,45,-1,41]];
     const hipArc=[3,-1,-5,-1], armArc=[-.48,.45,1,.74,.48,-.45,-1,-.74];
-    function humanoid(t,v,f,gear,pose,phase,q,blink,weak,level,drive,blade){
+    // Weight shift, compression, hand x/y, counterbalancing arm x/y.
+    // Key five releases the parcel. The empty wrist follows through before
+    // the front leg straightens. Positions are relative to the moving chest.
+    const tossKeys=[
+      [ 0,0, -6, 14,12,15],[-2,2,-13,  8,14,10],[-5,4,-18, -1,17, 7],
+      [-6,5,-18, -8,19, 3],[-1,2,-10,-15,16, 5],[ 7,0, 12, -9, 8, 9],
+      [10,4, 17,  3, 5,13],[ 9,5, 14,  9, 3,15],[ 6,4,  9, 12, 6,15],
+      [ 2,1,  1, 15, 9,15],[-1,0, -6, 16,13,16],[ 0,0, -7, 16,12,16]
+    ];
+    // One wrist holds the end of the cloth while the other wraps the roll.
+    const wrapKeys=[
+      [-7,16],[-3,13],[ 4,10],[11, 6],[16,10],[10,15],
+      [ 4,11],[11, 6],[16,11],[12,14],[ 4,13],[-5,15]
+    ];
+    function parcel(kind,x,y){
+      if(kind==='wrench'){
+        line(ink,x-1,y+3,x+4,y-8,5);line(S[2],x-1,y+3,x+4,y-8,3);
+        line(S[4],x-2,y+2,x+2,y-7);
+        poly(S[3],x,y-9,x+5,y-14,x+4,y-9,x+7,y-8,x+10,y-11,x+9,y-6,x+4,y-4);
+        line(S[4],x,y-9,x+4,y-13);line(S[1],x+4,y-4,x+9,y-6,2);
+        ring(G[3],x-1,y+3,2);
+      }else if(kind==='coin'){
+        oval(ink,x,y,5);oval(G[2],x,y,4);oval(G[3],x-1,y-1,3);
+        line(G[1],x,y-2,x,y+2,2);gleam(B[4],x+2,y-3,2);
+      }else if(kind==='tonic'){
+        potion(x,y,0x50c5fc);gleam(0xbde9ff,x-2,y-2,2);
+      }
+      else{
+        line(B[3],x-4,y+2,x+4,y-4,3);
+        oval(B[3],x+3,y-5,2);oval(B[4],x+5,y-3,2);
+        oval(L[0],x-2,y+1,5,4);oval(colors.copper[3],x-3,y,4,3);
+        line(B[3],x-5,y-1,x-3,y-2,2);
+      }
+    }
+    function humanoid(t,v,f,gear,pose,phase,q,blink,weak,level,drive,beat){
+      const blade=bladeArc[beat];
+      const toss=pose==='throw'?tossKeys[beat]:null, wrap=pose==='bandage';
+      const sit=pose==='sit', cheer=pose==='cheer', social=sit||cheer;
+      const inspect=pose==='disarm', chalk=pose==='chalk', rummage=pose==='loot', fuse=pose==='fuse';
+      const search=pose==='search';
+      const low=inspect||chalk||rummage||fuse||search, occupied=low||toss||wrap||social;
+      const crouch=low||wrap?min(1,beat*.5,(12-beat)*.5):0;
       const [outfit,trim,base]=dress[t]||dress.warrior;
       const giant=t==='ogre'||t==='demon', elf=/^(goblin|shaman|sapper|warlord|archer|ogre)$/.test(t);
       const dead=t==='skeleton'||t==='lich', fiend=t==='imp'||t==='demon';
@@ -1407,8 +1463,8 @@
         elf?[colors.moss,colors.olive,colors.olive,colors.ash][v]:[colors.pale,colors.umber,colors.pale,colors.pale][v];
       const hair=tail?[colors.pine,colors.iris,colors.mist,V][v]:[K,colors.wheat,colors.copper,S][v];
       const magic=design?design[3]:fiend?ember:t==='priest'?G[4]:dead||t==='mage'?0xd6acff:mint;
-      const sleep=pose==='sleep',rest=pose==='rest'||sleep;
-      const panic=pose==='panic',hurt=pose==='hurt',work=pose==='work'||pose==='repair'||pose==='equip';
+      const sleep=pose==='sleep',rest=pose==='rest'||sleep||sit;
+      const panic=pose==='panic',hurt=pose==='hurt',work=pose==='work'||pose==='repair'||pose==='equip'||low;
       const flourish=pose==='rally',mend=pose==='repair',busy=pose==='equip',aid=pose==='help';
       const captive=pose==='caged',talk=pose==='talk',aura=pose==='aura',rejoin=pose==='rejoin';
       const eating=pose==='eat'||pose==='drink'||pose==='tonic', cast=pose==='cast'||aura||pose==='blink'||rejoin;
@@ -1417,7 +1473,9 @@
       const steal=pose==='steal',carry=pose==='carry'||pose==='haul';
       const running=pose==='run'||panic,braking=pose==='brake';
       const gait=R(phase*4/PI)&7, weight=drive*.25;
-      const walk=running||pose==='walk'||pose==='haul', fold=sleep?24:rest?19:busy?3:work?15:dodge?8:guard?4:rejoin?R(12*(1-q)):0;
+      const walk=running||pose==='walk'||pose==='haul';
+      const fold=toss?toss[1]:low||wrap?R((search?7:wrap?11:16)*crouch):sit?14:cheer?R(5-8*q):
+        sleep?24:rest?19:busy?3:work?15:dodge?8:guard?4:rejoin?R(12*(1-q)):0;
       const slouch=t==='zombie'?4:elf&&!giant?3:weak?3:0;
       const breath=R(sin(phase)),swing=walk?sin(phase):0, step=walk?cos(phase):0;
       const bob=running?R(hipArc[gait%4]*weight):walk?-R(abs(step)*3):breath;
@@ -1425,12 +1483,13 @@
       const width=giant?(t==='ogre'?14:12):t==='warrior'||t==='paladin'?7:t==='barbarian'||t==='warlord'?8:f?5:6;
       const poised=(t==='thief'?5:t==='ranger'||t==='barbarian'?2:t==='mage'||t==='priest'?-1:0);
       const pitch=running?5+weight*5+cos(phase*2)*1.5:braking?poised-7*weight:walk?3:poised;
-      const lean=R(pitch+slouch+(steal?2+wave*2:carry?-2:strike?q*8:sleep?5:work?7:hurt?-5:guard?-2:dodge?-8:0));
+      const lean=R(pitch+slouch+(toss?toss[0]:low?9*crouch:wrap?4*crouch:sit?-3:cheer?2-5*q:
+        steal?2+wave*2:carry?-2:strike?q*8:sleep?5:work?7:hurt?-5:guard?-2:dodge?-8:0));
       const load=braking?R(4*weight):strike?R(3*abs(q)):0;
       const waist=34+fold+(running?bob:min(0,bob))+slouch+load;
       const chest=waist-(giant?18:19)+(running?1:max(0,bob))+slouch+(sleep?3:0);
-      const neck=chest-2, head=neck-12+(eating?1+breath:sleep?4:weak?2:0);
-      const hx=lean+(elf||weak?3:1)+(eating?2:0);
+      const neck=chest-2, head=neck-12+(low||wrap?R(4*crouch):cheer?-R(2*q):eating?1+breath:sleep?4:weak?2:0);
+      const hx=lean+(elf||weak?3:1)+(low||wrap?R(3*crouch):eating?2:0);
       // Back layer: tails, membranes and cloth all have their own lag.
       if(fiend)for(const d of [-1,1]){
         at(lean,chest,d);const w=sleep?15:giant?31:26, y=sleep?8:-10+wave*3;
@@ -1477,13 +1536,15 @@
       let bootX=0,bootY=0;
       function leg(d){
         const hip=d*(giant?5:3), key=stride[(gait+(d>0?0:4))%8];
-        const stance=rest?11:work?9:guard?8:walk?2:giant?10:design?design[5]:6;
-        const x0=d*(stance+11*swing)+(rest?6:0);
+        const stance=toss?10:sit?5:rest?11:work?9:guard?8:walk?2:giant?10:design?design[5]:6;
+        const x0=d*(stance+11*swing)+(sit?12:rest?6:0);
         const y0=62-(walk?R(max(0,d*step)*7):0);
         const ankle=running?R(x0+(key[0]-x0)*weight):braking?R(x0+d*6*weight):strike?R(x0+d*4*q):R(x0);
         const y=running?R(y0+(key[1]-y0)*weight):y0;
-        const kneeY=running?key[3]:rest?51:work?(d<0?61:46):R((waist+y)*.5)-max(0,d*step)*4;
-        const knee=running?key[2]:R((hip+ankle)*.5)+2+(rest?7:work?(d>0?7:-3):R(max(0,d*step)*5));
+        const kneeY=running?key[3]:sit?47+d*2:rest?51:low||wrap?R(47+(d<0?14:-2)*crouch):
+          work?(d<0?61:46):R((waist+y)*.5)-max(0,d*step)*4;
+        const knee=running?key[2]:sit?13+d*4:R((hip+ankle)*.5)+2+
+          (rest?7:low||wrap?R((d>0?7:-3)*crouch):work?(d>0?7:-3):R(max(0,d*step)*5));
         const trousers=dead?B:(t==='ogre'||fiend?skin:D), boot=gear.boots?(temper[t]||G):plate||L;
         const a=giant?(t==='ogre'?6:5):dead?2:3;
         link(trousers,hip,waist,knee,kneeY,a+1,a,d<0?0:1);
@@ -1544,7 +1605,7 @@
             line(p[3],-1,d-2,-9,d+3);
           }
           gem(magic,-2,-1,2);
-          if(t==='thief'&&!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest){
+          if(t==='thief'&&!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest&&!occupied){
             at(x,y);poly(steel[3],-2,0,-3,5,-18,11,-11,5);
             line(opal[4],-2,4,-17,10);line(G[2],-4,-2,-1,6,2);
           }
@@ -1554,7 +1615,7 @@
           poly(m[2],-6,9,-5,-4,2,-2,-1,8,-3,4);
           line(G[3],-5,-3,-2,-4);line(G[2],-6,8,-3,6);
           gem(magic,-2,0,2);
-          if(t==='priest'&&!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest&&!gear.lantern){
+          if(t==='priest'&&!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest&&!occupied&&!gear.lantern){
             at(x,y);const a=-6+wave;
             line(G[3],0,0,a-3,12);line(G[2],0,0,a+3,12);
             poly(G[1],a-5,13,a,9,a+5,13,a,20);
@@ -1565,7 +1626,7 @@
           poly(plum[1],-8,12,-4,-5,2,-3,3,8,-1,6,-5,10);
           for(let i=0;i<3;i++)line(garnet[i+1],-5+i*2,-2,-8+i*3,6,2);
           line(G[3],-8,6,1,3);gem(B[3],-4,-2,2);
-          if(!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest){
+          if(!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest&&!occupied){
             // Score sheets tied to a duelling sabre.
             at(x,y);line(G[3],3,0,-4,2,2);line(steel[4],-4,2,-20,17);
             line(G[2],-6,-2,1,6,2);line(V[3],3,1,0,10+wave,2);
@@ -1581,7 +1642,7 @@
             line(garnet[3],-8,l-4,1,l,2);
           }
           gem(G[3],-3,0,2);
-          if(!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest){
+          if(!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest&&!occupied){
             at(x-4,y);const d=-7+wave;
             gem(garnet[3],-6,d,4);gleam(garnet[4],-7,d,2);
             box(garnet[3],-6,d+6);box(garnet[4],-5,d+9);
@@ -1632,7 +1693,23 @@
           const pump=d*armArc[gait]*weight;
           x=shoulder+R(5-12*pump);y=chest+R(11+6*pump);
         }
-        if(steal){x=lean+12+wave+d*3; y=chest+3-wave+d*2;}
+        if(toss){x=lean+(far?toss[4]:toss[2]);y=chest+(far?toss[5]:toss[3]);}
+        else if(wrap){x=lean+(far?13:wrapKeys[beat][0]);y=chest+(far?11:wrapKeys[beat][1]);}
+        else if(cheer){
+          // A staggered double fist-pump. The raised elbow leads the wrist.
+          x=lean+d*(width+6+R(3*sin(phase)));y=chest+14-R(25*q)+d*wave;
+        }
+        else if(sit){x=lean+(far?15:4)+wave;y=chest+(far?13:14)+d*breath;}
+        else if(search){
+          x=lean+(far?14:7)+d*wave*2;
+          y=chest+(far?7:13)+R(d*4*sin(phase));
+        }
+        else if(low){
+          const probe=R(3*sin(phase*2)), pull=R(10*max(0,(beat-7)/4));
+          x=lean+(far?14:chalk?2+beat:inspect?6+probe:rummage?9-pull:8);
+          y=chest+(far?18:chalk?22+breath:inspect?16+wave:rummage?19-pull:16+R(5*q));
+        }
+        else if(steal){x=lean+12+wave+d*3; y=chest+3-wave+d*2;}
         else if(carry){x=lean+10+d*3; y=chest+11+d;}
         else if(shoot){x=far?lean+19:lean+12-9*q;y=chest+2;}
         else if(panic){x=shoulder+d*8;y=chest-9+d*wave;}
@@ -1653,7 +1730,7 @@
         else if(strike){x=shoulder-5;y=chest+12;}
         else if(cast&&!far){x=lean+(design?9:13);y=chest+3-9*q;}
         else if(cast&&far){x=lean+14;y=chest+6-5*q;}
-        const elbow=R((shoulder+x)*.5)+(running?-7:far?2:-4)-R((x-shoulder)*.13);
+        const elbow=R((shoulder+x)*.5)+(running?-7:far?2:toss&&beat<5?-6:-4)-R((x-shoulder)*.13);
         const mid=R((upper+y)*.5)+((panic||(eating&&far)||cast||shoot||strike||carry||steal)?5:3);
         const a=giant?(t==='ogre'?6:5):dead?2:3;
         const armSkin=dead||fiend||elf||t==='barbarian'||t==='zombie'||tail;
@@ -1672,7 +1749,7 @@
           finery(shoulder,upper,x,y);
           if(gear.armor)pauldron(t,shoulder,upper,gear.armor,level);
         }
-        if(far&&!carry&&!steal&&!rest&&!eating&&!hurt&&!panic&&!captive&&!talk&&!aid&&!busy){
+        if(far&&!occupied&&!carry&&!steal&&!rest&&!eating&&!hurt&&!panic&&!captive&&!talk&&!aid&&!busy){
           if(mend){
             const u=x+6,v=y-7+R(q*10);
             line(L[2],x,y,u,v,3);line(G[3],x,y-1,u,v-1);
@@ -1685,6 +1762,47 @@
           }
         }
         at();oval(ink,x,y,3);oval(plate?plate[2]:skin[2],x,y,2);box(skin[4],x,y-1,2);
+        if(!far&&toss){
+          if(beat<5)parcel(gear.toss,x,y-3);
+          else if(beat===5||beat===6){
+            line(skin[3],x,y-1,x+5,y-3,2);line(skin[2],x,y+1,x+4,y+2,2);
+            line(B[3],x-9,y-6,x-2,y-4);line(B[2],x-7,y-8,x-4,y-7);
+          }
+        }
+        if(!far&&wrap){
+          const u=lean+13,v=chest+11;
+          // The bandaged wrist stays put while the roll circles it twice.
+          line(B[1],u,v,x,y,5);line(B[3],u,v-1,x,y-1,3);
+          if(beat>=3){
+            box(B[2],u-4,v-3,9,7);box(B[4],u-4,v-3,9,5);
+            line(B[1],u-3,v-3,u,v+3);line(B[1],u,v-3,u+3,v+3);
+          }
+          oval(ink,x,y,5);oval(B[3],x,y,4);oval(B[4],x,y-1,3);
+          oval(V[2],x-1,y-1,1);oval(V[2],x+1,y-1,1);
+          poly(V[2],x-2,y,x+2,y,x,y+3);
+          if(beat===9||beat===10)gleam(mint,u+5,v-6,3);
+        }
+        if(!far&&search){
+          line(skin[3],x,y,x+6,y-2,2);line(skin[2],x,y+1,x+5,y+2,2);
+        }else if(!far&&inspect){
+          // Crossed picks pinch into the mechanism. A crowbar changes the
+          // silhouette without replacing the trap's own progress indicator.
+          const u=lean+15,v=chest+25;
+          line(ink,x,y,u,v,4);line(S[3],x,y,u,v,2);line(G[2],x-3,y-3,x+2,y+2,3);
+          if(gear.crowbar){line(S[2],u,v,u+5,v-2,3);line(S[4],u,v-1,u+4,v-3);}
+          else{line(S[2],u,v,u+4,v-9,3);line(S[4],u+1,v-1,u+5,v-9);}
+          if(beat>2&&beat<10&&wave>0){gleam(ember,u+2,v-1,2);box(G[4],u+7,v-4,2);}
+        }else if(!far&&chalk){
+          line(B[1],x,y,x+2,y+6,4);line(B[4],x,y,x+2,y+6,2);
+          for(let j=0;j<3;j++)box(B[3],x-j*2,y+5+(beat+j)%3,2);
+        }else if(!far&&rummage){
+          const u=lean+15,v=chest+22;
+          oval(L[0],u,v,8,7);oval(L[2],u,v-1,7,5);
+          oval(ink,u,v-5,7,3);line(G[3],u-6,v-3,u+6,v-3,2);gem(G[4],u,v-2,2);
+          if(beat>6){poly(B[2],x-3,y,x+3,y-4,x+6,y,x,y+3);gleam(B[4],x+2,y-4,2);}
+        }else if(!far&&fuse){
+          bomb(x+3,y+1);if(beat>5)gleam(ember,x+7,y-7,3);
+        }
         if(far&&eating){
           if(pose==='drink'||pose==='tonic') potion(x-1,y-2,pose==='tonic'?0x71b4f8:0xdb4b59);
           else { oval(L[1],x-1,y-3,4,3); oval(colors.copper[3],x-2,y-4,3,2);line(B[3],x+1,y-2,x+4,y,2); }
@@ -1757,7 +1875,7 @@
             line(ember,u+1,v,u+2,v-j-4);
           }
         }
-        if(!far&&!carry&&!steal&&!rest&&!eating&&!shoot&&!cast&&!work&&!aid&&!talk&&!captive&&!flourish&&(helm||guard)){
+        if(!far&&!occupied&&!carry&&!steal&&!rest&&!eating&&!shoot&&!cast&&!work&&!aid&&!talk&&!captive&&!flourish&&(helm||guard)){
           if(t==='ogre'){
             at(x,y-2);
             poly(ink,-10,-16,9,-14,11,15,-9,16);
@@ -1983,7 +2101,7 @@
         const x=-4-j*6,y=waist+5+j;
         bomb(x,y);if(gear.bombRank>1)notch(gear.bombRank,x,y+1,G[3]);
       }
-      if(design&&gear.weapon&&(work||carry||steal||rest||eating||panic||hurt)){
+      if(design&&gear.weapon&&(occupied||work||carry||steal||rest||eating||panic||hurt)){
         // When both hands are busy, a matching weapon clasp remains at the hip.
         line(temper[t][3],-8,waist,-12,waist+10,3);
         gem(rankLight(gear.weapon),-7,waist-1,2);
@@ -2093,13 +2211,16 @@
     function actor(g,type,x,y,height,face,o={}) {
       const beast=type==='bat'||type==='rat',stone=type==='statue';
       const t=beast?type+'s':stone?'warrior':type;
-      const flipping=face<0?-1:1, seed=Math.abs(Math.floor(+o.seed||0));
+      const flipping=(o.actionFace||face)<0?-1:1, seed=Math.abs(Math.floor(+o.seed||0));
       const v=seed%4, time=Number.isFinite(o.t)?o.t:0;
       const pose=o.crystal?(o.walk?'haul':'carry'):o.pose||(o.panic?'panic':o.walk?'walk':o.rot?'hurt':'idle');
       const moving=pose==='walk'||pose==='haul'||pose==='run'||pose==='panic'||t==='bats';
       const rate=moving?2:pose==='idle'?.52:pose==='sleep'?.35:pose==='steal'?1.5:1.25;
       const frame=o.frameIndex==null?Math.floor((time*rate+.177*seed)*8)%8:o.frameIndex;
-      const phase=frame*PI/4, swing=o.progress==null?-1:Math.round(min(1,max(0,o.progress))*11);
+      const phase=frame*PI/4, progress=Number.isFinite(o.progress)?min(1,max(0,o.progress)):-1;
+      // The projectile renderer starts at precisely 45 percent. Hold the
+      // drawn object up to that tick regardless of the display frame rate.
+      const swing=progress<0?-1:pose==='throw'&&progress<.45?min(4,R(progress*11)):R(progress*11);
       const drive=o.drive??4;
       // Negative recoil, accelerating arc, a short hold past contact and
       // damped recovery. Uncued attacks loop on the same poses.
@@ -2109,6 +2230,7 @@
       const blink=pose==='idle'&&(Math.floor(time*7+seed*3+9)%29===0);
       const light=o.light??.65, src=typeof light==='number'?{strength:light}:light;
       const lamp=kitOf(o.inv||o.gear,o.simTime??time);
+      if(pose==='throw')lamp.toss=o.cueItem||'ration';
       if(o.tonics>0)lamp.tonic=1;
       if(o.rations>0)lamp.ration=1;
       const red=pose==='steal'||o.crystal||pose==='carry'||pose==='haul';
@@ -2124,7 +2246,7 @@
         pix.fill(0); at();
         const anchors=/^(bats|rats|hound|spider)$/.test(t)
           ? drawBeast(t,v,pose,phase,q)
-          : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,bladeArc[beat]);
+          : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,beat);
         if(!order[t]&&typeof ydMonsterLevel==='function'){
           at();
           ydMonsterLevel(t,v,level,branch,pose,phase,q,{
@@ -2229,23 +2351,52 @@
     }
     return pose;
   }
+  // Only steer the drawing. A glance must not change h.face, targeting,
+  // patrol state, pathfinding or a future random roll.
+  function ydActionFace(actor,pose,x,y){
+    let target,hero=false;
+    if(pose==='throw'||pose==='bandage'){
+      const s=fl.ydEncounters;
+      const f=pose==='bandage'?s?.patch:s?.share?.from===actor?s.share:s?.flight;
+      if(f?.from!==actor||f.to===actor)return 0;
+      target=f.to;
+      hero=pose==='bandage'||f.kind==='tonic'||f.kind==='wrench';
+    }else if(pose==='disarm'||pose==='fuse')target=actor.item;
+    else if(pose==='search')target=actor.look;
+    if(!target)return 0;
+    const p=hero?heroPos(target):null;
+    const dx=(p?.x??target.gx??target.x+.5)-x;
+    const dy=(p?.y??target.gy??target.y+.5)-y;
+    return Math.abs(dx-dy)>.05?Math.sign(dx-dy):0;
+  }
   function ydHeroArt(h,p,o) {
     const cue=ydCuePose(h),light=typeof ydCharacterLight==='function'?ydCharacterLight(p.x,p.y):.7;
-    let pose=cue.pose;
+    let pose=cue.pose,progress;
     if(pose==='drink'&&h.cueItem==='rations')pose='eat';
     if(pose==='drink'&&h.cueItem==='tonics')pose='tonic';
     if(h.state==='boss'&&!rooted(h)&&fl.party.plan==='assault')pose=h.type==='cultist'?'cast':'steal';
     else if((o.flash&&!cue.pose)||h.dead)pose='hurt';
     else if(h.sliding)pose='dodge';
-    else if(o.panic&&!o.walk)pose='block';
+    else if(o.panic&&!o.walk&&!pose)pose='block';
     else if(h.state==='caged')pose='caged';
+    else if(h.state==='disarm'&&(!pose||pose==='repair')){
+      pose=h.intent==='bless'?'cast':h.intent==='bomb'?'fuse':'disarm';
+      progress=1-h.timer/h.dur;
+    }else if(h.state==='loot'&&!pose){
+      pose='loot';progress=1-h.timer/h.dur;
+    }else if(h.state==='wait'&&!pose&&h.look?.kind==='obj'&&h.look.at>=0&&!h.look.done){
+      pose='search';progress=(fl.time-h.look.at)/h.look.dwell;
+    }else if(pose==='work'&&fl.ydEncounters?.mark?.author===h.id&&fl.time-fl.ydEncounters.mark.t<.56){
+      pose='chalk';progress=cue.progress;
+    }
     else if(!pose)pose=({fight:'attack',smash:'attack',free:'work',disarm:'work',loot:'work',drink:'drink',rest:'rest',talk:'talk',fallen:'hurt'})[h.state];
     pose=ydGait(h,o,pose);
     return Object.assign(o,{
       team:1,seed:h.id??h.lvl, level:h.lvl||1, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
       tonics:h.tonics, rations:h.rations, simTime:fl.time,
       crystal:!!h.crystal, pose, t:reduceMotion?.28:fl.time,
-      progress:pose===cue.pose?cue.progress:undefined,
+      progress:pose===cue.pose?cue.progress:progress,
+      cueItem:h.cueItem,actionFace:ydActionFace(h,pose,p.x,p.y),
       light,ground:ydCastGround(p.x,p.y,light)
     });
   }
@@ -2279,8 +2430,8 @@
     }
     ydMonsterGroup.current={
       team:2,seed:Math.floor(it.x*13+it.y*7),level:it.lvl||1,branch:it.branch||'',light,ground:ydCastGround(bx,by,light),
-      pose,
-      t:reduceMotion?.28:fl.phase==='raid'?fl.time:realNow,progress:cue.progress,weak:it.hp<it.max*.3,
+      pose,actionFace:ydActionFace(it,pose,bx,by),
+      t:reduceMotion?.28:fl.phase==='raid'?fl.time:realNow,progress:cue.progress,cueItem:it.cueItem,weak:it.hp<it.max*.3,
       flash:it.flash>0,headY:Infinity
     };
     try {art(it,bx,by,T);return ydMonsterGroup.current.headY;} finally {ydMonsterGroup.current=before;}

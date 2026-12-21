@@ -152,7 +152,7 @@
       renderStart(card);ydGuideOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.31.0':'PREVIEW   /   1.31.0'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.32.0':'PREVIEW   /   1.32.0'));
     const img=new Image();
     img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
     Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
@@ -162,7 +162,8 @@
   window.yatdBack=()=>{
     if(ydLift){ydCancelLift();return true}
     if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}
-    if(modalKind==='start' && $('#of-map:not([hidden])')){$('#of-map').click();return true}
+    if(modalKind==='start' && $('#of-plan[aria-pressed=true]:not([hidden])')){$('#of-plan').click();return true}
+    if(modalKind==='start' && $('#of-map:not([hidden])')){$('#yd-back').click();return true}
     if(modalKind==='start'){if(['title','office'].includes($('#card').dataset.page))return false;const b=$('#yd-back');if(b)b.click();else renderStart($('#card'));return true}
     if(modalKind==='menu'){$('#menu-back').click();return true}
     if(modalKind==='settings'){settingsBack(curModal)();return true}

@@ -60,14 +60,14 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
           check(panel.scrollWidth-panel.clientWidth<=2,id+': panel width');
           check(document.querySelector('.of-description strong').textContent===b.textContent,id);
         }
-        document.getElementById('of-next').click();
+        if(j+1<n)document.getElementById('of-next').click();
       }
       document.getElementById('of-map').click()
     }
     return taken.size
   }""")
   assert count==83
-  tap('yd-setup');tap('yd-begin');tap('item-spikes')
+  tap('of-study');tap('yd-setup');tap('yd-begin');tap('item-spikes')
   assert not p.locator('#yd-selection,#btn-zoom,#of-plus,#of-minus').count()
   assert not errors,errors
   print(lang,w,h,count,'displays, map, contracts, fullscreen off persisted, buy and return, tile',flush=True)

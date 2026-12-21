@@ -143,58 +143,58 @@
   display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:2fr 1fr;
   gap:var(--space);min-height:0;min-width:0;isolation:isolate;
 }
-#card.market .slots [data-zone] {
+:is(#card.market,#tray.yd-hand) .slots [data-zone] {
   --leather:#3c222d;--foil:#b08b5a;--felt:#311f2154;
   min-width:0;min-height:0;position:relative;touch-action:none;
   border-radius:6px;border:1px solid color-mix(in srgb,var(--foil) 56%,#13121b);
   background:radial-gradient(ellipse at 50% 110%,var(--felt),transparent 82%),#090b119d;
   box-shadow:inset 0 2px 8px #03040a9c;
 }
-#card.market .slots .stash-zone { --leather:#1c303f;--foil:#789eb9;--felt:#24475b67 }
-#card.market .slots [data-zone]::before {
+:is(#card.market,#tray.yd-hand) .slots .stash-zone { --leather:#1c303f;--foil:#789eb9;--felt:#24475b67 }
+:is(#card.market,#tray.yd-hand) .slots [data-zone]::before {
   content:"";position:absolute;inset:3px;border-radius:4px;
   border:1px dashed color-mix(in srgb,var(--foil) 28%,transparent);pointer-events:none;
 }
-#card.market .slots .slot {
+:is(#card.market,#tray.yd-hand) .slots .slot {
   --edge:#9c8060;position:absolute;display:grid;place-items:center;padding:0;
   min-width:0;min-height:0;margin:0;cursor:grab;user-select:none;touch-action:none;
   border:1px solid var(--edge);background:#12131c;border-radius:5%;opacity:1;
   box-shadow:0 1px #1a1220,0 2px #876c47,-2px 4px 6px #060711ba;
   transform:rotate(var(--tilt));transition:opacity .1s,box-shadow .12s,transform .15s;
 }
-#card.market .slot .cardart {
+:is(#card.market,#tray.yd-hand) .slot .cardart {
   position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;border-radius:0;
   object-fit:fill;image-rendering:pixelated;pointer-events:none;
 }
-#card.market .slot.st { --edge:#86a8bd }
-#card.market .slot.rar-r { --edge:#9bc6dd }
-#card.market .slot.rar-l,#card.market .slot.fused { --edge:#ffd07b }
-#card.market .slot.giftslot { --edge:#f68a85 }
-#card.market .slot .seal {
+:is(#card.market,#tray.yd-hand) .slot.st { --edge:#86a8bd }
+:is(#card.market,#tray.yd-hand) .slot.rar-r { --edge:#9bc6dd }
+:is(#card.market,#tray.yd-hand) .slot.rar-l,:is(#card.market,#tray.yd-hand) .slot.fused { --edge:#ffd07b }
+:is(#card.market,#tray.yd-hand) .slot.giftslot { --edge:#f68a85 }
+:is(#card.market,#tray.yd-hand) .slot .seal {
   position:absolute;left:1px;top:0;color:#ffe5a7;font-style:normal;text-shadow:0 2px 3px black;
 }
-#card.market .slot b { display:none }
-#card.market .slots .slot.empty {
+:is(#card.market,#tray.yd-hand) .slot b { display:none }
+:is(#card.market,#tray.yd-hand) .slots .slot.empty {
   cursor:default;--edge:var(--foil);color:var(--foil);
   background:repeating-linear-gradient(45deg,transparent 0 4px,#96856619 4px 5px),
     repeating-linear-gradient(-45deg,transparent 0 4px,#96856619 4px 5px),
     radial-gradient(ellipse at center,var(--leather) 35%,#0e0e17);
 }
 /* Both packs share a stamped leather back. Its foil follows the destination. */
-#card.market .slot.empty::before {
+:is(#card.market,#tray.yd-hand) .slot.empty::before {
   content:"";position:absolute;inset:4%;background:var(--foil);opacity:.82;
   mask:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 92' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M1 1H63V91H1Z M7 12L12 7H52L57 12V80L52 85H12L7 80Z M32 14L52 46L32 78L12 46Z'/%3E%3Cpath id='p' d='M16 8Q28 9 32 19Q36 9 48 8M7 25L16 34L14 17L25 25M57 25L48 34L50 17L39 25M32 6L36 10L32 14L28 10Z'/%3E%3Cuse href='%23p' transform='rotate(180 32 46)'/%3E%3C/g%3E%3Cpath d='M4 4H11L4 11ZM60 4H53L60 11ZM4 88H11L4 81ZM60 88H53L60 81Z'/%3E%3C/svg%3E");
 }
-#card.market .slot .vacant {
+:is(#card.market,#tray.yd-hand) .slot .vacant {
   position:relative;display:grid;place-items:center;border:1px solid var(--foil);
   background:var(--leather);transform:rotate(45deg);width:45%;aspect-ratio:1;
   box-shadow:0 0 0 2px var(--leather),0 0 0 3px var(--foil);font-size:0;
 }
-#card.market .slot .vacant::before,#card.market .slot .vacant::after {
+:is(#card.market,#tray.yd-hand) .slot .vacant::before,:is(#card.market,#tray.yd-hand) .slot .vacant::after {
   content:"";position:absolute;width:60%;height:1px;background:var(--foil);
   transform:rotate(45deg);
 }
-#card.market .slot .vacant::after { transform:rotate(-45deg) }
+:is(#card.market,#tray.yd-hand) .slot .vacant::after { transform:rotate(-45deg) }
 #card.market .slots .slot.is-held,#card.market .offers.cards .ccard.is-held {
   opacity:.32;cursor:grabbing;box-shadow:none;
 }

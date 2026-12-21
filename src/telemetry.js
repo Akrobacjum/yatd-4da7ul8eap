@@ -3,7 +3,7 @@
   // never clone the profile or the checkpoint. No network or persistent queue.
   const ydTelemetry = (() => {
     const words = s => new Set(s.split(' '));
-    const kinds = words('office room exhibit unlock tech quest reroll claim food intro encounter seller card rune build wave end loadout bestiary medal upgrade hero trap shop');
+    const kinds = words('office exchange room exhibit unlock tech quest reroll claim food intro encounter seller card rune build wave end loadout bestiary medal upgrade hero trap shop');
     const actions = words('buy sell swap move reroll feed eat sleep skip start guide open select finish fused stash ok intro resume choice drop take d s unlock cast daily weekly quests build place remove upgrade choose view visit research claim replace rest wake drink throw mark forge read jam inspect equip raid pause end flee scare hit kill disarm trigger fire dodge steal carry');
     const results = words('s d ok no deck hand full ess stash fused buy sell drop take win loss defeat quit end active success failed miss crit graze locked owned poor denied cancelled done accepted replaced fed expired');
     const boards = words('daily weekly quests');
@@ -12,8 +12,8 @@
     const sources = words('kit loot trade gift supply found guild returner');
     const phases = words('build raid summary');
     const plans = words('assault escape explore flee leave retreat');
-    const cues = words('block archery attack strike cast drink steal haul carry eat throw walk idle panic dodge hit hurt sleep kneel jam free disarm smash defend help heal');
-    const scenes = words('tonicSplashes monsterMeals coinJams chalkTrails forgedTrails misreadTrails readTrails');
+    const cues = words('block archery attack strike cast drink steal haul carry eat throw walk idle panic dodge hit hurt sleep kneel jam free disarm smash defend help heal repair bandage');
+    const scenes = words('tonicSplashes monsterMeals coinJams chalkTrails forgedTrails misreadTrails readTrails toolHits toolParries clothFound clothUsed sharedMeals');
     const omens = new Set(Object.keys(OMENS));
     const chamberTypes = new Set(Object.keys(KIND_INFO));
     const chamberEffects = new Set(Object.keys(RT_INFO));
@@ -136,7 +136,7 @@
       }
       const recorded=ydReadMedals();
       const medals=ydMilestones.filter(([k])=>recorded.has(k)).map(([k])=>k);
-      return {demo,crowns:number(p.coins),premium:number(service?.rubies)||0,
+      return {demo,crowns:number(p.coins),premium:(number(service?.rubies)||0)+(number(p.earnedRubies)||0),earnedRubies:number(p.earnedRubies)||0,
         noAds:!!service?.noAds,seasonActive:!!service?.season,cosmeticsCount:service?.cosmetics?.length||0,
         ...values(p,'runs waves bestWave wins kills fled'),owned,
         bestiary:{unlocked:known(owned,beasts),locked:[...beasts].filter(k=>!have.has(k))},
@@ -179,10 +179,12 @@
     function encounters(s) {
       if(!s)return null;
       const f=s.flight;
-      return {...values(s,'wave nextCheck nextMark nextAct splashed mealTried jammed mealEnd'),fed:target(s.fed),
+      return {...values(s,'wave nextCheck nextMark nextAct splashed mealTried jammed mealEnd usedCloth toolThrown'),fed:target(s.fed),cloth:target(s.cloth),
+        patch:s.patch?{from:target(s.patch.from),to:target(s.patch.to),...values(s.patch,'t dur hit')}:null,
+        share:s.share?{from:target(s.share.from),to:target(s.share.to),...values(s.share,'t dur heal hit landed')}:null,
         rooms:list(s.rooms,8,number),mark:s.mark?values(s.mark,'x y dx dy room t forged'):null,
-        flight:f?{kind:safeCode(words('ration tonic bomb jam coin'),f.kind),from:target(f.from),to:target(f.to),
-          ...values(f,'x y t dur hit landed')}:null};
+        flight:f?{kind:safeCode(words('ration tonic bomb jam coin wrench'),f.kind),from:target(f.from),to:target(f.to),
+          trap:target(f.it),guard:target(f.blockedBy),...values(f,'x y t dur hit landed split')}:null};
     }
     function gameplay(owner) {
       const r=owner,q=fl;

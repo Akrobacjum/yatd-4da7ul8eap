@@ -22,7 +22,16 @@
   // otchłani in the dungeon, a Kredyt krwi owed; minus Spichlerz dusz (at most 40 a run) and a demon's Głód krwi. The guided first
   // run: waves 2-4 x0,85. In a wave the need is frozen at its start (fl.needNow), so the bar never moves under the player.
   const HUNGER_T = [0, 0, 38, 50, 72, 104, 150, 190, 230, 272, 350];
-  const hungerTab = n => n < HUNGER_T.length ? HUNGER_T[n] : HUNGER_T[HUNGER_T.length - 1] * Math.pow(1.2, n - HUNGER_T.length + 1);
+  const CAMPAIGN_NEED = {6:160, 7:210, 8:270, 9:330, 10:390};
+  function guildCampaign() {
+    return !run?.yd?.demo && (run?.yd?.difficulty === 'normal' || run?.yd?.difficulty === 'hard');
+  }
+  function hungerTab(n) {
+    // Keep endless anchored to its previous table, independent of wave ten.
+    if (CAMPAIGN_NEED[n] && guildCampaign()) return CAMPAIGN_NEED[n];
+    if (n < HUNGER_T.length) return HUNGER_T[n];
+    return HUNGER_T[HUNGER_T.length - 1] * Math.pow(1.2, n - HUNGER_T.length + 1);
+  }
   const demonCount = () => { let n = 0; if (fl && fl.items) fl.items.forEach(it => { if (it.type === 'demon' && !it.temp) n++; }); return n; };
   // 1.26 (15): the omen of wave n, rolled once when its party is made (waves 3, 6, 8; endless: every wave without a boss)
   function omenOf(n) {
@@ -1643,21 +1652,35 @@
   }
   // The guild starts drilling in wave eight, when it sends the Inquisitor.
   // This preparation belongs to the campaign and resets with every party.
+  const GUILD_DRILL = { repeatSeconds: 5, disruptionSeconds: 3, stamina: 6, extraBlock: .20 };
   function guildGuardPower(wave = run.wave) {
-    if (wave < 8 || wave > RUN_WAVES || run.yd?.demo ||
-        (run.yd?.difficulty !== 'normal' && run.yd?.difficulty !== 'hard')) return 0;
+    if (wave < 8 || wave > RUN_WAVES || !guildCampaign()) return 0;
     return .1 * (wave - 7);
   }
   function guildTrapGuard(h, type) {
     const reduction = guildGuardPower();
     if (!reduction) return 1;
     const learned = fl.drills || (fl.drills = new Map());
+    // The party recognises a mechanism. Only this hero benefits from seeing
+    // a predictable sequence, and a monster can break it even at range.
+    const pattern = h.lastDrill === type && fl.time < h.lastDrillUntil;
+    h.lastDrill = type;
+    h.lastDrillUntil = fl.time + GUILD_DRILL.repeatSeconds;
     if (!learned.has(type)) {
       learned.set(type, fl.time + .6);
       return 1;
     }
-    if (fl.time < learned.get(type) || held(h) || panicking(h) || !(h.stamina >= 6) || !spendStamina(h, 6, 'block')) return 1;
+    const cost = GUILD_DRILL.stamina;
+    if (fl.time < learned.get(type) || fl.time < h.drillBroken || held(h) || panicking(h) || !(h.stamina >= cost) || !spendStamina(h, cost, 'block')) return 1;
     fl.stats.guildBlocks = (fl.stats.guildBlocks || 0) + 1;
+    if (pattern) {
+      fl.stats.guildReads = (fl.stats.guildReads || 0) + 1;
+      if (!h.readShown) {
+        h.readShown = true;
+        floatHero(h, L('Przewidziane', 'Predicted') + ' −' + Math.round(100 * (reduction + GUILD_DRILL.extraBlock)) + '%', '#d2c2f0', 13, -.8);
+      }
+      return 1 - reduction - GUILD_DRILL.extraBlock;
+    }
     if (!h.braceShown) {
       h.braceShown = true;
       floatHero(h, L('Czujność', 'Alert') + ' −' + Math.round(100 * reduction) + '%', '#b3cde0', 13, -.8);
@@ -1669,6 +1692,10 @@
     const kind = srcKind(src);
     comboMult = comboMult || 1; amt *= comboMult;   // 1.12: a combo makes the wounds hit harder too
     const tkey = kind === 'trap' && src.type ? src.type : null;
+    if (kind === 'monster' && guildGuardPower()) {
+      h.lastDrill = null;
+      h.drillBroken = fl.time + GUILD_DRILL.disruptionSeconds;
+    }
     if (tkey) {
       // self-defence first: the thief may dodge a single hit, a talisman's ward (a power the hero switches on) soaks part of it
       if (h.type === 'thief' && (tkey === 'spikes' || tkey === 'arrows') && !held(h) && fl.time > h.dodgeCd && Math.random() < h.R.dodge && spendStamina(h, 11, 'dodge')) {

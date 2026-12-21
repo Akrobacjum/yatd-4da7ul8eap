@@ -6,7 +6,10 @@
     const sizes=packs.map(zone=>zone.querySelectorAll('.slot').length);
     const sum=sizes.reduce((a,b)=>a+b,0);
     const share=Math.max(.56,Math.min(.73,sizes[0]/Math.max(1,sum)));
-    slots.style.gridTemplateColumns='minmax(0,'+share+'fr) minmax(0,'+(1-share)+'fr)';
+    const vertical=slots.classList.contains('yd-stacked')&&packs.length>1;
+    const tracks='minmax(0,'+share+'fr) minmax(0,'+(1-share)+'fr)';
+    slots.style.gridTemplateColumns=vertical||packs.length===1?'minmax(0,1fr)':tracks;
+    slots.style.gridTemplateRows=vertical?tracks:'minmax(0,1fr)';
     const bounds=packs.map(zone=>[zone.clientWidth,zone.clientHeight]);
     packs.forEach((zone,idx)=>{
       const cards=[...zone.querySelectorAll('.slot')],n=cards.length;
@@ -36,4 +39,76 @@
         card.style.setProperty('--tilt',angle+'deg');
       });
     });
+  }
+
+  // Carry the same illustrations, leather backs and fan geometry into the
+  // dungeon. Each physical card remains a button and a distinct drop target.
+  function ydDeckTab(tab) {
+    tab.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 29 24" fill="#331c28" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><rect x="4" y="5" width="13" height="17" rx="1.5" transform="rotate(-20 11 14)"/><rect x="12" y="5" width="13" height="17" rx="1.5" transform="rotate(20 18 14)"/><rect x="8" y="2" width="13" height="18" rx="1.5"/><path d="M14.5 6l3 5-3 5-3-5Z" fill="currentColor"/></svg>');
+  }
+  function ydDeckSlot(zone,b,u) {
+    b.classList.add('slot');
+    const storage=b.dataset.ck==='s';
+    if(storage)b.classList.add('st');
+    if(u) {
+      if(storage){
+        const art=ART.cardImg(u.id,false,true);if(art)b.prepend(art);
+        b.setAttribute('aria-label',L('Schowek · ','Stash · ')+cardName(u.id)+'. '+u.text);
+      }
+      b.title=cardName(u.id);
+      if(isGift(u.id)||isFused(u.id)){
+        b.classList.toggle('giftslot',isGift(u.id));
+        b.classList.toggle('fused',isFused(u.id));
+        b.append(el('i','seal',isGift(u.id)?'♥':'★'));
+      }
+    } else {
+      b.setAttribute('aria-label',storage?L('Wolny schowek','Empty stash slot'):L('Wolne miejsce','Empty slot'));
+      b.append(el('span','vacant'));
+    }
+    zone.append(b);
+  }
+  function ydArrangeHand(tray,hand,stash,slots,raid) {
+    const n=deckUsed(),g=run.deck.length-n;
+    function zone(elm,key,label){
+      elm.dataset.zone=key;elm.dataset.count=label;
+      elm.setAttribute('role','group');elm.setAttribute('aria-label',label);
+    }
+    zone(hand,'d',L('Talia ','Deck ')+n+'/'+run.deckSize+(g?'  ♥ '+g:''));
+    if(!raid)zone(stash,'s',L('Schowek ','Stash ')+run.stash.length+'/'+stashCap());
+    const shop=tray.querySelector('.shoptile'),fam=tray.querySelector('.famtile');
+    for(const btn of [shop,fam])if(btn){
+      const path=btn===shop?'M3 9l2-6h14l2 6M3 9v1a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9H3ZM5 13v8h14v-8M10 21v-5h4v5':'M12 2l9 10-9 10-9-10ZM12 6v12M8 11l4 4 4-4M9 8l3 3 3-3';
+      btn.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"><path d="'+path+'"/></svg>');
+      if(btn===shop&&!shop.classList.contains('gift'))shop.querySelector('.dtag').hidden=true;
+    }
+    // A single observer on the permanent strip, even after tab changes or
+    // save reloads. Desktop panels use the vertical space for a second pack.
+    function fit(){
+      const rack=tray.querySelector('.yd-rack .slots');
+      if(!rack||!rack.clientWidth||!rack.clientHeight)return;
+      rack.classList.toggle('yd-stacked',rack.clientHeight>rack.clientWidth*.76);
+      ydFanCards(rack);
+    }
+    if(!tray.ydPackObserver){
+      tray.ydPackObserver=new ResizeObserver(fit);
+      tray.ydPackObserver.observe(tray);
+    }
+    fit();
+  }
+  function ydDeckTip(button,id,k,x,y) {
+    const tip=el('div','yd-pop yd-hand-tip');
+    tip.setAttribute('role','tooltip');
+    const picture=ART.cardImg(id,false,true);
+    if(picture)tip.append(picture);
+    const label=button.querySelector('.dtag')?.textContent;
+    const tag=k==='s'?L('Schowek · nieaktywna','Stash · inactive'):label||L('W talii','In deck');
+    tip.append(el('small','',tag),el('b','',cardName(id)),el('span','tx',UPG[id].text));
+    if(isFused(id))tip.append(el('em','',fuseText(UPG[id])));
+    document.body.append(tip);
+    const wide=innerWidth>innerHeight;
+    const left=wide?(x>innerWidth*.5?8:innerWidth-tip.offsetWidth-8):x-tip.offsetWidth*.5;
+    const top=wide?(innerHeight-tip.offsetHeight)*.46:y-tip.offsetHeight-47;
+    tip.style.left=Math.max(7,Math.min(innerWidth-tip.offsetWidth-7,left))+'px';
+    tip.style.top=Math.max(7,Math.min(innerHeight-tip.offsetHeight-7,top))+'px';
+    return tip;
   }

@@ -15,7 +15,7 @@ with sync_playwright() as pw:
  def export(x):
   with p.expect_download() as ev: click(x)
   return json.loads(ev.value.path().read_text())
- click('#yd-start');click('#yd-skip-intro');click('#yd-setup');click('#yd-begin')
+ click('#yd-start');click('#yd-skip-intro');click('#of-study');click('#yd-setup');click('#yd-begin')
  enter="()=>{const t=__yatd;t.startWave();for(let i=0;i<32;i++)t.step(.05);}"
  p.evaluate(enter)
  p.evaluate("window.yatdBack()")
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
  p.evaluate('()=>{__yatd.finishWave()}')
  assert p.evaluate('__yatd.run.lastLog')=='local'
  uid=p.evaluate('__yatd.run.id')
- p.reload();click('#yd-start');click('#start-continue');click('#shop-close')
+ p.reload();click('#yd-start');click('#of-study');click('#start-continue');click('#shop-close')
  if p.evaluate("__yatd.modalKind==='hungerTip'"): click('button:has-text("Rozumiem")')
  p.evaluate(enter)
  p.evaluate("window.yatdBack()")

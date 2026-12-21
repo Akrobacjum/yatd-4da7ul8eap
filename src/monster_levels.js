@@ -6,7 +6,7 @@
       lean:x,chest:y,waist,head,hx,width:w}=a;
     const {iron:S,brass:G,bone:B,hide:L,wine:V,pine:P,mist:M,iris:I,copper:U,coal:K,smoke:D}=C;
     const elite=level>=3, b=elite&&branch==='B', first=elite&&!b;
-    const sleep=pose==='sleep', run=pose==='walk'||pose==='panic', hit=pose==='attack'||pose==='cast';
+    const sleep=pose==='sleep';
     const sin=Math.sin,cos=Math.cos,round=Math.round, wave=sleep?0:round(sin(phase)*2);
     const glint=b?0xb5e693:0xffcb74;
     function thorn(p,x,y,u,v,r=4){
@@ -72,12 +72,12 @@
       if(sigil==='bone')skull(u-9,v+6,B[3]);
       else {gem(sigil,u-9,v+6,3);line(G[3],u-14,v+7,u-4,v+6);}
     }
-    // Non-human bodies use the same joint formula as drawBeast, including
-    // folded wings, eating and the forward bite. Anchor armour on the torso.
+    // Use the very same joints the body painter used. Galloping, gathering
+    // the legs and celebrating must never leave the armour floating behind.
     if(t==='bats'||t==='spider'||t==='rats'||t==='hound'){
-      const bash=pose==='hurt'?-4:hit?q*6:0,bob=sleep?0:round(sin(phase)*(run?2:1));
+      const {bash,bodyY}=a;
       if(t==='spider'){
-        const sy=39+bob+(sleep?9:0)-(hit?5*q:0);
+        const sy=bodyY;
         at(bash-6,sy-10);
         for(const z of [-1,1]){
           at(bash-6,sy-10,z);
@@ -100,14 +100,15 @@
         if(first)skull(0,-18,mint);
         if(b)for(let i=0;i<3;i++)gem(0xb7e678,6*i-6,-15-Math.abs(1-i)*3,3);
       }else if(t==='bats'){
-        const h=42+bob*2+(sleep?7:pose==='eat'?3*cos(phase):hit?-7*q:0);
-        const fold=sleep?-11:-22+sin(phase)*13;
+        const h=bodyY;
+        const fold=a.wing;
         for(const z of [-1,1]){
           at(bash,h,z);
-          const u=sleep?13:34,dy=fold+(sleep?0:sin(phase)*16);
+          const u=a.fold?11:34,dy=a.tip;
           link(first?I:b?V:S,7,-4,16,fold,3,3,1);
           link(b?V:G,16,fold,u,dy,3,2,1);
           thorn(B,16,fold,20,fold-12);
+          if(a.fold)continue;
           if(first){
             poly(I[2],10,5,19,1,29,6,35,16,26,12,20,17,14,9);
             line(M[3],9,5,28,6,2);line(I[4],18,5,20,16);
@@ -120,7 +121,7 @@
         }
         at(bash,h);plate(first?I:b?V:S,0,8,7,b?0xff707a:mint);
       }else{
-        const rat=t==='rats',cy=(sleep?52:rat?45:33)+bob;
+        const rat=t==='rats',cy=bodyY;
         at(bash,cy);
         if(rat){
           plate(G,-8,-8,9,glint);thorn(B,-16,-11,-20,-22);
