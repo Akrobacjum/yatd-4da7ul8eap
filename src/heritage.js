@@ -96,10 +96,11 @@
   }
   function ydRunePower(t){
     const n=famLv(t);
-    return n?n*(1+(run.benefits?.runes?.[FAMILY_OF[t]]||0)):0;
+    return n?n*(1+(run.benefits?.runes?.[FAMILY_OF[t]]||0))*ydDcRune(t,n):0;
   }
   // Only fractional benefits may scale. Do not amplify penalties, counts, flags or slot limits.
   const ydScales={
+    ...ydCardScales,
     spikes:'spikeDmg',cooldown:'cooldown',walls:'wallCd',gate:'gateCrush',web:'webDur',fire:'fireDmg',
     mimic:'mimicDmg',trapdoor:'fallDmg',cage:'cageFear',portrait:'portraitFear',ghost:'ghostAura',
     monster:'monster',loottrap:'lootTrap',disarm:'disarm',suicide:'suicideMech',essence:'regen',income:'income',

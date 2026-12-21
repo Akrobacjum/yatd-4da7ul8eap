@@ -51,7 +51,7 @@ CHECK = """
     const before=ydStore(), day=before.daily, week=before.weekly;
     assert(day.period==='daily:2026-12-19'&&week.period==='weekly:2026-12-14','period');
     assert(day.resetAt===Date.parse('2026-12-20T00:00Z')&&week.resetAt===Date.parse('2026-12-21T00:00Z'),'UTC calendar');
-    assert(day.quests.length===3&&week.quests.length===3&&before.quests.length===7+YD_CAREER.length&&new Set(ids(before)).size===6,'distinct');
+    assert(day.quests.length===3&&week.quests.length===3&&before.quests.length===15+YD_CAREER.length&&new Set(ids(before)).size===6,'distinct');
     assert(!ydClaimQuest('quests','first').ok&&!ydClaimQuest(week.period,'ruby').ok &&
       !ydClaimQuest(day.period,day.quests[0].id).ok&&!ydClaimQuest(day.period,'ruby').ok,'premature claim');
     const initial=snapshot();

@@ -7,8 +7,9 @@
     'perf errors buildSec raidSec pauseTime ffTime autoFF autoFFTime trayPauses previewVis previewOpened previewN pv '+
     'fearUi cpm frozen afterModals'
   ).split(' '));
-  const ydOfficeFields = ('coins xp identity collection earnedRubies bonusDay daily weekly owned bestWave wins '+
+  const ydLegacyOfficeFields = ('coins xp identity collection earnedRubies bonusDay daily weekly owned bestWave wins '+
     'runs waves kills fled tormentProgress career claimed receipts pending halls goal workshop').split(' ');
+  const ydOfficeFields = [...ydLegacyOfficeFields,'progressVersion'];
   const ydSnapshotSize = value => new TextEncoder().encode(JSON.stringify(value)).length;
   function ydSnapshotRequire(ok) { if (!ok) throw Error('invalid'); }
 
@@ -75,8 +76,11 @@
     }
     inspect(data);
     const {office:p,medals,records,save,raid} = data;
-    ok(exact(p,ydOfficeFields) && exact(p.identity,['nick','avatar','frame']));
-    const identity = ydCleanIdentity(p.identity,p.xp);
+    const legacy=exact(p,ydLegacyOfficeFields);
+    ok((legacy || (exact(p,ydOfficeFields) && p.progressVersion===YD_PROGRESS_VERSION)) &&
+      exact(p.identity,['nick','avatar','frame']));
+    if(legacy)ok(p.identity.avatar<10&&p.identity.frame<3);
+    const identity = ydCleanIdentity(p.identity,ydAccountXP(p));
     ok(Object.keys(identity).every(k => p.identity[k] === identity[k]));
     ok(['coins','xp','earnedRubies','bonusDay','bestWave','wins','runs','waves','kills','fled','tormentProgress'].every(k => nat(p[k])));
     ok(strings(p.owned) && strings(p.halls) && strings(p.claimed) && typeof p.goal === 'string' &&

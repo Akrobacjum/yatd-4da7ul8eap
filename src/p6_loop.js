@@ -355,6 +355,7 @@
     carrier.crystalAt = fl.time; carrier.crystalSource = 'heart';
     carrier.crystal = true; carrier.fleeing = false; P.carrierId = carrier.id; P.plan = 'escape'; P.steal = 0;
     fl.stats.crystalTaken++; tl('ct', carrier.id); buzz(70); sfx('stolen');
+    ydDhTheft(carrier);
     if (singleCampaign() && fl.stats.crystalTaken === 1) {
       // One six-second alarm from the Heart. Handoffs and subsequent thefts
       // do not refresh it, and disarmed or jammed devices stay that way.
@@ -443,7 +444,7 @@
     }
     tickEncounters();
     monstersTick(dt);
-    // at the heart: they pry a crystal loose while the heart burns them
+    // The Heart burns the first attacker while the group pulls it free.
     const P = fl.party, atHeart = alive().filter(h => h.state === 'boss' && !rooted(h) && h.type !== 'cultist');   // 1.26: held fast he cannot pry, a cultist drinks instead
     if (!atHeart.length && P.steal > 0) P.steal = Math.max(0, P.steal - 0.5 * dt);   // 1.17 (6.8 #12): pried loose half way and left, the crystal settles back
     if (atHeart.length && P.plan === 'assault' && fl.ending === null) {
@@ -460,16 +461,16 @@
       if(best<.12&&fl.stats.stealMax>=.12)sfx('danger');
       else if(best<.72&&fl.stats.stealMax>=.72)sfx('breach');
       fl.heartHit = 0.12;
-      damage(atHeart[0], (run.wave > 1 && singleCampaign() ? 8 : 5) * dt, HEART);
-      // 1.26 (5.4) Serce krzyczy: from wave 2 every thief at the heart (not a boss, not a cultist) loses 6% of his courage a second to fear
-      if (run.wave >= 2) atHeart.forEach(h => { if (!h.boss && h.type !== 'cultist') addFear(h, (0.06 + (mods.heartCry || 0)) * h.courage * dt * (omenK(run.wave, 'heartCry') || 1), null, 'heartcry'); });
-      if (run.wave >= 2 && !fl.cryShown) { fl.cryShown = true; floatTile(fl.heart.x, fl.heart.y, L('Serce krzyczy!', 'Heart screams!'), '#ff9ab0', 15, -1.6); tutPop('heartCry'); }
-      // 1.05 (author: wave 1 should not be able to take a crystal even from an empty dungeon): the heart will not let the first
-      // party have it. It burns their courage and the crystal does not come loose; sooner or later they run
-      // (a replay of an empty dungeon: without giving up they circled the heart for 100 s, panicking and coming back)
-      if (run.wave === 1) {
-        atHeart.forEach(h => addFear(h, 0.3 * h.courage * dt, null, 'heart'));
-        if (P.steal >= 0.85 * stealNeed()) {
+      const campaign = campaignPressure();
+      damage(atHeart[0], (!campaign && run.wave > 1 && singleCampaign() ? 8 : 5) * dt, HEART);
+      if (run.wave >= 2) {
+        const cry = ((campaign ? .04 : .06) + (mods.heartCry || 0)) * (omenK(run.wave, 'heartCry') || 1);
+        for (const h of atHeart) if (!h.boss) addFear(h, cry * h.courage * dt, null, 'heartcry');
+        if (!fl.cryShown) { fl.cryShown = true; floatTile(fl.heart.x, fl.heart.y, L('Serce krzyczy!', 'Heart screams!'), '#ff9ab0', 15, -1.6); tutPop('heartCry'); }
+      } else if (run.wave === 1) {
+        // Only the guided opening, demo and legacy runs guarantee first-wave safety.
+        for (const h of atHeart) addFear(h, (campaign ? .15 : .30) * h.courage * dt, null, 'heart');
+        if (!campaign && P.steal >= 0.85 * stealNeed()) {
           P.steal = 0.85 * stealNeed(); fl.stats.repelled = 1;
           say(atHeart[0], pick(SAY.heartRepel), 4, 2.2); floatTile(fl.heart.x, fl.heart.y, LL('Serce ich odpycha!', 'Heart repels them!'), '#ff9ab0', 15, -1);
           atHeart.forEach(h => { addFear(h, 0.4 * h.courage, null, 'heart'); if (!h.fleeing && !h.dead) startFlee(h); });
@@ -477,7 +478,7 @@
           const L = atHeart.find(h => !h.fleeing && !h.dead) || alive().find(h => !h.fleeing && atHeart.some(a => canHear(h, a))); if (L) say(L, pick(SAY.leave), 3);   // 1.17: one who was there
         }
       }
-      // 1.04: the heart's burn can kill the last one prying in this very tick (a bot found it: the step threw, the game froze)
+      // The Heart can kill the last attacker on this very tick.
       if (P.steal >= stealNeed()) { const by = atHeart.filter(h => !h.dead && !h.fled && !h.gone && h.state === 'boss' && !rooted(h)); if (by.length) takeCrystal(by); }
     }
     // 1.26 Kultysta: Spijanie: he takes back what the heart already ate (fl.fed), 6 x (1 + 0,05 L) a second; it has to be fed again

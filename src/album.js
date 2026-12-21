@@ -267,7 +267,8 @@
           u.group==='heart'?L('Dar serca',"Heart’s Gift"):L('Karta','Card');
         const sub=u.kind==='rune'?L('Rekord','Best level')+' '+u.level+' / '+RUNE_MAX:RAR_NAME[u.rar];
         const description=u.kind==='rune'?ydRuneBindingText(u.id):u.text;
-        info.append(el('b','al-kind',kind+' · '+sub),el('h3','',u.name),el('p','',description));
+        const motif=u.kind==='rune'?'':ydCardMotif(u);
+        info.append(el('b','al-kind',kind+' · '+sub+(motif?' · '+motif:'')),el('h3','',u.name),el('p','',description));
         if(u.fused){
           const toggle=el('button','al-compare'),effect=el('p','al-fused',fuseText(u));
           toggle.type='button';

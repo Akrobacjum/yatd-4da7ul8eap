@@ -412,7 +412,7 @@
       sub=condition+' · '+(dist<0?L('droga zamknięta','path blocked'):L('do wyjścia ','tiles to exit ')+dist);
     }else if(fl.crystalLost&&run.oneHeart){
       state='danger';main=L('Serce skradzione','Heart stolen');sub=L('Wynieśli je z lochu','The heroes escaped');
-    }else if(run.wave>1 && p?.steal>.01){
+    }else if((run.wave>1 || campaignPressure()) && p?.steal>.01){
       state='pry';main=L('Kradzież · ','Theft · ')+Math.min(99,Math.floor(100*p.steal/stealNeed()))+'%';
       sub=L('Powstrzymaj kradzież Serca','Interrupt the theft');
     }else if(Number.isFinite(fl.lastRescue)&&fl.time-fl.lastRescue<2.8){
@@ -1010,7 +1010,7 @@
   }
   // Three cards to choose from. Rarity follows the source: a wave gives mostly common cards (a rare one now and then),
   // Office purchases are frozen for this raid. Only compatible boosts can roll.
-  const reqOk = u => ydCardVisible(u) && (!u.req || (typeof u.req === 'function' ? u.req() : run.unlocked.has(u.req)));
+  const reqOk = u => ydCardVisible(u) && (!u.addon || (stageOf()>=u.stage && (!run.tutorial || run.wave>4))) && (!u.req || (typeof u.req === 'function' ? u.req() : run.unlocked.has(u.req)));
   function upgradePicks(r) {
     const has = id => run.deck.includes(id) || (run.stash || []).includes(id);
 
@@ -1019,6 +1019,7 @@
     const pool = UPGRADES.filter(u => u.kind !== 'unlock' && !u.heartOnly && u.group !== 'heart' && reqOk(u) && (ONB_CARD[u.id] || 1) <= stageOf() && !(u.unique && has(u.id)) && !isFused(u.id) && rarOk(u));   // 1.26: Odrost only in the Dar serca row   // 1.24: no third copy of a fused ★ card
     const picks = [];
     if (r === 3) { const leg = shuffle(pool.filter(u => u.rar === 'l')); if (leg.length) picks.push(leg[0]); }
+    if(!picks.length && pool.length && campaignPressure())picks.push(ydRelatedChoice(pool));
     const rest = shuffle(pool.filter(u => !picks.includes(u)));
 
     while (picks.length < 3 && rest.length) picks.push(rest.shift());
@@ -1028,7 +1029,7 @@
   // a reroll that gets dearer (back to the base price every wave), selling, and a stash of inactive cards.
   const SHOP_PRICE = { c: 5, r: 9, l: 14 }, STASH_BASE = 3;   // Prototype 1.01: higher prices; 1.26: 5 / 9 / 14 (less Esencja in the game)
   const stashCap = () => STASH_BASE + (mods.stashPlus || 0);
-  const priceOf = u => Math.max(1, Math.round((u.kind === 'unlock' ? 7 : SHOP_PRICE[u.rar]) * (1 - (mods.shopDisc || 0))));
+  const priceOf = u => Math.max(1, ydDcShop(u) + Math.round((u.kind === 'unlock' ? 7 : SHOP_PRICE[u.rar]) * (1 - (mods.shopDisc || 0))));
   const sellOf = u => Math.round(RAR_SELL[u.rar] * (mods.sellK || 1));
   const sellFor = id => UPG[id] ? sellOf(UPG[id]) * (isFused(id) ? 2 : 1) : 0;   // 1.24: a fused ★ card sells for two
   const fuses = u => !!u && u.kind === 'card' && !u.unique && ownsCard(u.id) && !isFused(u.id);   // 1.24: taking it fuses it with the one you have
@@ -1093,7 +1094,9 @@
     for (let k = 0; k < n; k++) {
       const r = Math.random(), want = r < 0.7 ? 'r' : 'l';   // 1.26.1: rare 70%, legendary 30% (the Serce cards are only here)
       const left = pool.filter(u => !ids.includes(u.id)), of = left.filter(u => u.rar === want);
-      const u = (of.length ? pick(of) : left.length ? pick(left) : null); if (u) ids.push(u.id);
+      const choices=of.length?of:left;
+      const u=choices.length?(k===(regrow?1:0)&&campaignPressure()?ydRelatedChoice(choices):pick(choices)):null;
+      if(u)ids.push(u.id);
     }
     if (regrow) ids.splice(0, ids.length >= n ? 1 : 0, 'regrow');
     pk.ids = ids; pk.regrow = regrow;
@@ -1529,9 +1532,12 @@
 
     if(run.ydWaveXP){
       body.append(el('div','yd-unlock','+'+run.ydWaveXP+' EXP · '+L('Poziom konta ','Account level ')+run.ydLevelAfter));
-      ydFrameLevels.forEach((min,i)=>{
-        if(run.ydLevelBefore<min&&run.ydLevelAfter>=min)
-          body.append(el('div','yd-unlock',L('Odblokowano ramkę „','Frame unlocked “')+ydFrameName(i)+L('”. Zlecenie czeka w Karierze.','”. Claim your reward in Career.')));
+      ydAccountMilestones.forEach((min,i)=>{
+        if(run.ydLevelBefore<min&&run.ydLevelAfter>=min){
+          const face=ydAvatarName(i+10),frame=ydFrameName(i+1);
+          body.append(el('div','yd-unlock',ydLevelLabel(min)+L(' · Awatar „',' · Avatar “')+face+
+            L('” i ramka „','” and frame “')+frame+L('”. Odbierz nagrodę w Karierze.','”. Claim your reward in Career.')));
+        }
       });
     }
     if(run.ydWaveCoins)body.appendChild(el('div','yd-unlock','♛ +'+run.ydWaveCoins+L(' do skarbca',' to treasury')));
@@ -2283,8 +2289,8 @@
     card.appendChild(el('h2', 'h2small', L('Co daje Grozę?', 'What earns Dread?')));
     card.appendChild(el('p','note',tormentRule()));
     if (campaignPressure()) {
-      card.appendChild(el('p','note', L('Tarcza chroni przed bólem. W szyku rany dają połowę bazowej Grozy, poza nim 80%. Strach zachowuje pełną wartość.',
-        'Shields prevent pain. Wounds earn half their base Dread while guarded and 80% otherwise. Fear keeps its full value.')));
+      card.appendChild(el('p','note', L('Tarcza chroni przed bólem. Rany dają od 50% bazowej Grozy przy pełnym szyku do 80% po jego rozbiciu. Strach zachowuje pełną wartość.',
+        'Shields prevent pain. Wounds earn 50% of their base Dread at full guard, rising to 80% as guard fades. Fear keeps its full value.')));
       card.appendChild(el('p','note',surplusRule()));
     }
     card.appendChild(el('p','note',L('Zdarzenia w głębi lochu dają więcej Grozy. Mnożnik w rogu komnaty rośnie od ×1 przy wejściu do ×','Earn more Dread deep in the dungeon. The multiplier in the corner rises from ×1 near the entrance to ×')+fmtE(S.depthMax)+L(' przy sercu.',' near the heart.')));
@@ -2336,7 +2342,7 @@
       if (!live.dead && !live.fled) {
         add(L('Ból i strach · ', 'Pain and fear · ') + Math.floor((live.tormentTime || 0) + 1e-8) +
           ' s · +' + Math.floor(100 * tormentBonus(live) + 1e-6) + L('% Grozy za kolejne rany i strach.', '% Dread from further wounds and scares.'));
-        if (vanguard(live)) { add(vanguardStats()); add(vanguardRule()); }
+        if (campaignPressure()) { add(vanguardStats(vanguard(live))); add(vanguardRule()); }
         const remaining = t => dec((Math.ceil((t - fl.time) * 10) / 10).toFixed(1)) + ' s';
         const expiry = {slow:live.slowUntil, root:Math.max(live.rootUntil || -1, live.stunUntil || -1),
           burn:live.burnUntil, bleed:live.bleedUntil, oiled:live.oilUntil, wet:live.wetUntil, marked:live.markUntil,
@@ -2594,7 +2600,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.6', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.7', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

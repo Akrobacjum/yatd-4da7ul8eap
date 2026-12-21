@@ -146,6 +146,7 @@
     mount.append(picture);ydFoil(mount,key,anchor.classList.contains('yd-framed')||ydFramed(key));
     const name=(rune?L('Runa · ','Rune · '):fused?'★ ':'')+u.name;
     const tx=el('span','tx',rune?ydRuneBindingText(id):u.text);
+    if(!rune&&ydCardMotif(u))tx.append(el('em','',L('Motyw · ','Theme · ')+ydCardMotif(u)));
     if(fused)tx.append(el('em','',fuseText(u)));
     if(sale)tx.append(el('em','',L('Przeciągnij na Sklep · +','Drop on Shop · +')+sellFor(id)+L(' Esencji',' Essence')));
     if((inDeck||sale)&&u.grows)tx.append(el('em','',L('Zebrano ','Collected ')+(run.stacks[id]||0)));

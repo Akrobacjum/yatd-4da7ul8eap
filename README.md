@@ -1,4 +1,4 @@
-# Dungeon Overlord 1.35.6 Preview
+# Dungeon Overlord 1.35.7 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -6,11 +6,11 @@
 
 Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Przy pierwszym wejściu do 1.35.6 Overlord powita Cię w gabinecie i poprosi o nick. Puste pole oznacza „Overlord”. W wersji internetowej już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Przy pierwszym wejściu do 1.35.7 Overlord powita Cię w gabinecie i poprosi o nick. Puste pole oznacza „Overlord”. W wersji internetowej już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu. W karierze czekają 453 zlecenia w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 15 zadań najwyższego stopnia dostaniesz po rubinie.
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu. W karierze czekają 461 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
 
 Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 105. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
 
@@ -30,17 +30,25 @@ Gdy urządzenia mają różne postępy, automatyczna wysyłka zostaje wstrzymana
 
 ## Profil gracza
 
-Stuknij portret obok koron i rubinów w prawym górnym rogu biura. Wybierz jeden z dziesięciu awatarów, wpisz nick do 16 znaków i dobierz ramkę. Przycisk „Zapisz” zatwierdza zmiany, a „Anuluj” zamyka podgląd. Domyślnie profil pozostaje na urządzeniu. Nick oraz wybór awatara i ramki nie trafiają do raportów testowych.
+Stuknij portret obok koron i rubinów w prawym górnym rogu biura. Wpisz nick do 16 znaków i dobierz portret oraz ramkę. Na start masz 10 awatarów i jedną ramkę. Pozostałe odblokujesz przez grę. Przycisk „Zapisz” zatwierdza zmiany, a „Anuluj” zamyka podgląd. Domyślnie profil pozostaje na urządzeniu. Nick oraz wybór awatara i ramki nie trafiają do raportów testowych.
 
-Każda rozliczona fala daje 1 EXP za jednostkę Esencji zdobytej w walce. Liczy się zaokrąglony wynik fali, w tym Esencja wydana lub pochłonięta przez Serce. Nie liczą się zapasy na start ani zakupy. Porażka rozlicza falę. Ręczne przerwanie najazdu zachowuje EXP z poprzednich fal. Koszt kolejnego awansu to 150 EXP razy aktualny poziom.
+Każda rozliczona fala daje 1 EXP za jednostkę Esencji zdobytej w walce. Liczy się zaokrąglony wynik fali, w tym Esencja wydana lub pochłonięta przez Serce. Nie liczą się zapasy na start ani zakupy. Porażka rozlicza falę. Ręczne przerwanie najazdu zachowuje EXP z poprzednich fal. Koszt kolejnego awansu to 300 EXP razy aktualny poziom. Przy wczytaniu profilu sprzed 1.35.7 gra jednorazowo przelicza dotychczasowe EXP w stosunku 1 do 2. Poziom i procent postępu zostają bez zmian. Punkty trwającej wyprawy i historia wypłat nie podlegają temu przeliczeniu.
 
-| Poziom | Łączny EXP | Ramka | Nagroda w Zleceniach → Kariera → Overlord |
-|---|---:|---|---|
-| 1 | 0 | Żelazo | Dostępna na start |
-| 5 | 1500 | Szron | „Mroźna pieczęć”, 5 koron |
-| 10 | 6750 | Korona | „Korona Overlorda”, 1 rubin |
+| Poziom | Łączny EXP | Nowy portret | Ramka | Nagroda w Karierze |
+|---:|---:|---|---|---|
+| 1 | 0 | 10 startowych | Żelazo | |
+| 5 | 3 000 | Goblin | Szron | 5 koron |
+| 10 | 13 500 | Szkielet | Korona | 1 rubin |
+| 15 | 31 500 | Nietoperz | Ametyst | 8 koron |
+| 20 | 57 000 | Saper | Mosiądz | 1 rubin |
+| 25 | 90 000 | Duch | Widmo | 11 koron |
+| 30 | 130 500 | Mimik | Kły | 1 rubin |
+| 35 | 178 500 | Łotrzyca | Ciernie | 14 koron |
+| 40 | 234 000 | Demon | Żar | 1 rubin |
+| 45 | 297 000 | Paladyn | Świt | 17 koron |
+| 50 | 367 500 | Serce lochu | Rubiny | 1 rubin |
 
-Ramkę możesz założyć od razu po awansie. Nagrodę za zlecenie odbierasz ręcznie. Poziom konta może dalej rosnąć po zdobyciu Korony. Wcześniejsze zapisy zachowują dotychczasowe postępy. Naliczanie EXP zaczyna się wraz z aktualizacją.
+Portret i ramkę możesz założyć od razu po awansie. Po korony i rubiny zajrzyj do Zleceń w zakładce Kariera → Overlord. Poziom konta może dalej rosnąć po zdobyciu 50. poziomu.
 
 ## Zapis i wersje
 
@@ -111,6 +119,17 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracje w `assets/plate.webp` i `assets/welcome.webp` powstały z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.35.7
+
+- Co 5 poziomów do 50. odblokujesz awatar i ramkę. W profilu masz łącznie 20 awatarów i 11 ramek. Próg każdego awansu wzrósł dwukrotnie. Stare profile zachowują poziom zarówno na urządzeniu, jak i po przeniesieniu przez chmurę.
+- W Karierze przybyło 8 zleceń za poziomy 15–50. Podnieśliśmy progi 221 zadań sumowanych z wielu fal średnio o 12%. Osiągnięte cele zachowują gotowość do odebrania, a z częściowego postępu nie ubywa punktów. Zadania dzienne i tygodniowe mają wcześniejsze wymagania.
+- W biurze złote strzałki przy nazwach sąsiednich komnat wskazują, dokąd przejść. Przy przeciąganiu mapy jej przyciski pozostają widoczne.
+- W kampanii każdy bohater pamięta najgłębsze odwiedzone miejsce. Szyk na głębokościach 0, 1, 2, 3 i 4 zachowuje kolejno 100%, 90%, 60%, 30% i 0% swojej siły. Korytarze są półkrokami. Cofnięcie się nie przywraca osłony. Wyłom, odwrót, kradzież i strach od 60% nadal ją wyłączają.
+- Na pierwszej fali Serce budzi strach równy 15% odwagi na sekundę. Bohaterowie mogą wynieść je już wtedy. Od drugiej fali Serce zadaje pierwszemu złodziejowi 5 bazowych obrażeń na sekundę, a krzyk dodaje złodziejom poza bossami 4% odwagi jako strach na sekundę. Wprowadzenie i demo zachowują ułatwienia.
+- Pula wzrosła ze 176 do 352 kart. Obejmuje 66 Darów Serca, w tym 57 stałych i 9 jednorazowych. Dary nie zajmują miejsca w talii. Runy są liczone osobno.
+- Przytrzymaj kartę, aby poznać jej motyw. Sklep i Dary częściej proponują fuzję lub motyw pasujący do talii i wyposażenia lochu. Przykładowy zestaw do przedłużania udręki to Czuła rana, Wahadło głodu i Nakręć mnie. Na 10, 15 i 20 sekundzie zyskujesz kolejno leczenie bohatera, Nasycenie i szybsze odnowienie pułapek.
+- Testy kart w Chromium są w `qa/cards_expansion.py`, `qa/cards_fear.py`, `qa/cards_beasts.py`, `qa/cards_craft.py`, `qa/card_art.py` i `qa/fusion_art.py`. Balans sprawdzają m.in. `qa/torment.py` i `qa/heart_rules.py`.
 
 ## Edycja 1.35.6
 
@@ -214,7 +233,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 96 wcześniejszych wydań, od v1 do 1.35.5. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 97 wcześniejszych wydań, od v1 do 1.35.6. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

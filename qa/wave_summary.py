@@ -12,7 +12,17 @@ install = """window.completeWave = () => {
     if (fl.essence >= costOf(t) && canPlace(t,x,y)) tryPlace(t,x,y);
   }
   startWave();
-  for(let i=0;i<9000&&fl.ending===null;i++){realNow+=.05;step(.05)}
+  // The opening party can now steal the Heart. This fixture needs a
+  // *held* wave to exercise Continue, rewards, scouting and the next shop.
+  // Use the ordinary carrier drop, including its real recovery bookkeeping.
+  for(let i=0;i<9000&&fl.ending===null;i++){
+    realNow+=.05;
+    step(.05);
+    const carrier=carrierOf();
+    if(carrier)dropCrystal(carrier);
+  }
+  if(fl.crystalLost || fl.stats.crystalTaken!==fl.stats.crystalSaved)
+    throw Error('Expected to recover every theft before the wave summary');
   if(fl.ending===null) throw Error('raid timeout');
   finishWave();
 };

@@ -113,12 +113,52 @@ window.testTorment=()=>{
   g.shield=40;const points=fl.stats.dmgPts;
   damage(g,20,{kind:'trap'});near(fl.stats.dmgPts,points,'no pain from shield');
   g.fear=.6*g.courage;check(!vanguard(g),'fear breaks guard');
-  g.fear=0;g.room=fl.heart.room;check(!vanguard(g),'no Heart protection');
+  const entrance=g.room;
+  g.fear=0;
+  for(const [i,strength] of [1,.95,.90,.75,.60].entries()){
+    const depth=i/2;
+    visitGuardRoom(g,fl.rooms.find(r=>r.dist===depth).id);
+    near(vanguard(g),strength,'guard at depth '+depth);
+    near(vanguardAttack(g),1+.5*strength,'attack at depth '+depth);
+    near(entryBlock(g,'monster','goblin'),.6*strength,'monster at depth '+depth);
+    g.frontHit=null;
+    near(entryBlock(g,'trap','spikes'),.25*strength,'trap at depth '+depth);
+    near(entryBlock(g,'trap','spikes'),.85*strength,'repeat at depth '+depth);
+  }
+  check(g.room===fl.heart.room,'opening Heart is at depth two');
+  const target={type:'goblin',x:fl.heart.x,y:fl.heart.y,hp:100,max:100};
+  hurtMonster(target,10,g);
+  near(target.hp,87,'direct hero attack in Heart room');
+  hurtMonster(target,13,g,true);
+  near(target.hp,74,'aggregate attack never gains the bonus twice');
+  const current=el('div');renderHero(current,{id:0});
+  check(['60%','−36%','−15%','+30%','−51%','62%'].every(s=>current.textContent.includes(s)),'current guard on hero card');
+  g.shield=0;
+  const hp=g.hp,paid=fl.stats.dmgPts;
+  damage(g,20,{kind:'trap'});
+  near(hp-g.hp,17,'partial reduction in Heart room');
+  const pain=17*.62/g.max*GZ.dmg*DMG_FACTOR.trap*depthMult(g.room)*lootMult(g);
+  near(fl.stats.dmgPts-paid,pain*greedE(fl.greed)*mods.regen*S.essK*essMultNow(),'partial wound penalty');
+  visitGuardRoom(g,entrance);
+  near(vanguard(g),.60,'no recovery on backtracking');
   g.room=roomOf(fl.ent.ix,fl.ent.iy);fl.spawnAt='breach';check(!vanguard(g),'breach');
   fl.spawnAt='ent';g.pastEntry=true;check(!vanguard(g),'no return protection');
   g.pastEntry=false;g.fleeing=true;check(!vanguard(g),'flee');
   g.fleeing=false;fl.stats.crystalTaken=1;check(!vanguard(g),'chase');
-  run.tutorial=true;check(!campaignPressure(4)&&campaignPressure(5),'guided opening only');
+  fl.stats.crystalTaken=0;
+  check(ydSaveRaid()&&ydRestoreRaid(loadSave()),'guard checkpoint');
+  const resumed=fl.heroes[0];
+  near(vanguard(resumed),.60,'deepest visit survives checkpoint');
+  run.tutorial=true;check(!vanguard(resumed)&&!campaignPressure(4)&&campaignPressure(5),'guided opening only');
+  run.tutorial=false;
+  for(const [i,strength] of [.45,.30,.15,0,0].entries()){
+    const depth=2.5+i/2,room=fl.rooms.push({dist:depth})-1;
+    visitGuardRoom(resumed,room);
+    near(vanguard(resumed),strength,'guard at depth '+depth);
+    visitGuardRoom(resumed,entrance);
+    near(vanguard(resumed),strength,'no recovery after depth '+depth);
+    fl.rooms.pop();
+  }
   check(S.waveIncome===5,'fixed income');
   return results.length;
 };

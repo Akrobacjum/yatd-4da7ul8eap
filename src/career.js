@@ -154,9 +154,22 @@
       reactions:['reakcję','reakcje','reakcji','reaction','reactions'],
     };
     const continuous=new Set(['loneTime','fearDealt','lostTime','splitTime','tormentG','satietyGain','essTithe','healed']);
+    // Keep introductory, scarce and single-wave objectives intact. For
+    // cumulative tiers II to IV aim at +10%, +12% and +14%. Prefer round
+    // targets within the band. At 12 events, one extra is kinder than two.
+    function careerGoal(base,tier,best) {
+      if(best||tier===1||base<7)return base;
+      const target=base*(106+2*tier)/100;
+      const step=base>=10000?500:base>=1000?100:base>=200?25:base>=50?5:1;
+      const low=Math.ceil(base*110/100),high=Math.floor(base*115/100);
+      const first=Math.ceil(low/step),last=Math.floor(high/step);
+      if(first<=last)return step*Math.min(last,Math.max(first,Math.round(target/step)));
+      return Math.min(high,Math.max(low,Math.round(target)));
+    }
     function series(key,thresholds,value,name,text,{best=false,ruby=false,full=false,fractional=continuous.has(value)}={}) {
       const count=typeof value==='function'?value:s=>s[value];
-      thresholds.forEach((goal,i)=>{
+      thresholds.forEach((legacyGoal,i)=>{
+        const goal=careerGoal(legacyGoal,i+1,best);
         const gem=i===3&&ruby;
         const desc=text.replace(/\{(\w+)\}/g, (_,k)=>{
           if(k==='n') return goal;
@@ -164,7 +177,7 @@
           return nWord(goal,...nouns[k]);
         });
         jobs.push({id:'c_'+key+'_'+(i+1),group,goal,reward:gem?0:[1,1,2,3][i],name:name+' '+['I','II','III','IV'][i],
-          desc,count,best,full,difficulty:i+1,ruby:gem,fractional});
+          desc,count,best,full,difficulty:i+1,ruby:gem,fractional,legacyGoal});
       });
     }
     const people=()=>fl.heroes||[];
@@ -394,13 +407,17 @@
     return jobs;
   })();
 
-  function ydReadCareer(raw,demo) {
+  function ydReadCareer(raw,demo,progressVersion) {
     const saved={};
+    const legacy=ydNat(progressVersion)<2;
     for (const q of YD_CAREER) {
       if (demo&&q.full) continue;
       const v=raw?.[q.id];
       const n=q.fractional&&Number.isFinite(v)&&v>0?v:ydNat(v);
-      if (n) saved[q.id]=Math.min(q.goal,n);
+      // Old ledgers capped counters at their former thresholds, even for
+      // rewards still waiting in the office. Carry those forward as ready
+      // without claiming them. Partial counters retain their exact value.
+      if (n) saved[q.id]=legacy&&q.legacyGoal&&n>=q.legacyGoal?q.goal:Math.min(q.goal,n);
     }
     return saved;
   }
@@ -429,14 +446,27 @@
   function ydCareerQuests(p,demo) {
     const claimed=new Set(p.claimed);
     const level=ydAccountProgress(p.xp).level;
+    // Account cosmetics unlock at the level itself. Only the currency
+    // reward needs a click. Keep the two original IDs and their payouts.
     const milestones=[
-      ['account_5',5,L('Mroźna pieczęć','Frost seal'),5,2],
-      ['account_10',10,L('Korona Overlorda','Crown of the Overlord'),0,4]
-    ].map(([id,goal,name,reward,difficulty])=>({
-      id,group:'account',name,goal,reward,difficulty,ruby:goal===10,done:claimed.has(id),
-      desc:L('Osiągnij '+goal+'. poziom konta.','Reach account level '+goal+'.'),
-      progress:Math.min(goal,level)
-    }));
+      [5,L('Mroźna pieczęć','Frost seal'),5,2],
+      [10,L('Korona Overlorda','Crown of the Overlord'),0,4],
+      [15,L('Ametystowe skrzydła','Amethyst wings'),8,3],
+      [20,L('Mosiężny zapalnik','Brass fuse'),0,4],
+      [25,L('Widmo za zasłoną','Beyond the veil'),11,3],
+      [30,L('Kły skarbca','Fangs of the vault'),0,4],
+      [35,L('Pośród cierni','Among thorns'),14,3],
+      [40,L('Żar otchłani','Infernal embers'),0,4],
+      [45,L('Rycerz świtu','Knight of dawn'),17,3],
+      [50,L('Rubinowe Serce','Ruby Heart'),0,4]
+    ].map(([goal,name,reward,difficulty])=>{
+      const id='account_'+goal;
+      const avatar=ydAvatarName(ydAvatarLevels.indexOf(goal)),frame=ydFrameName(ydFrameLevels.indexOf(goal));
+      const desc=L('Osiągnij '+goal+'. poziom konta. Odblokujesz portret „'+avatar+'” i ramkę „'+frame+'”.',
+        'Reach account level '+goal+' to unlock the '+avatar+' portrait and '+frame+' frame.');
+      return {id,group:'account',name,goal,reward,difficulty,ruby:reward===0,done:claimed.has(id),
+        desc,progress:Math.min(goal,level)};
+    });
     return YD_CAREER.filter(q=>!demo||!q.full).map(q=>{
       const {id,group,name,desc,goal,reward,difficulty,ruby}=q,done=claimed.has(id);
       return {id,group,name,desc,goal,reward,difficulty,ruby,done,progress:done?goal:Math.floor(p.career[id]||0)};

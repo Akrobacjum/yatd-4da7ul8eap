@@ -28,14 +28,32 @@ install = """window.stockShop = (expanded, gift, empty = false, offers = 6) => {
   run.shop.rune = offers===4 ? null : Object.keys(FAMILIES)[0];
   mods.titheChoice = gift === 4 ? 1 : 0;
   run.shop.runeDone = null;
+  // This gift came from a level gained during this wave. Leaving the
+  // Heart at level zero lets Fate String award another pick on the spot.
+  if (gift) {
+    run.heartLv = 2;
+    run.heartUpWave = run.wave;
+    run.satiety = heartLvAt(run.heartLv);
+  }
   run.heartPicks = gift ? [{lv:2}] : [];
   openModal({type:'shop'});
   return run.deck.length + run.stash.length;
 };
+window.stockCarriedGift = () => {
+  // A saved level-two pick from the previous wave *can* unlock a new
+  // gift. This deck spans six themes, enough for all 30 Satiety.
+  run.heartLv = 2;
+  run.heartUpWave = run.wave-1;
+  run.satiety = heartLvAt(3)-30;
+  run.heartPicks = [{lv:2,regrow:false,ids:['dhTuning','dhToken','dhToast']}];
+  openModal({type:'shop'});
+};
 window.marketStats = () => ({
   ids:run.shop.ids.slice(), free:run.freePicks, essence:fl.essence,
   rolls:run.shop.rerolls, rollPrice:rerollCost(), deck:[...run.deck], stash:[...run.stash],
-  gifts:run.heartPicks.length, price:run.shop.ids.map(id=>UPG[id] ? priceOf(UPG[id]) : null)
+  gifts:run.heartPicks.length, pending:run.heartPicks[0]?.lv, level:run.heartLv,
+  firstGift:run.heartPicks[0]?.ids?.[0], taken:fl.heartPick?.took,
+  price:run.shop.ids.map(id=>UPG[id] ? priceOf(UPG[id]) : null)
 });
 """
 test_layout = """() => {
@@ -246,9 +264,18 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
                 click('#heart-back')
         p.set_viewport_size(dict(width=390,height=844))
         p.wait_for_timeout(200)
-        assert stats()['gifts'] == 1
+        pending = stats()
+        assert pending['gifts'] == 1 and pending['pending'] == pending['level'] == 2
         drop('#heart-offer-0')
         assert stats()['gifts'] == 0
+        assert stats()['taken'] == pending['firstGift']
+        p.evaluate('stockShop(false,3,false,6);stockCarriedGift()')
+        p.locator('.deckp .slots[style*="grid-template-columns"]').wait_for()
+        assert stats()['firstGift'] == 'dhTuning'
+        drop('#heart-offer-0')
+        advanced = stats()
+        assert advanced['taken'] == 'dhTuning'
+        assert advanced['gifts'] == 1 and advanced['pending'] == advanced['level'] == 3, advanced
         assert not errors,errors
         print('PASS shop',lang,flush=True)
         p.close()

@@ -145,6 +145,7 @@
     const basePw = pw, boost = trapBoost(it), s0 = fl.prov || 0, k0 = fl.stats.kills;   // 1.16.1: s0 counts what this firing is worth (fl.score only moves when a chain is cashed in, so a card nearly always said 0)
     if (calmReady(it) && !opt.echo) floatTile(it.x, it.y, L('Cisza przed burzą ×', 'Calm before the storm ×') + fmt2(1 + mods.calmStorm).replace(/[.,]00$/, ''), '#ffd27a', 13, -1.4);
     pw *= boost * ydAlarmPower(it) * lvlPow(it) * kindPow(it) * mods.pactPower * skullK(it) * famK(it.type) * omenPow(it);   // upgrade level, 1.15: its komnata, and Krwawa umowa; 1.18: Mur z czaszek; 1.26: Runa rodu, omen
+    pw *= ydDbCast(it,opt) * ydDhCast(it,opt);
     if (TRAPS[it.type]) fl.fireN = (fl.fireN || 0) + 1;
     if (it.quick && !opt.echo) { it.quick = false; pw *= 1.5; floatTile(it.x, it.y, L('Szybki montaż ×1,5', 'Quick Assembly ×1.5'), '#ffd27a', 13, -1.2); }   // 1.18 Szybki montaż: built during the wave, its first shot +50%
     if (TRAPS[it.type]) it.lastFire = fl.time;
@@ -158,8 +159,9 @@
     // combo: a different trap within the window (on the combo clock, which waits while the party walks through empty rooms)
     if (fl.cclock - fl.lastTrapC < (fl.comboWinNow || S.comboWin)) { if ((fl.lastTrapType !== it.type || isRt(slotRoom(it.type, it.x, it.y), 'gears') || mods.sharedMech) && fl.combo < 7) { fl.combo++; comboOrbs(it.x, it.y); } }   // 1.10: in Zębatki the same trap again counts too   // only a different type builds combo (1.10: its orbs fly to the Combo box)
     else { if (fl.chain && fl.chain.trap) payChain(); fl.combo = 1; comboReset(); }   // 1.01: the old chain is cashed in before a new one starts
+    const dcFire = ydDcFire(it); pw *= dcFire.power;
     fl.lastTrapAt = fl.time; fl.lastTrapC = fl.cclock; fl.lastTrapType = it.type; fl.lastTrapRoom = slotRoom(it.type, it.x, it.y);
-    fl.comboWinNow = (S.comboWin + mods.rhythm) * (isRt(slotRoom(it.type, it.x, it.y), 'grotto') ? 1.5 : 1);   // Grota: the echo holds the combo longer; 1.18 Rytm lochu +1 s a copy
+    fl.comboWinNow = (S.comboWin + mods.rhythm + dcFire.time) * (isRt(slotRoom(it.type, it.x, it.y), 'grotto') ? 1.5 : 1);   // Grota: the echo holds the combo longer; 1.18 Rytm lochu +1 s a copy
     bt(it.type).fires++;
     fl.stats.maxCombo = Math.max(fl.stats.maxCombo, fl.combo);
     // 1.12 (author: combo should also make the traps hit and scare harder, so fewer, well grouped traps pay): the combo step
@@ -516,7 +518,7 @@
           (h.fooled || (h.fooled = new Set())).add(it); hit++;
           addFear(h, 10 * pw * cpow, 'falsedoor');
           if (t3B(it) && h.ldx != null && (h.ldx || h.ldy)) {   // B: Pętla: back the way he came
-            for (let k = 3; k >= 1; k--) { const tx = h.tx - h.ldx * k, ty = h.ty - h.ldy * k; if (walkable(tx, ty) && !heroBlock(h, tx, ty)) { h.x = h.tx = tx; h.y = h.ty = ty; h.nx = null; h.ny = null; h.prog = 0; h.path = []; h.room = roomOf(tx, ty); h.needPlan = true; break; } }
+            for (let k = 3; k >= 1; k--) { const tx = h.tx - h.ldx * k, ty = h.ty - h.ldy * k; if (walkable(tx, ty) && !heroBlock(h, tx, ty)) { h.x = h.tx = tx; h.y = h.ty = ty; h.nx = null; h.ny = null; h.prog = 0; h.path = []; visitGuardRoom(h, roomOf(tx, ty)); h.needPlan = true; break; } }
             floatHero(h, L('Pętla!', 'Loop!'), '#ecc65e', 13, -0.8);
           } else if (h !== leader() || !alive().some(o => o !== h)) { getLost(h, 'falsedoor'); h.fdLostUntil = fl.time + (t3(it) ? 18 : 12); floatHero(h, L('Zły skręt!', 'Wrong turn!'), '#ecc65e', 13, -0.8); }
           else { h.fdLostUntil = 0; floatHero(h, L('Zły skręt!', 'Wrong turn!'), '#ecc65e', 13, -0.8); h.needPlan = true; fl.party.detour = null; }
@@ -691,7 +693,7 @@
     if (!cages.length) return false;
     const c = cages.find(q => slotRoom('cage', q.x, q.y) === h.fallRoom) || pick(cages);
     h.x = c.x; h.y = c.y; h.tx = c.x; h.ty = c.y; h.nx = null; h.ny = null; h.prog = 0; h.gone = false; h.state = 'walk'; h.needPlan = true; h.deepFall = false;
-    h.room = roomOf(h.x, h.y); h.lost = false; h.noPathT = 0;
+    visitGuardRoom(h, roomOf(h.x, h.y)); h.lost = false; h.noPathT = 0;
     reveal(h);
     fl.stats.cellDrops = (fl.stats.cellDrops || 0) + 1; tl('ce', h.id, c.x, c.y);
     fire(c, 1);
@@ -719,7 +721,7 @@
     }
     if (!best) best = [fl.ent.x, fl.ent.y + 1];
     h.x = best[0]; h.y = best[1]; h.tx = h.x; h.ty = h.y; h.gone = false; h.state = 'walk'; h.needPlan = true;
-    h.room = roomOf(h.x, h.y);
+    visitGuardRoom(h, roomOf(h.x, h.y));
     reveal(h);
     h.lost = !!(L && (hdist(h, L) > 6 || isRt(h.room, 'fog'))); h.noPathT = 0;   // in the fog he has no idea where he is
     if (h.lost) { fl.stats.gotLost++; tl('lo', h.id, 'fall'); }
@@ -838,10 +840,11 @@
     if (m.hp <= 0) return;
     const r = roomOf(m.x, m.y);
     if (m.type === 'imp' && fl.time > (m.blinkCd || 0) && Math.random() < 0.5) { m.blinkCd = fl.time + 2; const R = fl.rooms[r]; if (R) { const t = pick(R.tiles); m.gx = t[0] + 0.5; m.gy = t[1] + 0.5; } floatTile(m.x, m.y, 'Teleport!', '#ff7a5a', 12, -0.8); return; }   // 1.26 Chochlik: half the hits miss as it blinks
-    if (by && !powerApplied && vanguard(by)) dmg *= 1.5;
+    if (by && !powerApplied) dmg *= vanguardAttack(by);
     dmg = guardMonster(m, dmg, by);
     if (m.type === 'skeleton' && t3B(m) && by && by.type !== 'mage') dmg *= 0.6;   // 1.26 B: Kościany pancerz (blades and arrows, not the fire)
     if ([...fl.items.values()].some(o => o.type === 'shaman' && t3(o) && o.hp > 0 && roomOf(o.x, o.y) === r)) dmg *= 0.7;   // Tarcza ducha
+    dmg = ydDbGuard(m,dmg,by);
     m.hp -= dmg;
     // Continuous melee ticks must leave enough time to see the attack pose.
     if (m.hitPoseWave !== run.wave || !(m.hitPoseUntil > fl.time) || m.hp <= 0) {
@@ -951,7 +954,7 @@
     const R = fl.rooms[pick(nb)], spots = R.tiles.filter(t => walkable(t[0], t[1]) && !heroBlock(h, t[0], t[1]));
     if (!spots.length) return;
     const t = pick(spots);
-    h.x = t[0]; h.y = t[1]; h.tx = t[0]; h.ty = t[1]; h.nx = null; h.ny = null; h.prog = 0; h.path = []; h.state = 'walk'; h.needPlan = true; h.room = roomOf(t[0], t[1]); h.foe = null;
+    h.x = t[0]; h.y = t[1]; h.tx = t[0]; h.ty = t[1]; h.nx = null; h.ny = null; h.prog = 0; h.path = []; h.state = 'walk'; h.needPlan = true; visitGuardRoom(h, roomOf(t[0], t[1])); h.foe = null;
     if (h !== leader() && Math.random() < (h.rank === 0 ? 0.7 : 0.4)) { h.lost = true; h.noPathT = 0; fl.stats.gotLost++; tl('lo', h.id, 'ogre'); }
     reveal(h); addFear(h, 12, 'ogre'); floatHero(h, L('Rzut!', 'Hurled!'), '#d99a6c', 14, -0.9); fl.stats.ogreThrows = (fl.stats.ogreThrows || 0) + 1;
   }
@@ -1033,7 +1036,7 @@
       attackers.forEach(h => {
         tacticalCue(h, 'strike', h.winded ? .85 : .55);
         const holy = h.type === 'paladin' && (FAMILY_OF[m.type] === 'undead' || FAMILY_OF[m.type] === 'demons');
-        dmgIn += h.T.dps * h.R.dps * (vanguard(h) ? 1.5 : 1) * (h.type === 'warrior' ? 1.4 : 1) * (holy ? 1.5 : 1) *
+        dmgIn += h.T.dps * h.R.dps * vanguardAttack(h) * (h.type === 'warrior' ? 1.4 : 1) * (holy ? 1.5 : 1) *
           (raging(h) ? 1.5 : 1) * vowK(h) * nemK(h, m) * (h.winded ? .68 : 1) *
           (1 + .25 * gearR(h, 'weapon') * itemPow(h)) * dt;
       });
@@ -1162,6 +1165,8 @@
   }
   // a reaction: the word, +0,3 Groza x depth (once a hero), an extra step of combo (once a firing)
   function reaction(h, k) {
+    ydDbReaction(h,k);
+    ydDhReaction(h);
     sfx(k);
     const R = REACTIONS[k], p = heroPos(h);
     addFloat(p.x, p.y - 0.4, R.name.toUpperCase() + '!', R.color, 18, -1.2);
@@ -1309,6 +1314,7 @@
   }
   // a monster knocked down: the new ones' last word (true: it stands again at once, no knock-down)
   function monsterDown(m, by) {
+    ydDbDown(m,by);
     if (m.type === 'skeleton' && (m.reN || 0) < (t3(m) ? 2 : 1) + (mods.bonesUp || 0) && !(by && (by.type === 'paladin' || by.type === 'priest' || (by.type === 'barbarian' && raging(by))))) {   // Składanie
       m.reN = (m.reN || 0) + 1; m.reAt = fl.time + 5; return false;
     }

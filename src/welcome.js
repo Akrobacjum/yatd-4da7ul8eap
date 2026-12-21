@@ -1,6 +1,6 @@
   // Changing the notice version publishes one message to existing players.
   // It is independent of tutorial progress, the save and sharing preferences.
-  const ydNoticeVersion='1.35.6', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  const ydNoticeVersion='1.35.7', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   function ydWelcome(card,enter){
     try{if(localStorage.getItem(ydNoticeKey)===ydNoticeVersion)return enter()}catch(_){}
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;

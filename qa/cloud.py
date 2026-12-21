@@ -144,7 +144,7 @@ def returning_player(phone):
     click(phone, 'yd-start')
     before = state(phone)
     assert before['run'] and before['run'] == before['raid']
-    assert before['wallet'] == [237, 8, 6750]
+    assert before['wallet'] == [237, 8, 13500]
     assert before['identity'] == dict(nick=NICK, avatar=7, frame=2)
     assert before['collection']['runes']['fire'] == 3 and before['claimed'] == ['first']
     return before
@@ -270,7 +270,7 @@ def test():
         desktop.context.set_offline(True)
         cloud.offline = True
         with desktop.expect_event('requestfailed', predicate=lambda r: r.url.endswith('/sync/v1')):
-            click(desktop, 'yd-profile', 'yd-frame-1', 'yd-profile-save')
+            click(desktop, 'yd-profile', 'yd-profile-frames', 'yd-frame-1', 'yd-profile-save')
         pending = state(desktop)
         assert pending['identity']['frame'] == 1 and pending['link']['dirty']
         assert len(cloud.versions) == 2 and cloud.versions[-1]['data']['office']['identity']['frame'] == 2

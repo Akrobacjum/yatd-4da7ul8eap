@@ -82,14 +82,29 @@ window.heartRules=(legacy)=>{
     dismiss();afterSummary();dismiss();
     ok(run.wave===2&&fl.phase==='build'&&hungerNeed(2)>0,'first to second wave transition');
   });
-  for(const n of [1,2])scenario('crystal extraction '+n,()=>{
+  for(const [n,mode,burn,fear,repel] of [
+    [1,'campaign',5,.15,false],[2,'campaign',5,.04,false],
+    [1,'tutorial',5,.30,true],[2,'tutorial',8,.06,false],[5,'tutorial',5,.04,false],
+    [1,'demo',5,.30,true],[2,'demo',5,.06,false],
+    [2,'heartcry',5,.08,false]
+  ])scenario('Heart extraction '+mode+' '+n,()=>{
     build(n);launch();
-    const thief=hero();
-    thief.state='boss';thief.plan='assault';thief.needPlan=false;
-    fl.party.plan='assault';fl.party.steal=stealNeed()-.01;
+    run.tutorial=mode==='tutorial';run.yd.demo=mode==='demo';
+    if(mode==='heartcry')mods.heartCry=.04;
+    const thief=hero(),label=mode+' wave '+n;
+    thief.state='boss';thief.plan='assault';thief.needPlan=false;thief.phobia=null;
+    fl.party.plan='assault';fl.party.thinkT=2;
+    const hp=thief.hp;
     step(.05);
-    ok(n===1 ? fl.stats.repelled===1&&!carrierOf()&&thief.fleeing :
-      carrierOf()===thief&&fl.stats.crystalTaken===1,'first-wave protection ends on wave two '+n);
+    ok(close(hp-thief.hp,burn*.05),'Heart damage '+label);
+    const action=el('button');
+    ydChaseLabel(action);
+    ok((action.dataset.chase==='pry')===!repel,'theft warning '+label);
+    ok(close(fl.stats.fearSrc[n===1?'heart':'heartcry'],thief.courage*.05*fear),'Heart fear '+label);
+    fl.party.steal=stealNeed()-.01;
+    step(.05);
+    ok(repel ? fl.stats.repelled===1&&!carrierOf()&&thief.fleeing :
+      carrierOf()===thief&&fl.stats.crystalTaken===1,'Heart extraction '+label);
   });
   scenario('card effects',()=>{
     build(10);

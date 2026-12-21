@@ -43,6 +43,10 @@
       'Karty w talii działają stale, jednorazowe od razu po zdobyciu. Drugi egzemplarz zwykłej karty wzmacnia ją przez fuzję. Za każdy poziom Serca wybierasz w sklepie darmowy Dar, który nie zajmuje miejsca w talii.',
       'Deck cards stay active, while instant cards take effect on pickup. A second copy of a regular card fuses with the first. Each Heart level gives you a free Gift at the shop that takes no deck slot.'
     ),ydPixelIcon('deck'));
+    row(L('Motywy kart','Card themes'),L(
+      'Przytrzymaj kartę, żeby sprawdzić jej motyw. W kampanii wśród ofert częściej trafisz na pasującą kartę lub fuzję. Wypróbuj Czułą ranę i Wahadło głodu. Po 10 s udręki bohater odzyska część PŻ, a jeśli wytrzyma 15 s, nakarmi Serce.',
+      'Hold a card to see its theme. Campaign offers favour matching themes and fusions. Pair Tender Wound with Hunger Pendulum. A hero heals after 10 s of torment and feeds the Heart if they last 15 s.'
+    ),ydPixelIcon('deck'));
     row(L('Runy rodów','Family runes'),L(
       'Runa ze sklepu wzmacnia całą rodzinę od razu, aż do V poziomu. Runa Bestii przyda się zarówno pająkom, jak i Sieciom.',
       'A shop rune immediately strengthens a whole family, up to level V. A Beasts rune benefits both spiders and Webs.'

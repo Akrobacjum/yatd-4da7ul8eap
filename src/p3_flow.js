@@ -125,6 +125,7 @@
     if (before + 1e-8 < TORMENT_GOAL_SECONDS && h.tormentTime + 1e-8 >= TORMENT_GOAL_SECONDS) {
       fl.stats.tormented = (fl.stats.tormented || 0) + 1;
     }
+    ydDhTick(h,before);
   }
   function tormentDread(h, g) {
     const extra = g * tormentBonus(h);
@@ -133,6 +134,7 @@
   }
   function addPts(g, stat, h) {
     if (!(g > 0) || !fl) return 0;
+    g = ydDcDread(g,stat,h);
     const cm = 1 + 0.25 * (comboNow() - 1), mx = essMultNow();
     const e = g * greedE(fl.greed) * cm * mods.regen * S.essK * mx;   // 1.26: the multipliers (essMultNow), Krezus (greedE)
     fl.base += g;
@@ -198,7 +200,7 @@
     fl.threatDirty = true; fl.knowDirty = true; alive().forEach(o => { o.needPlan = true; });
     return true;
   }
-  function heartFull(need) { fl.fed = need; fl.fedAt = fl.time; tl('hg', 'full', need); floatTile(fl.heart.x, fl.heart.y, L('Serce syte!', 'Heart full!'), '#ff9aa4', 16, -1.4); }
+  function heartFull(need) { fl.fed = need; fl.fedAt = fl.time; tl('hg', 'full', need); ydDhFull(); floatTile(fl.heart.x, fl.heart.y, L('Serce syte!', 'Heart full!'), '#ff9aa4', 16, -1.4); }
   // the chain ends: a trap chain when the combo clock runs out, a chain without a trap after 1,2 s without Groza (at most 4 s)
   function chainTick() {
     const C = fl.chain; if (!C) return;
@@ -224,6 +226,7 @@
     fl.lastPay = { g: C.g, greed: C.greed, cm: C.cm, e, t: fl.time, n: ++payN };
     if (C.cm > 1 || e >= 1) tl('cp', Math.round(C.g * 100) / 100, Math.round(C.cm * 100) / 100, Math.round(e * 10) / 10);
     essIn(e - pre, C.who, tLive);
+    ydDhChain(C,e);
     if (mods.bloodflow && C.cm >= 2 - 1e-9 && hungerNeed(run.wave) > 0 && fl.fed >= hungerNeed(run.wave) - 1e-6) satietyAdd(mods.bloodflow, 'bloodflow');   // 1.26 Krwiobieg
     if (e >= 1) tutPop('pay');
     return e;
@@ -440,7 +443,7 @@
 
   /* ================= run flow ================= */
   function freshMods() {
-    return { spikeDmg: 1, cooldown: 1, powderR: 1, webDur: 1, greedMult: 1, depthBonus: 0, lootTrap: 0, monster: 1, disarm: 1, arrowBurn: false,
+    return { ...ydCardCounters, spikeDmg: 1, cooldown: 1, powderR: 1, webDur: 1, greedMult: 1, depthBonus: 0, lootTrap: 0, monster: 1, disarm: 1, arrowBurn: false,
       gateDur: 1, gateUses: 3, gateCrush: 1, mimicDmg: 1, fireDmg: 1, regen: 1, loneMult: 1, soulMult: 1, lostMult: 1, itemPower: 1,
       fearMult: 1, scareMult: 1, rumorKeep: 1, falseTrails: false, crystalPts: 0, carrierSlow: 1, carrierFear: 0, income: 0, digDiscount: 0,
       greedStart: 0, fallTime: 5, fallDmg: 1, cageTime: 1, cageFear: 1, spiderNest: false, ghostAura: 1, ghostPriestOnly: false, portraitR: 4, portraitFear: 1,
@@ -482,7 +485,7 @@
   }
   const copyOk = v => !!v && v.kind === 'card' && !v.unique && v.id !== 'copyist' && v.id !== 'soulmirror' && v.group !== 'heart';   // 1.26 (1.27.5: not a Heart's Gift card)
   const copyTarget = id => { const i = run.deck.indexOf(id); const t = id === 'copyist' ? run.deck[i + 1] : id === 'soulmirror' ? run.deck[0] : null; return t && copyOk(UPG[t]) ? t : null; };
-  const fuseElems = u => [u.id, typeof u.req === 'string' ? u.req : null].filter(t => t && ITEMS[t] && (TRAPS[t] || MONSTERS[t]));   // 1.24: the element(s) a card names
+  const fuseElems = u => u.addon ? [] : [u.id, typeof u.req === 'string' ? u.req : null].filter(t => t && ITEMS[t] && (TRAPS[t] || MONSTERS[t]));   // 1.24: the element(s) a card names
   const fuseGroup = u => fuseElems(u).length ? 'named' : FUSE_GROUP[u.id] || 'power';   // 1.24
   const fusePow = u => FUSE_POW * (FUSE_K[fuseGroup(u)] || 1);   // 1.24: 2,5, 2,75 (power) or 3,125 (hero)
   const fuseText = u => L('★ Połączona: działa jak ', '★ Fused: works like ') + fmt2(FUSE_POW).replace(/[.,]?0+$/, '') + L(' kopii, ', ' copies, ') + FUSE_TEXT[fuseGroup(u)](fuseElems(u).map(t => ITEMS[t].name).join(L(' i ', ' and '))) + '.';   // 1.24: the property line
@@ -532,6 +535,8 @@
       [L('Pozłacane pułapki', 'Gilded Traps'), mods.gilded * (fl ? [...fl.items.values()].filter(it => ACTIVE[it.type] && !it.temp && (it.lvl || 1) >= 2).length : 0)],
       [L('schowek', 'stash'), mods.stashGreed * ((run.stash || []).length)], [L('powracający', 'returning heroes'), mods.returnGreed * ((run.next || []).filter(e => e.returning).length)],
       [L('opowieści o skarbach', 'treasure tales'), run.greedNext || 0]];   // v15.1: the scared ones told the tavern about the gold they saw (this wave only)
+    ydDcGreedParts(parts);
+    ydDhGreedParts(parts);
     return parts.filter(p => Math.abs(p[1]) > 0.001);
   }
   const greedBonusNow = () => greedBonusParts().reduce((a, p) => a + p[1], 0);
@@ -821,7 +826,7 @@
     const nm = pre.nm || pick(pool.length ? pool : (female ? NAMES_F : NAMES_M)); used.add(nm[0]);
     const R = levelStats(lvl);
     const opening = openingStats(n);
-    // Keep the original value of each wound in the protected first wave.
+    // Keep the original value of each wound in the first wave.
     const hpK = atW(comboHp, earlyW(n)) * (n === 1 ? opening.hp : 1);
     const max = partyHeroHp(type, R.hp, n, boss);
     let trait = null;
@@ -1808,27 +1813,43 @@
   }
   // Each handoff starts a fresh three-second ramp. No passive HP drain.
   const crystalBurden = h => h.crystal && singleCampaign() ? clamp((fl.time - (h.crystalAt ?? fl.time)) / 3, 0, 1) : 0;
-  // Only the approach from the main entrance. No help during a chase.
-  function vanguardRule() {
-    return L('Od wejścia do końca pierwszej sąsiedniej komnaty bohaterowie odpierają ataki. Szyk nie działa przy strachu od 60%, podczas odwrotu ani w komnacie Serca. Wyłom omija szyk.',
-      'Heroes brace from the entrance through the first adjacent room. The guard stops at 60% fear, during a retreat or in the Heart chamber. A breach bypasses it.');
+  // The graph gives rooms whole depths and connecting halls half steps.
+  // Never divide by the deepest room: a new side branch must not strengthen
+  // heroes on an unchanged route. Each hero keeps their deepest visit.
+  const GUARD_STRENGTH = [1, .95, .90, .75, .60, .45, .30, .15, 0];
+  function visitGuardRoom(h, room) {
+    const previous = h.guardDepth ?? fl.rooms[h.room]?.dist ?? 0;
+    h.guardDepth = Math.max(previous, fl.rooms[room]?.dist || 0);
+    h.room = room;
   }
-  const vanguardStats = () => L('Szyk · −60% obrażeń od potworów, −25% od pułapek, +50% do ataku na potwory. Powtórne trafienia z kolców, strzał lub łucznika tego samego typu zadają tylko 15% obrażeń.',
-    'Guard · −60% damage from monsters, −25% from traps, +50% attack against monsters. Repeated spikes, arrow traps or archer hits of the same type deal only 15% damage.');
-  // Remember just the previous projectile or spike type. Alternating these
-  // attacks gets past the extra block. Melee ticks do not erase the memory.
-  function entryBlock(h, kind, type) {
+  function vanguard(h) {
+    // Older checkpoints only tracked whether the guard had already expired.
+    if (!campaignPressure() || fl.spawnAt === 'breach' || fl.stats.crystalTaken ||
+        h.pastEntry || exiting(h) || h.fear >= .6 * h.courage || !fl.rooms[h.room]) return 0;
+    const depth = Math.max(h.guardDepth || 0, fl.rooms[h.room].dist);
+    return GUARD_STRENGTH[Math.round(2 * depth)] || 0;
+  }
+  function vanguardRule() {
+    return L('Szyk słabnie z głębokością. Wejście ma głębokość 0, kolejna komnata 1, a korytarz między nimi 0,5. Na głębokościach 0, 1, 2, 3 i 4 siła szyku wynosi kolejno 100%, 90%, 60%, 30% i 0%. Cofanie się go nie odnawia. Wyłom, strach od 60%, odwrót i kradzież Serca wyłączają osłonę.',
+      'Guard weakens with depth. The entrance is at depth 0, the next room at 1 and the hall between them at 0.5. At depths 0, 1, 2, 3 and 4, guard strength is 100%, 90%, 60%, 30% and 0% respectively. Backtracking never restores it. A breach, 60% fear, retreat or Heart theft disables it.');
+  }
+  function vanguardStats(strength = 1) {
+    if (!strength) return L('Szyk · brak osłony. Rany dają 80% bazowej Grozy.', 'Guard · inactive. Wounds earn 80% of base Dread.');
+    const pct = (base, offset = 0) => dec(Math.round((offset + base * strength) * 100) / 100) + '%';
+    return L('Szyk ' + pct(100) + ' · −' + pct(60) + ' obrażeń od potworów, −' + pct(25) + ' od pułapek, +' + pct(50) + ' do ataku na potwory. Przy powtórzeniu kolców, strzał lub ostrzału łucznika osłona wynosi −' + pct(85) + ' zamiast zwykłej redukcji. Rany dają ' + pct(-30, 80) + ' bazowej Grozy.',
+      'Guard ' + pct(100) + ' · −' + pct(60) + ' damage from monsters, −' + pct(25) + ' from traps, +' + pct(50) + ' attack against monsters. Repeated spikes, arrow traps or archer shots get −' + pct(85) + ' damage instead of the usual reduction. Wounds earn ' + pct(-30, 80) + ' of base Dread.');
+  }
+  // Alternate spike and projectile types to bypass the special block.
+  // Melee does not erase the previous missile from the hero's memory.
+  function entryBlock(h, kind, type, strength = vanguard(h)) {
+    if (!strength) return 0;
     const missile = type === 'archer' || type === 'spikes' || type === 'arrows';
     const repeated = missile && h.frontHit === type;
     if (missile) h.frontHit = type;
-    if (repeated) return .85;
-    return kind === 'monster' || MONSTERS[type] ? .6 : .25;
+    const block = repeated ? .85 : (kind === 'monster' || MONSTERS[type] ? .6 : .25);
+    return strength * block;
   }
-  function vanguard(h) {
-    return campaignPressure() && fl.spawnAt !== 'breach' &&
-      !fl.stats.crystalTaken && !h.pastEntry && !exiting(h) && h.fear < .6 * h.courage &&
-      h.room !== fl.heart.room && fl.rooms[h.room]?.dist <= 1;
-  }
+  const vanguardAttack = h => 1 + .5 * vanguard(h);
   function damageRaw(h, amt, src, comboMult, struck) {
     if (fl.firing) markOuch(h, fl.firing);
     const kind = srcKind(src);
@@ -1863,14 +1884,18 @@
     if (dtp) { const tk = typeMult(h, dtp); amt *= tk; if (tk !== 1) revealPhys(h, dtp, tk); }
     if (dtp === 'pierce' && mods.tarSulfur && fl.time < (h.oilUntil || -1)) amt *= 1 + mods.tarSulfur;   // 1.26 Smoła i siarka
     if (dtp === 'shock') { const ar = gearR(h, 'armor'); if (ar) amt *= 1 + 0.05 * ar; }   // 1.26 (7.3): armour draws the lightning
+    amt = ydDbHit(h,amt,kind,src,dtp);
     if (dtp === 'blunt' && amt > 0 && fl.firing && kind === 'trap' && fl.phase === 'raid') amt = ydBluntHit(h, amt);
     if (dtp === 'fire' || dtp === 'shock') { amt = reactHit(h, amt, dtp, kind, src, struck); if (h.dead) return; }   // 1.26: Pożar, Detonacja, Porażenie
     const attr = tkey || (kind === 'monster' ? src.type : kind === 'burn' ? (h.burnBy || 'fire') : kind === 'loot' ? 'loot' : null);
-    if ((kind === 'monster' || kind === 'trap') && vanguard(h)) {
-      const prevented = amt * entryBlock(h, kind, src.type);
+    const guard = vanguard(h);
+    if ((kind === 'monster' || kind === 'trap') && guard) {
+      const prevented = amt * entryBlock(h, kind, src.type, guard);
       amt -= prevented;
       fl.stats.entryGuard = (fl.stats.entryGuard || 0) + prevented;
     }
+    amt = ydDhDamage(h,amt,kind);
+    amt = ydDfDamage(h,amt,kind,attr);
     const real = Math.min(h.hp + h.shield, amt);
     let rest = amt;
     if (h.shield > 0) { const ab = Math.min(h.shield, rest * (inB('acid', h.room) ? 0.5 : 1)); h.shield -= ab; rest -= ab; }   // acid eats through half of a ward
@@ -1912,14 +1937,14 @@
       }
     }
     const gmax = h.max / (h.hpK || 1);   // 1.12.1: Groza and the fear of a wound count against his HP without the 1.12 bonus (the bonus makes raids longer, not wounds cheaper)
-    const pain = campaignPressure() ? rest * (vanguard(h) ? .5 : .8) : real;
+    const pain = campaignPressure() ? rest * (.8 - .3 * guard) : real;
     let pts = pain / gmax * GZ.dmg * DMG_FACTOR[kind] * depthMult(h.room) * lootMult(h);   // v15: Groza against his max HP (gear-laden heroes bleed more); the combo is applied in addPts
     if (pts > 0 && h.hp < 0.3 * h.max && (kind === 'trap' || kind === 'loot' || kind === 'burn')) {
       fl.stats.edgePts += pts * 0.5; pts *= 1.5;
       if (fl.time - h.edgeAt > 1.5) { h.edgeAt = fl.time; floatHero(h, L('Na skraju!', 'On the edge!'), '#ff9a3c', 15, -0.9); }
     }
     if (pts > 0) {
-      const gz = tormentDread(h, pts); pts = addPts(gz, null, h);
+      const gz = tormentDread(h, ydDhDread(h,ydDfDread(h,pts,false),false)); pts = addPts(gz, null, h);
       if (attr) { const b = bt(attr); if (kind === 'monster') b.passivePts += pts; else b.pts += pts; }
       if (kind === 'trap' || kind === 'loot') { fl.stats.dmgPts += pts; h.accG = Math.max(0, (h.accG || 0) - gz); floatHero(h, '+' + fmtG(gz) + (h.alone ? L(h.female ? ' sama!' : ' sam!', ' alone!') : ''), h.alone ? '#e6dcff' : '#c3b2ff', 16); }   // 1.01: Groza over the hero; the Esencja comes when the combo ends
       else if (kind === 'burn') { fl.stats.dmgPts += pts; h.acc += pts; }
@@ -1972,13 +1997,15 @@
     if (fl.time < (h.reflectUntil || -1) && attr !== 'mirror' && amt >= 3) { amt *= 1.2; h.reflectUntil = -1; }   // 1.26 Lustro B: Odbicie (once, on a real scare; 1.26.1: not on a trickle)
     if (mods.deepsleep && attr && ACTIVE[attr] && h.state === 'rest' && isRt(h.room, 'haven')) amt *= 1 + mods.deepsleep;   // 1.18 Sen bez przebudzenia: from your traps and monsters, not his own nightmares
     amt *= phobiaMult(h, attr, src, dtp);   // v14: phobias (x2) and this wave's traumas (x1,5)
+    amt = ydDfFear(h,amt,attr,src);
+    amt = ydDhFear(h,amt,attr,src);
     if (attr) h.fearBy[attr] = (h.fearBy[attr] || 0) + amt; else if (src) h.fearBy[src] = (h.fearBy[src] || 0) + amt;
     if (attr && fl.firing && fl.firing.type === attr) { feltBy(h, amt / h.courage); grudgeAdd(h, fl.firing, amt / h.courage); }   // 1.05: what scared him (told in the tavern); 1.23: and where (a grudge)
     const sk = src || attr || 'other'; fl.stats.fearSrc[sk] = (fl.stats.fearSrc[sk] || 0) + amt;
     const before = h.fear;
     h.fear += amt;
     if (attr && ACTIVE[attr] && amt >= 0.08 * h.courage && h.bond && h.bond.type === 'rival') rivalScare(h);   // 1.24: his rival saw him scared
-    const pts = addPts(tormentDread(h, amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h)), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
+    const pts = addPts(tormentDread(h, ydDhDread(h,ydDfDread(h,amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h),true),true)), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
     if (attr) { const b = bt(attr); b.fear += amt; b.fearPts += pts; }
     // Grota: the scream echoes into the rooms and corridors next door (40%, and the echo does not echo again)
     if (src !== 'echo' && isRt(h.room, 'grotto')) { const nb = nbrRooms(h.room); alive().forEach(o => { if (o !== h && nb.includes(o.room)) addFear(o, raw * 0.4, attr, 'echo'); }); }
@@ -2006,6 +2033,8 @@
     if (nemHold(h)) return;   // 1.23: a Nemezis above 15% HP does not run from fear (nor from a heart that repels them)
     if (caged(h)) { freeCaged(h, false, 'panic'); say(h, pick(SAY.cageBreak), 4); }
     h.fleeing = true; h.needPlan = true; fl.stats.flees++; tl('fl', h.id); tutPop('flee');
+    ydDfFlee(h);
+    ydDhFlee(h);
     if (mods.fleeShock) alive().forEach(o => { if (o !== h && !o.fleeing && canHearShout(o, h)) addFear(o, mods.fleeShock * o.courage, null, 'screams'); });   // Krzyki w ścianach (1.18: who hears his shout, as for every other shout since 1.17)
     if (h.state === 'rest' || h.state === 'talk' || h.state === 'wait' || h.state === 'boss' || h.state === 'disarm' || h.state === 'free' || h.state === 'loot') { h.state = 'walk'; h.item = null; h.lootIt = null; }   // 1.20: loot
     say(h, pick(h.trait === 'coward' ? SAY.cowardRun : SAY.flee), 4, 2);
@@ -2293,7 +2322,7 @@
     const kind = LOOT_KIND[it.type], r = ITEMS[it.type].rarity || 1, body = it.body != null;
     const g = body ? LOOT_GREED.body[0] * mods.greedMult / (1 + 0.15 * fl.stats.lootSeen) :
       LOOT_GREED[kind][0] * mods.greedMult * (isRt(roomOf(it.x, it.y), 'vault') ? 2 : 1) * (kind === 'gold' ? 1 + mods.goldDust : 1) * (kind === 'relic' && mods.reliquary ? 1.5 : 1) / (1 + 0.15 * fl.stats.lootSeen);
-    const dg = addGreed(g * famK(it.type) * (dreamLoot(it) ? 1.5 : 1)); greedOrbs(it.x, it.y, dg); fl.stats.lootSeen++; tl('ls', it.x, it.y, r);   // 1.26: Runa rodu (Skarby)
+    const dg = addGreed(g * ydDcSight(it,by,kind) * famK(it.type) * (dreamLoot(it) ? 1.5 : 1)); greedOrbs(it.x, it.y, dg); fl.stats.lootSeen++; tl('ls', it.x, it.y, r);   // 1.26: Runa rodu (Skarby)
     if (body) fl.stats.greedBody = (fl.stats.greedBody || 0) + dg;
     floatTile(it.x, it.y, L('Chciwość ×', 'Greed ×') + fmt2(fl.greed), '#f2b94b', 14, -0.6, 'greed');
     if (!by) return;

@@ -66,7 +66,9 @@
     const ink='#0b0914', night='#171624', umber='#5b3131', bronze='#ac6537', gilt='#efb64f', leaf='#fff4ac';
     const steel='#53617a', silver='#adbdca', ivory='#fff3db', ruby='#dd2c43';
     function paint(id,tall,rune,fused=false) {
-      const entry=(rune?runes:plates)[id];
+      // The new cards carry their own illustration brief alongside the effect.
+      // Keep the rune namespace separate, even when a card has the same id.
+      const entry=rune?runes[id]:UPG[id]?.plate||plates[id];
       if(!entry)return null;
       const [color,scene,focus,prop]=entry.split(' '), [dark,mid,hot,light]=pigments[color];
       const seed=ART.hash((rune?'rune:':'plate:')+id),R=ART.rnd(seed);
@@ -138,6 +140,59 @@
       function scenery(s){
         switch(s){
           case 'seal':seal();break;
+          case 'vitrail':
+            // Stained glass rose, dark lead seams and a pointed arcade.
+            at(0,-16,1,()=>{
+              glow(0,0,66,light+'dc');oval(ink,0,0,43);
+              wheel(12,i=>{
+                poly(i%2?hot:mid,0,-38,-8,-32,-5,-22,0,-10,5,-22,8,-32);
+                poly(i%2?light:hot,0,-36,-4,-31,0,-16,4,-31);
+                line(ink,1,-7,-28,7,-28);facet(0,-39,2,gilt);
+              });
+              for (const z of [10,23,41])oval(bronze,0,0,z,z,1.3);
+              oval(gilt,0,0,9);oval(light,0,0,7);
+            });
+            twin(()=>{
+              for(let i=0;i<4;i++)at(9+i*18,23-i*i*3,1,()=>{
+                poly(ink,-10,80,-10,4,0,-14,10,4,10,80);
+                poly(mid,-7,80,-7,4,0,-10,7,4,7,80);
+                for(let j=0;j<7;j++)poly(j%2?light:hot,0,-5+j*12,5,j*12,0,5+j*12,-5,j*12);
+              });
+            });break;
+          case 'thorns':
+            twin(()=>{
+              for(let i=0;i<3;i++)at(15+i*19,0,1,()=>{
+                let x=0,y=78;
+                for(let j=0;j<12;j++){
+                  const dir=j%2?1:-1,nx=dir*(3+R()*7),ny=y-13;
+                  line(ink,7,x,y,nx,ny);line(mid,3,x-1,y,nx-1,ny);
+                  poly(ink,nx,ny-4,nx+dir*13,ny-9,nx,ny+6);
+                  line(hot,1,nx-1,ny+1,nx+dir*12,ny-9);
+                  x=nx;y=ny;
+                }
+              },-.18+i*.15);
+            });break;
+          case 'eclipse':
+            at(0,-11,1,()=>{
+              glow(0,0,62,hot);
+              wheel(36,i=>{
+                const r=38+R()*(i%3?8:27);
+                poly(hot+'bf',-4,-28,0,-r,4,-28);
+                line(light,1,0,-29,0,-r+4);
+              });
+              oval(light,0,0,32);oval(ink,1,-2,31);
+              oval(night,0,-3,27);star(-24,21,6);
+            });break;
+          case 'catacomb':
+            for(let j=-2;j<3;j++)for(let i=-3;i<=3;i++)
+              at(i*25+(j%2)*12,j*32,1,()=>{
+                oval(steel,0,-2,12,13);rect(steel,-12,-2,24,17);
+                oval(ink,0,-2,10,11);rect(ink,-10,-2,20,16);
+                if(R()>.22)at(0,2,.29,skull,R()*.55-.28);
+                else fire(0,10,11);
+                rect(ink,-13,13,26,4);rect(silver,-11,13,22,1);
+              });
+            rect(night+'77',-90,-89,180,190);break;
           case 'storm':
             twin(()=>{const p=[47,-85,24,-47,34,-42,8,-14,24,-18,-9,21,6,18,-20,53,-7,49,-29,90];
               line(hot+'79',6,...p);line(light,1.4,...p);line(hot,1,24,-47,12,-43,22,-40,1,-34)});break;
@@ -187,6 +242,7 @@
             for(let i=-6;i<=6;i++)for(let j=0,n=2+R()*11+Math.abs(i)*2;j<n;j++){
               const x=i*12+R()*2,y=62-j*4;rect(umber,x-6,y,14,4);rect(bronze,x-5,y,9,3);rect(gilt,x-4,y,3,2);oval(gilt,x+1,y-1,6,1)
             }break;
+          default:throw new Error('Unpainted card scene '+s+' ('+id+')');
         }
       }
       // The light always comes from above left. Coloured reflections from the
@@ -306,6 +362,130 @@
       }
       function image(name){
         switch(name){
+          case 'reliquary':
+            // A chapel in miniature with the living Heart suspended inside.
+            poly(ink,-31,30,-31,-10,-14,-24,0,-41,14,-24,31,-10,31,30);
+            poly(umber,-26,24,-26,-9,0,-35,26,-9,26,24);
+            poly(night,-22,24,-22,-9,0,-30,22,-9,22,24);
+            glow(0,-2,31,hot+'de');
+            twin(()=>{
+              line(gilt,2,0,-35,13,-21,28,-10);
+              line(leaf,1,1,-29,22,-9);
+              band(23,-10,7,38);band(21,-12,11,5);band(21,19,11,5);
+              poly(ink,20,-11,27,-32,33,-11);poly(gilt,22,-12,27,-27,30,-12);
+              facet(26,-10,5);rivet(26,3);rivet(26,11);
+            });
+            facet(0,-31,7,ruby,leaf);star(-2,-33,4);
+            ydLivingHeart(g,0,2,39,.63);
+            band(-29,21,58);band(-34,27,68);band(-37,33,74);
+            twin(()=>{line(gilt,2,0,25,11,18,16,19,21,14);facet(17,26,3)});
+            facet(0,27,9);star(-26,23,4);break;
+          case 'hourglass':
+            at(0,0,.98,()=>{
+              twin(()=>{
+                for(const dy of [-1,1])at(0,0,1,()=>{
+                  g.scale(1,dy);
+                  poly(ink,-1,0,19,16,21,29,-1,29);
+                  poly(dark,-1,0,17,17,19,27,-1,27);
+                  line(silver,1.2,2,0,18,17,19,27);
+                  line(ivory,1,11,12,16,18,16,22);
+                });
+                band(22,-30,4,60);facet(24,0,4,ruby,leaf);
+              });
+              poly(ruby,-16,-18,16,-18,1,-1,-1,-1);
+              oval('#ff9164',0,-18,16,2);line('#ffe0a2',1,-12,-18,-3,-18);
+              poly(ruby,-18,27,-16,23,0,17,16,23,18,27);
+              line('#ff8c77',1.8,-16,23,0,17,15,23);
+              rect(ruby,-1,-2,2,13);oval('#ff8766',0,13,1.7,2);
+              for(const y of [-34,27]){band(-30,y,60,7);facet(0,y+3,4,ruby,ivory)}
+              star(-23,-28,5);star(0,15,4)
+            },.16);break;
+          case 'lantern':
+            oval(ink,0,-29,9,12,7);oval(gilt,0,-29,9,12,3);
+            poly(ink,-25,-14,-6,-32,6,-32,25,-14,19,28,-19,28);
+            poly(bronze,-22,-14,-6,-29,6,-29,22,-14,16,25,-16,25);
+            poly(gilt,-18,-14,-5,-28,0,-28,-5,-14);
+            poly(night,-19,-12,19,-12,13,25,-13,25);
+            glow(0,5,39,hot);
+            poly(light,-12,3,-7,-4,-1,-9,-2,-1,5,-4,12,4,12,13,8,19,4,15,0,21,-4,17,-8,20,-12,13);
+            twin(()=>{
+              poly(ink,2,7,9,3,7,10,3,11);
+              line(leaf,1,20,-10,15,23);
+              line(gilt,2,23,-14,26,-7,22,8,19,21);
+              facet(21,-13,3);
+            });
+            band(-23,-16,46);band(-19,22,38);band(-23,28,46);
+            facet(0,-13,5);facet(0,28,6);star(-16,14,4);break;
+          case 'thornheart':
+            wheel(14,i=>{
+              const h=i%2?40:48;
+              poly(ink,-6,-23,6,-h,5,-16);
+              poly(gilt,-4,-23,5,-h+4,0,-21);
+              line(leaf,1,-3,-25,4,-h+6)
+            });
+            ydLivingHeart(g,0,1,61,.81);
+            for(let i=0;i<2;i++)at(0,3,.98,()=>{
+              line(ink,7,-34,-10,-17,-2,4,1,18,0,34,-8);
+              line(bronze,4,-34,-10,-17,-2,4,1,18,0,34,-8);
+              line(gilt,1,-33,-11,-17,-3,4,0,18,-1,33,-9);
+              for(let j=-2;j<=2;j++){
+                const x=j*13,y=1-j*j*1.35,d=j%2?1:-1;
+                poly(ink,x-5,y,x+7,y-14*d,x+2,y);
+                poly(gilt,x-3,y,x+6,y-12*d,x,y)
+              }
+            },i?.43:-.43);
+            star(-18,-5,4);break;
+          case 'wingheart':
+            twin(()=>{
+              poly(ink,7,-6,26,-30,31,-39,31,-29,48,-34,43,-17,50,5,38,1,32,12,21,10,16,24,7,14);
+              poly(dark,12,-5,27,-26,45,-31,40,-16,46,0,37,-2,31,8,21,7,17,18,9,11);
+              poly(mid,17,-8,28,-24,43,-29,38,-21,38,-5,32,2,31,-14,27,-20,25,1);
+              line(hot,1.7,10,-4,28,-27,43,-31);line(light,1,11,-5,27,-27,30,-36);
+              line(hot,1.5,31,9,31,-11,28,-26,36,-20,47,1);
+              facet(28,-26,3);
+            });
+            glow(0,3,23,'#ec314d');ydLivingHeart(g,0,5,44,.7);
+            star(-11,-5,4);break;
+          case 'key':
+            at(0,0,1,()=>{
+              for(const y of [-20,9,16,24])band(0,y,16,5);
+              rect(ink,-5,-11,10,49);band(-3,-8,6,43);
+              for(const y of [-6,0,29])band(-7,y,14,4);
+              twin(()=>{
+                oval(ink,8,-22,10,10,9);oval(gilt,8,-22,10,10,5);
+                oval(leaf,8,-23,10,10,1);facet(17,-23,4)
+              });
+              facet(0,-22,8,ruby,leaf);facet(0,-37,4);
+              star(-14,-29,6);star(10,26,3)
+            },.7);break;
+          case 'mask':
+            oval(ink,0,-5,25,28);oval(steel,0,-5,23,26);
+            twin(()=>{
+              poly(ink,0,-30,18,-18,36,-33,27,0,14,14,10,26,0,35);
+              poly(ivory,0,-27,18,-14,33,-28,24,-1,12,13,9,25,0,31);
+              poly(silver,0,-27,9,-19,15,-14,20,-14,26,-17,19,-8,6,-7);
+              poly(steel,2,30,3,9,12,3,21,0,8,16,8,24);
+              poly(ink,2,-4,22,-12,15,0,6,2);
+              glow(11,-4,10,hot);poly(light,5,-4,18,-9,11,-2,6,0);
+              line(ink,1,13,1,9,9,12,8,8,19);line(bronze,2,0,-10,11,-20,14,-27);
+            });
+            poly(ink,-4,13,0,10,4,13,0,25);
+            facet(0,-21,7);star(-1,-23,4);break;
+          case 'compass':
+            oval(ink,0,-32,8,10,6);oval(gilt,0,-32,8,10,3);
+            for(const [r,c] of [[35,ink],[32,bronze],[30,gilt],[28,ink],[24,dark]])oval(c,0,0,r);
+            wheel(32,i=>rect(i%4?gilt:ivory,-.6,-29,1.2,i%4?4:6));
+            wheel(8,i=>{
+              const reach=i%2?16:24;
+              poly(bronze,-5,-4,0,-reach,5,-4);
+              poly(leaf,-5,-4,0,-reach,0,-4)
+            });
+            at(0,0,1,()=>{
+              poly(ink,-7,0,0,-32,7,0,0,32);
+              poly(ruby,-5,0,0,-29,5,0);poly(ivory,-5,0,0,29,5,0);
+              line('#ff9164',1,-4,-1,0,-26)
+            },.58);
+            facet(0,0,6);star(-22,-22,6);break;
           case 'chains':
             for(let i=-5;i<=5;i++)at(i*7,8-i*i*.6,.72,()=>{
               oval(ink,0,0,7,i%2?4:2,5);oval(silver,0,0,7,i%2?4:2,2);
@@ -376,15 +556,37 @@
             for(let i=0;i<10;i++)oval(light,R()*21-10,9+R()*15,R()*2);
             line(ivory,2,-17,16,-19,6,-15,-1,-7,-8,-7,-18);star(-15,1,6);glow(0,8,26,hot+'90');break;
           case 'book':case 'parchment':
+            if(id==='dcTriptych'){
+              for(const i of [-1,1,0])at(i*24,16-Math.abs(i)*4,1,()=>{
+                const tint=[silver,'#bc8ae8',gilt][i+1];
+                rect(ink,-15,-24,30,48);rect(tint,-14,-23,28,46);rect(night,-12,-21,24,42);
+                for(const y of [-15,15])line(tint,1,-9,y,-6,y+2,6,y+2,9,y);
+                facet(0,0,8,tint,leaf);star(-5,-6,3)
+              },i*.22);
+              break
+            }
             at(0,0,1,()=>{
               const paper=name==='parchment';
               rect(ink,-26,-33,52,66);rect(umber,-24,-31,48,62);rect('#e3ba84',-22,-29,41,57);
               for(let j=0;j<4;j++)rect(umber,-22,23+j*1.6,42,.7);
               if(paper){
-                for(let j=0;j<11;j++)rect(umber,-19,-24+j*4,14+R()*18,1);
-                line(umber,1,-14,20,-9,14,-11,22,1,16,-1,21,9,18);
+                if(id==='dcBlackMap'){
+                  line(umber,2,-14,17,-12,7,-4,4,-8,-6,5,-12,8,-17);
+                  for(const [x,y] of [[-13,17],[-4,4],[-8,-7]]){
+                    rect(umber,x-4,y-4,9,8);rect('#f4d492',x-2,y-2,5,4)
+                  }
+                  line(ruby,3,2,-22,13,-12);line(ruby,3,2,-12,13,-22);
+                }else if(id!=='dcBlank'){
+                  for(let j=0;j<11;j++)rect(umber,-19,-24+j*4,14+R()*18,1);
+                  line(umber,1,-14,20,-9,14,-11,22,1,16,-1,21,9,18)
+                }
                 band(-28,-33,55,7);band(-28,23,55,7);
-                oval(ruby,16,16,9);facet(16,16,5,umber,gilt)
+                oval(ruby,16,16,9);facet(16,16,5,umber,gilt);
+                if(id==='dcBlank'){
+                  poly(ink,-9,17,14,-14,22,-18,24,-29,41,-37,38,-21,31,-12,30,-8,17,-5,12,2,2,5);
+                  poly(silver,1,4,22,-23,39,-35,35,-20,26,-11,16,-8,10,1);
+                  line(ivory,1,-4,9,21,-17,33,-29);star(-8,15,4)
+                }
               }else{
                 rect(dark,-22,-30,46,54);rect(mid,-20,-27,40,47);rect(dark,-18,-25,36,43);
                 twin(()=>{band(-23,-31,13);band(-23,19,13)});band(-25,-30,6,58);
@@ -410,11 +612,20 @@
             for(let i=0;i<10;i++)at(R()*62-31,R()*54-27,.32+R()*.38,()=>image('coin'));
             image('coin');break;
           case 'coin':
+            if(focus==='coin'){
+              oval(ink,0,0,32);oval(bronze,0,0,30);oval(gilt,0,-1,28);oval(umber,0,-1,25);
+              wheel(20,i=>{line(leaf,1.2,0,-26,0,-23);if(i%2===0)facet(0,-22,2,gilt,leaf)});
+              star(-19,-20,8);star(28,6,5)
+            }
             oval(umber,0,2,18);oval(gilt,0,0,17);oval(bronze,0,0,14);oval(leaf,0,0,13,13,1);
             facet(0,0,8,gilt,leaf);star(-9,-12,5);break;
           case 'chest':case 'mimic':chest(name==='mimic');break;
           case 'gear':gear();break;
-          case 'gears':at(12,-10,.81,gear);at(-17,15,.63,gear,.3);break;
+          case 'gears':
+            if(prop==='crown'){
+              at(0,0,.68,gear);twin(()=>at(23,21,.49,gear,.3));
+            }else{at(12,-10,.81,gear);at(-17,15,.63,gear,.3)}
+            break;
           case 'clock':
             oval(ink,0,0,30);oval(gilt,0,0,28);oval(dark,0,0,25);oval(mid,0,0,18,18,1);
             wheel(12,i=>rect(i%3?gilt:leaf,-1,-24,2,i%3?3:6));
@@ -489,6 +700,22 @@
             for(let i=0;i<11;i++){rect(ink,-18-i*2,4+i*4,36+i*4,7);rect(i%2?steel:mid,-18-i*2,4+i*4,36+i*4,1.7)}
             actor('cultist',8,27,42,-1,'walk');break;
           case 'maze':
+            if(id==='dcCircle'){
+              // Ouroboros encircles the route. Scales run from the tail to the jaw.
+              oval(ink,0,0,36,36,19);
+              wheel(32,i=>{
+                const r=2+i*.2;
+                poly(hot,-6,-36-r,7,-36-r,11,-36,7,-36+r,-6,-36+r,-2,-36);
+                poly(mid,-6,-35-r,6,-35-r,9,-36,6,-37+r,-6,-37+r,-1,-36);
+                line(light,1,1,-37-r,5,-36-r,9,-36)
+              });
+              poly(ink,-18,-47,0,-45,15,-37,10,-33,1,-33,11,-30,4,-25,-14,-26);
+              poly(mid,-15,-44,0,-42,10,-37,2,-36,-4,-34,6,-29,-12,-28);
+              poly(hot,-16,-44,-1,-41,10,-37,-4,-39,-9,-38);
+              poly(ink,-12,-39,-2,-36,-6,-33,-9,-33);
+              oval(leaf,-7,-36.5,2,1.2);poly(ivory,2,-36,6,-36,3,-32);
+              star(-13,-42,4);g.scale(.52,.52)
+            }
             for(let i=0;i<4;i++){const a=35-i*8;line(ink,6,-a,5,-a,-a,a,-a,a,a,-a,a,-a,13);
               line(light,1,-a,5,-a,-a,a,-a,a,a,-a,a,-a,13)}
             actor('thief',5,18,37,1,'panic');break;
@@ -499,15 +726,47 @@
             actor('mage',0,34,41,-1,'walk');break;
           case 'mirrors':twin(()=>at(16,0,.69,()=>image('frame'),.27));break;
           case 'frame':
+            if(id==='dcTapestry'){
+              for(let i=-1;i<=1;i++)at(i*28,i?1:8,1,()=>{
+                const tint=[silver,gilt,'#9b69e6'][i+1];
+                poly(ink,-14,-30,14,-30,14,24,0,37,-14,24);
+                poly(tint,-12,-30,12,-30,12,23,0,34,-12,23);
+                poly(dark,-10,-28,10,-28,10,21,0,31,-10,21);
+                for(const y of [-18,16])line(tint,1,-9,y,0,y+3,9,y);
+                at(0,0,.34,()=>image(['gear','skull','flame'][i+1]));
+                facet(0,24,3,tint,leaf)
+              });
+              band(-43,-32,86,6);twin(()=>facet(41,-29,5));break
+            }
             oval(ink,0,0,30,39);oval(bronze,0,0,28,37);oval(gilt,0,0,26,34,.9);
             oval(dark,0,0,23,31);glow(-4,-6,25,mid);
             at(0,0,1,()=>{
               oval(ink,0,0,22,30,1);g.clip();
               if(id==='frames')return;
-              actor(id==='soulmirror'?'shade':id==='portrait'?'siren':'cultist',0,49,72,1,'idle')
+              if(id==='dhGlass'){
+                at(0,7,.6,()=>scenery('vitrail'));star(0,-2,12,leaf);return
+              }
+              const model=({soulmirror:'shade',portrait:'siren',dhEchoes:'warrior',dhMirror:'ghost'})[id]||'cultist';
+              actor(model,0,49,72,1,'idle')
             });
             wheel(4,i=>facet(0,i%2?-26:-34,5));line(leaf,1,-21,-19,-25,-7,-24,0);break;
-          case 'gaze':oval(ivory,0,0,18,9);oval(mid,0,0,9);oval(ink,0,0,5);oval(ivory,-4,-4,2);break;
+          case 'gaze':
+            if(focus==='gaze'){
+              // A single, gilded eye watches the second act.
+              wheel(16,i=>{
+                const y=i%2?-23:-30;
+                poly(ink,-6,-12,0,y-3,6,-12);
+                poly(gilt,-4,-13,0,y,4,-13);line(leaf,1,0,y+1,-2,-13)
+              });
+              twin(()=>{
+                poly(ink,-2,-20,15,-18,36,0,16,15,-2,19);
+                poly(bronze,-2,-16,14,-14,31,0,14,12,-2,16);
+                line(leaf,1,1,-17,14,-15,29,-2);
+                facet(31,0,5);facet(0,-24,5,ruby,leaf);
+              });
+              g.scale(1.34,1.34)
+            }
+            oval(ink,0,0,20,11);oval(ivory,0,0,18,9);oval(mid,0,0,9);oval(ink,0,0,5);oval(ivory,-4,-4,2);break;
           case 'scream':
             at(0,-7,1,skull);oval(umber,0,17,13,18);oval(ink,0,17,11,15);
             for(let i=-1;i<=1;i++)poly(ivory,i*6-3,5,i*6+3,5,i*6,11);
@@ -539,12 +798,21 @@
             for(const i of [-1,1])actor('bats',i*25,-10,30,i,'walk',i);
             actor('bats',0,46,76,1,'walk');break;
           case 'pack':case 'party':case 'panic':case 'army':case 'gang':case 'chorus':{
+            if(!tall&&name==='chorus')g.translate(0,8);
             const trio={
-              pack:['hound','hound','hound'],party:['mage','barbarian','paladin'],panic:['bard','priest','thief'],
+              pack:['hound','hound','hound'],party:prop==='crown'?['goblin','skeleton','imp']:['mage','barbarian','paladin'],panic:['bard','priest','thief'],
               army:['skeleton','skeleton','lich'],gang:['archer','shaman','goblin'],chorus:['ghost','ghost','shade']
             }[name];
             for(let i=0;i<3;i++)actor(trio[i],[25,-25,0][i],i===2?39:19,i===2?70:53,i===1?-1:1,
-              name==='panic'?'panic':i===2?'attack':'walk',i);break
+              name==='panic'?'panic':i===2?'attack':'walk',i);
+            if(id==='dcDrum'){
+              for(let i=0;i<5;i++)line(gilt+'b0',.85,-44,22+3*i,2,16+3*i,43,4+3*i);
+              for(let i=-1;i<=1;i++)at(i*24-2,24-i*8,1,()=>{
+                oval(ink,0,0,7,5);oval(gilt,0,0,5,3);line(ink,5,4,0,4,-16,11,-12);
+                line(leaf,2,4,1,4,-16,11,-12)
+              },-.2)
+            }
+            break
           }
           default:{
             if(!HEROES[name]&&!MONSTERS[name])throw new Error('Unpainted card subject '+name);
@@ -552,6 +820,75 @@
               ghost:'cast',goblin:'attack',demon:'attack',paladin:'block',ranger:'archery'})[name]||'idle';
             actor(name,0,spider?38:61,spider?74:94,seed%2?-1:1,pose)
           }
+        }
+      }
+      // Some gifts tell their story through two or more related emblems.
+      // All their layers share the same crop and shrink together on fusion.
+      function subject(){
+        const put=(name,x=0,y=0,z=1,a=0)=>at(x,y,z,()=>image(name),a);
+        switch(id){
+          case 'dhLantern':
+            put('stairs',-4,-9,1.08);put('lantern',11,-4,.71,-.11);break;
+          case 'dhTorch':
+            twin(()=>{fire(21,8,35);fire(15,-9,25)});
+            put('lantern',0,-2,.94);at(0,27,.56,skull);break;
+          case 'dhScent':
+            // A poisoned drop with a skull refracted in the liquid.
+            poly(ink,0,-41,-21,-9,-28,9,-23,27,-11,36,9,36,23,26,28,8,22,-9);
+            poly('#84162d',0,-36,-19,-7,-24,8,-20,24,-10,32,8,33,20,24,24,9,18,-7);
+            poly(ruby,0,-33,-17,-5,-22,8,-18,20,-7,26,7,23,17,7,13,-8);
+            line('#ffac84',2,-3,-23,-17,0,-18,10);star(-16,-1,6);
+            at(2,8,.56,skull);twin(()=>{oval(hot,31,-13,3);oval(light,28,-22,1)});
+            break;
+          case 'dhVow':
+            put('mask');put('chains',0,7,.91);break;
+          case 'dhRibs':case 'dhScream':
+            put(focus,0,-5,.92);
+            twin(()=>{
+              for(let i=0;i<5;i++){
+                const y=i*13-28,x=38-i*2;
+                const path=[x-6,y-9,x+5,y-3,x+6,y+3,x,y+11,x-13,y+15];
+                line(ink,8,...path);line('#b59782',5,...path);
+                line(ivory,2,x-6,y-10,x+5,y-4,x+5,y+3,x-1,y+10,x-14,y+14)
+              }
+            });break;
+          case 'dhNurse':
+            put('potion');ydLivingHeart(g,0,11,29,.48);break;
+          case 'dhWinding':
+            put('key',16,-17,.75,-.08);put('clock',-4,5);break;
+          case 'dhHour':
+            put('hourglass',-11,-3,.96);actor('hound',16,41,57,-1,'attack');break;
+          case 'dhRitual':
+            put('chalice',0,9,.95);
+            for(let i=-1;i<=1;i++)fire(17*i,-8,24-7*Math.abs(i));
+            break;
+          case 'dhFarewell':
+            put('wanderer',7,-4,1.24);put('mug',-15,11,.66,-.13);break;
+          case 'dhToll':
+            put('wingheart',0,-10,.9);put('bell',0,23,.59);break;
+          case 'dhConduct':
+            put('gear',0,0,.9);
+            at(0,0,1,()=>{
+              line(ink,5,0,33,0,-40);line(leaf,2.4,0,33,0,-40);
+              band(-4,12,8,23);facet(0,11,5,ruby);facet(0,35,5);star(0,-38,5)
+            },.68);
+            put('pulse',0,0,1);break;
+          case 'dhArtery':
+            actor('hound',0,41,81,-1,'attack');ydLivingHeart(g,9,2,43,.63);put('pulse',0,12);break;
+          case 'dhResonance':
+            twin(()=>{for(let i=0;i<4;i++){const y=-36+i*6;band(i*9+1,y,8,29-y);band(i*9,y,10,5)}});
+            band(-36,27,72);ydLivingHeart(g,0,0,41,.68);put('pulse',0,5);break;
+          case 'dhChain':
+            put('thornheart');put('chains',0,13,.95,.18);break;
+          case 'dhTuning':
+            put('fate');
+            for(let i=0;i<2;i++)at(0,0,1,()=>{
+              const thread=[-40,-23,-21,-8,0,2,20,7,41,11];
+              line(ink,4,...thread);line(ruby,2,...thread);
+              for(const x of [-35,36])facet(x,x<0?-19:10,4,ruby,leaf)
+            },i?-.65:.08);
+            star(-2,2,5);break;
+          default:put(focus)
         }
       }
       // The fusion property is the same one used by fuseApply. Its motif
@@ -678,9 +1015,18 @@
         glow(-4,-8,44,hot+'ae');
         if(rune){oval(ink,0,0,36);seal();glow(0,0,36,mid)}
         if(fusion)fusionScene(false);
-        at(0,prop?-5:0,rune?.78:fusion?.91:1,()=>image(focus));
+        if(id==='dfBleak')at(15,-3,1.4,()=>image(focus));
+        else if(id==='dbShepherd')at(-3,-13,.86,()=>image(focus));
+        else at(0,prop?-5:0,rune?.78:fusion?.91:1,subject);
         if(prop){
+          // Keep the eyes, faces and silhouettes clear in busy two-subject scenes.
           const position={
+            dbCoalition:[0,tall?-39:-32,.5],dbTriad:[0,-24,.64],
+            dbFleas:[22,20,.62],dbAsh:[0,-19,.61],dbShepherd:[19,19,.65],
+            dcFermata:[-24,13,.63],dcRansom:[-19,12,.64],
+            dhToken:[0,-5,.5],dhCoin:[0,-12,.57],dhToast:[-6,-20,.52],
+            dfBleak:[-19,4,.93],dfHounds:[18,-29,.75],dfOperaGlass:[0,26,.88]
+          }[id]||{
             crown:[0,-22,.69],slash:[0,0,1],teeth:[0,2,.75],gaze:[0,0,1],skull:[2,4,.48],
             wings:[0,0,1],chains:[0,5,1],gear:[-15,16,.47],
             bars:[0,0,.97],spikes:[0,31,.7],scythe:[11,0,1],pulse:[0,14,1],
@@ -703,7 +1049,10 @@
         });
         if(tall)at(56,135,1,()=>{
           twin(()=>{line(bronze,1,0,0,10,0,16,-4,36,-4);line(gilt,1,0,2,21,2,25,-1);facet(19,2,2)});
-          facet(0,0,6);star(0,-2,3)
+          if(!rune&&UPG[id]?.group==='heart'){
+            oval(ink,0,0,10);oval(bronze,0,0,9);oval(night,0,0,8);
+            ydLivingHeart(g,0,0,13,.5)
+          }else{facet(0,0,6);star(0,-2,3)}
         })
       }
       // A restrained six-bit finish keeps the small canvases in the world palette.

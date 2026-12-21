@@ -26,7 +26,7 @@
 .of-world canvas.of-dim{filter:brightness(.62)}
 .of-world .of-bridges{width:auto;height:auto;max-width:none;transform:none}
 .of-world .of-courier{width:76px;height:78px}
-.of-labels{inset:0}
+.of-labels{inset:0;will-change:transform;-webkit-tap-highlight-color:transparent}
 .of-labels button.of-door{display:flex;align-items:center;gap:6px;justify-content:center;position:absolute;pointer-events:auto;
   transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:clamp(15px,1.35vw,22px);color:#f4d8a4;background:linear-gradient(#28242bee,#0c101bee);padding:7px 15px;box-shadow:0 4px 12px #020209e3,inset 0 0 0 2px #0e0e16;border:1px solid #9a7a50;min-height:40px}
 .of-labels button.of-door svg{color:#d7ac6e;width:1em;height:1em}
@@ -403,7 +403,13 @@
 #card .of-orders button:disabled{opacity:.63}
 #card .of-balance{color:#e1c49c;font-size:15px;margin:0;text-align:center}
 #card .of-panel .of-pager:has(:nth-child(3)) button.of-walk{white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:14px}
-#card .of-panel .of-pager:has(:nth-child(3)) svg{display:none}
+/* A third exit is a branch. Keep the two directional controls on the rim. */
+#card .of-panel .of-pager #of-next{order:1}
+#card .of-panel .of-pager .of-walk-name{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+#card .of-panel .of-pager button.of-walk svg.yd-pixel{display:block;width:16px;height:16px;flex:none;margin-inline:2px;pointer-events:none}
+#card .of-panel .of-pager button.of-walk .of-arrow-right{transform:scaleX(-1)}
+#card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk{gap:2px;font-size:clamp(12px,1.3vw,15px)}
+#card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk svg.yd-pixel{margin:0;width:14px;height:14px}
 @media(max-height:460px),(max-width:360px) {
  #card .of-panel .of-projects button.yd-minor{font-size:14px;min-height:38px;padding:2px}
  #card .of-ledger{gap:4px}

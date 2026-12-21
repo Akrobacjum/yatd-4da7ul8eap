@@ -18,7 +18,7 @@ window.snapshotQA = (() => {
     await ydCardCollectionReady;
     dismiss(); userStarted=true;
     const p = ydReadProfile();
-    Object.assign(p,{coins:54,xp:1500,earnedRubies:4,claimed:['account_5']});
+    Object.assign(p,{coins:54,xp:3000,earnedRubies:4,claimed:['account_5']});
     ydUpdateIdentity({nick:'Łotrzyk',avatar:7,frame:1});
     localStorage.setItem('yatd-medals-v1','["panic"]');
     saveBest(166);
@@ -60,6 +60,7 @@ window.snapshotQA = (() => {
     ydUpdateIdentity({nick:'Drugi gracz'});
     const before = storage();
     for(const tamper of [
+      d=>d.office.progressVersion=99, d=>d.office.identity.avatar=19,
       d=>d.office.xp=-1, d=>d.v=2, d=>d.raid.wave++, d=>d.save.run.yd.demo=true,
       d=>d.save.run.next[0].nm[0]='<svg onload=alert(1)>',
       d=>d.save.run.layout.cells.__m[0][1].x1=2**40,
@@ -89,6 +90,14 @@ window.snapshotQA = (() => {
       finally {Storage.prototype.setItem=original}
       ok(rollback && before===storage() && ydReadProfile().identity.nick==='Drugi gracz','rollback '+fail);
     }
+    const legacy=copy(build);delete legacy.office.progressVersion;
+    legacy.office.xp=6750;legacy.office.identity.frame=2;
+    await ydApplySnapshot(legacy,link);
+    ok(ydReadProfile().identity.frame===2 && ydReadProfile().xp===13500,'old cloud profile');
+    const migrated=ydCloudSnapshot();
+    ok(migrated.office.progressVersion===2 && migrated.office.xp===13500,'migrated snapshot');
+    await ydApplySnapshot(migrated,link);
+    ok(ydReadProfile().xp===13500,'no repeated migration');
     await ydApplySnapshot(build,link);
     userStarted=true;
     ok(resumeRun() && fl.phase==='build','build resume');
@@ -111,7 +120,7 @@ window.snapshotQA = (() => {
     step(.05);
     fl.score=173;finishWave();
     const summary=ydCloudSnapshot();
-    ok(!summary.raid && summary.save.stage==='summary' && summary.office.xp===1673,'award');
+    ok(!summary.raid && summary.save.stage==='summary' && summary.office.xp===3173,'award');
     const {coins,xp}=summary.office;
     await ydApplySnapshot(summary,link);
     userStarted=true;

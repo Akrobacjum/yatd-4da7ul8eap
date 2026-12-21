@@ -32,6 +32,8 @@ def test():
                 assert p.locator('.yd-index').evaluate('e=>e.clientHeight>=120')
             def text():return p.locator('.yd-index').inner_text().lower()
             assert ('nakarm serce' if pl else 'feed the heart') in text()
+            for part in (['obrona serca','szyk bohaterów','cofanie się'] if pl else ['heart defence','hero guard','backtracking']):
+                assert part in text(),part
             for n in [3,2,1,5,4,0]:
                 p.tap('#section-'+str(n))
                 assert p.locator('#section-'+str(n)).get_attribute('aria-pressed')=='true'

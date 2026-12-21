@@ -77,10 +77,17 @@
   const ydProfileSource = new WeakMap();
   const YD_TORMENT_GOAL = 10;
   const ydNat = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
-  // Advancing from level L costs 150 L EXP. Invert the triangular sum
+  // The rate of earning XP stays at 1 per combat Essence. Only pre-1.35.7
+  // account totals are rescaled. Never rewrite a run receipt or wave score.
+  const YD_PROGRESS_VERSION=2;
+  function ydAccountXP(raw){
+    const value=ydNat(raw?.xp);
+    return raw?.progressVersion>=YD_PROGRESS_VERSION ? value : Math.min(Number.MAX_SAFE_INTEGER,value*2);
+  }
+  // Advancing from level L costs 300 L EXP. Invert the triangular sum
   // directly so an endless run can award several levels in the same wave.
   function ydAccountProgress(xp) {
-    const total = ydNat(xp), step = 150;
+    const total = ydNat(xp), step = 300;
     const level = Math.floor((1 + Math.sqrt(1 + 8 * Math.floor(total / step))) / 2);
     const required = step * level;
     return {level, current:total - required / 2 * (level - 1), required, total};
@@ -307,9 +314,10 @@
       }
     } catch (e) { persistent = false; }
     const owned = Array.isArray(raw.owned) ? raw.owned : [];
+    const xp=ydAccountXP(raw);
     const p = {
-      persistent, coins: ydNat(raw.coins), xp: ydNat(raw.xp),
-      identity:ydCleanIdentity(raw.identity,raw.xp),
+      persistent, coins: ydNat(raw.coins), xp, progressVersion:YD_PROGRESS_VERSION,
+      identity:ydCleanIdentity(raw.identity,xp),
       collection:ydEmptyCollection(), collectionImported:raw.collectionImported === true,
       // Local weekly rewards are separate from verified native purchases.
       earnedRubies: ydNat(raw.earnedRubies), bonusDay: ydNat(raw.bonusDay),
@@ -319,7 +327,7 @@
       waves: ydNat(raw.waves), kills: ydNat(raw.kills), fled: ydNat(raw.fled),
       // Preserve unfinished legacy credit once. Future kills remain a separate statistic.
       tormentProgress: Math.min(YD_TORMENT_GOAL, ydNat(raw.tormentProgress ?? raw.kills)),
-      career: ydReadCareer(raw.career,demo),
+      career: ydReadCareer(raw.career,demo,raw.progressVersion),
       claimed: Array.isArray(raw.claimed) ? raw.claimed.filter(q => typeof q === 'string') : [],
       receipts: Array.isArray(raw.receipts) ? raw.receipts.filter(r =>
         typeof r?.id === 'string' && ydNat(r.wave) > 0 && ydNat(r.total) === r.total).slice(-32) : []
@@ -784,6 +792,8 @@
     if (mode !== 'classic' && (u.id === 'gambler' || u.id === 'heartmem')) return false;
     const owns = live ? id => run.unlocked.has(id) : ydOwned;
     if (typeof u.req === 'string' && !owns(u.req)) return false;
+    if(u.needs&&!u.needs.some(owns))return false;
+    if(u.all&&!u.all.every(owns))return false;
     const need = CARD_NEEDS[u.id], extra = YD_EXTRA_NEEDS[u.id];
     if (need && !(CARD_ALL[u.id] ? need.every(owns) : need.some(owns))) return false;
     if (extra && !extra.some(owns)) return false;

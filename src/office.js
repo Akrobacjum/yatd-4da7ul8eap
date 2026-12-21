@@ -2910,23 +2910,32 @@
     const time=()=>still?1:performance.now()/1000-ydOfficeStart;
     let camera=null,flight=0,lastWidth=0,lastHeight=0,scaleMin=1,scaleMax=2;
     const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+    let labelScale=0,labelPlan=null,atlas=false;
     function setCamera(v) {
       camera=v;
       const {x,y,k}=v;
-      world.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')';
-      // A pinch or wheel zoom can reveal the entire plan without leaving
-      // the map. Collapse labels at that scale to keep room taps unobstructed.
-      const atlas=overview&&k<=scaleMin*1.12;
-      frame.classList.toggle('of-atlas',atlas);
+      const pan='translate3d('+x+'px,'+y+'px,0)';
+      world.style.transform=pan+' scale('+k+')';
+      const nextAtlas=overview&&k<=scaleMin*1.12;
+      if(atlas!==nextAtlas){
+        atlas=nextAtlas;
+        frame.classList.toggle('of-atlas',atlas);
+        labelScale=0;
+      }
       if(overview) {
+        // Pan all buttons as one layer. Keep text at screen size and
+        // recalculate local anchors only on zoom or floor plan changes.
+        labels.style.transform=pan;
+        if(labelScale===k&&labelPlan===plan)return;
+        labelScale=k;labelPlan=plan;
         for(const node of Object.values(wings)){
           const main=node.wing==='study',outer=node.page>0||node.wing==='club';
-          const px=x+k*(node.x+320),py=y+k*(node.y+250);
+          const px=k*(node.x+320),py=k*(node.y+250);
           const sx=Math.sign(node.x-600),sy=Math.sign(node.y-300);
           // Keep the five principal actions clear of one another at minimum zoom.
-
           const yNudge=k>.48?k*154:main?(atlas?0:k*145):outer?0:sy*(k*145+10);
-          node.label.hidden=outer?k<.34:atlas&&!main;
+          const hide=outer?k<.34:atlas&&!main;
+          if(node.label.hidden!==hide)node.label.hidden=hide;
           node.label.style.left=(px+(outer?0:sx*Math.max(0,58-k*467)))+'px';
           node.label.style.top=(py+yNudge)+'px';
         }
@@ -3013,8 +3022,13 @@
       if(!drag&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)return;
       drag=true;
       const a=midpoint();p.x=e.clientX;p.y=e.clientY;
-      const b=midpoint(),r=scene.getBoundingClientRect();
-      magnify(b.d/a.d,a.x-r.left,a.y-r.top,b.x-a.x,b.y-a.y);
+      const b=midpoint(),dx=b.x-a.x,dy=b.y-a.y;
+      if(a.d===b.d){
+        fly(bound(camera.x+dx,camera.y+dy,camera.k),false);
+        return;
+      }
+      const r=scene.getBoundingClientRect();
+      magnify(b.d/a.d,a.x-r.left,a.y-r.top,dx,dy);
     });
     for(const event of ['pointercancel','pointerup','lostpointercapture'])scene.addEventListener(event,e=>pointers.delete(e.pointerId));
     scene.addEventListener('wheel',e=>{
@@ -3148,8 +3162,14 @@
       for(const [i,dest] of exits.entries()){
         const next=wings[dest.id];
         const gate=ydButton(pager,i>1?'of-side-'+i:i?'of-next':'of-prev',next.hall?.name||L('Gabinet','Study'),()=>enter(dest.id),'of-walk');
-        gate.prepend(glyph(next.hall?.theme==='album'?'deck':next.wing));
-        gate.title=L('Przejdź do','Go to')+' · '+gate.textContent;
+        const name=gate.textContent;
+        gate.replaceChildren(el('span','of-walk-name',name));
+        if(i===0)gate.prepend(ydPixelIcon('roomArrow','of-arrow-left'));
+        if(i===1)gate.append(ydPixelIcon('roomArrow','of-arrow-right'));
+        const direction=i===0?L('Poprzednia komnata','Previous room'):
+          i===1?L('Następna komnata','Next room'):L('Boczna komnata','Side room');
+        gate.title=direction+' · '+name;
+        gate.setAttribute('aria-label',gate.title);
       }
       title.textContent=hall.name;
       if(node.unbuilt){

@@ -3435,7 +3435,7 @@
     if(h.crystal)sfx('boots');
     const P = fl.party;
     const r = roomOf(h.x, h.y), changed = r >= 0 && r !== h.enteredRoom;
-    if (r >= 0) { h.room = r; h.enteredRoom = r; if (fl.rooms[r]?.dist > 1) h.pastEntry = true; }
+    if (r >= 0) { visitGuardRoom(h, r); h.enteredRoom = r; }
     if (h.crystal) ydLeaveGate(h);
     reveal(h);
     if (changed) sawRoom(h, r);   // 1.17.1: what he sees as he walks in
@@ -3670,12 +3670,13 @@
     const P = fl.party;
     if (h.gone) { if (fl.time >= h.fallUntil) landFallen(h); return; }
     tormentTick(h, dt);
+    ydDfTick(h,dt);
     if (h.flash > 0) h.flash -= dt;
     h.accT += dt;
     if (h.accT >= 0.6) { if ((h.accG || 0) >= 0.1) floatHero(h, '+' + fmtG(h.accG), '#c3b2ff', 13); h.acc = 0; h.accG = 0; h.accT = 0; }   // 1.01: Groza (violet)
     if (h.bombAim && (h.state !== 'fight' || h.foe !== h.bombAim.target || !(h.foe?.hp > 60) || h.noItemUntil > fl.time || !h.inv.includes(h.bombAim.bomb))) h.bombAim = null;
     const ot = heroTile(h); h.tx = ot[0]; h.ty = ot[1];
-    const rr = roomOf(h.tx, h.ty); if (rr >= 0) { h.room = rr; if (fl.rooms[rr]?.dist > 1) h.pastEntry = true; }
+    const rr = roomOf(h.tx, h.ty); if (rr >= 0) visitGuardRoom(h, rr);
     terrainStatus(h, rr);
     statusTick(h, dt); if (h.dead) return;   // 1.26: bleeding, poison, plague, burning fear, oil, the end of a seduction
     heroResourceTick(h, dt);
@@ -3887,6 +3888,6 @@
     const spd = h.T.speed * h.R.speed * (h.winded ? .88 : 1) * (S.heroSpeed / 100) * slow * (fl.fearless ? 1.3 : 1) * dash * careful * sprint * bog * purse * load *
       (panicking(h) ? 1.2 : 1) * (h.fleeing ? 1.15 : 1) * (h.crystal ? (singleCampaign() ? .55 : .72) * mods.carrierSlow : 1) * (fl.time < P.rushUntil && !exiting(h) ? 1.25 : 1) * (fl.time < h.rageUntil ? 1.25 : 1) *
       (h.tap && !exiting(h) && roomOf(h.nx, h.ny) === h.tap.room ? 0.7 : 1) * escortPace(h);   // 1.28.1 (author): a crystal carrier x0,72 (was x0,9: 0,8 of it); 1.22: tapping the floor; a guard keeps the carrier's pace
-    h.prog += spd * dt;
+    h.prog += spd * dt * ydDfPace(h) * ydDhPace(h);
     if (h.prog >= 1) { h.ldx = h.nx - h.x; h.ldy = h.ny - h.y; h.slid = !!h.sliding; h.sliding = false; h.passing = null; h.x = h.nx; h.y = h.ny; h.nx = null; h.ny = null; h.prog = 0; onEnter(h); }
   }

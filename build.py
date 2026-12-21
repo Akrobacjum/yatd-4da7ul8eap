@@ -18,6 +18,11 @@ js='''window.YATD_LANG_DEFAULT=window.YATD_LANG_DEFAULT||(/^pl/i.test(navigator.
 window.YD={mode:'auto',demo:%s};
 '''%json.dumps(demo)
 js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','p7c_art.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])
+# Register the expansion before building the lookup table and localising cards.
+catalogue='\n'.join(read('cards_'+name+'.js') for name in ['expansion','fear','beasts','craft','heart'])
+marker='  const UPG = Object.fromEntries('
+assert js.count(marker)==1
+js=js.replace(marker,catalogue+'\n'+marker)
 modules='\n'.join(read(x) for x in [
     'p9_meta.js','p9_combat.js','effects.js','p9_suspend.js','rooms.js','heartroom.js',
     'level_art.js','trap_thumbs.js','monster_levels.js','hero_levels.js','action_art.js','characters.js','traps_art.js','office_mesh.js','office_models.js','office_door.js','office.js','profile_art.js','profile.js','career.js','contracts.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',

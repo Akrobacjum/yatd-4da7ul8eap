@@ -1,6 +1,8 @@
   // Names and appearances belong to the same ledger as account XP.
   // Never reuse the old playtest identity or feed these fields to reports.
-  const ydFrameLevels=[1,5,10];
+  const ydAccountMilestones=Array.from({length:10},(_,i)=>(i+1)*5);
+  const ydFrameLevels=[1,...ydAccountMilestones];
+  const ydAvatarLevels=[...Array(10).fill(1),...ydAccountMilestones];
   const ydNickSegments=globalThis.Intl?.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
   function ydNickname(raw,typing=false){
     if(typeof raw!=='string')return '';
@@ -14,8 +16,9 @@
   }
   function ydCleanIdentity(raw,xp){
     const avatar=ydNat(raw?.avatar), frame=ydNat(raw?.frame);
-    return {nick:ydNickname(raw?.nick),avatar:avatar<10?avatar:0,
-      frame:ydFrameLevels[frame]<=ydAccountProgress(xp).level?frame:0};
+    const level=ydAccountProgress(xp).level;
+    return {nick:ydNickname(raw?.nick),avatar:ydAvatarLevels[avatar]<=level?avatar:0,
+      frame:ydFrameLevels[frame]<=level?frame:0};
   }
   function ydUpdateIdentity(changes){
     const demo=!!window.YD.demo,p=ydAlbumOwner(demo);
@@ -147,41 +150,66 @@
       document.addEventListener('yd-cloud-change',showGuide);
     }
     bio.append(portrait,line,total,guide);
+    const tabs=el('div','profile-tabs'),chosen=el('div','profile-choice');
     const avatars=el('div','profile-avatars'),frames=el('div','profile-frames');
-    const title=el('div','profile-choice',L('Awatar','Avatar')),chosen=el('strong');
-    chosen.setAttribute('aria-live','polite');title.append(chosen);
-    const frameLabel=el('div','profile-choice',L('Ramka','Frame'));
-    for(const [box,text] of [[avatars,L('Awatar','Avatar')],[frames,L('Ramka','Frame')]]){
-      box.setAttribute('role','group');box.setAttribute('aria-label',text);
+    tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',L('Wygląd','Appearance'));
+    chosen.setAttribute('aria-live','polite');
+    const panels=[
+      {key:'avatar',label:L('Awatary','Avatars'),box:avatars,levels:ydAvatarLevels,nameOf:ydAvatarName},
+      {key:'frame',label:L('Ramki','Frames'),box:frames,levels:ydFrameLevels,nameOf:ydFrameName}
+    ];
+    function selectPanel(key){
+      for(const entry of panels){
+        const active=key===entry.key;
+        entry.tab.setAttribute('aria-selected',String(active));
+        entry.tab.tabIndex=active?0:-1;
+        entry.box.hidden=!active;
+      }
     }
-    look.append(title,avatars,frameLabel,frames);
-    for(let i=0;i<10;i++){
-      const b=ydButton(avatars,'yd-avatar-'+i,'',()=>{draft.avatar=i;preview()});
-      b.title=ydAvatarName(i);b.setAttribute('aria-label',b.title);
-      b.append(ydAvatarArt(i,-1));
+    for(const entry of panels){
+      const {key,label,box,levels,nameOf}=entry;
+      const tab=entry.tab=ydButton(tabs,'yd-profile-'+key+'s',label,()=>selectPanel(key));
+      const count=levels.filter(min=>min<=progress.level).length+' / '+levels.length;
+      tab.append(el('small','',count));
+      tab.setAttribute('role','tab');tab.setAttribute('aria-controls',box.id='yd-'+key+'-gallery');
+      tab.setAttribute('aria-label',label+L(', odblokowano ',', unlocked ')+count);
+      box.setAttribute('role','tabpanel');box.setAttribute('aria-labelledby',tab.id);
+      for(const [i,min] of levels.entries()){
+        const locked=progress.level<min;
+        const b=ydButton(box,'yd-'+key+'-'+i,'',()=>{
+          if(!locked && draft[key]!==i){draft[key]=i;preview()}
+        });
+        b.title=nameOf(i);b.disabled=locked;b.dataset.unlock=min;
+        b.append(el('span','profile-sample'));
+        if(locked){
+          const tag=el('small','profile-lock');
+          tag.append(ydPixelIcon('lock'),ydLevelLabel(min));b.append(tag);
+          b.title+=L(' · Odblokujesz na poziomie ',' · Unlock at level ')+min;
+        }
+        b.setAttribute('aria-label',b.title);
+      }
     }
-    for(const [i,min] of ydFrameLevels.entries()){
-      const locked=progress.level<min;
-      const b=ydButton(frames,'yd-frame-'+i,'',()=>{if(!locked){draft.frame=i;preview()}});
-      b.disabled=locked;b.dataset.unlock=min;
-      const text=el('span','profile-frame-name',ydFrameName(i)),tag=el('small');
-      if(locked){
-        tag.append(ydPixelIcon('lock'),ydLevelLabel(min));
-        b.title=L('Odblokujesz na poziomie ','Unlock at level ')+min;
-      }else tag.textContent=L('Dostępna','Available');
-      b.append(el('span','profile-sample'),text,tag);
-    }
+    tabs.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+      e.preventDefault();
+      const next=e.key==='Home'?panels[0]:e.key==='End'?panels[1]:panels.find(entry=>entry.box.hidden);
+      selectPanel(next.key);next.tab.focus({preventScroll:true});
+    };
+    look.append(tabs,avatars,frames,chosen);
+    selectPanel('avatar');
+    let renderedAvatar;
     function preview(){
       showGuide();
       portrait.replaceChildren(ydAvatarArt(draft.avatar,draft.frame));
-      chosen.textContent=ydAvatarName(draft.avatar);
-      for(const [i,b] of [...avatars.children].entries())b.setAttribute('aria-pressed',String(i===draft.avatar));
-      for(const [i,b] of [...frames.children].entries()){
-        const active=i===draft.frame;
-        b.setAttribute('aria-pressed',String(active));
-        if(!b.disabled)b.lastChild.textContent=active?L('Wybrana','Selected'):L('Dostępna','Available');
-        b.firstChild.replaceChildren(ydAvatarArt(draft.avatar,i));
+      chosen.replaceChildren(el('strong','',ydAvatarName(draft.avatar)),el('span','','·'),ydFrameName(draft.frame));
+      for(const {box,key} of panels){
+        for(const [i,b] of [...box.children].entries()){
+          b.setAttribute('aria-pressed',String(i===draft[key]));
+          if(key==='avatar' && renderedAvatar===undefined)b.firstChild.append(ydAvatarArt(i,-1));
+          if(key==='frame' && renderedAvatar!==draft.avatar)b.firstChild.replaceChildren(ydAvatarArt(draft.avatar,i));
+        }
       }
+      renderedAvatar=draft.avatar;
     }
     preview();
     const actions=el('footer','profile-actions'),hint=el('p','profile-save-note');

@@ -232,7 +232,7 @@
       const p=data.office,box=el('section','yc-summary');
       const metric=(value,unit)=>value+' '+unit;
       box.append(el('strong','',label+(at?' · '+date(at):'')),
-        el('span','',ydLevelLabel(ydAccountProgress(p.xp).level)+' · '+metric(p.xp,'EXP')+' · '+L('Korony ','Crowns ')+p.coins+' · '+L('Rubiny ','Rubies ')+p.earnedRubies));
+        el('span','',ydLevelLabel(ydAccountProgress(ydAccountXP(p)).level)+' · '+metric(ydAccountXP(p),'EXP')+' · '+L('Korony ','Crowns ')+p.coins+' · '+L('Rubiny ','Rubies ')+p.earnedRubies));
       const save=data.save;
       if(save)box.append(el('span','',L('Fala ','Wave ')+save.run.wave+' · '+(data.raid?L('Najazd','Raid'):
         save.stage==='summary'?L('Podsumowanie','Summary'):L('Budowa','Build'))));

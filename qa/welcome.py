@@ -35,7 +35,7 @@ def test():
             shot('title')
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
-            p.evaluate("key=>localStorage.setItem(key,'1.35.6')",other)
+            p.evaluate("key=>localStorage.setItem(key,'1.35.7')",other)
             p.tap('#yd-start')
             p.wait_for_selector('#yd-welcome-go')
             p.wait_for_function("""()=>{const c=document.querySelector('.yd-welcome canvas');
@@ -81,12 +81,12 @@ def test():
             else:assert not switch.count()
             p.tap('#yd-welcome-go')
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.6'
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.7'
             assert p.locator('#yd-profile .profile-name').text_content()==value
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go').count()
             assert p.locator('#yd-profile .profile-name').text_content()==value
-            p.evaluate("key=>localStorage.setItem(key,'1.35.5')",key)
+            p.evaluate("key=>localStorage.setItem(key,'1.35.6')",key)
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-welcome-go')
             assert nick.input_value()==value
             if web:assert switch.get_attribute('aria-checked')=='false'

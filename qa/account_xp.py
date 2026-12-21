@@ -27,8 +27,8 @@ window.checkXP = async () => {
   // Check all early level boundaries and avoid a loop proportional to EXP.
   let threshold=0;
   for(let i=1;i<=200;i++){
-    const a=ydAccountProgress(threshold),b=ydAccountProgress(threshold+150*i-1);
-    check(a.level===i && a.current===0 && a.required===150*i && a.total===threshold,'threshold '+i);
+    const a=ydAccountProgress(threshold),b=ydAccountProgress(threshold+300*i-1);
+    check(a.level===i && a.current===0 && a.required===300*i && a.total===threshold,'threshold '+i);
     check(b.level===i && b.current===b.required-1,'below next threshold '+i);
     threshold+=a.required;
   }
@@ -36,6 +36,21 @@ window.checkXP = async () => {
   check(cap.current>=0 && cap.current<cap.required,'extreme level');
   for(const xp of [null,-5,'200',true,1.5,Number.MAX_SAFE_INTEGER+1])
     check(seed({xp}).xp===0,'invalid stored XP');
+  for(const xp of [0,1,149,150,1499,1500,6749,6750,6751,183750]){
+    const p=seed({xp,identity:{avatar:9,frame:xp>=6750?2:xp>=1500?1:0}});
+    check(p.xp===xp*2 && p.progressVersion===2,'legacy XP '+xp);
+    check(p.identity.frame===(xp>=6750?2:xp>=1500?1:0),'legacy frame '+xp);
+    ydSaveProfile(p,demo);ydProfiles.clear();check(read().xp===2*xp,'migration once');
+  }
+  for(let i=1;i<=10;i++){
+    const level=5*i,xp=150*level*(level-1),avatar=9+i,frame=i;
+    const locked=ydCleanIdentity({avatar,frame},xp-1),open=ydCleanIdentity({avatar,frame},xp);
+    check(!locked.avatar&&!locked.frame&&open.avatar===avatar&&open.frame===frame,'cosmetics '+level);
+    const next=seed({xp:xp-1,progressVersion:2});
+    check(!milestone(level).ready,'locked '+level);
+    next.xp++;
+    check(milestone(level).ready,'milestone '+level);
+  }
   const p=seed({coins:17,waves:42,runs:16,receipts:[{id:'old',wave:1,total:4}]});
   check(p.xp===0 && p.coins===17 && p.waves===42 && p.runs===16,'legacy profile');
   check(!milestone(5).ready && !milestone(10).ready,'initial account goals');
@@ -45,7 +60,7 @@ window.checkXP = async () => {
   userStarted=true;
   newRun(false);
   check(run.ydXP===0 && !run.ydWaveXP && !read().xp,'starting purse');
-  run.id='old';fl.score=1500;
+  run.id='old';fl.score=3000;
   ydHeldWave();
   check(!read().xp && !run.ydXP && !run.ydWaveXP,'old receipt');
   newRun(false);
@@ -67,9 +82,9 @@ window.checkXP = async () => {
   dismiss();
   check(run.wave===2,'second wave');
   fl.essence=1000;startWave();
-  fl.score=1500-gross-.3;
+  fl.score=3000-gross-.3;
   finishWave();
-  check(read().xp===1500 && run.ydXP===1500 && run.ydWaveXP===1500-gross,'same rounding as wave score');
+  check(read().xp===3000 && run.ydXP===3000 && run.ydWaveXP===3000-gross,'same rounding as wave score');
   check(run.ydLevelBefore===1 && run.ydLevelAfter===5,'multi-level award');
   check(milestone(5).ready && !milestone(10).ready && run.ydReadyQuests.includes(milestone(5).name),'level five notice');
   ydUpdateIdentity({frame:1});
@@ -77,13 +92,13 @@ window.checkXP = async () => {
   const after=read().coins;
   ydProfiles.clear();run.ydXP=0;fl.score=99999;
   ydHeldWave();
-  check(ydStore().xp===1500 && run.ydXP===1500 && run.ydWaveXP===0 && read().coins===after,'repeat receipt');
+  check(ydStore().xp===3000 && run.ydXP===3000 && run.ydWaveXP===0 && read().coins===after,'repeat receipt');
   check(run.ydLevelBefore===5 && run.ydLevelAfter===5,'repeat level message');
   dismiss();newRun(false);
-  check(!run.ydXP && read().xp===1500,'new run preserves account');
-  fl.score=5249.6;run.starved=true;
+  check(!run.ydXP && read().xp===3000,'new run preserves account');
+  fl.score=10499.6;run.starved=true;
   ydHeldWave();
-  check(ydProgress().xp===6750 && run.ydXP===5250 && run.ydLevelAfter===10,'earned on defeat');
+  check(ydProgress().xp===13500 && run.ydXP===10500 && run.ydLevelAfter===10,'earned on defeat');
   check(milestone(10).ready && run.ydReadyQuests.includes(milestone(10).name),'level ten notice');
   ydUpdateIdentity({frame:2});
   check(read().identity.frame===2 && !milestone(10).done,'third frame before payout');
@@ -118,7 +133,7 @@ def test():
             result = page.evaluate('checkXP()')
             assert result['demo'] == (name == 'demo.html')
             page.reload()
-            assert page.evaluate('savedXP()') == dict(level=10, current=0, required=1500, total=6750)
+            assert page.evaluate('savedXP()') == dict(level=10, current=0, required=3000, total=13500)
             assert not errors, errors[:1]
             print(name, result)
             page.close()

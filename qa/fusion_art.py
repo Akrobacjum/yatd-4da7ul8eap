@@ -23,6 +23,7 @@ window.fusionQA = {
       if(allowed){
         ids.add(id);
         const f=fuseGroup(u);
+        if(u.addon)assert(f===u.fusion,id+' paints a different fusion group from the catalogue');
         groups[f]=(groups[f]||0)+1;
       }
       for(const tall of [true,false]){
@@ -65,8 +66,8 @@ window.fusionQA = {
   },
   market(){
     ydPlay(false);
-    run.deck=['cooldown','spikes'];run.fused=['spikes','fire'];run.stash=['fire'];
-    run.shop.ids=['cooldown','web','gift','powder'];run.shop.rune='fire';
+    run.deck=['dcLantern','spikes'];run.fused=['spikes','fire'];run.stash=['fire'];
+    run.shop.ids=['dcLantern','web','gift','powder'];run.shop.rune='fire';
     run.freePicks=0;run.heartPicks=[];fl.essence=100;
     recomputeMods();openModal({type:'shop'});
   },
@@ -183,16 +184,16 @@ def run(out=None):
         for w,h in [(390,844),(844,390),(568,320),(320,568)]:
             p.set_viewport_size(dict(width=w,height=h))
             p.wait_for_timeout(500)
-            check('#offer-0 img','cooldown',True,None)
+            check('#offer-0 img','dcLantern',True,None)
             check('#offer-1 img','web',False,None)
-            check('.hand-zone [data-ci="0"] img','cooldown',False)
+            check('.hand-zone [data-ci="0"] img','dcLantern',False)
             check('.hand-zone [data-ci="1"] img','spikes',True)
             check('.stash-zone [data-ci="0"] img','fire',True)
             if out and w==390:p.screenshot(path=str(out/'Fuzja-sklep-1.35.png'))
         p.locator('#offer-0').hover()
         p.mouse.down();p.wait_for_timeout(240)
         p.mouse.move(160,340,steps=6)
-        check('.yd-lifted img','cooldown',True)
+        check('.yd-lifted img','dcLantern',True)
         p.keyboard.press('Escape');p.mouse.up()
         p.evaluate('fusionQA.hand()')
         p.wait_for_timeout(500)

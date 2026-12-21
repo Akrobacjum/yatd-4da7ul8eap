@@ -405,7 +405,7 @@
   };
   const FAMILY_OF = {};
   Object.keys(FAMILIES).forEach(f => FAMILIES[f].items.forEach(t => { FAMILY_OF[t] = f; }));
-  const RUNE_MAX = 5, runePrice = lv => 5 + lv;   // 5 / 6 / 7 / 8 / 9
+  const RUNE_MAX = 5, runePrice = lv => ydDcRunePrice(lv);   // 5 / 6 / 7 / 8 / 9
   // Hero personalities: about half of the heroes have one; it shows on their plate and changes how they decide.
   const HERO_TRAITS = {
     greedy: { name: ['chciwy', 'chciwa'], w: 1, en: { name: ['greedy', 'greedy'] } },
@@ -900,7 +900,7 @@
     // 1.26 (4.6) the Serce group: the old Heart Gifts that did something no card did, plus the new heart cards (13.2). They come in the
     // "Dar serca" row of the shop after a heart level. 1.26.1: the Serce group is only there (not among the ordinary offers), rare/legendary only.
     { id: 'regrow', kind: 'instant', rar: 'r', group: 'heart', heartOnly: true, name: 'Odrost', text: 'Serce natychmiast odzyskuje 1 PŻ.', en: { name: 'Regrowth', text: 'The Heart immediately recovers 1 HP.' }, apply: () => { if(run.oneHeart){run.regrowth={w:run.wave,n:15+(run.regrowth?.w===run.wave?run.regrowth.n:0)};run.regrowCount++;return;} if (run.crystals < run.maxCrystals) { run.crystals += 1; run.regrowCount = (run.regrowCount || 0) + 1; if (fl && fl.stats) fl.stats.regrow = (fl.stats.regrow || 0) + 1; } } },
-    { id: 'heartcry', kind: 'card', rar: 'r', group: 'heart', tag: 'krzyk 10%/s', name: 'Krzyk serca', text: 'Kradnący przy sercu tracą 10% odwagi na sekundę zamiast 6%.', en: { name: 'Heart\'s Scream', tag: 'scream 10%/s', text: 'Heroes stealing from the heart lose 10% courage per second instead of 6%.' }, apply: m => { m.heartCry += 0.04; } },
+    { id: 'heartcry', kind: 'card', rar: 'r', group: 'heart', tag: 'krzyk +4 pp/s', name: 'Krzyk serca', text: 'Od drugiej fali krzyk Serca co sekundę dodaje złodziejom poza bossami strach równy dodatkowym 4% odwagi.', en: { name: 'Heart\'s Scream', tag: 'scream +4 pp/s', text: 'From wave 2, the Heart’s scream adds another 4% of Courage as fear each second to non-boss heroes prying it loose.' }, apply: m => { m.heartCry += 0.04; } },
     { id: 'heavycrystal', kind: 'card', rar: 'r', group: 'heart', tag: 'kradzież +1,5 s', name: 'Ciężkie serce', text: 'Wyrwanie Serca trwa 1,5 s dłużej.', en: { name: 'Heavy Heart', tag: 'theft +1.5 s', text: 'Tearing the Heart free takes 1.5 s longer.' }, apply: m => { m.heavyCrystal += 1; } },
     { id: 'heartroom', kind: 'card', rar: 'r', group: 'heart', unique: true, tag: 'pokój serca +1', name: 'Komora serca', text: 'Pokój serca mieści 1 element więcej.', en: { name: 'Heart Chamber', tag: 'heart room +1', text: 'The heart room holds 1 more element.' }, apply: m => { m.heartRoom += 1; } },
     { id: 'warden', kind: 'card', rar: 'r', group: 'heart', tag: 'przy sercu +30%', name: 'Strażnik', text: 'Potwory w pokoju serca mają +30% życia i biją o 30% mocniej.', en: { name: 'Warden', tag: 'at the heart +30%', text: 'Monsters in the heart room get +30% health and hit 30% harder.' }, apply: m => { m.warden += 0.3; } },
@@ -973,6 +973,7 @@
    ['ess', 'essence income usurer harvest soul wager gluttony fasting heartbeat granary bank dig mole cheapwalls tithe stoneheart glutton kingsfeast darkforge'],
    ['greed', 'greed fever depth infamous collector miser glass gilded golddust coins'],
    ['shop', 'broker luckydraw pawnshop deepstash patron hoard']].forEach(([g, ids]) => ids.split(' ').forEach(id => { FUSE_GROUP[id] = g; }));
+  for(const u of UPGRADES)if(u.addon)FUSE_GROUP[u.id]=u.fusion;
   const FUSE_INT = ['patron', 'mole', 'echoFire', 'freeReroll', 'stashPlus', 'gateUses', 'crownLv', 'titheChoice', 'shopPlus', 'heartRoom'];   // 1.26: + hero levels, offer counts, a slot   // 1.24: counts: a fused card rounds them down
   const FUSE_TEXT = { named: n => n + L(': moc jak o poziom wyżej', ': works one level higher'), power: () => L('+10% tej mocy', '+10% to this power'), fear: () => L('cały strach w lochu +15%', 'all fear in the dungeon +15%'), hero: () => L('+25% do szansy i efektu', '+25% to chance and effect'),
     ess: () => L('+2 Esencji po każdej fali', '+2 Essence after every wave'), greed: () => L('+0,1 chciwości na start fali', '+0.1 Greed at the start of a wave'), shop: () => L('jedno darmowe odświeżenie sklepu', 'one free shop refresh') };   // 1.24

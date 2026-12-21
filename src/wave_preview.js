@@ -126,8 +126,8 @@
       L('Do zwycięstwa wystarczy, że Serce zachowa 1 PŻ. Jeśli wygrasz i udaremnisz wszystkie kradzieże w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
         'Win with at least 1 HP left on the Heart. Prevent all thefts this wave and win for ' + YD_KEEP_BONUS + ' extra Crowns.'));
     if (campaignPressure(wave) && !run.layout.breach?.fresh) block(L('Szyk przy wejściu','Entrance guard'),
-      L('Przy wejściu wystrasz bohaterów do 60%, żeby przełamać ich osłonę. Zmieniaj rodzaj ataku i rozstaw obronę także za pierwszą komnatą.',
-        'Raise fear to 60% at the entrance to break the guard. Vary your attacks and defend beyond the first room.'));
+      L('Osłona słabnie w kolejnych komnatach i korytarzach. Zmieniaj rodzaj ataku i podnieś strach do 60%, żeby rozbić szyk.',
+        'Guard weakens with each deeper room or hall. Vary your attacks and raise fear to 60% to break the guard.'));
     const guard = Math.round(guildGuardPower(wave) * 100);
     if(guard) {
       const {stamina, repeatSeconds, disruptionSeconds, extraBlock}=GUILD_DRILL;

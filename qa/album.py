@@ -210,23 +210,28 @@ def test():
             assert not p.locator('#offer-1 .yd-foil').count()
             snap('frame-market')
             p.locator('#offer-0').hover()
-            p.mouse.down();p.wait_for_timeout(245)
+            p.mouse.down()
+            p.locator('.yd-pop[data-card="cooldown"]').wait_for(state='visible')
             assert p.locator('.yd-pop .yd-boost').count()==1
             p.mouse.move(160,465,steps=6)
             assert p.locator('.yd-lifted .yd-foil').count()==1
             p.keyboard.press('Escape');p.mouse.up()
             p.locator('#shop-rune').hover()
-            p.mouse.down();p.wait_for_timeout(245)
+            p.mouse.down()
+            p.locator('.yd-pop[data-card="rune:fire"]').wait_for(state='visible')
             assert ('8,28%' if lang=='pl' else '8.28%') in p.locator('.yd-pop').inner_text()
             p.mouse.up()
             power,cooldown,cost,essence=p.evaluate('alRune()')
             assert abs(power-1.0828)<1e-8 and abs(cooldown-.9586)<1e-8,(power,cooldown)
             assert cost==5 and abs(essence-1.4)<1e-8,(cost,essence)
             p.evaluate('alDeck()')
-            p.wait_for_timeout(520)
             held=p.locator('#tray [data-ck=d][data-ci="0"]')
+            held.wait_for(state='visible')
             assert held.locator('.yd-foil').count()==1
-            held.hover();p.mouse.down();p.wait_for_timeout(370)
+            # The deck starts a hold timer, then paints its popup. Neither
+            # the previous shop tip nor a fixed delay proves it is ready.
+            held.hover();p.mouse.down()
+            p.locator('.yd-hand-tip[data-card="cooldown"]').wait_for(state='visible')
             assert p.locator('.yd-hand-tip .yd-foil').count()==1
             assert ('3,5%' if lang=='pl' else '3.5%') in p.locator('.yd-hand-tip .yd-boost').inner_text()
             snap('frame-in-hand')
