@@ -1,0 +1,75 @@
+"""Start, office, technology round-trip, visible controls and fullscreen."""
+from pathlib import Path
+import tempfile, os
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+HOOK='  // An example dungeon sits behind'
+with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
+ path=Path(work)/'office.html'
+ fixture="""window.auditOffice={
+  cash(){const p=ydReadProfile();p.coins=20;ydSaveProfile(p,false)},
+  open(){ydOffice(document.getElementById('card'))},
+  owned:()=>ydReadProfile().owned,
+  stats:()=>[ydStore().coins,ydStore().total]
+ };"""
+ path.write_text((ROOT/'index.html').read_text(encoding='utf8').replace(HOOK,fixture+HOOK),encoding='utf8')
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
+ for lang,w,h in [('pl',390,844),('en',568,320)]:
+  p=b.new_page(viewport=dict(width=w,height=h),locale=lang,is_mobile=True,has_touch=True)
+  errors=[]
+  p.on('pageerror',lambda e: errors.append(e.stack))
+  p.set_default_timeout(7000)
+  p.goto(path.as_uri())
+  def tap(id):p.locator('#'+id).tap()
+  p.evaluate("auditOffice.cash()")
+  assert not p.locator('#yd-setup').count()
+  tap('yd-start')
+  if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
+  p.wait_for_function('()=>!!document.fullscreenElement')
+  tap('yd-settings')
+  tap('yd-full')
+  p.wait_for_function('()=>!document.fullscreenElement')
+  p.evaluate("window.yatdBack()")
+  tap('of-gallery');tap('of-next')
+  tap('of-item-web');tap('of-research')
+  tap('tech-action');tap('yd-back')
+  assert p.evaluate("auditOffice.owned().includes('web')&&auditOffice.stats()[0]===15")
+  assert p.locator('#of-item-web').get_attribute('aria-pressed')=='true'
+  assert not p.locator('#of-item-web svg').count()
+  tap('of-map');tap('of-den');tap('of-item-goblin')
+  tap('of-eat');tap('of-sleep');tap('yd-back')
+  assert p.locator('#of-item-goblin').get_attribute('aria-pressed')=='false'
+  tap('yd-back');tap('yd-contracts');tap('of-weekly');tap('of-quests');tap('yd-back')
+  p.reload();tap('yd-start')
+  assert p.evaluate("!document.fullscreenElement && auditOffice.owned().includes('web')")
+  count=p.evaluate("""()=>{
+    const check=(v,msg)=>{if(!v)throw Error(msg)};
+    const taken=new Set();
+    for(const [wing,n] of [['gallery',5],['den',4],['vault',3],['archive',5]]) {
+      document.getElementById('of-'+wing).click();
+      for(let j=0;j<n;j++){
+        const ids=[...document.querySelectorAll('.of-tabs button')].map(e=>e.id);
+        check(document.querySelectorAll('.of-spot').length===ids.length,wing+': hit targets');
+        for(const id of ids){
+          const b=document.getElementById(id);
+          check(!taken.has(id)&&b.textContent.trim(),id+': label');
+          taken.add(id);b.click();
+          const panel=document.querySelector('.of-panel');
+          const overflow=panel.scrollHeight-panel.clientHeight;
+          check(overflow<=2,id+': panel overflow '+overflow);
+          check(panel.scrollWidth-panel.clientWidth<=2,id+': panel width');
+          check(document.querySelector('.of-description strong').textContent===b.textContent,id);
+        }
+        document.getElementById('of-next').click();
+      }
+      document.getElementById('of-map').click()
+    }
+    return taken.size
+  }""")
+  assert count==83
+  tap('yd-setup');tap('yd-begin');tap('item-spikes')
+  assert not p.locator('#yd-selection,#btn-zoom,#of-plus,#of-minus').count()
+  assert not errors,errors
+  print(lang,w,h,count,'displays, map, contracts, fullscreen off persisted, buy and return, tile',flush=True)
+  p.close()
+ b.close()

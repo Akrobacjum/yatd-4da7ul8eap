@@ -1,0 +1,121 @@
+/* One scouting control, drawn outside the map and its camera transform. */
+#app .hud #h-wave[role="button"] {
+  display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 8px;
+  background:linear-gradient(#332d27,#16171c);border:1px solid #aa8659;border-radius:4px;
+  box-shadow:inset 0 0 0 2px #121117,0 2px 6px #0008;color:#ffe9bf;
+}
+#h-wave[role=button]:after {
+  content:"Scout ›";color:#eac18a;font:700 15px/1 var(--font-body);
+  padding-left:7px;border-left:1px solid #99774e;
+}
+#h-wave[role=button]:lang(pl):after {content:"Zwiad ›"}
+#h-wave:not([role]) {cursor:default}
+#overlay:has(#card[data-page=scout]) {
+  padding:max(5px,var(--safe-top)) max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+}
+#overlay #card.card[data-page=scout] {
+  width:min(1220px,100%);height:min(820px,100%);max-height:100%;
+  display:block;padding:0;overflow:hidden;zoom:1;border:1px solid #8e765a;
+  background:linear-gradient(115deg,#161a23,#090c13);border-radius:5px;
+}
+#card.card[data-page=scout]:before {display:none}
+.scout {display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;width:100%;color:#e1dcd3}
+.scout button {font:700 17px/1.1 var(--font-body);cursor:pointer;color:inherit;background:transparent;border:0;touch-action:manipulation}
+.scout button:focus-visible,.scout-notes:focus-visible {outline:2px solid #ffe4a0;outline-offset:-3px}
+.scout-head,.scout-footer {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px}
+.scout-head {
+  background:radial-gradient(ellipse at left top,#5e342973,transparent 65%),#191b21;
+  border-bottom:1px solid #756044;
+}
+.scout-head>div:first-child>span {font-size:14px;color:#e5ba7a;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+#card .scout-head h2 {font:700 clamp(26px,4vw,40px)/1 var(--font-display);margin:0;color:#fae3c2;text-align:left}
+.scout-summary {display:flex;align-items:center}
+.scout-summary div {display:grid;text-align:center;padding:0 clamp(8px,2.4vw,28px);border-left:1px solid #5b5147}
+.scout-summary div:last-child {padding-right:0}
+.scout-summary b {font:clamp(23px,3vw,34px)/1 var(--font-num);color:#f5dbad}
+.scout-summary span {font-size:15px;color:#d7cdbf}
+.scout-summary div:last-child b {color:#ffa493}
+.scout-body {display:grid;grid-template-columns:minmax(0,1fr) min(32%,335px);min-height:0}
+.scout-tabs {display:none}
+.scout-list,.scout-notes {
+  overflow:auto;min-width:0;min-height:0;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-color:#83715b #0d1117;scrollbar-width:thin;padding:12px;
+}
+.scout-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));align-content:start;gap:10px}
+#card .scout-unit.np {
+  display:grid;grid-template-columns:clamp(92px,10vw,128px) minmax(0,1fr) 12px;grid-template-rows:auto;
+  align-items:center;gap:8px;padding:8px;text-align:left;overflow-wrap:anywhere;line-height:1.15;
+  border:1px solid #595751;border-radius:4px;box-shadow:inset 0 0 0 2px #0f1117;
+  background:linear-gradient(115deg,#252934,#141820 90%);
+}
+#card .scout-unit.np:hover {border-color:#edc885}
+.scout-art {
+  position:relative;display:grid;align-self:stretch;place-items:center;
+  border-radius:55px 55px 4px 4px;overflow:hidden;
+  border:1px solid #716352;background:radial-gradient(ellipse,#383f4c,#10141b);
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--s-tint) 35%,#141925),#0b0e16 83%);
+  box-shadow:inset 0 0 0 3px #0f1118,inset 0 0 0 4px #caa97652;
+}
+.scout-art:before {
+  content:"";position:absolute;inset:14% 12%;border:1px solid #f1d59940;transform:rotate(45deg);
+  border-radius:50% 0;
+}
+.scout-art canvas {position:relative;width:94%;height:auto;margin-top:8px;filter:drop-shadow(0 3px 4px #000);image-rendering:pixelated}
+.scout-copy {display:grid;gap:4px;font-weight:500;min-width:0}
+.scout-title {display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;justify-content:space-between}
+.scout-title strong {font:700 25px/1 var(--font-display);color:#f8e3c0}
+.scout-title>span {color:#e3c08e;white-space:nowrap;font-size:15px}
+.scout-class {font-size:17px;font-weight:700;color:#e7edf5}
+.scout-skill {font-size:16px;color:#c5cbd6}
+.scout-weak {font-size:15px;color:#ffad98;font-weight:700}
+.scout-badges {font-size:15px;color:#e5ca8d}
+.scout-arrow {font-size:25px;color:#e3c48e}
+.scout-notes {background:#15181f;border-left:1px solid #524738}
+.scout-note {font-size:17px;line-height:1.25;color:#d6d6d6;padding:10px 5px}
+.scout-note+.scout-note {border-top:1px solid #80736466}
+#card .scout-note h3,.scout-note summary {font-size:19px;color:#f1ce95;margin:0 0 4px}
+.scout-note summary {cursor:pointer}
+#card .scout-notes .omenbox {align-items:start;gap:8px;margin-bottom:8px;padding:8px}
+#card .scout-notes .omentx {font-size:15px;line-height:1.2}
+#card .scout-notes .omenimg,#card .scout-notes .bossimg {width:50px;height:50px}
+.scout-unknown {display:grid;gap:12px;text-align:center;color:#e4dae8;padding:22px}
+.scout-unknown b {font:700 86px/1 var(--font-display);color:#a397c8}
+.scout-unknown strong {font-size:22px}
+.scout-footer {border-top:1px solid #695842;background:#16181e;padding:9px 14px}
+.scout-footer button {padding:8px 18px;min-height:44px;background:linear-gradient(#382e25,#201e22);border:1px solid #b98d5c;color:#ffe1ad;border-radius:4px}
+.scout-footer span {font-size:15px;color:#c6c1bd;text-align:right}
+.scout-footer #scout-alert {color:#efc0b9;border-color:#a77767;background:#351f24}
+@media (max-width:699px) {
+  .scout {grid-template-rows:auto auto minmax(0,1fr) auto}
+  .scout-tabs {display:flex;border-bottom:1px solid #604f40}
+  .scout-tabs button {flex:1;min-height:42px}
+  .scout-tabs [aria-pressed=true] {color:#ffe0aa;background:#322821;box-shadow:inset 0 -2px #cea86d}
+  .scout-body {grid-template-columns:minmax(0,1fr)}
+  .scout-body:not(.show-notes) .scout-notes,.scout-body.show-notes .scout-list {display:none}
+  .scout-head {padding:10px;gap:6px}
+  .scout-head>div:first-child>span {font-size:11px;letter-spacing:.09em}
+  .scout-summary div {padding-inline:6px}
+  .scout-summary span {font-size:13px}
+  .scout-footer {padding:6px 9px}
+  .scout-footer button {padding:5px 10px;white-space:nowrap}
+  .scout-footer span {font-size:14px}
+  .scout-list {padding:8px;gap:8px}
+  #card .scout-unit.np {grid-template-columns:clamp(66px,22vw,105px) minmax(0,1fr) 8px;gap:7px}
+}
+@media (max-width:355px),(max-height:460px) {
+  #app .hud #h-wave[role="button"] {font-size:17px;min-height:30px;gap:5px;padding:3px 6px}
+  #h-wave[role=button]:after {font-size:14px;padding-left:4px}
+  .scout-head,.scout-footer {padding:5px 8px}
+  #card .scout-head h2 {font-size:23px}
+  .scout-head>div:first-child>span {font-size:11px}
+  .scout-summary span {font-size:12px}
+  .scout-tabs button,.scout-footer button {min-height:36px;font-size:15px}
+  .scout-art {align-self:center}
+  .scout-skill,.scout-weak,.scout-class {font-size:15px}
+  .scout-notes {padding:6px}
+  .scout-note {font-size:15px}
+  .scout-footer span {font-size:13px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #overlay #card.card[data-page=scout] {animation:none}
+}

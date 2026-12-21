@@ -1,0 +1,43 @@
+#yd-intro {
+  position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden;
+  color:#eddfca;font:400 17px/1.18 var(--font-body);
+}
+#yd-intro .yd-tour-ring {
+  position:absolute;border:2px solid #ffd485;border-radius:6px;
+  box-shadow:0 0 0 100vmax #04071094,0 0 21px 5px #eda74b80,inset 0 0 0 1px #572e1f;
+}
+#yd-intro .yd-tour-note {
+  position:absolute;left:0;top:0;width:min(385px,100% - 18px);padding:11px 15px 13px;
+  pointer-events:auto;border:1px solid #b78a54;border-radius:4px;
+  background:radial-gradient(ellipse at 9% -10%,#42322c,#1c1c25 55%,#11121d);
+  box-shadow:0 10px 24px #000b,inset 0 0 0 3px #100f17,inset 0 0 0 4px #62472d;
+}
+#yd-intro header,#yd-intro footer {display:flex;align-items:center;gap:8px}
+#yd-intro header {color:#ffe1ad;border-bottom:1px solid #654f3b;padding-bottom:4px}
+#yd-intro strong {font:700 clamp(21px,5.9vw,29px)/1 var(--font-display)}
+#yd-intro header canvas {width:46px;height:46px;image-rendering:pixelated;filter:drop-shadow(0 3px 4px #000)}
+#yd-intro header span {margin-left:auto;white-space:nowrap;font:22px/1 var(--font-num);color:#eabb79}
+#yd-intro p {margin:9px 0 12px;color:#dfd7d0}
+#yd-intro button {
+  cursor:pointer;touch-action:manipulation;min-height:44px;color:#e5d6c3;
+  font:700 16px/1.05 var(--font-body);border:1px solid #5b524a;background:#13141e;
+  padding:5px 9px;border-radius:3px;
+}
+#yd-intro button[hidden] {display:none}
+#yd-intro #yd-intro-next {
+  flex:1;color:#ffeed3;background:linear-gradient(#8d3c30,#5b191c);
+  border-color:#c9955c;box-shadow:inset 0 0 0 2px #3a1417;
+}
+#yd-intro button:focus-visible {outline:2px solid #fff2ca;outline-offset:1px}
+@media (max-width:355px),(max-height:470px) {
+  #yd-intro {font-size:15px}
+  #yd-intro .yd-tour-note {padding:8px 11px 10px}
+  #yd-intro header canvas {width:34px;height:34px}
+  #yd-intro strong {font-size:21px}
+  #yd-intro p {margin:6px 0}
+  #yd-intro footer {gap:5px}
+  #yd-intro button {font-size:15px;padding:4px 7px;min-height:39px}
+}
+@media (orientation:landscape) and (max-height:470px){
+  #yd-intro .yd-tour-note {width:min(355px,53%);font-size:15px}
+}

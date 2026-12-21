@@ -128,8 +128,8 @@
     }
     function drawBeast(t,v,pose,phase,q) {
       const sleep=pose==='sleep', hurt=pose==='hurt', attack=pose==='attack'||pose==='cast', food=pose==='eat';
-      const run=pose==='walk'||pose==='panic', flap=sin(phase), wag=cos(phase);
-      const j=attack?q*6:0, bash=hurt?-4:j, bob=sleep?0:R(flap*(run?2:1));
+      const gallop=pose==='run',run=gallop||pose==='walk'||pose==='panic',flap=sin(phase),wag=cos(phase);
+      const j=attack?q*7:0, bash=hurt?-4:j, bob=sleep?0:gallop?R(-2-5*wag):R(flap*(run?2:1));
       const body=[K,D,colors.hide,colors.smoke][v], mark=[V,colors.pine,colors.iris,colors.copper][v];
       const eye=hurt?B[4]:[0xff7154,0xc4ed7e,0xf997d6,0xffb95c][v];
       at();
@@ -225,7 +225,10 @@
       function paws(side) {
         for(const s of [-1,1]){
           const x=12*s+side*3, k=flap*s*side;
-          const y=65-cy-max(0,s*side*wag)*(run?7:0), foot=x+(run?8*k:side*2)+s*3;
+          // A hunting hound gathers both hind feet, then extends off the
+          // ground. The forelegs take the weight just ahead of the rear pair.
+          const lift=gallop?max(0,cos(phase-.85*s+.24*side))*13:max(0,s*side*wag)*(run?7:0);
+          const y=65-cy-lift,foot=x+(gallop?13*s*cos(phase-.35*side):run?8*k:side*2)+s*3;
           link(body,x,0,x-s*4,7,5,4,side<0?0:1);
           link(body,x-s*4,7,foot,y-3,3,2,side<0?0:1);
           oval(rat?0xc8897d:body[2],foot+1,y-2,4,2); box(B[3],foot+4,y-1,2);
@@ -546,7 +549,7 @@
     }
     function train(t,lean,chest,head,waist,wind,wave,v,phase) {
       const [silk,trim,hair,glow]=livery(t,v);
-      const offset=wind?7:0;
+      const offset=wind===2?12:wind?7:0;
       const tail=-24-offset-wave;
       const h=min(63,waist+19+wave)-chest;
       at(lean,chest);
@@ -1382,7 +1385,13 @@
       at();
     }
 
-    function humanoid(t,v,f,gear,pose,phase,q,blink,weak,level){
+    // One foot's eight keys. Opposite foot follows four keys later.
+    // The leg folds before it swings through. At keys 2 and 6 both soles
+    // leave the floor, something a sped-up walk can never show.
+    const stride=[[-12,47,10,40],[5,50,14,39],[17,56,13,39],[12,62,11,45],
+                  [0,62,7,48],[-12,62,2,47],[-19,52,-3,42],[-21,45,-1,41]];
+    const hipArc=[3,-1,-5,-1], armArc=[-.48,.45,1,.74,.48,-.45,-1,-.74];
+    function humanoid(t,v,f,gear,pose,phase,q,blink,weak,level,drive,blade){
       const [outfit,trim,base]=dress[t]||dress.warrior;
       const giant=t==='ogre'||t==='demon', elf=/^(goblin|shaman|sapper|warlord|archer|ogre)$/.test(t);
       const dead=t==='skeleton'||t==='lich', fiend=t==='imp'||t==='demon';
@@ -1406,14 +1415,20 @@
       const shoot=pose==='archery'||(pose==='attack'&&base==='bow'), guard=pose==='block';
       const strike=pose==='attack'&&!shoot, dodge=pose==='dodge';
       const steal=pose==='steal',carry=pose==='carry'||pose==='haul';
-      const walk=pose==='walk'||pose==='haul'||panic, fold=sleep?24:rest?19:busy?3:work?15:dodge?8:guard?4:rejoin?R(12*(1-q)):0;
+      const running=pose==='run'||panic,braking=pose==='brake';
+      const gait=R(phase*4/PI)&7, weight=drive*.25;
+      const walk=running||pose==='walk'||pose==='haul', fold=sleep?24:rest?19:busy?3:work?15:dodge?8:guard?4:rejoin?R(12*(1-q)):0;
       const slouch=t==='zombie'?4:elf&&!giant?3:weak?3:0;
       const breath=R(sin(phase)),swing=walk?sin(phase):0, step=walk?cos(phase):0;
-      const bob=(walk?-R(abs(step)*3):breath),wave=R(cos(phase)*2);
+      const bob=running?R(hipArc[gait%4]*weight):walk?-R(abs(step)*3):breath;
+      const wave=running?R(4*sin(phase-.75)):strike?R(2*cos(phase)+q*2):R(cos(phase)*2);
       const width=giant?(t==='ogre'?14:12):t==='warrior'||t==='paladin'?7:t==='barbarian'||t==='warlord'?8:f?5:6;
       const poised=(t==='thief'?5:t==='ranger'||t==='barbarian'?2:t==='mage'||t==='priest'?-1:0);
-      const lean=R((walk?3:poised)+slouch+ (steal?2+wave*2:carry?-2:strike?q*6:sleep?5:work?7:hurt?-5:guard?-2:dodge?-8:0));
-      const waist=34+fold+min(0,bob)+slouch, chest=waist-(giant?18:19)+max(0,bob)+slouch+(sleep?3:0);
+      const pitch=running?5+weight*5+cos(phase*2)*1.5:braking?poised-7*weight:walk?3:poised;
+      const lean=R(pitch+slouch+(steal?2+wave*2:carry?-2:strike?q*8:sleep?5:work?7:hurt?-5:guard?-2:dodge?-8:0));
+      const load=braking?R(4*weight):strike?R(3*abs(q)):0;
+      const waist=34+fold+(running?bob:min(0,bob))+slouch+load;
+      const chest=waist-(giant?18:19)+(running?1:max(0,bob))+slouch+(sleep?3:0);
       const neck=chest-2, head=neck-12+(eating?1+breath:sleep?4:weak?2:0);
       const hx=lean+(elf||weak?3:1)+(eating?2:0);
       // Back layer: tails, membranes and cloth all have their own lag.
@@ -1436,7 +1451,7 @@
         }
       }
       if(!design)retinue(t,true,lean,chest,phase,pose,skin);
-      if(design)train(t,lean,chest,head,waist,walk,wave,v,phase);
+      if(design)train(t,lean,chest,head,waist,running?2:walk,wave,v,phase);
       else if((!fiend&&t!=='ogre'&&t!=='sapper'&&t!=='zombie'&&t!=='skeleton')||t==='demon') {
         at();const end=-width-(walk?18:7)-wave,yy=min(62,waist+(robe||float?24:14)+wave);
         const fabric=airy?cloth:tail?hair:accent;
@@ -1461,10 +1476,14 @@
       // Knees bend before the gait swaps the supporting foot.
       let bootX=0,bootY=0;
       function leg(d){
-        const hip=d*(giant?5:3), ankle=R(d*((rest?11:work?9:guard?8:walk?2:giant?10:design?design[5]:6)+(panic?14:11)*swing)+(rest?6:0));
-        const y=62-(walk?R(max(0,d*step)*(panic?11:7)):0);
-        const kneeY=rest?51:work?(d<0?61:46):R((waist+y)*.5)-max(0,d*step)*4;
-        const knee=R((hip+ankle)*.5)+2+(rest?7:work?(d>0?7:-3):R(max(0,d*step)*5));
+        const hip=d*(giant?5:3), key=stride[(gait+(d>0?0:4))%8];
+        const stance=rest?11:work?9:guard?8:walk?2:giant?10:design?design[5]:6;
+        const x0=d*(stance+11*swing)+(rest?6:0);
+        const y0=62-(walk?R(max(0,d*step)*7):0);
+        const ankle=running?R(x0+(key[0]-x0)*weight):braking?R(x0+d*6*weight):strike?R(x0+d*4*q):R(x0);
+        const y=running?R(y0+(key[1]-y0)*weight):y0;
+        const kneeY=running?key[3]:rest?51:work?(d<0?61:46):R((waist+y)*.5)-max(0,d*step)*4;
+        const knee=running?key[2]:R((hip+ankle)*.5)+2+(rest?7:work?(d>0?7:-3):R(max(0,d*step)*5));
         const trousers=dead?B:(t==='ogre'||fiend?skin:D), boot=gear.boots?(temper[t]||G):plate||L;
         const a=giant?(t==='ogre'?6:5):dead?2:3;
         link(trousers,hip,waist,knee,kneeY,a+1,a,d<0?0:1);
@@ -1609,6 +1628,10 @@
           if(far&&t==='priest')y-=4;
           if(far&&t==='mage')y-=6;
         }
+        if(running&&!panic){
+          const pump=d*armArc[gait]*weight;
+          x=shoulder+R(5-12*pump);y=chest+R(11+6*pump);
+        }
         if(steal){x=lean+12+wave+d*3; y=chest+3-wave+d*2;}
         else if(carry){x=lean+10+d*3; y=chest+11+d;}
         else if(shoot){x=far?lean+19:lean+12-9*q;y=chest+2;}
@@ -1626,11 +1649,11 @@
         else if(eating&&far){x=hx+9;y=head+13+breath;}
         else if(hurt||dodge){x=shoulder+d*9;y=chest+7+wave;}
         else if(guard&&!far){x=lean+4+q*7;y=chest+12-q*6;}
-        else if(strike&&far){x=lean+9+q*8;y=chest+4+q*5;}
+        else if(strike&&far){x=lean+min(17,width+9)+q*4;y=chest+5+q*(q<0?19:6)-6*sin(PI*max(0,q));}
         else if(strike){x=shoulder-5;y=chest+12;}
         else if(cast&&!far){x=lean+(design?9:13);y=chest+3-9*q;}
         else if(cast&&far){x=lean+14;y=chest+6-5*q;}
-        const elbow=R((shoulder+x)*.5)+(far?2:-4)-R((x-shoulder)*.13);
+        const elbow=R((shoulder+x)*.5)+(running?-7:far?2:-4)-R((x-shoulder)*.13);
         const mid=R((upper+y)*.5)+((panic||(eating&&far)||cast||shoot||strike||carry||steal)?5:3);
         const a=giant?(t==='ogre'?6:5):dead?2:3;
         const armSkin=dead||fiend||elf||t==='barbarian'||t==='zombie'||tail;
@@ -1656,7 +1679,7 @@
             line(S[1],u-4,v,u+4,v,5);line(S[3],u-3,v-2,u+4,v-2,2);
             if(q>.65){gleam(ember,u+4,v+4,2);box(B[4],u+7,v+1);}
           }else{
-          const angle=work?1.31:strike?-.35+1.93*q:shoot?0:guard?-.27:(design?design[4]:.16)+wave*.025-swing*.08;
+          const angle=work?1.31:strike?.32+1.29*blade:shoot?0:guard?-.27:(design?design[4]:.16)+wave*.025-(running?armArc[gait]*.32:swing*.08);
           tool(work?(gear.crowbar?'bar':'dagger'):base,x,y,angle,q,gear.weapon,magic,phase,shoot,work?null:design?t:null);
           if(design&&gear.weapon&&!work)smith(t,x,y,angle,gear.weapon,level,phase);
           }
@@ -1990,26 +2013,39 @@
     }
     // Quantise only the light samples, never movement in screen space. A dark
     // outline, cold bounce and a lit rim keep a figure legible against stone.
-    function develop(canvas,strength,side,tint,flash,stone) {
+    function develop(canvas,strength,side,tint,flash,stone,team) {
       const g=canvas.getContext('2d'), frame=g.createImageData(W,H), a=frame.data;
       const r=tint>>16,gc=tint>>8&255,b=tint&255;
+      // The unlit edge catches indirect light from the dungeon floor. Keep the
+      // bounce in the actual silhouette, leaving the cast and the ink intact.
+      const hero=team===1, boost=team?.23-.09*strength:0;
       for(let y=1;y<H;y++){
         for(let x=1;x<W-1;x++){
           const i=y*W+x,j=i*4, col=pix[i];
           if(!col) {
             if(pix[i-1]||pix[i+1]||pix[i-W]||pix[i+W]){
               a[j]=flash?250:10;a[j+1]=flash?202:8;a[j+2]=flash?183:19;a[j+3]=255;
+            }else if(team&&!flash&&(pix[i-W-1]||pix[i-W+1]||pix[i+W-1]||pix[i+W+1])){
+              a[j]=5;a[j+1]=6;a[j+2]=13;a[j+3]=192;
             }
             continue;
           }
           const rim=(!pix[i+side]||!pix[i-W])?1:0;
           const facing=min(1,max(.08,.51+side*(x-W/2)/34+.22-y*.004));
           const f=strength*(.22+.78*facing+.35*rim);
-          const shade=.65+.13*(1-y/H)+.09*rim+.34*f;
+          const shade=.65+boost+.13*(1-y/H)+.09*rim+.34*f;
           const glow=f*(.21+.28*rim);
           let cr=(col>>16)*shade+r*glow;
           let cg=(col>>8&255)*shade+gc*glow;
           let cb=(col&255)*shade+b*glow+3+(1-strength)*rim*16;
+          if(team){
+            const edge=!pix[i-side]||!pix[i-W] ? 1 :
+              !pix[i-side*2]||!pix[i-W*2] ? .32 : 0;
+            const bounce=edge*(.86-.35*strength)*(.62+.38*(1-y/H));
+            cr+=bounce*(hero?85:121);
+            cg+=bounce*(hero?125:94);
+            cb+=bounce*(hero?153:67);
+          }
           if(stone){const grey=(cr+cg+cb)/4+17; cr=grey; cg=grey; cb=grey+8;}
           a[j]=flash?cr*.5+153:cr;a[j+1]=flash?cg*.55+102:cg;a[j+2]=flash?cb*.54+97:cb;a[j+3]=255;
         }
@@ -2022,11 +2058,12 @@
     function cast(g,canvas,light,ground,x,y,h,face,o){
       if(!ground)return;
       const d=Math.hypot(light.dx,light.dy);
-      if(!(d>.08&&light.strength>.035))return;
+      const shade=light.shade??light.strength;
+      if(!(d>.08&&shade>.035))return;
       const a=(light.dx-light.dy)/(d*Math.SQRT2),b=(light.dx+light.dy)/(d*Math.SQRT2);
       const pitch=ground.pitch;
       const elevation=max(0,ground.y-y);
-      const reach=min(.45+.27*d,1.14,ground.range/h);
+      const reach=min(.45+.27*d,1.14,ground.range/h,d*1.5);
       if(reach<.1)return;
       let mask=masks.get(canvas);
       if(!mask){
@@ -2040,10 +2077,10 @@
         m.fillStyle=grad;m.fillRect(0,0,mask.width,mask.height);
         masks.set(canvas,mask);
       }
-      const wscale=face*(b<0?-1:1)*(o.kx??1);
+      const wscale=face*(o.kx??1);
       const s=h/SOLE;
       g.save();
-      g.globalAlpha*=min(.93,.2+.85*light.strength)*(o.alpha??1);
+      g.globalAlpha*=min(.93,1.28*shade)*(o.alpha??1);
       g.translate(x-elevation*reach*a,ground.y-elevation*reach*b*pitch);
       g.transform(wscale*b,-a*pitch*wscale,a*reach,b*pitch*reach,0,0);
       if(o.rot)g.rotate(o.rot);
@@ -2051,17 +2088,24 @@
       g.drawImage(mask,-W*s/2,-H*s,W*s,H*s);
       g.restore();
     }
+    const bladeArc=[.13,.01,-.12,-.22,-.21,.23,.96,1.22,1.12,.84,.35,.08];
+    const hitArc=[0,-.12,-.29,-.32,-.06,.68,1.1,1.04,.86,.37,-.035,0];
     function actor(g,type,x,y,height,face,o={}) {
       const beast=type==='bat'||type==='rat',stone=type==='statue';
       const t=beast?type+'s':stone?'warrior':type;
       const flipping=face<0?-1:1, seed=Math.abs(Math.floor(+o.seed||0));
       const v=seed%4, time=Number.isFinite(o.t)?o.t:0;
       const pose=o.crystal?(o.walk?'haul':'carry'):o.pose||(o.panic?'panic':o.walk?'walk':o.rot?'hurt':'idle');
-      const moving=pose==='walk'||pose==='haul'||pose==='panic'||t==='bats';
+      const moving=pose==='walk'||pose==='haul'||pose==='run'||pose==='panic'||t==='bats';
       const rate=moving?2:pose==='idle'?.52:pose==='sleep'?.35:pose==='steal'?1.5:1.25;
       const frame=o.frameIndex==null?Math.floor((time*rate+.177*seed)*8)%8:o.frameIndex;
-      const phase=frame*PI/4, swing=o.progress==null?-1:Math.round(min(1,max(0,o.progress))*7);
-      const q=swing<0?.5-.5*cos(phase):sin(PI*swing/7);
+      const phase=frame*PI/4, swing=o.progress==null?-1:Math.round(min(1,max(0,o.progress))*11);
+      const drive=o.drive??4;
+      // Negative recoil, accelerating arc, a short hold past contact and
+      // damped recovery. Uncued attacks loop on the same poses.
+      const beat=swing<0?R((frame%8)*11/8):swing;
+      const q=pose==='attack'?hitArc[beat]:
+        swing<0?.5-.5*cos(phase):sin(PI*swing/11);
       const blink=pose==='idle'&&(Math.floor(time*7+seed*3+9)%29===0);
       const light=o.light??.65, src=typeof light==='number'?{strength:light}:light;
       const lamp=kitOf(o.inv||o.gear,o.simTime??time);
@@ -2073,13 +2117,14 @@
       const side=glow?(red?1:-1):((src.dx||0)-(src.dy||0)<0?-1:1)*flipping;
       const strength=R(max(glow?.9:0,min(1,src.strength||0))*4)/4;
       const level=max(1,Math.floor(Number(o.level??o.lvl)||1)),branch=o.branch||'';
-      const k=[t,v,level,branch,+!!o.female,pose,frame,swing,+blink,+!!o.weak,strength,side,tint,+!!o.flash,+stone,JSON.stringify(lamp)].join('/');
+      const team=o.team||0;
+      const k=[t,v,level,branch,team,+!!o.female,pose,frame,swing,drive,+blink,+!!o.weak,strength,side,tint,+!!o.flash,+stone,JSON.stringify(lamp)].join('/');
       let c=cache.get(k);
       if(!c){
         pix.fill(0); at();
         const anchors=/^(bats|rats|hound|spider)$/.test(t)
           ? drawBeast(t,v,pose,phase,q)
-          : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level);
+          : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,bladeArc[beat]);
         if(!order[t]&&typeof ydMonsterLevel==='function'){
           at();
           ydMonsterLevel(t,v,level,branch,pose,phase,q,{
@@ -2093,7 +2138,7 @@
           c=document.createElement('canvas');c.width=W;c.height=H;
         }
         masks.delete(c);
-        develop(c,strength,side,tint,o.flash,stone);
+        develop(c,strength,side,tint,o.flash,stone,team);
         cache.set(k,c);
       }
       const h=beast?height*(type==='bat'?.61:.55):height;
@@ -2142,7 +2187,7 @@
     return {};
   }
   function ydCastGround(x,y,light){
-    if(!light||!(light.strength>.035))return null;
+    if(!light||!((light.shade??light.strength)>.035))return null;
     const d=Math.hypot(light.dx,light.dy);
     if(!(d>.08))return null;
     let r=.2;
@@ -2152,6 +2197,38 @@
     }
     return {y:W2S(x,y,0)[1],pitch:SP,range:r*cam.s};
   }
+  // Presentation only. The AI and save state never depend on draw frequency.
+  // Leave one movement tick for stepping over a tile seam before braking.
+  const ydStrides=new WeakMap();
+  function ydGait(h,o,pose){
+    if(reduceMotion||fl.phase!=='raid'||h.dead||h.crystal)return pose;
+    const time=fl.time;
+    const sprint=o.walk&&!pose&&!h.winded&&time>=h.slowUntil&&(
+      h.fleeing||o.panic||h.sprintUntil>time||h.rageUntil>time||fl.fearless||
+      (fl.party.rushUntil>time&&!exiting(h))||
+      (h.rank>=1&&h.nx!=null&&fl.danger[h.ny*WW+h.nx]>0)||
+      h.T.speed*h.R.speed>=1.9);
+    let stride=ydStrides.get(h);
+    if(sprint){
+      if(!stride||time<stride.last||(stride.stopped&&time-stride.last>.12)){
+        stride={start:time};ydStrides.set(h,stride);
+      }
+      stride.last=time;stride.stopped=false;
+      const u=clamp((time-stride.start)/.18,0,1);
+      o.drive=1+Math.round(3*u*u*(3-2*u));
+      return o.panic?'panic':'run';
+    }
+    if(stride)stride.stopped=true;
+    if(!stride||pose||rooted(h)||o.walk)return pose;
+    const dt=time-stride.last;
+    if(dt>=0&&dt<.055)return 'run';
+    if(dt>=.055&&dt<.25){
+      const u=(dt-.055)/.195;
+      o.drive=Math.round(4*(1-u)*(1-u)*Math.cos(3.8*u));
+      return 'brake';
+    }
+    return pose;
+  }
   function ydHeroArt(h,p,o) {
     const cue=ydCuePose(h),light=typeof ydCharacterLight==='function'?ydCharacterLight(p.x,p.y):.7;
     let pose=cue.pose;
@@ -2160,11 +2237,12 @@
     if(h.state==='boss'&&!rooted(h)&&fl.party.plan==='assault')pose=h.type==='cultist'?'cast':'steal';
     else if((o.flash&&!cue.pose)||h.dead)pose='hurt';
     else if(h.sliding)pose='dodge';
-    else if(o.panic)pose='panic';
+    else if(o.panic&&!o.walk)pose='block';
     else if(h.state==='caged')pose='caged';
     else if(!pose)pose=({fight:'attack',smash:'attack',free:'work',disarm:'work',loot:'work',drink:'drink',rest:'rest',talk:'talk',fallen:'hurt'})[h.state];
+    pose=ydGait(h,o,pose);
     return Object.assign(o,{
-      seed:h.id??h.lvl, level:h.lvl||1, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
+      team:1,seed:h.id??h.lvl, level:h.lvl||1, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
       tonics:h.tonics, rations:h.rations, simTime:fl.time,
       crystal:!!h.crystal, pose, t:reduceMotion?.28:fl.time,
       progress:pose===cue.pose?cue.progress:undefined,
@@ -2176,7 +2254,7 @@
   function ydMonsterGroup(art,it,bx,by,T) {
     const before=ydMonsterGroup.current;
     const cue=ydCuePose(it),light=typeof ydCharacterLight==='function'?ydCharacterLight(bx,by):.7;
-    let pose=cue.pose||(it.anim>0?'attack':it.flash>0?'hurt':it.walking||it.type==='rats'?'walk':'idle');
+    let pose=cue.pose||(it.anim>0?'attack':it.flash>0?'hurt':it.walking&&it.hunt?'run':it.walking||it.type==='rats'?'walk':'idle');
     if(fl.phase==='raid'){
       if(it.type==='spider'&&it.anim>0)pose='cast';
       // Read proximity only. Calling driftTarget here would reroll the bat
@@ -2200,7 +2278,7 @@
       }
     }
     ydMonsterGroup.current={
-      seed:Math.floor(it.x*13+it.y*7),level:it.lvl||1,branch:it.branch||'',light,ground:ydCastGround(bx,by,light),
+      team:2,seed:Math.floor(it.x*13+it.y*7),level:it.lvl||1,branch:it.branch||'',light,ground:ydCastGround(bx,by,light),
       pose,
       t:reduceMotion?.28:fl.phase==='raid'?fl.time:realNow,progress:cue.progress,weak:it.hp<it.max*.3,
       flash:it.flash>0,headY:Infinity

@@ -1,0 +1,221 @@
+/* The summary is a two-page field report. Only the detailed page scrolls. */
+#overlay #card.ws {
+  --golden:#e6c692;--paper:#f7ecd9;--dim:#bfb5a7;--edge-w:#64503e;
+  --g:clamp(6px,1.8vmin,16px);
+  --text:clamp(14px,2.25vmin,19px);
+  --caption:clamp(12px,1.95vmin,16px);
+  --frame:inset 0 0 0 2px #0e0e13,inset 0 0 0 3px #8f73482e;
+  width:min(660px,100%);height:min(965px,100%);max-height:100%;
+  display:grid;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr);
+  zoom:1;gap:var(--g);padding:clamp(8px,2.2vmin,20px);color:var(--paper);
+  background:radial-gradient(ellipse at 38% -35%,#5733368a,transparent 58%),linear-gradient(115deg,#16191ff0,#0a0c12e8),var(--grain);
+  border:1px solid #8e765a;box-shadow:var(--frame),0 6px 40px #000b;
+}
+#card.ws .ws-head { display:flex;gap:var(--g);align-items:center }
+#card.ws .ws-head>div:first-child { flex:1;min-width:0 }
+#card.ws .ws-head span { font:700 var(--caption)/1.07 var(--font-body);color:var(--dim);letter-spacing:.025em }
+#card.ws .ws-head h2 { font:700 clamp(25px,6.1vmin,46px)/1.06 var(--font-display);margin:0;color:var(--golden);overflow-wrap:anywhere }
+#card.ws.ws-loss .ws-head h2 { color:#ffa699 }
+#card.ws .ws-stat { display:grid;gap:1px;text-align:center;padding:0 var(--g);border-left:1px solid var(--edge-w) }
+#card.ws .ws-stat b { color:#fa8897;font:400 clamp(22px,4.6vmin,34px)/1 var(--font-num);white-space:nowrap }
+#card.ws #wave-crowns b { color:#ffda90 }
+#card.ws .ws-brief { display:grid;grid-template:minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr);gap:var(--g);min-height:0 }
+#card.ws .ws-ledger, #card.ws .ws-event, #card.ws .ws-forecast, #card.ws .ws-counts {
+  border-radius:3px;border:1px solid var(--edge-w);box-shadow:var(--frame);min-width:0;min-height:0;
+  background:linear-gradient(138deg,#24232aee,#13141af5),var(--grain);
+}
+#card.ws .ws-ledger { display:grid;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr);overflow:hidden;container-type:size }
+#card.ws .ws-total {
+  display:flex;align-items:center;gap:var(--g);position:relative;
+  border-bottom:1px solid #685241;min-height:0;padding:0 4% 0 0;
+  background:linear-gradient(90deg,#26353e,#232026 72%,#40252c);
+}
+#card.ws .ws-total .cardart {
+  display:block;margin:0;border:0;border-radius:0;width:27%;height:clamp(44px,25cqh,130px);
+  object-fit:cover;object-position:50% 49%;image-rendering:pixelated;
+  mask-image:linear-gradient(90deg,#000 70%,transparent);
+}
+#card.ws .ws-total span { font:700 clamp(17px,8cqh,29px)/1.04 var(--font-display);text-wrap:balance }
+#card.ws .ws-total strong {
+  margin-left:auto;color:#ffad9e;text-shadow:0 0 18px #e05b6952;
+  font:400 clamp(30px,min(14cqw,20cqh),62px)/1 var(--font-num)
+}
+#card.ws .ws-book { display:grid;grid-auto-rows:minmax(0,1fr);padding:1.6% 4%;min-height:0 }
+#card.ws .ws-book>div, #card.ws .ws-heart {
+  display:flex;justify-content:space-between;align-items:center;gap:3px;
+  min-height:0;font:400 clamp(13px,6.5cqh,20px)/1 var(--font-body);color:#e1d9cd;
+}
+#card.ws .ws-book b, #card.ws .ws-heart b { font:400 clamp(17px,8.3cqh,28px)/1 var(--font-num);white-space:nowrap }
+#card.ws .ws-book .ws-share { color:#f8cc8d;border-top:1px solid #63503c;font-weight:700 }
+#card.ws .ws-book .ws-cost b { color:#ff9e99 }
+#card.ws .ws-book .ws-income b { color:#ade0c9 }
+#card.ws .ws-heart {
+  position:relative;color:#f8c7c2;padding:clamp(7px,4cqh,15px) 4%;background:#56212b55;
+  border-top:1px solid #5c3337;font-weight:700;
+}
+#card.ws .ws-heart i { position:absolute;bottom:2px;inset-inline:3px;height:3px;background:linear-gradient(90deg,#d85765,#ff918c var(--fed),#553039 var(--fed));transform-origin:left }
+#card.ws .ws-heart.broken { color:#ffc0a5;background:#7222317a }
+#card.ws .ws-story { display:grid;grid-template:minmax(0,1.3fr) minmax(0,.84fr) minmax(0,1fr) / minmax(0,1fr);gap:var(--g);container-type:size }
+#card.ws .ws-event { display:flex;align-items:center;overflow:hidden;background:radial-gradient(ellipse at 15%,#412930,#14151b 84%) }
+#card.ws .ws-event>img, #card.ws .ws-event>canvas {
+  display:block;border:0;border-radius:0;margin:0;height:100%;width:35%;max-width:none;object-fit:cover;object-position:50% 46%;image-rendering:pixelated;
+  mask-image:linear-gradient(90deg,#000 83%,transparent);
+}
+#card.ws .ws-event>canvas,#card.ws .ws-event>.yd-level-art { object-fit:contain;box-shadow:none;background:none }
+#card.ws .ws-tale { display:grid;gap:clamp(2px,1.3cqh,9px);min-width:0;flex:1;padding:2px 3% }
+#card.ws .ws-tale b { color:var(--golden);font:700 clamp(17px,8cqh,30px)/1.04 var(--font-display) }
+#card.ws .ws-tale span, #card.ws .ws-forecast span { font:400 clamp(13px,6cqh,18px)/1.13 var(--font-body);color:#e0d9ce;text-wrap:pretty }
+#card.ws .ws-counts { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:0 }
+#card.ws .ws-counts>div { display:grid;text-align:center;gap:1px }
+#card.ws .ws-counts>div+div { border-left:1px solid var(--edge-w) }
+#card.ws .ws-counts b { color:#ffab97;font:400 clamp(21px,11cqh,39px)/.95 var(--font-num) }
+#card.ws .ws-counts .scared b { color:#c7b9f4 }
+#card.ws .ws-counts .loot b { color:#edca85 }
+#card.ws .ws-counts span { font:700 var(--caption)/1 var(--font-body);color:#e1dbd1 }
+#card.ws .ws-forecast {
+  display:flex;align-items:stretch;justify-content:space-between;gap:6px;min-height:0;
+  background:linear-gradient(105deg,#171b25 15%,#283443);color:#f2dbb1;border-color:#536170;
+  text-align:left;padding:3px 4%;cursor:pointer;
+}
+#card.ws .ws-forecast>div:first-child { display:grid;align-content:center;gap:3px }
+#card.ws .ws-forecast b { font:700 clamp(17px,8cqh,29px)/1 var(--font-display) }
+#card.ws .ws-forecast span { white-space:nowrap }
+#card.ws .ws-lineup { display:flex;align-items:center;justify-content:flex-end;min-width:0 }
+#card.ws .ws-lineup canvas { height:100%;width:auto;min-width:0;max-width:16cqw;object-fit:contain;image-rendering:pixelated;margin-left:-3px }
+#card.ws .ws-lineup b { font-family:var(--font-num);font-weight:400 }
+#card.ws .scr-foot { display:flex;flex-direction:row-reverse;align-items:stretch;gap:var(--g);min-width:0 }
+#card.ws .scr-foot :is(.minirow,.row) { display:flex;margin:0;gap:var(--g);min-width:0;align-items:stretch }
+#card.ws .scr-foot .row { flex:1 }
+#card.ws .scr-foot .btn,#card.ws .scr-foot .mini {
+  margin:0;padding:4px clamp(7px,2vmin,18px);min-width:0;white-space:normal;
+  min-height:clamp(42px,8vmin,60px);text-align:center;line-height:1.05;border-radius:3px;
+  background:linear-gradient(#28252a,#19191f);border:1px solid #705f49;color:var(--paper);
+  font:700 var(--text)/1.08 var(--font-body);
+}
+#card.ws .scr-foot .btn { flex:1;display:grid;align-content:center;gap:1px }
+#card.ws .scr-foot .btn.primary { color:#301e13;background:linear-gradient(#f1d8a6,#c69a5e);border-color:#edc586;box-shadow:inset 0 0 0 1px #765131;text-shadow:none }
+#card.ws .scr-foot .btn b { font:700 clamp(18px,4vmin,25px)/1 var(--font-display);letter-spacing:0 }
+#card.ws .scr-foot .btn span { display:block;margin:0;color:inherit;font:700 var(--caption)/1 var(--font-body) }
+#card.ws .scr-foot #wave-details { color:var(--golden) }
+#card.ws .scr-foot #wave-retire { color:#ffaf9f }
+#card.ws .ws-detail { display:grid;grid-template:auto minmax(0,1fr) / minmax(0,1fr);min-height:0;gap:var(--g) }
+#card.ws .seg button { font:700 var(--text)/1 var(--font-body);min-height:35px;color:#c3b9ae }
+#card.ws .seg button.on { color:#ffdd9c;background:#483629 }
+#card.ws .seg button.on::after { background:#dbaf71 }
+#card.ws .segpanel { display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);min-height:0;padding:5px;border-color:#54473f }
+#card.ws .flist { gap:8px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:7px;scrollbar-color:#ab8c61 #161720;scrollbar-width:thin;font-size:var(--text);line-height:1.22;grid-template-columns:minmax(0,1fr) }
+#card.ws .flist .nplist, #card.ws .flist .nextp { overflow:visible;flex:none;min-height:0;height:auto;max-height:none }
+#card.ws .flist .grid2, #card.ws .flist.grid2 { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#card.ws .flist .cell { display:grid;gap:6px;padding:8px;border:1px solid #403c3d;background:#13141a;min-width:0 }
+#card.ws .flist .cell span, #card.ws .flist .cell b { font-size:var(--text);white-space:normal;overflow-wrap:anywhere;text-align:left }
+#card.ws .flist :is(.note,.reck,.srclg,.hrow,.frow,.irow) { font-size:var(--text);white-space:normal;overflow-wrap:anywhere }
+#card.ws .flist h3 { white-space:normal;flex-wrap:wrap }
+#card.ws .flist h3 .r { white-space:normal }
+#card.ws .flist .hrow { padding:5px 0 }
+#card.ws .flist .hrow>span { white-space:normal;overflow:visible;min-width:0 }
+#card.ws .flist .np { min-width:0;cursor:pointer }
+#card.ws .flist .npi canvas { object-fit:contain;width:100%;height:100% }
+#card.ws .flist .panel { background:#15171e;border-color:#4b4140 }
+#card.ws .flist .wchart { height:72px }
+#card.ws .flist .fun { flex-wrap:wrap;gap:5px }
+#card.ws .flist .fs { flex:1 1 120px }
+#card.ws button:focus-visible { outline:2px solid #ffdfa0;outline-offset:-3px }
+@media (hover:hover) { #card.ws button:hover { filter:brightness(1.2) } }
+@media (max-width:510px) {
+  #card.ws .scr-foot .mini { font-size:13px;padding:4px 6px }
+  #card.ws .scr-foot .minirow { max-width:56% }
+  #card.ws .scr-foot .btn { padding-inline:4px }
+  #card.ws .scr-foot .row .btn span { display:none }
+  #card.ws .seg button { font-size:12px }
+  #card.ws .flist.grid2 { grid-template-columns:minmax(0,1fr) }
+  #card.ws .ws-stat { padding-right:0 }
+  #card.ws .ws-head h2 { font-size:clamp(20px,6vw,27px) }
+}
+@media (orientation:landscape) and (min-width:500px) {
+  #overlay #card.ws { width:min(1120px,100%);height:min(745px,100%) }
+  #card.ws .ws-brief { grid-template:minmax(0,1fr) / minmax(0,1fr) minmax(0,1fr) }
+  #card.ws .scr-foot .minirow { flex:1 }
+  #card.ws .scr-foot .minirow button { flex:1 }
+}
+@media (max-height:365px) {
+  #card.ws .ws-head h2 { font-size:22px }
+  #card.ws .scr-foot .mini, #card.ws .scr-foot .btn { min-height:35px;padding:2px 6px }
+  #card.ws .ws-book { padding-block:2px }
+  #card.ws .ws-heart { padding-block:4px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #card.ws.enter .ws-heart i { animation:growx .48s ease-out both }
+  #card.ws.enter .ws-event,#card.ws.enter .ws-total { animation:rise .3s ease-out both }
+}
+#card.ws .ws-head { padding-bottom:clamp(4px,1.3vmin,10px) }
+#card.ws .flist { grid-auto-rows:max-content;align-content:start }
+#card.ws .flist .nextp { display:block }
+#card.ws .flist .nplist { display:block }
+#card.ws .flist .np2 { white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:var(--caption);overflow:visible }
+#card.ws .flist .np1 { white-space:normal;overflow:visible;display:flex;flex-wrap:wrap }
+#card.ws .flist .np1 b,#card.ws .flist .np1 small { white-space:normal;overflow-wrap:anywhere }
+#card.ws .flist .fun { display:flex }
+#card.ws .flist .fun .fs>* { display:block;overflow:visible;white-space:normal;line-height:1.1 }
+#card.ws .flist .reck small { display:inline }
+@media (max-width:510px) {
+  #card.ws.ws-report .scr-foot .minirow { max-width:67%;gap:3px }
+  #card.ws.ws-report .scr-foot .mini { padding-inline:4px }
+  #card.ws.ws-report .scr-foot .btn b { font-size:16px }
+}
+#card.ws .flist .np1 { gap:3px }
+@media (min-width:375px) and (max-width:510px) {
+  #card.ws .ws-head h2 { font-size:clamp(25px,7vw,32px) }
+}
+/* Standard runs fit the whole history on both axes. The score and hunger
+   ticks share the same scale used on the detailed ledger and end screen. */
+#card.ws .ws-brief { grid-template-rows:minmax(0,1.08fr) minmax(0,.49fr) minmax(0,1fr) }
+#card.ws .ws-history {
+  display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:4px;
+  min-height:0;min-width:0;padding:4px 10px;
+  border:1px solid #554737;border-radius:3px;box-shadow:var(--frame);
+  background:linear-gradient(115deg,#231e22,#111419);
+}
+#card.ws .ws-chart-label,#card.ws .ws-legend { display:flex;align-items:center;justify-content:space-between;gap:8px }
+#card.ws .ws-chart-label b { font:700 var(--text)/1 var(--font-body);color:var(--golden) }
+#card.ws .ws-legend { font:400 var(--caption)/1 var(--font-body);color:#e0d8c6 }
+#card.ws .ws-legend span { display:flex;gap:4px;align-items:center }
+#card.ws .ws-legend span::before { content:"";width:8px;height:8px;background:#888b94 }
+#card.ws .ws-legend .need::before { width:11px;height:2px;background:#f3be87 }
+#card.ws #wave-history {
+  height:100%;min-height:0;gap:clamp(4px,.95vmin,9px);padding-top:2px;
+}
+#card.ws #wave-history .wc { min-height:0;gap:1px }
+#card.ws #wave-history .col { min-height:0;background:#ffffff04 }
+#card.ws #wave-history .col i { background:linear-gradient(#f19286,#b34750 60%,#6f2533) }
+#card.ws #wave-history .col i.lost { background:linear-gradient(#a0a5b0,#646773 60%,#3f424b);box-shadow:none }
+#card.ws .wchart .col u { height:2px;background:#f3be87;box-shadow:0 1px 2px #1c0d0a }
+#card.ws #wave-history .col em { font:400 clamp(14px,2.4vmin,18px)/1 var(--font-num);text-shadow:0 1px 2px #000,0 0 3px #000 }
+#card.ws #wave-history .wc>span { font-size:clamp(13px,2.2vmin,17px);line-height:1 }
+#card.ws #wave-history .wc.cur>span { color:#ffe3a9 }
+#card.ws #wave-history.long-run { overflow-x:auto;scrollbar-width:thin;touch-action:pan-x }
+#card.ws #wave-history.long-run .wc { min-width:27px }
+@media (orientation:landscape) and (min-width:500px) {
+  #overlay #card.ws:not(.ws-report) {
+    grid-template:clamp(60px,19vh,138px) minmax(0,1fr) auto / repeat(2,minmax(0,1fr));
+  }
+  #card.ws .ws-brief { display:contents }
+  #card.ws .ws-history { grid-area:1/2 }
+  #card.ws .ws-ledger { grid-area:2/1 }
+  #card.ws .ws-story { grid-area:2/2 }
+  #card.ws:not(.ws-report) .scr-foot { grid-area:3/1/4/3 }
+  #card.ws:not(.ws-report) .ws-head { padding:0 }
+  #card.ws:not(.ws-report) .ws-stat { padding-right:0 }
+}
+@media (orientation:landscape) and (max-width:680px) {
+  #card.ws:not(.ws-report) .ws-head h2 { font-size:clamp(18px,3.3vw,22px) }
+  #card.ws .ws-history { padding-inline:7px }
+  #card.ws .ws-chart-label b { font-size:13px }
+  #card.ws .ws-legend { font-size:11.5px }
+}
+@media (max-height:365px), (max-width:355px) {
+  #card.ws .ws-book { padding-block:2px }
+  #card.ws .ws-heart { padding-block:4px }
+  #card.ws .ws-total .cardart { height:38px }
+  #card.ws .ws-forecast { padding-inline:3% }
+  #card.ws .ws-history { gap:3px }
+}

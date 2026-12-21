@@ -1,14 +1,14 @@
-# You Are the Dungeon 1.30.0 Preview
+# You Are the Dungeon 1.31.0 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
 ## Pierwsza rozgrywka
 
-Wybierz poradnik albo nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z kryształem.
+Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz samouczek, kontynuuj zapis lub rozpocznij nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z kryształem.
 
-Po fali Esencję wydajesz w lochu. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć gabloty lub kupić projekty. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 78 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
+Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 83 miejsca ekspozycyjne w 17 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 78 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-W gabinecie znajdziesz pięć stałych zleceń oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
+Wybierz Zlecenia w biurze. Znajdziesz tam pięć stałych zleceń oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
 
 ## Zapis i wersje
 
@@ -26,7 +26,7 @@ Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzys
 
 Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
 
-Na stronie GitHub Pages w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Domyślnie jest wyłączony. Zgoda dotyczy nowych rozgrywek. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów i zdarzenia fal bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Aplikacje offline nie łączą się z odbiornikiem.
+Na stronie GitHub Pages w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Raporty z nowych rozgrywek są domyślnie włączone. Przełącznik znajduje się wyłącznie w Ustawieniach. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Aplikacje offline nie łączą się z odbiornikiem.
 
 ## Budowanie
 
@@ -70,3 +70,15 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.31
+
+Pierwsza wizyta otwiera przewodnik po biurze. Pomiń zamyka go na stałe, Samouczek pozwala go powtórzyć. W drzewie rozwoju przytrzymaj kafelek po opis, a po zaznaczeniu sprawdź koszt i poprzednika. Stan konta nie zmienia zestawu rozpoczętej gry.
+
+W sklepie przytrzymaj kartę, aby przeczytać opis. Przeciągnij do talii, żeby kupić. Zwykłą kartę możesz upuścić w nieaktywnym schowku. Puszczenie poza celem anuluje ruch. Przekładanie zmienia kolejność i może zmienić efekt Kopisty. Stuknij posiadaną kartę, aby sprzedać ją po potwierdzeniu. Z klawiatury użyj spacji, strzałek i Enter. Escape anuluje.
+
+Na falach 8 do 10 w trybach Normalnym i Trudnym gildia uczy się powtarzanych pułapek. Naprzemienne typy obrony, panika i wiązanie przeciwników walką ograniczają jej zdolność reagowania. Na ekranie podsumowania słupki pokazują Esencję, a kreski potrzeby serca.
+
+Rozszerzenia raportów webowych są w `src/telemetry.js` oraz `src/playtest.js`. Profil na początku gry trafia do `officeAtStart`, aktualny do `metagame`. Dokument fali zawiera projekcję stanu w `game`, w tym maksymalnie 160 szczegółowych zdarzeń między zrzutami i liczniki. Samo otwarcie biura nie wysyła żądania. Dane z biura trafiają do kolejnych raportów rozgrywki. Test `qa/playtest.py` przechwytuje cały ruch lokalnie.
+
+Podstawowy zestaw kontroli po zbudowaniu obu plików HTML obejmuje `qa/rotate.py`, `qa/office.py`, `qa/onboarding.py`, `qa/tech.py`, `qa/encounters.py`, `qa/action_times.py`, `qa/guild_guard.py`, `qa/raid_upgrade.py`, `qa/card_drag.py`, `qa/shop.py`, `qa/wave_preview.py`, `qa/wave_summary.py`, `qa/frame_pacing.py`, `qa/telemetry.py` i `qa/playtest.py`.

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
    p.screenshot(path=str(OUT/f'{w}-{k}.png'))
    if err:print(err)
    assert not err
-  snap('home')
+  snap('home');click('yd-start');click('yd-skip-intro');snap('office')
   click('yd-book')
   for i in [1,2,3,4,0]:
    click('section-'+str(i))
@@ -31,9 +31,9 @@ with sync_playwright() as pw:
   click('yd-begin');snap('build')
   assert p.evaluate("__yatd.run.yd.mode==='auto'&&__yatd.run.yd.difficulty==='hard'")
   p.keyboard.press('Escape');snap('menu');click('menu-back')
-  p.reload();click('yd-setup');click('yd-begin');click('yd-cancel');click('start-continue')
+  p.reload();click('yd-start');click('yd-setup');click('yd-begin');click('yd-cancel');click('start-continue')
   assert p.evaluate("__yatd.run.yd.mode==='auto'&&__yatd.run.yd.difficulty==='hard'")
-  p.reload();click('start-tut');click('yd-classic');click('yd-begin');click('yd-confirm');snap('tut');assert p.evaluate("__yatd.run.yd.mode==='classic'")
+  p.reload();click('yd-start');click('start-tut');click('yd-guide-dungeon');click('yd-classic');click('yd-begin');click('yd-confirm');snap('tut');assert p.evaluate("__yatd.run.yd.mode==='classic'")
   print('passed',w,h,l,flush=True)
   p.close()
  b.close()

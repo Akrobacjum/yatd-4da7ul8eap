@@ -1,0 +1,265 @@
+/* Between-wave shop. The header, actions and collection reserve their own
+   tracks. The offers use the remaining space without a swipe carousel. */
+#card.screen.market {
+  --inset: clamp(6px,1.7vmin,16px);
+  --space: clamp(5px,1.35vmin,13px);
+  --trim: #786347;
+  --brass: #e7c68e;
+  --cream: #ffeed0;
+  display:grid;
+  grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);
+  width:min(760px,100%);height:100%;max-height:1050px;
+  padding:var(--inset);gap:var(--space);
+  color:#ede5d6;
+  background:radial-gradient(ellipse at 42% 0%, #43333766,transparent 58%),linear-gradient(115deg,#16191ff0,#0a0c12e8),var(--grain);
+  border:1px solid var(--trim);box-shadow:inset 0 0 0 2px #0b0b0f,inset 0 0 0 3px #8f73482e,0 6px 40px #000b;
+}
+#card.market .scr-head, #card.market .scr-head>div:first-child, #card.market .scr-head .scr-big {
+  display:flex;align-items:center;gap:var(--space);border:0;box-shadow:none;padding:0;min-width:0;
+}
+#card.market .scr-head .ttl { flex-direction:row-reverse }
+#card.market .scr-head .ttl .sub, #card.market .scr-head .scr-big span, #card.market .free-count {
+  padding:0;margin:0;text-transform:none;font:700 clamp(12px,2.4vmin,16px)/1 var(--font-body);
+  letter-spacing:.02em;color:#d0bfa5;white-space:nowrap;background:none;box-shadow:none;border:0;
+}
+#card.market .scr-head .ttl h2 { font:700 clamp(23px,5vmin,36px)/1.07 var(--font-display);margin:0;color:var(--cream);padding-bottom:2px }
+#card.market .scr-big b { color:#ffa697;font:400 clamp(23px,5vmin,34px)/1 var(--font-num) }
+#card.market .scr-head .scr-big { gap:4px }
+#card.market .free-count { color:var(--brass) }
+#card.market .scr-big::before {
+  content:"";width:9px;height:9px;transform:rotate(-45deg);border-radius:50% 0 50% 50%;
+  background:linear-gradient(45deg,#8a1e2d,#f25958 65%,#ffe4b2);box-shadow:0 0 8px #f3374a75;
+}
+#card.market.screen .scr-body {
+  display:grid;grid-template:minmax(0,1fr) clamp(114px,27vh,264px) / minmax(0,1fr);
+  overflow:visible;min-height:0;gap:var(--space);padding:0;margin:0;
+}
+#card.market.screen .scr-body>.shopstage {
+  grid-area:1/1;min-height:0;min-width:0;
+  display:grid;grid-template:minmax(0,1fr) auto / minmax(0,1fr);
+  gap:var(--space);
+}
+#card.market.screen .shopstage .offers.cards {
+  grid-area:1/1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-auto-rows:minmax(0,1fr);place-items:center;container-type:size;
+  gap:var(--space);padding:3px 4px 7px;margin:0;overflow:visible;min-height:0;min-width:0;touch-action:none;
+}
+#card.market .offers.cards .offer.ccard {
+  --rim:#928575;grid-column:span 2;position:relative;
+  aspect-ratio:.716;width:min(100%,calc((100cqh - var(--space)) * .39));height:auto;
+  min-height:0;max-height:100%;min-width:0;touch-action:none;user-select:none;-webkit-touch-callout:none;
+  border:1px solid var(--rim);border-radius:4px;padding:0;cursor:grab;opacity:1;
+  background:radial-gradient(ellipse at top,#372629,#101017 75%);box-shadow:0 1px #211410,0 2px var(--rim),0 3px #090912,0 6px 9px #000b;
+  container-type:size;
+}
+#card.market .offers.n1 .offer.ccard { grid-column:2/6 }
+#card.market .offers.n2 .offer.ccard, #card.market .offers.n4 .offer.ccard { grid-column:span 3 }
+#card.market .offers.n5 .offer.ccard:nth-child(4) { grid-column:2/4 }
+#card.market .offers.cards .ccard.rar-r { --rim:#8cb9d4 }
+#card.market .offers.cards .ccard.rar-l { --rim:#efb25c }
+#card.market .offers.cards .ccard.rune { --rim:var(--fam);border-style:double;border-width:2px }
+#card.market .offers.cards .ccard .cardart {
+  position:absolute;inset:0;width:100%;height:100%;padding:0;
+  object-fit:cover;object-position:50% 42%;border:none;filter:none;background:none;display:block;
+}
+#card.market .offers.cards .ccard::after {
+  content:"";position:absolute;inset:2px;border:1px solid #ebcd922e;pointer-events:none;
+  background:linear-gradient(135deg,var(--rim) 0 5px,transparent 6px) left top/20px 20px no-repeat,
+             linear-gradient(315deg,var(--rim) 0 4px,transparent 5px) right bottom/20px 20px no-repeat,
+             linear-gradient(45deg,var(--rim) 0 4px,transparent 5px) left bottom/20px 20px no-repeat;
+  box-shadow:inset 0 0 12px #020308a6;
+}
+#card.market .offers.cards .ccard.sel {
+  transform:none;box-shadow:0 0 0 1px #151013,0 0 0 3px #fbd48c,0 0 15px #fdad4b55;
+}
+#card.market .offers.cards .ccard.sel::after { border-color:#fcdf9f88 }
+#card.market .offers.cards .ccard b {
+  display:block;position:relative;max-height:none;width:100%;
+  font:700 clamp(11.5px,min(13cqw,13cqh),18px)/1.05 var(--font-body);
+  text-align:center;text-wrap:balance;color:#f8eedc;letter-spacing:0;padding:13% 4px 5px;
+  background:linear-gradient(transparent,#07070cee 49%,#07070c);
+  text-shadow:0 1px 3px #000,0 1px #000;overflow-wrap:anywhere;hyphens:auto;
+}
+#card.market .offers.cards .ccard.sel b { color:#ffdf9e }
+#card.market .offers.cards .ccard .pr {
+  position:absolute;top:0;right:0;height:auto;padding:2px 6px 3px;
+  font:700 clamp(11px,12cqw,15px)/1 var(--font-body);
+  color:#ffe3a9;background:#08080ee8;border:1px solid var(--rim);border-width:0 0 1px 1px;border-radius:0 0 0 5px;
+}
+#card.market .offers.cards .ccard .pr.ess { font:400 clamp(16px,16cqw,23px)/.93 var(--font-num) }
+#card.market .offers.cards .ccard.poor .pr { color:#ffaaa6 }
+#card.market .offers.cards .ccard .cbadge { top:3px;left:5px;padding:1px 4px;background:#120d10ca;border-radius:50% }
+#card.market .offers.cards .ccard.bought { cursor:default;opacity:.72;background:repeating-linear-gradient(45deg,#191920,#191920 3px,#14141c 4px,#14141c 8px) }
+#card.market .offers.cards .ccard.bought b { background:none;padding:0 }
+#card.market .ccard.bought::before { content:"✧";font-size:24px;color:var(--brass) }
+#card.market .ccard.bought .rdone { text-align:center }
+#card.market .shopstage .sheet {
+  padding:clamp(6px,1.35vmin,14px);border:1px solid #796349;min-height:0;gap:4px;
+  background:radial-gradient(ellipse at top,#2b2426,#131419 76%),var(--grain);
+  box-shadow:inset 0 0 0 2px #111014,inset 0 0 0 3px #473c34;
+}
+#card.market .sheet .dk {
+  color:var(--brass);font:700 clamp(10px,1.9vmin,14px)/1.05 var(--font-body);letter-spacing:.07em;
+}
+#card.market .shopstage .sheet b {
+  font:700 clamp(19px,4vmin,29px)/1.04 var(--font-display);color:var(--cream);
+}
+#card.market .shopstage .sheet .tx {
+  font-size:var(--copy-size,clamp(15px,2.7vmin,18px))!important;min-height:0;line-height:1.2;
+  flex:1 1 0;overflow:auto;touch-action:pan-y;color:#ede5db;
+}
+#card.market .sheet .target { display:block;margin-top:3px;font-size:.95em;color:#d7c6ac }
+#card.market .sheet .owned { display:none }
+#card.market .shopstage .sheet { overflow:visible;padding-right:10px;display:flex;flex-direction:column;gap:8px;z-index:4 }
+#card.market .sheet .dk { margin-right:32px }
+#card.market .sheet .x { color:var(--cream);z-index:2 }
+#card.market .sheet .da .mini { min-height:36px;font-size:14px }
+#card.market.screen .scr-body .deckp {
+  grid-area:2/1;min-height:0;overflow:visible;
+  display:grid;grid-template-rows:auto minmax(0,1fr);padding:0 2px 2px;
+  border:none;background:none;box-shadow:none;gap:4px;
+}
+#card.market.screen .deckp h3 {
+  display:flex;align-items:center;justify-content:space-between;margin:0;gap:6px;white-space:nowrap;padding:0;
+  font:700 clamp(12px,2.3vmin,17px)/1.06 var(--font-body);color:var(--brass);letter-spacing:0;text-transform:none;
+}
+#card.market .deckp h3::before { content:"";height:1px;background:linear-gradient(90deg,#846a4c,transparent,#466278);order:1;flex:1 }
+#card.market .deckp h3 .r { color:#b3cedd;font:inherit;order:2 }
+
+#card.market .offers.cards .ccard>* { pointer-events:none }
+#card.market .offers.cards:is(.n1,.n2) .offer.ccard { width:min(100%,71cqh) }
+#card.market.screen .shopstage .offers.cards.n3 { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#card.market .offers.n3 .offer.ccard:nth-child(3) { grid-column:2/4 }
+#card.market .shop-hint {
+  display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;
+  min-width:0;padding:2px 0;color:#d9cbb4;font:600 clamp(13px,2.4vmin,17px)/1.15 var(--font-body);
+}
+#card.market .shop-hint::before,#card.market .shop-hint::after {
+  content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#95774e);
+}
+#card.market .shop-hint::after { transform:rotate(180deg) }
+#card.market #heart-later { flex:none;min-height:34px;padding:2px 7px;font:inherit;color:#f8dbaf }
+#card.market .deckp .slots {
+  display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:2fr 1fr;
+  gap:var(--space);min-height:0;min-width:0;isolation:isolate;
+}
+#card.market .slots [data-zone] {
+  --leather:#3c222d;--foil:#b08b5a;--felt:#311f2154;
+  min-width:0;min-height:0;position:relative;touch-action:none;
+  border-radius:6px;border:1px solid color-mix(in srgb,var(--foil) 56%,#13121b);
+  background:radial-gradient(ellipse at 50% 110%,var(--felt),transparent 82%),#090b119d;
+  box-shadow:inset 0 2px 8px #03040a9c;
+}
+#card.market .slots .stash-zone { --leather:#1c303f;--foil:#789eb9;--felt:#24475b67 }
+#card.market .slots [data-zone]::before {
+  content:"";position:absolute;inset:3px;border-radius:4px;
+  border:1px dashed color-mix(in srgb,var(--foil) 28%,transparent);pointer-events:none;
+}
+#card.market .slots .slot {
+  --edge:#9c8060;position:absolute;display:grid;place-items:center;padding:0;
+  min-width:0;min-height:0;margin:0;cursor:grab;user-select:none;touch-action:none;
+  border:1px solid var(--edge);background:#12131c;border-radius:5%;opacity:1;
+  box-shadow:0 1px #1a1220,0 2px #876c47,-2px 4px 6px #060711ba;
+  transform:rotate(var(--tilt));transition:opacity .1s,box-shadow .12s,transform .15s;
+}
+#card.market .slot .cardart {
+  position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;border-radius:0;
+  object-fit:fill;image-rendering:pixelated;pointer-events:none;
+}
+#card.market .slot.st { --edge:#86a8bd }
+#card.market .slot.rar-r { --edge:#9bc6dd }
+#card.market .slot.rar-l,#card.market .slot.fused { --edge:#ffd07b }
+#card.market .slot.giftslot { --edge:#f68a85 }
+#card.market .slot .seal {
+  position:absolute;left:1px;top:0;color:#ffe5a7;font-style:normal;text-shadow:0 2px 3px black;
+}
+#card.market .slot b { display:none }
+#card.market .slots .slot.empty {
+  cursor:default;--edge:var(--foil);color:var(--foil);
+  background:repeating-linear-gradient(45deg,transparent 0 4px,#96856619 4px 5px),
+    repeating-linear-gradient(-45deg,transparent 0 4px,#96856619 4px 5px),
+    radial-gradient(ellipse at center,var(--leather) 35%,#0e0e17);
+}
+/* Both packs share a stamped leather back. Its foil follows the destination. */
+#card.market .slot.empty::before {
+  content:"";position:absolute;inset:4%;background:var(--foil);opacity:.82;
+  mask:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 92' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M1 1H63V91H1Z M7 12L12 7H52L57 12V80L52 85H12L7 80Z M32 14L52 46L32 78L12 46Z'/%3E%3Cpath id='p' d='M16 8Q28 9 32 19Q36 9 48 8M7 25L16 34L14 17L25 25M57 25L48 34L50 17L39 25M32 6L36 10L32 14L28 10Z'/%3E%3Cuse href='%23p' transform='rotate(180 32 46)'/%3E%3C/g%3E%3Cpath d='M4 4H11L4 11ZM60 4H53L60 11ZM4 88H11L4 81ZM60 88H53L60 81Z'/%3E%3C/svg%3E");
+}
+#card.market .slot .vacant {
+  position:relative;display:grid;place-items:center;border:1px solid var(--foil);
+  background:var(--leather);transform:rotate(45deg);width:45%;aspect-ratio:1;
+  box-shadow:0 0 0 2px var(--leather),0 0 0 3px var(--foil);font-size:0;
+}
+#card.market .slot .vacant::before,#card.market .slot .vacant::after {
+  content:"";position:absolute;width:60%;height:1px;background:var(--foil);
+  transform:rotate(45deg);
+}
+#card.market .slot .vacant::after { transform:rotate(-45deg) }
+#card.market .slots .slot.is-held,#card.market .offers.cards .ccard.is-held {
+  opacity:.32;cursor:grabbing;box-shadow:none;
+}
+#card.market .slots :is(.slot,[data-zone]).is-target {
+  border-color:#ffdf9a;box-shadow:inset 0 0 0 2px #deaa64,0 0 11px #dca35e66;
+}
+#card.market .slots .slot.is-target { outline:2px solid #ffdf9a;outline-offset:-2px;z-index:2 }
+#card.market .scr-foot { display:flex;gap:var(--space);align-items:stretch;min-width:0 }
+#card.market .scr-foot .acts { display:flex;gap:0;flex:0 1 32%;margin:0 }
+#card.market #shop-reroll, #card.market #shop-close, #card.market #heart-back {
+  min-height:clamp(40px,7vmin,56px);height:auto;padding:4px 6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;margin:0;
+  min-width:0;white-space:normal;text-wrap:balance;border-radius:3px;
+}
+#card.market #shop-reroll { width:100%;background:#19191f;border:1px solid #796349 }
+#card.market #shop-reroll b, #card.market #heart-back { font:700 clamp(13px,2.35vmin,17px)/1.02 var(--font-body) }
+#card.market #shop-reroll span { font:700 clamp(12px,2vmin,16px)/1 var(--font-body);white-space:nowrap }
+#card.market #shop-close { flex:1;background:linear-gradient(#792e36,#511923);border:1px solid #c07466;box-shadow:inset 0 0 0 1px #3a151b;color:var(--cream) }
+#card.market #shop-close b { font:700 clamp(17px,3.8vmin,24px)/1 var(--font-display) }
+#card.market .shopmsg { inset:var(--inset) auto auto 50%;translate:-50%;width:max-content;max-width:95%;z-index:5 }
+#card.market :is(button,.offer[tabindex]):focus-visible { outline:2px solid #fff;outline-offset:1px }
+@media (hover:hover) {
+  #card.market :is(button:enabled,.offer[tabindex]):hover { filter:brightness(1.18) }
+}
+
+@media (hover:hover) {
+  #card.market .slots .slot:not(.empty):not(.is-held):hover,#card.market .slot:focus-visible {
+    transform:translateY(-3px);z-index:3;box-shadow:0 2px 12px #020308,0 0 0 1px var(--brass);
+  }
+  #card.market .ccard[tabindex]:not(.is-held):hover { transform:translateY(-2px) }
+}
+@media (min-width:500px) and (orientation:landscape) {
+  #card.screen.market {
+    grid-template:auto minmax(0,1fr) / minmax(0,1fr) minmax(0,45%);
+    max-height:940px;width:min(1320px,100%);
+  }
+  #card.market.screen .scr-head { padding-right:var(--inset) }
+  #card.market .scr-foot { grid-area:1/2 }
+  #card.market.screen .scr-body { grid-area:2/1/3/3;grid-template-rows:minmax(0,1fr) clamp(72px,29vh,217px) }
+  #card.market.screen .shopstage .offers.cards:is(.n1,.n2,.n3,.n4,.n5,.n6) {
+    display:flex;align-items:center;justify-content:center;flex-flow:row nowrap;
+  }
+  #card.market.screen .shopstage .offers.cards .offer.ccard {
+    width:71cqh;height:100%;flex:0 1 auto;max-width:none;min-width:0;
+  }
+  #card.market .shopstage .sheet { display:grid;grid-template:auto auto minmax(0,1fr) auto / minmax(0,31%) minmax(0,1fr);column-gap:14px }
+  #card.market .sheet .owned { display:block;grid-area:1/1/5/2;width:100%;height:100%;object-fit:contain;image-rendering:pixelated }
+  #card.market .sheet .da { grid-column:2 }
+}
+@media (max-height:370px) and (orientation:landscape) {
+  #card.market #shop-reroll,#card.market #shop-close,#card.market #heart-back { min-height:34px;padding:2px 4px }
+}
+@media (max-width:355px) {
+  #card.market .scr-head .ttl h2 { font-size:21px }
+  #card.market .scr-head .ttl .sub,#card.market .scr-head .scr-big span,#card.market .free-count { font-size:11px }
+}
+@media (prefers-reduced-motion:reduce) {
+  #card.market .slots .slot,#card.market .offers.cards .offer.ccard { transition:none }
+}
+
+@media (orientation:portrait) {
+  #card.market.screen .scr-body.many-cards:has(.offers.n5,.offers.n6) {
+    grid-template-rows:minmax(0,1fr) clamp(145px,31vh,300px);
+  }
+  #card.market .sheet .owned { display:block;height:38%;width:100%;object-fit:contain;image-rendering:pixelated }
+  #card.market .sheet { text-align:center }
+  #card.market .sheet .dk { margin-right:0 }
+}

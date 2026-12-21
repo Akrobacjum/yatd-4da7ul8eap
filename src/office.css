@@ -23,7 +23,7 @@
 .of-world canvas{transition:opacity .28s}
 .of-world .of-interior{width:640px;height:480px}
 .of-world canvas.of-dim{filter:brightness(.62)}
-.of-world .of-bridges{width:1840px;height:1080px}
+.of-world .of-bridges{width:auto;height:auto;max-width:none;transform:none}
 .of-world .of-courier{width:76px;height:78px}
 .of-labels{inset:0}
 .of-labels button.of-door{display:flex;align-items:center;gap:6px;justify-content:center;position:absolute;pointer-events:auto;
@@ -208,4 +208,113 @@
  .of-renewal{padding-block:5px}
  .of-panel .of-periods button{min-height:36px}
  .of-quest .of-row{gap:4px}
+}
+
+/* Office home, wing navigation and object labels */
+.of-routes{position:absolute;inset:0;pointer-events:none}
+#card .of-frame [hidden]{display:none!important}
+#card .of-frame:not(.of-contracts){margin:auto;gap:clamp(4px,1vh,12px);height:100%;width:min(1550px,100%)}
+.of-bar{padding:3px 8px 7px;gap:10px}
+.of-bar .of-wallet{gap:12px}
+.of-dock,.of-return,.of-nav,.of-extras,.of-play{display:flex;align-items:stretch;gap:8px;justify-content:center}
+.of-dock{width:min(1180px,100%);margin:0 auto;border-top:1px solid #5a4837;padding:8px 0 0}
+.of-dock>div{flex:1}
+.of-dock button{flex:1;padding:5px 8px;min-height:44px;font-size:clamp(15px,1.3vw,20px)}
+.of-extras button{color:#d9c4a4}
+.of-nav button,.of-return button.yd-back,.of-tabs button{border:1px solid #625143;color:#e3c9a4;background:linear-gradient(180deg,#26252c,#11131d);display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.04}
+.of-dock .of-nav svg{color:#e1b06b}
+#card .of-play button{font-size:clamp(17px,1.55vw,25px);padding:4px 8px;min-height:50px}
+.of-return{justify-content:flex-start;gap:8px}
+.of-frame .of-return button.of-map,#card .of-return button.yd-back{min-height:44px;min-width:94px;position:static;font-size:16px;padding:4px 12px}
+#card .of-frame .of-panel{gap:7px;justify-content:center;padding:clamp(7px,1.3vh,17px)}
+#card .of-frame .of-detail{flex:1;display:grid;align-content:center;overflow:auto;padding-right:2px}
+.of-panel .of-pager{position:static;justify-content:space-between;padding:1px 3px;border-width:0 0 1px;background:none;color:#ebd1a5;flex:none}
+.of-panel .of-pager button{border:1px solid #6f563c;margin-bottom:4px;color:#edce9b;background:#14141e}
+.of-roomname,.of-hall{font:700 clamp(21px,2.1vw,32px)/1.05 var(--font-display);color:#efd4ad;text-align:center}
+.of-hall small{display:block;font:700 14px/1.1 var(--font-body);color:#c1ac89}
+.of-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.of-tabs button{white-space:normal;overflow-wrap:anywhere;min-height:44px;padding:4px;font-size:clamp(14px,1.25vw,18px)}
+.of-tabs button[aria-pressed=true]{border-color:#e2af6a;box-shadow:inset 0 -2px #c49352;color:#ffe9bd;background:#452823}
+.of-tabs button svg{width:13px;height:13px;color:#c1a06b}
+.of-panel .of-count{flex:1;text-align:center;align-content:center;margin:0;font-size:1.03em}
+.of-frame .of-panel .of-footer{padding:0}
+.of-frame .of-panel :is(.of-owned,.of-buy,.of-care){margin:0}
+.of-frame .of-panel .of-care+.of-owned{display:none}
+#card .of-frame.of-contracts{width:min(700px,100%);height:min(830px,100%);padding:10px}
+#card .of-contracts .of-panel{height:auto;min-height:0;flex:1;width:100%;box-shadow:none;background:none;border:0;justify-content:start;padding:4px}
+#card .of-contracts .of-heading>div{display:none}
+#card .of-contracts .of-heading{padding:0;margin:0;border:0}
+.of-contracts .of-scroll{flex:1}
+@media (max-aspect-ratio:1/1){
+ .of-bar .of-title{font-size:clamp(21px,6.6vw,35px)}
+ .of-bar .of-wallet{font-size:16px;gap:7px}
+ .of-bar{padding-inline:1px}
+ .of-frame .of-content{flex-direction:column;gap:2px}
+ .of-frame .of-dock{display:grid;grid-template-columns:1fr;gap:5px}
+ .of-dock .of-play{order:-1}
+ .of-dock button{padding:4px}
+ .of-frame .of-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #card .of-frame:not(.of-contracts) .of-panel{width:100%;height:min(44%,370px);min-height:min(269px,46vh)}
+ .of-frame .of-hall{font-size:23px}
+ .of-frame .of-hall small{display:inline-block;margin-left:10px}
+ .of-frame .of-detail canvas{max-width:57px}
+}
+@media(max-height:710px) and (max-aspect-ratio:1/1),(max-height:520px) and (min-aspect-ratio:1/1){
+ #card .of-frame .of-panel{padding:6px;gap:4px}
+ .of-frame .of-detail canvas{display:none}
+ .of-frame .of-detail .of-row{align-items:flex-start}
+ .of-frame .of-detail .of-description{font-size:14px;line-height:1.08}
+ .of-frame .of-description strong{font:700 15px var(--font-body);margin:0 5px 0 0;display:inline}
+ .of-frame .of-description div{display:inline}
+ .of-frame .of-panel .of-tabs{gap:3px}
+ .of-frame .of-tabs button{min-height:35px;font-size:14px;padding:2px;gap:3px}
+ .of-frame .of-panel .of-pager button{min-height:33px;width:40px;margin-bottom:2px}
+ .of-frame .of-panel .of-footer button,#card .of-frame .of-panel button.yd-minor{min-height:37px;font-size:15px;padding:4px 7px}
+ .of-frame .of-panel .of-note{font-size:14px}
+ .of-frame .of-panel .of-hall{font-size:19px}
+ .of-frame .of-panel .of-hall small{display:inline;margin-left:5px;font-size:12px}
+ .of-frame .of-bar{padding-block:1px 4px}
+ .of-frame .of-dock,.of-frame .of-dock>div{gap:4px}
+ .of-frame .of-dock button{padding:3px;font-size:14px;min-height:38px}
+ #card .of-frame .of-play button{font-size:16px;min-height:42px}
+ .of-frame .of-return button.of-map,#card .of-return button.yd-back{min-height:37px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:520px){
+ .of-frame .of-panel{width:clamp(265px,42%,365px)}
+ .of-frame .of-panel .of-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .of-frame .of-tabs button{min-height:36px;font-size:13px}
+ .of-frame .of-tabs svg{display:none}
+ .of-frame .of-dock{padding-top:4px}
+ .of-dock .of-extras{flex:1.25}
+ .of-frame .of-dock .of-play{flex:.84}
+ .of-frame .of-dock .of-nav{flex:.85}
+ .of-dock .of-nav svg{display:none}
+ .of-frame .of-dock:has(#start-continue) .of-play{flex:1}
+}
+@media(max-width:680px) and (orientation:landscape){
+ .of-frame .of-dock button{font-size:13px}
+ #card .of-frame .of-play button{font-size:14px}
+ .of-frame .of-dock .of-play small{font-size:12px}
+}
+#card .of-frame .of-nav button,#card .of-frame .of-tabs button{border:1px solid #554637;background:linear-gradient(#25252c,#11131d);color:#e3c9a4}
+#card .of-frame .of-tabs button[aria-pressed=true]{border-color:#e2af6a;box-shadow:inset 0 -2px #c49352;color:#ffe9bd;background:#452823}
+#card .of-extras button{display:flex;align-items:center;justify-content:center;gap:6px;color:#dac6a8}
+#card .of-extras svg{color:#bc9c6e;width:1em}
+#card .of-door small{font:400 .82em/1 var(--font-body);color:#d7b680}
+@media(min-aspect-ratio:1/1) and (max-width:1180px){
+ #card .of-frame .of-extras svg{display:none}
+}
+@media(max-height:520px) and (orientation:landscape),(max-width:370px){
+ #card .of-door small,#card .of-frame .of-extras svg{display:none}
+}
+/* The door itself is a focusable shortcut. Existing exhibit hotspots take
+   priority over its outer edge on the smallest displays. */
+.of-frame .of-stage button.of-gate {
+  position:absolute;pointer-events:auto;transform:translate(-50%,-50%);
+  width:12%;min-width:26px;min-height:26px;padding:0;
+  background:none;border:0;border-radius:48% 48% 5px 5px;cursor:pointer;
+}
+.of-frame .of-stage button.of-gate:focus-visible,
+.of-frame .of-stage button.of-gate:hover {
+  background:#ffd38814;box-shadow:0 0 9px #f4b96788,inset 0 0 0 1px #ffcf83;
 }

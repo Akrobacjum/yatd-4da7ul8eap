@@ -1,33 +1,227 @@
-"""Wave summary, between-wave store, return to game and animation smoke tests."""
+"""Between-wave store, full collections, purchases, device rotations and resume."""
 from pathlib import Path
 import os
+import tempfile
 from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1]
-with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
- for w,h,l in [(390,844,'pl-PL'),(1366,768,'en-US')]:
-  err=[]
-  p=b.new_page(viewport=dict(width=w,height=h),locale=l,is_mobile=w<500,has_touch=w<500)
-  p.set_default_timeout(6000)
-  p.on('pageerror',lambda e:err.append(str(e)))
-  p.goto((ROOT/'index.html').as_uri())
-  p.evaluate("document.fonts.ready")
-  a=p.evaluate("document.querySelector('.yd-scene canvas').toDataURL()")
-  p.wait_for_timeout(600)
-  assert a!=p.evaluate("document.querySelector('.yd-scene canvas').toDataURL()")
-  p.locator('#yd-setup').click();p.locator('#yd-begin').click()
-  p.locator('#btn-zoom').click()
-  p.locator('#btn-zoom').click()
-  p.evaluate("""() => {let g=window.__yatd;g.startWave();for(let i=0;i<20;i++)g.step(.05);g.finishWave()}""")
-  p.locator('#wave-next').click()
-  p.locator('#shop-close').wait_for()
-  assert not err,err
-  assert p.evaluate("JSON.parse(localStorage.getItem('yatd-medals-v1')).includes('defense')")
-  p.evaluate('window.yatdSuspend()')
-  p.reload();p.locator('#start-continue').click()
-  p.locator('#shop-close').click()
-  assert p.evaluate("__yatd.run.wave===2&&!__yatd.run.ydShop")
-  assert not err,err
-  print('PASS',w,l,flush=True)
-  p.close()
- b.close()
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = os.environ.get('YATD_SCREENSHOTS')
+marker = '  // An example dungeon sits behind'
+# Only the disposable copy can create a synthetic late-run save.
+install = """window.stockShop = (expanded, gift, empty = false) => {
+  const ordinary = UPGRADES.filter(u => u.kind === 'card' && !isGift(u.id)).map(u => u.id);
+  const gifts = UPGRADES.filter(u => isGift(u.id)).map(u => u.id);
+  run.deckSize = expanded ? 12 : 7;
+  run.deck = ordinary.slice(0,run.deckSize).concat(gifts.slice(0,expanded ? 7 : 2));
+  mods.stashPlus = expanded ? 2 : 0;
+  run.stash = ordinary.slice(12,12 + stashCap());
+  if (empty) {
+    run.deck = [];
+    run.stash = [];
+    run.fused = [];
+    recomputeMods();
+  }
+  run.wave = 9;
+  run.freePicks = empty ? 1 : 0;
+  fl.essence = 40;
+  run.shop.ids = ordinary.slice(0,5);
+  run.shop.rune = Object.keys(FAMILIES)[0];
+  run.shop.runeDone = null;
+  run.heartPicks = gift ? [{lv:2}] : [];
+  openModal({type:'shop'});
+  return run.deck.length + run.stash.length;
+};
+window.marketStats = () => ({
+  ids:run.shop.ids.slice(), free:run.freePicks, essence:fl.essence,
+  rolls:run.shop.rerolls, rollPrice:rerollCost(), deck:[...run.deck], stash:[...run.stash],
+  gifts:run.heartPicks.length, price:run.shop.ids.map(id=>UPG[id] ? priceOf(UPG[id]) : null)
+});
+"""
+test_layout = """() => {
+  const failures = [];
+  for (const selector of ['#card','.scr-body','.shopstage','.offers','.shop-hint','.deckp','.slots','.hand-zone','.stash-zone','.scr-foot','.ccard']) {
+    const e = document.querySelector(selector);
+    if (!e || e.scrollHeight > e.clientHeight+1 || e.scrollWidth > e.clientWidth+1)
+      failures.push([selector, 'overflow or missing']);
+  }
+  for(const e of document.querySelectorAll('.ccard,.slot,#heart-later,#shop-close,#shop-reroll,#heart-back')) {
+    const r = e.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    if (r.left < 0 || r.right > innerWidth+1 || r.top < 0 || r.bottom > innerHeight+1 ||
+        !r.width || !r.height || !e.contains(top)) failures.push([e.id||e.className,'clipped or covered']);
+  }
+  for(const zone of document.querySelectorAll('.slots [data-zone]')) {
+    const bounds = zone.getBoundingClientRect();
+    for(const slot of zone.querySelectorAll('.slot')) {
+      const r = slot.getBoundingClientRect();
+      if (r.x<bounds.x-1 || r.y<bounds.y-1 || r.right>bounds.right+1 || r.bottom>bounds.bottom+1 ||
+          slot.dataset.ck!==zone.dataset.zone) failures.push([slot.title,'outside drop zone']);
+    }
+  }
+  return failures;
+}"""
+
+with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
+    path = Path(work)/'shop.html'
+    html = (ROOT/'index.html').read_text(encoding='utf8')
+    assert marker in html
+    path.write_text(html.replace(marker,install+marker), encoding='utf8')
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),
+                                 args=['--no-sandbox','--disable-dev-shm-usage'])
+    for lang in ['pl-PL','en-US']:
+        errors = []
+        p = browser.new_page(viewport=dict(width=390,height=844),locale=lang,is_mobile=True,has_touch=True)
+        p.set_default_timeout(10000)
+        p.on('pageerror',lambda e: errors.append(str(e)))
+        p.goto(path.as_uri())
+        p.evaluate('document.fonts.ready')
+        assert not errors,errors
+        animation = "document.querySelector('.yd-scene canvas').toDataURL()"
+        before = p.evaluate(animation)
+        p.wait_for_timeout(600)
+        assert before != p.evaluate(animation)
+
+        def click(selector):
+            p.locator(selector).click()
+
+        def stats():
+            return p.evaluate('marketStats()')
+
+        def center(locator):
+            bounds = p.locator(locator).first.bounding_box()
+            assert bounds,locator
+            return bounds['x'] + bounds['width']/2, bounds['y'] + bounds['height']/2
+
+        def drop(selector, zone='.hand-zone', inspect=False):
+            # Mouse input also exercises the pointer handlers in mobile Chromium.
+            p.mouse.move(*center(selector))
+            p.mouse.down()
+            try:
+                if inspect:
+                    popup = p.locator('.yd-pop').first
+                    popup.wait_for(state='visible',timeout=3000)
+                    p.wait_for_timeout(175)
+                    assert popup.inner_text().strip()
+                    if OUT:
+                        p.screenshot(path=str(Path(OUT)/f'{lang}-390-shop-hold.png'))
+                    assert popup.evaluate('''el => {
+                      const r = el.getBoundingClientRect();
+                      return r.x >= -1 && r.y >= -1 && r.bottom <= innerHeight+1 && r.right <= innerWidth+1;
+                    }'''), 'popup clipped'
+                p.mouse.move(*center(zone),steps=8)
+            finally:
+                p.mouse.up()
+            p.wait_for_timeout(175)
+            assert not p.locator('.yd-pop:visible').count()
+
+        def touch_drop(selector, zone):
+            # Playwright's touchscreen helper offers taps only. Chromium's
+            # native touch input generates the complete pointer sequence.
+            session = p.context.new_cdp_session(p)
+            sx, sy = center(selector)
+            dx, dy = center(zone)
+
+            def touch(phase, t=0):
+                points = [] if phase == 'touchEnd' else [
+                    {'x':sx+(dx-sx)*t, 'y':sy+(dy-sy)*t, 'id':1}]
+                session.send('Input.dispatchTouchEvent',{'type':phase,'touchPoints':points})
+
+            try:
+                touch('touchStart')
+                p.locator('.yd-pop').wait_for(state='visible',timeout=2000)
+                for step in range(1,7):
+                    touch('touchMove', step/6)
+                touch('touchEnd')
+                p.wait_for_timeout(200)
+                assert not p.locator('.yd-pop:visible').count()
+            finally:
+                session.detach()
+
+        def enter():
+            if p.locator('#yd-start').count():
+                click('#yd-start')
+                if p.locator('#yd-skip-intro').is_visible():
+                    p.locator('#yd-skip-intro').click()
+
+        def verify(stage):
+            for w,h in [(320,568),(568,320),(390,844),(844,390),(1366,768)]:
+                p.set_viewport_size(dict(width=w,height=h))
+                p.wait_for_timeout(170)
+                issues = p.evaluate(test_layout)
+                assert not issues,(stage,lang,w,h,issues)
+                if OUT:
+                    folder = Path(OUT)
+                    folder.mkdir(parents=True,exist_ok=True)
+                    p.screenshot(path=str(folder/f'{lang}-{w}-shop-{stage}.png'))
+            p.set_viewport_size(dict(width=390,height=844))
+            p.wait_for_timeout(200)
+
+        enter()
+        click('#yd-setup')
+        click('#yd-begin')
+        p.evaluate("""() => {let g=window.__yatd;g.startWave();for(let i=0;i<20;i++)g.step(.05);g.finishWave()}""")
+        click('#wave-next')
+        p.locator('#shop-close').wait_for()
+        assert p.evaluate("JSON.parse(localStorage.getItem('yatd-medals-v1')).includes('defense')")
+        p.evaluate('window.yatdSuspend()')
+        p.reload()
+        enter()
+        click('#start-continue')
+        p.locator('#shop-close').wait_for()
+        p.wait_for_timeout(700)
+        verify('early')
+        click('#shop-close')
+        assert p.evaluate('__yatd.run.wave===2&&!__yatd.run.ydShop')
+
+        # Claim a free card, then direct an ordinary paid card into the stash.
+        p.evaluate('stockShop(false,false,true)')
+        p.wait_for_timeout(750)
+        assert not p.locator('.cdetail').count()
+        before = stats()
+        p.locator('#offer-0').press('Enter')
+        p.locator('.yd-pop').wait_for(state='visible',timeout=2000)
+        p.keyboard.press('Escape')
+        assert stats() == before and not p.locator('.yd-pop:visible').count()
+        drop('#offer-0',inspect=True)
+        hand = stats()
+        assert hand['deck'] == [before['ids'][0]] and hand['ids'][0] is None
+        assert hand['free'] == 0 and hand['essence'] == before['essence']
+        touch_drop('#offer-1','.stash-zone')
+        stashed = stats()
+        assert stashed['stash'] == [hand['ids'][1]] and stashed['deck'] == hand['deck']
+        assert stashed['essence'] == hand['essence'] - hand['price'][1]
+
+        for expanded in [False, True]:
+            count = p.evaluate('expanded=>stockShop(expanded,false)',expanded)
+            p.wait_for_timeout(700)
+            assert p.locator('.slot:not(.empty)').count() == count
+            assert p.locator('.ccard').count() == 6
+            verify('expanded' if expanded else 'full')
+            before = stats()
+            drop('#shop-rune')
+            assert p.locator('#shop-rune.bought').count() == 1
+            assert stats()['essence'] < before['essence']
+            p.locator('.stash-zone .slot:not(.empty)').last.click()
+            assert p.locator('#stash-deck').is_disabled()
+            click('#card-sell')
+            assert stats()['stash'] == before['stash']
+            click('#card-sell')
+            sold = stats()
+            assert sold['stash'] == before['stash'][:-1]
+            click('#shop-reroll')
+            refreshed = stats()
+            assert refreshed['rolls'] == sold['rolls'] + 1
+            assert refreshed['essence'] == sold['essence'] - sold['rollPrice']
+
+        p.evaluate('stockShop(false,true)')
+        p.wait_for_timeout(700)
+        verify('gift')
+        click('#heart-later')
+        click('#heart-back')
+        assert stats()['gifts'] == 1
+        drop('#heart-offer-0')
+        assert stats()['gifts'] == 0
+        assert not errors,errors
+        print('PASS shop',lang,flush=True)
+        p.close()
+    browser.close()

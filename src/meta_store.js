@@ -15,7 +15,58 @@
       const price = YD_KIT.includes(id) ? 0 : YD_PRICES[id] || base + Math.min(10, Math.ceil(item.cost || 0));
       return {id, kind, price, name: item.name, role: item.tag || '', desc: item.desc || ''};
     }));
-  const ydOfferable = (id, owned) => !KINDS[id] || KIND_INFO[KINDS[id]].items.some(k => owned.includes(k));
+  // An array is [project, ...children]. The same edges drive the map and the
+  // purchase check. Each lair follows a tool that actually benefits from it.
+  const YD_RESEARCH = [
+    {label:L('Pułapki','Traps'), trees:[
+      ['spikes', ['web', 'k_spider', 'snare'], ['trapdoor', ['cage', 'gate', 'k_prison']], 'pendulum'],
+      ['arrows', 'k_armory', ['fire', ['powder', 'k_forge'], ['oilslick', 'tar']],
+        ['flood', 'bolt', ['miasma', 'k_lab']]]
+    ]},
+    {label:L('Potwory','Monsters'), trees:[
+      ['goblin', ['archer', ['skeleton', ['zombie', 'lich'], 'k_graveyard']],
+        ['shaman', 'warlord', 'sapper'], 'k_goblin', ['ogre', 'k_ogre']],
+      ['rats', ['bats', 'k_bats'], 'spider'],
+      ['imp', ['hound', 'demon'], 'siren', 'k_abyssgate']
+    ]},
+    {label:L('Groza','Fear'), trees:[
+      ['portrait', ['eyes', ['mirror', 'falsedoor']], 'k_gallery'],
+      ['bones', ['coffin', 'bell'], 'k_ossuary'],
+      ['creak', ['musicbox', 'k_nursery']],
+      ['ghost', 'shade', 'k_haunt']
+    ]},
+    {label:L('Skarbiec','Vault'), trees:[
+      ['loot', ['loot2', 'loot3', 'lcursed'], ['lpotion', 'bait']],
+      ['crate', ['mimic', 'k_junk'], ['decoy', 'veil'], ['fortify', 'shackles', 'acid'],
+        ['rune', 'altar', 'howl']]
+    ]},
+    {label:L('Loch','Dungeon'), trees:[
+      ['r_fog', ['r_swamp', 'r_ice'], ['r_grotto', 'r_hush', 'r_crypt']],
+      ['secret', ['r_vault', 'r_gears'], 'r_haven']
+    ]}
+  ];
+  const ydResearch = new Map();
+  YD_RESEARCH.forEach((group,chapter) => {
+    group.nodes = [];
+    let rows = 0;
+    function place(tree,parent=null,depth=0) {
+      const [id,...kids] = Array.isArray(tree) ? tree : [tree];
+      const node = {id, chapter, parent, depth};
+      ydResearch.set(id,node);
+      group.nodes.push(node);
+      const children = kids.map(k => place(k,id,depth+1));
+      node.row = children.length ? (children[0] + children[children.length-1])/2 : rows++;
+      return node.row;
+    }
+    group.trees.forEach(t => place(t));
+    group.rows = rows;
+    group.cols = Math.max(...group.nodes.map(n => n.depth)) + 1;
+  });
+  const ydOfferable = (id, owned) => {
+    const node = ydResearch.get(id);
+    // Imported permits stay usable even if their new predecessor is missing.
+    return !!node && (owned.includes(id) || !node.parent || owned.includes(node.parent));
+  };
   const ydOfficeKey = demo => 'yatd-office-v1' + (demo ? '-demo' : '');
   const ydProfiles = new Map();
   const ydNat = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
@@ -219,6 +270,7 @@
       if (!replacement) return failed(unchanged);
       Object.assign(slot,{id:replacement,progress:0,replaced:id});
       ydSaveProfile(p,false);
+      ydObserve('reroll',{board:kind,method,id:replacement,previous:id});
       return {ok:true,reason:''};
     } catch (e) { return failed(unchanged); }
     finally { ydRerollBusy = false; }
@@ -226,10 +278,10 @@
   function ydStore() {
     const p = ydReadProfile();
     if (ydRotateBoards(p)) ydSaveProfile(p,!!window.YD.demo);
-    const catalog = YD_STOCK.filter(o => ydOfferable(o.id, p.owned))
-      .map(o => ({...o, owned: p.owned.includes(o.id)}))
+    const projects = YD_STOCK.map(o => ({...o, owned: p.owned.includes(o.id)}));
+    const catalog = projects.filter(o => ydOfferable(o.id, p.owned))
       .sort((a,b) => a.price - b.price);
-    return {...ydProgress(), catalog, total:YD_STOCK.length, quests:ydQuests(p,!!window.YD.demo),
+    return {...ydProgress(), projects, catalog, total:YD_STOCK.length, quests:ydQuests(p,!!window.YD.demo),
       daily:ydBoard(p,'daily'), weekly:ydBoard(p,'weekly')};
   }
   function ydBuy(id) {
@@ -240,6 +292,7 @@
     if (p.coins < item.price) return {ok:false,reason:L('Za mało koron.', 'Not enough Crowns.')};
     p.coins -= item.price;
     p.owned.push(id);
+    ydObserve('unlock',{item:id,price:item.price,balance:p.coins});
     ydSaveProfile(p, !!window.YD.demo);
     return {ok:true,reason:''};
   }

@@ -159,10 +159,13 @@
     A.active.length=0;
     for(const a of A.rooms) {if(a.lamps) a.lamps.length=0; else a.lamps=[];}
     for(const l of A.lights) {
-      if(l.i!==undefined && (WA.cur[l.i]<WALL_H*.6 || fl.items.has(key(l.x,l.y)))) continue;
+      if(l.i!==undefined && fl.items.has(key(l.x,l.y))) continue;
+      const exposure=l.i===undefined?1:clamp((WA.cur[l.i]/WALL_H-.35)*2,0,1);
+      if(!exposure)continue;
       if(l.prop && (q<14 || !ydPropFree(l.gx,l.gy))) continue;
       if(!l.heart && q<10) continue;
-      l.power=l.torch || l.prop ? .31+.69*torchFlicker(l.gx,l.gy) : l.heart ? (typeof ydPulse==='function'?.70+.45*ydPulse(0):.81) : .91;
+      l.steady=exposure*(l.heart?.93:.91);
+      l.power=exposure*(l.torch || l.prop ? .31+.69*torchFlicker(l.gx,l.gy) : l.heart ? (typeof ydPulse==='function'?.70+.45*ydPulse(0):.81) : .91);
       A.active.push(l);
       if(A.byRoom[l.room]) A.byRoom[l.room].lamps.push(l);
     }
@@ -170,7 +173,10 @@
   // Sample the same uncovered lights used to project pools and window bars.
   // Never send light through the wall that separates two rooms.
   function ydCharacterLight(wx,wy) {
-    let strength=0, color='#acbada', dx=0, dy=0;
+    // Flame animation affects the light pool, never the angle of the cast.
+    // Blend nearby directions with distance-weighted irradiance. Opposing
+    // lamps shorten and soften the umbra instead of swapping it each frame.
+    let strength=0, color='#acbada', dx=0, dy=0, weight=0, key=0, moment=0;
     if(fl && fl.tiles===ydArchitecture.tiles) {
       const room=roomOf(Math.floor(wx),Math.floor(wy));
       const a=ydArchitecture.byRoom[room];
@@ -178,15 +184,22 @@
         if(l.room!==room) continue;
         const x=l.gx-wx,y=l.gy-wy,d=(x*x+y*y)/(l.radius*l.radius);
         if(d>=1) continue;
-        let f=l.power*(1-d)/(1+1.54*d);
+        let f=(1-d)/(1+1.54*d);
         if(l.role==='window') {
           const off=l.face==='S'?x:y;
           f*=.54+.46*Math.max(0,1-Math.abs(off)*1.3);
         }
-        if(f>strength) {strength=f;color=l.color;dx=x;dy=y;}
+        // A brief flash (no steady component) only adds illumination.
+        const level=f*(l.steady||0), w=level*level;
+        dx+=w*x;dy+=w*y;weight+=w;moment+=w*Math.sqrt(x*x+y*y);
+        if(level>key){key=level;color=l.color;}
+        if(!l.steady&&f*l.power>Math.max(key,strength))color=l.color;
+        strength=Math.max(strength,f*l.power);
       }
     }
-    return {strength:Math.min(strength,1),color,dx,dy};
+    const coherence=weight?Math.hypot(dx,dy)/Math.max(weight*.38,moment):0;
+    if(weight){dx/=weight;dy/=weight;}
+    return {strength:Math.min(strength,1),shade:key*coherence,color,dx,dy};
   }
   function ydLooseProps(SO,T) {
     if(detT(T)<14) return;
@@ -728,10 +741,10 @@
   }
   function ydShadow(wx,wy,x,y,T,H,width) {
     const l=ydCharacterLight(wx,wy);
-    if(l.strength<.04 || Math.abs(l.dx)+Math.abs(l.dy)<.07) return;
+    if(l.shade<.04 || Math.abs(l.dx)+Math.abs(l.dy)<.07) return;
     const dir=Math.atan2(-(l.dx+l.dy)*SP,l.dy-l.dx);
     const d=Math.min(T,H)*(.34+.11*Math.hypot(l.dx,l.dy));
-    ctx.save();ctx.translate(x,y);ctx.rotate(dir);ctx.globalAlpha*=l.strength*.64;
+    ctx.save();ctx.translate(x,y);ctx.rotate(dir);ctx.globalAlpha*=l.shade*.64;
     ctx.fillStyle='#060510';ctx.beginPath();ctx.ellipse(d*.8,0,d,T*width,0,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
@@ -1108,7 +1121,7 @@
   function ydStructure(i,x,y,h,F,p,T) {
     const s=!F.E, room=roomOf(x+(s?0:1),y+(s?1:0));
     const a=(p&&p.a)||ydArchitecture.byRoom[room]||ydArchitecture.halls[room], m=ydMoulding(a);
-    const q=wdT(T), fine=q>=27&&VIEW.p===VIEW.to&&!WA.moving.has(i);
+    const q=wdT(T), fine=q>=27;
     const exposed=tileAt(x+(s?0:1),y+(s?1:0))===ROCK;
     const pos=s?x:y, isEnd=wallH(x+(s?1:0),y+(s?0:1))<.66;
     const trapped=WA.itemAt.has(i), full=!trapped&&p&&p.role==='pillar';
@@ -1197,26 +1210,25 @@
   function ydProjectDecor(T) {
     ctx.save();ctx.scale(T,T);
     const cast=(x,y,profile,R)=>{
-      if(!profile || !R || R.kind!=='room') return;
+      if(!profile || !R || R.kind!=='room' || !onScreen(W2S(x,y,0),2.65*T))return;
       const [shape,width,height]=profile,l=ydCharacterLight(x,y), dist=Math.hypot(l.dx,l.dy);
-      const lit=dist>.035 && l.strength>.035;
-      const ux=lit?-l.dx/dist:.79,uy=lit?-l.dy/dist:.613;
-      const L=height*(lit?.75+Math.min(.6,dist*.29):.52);
+      if(dist<=.035||l.shade<=.01)return;
+      const ux=-l.dx/dist,uy=-l.dy/dist;
+      const L=height*(.75+Math.min(.6,dist*.29))*Math.min(1,dist*2.7);
       const limitX=ux>0?R.x1+1-x:x-R.x0,limitY=uy>0?R.y1+1-y:y-R.y0;
       const len=Math.min(L,limitX/(Math.abs(ux)+.001),limitY/(Math.abs(uy)+.001));
       if(len<.042) return;
       const mask=ydShadowMask(shape);
       ctx.save();
       ctx.transform(uy,-ux,ux,uy,x,y);
-      ctx.globalAlpha=.19+l.strength*.14;
+      ctx.globalAlpha=Math.min(.33,l.shade*.66);
       ctx.drawImage(mask,-width*.572,0,width*1.144,len*1.045);
-      ctx.globalAlpha=.38+l.strength*.45;
+      ctx.globalAlpha=Math.min(.83,l.shade*1.6);
       ctx.drawImage(mask,-width*.5,0,width,len);
       ctx.restore();
     };
     fl.objects.forEach(o=>{
-      if(onScreen(W2S(o.x+.5,o.y+.5,0),2*T))
-        cast(o.x+.5,o.y+.5,ydShadeProfiles[o.kind]||ydShadeProfiles.shelf,fl.rooms[roomOf(o.x,o.y)]);
+      cast(o.x+.5,o.y+.5,ydShadeProfiles[o.kind]||ydShadeProfiles.shelf,fl.rooms[roomOf(o.x,o.y)]);
     });
     for(const a of ydArchitecture.rooms) {
       if(!roomSeen(a.R,T)) continue;

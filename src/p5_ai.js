@@ -1577,8 +1577,7 @@
       const g = nearestOf(b, disarmSpots(it).map(t => t[1] * WW + t[0]));
       if (g < 0) return null;
       if (b.dist[g] === 0) {
-        h.state = 'disarm'; h.timer = (it.type === 'arrows' || it.type === 'fire' || it.type === 'powder' || it.type === 'snare' ? 1.5 : 1.0) * mods.disarm * h.R.disarm * (isRt(h.room, 'swamp') ? 1.5 : 1);
-        h.dur = h.timer; h.item = it; h.disarmT = it; h.path = []; return { intent: 'disarm', goal: -1 };
+        beginDisarm(h, it); return { intent: 'disarm', goal: -1 };
       }
       return { intent: 'disarm', goal: g };
     }
@@ -2220,11 +2219,11 @@
   // The chance to lose the way once cut off from the leader: bigger dungeon and fog = more, experience and a thief's sense = less.
   function lostChance(h) {
     const p = 0.12 + 0.03 * Math.max(0, roomCount() - 6) + (inB('veil', h.room) ? 0.15 : 0) + (isRt(h.room, 'fog') ? (lanternNear(h) ? 0.15 : 0.45) : 0) - 0.01 * h.lvl - (h.type === 'thief' ? 0.1 : 0);   // 1.20: a lantern close by
-    return clamp(p * (mentorNear(h) ? 0.7 : 1), 0.02, 0.6);   // 1.21: his mentor close by
+    return clamp(p * ydRouteRisk(h) * (mentorNear(h) ? 0.7 : 1), 0.02, 0.6);   // 1.21: his mentor close by
   }
   // 1.20 Latarnia: the fog's roll on one a step away from the leader; a lit lantern within 2 tiles cuts it to 30% (lanternSaves)
   function fogRoll(h, dt) {
-    const p = dt * 0.22 * Math.max(0.35, 1 - 0.03 * h.lvl) * (h.type === 'thief' ? 0.6 : 1), x = Math.random();
+    const p = dt * 0.22 * ydRouteRisk(h) * Math.max(0.35, 1 - 0.03 * h.lvl) * (h.type === 'thief' ? 0.6 : 1), x = Math.random();
     if (x >= p) return false;
     if (x >= 0.3 * p && lanternNear(h)) { fl.stats.lanternSaves = (fl.stats.lanternSaves || 0) + 1; heroFx('light', alive().find(o => litLantern(o) && hdist(o, h) <= 2) || h); return false; }   // 1.24 (B): the light
     return true;
@@ -2733,7 +2732,7 @@
       // 1.21: back for his pair alone (noLeave): to the cage, then he opens it; to the lost one
       if (G2 && h === L && G2.plan === 'rescue') {
         const rj = rescueJob(h, G2, B, bv => { b = bv; });
-        if (rj && rj.free) { const c = rj.free; h.state = 'free'; h.timer = hasCrowbar(h) ? (h.type === 'thief' ? 0.5 : 0.6) : h.type === 'thief' ? 0.8 : 1.8; h.dur = h.timer; h.freeT = c.id; h.path = []; h.intent = 'rescue'; return; }
+        if (rj && rj.free) { const c = rj.free; h.state = 'free'; h.timer = rescueTime(h); h.dur = h.timer; h.freeT = c.id; h.path = []; h.intent = 'rescue'; return; }
         if (rj) job = rj;
       }
       // 1.21: a bet: across the trap's reach, its danger is nothing to him now
@@ -2749,7 +2748,7 @@
             rs = cand[0]; P.rescuerId = rs ? rs.id : -1;
           }
           if (rs === h) {
-            if (Math.abs(h.x - c.x) + Math.abs(h.y - c.y) <= 1) { h.state = 'free'; h.timer = hasCrowbar(h) ? (h.type === 'thief' ? 0.5 : 0.6) : h.type === 'thief' ? 0.8 : 1.8; h.dur = h.timer; h.freeT = c.id; h.path = []; h.intent = 'rescue'; return; }   // 1.20: a crowbar opens it in a moment
+            if (Math.abs(h.x - c.x) + Math.abs(h.y - c.y) <= 1) { h.state = 'free'; h.timer = rescueTime(h); h.dur = h.timer; h.freeT = c.id; h.path = []; h.intent = 'rescue'; return; }   // 1.20: a crowbar opens it in a moment
             const g = nearestOf(B(), DIRS.map(d => [c.x + d[0], c.y + d[1]]).filter(t => walkable(t[0], t[1])).map(t => t[1] * WW + t[0]));
             if (g >= 0) job = { intent: 'rescue', goal: g };
           }
@@ -2917,6 +2916,23 @@
     return new Set((n ? wp.slice(0, n) : wp).map(p => key(p[0], p[1])));
   }
   // The thief deals with known traps that still sit on the leader's way. Rookies are slow and sometimes set them off.
+  // Reading the mechanism and putting the tools in place still take time
+  // for veterans. Apply the level, room and card modifiers once on entry.
+  function beginDisarm(h, it, blessing = false, altar = false) {
+    const complex = blessing || ['arrows','fire','powder','snare'].includes(it.type);
+    const penalty = blessing ? (altar ? 2 : 1) : mods.disarm * (isRt(h.room, 'swamp') ? 1.5 : 1);
+    const locks = 1 + .08 * ((it.lvl || 1) - 1);
+    h.state = 'disarm';
+    h.timer = h.dur = Math.max(.9, .5 + h.R.disarm) * (complex ? 1.5 : 1) * locks * penalty;
+    h.item = h.disarmT = it;
+    h.path = [];
+    h.intent = blessing ? 'bless' : 'disarm';
+    tacticalCue(h, 'repair', .55);
+  }
+  function rescueTime(h) {
+    const thief = h.type === 'thief';
+    return hasCrowbar(h) ? (thief ? .75 : .9) : thief ? 1.1 : 1.8;
+  }
   function disarmJob(h, b) {
     if (fl.fearless || panicking(h)) return null;
     // 1.13.4 (tester's run: a thief stepped between two tiles in front of an arrow trap for 12 s and was shot from 55 to 10 HP):
@@ -2941,8 +2957,7 @@
     h.disarmT = tBest;
     if (!tBest) return null;
     if (tCost <= 0 && b.dist[tSpot] === 0) {
-      h.state = 'disarm'; h.timer = (tBest.type === 'arrows' || tBest.type === 'fire' || tBest.type === 'powder' || tBest.type === 'snare' ? 1.5 : 1.0) * mods.disarm * h.R.disarm * (isRt(h.room, 'swamp') ? 1.5 : 1);   // knee-deep in a swamp it takes longer
-      h.dur = h.timer; h.item = tBest; h.path = []; say(h, pick(SAY.disarm), 3);
+      beginDisarm(h, tBest); say(h, pick(SAY.disarm), 3);
       return { intent: 'disarm', goal: -1 };
     }
     return { intent: 'disarm', goal: tSpot };
@@ -3000,13 +3015,21 @@
     });
     h.disarmT = tBest;
     if (!tBest) return null;
-    if (tCost === 0) { const alt = inB('altar', slotRoom(tBest.type, tBest.x, tBest.y)); h.faith--; spendMana(h, 10); h.state = 'disarm'; h.timer = 1.5 * h.R.disarm * (alt ? 2 : 1); h.dur = h.timer; h.item = tBest; h.path = []; sayNow(alt ? ['altar'] : null, () => say(h, pick(alt ? SAY.bAltar : SAY.bless), 3)); if (alt) fl.stats.altarBlocks = (fl.stats.altarBlocks || 0) + 1; return { intent: 'bless', goal: -1 }; }
+    if (tCost === 0) { const alt = inB('altar', slotRoom(tBest.type, tBest.x, tBest.y)); h.faith--; spendMana(h, 10); beginDisarm(h, tBest, true, alt); sayNow(alt ? ['altar'] : null, () => say(h, pick(alt ? SAY.bAltar : SAY.bless), 3)); if (alt) fl.stats.altarBlocks = (fl.stats.altarBlocks || 0) + 1; return { intent: 'bless', goal: -1 }; }
     return { intent: 'bless', goal: tSpot };
   }
   // Anyone with a bomb throws it at a known trap blocking the leader's way, from up to 3 tiles.
+  function bombTrap(h, it) {
+    const bomb = h.inv.find(i => i.type === 'bomb');
+    if (!bomb || h.noItemUntil > fl.time || Math.hypot(it.x - h.tx, it.y - h.ty) > 3) return;
+    tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; { const a = heroPos(h); afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c' }); }   // 1.24 (B): thrown
+    if (it.type === 'powder') fire(it, 0.5);
+    else { it.disabled = true; fl.threatDirty = true; bt(it.type).disarmed++; mimicSpill(it, h); }   // 1.20: a mimic spits out its belly
+    burst(it.x + 0.5, it.y + 0.5, '#ffb35c', 14); floatTile(it.x, it.y, L('Zniszczone bombą', 'Bombed!'), '#ffb35c', 13, -0.5); say(h, pick(SAY.bomb), 3);
+  }
   function bombJob(h, b) {
     const bomb = h.inv.find(it => it.type === 'bomb');
-    if (!bomb || fl.fearless || panicking(h)) return null;
+    if (!bomb || h.sip || h.noItemUntil > fl.time || fl.fearless || panicking(h)) return null;
     // 1.13.4 (replays: a warrior who led stepped between two tiles for seconds): the way is partyWay (the first 8 steps), and he
     // walks to a safe tile within throwing range, not into the trap's area (from where the rule that nobody stands in a trap
     // sent him back out, and the bomb run started again)
@@ -3017,13 +3040,15 @@
     h.bombT = null;
     for (const it of fl.items.values()) {
       if (!TRAPS[it.type] || !it.detected || it.disabled || it.type === 'gate' || CURSED[it.type]) continue;
+      if (h.disarmHits?.get(it) >= 2 || alive().some(o => o !== h && o.state === 'disarm' && o.item === it)) continue;
       if (!areaOf(it).some(t => way.has(key(t[0], t[1])) || (it === keepT && wayK.has(key(t[0], t[1]))))) continue;
       if (Math.hypot(it.x - h.tx, it.y - h.ty) <= 3) {
-        tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; { const a = heroPos(h); afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c' }); }   // 1.24 (B): thrown
-        if (it.type === 'powder') fire(it, 0.5);
-        else { it.disabled = true; fl.threatDirty = true; bt(it.type).disarmed++; mimicSpill(it, h); }   // 1.20: a mimic spits out its belly
-        burst(it.x + 0.5, it.y + 0.5, '#ffb35c', 14); floatTile(it.x, it.y, L('Zniszczone bombą', 'Bombed!'), '#ffb35c', 13, -0.5); say(h, pick(SAY.bomb), 3);
-        return null;
+        // A visible, interruptible wind-up. Keep the bomb in the pack
+        // until release, so a dropped, stolen or cooked bomb cannot fire twice.
+        h.state = 'disarm'; h.intent = 'bomb'; h.timer = h.dur = .85;
+        h.item = h.disarmT = it; h.path = [];
+        tacticalCue(h, 'repair', .55);
+        return { intent: 'bomb', goal: -1 };
       }
       const near = [];
       for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
@@ -3369,7 +3394,7 @@
     if (h.bet) betStep(h);   // 1.21
     if (isExitTile(h.x, h.y) && exiting(h)) { heroExit(h); return; }
     const it = fl.items.get(key(h.x, h.y));
-    if (it && isLoot(it.type) && !h.crystal && !h.fleeing && !h.homeRun) { pickup(h, it); if (h.state === 'loot') return; }   // 1.20: he kneels by a body
+    if (it && isLoot(it.type) && !h.crystal && !h.fleeing && !h.homeRun) { pickup(h, it, true); if (h.state === 'loot') return; }
     // 1.10: Lodownia: a step may run on, one tile straight ahead, into whatever is there (not twice in a row)
     if (r >= 0 && isRt(r, 'ice') && !h.slid && (h.ldx || h.ldy) && h.state === 'walk' && Math.random() < slipChance(h) * (1 + 0.5 * mods.blackice) * (1 + Math.max(0, loadOf(h) / carryOf(h) - 0.5))) {   // 1.18: Gołoledź, half as many slips more; 1.20: a heavy pack slips more
       const sx = h.x + h.ldx, sy = h.y + h.ldy, g = fl.items.get(key(sx, sy));
@@ -3525,12 +3550,34 @@
     h.path.shift(); h.nx = n[0]; h.ny = n[1]; h.prog = 0; h.homeStuckT = 0;
     return false;
   }
+  // A sip can happen on the move. Reserve the actual inventory object and
+  // revalidate on completion. Timers use simulation time and survive a save.
+  const ACTION_SIP = .45, ACTION_AIM = .6;
+  function potionTick(h, dt) {
+    if (h.bombAim || h.noItemUntil > fl.time || caged(h) || h.state === 'disarm' || h.state === 'free' || h.state === 'loot' || h.state === 'smash') {
+      h.sip = null; return;
+    }
+    if (!h.sip && h.hp < h.R.potion * h.max) {
+      const pot = h.inv.filter(x => x.type === 'potion').sort((a, b) => b.r - a.r)[0];
+      if (pot) { h.sip = { pot, left: ACTION_SIP }; tacticalCue(h, 'drink', .65); h.cueItem = 'potion'; }
+    }
+    if (!h.sip) return;
+    const pot = h.sip.pot;
+    if (!h.inv.includes(pot) || h.hp >= h.max) { h.sip = null; return; }
+    if ((h.sip.left -= dt) > 1e-8) return;
+    h.sip = null;
+    h.inv.splice(h.inv.indexOf(pot), 1);
+    h.hp = Math.min(h.max, h.hp + h.max * potionHeal(pot) * itemPow(h) * taintedSip(h, pot));
+    fl.stats.potions++; fl.stats.itemsUsed++; say(h, pick(SAY.potion), 3);
+    floatHero(h, L('Mikstura', 'Potion'), '#8be38f', 14, -0.7); tl('po', h.id); heroFx('potion', h);
+  }
   function updateHero(h, dt) {
     const P = fl.party;
     if (h.gone) { if (fl.time >= h.fallUntil) landFallen(h); return; }
     if (h.flash > 0) h.flash -= dt;
     h.accT += dt;
     if (h.accT >= 0.6) { if ((h.accG || 0) >= 0.1) floatHero(h, '+' + fmtG(h.accG), '#c3b2ff', 13); h.acc = 0; h.accG = 0; h.accT = 0; }   // 1.01: Groza (violet)
+    if (h.bombAim && (h.state !== 'fight' || h.foe !== h.bombAim.target || !(h.foe?.hp > 60) || h.noItemUntil > fl.time || !h.inv.includes(h.bombAim.bomb))) h.bombAim = null;
     const ot = heroTile(h); h.tx = ot[0]; h.ty = ot[1];
     const rr = roomOf(h.tx, h.ty); if (rr >= 0) h.room = rr;
     statusTick(h, dt); if (h.dead) return;   // 1.26: bleeding, poison, plague, burning fear, oil, the end of a seduction
@@ -3545,10 +3592,7 @@
         if (Math.random() < dt * Math.min(0.45, 0.15 * bs.length)) { bombCook(h, bs[0]); if (h.dead) return; }
       }
     }
-    if (h.hp < h.R.potion * h.max && !(fl.time < (h.noItemUntil || -1))) {   // a potion when it gets bad (rookies wait far too long); 1.26: not in a Kokon
-      const pot = h.inv.filter(x => x.type === 'potion').sort((a, c) => c.r - a.r)[0];
-      if (pot) { h.inv.splice(h.inv.indexOf(pot), 1); h.hp = Math.min(h.max, h.hp + h.max * potionHeal(pot) * itemPow(h) * taintedSip(h, pot)); fl.stats.potions++; fl.stats.itemsUsed++; say(h, pick(SAY.potion), 3);   /* 1.18: Zepsute mikstury */ floatHero(h, L('Mikstura', 'Potion'), '#8be38f', 14, -0.7); tl('po', h.id); heroFx('potion', h); }   // 1.24 (B): the vial
-    }
+    potionTick(h, dt);
     heroAbilities(h, dt);
     if (inZone(h.tx, h.ty)) h.slowUntil = Math.max(h.slowUntil, fl.time + 0.15);
     if (mods.mire && h.slowUntil > fl.time && h.room >= 0 && isRt(h.room, 'swamp')) h.slowUntil += dt * (1 - 1 / (1 + mods.mire));   // 1.18 Grzęzawisko: a slow runs out half as fast in a Bagno (a third as fast with 2 copies)
@@ -3574,12 +3618,18 @@
       return;
     }
     if (h.state === 'disarm') {
-      if (!rooted(h)) { h.timer -= dt * (h.winded ? .65 : 1); tacticalCue(h, 'repair', .55); }   // 1.26: held fast, his hands stop too
-      if (exiting(h)) { h.state = 'walk'; h.item = null; h.disarmT = null; h.needPlan = true; return; }
+      const it = h.item;
+      if (exiting(h) || panicking(h) || !it || it.disabled || it.broken || fl.items.get(key(it.x, it.y)) !== it) {
+        h.state = 'walk'; h.item = h.disarmT = null; h.needPlan = true; return;
+      }
+      if (!rooted(h)) { h.timer -= dt * (h.winded ? .65 : 1); if (h.intent !== 'bomb') tacticalCue(h, 'repair', .55); }
       if (h.timer <= 0) {
-        const it = h.item;
-        if (it && fl.items.get(key(it.x, it.y)) === it && !it.disabled && it.type === 'decoy') { decoyAlarm(it, h); tl('ds', h.id, it.type, it.x, it.y, 0); }
-        else if (it && fl.items.get(key(it.x, it.y)) === it && !it.disabled) {
+        if (h.intent === 'bomb') {
+          h.state = 'walk'; h.item = h.disarmT = null; h.needPlan = true;
+          bombTrap(h, it); return;
+        }
+        if (it.type === 'decoy') { decoyAlarm(it, h); tl('ds', h.id, it.type, it.x, it.y, 0); }
+        else {
           if (!CURSED[it.type] && Math.random() < h.R.fail && it.cd <= 0) {   // a rookie's hand slips
             fl.stats.disarmFails++; say(h, pick(SAY.disarmFail), 3); tl('df', h.id, it.type, it.x, it.y); fire(it, 1);
           } else if (rigged(it)) {
@@ -3615,8 +3665,16 @@
     // 1.20: kneeling by a body (pickup): a wound does not stop him (that is the price), running out or a panic does
     if (h.state === 'loot') {
       if (exiting(h) || panicking(h) || h.fleeing) { h.state = 'walk'; h.lootIt = null; h.needPlan = true; return; }
-      h.timer -= dt;
-      if (h.timer <= 0) { const it = h.lootIt; h.state = 'walk'; h.lootIt = null; h.needPlan = true; if (it) bodyLoot(h, it); }
+      const it = h.lootIt;
+      const present = it && fl.items.get(key(it.x,it.y)) === it && h.x === it.x && h.y === it.y;
+      if (!rooted(h)) h.timer -= dt;
+      if (!present || h.timer <= 0) {
+        h.state = 'walk'; h.lootIt = null; h.needPlan = true;
+        if (present) {
+          if (it.body != null) bodyLoot(h, it);
+          else pickup(h, it);
+        }
+      }
       return;
     }
     if (h.state === 'fight') {
@@ -3624,11 +3682,17 @@
       if (!g || g.hp <= 0 || fl.items.get(key(g.x, g.y)) !== g || (exiting(h) && !standing(h) && !h.homeRun)) { h.state = 'walk'; h.foe = null; h.needPlan = true; }   // 1.22: a last stand fights on the way out
       else {
         const bomb = h.inv.find(x => x.type === 'bomb');
-        if (bomb && g.hp > 60 && !(h.noItemUntil > fl.time)) {
+        if (bomb && !h.sip && g.hp > 60 && !(h.noItemUntil > fl.time)) {
           // 1.20: the blast hurts a friend next to the monster: a veteran holds it (not in a fury), a rookie throws anyway
           const near = alive().filter(o => o !== h && Math.max(Math.abs(o.tx - g.x), Math.abs(o.ty - g.y)) <= 1);
-          if (near.length && h.rank >= 1 && !raging(h)) { if (h.bombHeldFor !== g) { h.bombHeldFor = g; fl.stats.bombHeld = (fl.stats.bombHeld || 0) + 1; } }
+          if (near.length && h.rank >= 1 && !raging(h)) { h.bombAim = null; if (h.bombHeldFor !== g) { h.bombHeldFor = g; fl.stats.bombHeld = (fl.stats.bombHeld || 0) + 1; } }
           else {
+            if (h.bombAim?.bomb !== bomb) {
+              h.bombAim = { target:g, bomb, left:ACTION_AIM };
+              tacticalCue(h, 'repair', .5);
+            }
+            if ((h.bombAim.left -= dt) > 1e-8) return;
+            h.bombAim = null;
             tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; say(h, pick(SAY.bomb), 3); burst(g.x + 0.5, g.y + 0.5, '#ffb35c', 16); { const a = heroPos(h); afx('throw', a.x, a.y, { x2: g.x + 0.5, y2: g.y + 0.5, col: '#ffb35c' }); }   /* 1.24 (B): thrown */ hurtMonster(g, 80 * Math.pow(Math.min(4, bomb.r), 1.3) * itemPow(h));
             near.forEach(o => damage(o, 20 * S.dmg * Math.sqrt(Math.min(4, bomb.r)), BURN));
             if (near.length) { fl.stats.bombFriendly = (fl.stats.bombFriendly || 0) + near.length; tl('bf2', h.id, near.length); P.queueSay.push({ id: near[0].id, text: pick(SAY.bombFriendly), at: fl.time + 0.4, prio: 3 }); }

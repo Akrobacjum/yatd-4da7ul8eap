@@ -1,0 +1,615 @@
+  // Cabinet of curiosities. Each commission specifies pigment, location and
+  // subject. '+' layers the scenery. The final optional prop is in the foreground.
+  // Keep the entire action in the middle 90 x 90 for the landscape codex crop.
+  (() => {
+    const plates = {
+      crystal:'rose roots+seal heart teeth', infusion:'soul cave potion', gift:'gold vault bard bag', pact:'rose nave+chains parchment',
+      spikes:'steel forge spikes blood', cooldown:'steel gears clock', walls:'ash tower arrows', powder:'fire forge powder',
+      arrows:'fire blaze arrows', gate:'steel nave+chains bars', web:'ice web skull spider', fire:'fire blaze demon flame',
+      mimic:'ash cave mimic', trapdoor:'violet cave abyss', cage:'ash chains cage', portrait:'violet nave frame',
+      spider:'violet web spider', ghost:'ice frost ghost', monster:'gold tower warlord', loottrap:'toxic vault chest potion',
+      disarm:'ash chains lock', suicide:'rose gears skull spikes',
+      essence:'soul cave shards', income:'soul nave coins', usurer:'violet vault balance', dig:'steel cave pick',
+      mole:'gold cave goblin pick', harvest:'soul grave scythe', soul:'soul moon+grave lich scythe',
+      greed:'gold forest fleece', fever:'fire blaze coins', depth:'violet tower stairs', infamous:'gold tower shards',
+      collector:'gold vault book', miser:'gold cave bag', lonely:'ice moon+grave wanderer', maze:'steel tower maze',
+      haunt:'violet moon+grave ghost', echo:'ice cave scream', panic:'violet forest panic', hgallery:'soul grave frame skull',
+      curse:'violet roots crystal skull', deaf:'steel tower bars chains', trails:'toxic forest thief', cursed:'ash chains shield',
+      sticky:'violet web spikes', wildfire:'fire forest+blaze flame', blood:'rose seal chalice', calm:'ice storm clock',
+      well:'ice moon whirlpool', echofire:'fire gears spikes', glass:'ice frost heart', nopick:'gold chains coins lock',
+      gambler:'rose vault dice', choir:'violet nave chorus', hunger:'rose roots spikes teeth', chronicle:'violet grave book',
+      granary:'soul grave bag', bank:'soul tower chest', tempered:'ash forge gear', bloodpact:'rose roots parchment blood',
+      overload:'ice storm gear', cheapwalls:'ash tower pick', firepit:'fire forge+blaze abyss', cageghost:'soul grave cage',
+      monsterroar:'ash cave ogre', sharp:'steel forge sword', heavy:'steel gears hammer', oil:'fire forge potion',
+      venom:'toxic web spider potion', weakspot:'rose forest target', anatomy:'ash nave book skull', arsenal:'gold forge swords',
+      nightmares:'violet moon+forest shade', oddbodies:'ash vault barbarian mug', scars:'rose forest skull slash',
+      memories:'soul forest portal', survivors:'steel moon party', dread:'soul grave swarm', screams:'violet tower scream chains',
+      isolation:'ice tower+chains cage', heavyair:'toxic grave shade', lastgasp:'ice grave skull', broker:'ash tower thief bag',
+      luckydraw:'gold seal fate', pawnshop:'gold cave balance', deepstash:'violet cave chest', patron:'gold nave parchment',
+      hoard:'gold vault chest crown', wager:'gold seal heart coins', gluttony:'ash blaze ogre mug', fasting:'violet chains heart',
+      heartbeat:'rose seal heart pulse', gilded:'gold vault spikes', golddust:'gold storm coins', reliquary:'gold nave chalice',
+      pack:'toxic forest gang', quickarm:'ash forge hammer gear', drawers:'gold tower drawers', lure:'gold forest bell',
+      onemore:'gold nave clock', thickwalls:'steel cave tower', risen:'soul grave zombie', cell:'violet chains abyss bars',
+      vaultsnap:'gold storm chest', wisps:'soul forest lights', body:'ash forest corpse', falsecall:'violet moon ghost bell',
+      frames:'rose nave frame gaze', restock:'ash forge sapper powder', lullsleep:'violet moon bard', ambush:'toxic cave archer',
+      cocoons:'soul web cocoons', cauldron:'toxic cave kettle', batscatter:'violet moon+tower bats',
+      skullwall:'ash tower skulls', strip:'steel forge shield slash', mire:'toxic forest+roots whirlpool', farecho:'soul cave bell',
+      deepsleep:'ice moon+forest priest', gearlink:'steel chains gears', blackice:'ice frost shards skull', badnews:'violet grave parchment',
+      coins:'gold nave coins', tainted:'toxic grave potion skull', rhythm:'violet seal clock',
+      regrow:'soul roots heart', heartcry:'rose seal scream heart', heavycrystal:'rose chains crystal', heartroom:'rose nave altar',
+      warden:'rose tower warlord heart', darkforge:'rose forge hammer', darklore:'rose seal book', heartmem:'rose forest frame heart',
+      tithe:'rose vault balance', stoneheart:'steel cave+chains heart chains', bloodcredit:'rose cave parchment coins', glutton:'rose blaze ogre teeth',
+      bloodflow:'rose roots chalice blood', kingsfeast:'gold blaze chalice crown', lastbreath:'rose grave skull flame',
+      fearcrown:'violet grave crown', bloodbath:'rose forge sword blood', lonewolf:'steel forest ranger', palette:'soul seal mage shards',
+      minimalist:'steel moon spike', cursedcrown:'rose roots skull crown', skulls:'violet grave skulls', execdiary:'ash forge book blood',
+      risinglegend:'gold storm paladin', pantry:'toxic cave bag mug', copyist:'violet nave mirrors', soulmirror:'ice seal frame ghost',
+      doubleedge:'ash forge swords', sharedmech:'gold gears lock', chainreact:'soul storm gears', heartecho:'violet seal twins',
+      tarsulfur:'fire chains kettle', conduct:'ice storm bolt', toxicfume:'toxic cave alchemist', plague:'toxic forest zombie',
+      hellpack:'fire blaze pack', bonesunbroken:'steel grave skeleton', undyingarmy:'soul grave army', abysspact:'fire seal demon parchment',
+      goldendream:'gold moon chest', croesus:'gold vault skull crown',
+      heartguide:'rose storm heart wings', heartdread:'rose nave shade heart', heartgreed:'rose vault heart crown',
+      heartpatience:'rose roots clock', heartgrowth:'rose roots altar', heartcore:'rose cave+seal shards heart',
+      secondheart:'rose nave twins', resonance:'soul chains book', heartpulse:'rose roots crystal pulse'
+    };
+    const runes = {
+      mech:'steel gears gear', fire:'fire forge flame', alch:'toxic seal potion', haunt:'ice moon ghost',
+      undead:'soul grave skull', beast:'violet web spider', green:'toxic forest warlord',
+      demons:'rose blaze demon', treasure:'gold vault crown'
+    };
+    const pigments = {
+      rose:['#391126','#96233f','#fa5360','#ffc49e'], fire:['#421325','#b43c28','#ff8939','#ffeda9'],
+      ash:['#342133','#8b4937','#e28750','#ffdfa0'], gold:['#402431','#99613d','#edac43','#fff2ab'],
+      ice:['#18203c','#32558e','#70c6f5','#d6ffff'], steel:['#1c2035','#445572','#8baac4','#e0f6ff'],
+      soul:['#132839','#21616b','#55cbbb','#dcffdf'], toxic:['#20253a','#426149','#91c75b','#efffba'],
+      violet:['#271835','#673d88','#b184e3','#f6d8ff']
+    };
+    const ink='#0b0914', night='#171624', umber='#5b3131', bronze='#ac6537', gilt='#efb64f', leaf='#fff4ac';
+    const steel='#53617a', silver='#adbdca', ivory='#fff3db', ruby='#dd2c43';
+    function paint(id,tall,rune) {
+      const entry=(rune?runes:plates)[id];
+      if(!entry)return null;
+      const [color,scene,focus,prop]=entry.split(' '), [dark,mid,hot,light]=pigments[color];
+      const seed=ART.hash((rune?'rune:':'plate:')+id),R=ART.rnd(seed);
+      const canvas=document.createElement('canvas'), w=canvas.width=tall?112:rune?64:144,h=canvas.height=tall?156:rune?64:96;
+      const g=canvas.getContext('2d',{willReadFrequently:true});
+      const pi=Math.PI,sides=[-1,1];
+      function rect(c,x,y,a,b){g.fillStyle=c;g.fillRect(x,y,a,b)}
+      function path(pts){g.beginPath();for(let i=0;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1])}
+      function poly(c,...p){path(p);g.fillStyle=c;g.fill()}
+      function line(c,width,...p){path(p);g.strokeStyle=c;g.lineWidth=width;g.stroke()}
+      function oval(c,x,y,a,b=a,edge=0){
+        g.beginPath();g.ellipse(x,y,a,b,0,0,2*pi);
+        if(edge){g.lineWidth=edge;g.strokeStyle=c;g.stroke()}else{g.fillStyle=c;g.fill()}
+      }
+      function at(x,y,s,fn,angle=0,mirror=1){
+        g.save();g.translate(x,y);g.rotate(angle);g.scale(s*mirror,s);fn();g.restore()
+      }
+      function twin(fn){for(const i of sides)at(0,0,1,fn,0,i)}
+      function wheel(n,fn){for(let i=0;i<n;i++)at(0,0,1,()=>fn(i),i*2*pi/n)}
+      function glow(x,y,r,c){
+        const d=g.createRadialGradient(x,y,0,x,y,r);d.addColorStop(0,c);d.addColorStop(1,c.slice(0,7)+'00');
+        rect(d,x-r,y-r,2*r,2*r)
+      }
+      function star(x,y,r,c=ivory){poly(c,x-r,y,x-.75,y-1,x,y-r*1.6,x+.75,y-1,x+r,y,x+.75,y+1,x,y+r*1.6,x-.75,y+1)}
+      function facet(x,y,r,c=hot,b=light){
+        poly(ink,x-r-1,y,x,y-r*1.4-1,x+r+1,y,x,y+r*1.4+1);
+        poly(c,x-r,y,x,y-r*1.4,x+r,y,x,y+r*1.4);poly(b,x-r,y,x,y-r*1.4,x,y+.5);
+        poly('#24092386',x,y,x+r,y,x,y+r*1.4);rect(ivory,x-1,y-2,1.5,1.5)
+      }
+      function brass(x,y,width,height){
+        const ramp=g.createLinearGradient(x,y,x+width,y);
+        for(const [t,col] of [[0,umber],[.09,bronze],[.23,leaf],[.29,gilt],[.47,bronze],[.76,umber],[.93,bronze],[1,gilt]])
+          ramp.addColorStop(t,col);
+        rect(ramp,x,y,width,height)
+      }
+      function rivet(x,y,r=1.5){
+        oval(ink,x,y+.8,r+.5);oval(gilt,x,y,r);oval(leaf,x-r*.4,y-r*.4,r*.48)
+      }
+      function gear(){
+        wheel(12,()=>{rect(ink,-5,-34,10,7);rect(bronze,-4,-33,8,7);rect(gilt,-4,-33,7,2)});
+        oval(ink,0,0,29);oval(gilt,0,0,27);oval(umber,0,2,26);oval(bronze,0,0,24);
+        oval(night,0,0,20);wheel(6,()=>{rect(bronze,-3,-21,6,20);rect(gilt,-3,-21,1,16);oval(leaf,0,-23,1.5)});
+        oval(ink,0,0,12);oval(gilt,0,0,10);oval(umber,0,0,8);facet(0,0,5)
+      }
+      function actor(type,x,feet,size,face=1,pose='idle',variant=0){
+        ydActor(g,type,x,feet,size,face,{level:3,pose,progress:.48,seed:seed+variant,t:.2,
+          light:{color:light,strength:1,dx:-1},female:!!(seed%2),inv:[{type:'weapon',r:4},{type:'armor',r:4}]})
+      }
+      function fire(x,y,r){
+        glow(x,y-r*.6,r*1.4,hot+'96');
+        at(x,y,r/30,()=>{
+          poly(mid,-12,-4,-14,-24,-8,-17,-1,-42,3,-23,11,-31,14,-10,6,1,-7,2);
+          poly(hot,-9,-3,-10,-15,-5,-11,0,-32,4,-13,10,-19,8,-4,1,2);
+          poly(light,-5,-1,-5,-8,0,-19,1,-7,5,-11,4,0,0,2)
+        },R()*.38-.19)
+      }
+      function seal(){
+        for(const z of [35,36,43])oval(light+'a0',0,0,z,z,.8);
+        wheel(24,i=>{line(light+'c9',1,-2,-41,0,-38,2,-41);if(i%3===0)facet(0,-43,2.4)})
+      }
+      function towers(){
+        for(let i=-5;i<=5;i++){
+          const x=i*17,y=-23-R()*34+22*(1-Math.abs(i)/4);
+          rect(ink,x-8,y,16,112);rect(night,x-6,y,9,90);
+          poly(ink,x-9,y+2,x,y-24,x+9,y+2);
+          for(let j=0;j<5;j++)rect(R()<.5?mid:hot,x-3,y+6+j*10,1.5,5)
+        }
+      }
+      function scenery(s){
+        switch(s){
+          case 'seal':seal();break;
+          case 'storm':
+            twin(()=>{const p=[47,-85,24,-47,34,-42,8,-14,24,-18,-9,21,6,18,-20,53,-7,49,-29,90];
+              line(hot+'79',6,...p);line(light,1.4,...p);line(hot,1,24,-47,12,-43,22,-40,1,-34)});break;
+          case 'blaze':for(let i=0;i<28;i++)fire(156*R()-78,R()*51+19,22+R()*45);break;
+          case 'moon':
+            glow(0,-19,53,light+'bb');oval(light,0,-19,26);oval(mid+'30',8,-20,20);
+            for(let i=0;i<26;i++)rect(mid+'52',R()*94-62,-40+R()*53,3+R()*38,.5+R()*2);break;
+          case 'tower':towers();break;
+          case 'chains':
+            twin(()=>{for(let i=0;i<24;i++)at(45-i*.94,-80+8*i,1,()=>{
+              oval(ink,0,0,i%2?1:3.5,5.4,3.8);oval(i%2?bronze:steel,0,0,i%2?.6:3.5,5.4,1.6);
+              rect(silver,-3,-4,2,1)
+            },.12)});break;
+          case 'web':
+            wheel(11,()=>{line(silver,1,0,0,0,-84);for(let i=8;i<95;i+=15)line(silver+'bb',1,0,-i,i*.21,-i*.78,i*.54,-i*.84)});
+            for(let i=0;i<28;i++)oval(light,92*R()-46,110*R()-55,R()+.4);break;
+          case 'nave':
+            for(let i=-3;i<=3;i++)at(i*27,-20,1,()=>{
+              poly(mid,-11,55,-11,-16,0,-39,11,-16,11,55);oval(hot,0,-14,8,8,1.4);
+              for(let j=-1;j<2;j++){rect(hot,j*6-1,-5,2,52);rect(light,j*6-1,-4,1,17)}
+              rect(ink,11,-74,5,158);rect(steel,11,-14,1,79);rect(ink,8,-16,11,4)
+            });break;
+          case 'forest':case 'roots':
+            twin(()=>{for(let j=0;j<6;j++){
+              let x=32+R()*40,y=s==='roots'?82:68;
+              for(let i=0;i<10;i++){
+                let x2=x-8+R()*15,y2=y-17;
+                line(ink,9-j,x,y,x2,y2,x2-16,y2-12);line(mid,1,x-3,y,x2-2,y2,x2-21,y2-19);
+                if(s==='roots')line(hot,1.5,x,y,x2,y2,x2-15,y2-8);
+                x=x2;y=y2
+              }
+            }});break;
+          case 'grave':
+            for(let i=0;i<16;i++)at(i*10-72,R()*26+39,.6+R()*.75,()=>{
+              rect(ink,-3,-49,6,60);rect(ink,-10,-41,20,5);rect(mid,-3,-49,1,48);rect(hot,-10,-41,19,1)
+            },R()*.6-.3);break;
+          case 'cave':case 'frost':
+            for(let i=0;i<25;i++){
+              const x=R()*172-86,y=R()*32+53,a=19+R()*48;
+              for(const d of sides){poly(ink,x-14,y*d,x,d*(y-a),x+10,d*y);
+                poly(s==='cave'?mid:hot,x-11,y*d,x,d*(y-a),x-5,d*y)}
+            }break;
+          case 'gears':case 'forge':
+            twin(()=>{at(37,-34,.82,gear,.3);at(52,12,.64,gear);at(33,54,.9,gear,-.1)});
+            if(s==='forge')for(let i=0;i<15;i++)fire(140*R()-70,55+R()*18,R()*42+9);break;
+          case 'vault':
+            for(let i=-6;i<=6;i++)for(let j=0,n=2+R()*11+Math.abs(i)*2;j<n;j++){
+              const x=i*12+R()*2,y=62-j*4;rect(umber,x-6,y,14,4);rect(bronze,x-5,y,9,3);rect(gilt,x-4,y,3,2);oval(gilt,x+1,y-1,6,1)
+            }break;
+        }
+      }
+      // The light always comes from above left. Coloured reflections from the
+      // setting cut into the shadows of brass, bone and iron.
+      function band(x,y,w,b=5){
+        rect(ink,x-1,y-1,w+2,b+2);rect(umber,x,y,w,b);brass(x,y,w,b-1);
+        rect(gilt,x,y,w*.9,1);rect(leaf,x+w*.16,y,Math.min(w*.8,5),1);
+        if(w>=30&&b>=5){rivet(x+3,y+b*.42,1);rivet(x+w-4,y+b*.42,1)}
+      }
+      function skull(){
+        oval(ink,0,-6,25,24);oval(steel,0,-6,23,22);oval('#b59b83',-4,-8,19,20);
+        oval('#efdbac',-6,-10,17,17);
+        poly(ink,-20,-2,20,-2,17,11,13,13,12,24,7,28,-10,27,-14,14,-20,11);
+        poly(silver,-18,-3,20,0,16,10,9,13,10,23,-10,22,-11,11,-18,8);
+        poly('#ebd4aa',-17,-3,4,-3,4,22,-9,22,-11,11,-18,8);
+        for(let i=-9;i<10;i+=4){rect(ink,i,15,2,9);rect(ivory,i+1,14,2,5)}
+        twin(()=>{
+          poly(ink,3,-4,18,-11,18,0,15,5,5,4);glow(11,-1,8,hot);oval(light,10,-1,2.4,1.3);
+          poly(ink,1,4,5,11,1,10);line(ivory,2,3,-6,17,-12)
+        });
+        line(steel,1,2,-28,-2,-19,3,-17,0,-9);line(ivory,2,-19,-14,-13,-22,-9,-23)
+      }
+      function heart(){
+        const red=color==='ice'||id==='stoneheart'?[dark,mid,hot,light]:['#49132b','#ab1935','#f03a4f','#ffbe98'];
+        twin(()=>{
+          for(let i=0;i<4;i++){
+            let x=9,y=19-i*10,p=[x,y];
+            for(let j=0;j<7;j++){
+              x+=R()*7+1;y+=(R()-.37)*10-i*1.6;
+              p.push(x,y);
+              if(j===4)line(red[1],1,x,y,x+5,y+5,x+9,y+3,x+14,y+11)
+            }
+            line(ink,4,...p);line(red[1],2.2,...p);line(red[2],.7,...p)
+          }
+          poly(ink,-1,34,30,1,29,-17,17,-28,7,-27,-1,-18);
+          poly(red[0],-.5,30,28,0,26,-16,16,-25,7,-24,-.5,-15);
+          poly(red[1],-.5,23,26,-5,14,-22,0,-14);poly(red[2],0,18,16,-5,0,-12);
+          poly(red[3],7,-20,15,-23,19,-18,5,-12)
+        });
+        poly(red[3],-22,-12,-15,-20,-13,-10,-20,-3);
+        poly(red[2],-22,-1,-19,-10,-14,-7,-8,14);
+        line(red[0],1,21,-8,4,1,8,6,2,16);line(red[0],.9,8,5,12,4,15,7);
+        line(red[3],.8,-18,-2,-9,4,-4,1,3,7,-4,11,-2,18);
+        line(red[0],1.2,-4,-22,-9,-11,-4,-5,-9,4,-5,9);
+        line(red[3],1,24,-14,26,-4,20,4);star(-16,-17,7);glow(0,-6,21,red[2]+'80')
+      }
+      function crystal(){
+        poly(ink,0,-40,21,-16,17,15,0,38,-19,13,-21,-14);
+        poly(mid,0,-37,19,-16,15,14,0,35,-17,12,-19,-14);
+        poly(hot,0,-37,6,-13,0,35,-10,-10);poly(light,0,-37,-10,-10,-19,-14);
+        poly(ivory,-8,-24,-10,-10,-15,-12);poly(light,-10,-10,6,-13,1,-7);
+        poly(dark,15,14,6,-13,0,35);poly(light,19,-16,17,2,11,-18);
+        line(hot,1,-17,12,0,35,15,14);star(-9,-12,7);glow(-7,-8,19,hot+'96')
+      }
+      function crown(){
+        poly(ink,-34,-20,-20,-8,-16,-25,-7,-9,0,-31,9,-10,19,-24,21,-8,35,-20,26,17,11,22,-11,22,-27,17);
+        poly(bronze,-31,-16,-18,-5,-15,-22,-7,-5,0,-27,8,-7,18,-20,19,-5,32,-15,24,15,11,19,-10,19,-25,14);
+        poly(gilt,-30,-15,-14,1,-15,-17,-5,4,0,-26,5,5,26,-10,15,13,-21,14);
+        twin(()=>{line(leaf,1,0,-26,6,1,18,-18);line(umber,4,0,13,22,10,30,-12);
+          line(leaf,2,0,16,22,12,32,-15);facet(19,5,4,ruby);facet(30,-16,2,gilt,leaf)});
+        facet(0,5,9,ruby);star(-12,-7,6);star(28,-16,4)
+      }
+      function spikes(n){
+        for(let i=-n;i<=n;i++)at(i*14,Math.abs(i)*9,1,()=>{
+          poly(ink,-10,37,-9,-5,0,-38,9,-6,10,37);
+          poly(id==='gilded'?bronze:steel,-8,34,-7,-4,0,-34,7,-4,8,34);
+          poly(id==='gilded'?gilt:silver,-8,34,-7,-4,0,-34,0,13);
+          line(ivory,1,-7,-4,0,-33,0,5);poly(dark,1,19,6,8,8,34);band(-8,24,16);
+          star(-2,-24,5)
+        },i*.15)
+      }
+      function weapon(type){
+        rect(ink,-4,-27,8,68);rect(umber,-2,-22,5,60);rect(bronze,-2,-22,2,60);
+        for(let i=0;i<5;i++)line(gilt,1,-3,13+i*5,3,10+i*5);
+        facet(0,38,5,gilt,ivory);
+        if(type==='sword'){
+          poly(ink,-9,13,-9,-23,0,-45,9,-23,9,13);poly(steel,-7,12,-7,-23,0,-42,7,-23,7,12);
+          poly(silver,-7,12,-7,-23,0,-42,0,7);line(ivory,2,-6,8,-6,-22,0,-41);
+          line(light,1,5,7,6,-22);line(ink,7,-20,3,-15,10,15,10,20,3);line(gilt,4,-20,3,-15,10,15,10,20,3);
+          facet(0,9,7)
+        }else if(type==='hammer'){
+          rect(ink,-26,-33,52,24);rect(steel,-24,-31,48,20);rect(silver,-24,-31,44,6);
+          for(let j=-22;j<=22;j+=11)band(j-3,-33,6,24);
+          facet(0,-22,7)
+        }else{
+          poly(ink,-30,3,-23,-22,-8,-33,11,-32,23,-19,31,6,18,-12,3,-16,-19,-11);
+          poly(steel,-28,-2,-22,-21,-8,-30,10,-29,22,-18,28,1,18,-14,3,-18,-19,-13);
+          poly(silver,-28,-2,-20,-21,-6,-28,12,-26,0,-23,-18,-18);line(ivory,2,-28,-3,-19,-21,-7,-29);
+          facet(0,-23,6)
+        }
+        star(-7,-28,7)
+      }
+      function chest(mimic){
+        oval(ink,0,27,42,7);rect(ink,-34,-22,68,48);
+        for(let i=0;i<5;i++)band(-31,-22+10*i,62,9);
+        if(mimic){
+          rect(ink,-35,-16,70,26);
+          poly(ruby,-19,8,-4,2,15,-2,18,20,35,27,29,34,7,25,2,10);line('#ff8590',2,14,1,12,19,29,30);
+          for(let i=-31;i<35;i+=7){
+            poly(ivory,i,-16,i+6,-16,i+3,-5+R()*7);poly(silver,i,10,i+2,1-R()*6,i+5,10)
+          }
+          band(-34,-28,68);
+          twin(()=>{poly(ink,1,-19,23,-25,19,-16);poly(light,5,-19,20,-23,15,-17);rect(ink,12,-22,2,5)});
+          facet(0,-24,5,ruby)
+        }else{
+          for(const i of [-25,0,25])band(i-4,-21,8,47);
+          band(-33,-4,66);
+          twin(()=>{line(umber,1,7,9,15,15,23,9);rivet(25,-16);rivet(25,18)});
+          facet(0,2,10)
+        }
+        band(-33,23,66);star(-24,-21,5)
+      }
+      function chalice(type){
+        const kettle=type==='kettle';
+        if(type==='mug'){oval(bronze,21,1,11,17,6);for(let i=-22;i<22;i+=9)band(i,-24,9,50)}
+        else{
+          band(-4,3,8,25);band(-17,25,34);oval(ink,0,0,29,23);
+          oval(umber,-1,0,26,20);oval(bronze,-5,0,21,19);oval(gilt,-14,-3,8,12);facet(0,5,8)
+        }
+        const y=kettle?-9:-19;band(-28,y,56,7);oval(ink,0,y,30,8);oval(hot,0,y,26,6);oval(light,-7,y-1,15,3);
+        for(let i=0;i<12;i++){
+          let x=R()*46-23;oval(type==='mug'?ivory:hot,x,y-R()*14,1+R()*4);rect(hot,x,y,2,R()*15)
+        }
+        glow(-4,y,31,hot+'90');star(-21,y,6)
+      }
+      function image(name){
+        switch(name){
+          case 'chains':
+            for(let i=-5;i<=5;i++)at(i*7,8-i*i*.6,.72,()=>{
+              oval(ink,0,0,7,i%2?4:2,5);oval(silver,0,0,7,i%2?4:2,2);
+              rect(ivory,-5,-3,3,1)
+            },-i*.17);
+            facet(0,7,6);break;
+          case 'wings':
+            twin(()=>{
+              for(let i=0;i<5;i++){
+                const y=i*6;
+                poly(ink,18,8,34,-23+y,48,-47+y*2,42,-20+y*1.6,22,17);
+                poly(silver,21,8,36,-21+y,47,-42+y*2,39,-17+y*1.6,22,14);
+                line(leaf,1.2,21,8,35,-19+y,47,-42+y*2)
+              }
+              facet(22,5,5)
+            });break;
+          case 'fleece':
+            oval(umber,0,9,23,26);
+            for(let j=0;j<4;j++)for(let i=-2;i<=2;i++){
+              let x=i*(6+j)+R()*4-2,y=26-j*8-Math.abs(i)*2;
+              oval(umber,x,y,9);oval(bronze,x,y,8);oval(gilt,x-1,y-2,6);
+              oval(bronze,x,y-1,3,3,1);line(leaf,1.5,x-5,y-3,x-3,y-6,x+2,y-7)
+            }
+            twin(()=>{
+              oval(ink,22,-16,13,16,8);oval(gilt,22,-16,13,16,5);
+              oval(umber,22,-14,8,10,5);line(leaf,1.5,10,-22,14,-31,26,-32,33,-24);
+              poly(ink,10,-20,33,-13,28,-6,9,-8);poly(bronze,10,-18,31,-12,28,-8,9,-10)
+            });
+            poly(ink,-18,-16,-10,-29,10,-29,18,-16,9,9,0,14,-9,9);
+            poly(umber,-15,-16,-9,-26,9,-26,15,-16,7,8,0,12,-7,8);
+            poly(bronze,0,-18,-3,2,12,-17,9,-26,0,-26);
+            twin(()=>{
+              poly(ink,2,-7,14,-13,9,-4,4,-5);poly(leaf,4,-7,11,-10,8,-6);
+              line(ink,1.5,5,3,0,7,0,10)
+            });
+            facet(0,-19,7);star(-24,-31,7);break;
+          case 'drawers':
+            for(let i=-1;i<=1;i++)at(i*3,i*20,1,()=>{
+              band(-29,-9,58,18);rect(umber,-23,-6,46,12);
+              if(i===0){rect(ink,-25,-7,50,14);at(0,0,.72,()=>image('teeth'))}
+              else{oval(gilt,0,1,5,5,2);rivet(0,-2,2)}
+            });
+            break;
+          case 'heart':heart();break;
+          case 'twins':at(-13,6,.75,heart,-.22);at(13,-6,.77,heart,.3);break;
+          case 'skull':skull();break;
+          case 'skulls':twin(()=>at(23,9,.72,skull,.3));at(0,-6,.94,skull);break;
+          case 'crystal':crystal();break;
+          case 'shards':twin(()=>at(22,5,.67,crystal,.47));crystal();break;
+          case 'crown':at(0,0,1.1,crown,-.13);break;
+          case 'altar':
+            for(let i=0;i<3;i++)band(-22-i*6,12+i*7,44+i*12,6);
+            twin(()=>{rect(steel,27,-16,5,31);fire(29,-16,14)});
+            at(0,-9,.69,heart);break;
+          case 'bell':
+            oval(gilt,0,-26,7,10,4);oval(gilt,0,19,8);
+            poly(ink,-35,19,-20,0,-17,-21,0,-30,17,-21,22,5,35,19);
+            poly(bronze,-31,17,-18,1,-15,-20,0,-27,15,-20,19,6,31,17);
+            poly(gilt,-22,17,-16,2,-11,-19,1,-24,-5,-4,-1,19);
+            line(leaf,1,-17,-9,-13,-18,-4,-23);
+            band(-32,14,64);band(-18,-14,36);band(-24,7,48);
+            twin(()=>{facet(15,-1,3,gilt);line(light,1,23,-12,28,-7,30,-1);line(hot,1,29,-18,36,-11,39,-2)});
+            facet(0,-4,8);star(-10,-19,6);break;
+          case 'potion':
+            oval(ink,0,9,26);oval(silver,0,9,24);oval(dark,0,9,22);
+            rect(steel,-10,-28,20,26);rect(dark,-7,-28,14,25);band(-8,-34,16,9);band(-13,-24,26,4);
+            poly(mid,-21,6,19,-1,21,11,17,23,5,30,-8,29,-17,22);
+            oval(hot,0,4,20,6);oval(light,-5,4,12,2);
+            for(let i=0;i<10;i++)oval(light,R()*21-10,9+R()*15,R()*2);
+            line(ivory,2,-17,16,-19,6,-15,-1,-7,-8,-7,-18);star(-15,1,6);glow(0,8,26,hot+'90');break;
+          case 'book':case 'parchment':
+            at(0,0,1,()=>{
+              const paper=name==='parchment';
+              rect(ink,-26,-33,52,66);rect(umber,-24,-31,48,62);rect('#e3ba84',-22,-29,41,57);
+              for(let j=0;j<4;j++)rect(umber,-22,23+j*1.6,42,.7);
+              if(paper){
+                for(let j=0;j<11;j++)rect(umber,-19,-24+j*4,14+R()*18,1);
+                line(umber,1,-14,20,-9,14,-11,22,1,16,-1,21,9,18);
+                band(-28,-33,55,7);band(-28,23,55,7);
+                oval(ruby,16,16,9);facet(16,16,5,umber,gilt)
+              }else{
+                rect(dark,-22,-30,46,54);rect(mid,-20,-27,40,47);rect(dark,-18,-25,36,43);
+                twin(()=>{band(-23,-31,13);band(-23,19,13)});band(-25,-30,6,58);
+                line(ruby,4,13,24,13,35);at(2,-4,.56,seal);facet(2,-4,9)
+              }
+              star(-16,-24,6)
+            },-.23);break;
+          case 'balance':
+            band(-3,-32,6,57);band(-21,25,42);band(-33,-19,66,4);facet(0,-20,6);
+            twin(()=>{line(gilt,1,-38,8,-24,-20,-9,8);oval(bronze,-24,8,15,7);
+              oval(gilt,-24,6,15,3);facet(-24,-2,6)});break;
+          case 'bag':
+            oval(ink,0,8,29,24);oval(umber,0,8,27,22);oval(bronze,-6,5,20,20);
+            poly(umber,-13,-12,-21,-31,20,-27,11,-10);
+            twin(()=>{
+              line(bronze,3,14,-28,8,-17);line(gilt,1,9,-27,7,-19);
+              line(umber,2,6,-13,15,-2,13,12);line(gilt,1,8,-13,17,-2,15,12);
+              line(ink,3,10,-16,25,-20,30,-14,20,-6,9,-15,29,1,30,6);
+              line(gilt,1.5,10,-16,25,-20,30,-14,20,-6,9,-15,29,1,30,6)
+            });
+            band(-15,-18,30);band(-14,-14,28,3);at(0,8,.6,()=>image('coin'));break;
+          case 'coins':
+            for(let i=0;i<10;i++)at(R()*62-31,R()*54-27,.32+R()*.38,()=>image('coin'));
+            image('coin');break;
+          case 'coin':
+            oval(umber,0,2,18);oval(gilt,0,0,17);oval(bronze,0,0,14);oval(leaf,0,0,13,13,1);
+            facet(0,0,8,gilt,leaf);star(-9,-12,5);break;
+          case 'chest':case 'mimic':chest(name==='mimic');break;
+          case 'gear':gear();break;
+          case 'gears':at(12,-10,.81,gear);at(-17,15,.63,gear,.3);break;
+          case 'clock':
+            oval(ink,0,0,30);oval(gilt,0,0,28);oval(dark,0,0,25);oval(mid,0,0,18,18,1);
+            wheel(12,i=>rect(i%3?gilt:leaf,-1,-24,2,i%3?3:6));
+            line(ivory,2,-7,-13,0,0,16,-6);facet(0,0,5);star(-21,-19,6);break;
+          case 'fate':case 'dice':
+            for(const i of sides)at(i*14,i*8,.82,()=>{
+              const bone=name==='dice';
+              poly(ink,-22,-19,10,-23,25,-10,25,15,-7,26,-24,15);
+              poly(bone?silver:umber,10,-21,23,-9,23,14,12,22,10,10);
+              poly(bone?steel:bronze,-21,12,13,10,23,14,-7,24,-21,14);
+              poly(bone?ivory:night,-20,-17,9,-21,13,10,-21,13);
+              line(gilt,1,-20,-17,9,-21,13,10,-21,13,-20,-17);
+              for(const x of sides)for(const y of sides)oval(bone?umber:gilt,-4+x*9,-4+y*9,3);
+              if(i>0)facet(-4,-4,3.2,bone?ruby:hot);
+              for(let j=0;j<3;j++)oval(ink,-14+j*9,16,2.7,1.4);
+              oval(ink,17,-4,1.7,3);star(-19,-16,5)
+            },i*.37);break;
+          case 'powder':
+            for(let i=-27;i<27;i+=9)band(i,-23,8,51);
+            for(const j of [-22,17]){rect(ink,-28,j,56,9);rect(steel,-28,j,56,6);rect(silver,-28,j,56,2)}
+            oval(ink,0,-22,27,6);line(leaf,2,0,-21,4,-32,12,-37);fire(12,-35,13);at(0,0,.52,skull);break;
+          case 'chalice':case 'kettle':case 'mug':chalice(name);break;
+          case 'pick':case 'sword':case 'hammer':at(0,0,1,()=>weapon(name),.52);break;
+          case 'swords':twin(()=>at(0,0,1,()=>weapon('sword'),.62));break;
+          case 'spikes':spikes(2);break;
+          case 'spike':spikes(0);break;
+          case 'arrows':for(let i=-1;i<=1;i++)at(i*14,i*9,.91,()=>{
+            band(-2,-16,4,68);poly(silver,-9,-12,0,-38,9,-12,0,-15);poly(ivory,-9,-12,0,-38,0,-15);
+            if(id==='arrows')fire(0,-22,19)
+          },.57);break;
+          case 'scythe':
+            at(-15,0,1,()=>{
+              band(-3,-34,6,84);
+              poly(ink,-6,-36,23,-33,43,-17,47,8,34,-11,12,-18,-7,-18);
+              poly(steel,-4,-34,22,-31,41,-16,46,5,35,-12,12,-20,-5,-20);
+              poly(silver,-4,-22,18,-24,34,-16,46,5,33,-11,11,-19,-5,-19);
+              facet(0,-26,7)
+            },-.2);break;
+          case 'shield':
+            poly(ink,-32,-26,0,-34,32,-26,27,15,0,37,-27,15);
+            poly(gilt,-30,-24,0,-32,30,-24,25,13,0,34,-25,13);
+            poly(steel,-27,-22,0,-28,27,-22,23,11,0,30,-23,11);
+            poly(night,0,-28,27,-22,23,11,0,30);at(0,-4,.65,skull);break;
+          case 'target':
+            for(let i=5;i>0;i--)oval(i%2?ruby:ivory,0,0,i*6);
+            at(-8,-8,.6,()=>image('arrows'),-1.3);break;
+          case 'tower':towers();actor('warrior',0,35,66,1,'block');break;
+          case 'cage':case 'bars':
+            if(name==='cage')actor(id==='cageghost'?'ghost':'thief',0,29,56,-1,'panic');
+            for(let i=-3;i<=3;i++){
+              const x=i*10;rect(ink,x-2,-30,6,60);rect(steel,x-2,-30,4,60);rect(silver,x-2,-30,1,59);
+              poly(steel,x-2,28,x+2,28,x,37)
+            }
+            band(-35,-31,70);band(-35,25,70);if(name==='bars')at(0,4,.43,()=>image('lock'));break;
+          case 'lock':
+            oval(ink,0,-10,17,21,12);oval(steel,0,-10,17,21,8);oval(silver,-2,-12,17,21,2);
+            band(-26,-6,52,34);oval(umber,0,10,15,14,2);oval(gilt,0,10,13,13,1);
+            twin(()=>{rivet(21,22);facet(20,11,3);band(12,-11,10)});
+            oval(ink,0,6,6);poly(ink,-2,7,-6,21,6,21,2,7);star(-18,-20,5);break;
+          case 'whirlpool':case 'abyss':
+            for(let i=8;i>0;i--)at(0,20-i*2,i/8,()=>{
+              oval(ink,0,0,42,19);oval(i===8?silver:mid,0,0,42,19,3);oval(hot,0,0,42,19,1)
+            });
+            if(name==='abyss')at(0,-10,1,()=>actor('thief',0,17,40,1,'panic'),1.8);
+            else{
+              if(id==='well')at(0,-11,.53,crystal);
+              else{actor('warrior',0,37,56,-1,'panic');oval(dark,0,22,29,11);oval(hot,0,20,27,6,2)}
+              for(let i=0;i<16;i++)oval(light,60*R()-30,21-56*R(),R()*1.8+.2)
+            }break;
+          case 'stairs':
+            at(0,-17,.61,()=>image('portal'));
+            for(let i=0;i<11;i++){rect(ink,-18-i*2,4+i*4,36+i*4,7);rect(i%2?steel:mid,-18-i*2,4+i*4,36+i*4,1.7)}
+            actor('cultist',8,27,42,-1,'walk');break;
+          case 'maze':
+            for(let i=0;i<4;i++){const a=35-i*8;line(ink,6,-a,5,-a,-a,a,-a,a,a,-a,a,-a,13);
+              line(light,1,-a,5,-a,-a,a,-a,a,a,-a,a,-a,13)}
+            actor('thief',5,18,37,1,'panic');break;
+          case 'portal':
+            poly(ink,-29,36,-29,-12,-15,-32,0,-41,15,-32,29,-12,29,36);
+            poly(mid,-23,34,-23,-10,0,-36,23,-10,23,34);glow(0,7,28,light);
+            twin(()=>{band(-31,-12,8,47);line(gilt,2,-27,-12,0,-40);facet(-27,-13,5)});
+            actor('mage',0,34,41,-1,'walk');break;
+          case 'mirrors':twin(()=>at(16,0,.69,()=>image('frame'),.27));break;
+          case 'frame':
+            oval(ink,0,0,30,39);oval(bronze,0,0,28,37);oval(gilt,0,0,26,34,.9);
+            oval(dark,0,0,23,31);glow(-4,-6,25,mid);
+            at(0,0,1,()=>{
+              oval(ink,0,0,22,30,1);g.clip();
+              if(id==='frames')return;
+              actor(id==='soulmirror'?'shade':id==='portrait'?'siren':'cultist',0,49,72,1,'idle')
+            });
+            wheel(4,i=>facet(0,i%2?-26:-34,5));line(leaf,1,-21,-19,-25,-7,-24,0);break;
+          case 'gaze':oval(ivory,0,0,18,9);oval(mid,0,0,9);oval(ink,0,0,5);oval(ivory,-4,-4,2);break;
+          case 'scream':
+            at(0,-7,1,skull);oval(umber,0,17,13,18);oval(ink,0,17,11,15);
+            for(let i=-1;i<=1;i++)poly(ivory,i*6-3,5,i*6+3,5,i*6,11);
+            twin(()=>line(light,2,20,-7,29,1,29,16,24,21));break;
+          case 'cocoons':
+            twin(()=>at(15,0,.86,()=>{
+              line(silver,1,0,-85,0,-13);oval(silver,0,0,17,36);oval(steel,5,0,11,33);at(0,-11,.5,skull);
+              for(let i=0;i<15;i++)line(ivory,1,-13,i*2,14,i*2-6*R())
+            },.3));break;
+          case 'flame':fire(0,28,52);at(0,11,.45,skull);break;
+          case 'pulse':line(light,2,-39,0,-15,0,-10,-14,-4,12,4,-21,13,5,16,0,38,0);break;
+          case 'bolt':
+            poly(hot,0,-43,26,-43,3,-7,23,-7,-21,43,-6,5,-24,6);
+            poly(ivory,2,-41,16,-41,-5,-4,17,-4,-16,33,1,1,-19,1);star(0,0,8);break;
+          case 'blood':
+            for(let i=0;i<7;i++){const x=i*7-20,y=R()*20;rect(ruby,x,0,3,y);oval(ruby,x+1,y,2,3);rect('#ff8c77',x,y-3,1,2)}break;
+          case 'teeth':
+            oval(ink,0,0,31,11);for(let i=-4;i<=4;i++)for(const d of sides)
+              poly(ivory,i*6-3,d*10,i*6+2,d*10,i*6,d*R()*6);break;
+          case 'slash':
+            for(let i=-1;i<=1;i++){poly(ruby,i*9+20,-28,i*9-5,10,i*9-22,27);line(ivory,1,i*9+20,-28,i*9-21,26)}break;
+          case 'lights':
+            for(const [x,y,z] of [[-25,10,19],[15,15,27],[0,-17,24],[29,-24,13]]){
+              glow(x,y,23,hot);fire(x,y,z);oval(light,x,y-5,5)
+            }break;
+          case 'corpse':at(0,14,1,()=>actor('warrior',0,29,58,-1,'hurt'),1.55);actor('thief',12,6,46,-1,'steal');break;
+          case 'wanderer':actor('warrior',0,30,57,-1,'walk');break;
+          case 'swarm':case 'bats':
+            for(const i of [-1,1])actor('bats',i*25,-10,30,i,'walk',i);
+            actor('bats',0,46,76,1,'walk');break;
+          case 'pack':case 'party':case 'panic':case 'army':case 'gang':case 'chorus':{
+            const trio={
+              pack:['hound','hound','hound'],party:['mage','barbarian','paladin'],panic:['bard','priest','thief'],
+              army:['skeleton','skeleton','lich'],gang:['archer','shaman','goblin'],chorus:['ghost','ghost','shade']
+            }[name];
+            for(let i=0;i<3;i++)actor(trio[i],[25,-25,0][i],i===2?39:19,i===2?70:53,i===1?-1:1,
+              name==='panic'?'panic':i===2?'attack':'walk',i);break
+          }
+          default:{
+            if(!HEROES[name]&&!MONSTERS[name])throw new Error('Unpainted card subject '+name);
+            const spider=name==='spider',pose=({archer:'archery',mage:'cast',barbarian:'drink',alchemist:'drink',
+              ghost:'cast',goblin:'attack',demon:'attack',paladin:'block',ranger:'archery'})[name]||'idle';
+            actor(name,0,spider?38:61,spider?74:94,seed%2?-1:1,pose)
+          }
+        }
+      }
+      rect(ink,0,0,w,h);
+      at(w/2,tall?68:h/2,tall?1:rune?.69:.96,()=>{
+        glow(0,-10,95,mid);glow(0,-12,58,hot+'b9');
+        for(const z of scene.split('+'))scenery(z);
+        rect('#05031152',-90,-89,180,190);
+        for(let i=0;i<5;i++){
+          const x=R()*97-62;poly(light+'16',x,-86,x+3+R()*11,-86,x+60,64,x+38,64)
+        }
+        glow(-4,-8,44,hot+'ae');
+        if(rune){oval(ink,0,0,36);seal();glow(0,0,36,mid)}
+        at(0,prop?-5:0,rune?.78:1,()=>image(focus));
+        if(prop){
+          const position={
+            crown:[0,-22,.69],slash:[0,0,1],teeth:[0,2,.75],gaze:[0,0,1],skull:[2,4,.48],
+            wings:[0,0,1],chains:[0,5,1],gear:[-15,16,.47],
+            bars:[0,0,.97],spikes:[0,31,.7],scythe:[11,0,1],pulse:[0,14,1],
+            ghost:[4,-4,.56],coins:[13,21,.58],blood:[0,9,.69],heart:[10,13,.57]
+          }[prop]||[15,16,.62];
+          at(...position,()=>image(prop))
+        }
+        for(let i=0;i<95;i++){
+          const x=R()*160-80,y=R()*164-70;
+          if(x*x+y*y>725){if(i%15===0)star(x,y,2+R()*3,light);else rect(i%3?hot:light,x,y,1,1+R()*2)}
+        }
+        const shade=g.createRadialGradient(0,-4,24,0,0,76);shade.addColorStop(0,'#06061300');shade.addColorStop(1,'#040511ef');
+        rect(shade,-90,-90,180,188)
+      });
+      if(!rune||tall){
+        for(const i of sides)for(const d of sides)at(i===1?2:w-2,d===1?2:h-2,1,()=>{
+          g.scale(i,d);line(bronze,.8,0,h/2,0,0,w/2,0);line(gilt,1,3,22,3,13,13,3,27,3);
+          poly(gilt,2,3,9,3,3,9);facet(6,7,2.4);rect(leaf,12,3,3,1);rect(leaf,3,12,1,3)
+        });
+        if(tall)at(56,135,1,()=>{
+          twin(()=>{line(bronze,1,0,0,10,0,16,-4,36,-4);line(gilt,1,0,2,21,2,25,-1);facet(19,2,2)});
+          facet(0,0,6);star(0,-2,3)
+        })
+      }
+      // A restrained six-bit finish keeps the small canvases in the world palette.
+      const pix=g.getImageData(0,0,w,h),a=pix.data;
+      for(let j=0;j<a.length;j+=4){a[j]&=252;a[j+1]&=252;a[j+2]&=252}
+      g.putImageData(pix,0,0);return canvas
+    }
+    function install(kind,isRune){
+      const key=(id,tall)=>'cabinet:'+kind+(tall?'T:':':')+id;
+      ART[kind]=id=>ART.url(key(id,false),()=>paint(id,false,isRune));
+      ART[kind+'Tall']=id=>ART.url(key(id,true),()=>paint(id,true,isRune));
+      ART[kind+'Canvas']=(id,tall=false)=>ART.keep(key(id,tall),()=>paint(id,tall,isRune))
+    }
+    install('card',false);install('rune',true)
+  })();

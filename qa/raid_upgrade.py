@@ -1,0 +1,155 @@
+"""Upgrade during a raid, with real paused saves and an isolated browser profile.
+
+Run python build.py then CHROMIUM=/path/to/chromium python qa/raid_upgrade.py.
+"""
+import os
+import tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+HOOK = '  // An example dungeon sits behind'
+TEST = r"""
+window.raidUpgradeTest = (() => {
+  const expect = (x,k) => {if (!x) throw Error(k)};
+  const first = type => [...fl.items.values()].find(i => i.type===type);
+  function dismiss() {
+    for(let i=0; modalKind && i<15;i++) closeModal();
+    expect(!modalKind, 'modal left open');
+  }
+  function begin(mode) {
+    dismiss();
+    userStarted = true;
+    Object.assign(window.YD,{mode,difficulty:'normal',demo:false});
+    const prev=Math.random; let seed=7110;
+    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    try { newRun(false); } finally { Math.random=prev; }
+    dismiss();
+    expect(first('spikes') && first('arrows'), 'starter traps');
+  }
+  function raid() {
+    startWave();
+    for(let i=0; i<38; i++) step(.05);
+    expect(alive().length, 'party arrived');
+  }
+  function manual() {
+    begin('classic');
+    const spot=startTrapSpot('goblin',shortestPath(),.4,.8);
+    expect(spot && tryPlace('goblin',...spot),'place a monster');
+    raid();
+    const m=first('goblin'), t=first('spikes'), a=first('arrows');
+    expect(!upgradeItem(m),'no upgrades in live combat');
+    // Keep an actual check open while upgrading a separate, wounded monster.
+    const h=alive()[0]; h.hp=100000;
+    h.x=h.tx=t.x; h.y=h.ty=t.y;
+    m.cd=a.cd=30; t.cd=0; t.disabled=false; t.jamUntil=-1;
+    checkTick(); const c=fl.check;
+    expect(c && c.it===t && !c.result,'manual trigger');
+    setTrayOpen(true,true);
+    expect(!upgradeItem(t),'no changing the active check');
+    c.extra.push(a); c.lock.set(a,[h]);
+    expect(!upgradeItem(a),'no changing another volley member');
+    c.extra.pop(); c.lock.delete(a);
+    m.hp=m.max*.4; m.cd=4.2; m.shot=.31;
+    const cost=upgCost(m), power=m.power, money=fl.essence;
+    for (const prop of ['temp','down','broken','disabled']) {
+      m[prop]=true; expect(!upgradeItem(m),'blocked '+prop); m[prop]=false;
+    }
+    const hp=m.hp; m.hp=0; expect(!upgradeItem(m),'no revival'); m.hp=hp;
+    m.jamUntil=fl.time+1; expect(!upgradeItem(m),'jammed'); m.jamUntil=0;
+    fl.essence=cost-.01; expect(!upgradeItem(m),'insufficient'); fl.essence=money;
+    expect(upgradeItem(m) && fl.essence===money-cost, 'charge exactly once');
+    expect(m.lvl===2 && m.hp/m.max===.4 && m.cd===4.2 && m.shot===.31,'keep wounds and cooldown');
+    expect(m.power===power*LVL_MON[2] && fl.check===c && !c.result,'live check preserved');
+    expect(ydRaidAvailable(loadSave()) && resumeRun() && paused && trayIsOpen(),'automatic raid checkpoint');
+    const b=first('goblin'), d=fl.check;
+    expect(!upgradeItem(m) && b!==m && b.lvl===2 && b.hp/b.max===.4 && b.cd===4.2 && b.shot===.31,'restored monster');
+    expect(d.it===first('spikes') && d.lock.has(d.it) && d.t0===c.t0 && !d.result,'restored check identity');
+    setTrayOpen(false,true);
+    resolveCheck((d.r0+d.r1)/2);
+    expect(fl.stats.checkCrit===1 && d.result==='crit','same check still playable');
+  }
+  function group() {
+    begin('auto');
+    const room=fl.rooms.find(r=>r.kind==='room' && r.tiles.filter(([x,y])=>canPlace('spikes',x,y)).length>=2 &&
+      ![...fl.items.values()].some(t=>slotRoom(t.type,t.x,t.y)===r.id));
+    expect(room,'room for two traps');
+    const slots=room.tiles.filter(([x,y])=>canPlace('spikes',x,y)).slice(0,2);
+    for(const [x,y] of slots)expect(tryPlace('spikes',x,y),'two traps');
+    const [t,a]=slots.map(([x,y])=>fl.items.get(key(x,y)));
+    raid(); setTrayOpen(true,true); a.cd=2.3;
+    fl.essence=upgradeAllCost([a,t])-.01;
+    expect(!upgradeAll(t) && a.lvl===1 && t.lvl===1,'group cost atomicity');
+    fl.essence=100;
+    expect(upgradeAll(t)===2 && a.cd===2.3,'upgrade room');
+    expect(!upgradeAll(t) && !upgradeItem(t),'branch required');
+    const cost=upgradeAllCost([a,t]), money=fl.essence;
+    handleTap(t.x+.5,t.y+.5);
+    $('#sheet-upgrade-all').click();
+    expect(modalKind==='branch','group branch');
+    $('#card .branch .btn').click();
+    expect(a.branch==='A' && t.branch==='A' && fl.essence===money-cost && !modalKind, 'A for both');
+    dismiss(); expect(resumeRun() && [...fl.items.values()].filter(i=>i.type==='spikes'&&i.branch==='A').length===2,'group save');
+  }
+  function startUI(){
+    begin('auto'); raid();
+    const t=first('spikes');
+    setTrayOpen(true,true);
+    t.cd=1.75;
+    cam.manualUntil=realNow+20;
+    centerOn(t.x+.5,t.y+.5);
+    return fl.essence-upgCost(t)-upgCost({...t,lvl:2});
+  }
+  function point(){
+    const t=first('spikes'), [x,y]=W2S(t.x+.5,t.y+.5,0), r=cv.getBoundingClientRect();
+    return [r.left+OX+x,r.top+OY+y];
+  }
+  function restoreUI(money){
+    dismiss(); userStarted=true;
+    expect(resumeRun() && paused && trayIsOpen() && fl.phase==='raid','resumed from reload');
+    const t=first('spikes');
+    expect(t.lvl===3 && t.branch==='B' && t.cd===1.75 && fl.essence===money,'restored B and funds');
+    expect(!upgradeItem(t) && fl.stats.upgrades===2,'no fourth level');
+    setTrayOpen(false,true);
+    const start=fl.time; step(.05);
+    expect(!paused && fl.time>start && t.cd<1.75,'continued simulation');
+  }
+  return {manual,group,startUI,point,restoreUI};
+})();
+"""
+
+def test():
+    game = (ROOT / 'index.html').read_text(encoding='utf-8')
+    assert game.count(HOOK) == 1
+    with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
+        file = Path(work) / 'index.html'
+        file.write_text(game.replace(HOOK, TEST+HOOK), encoding='utf-8')
+        browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--no-sandbox'])
+        for lang,w,h in [('pl-PL',320,568), ('pl-PL',390,844), ('en-US',844,390), ('pl-PL',1366,768)]:
+            p = browser.new_page(locale=lang,viewport={'width':w,'height':h},has_touch=True)
+            errors = []
+            p.on('pageerror', lambda e: errors.append(str(e)))
+            p.route('https://**/*',lambda route:route.abort())
+            p.goto(file.as_uri())
+            p.set_default_timeout(4000)
+            p.evaluate('raidUpgradeTest.manual()')
+            p.evaluate('raidUpgradeTest.group()')
+            money=p.evaluate('raidUpgradeTest.startUI()')
+            p.wait_for_timeout(650)
+            p.touchscreen.tap(*p.evaluate('raidUpgradeTest.point()'))
+            p.locator('#sheet-upgrade').wait_for()
+            assert p.locator('#sheet-upgrade b').inner_text().endswith('2')
+            for locator in ('#sheet-move','#sheet-remove','#card details'):
+                assert not p.locator(locator).count(),locator
+            p.locator('#sheet-upgrade').tap()
+            p.locator('#sheet-upgrade').tap()
+            p.locator('#card .branch .gold').tap()
+            p.reload()
+            p.evaluate('raidUpgradeTest.restoreUI',money)
+            assert not errors, errors
+            print('PASS',lang,w,h,flush=True)
+            p.close()
+        browser.close()
+
+if __name__ == '__main__':
+    test()

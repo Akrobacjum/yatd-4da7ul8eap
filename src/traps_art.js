@@ -30,18 +30,18 @@
         const ax=doorAlongX(it.x,it.y);
         for(let i=-1;i<=1;i+=2){
           const dx=ax?0:i,dy=ax?i:0,adj=ydCharacterLight(x+dx,y+dy);
-          if(adj.strength*.78>l.strength)l={color:adj.color,dx:adj.dx+dx,dy:adj.dy+dy,strength:adj.strength*.78};
+          if(adj.shade*.78>l.shade)l={color:adj.color,dx:adj.dx+dx,dy:adj.dy+dy,strength:adj.strength*.78,shade:adj.shade*.78};
         }
       }
       const hot=it.anim>0, sleeping=it.disabled||it.cd>0&&!hot;
       const tint=alloy.ward||alloy.glass;
       const dist=Math.hypot(l.dx,l.dy);
-      const reach=dist>.02?Math.min(.86,.29+.22*dist)/dist:0;
-      const m={x,y,T,hot,room,rt:alloy.rt,kind:alloy.rk,style:alloy.shelf,tick:realNow,
+      const reach=dist>.02?Math.min(.86,.29+.22*dist,dist)/dist:0;
+      const m={x,y,T,hot,sleeping,room,rt:alloy.rt,kind:alloy.rk,style:alloy.shelf,tick:realNow,
         dye:alloy.dye,trim:alloy.trim,tint,
         accent:sleeping?'#736b66':hot?'#fff5cd':tint,
         shine:l.strength>.045?l.color:alloy.rt==='ice'?'#b3d5e0':'#bcb3a8',
-        strong:Math.min(1,l.strength),sx:-l.dx*reach,sy:-l.dy*reach,
+        strong:Math.min(1,l.strength),shade:l.shade,sx:-l.dx*reach,sy:-l.dy*reach,
         left:l.dx<l.dy, clock:reduceMotion?0:realNow,
         fine:detT(T)>=23, full:detT(T)>=38};
       FRAME_SKINS.set(it,m);
@@ -67,7 +67,7 @@
       const f=forms[it.type];
       if(!f||it.broken||it.dropped||detT(T)<15)return;
       const m=forge(it,T);
-      if(m.strong<.025||!(m.sx||m.sy))return;
+      if(m.shade<.025||!(m.sx||m.sy))return;
       const door=ITEMS[it.type].slot==='door',type=it.type;
       const cage=type==='cage',openCage=cage&&!cageShut(it);
       let a=f[0],b=f[1],h=openCage?.08:f[2],ux=m.sx,uy=m.sy;
@@ -78,7 +78,7 @@
       if(tileAt(it.x,it.y+Math.sign(uy))===WALL)uy=Math.sign(uy)*Math.min(.5-b,Math.abs(uy)*h)/h;
       const x=ux*h,y=uy*h;
       ctx.save();ctx.translate(m.x*T,(m.y+(type==='veil'?.1:0))*T);ctx.scale(T,T);
-      ctx.globalAlpha*=Math.min(.69,.09+.74*m.strong);
+      ctx.globalAlpha*=Math.min(.69,.98*m.shade);
       ctx.fillStyle=ctx.strokeStyle='#050510';
       if(type==='gate'||type==='tar'||(cage&&!openCage)||type==='web'){
         // Gaps remain visible between the bars of a shut portcullis or cage.
@@ -109,9 +109,10 @@
       ctx.restore();
     }
     function metalEdge(m,p,q) {
-      if(!m.fine || m.strong<.045)return;
-      ctx.save();ctx.globalAlpha*=Math.min(.84,m.strong*.95);
-      line2(p,q,m.shine,Math.max(.83,m.T*.017));
+      if(detT(m.T)<14)return;
+      ctx.save();
+      ctx.globalAlpha*=m.sleeping?.27:m.hot?.94:Math.min(.9,.48+m.strong*.6);
+      line2(p,q,m.hot?'#fff5cd':m.strong>.15?m.shine:'#c0d0da',Math.max(1,m.T*.024));
       if(m.full&&m.strong>.19)glint(p,m,.166,m.shine,.55);
       ctx.restore();
     }
@@ -175,7 +176,7 @@
     // A stepped spike socket, two cutting faces, the centre spine catching
     // the local light and a retracting sleeve at the foot of each blade.
     function needles(it,x,y,T,fake) {
-      const m=forge(it,T), sp=sparkSet(it,m.hot), H=m.hot?.53:.23;
+      const m=forge(it,T), sp=sparkSet(it,m.hot), H=m.hot?.53:m.sleeping?.19:.301;
       groundShadow(x,y,.44,.44,.46);skirts(it,m);
       isoBox(x,y,.8,.8,.053,m.dye,INK,'#20222e');
       for(const i of [-1,1]) {
@@ -206,7 +207,7 @@
         const tip=W2S(a,b,h),r=T*.066,p=W2S(a,b,.092),mid=[p[0],p[1]+r*.42];
         if(m.fine)pCyl(a,b,.084,.035,INK,m.trim,.05);
         const l=[p[0]-r,p[1]],right=[p[0]+r,p[1]];
-        poly([tip,l,mid],m.left?'#b9c9d1':'#606b7e');poly([tip,mid,right],m.left?'#5e6578':'#b9c9d1');
+        poly([tip,l,mid],m.left?'#dce7ea':'#555e71');poly([tip,mid,right],m.left?'#555e71':'#dce7ea');
         line2(tip,mid,m.hot?'#fff8e4':m.shine,Math.max(.7,T*.014));
         if(m.full)line2(m.left?l:right,tip,INK,.65);
       }
@@ -337,10 +338,19 @@
           const c=type==='fire'?'#ff8b38':type==='bolt'?'#81cdea':m.tint;
           glint(K.P(.5,.43,type==='fire'?.24:.12),m,hot?.56:.35,c,hot?.41:.21);
         }
-        if(m.full) {
-          const p=K.P(m.left?inset:1-inset,top,.09);
-          glint(p,m,.17,m.shine,.06+.33*m.strong);
-          metalEdge(m,p,K.P(m.left?inset:1-inset,bottom,.09));
+        // Brass corner brackets continue to read as hardware on a cut wall.
+        const u=m.left?inset:1-inset,p=K.P(u,top,.09);
+        if(m.full)glint(p,m,.17,m.shine,.06+.33*m.strong);
+        metalEdge(m,p,K.P(u,bottom,.09));
+        metalEdge(m,p,K.P(1-u,top,.09));
+        if(!m.sleeping&&type==='arrows'){
+          K.plane(.14);
+          for(const x of [.28,.5,.72]){
+            ctx.fillStyle=hot?'#fff5cd':'#edc382';
+            ctx.beginPath();ctx.moveTo(x,.35);ctx.lineTo(x+.047,.43);
+            ctx.lineTo(x,.48);ctx.lineTo(x-.047,.43);ctx.fill();
+          }
+          screenT();
         }
         ctx.restore();
       };

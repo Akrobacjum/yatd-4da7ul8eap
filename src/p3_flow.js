@@ -618,7 +618,7 @@
     clearUndo(); setTrayOpen(UI.trayBuild || run.tut >= 0);
     resize();
     cam.s = buildScale(); centerOn((fl.ent.x + fl.heart.x) / 2 + 0.5, (fl.ent.y + fl.heart.y) / 2 + 0.5); cam.manualUntil = 0;   // 1.07: between the door and the heart
-    updateTray(); updateAction(); updateZoomBtn(); updatePauseBtn();
+    updateTray(); updateAction(); updatePauseBtn();
     setHint(waveHint());
     saveRun('build');
   }
@@ -740,7 +740,14 @@
     const female = pre.nm ? pre.female : Math.random() < 0.4, pool = (female ? NAMES_F : NAMES_M).filter(nm => !used.has(nm[0]));
     const nm = pre.nm || pick(pool.length ? pool : (female ? NAMES_F : NAMES_M)); used.add(nm[0]);
     const R = levelStats(lvl), T = HEROES[type], bm = boss === 'final' ? 3 : boss ? 1.3 : 1;   // 1.26 (5.2): the champion x1,3 (was x1,7)
-    const max = Math.round(T.hp * R.hp * bm * ydDifficulty().hp * S.heroHp / 100 * earlyHpK(n) * (omenK(n, 'hpK') || 1));   // 1.26: Krwawy księżyc   // 1.12: comboHp; 1.24: earlyHpK (the HP of the wave it plays like)
+    const opening = (!run?.tutorial && OPENING_STATS[n]) || BASE_STATS;
+    // Keep the original value of each wound in the protected first wave.
+    // Once hunger starts, a full kill still has to feed the heart as before.
+    const hpK = atW(comboHp, earlyW(n)) * (n === 1 ? opening.hp : 1);
+    // Veterans arrive with the Inquisitor. The party preview, saved party and
+    // combat all use this same health total, including the final wave.
+    const endurance = guildGuardPower(n) ? 1 + .04 * (n - 7) : 1;
+    const max = Math.round(T.hp * R.hp * bm * ydDifficulty().hp * S.heroHp / 100 * earlyHpK(n) * opening.hp * endurance * (omenK(n, 'hpK') || 1));   // 1.26: Krwawy księżyc   // 1.12: comboHp; 1.24: earlyHpK (the HP of the wave it plays like)
     let trait = null;
     if (!boss && type !== 'cultist' && Math.random() < 0.6) trait = pick(Object.keys(HERO_TRAITS));   // about half of them have a personality (1.26: 60%, 8 traits)
     if (pre.trait !== undefined) trait = pre.trait;
@@ -763,8 +770,8 @@
       const t = inv.some(x => x.type === 'charm') ? 'amulet' : 'charm', r = 1 + Math.floor(lvl / 6);
       if (!inv.some(x => x.type === t)) inv.push({ type: t, r, kit: true, src: 'kit', charges: powerCharges(t, r) });
     }
-    return { type, lvl, rank: pre.nemesis ? Math.max(1, tierOf(lvl)) : tierOf(lvl), boss: boss || null, female, nm, hp: max, max, hpK: atW(comboHp, earlyW(n)), inv, trait,   // 1.23: a Nemezis is never a rookie; 1.24: atW
-      courage: Math.round(R.courage * (boss === 'final' ? 2 : boss ? 1.3 : 1) * ck * (pre.nemesis ? 1.4 : 1)), phys, phobia, known, returning: !!pre.returning, scar: pre.scar || null, times: pre.times || 0,   // 1.23: x1,4 for a Nemezis
+    return { type, lvl, rank: pre.nemesis ? Math.max(1, tierOf(lvl)) : tierOf(lvl), boss: boss || null, female, nm, hp: max, max, hpK, inv, trait,   // 1.23: a Nemezis is never a rookie; 1.24: atW
+      courage: Math.round(R.courage * opening.courage * (boss === 'final' ? 2 : boss ? 1.3 : 1) * ck * (pre.nemesis ? 1.4 : 1)), phys, phobia, known, returning: !!pre.returning, scar: pre.scar || null, times: pre.times || 0,   // 1.23: x1,4 for a Nemezis
       nemesis: pre.nemesis || null };
   }
   // The guild reads the last wave's report and sends the right people (from wave 3): priests and amulets against fear,
@@ -810,6 +817,15 @@
   // v12.1: waves 2-6 a little stronger (the real run: heroes died in the first room in waves 1-5), the step at wave 7 softer
   const EARLY_LV = [0, 0, 0, 0.3, 0.6, 0.3, 0.9, 0.3, 0, 0.5, 0.7];   // wave 6 (evenly easy in every recorded run) gets the most; 9-10 make up for the easier checks
   // ...and more HP only (courage stays): levels hit fear builds harder than kill builds, and only kill layouts melted waves 1-5
+  // Fade out before the champion. Only apply when rolling a new party, never
+  // on spawn or resume: saved parties keep their advertised stats.
+  const BASE_STATS = { hp: 1, courage: 1 };
+  const OPENING_STATS = [
+    null,
+    { hp: 0.58, courage: 0.78 },
+    { hp: 0.82, courage: 0.91 },
+    { hp: 0.93, courage: 0.97 }
+  ];
   const EARLY_HP = [0, 0.25, 0.25, 0.4, 0.4, 0.15, 0.25, 0, 0, 0, 0];   // 1.01: waves 1-4 more; 1.05: wave 2 +25% (was +35%: a tester lost the crystal there)
   // Prototype 1.01 (author: the heroes were far too weak at the start; wave 1 of his run was over in 3 s): 3 heroes in wave 1,
   // a small head start in levels (fading out by wave 6) and more HP in waves 1-4. Replays of the 7 recorded runs (8 tries a
@@ -1625,6 +1641,29 @@
     sawAdd(h, now); if (srcKind(src) === 'burn') sawNear(h, now);   // the others see him burn or bleed
     return sayNow(now, () => damageRaw(h, amt, src, comboMult));
   }
+  // The guild starts drilling in wave eight, when it sends the Inquisitor.
+  // This preparation belongs to the campaign and resets with every party.
+  function guildGuardPower(wave = run.wave) {
+    if (wave < 8 || wave > RUN_WAVES || run.yd?.demo ||
+        (run.yd?.difficulty !== 'normal' && run.yd?.difficulty !== 'hard')) return 0;
+    return .1 * (wave - 7);
+  }
+  function guildTrapGuard(h, type) {
+    const reduction = guildGuardPower();
+    if (!reduction) return 1;
+    const learned = fl.drills || (fl.drills = new Map());
+    if (!learned.has(type)) {
+      learned.set(type, fl.time + .6);
+      return 1;
+    }
+    if (fl.time < learned.get(type) || held(h) || panicking(h) || !(h.stamina >= 6) || !spendStamina(h, 6, 'block')) return 1;
+    fl.stats.guildBlocks = (fl.stats.guildBlocks || 0) + 1;
+    if (!h.braceShown) {
+      h.braceShown = true;
+      floatHero(h, L('Czujność', 'Alert') + ' −' + Math.round(100 * reduction) + '%', '#b3cde0', 13, -.8);
+    }
+    return 1 - reduction;
+  }
   function damageRaw(h, amt, src, comboMult) {
     if (fl.firing) markOuch(h, fl.firing);
     const kind = srcKind(src);
@@ -1640,6 +1679,7 @@
         if (amt <= 0.5) return;
       }
       amt *= trapMult(h, tkey, src);
+      amt *= guildTrapGuard(h, tkey);
       const ar = gearR(h, 'armor');   // armour takes the edge off every trap (acid eats half of that too)
       if (ar) amt *= 1 - (1 - Math.pow(0.92, ar * itemPow(h))) * (inB('acid', h.room) ? 0.5 : 1);
     } else if (caged(h)) amt *= 1.5;
@@ -2087,7 +2127,7 @@
   // Picking it up: coins go to the purse, the rest is a real item (or the exact one that was dropped). No use or no room: it stays.
   // 1.26 Złoty sen: loot in the heart's room or a room next to it (not a body)
   const dreamLoot = it => !!mods.goldenDream && it.body == null && fl.heart && (roomOf(it.x, it.y) === fl.heart.room || nbrRooms(fl.heart.room).includes(roomOf(it.x, it.y)));
-  function pickup(h, it) {
+  function pickup(h, it, startSearch = false) {
     const kind = LOOT_KIND[it.type], r = ITEMS[it.type].rarity || 1, k = key(it.x, it.y);
     if (lootBanned(h, it)) return false;   // 1.21: the loser of a quarrel over it (or everyone, when the leader stopped it) for 10 s
     if (it.type === 'bait') { noticeLoot(it, h); baitBite(h, it); return false; }   // 1.26 Przynęta: it bites, it stays
@@ -2098,7 +2138,12 @@
     if (it.body != null) {
       const m = h.lootMemo.get(k);
       if ((m && m.body && !m.go && m.t > fl.time) || exiting(h) || panicking(h) || caged(h) || mateBody(h, it)) return false;   // 1.21: never his pair's
-      h.state = 'loot'; h.timer = h.type === 'thief' ? 0.5 : 1.0; h.dur = h.timer; h.lootIt = it; h.path = [];
+    }
+    if (startSearch || it.body != null) {
+      if (exiting(h) || panicking(h) || caged(h)) return false;
+      const quick = h.type === 'thief';
+      h.state = 'loot'; h.lootIt = it; h.path = [];
+      h.timer = h.dur = it.body != null ? (quick ? .8 : 1.15) : (quick ? .40 : .55);
       return false;
     }
     noticeLoot(it, null);

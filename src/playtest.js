@@ -1,20 +1,30 @@
-  // Optional web playtests. Load the project's existing public write bridge
-  // only after explicit opt-in. The public routing code is not authentication.
+  // The local switch is independent of per-run report IDs. An explicit off
+  // survives reload. Re-enabling starts a new epoch, never backfills past runs.
   const ydSharingKey='yatd-share-test-1';
+  const ydPublicTests=()=>location.hostname==='akrobacjum.github.io'&&location.protocol==='https:';
   function sharingSession(){
-    if(location.hostname!=='akrobacjum.github.io'||location.protocol!=='https:')return '';
-    try{return localStorage.getItem(ydSharingKey)||''}catch(_){return ''}
+    if(!ydPublicTests())return '';
+    try{
+      const value=localStorage.getItem(ydSharingKey);
+      if(value==='off')return '';
+      if(value)return value;
+      const key=crypto.randomUUID();
+      localStorage.setItem(ydSharingKey,key);return key;
+    }catch(_){return ''}
   }
   let pendingTest=Promise.resolve(), lastTransfer='';
   function reportSettings(card){
-    if(location.hostname!=='akrobacjum.github.io'||location.protocol!=='https:')return;
-    const desc=L('Jeśli włączysz, od następnej gry autor otrzyma na Dysk Google wyniki, układ lochu, zdarzenia fal i pomiary wydajności. Bez nicku i stałego identyfikatora urządzenia. Wyłączenie zatrzyma kolejne wysyłki.',
-      'If enabled, from the next run the author receives scores, layouts, wave events and performance on Google Drive. No nickname or persistent device ID. Turn off to stop future transfers.');
+    if(!ydPublicTests())return;
+    const desc=L('Autor otrzymuje na Dysk Google wyniki, zdarzenia, ekwipunek, układ lochu, stan biura, waluty, odkrycia, zlecenia, wybory i wydajność. Bez nicku i identyfikatora urządzenia. Wyłączenie zatrzymuje dalsze wysyłki. Ponowne włączenie dotyczy nowych gier.',
+      'The author receives scores, events, equipment, dungeon layout, office progress, currencies, unlocks, contracts, choices and performance via Google Drive. No nickname or device ID. Turning off stops further transfers. Re-enabling applies to new runs.');
     const toggle=btn('','',desc,()=>{
       try{
-        if(sharingSession())localStorage.removeItem(ydSharingKey);
+        if(sharingSession()){
+          localStorage.setItem(ydSharingKey,'off');
+          if(run){delete run.officeAtStart;delete run.reportConsent}
+        }
         else localStorage.setItem(ydSharingKey,crypto.randomUUID());
-        lastTransfer='';show();
+        ydClearTelemetry();lastTransfer='';show();
       }catch(_){note.textContent=L('Nie udało się zmienić ustawienia.', 'Could not change setting.')}
     });
     toggle.id='yd-share-tests';
@@ -30,9 +40,28 @@
   function reportSend(owner,snapshot,wave){
     const session=owner.reportConsent;
     if(!session||session!==sharingSession())return;
-    const r=snapshot.run;
-    const docs=[];
-    if(wave)docs.push(['waves',r.runId+'_'+String(wave.wave).padStart(2,'0')+(wave.kind==='long'?'_long'+wave.n:''),wave]);
+    // Keep the receiver's two existing collections. Attach a bounded
+    // projection to the wave rather than storing it in every checkpoint.
+    const r={...snapshot.run},docs=[];
+    let detail;
+    try{detail=ydGameSnapshot(owner)}catch(_){r.telemetryMissing=true}
+    if(detail){
+      r.officeAtStart=owner.officeAtStart;
+      r.metagame=detail.meta;
+      r.observedTotals=detail.observedTotals;
+      if(!wave)r.lastState=detail;
+    }
+    if(wave){
+      const out={...wave,game:detail};
+      if(out.timeline&&docBytes(out)>245000){
+        out.timeline={...out.timeline,smp:[],thinned:1};
+        while(out.timeline.ev?.length>80&&docBytes(out)>245000){
+          out.timeline.ev=out.timeline.ev.slice(0,Math.floor(out.timeline.ev.length*.7));
+          out.timeline.truncated=true;
+        }
+      }
+      docs.push(['waves',r.runId+'_'+String(wave.wave).padStart(2,'0')+(wave.kind==='long'?'_long'+wave.n:''),out]);
+    }
     docs.push(['runs',r.runId,r]);
     // Freeze the outgoing data before asynchronous requests, bypass hardware
     // and account fields and keep writes ordered even on quick quits.

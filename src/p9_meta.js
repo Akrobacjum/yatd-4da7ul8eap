@@ -15,7 +15,10 @@
     const difficulty = YD_DIFFICULTIES.find(d => d.id === opt.difficulty) || YD_DIFFICULTIES[1];
     run.yd = { difficulty: difficulty.id, mode: opt.mode === 'classic' ? 'classic' : 'auto', demo: !!opt.demo };
     run.essence = Math.max(0, run.essence + difficulty.essence);
-    if(typeof sharingSession==='function')run.reportConsent=sharingSession();
+    if(userStarted&&typeof sharingSession==='function'){
+      run.reportConsent=sharingSession();
+      if(run.reportConsent)try{run.officeAtStart=ydMetaSnapshot()}catch(_){}
+    }
     run.ydCoins = run.ydWaveCoins = 0;
     run.ydQuests = [];
   }

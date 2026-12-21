@@ -338,7 +338,9 @@
     const quad = (a, b, c, d) => { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const i = y * WW + x; if (fl.tiles[i] !== WALL) continue;
-      const c = W2S(x + 0.5, y + 0.5, 0); if (!onScreen(c, T * 3)) continue;
+      // Include crown, cap, sconces and a margin for the falling blocks.
+      // onScreen already expands its lower edge by 1.6 for upright art.
+      const c = W2S(x + 0.5, y + 0.5, 0); if (!onScreen(c, T * 2)) continue;
       if (wallUp(H[i]) || (WA.moving.has(i) && WA.pp[i] > 0)) ups.push(i); else lips.push(i);   // a block still waiting for its turn is drawn as what it is now
     }
     const L = WALL_LIP;
@@ -396,7 +398,7 @@
   // parts, each still (wS) or live (wL); the still parts after a live one go into the block's next stamp, pasted after it.
   // wcBlock runs a block in one of three passes: 0 everything live (as before), 1 painting its stamps (wcBuild), 2 pasting them and
   // drawing its live parts. A stamp is made for the block's state (open faces, a trap on it), the zoom, the tilt, the resolution,
-  // GFX.lvl, the komnaty and room effects; the walls are laid on whole device pixels so a stamp is pasted 1:1 (no blur, no seams).
+  // Eco mode, the komnaty and room effects; the walls are laid on whole device pixels so a stamp is pasted 1:1 (no blur, no seams).
   // While the zoom moves the nearest stamp is scaled (a new one is made after 6% of zoom); while the tilt turns, a block sinks or
   // rises, or a stamp cannot be made this frame (a time budget), the block is drawn live, the same picture.
   const WC = { on: true, snap: true, ok: false, pass: 0, brk: false, cur: null, dT: 0, map: new Map(), pool: [], px: 0, MAXPX: 8e6, tick: 0, gsig: '', lastT: 0, still: 0, bud: 0, full: false, cox: 0, coy: 0, ox0: 0, oy0: 0,
@@ -433,16 +435,19 @@
   function wcFrame(T) {
     WC.tick++;
     const K = kindWalls(), rts = fl.rooms.map(R => R.rt || '').join(',');
-    const g = [WW, WH, INK.top, VIEW.p, DPR, GFX.lvl, reduceMotion ? 1 : 0, K.sig, rts].join('|');
+    // Keep the build and raid views in the same bounded LRU. Intermediate
+    // tilt angles draw live and never evict a reusable destination stamp.
+    const g = [WW, WH, INK.top, DPR, GFX.mode==='eco', reduceMotion ? 1 : 0, K.sig, rts].join('|');
     if (g !== WC.gsig || WC.tiles !== fl.tiles) { wcClear(); WC.gsig = g; WC.tiles = fl.tiles; }
-    WC.ok = WC.on && VIEW.p === VIEW.to;   // (while the tilt turns: live)
+    const settled=Math.abs(VIEW.p-VIEW.to)<1e-6;
+    WC.ok = WC.on && settled;   // while the tilt turns, draw live
     const zs = WC.lastT ? Math.abs(Math.log(T / WC.lastT)) : 0; WC.zv = Math.max(zs, (WC.zv || 0) * 0.9);   // the zoom's speed (a pinch is fast, the wave's camera drifts)
     if (zs > 1e-9 || !WC.lastT) { WC.still = 0; WC.lastT = T; } else WC.still++;
     WC.full = false; WC.bud = WC.budX || (fl.phase === 'raid' ? 3 : 6); WC.spent = 0;   // ms of stamp making a frame may spend
     // the world's origin on the canvas, rounded to a device pixel: a stamp made at this zoom lands on whole pixels
     const ox = Math.round((OX - cam.ox) * DPR), oy = Math.round((OY - cam.oy) * DPR);
     WC.ox0 = ox; WC.oy0 = oy; WC.cox = OX - ox / DPR; WC.coy = OY - oy / DPR;
-    WC.snap = (WC.on || WC.forceSnap) && VIEW.p === VIEW.to;   // (forceSnap: the parity test draws the walls snapped without the cache)
+    WC.snap = (WC.on || WC.forceSnap) && settled;   // (forceSnap: the parity test draws the walls snapped without the cache)
   }
   function wcSeg() {   // pass 1: a new stamp canvas for the block, the main canvas' transform in it
     const e = WC.cur, c = WC.pool.pop() || document.createElement('canvas');
@@ -465,19 +470,36 @@
   }
   function wcBody(i, T, kb) { if (kb) drawKindBlock(i, T); wallDressing(i, T); }
   // a standing still block: its stamps (made if need be) and its live parts
+  function wcDetail(T) {
+    const d=detT(T);
+    // Match the engraved frame, pilasters, room upgrades and wall trim.
+    if(d>=27)return 27;
+    if(d>=20)return 20;
+    if(d>=18)return 18;
+    if(d>=12)return Math.min(16,Math.floor(d));
+    return d>=10?10:d>=8?8:0;
+  }
   function wcBlock(i, T, kb) {
     if (!WC.ok || WC.pass) { wcBody(i, T, kb); DRAWN.wl++; return; }
     const sg = wcSig(i); let r = WC.map.get(i);
     if (!r || r.sig !== sg || r.kb !== kb) { if (r) r.st.forEach(wcFree); r = { sig: sg, kb, st: [] }; WC.map.set(i, r); }
     let e = null, best = null, bd = 9;
-    r.st.forEach(q => { const d = Math.abs(Math.log(q.T / T)); if (d < bd) { bd = d; best = q; } });
+    const detail=wcDetail(T);
+    for(const q of r.st){
+      if(Math.abs(q.pitch-VIEW.p)>1e-6||q.detail!==detail)continue;
+      const d=q.T===T?0:Math.abs(Math.log(q.T/T));
+      if(d<bd){bd=d;best=q;if(!d)break;}
+    }
     if (best && bd < 1e-9) e = best;   // made at this very zoom
     else {
       // a still zoom gets its own stamp; a drifting one the nearest within 6%, scaled; a fast one (a pinch) any within 30%, new
       // ones made on steps of 1.25x (shared by the blocks, found again on the way back)
       const canMake = !WC.full && WC.spent < WC.bud, fast = WC.zv > 0.004 && WC.still <= 8;
       if (best && bd < (WC.still > 8 ? 1e-9 : fast ? 0.3 : 0.06)) e = best;
-      else if (canMake) e = wcBuild(i, fast ? Math.pow(1.25, Math.round(Math.log(T) / Math.log(1.25))) : T, kb, r);
+      else if (canMake) {
+        const bucket=fast ? Math.pow(1.25,Math.round(Math.log(T)/Math.log(1.25))) : T;
+        e=wcBuild(i,wcDetail(bucket)===detail?bucket:T,kb,r);
+      }
       if (!e && best && bd < 0.3) e = best;
     }
     if (!e) { wcBody(i, T, kb); DRAWN.wl++; return; }
@@ -490,7 +512,7 @@
   function wcBuild(i, T, kb, r) {
     const x = i % WW, y = (i - x) / WW, s = T * DPR;
     const u0 = vX(x, y + 1) * s, u1 = vX(x + 1, y) * s, v0 = vY(x, y, WALL_H) * s, v1 = vY(x + 1, y + 1, 0) * s;
-    const px0 = Math.floor(u0 - s * WC_PAD[0]), py0 = Math.floor(v0 - s * WC_PAD[1]), e = { T, px0, py0, w: Math.ceil(u1 + s * WC_PAD[0]) - px0, h: Math.ceil(v1 + s * WC_PAD[2]) - py0, segs: [], px: 0, live: false, t: WC.tick, k: 0 };
+    const px0 = Math.floor(u0 - s * WC_PAD[0]), py0 = Math.floor(v0 - s * WC_PAD[1]), e = { T, pitch:VIEW.p, detail:wcDetail(T), px0, py0, w: Math.ceil(u1 + s * WC_PAD[0]) - px0, h: Math.ceil(v1 + s * WC_PAD[2]) - py0, segs: [], px: 0, live: false, t: WC.tick, k: 0 };
     const keep = [ctx, cam.s, cam.ox, cam.oy, OX, OY], t0 = performance.now();
     cam.s = T; cam.ox = 0; cam.oy = 0; OX = -px0 / DPR; OY = -py0 / DPR;
     WC.pass = 1; WC.cur = e; WC.brk = true;
@@ -1292,7 +1314,15 @@
   const cageShut = it => it.anim > 0 || fl.heroes.some(h => h.cageIt === it && h.state === 'caged');
   // in a wave, what the heroes have not seen is dimmed (the fog), standing things too
   const fogged = (x, y) => (fl.phase === 'raid' || fl.phase === 'summary' || fl.phase === 'over') && fl.tiles[y * WW + x] !== WALL && !fl.known[y * WW + x];
+  // These bounds belong to one camera pass. Use the actual drawn figures,
+  // including tall plumes and displaced bars, instead of guessing tile height.
+  const ydOccupied=[];
+  function ydKeepClear(x,top,w,h) {
+    if(x+w*.5<0||top+h<0||x-w*.5>cw||top>ch)return;
+    ydOccupied.push({x:x-w*.5,y:top,w,h});
+  }
   function drawWorld(T) {
+    ydOccupied.length=0;
     let sx = 0, sy = 0;
     if (shake > 0) { sx = (Math.random() - 0.5) * shake * 18; sy = (Math.random() - 0.5) * shake * 18; }
     cam.ox -= sx; cam.oy -= sy;
@@ -1313,11 +1343,18 @@
     if (fl.phase === 'raid') drawDanger(x0, y0, x1, y1, T);
     if (fl.phase === 'build') { drawAreas(T, x0, y0, x1, y1); drawRumorTiles(x0, y0, x1, y1, T); }
     drawHeartGlow(T);
+    // Fog tracks what the invading party has seen. Shade the masonry and
+    // floor here, before the player's hardware and status marks.
+    if (fl.phase === 'raid' || fl.phase === 'summary' || fl.phase === 'over') drawFog(x0, y0, x1, y1, T);
     const wallItems = [], stand = [], drift = [];
     fl.items.forEach(it => {
       if (DRIFT[it.type]) { if(it.gx!=null)ydRankInlay(it,T); if (seen(Math.floor(it.gx !== undefined ? it.gx : it.x), Math.floor(it.gy !== undefined ? it.gy : it.y))) drift.push(it); return; }
       if (!seen(it.x, it.y)) return;
       ydTrapShadow(it,T);ydRankInlay(it,T);
+      if(fl.phase==='raid'&&ACTIVE[it.type]&&!MONSTERS[it.type]){
+        const p=itemAnchor(it);
+        ydKeepClear(p[0],p[1]-T*.29,T*.85,T*.58);
+      }
       if (WALL_ITEM[it.type]) { wallItems.push(it); return; }
       if (flatItem(it)) { const k = popK(it); ctx.save(); floorT(0.035); relief(T, 0.6);   // 1.15: lifted a little off the floor, with a soft shadow
         if (k !== 1) { ctx.translate((it.x + 0.5) * T, (it.y + 0.5) * T); ctx.scale(k, k); ctx.translate(-(it.x + 0.5) * T, -(it.y + 0.5) * T); } drawItemTop(it, T); ctx.restore(); }
@@ -1325,7 +1362,6 @@
       drawItemStatus(it, T);
     });
     drift.forEach(it => { if (it.gx === undefined) return; ctx.save(); tileMap(it.gx - 0.5, it.gy - 0.5, 0, null); statusUnit(it, T); ctx.restore(); });   // what floats: its signs on the floor under it
-    if (fl.phase === 'raid' || fl.phase === 'summary' || fl.phase === 'over') drawFog(x0, y0, x1, y1, T);
     drawSlots(x0, y0, x1, y1, T);
     drawHold(T);
     if (fl.breach && fl.phase === 'build') drawBreachMark(T);
@@ -1350,6 +1386,14 @@
     fl.heroes.forEach(h => { if ((!h.dead && !h.fled && !h.gone) || heroOut(h)) { const p = heroPos(h); SO.push([p.x + p.y, 3, h, p.x, p.y, 1.35]); } });
     fl.fx.forEach(f => { if (f.kind === 'corpse') SO.push([f.x + f.y, 4, f, f.x, f.y, 1.2]); });   // 1.09: a monster falling
     fl.doors.forEach(d => { if (d.secret && seen(d.x, d.y)) SO.push([d.x + d.y + 1, 6, d, d.x + 0.5, d.y + 0.5, 1.1]); });   // 1.26.1 Ukryte przejście
+    // The projected bounding box of a rotated map contains large offscreen
+    // triangles. Cull only static scenery here. Hero updates stay unchanged.
+    let count=0;
+    for(const e of SO){
+      if((e[1]===0||e[1]===5)&&!onScreen(W2S(e[3],e[4],0),T*Math.max(1.75,e[5]||0)))continue;
+      SO[count++]=e;
+    }
+    SO.length=count;
     SO.sort((a, b) => a[0] - b[0]);
     const drawSO = e => { if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else drawHero(e[2], T); };
     // what a standing wall in front of it covers goes between the walls, in depth order; the rest after all of them
@@ -1362,7 +1406,7 @@
     later.forEach(drawSO);
     ydDust(T);
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
-    if (fl.phase === 'raid') drawAfx(T);   // 1.24 (B): what the heroes and the traps do
+    if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do
     // 4. signs over the world (upright, readable)
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); ctx.fillStyle = '#e6dcff'; ctx.font = numFont(Math.max(10, T * 0.4)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', p[0], p[1]); } });
     drawRoomTypeNames(T);
@@ -1421,6 +1465,8 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const i = y * WW + x, t = fl.tiles[i], px = x * T, py = y * T;
       if (t === ROCK || t === WALL) continue;   // 1.07: rock is the dark around the dungeon; walls stand up (drawWalls)
+      // Cache chunks in full, but skip invisible cells of the direct pass.
+      if(g===ctx&&!onScreen(W2S(x+.5,y+.5,0),T*(t===DOOR?1.8:.83)))continue;
       if (false) {
         const hw = tileHash(x, y);
         g.fillStyle = '#1e2024'; g.fillRect(px, py, T + 0.5, T + 0.5);
@@ -1857,7 +1903,7 @@
   }
   // A wall trap: on a full wall it is painted on the face towards the room; on a cut wall it stands on the lip, facing you.
   function drawWallItem(it, T) {   // on its plane: the face of a full wall, the top of a cut one; its signs on the same plane
-    const w = wallSpot(it), d = w.face || w.d, a = fogged(it.x + d[0], it.y + d[1]) ? 0.55 : 1;
+    const w = wallSpot(it), d = w.face || w.d, a = fogged(it.x + d[0], it.y + d[1]) ? 0.91 : 1;
     ctx.save(); ctx.globalAlpha = a;
     if (WALL_3D[it.type]) { screenT(); WALL_3D[it.type](w.face ? wallKit(it, w) : lipKit(it, w), it, it.anim > 0, T); wallPlane(it, 0.04); }   // 1.27.5: a solid body standing out of the face (lying on a cut wall's lip)
     else { wallPlane(it, 0.04); relief(T, 0.8);   // 1.15: it stands out of the wall a little
@@ -2140,7 +2186,7 @@
   }
   // Furniture: barrel, crate, statue, bookcase (boxes and shapes standing on their tile)
   function drawObjectIso(o, T) {
-    const cx = o.x + 0.5, cy = o.y + 0.5, fa = fogged(o.x, o.y) ? 0.55 : 1;
+    const cx = o.x + 0.5, cy = o.y + 0.5, fa = fogged(o.x, o.y) ? 0.81 : 1;
     ctx.save(); ctx.globalAlpha = fa;
     groundShadow(cx + 0.05, cy + 0.05, 0.42, 0.34, 0.4);
     if (o.kind === 'barrel') {
@@ -2279,7 +2325,7 @@
   function drawItemUp(it, T) {
     if (MONSTERS[it.type] && it.down) { drawDowned(it, T); return; }   // 1.26 Odrodzenie: knocked down until the next build
     const gh = (DRIFT[it.type] || it.walking) && it.gx !== undefined, bx = gh ? it.gx : it.x + 0.5, by = gh ? it.gy : it.y + 0.5;   // 1.26.1: a hound on the trail
-    const a = fogged(clamp(Math.floor(bx), 0, WW - 1), clamp(Math.floor(by), 0, WH - 1)) ? 0.55 : 1;
+    const a = fogged(clamp(Math.floor(bx), 0, WW - 1), clamp(Math.floor(by), 0, WH - 1)) ? 0.94 : 1;
     ctx.save(); ctx.globalAlpha = a;
     { const k = popK(it); if (k !== 1) { const f = W2S(bx, by, 0); ctx.translate(f[0], f[1]); ctx.scale(k, k); ctx.translate(-f[0], -f[1]); } }
     const art = ISO_ART[it.type] || (LOOT_KIND[it.type] ? ISO_ART.loot : null);
@@ -2295,6 +2341,7 @@
     ctx.restore();
     if (MONSTERS[it.type] && (it.hp<it.max || fl.phase==='raid')) {
       const p=W2S(bx,by,0), headY=Number.isFinite(monsterTop)?monsterTop:p[1]-monH(it,T);
+      ydKeepClear(p[0],headY-10,Math.max(18,T*.69),p[1]-headY+12);
       hpBar(p[0], headY-Math.max(6,T*.12), Math.max(14,T*.54), it.hp/it.max, '#9be37a', T);
     }
   }
@@ -3807,7 +3854,7 @@
   // with a class silhouette: helmet, shield and sword (warrior), hood and dagger (thief), halo, robe and cross (priest), pointed
   // hat and staff (mage), feathered cap and lute (bard), horned helmet and axe (barbarian). A figure is never smaller than
   // FIG_MIN px on screen, whatever the zoom; it looks the way it walks; a dark outline keeps it apart from the floor.
-  const FIG_MIN = 29, FIG_MAX = 68;
+  const FIG_MIN = 31, FIG_MAX = 68;
   const figH = (T, boss) => clamp(T * 1.1, FIG_MIN, FIG_MAX) * (boss === 'final' ? 1.3 : boss ? 1.18 : 1);
   const figFeet = T => T * 0.34;   // the feet stand a bit below the tile's centre (the figure rises from there)
   const SKIN = '#e8c39d', OUT = '#0c0a10';
@@ -3820,6 +3867,7 @@
     const group=ydMonsterGroup.current;
     const o=group ? Object.assign({},opt,group) : opt;
     if(group){
+      if(type==='goblin'||type==='spider'||type==='rat'||type==='bat')H*=1.1;
       const rel={bat:.63,rat:.4,spider:.9,hound:.93,demon:1.24,imp:1.23};
       group.headY=Math.min(group.headY,feet-H*(rel[type]||1.1));
       if(type==='rat'||type==='bat')o.seed+=(opt.frame||0)*4;
@@ -3883,7 +3931,7 @@
     for (let k = 0; k <= 4; k++) { v(x0 + w * k / 4, y1); if (k < 4) v(x1, y0 + w * k / 4); }
     sx([H, x1], 0); sx([H, y1], 1);
   }
-  function cageFront(it, T) { ctx.save(); ctx.globalAlpha = fogged(it.x, it.y) ? 0.55 : 1; cage3D(it, it.x + 0.5, it.y + 0.5, T, true); ctx.restore(); }
+  function cageFront(it, T) { ctx.save(); ctx.globalAlpha = fogged(it.x, it.y) ? 0.94 : 1; cage3D(it, it.x + 0.5, it.y + 0.5, T, true); ctx.restore(); }
   // 1.27.5: a mimic's tooth standing on world (x, y, z) (dir 1: up), w wide, h tall: a cone of two lit facets
   function mimicTooth(x, y, z, w, h, dir, T) {
     const t = W2S(x, y, z + h * dir), l = W2S(x - w / 2, y, z), r = W2S(x + w / 2, y, z), b = W2S(x, y - w * 0.5, z), f = W2S(x, y + w * 0.3, z);
@@ -4386,8 +4434,13 @@
     else if (h.alone && fl.phase === 'raid') ring('rgba(255,179,92,0.85)', 1.5, [4, 3], 0, Math.PI * 2, 1.5);
     if (h.escort && !h.crystal && !h.fleeing && fl.phase === 'raid' && carrierOf()) ring('rgba(255,214,120,0.4)', 1.5, null, 0, Math.PI * 2, 1.75);   // 1.22: the carrier's escort (a faint gold ring)
     if (h.hp / h.max < 0.3 && h.state !== 'rest') ring('rgba(255,90,90,' + (0.55 + 0.4 * Math.sin(realNow * 12)).toFixed(2) + ')', 2, null, 0, Math.PI * 2, 1.1);
-    if (h.state === 'disarm') ring('#ffe066', 2.5, null, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h.timer / h.dur), 1.4);
-    else if (h.state === 'loot') ring('#c9c2b8', 2.5, null, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h.timer / h.dur), 1.4);   // 1.20: searching a body
+    const actionRing = (color, left, total) => ring(color, 2.5, null, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(1 - left / total, 0, 1), 1.4);
+    if (h.state === 'disarm') actionRing(h.intent === 'bomb' ? '#e79c63' : '#ffe066', h.timer, h.dur);
+    else if (h.state === 'loot') actionRing('#c9c2b8', h.timer, h.dur);
+    else if (h.state === 'free') actionRing('#90d3ba', h.timer, h.dur);
+    else if (h.state === 'smash') actionRing('#ecad79', h.timer, h.dur);
+    else if (h.sip) actionRing('#a6dd95', h.sip.left, ACTION_SIP);
+    else if (h.bombAim && h.state === 'fight') actionRing('#e79c63', h.bombAim.left, ACTION_AIM);
     if (litLantern(h)) {   // 1.20: a lit lantern: a warm circle on the floor, 1,5 tiles
       ctx.save(); ctx.translate(x, feet); ctx.scale(1, SP);
       const lg = ctx.createRadialGradient(0, 0, 0, 0, 0, T * 1.5); lg.addColorStop(0, 'rgba(255,224,138,0.16)'); lg.addColorStop(1, 'rgba(255,224,138,0)');
@@ -4404,7 +4457,7 @@
       ctx.stroke();
     }
     // 1.07 (author: the 1.06 figurines did not fit dark fantasy): a pixel figure; a treasure hunter has a bag, a boss a crown
-    const walking = h.nx !== null && fl.phase === 'raid' && !paused, PH = H * 1.15;
+    const walking = h.nx !== null && fl.phase === 'raid' && !rooted(h), PH = H * 1.15;
     if (h.hunter) { ctx.fillStyle = '#8a6a2c'; ctx.beginPath(); ctx.ellipse(x - face * W * 0.55, feet - H * 0.4, Math.max(2.5, H * 0.09), Math.max(3, H * 0.11), 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - face * W * 0.55 - 1, feet - H * 0.5, 2, H * 0.06); }
     const dotOn = heroDot(h), fl0 = h.flash > 0 && !(dotOn && (realNow * 2.5 + h.id * 0.3) % 1 > 0.18);   // 1.26: a hero under bleeding/poison/plague/fire ticks blinks now and then, not white all the time (p7c_art.js)
     const alarm = h.fleeing || h.panicUntil>fl.time || h.fear > h.courage*.8;
@@ -4450,6 +4503,8 @@
     const bh = Math.max(2, T * 0.07), fh = Math.max(3, T * 0.09);
     const label=ydLabelSlot(x,feet,ph,headTop-6-bh-fh,Math.max(T*.56,H*.62,22),face);
     const b0=label.y,bx=label.cx,bw=label.w;
+    ydKeepClear(x,headTop,Math.max(22,ph*.77),feet-headTop+3);
+    ydKeepClear(bx,b0-bh-2,bw+4,2*bh+fh+9);
     hpBar(bx, b0, bw, h.hp / h.max, h.hp / h.max > 0.35 ? '#6fd38a' : '#ff6b6b', T);
     fearBar(bx, b0 + bh + 2, bw, fh, h.fear / (h.courage * (fl.fearless ? 1.3 : 1)), h.id);
     if (h.shield > 0) hpBar(bx, b0 - bh - 1, bw, h.shield / h.max, '#7fb8ff', T);
@@ -4742,17 +4797,53 @@
     });
     ctx.globalAlpha = 1;
   }
-  function drawFloats(T) {   // 1.07: a number rises straight up from its spot of the floor
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    floats.forEach(f => {
-      const q = W2S(f.x, f.gy, 0), x = q[0], y = q[1] - f.lift * T * 0.9;
-      ctx.globalAlpha = clamp(f.life / 0.5, 0, 1);
-      const combo = f.tag==='combo', pop = combo && !reduceMotion ? .16*Math.sin(Math.PI*clamp((1.2-f.life)*4,0,1)) : 0;
-      ctx.font = numFont(Math.max(combo ? 15 : 11, f.size * T / 52)*(1+pop), true);
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.9)'; ctx.strokeText(f.text, x, y);
-      ctx.fillStyle = combo && fl.combo >= 5 ? '#ffdb91' : f.color; ctx.fillText(f.text, x, y);
+  // Stay near the speaker. If the centre is occupied, try staggered spaces
+  // along either flank, then the next row. No game state or simulation RNG.
+  const ydCaptionLanes=new WeakMap();
+  function ydCaptionSlot(boxes,message,cx,top,w,h,reach,rows){
+    const l=4,r=Math.max(l,cw-w-4),bottom=Math.max(4,ch-h-4);
+    const mid=clamp(cx-w/2,l,r),side=w*.5+reach;
+    // Keep an existing caption on its side as it rises. An empty space
+    // opening to the left must not yank a moving caption across the actor.
+    const prior=ydCaptionLanes.get(message);
+    const place=(row,col)=>{
+      const y=clamp(top+row*(h+3),4,bottom),x=clamp(mid+col*side,l,r);
+      if(boxes.some(b=>x<b.x+b.w+2&&x+w+2>b.x&&y<b.y+b.h+2&&y+h+2>b.y))return null;
+      const slot={x,y,w,h};boxes.push(slot);
+      if(!prior||prior.row!==row||prior.col!==col)ydCaptionLanes.set(message,{row,col});
+      return slot;
+    };
+    if(prior){
+      const kept=place(prior.row,prior.col);
+      if(kept)return kept;
+    }
+    for(let i=0;i<rows;i++){
+      const row=Math.ceil(i*.5)*(i%2?-1:1);
+      const slot=place(row,0)||place(row,-1)||place(row,1);
+      if(slot)return slot;
+    }
+    return null;
+  }
+  function drawFloats(T) {
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    if(fl.check&&fl.check.box)ydOccupied.push(fl.check.box);
+    if(uiRects.list)ydOccupied.push(uiRects.list);
+    floats.forEach(f=>{
+      const q=W2S(f.x,f.gy,0),px=q[0],py=q[1]-f.lift*T*.9;
+      if(px<0||px>cw||py<0||py>ch)return;
+      const combo=f.tag==='combo',pop=combo&&!reduceMotion?.16*Math.sin(Math.PI*clamp((1.2-f.life)*4,0,1)):0;
+      const size=Math.max(combo?14:11,f.size*T/52);
+      ctx.font=numFont(size,true);
+      const w=ctx.measureText(f.text).width+5,h=size+2;
+      const slot=ydCaptionSlot(ydOccupied,f,px,py-h*.5,w,h,Math.max(14,.56*T),5);
+      if(!slot&&!combo)return;
+      const x=slot?slot.x+w*.5:px,y=slot?slot.y+h*.5:py;
+      ctx.globalAlpha=clamp(f.life/.5,0,1);
+      if(pop)ctx.font=numFont(size*(1+pop),true);
+      ctx.lineWidth=3;ctx.strokeStyle='rgba(10,11,13,0.9)';ctx.strokeText(f.text,x,y);
+      ctx.fillStyle=combo&&fl.combo>=5?'#ffdb91':f.color;ctx.fillText(f.text,x,y);
     });
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha=1;
   }
   // Party panel in screen space: who is in the dungeon, how hurt, how scared, who carries the crystal.
   // Folded (default): one row of chips with HP and fear bars. Unfolded: the full list with gear. A tap switches.
@@ -4782,49 +4873,7 @@
     uiRects.list = { x: 6, y: 6, w, h };
     return h;
   }
-  // 1.24 (B, P1-1: testers did not know who comes; the wave 5 wall): the next party in the build without a tap: how many and their
-  // levels, each one's class and level (a crown for a champion, a gold ring for a Nemezis, a green cross for a healer: priest and
-  // bard), the leader, the healers and their traits in words. It is the party that comes in (run.next, made before the build).
-  // A tap opens the full list (notePreview). The text is worked out once per party and width.
-  const HEALER = { priest: 1, bard: 1 }, PV = { list: null, w: 0, l1: '', l2: '' };
   function fitTxt(s, mw) { if (ctx.measureText(s).width <= mw) return s; while (s.length > 4 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s + '…'; }
-  function drawPreview(list) {
-    const cwid = Math.min(25,(cw-92)/list.length), pad = 5, n = list.length, F1 = '600 11px "Alegreya Sans", system-ui, sans-serif', F2 = '500 10.5px "Alegreya Sans", system-ui, sans-serif';
-    if (PV.list !== list || PV.cw !== cw) {
-      const lv = list.map(e => e.lvl), lo = Math.min(...lv), hi = Math.max(...lv), boss = list.find(e => e.boss), heal = list.filter(e => HEALER[e.type]), tr = [];
-      list.forEach(e => { if (e.trait && HERO_TRAITS[e.trait]) { const t = HERO_TRAITS[e.trait].name[e.female ? 1 : 0]; if (!tr.includes(t)) tr.push(t); } });
-      const bits = [];
-      if (boss) bits.push((boss.boss === 'final' ? L('z przepowiedni', 'prophesied') : L('czempion', 'champion')) + L(' (poz. ', ' (lvl ') + boss.lvl + ')');   // the boss first: it was cut off behind long healer names
-      if (heal.length) bits.push('✚ ' + heal.map(e => HEROES[e.type].name[e.female ? 1 : 0].toLowerCase()).join(', '));   // the healers (their chips have the green cross too)
-      if (tr.length) bits.push(tr.join(', '));
-      const t1 = waveName() + ': ' + n + L(n === 1 ? ' bohater' : ' bohaterów', n === 1 ? ' hero' : ' heroes') + L(', poz. ', ', lvl ') + (lo === hi ? lo : lo + '-' + hi), t2 = bits.join(' · ');
-      ctx.font = F1; const m1 = ctx.measureText(t1).width; ctx.font = F2; const m2 = t2 ? ctx.measureText(t2).width : 0;
-      const chips = pad * 2 + n * cwid, room = cw - 62;
-      PV.side = chips + m1 + 26 <= room;   // the words beside the chips (as low as the old chip row), or under them on a narrow view
-      const w = PV.side ? Math.min(room, chips + Math.max(m1, m2) + 26) : Math.min(room, Math.max(chips + 12, 200, m1 + 30, m2 + 16));   // as wide as its words need, never past the view
-      PV.tx = PV.side ? 6 + chips + 4 : 12;
-      ctx.font = F1; PV.l1 = fitTxt(t1, w - (PV.tx - 6) - 18);
-      ctx.font = F2; PV.l2 = t2 ? fitTxt(t2, w - (PV.tx - 6) - (PV.side ? 18 : 8)) : ''; PV.heal = heal.length > 0;
-      PV.list = list; PV.cw = cw; PV.w = w; PV.h = PV.side ? 34 : 30 + 15 + (PV.l2 ? 13 : 0);
-    }
-    const w = PV.w, h = PV.h;
-    ctx.fillStyle = 'rgba(10,11,13,0.82)'; rr(6, 6, w, h, 3); ctx.fill();
-    list.forEach((e, k) => {
-      const x = 6 + pad + k * cwid + 9, y = 6 + (PV.side ? 15 : 12), T0 = HEROES[e.type], R0 = levelStats(e.lvl);
-      ctx.fillStyle = T0.color; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = e.boss ? '#ff8a3c' : e.nemesis ? '#ffd27a' : R0.color; ctx.lineWidth = e.boss || e.nemesis ? 2.4 : 1.6; ctx.stroke();
-      drawClassIcon(e.type, x, y, 10.5, '#1a1424');
-      ctx.fillStyle = R0.color; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(String(e.lvl), x + 7, y - 4);
-      if (e.boss) { ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.moveTo(x - 4, y - 8); ctx.lineTo(x - 4.5, y - 12.5); ctx.lineTo(x - 2, y - 10); ctx.lineTo(x, y - 13); ctx.lineTo(x + 2, y - 10); ctx.lineTo(x + 4.5, y - 12.5); ctx.lineTo(x + 4, y - 8); ctx.closePath(); ctx.fill(); }   // a crown
-      if (HEALER[e.type]) { ctx.fillStyle = '#0b0c0e'; ctx.fillRect(x + 2.5, y + 3, 7, 7); ctx.fillStyle = '#8be38f'; ctx.fillRect(x + 5.25, y + 3.75, 1.5, 5.5); ctx.fillRect(x + 3.25, y + 5.75, 5.5, 1.5); }   // a healer's cross
-    });
-    ctx.fillStyle = '#8e939a'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('▾', 6 + w - 9, 6 + 15);
-    const y1 = PV.side ? (PV.l2 ? 6 + 11 : 6 + 17) : 6 + 30 + 6, y2 = PV.side ? 6 + 24 : 6 + 30 + 19;
-    ctx.textAlign = 'left'; ctx.font = F1; ctx.fillStyle = '#e6e1d6'; ctx.fillText(PV.l1, PV.tx, y1);
-    if (PV.l2) { ctx.font = F2; ctx.fillStyle = PV.heal ? '#b4e3b0' : '#c9c2b8'; ctx.fillText(PV.l2, PV.tx, y2); }
-    uiRects.list = { x: 6, y: 6, w, h };
-    return h;
-  }
   function drawParty() {
     const list = fl.heroes.filter(h => !h.dead && !h.fled).concat(fl.queue.map(e => ({ e, T: HEROES[e.type], R: levelStats(e.lvl), lvl: e.lvl, boss: e.boss, nemesis: e.nemesis, queued: true, hp: e.hp, max: e.max, inv: e.inv, fear: 0, courage: 1 })))
       .concat(fl.heroes.filter(h => h.dead || h.fled));
@@ -5038,54 +5087,9 @@
     return q => { const a = rot - Math.PI / 2 + q * Math.PI * 2; return [Math.cos(a) * R, Math.sin(a) * R]; };   // ring and double: once around
   }
 
-  function drawNextWave() {
-    const list = run.next || [];
-    if (!list.length) { uiRects.list = null; return; }
-    // 1.26 (15): the omen of this wave: Mgła wojny hides the party, any other shows as a badge under the preview
-    const omId = run.omens && run.omens[run.wave], om = omId && OMENS[omId];
-    // 1.27.1 (author: the omen badge did not match the UI): the preview's own dark slab, a violet edge, a small caps label
-    const omBadge = y => { if (!om) return; const F1 = '600 9px "Alegreya Sans", system-ui, sans-serif', F2 = '600 11px "Alegreya Sans", system-ui, sans-serif', lab = 'OMEN';
-      ctx.font = F1; const lw = ctx.measureText(lab).width + 3; ctx.font = F2; const nw = ctx.measureText(om.name).width, bw = Math.ceil(10 + lw + 6 + nw + 9), bh = 19;
-      ctx.fillStyle = 'rgba(10,11,13,0.82)'; rr(6, y, bw, bh, 3); ctx.fill(); ctx.fillStyle = '#a08ce8'; ctx.fillRect(6, y + 3, 2, bh - 6);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = F1; ctx.fillStyle = '#8e939a';
-      try { ctx.letterSpacing = '1px'; } catch (e) {} ctx.fillText(lab, 13, y + bh / 2 + 0.5); try { ctx.letterSpacing = '0px'; } catch (e) {}
-      ctx.font = F2; ctx.fillStyle = '#d9ccff'; ctx.fillText(om.name, 13 + lw + 6, y + bh / 2 + 0.5); };
-    if (list.some(e => e.fog) && !mods.revealAll) {
-      uiRects.list = null; const w = 196, h = 36;
-      ctx.fillStyle = 'rgba(10,11,13,0.8)'; rr(6, 6, w, h, 4); ctx.fill(); ctx.strokeStyle = '#a97ad6'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#c9c2d8'; ctx.font = '600 11px "Alegreya Sans", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(waveName() + ': ' + list.length + L(' bohaterów we mgle', ' heroes in the fog'), 12, 17);
-      ctx.fillStyle = '#e6d2ff'; ctx.font = '600 10px "Alegreya Sans", system-ui, sans-serif'; ctx.fillText(L('Omen: Mgła wojny (klasy i poziomy ukryte)', 'Omen: Fog of War (classes, levels hidden)'), 12, 32, w - 12);
-      return;
-    }
-    if (!UI.listOpen) {
-      const hh = drawPreview(list);   // 1.24 (B, P1-1): who comes, without a tap
-      omBadge(6 + hh + 4 + (fl.breach ? 22 : 0));
-      if (fl.breach) { const fresh = run.layout.breach && run.layout.breach.fresh, bt = fresh ? L('WYŁOM!', 'BREACH!') : L('WYŁOM otwarty', 'BREACH open'); ctx.font = numFont(10, true); const bw = Math.max(fresh ? 62 : 76, Math.ceil(ctx.measureText(bt).width) + 14); ctx.fillStyle = 'rgba(120,20,30,0.85)'; rr(6, 6 + hh + 4, bw, 18, 6); ctx.fill(); ctx.fillStyle = '#ffd0d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(bt, 6 + bw / 2, 6 + hh + 13); }
-      return;
-    }
-    const nem = list.filter(e => e.nemesis), w = 200, rowH = 15, h = list.length * rowH + 22 + (fl.breach ? rowH : 0) + nem.length * rowH;   // 1.23: a row for each bounty
-    uiRects.list = { x: 6, y: 6, w, h };
-    uiRects.rows = list.map((e, k) => ({ y0: 26 + k * rowH - 7, y1: 26 + (k + 1) * rowH - 7, ref: { entry: e } }));
-    ctx.fillStyle = 'rgba(10,11,13,0.78)'; rr(6, 6, w, h, 3); ctx.fill();
-    ctx.fillStyle = '#8e939a'; ctx.font = '600 10px "Alegreya Sans", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(waveName() + (bossOf(run.wave) ? (bossOf(run.wave) === 'final' ? L(' · FINAŁ', ' · FINAL') : ' · boss') : '') + (om ? ' · omen: ' + om.name.toLowerCase() : '') + ':', 12, 15);
-    ctx.textAlign = 'right'; ctx.fillText('▴', 6 + w - 6, 15); ctx.textAlign = 'left';
-    list.forEach((e, k) => {
-      const y = 26 + k * rowH, T0 = HEROES[e.type], R0 = levelStats(e.lvl);
-      ctx.fillStyle = T0.color; ctx.beginPath(); ctx.arc(16, y, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = R0.color; ctx.lineWidth = 1.6; ctx.stroke();
-      drawClassIcon(e.type, 16, y, 9.5, '#1a1424');
-      ctx.fillStyle = e.nemesis ? '#ffd27a' : R0.color; ctx.font = '600 10px "Alegreya Sans", system-ui, sans-serif'; ctx.textAlign = 'left';   // 1.23: a Nemezis in gold, a skull and his title
-      ctx.fillText((e.nemesis ? '☠ ' : '') + nemName(e) + L(' · poz. ', ' · lvl ') + e.lvl + ' ' + (e.boss ? BOSS_NAME[e.boss][e.female ? 1 : 0] : R0.name[e.female ? 1 : 0]).toLowerCase() + (e.returning ? L(' · wraca', ' · returning') : e.hunter ? L(' · łowca', ' · hunter') : e.recruit ? L(' · rekrut', ' · recruit') : '') + (e.bond && list[e.bond.with] ? ' · ' + bondLabel(e.bond, list[e.bond.with]).toLowerCase() : '') + (e.phobia && ((e.known || []).includes('phobia') || mods.revealAll) ? L(' · boi się: ', ' · fears: ') + PHOBIAS[e.phobia].name : ''), 25, y, w - 24);   // 1.21: the bond
-    });
-    if (fl.breach) { ctx.fillStyle = '#ff8a8a'; ctx.font = '700 10px "Alegreya Sans", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(run.layout.breach && run.layout.breach.fresh ? L('Wejdą przez wyłom! (czerwony znacznik)', 'They come in through the breach! (red mark)') : L('Wyłom otwarty: sami wybiorą wejście', 'Breach open: they pick the way in'), 12, 26 + list.length * rowH, w - 16); }
-    nem.forEach((e, k) => { ctx.fillStyle = '#ffd27a'; ctx.font = '700 10px "Alegreya Sans", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(e) + L(' Esencji (', ' Essence (') + e.nm[0] + ')', 12, 26 + (list.length + (fl.breach ? 1 : 0) + k) * rowH, w - 16); });   // 1.23
-  }
   function drawOffscreen(T) {
     uiRects.list = null;
     const panel = f => { uiScaled(f); if (UIZ !== 1 && uiRects.list) { uiRects.list = uiBack(uiRects.list); if (uiRects.rows) uiRects.rows = uiRects.rows.map(q => Object.assign({}, q, { y0: q.y0 * UIZ, y1: q.y1 * UIZ })); } };   // 1.25
-    if (fl && fl.phase === 'build') { panel(drawNextWave); return; }
     if (!fl || fl.phase !== 'raid') return;
     panel(drawParty);
     alive().forEach(h => {
@@ -5117,13 +5121,12 @@
     // speaker's colour as the stripe on its left, bone text (brass, with a brass edge, for the lines that matter), a tail in
     // steps like the pixel figures, and a thin thread down to the head when the bubble had to move up out of the way.
     ctx.font = '500 12px "Alegreya Sans", system-ui, sans-serif'; ctx.textBaseline = 'middle';
-    const boxes = [], seen = new Set(), o = 0.5, R = 3, TAIL = 6, ckBox = fl.check && fl.check.box;
-    if (ckBox) boxes.push(uiIn(ckBox));
+    const boxes = ydOccupied.map(uiIn), seen = new Set(), o = 0.5, R = 3, TAIL = 6;
     if (uiRects.list) boxes.push(uiIn(uiRects.list));
     let shown = 0;
     alive().filter(h => h.bubble && h.bubble.until > fl.time).sort((a, b) => b.bubble.prio - a.bubble.prio).forEach(h => {
       if (shown >= 3 || seen.has(h.bubble.text)) return;
-      seen.add(h.bubble.text); shown++;
+
       const bb = h.bubble, p = heroPos(h), g = W2S(p.x, p.y, 0), sx = Math.round(g[0] / Z);
       const head = (g[1] - figH(T, h.boss) - Math.max(2, T * 0.07) * 2 - 4) / Z;   // over the figure's head and bars (1.25: in the bubbles' pixels)
       if (sx < -40 || sx > cw + 40 || head < -40 || head > ch + 60) return;
@@ -5131,19 +5134,13 @@
       const w = Math.round(lw + 19), hh = lines.length * 15 + 9;
       const inK = clamp((fl.time - bb.at) / 0.16, 0, 1), fade = clamp((bb.until - fl.time) / 0.3, 0, 1) * inK;
       const want = Math.round(head - 2 - TAIL - hh + (1 - inK) * 4);   // it rises 4 px as it comes in
-      const bx = Math.round(clamp(sx - w / 2, 4, cw - w - 4));
-      let by = clamp(want, 4, ch - hh - TAIL - 4);
-      for (let k = 0; k < 6; k++) {
-        const hit = boxes.find(b => bx < b.x + b.w && bx + w > b.x && by < b.y + b.h && by + hh + TAIL > b.y);
-        if (!hit) break;
-        // 1.12.1: the check is at the top now, so a line under it goes below it (not up and off the screen)
-        by = hit === ckBox && hit.y + hit.h + 3 + hh + TAIL <= ch - 4 ? hit.y + hit.h + 3 : hit.y - hh - TAIL - 3;
-      }
-      by = Math.round(by);
-      boxes.push({ x: bx, y: by, w, h: hh + TAIL });
+      const free=ydCaptionSlot(boxes,bb,sx,want,w,hh+TAIL,Math.max(16,T*.65/Z),7);
+      if(!free)return;
+      seen.add(bb.text);shown++;
+      const bx=Math.round(free.x),by=Math.round(free.y);
       const big = bb.prio >= 3, B = by + hh, tx = Math.round(clamp(sx, bx + 10, bx + w - 8));
       ctx.globalAlpha = fade;
-      if (by < want - 6 && head > B + TAIL + 4) {   // pushed up: a thread to the speaker
+      if ((by < want - 6||Math.abs(tx-sx)>10) && head > B + TAIL + 4) {   // pushed up: a thread to the speaker
         ctx.strokeStyle = 'rgba(120,126,136,0.55)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(tx + o, B + TAIL); ctx.lineTo(sx + o, head); ctx.stroke();
       }

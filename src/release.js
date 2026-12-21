@@ -47,7 +47,7 @@
     card.replaceChildren();card.dataset.page=page;card.scrollTop=0;
     const pane=el('section','yd-pane'),bar=el('header','yd-bar');
     card.append(pane);pane.append(bar);
-    const back=ydButton(bar,'yd-back','‹ '+L('Wróć','Back'),()=>renderStart(card),'yd-back');
+    const back=ydButton(pane,'yd-back','‹ '+L('Wróć','Back'),()=>renderStart(card),'yd-back');
     bar.append(el('h2','',title));
     return pane;
   }
@@ -102,7 +102,8 @@
       for(const [j,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(j===i));
       if(i===0){
         row(L('Chroń kryształy','Guard the crystals'),L('Bohaterowie muszą dotrzeć do serca i wynieść łup. Zastawiaj pułapki także na powrocie. Przetrwaj ','Heroes must reach the heart and escape with their loot. Trap their way back, too. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
-        row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Dotknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Stuknij numer fali, by zobaczyć drużynę.', 'Choose an item and a highlighted tile. Tap once to move, twice to upgrade. Hold a tile for its description. Tap the wave number to preview the party.'));
+        row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Dotknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
+        row(L('Karty','Cards'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Stuknij posiadaną kartę, by otworzyć sprzedaż.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Tap an owned card to sell it.'));
         row(L('Głód i Esencja','Hunger and Essence'),L('Rany dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. Im większy iloczyn, tym więcej Esencji. Od drugiej fali nakarm serce lub stracisz kryształ.','Wounds earn Dread. Treasure boosts Greed and quick hits build combos. Multiply them for Essence. Starting on wave two, feed the heart or lose a crystal.'));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
         row(L('Biuro Złodupca','Overlord’s office'),L('Za obronę i zlecenia dostajesz Korony. W biurze wydajesz je na stałe projekty. Zmiany zobaczysz w nowej grze. Esencja i karty zostają w bieżącym lochu.', 'Earn Crowns by defending waves and completing contracts. Spend them at the office. Purchases apply from your next run. Essence and cards last one run.'));
@@ -110,7 +111,7 @@
         row(L('Zmęczenie','Fatigue'),L('Stuknij bohatera podczas najazdu. Sprawdź jego siły, zapasy i ciężar plecaka. Obciążony łupem bohater wolniej wraca do wyjścia.', 'Inspect a hero during a raid to see stamina, supplies and pack weight. Loot slows their return to the exit.'));
         ydModes.forEach(m=>row(m.name,m.desc));
         if(PC())row(L('Klawiatura','Keyboard'),L('WASD: mapa · Q/E: kategorie · 1–9: wybór · Enter: fala · P: pauza · F: przyspiesz · Esc: wróć','WASD: pan · Q/E: tabs · 1–9: select · Enter: wave · P: pause · F: speed up · Esc: back'));
-        row(L('Dane i napisy','Data & credits'),L('Postęp i raporty zapisują się tutaj. Udostępnianie raportów w przeglądarce wymaga Twojej zgody w ustawieniach.','Progress and reports stay on this device. Web playtest sharing requires your opt-in in Settings.')+'  •  Akrobacjum  /  Alegreya Sans, Grenze Gotisch, Jersey 10 (SIL OFL 1.1).');
+        row(L('Dane i napisy','Data & credits'),L('Postęp i raporty zapisują się tutaj. Na GitHub Pages raporty z nowych gier są domyślnie wysyłane. Wyłączysz to w ustawieniach.','Progress and reports stay on this device. GitHub Pages shares new playtest reports by default. Turn it off in Settings.')+'  •  Akrobacjum  /  Alegreya Sans, Grenze Gotisch, Jersey 10 (SIL OFL 1.1).');
       }else if(i===1){
         Object.entries(HEROES).forEach(([k,h])=>{
           const im=ydPortrait({type:k},100);
@@ -135,39 +136,37 @@
     }
     sections.forEach((s,i)=>ydButton(tabs,'section-'+i,s,()=>show(i)));show(0);
   }
+  let ydLaunched=false;
   function renderStart(card){
-    userStarted=false;clearTimeout(saveTimer);ff=false;card.replaceChildren();card.dataset.page='title';card.scrollTop=0;
-    ydStageTitle(card);const home=el('main','yd-home');card.append(home);
-    const mark=el('h1','yd-mark');
-    mark.append(el('span','','You are the'),el('strong','','Dungeon'));home.append(mark);
-    const sv=loadSave();
-    const teach=()=>ydSetup(card,true);
-    const first=!coachDone()&&onbStage()===1;
-    if(sv){
-      const ready=typeof ydRaidAvailable==='function'&&ydRaidAvailable(sv);
-      const go=ydButton(home,'start-continue',L('Kontynuuj','Continue'),()=>{
-        closeModal();userStarted=true;
-        if(!resumeRun()){openModal({type:'start'});setHint(L('Nie udało się wczytać zapisu.', 'Could not load the save.'))}
-      },'yd-major');
-      go.append(el('small','',(ready?L('Najazd','Raid'):sv.stage==='summary'?L('Po fali','After wave'):L('Fala','Wave'))+' '+sv.run.wave+'  ·  '+Math.round(sv.run.total)+L(' Esencji',' Essence')));
-    }
-    if(!sv&&first)ydButton(home,'start-tut',L('Zagraj z poradnikiem','Play with guide'),teach,'yd-major');
-    const newGame=ydButton(home,'yd-setup',L('Nowa gra','New game'),()=>ydSetup(card),!sv&&!first?'yd-major':'yd-minor');
-    const office=ydButton(home,'yd-office',L('Biuro Złodupca','Overlord’s office'),()=>ydOffice(card),'yd-minor');
-    office.append(el('span','yd-balance','♛ '+ydStore().coins));
-    if(sv||!first)ydButton(home,'start-tut',L('Samouczek','Tutorial'),teach,'yd-minor');
-    const row=el('div','yd-extras');home.append(row);
-    ydButton(row,'yd-book',L('Księga lochu','Codex'),()=>ydBook(card));
-    ydButton(row,'yd-settings',L('Ustawienia','Settings'),()=>openModal({type:'settings',back:'start'}));
-    ydButton(row,'yd-language',L('EN','PL'),()=>{try{localStorage.setItem('yatd-lang',L('en','pl'));location.reload()}catch(_){}});
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.30.0':'PREVIEW   /   1.30.0'));
+    userStarted=false;clearTimeout(saveTimer);ff=false;
+    if(ydLaunched)return ydOffice(card);
+    card.replaceChildren();card.dataset.page='title';card.scrollTop=0;
+    ydStageTitle(card);
+    const home=el('main','yd-home'),mark=el('h1','yd-mark');
+    mark.append(el('span','','You are the'),el('strong','','Dungeon'));
+    home.append(mark);card.append(home);
+    const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>{
+      if(start.disabled||ydLaunched)return;
+      goFullscreen();
+      ydLaunched=true;
+      renderStart(card);ydGuideOffice(card);
+    },'yd-major');
+    start.disabled=true;
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.31.0':'PREVIEW   /   1.31.0'));
+    const img=new Image();
+    img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
+    Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
+      if(start.isConnected){start.textContent='Start';start.disabled=false}
+    });
   }
   window.yatdBack=()=>{
+    if(ydLift){ydCancelLift();return true}
+    if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}
     if(modalKind==='start' && $('#of-map:not([hidden])')){$('#of-map').click();return true}
-    if(modalKind==='start'){if($('#card').dataset.page==='title')return false;renderStart($('#card'));return true}
+    if(modalKind==='start'){if(['title','office'].includes($('#card').dataset.page))return false;const b=$('#yd-back');if(b)b.click();else renderStart($('#card'));return true}
     if(modalKind==='menu'){$('#menu-back').click();return true}
     if(modalKind==='settings'){settingsBack(curModal)();return true}
-    if(modalKind==='shop'){$('#shop-close')?.click();return true}
+    if(modalKind==='shop'){($('#sheet-close')||$('#shop-close'))?.click();return true}
     if(modalKind==='keys'){$('#card .btn.primary')?.click();return true}
     if(['news','hero','item','heart','esencja','families','card'].includes(modalKind)){
       const m=curModal; closeModal(); if(m.back&&typeof m.back==='object')openModal(m.back);
@@ -180,37 +179,12 @@
     }
     return true;
   };
-  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();e.preventDefault();window.yatdBack()}},true);
-  const ydSide=el('aside'),ydNote=el('div');
-  ydSide.id='yd-detail';$('#drawer-body').append(ydSide);
-  ydNote.id='yd-selection';ydNote.hidden=true;$('#stage').append(ydNote);
+  document.addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat){e.stopImmediatePropagation();e.preventDefault();if(ydLift)ydCancelLift();else window.yatdBack()}},true);
   function ydAction(){
     if(!fl||!run)return;
     const raid=fl.phase==='raid',building=fl.phase==='build';
     $('#app').classList.toggle('yd-raiding',raid);
-    $('#btn-zoom').hidden=!building||run.tut>=0;
     if(raid)$('#tray-label').textContent=trayIsOpen()?L('▶ Wznów','▶ Resume'):L('Ⅱ Pauza i budowa','Ⅱ Pause & build');
-    const wide=document.documentElement.classList.contains('wide');
-    const info=selected&&ITEMS[selected];
-    const brief=!!info&&!wide&&building&&run.tut<0;
-    ydNote.hidden=!brief;
-    if(brief)ydNote.textContent=info.name+' · '+info.desc;
-    ydSide.hidden=!wide||!building||run.tut>=0;
-    if(ydSide.hidden)return;
-    const sig=[run.id,run.wave,selected,tab,fl.essence,run.deck.length].join('/');
-    if(ydSide.dataset.key===sig)return;
-    ydSide.dataset.key=sig;ydSide.replaceChildren();
-    if(info){
-      ydSide.append(el('h3','',info.name));
-      const d=el('div','yd-brief');
-      const family=FAMILIES[FAMILY_OF[selected]];
-      d.append(el('strong','',[family?.name,info.tag,costOf(selected)?costOf(selected)+L(' Esencji',' Essence'):''].filter(Boolean).join(' · ')));
-      d.append(document.createTextNode(info.desc||''));ydSide.append(d);
-      if(info.more)ydSide.append(el('p','note',info.more));
-    }else{
-      ydSide.append(el('h3','',L('Nadchodzą','Incoming party')));
-      guideRoster(ydSide,null);
-    }
   }
   // Local milestones survive restart and never require a network profile.
   const ydMilestones=[

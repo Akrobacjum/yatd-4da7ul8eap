@@ -31,9 +31,19 @@ with sync_playwright() as pw:
  def wave():
   p.evaluate("()=>{const t=__yatd;t.startWave();for(let i=0;i<36;i++)t.step(.05);t.finishWave()}")
   assert p.evaluate("__yatd.run.lastLog")=='local'
+ assert not p.locator('#yd-share-tests').count()
+ click('yd-start')
+ if p.locator('#yd-skip-intro').count():click('yd-skip-intro')
+ click('yd-settings')
+ assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='true'
+ assert not settings and not sent
+ click('yd-share-tests')
+ p.reload();click('yd-start');click('yd-settings')
+ assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='false'
+ p.keyboard.press('Escape')
  begin();wave()
  assert not settings and not sent
- p.reload();click('yd-settings')
+ p.reload();click('yd-start');click('yd-settings')
  assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='false'
  click('yd-share-tests')
  assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='true'
@@ -45,10 +55,12 @@ with sync_playwright() as pw:
   p.wait_for_timeout(100)
  assert [v['c'] for v in sent]==['waves','runs'],(len(settings),len(sent),errors)
  data=sent[-1]['d']
+ assert data['officeAtStart']['meta']['research'] and data['metagame']['bestiary'] and sent[0]['d']['game']['floor']
+ print('Packet bytes', [len(json.dumps(v).encode()) for v in sent])
  assert data['status']=='active' and data['mode']=='auto' and sent[0]['d']['timeline']
  assert not any('"'+k+'":' in json.dumps(sent) for k in ('reportConsent','device','playerId','player','dev','screen','settings'))
- p.reload();click('yd-settings');click('yd-share-tests');p.keyboard.press('Escape')
+ p.reload();click('yd-start');click('yd-settings');click('yd-share-tests');p.keyboard.press('Escape')
  begin();wave();p.wait_for_timeout(200)
  assert len(sent)==2 and len(settings)==1 and not errors,(len(settings),len(sent),errors)
- print('PASS web opt-in, new run, wave + summary, field redaction, opt-out. Intercepted locally.')
+ print('PASS web default on, persisted off, re-enable, new run, wave + summary, field redaction, opt-out. Intercepted locally.')
  b.close()

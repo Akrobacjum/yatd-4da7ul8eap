@@ -942,7 +942,7 @@
       // 1.22: the warrior holding the front takes the blows first; a guard next to the carrier steps into half of a blow meant for
       // him (a warrior 70%)
       (m.type === 'ogre' || m.type === 'demon' || m.type === 'rats' ? fighters : [fighters.find(h => h.type === 'warrior' && h.front === m) || fighters[0]]).forEach(h => {   // 1.26: the demon and a swarm hit everyone fighting them
-        let d = ITEMS[m.type].melee * monDmg(m) * ambK * dt * houndK(m, h) * ratsK(m) * (m.type === 'demon' ? demonK(m) : 1);   // 1.26: Polowanie, a grown swarm, Pan otchłani
+        let d = ITEMS[m.type].melee * ydMealPower(m) * monDmg(m) * ambK * dt * houndK(m, h) * ratsK(m) * (m.type === 'demon' ? demonK(m) : 1);   // 1.26: Polowanie, a grown swarm, Pan otchłani
         const gd = h.crystal ? guardOf(h, m) : null;
         if (gd) { const k = gd.type === 'warrior' ? 0.7 : 0.5; damage(gd, d * k, m); d *= 1 - k; fl.stats.guardSoakDmg = (fl.stats.guardSoakDmg || 0) + d * k / (1 - k); }
         damage(h, d, m); if (m.type === 'ogre' && t3(m)) addFear(h, 4 * dt, 'ogre'); if (m.type === 'hound' && t3B(m) && Math.random() < dt / 2) setStatus(h, 'burn', 3, 'hound'); if (m.type === 'rats' && t3(m) && Math.random() < dt / 2) setStatus(h, 'infected', 1, 'rats');

@@ -267,12 +267,27 @@
       if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
       if (actx.state === 'suspended') actx.resume();
       musicInit();
-      if (!MUS.timer) { MUS.next = actx.currentTime + 0.1; MUS.timer = setInterval(() => { if (document.hidden) return; try { musicTick(); } catch (e) {} }, 60); }   // 1.24 (C): nothing to do while the page is hidden
+      if (!MUS.timer && !document.hidden) {
+        MUS.next = Math.max(MUS.next || 0, actx.currentTime + 0.1);
+        MUS.timer = setInterval(() => {
+          if (document.hidden) return;
+          try { musicTick(); } catch (e) {}
+          if (!(S.music > 0)) { clearInterval(MUS.timer); MUS.timer = 0; }
+        }, 60);
+      }
     } catch (e) {}
   }
   document.addEventListener('pointerdown', () => { if (S.music > 0) musicStart(); }, { capture: true });
   document.addEventListener('keydown', () => { if (S.music > 0) musicStart(); }, { capture: true });
-  document.addEventListener('visibilitychange', () => { if (!actx) return; try { if (document.hidden) actx.suspend(); else if (MUS.timer) actx.resume(); } catch (e) {} });
+  document.addEventListener('visibilitychange', () => {
+    if (!actx) return;
+    try {
+      if (document.hidden) {
+        clearInterval(MUS.timer); MUS.timer = 0;
+        actx.suspend();
+      } else if (S.music > 0) musicStart();
+    } catch (e) {}
+  });
 
   // Vibration on phones that have it (Android); a game setting turns it off.
   function buzz(ms) { if (!S.haptics || !navigator.vibrate) return; try { navigator.vibrate(ms); } catch (e) {} }
@@ -600,6 +615,7 @@
       fl.heroes.forEach(h => { if (!h.dead && !h.fled) updateHero(h, dt); });
       checkTick();
     }
+    tickEncounters();
     monstersTick(dt);
     // at the heart: they pry a crystal loose while the heart burns them
     const P = fl.party, atHeart = alive().filter(h => h.state === 'boss' && !rooted(h) && h.type !== 'cultist');   // 1.26: held fast he cannot pry, a cultist drinks instead
@@ -675,7 +691,8 @@
     if (!crew.length) return inPit.length ? null : 'empty';
     if (crew.every(h => caged(h))) return null;
     for (const h of crew) {
-      if (h.state === 'fight' || h.state === 'disarm' || h.state === 'boss' || h.state === 'free' || h.state === 'loot') return h.state;   // 1.20: searching a body
+      if (h.sip) return 'potion';
+      if (h.state === 'fight' || h.state === 'disarm' || h.state === 'boss' || h.state === 'free' || h.state === 'loot' || h.state === 'smash') return h.state;   // 1.20: searching a body
       if (caged(h)) return 'caged';
     }
     const live = it => (ACTIVE[it.type] && !it.disabled && !(MONSTERS[it.type] && it.hp <= 0)) || isLoot(it.type);
@@ -719,42 +736,92 @@
   // building, a paused raid and the screens between waves 30 (60 while a finger is on the map or moves it, the tray folds or the
   // camera tilts); with nothing moving and nothing touched for 2 s the picture stands still: a frame is drawn only when something on
   // it changed (FP.sig), the clocks go on once a second. A tap, a key, a resize or a test hook (window.__yatd) wakes it at once.
-  const FP = { raf: false, poll: 0, due: 0, iv: 0, input: -1e9, touch: -1e9, mx: null, my: null, wake: false, sig: '', last: 0, still: 0, drawn: 0, skipped: 0, modes: { fast: 0, calm: 0, still: 0 } };
+  const FP = { raf: false, ticket: 0, poll: 0, due: 0, iv: 0, input: -1e9, touch: -1e9, mx: null, my: null, wake: false, sig: '', last: 0, still: 0, drawn: 0, skipped: 0, modes: { fast: 0, calm: 0, still: 0 }, parked: false, pageHidden: false };
   const IV_FAST = 1000 / 60, IV_CALM = 1000 / 30, IV_STILL = 1000;
-  const fpBusy = () => orbs.length > 0 || floats.length > 0 || particles.length > 0 || shake > 0 || (fl && fl.fx.length > 0) || (WA.moving && WA.moving.size > 0) || (run && run.tut >= 0) || (fl && fl.phase === 'raid' && fl.ending !== null && !paused && !modalOpen);
+  const fpBusy = () => orbs.length > 0 || floats.length > 0 || particles.length > 0 || shake > 0 || (fl && fl.fx.length > 0) || (WA.moving && WA.moving.size > 0) || (!modalOpen && run && run.tut >= 0);
   function frameIv(now) {
-    if (fl && fl.phase === 'raid' && !paused && !modalOpen) return IV_FAST;
+    // Let animations finish under translucent sheets, then leave the map intact.
+    // Scrolling through an inventory doesn't require redrawing that backdrop.
+    if (modalOpen) return FP.wake || TRAY.t < 1 || VIEW.t < 1 || fpBusy() ? IV_CALM : IV_STILL;
+    if (fl && fl.phase === 'raid' && !paused) {
+      if (GFX.mode === 'eco' && !fl.check && !pointers.size && VIEW.t >= 1 && TRAY.t >= 1) return IV_CALM;
+      return IV_FAST;
+    }
     const since = now - FP.input;
     if (pointers.size > 0 || now - FP.touch < 250 || TRAY.t < 1 || VIEW.t < 1 || movingKey || holdInfo) return IV_FAST;
     if (since < 2000 || FP.wake || fpBusy()) return IV_CALM;
     return IV_STILL;
   }
   const frameSig = () => fl ? [fl.phase, modalOpen ? 1 : 0, paused ? 1 : 0, FW, FH, OX, OY, cw, ch, DPR, cam.s, cam.ox, cam.oy, VIEW.p, fl.items.size, fl.tiles && fl.tiles.length, selected || '', run ? run.wave : 0, SPLIT.k].join('|') : 'none|' + FW + '|' + FH;
-  // the next frame is asked for once (kick); standing still the loop asks no frames of the browser (a phone can then lower its refresh)
-  // and looks again every 100 ms, or at once on a tap
-  function kick() { if (FP.raf) return; FP.raf = true; clearTimeout(FP.poll); requestAnimationFrame(frameR); }
-  const frameR = now => { FP.raf = false; frame(now); };
+  // The title and office own their canvases. No dungeon timer or RAF while
+  // covered by them, including when a touch gesture moves the office camera.
+  const fpCovered = () => FP.pageHidden || document.hidden || (modalOpen && modalKind === 'start');
+  function kick() {
+    if (FP.raf || fpCovered()) return;
+    clearTimeout(FP.poll); FP.poll = 0;
+    FP.raf = true; FP.ticket = requestAnimationFrame(frameR);
+  }
+  function fpSync() {
+    if (fpCovered()) {
+      if (FP.raf) cancelAnimationFrame(FP.ticket);
+      clearTimeout(FP.poll); FP.raf = false; FP.poll = FP.ticket = 0;
+      FP.parked = true; FP.runs = false;
+      FP.iv = IV_STILL;
+      document.documentElement.classList.add('still');
+      GQ.pending = null;
+      PERF.last = GQ.last = GQ.ht = GQ.hn = 0;
+      GQ.hjs.length = GQ.js.length = GQ.t = 0;
+      return;
+    }
+    if (FP.parked) lastT = performance.now();
+    FP.parked = false; FP.due = 0; FP.wake = true; FP.sig = '';
+    kick();
+  }
+  document.addEventListener('visibilitychange', fpSync);
+  window.addEventListener('pagehide', () => { FP.pageHidden = true; fpSync(); });
+  window.addEventListener('pageshow', () => { FP.pageHidden = false; fpSync(); });
+  // Closing a modal can be programmatic (restore, a timer, or Android back).
+  new MutationObserver(fpSync).observe(document.getElementById('overlay'), {
+    attributes: true, attributeFilter: ['class','hidden']
+  });
+  const frameR = now => { FP.raf = false; FP.ticket = 0; frame(now); };
   function frame(now) {   // 1.24 (C): paced (see FP)
+    if (fpCovered()) { fpSync(); return; }
     const iv = frameIv(now);
     if (iv < FP.iv) FP.due = 0;   // faster now (a tap, the raid goes on): at once
     if ((iv === IV_STILL) !== (FP.iv === IV_STILL)) document.documentElement.classList.toggle('still', iv === IV_STILL);   // the endless CSS decorations stand still too (p0: html.still)
     FP.iv = iv;
     if (iv === IV_STILL) {   // still: only a changed picture is drawn; the clocks go on once a second
       const sig = frameSig();
-      if (sig === FP.sig && now - FP.last < IV_STILL) { FP.skipped++; clearTimeout(FP.poll); FP.poll = setTimeout(kick, 100); return; }
+      if (sig === FP.sig && now - FP.last < IV_STILL - 1) {
+        FP.skipped++; clearTimeout(FP.poll); FP.poll = setTimeout(kick, IV_STILL - (now - FP.last)); return;
+      }
       FP.still = sig === FP.sig ? 1 : 0;   // 1 = the clocks only, no drawing
     } else {
       if (now < FP.due - 2) { FP.skipped++; kick(); return; }
-      FP.due = Math.max(FP.due + iv, now + iv * 0.5); FP.still = 0;
+      // Realign after stalls. The old half-frame deadline followed a hitch
+      // with a redundant 8 ms interval on a 120 Hz phone.
+      FP.due = (now - FP.due >= iv * .5 ? now : FP.due) + iv; FP.still = 0;
     }
     FP.last = now; FP.wake = false; FP.modes[iv === IV_FAST ? 'fast' : iv === IV_CALM ? 'calm' : 'still']++;
     const runs = !!(fl && fl.phase === 'raid' && !paused && !modalOpen);
     if (runs && !FP.runs && now - lastT > IV_CALM + 5) { realNow += (now - lastT - IV_FAST) / 1000; lastT = now - IV_FAST; }   // the raid goes on after a still stretch: the clock gets the real gap, the world one frame (as when every frame ran)
     FP.runs = runs;
+    if (GQ.pending != null) {
+      const level = GQ.pending;
+      GQ.pending = null;
+      if (GFX.mode === 'auto' && !FP.still) {
+        const due = FP.due;
+        gfxSet(level);
+        FP.due = due; // resize is followed immediately by this frame's draw
+      }
+    }
     const t0 = performance.now();
     try { frameBody(now); } catch (e) { perfErr(e); try { e.seen = 1; } catch (_) { } setTimeout(() => { throw e; }); }   // thrown again outside the loop: the console (and the tests) still see it
     const js = performance.now() - t0; perfNote(now, js); gfxNote(now, js, !FP.still, runs);   // 1.28.0: gfxNote
-    kick();
+    if (iv === IV_STILL && !FP.raf && !FP.wake && frameIv(now) === IV_STILL) {
+      clearTimeout(FP.poll); FP.poll = setTimeout(kick, IV_STILL);
+    } else kick();
   }
   // 1.04: how smoothly the wave runs on the player's device goes to the wave log (a lag was reported in wave 1 only and could not
   // be reproduced here): the gaps between frames and the time the game's own code takes, counted only while the wave is on screen
@@ -807,10 +874,20 @@
   // the device fell from after coming back up to it waits twice as long the next time (no flapping). Settings: 'auto' (this), 'full'
   // (always 0, full resolution), 'eco' (always 2). Saved per device ('yatd-gfx').
   const GQ_JS_BAD = 12, GQ_FPS_BAD = 45, GQ_JS_GOOD = 7, GQ_FPS_GOOD = 53, GQ_UP0 = 20, GQ_UPMAX = 160, GQ_BIG = 0.8e6, GQ_SCALE = 0.75;
-  const GQ = { js: [], t: 0, bad: 0, good: 0, skip: 0, up: GQ_UP0, rose: -1, last: 0, ch: 0, hud: null, hn: 0, hjs: [], ht: 0 };
+  const GQ = { js: [], t: 0, bad: 0, good: 0, skip: 0, up: GQ_UP0, rose: -1, last: 0, ch: 0, hud: null, hn: 0, hjs: [], ht: 0, pending: null };
   try { const v = localStorage.getItem('yatd-gfx'); if (v === 'full' || v === 'eco') GFX.mode = v; } catch (e) {}
   if (GFX.mode === 'eco') GFX.lvl = 2;
-  const gfxScaleFor = base => GFX.lvl === 2 && FW * FH * base * base > GQ_BIG ? GQ_SCALE : 1;   // only a big canvas (a phone's 2x screen, a computer's window)
+  // Only the dungeon bitmap is scaled. DOM text, taps and camera coordinates
+  // stay in CSS pixels. Full mode retains the previous 2x ceiling.
+  const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)');
+  function gfxScaleFor(base) {
+    if (GFX.mode === 'full') return 1;
+    if (coarsePointer && coarsePointer.matches) {
+      const maxDpr = GFX.lvl === 2 ? 1.25 : GFX.lvl === 1 ? 1.5 : 1.65;
+      return Math.min(1, maxDpr / base);
+    }
+    return GFX.lvl === 2 && FW * FH * base * base > GQ_BIG ? GQ_SCALE : 1;
+  }
   function gfxSet(lvl) {   // a new level: the caches follow by themselves (they are keyed by the zoom step and DPR)
     lvl = clamp(lvl, 0, 2); if (lvl === GFX.lvl) return;
     if (GFX.mode === 'auto') { if (lvl > GFX.lvl && GQ.rose === GFX.lvl) GQ.up = Math.min(GQ_UPMAX, GQ.up * 2); GQ.rose = lvl < GFX.lvl ? lvl : -1; }   // falling again from a level it came back up to: twice as long a wait next time
@@ -820,11 +897,13 @@
   function setGfxMode(m) {   // from the Settings
     if (m !== 'auto' && m !== 'full' && m !== 'eco') return;
     GFX.mode = m; try { localStorage.setItem('yatd-gfx', m); } catch (e) {}
-    GQ.up = GQ_UP0; GQ.rose = -1; const want = m === 'eco' ? 2 : 0;
+    GQ.up = GQ_UP0; GQ.rose = -1; GQ.pending = null;
+    GQ.bad = GQ.good = GQ.t = GQ.js.length = GQ.last = 0;
+    const want = m === 'eco' ? 2 : 0;
     if (want !== GFX.lvl) gfxSet(want); else if (fl) resize();
   }
   function gfxNote(now, js, drew, runs) {
-    if (drew) { GQ.hn++; GQ.hjs.push(js); }
+    if (drew && GQ.hud) { GQ.hn++; GQ.hjs.push(js); }
     if (GQ.hud && now - GQ.ht >= 500) {   // the test's fps counter (#perf): frames drawn a second, the median JS ms, the level
       const dt = (now - GQ.ht) / 1000, j = GQ.hjs.sort((a, b) => a - b)[GQ.hjs.length >> 1] || 0;
       if (GQ.ht) GQ.hud.textContent = Math.round(GQ.hn / dt) + ' fps  ' + j.toFixed(1) + ' ms  L' + GFX.lvl + (GFX.scale < 1 ? ' x' + GFX.scale : '');
@@ -838,18 +917,28 @@
     const n = GQ.js.length, jm = GQ.js.sort((a, b) => a - b)[n >> 1], fps = n / (GQ.t / 1000);
     GQ.js = []; GQ.t = 0; GQ.w = [Math.round(jm * 10) / 10, Math.round(fps)];   // (the last window, for the tests)
     if (GQ.skip) { GQ.skip--; return; }   // the window right after a change: the caches were being made anew
-    if (jm > GQ_JS_BAD || fps < GQ_FPS_BAD) { GQ.good = 0; if (++GQ.bad >= 2 && GFX.lvl < 2) gfxSet(GFX.lvl + 1); }
-    else { GQ.bad = 0; if (jm < GQ_JS_GOOD && fps >= GQ_FPS_GOOD) { if (++GQ.good >= GQ.up && GFX.lvl > 0) gfxSet(GFX.lvl - 1); } else GQ.good = Math.max(0, GQ.good - 2); }   // (an in-between window sets it back a little, a bad one to 0)
+    // Resizing clears a canvas instantly. Apply changes at the start of the
+    // next painted frame so the just-completed frame survives presentation.
+    if (jm > GQ_JS_BAD || fps < GQ_FPS_BAD) {
+      GQ.good = 0;
+      if (++GQ.bad >= 2 && GFX.lvl < 2) GQ.pending = GFX.lvl + 1;
+    } else {
+      GQ.bad = 0;
+      if (jm < GQ_JS_GOOD && fps >= GQ_FPS_GOOD) {
+        if (++GQ.good >= GQ.up && GFX.lvl > 0) GQ.pending = GFX.lvl - 1;
+      } else GQ.good = Math.max(0, GQ.good - 2);
+    }
   }
   function perfHud(on) {   // 1.28.0: the small fps counter in the top corner (the performance test only)
-    if (!on) { if (GQ.hud) GQ.hud.remove(); GQ.hud = null; return; }
+    if (!on) { if (GQ.hud) GQ.hud.remove(); GQ.hud = null; GQ.hn = GQ.hjs.length = GQ.ht = 0; return; }
     if (GQ.hud) return;
     const d = document.createElement('div'); d.id = 'perf-hud';
     d.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 2px);right:4px;z-index:9999;pointer-events:none;font:11px/1.2 ui-monospace,monospace;color:#cfe8c8;background:rgba(0,0,0,0.6);padding:2px 5px;border-radius:3px;white-space:pre';
     document.body.appendChild(d); GQ.hud = d; GQ.ht = 0;
   }
   function frameBody(now) {
-    const rdt = Math.min(fl && fl.phase === 'raid' && !paused && !modalOpen ? 0.05 : 1.2, (now - lastT) / 1000); lastT = now; realNow += rdt;   // 1.24 (C): out of the running raid a paced frame may come later (30 a second, or still): the real time goes on (the running raid keeps its 0,05 s cap)
+    const rdt = clamp((now - lastT) / 1000, 0, fl && fl.phase === 'raid' && !paused && !modalOpen ? 0.05 : 1.2);
+    lastT = now; realNow += rdt;
     trayTick(rdt);   // 1.08: before the camera, which keeps the middle of the map while the stage changes
     if (run && fl) {
       if (fl.check) { if (modalOpen || paused) { fl.check.t0 += rdt; fl.check.prepT0 += rdt; fl.check.resT += rdt; } else updateCheck(); }
@@ -870,8 +959,10 @@
         if (fl.ending <= 0) { fl.ending = null; finishWave(); }
       }
       fl.items.forEach(it => { if (it.preview > 0) it.preview -= rdt; });
-      fl.fx.forEach(f => { f.life -= rdt; });
-      fl.fx = fl.fx.filter(f => f.life > 0);
+      if (fl.fx.length) {
+        fl.fx.forEach(f => { f.life -= rdt; });
+        fl.fx = fl.fx.filter(f => f.life > 0);
+      }
       autoCam(rdt);
       updateHud();
       combatUI();
@@ -888,19 +979,26 @@
         else if (o.to === 'combo') { boxHit('eq-k'); if (o.k === (o.f.kRun || 0)) { o.f.kFly = Math.max(0, (o.f.kFly || 0) - o.v); if (o.f.kFly < 1e-6) o.f.kFly = 0; } }
       });
     }
-    orbs = orbs.filter(o => o.t < o.dur);
+    if (orbs.length) orbs = orbs.filter(o => o.t < o.dur);
     floats.forEach(f => { f.life -= rdt; f.lift += 0.9 * rdt; });
-    floats = floats.filter(f => f.life > 0);
+    if (floats.length) floats = floats.filter(f => f.life > 0);
+    const drag = particles.length ? Math.pow(0.9, rdt * 60) : 1;
     particles.forEach(p => {
       p.life -= rdt;
       if (p.ring) p.r += (p.maxR - p.r) * Math.min(1, rdt * 12);
-      else { p.x += p.vx * rdt; p.y += p.vy * rdt; p.vx *= 0.9; p.vy *= 0.9; }
+      else { p.x += p.vx * rdt; p.y += p.vy * rdt; p.vx *= drag; p.vy *= drag; }
     });
-    particles = particles.filter(p => p.life > 0);
+    if (particles.length) particles = particles.filter(p => p.life > 0);
     if (shake > 0) shake = Math.max(0, shake - rdt);
     // 1.03: building with nothing touched for 2 s: every other frame was enough. 1.24 (C): the pacing (FP) does it now: building 30
     // a second, still when idle (the clocks only, unless the picture changed)
-    if (!FP.still) { const d0 = performance.now(); draw(); FRAME.drw = performance.now() - d0; FP.drawn++; FP.sig = FP.iv === IV_FAST ? '' : frameSig(); }
+    if (!FP.still) {
+      const d0 = performance.now();
+      draw();
+      FRAME.drw = performance.now() - d0;
+      FP.drawn++;
+      FP.sig = FP.runs || FP.iv === IV_FAST ? '' : frameSig();
+    }
   }
 
   /* ================= camera ================= */
@@ -953,7 +1051,7 @@
   function zoomAt(ns, sx, sy) {
     const wx = (sx + cam.ox) / cam.s, wy = (sy + cam.oy) / cam.s;
     cam.s = clamp(ns, fitScale() * 0.95, MAX_S);
-    cam.ox = wx * cam.s - sx; cam.oy = wy * cam.s - sy; clampCam(); updateZoomBtn();
+    cam.ox = wx * cam.s - sx; cam.oy = wy * cam.s - sy; clampCam();
   }
   // a point on the screen -> the spot of the floor under it (tiles)
   const toWorld = (sx, sy) => { const V = splitViews(), c = V ? V[splitSide(sx, sy)] : cam; return fromView((sx + c.ox) / c.s, (sy + c.oy) / c.s); };
@@ -1115,13 +1213,12 @@
     FW = Math.max(cw, de.clientWidth || innerWidth); FH = Math.max(ch, de.clientHeight || innerHeight); OX = Math.round(rect.left); OY = Math.round(rect.top);
     GFX.scale = gfxScaleFor(base); DPR = base * GFX.scale;   // 1.28.0: graphics level 2 on a big canvas: fewer pixels (the page's size and every tap stay in CSS pixels)
     const W = Math.round(FW * DPR), H = Math.round(FH * DPR); FP.wake = true; kick();   // 1.24 (C): a new size is drawn at once
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = FW + 'px'; cv.style.height = FH + 'px'; }
+    if (cv.width !== W || cv.height !== H) {
+      FP.due = 0; // the backing bitmap is now empty, paint on the very next refresh
+      cv.width = W; cv.height = H;
+    }
+    if (cv.style.width !== FW + 'px') cv.style.width = FW + 'px';
+    if (cv.style.height !== FH + 'px') cv.style.height = FH + 'px';
     if (had) { cam.s = clamp(cam.s, fitScale() * 0.95, MAX_S); centerOnView(cx, cy); }
   }
-  function updateZoomBtn() {
-    const b = $('#btn-zoom'); if (!b) return; const zoomedOut = cam.s < buildScale() * 0.92;
-    b.setAttribute('aria-label', zoomedOut ? L('Przybliż', 'Zoom in') : L('Pokaż cały loch', 'Show the whole dungeon'));
-    b.innerHTML = zoomedOut
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>'
-      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
-  }
+

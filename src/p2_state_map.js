@@ -37,11 +37,11 @@
   let modalOpen = false, modalQueue = [], modalKind = null, curModal = null;
   let floats = [], particles = [], shake = 0, realNow = 0;
   const cam = { s: 24, ox: 0, oy: 0, manualUntil: 0 };
-  // 1.28.0: graphics quality. GFX.mode 'auto' | 'full' | 'eco' (Settings), GFX.lvl the level in use: 0 full, 1 fewer small details,
-  // 2 the fewest (and a lower canvas resolution, GFX.scale). detT(T) is the tile size the detail thresholds compare with: the real one
-  // at level 0, smaller at levels 1 and 2, so the existing `T >= n` checks drop their details sooner.
+  // Adaptive resolution and effect density may change under load. Keep
+  // geometry tied to CSS tile size so a camera move cannot drop a shelf,
+  // window or trap. Explicit Eco mode trims fine engraving at high zoom.
   const GFX = { mode: 'auto', lvl: 0, scale: 1 };
-  const detT = T => GFX.lvl ? T * (GFX.lvl === 1 ? 0.7 : 0.45) : T;
+  const detT = T => GFX.mode==='eco' ? Math.min(T,Math.max(20,T*.72)) : T;
   let cw = 0, ch = 0, DPR = 1, coachInset = 0;   // 1.04: coachInset = how much of the map's top the tutorial coach covers
   let UIZ = 1;   // 1.25: how much bigger the interface is on a big screen (1 on a phone, up to 1,3 on a tablet or a computer; applyLayout)
   const PC = () => document.documentElement.classList.contains('mouse');   // 1.25: played with a mouse (the texts say click and hover)

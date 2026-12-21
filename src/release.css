@@ -73,15 +73,6 @@ html,body{overflow:hidden;overflow:clip}html #app{position:fixed;inset:0;margin-
   .yd-scene{transform:translateX(26%);height:min(56%,calc(100% - 225px))}
   #card:has(#start-continue) .yd-scene{height:min(50%,calc(100% - 270px))}
 }
-#btn-zoom{position:absolute;z-index:3;top:7px;right:2px;box-shadow:0 2px 6px #0008;width:42px;height:42px;background:#121316dc;color:#e8c98c;pointer-events:auto}
-#btn-zoom svg{width:21px;height:21px}
-#yd-detail{display:none}
-html.wide #app:not(.guide-first) #yd-detail:not([hidden]){display:block;flex:0 1 auto;padding:10px 6px 6px;border-top:1px solid #9a7f5144;color:#ccc4b9;overflow:auto;max-height:42%;min-height:70px;scrollbar-width:thin}
-#yd-detail h3{margin:0 0 5px;color:var(--gold-hi);font:700 20px/1.1 var(--font-display)}
-#yd-detail .np{font-size:14px;cursor:pointer}
-#yd-detail .np2{font-size:13px}
-#yd-detail .yd-brief{font-size:15px;line-height:1.24}
-#yd-detail .yd-brief strong{display:block;margin-bottom:6px;color:#c1b196;font-size:13px}
 #app .item.off:has(.lock){filter:grayscale(.55);opacity:.68}
 #app .item .cost{font-size:15px;text-shadow:1px 1px 1px black}
 #app .tab[aria-selected="true"]{color:#ffe1a8;background:linear-gradient(0deg,#a4824830,transparent 90%)}
@@ -97,8 +88,6 @@ html.wide #app:not(.guide-first) #yd-detail:not([hidden]){display:block;flex:0 1
 #app #h-wave[role="button"]{border-bottom:1px dotted #b99a61}
 #app .hud{gap:4px}
 #app .hud-row #h-cry{letter-spacing:3px}
-#app #yd-selection{position:absolute;bottom:2px;left:2px;right:2px;pointer-events:none;z-index:3;padding:6px 10px;background:#101116eb;border-left:2px solid #bca16f;color:#f2e4c4;line-height:1.15;font-size:14px}
-html.wide #app #yd-selection,#app.guide-first #yd-selection{display:none}
 @media(min-height:660px) and (max-width:560px){
  #app .tabs .tab{min-height:36px;font-size:clamp(11px,3.2vw,14px)}
  #app .subtabs{height:33px}
@@ -108,9 +97,7 @@ html.wide #app #yd-selection,#app.guide-first #yd-selection{display:none}
  #app .handle{min-height:35px}
 }
 @media(max-height:500px){
- #app #yd-selection{display:none}
  #app .handle #tray-label{padding:3px 14px}
- #app #btn-zoom{height:35px;width:35px}
 }
 @media(prefers-reduced-motion:reduce){.yd-home,.yd-pane{animation:none}}
 
@@ -319,4 +306,35 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 @media (max-height:420px){
  #card:has(.famlist){gap:5px;padding:10px}
  #card:has(.famlist)>.sub{display:none}
+}
+
+#card .yd-home .note:empty{display:none}
+#card .yd-home #yd-start{font-size:clamp(22px,3.8vh,38px)}
+#card .yd-home #yd-start:disabled{opacity:.6}
+#card .yd-home{margin-block:auto}
+@media(max-aspect-ratio:1/1){
+ #card .yd-home{margin-block:auto 0}
+ #card[data-page=title] .yd-scene{height:calc(100% - min(104px,15vh));max-height:none;right:50%;transform:translateX(26%)}
+ #card[data-page=title] .yd-scene:after{background:linear-gradient(transparent 48%,#07080d 100%)}
+ #card .yd-mark{margin:0 0 2vh}
+}
+@media(orientation:landscape) and (max-height:480px){
+ #card .yd-home #yd-start{min-height:42px}
+}
+#card .yd-pane:not(.tech)>#yd-back{order:10;align-self:flex-start;border:1px solid #6f563c;background:#13141c;padding:5px 16px;flex-shrink:0}
+#card .yd-pane:not(.tech) .yd-bar h2{text-align:left}
+#card .yd-pane:has(.yd-booktabs) .yd-index{min-height:0;flex:1}
+#card .yd-pane:has(.yd-booktabs){height:min(820px,100%)}
+#card .yd-pane:has(.yd-booktabs) .yd-query{flex:none}
+@media(max-height:500px){
+ #card .yd-pane:not(.tech)>#yd-back{min-height:35px}
+ #card .yd-pane.yd-pane:has(.yd-booktabs){display:grid;grid-template-columns:30% 1fr;grid-template-rows:auto auto 1fr auto;width:100%;gap:6px 12px}
+ #card .yd-pane:has(.yd-booktabs) .yd-index{grid-area:1/2/5/3;height:100%}
+ #card .yd-pane:has(.yd-booktabs) .yd-booktabs{display:flex;flex-flow:row wrap}
+ #card .yd-pane:has(.yd-booktabs) .yd-booktabs button{flex:auto;min-height:34px;font-size:14px}
+ #card .yd-pane:has(.yd-booktabs) .yd-query{width:100%;min-height:35px;align-self:start}
+ #card .yd-pane:has(.yd-booktabs)>#yd-back{grid-row:4;justify-self:start}
+ #card .yd-pane:has(.yd-mode){display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto}
+ #card .yd-pane:has(.yd-mode)>#yd-back{grid-area:3/1;align-self:stretch}
+ #card .yd-pane:has(.yd-mode) :is(.yd-scroll,.yd-bar){grid-column:span 2}
 }
