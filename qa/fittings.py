@@ -14,7 +14,7 @@ window.fittingTest=()=>{
  const text=(x,y,n,s,c='#ebdebf')=>{g.fillStyle=c;g.font='bold '+s+'px "Alegreya Sans",sans-serif';g.fillText(n,x,y)};
  g.fillStyle='#080b12';g.fillRect(0,0,board.width,board.height);
  text(38,59,'Wyposażenie lochu i rozwój serca',40);
- text(1130,52,'YOU ARE THE DUNGEON   /   V',22,'#bb966a');
+ text(1130,52,'DUNGEON OVERLORD   /   V',22,'#bb966a');
  text(40,97,'Meble i łupy zmieniają się wraz z komnatą. Ostatni rząd pokazuje poziom samego serca.',22,'#acb8c2');
  const R=fl.rooms.find(r=>r.kind==='room'),x=R.x0,y=R.y0;
  run.id='art-sample';fl.phase='build';fl.heart={x,y,room:R.id};fl.party.carrierId=-1;

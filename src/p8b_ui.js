@@ -33,6 +33,13 @@
     tab = id; const tb = TABS.find(x => x.id === id), s = tb && t && (tb.subs || []).find(x => x.items.includes(t));
     if (s) subOf[id] = s.id; updateTray();
   }
+  // Shift only the horizontal strip, and only on a fresh selection.
+  // Refreshes from changing essence must never fight manual scrolling.
+  function revealBuildTile(tray,b){
+    const bounds=tray.getBoundingClientRect(),tile=b.getBoundingClientRect(),pad=9;
+    if(tile.right>bounds.right-pad||tile.left<bounds.left+pad)
+      tray.scrollLeft+=Math.round((tile.left+tile.right-bounds.left-bounds.right)/2);
+  }
   function trayFade() { const t = $('#tray'); t.classList.toggle('fade-l', t.scrollLeft > 4); t.classList.toggle('fade-r', t.scrollLeft + t.clientWidth < t.scrollWidth - 4); }
   function updateTray() {
     const tray = $('#tray'), tabs = $('#tabs');
@@ -78,6 +85,7 @@
           if (MODES[t]) {
             if (fl.phase !== 'build') { nope(b, L('między falami', 'between waves')); return; }
             selected = selected === t ? null : t; movingKey = null; movingObj = null; updateTray();
+            if(selected===t)revealBuildTile(tray,b);
             return;
           }
           if (!isOpenT(t)) { nope(b, KINDS[t] && run.unlocked.has(t) ? L('brak rodziny', 'no family yet') : L('zablokowane', 'locked')); return; }
@@ -85,6 +93,7 @@
           if (fl.essence < costOf(t)) { nope(b, L('za mało Esencji', 'need Essence')); return; }
           selected = selected === t ? null : t; movingKey = null; movingObj = null;   // choosing from the tray puts down what was in hand
           updateTray();
+          if(selected===t)revealBuildTile(tray,b);
         });
         tray.appendChild(b);
       });
@@ -142,7 +151,7 @@
     const box = $('#tip'), I = ITEMS[t]; box.innerHTML = '';
     const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); box.appendChild(h);
     if (I.tag) box.appendChild(el('div', 'tg', I.tag));
-    if (tagChips(t).length) box.appendChild(tagRow(t));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
+    if (tagChips(t).length) box.appendChild(tagRow(t, true));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
     box.appendChild(el('p', null, I.desc));
     // 1.27 (UI/UX, author: details in small print): numbers and exceptions (I.more), the family, the loot price step
     { const fine = [];
@@ -170,7 +179,11 @@
       box.style.top = (Math.max(6, Math.min(innerHeight - h - 6, y)) / z) + 'px';
     }
     else if (side) { const dr = $('#drawer').getBoundingClientRect(), br = b.getBoundingClientRect(); box.style.right = ((innerWidth - dr.left + 10) / z).toFixed(1) + 'px'; box.style.top = (Math.max(8, Math.min(br.top, innerHeight - box.offsetHeight * z - 8)) / z).toFixed(1) + 'px'; }
-    else box.style.bottom = ((innerHeight - $('#drawer').getBoundingClientRect().top + 6) / z).toFixed(1) + 'px';
+    else {
+      // A long monster description may need some of the tab row in landscape.
+      const aboveDrawer = innerHeight - $('#drawer').getBoundingClientRect().top + 6;
+      box.style.bottom = (Math.max(6, Math.min(aboveDrawer, innerHeight - box.offsetHeight * z - 6)) / z).toFixed(1) + 'px';
+    }
     tipFor = t; if (how !== 'hover') b.classList.add('holding');
     if (!tech) tutFlags.tipN = (tutFlags.tipN || 0) + 1;   // 1.24 (B): the guide's 'hold' step (1.25: a hover or a right click counts)
     if (how !== 'hover') buzz(12);
@@ -181,15 +194,20 @@
     area: ['bellkeeper', 'web', 'bones', 'miasma', 'oilslick', 'flood', 'musicbox', 'bell', 'powder', 'shaman', 'lich', 'siren', 'coffin', 'fire', 'pendulum', 'creak'],
     tile: ['alarmplate', 'returngate', 'spikes', 'trapdoor', 'cage', 'snare', 'bait', 'gate', 'tar', 'falsedoor'] };
   const reachOf = t => TAG_REACH.far.includes(t) ? 'far' : TAG_REACH.area.includes(t) ? 'area' : TAG_REACH.tile.includes(t) ? 'tile' : MONSTERS[t] || t === 'mimic' ? 'near' : null;
-  function tagChips(t) {   // [[text, class]]: Rani / Straszy, then the place, the reach, the family
+  function tagChips(t, tip = false) {   // [[text, class]]: Rani / Straszy, then the place, the reach, the family
     const I = ITEMS[t], out = effWords(t).map(w => [w, w === L('Rani', 'Hurts') ? 'hurt' : 'scare']); if (!I) return out;
     const place = MONSTERS[t] ? L('Potwór', 'Monster') : BUILDINGS[t] || t === 'crate' ? L('Obiekt', 'Object') : LOOT_KIND[t] || t === 'bait' ? L('Łup', 'Loot') : ({ floor: L('Podłoga', 'Floor'), wall: L('Ściana', 'Wall'), door: L('Drzwi', 'Door'), object: L('Na meblu', 'On furniture') })[I.slot];
     if (place) out.push([place, 'place']);
+    // Only the shared hold popup shows the monster's normal movement.
+    if (tip && MONSTERS[t]) {
+      const motion = YD_HUNTER[t] ? L('Pościg', 'Pursuit') : YD_PATROL[t] || DRIFT[t] ? 'Patrol' : L('Posterunek', 'Guard');
+      out.push([motion, 'reach yd-motion']);
+    }
     const r = reachOf(t); if (r) out.push([({ near: L('Zwarcie', 'Melee'), far: L('Dystans', 'Ranged'), area: L('Obszar', 'Area'), tile: L('Jedno pole', 'One tile') })[r], 'reach']);
     const f = FAMILY_OF[t] && FAMILIES[FAMILY_OF[t]]; if (f) { out.push([f.glyph + ' ' + f.name, 'fam']); out[out.length - 1].push(f.color); }
     return out;
   }
-  const tagRow = t => { const r = el('div', 'tlb'); tagChips(t).forEach(([w, c, col]) => { const s = el('span', c, w); if (col) s.style.setProperty('--fam', col); r.appendChild(s); }); return r; };
+  const tagRow = (t, tip = false) => { const r = el('div', 'tlb'); tagChips(t, tip).forEach(([w, c, col]) => { const s = el('span', c, w); if (col) s.style.setProperty('--fam', col); r.appendChild(s); }); return r; };
   function hideTip() {
     clearTimeout(tipTimer); tipTimer = 0;
     if (tipFor) { const b = $('#item-' + tipFor); if (b) b.classList.remove('holding'); tipFor = null; }
@@ -279,7 +297,7 @@
       const holdT=setTimeout(()=>{
         if(drag||!b.isConnected)return;
         held=true;b._eat=true;
-        tip=ydDeckTip(b,id,k,sx,sy);
+        tip=ydDeckTip(b,id,k);
       },240);
       const shop=canDrag?$('#tile-shop'):null;
       const over=(x,y)=>{
@@ -341,7 +359,7 @@
       if(!['Enter',' '].includes(e.key)||e.repeat||modalOpen)return;
       const id=(k==='d'?run.deck:run.stash)[i];if(!id)return;
       e.stopPropagation();e.preventDefault();
-      const r=b.getBoundingClientRect(),tip=ydDeckTip(b,id,k,r.left+r.width/2,r.top);
+      const tip=ydDeckTip(b,id,k);
       const hide=()=>{tip.remove();removeEventListener('keyup',hide);b.removeEventListener('blur',hide)};
       addEventListener('keyup',hide);b.addEventListener('blur',hide);
     });
@@ -719,7 +737,7 @@
     if (fl && run && fl.phase === 'build' && (m.type === 'news' || (m.type === 'hero' && m.entry))) notePreview();   // 1.24 (D, P0-6): the next wave looked at
     if (fl && run && fl.phase === 'raid' && m.type === 'hero') noteFearUi('card');   // 1.24 (D, P0-6): a hero card in the wave (it shows his fear)
     modalOpen = true; modalKind = m.type; curModal = m; ff = false; updateAction(); hideToast(); hideTip();
-    const card = $('#card'); delete card.dataset.page; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
+    const card = $('#card'); delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
     ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, over: renderOver, name: renderName, unspent: renderUnspent, end: renderEnd, survey: renderSurvey, victory: renderVictory, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
@@ -1789,49 +1807,6 @@
 
   }
 
-  /* ----- the end of the run ----- */
-  function renderEnd(card, m) {
-    m = m || {};
-    const dur = (Date.now() - run.startedAt) / 1000;
-    if (run.result === 'end' && run.won) run.result = 'win';   // won earlier, fell later in the endless part: still a win
-    const W = run.waves, held = W.filter(w => !w.partial && !(run.oneHeart && (w.crystalLost || w.hunger?.starved))).length, rec = loadRecords(), wasBest = m.wasBest != null ? m.wasBest : (rec.best || 0);
-    if (!run.recorded) {   // this browser's records (1.12: the first run with the guide is a real run too)
-      run.recorded = true; rec.runs++; if (run.result === 'win') rec.wins++;
-      rec.best = Math.max(wasBest, Math.round(run.total)); rec.wave = Math.max(rec.wave || 0, held); saveRecords(rec);
-    }
-    m.wasBest = wasBest;
-    const isBest = run.total > wasBest && run.total > 0;
-    if (run.result === 'win') card.classList.add('vic');
-    scrHead(card, L('Koniec runu · ', 'Run over · ') + mmss(dur), run.demoDone ? L('Demo ukończone','Demo complete') : run.result === 'win' ? L('Zwycięstwo', 'Victory') : run.result === 'quit' ? L('Run przerwany', 'Run ended') : L('Loch upadł', 'Your dungeon fell'), String(Math.round(run.total)), L('Esencji w runie', 'Essence this run'), [run.total, v => String(Math.round(v))]);
-    const body = el('div', 'scr-body'); card.appendChild(body);
-    body.appendChild(el('p', 'note', run.reason + (run.endless > 0 ? L(' Fale bez końca po zwycięstwie: ', ' Endless waves after the win: ') + run.endless + '.' : '')));
-    const rk = rankOf(run.total), rr = el('div', 'rankrow'), pill = el('div', 'rank', L('Ranga: ', 'Rank: ') + rk.name);
-    if (rk.next) pill.appendChild(el('small', null, L('następna: ' + rk.next[1] + ' od ' + rk.next[0], 'next: ' + rk.next[1] + ' at ' + rk.next[0])));
-    rr.appendChild(pill); if (isBest) rr.appendChild(el('span', 'newrec', L('Nowy rekord!', 'New record!'))); body.appendChild(rr);
-    const sum = k => W.reduce((a, w) => a + (w.stats[k] || 0), 0);
-    const tiles = el('div', 'statrow');
-    statTile(tiles, String(held), L(plural(held, 'fala', 'fale', 'fal'), held === 1 ? 'wave' : 'waves'), run.result === 'win' ? 'good' : ''); statTile(tiles, String(sum('kills')), L('zabici', 'killed')); statTile(tiles, String(sum('scared')), L('wystraszeni', 'scared off'));
-    if (run.oneHeart) statTile(tiles, String(sum('crystalSaved')), L('odzyskania','recoveries'));
-    else statTile(tiles, String(W.filter(w => w.hunger && w.hunger.ate).length), L('zjedzone kryształy', 'crystals eaten'));
-    body.appendChild(tiles);
-    waveChart(panel(body, L('Esencja z fal', 'Essence per wave'), run.oneHeart ? L('Szary słupek oznacza porażkę', 'A grey bar marks defeat') : L('szare: stracony kryształ', 'grey: crystal lost')), W, 0);
-    const tot = {};
-    W.forEach(w => Object.keys(w.items || {}).forEach(k => { const b = w.items[k]; if (!ITEMS[k] || TOOLS[k]) return; tot[k] = (tot[k] || 0) + (b.pts || 0) + (b.passivePts || 0) + (b.fearPts || 0); }));
-    const best = Object.entries(tot).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = best.length ? best[0][1] : 1;
-    const pb = panel(body, L('Najlepsze elementy runu', 'Best elements of the run'), null, 'segpanel'), list = el('div', 'flist'); pb.appendChild(list);
-    best.forEach(([k, v]) => { const d = el('div', 'irow'), bar = el('i'), bw = el('span', 'bw'); bar.style.width = Math.max(2, Math.round(100 * v / mx)) + '%'; bw.appendChild(bar); d.appendChild(el('span', null, ITEMS[k].name)); d.appendChild(bw); d.appendChild(el('b', null, Math.round(v) + L(' Esencji', ' Essence'))); list.appendChild(d); });
-    if (!best.length) frow(list, L('Brak danych o elementach.', 'No element data.'));
-    if (run.deck.length) frow(list, L('Talia: ', 'Deck: ') + run.deck.map(id => UPG[id] ? UPG[id].name : id).join(', ') + '.');
-    frow(list, L('Rekordy na tym urządzeniu: ' + Math.round(rec.best) + ' Esencji w runie · najdalej fala ' + rec.wave + ' · wygrane ' + rec.wins + ' z ' + rec.runs + '.', 'Records on this device: ' + Math.round(rec.best) + ' Essence in a run · furthest wave ' + rec.wave + ' · wins ' + rec.wins + ' of ' + rec.runs + '.'));
-    fitList(list);
-    const foot = el('div', 'scr-foot'); card.appendChild(foot);
-    const row = el('div', 'row');
-    const again = btn('primary', L('Jeszcze raz', 'Play again'), null, () => { closeModal(); if (onbStage() <= 4) startGuided(); else newRun(false); }); again.id = 'end-again';   // 1.12.1: the first runs go on in order
-    foot.appendChild(el('div','yd-unlock','♛ +'+(run.ydCoins||0)+L(' z tej gry',' this run')));
-    row.appendChild(btn('',L('Biuro','Office'),'♛ '+ydStore().coins,()=>{closeModal();openModal({type:'start'})}));
-    row.appendChild(again); foot.appendChild(row);
-    if (run.demoDone) foot.appendChild(el('div','yd-unlock',L('Pełna gra ma 10 fal i tryb bez końca.', 'The full game has 10 waves and an endless mode.')));
-  }
   // 1.05: buying a crystal back for Esencja is gone (only a card, Żarłoczne serce, or the continue after a lost run give one back);
   // kept for old tests only, nothing in the game calls it
   const crystalCost = () => 40 + 30 * (run.crystalsBought || 0);
@@ -2609,7 +2584,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.0', mode:run.yd?.mode, difficulty:run.yd?.difficulty, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.1', mode:run.yd?.mode, difficulty:run.yd?.difficulty, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

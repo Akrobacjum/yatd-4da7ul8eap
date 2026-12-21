@@ -2375,7 +2375,7 @@
     }
   }
   function drawHeartLabel(T) {
-    if (T < 14) return;
+    if (T < 14 || (fl.phase==='build' && selected==='expand')) return;
     const p = W2S(fl.heart.x + 0.5, fl.heart.y + 0.5, 0);
     ctx.font = numFont(Math.max(9, T * 0.22), true); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.85)'; ctx.strokeText(L('SERCE', 'HEART'), p[0], p[1] + T * 0.18);
@@ -4391,7 +4391,7 @@
     // Keep the class silhouette, original livery, boots and plate. A
     // fixed last key prevents breathing, idle glints or a lingering spell.
     ydActor(ctx,h.type,offset,-height*(bounce+.035*fall),height,face,{
-      pose:'fallen',frameIndex:0,progress:k,level:h.lvl||1,seed:h.id,team:1,
+      pose:'fallen',frameIndex:0,progress:k,level:h.lvl||1,boss:h.boss,seed:h.id,team:1,
       female:h.female,inv:p.kit,light,
       rot:face*(fall*Math.PI*.5-bounce*3.1-.12*Math.sin(Math.PI*t)),
       kx:1-fall*(.4-.31*SP)-bounce*3,alpha:1-fall*.1
@@ -5507,11 +5507,19 @@
     ms.forEach(m => {
       const cost = toolCost(selected, m), afford = fl.essence >= cost, rk = KINDS[m.tool], rt = ROOMTYPES[m.tool], RI = rt ? RT_INFO[rt] : rk ? KIND_INFO[rk] : null;   // 1.15: a komnata too
       const q = W2S(m.x, m.y, 0), x = q[0], y = q[1], r = Math.max(10, T * 0.42);   // 1.07: upright over its spot
-      ctx.fillStyle = m.tool === 'demolish' || m.has ? 'rgba(201,55,69,0.85)' : !afford ? 'rgba(120,110,140,0.8)' : RI ? RI.color : 'rgba(242,185,75,0.9)';
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#1a1424'; ctx.font = numFont(r * 1.1, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(RI ? (m.has ? '×' : RI.glyph) : m.tool === 'dig' ? '+' : m.tool === 'tunnel' ? '↔' : m.tool === 'secret' ? (m.has && !m.known ? '×' : '?') : m.tool === 'expand' ? '▲' : '×', x, y + 1);
+      if (m.tool === 'expand') {
+        const size=Math.round(r*2);
+        ctx.save();ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(ydExpansionIcon(afford),Math.round(x-size/2),Math.round(y-size/2),size,size);
+        ctx.restore();
+        ctx.textAlign='center';ctx.textBaseline='middle';
+      } else {
+        ctx.fillStyle = m.tool === 'demolish' || m.has ? 'rgba(201,55,69,0.85)' : !afford ? 'rgba(120,110,140,0.8)' : RI ? RI.color : 'rgba(242,185,75,0.9)';
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#1a1424'; ctx.font = numFont(r * 1.1, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(RI ? (m.has ? '×' : RI.glyph) : m.tool === 'dig' ? '+' : m.tool === 'tunnel' ? '↔' : m.tool === 'secret' ? (m.has && !m.known ? '×' : '?') : '×', x, y + 1);
+      }
       if (RI && m.other && T >= 12) {   // it already has another character: this replaces it
         const on = (rt ? RT_INFO : KIND_INFO)[m.other].name;
         ctx.font = numFont(Math.max(9, r * 0.55), true); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.9)';

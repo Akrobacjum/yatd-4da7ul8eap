@@ -9,16 +9,16 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("You Are The Dungeon")]
-[assembly: AssemblyProduct("You Are The Dungeon")]
+[assembly: AssemblyTitle("Dungeon Overlord")]
+[assembly: AssemblyProduct("Dungeon Overlord")]
 
 internal sealed class DungeonWindow : Form
 {
 #if DEMO
-    const string GameTitle = "You Are The Dungeon · Demo";
+    const string GameTitle = "Dungeon Overlord · Demo";
     const string AppKey = "YATD-Demo";
 #else
-    const string GameTitle = "You Are The Dungeon";
+    const string GameTitle = "Dungeon Overlord";
     const string AppKey = "YATD";
 #endif
     const string Host = "yatd.example";

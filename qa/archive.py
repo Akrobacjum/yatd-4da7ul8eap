@@ -41,13 +41,13 @@ def main():
     p.goto(ORIGIN)
     p.tap('#yd-start');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
     ids=p.locator('#yd-archive-list button').evaluate_all('els=>els.map(e=>e.dataset.version)')
-    assert len(set(ids))==len(ids)==90,len(ids)
-    assert ids[0]=='1.34.1'
+    assert len(set(ids))==len(ids)==91,len(ids)
+    assert ids[0]=='1.35.0'
     assert set(ids)=={e.stem for e in ARCHIVE.glob('*.html')}
     assert p.locator('#yd-archive-heading').inner_text()=='Archiwum gry'
     before=p.evaluate("()=>{localStorage.setItem('proof-parent','safe');return JSON.stringify(localStorage)}")
     assert not errors,errors[:1]
-    order=['v1','1.28.2','1.33.0','1.34.0','1.34.1']
+    order=['v1','1.28.2','1.33.0','1.34.0','1.34.1','1.35.0']
     order+=sorted(set(ids)-set(order)) if os.getenv('YATD_ALL_ARCHIVES') else []
     broken=[]
     for v in order:
@@ -67,10 +67,10 @@ def main():
           return [origin,a,localStorage.getItem('proof-parent'),sessionStorage.getItem('test'),allowed,document.querySelectorAll('canvas').length];
         }""")
         assert result[:5]==['null',None,'old','old',False],(v,result)
-        if v in ['v1','1.28.2','1.33.0','1.34.0','1.34.1']:
+        if v in ['v1','1.28.2','1.33.0','1.34.0','1.34.1','1.35.0']:
             p.wait_for_timeout(200)
             assert f.locator('body').inner_text().strip()
-        if v in ('1.34.0','1.34.1'):check_settings(f)
+        if v in ('1.34.0','1.34.1','1.35.0'):check_settings(f)
         if v=='v1':
             f.locator('body').press('Escape')
         elif v=='1.28.2':assert p.evaluate('window.yatdBack()')
@@ -100,13 +100,13 @@ def main():
         p.goto(packed.as_uri())
         p.tap('#yd-start');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
         assert p.locator('#yd-archive-heading').inner_text()=='Game archive'
-        for v in ['v1','1.28.2','1.33.0','1.34.0','1.34.1']:
+        for v in ['v1','1.28.2','1.33.0','1.34.0','1.34.1','1.35.0']:
             p.tap('#yd-archive-list button[data-version="'+v+'"]')
             f=p.wait_for_selector('#yd-archive-player').content_frame()
             f.wait_for_selector('canvas',state='attached')
             f.wait_for_function('document.readyState==="complete"')
             assert f.evaluate('origin')=='null'
-            if v in ('1.34.0','1.34.1'):check_settings(f)
+            if v in ('1.34.0','1.34.1','1.35.0'):check_settings(f)
             p.tap('#yd-archive-back')
             print('PASS offline',v,flush=True)
         p.tap('#yd-archive-back')

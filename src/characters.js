@@ -1147,96 +1147,7 @@
     const rarityLight=[S[4],0xe9f3ff,0xa7ddc7,0xb9a4ff,0xff796d,0xffdf83];
     const rankLight=r=>rarityLight[min(5,r||0)];
     const orderIndex=Object.fromEntries(Object.keys(order).map((t,i)=>[t,i]));
-    // Successive standards follow the same six promotions as levelStats.
-    // Extra stitches along the trailing edge distinguish the uncapped levels.
-    function honours(t,level,x,y,phase){
-      if(level<=1)return;
-      const tier=level>=20?5:level>=15?4:level>=10?3:level>=6?2:level>=3?1:0;
-      const number=orderIndex[t],p=temper[t], cloth=order[t][0],glow=order[t][3];
-      const tail=-19-tier*3-R(2*sin(phase)),length=13+(level%5)*3;
-      at(x,y);
-      const west=t==='mage'||t==='priest'||t==='cultist'||t==='alchemist';
-      const plumed=t==='thief'||t==='ranger'||t==='bard';
-      if(west){
-        // Beads, wax seals and a second orbit at the higher ranks.
-        line(G[2],-5,-2,tail+3,-2-tier);
-        line(G[2],tail+3,-2-tier,tail,length);
-        for(let j=0;j<=tier;j++){
-          const a=PI*.5*(1+j/(tier+1));
-          const u=tail+4*cos(a),v=-1+(j+1)*length/(tier+2);
-          ring(p[3],u,v,2);box(B[4],u,v);
-        }
-        gem(glow,tail,length,2+tier%2);
-        if(tier>=3){
-          if(t==='mage'){ring(p[3],tail,length,7);ring(G[3],tail,length,9,4,2);}
-          if(t==='priest'){
-            poly(G[1],tail-6,length-1,tail,length-7,tail+6,length-1,tail,length+8);
-            for(let i=-1;i<=1;i++)line(G[4],tail+3*i,length-2,tail+i,length+4);
-            line(G[3],tail-6,length,tail+6,length,2);gem(glow,tail,length,1);
-          }
-          if(t==='cultist'){
-            ring(garnet[3],tail,length,8,7,5);ring(garnet[2],tail,length,6,6,5);
-            poly(B[2],tail-7,length,tail-5,length+6,tail+4,length+9,tail-3,length+3);
-          }
-          if(t==='alchemist'){
-            box(steel[0],tail-5,length-8,11,15);box(jade[2],tail-3,length-5,7,9);
-            box(glow,tail-2,length-3,3,7);
-            for(const z of [-1,1])box(G[3],tail-4,length+z*6,9,2);
-          }
-        }
-        if(tier>=4){line(G[2],tail,length+6,tail-5,length+11);gem(glow,tail-5,length+11,1);}
-      }else if(plumed){
-        for(let j=0;j<=tier;j++){
-          const end=tail+3-j*2,z=length-j*5;
-          poly(p[1],-6,-1,end-3,z-6,end,z,-10,5);
-          poly(p[2],-7,1,end-3,z-6,end+3,z-2);
-          line(p[4],-9,1,end,z-2);box(G[3],end-3,z-6,2);
-        }
-        if(tier>=3)plume(cloth,-17,-1,14,9,R(2*cos(phase)));
-      }else{
-        // Split banner, fur or winged sun, depending on the order.
-        const end=min(61-y,length+8+tier*2);
-        for(let i=0;i<=tier;i++){
-          const u=tail+i*3;
-          if(t==='barbarian'){
-            poly(K[0],-8,-2,u-5,i*3-5,u,end-i*2,-8,6);
-            poly(B[2],-8,1,u-2,i*3-3,u+1,end-i*2-6);
-            line(B[3],u-1,i*3,u,end-i*2-6);
-          }else if(t==='paladin'){
-            poly(G[1],-7,1,u,-10-i*2,u+1,3+i*2,-4,12);
-            poly(B[3],-9,4,u,-9-i*2,u+4,3+i*2);
-            line(G[4],u,-9-i*2,-8,8);
-          }else{
-            poly(cloth[1],-5,0,u,-4-i*2,u-5,end-i*3,u+3,end-i*4,-4,12);
-            line(cloth[3],-8,0,u,-3-i*2);line(G[2],u,-3-i*2,u-4,end-i*3-2);
-          }
-        }
-        gem(glow,tail,-5,1+min(2,tier));
-      }
-      // A woven mark for every extra level. The stripe length and the
-      // stagger of its tabs also vary between every pair of adjacent levels.
-      const border=-16-tier*2, y0=9+(number%4);
-      line(p[1],border,y0,-8,y0+6,3);line(G[2],border,y0,-8,y0+6);
-      for(let j=0;j<6;j++){
-        const d=(level>>(2*j))&3,u=border-j%3*3,z=y0+4+5*(j>>1);
-        if(d)line(j%2?G[3]:p[4],u,z,u-d,z+d);
-      }
-      if(tier>=3)gleam(glow,tail-4,2+R(3*cos(phase)),tier-2);
-      if(level>20)notch(level,tail+2,length+5,G[4]);
-      if(t==='paladin'){
-        const l=level%5;
-        line(G[2],tail+1,-4,tail-4-l*2,-9);
-        gem(order[t][3],tail-4-l*2,-9,1);
-      }
-      if(t==='ranger'&&tier>=2){
-        line(B[3],tail+5,9,tail-4,-9,2);
-        for(let i=0;i<tier;i++)line(B[3],tail-3+2*i,-5+3*i,tail-8+2*i,-8+3*i);
-      }
-      if(t==='bard'&&tier>=2){
-        for(let i=0;i<tier;i++)gem(B[3],tail+i*3-5,length-i*3,1);
-      }
-      at();
-    }
+    const heroInk={at,poly,box,line,oval,gem,gleam,ring,plume,ink,colors,notch};
     // Cuirasses are fitted separately to the shoulder and belt, so the
     // decorated front stays attached during a lunge, dodge or crystal lift.
     function cuirass(t,x,y,waist,width,r){
@@ -1576,7 +1487,7 @@
         line(B[3],x-5,y-1,x-3,y-2,2);
       }
     }
-    function humanoid(t,v,f,gear,pose,phase,q,blink,weak,level,drive,beat){
+    function humanoid(t,v,f,gear,pose,phase,q,blink,weak,level,drive,beat,boss){
       const blade=bladeArc[beat];
       const toss=pose==='throw'?tossKeys[beat]:null, wrap=pose==='bandage';
       const fallen=pose==='fallen', down=fallen?min(1,beat/8):0;
@@ -1653,7 +1564,10 @@
         }
       }
       if(!design)retinue(t,true,lean,chest,phase,pose,skin);
-      if(design)train(t,lean,chest,head,waist,running?2:walk,wave,v,phase);
+      const honours=design&&ydHeroLevel(heroInk,t,level,boss,pose,phase,wave,design);
+      if(design){
+        if(honours.rank)train(t,lean,chest,head,waist,running?2:walk,wave,v,phase);
+      }
       else if((!fiend&&t!=='ogre'&&t!=='sapper'&&t!=='zombie'&&t!=='skeleton')||t==='demon') {
         at();const end=-width-(walk?18:7)-wave,yy=min(62,waist+(robe||float?24:14)+wave);
         const fabric=airy?cloth:tail?hair:accent;
@@ -1664,7 +1578,7 @@
         if(!airy)line(fabric[3],end+3,yy-5,-7,yy-2);
       }
       at();
-      if(design)honours(t,level,lean,chest,phase);
+      if(design)honours.back(lean,chest);
       if(base==='bow'){
         link(L,-width,waist,-width-6,chest+4,3,5,1);
         for(let i=0;i<3;i++){const x=-width-3-3*i;line(G[2],x+4,chest+7,x,chest-i-2,2);line(B[3],x,chest-3-i,x-1,chest-6-i,3);}
@@ -2215,7 +2129,10 @@
         line(G[3],-6,0,6,0,2);gem(magic,1,0,2);
       }
       if(t==='ogre'){line(G[3],-8,7,-8,11,2);box(G[4],-9,10,3);line(V[2],-4,2,-1,7);}
-      if(design)regalia(t,hx,head,phase,v,hair,blink||sleep||hurt);
+      if(design){
+        if(honours.rank)regalia(t,hx,head,phase,v,hair,blink||sleep||hurt);
+        honours.head(hx,head);
+      }
       else retinue(t,false,hx,head,phase,pose,skin);
       if(carry){
         // The gem sits *between* their hands. A glint travels down its facets.
@@ -2396,13 +2313,14 @@
       const strength=R(max(glow?.9:0,min(1,src.strength||0))*4)/4;
       const level=max(1,Math.floor(Number(o.level??o.lvl)||1)),branch=o.branch||'';
       const team=o.team||0;
-      const k=[t,v,level,branch,team,+!!o.female,pose,frame,swing,drive,+blink,+!!o.weak,strength,side,tint,+!!o.flash,+stone,JSON.stringify(lamp)].join('/');
+      const boss=o.boss==='champion'||o.boss==='final'?o.boss:'';
+      const k=[t,v,level,boss,branch,team,+!!o.female,pose,frame,swing,drive,+blink,+!!o.weak,strength,side,tint,+!!o.flash,+stone,JSON.stringify(lamp)].join('/');
       let c=cache.get(k);
       if(!c){
         pix.fill(0); at();
         const anchors=t==='bellkeeper'?drawBellkeeper(v,pose,phase,q,blink,beat):/^(bats|rats|hound|tracker|spider)$/.test(t)
           ? drawBeast(t,v,pose,phase,q)
-          : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,beat);
+          : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,beat,boss);
         if(!order[t]&&typeof ydMonsterLevel==='function'){
           at();
           ydMonsterLevel(t,v,level,branch,pose,phase,q,{
@@ -2548,7 +2466,7 @@
     else if(!pose)pose=({fight:'attack',smash:'attack',free:'work',disarm:'work',loot:'work',drink:'drink',rest:'rest',talk:'talk',fallen:'hurt'})[h.state];
     pose=ydGait(h,o,pose);
     return Object.assign(o,{
-      team:1,seed:h.id??h.lvl, level:h.lvl||1, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
+      team:1,seed:h.id??h.lvl, level:h.lvl||1, boss:h.boss, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
       tonics:h.tonics, rations:h.rations, simTime:fl.time,
       crystal:!!h.crystal, pose, t:reduceMotion?.28:fl.time,
       progress:pose===cue.pose?cue.progress:progress,

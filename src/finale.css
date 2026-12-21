@@ -1,0 +1,100 @@
+/* The final screen shares the wave ledger's brass rule, paper and number face.
+   Only the appendix scrolls. Its actions stay outside the scrolling region. */
+#overlay #card.rf-root{
+  --gap:clamp(6px,1.9vmin,16px);--edge:#594736;--paper:#f0e2ca;--muted:#c0b4a7;--hue:#f1ce8e;
+  --num:clamp(25px,7.4vmin,51px);--caption:clamp(13px,3.55vmin,18px);
+  --head:clamp(20px,5.25vmin,32px);--in:inset 0 0 0 2px #0e0e13,inset 0 0 0 3px #8f73482e;
+  border:1px solid #8e765a;box-shadow:var(--in),0 6px 40px #000b;border-radius:6px;zoom:1;
+  background:radial-gradient(ellipse at 38% -25%,#55323c72,transparent 58%),linear-gradient(115deg,#16191ff0,#0a0c12e8),var(--grain);
+  display:grid;grid-template:clamp(85px,17vh,164px) minmax(0,1fr) clamp(44px,6.6vh,62px)/minmax(0,1fr);
+  width:min(660px,100%);height:min(965px,100%);max-height:100%;padding:clamp(8px,2.2vmin,20px);
+  gap:var(--gap);color:var(--paper);font:400 var(--caption)/1.1 var(--font-body);
+}
+#card.rf-root:is([data-outcome=hunger],[data-outcome=theft]){--hue:#ffa296}
+#card.rf-root[data-outcome=quit]{--hue:#c4d6e5}
+.rf-banner{position:relative;display:grid;align-items:center;background:linear-gradient(98deg,#28252b,#171823 50%);border:1px solid #70553f;border-radius:3px;box-shadow:var(--in);isolation:isolate}
+.rf-art{position:absolute;z-index:-2;top:2px;right:2px;width:50%;height:calc(100% - 4px);object-fit:cover;image-rendering:pixelated}
+.rf-banner::after{position:absolute;z-index:-1;content:"";inset:2px;background:linear-gradient(90deg,transparent 37%,#1a1923 50%,transparent 68%)}
+.rf-copy{width:60%;padding-left:clamp(9px,3vmin,24px);text-align:left;text-shadow:0 2px 3px #08080d,0 0 7px #08080d}
+.rf-meta{font-weight:700;color:#d4c2b0;display:flex;gap:.55em;align-items:center;flex-wrap:wrap}
+.rf-meta strong{color:#fdd080}
+#card.rf-root .rf-copy h2{color:var(--hue);font:700 clamp(23px,6.2vmin,44px)/1 var(--font-display);margin:.1em 0 .2em;text-align:left;text-wrap:pretty}
+.rf-reason{font-weight:700;text-wrap:pretty;max-width:95%}
+.rf-summary{display:grid;grid-template:1.04fr .8fr 2.2fr 2.33fr/minmax(0,1fr);gap:var(--gap);min-height:0}
+.rf-summary>*{min-height:0}
+.rf-metrics,.rf-stats{display:grid;align-items:center;text-align:center;grid-template-columns:1fr .95fr 1.25fr}
+.rf-metrics>div,.rf-stats>div{display:grid;gap:2px;min-width:0}
+.rf-metrics>div+div,.rf-stats>div+div{border-left:1px solid var(--edge)}
+.rf-metrics b{font:400 var(--num)/.94 var(--font-num);color:#ffc86d}
+.rf-label{display:flex;align-items:center;justify-content:center;gap:.32em;font-weight:700}
+.rf-label svg{width:1.18em;height:1.18em}
+.rf-ess b{color:#fc908e}
+.rf-rank b{font:700 clamp(16px,4.35vmin,27px)/1 var(--font-display);text-wrap:balance;color:#e5c597}
+.rf-stats{grid-template-columns:1.16fr .77fr .95fr 1.12fr;background:#0d0e15ab;color:#cfc6ba;border-block:1px solid #473b32}
+.rf-stats b{color:#f5e5ce;font:400 calc(.81 * var(--num))/1 var(--font-num)}
+.rf-box{display:flex;flex-direction:column;gap:calc(.68 * var(--gap));padding:var(--gap) calc(1.38 * var(--gap));min-width:0;box-shadow:var(--in);border-radius:3px;border:1px solid var(--edge);background:linear-gradient(125deg,#22222bec,#121319ee),var(--grain)}
+#card.rf-root .rf-box h3{display:flex;align-items:center;justify-content:space-between;margin:0;color:#e3c697;font:700 var(--head)/1.04 var(--font-display);text-align:left;text-transform:none;letter-spacing:0}
+.rf-box h3 output,.rf-box h3 small{font:700 var(--caption)/1 var(--font-body);color:#e4d8c6}
+.rf-chart h3 output{color:#f3be9c}
+.rf-bars{display:flex;min-height:0;flex:1;background:repeating-linear-gradient(0deg,#95867721 0 1px,transparent 1px 33.333%);background-size:100% calc(100% - var(--caption) - 3px);background-repeat:no-repeat}
+.rf-bars button{display:grid;grid-template:minmax(0,1fr) auto/1fr;gap:3px;align-items:end;justify-items:center;flex:1;min-width:0;border:0;border-radius:1px;box-shadow:none;background:none;padding:0;margin:0;color:#d4ccbb;font:700 var(--caption)/1 var(--font-body);cursor:pointer;touch-action:manipulation}
+.rf-bars button:disabled{opacity:.42;cursor:default}
+.rf-bars i{display:block;width:min(67%,38px);min-height:2px;border-top:2px solid #d5bd85;background:linear-gradient(#c49052,#79543b);transform-origin:bottom}
+.rf-bars button:disabled i{border-color:#a69886}
+.rf-bars button.rf-fail i{background:linear-gradient(#c56065,#74333f);border-color:#f6ab97}
+.rf-bars button.rf-partial i{background:#626b86;border-color:#aabed9}
+.rf-bars button[aria-pressed=true]{background:#ffd58c13;color:#ffd98e}
+.rf-bars button[aria-pressed=true] i{border-color:#ffedc8;filter:brightness(1.24)}
+.rf-rows{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));min-height:0;flex:1}
+.rf-defender{display:grid;grid-template-columns:clamp(26px,8.5vmin,55px) minmax(0,1fr) auto;min-height:0;align-items:center;gap:var(--gap)}
+.rf-defender canvas{width:100%;height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}
+.rf-defender div{display:grid;gap:4px;padding-right:2px;font:700 clamp(14px,3.9vmin,21px)/1.02 var(--font-body);text-align:left}
+.rf-defender i{display:block;height:4px;background:linear-gradient(90deg,#785143,#ddaf75);transform-origin:left}
+.rf-defender b{font:400 calc(.76 * var(--num))/1 var(--font-num);color:#efd4a6}
+.rf-empty{grid-row:1/-1;align-self:center;text-align:center;color:var(--muted)}
+.rf-foot{display:grid;gap:var(--gap);grid-template-columns:.84fr 1fr 1.32fr}
+#card.rf-root .rf-foot .btn{min-width:0;min-height:0;padding:2px;justify-content:center;align-items:center;text-align:center;border-radius:4px}
+#card.rf-root .rf-foot .btn b{font:700 clamp(17px,4.8vmin,26px)/1 var(--font-display);text-align:center;white-space:nowrap}
+.rf-root button:focus-visible{outline:2px solid #ffe4a8;outline-offset:-2px}
+.rf-scroll{display:flex;flex-direction:column;gap:var(--gap);touch-action:pan-y;overflow:auto;overscroll-behavior:contain;min-width:0;scrollbar-color:#916b48 #11111a}
+.rf-scroll .rf-box{flex:none;padding:calc(1.5 * var(--gap));gap:var(--gap);font-size:max(var(--caption),15px);line-height:1.2}
+.rf-scroll .rf-line{display:flex;gap:.5em;justify-content:space-between;border-top:1px solid #5750577a;padding-top:.32em}
+.rf-scroll .rf-line b{color:#edd3a9;white-space:nowrap}
+.rf-scroll .rf-defender{height:clamp(40px,7vh,54px)}
+.rf-scroll .rf-defender canvas{max-height:clamp(40px,7vh,54px)}
+#card.rf-root .rf-scroll p{margin:0;color:#e0d3bd;font:inherit}
+.rf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px}
+.rf-card{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.rf-card img{height:55px;width:39px;object-fit:cover;image-rendering:pixelated;border:1px solid #725530;flex:none}
+@media(min-aspect-ratio:6/5){
+  #overlay #card.rf-root{width:min(1060px,100%);height:min(800px,100%);grid-template-rows:min(23vh,172px) minmax(0,1fr) clamp(39px,10.8vh,61px);--gap:clamp(5px,1.45vmin,14px);--caption:clamp(13px,3.45vmin,19px)}
+  .rf-copy{width:65%}
+  #card.rf-root .rf-copy h2{font-size:clamp(24px,7.5vmin,50px)}
+  .rf-art{width:38%}
+  .rf-banner::after{background:linear-gradient(90deg,transparent 40%,#1a1923 62%,transparent 76%)}
+  .rf-summary{grid-template:minmax(0,1fr) minmax(0,2.6fr) / repeat(2,minmax(0,1fr))}
+  .rf-metrics{grid-area:1/1}
+  .rf-stats{grid-area:1/2}
+  .rf-chart{grid-area:2/1}
+  .rf-best{grid-area:2/2}
+  .rf-stats>div{gap:1px}
+  .rf-defender i{height:3px}
+  .rf-scroll{display:grid;grid-template-columns:1fr 1fr;align-content:start;align-items:start}
+  .rf-scroll .rf-box:last-child{grid-column:1/-1}
+}
+@media(max-height:420px) and (orientation:landscape){
+  #overlay #card.rf-root{--num:clamp(21px,6.35vmin,27px);--head:clamp(18px,5.25vmin,23px);--caption:clamp(12px,3.32vmin,14px);padding:6px}
+  .rf-defender div{gap:2px;font-size:14px}
+  .rf-metrics .rf-label svg{width:12px;height:12px}
+  .rf-rank b{font-size:16px}
+}
+@media(max-width:365px) and (orientation:portrait){
+  #overlay #card.rf-root{--caption:12px;--num:24px}
+  .rf-copy{width:62%}
+  #card.rf-root .rf-copy h2{font-size:22px}
+  .rf-defender div{gap:2px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #card.rf-root.enter .rf-bars i,#card.rf-root.enter .rf-defender i{animation:growx .38s ease-out both}
+  #card.rf-root.enter .rf-bars i{animation-name:grow}
+}

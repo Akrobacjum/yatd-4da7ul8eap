@@ -42,6 +42,15 @@
         const y0={kitchen:355,tavern:368,games:351,sports:344,lounge:373}[room.theme];
         return [[x+320+seat*27,y+y0],[x+320+s*88,y+328],[x+320+s*125,y+(front?337:256)]];
       }
+      // Stay in the aisle between the desk and the study cases. At the
+      // lower exits follow the carpet in front of the smaller plinths.
+      if(room.wing==='study'){
+        const home=[x+320+seat*27,y+stop];
+        if(front)return [home,[x+320+s*14,y+339],[x+320+s*56,y+379],[x+320+s*105,y+381]];
+        return [home,[x+320+s*80,y+264],[x+320+s*95,y+241]];
+      }
+      if(front&&n===6&&!room.site&&room.wing!=='den')
+        return [[x+320+seat*27,y+stop],[x+320+s*14,y+335],[x+320+s*56,y+369],[x+320+s*103,y+378]];
       if(n===3)lane=front?[82,372]:[109,277];
       else if(n===4)lane=front?[74,335]:[74,246];
       else lane=front?[105,321]:[110,258];
@@ -63,7 +72,11 @@
       const lead=seat&&Math.sign(start[0]-a.x-320)!==seat;
       const follow=seat&&Math.sign(end[0]-b.x-320)===seat;
       const out=lead?.83:0,back=follow?0:.83;
-      const entry=start[1]<a.y+291,exit=end[1]<b.y+291;
+      // Same anchors, profiles and door angles as the room renderer.
+      const gate=(room,[x,y])=>({x,y,front:y>room.y+291,side:x<room.x+320?-1:1});
+      const entry=gate(a,start),exit=gate(b,end);
+      const glass=a.wing==='study'&&!entry.front&&entry.side<0?a:
+        b.wing==='study'&&!exit.front&&exit.side<0?b:null;
       return function(step){
         const u=(step-out)/(7.3-out-back);
         if(u<=0||u>=1){
@@ -79,11 +92,11 @@
         while(i<p.length-1&&distances[i]<d)i++;
         const [x,y]=p[i-1],dx=p[i][0]-x,dy=p[i][1]-y;
         const k=(d-distances[i-1])/(distances[i]-distances[i-1]||1);
-        // The tall back arch hides walkers shortly before they emerge. The
-        // cutaway gates are open and only shade their feet as they pass.
-        const over=Math.max(entry?d-distances[first]:-999,exit?distances[last]-d:-999);
-        const gap=over<=26?clamp((20-over)/30):clamp((over-91)/62);
-        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,alpha:gap,
+        const from=d-distances[first],to=distances[last]-d;
+        const door=from<to?entry:exit;
+        const offset=Math.min(from,to);
+        const portal=(door.front?offset>-95&&offset<88:offset>=-5&&offset<190)?door:null;
+        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,portal,glass,
           bridge:i>first&&i<=last,run:!!seat&&lead&&u>.16&&u<.52};
       };
     }
@@ -115,9 +128,12 @@
     }
     const routes=new Map();
     const crew=[];
-    // Stagger arrivals by half a visit to keep workers returning from
-    // adjacent cul-de-sacs from piling up over each other on the carpet.
+    // Offsets are measured in legs of the 24-bridge, 48-leg tour. Starting
+    // every eight legs would seat two pairs on the same rug in the study. Stagger
+    // patrols independently of kitchen and lounge shifts, which carry cargo.
     const teams=Math.min(6,Math.ceil(route.length/5.6));
+    const patrol=route.length===48?[0,11.2,28,39.3,16.6,44.7]:
+      Array.from({length:teams},(_,i)=>i*route.length/teams);
     for(let i=0;i<teams;i++){
       const pair=i%3!==1;
       const jobs=i===3?rounds('club'):i===5?rounds('club-4'):null;
@@ -134,7 +150,7 @@
         const id=duty?hands[seat>0&&hands.length>1?1:0]:kinds[(crew.length+Math.max(0,kinds.length-10))%kinds.length];
         const size=['ogre','warlord','demon'].includes(id)?66:['bats','rats','spider','goblin'].includes(id)?46:55;
         crew.push({canvas,id,size,seat,seed:crew.length+43,duty,legs:duty?duty.map(edge=>journey(edge,seat,true)):routes.get(seat),ctx:canvas.getContext('2d'),
-          shift:duty?(i===3?0:.32):i*Math.floor(2*route.length/teams)/2,shown:false,stamp:-1});
+          shift:duty?(i===3?0:.32):patrol[i],shown:false,stamp:-1});
       }
     }
     // All vignettes are pantomime, so they also work at reduced map scale.
@@ -244,6 +260,25 @@
       const light={dx:1.55,dy:.35,strength:p.bridge?.69:.8,shade:.52};
       ydActor(g,id,x,y,h,face,{pose,seed,t,light,ground:detail?{y,pitch:.5,range:42}:null});
       if(task?.item)parcel(g,task,seat,face,t,h,detail);
+      // A walker disappears behind the spike case as they reach the arch.
+      // Clip only the case silhouette. Its top edge follows the 2:1 glass.
+      if(p.glass){
+        const u=p.x-p.glass.x,v=p.y-p.glass.y;
+        if(u>108&&u<272&&v<293&&v>165){
+          g.save();g.translate(p.glass.x-round(p.x-x)+188,p.glass.y-round(p.y-y)+213);
+          g.globalCompositeOperation='destination-out';g.fillStyle='#000';
+          g.beginPath();g.moveTo(-34,0);g.lineTo(0,-17);g.lineTo(34,0);
+          g.lineTo(34,80);g.lineTo(-34,80);g.closePath();g.fill();g.restore();
+        }
+      }
+      if(p.portal){
+        // Only the foreground jamb can cover a centred walker. At the back
+        // wall the silhouette is clipped by stone but visible in the opening.
+        const m=p.portal,stamp=ydOfficeDoor(m.front,m.side,m.front?'near':'mask');
+        g.save();g.globalCompositeOperation='destination-out';
+        g.drawImage(stamp,m.x-round(p.x-x)-104,m.y-round(p.y-y)-148);
+        g.restore();
+      }
       if(!detail||!p.room)return;
       const mark=(a,b,w,v,k)=>{g.fillStyle=k;g.fillRect(round(a),round(b),w,v)};
       const head=y-h-6;
@@ -288,7 +323,7 @@
         const p=member.legs[idx](elapsed-pauseFor);
         const sx=p.x*camera.k+camera.x,sy=p.y*camera.k+camera.y;
         const style=member.canvas.style;
-        if(sx< -pad||sy< -pad||sx>w+pad||sy>h+pad||p.alpha===0){
+        if(sx< -pad||sy< -pad||sx>w+pad||sy>h+pad){
           if(member.shown){style.display='none';member.shown=false}
           continue;
         }
@@ -296,7 +331,6 @@
         member.stamp=stamp;member.detail=detail;
         if(!member.shown){style.display='block';member.shown=true}
         style.transform='translate('+round(p.x-64)+'px,'+round(p.y-101)+'px)';
-        style.opacity=String(p.alpha??1);
         act(member,p,t,phase,detail,idx);
       }
     };

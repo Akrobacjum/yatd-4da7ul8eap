@@ -64,6 +64,8 @@ public final class GameActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setDomStorageEnabled(true);
         settings.setSupportZoom(false);
+        // This WebView only hosts the offline game. The in-game mixer remembers mute.
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setTextZoom(100);
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {

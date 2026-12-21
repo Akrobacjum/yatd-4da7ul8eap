@@ -32,7 +32,7 @@ window.dungeonGlyphs=async()=>{
   g.imageSmoothingEnabled=false;
   fill(0,0,C.width,C.height,'#090d15');
   fill(margin,24,4,73,gold);
-  text('YOU ARE THE DUNGEON',margin+20,43,20,gold);
+  text('DUNGEON OVERLORD',margin+20,43,20,gold);
   text('Ikony lochu',margin+18,90,54,warm,'left',440,'Grenze Gotisch');
   text('Sterowanie, klasy i budowa',C.width-margin-12,80,25,dim,'right',505);
   const controls=[['gear','Menu'],['undo','Cofnij'],['heart','Głód'],['crystal','Kryształ'],

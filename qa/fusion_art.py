@@ -114,7 +114,7 @@ window.fusionQA = {
           fill(0,0,80,2,'#674c37');fill(0,0,2,80,'#674c37');
           shape(10,10,9,gold);shape(24,10,4,gold);shape(10,26,4,gold);g.restore();
         }
-        write('YOU ARE THE DUNGEON',cx,63,23,gold);bar(cx,91,178,'#976b42');
+        write('DUNGEON OVERLORD',cx,63,23,gold);bar(cx,91,178,'#976b42');
         write('Fuzje kart',cx,181,88,parchment,'Grenze Gotisch');
         const count=UPGRADES.filter(u=>u.kind==='card'&&!u.unique).length;
         write(count+' KART     /     7 TYPÓW PREMII',cx,230,25,gold);

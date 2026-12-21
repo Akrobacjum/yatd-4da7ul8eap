@@ -137,7 +137,11 @@
           row(u.name,u.desc,img.getAttribute('src')?img:null,u.cost?u.cost+L(' Esencji',' Essence'):'');
         }
       }else if(i===3){
-        for(const u of UPGRADES)if(ydCardVisible(u)&&u.kind!=='unlock')row(u.name,u.text,ART.cardImg(u.id),u.rar==='l'?L('Legendarna','Legendary'):'');
+        for(const u of UPGRADES)if(ydCardVisible(u)&&u.kind!=='unlock'){
+          const art=ART.cardImg(u.id);
+          row(u.name,u.text,art,u.rar==='l'?L('Legendarna','Legendary'):'');
+          if(art)ydInspectCard(art.parentElement,u.id,()=>({badge:RAR_NAME[u.rar]}));
+        }
       }else if(i===5){
         row(L('Kolejność ma znaczenie','Order matters'),L('Woda po ogniu tworzy Parę. Ogień po wodzie zadaje połowę obrażeń. Bagno moczy na 4 s, rozbity tonik na 3,5 s, a Zalewnia na 8 s. Stuknij bohatera, by sprawdzić, ile czasu zostało.', 'Water after fire creates Steam. Fire after water deals half damage. A swamp soaks for 4 s, a thrown tonic for 3.5 s and a floodgate for 8 s. Tap a hero to see the time left.'));
         const sentence = s => s[0].toUpperCase()+s.slice(1)+'.';
@@ -174,8 +178,7 @@
     }
     sections.forEach((s,i)=>ydButton(tabs,'section-'+i,s,()=>show(i)));show(0);
   }
-  // The browser starts audio only after a gesture. A first tap on the note
-  // should let the player listen, even when the saved music volume is nonzero.
+  // The note follows the saved setting, including when autoplay is restricted.
   function ydTitleMusic(card) {
     const key='yatd-title-volume';
     let volume=S.music>0?S.music:DEFAULTS.music;
@@ -184,7 +187,7 @@
       if(previous>0&&previous<=1)volume=previous;
     }catch(_){}
     const button=ydButton(card,'yd-title-music','',()=>{
-      if(button.getAttribute('aria-pressed')==='true'){
+      if(S.music>0){
         volume=S.music;
         try{localStorage.setItem(key,String(volume))}catch(_){}
         S.music=0;
@@ -198,17 +201,12 @@
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h4V4h5V3h5v14h-1v1h-1v1h-4v-1h-1v-3h1v-1h4V8h-3v1h-5v1H9v9H8v1H7v1H3v-1H2v-3h1v-1h4Z"/><path class="yd-mute" d="M3 3l18 18" stroke="#131318" stroke-width="5"/><path class="yd-mute" d="M3 3l18 18" stroke="#db9b86" stroke-width="2"/></svg>';
     button.append(el('span','',L('Muzyka','Music')));
     const sync=()=>{
-      const active=S.music>0&&!!MUS.timer;
+      const active=S.music>0;
       button.setAttribute('aria-pressed',String(active));
-      button.title=active?L('Wycisz muzykę','Mute music'):L('Odtwórz muzykę','Play music');
+      button.title=active?L('Wycisz muzykę','Mute music'):L('Włącz muzykę','Enable music');
     };
     sync();
-    // The global gesture handlers can start the soundtrack with a tap elsewhere.
-    const watch=new AbortController();
-    for(const type of ['pointerdown','keydown'])document.addEventListener(type,e=>{
-      if(!button.contains(e.target))sync();
-    },{capture:true,signal:watch.signal});
-    return ()=>watch.abort();
+    musicStart();
   }
   let ydLaunched=false;
   function renderStart(card){
@@ -217,17 +215,18 @@
     card.replaceChildren();card.dataset.page='title';card.scrollTop=0;
     ydStageTitle(card);
     const home=el('main','yd-home'),mark=el('h1','yd-mark');
-    mark.append(el('span','','You are the'),el('strong','','Dungeon'));
+    mark.setAttribute('aria-label','Dungeon Overlord');
+    mark.append(el('span','','Dungeon'),' ',el('strong','','Overlord'));
     home.append(mark);card.append(home);
-    const stopWatchingMusic=ydTitleMusic(card);
+    ydTitleMusic(card);
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>{
       if(start.disabled||ydLaunched)return;
-      stopWatchingMusic();goFullscreen();
+      goFullscreen();
       ydLaunched=true;
       renderStart(card);ydGuideOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.0':'PREVIEW   /   1.35.0'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.1':'PREVIEW   /   1.35.1'));
     const img=new Image();
     img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
     Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
@@ -245,6 +244,7 @@
     if(modalKind==='menu'){$('#menu-back').click();return true}
     if(modalKind==='settings'){settingsBack(curModal)();return true}
     if(modalKind==='shop'){$('#shop-close')?.click();return true}
+    if(modalKind==='end'){($('#end-back')||$('#end-office'))?.click();return true}
     if(modalKind==='keys'){$('#card .btn.primary')?.click();return true}
     if(['news','hero','item','heart','esencja','families','card'].includes(modalKind)){
       const m=curModal; closeModal(); if(m.back&&typeof m.back==='object')openModal(m.back);
@@ -290,8 +290,10 @@
     g.imageSmoothingEnabled=false;
     const cue=h.cueUntil>fl?.time?h.actionCue:null;
     const pose=({strike:'attack',cast:'cast',repair:'work',drink:'eat',help:'cast'})[cue]||'idle';
-    if(typeof ydActor==='function')ydActor(g,h.type,c.width*.47,size*.90,size*.78,1,{
-      seed:h.id??h.lvl??2, level:h.lvl||1, female:!!h.female, inv:h.inv||[], tonics:h.tonics, rations:h.rations, t:.8, pose,light:.87,crystal:h.crystal
+    // Fit the leftward mantle and the tallest helms within the scout frame.
+    const wide=h.boss==='final'||h.lvl>=20;
+    if(typeof ydActor==='function')ydActor(g,h.type,c.width*(wide?.54:.51),size*.95,size*(wide?.585:.63),1,{
+      seed:h.id??h.lvl??2, level:h.lvl||1, boss:h.boss, female:!!h.female, inv:h.inv||[], tonics:h.tonics, rations:h.rations, t:.8, pose,light:.87,crystal:h.crystal
     });
     else g.drawImage(sprite(h.type,0,false,false),4,8,c.width-8,c.height-16);
     return c;

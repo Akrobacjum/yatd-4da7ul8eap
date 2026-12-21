@@ -46,7 +46,7 @@ def main():
     vdf.write_text(f'''"AppBuild"
 {{
     "AppID" "{args.appid}"
-    "Desc" "YATD Windows x64 preview"
+    "Desc" "Dungeon Overlord Windows x64 preview"
     "Preview" "1"
     "ContentRoot" "../content"
     "BuildOutput" "../output"

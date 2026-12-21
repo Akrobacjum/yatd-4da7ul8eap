@@ -30,7 +30,7 @@ mkdir -p "$tmp"/{classes,res/drawable-xxxhdpi,assets} out
 if [[ "$variant" = YATD-Demo ]]; then
     sed -e 's/package="pl.akrobacjum.yatd.preview"/package="pl.akrobacjum.yatd.preview.demo"/' \
         -e 's/android:name=".GameActivity"/android:name="pl.akrobacjum.yatd.preview.GameActivity"/' \
-        -e 's/android:label="You Are the Dungeon"/android:label="You Are the Dungeon Demo"/' \
+        -e 's/android:label="Dungeon Overlord"/android:label="Dungeon Overlord Demo"/' \
         "$manifest" > "$tmp/AndroidManifest.xml"
     manifest="$tmp/AndroidManifest.xml"
 fi

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pl.akrobacjum.yatd.preview"
-    android:versionCode="13500" android:versionName="1.35.0-preview">
+    android:versionCode="13501" android:versionName="1.35.1-preview">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <application
-        android:label="You Are the Dungeon" android:icon="@drawable/icon"
+        android:label="Dungeon Overlord" android:icon="@drawable/icon"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:appCategory="game" android:hardwareAccelerated="true"
         android:enableOnBackInvokedCallback="true"

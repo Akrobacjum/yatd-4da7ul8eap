@@ -1051,6 +1051,10 @@
   applyLayout();
   function resize() {
     applyLayout();
+    // Hiding the raid HUD resizes the stage asynchronously. Its new centre
+    // must not shift the last frame under the report. Rotation still resizes.
+    const holdingShot=fl&&(fl.phase==='summary'||(fl.phase==='raid'&&fl.ending!=null));
+    if(holdingShot&&cw>0&&document.documentElement.clientWidth===FW&&document.documentElement.clientHeight===FH)return;
     const base = Math.max(1, Math.min(2, window.devicePixelRatio || 1));   // 1.03: at most 2x (3x is 2,25 times the pixels for little to see)
     const rect = stage.getBoundingClientRect();
     const had = cw > 0, cx = had ? (cam.ox + cw / 2) / cam.s : 0, cy = had ? (cam.oy + ch / 2) / cam.s : 0;

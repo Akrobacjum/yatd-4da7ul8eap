@@ -58,7 +58,6 @@
         const art=ART.cardImg(u.id,false,true,isFused(u.id));if(art)b.prepend(art);
         b.setAttribute('aria-label',L('Schowek · ','Stash · ')+cardName(u.id)+'. '+u.text);
       }
-      b.title=cardName(u.id);
       ydFoil(b,u.id);
       if(isGift(u.id)||isFused(u.id)){
         b.classList.toggle('giftslot',isGift(u.id));
@@ -103,28 +102,112 @@
     }
     fit();
   }
-  function ydDeckTip(button,id,k,x,y) {
-    const tip=el('div','yd-pop yd-hand-tip');
-    tip.setAttribute('role','tooltip');
-    const picture=ART.cardImg(id,false,true,isFused(id));
-    if(picture){
-      const mount=el('span','yd-tip-card');
-      mount.append(picture);
-      ydFoil(mount,id);
-      tip.append(mount);
+  // Anchor to the physical card, including a rotated hand, rather than to
+  // the pointer. Touch, mouse and keyboard therefore reveal the same view.
+  function ydPlaceCardTip(tip,anchor){
+    const r=anchor.getBoundingClientRect(),edge=7,gap=9;
+    const W=innerWidth-edge*2,H=innerHeight-edge*2;
+    const left=r.left>innerWidth-r.right,above=r.top>innerHeight-r.bottom;
+    const side=(left?r.left:innerWidth-r.right)-edge-gap;
+    const end=(above?r.top:innerHeight-r.bottom)-edge-gap;
+    const clamp=(n,max)=>Math.max(edge,Math.min(n,max-edge));
+    const measure=width=>{
+      tip.classList.toggle('yd-narrow',width<236);
+      tip.style.width=Math.floor(width)+'px';
+      return tip.offsetHeight;
+    };
+    const full=Math.min(315,W),width=Math.min(full,side);
+    let horiz=width>=166,scale=1;
+    if(horiz)scale=Math.min(1,H/measure(width));
+    if(!horiz||scale<1){
+      // A central card on a narrow phone can have too little space on
+      // either side. Use the adjacent edge with enough room for all text.
+      const h=measure(full),verticalScale=Math.min(1,end/h);
+      if(horiz&&scale>verticalScale)measure(width);
+      else if(verticalScale>=.85||verticalScale>=side/full){
+        horiz=false;scale=verticalScale;
+      }else{
+        horiz=true;scale=Math.min(side/full,H/h);
+      }
     }
-    const label=button.querySelector('.dtag')?.textContent;
-    const tag=k==='s'?L('Schowek · nieaktywna','Stash · inactive'):label||L('W talii','In deck');
-    tip.append(el('small','',tag),el('b','',cardName(id)),el('span','tx',UPG[id].text));
-    if(isFused(id))tip.append(el('em','',fuseText(UPG[id])));
-    if(isGift(id))tip.append(el('em','',L('Dar serca pozostaje w talii.','Heart gifts stay in the deck.')));
-    else if(fl.phase==='build')tip.append(el('em','',L('Przeciągnij na Sklep · +','Drop on Shop · +')+sellFor(id)+L(' Esencji',' Essence')));
-    ydBindingTip(tip,id);
+    const w=tip.offsetWidth*scale,h=tip.offsetHeight*scale;
+    tip.dataset.side=horiz?(left?'left':'right'):(above?'top':'bottom');
+    tip.style.transform=scale===1?'':'scale('+scale+')';
+    tip.style.left=clamp(horiz?(left?r.left-gap-w:r.right+gap):r.x+(r.width-w)/2,innerWidth-w)+'px';
+    tip.style.top=clamp(horiz?r.y+(r.height-h)/2:(above?r.top-gap-h:r.bottom+gap),innerHeight-h)+'px';
+  }
+  function ydCardTip(anchor,id,{rune=false,fused=false,badge='',sale=false,inDeck=false,extra=null}={}){
+    const tip=el('div','yd-pop yd-hand-tip'),mount=el('span','yd-tip-card');
+    const key=rune?'rune:'+id:id,u=rune?FAMILIES[id]:UPG[id];
+    tip.dataset.card=key;
+    tip.setAttribute('role','tooltip');
+    const picture=rune?el('img','cardart tall runeart'):ART.cardImg(id,false,true,fused);
+    if(rune){picture.alt='';picture.draggable=false;picture.src=ART.runeTall(id)}
+    mount.append(picture);ydFoil(mount,key,anchor.classList.contains('yd-framed')||ydFramed(key));
+    const name=(rune?L('Runa · ','Rune · '):fused?'★ ':'')+u.name;
+    const tx=el('span','tx',rune?ydRuneBindingText(id):u.text);
+    if(fused)tx.append(el('em','',fuseText(u)));
+    if(sale)tx.append(el('em','',L('Przeciągnij na Sklep · +','Drop on Shop · +')+sellFor(id)+L(' Esencji',' Essence')));
+    if((inDeck||sale)&&u.grows)tx.append(el('em','',L('Zebrano ','Collected ')+(run.stacks[id]||0)));
+    if(inDeck&&['copyist','soulmirror'].includes(id)){
+      const t=copyTarget(id);tx.append(el('em','',t?L('Kopiuje · ','Copies · ')+cardName(t):L('Nic nie kopiuje','No copy target')));
+    }
+    if(inDeck&&isGift(id))tx.append(el('em','',L('Dar serca pozostaje w talii.','Heart gifts stay in the deck.')));
+    if(extra)extra(tx);
+    ydBindingTip(tx,key);
+    tip.append(mount,el('small','',badge),el('b','',name),tx);
     document.body.append(tip);
-    const wide=innerWidth>innerHeight;
-    const left=wide?(x>innerWidth*.5?8:innerWidth-tip.offsetWidth-8):x-tip.offsetWidth*.5;
-    const top=wide?(innerHeight-tip.offsetHeight)*.46:y-tip.offsetHeight-47;
-    tip.style.left=Math.max(7,Math.min(innerWidth-tip.offsetWidth-7,left))+'px';
-    tip.style.top=Math.max(7,Math.min(innerHeight-tip.offsetHeight-7,top))+'px';
+    ydPlaceCardTip(tip,anchor);
     return tip;
+  }
+  function ydDeckTip(button,id,k){
+    return ydCardTip(button,id,{fused:isFused(id),inDeck:k==='d',sale:fl.phase==='build'&&!isGift(id),
+      badge:k==='s'?L('Schowek · nieaktywna','Stash · inactive'):L('W talii','In deck')});
+  }
+  // The album and run history have no drag transactions. Preserve the
+  // album's short tap, swipe and vertical scrolling after a long press.
+  function ydInspectCard(anchor,id,options){
+    let consumed=false;
+    const button=anchor.tagName==='BUTTON';
+    if(!button){
+      anchor.tabIndex=0;
+      const item=options().rune?FAMILIES[id]:UPG[id];
+      anchor.setAttribute('aria-label',item.name);
+    }
+    anchor.classList.add('yd-inspect-card');
+    anchor.addEventListener('contextmenu',e=>e.preventDefault());
+    anchor.addEventListener('click',e=>{
+      if(consumed&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+      consumed=false;
+    },true);
+    function begin(ev){
+      const key=ev.type==='keydown';
+      if(key?ev.repeat||!['Enter',' '].includes(ev.key):!ev.isPrimary||ev.button!==0)return;
+      if(key)ev.preventDefault();
+      consumed=false;
+      const ctl=new AbortController(),listen=(obj,type,fn)=>obj.addEventListener(type,fn,{capture:true,signal:ctl.signal});
+      let tip;
+      const timer=setTimeout(()=>{
+        if(!anchor.isConnected){stop();return}
+        consumed=true;
+        tip=ydCardTip(anchor,id,options());
+      },240);
+      function stop(){
+        clearTimeout(timer);tip?.remove();ctl.abort();
+      }
+      for(const action of ['pointerdown','pointerup','pointercancel','resize','scroll'])listen(window,action,stop);
+      listen(window,'blur',e=>{if(e.target===window||key&&e.target===anchor)stop()});
+      listen(document,'visibilitychange',stop);
+      if(key)listen(window,'keyup',e=>{
+        if(e.key!==ev.key)return;
+        stop();
+        if(button&&!consumed&&anchor.isConnected)anchor.click();
+      });
+      listen(window,'keydown',e=>{if(!e.repeat)stop()});
+      if(!key)listen(window,'pointermove',e=>{
+        if(Math.hypot(e.clientX-ev.clientX,e.clientY-ev.clientY)>9)stop();
+      });
+    }
+    anchor.addEventListener('pointerdown',begin);
+    anchor.addEventListener('keydown',begin);
   }

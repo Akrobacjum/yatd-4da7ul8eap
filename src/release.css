@@ -9,11 +9,27 @@
 #overlay.home #card:before,#overlay.home #card:after{display:none}
 .home button{cursor:pointer;touch-action:manipulation;font-family:var(--font-body);color:var(--ink);font-weight:700;background:none;border:0;border-radius:2px}
 .yd-home{display:flex;flex-direction:column;align-items:stretch;width:min(34vw,55vh,530px);margin:auto 0 auto clamp(35px,8vw,180px);gap:clamp(7px,1.3vh,17px);text-align:center;animation:rise .35s ease-out;padding:22px 0}
-#card .yd-mark{display:grid;text-align:center;gap:.03em;font:700 min(8.7vw,14.4vh,136px)/.95 var(--font-display);margin:0 -10% min(5vh,60px);text-shadow:0 3px #201913,0 6px 6px #000;letter-spacing:-.03em;color:#f5e1b8}
-.yd-mark span{display:flex;align-items:center;justify-content:center;gap:.36em;font:700 .205em/1.1 var(--font-body);letter-spacing:.33em;text-transform:uppercase;padding-left:.3em;color:#dbc294}
-.yd-mark span:before,.yd-mark span:after{content:'';width:2.6em;height:1px;background:linear-gradient(to right,transparent,#ba9667)}
-.yd-mark span:after{transform:rotate(180deg);margin-left:-.3em}
-.yd-mark strong{font-weight:700;letter-spacing:-.03em;color:#f9ecd4}
+#card .yd-mark{
+  display:grid;text-align:center;gap:0;white-space:nowrap;
+  font:700 min(9vw,14.4vh,145px)/.93 var(--font-display);
+  margin:0 0 min(4vh,50px);color:#f5e1b8;
+  text-shadow:0 .032em #6b3f26,0 .063em #190f18,0 .075em .13em #05040a,0 0 .22em #090710
+}
+.yd-mark span{
+  display:flex;align-items:center;justify-content:center;gap:.22em;
+  font:650 .59em/.98 var(--font-display);letter-spacing:.025em;color:#e3b46f
+}
+.yd-mark span:before,.yd-mark span:after{
+  content:'';width:1.04em;height:.18em;background:linear-gradient(to right,#765640,#efbc70);
+  clip-path:polygon(0 46%,56% 28%,68% 0,77% 31%,89% 31%,100% 50%,89% 69%,77% 69%,68% 100%,56% 72%,0 54%)
+}
+.yd-mark span:after{transform:scaleX(-1)}
+.yd-mark strong{font-weight:700;letter-spacing:-.02em;color:#fff0ce}
+#card .yd-mark::after{
+  content:'';height:.14em;margin-top:.17em;
+  background:radial-gradient(closest-side,#fff2ce 0 16%,#fa6452 20% 39%,#8c2630 45% 60%,#ffc677 68% 78%,transparent 86%) center/.14em .14em no-repeat,
+    linear-gradient(90deg,transparent 4%,#b69465 42%,transparent 49%,transparent 51%,#b69465 58%,transparent 96%) center/100% 1px no-repeat
+}
 #card .yd-major,#card .yd-minor{width:100%;font-size:clamp(17px,2.4vh,27px);min-height:clamp(46px,7vh,78px);padding:8px 12px;border:1px solid #6b6256;background:linear-gradient(#212329e8,#101116f0);box-shadow:inset 0 0 0 3px #13141a,0 3px 4px #0008;letter-spacing:.025em;line-height:1.04}
 #card .yd-major{background:linear-gradient(#933933,#671d1c);border-color:#d8b27b;box-shadow:inset 0 0 0 3px #541b18, inset 0 0 0 4px #bb7b5d77,0 3px 8px #0009;color:#fff4db;text-shadow:0 2px #4c100e}
 .yd-major small{display:block;font:400 .72em/1.3 var(--font-body);color:#ffc7a6}
@@ -66,7 +82,7 @@ button:focus-visible,input:focus-visible,#h-wave:focus-visible{outline:2px solid
 }
 @media(max-height:530px) and (orientation:landscape){
  .yd-home{width:42vw;margin-left:6vw;padding:9px 0;gap:4px}
- #card .yd-mark{font-size:16vh;margin-bottom:3vh}
+ #card .yd-mark{font-size:min(10.5vw,16vh);margin-bottom:3vh}
  #card .yd-home button{min-height:35px;font-size:15px;padding:5px}
  .yd-extras{margin-top:1px}.yd-pane{gap:4px;padding:6px 14px}
  .yd-pane .yd-bar button{min-height:32px!important}.yd-pane .yd-bar h2{font-size:24px}
@@ -138,7 +154,6 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 
 /* The stage has to leave space for its purchase row even with a full deck.
    Use the width of landscape phones instead of stacking the entire shop. */
-#card .yd-mark{margin-inline:0}
 #overlay.home #card[data-page=title]{overflow-x:hidden}
 @media(max-aspect-ratio:1/1){
   .yd-scene{max-height:calc(100% - 255px);right:50%;transform:translateX(26%)}
@@ -387,3 +402,9 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #app .actions #btn-action[data-chase=danger]{background:linear-gradient(#6f2636,#34111c);border-color:#e7765b;color:#fff4cd}
 #app .actions #btn-action[data-chase=saved]{background:linear-gradient(#183837,#142326);border-color:#6dafa2;color:#bef5d9}
 #app .actions #btn-action[data-chase=pry]{color:#ffe8b6;border-color:#bf905b}
+
+@media(orientation:landscape) and (max-height:560px){
+ #tip:not(.side){width:min(590px,calc(100% - 24px));padding:6px 9px;gap:3px}
+ #tip:not(.side) .fine{margin:0;line-height:1.2}
+ #tip:not(.side) p{line-height:1.2}
+}

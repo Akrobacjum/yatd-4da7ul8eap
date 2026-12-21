@@ -1,4 +1,4 @@
-# You Are The Dungeon na Windows x64
+# Dungeon Overlord na Windows x64
 
 Program uruchamia lokalną grę z `content/index.html` przez WebView2. Korzysta z wirtualnego adresu `https://yatd.example/index.html`, aby przenoszenie folderu gry nie zmieniało miejsca zapisu. Nie uruchamia serwera HTTP. Okno reaguje na F11 oraz Alt+Enter. Gdy traci fokus albo się zamyka, wywołuje funkcję gry `window.yatdSuspend()`, o ile jest dostępna. Gra powinna też okresowo zapisywać stan, bo system może przerwać zamykanie procesu.
 

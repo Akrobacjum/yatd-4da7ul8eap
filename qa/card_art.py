@@ -41,7 +41,7 @@ window.cabinet=()=>{
     };
     g.fillStyle='#080911';g.fillRect(0,0,c.width,c.height);
     text(part?'Karty i runy  /  '+part:'Karty z lochu',43,67,'600 53px "Grenze Gotisch"','#fae6ca');
-    text('YOU ARE THE DUNGEON     /     KOLEKCJA',c.width-43,62,'700 21px "Alegreya Sans"','#c79e6c','right');
+    text('DUNGEON OVERLORD     /     KOLEKCJA',c.width-43,62,'700 21px "Alegreya Sans"','#c79e6c','right');
     for(let i=0;i<subset.length;i++){
       const {id,label,kind,rar}=subset[i],x=29+cw*(i%cols),y=100+ch*Math.floor(i/cols);
       const art=ART[kind+'Canvas'](id,true);if(!art)continue;

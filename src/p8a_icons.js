@@ -30,6 +30,63 @@
     });
   }
 
+  // The cutaway and its arrow have a common 32-pixel grid. The same
+  // sprite marks both the build tool and a room that can gain a slot.
+  function ydExpansionIcon(afford=true) {
+    return ART.keep('expand-room:'+(afford?1:0),()=>{
+      const {c,g}=ART.pic(32,32);
+      const ink='#090912', deep='#202335',shade='#38445a',blue='#5d8092',
+        silver='#a9d4da',ice='#e6e1d6';
+      const [edge,hot,gold,warm,low]=afford?
+        ['#fff1c8','#fbd778','#ffb35c','#c07638','#7b3b22']:
+        ['#ddd9eb','#b1a6c5','#978ba6','#695d80','#433751'];
+      const r=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,y,w,h)};
+      // Diamond floor. The higher rear courses support a pair of merlons.
+      for(let j=0;j<7;j++){
+        const w=2+2*j;
+        r(15-w,8+j,2*w+2,16-2*j,ink);
+        r(16-w,10+j,2*w,12-j,shade);
+      }
+      for(const d of [-1,1]){
+        const put=(x,y,w,h,k)=>r(d>0?16+x:16-x-w,y,w,h,k);
+        for(let i=5;i>=0;i--){
+          const x=i*2+2,y=i+7;
+          put(x,y,3,7,ink);put(x,y+1,2,4,d<0?blue:shade);
+          put(x,y+1,2,1,silver);
+        }
+        for(const x of [7,11]){
+          const y=6+(x-7)/2;
+          put(x,y,5,9,ink);put(x+1,y+1,3,6,d>0?shade:blue);
+          put(x+1,y+1,3,2,silver);put(x+1,y+1,2,1,ice);
+        }
+        for(let i=0;i<7;i++){
+          const x=i*2,y=21-i;
+          put(x,y,2,10,ink);put(x,y+1,2,7,d<0?blue:shade);
+          put(x,y+1,2,2,d<0?silver:blue);put(x,y+1,2,1,d<0?ice:silver);
+          put(x,y+5,2,1,deep);put(x,y+8,2,1,d<0?shade:deep);
+          put(x,y+3+i%2*3,1,2,deep);
+        }
+        put(13,15,2,10,ink);put(13,16,1,7,blue);
+        put(0,23,1,6,d<0?hot:warm);
+      }
+      // A single, broad upward arrow. Its outline separates it from both
+      // the masonry and any torchlight directly underneath a map target.
+      r(12,7,8,12,ink);r(13,9,6,9,low);r(13,8,5,9,warm);
+      r(13,8,3,9,hot);r(13,9,1,7,edge);
+      for(let i=0;i<9;i++){
+        r(15-i,i,2+i*2,3,ink);
+        if(i>0){
+          r(16-i,i,2*i,2,low);
+          r(16-i,i,2*i,1,gold);r(16-i,i,i,1,hot);
+          r(16-i,i,Math.min(2,i+1),1,edge);
+        }
+      }
+      r(13,8,6,3,gold);r(13,8,3,4,hot);r(13,8,1,5,edge);
+      r(15,13,2,2,edge);
+      return c;
+    });
+  }
+
   // Hand-drawn 64px cutouts. The cabinet and the tray use the same silhouettes.
   // Leave the two upper corners of a horizontal tray tile clear for cost and key.
   function ydMiniature(type) {
@@ -436,10 +493,14 @@
             path([11,y+17,32,y,53,y+17],i?gold:cream,2);
           }
           break;
-        case 'move': case 'expand':
+        case 'expand':
+          g.imageSmoothingEnabled=false;
+          g.drawImage(ydExpansionIcon(),0,0,64,64);
+          break;
+        case 'move':
           for(let i=0;i<4;i++) {
-            g.save();g.translate(32,32);g.rotate(Math.PI*.5*i+(type==='expand'?.785:0));
-            const c=type==='expand'?gold:blue;
+            g.save();g.translate(32,32);g.rotate(Math.PI*.5*i);
+            const c=blue;
             rect(-2,-19,4,14,c);poly([0,-27,-9,-16,9,-16],c);
             g.restore();
           }

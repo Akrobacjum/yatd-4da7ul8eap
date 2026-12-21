@@ -15,8 +15,12 @@ window.testExhibits = () => {
     const c=document.createElement('canvas'),art=ydOfficeArt(c);
     const original=ydActor;
     ydActor=(ctx,type,x,y,height,face,options)=>{
-      if(!poses.has(type))poses.set(type,new Set());
-      poses.get(type).add(options.pose);
+      // A miniature bat or ghost in a cabinet uses the same renderer but
+      // does not occupy a bed and must not count as a resident.
+      if(ctx.canvas===c){
+        if(!poses.has(type))poses.set(type,new Set());
+        poses.get(type).add(options.pose);
+      }
       return original(ctx,type,x,y,height,face,options);
     };
     let checks=0;
@@ -68,7 +72,7 @@ window.testExhibits = () => {
     }
     assert(seen.size===expected.size,'Missing stock');
     const residents=YD_STOCK.filter(o=>o.kind==='monster').length;
-    assert(poses.size===residents,'Missing residents');
+    assert(poses.size===residents&&[...poses.keys()].every(id=>expected.get(id)==='monster'),'Missing residents');
     art.background('study');
     assert(art.paint(0,[],null,0).map(o=>o.id).sort().join(',')==='archive,den,desk,gallery,vault','Study navigation');
     ydActor=original;

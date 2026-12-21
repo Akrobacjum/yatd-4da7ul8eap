@@ -242,6 +242,12 @@
       im.alt='';im.draggable=false;
       return im;
     }
+    function inspectFace(face,u){
+      ydInspectCard(face,u.id,()=>({
+        rune:u.kind==='rune',fused:u.fused&&!face.closest('.al-detail')?.querySelector('.al-compare[aria-pressed=false]'),
+        badge:u.kind==='rune'?L('Rekord · poz. ','Best · level ')+u.level:RAR_NAME[u.rar]
+      }));
+    }
     function inspect(u,state,message=''){
       const stage=el('article','al-detail'),info=el('div','al-copy');
       const mount=el('div','al-frame'),body=el('div','al-story'),craft=el('section','al-craft');
@@ -280,7 +286,7 @@
         benefit.textContent=essence?'+'+ydBindingNumber(essence)+L(' Esencji przy zdobyciu',' Essence on pickup'):
           level?L('Oprawa +2% · łącznie ','Frame +2% · total ')+ratio:
           ratio+L(' do siły efektu',' effect strength');
-        mount.append(art(u));ydFoil(mount,key,done);
+        mount.append(art(u));ydFoil(mount,key,done);inspectFace(mount,u);
       }else{
         mount.classList.add('al-volume');mount.append(ydAlbumCover(level,category));
         info.append(el('b','al-kind',L('Album · poziom ','Album · level ')+level+' / 3'),
@@ -373,7 +379,7 @@
         }
         const b=ydButton(shelf,'','',()=>{index=i;detail=true;draw();exit.focus({preventScroll:true})},'al-face');
         b.dataset.index=i;b.dataset.rarity=u.rar||'rune';b.style.setProperty('--tint',u.color);
-        b.append(art(u),el('span','al-name',u.name));
+        b.append(art(u),el('span','al-name',u.name));inspectFace(b,u);
         const key=u.kind==='rune'?'rune:'+u.id:u.id;
         if(state.frames.includes(key)){
           ydFoil(b,key,true);

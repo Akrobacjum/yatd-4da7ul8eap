@@ -45,7 +45,7 @@ window.watchSheet=async frames=>{
     const t=frame/16;
     fl.time=realNow=t;
     rect(0,0,1280,960,'#090d14');
-    txt('YOU ARE THE DUNGEON',43,42,21,warm);
+    txt('DUNGEON OVERLORD',43,42,21,warm);
     txt('Straż lochu',41,97,57,white,'left','"Grenze Gotisch"',600);
     const stage=t<.75?0:t<1.6?1:t<2.6?2:t<3.45?3:4;
     txt(['Na posterunku','Na alarm','W pościgu','W zwarciu','Po walce'][stage],1230,91,32,warm,'right');

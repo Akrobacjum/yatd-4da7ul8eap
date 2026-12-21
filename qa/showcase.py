@@ -20,7 +20,7 @@ window.review=(id,t=0)=>{
  g.fillStyle='#070b12';g.fillRect(0,0,canvas.width,canvas.height);
  function txt(s,x,y,font,c='#ebdbbf',align='left'){g.font=font;g.textAlign=align;g.fillStyle=c;g.fillText(s,x,y)}
  txt(({G:'Bohaterowie',H:'Mieszkańcy lochu',I:'Zmiany ekwipunku',J:'Ruch i reakcje'})[id],30,53,'600 40px "Grenze Gotisch"');
- txt('YOU ARE THE DUNGEON     /     '+id,canvas.width-30,47,'700 17px "Alegreya Sans"','#c79e6c','right');
+ txt('DUNGEON OVERLORD     /     '+id,canvas.width-30,47,'700 17px "Alegreya Sans"','#c79e6c','right');
  for(let i=0;i<cols*rows;i++){
    const j=i%cols,k=Math.floor(i/cols),x=16+j*cw,y=76+k*ch;
    const type=film?['warrior','paladin','ranger','mage','priest','thief','thief','goblin'][i]:gear?['ranger','mage','barbarian'][k]:order[i];

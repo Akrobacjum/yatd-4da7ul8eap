@@ -34,7 +34,7 @@ window.checkActions = async () => {
   g.fillText('Życie lochu',42,61);
   g.fillStyle='#ac977e';g.font='bold 22px "Alegreya Sans"';
   g.fillText('POSTACIE W RUCHU',328,56);
-  g.textAlign='right';g.fillText('YOU ARE THE DUNGEON     /     1.32',1410,56);
+  g.textAlign='right';g.fillText('DUNGEON OVERLORD     /     1.32',1410,56);
   const frames=[0,2,4,5,6,8,11];
   g.textAlign='center';g.fillStyle='#cba474';
   for(let i=0;i<frames.length;i++)g.fillText('0'+(i+1),325+i*168,105);

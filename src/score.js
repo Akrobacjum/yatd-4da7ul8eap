@@ -192,6 +192,8 @@
   const ydTimbres={
     viol:[.038,.14,.72,.24,[1,.43,.33,.32,.28,.18,.13,.09,.08,.056,.04,.05]],
     brass:[.018,.135,.79,.17,[.86,1,.62,.44,.28,.24,.155,.14,.085,.097,.06,.04]],
+    bugle:[.009,.12,.76,.092,[.87,1,.69,.37,.45,.21,.23,.11,.08,.07,.055,.05,.024]],
+    bow:[.004,.081,.48,.036,[.82,1,.48,.54,.32,.27,.12,.17,.11,.18,.11,.09,.07,.07,.05]],
     clave:[.002,.14,.035,.05,[.93,.32,.17,.13,.06,.23,.17,.04,.09,.06,.025]],
     harp:[.005,.31,.095,.12,[1,.41,.13,.09,.06,.04,.04,.02]],
     pipe:[.056,.18,.91,.32,[1,.58,.01,.28,.04,.037,.005,.028]],
@@ -211,7 +213,7 @@
     const drums=!ydTimbres[type],oct=drums?0:Math.floor(n/12);
     const key=type+oct;
     if(MUS.cache.has(key))return MUS.cache.get(key);
-    const sr=22050,len=drums?Math.round(sr*({kick:.34,snare:.22,tick:.08,cym:.94,wood:.14,tom:.49}[type])):1024;
+    const sr=22050,len=drums?Math.round(sr*({kick:.34,snare:.22,field:.25,tick:.08,cym:.94,wood:.14,tom:.49}[type])):1024;
     const b=actx.createBuffer(1,len,sr),x=b.getChannelData(0),tau=2*Math.PI;
     let peak=.001,seed=43514,last=0;
     for(let i=0;i<len;i++){
@@ -222,6 +224,11 @@
         const noise=seed/2147483648-1,hp=noise-last;last=noise;
         if(type==='kick')v=Math.sin(tau*(49*t+2.25*(1-Math.exp(-77*t))))*Math.exp(-14*t)+.25*noise*Math.exp(-350*t);
         if(type==='snare')v=(noise*.57+hp*.19)*Math.exp(-23*t)+.55*Math.sin(tau*(170*t+.67*(1-Math.exp(-83*t))))*Math.exp(-34*t);
+        if(type==='field'){
+          const shell=Math.sin(tau*(185*t+1.6*(1-Math.exp(-94*t))));
+          const skin=Math.sin(tau*(307*t+.58*(1-Math.exp(-128*t))));
+          v=(.79*shell+.29*skin)*Math.exp(-25*t)+(.62*noise+.23*hp)*Math.exp(-19*t)*(.81+.19*Math.cos(tau*61*t));
+        }
         if(type==='wood')v=(Math.sin(tau*672*t)+.56*Math.sin(tau*1103*t)+noise*.3)*Math.exp(-56*t);
         if(type==='cym'||type==='tick')v=(.6*hp+.13*noise)*Math.exp(-(type==='cym'?6:85)*t);
         if(type==='tom')v=(Math.sin(tau*(77*t+1.5*(1-Math.exp(-42*t))))+.3*Math.sin(tau*125*t))*Math.exp(-10*t)+.3*hp*Math.exp(-96*t);
@@ -243,9 +250,10 @@
       const [attack,decay,sustain,release]=v,atk=Math.min(len*.48,attack),end=t+len;
       src.loop=true;
       const rate=mhz(n)*src.buffer.duration;
-      src.playbackRate.setValueAtTime(rate*(type==='horn' ? .983:1),t);
+      src.playbackRate.setValueAtTime(rate*(type==='horn' ? .983:type==='bugle' ? .974:1),t);
+      if(type==='bugle')src.playbackRate.linearRampToValueAtTime(rate,t+.017);
       if(type==='horn')src.playbackRate.linearRampToValueAtTime(rate,t+.038);
-      if(len>.37&&['fiddle','flute','reed','horn','bassoon','brass','viol'].includes(type)){
+      if(len>.37&&['fiddle','flute','reed','horn','bassoon','brass','viol','bugle'].includes(type)){
         for(let z=.23,i=1;z<len;z+=.088,i=-i)src.playbackRate.linearRampToValueAtTime(rate*(1+i*.0048),t+z);
       }
       g.setValueAtTime(0,t);g.linearRampToValueAtTime(vol,t+atk);
@@ -274,7 +282,7 @@
     }
   }
   // Leave room for effects while reducing the level jump between planning and a raid.
-  const ydMixLevel={title:1,office:1.2,A:1.46,B:.92};
+  const ydMixLevel={title:1,office:1.2,A:1.46,B:.855};
   function mStep(step,t,clock=MUS.clock){
     const score=ydScores[clock],beat=step%score.bar,bar=Math.floor(step/score.bar)%score.tune.length;
     const q=15/score.bpm,c=score.chords[bar],lead=score.tune[bar][beat];
@@ -377,34 +385,22 @@
       if(!bells&&bar%4===2&&beat===6)note('flute',hi+12,3,.047,1);
       return;
     }
-    // A uses clipped pairs, a ticking offbeat and a reply across the stereo
-    // field. B sustains the very same pitches over heavier martial rhythms.
+    // Keep A's deductions and B's charge on the very same written pitches
+    // and bar grid. B articulates a long note with offbeat answers below it.
     const still=(...a)=>play('A',...a),war=(...a)=>play('B',...a);
     const slow=move==='quiet'||move==='arc',home=move==='home'&&b8>3;
     const clockwork=move==='clock'||move==='question',fugue=move==='fugue';
-    const surge=move==='surge'||move==='gallop';
     if(lead){
       const [n,d]=lead;
       still(slow?'harp':'clave',n,Math.min(d*.85,slow?3.7:2.15),.138);
       if(d>=3)still(move==='reeds'?'reed':'flute',n,d*.81,clockwork ? .034:.061,1,.022);
       if(fugue&&d>=2)still('pluck',n-12,1.36,.06,-1,.047);
-      war(slow?'viol':'horn',n,d*.945,.192);
-      war('pulse',n+(surge?12:0),d*.84,surge ? .056:.081,1,.01);
-      if(d>=4)war('fiddle',n-12,d,.093,-1,.012);
     }
-    if(!beat){
-      [lo,mid,hi].forEach((n,j)=>{
-        still('fiddle',n,slow?12.4:7.6,slow ? .038:.026,j-1);
-        war('fiddle',n,14.3,.063,j-1);
-      });
-      if(!b8)hit('B','cym',.09,.92,-1);
-    }
+    if(!beat)[lo,mid,hi].forEach((n,j)=>still('fiddle',n,slow?12.4:7.6,slow ? .038:.026,j-1));
     if([0,3,6,8,12,14].includes(beat)){
       const n=root+([6,14].includes(beat)?7:beat===3?12:0);
       if(beat===0||beat===8||beat===6&&!slow||beat===14&&b8%2)
         still('sub',n,beat===0?4.15:beat===8?3:1.7,.109);
-      war('sub',n,beat===8?3:1.7,.18);
-      war('pulse',n+12,1.36,.069,-1);
     }
     // A question on 0,3,6. The answer starts on 8,10,13.
     const ask=slow?[0,6,10,13]:fugue?[0,2,5,8,11,13]:[0,3,6,8,10,13];
@@ -417,31 +413,78 @@
     if(beat%4===0&&!home&&!slow)hit('A','tick',beat%8===0 ? .033:.021,.73,1);
     if((clockwork||move==='reeds')&&b8%2&&beat===12)
       still('glass',mid+12,2.4,.048,1);
-    if(beat%2===0&&!slow){
-      const n=[lo,mid,hi,top,hi,mid,lo,mid][beat/2];
-      war('pluck',n+12,1.55,.085,1);
-      hit('B','tick',beat%4 ? .049:.028,beat%4?1.08:.95,1);
+    if(ending&&beat>=12&&beat%2===0)still('glass',beat===12?top+12:hi+12,1.5,.053,1);
+
+    // The charge. Change the gait every two bars. The low strings canter
+    // long-short-short against the high strings' short-short-long reply.
+    const blast=move==='surge'||move==='gallop'||home;
+    const rally=b8===3||ending,breaks=ending&&beat>=12;
+    const lift=move==='arc'||fugue||move==='reeds',space=move==='quiet'&&b8<4;
+    // The snare flips to double time on alternate phrases. Lead-in
+    // flams hand the metre back to the original march in the bridge.
+    const charge=blast||clockwork||fugue||(!slow&&b8>3);
+    const p=beat%4,half=beat%8,group=beat>>2;
+    const drum=(...a)=>hit('B',...a);
+    if(lead){
+      const [n,d]=lead;
+      war(lift?'viol':space?'horn':'bugle',n,d*(d<3?.78:.93),lift?.212:.221);
+      war(lift?'bugle':'horn',n-12,d*.83,lift?.135:.126,-1,.006);
+      if(!space&&(blast||d>=3))war('pulse',n+(n<70?12:0),Math.min(3.2,d*.83),.065,1,.009);
     }
-    if(beat===4||beat===12){
-      hit('B','snare',slow ? .083:.182);
-      if(!slow)hit('B','snare',.082,1.15,-1,.026);
+    if(!beat){
+      war('viol',mid,blast?5.2:10.8,.067,1);
+      war('fiddle',hi,blast?6:11.5,.061,-1);
+      if(!b8||b8===4&&!space)drum('cym',b8?.087:.137,b8?1.26:.95,1);
+      if(!b8)drum('tom',.19,.88);
     }
-    if([0,6,8,14].includes(beat))hit('B','kick',.221);
-    if(!slow&&!home){
-      if(beat===7||beat===15)hit('B','snare',.066,1.34,1);
-      if(beat===2||beat===10)hit('B','tom',.081,1.52,-1);
-      if([0,3,6,8,11,14].includes(beat))war('fiddle',beat%8===3?mid:lo,1.45,.113,-1);
-      if(surge&&[0,4,8,12].includes(beat))war('flute',[hi,top,mid,hi][beat/4]+12,3.8,.061,1,.02);
-      if(fugue&&[2,6,10,14].includes(beat))war('viol',mid,2.24,.088,1);
+    // Snap to the next root on the last pickup. Do not rely on an open
+    // fifth in diminished or inverted chords.
+    const next=score.chords[(bar+1)%score.chords.length][0];
+    const anchor=(note)=>note-root>15?note-12:note;
+    const stride=space?[0,3,6,8,10,12,14]:b8%4<2?[0,2,3,4,6,7,8,10,11,12,14,15]:
+      [0,1,2,4,5,6,8,10,11,12,13,14];
+    if(stride.includes(beat)&&(!breaks||beat%2===0)){
+      const n=beat===15?next+12:!p?root:p===2?anchor(group%2?mid:lo):root+12;
+      war('bow',n,p? .81:1.46,p?.177:.216,p? -1:0);
+      if(!p||half===6)war('sub',p?root+12:root,p?1.1:1.72,p?.139:.182);
     }
-    if((beat===3||beat===11)&&!slow){
-      war('horn',lo,1.5,.086,-1);
-      war('horn',mid,1.5,.064,1);
-      hit('B','tom',.117,beat===3?1.26:1.05);
+    if(!breaks&&!space){
+      // A rising call in bars 1 and 3, then an answering descent. The
+      // harmony in the relaxed middle eight moves to the lower register.
+      if(p===2||p===(b8%4<2?1:3)||blast&&p===0){
+        const run=b8%2?[hi,mid,hi,mid,lo,mid,hi,lo]:[lo,mid,hi,mid,lo,hi,mid,hi];
+        const n=run[(2*group+(p===2?1:0))%8];
+        war('bow',n+(lift||blast?12:0),p===2?1.14:.79,p===2?.119:.084,1,.004);
+      }
+      const call=blast?[0,3,6,10,12,15]:lift?[2,6,9,12,14]:[0,3,6,10,14];
+      if(call.includes(beat)){
+        const n=beat<8?(half===3?mid:lo):(b8%2?mid:hi);
+        war('brass',n,half===6?1.72:1.22,.128,-1);
+        if(half===6||!half)war('horn',n===lo?mid:lo,1.52,.11,1);
+      }
     }
-    if(ending&&beat>=12){
-      hit('B',beat%2?'snare':'tom',.079+(beat-12)*.013,1.4-(beat-12)*.16,beat%2?1:-1);
-      if(beat%2===0)still('glass',beat===12?top+12:hi+12,1.5,.053,1);
+    // Bass drum under the stride, field snare on the backbeat. A kit fill
+    // replaces the running line every eight bars, then a short breath.
+    if(!breaks){
+      if((charge?[0,3,4,7,8,11,12,13]:space?[0,6,8,11]:[0,3,6,8,11,14]).includes(beat))
+        drum('kick',!half?.262:.212,half?1.16:1);
+      if(charge?p===2:half===4){
+        drum('field',.264,beat<8?1.06:.97);
+        drum('snare',.102,1.23,-1,.019);
+      }else if(half===7||rally&&half===5)drum('field',.085,1.33,1);
+      if(p===(charge?1:2))drum('tick',.083,group%2?1.22:.94,1);
+      if(charge&&p===3)drum('tick',.067,1.12,-1);
+      if(half===(charge?3:2)||half===(charge?4:6)&&!space)
+        drum('tom',half<4?.134:.188,half<4?1.67:1.08,-1);
+      if(charge&&half===4&&b8%2===0)drum('cym',.053,1.75,1);
+      if(beat===15&&b8===3)drum('field',.124,1.42,-1,q*.5);
+    }else{
+      const k=beat-12;
+      drum(k<2?'field':'tom',.144+k*.036,[1.15,1.27,1.45,.95][k],k%2?1:-1);
+      if(k<2)drum('field',.094,1.43-k*.19,1,q*.5);
+      const n=[lo,mid,hi,top][k];
+      war('brass',n,.73,.147,k%2?-1:1);
+      if(k===2)drum('kick',.208);
     }
   }
   function musicWant(){
@@ -482,21 +525,35 @@
     if(document.hidden||!(S.music>0))return;
     try{
       if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
-      if(actx.state==='suspended')actx.resume();
+      const audio=actx;
+      // Autoplay may leave resume() pending until the next trusted gesture.
+      // No running clock means no scheduling timer and no prequeued notes.
+      if(audio.state!=='running'){
+        if(audio.state==='suspended'||audio.state==='interrupted'){
+          audio.resume().then(()=>{
+            if(actx===audio&&audio.state==='running')musicStart();
+          }).catch(()=>{});
+        }
+        return;
+      }
       if(MUS.timer)return;
       musicInit();musicTick();
       MUS.timer=setInterval(()=>{
-        if(document.hidden)return;
+        if(document.hidden||actx!==audio||audio.state!=='running'){
+          clearInterval(MUS.timer);MUS.timer=0;return;
+        }
         musicTick();
         if(!(S.music>0)){clearInterval(MUS.timer);MUS.timer=0}
       },60);
     }catch(_){}
   }
-  for(const type of ['pointerdown','keydown'])document.addEventListener(type,musicStart,{capture:true});
+  // Touch input can grant user activation on release rather than press.
+  for(const type of ['pointerdown','pointerup','keydown','click'])document.addEventListener(type,e=>{
+    if(!MUS.timer&&!e.target?.closest?.('#yd-title-music'))musicStart();
+  },{capture:true});
   document.addEventListener('visibilitychange',()=>{
-    if(!actx)return;
     if(document.hidden){
       clearInterval(MUS.timer);MUS.timer=0;
-      actx.suspend().catch(()=>{});
+      if(actx)actx.suspend().catch(()=>{});
     }else if(S.music>0)musicStart();
   });

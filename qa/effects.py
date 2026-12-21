@@ -138,6 +138,8 @@ def test(output=None):
         file.write_text(GAME.read_text().replace(HOOK, SETUP+CHECK+HOOK))
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
         page=browser.new_page(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)
+        # Keep the live title conductor out of the offline render graph.
+        page.add_init_script("localStorage.setItem('yatd12-settings',JSON.stringify({music:0}))")
         page.add_init_script('window.requestAnimationFrame=()=>0')
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))

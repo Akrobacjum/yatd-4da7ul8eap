@@ -32,36 +32,21 @@
       if(hint){hint.setAttribute('role','status');hint.textContent=msg}
     };
     function popup(){
-      const pop=el('div','yd-pop');
-      pop.setAttribute('role','tooltip');
-      const badge=el('small'),text=el('span','tx');
+      if(owned)return ydDeckTip(b,id,k);
       if(rune){
         const level=run.famLv[id]||0;
-        badge.textContent=L('Runa rodu ','Family rune ')+level+' → '+(level+1)+' · '+runePrice(level)+L(' Esencji',' Essence');
-        text.textContent=ydRuneBindingText(id);
-        const group=f.items.filter(t=>ITEMS[t]&&onbOk(t)).map(t=>ITEMS[t].name);
-        text.append(el('em','',group.join(', ')),el('em','',L('Od razu, bez miejsca w talii.','Instant. Uses no deck slot.')));
-      }else{
-        const cost=gift||run.freePicks>0?L('gratis','free'):priceOf(u)+L(' Esencji',' Essence');
-        badge.textContent=owned?(k==='s'?L('Schowek · nieaktywna','Stash · inactive'):L('W talii','In deck')):kindShort(u)+' · '+cost;
-        text.textContent=u.text;
-        if(!owned&&fuses(u)||owned&&isFused(id))text.append(el('em','',fuseText(u)));
-        if(owned&&!isGift(id))text.append(el('em','',L('Na sklep · sprzedaż +','Drop on shop · sell +')+sellFor(id)+L(' Esencji',' Essence')));
-        if(owned&&u.grows)text.append(el('em','',L('Zebrano ','Collected ')+(run.stacks[id]||0)));
-        if(k==='d'&&['copyist','soulmirror'].includes(id)){
-          const t=copyTarget(id);text.append(el('em','',t?L('Kopiuje · ','Copies · ')+cardName(t):L('Nic nie kopiuje','No copy target')));
-        }
-        if(owned&&isGift(id))text.append(el('em','',L('Dar serca pozostaje w talii.','Heart gifts stay in the deck.')));
-        if(!owned){
-          const fit=cardFit(u);
-          if(fit)text.append(el('em',fit.ok?'':'caution',fit.text));
-          if(!gift&&!run.freePicks&&fl.essence<priceOf(u))text.append(el('em','caution',L('Za mało Esencji','Not enough Essence')));
-        }
+        const badge=L('Runa rodu ','Family rune ')+level+' → '+(level+1)+' · '+runePrice(level)+L(' Esencji',' Essence');
+        return ydCardTip(b,id,{rune,badge,extra:text=>{
+          const group=f.items.filter(t=>ITEMS[t]&&onbOk(t)).map(t=>ITEMS[t].name);
+          text.append(el('em','',group.join(', ')),el('em','',L('Od razu, bez miejsca w talii.','Instant. Uses no deck slot.')));
+        }});
       }
-      ydBindingTip(text,binding);
-      pop.append(badge,el('b','',name),text);
-      document.body.append(pop);
-      return pop;
+      const cost=gift||run.freePicks>0?L('gratis','free'):priceOf(u)+L(' Esencji',' Essence');
+      return ydCardTip(b,id,{fused:fuses(u),badge:kindShort(u)+' · '+cost,extra:text=>{
+        const fit=cardFit(u);
+        if(fit)text.append(el('em',fit.ok?'':'caution',fit.text));
+        if(!gift&&!run.freePicks&&fl.essence<priceOf(u))text.append(el('em','caution',L('Za mało Esencji','Not enough Essence')));
+      }});
     }
     function commit(zone,target=-1){
       if(!active()||!zone)return false;
@@ -114,20 +99,11 @@
       const home=slots(),zones=[...home.querySelectorAll('[data-zone]')];
       const sale=owned&&!isGift(id)?card.querySelector('.offers.cards'):null;
       const pop=popup(),hint=card.querySelector('.shop-hint span'),oldHint=hint.textContent;
-      const width=pop.offsetWidth,height=pop.offsetHeight;
       const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
       const reduced=reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
       let ghost,zone,target,dragging=false,raf=0,ended=false;
       let x=sx,y=sy,gx=sx,gy=sy,tilt=0,prev=0;
       const w=clamp(Math.min(innerHeight*.241,innerWidth*.24),56,130),h=w*1.4;
-      function placePopup(){
-        const wide=innerWidth>innerHeight;
-        let px=wide?(x>innerWidth/2?10:innerWidth-width-10):x-width*.5;
-        let py=wide?(innerHeight-height)*.46:(y>height+65?y-height-56:y+46);
-        if(dragging){py=12;px=x>innerWidth/2?8:innerWidth-width-8}
-        pop.style.left=clamp(px,6,innerWidth-width-6)+'px';
-        pop.style.top=clamp(py,6,innerHeight-height-6)+'px';
-      }
       function follow(ms){
         if(ended||!ghost)return;
         const dt=prev?Math.min(48,ms-prev):16;prev=ms;
@@ -169,7 +145,7 @@
         if(!dragging&&Math.hypot(x-sx,y-sy)<7)return;
         if(!dragging){
           if(owned&&!sale)return;
-          dragging=true;makeGhost();
+          dragging=true;b.classList.add('is-carried');makeGhost();
           if(sale)ydPriceTarget(sale,id);
           pop.hidden=true;
           say(owned?L('Na oferty, by sprzedać. Na kartę, by zamienić.','Drop on offers to sell or on a card to swap.'):rune||gift||u.kind!=='card'||fuses(u)?L('Upuść na talię.','Drop on your deck.'):L('Upuść na talię lub schowek.','Drop on deck or stash.'));
@@ -183,7 +159,7 @@
         ended=true;clearTimeout(timer);cancelAnimationFrame(raf);
         const dest=zone,index=target?Number(target.dataset.ci):-1;
         if(sale)ydPriceTarget(sale,null);
-        mark(null,null);pop.remove();b.classList.remove('is-held');
+        mark(null,null);pop.remove();b.classList.remove('is-held','is-carried');
         if(hint.isConnected)hint.textContent=oldHint;
         ydLift=null;ctl.abort();
         const ok=drop&&!!dest&&commit(dest,index);
@@ -198,8 +174,8 @@
       }
       const ctl=new AbortController(),cancel=()=>finish(false);
       const listen=(target,type,fn)=>target.addEventListener(type,fn,{capture:true,passive:false,signal:ctl.signal});
-      const timer=setTimeout(()=>{b.classList.add('is-held')},210);
-      ydLift={cancel};placePopup();
+      const timer=setTimeout(()=>{b.classList.add('is-held');if(!pop.hidden)ydPlaceCardTip(pop,b)},210);
+      ydLift={cancel};
       listen(window,'blur',e=>{if(e.target===window)cancel()});listen(window,'resize',cancel);
       listen(document,'visibilitychange',cancel);
       listen(window,'pointerdown',cancel);

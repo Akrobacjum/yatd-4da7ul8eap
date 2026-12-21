@@ -1,4 +1,4 @@
-# You Are the Dungeon na Androidzie
+# Dungeon Overlord na Androidzie
 
 Lokalne wydanie testowe ma identyfikator `pl.akrobacjum.yatd.preview`. Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Aplikacja zawiera cały plik gry w APK. Nie żąda dostępu do internetu. Jedynym zadeklarowanym uprawnieniem jest obsługa wibracji.
 

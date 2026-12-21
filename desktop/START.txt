@@ -1,4 +1,4 @@
-YOU ARE THE DUNGEON   /   Windows x64   /   Playtest
+DUNGEON OVERLORD   /   Windows x64   /   Playtest
 
 PL
 Rozpakuj cały folder, a następnie uruchom YATD.exe.

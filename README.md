@@ -1,4 +1,4 @@
-# You Are the Dungeon 1.35.0 Preview
+# Dungeon Overlord 1.35.1 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -73,6 +73,21 @@ Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruch
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
 
+## Edycja 1.35.1
+
+Gra nosi teraz nazwę Dungeon Overlord. Adres strony, identyfikatory instalacji i klucze zapisu zostały zachowane. Nazwy techniczne pakietów oraz starsze wydania w archiwum zachowują poprzednie oznaczenia.
+
+- Biuro ma 25 komnat w rzucie lochu. Podłogi, mury, drzwi, wyposażenie, postumenty i modele eksponatów korzystają z geometrii izometrycznej. Na Canvasie bryły są składane z animowanymi postaciami pixel art. Łuki i bliższe skrzydła drzwi przesłaniają przechodniów. Przy progu bok posadzki kończy się zgodnie z kątem mostu. Podczas przejścia kamera pokazuje przyciemnione sąsiednie pokoje z nieprzezroczystymi drzwiami. Trasy omijają gablotę z kolcami. W gablotach są miniatury renderowane z modeli gry, a nie z atlasu ikon.
+- Po przytrzymaniu kafelka potwora zobaczysz wśród tagów w opisie jego sposób poruszania się. Posterunek broni pola, Patrol porusza się po komnacie, a Pościg może podążyć za tropem przez przejście. Stałe etykiety kafelków zachowują poprzednią treść.
+- Narzędzie Rozbuduj ma wspólną, pikselową ikonę muru ze złotą strzałką w pasku i na planie lochu. Zbyt drogie rozbudowy są przygaszone. Wybrany kafelek przesuwa się w całości do widocznej części paska.
+- Dziesięć klas bohaterów ma stroje zależne od klasy, ekwipunku i poziomu. Sylwetka zmienia się przy awansach na poziom 3, 6, 10, 15 i 20. Czempion i bohater z przepowiedni mają osobne warianty. Ten sam ubiór widać na mapie, w portrecie oraz po upadku.
+- Muzyka tytułowa jest domyślnie włączona. Jeśli przeglądarka wymaga gestu, odtwarzanie rusza po interakcji. Gra pamięta wyciszenie. Nowa aranżacja fali ma dęte, krótkie pociągnięcia smyczków i werbel przechodzący w podwójny rytm. Oba warianty lochu zachowują melodię, 124 BPM i 128 taktów.
+- Przytrzymanie karty pokazuje wspólny dymek z ilustracją przy karcie. Przeciąganie nadal służy do kupna, porządkowania i sprzedaży.
+
+Kontrolę po zbudowaniu gry opisują testy w katalogu `qa`, m.in. `office_models.py`, `office_doors.py`, `movement_tags.py`, `hero_levels.py`, `title_music.py` i `score.py`.
+
+Finał runu pokazuje przyczynę wyniku, zdobyte korony, rangę, statystyki i najskuteczniejsze elementy obrony. Na wykresie można wybrać falę. Szczegóły zawierają pełny przebieg, karty, zlecenia i rekordy. Przycisk Wstecz lub Escape wraca ze szczegółów do wyniku, a z wyniku do biura. Eksport raportu pozostaje przy wybranym zapisie w Kronice. Test końcówek w obu językach jest w `qa/finale.py`.
+
 ## Edycja 1.35.0
 
 - Ciała bohaterów zostają w lochu do końca fali. Odkrycie ciała wywołuje strach. Świadek nie otrzymuje drugiego wstrząsu za ten sam zgon. Wcześniejsza wieść osłabia reakcję. Po ostatnim zabójstwie kamera pozostaje na miejscu aż do zamknięcia podsumowania.
@@ -116,7 +131,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 90 wcześniejszych wydań, od v1 do 1.34.1. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 91 wcześniejszych wydań, od v1 do 1.35.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

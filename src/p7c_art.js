@@ -417,8 +417,10 @@
       P.rect(x - 5, y - 18, 10, 12, C.st4).rect(x - 5, y - 18, 10, 1, C.st1);
       P.after(() => { P.g.save(); P.g.setLineDash([2, 2]); P.g.strokeStyle = 'rgba(190,160,255,0.95)'; P.g.lineWidth = 1; P.g.strokeRect(x - 5.5, y - 18.5, 11, 13); P.g.restore(); P.txt('?', x + 10, y - 20, '#d9c4ff', 11); });
     };
-    EL.expand = (P, x, y) => {
-      P.after(() => { P.g.setLineDash([2, 2]); P.g.strokeStyle = C.gold; P.g.lineWidth = 1; P.g.strokeRect(x - 14.5, y - 21.5, 29, 20); P.g.setLineDash([]); P.path([x - 4, y - 11, x + 22, y - 11], C.goldHi, 1.6); P.poly([x + 21, y - 15, x + 27, y - 11, x + 21, y - 7], C.goldHi); P.txt('+1', x - 8, y - 12, C.goldHi, 9); });
+    EL.expand = (P,x,y) => {
+      P.g.save();P.g.imageSmoothingEnabled=false;
+      P.g.drawImage(ydExpansionIcon(),Math.round(x)-16,Math.round(y)-31);
+      P.g.restore();
     };
     EL.demolish = (P, x, y) => {
       P.shadow(x, y, 14, 3);
@@ -530,7 +532,7 @@
       const fg=ART.pic(64,32),f=fg.g;
       const actor=!!MONSTERS[subject],size=room?26:32;
       // Preserve high contrast on faces, teeth and the wooden handles.
-      f.imageSmoothingEnabled=!actor;
+      f.imageSmoothingEnabled=!actor&&type!=='expand';
       if(actor&&!room) {
         const floating=/^(bats|spider|tracker|rats)$/.test(type);
         const y=type==='hound'?-3:floating?-7:/^(demon|lich|imp|siren|ghost)$/.test(type)?3:-2;

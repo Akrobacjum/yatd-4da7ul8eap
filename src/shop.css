@@ -181,7 +181,10 @@
 }
 :is(#card.market,#tray.yd-hand) .slot .vacant::after { transform:rotate(-45deg) }
 #card.market .slots .slot.is-held,#card.market .offers.cards .ccard.is-held {
-  opacity:.32;cursor:grabbing;box-shadow:none;
+  opacity:.92;cursor:grabbing;outline:2px solid #efc47e;outline-offset:-2px;
+}
+#card.market .slots .slot.is-carried,#card.market .offers.cards .ccard.is-carried {
+  opacity:.32;cursor:grabbing;box-shadow:none;outline:none;
 }
 #card.market .slots :is(.slot,[data-zone]).is-target {
   border-color:#ffdf9a;box-shadow:inset 0 0 0 2px #deaa64,0 0 11px #dca35e66;

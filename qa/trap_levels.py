@@ -28,7 +28,7 @@ window.tierSheet=async buildings=>{
   const rect=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)};
   const warm='#d9ad70',white='#ebe5d6',pale='#b4c2cf',mid='#252c37';
   rect(0,0,c.width,c.height,'#080c12');
-  txt(45,36,'YOU ARE THE DUNGEON',21,warm,false,'"Alegreya Sans"',700);
+  txt(45,36,'DUNGEON OVERLORD',21,warm,false,'"Alegreya Sans"',700);
   txt(44,94,buildings?'Budowle i przynęta':'Pułapki',55,white,false,'"Grenze Gotisch"',600);
   txt(buildings?526:320,84,buildings?'Wygląd zależy od poziomu pomieszczenia.':'Trzeci poziom ma dwie ścieżki rozwoju. Nazwy specjalizacji znajdziesz pod modelami.',21,pale);
   const thumbnails={};

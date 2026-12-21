@@ -100,11 +100,6 @@ window.renderCue = async ([scene,hz,exportPCM]) => {
   return {bars:count/bar,frames,duration:frames/hz,rms:Math.sqrt(sum/(frames*2)),
     peak,minBar,notes,...(mix?{changes}:{edge,restartError})};
 };
-window.downloadPCM=()=>{
-  const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([window.pcm],{type:'application/octet-stream'}));
-  link.download='score.pcm';link.click();window.pcm=null;
-};
 window.verifyConductor=()=>{
   userStarted=false;ydLaunched=false;modalKind='start';if(musicWant()!=='title')throw Error('title');
   ydLaunched=true;if(musicWant()!=='office')throw Error('office');
@@ -122,17 +117,21 @@ window.verifyConductor=()=>{
 """
 
 def export_wav(page,path,hz,frames):
-    # A browser-local Blob avoids serialising tens of MB of floats or base64
-    # through Playwright. No listening socket or external requests are needed.
-    with page.expect_download() as download:
-        page.evaluate('downloadPCM()')
-    data=download.value.path()
-    assert data.stat().st_size==4*frames
-    with data.open('rb') as source, wave.open(str(path),'wb') as out:
+    # Some bundled headless builds cancel blob downloads on file origins.
+    # Bounded pieces keep the test independent of browser download policies.
+    import base64
+    with wave.open(str(path),'wb') as out:
         out.setparams((2,2,hz,frames,'NONE','NONE'))
-        while block:=source.read(1<<20):
-            out.writeframesraw(block)
-    download.value.delete()
+        for offset in range(0,frames*4,1<<20):
+            part=page.evaluate("""offset=>{
+              const data=new Uint8Array(window.pcm.buffer).subarray(offset,offset+1048576);
+              let text="";
+              for(let i=0;i<data.length;i+=32768)text+=String.fromCharCode(...data.subarray(i,i+32768));
+              return btoa(text);
+            }""",offset)
+            out.writeframesraw(base64.b64decode(part))
+    page.evaluate('window.pcm=null')
+
 
 def test():
     game = (ROOT/'index.html').read_text(encoding='utf8')
@@ -145,6 +144,8 @@ def test():
         file.write_text(game.replace(HOOK,CHECK+HOOK),encoding='utf8')
         b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
         page=b.new_page()
+        # Keep the live title conductor out of the offline render graph.
+        page.add_init_script("localStorage.setItem('yatd12-settings',JSON.stringify({music:0}))")
         errs=[]
         page.on('pageerror',lambda e: errs.append(str(e)))
         page.goto(file.as_uri())
