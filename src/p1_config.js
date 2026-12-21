@@ -271,7 +271,7 @@
   const isLoot = t => !!LOOT_KIND[t];
   const RARITY_NAME = L(['', 'zwykły', 'rzadki', 'legendarny'], ['', 'common', 'rare', 'legendary']);
   const RARITY_COLOR = ['#f2b94b', '#f2b94b', '#6fb7ff', '#ff8a3c'];
-  const LOOT_COLOR = { loot: '#f2b94b', lpotion: '#8be38f', loot2: '#6fb7ff', loot3: '#ff8a3c', lcursed: '#b48cff', bait: '#f2b94b' };
+  const LOOT_COLOR = { loot: '#f2b94b', lpotion: '#ff8791', loot2: '#6fb7ff', loot3: '#ff8a3c', lcursed: '#b48cff', bait: '#f2b94b' };
   const SIZE_BONUS = 0.05;   // Rozległość lochu: +0,05 greed for every room over 5 (v14: everything global is greed)
   const DISARMABLE = { alarmplate: 1, returngate: 1, spikes: 1, web: 1, trapdoor: 1, cage: 1, gate: 1, arrows: 1, fire: 1, powder: 1, decoy: 1, creak: 1, coffin: 1, musicbox: 1, pendulum: 1, snare: 1, miasma: 1, oilslick: 1, bolt: 1, flood: 1, falsedoor: 1, tar: 1 };
   // Counter-buildings: placed between waves on a room floor, take a slot, one of each kind per room.
@@ -741,7 +741,7 @@
   const GEAR_POOL = ['charm', 'amulet', 'boots', 'bomb', 'weapon', 'armor'];
   // Powers have a few uses per wave (better ones more) and a cooldown between them: the hero has to pick his moments.
   function powerCharges(t, r) { return t === 'boots' ? 2 + Math.floor(r / 3) : (t === 'charm' || t === 'amulet') ? 1 + Math.floor(r / 3) : undefined; }
-  const ITEM_COLOR = { potion: '#8be38f', charm: '#7fb8ff', amulet: '#c3b2ff', boots: '#e8c27a', bomb: '#ff9a3c', weapon: '#d9dbe6', armor: '#9aa3b8', lantern: '#ffe08a', crowbar: '#b8b0a0' };   // 1.20: the tools
+  const ITEM_COLOR = { potion: LOOT_COLOR.lpotion, charm: '#7fb8ff', amulet: '#c3b2ff', boots: '#e8c27a', bomb: '#ff9a3c', weapon: '#d9dbe6', armor: '#9aa3b8', lantern: '#ffe08a', crowbar: '#b8b0a0' };   // 1.20: the tools
   // Polish needs the adjective to agree with the item: rzadki talizman, rzadka mikstura, rzadkie buty (and "mam rzadką miksturę").
   const ADJ = PL ? { m: ['', 'zwykły', 'rzadki', 'legendarny'], f: ['', 'zwykła', 'rzadka', 'legendarna'], pl: ['', 'zwykłe', 'rzadkie', 'legendarne'], fAcc: ['', 'zwykłą', 'rzadką', 'legendarną'] }
     : { m: ['', 'common', 'rare', 'legendary'], f: ['', 'common', 'rare', 'legendary'], pl: ['', 'common', 'rare', 'legendary'], fAcc: ['', 'common', 'rare', 'legendary'] };   // 1.27: English has one form

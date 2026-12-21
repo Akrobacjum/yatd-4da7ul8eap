@@ -68,9 +68,8 @@
     const block=label=>{const box=el('section','rf-box');box.append(el('h3','',label));return box};
     const recordRow=(name,value)=>{const row=el('div','rf-line');row.append(el('span','',name),el('b','',value));return row};
     function defenseRow([id,n]){
-      const row=el('div','rf-defender'),face=el('canvas'),bar=el('i');
-      face.width=face.height=64;face.setAttribute('aria-hidden','true');
-      ydExhibit(face.getContext('2d'),id,32,32,63);
+      const row=el('div','rf-defender'),face=ydProjectIcon(id),bar=el('i');
+      face.setAttribute('aria-hidden','true');
       bar.style.width=Math.max(2,100*n/best[0][1])+'%';
       const text=el('div');text.append(el('span','',ITEMS[id].name),bar);
       row.append(face,text,el('b','',Math.round(n)));return row;

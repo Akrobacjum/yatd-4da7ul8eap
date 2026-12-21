@@ -13,18 +13,19 @@
     }catch(_){return ''}
   }
   let pendingTest=Promise.resolve(), lastTransfer='';
+  function ydSetSharing(on){
+    if(!ydPublicTests() || !!sharingSession()===on)return;
+    localStorage.setItem(ydSharingKey,on?crypto.randomUUID():'off');
+    if(!on && run){delete run.officeAtStart;delete run.reportConsent}
+    ydClearTelemetry();lastTransfer='';
+  }
   function reportSettings(card){
     if(!ydPublicTests())return;
     const desc=L('Autor otrzymuje na Dysk Google wyniki, zdarzenia, ekwipunek, układ lochu, stan biura, waluty, odkrycia, zlecenia, wybory i wydajność. Bez nicku i identyfikatora urządzenia. Wyłączenie zatrzymuje dalsze wysyłki. Ponowne włączenie dotyczy nowych gier.',
       'The author receives scores, events, equipment, dungeon layout, office progress, currencies, unlocks, contracts, choices and performance via Google Drive. No nickname or device ID. Turning off stops further transfers. Re-enabling applies to new runs.');
     const toggle=btn('','',desc,()=>{
       try{
-        if(sharingSession()){
-          localStorage.setItem(ydSharingKey,'off');
-          if(run){delete run.officeAtStart;delete run.reportConsent}
-        }
-        else localStorage.setItem(ydSharingKey,crypto.randomUUID());
-        ydClearTelemetry();lastTransfer='';show();
+        ydSetSharing(!sharingSession());show();
       }catch(_){note.textContent=L('Nie udało się zmienić ustawienia.', 'Could not change setting.')}
     });
     toggle.id='yd-share-tests';

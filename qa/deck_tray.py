@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.set_default_timeout(5000)
   p.goto(path.as_uri())
   p.locator('#yd-start').click()
+  p.locator('#yd-welcome-go').click()
   if p.locator('#yd-skip-intro').count():p.locator('#yd-skip-intro').click()
   p.locator('#of-study').click();p.locator('#yd-setup').click();p.locator('#yd-begin').click()
   p.evaluate('cardsQA.arrange(5)');p.wait_for_timeout(500)

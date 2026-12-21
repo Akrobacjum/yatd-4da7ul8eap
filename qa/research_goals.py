@@ -79,6 +79,7 @@ def check():
         for lang in ['pl','en']:
             errors=[]
             p=b.new_page(locale=lang,viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)
+            p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
             p.on('pageerror',lambda e:errors.append(e.stack))
             p.set_default_timeout(6000)
             p.goto(path.as_uri())
@@ -91,7 +92,7 @@ def check():
                 if os.getenv('YATD_SCREENSHOTS'):
                     p.screenshot(path=str(Path(os.environ['YATD_SCREENSHOTS'])/f'goal-{lang}-{name}.png'))
             count=p.evaluate('planner.checks()')
-            tap('yd-start');tap('yd-skip-intro');tap('yd-tech');tap('tech-goal');tap('goal-kit-chase')
+            tap('yd-start');tap('yd-welcome-go');tap('yd-skip-intro');tap('of-gallery');tap('of-research');tap('tech-goal');tap('goal-kit-chase')
             assert read()['goal']=='' and read()['coins']==58
             tap('goal-save')
             assert read()['goal']=='kit:chase' and read()['coins']==58
@@ -100,7 +101,9 @@ def check():
             p.reload();tap('yd-start')
             assert read()['goal']=='kit:chase' and '188' in p.inner_text('.of-goal')
             p.wait_for_timeout(400);shot('office')
-            tap('yd-tech');tap('tech-goal')
+            tap('of-den');tap('of-research')
+            assert p.locator('#tech-alarmplate').get_attribute('aria-pressed')=='true'
+            tap('tech-goal')
             for w,h in [(390,844),(844,390),(320,568),(568,320),(360,640),(768,1024),(1024,546),(1280,720)]:
                 p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(60)
                 assert p.locator('.goal-steps li').count()==8

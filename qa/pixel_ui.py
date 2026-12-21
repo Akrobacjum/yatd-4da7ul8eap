@@ -66,12 +66,16 @@ def run(folder=None):
                     p.wait_for_timeout(300)
                     p.screenshot(path=str(folder/f'{item}-{lang}-{w}.png'))
             tap('yd-start')
+            tap('yd-welcome-go')
             if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
             p.wait_for_selector('#yd-contracts')
             p.wait_for_timeout(250)
             snap('office')
-            buttons=p.evaluate("validateButtons('.of-dock button,#yd-tech,#of-build,#yd-exchange')")
-            assert set(buttons)=={'manual','jobs','store','pass','gear','study','tech','hammer'},buttons
+            buttons=p.evaluate("validateButtons('.of-dock button,#yd-exchange')")
+            assert set(buttons)=={'manual','jobs','store','pass','gear','study'},buttons
+            tap('of-gallery')
+            assert set(p.evaluate("validateButtons('#of-research,#of-halls')"))=={'tech','hammer'}
+            tap('of-map')
             tap('of-study')
             snap('study')
             assert len(p.evaluate("validateButtons('.of-expedition button,.of-return button')"))==5

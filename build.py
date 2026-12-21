@@ -20,14 +20,15 @@ window.YD={mode:'auto',demo:%s};
 js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','p7c_art.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])
 modules='\n'.join(read(x) for x in [
     'p9_meta.js','p9_combat.js','effects.js','p9_suspend.js','rooms.js','heartroom.js',
-    'level_art.js','trap_thumbs.js','monster_levels.js','hero_levels.js','characters.js','traps_art.js','office_mesh.js','office_models.js','office_door.js','office.js','career.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
-    'title.js','reports.js','tech.js','card_art.js','hand.js','drag.js','encounters.js','alarms.js','pursuit.js','wave_preview.js','telemetry.js','onboarding.js','release.js'])
+    'level_art.js','trap_thumbs.js','monster_levels.js','hero_levels.js','action_art.js','characters.js','traps_art.js','office_mesh.js','office_models.js','office_door.js','office.js','career.js','contracts.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
+    'title.js','reports.js','tech.js','card_art.js','hand.js','drag.js','encounters.js','alarms.js','pursuit.js','wave_preview.js','telemetry.js','onboarding.js','welcome.js','mechanics.js','reset.js','release.js'])
 if not demo and '--no-archive' not in sys.argv:
     modules+='\n'+read('archive.js')
     if '--pack-archive' in sys.argv and '--web' not in sys.argv:
         from archive_offline import archive_bundle
         modules+='\n'+archive_bundle(R/'archiwum')
 if '--web' in sys.argv: modules+='\n'+read('playtest.js')
+modules=modules.replace('WELCOME_ART_URL',data('welcome.webp','image/webp'))
 marker='  // An example dungeon sits behind'
 assert marker in js
 js=js.replace(marker,modules+'\n'+marker)

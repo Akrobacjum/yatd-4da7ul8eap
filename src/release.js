@@ -80,7 +80,7 @@
   function ydBook(card){
     const box=ydPane(card,'book',L('Księga lochu','Dungeon codex'));
     const tabs=el('div','yd-options yd-booktabs'),body=el('div','yd-scroll yd-index');
-    const sections=[L('Zasady','Rules'),L('Bohaterowie','Heroes'),L('Budowa','Build'),L('Karty','Cards'),L('Kronika','Records'),L('Statusy','Statuses')];
+    const sections=[L('Zasady','Rules'),L('Bohaterowie','Heroes'),L('Mechaniki','Mechanics'),L('Lore','Lore'),L('Kronika','Records'),L('Statusy','Statuses')];
     const filter=el('input','yd-query');filter.placeholder=L('Wyszukaj…','Search…');filter.setAttribute('aria-label',filter.placeholder);
     box.append(tabs,filter,body);
     const search=()=>{const q=filter.value.trim().toLowerCase();for(const line of body.children)line.hidden=!!q&&!line.textContent.toLowerCase().includes(q)};
@@ -91,10 +91,16 @@
       const t=el('div'),h=el('strong','',name);if(tag)h.append(el('small','',tag));t.append(h,el('div','',text));r.append(t);
     };
     function show(i){
-      body.replaceChildren();body.scrollTop=0;filter.value='';filter.hidden=i===0||i===4;
-      for(const [j,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(j===i));
+      body.replaceChildren();body.scrollTop=0;filter.value='';filter.hidden=i===0||i===4||i===3;
+      body.dataset.section=i;
+      for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.id==='section-'+i));
       if(i===0){
         const legacy=ydInExpedition() && !run.oneHeart;
+        row(L('Nakarm Serce','Feed the Heart'),L(
+          'Zatrzymaj bohaterów w lochu jak najdłużej. Zadawaj im jak najwięcej bólu i strachu, póki żyją. Każda kolejna rana i każdy przestrach dają Grozę, z której powstaje Esencja dla Serca.',
+          'Keep heroes alive in your dungeon for as long as you can. Inflict as much pain and fear as possible. Each new wound or scare earns Dread that becomes Essence for the Heart.'
+        ),ydPixelIcon('heart'));
+        row(L('Ból i strach','Pain and fear'),tormentRule());
         if(!legacy) row(L('Chroń Serce','Guard the Heart'),L('Przegrasz, jeśli bohater wyniesie Serce z lochu. Wystrasz lub zabij nosiciela przed wyjściem, a Serce wróci do komnaty. Przetrwaj ','You lose if a hero escapes with the Heart. Scare or kill the carrier before they escape to return the Heart to its chamber. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
         else row(L('Chroń Serce','Guard the Heart'),L('Każda udana kradzież kosztuje Serce 1 PŻ. Zastawiaj pułapki także na powrocie. Przetrwaj ','Each successful theft costs the Heart 1 HP. Trap their way back, too. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
         if(!legacy && !ydDemo) {
@@ -104,8 +110,7 @@
             'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the Heart does not repeat the alarm.'));
         }
         row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Dotknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
-        row(L('Karty','Cards'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów serca nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Heart gifts cannot be sold.'));
-        row(L('Ból i strach','Pain and fear'),tormentRule());
+        row(L('Zarządzanie talią','Managing your deck'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów serca nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Heart gifts cannot be sold.'));
         if (!legacy && !ydDemo) {
           row(L('Szyk przy wejściu','Entrance guard'),vanguardRule() + ' ' + vanguardStats());
           row(L('Udział Serca','The Heart’s share'),surplusRule());
@@ -114,7 +119,7 @@
           (legacy ? L('Jeśli zabraknie Esencji, Serce straci 1 PŻ.','Running short costs the Heart 1 HP.') : L('Jeśli nadal zabraknie Esencji, Serce umrze z głodu.','If that is not enough, the Heart will starve to death.')));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
         row(L('Biuro Złodupca','Overlord’s office'),L('Korony za obronę dostajesz po fali. Nagrody za zlecenia czekają w biurze, aż wybierzesz „Odbierz”. W biurze wydajesz je na stałe projekty. Zmiany zobaczysz w nowej grze. Esencja i karty zostają w bieżącym lochu.', 'Earn Crowns for defending waves. Tap “Claim” on completed contracts in the office. Spend them at the office. Purchases apply from your next run. Essence and cards last one run.'));
-        row(L('Rozbudowa','Expansion'),L('Pułapki i potwory zmieniają wygląd z każdym ulepszeniem. Na III poziomie wybierasz A lub B. Budowle, meble i skarby zmieniają się wraz z pomieszczeniem. Kamienie na posadzce oznaczają poziom rodziny.', 'Traps and monsters change with each upgrade. Choose A or B at level III. Buildings, furniture and treasure change with the room. Floor gems show the family level.'));
+        row(L('Ulepszenia','Upgrades'),L('Pułapki i potwory zmieniają wygląd z każdym ulepszeniem. Na III poziomie wybierasz A lub B. Budowle, meble i skarby zmieniają się wraz z pomieszczeniem. Kamienie na posadzce oznaczają poziom rodziny.', 'Traps and monsters change with each upgrade. Choose A or B at level III. Buildings, furniture and treasure change with the room. Floor gems show the family level.'));
         row(L('Zmęczenie','Fatigue'),L('Stuknij bohatera podczas najazdu. Sprawdź jego siły, zapasy i ciężar plecaka. Obciążony łupem bohater wolniej wraca do wyjścia.', 'Inspect a hero during a raid to see stamina, supplies and pack weight. Loot slows their return to the exit.'));
         ydModes.forEach(m=>row(m.name,m.desc));
         if(PC())row(L('Klawiatura','Keyboard'),L('WASD: mapa · Q/E: kategorie · 1–9: wybór · Enter: fala · P: pauza · F: przyspiesz · Esc: wróć','WASD: pan · Q/E: tabs · 1–9: select · Enter: wave · P: pause · F: speed up · Esc: back'));
@@ -125,17 +130,10 @@
           row(h.name[0],CLASS_SKILL[k]||L('Poszukiwacz przygód','Adventurer'),im,h.hp+' HP · '+h.dps+' DPS');
         });
       }else if(i===2){
-        for(const k of ITEM_ORDER){
-          const u=ITEMS[k];if(!u||!u.desc||!ydOwned(k))continue;
-          const img=el('img');img.alt='';img.src=ART.has(k)?ART.tile(k):ART.rune(FAMILY_OF[k])||'';
-          row(u.name,u.desc,img.getAttribute('src')?img:null,u.cost?u.cost+L(' Esencji',' Essence'):'');
-        }
+        ydCodexMechanics(row);
+        ydCodexSurvivors(row);
       }else if(i===3){
-        for(const u of UPGRADES)if(ydCardVisible(u)&&u.kind!=='unlock'){
-          const art=ART.cardImg(u.id);
-          row(u.name,u.text,art,u.rar==='l'?L('Legendarna','Legendary'):'');
-          if(art)ydInspectCard(art.parentElement,u.id,()=>({badge:RAR_NAME[u.rar]}));
-        }
+        ydCodexLore(row);
       }else if(i===5){
         row(L('Kolejność ma znaczenie','Order matters'),L('Woda po ogniu tworzy Parę. Ogień po wodzie zadaje połowę obrażeń. Bagno moczy na 4 s, rozbity tonik na 3,5 s, a Zalewnia na 8 s. Stuknij bohatera, by sprawdzić, ile czasu zostało.', 'Water after fire creates Steam. Fire after water deals half damage. A swamp soaks for 4 s, a thrown tonic for 3.5 s and a floodgate for 8 s. Tap a hero to see the time left.'));
         const sentence = s => s[0].toUpperCase()+s.slice(1)+'.';
@@ -170,7 +168,7 @@
         for(const [id,title,desc] of ydMilestones)row(title,desc,null,earned.has(id)?L('Zdobyte ✓','Earned ✓'):L('Do zdobycia','Locked'));
       }
     }
-    sections.forEach((s,i)=>ydButton(tabs,'section-'+i,s,()=>show(i)));show(0);
+    [0,2,3,1,5,4].forEach(i=>ydButton(tabs,'section-'+i,sections[i],()=>show(i)));show(0);
   }
   // The note follows the saved setting, including when autoplay is restricted.
   function ydTitleMusic(card) {
@@ -207,7 +205,7 @@
     userStarted=false;clearTimeout(saveTimer);ff=false;
     if(ydLaunched)return ydOffice(card);
     card.replaceChildren();card.dataset.page='title';card.scrollTop=0;
-    ydStageTitle(card);
+    const plateReady=ydStageTitle(card);
     const home=el('main','yd-home'),mark=el('h1','yd-mark');
     mark.setAttribute('aria-label','Dungeon Overlord');
     mark.append(el('span','','Dungeon'),' ',el('strong','','Overlord'));
@@ -217,17 +215,18 @@
       if(start.disabled||ydLaunched)return;
       goFullscreen();
       ydLaunched=true;
-      renderStart(card);ydGuideOffice(card);
+      ydWelcome(card,()=>{renderStart(card);ydGuideOffice(card)});
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.3':'PREVIEW   /   1.35.3'));
-    const img=new Image();
-    img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
-    Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.4':'PREVIEW   /   1.35.4'));
+    Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
   }
   window.yatdBack=()=>{
+    if($('#yd-reset-cancel')){$('#yd-reset-cancel').click();return true}
+    if($('#yd-welcome-go')){$('#yd-welcome-go').click();return true}
+    if($('#of-cancel-refresh')){$('#of-cancel-refresh').click();return true}
     if($('#yd-archive-back')){$('#yd-archive-back').click();return true}
     if(ydLift){ydCancelLift();return true}
     if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}
@@ -277,19 +276,12 @@
   }
 
   function ydPortrait(h) {
-    const size=144;
-    const c=el('canvas','yd-person');
-    c.width=Math.floor(size*.91); c.height=size;
-    const g=c.getContext('2d');
-    g.imageSmoothingEnabled=false;
     const cue=h.cueUntil>fl?.time?h.actionCue:null;
     const pose=({strike:'attack',cast:'cast',repair:'work',drink:'eat',help:'cast'})[cue]||'idle';
-    // Fit the leftward mantle and the tallest helms within the scout frame.
-    const wide=h.boss==='final'||h.lvl>=20;
-    if(typeof ydActor==='function')ydActor(g,h.type,c.width*(wide?.54:.51),size*.95,size*(wide?.585:.63),1,{
+    const c=ydDollPanel(h.type,{
       seed:h.id??h.lvl??2, level:h.lvl||1, boss:h.boss, female:!!h.female, inv:h.inv||[], tonics:h.tonics, rations:h.rations, t:.8, pose,light:.87,crystal:h.crystal
-    });
-    else g.drawImage(sprite(h.type,0,false,false),4,8,c.width-8,c.height-16);
+    },true);
+    c.className='yd-person';
     return c;
   }
   function ydInspect(card,h){

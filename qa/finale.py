@@ -112,6 +112,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
                 if OUT:
                     p.screenshot(path=str(Path(OUT)/f'{stage}-{lang}-{w}.png'))
         click('#yd-start')
+        click('#yd-welcome-go')
         if p.locator('#yd-skip-intro').is_visible():click('#yd-skip-intro')
         click('#of-study');click('#yd-setup');click('#yd-begin')
         for outcome in ['hunger','theft','demo','quit','win','endless','starved','empty']:

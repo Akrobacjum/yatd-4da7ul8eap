@@ -15,11 +15,14 @@ VIEWPORTS = [(320,568),(568,320),(390,844),(844,390)]
 FIXTURE = r"""
 window.testCareer=()=>{
   const p=ydReadProfile();
+  const prize=ydQuests(p,false).find(q=>q.ruby&&q.group==='torment');
+  p.career[prize.id]=prize.goal;
+  window.testPrize=()=>[prize.id,ydStore().coins,ydStore().premium];
   p.career.c_goblin=7;
   p.career.c_spider=4;
   p.claimed.push('c_archer');
   ydSaveProfile(p,false);
-  return ydQuests(p,false).map(q=>[q.id,q.group,q.done,q.progress]);
+  return ydQuests(p,false).map(q=>[q.id,q.group,q.done,q.progress,q.difficulty,q.ruby]);
 };
 window.testRaid=()=>{
   let seed=7110;
@@ -115,11 +118,11 @@ def run():
             p.add_init_script("Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined")
             p.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
             p.goto(file.as_uri());p.evaluate('document.fonts.ready')
-            p.tap('#yd-start');p.tap('#yd-skip-intro')
+            p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-skip-intro')
             jobs=p.evaluate('testCareer()')
             p.tap('#yd-contracts');p.tap('#of-quests')
-            assert len(jobs)==75 and len(set(q[0] for q in jobs))==75
-            group=p.locator('.of-career-bar select').first
+            assert len(jobs)>=300 and len(set(q[0] for q in jobs))==len(jobs)
+            levels=p.locator('.of-career-bar select').first
             state=p.locator('.of-career-bar select').last
             def shot(stage,w):
                 if OUT and lang=='pl':
@@ -132,15 +135,56 @@ def run():
                 assert not errors,errors
 
             def ids():
-                return p.locator('[data-career]').evaluate_all('nodes=>nodes.map(q=>q.dataset.career)')
+                cards=p.locator('[data-career]')
+                more=p.locator('.of-show-more')
+                while more.count():
+                    before=cards.count()
+                    assert before<len(jobs)
+                    more.evaluate('node=>node.click()')
+                    assert cards.count()>before
+                result=cards.evaluate_all('nodes=>nodes.map(q=>q.dataset.career)')
+                assert len(result)==len(set(result))
+                return result
 
-            for k in ['defense','monsters','traps','combos','chase','oddities','']:
-                group.select_option(k)
-                assert set(ids())=={q[0] for q in jobs if not k or k==q[1]}
-            group.select_option('monsters')
+            def group(k):
+                selector='#of-group-'+k
+                p.tap(selector)
+                assert p.locator(selector).get_attribute('aria-pressed')=='true'
+
+            groups=sorted(set(q[1] for q in jobs))
+            assert len(groups)>=12
+            assert p.locator('[data-career]').count()<len(jobs)
+            p.tap('.of-show-more')
+            assert set(ids())=={q[0] for q in jobs}
+            for k in groups:
+                group(k)
+                assert set(ids())=={q[0] for q in jobs if k==q[1]}
+            # The last category must remain visible after rotating a wide phone.
+            group('oddities')
+            for w,h in [(844,390),(320,568),(390,844)]:
+                p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(225)
+                check('category',w,'.of-rail [aria-pressed=true],.of-shift')
+            group('all')
+            for k in ['1','2','3','4','ruby']:
+                levels.select_option(k)
+                expected={q[0] for q in jobs if (q[5] if k=='ruby' else str(q[4])==k)}
+                assert expected and set(ids())==expected,k
+            prize,coins,gems=p.evaluate('testPrize()')
+            state.select_option('ready')
+            assert ids()==[prize]
+            claim=p.locator('.of-claim')
+            assert claim.locator('.of-gem').inner_text().strip()=='+1'
+            claim.tap()
+            p.locator('.of-reward-flight').first.wait_for(state='detached')
+            assert p.evaluate('testPrize()')==[prize,coins,gems+1]
+            state.select_option('done')
+            assert ids()==[prize]
+            levels.select_option('')
+            state.select_option('')
+            group('monsters')
             for k in ['started','todo','done','']:
                 state.select_option(k)
-                assert set(ids())=={i for i,g,d,v in jobs if g=='monsters' and
+                assert set(ids())=={i for i,g,d,v,_,_ in jobs if g=='monsters' and
                     {'started':v>0 and not d,'todo':not d,'done':d,'':True}[k]}
             assert ids()[0]=='c_goblin' and ids()[-1]=='c_archer'
             for w,h in VIEWPORTS:
@@ -150,14 +194,14 @@ def run():
                 shot('career',w)
             if OUT and lang=='pl':
                 for mode in ('oddities','combos','chase'):
-                    group.select_option(mode)
+                    group(mode)
                     p.set_viewport_size(dict(width=390,height=844));p.wait_for_timeout(250)
                     shot('career-'+mode,390)
-                group.select_option('monsters')
+                group('monsters')
             p.tap('#of-weekly')
-            assert not group.count()
+            assert not levels.count() and not p.locator('#of-group-monsters').count()
             p.tap('#of-quests')
-            assert group.input_value()=='monsters'
+            assert p.locator('#of-group-monsters').get_attribute('aria-pressed')=='true'
             p.tap('#yd-back')
             assert p.evaluate('testRaid()')[0] is None
             def act(stage):

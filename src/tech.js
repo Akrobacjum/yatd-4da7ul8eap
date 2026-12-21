@@ -1,11 +1,8 @@
   // The workshop and office inventory use the same portrait, pose and pixel grid.
   function ydProjectIcon(id) {
     const canvas=el('canvas');
-    canvas.width=canvas.height=96;
-    const ctx=canvas.getContext('2d');
-    ctx.imageSmoothingEnabled=false;
-    if(MONSTERS[id]) ydActor(ctx,id,48,88,79,1,{pose:'idle',seed:ART.hash(id),t:.35,light:1});
-    else ydExhibit(ctx,id,48,48,93);
+    canvas.width=canvas.height=YD_PORTRAIT_SIDE;
+    ydExhibit(canvas.getContext('2d'),id,canvas.width/2,canvas.height/2,canvas.width);
     return canvas;
   }
   function ydGoalName(id){

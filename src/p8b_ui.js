@@ -970,6 +970,7 @@
     ydFullControl(card);
     if(typeof reportSettings==='function')reportSettings(card);
     if(typeof ydArchiveSettings==='function')ydArchiveSettings(card);
+    ydResetSettings(card);
     if (/perf/.test(location.hash + location.search)) card.appendChild(btn('', L('Test wydajności', 'Performance test'), L('loch z fali 17 i licznik klatek; zastępuje obecny run', 'the wave-17 dungeon and a frame counter; replaces the current run'), () => { closeModal(); perfTest(); }));   // 1.28.0: the author's phone test (#perf)
     card.appendChild(el('p', 'note', L('Ustawienia zapisują się na tym urządzeniu.', 'Settings are saved on this device.')));
     const row = el('div', 'row');
@@ -2580,7 +2581,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.3', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.4', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

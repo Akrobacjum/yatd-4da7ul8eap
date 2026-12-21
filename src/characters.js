@@ -99,6 +99,14 @@
       box(c,x-r,y,r*2+1); box(c,x,y-r,1,2*r+1); box(0xfffce4,x,y);
     }
     function potion(x,y,c=0xdb4b59) {
+      if(c===0xdb4b59){
+        // Keep the health mark legible on a seven-pixel belt bottle.
+        box(ink,x-2,y-6,5,5);box(0xb67545,x-1,y-6,3,2);
+        box(0xb6c5dc,x-2,y-4,5,1);
+        oval(ink,x,y,3);oval(c,x,y,2);
+        box(0xfff1c7,x-1,y,3,1);box(0xfff1c7,x,y-1,1,3);
+        box(0xcfe3fa,x-2,y-2);return;
+      }
       oval(ink,x,y,3,3); box(B[2],x-1,y-5,3,3);
       oval(c,x,y,2,2); box(0xffeddb,x-1,y-1,1,2);
       box(L[3],x-1,y-6,3); box(0xffeddb,x+1,y+1);
@@ -129,14 +137,21 @@
     }
     // The bell hangs from the wrist. Its lip and clapper trail the hand
     // through the upswing, then cross on opposite beats of the ringing pose.
+    // Sample all species at the same twelve points on a cue. Coiling,
+    // release and follow-through overlap so a paw, wrist or wing can lag
+    // its body without keeping any per-actor state in the sprite cache.
+    const crouchArc=[0,.42,.89,1,.62,.18,0,0,0,0,0,0];
+    const springArc=[0,0,0,.08,.42,.86,1,.91,.63,.3,.08,0];
+    const sweepArc=[0,0,0,0,.08,.32,.72,1,.87,.51,.19,0];
     function drawBellkeeper(v,pose,phase,q,blink,beat) {
       const cloak=[colors.tide,colors.pine,colors.iris,V][v],skin=colors.moss;
       const sleep=pose==='sleep',sit=pose==='sit'||sleep||pose==='eat';
       const panic=pose==='panic',run=pose==='run'||panic,walk=run||pose==='walk';
       const strike=pose==='attack'?q:0, toll=pose==='cast'||pose==='cheer', lift=toll?q:0;
       const swing=sin(phase),stride=walk?(run?11:7)*swing:0;
-      const y=R((sit?15:0)+(walk?abs(stride)*-.38:swing)-lift*4+(pose==='hurt'?4:0));
-      const x=R((walk?run?5:2:0)+strike*7-lift*2-(pose==='hurt'?6:0));
+      const brace=toll?crouchArc[beat]:0, ringOut=toll?sweepArc[beat]:0;
+      const y=R((sit?15:0)+(walk?abs(stride)*-.38:swing)-lift*6+brace*10+(pose==='hurt'?4:0));
+      const x=R((walk?run?5:2:0)+strike*7-lift*4+brace*5+ringOut*7-(pose==='hurt'?6:0));
       const hx=x+(sleep?6:1),head=y+14+(sleep?7:pose==='work'?5:0);
       at();
       // Boots, flaring habit, satin lining, embroidered hem and stole.
@@ -157,7 +172,7 @@
       line(B[4],0,27,3,hem-2,2);line(V[2],2,39,7,39,2);line(V[2],4,37,5,44,2);
       box(L[1],-11,34,22,4);box(G[3],-1,34,6,3);box(L[0],0,35,3);
       // A censer chain attached to the sleeve. He snacks with his free hand.
-      const snack=pose==='eat', freeX=snack?6:-14-(walk?stride*.45:2),freeY=snack?22+swing*3:panic?9:35+2*swing;
+      const snack=pose==='eat', freeX=snack?6:-14-(walk?stride*.45:2)-9*lift,freeY=snack?22+swing*3:panic?9:35+2*swing-18*ringOut;
       link(cloak,-8,24,-15,29,6,5,1);link(cloak,-15,29,freeX,freeY,5,5,1);
       oval(skin[2],freeX,freeY,4,4);box(skin[4],freeX-2,freeY-2,3);
       if(!snack){
@@ -191,7 +206,7 @@
       at();
       const bx=x+21+R(8*strike+lift*6+(walk?stride*.35:0)), by=y+28-R(lift*29+strike*7+(sit?3:0));
       link(cloak,x+9,y+26,bx,by,6,5,1);
-      const tilt=(toll?sin(beat*1.6)*lift*8:walk?stride*.49:sin(phase)*1.5)+strike*8;
+      const tilt=(toll?sin(beat*1.35)*lift*10:walk?stride*.49:sin(phase)*1.5)+strike*8;
       const u=bx+tilt,k=by+20;
       line(G[1],bx,by-5,bx,by+9,4);line(G[3],bx,by-5,bx,by+7);
       oval(skin[2],bx,by,4,4);line(skin[4],bx-1,by-2,bx+2,by-2,2);
@@ -208,27 +223,252 @@
       }
       return {lean:x,chest:y+25,head,hx,bx:u,by:k};
     }
-    function drawBeast(t,v,pose,phase,q) {
+    // Membrane and finger bones share a moving wrist. The outer tips trail
+    // the upstroke. Fold the wing at the shoulder for rest and recoil.
+    function devilWing(x,y,d,bend,spread,small,p) {
+      at(x,y,d);
+      const u=R((small?19:22)+spread), v=R((small?-17:-21)+bend),
+        tip=u+(small?10:13), z=v+(small?25:33)-R(bend*.55);
+      poly(p[0],0,0,9,-7,u-4,v,u+1,v-2,tip-2,v+6,tip+3,z,
+        tip-5,z-5,u+2,z-4,u-1,z+4,u-6,z-1,4,10,0,17);
+      poly(p[1],1,2,u,v+2,tip-3,v+7,tip+1,z-3,tip-6,z-8,u,z-5,
+        u-2,z+1,u-6,z-4,9,7,3,11);
+      poly(p[2],u,v+2,u+5,v+6,tip,z-6,tip-7,z-11);
+      poly(p[2],u-1,v+2,u-5,z-6,8,7);
+      poly(p[3],u-1,v+4,u-6,z-10,11,0);
+      line(p[0],u,v,u-2,z+2,2);
+      line(p[2],u+1,v+2,u,z-4);
+      line(p[0],u,v,8,-4,4);line(p[0],9,-4,0,0,4);
+      line(p[3],u,v-1,8,-6,2);line(p[4],u,v-2,10,-8);
+      line(p[2],u+1,v,tip-2,v+6,2);line(p[3],tip-2,v+5,tip+3,z);
+      poly(B[2],u-2,v,u+1,v-6,u+2,v+1);line(B[4],u,v-1,u+1,v-5);
+    }
+
+    // An imp is a squat, airborne pickpocket. Its bent hocks, fingers, ears
+    // and tail move independently. No human armour, trousers or boots.
+    const impHide = [
+      [0x270f23,0x65182e,0xb63235,0xf75b38,0xffb347],
+      [0x2d0b26,0x76143c,0xb62454,0xf15457,0xffac60],
+      [0x300e1f,0x76202a,0xc34029,0xf77a32,0xffca69],
+      [0x280e27,0x65122f,0xad2442,0xf54c40,0xff9f47]
+    ];
+    function drawImp(v,pose,phase,q,blink,weak,beat){
+      const sit=pose==='sit', cheer=pose==='cheer', panic=pose==='panic', talk=pose==='talk';
+      const snatch=pose==='attack'||pose==='cast'||pose==='blink';
+      const coil=snatch?crouchArc[beat]:0, dive=snatch?springArc[beat]:0, tuck=snatch?sweepArc[beat]:0;
+      const p=impHide[v], sleep=pose==='sleep'||pose==='rest', hurt=pose==='hurt',
+        grab=pose==='attack'||pose==='cast', dart=pose==='blink', walk=/^(walk|run|panic)$/.test(pose),
+        eat=pose==='eat'||pose==='drink', aura=pose==='aura', w=sin(phase), b=cos(phase),
+        lean=R(dive*(dart?19:13)-coil*9-tuck*3+(walk?4:hurt?-8*q:0)),
+        chest=R(39+(sleep?8:sit?6:cheer?-8*q:panic?-7:weak?4:dart?-12*dive:walk?-4:0)+2*w+(hurt?5*q:0)-coil*8+4*dive-3*tuck),
+        waist=chest+7,hx=lean+7,head=chest-17+(sleep||eat?4:0)+R(b);
+      // A curling hook, with the barb pointing back toward the body.
+      for(const d of [1,-1])devilWing(lean-4,chest-7,d,sleep||sit?5+b:5*b-10*coil+7*tuck, sleep||sit?-7:4*w+6*coil-8*dive,true,plum);
+      at(lean-6,waist);
+      const tx=R(-34+w*2), ty=R(-4+b*3);
+      link(p,0,-1,-11,6,4,2,1);link(p,-11,6,-25,10,2,1.8,1);
+      link(p,-25,10,tx-3,ty+7,1.8,1.5,1);
+      line(p[2],tx-3,ty+7,tx,ty,3);line(p[4],tx-4,ty+5,tx-1,ty);
+      poly(p[1],tx-2,ty+2,tx+4,ty-4,tx+10,ty+4,tx+3,ty+2,tx+1,ty+6);
+      line(p[3],tx-1,ty,tx+4,ty-4,2);line(p[4],tx+4,ty-4,tx+9,ty+2);
+      at(lean,chest);
+      // High folded knees and long grasping toes.
+      for(const d of [1,-1]){
+        const u=d*10-5-7*dive+(sit?5:0),z=R(15+(walk?5*d*b:2*d*w)-(sleep||sit?8:0)-5*coil-6*dive);
+        link(p,-6,6,u+5,5+d,5,4,d===1?0:1);
+        link(p,u+5,5+d,u-2,z,3,2,1);
+        line(p[2],u-2,z,u+3,z+2,4);
+        for(let i=0;i<3;i++){
+          const a=u+i*3;
+          line(p[3],a,z+1,a+2,z+3-i,2);
+          line(B[3],a+2,z+3-i,a+3,z+5-i);
+        }
+      }
+      poly(p[1],-11,8,-12,-4,-7,-11,4,-8,8,0,0,7,-4,11);
+      poly(p[2],-10,6,-10,-4,-4,-9,4,-5,2,2,-3,9);
+      poly(p[3],-3,1,6,-4,1,5,-4,9,-7,7);
+      for(let i=0;i<3;i++)line(p[4],-3-i,3+2*i,1-i,2+2*i);
+      function claw(d){
+        const far=d===1;
+        const u=R(cheer||panic?d*19:far?eat?14:grab?17+14*dive-6*coil-5*tuck:aura?18+3*w:17+2*b:
+          grab?-5+18*tuck-4*coil:sleep?-7:-5+2*w);
+        const z=R(cheer?-4-11*q:panic?-8+d*6*w:far?eat?-3:grab?5-9*coil+4*dive-10*tuck:aura||talk?-3+3*w:4+2*w:sleep?7:8+2*b-7*tuck);
+        const ex=far?10:-14,ey=cheer||panic?-4:far?6:2+R(w*2);
+        link(p,d*5-2,-4,ex,ey,4,3,far?0:1);
+        link(p,ex,ey,u,z,3,2,1);oval(p[2],u,z,3,3);
+        for(let i=-1;i<=1;i++){
+          const fx=u+2+3*i,fy=z+(far?1:3)-i;
+          line(p[3],u+i,z,fx,fy,2);line(B[3],fx,fy,fx+1,fy+2);
+          box(B[4],fx+1,fy+2);
+        }
+        if(far&&(eat||grab&&beat>=6)){gem(eat?0x90ee78:G[3],u+1,z-3,3);gleam(B[4],u+3,z-6,1);}
+      }
+      claw(1);claw(-1);
+      at(hx,head);
+      for(const d of [-1,1]){
+        at(hx,head,d);
+        const z=R((hurt?4:-1)+d*b);
+        poly(p[1],5,4,18,z,13,8,7,11);
+        poly(p[3],5,4,18,z,11,6,8,9);
+        line(p[4],8,3,18,z);line(p[1],9,6,14,z+3);
+        poly(K[0],3,3,9,-1,12,-10,13,-1,9,6);
+        poly(B[2],5,2,10,-3,12,-9,11,0,9,3);
+        line(B[4],6,1,11,-5);
+      }
+      at(hx,head);
+      poly(p[1],-10,3,-7,-1,3,-2,10,2,11,11,4,17,-4,15,-9,11);
+      poly(p[2],-9,3,-5,0,4,-1,9,4,10,11,4,15,-2,14,-7,10);
+      poly(p[3],-6,2,3,-1,9,2,10,9,5,11,0,5);
+      line(p[4],-4,1,3,-1);line(p[4],6,1,9,3);
+      for(let i=0;i<3;i++)poly(p[3],-6+i*3,1,-9+i*4,-5-i%2*2,-2+i*3,0);
+      for(const d of [-1,1]){
+        at(hx+2,head,d);
+        poly(ink,0,7,8,3,7,9,2,10);
+        if(!blink&&!sleep){poly(0xffcf2e,1,7,7,5,6,9,2,9);box(0xffffb3,3,7,3);}
+        line(p[4],1,5,6,3);
+      }
+      at(hx,head);
+      poly(ink,-6,10,2,12,10,9,7,14,2,16,-3,14);
+      for(const i of [-4,-1,3,6])poly(B[4],i,11,i+2,11,i+1,i===-4||i===6?15:13);
+      box(p[4],2,10,3);box(p[3],0,15,4);
+      if(dart||aura||grab){
+        for(let i=0;i<4;i++){
+          const x=(dart?-30:16)+i*4,y=R(-4+i*5+4*sin(phase+i));
+          if(dart)line(p[2],x-12,y,x,y,2);
+          gleam(i%2?ember:G[4],x,y,i%2?2:1);
+        }
+      }
+      at();return {lean,chest,waist,head,hx,width:8};
+    }
+
+    // The Temptress hovers with her weight over one hip. The other leg
+    // curls back, her near hand rests on her waist and the far hand beckons.
+    const roseWing=[0x180f22,0x43142e,0x892043,0xc73a61,0xff8590];
+    const roseSkin=[0x341324,0x872943,0xc8566a,0xff9595,0xffcfb3];
+    function drawTemptress(v,pose,phase,q,blink,weak,beat){
+      const sit=pose==='sit', cheer=pose==='cheer', panic=pose==='panic', talk=pose==='talk';
+      const kiss=pose==='cast'||pose==='attack', draw=kiss?crouchArc[beat]:0,
+        send=kiss?springArc[beat]:0, follow=kiss?sweepArc[beat]:0;
+      const sleep=pose==='sleep'||pose==='rest', hurt=pose==='hurt',
+        sway=sin(phase), wind=cos(phase), rush=/^(walk|run|panic)$/.test(pose),
+        spell=pose==='cast'||pose==='attack', eat=pose==='eat'||pose==='drink',
+        aura=pose==='aura', magic=0xff4c95, hair=v%2?[0x211c33,0x44385c,0x806998,0xc0adcc,0xffeee1]:colors.iris,
+        p=roseSkin, lean=R(sway*2+(spell?7*send-5*draw:rush?4:hurt?-7*q:0)),
+        chest=R(14+2*wind+2*draw-6*send+(sit?7:cheer?-5*q:panic?-3:sleep?6:hurt?4*q:weak?2:0)), head=chest-16+(sleep||eat?3:0)+R(2*draw-send),
+        hx=lean+(sleep?4:2), waist=chest+14, hip=lean-5;
+      for(const d of [1,-1])devilWing(lean+2*d,chest+1,d,sleep?7:5*sway+7*draw-8*send+6*follow, sleep?-7:4*wind-9*draw+7*follow,false,roseWing);
+      // A heart-shaped barb on a long, sinuous tail.
+      at(hip,waist);
+      const tx=R(-24+3*wind),ty=R(8+3*sway);
+      link(roseWing,-2,4,-15,21,2.4,1.3,1);
+      link(roseWing,-15,21,tx,20,1.6,1,1);
+      line(roseWing[2],tx,20,tx-3,ty+5,2);line(roseWing[3],tx-3,ty+5,tx,ty,2);
+      poly(roseWing[2],tx-5,ty+3,tx+3,ty-6,tx+4,ty+3,tx,ty+1);
+      line(roseWing[4],tx-4,ty+2,tx+3,ty-6);
+      // Flowing locks behind the torso, with a bright outer edge.
+      at(hx,head);
+      const z=R(4*sway);
+      poly(hair[0],6,8,7,26,-2,34,-13,29+z,-23,34+z,-18,18,-22,18,-10,2,-3,-5,5,-4);
+      poly(hair[2],-5,0,-12,6,-21,17,-14,13,-21,32+z,-10,24,-12,31,-5,20,0,9);
+      poly(hair[3],-8,2,-18,15,-11,11,-19,29+z,-9,18,-3,6);
+      line(hair[4],-9,3,-17,13,2);line(hair[4],-13,15,-17,24+z);
+      at(hip,waist);
+      // High heels, thigh-high boots and a split train.
+      poly(roseWing[1],-8,1,6,3,-8,17,-22,19+z,-13,10);
+      poly(roseWing[3],-7,1,-1,6,-8,13,-21,18+z);
+      line(G[3],-9,2,-21,18+z);
+      for(const d of [-1,1]){
+        const far=d===-1,kx=sit?12+4*d:far?-5:10,ky=sit?9:far?15:16,
+          fx=sit?10+5*d:far?-14-R(4*wind+7*follow):7+R(2*sway),fy=sit?24:far?24-R(3*sway+7*send):30-R(2*wind)-(sleep?5:0);
+        link(p,d*4,5,kx,ky,5,3,far?0:1);
+        link(K,kx,ky,fx,fy,3,1.5,1);
+        link(K,d*5,10,kx,ky+2,4,3,1);
+        line(G[3],d*5-3,10,d*5+4,9,2);
+        line(plum[3],kx+2,ky+2,fx+1,fy-1);
+        poly(K[0],fx-2,fy-2,fx+2,fy-2,fx+6,fy+2,fx+5,fy+4,fx+1,fy+3,fx-1,fy,fx-2,fy+4);
+        line(roseWing[3],fx+1,fy+3,fx+6,fy+3);box(G[3],fx-2,fy+2,1,2);
+      }
+      // A high hip, pinched waist, dark corset and gold boning.
+      at(lean,chest);
+      poly(p[1],-7,20,-13,16,-8,10,-10,0,-3,-2,-2,-7,4,-7,4,-2,10,1,6,12,4,18,0,22);
+      poly(p[3],-10,15,-5,6,-8,0,-1,-1,0,-5,3,-5,4,-1,9,0,4,9,1,16,-6,19);
+      poly(K[0],-10,18,-6,10,-8,3,-4,1,2,5,7,1,11,4,8,9,4,12,4,17,-3,22);
+      for(const d of [-1,1]){
+        const u=2+d*4;
+        oval(roseWing[1],u,5,4.2,3);
+        poly(roseWing[2],u-4,4,u,2,u+4,5,u+2,7,u-4,6);
+        line(roseWing[4],u-3,3,u,2,2);
+        line(G[2],u,8,-2+d*3,15);
+      }
+      line(G[3],-10,16,-3,19,2);line(G[3],-3,19,5,15,2);
+      line(G[2],1,6,-2,18);
+      for(let j=0;j<3;j++)line(roseWing[3],-2-j,9+2*j,2-j,10+2*j);
+      gem(magic,2,7,2);gem(G[4],-3,18,1);
+      line(K[0],-2,-3,4,-3,2);gem(ember,1,-2,1);
+      // The wings stay behind both arms, even at full extension.
+      link(p,-8,0,-15,8,2.8,2,1);link(K,-15,8,-10,14,2.3,1.5,1);
+      line(G[3],-13,13,-10,10);line(p[3],-10,13,-7,16,2);
+      // Touch her fingertips to her lips, then unfold the elbow and release.
+      const u=sit?11:eat?10:R(21+(spell?8*send-13*draw:2*wind));
+      const h=cheer?-16*q:panic?-8+5*sway:talk?3*wind:sit?17:eat?-4:R(1+(spell?-5*send-2*draw:sleep?10:2*sway));
+      const elbow=13+6*send-2*draw, bend=9-6*send-(cheer||panic?11*q:0);
+      link(p,8,0,elbow,bend,2.7,2,1);link(K,elbow,bend,u,h,2.3,1.6,1);
+      line(G[3],u-2,h-2,u+2,h+1,2);line(p[3],u,h-2,u+6,h-3,2);
+      line(p[4],u+3,h-2,u+5,h-5);line(p[3],u+5,h-5,u+4,h-6);
+      if(eat)potion(u+2,h-4);
+      if(!sleep&&!sit&&!panic&&!eat&&!hurt&&(!spell||beat>=4&&beat<11)){
+        const x=u+5+(spell?min(18,(beat-4)*3):0),y=h-12-R((spell?follow*7:aura?4:0)+2*wind);
+        poly(magic,x-4,y,x-2,y-2,x,y,x+2,y-2,x+4,y,x,y+5);
+        box(0xffdfdf,x-2,y,2);if(spell||aura)gleam(0xffacce,x+6,y-3,2);
+      }
+      at(hx,head);
+      poly(p[1],-8,4,-17,1,-11,10,1,12);
+      line(p[3],-16,2,-7,5,2);ring(G[3],-10,9,2,3);
+      poly(p[2],-6,1,2,-2,8,2,7,10,3,14,-3,10);
+      poly(p[3],0,0,6,1,8,6,6,11,3,13,-1,9);
+      if(!blink&&!sleep){
+        line(ink,-4,5,1,7,3);line(ink,5,7,9,5,3);
+        box(0xffee8e,-2,7,3);box(0xffee8e,5,7,2);
+        box(ink,1,6);box(ink,7,6);
+      }else{line(ink,-3,7,1,8);line(ink,5,8,8,7);}
+      line(roseWing[1],1,10,5,10);box(0xc11243,2,11,2);
+      poly(hair[3],-10,13,-9,0,-5,-5,3,-5,7,-2,9,5,5,2,3,0,-3,6,-5,14,-10,17);
+      poly(hair[4],-9,6,-6,-2,1,-5,6,-2,2,-2,-5,3,-9,13);
+      for(const d of [-1,1]){
+        at(hx,head,d);
+        poly(K[0],3,-3,10,-7,12,-14,17,-19,15,-12,15,-5,9,1,5,2);
+        poly(plum[2],6,-3,12,-8,13,-14,16,-17,14,-11,13,-5,8,-1);
+        line(roseWing[4],5,-3,11,-7);line(roseWing[3],11,-7,13,-14);
+        line(G[3],7,-5,10,-1,2);line(G[3],12,-10,15,-9);
+      }
+      at(hx,head);gem(magic,2,-2,2);
+      at();return {lean,chest,waist,head,hx,width:8};
+    }
+
+    function drawBeast(t,v,pose,phase,q,beat) {
       const sleep=pose==='sleep', hurt=pose==='hurt', attack=pose==='attack'||pose==='cast', food=pose==='eat';
       const gallop=pose==='run',run=gallop||pose==='walk'||pose==='panic',flap=sin(phase),wag=cos(phase);
       const sit=pose==='sit', cheer=pose==='cheer', talking=pose==='talk', sniff=pose==='work';
       const lift=cheer?R(8*max(0,flap)):0;
-      const j=attack?q*7:0, bash=hurt?-4:j, bob=sleep?0:gallop?R(-2-5*wag):R(flap*(run?2:1))-lift;
+      const coil=attack?crouchArc[beat]:0, jump=attack?springArc[beat]:0, land=attack?sweepArc[beat]:0;
+      const j=R(jump*(t==='tracker'?12:t==='spider'?9:15)-7*coil);
+      const bash=hurt?-4:j, bob=sleep?0:gallop?R(-2-5*wag):R(flap*(run?2:1))-lift;
       const fold=sleep||sit;
       const tracker=t==='tracker', body=tracker?[L,colors.ash,colors.wheat,D][v]:[K,D,colors.hide,colors.smoke][v];
       const mark=tracker?[colors.tide,V,colors.pine,colors.iris][v]:[V,colors.pine,colors.iris,colors.copper][v];
       const eye=hurt?B[4]:[0xff7154,0xc4ed7e,0xf997d6,0xffb95c][v];
       at();
       if(t==='spider') {
-        const sy=39+bob+(sleep?9:sit?6:sniff?4+R(3*wag):0)-(attack?5*q:0);
+        const sy=39+bob+(sleep?9:sit?6:sniff?4+R(3*wag):0)+R(7*coil-11*jump+8*land);
         for(const z of [-1,1]) {
           at(bash,sy,z);
           for(let i=0;i<4;i++){
-            const jump=sin(phase+PI*(i+z*.5));
-            const x=24+3*i+(fold?-6:0), y=-(fold?14:27)+i*(fold?5:9)+R(3*jump);
-            const toe=13+i*8+jump*(run?4:1);
+            const step=sin(phase+PI*(i+z*.5)), spread=i<2?jump:land;
+            const x=24+3*i+(fold?-6:0)+R(6*spread-7*coil), y=-(fold?14:27)+i*(fold?5:9)+R(3*step-6*spread);
+            // The six rear feet brace as the front pair rear and strike.
+            const toe=13+i*8+step*(run?4:1)+(i===0?26*jump:-z*bash);
             // Two front legs applaud, while the other six carry the body.
-            const f=cheer&&i===0?-14-lift:65-sy-max(0,jump)*(run?9:1);
+            const f=cheer&&i===0?-14-lift:65-sy-max(0,step)*(run?9:1)-(i===0?33*jump:0);
             link(body,6,0,x,y,4,2,1); link(body,x,y,toe,f,3,0,1);
             poly(B[2],x-2,y+2,x+4,y-8,x+2,y+2);
             if(i%2===0)gem(eye,x,y+5,1);
@@ -246,9 +486,13 @@
         poly(B[3],-17,-18,-9,-23,-2,-20,1,-14,-3,-12,-8,-11,-13,-13);
         for(const z of [-11,-4]){oval(ink,z,-15,3);box(eye,z-1,-16,2,2);box(B[4],z,-10,2,4);}
         gem(mark[3],-8,-20,2);
-        if(pose==='cast'){
-          for(let i=0;i<3;i++)line(B[3],10,5,21+q*17,4+i*6);
-          line(B[2],19+q*11,5,19+q*11,14);
+        if(pose==='cast'&&beat>=4&&beat<10){
+          const reach=21+4*(beat-4), fan=6+9*land;
+          for(let i=-1;i<=1;i++)line(B[3],10,5,reach,6+i*fan);
+          for(let n=1;n<4;n++){
+            const u=10+(reach-10)*n/4;
+            for(const s of [-1,1])line(B[2],u-1,6,u+1,6+s*fan*n/4);
+          }
         }
         oval(body[0],4,3,13,10); oval(body[2],6,1,10,7); oval(body[1],6,5,11,5);
         for(let i=0;i<3;i++) for(const s of [-1,1]){
@@ -263,11 +507,11 @@
         return {bash,bodyY:sy};
       }
       if(t==='bats') {
-        const h=42+bob*2+(fold?5:food?3*wag:attack?-7*q:0);
-        const wing=fold?-11+R(wag):cheer?-19+flap*8:-22+flap*13;
-        const tip=fold?6:wing+flap*16;
+        const h=42+bob*2+(fold?5:food?3*wag:attack?-12*coil+6*jump-8*land:0);
+        const wing=fold?-11+R(wag):cheer?-19+flap*8:attack?-21-8*coil+18*jump-8*land:-22+flap*13;
+        const tip=fold?6:wing+(attack?12*land-9*coil:flap*16);
         for(const s of [-1,1]) {
-          at(bash,h,s); const a=wing, b=fold?11:36;
+          at(bash,h,s); const a=wing, b=fold?11:36-12*coil+6*jump;
           if(fold){
             poly(mark[1],2,-2,16,a,18,3,13,15,7,12,4,16);
             poly(mark[2],6,1,16,a+1,13,11,8,7);
@@ -305,8 +549,9 @@
         box(mark[3],1,-3,3,2);return {bash,bodyY:h,wing,tip,fold};
       }
       const rat=t==='rats', h=sleep?52:sit?48:rat?45:tracker?37:33;
-      const wave=tracker&&pose==='idle'?22*max(0,flap):food||sniff?4*flap:attack?-7*q:talking?3*wag:cheer?(rat?-4:-1):0;
-      const cy=h+bob,hy=cy+(sleep?3:food||sniff?(rat?6:tracker?13:17)+wave:sit?rat?-10:-17:(rat?-5:-10)+wave);
+      const wave=tracker&&pose==='idle'?22*max(0,flap):food||sniff?4*flap:attack?5*coil-7*jump+10*land:talking?3*wag:cheer?(rat?-4:-1):0;
+      const cy=h+bob+R((rat?4:8)*coil-(rat?13:9)*jump+4*land);
+      const hy=cy+(sleep?3:food||sniff?(rat?6:tracker?13:17)+wave:sit?rat?-10:-17:(rat?-5:-10)+wave);
       const hx=18+bash-(fold?4:0)+(rat&&food?R(wag*2):0)+(tracker?(sniff||food?6+R(2*wag):attack?7*q:pose==='idle'?R(6*max(0,flap)):0):0);
       at(bash,cy);
       const curl=flap*(sleep?1:cheer?10:6);
@@ -328,9 +573,10 @@
           const x=12*s+side*3, k=flap*s*side;
           // A hunting hound gathers both hind feet, then extends off the
           // ground. The forelegs take the weight just ahead of the rear pair.
-          const lift=gallop?max(0,cos(phase-.85*s+.24*side))*13:
+          const lift=attack?(s>0?jump*15:land*9):gallop?max(0,cos(phase-.85*s+.24*side))*13:
             cheer&&s===1?10+5*wag:sit&&rat&&s===1?10:max(0,s*side*wag)*(run?7:0);
-          const y=65-cy-lift,foot=x+(gallop?13*s*cos(phase-.35*side):run?8*k:side*2)+s*3;
+          const y=65-cy-lift,foot=x+(gallop?13*s*cos(phase-.35*side):run?8*k:side*2)+s*3+
+            (attack?7*coil+(s>0?9*jump-4*land:-bash-4*land):0);
           if(tracker){
             const shade=side<0?0:1,hind=s<0;
             const knee=x+(hind?6:-4)+(run?k*4:0),ankle=foot+(hind?-4:1);
@@ -388,7 +634,7 @@
       if(tracker) {
         // Long, loose ears lag behind the leap. The muzzle follows the
         // ground when tracking and the lower jaw opens on contact.
-        const jaw=attack?8*q:food||talking?3+2*wag:gallop?4:0;
+        const jaw=attack?10*max(0,jump-.6*land)+4*coil:food||talking?3+2*wag:gallop?4:0;
         const ear=run?-8:attack?-7*q:sleep?4:-2, tip=run?-6*wag:flap*2;
         oval(body[1],-1,-1,11,10);oval(body[2],0,-3,10,8);
         poly(body[3],-6,-8,0,-11,7,-8,10,-1,17,2,11,5,1,1);
@@ -414,7 +660,7 @@
       else {poly(body[2],-5,-5,-9,-18,0,-12,6,-15,8,-5);poly(mark[1],-4,-6,-7,-14,0,-10);}
       oval(body[2],0,0,10,9);
       poly(body[3],-8,-5,-2,-9,8,-7,14,3,4,8,-3,7);
-      const bite=attack?5*q:food||talking?2+flap*2:cheer?5:0;
+      const bite=attack?(rat?7:12)*max(0,jump-.5*land)+4*coil:food||talking?2+flap*2:cheer?5:0;
       poly(body[2],0,2,13,5+bite,7,9+bite,0,7);line(ink,4,5,13,5+bite,2);
       box(rat?0xf9a39c:ink,11,0,4,4);
       poly(B[4],6,4,9,4,7,9);
@@ -436,7 +682,7 @@
     }
     // Bespoke implements are anchored in the palm. Rotating each blade around its
     // tang gives a readable wind-up, contact and recovery even on very small tiles.
-    function tool(kind,x,y,angle,q,upgrade,magic,phase,shoot,hero) {
+    function tool(kind,x,y,angle,q,upgrade,magic,phase,shoot,hero,released=false) {
       at(x,y);
       const c=cos(angle),s=sin(angle);
       const rod=(col,a,b,d,e,w=1)=>line(col,c*a-s*b,s*a+c*b,c*d-s*e,s*d+c*e,w);
@@ -465,11 +711,13 @@
           return;
         }
         if(hero==='thief'){
-          shape(steel[0],-3,-4,-3,-13,4,-24,2,-12,4,-4);
-          shape(S[3],-2,-4,-1,-15,4,-23,1,-12,2,-4);
-          rod(edge,1,-10,4,-23);
-          rod(G[2],-4,-3,4,-4,2);tip(0,-4,1);
-          rod(G[3],0,1,0,6,2);return;
+          // Narrow stiletto with a bright fuller and swept brass quillons.
+          shape(steel[0],-3,-4,-3,-10,0,-22,4,-10,3,-4);
+          shape(opal[3],-2,-5,-2,-10,0,-21,2,-10,2,-5);
+          shape(steel[4],0,-6,0,-21,3,-10,2,-6);
+          rod(edge,-1,-9,0,-20);
+          rod(G[3],-4,-3,4,-4,2);rod(G[4],4,-4,5,-7);tip(0,-4,1);
+          rod(L[3],0,1,0,5,2);tip(0,5,1);return;
         }
         if(hero==='priest'||hero==='mage'){
           const saint=hero==='priest';
@@ -522,17 +770,17 @@
           return;
         }
         if(hero==='ranger'){
-          const pull=shoot?5+11*q:4;
+          const pull=released?8:shoot?5+11*q:10;
           for(const z of [-1,1]){
-            rod(B[2],-6,21*z,-pull,0);rod(L[1],0,0,4,z*13,4);
+            rod(B[2],-9,24*z,-pull,0);rod(L[1],0,0,4,z*13,4);
             shape(jade[2],0,3*z,8,z*10,3,z*14,-7,z*22,-4,z*15,1,z*11);
             rod(G[3],1,4*z,5,z*12,2);rod(B[3],5,z*12,-6,z*22,2);
-            rod(B[4],-6,z*22,-4,z*26);
+            rod(B[4],-6,z*22,-10,z*25,2);
             shape(B[3],2,z*7,9,z*15,4,z*13);
             tip(3,z*10,2);
           }
           rod(G[2],0,-3,0,3,3);
-          if(shoot){
+          if(shoot&&!released){
             rod(B[3],-pull,0,17,0,2);shape(edge,14,-3,20,0,14,3);
             rod(V[3],-pull-2,-2,-pull+1,0,2);
           }
@@ -666,13 +914,13 @@
     // Mantle, lining, headpiece, signature light, resting hand angle and stance.
     const order={
       warrior:[garnet,steel,S,0xff7654,.32,9],
-      thief:[midnight,opal,S,0x83f3e8,.94,11],
+      thief:[midnight,opal,S,0x83f3e8,1.12,12],
       priest:[vellum,K,B,0xffdb87,-.06,5],
       mage:[midnight,plum,S,0x97e9f2,.16,7],
-      bard:[garnet,plum,colors.wheat,0xffb899,.26,6],
-      barbarian:[K,garnet,colors.copper,0xff904d,.28,11],
+      bard:[garnet,plum,colors.wheat,0xffb899,.48,7],
+      barbarian:[K,garnet,colors.copper,0xff904d,.23,13],
       paladin:[opal,vellum,G,0xffec94,.11,8],
-      ranger:[jade,amber,colors.copper,0xb7e385,.24,10],
+      ranger:[jade,amber,colors.copper,0xb7e385,.05,10],
       alchemist:[K,jade,colors.wheat,0x9bf7ac,.13,7],
       cultist:[K,garnet,garnet,0xff475e,.42,6]
     };
@@ -1069,8 +1317,25 @@
       }else if(t==='ogre'||t==='skeleton'||t==='warlord'){
         const king=t==='warlord',hat=king?G:steel;
         if(t==='ogre'){
-          line(K[1],-7,1,8,8,3);oval(ink,1,5,3);box(G[3],0,4,2);
-          for(const d of [-1,1])poly(B[4],2+d*4,13,2+d*9,6,2+d*7,14);
+          // Broad, low brow, broken tusk, huge underbite and nose ring.
+          const hide=skin;
+          poly(hide[1],-13,1,-9,-6,5,-5,12,2,11,15,7,21,-4,20,-11,11);
+          poly(hide[2],-10,2,-7,-5,5,-4,11,2,9,13,2,17,-7,11);
+          poly(hide[3],-8,0,-6,-4,4,-4,10,2,5,4);
+          line(ink,-8,2,1,5,3);line(ink,6,5,11,2,3);
+          if(!fall){
+            box(ink,-6,4,6,4);box(ink,6,4,5,4);
+            box(0xffc448,-4,5,3,2);box(0xffc448,7,5,3,2);
+          }
+          oval(hide[1],2,10,5,3);oval(hide[3],3,8,4,2);box(hide[4],2,7,3);
+          oval(hide[2],2,15,11,5);oval(hide[3],4,17,7,2);
+          line(ink,-7,14,9,13,3);ring(G[3],3,11,3);
+          for(const d of [-1,1]){
+            const u=2+d*7;
+            poly(B[2],u-d*3,16,u+d*3,16,u+d*5,d>0?3:8);
+            line(B[4],u-d*2,15,u+d*4,d>0?4:8,2);
+          }
+          line(V[2],-6,-4,-1,2,2);
         }else{
           poly(hat[1],-8,8,-9,-2,-2,-6,8,-2,9,4,0,3,-3,5,-6,11);
           poly(hat[2],-7,3,-7,-2,-2,-5,7,-2,8,2);
@@ -1092,9 +1357,19 @@
         line(G[3],-10,0,8,0,2);gem(ember,3,-3,3);gleam(B[4],3,-3,2);
         line(L[1],-6,8,1,13,3);box(steel[2],1,9,5,5);box(S[3],2,10,3);
       }else if(t==='zombie'){
-        poly(colors.moss[1],-7,0,-10,-10,-3,-4,-4,-10,8,-4,6,2);
-        line(V[2],0,3,-2,10,2);oval(K[0],5,6,3,2);if(!fall)box(0xe2ed83,5,5,2,2);
-        line(B[2],-7,10,-10,15,2);line(B[3],-10,15,5,15,2);
+        // A crooked jaw hangs off the pale, pitted skull. Spore sacs
+        // repeat the shapes of the fungi that grow on the next levels.
+        const rot=colors.rot;
+        poly(rot[1],-9,6,-6,-5,5,-6,11,2,9,11,4,12,0,9,-2,16,-7,12);
+        poly(rot[2],-7,3,-3,-4,5,-5,10,2,8,10,3,8,-3,10);
+        poly(rot[3],-2,0,4,-4,9,2,8,8,3,8);
+        oval(V[1],-5,-2,5,4);oval(V[2],-4,-3,4,2);line(V[4],-6,-4,-3,-3);
+        oval(ink,-2,5,4,3);oval(ink,7,3,3,3);
+        if(!fall){box(0xd0ee57,-3,4,2,3);box(0xe4f768,6,2,4,3);}
+        poly(ink,-3,10,8,9,8,15,1,18,-4,13);
+        for(const i of [1,4,6])box(B[3],i,10,1,2);
+        line(rot[2],-6,9,0,17,3);line(rot[3],0,17,9,15+b,2);
+        line(0x9dab4d,8,14,8,19+b,2);box(0xe7ee7a,8,20+b,1,2);
       }else if(t==='lich'||t==='ghost'||t==='shade'||t==='siren'){
         const lich=t==='lich',siren=t==='siren',dark=t==='shade';
         if(siren){
@@ -1135,6 +1410,14 @@
         if(t==='demon'){
           poly(steel[1],-10,13,-19,8,-17,17,-23,15,-18,24,0,18);
           line(G[2],-18,12,-9,18,2);gem(ember,-13,18,2);
+          // Charred basalt brow and furnace jaw, split by molten veins.
+          poly(K[0],-10,2,0,4,10,0,10,11,3,20,-5,14);
+          poly(garnet[2],-8,4,-5,6,0,13,-3,12,0,17,-7,11);
+          poly(garnet[2],7,7,10,4,9,11,4,16);
+          if(!fall){line(ember,-6,4,1,7,2);line(ember,5,7,10,3,2);}
+          line(ember,-3,10,3,13);line(ember,3,13,8,9);
+          for(let i=0;i<4;i++)box(0xffeb90,i*3-2,11-i%2,1,3);
+          gem(ember,2,0,2);
         }else{line(G[3],-6,14,-2,20);ring(G[3],-1,21,3);box(ember,-1,21);}
       }
       at();
@@ -1279,6 +1562,10 @@
           poly(opal[0],1,z-6,u-j,z+3,-2,z+1);
           line(opal[3],1,z-5,u-j,z+3);
         }
+        // The top blade clears the scarf even in the rogue's low stance.
+        poly(opal[0],0,-3,u-3,-6-a,u,1,-2,4);
+        poly(opal[2],-1,-2,u-2,-5-a,u+2,0,-3,2);
+        line(opal[4],u-2,-5-a,-2,-2);
         line(g,-2,0,u-1,4,2);
       }else if(t==='priest'){
         poly(vellum[3],1,-3,u,-2,u,6,-6,4,-3,14,2,8);
@@ -1423,7 +1710,11 @@
         wing(steel[3],-1,-10,-9-n,-16,-7-n,-25,-6,-17,0,-16);
         rod(edge,-8-n,-23,-7-n,-15);node(0,-17,2);
       }
-      if(r>5)notch(r,0,5,edge);
+      // A lute's body sits behind the bard's hand. Engrave the headstock.
+      if(r>5){
+        if(t==='bard')notch(r,12*u+20*v,12*v-20*u,opal[4]);
+        else notch(r,0,5,edge);
+      }
       at();
     }
     function anklet(t,r,x,y,d){
@@ -1487,6 +1778,59 @@
         line(B[3],x-5,y-1,x-3,y-2,2);
       }
     }
+    // Displacements from each rig's own stance. Carry the spine and
+    // attached equipment through each accent, keeping the feet planted.
+    // The wrist offsets below follow the base tool trajectory, so arrows
+    // and thrown items retain their exact release frames.
+    function monsterGesture(t,pose,beat,phase){
+      const a=crouchArc[beat], b=springArc[beat], c=sweepArc[beat];
+      switch(pose){
+        case 'cast':
+          if(t==='shaman')return {
+            dx:-5*a+4*b,dy:7*a-5*b+3*c,near:[-20*a+6*c,13*a-6*b],far:[-7*a+4*c,5*a-7*b]};
+          if(t==='lich')return {
+            dx:-3*a+6*c,dy:4*a-8*b,near:[-29*b+10*c,9*a-3*c],far:[5*b,-9*a+6*c]};
+          if(t==='ghost')return {
+            dx:-6*a+8*b,dy:4*a-9*b+4*c,near:[-32*b,10*a-4*b],far:[8*c,-11*b]};
+          if(t==='shade')return {
+            dx:-8*a+10*b,dy:10*a-3*b+4*c,near:[-19*a+10*b,9*a+8*c],far:[-5*a+6*b,-6*a+5*c]};
+          return {dx:-3*a+6*c,dy:4*a-3*b,near:[-16*a,8*a+4*c],far:[0,-6*b]};
+        case 'aura':{
+          const d=sin(phase), s=cos(phase);
+          return {dx:3*d,dy:4*s,near:[-23+4*s,4*d],far:[3*s,-4*d]};
+        }
+        case 'rally':
+          return {dx:5*a-6*b,dy:7*a-6*b,near:[-7*c,6*a-5*c],far:[4*a+7*b,7*a-11*b]};
+        case 'repair':
+          return {dx:-6*a+5*b,dy:-10*a+4*b,near:[2,2*abs(sin(phase))],far:[-8*a+3*b,-16*a+5*b]};
+        case 'archery':
+          return {dx:3*a-5*c,dy:5*a-3*b,near:[-5*a-3*b,-3*a],far:[4*b,-3*a]};
+        case 'rejoin':{
+          const loose=1-beat/11;
+          return {dx:9*loose-5*b,dy:10*loose-8*b,near:[-20*loose-12*b,13*loose],far:[4*b,15*loose-10*b]};
+        }
+        case 'block':
+          return {dx:5*a-2*b,dy:5*b,near:[8*a+5*c,-4*a],far:[-5*a,-8*b]};
+        case 'eat':
+          return {dx:-4*a+6*b,dy:6*a-3*b+3*c,near:[5*b,-7*b],far:[6*(1-b),9*(1-b)]};
+        case 'throw':
+          return {dx:-4*a+3*b,dy:4*a-3*b+3*c,near:[-4*a,2*c],far:[-4*b,4*a]};
+        case 'attack':
+          if(t==='ogre')return {
+            dx:-5*a+3*c,dy:-5*a+7*c,near:[-4*a+11*b,-4*a+5*c],far:[-6*a,-10*a+4*c]};
+          if(t==='demon')return {
+            dx:-5*a+4*b,dy:5*a-6*b+6*c,near:[-6*b,-12*a-5*b],far:[-4*a+2*b,-5*a+4*c]};
+          if(t==='zombie')return {
+            dx:-7*a+4*b,dy:4*a-7*b+5*c,near:[4*a+24*c,-14*b],far:[6*b,-7*c]};
+          if(t==='skeleton')return {
+            dx:-4*a+2*c,dy:6*a-4*b,near:[4*a-6*b,-5*b],far:[-4*a+3*b,-6*a]};
+          if(t==='goblin')return {
+            dx:-6*a+4*b,dy:8*a-7*b+4*c,near:[-6*b,-8*a],far:[-5*a+2*b,4*a-3*b]};
+          return {dx:-3*a+2*c,dy:4*a-4*b,near:[-5*b,-4*a],far:[-3*a,-4*a]};
+      }
+      return null;
+    }
+
     function humanoid(t,v,f,gear,pose,phase,q,blink,weak,level,drive,beat,boss){
       const blade=bladeArc[beat];
       const toss=pose==='throw'?tossKeys[beat]:null, wrap=pose==='bandage';
@@ -1507,7 +1851,8 @@
       const plate=gear.armor?(temper[t]||S):helm?t==='paladin'?G:S:null;
       const design=order[t]?livery(t,v):null;
       const cloth=design?design[1]:colors[outfit], accent=design?design[0]:colors[v===0?trim:altTrim[(t.charCodeAt(1)+v*2)%altTrim.length]];
-      const skin=dead?B:airy?D:tail?colors.mist:t==='zombie'?colors.rot:fiend?[colors.rust,colors.iris,colors.rust,colors.ash][v]:
+      const skin=dead?B:airy?D:tail?colors.mist:t==='zombie'?colors.rot:t==='ogre'?(v%2?colors.moss:colors.olive):
+        fiend?[colors.rust,garnet,colors.rust,colors.rust][v]:
         elf?[colors.moss,colors.olive,colors.olive,colors.ash][v]:[colors.pale,colors.umber,colors.pale,colors.pale][v];
       const hair=tail?[colors.pine,colors.iris,colors.mist,V][v]:[K,colors.wheat,colors.copper,S][v];
       const magic=design?design[3]:fiend?ember:t==='priest'?G[4]:dead||t==='mage'?0xd6acff:mint;
@@ -1530,20 +1875,27 @@
       const windup=toss?max(0,1-abs(beat-3)/2):0;
       const fold=toss?toss[1]+R((quick?4:heavy?2:0)*windup):low||wrap?R((search?7:wrap?11:16)*crouch):sit?14:cheer?R(5-8*q):
         sleep?24:rest?19:busy?3:work?15:dodge?8:guard||hurt?R(impact*(heavy?7:4)):rejoin?R(12*(1-q)):0;
-      const slouch=t==='zombie'?4:elf&&!giant?3:weak?3:0;
+      const slouch=t==='zombie'?8:t==='ogre'?3:elf&&!giant?3:weak?3:0;
       const breath=R(sin(phase)),swing=walk?sin(phase):0, step=walk?cos(phase):0;
       const bob=running?R(hipArc[gait%4]*weight):walk?-R(abs(step)*3):breath;
       const wave=running?R(4*sin(phase-.75)):strike?R(2*cos(phase)+q*2):R(cos(phase)*2);
-      const width=giant?(t==='ogre'?14:12):t==='warrior'||t==='paladin'?7:t==='barbarian'||t==='warlord'?8:f?5:6;
-      const poised=(t==='thief'?5:t==='ranger'||t==='barbarian'?2:t==='mage'||t==='priest'?-1:0);
-      const pitch=running?5+weight*5+cos(phase*2)*1.5:braking?poised-7*weight:walk?3:poised;
-      const lean=R(pitch+slouch+(toss?toss[0]+(quick?-3:heavy?2:0)*windup:low?9*crouch:wrap?4*crouch:sit?-3:cheer?2-5*q:
+      // Class build lives in joint positions, not in a stretch of the final
+      // sprite. Hand-held items, actions and floor anchors retain their size.
+      const rogue=t==='thief', berserker=t==='barbarian';
+      const width=giant?(t==='ogre'?14:12):rogue?4:berserker?11:t==='warrior'?9:t==='paladin'||t==='warlord'?8:
+        t==='bard'||t==='mage'?5:f?5:6;
+      const poised=rogue?9:t==='ranger'?4:berserker?3:t==='mage'||t==='priest'||t==='bard'?-2:t==='alchemist'?4:0;
+      const gesture=!design&&monsterGesture(t,pose,beat,phase);
+      const pitch=(running?5+weight*5+cos(phase*2)*1.5:braking?poised-7*weight:walk?3:poised)+(gesture?.dx||0);
+      const motion=design&&ydHeroGesture(t,pose,beat,gear.power);
+      const lean=R(pitch+slouch+(motion?.lean||0)+(toss?toss[0]+(quick?-3:heavy?2:0)*windup:low?9*crouch:wrap?4*crouch:sit?-3:cheer?2-5*q:
         steal?2+wave*2:carry?-2:strike?q*8:sleep?5:work?7:hurt?-impact*(heavy?4:quick?10:7):guard?-impact*(heavy?3:6):dodge?-8:0));
-      const load=braking?R(4*weight):strike?R(3*abs(q)):0;
-      const waist=34+fold+(running?bob:min(0,bob))+slouch+load;
-      const chest=waist-(giant?18:19)+(running?1:max(0,bob))+slouch+(sleep?3:0);
-      const neck=chest-2, head=neck-12+(low||wrap?R(4*crouch):cheer?-R(2*q):eating?1+breath:sleep?4:weak?2:0);
-      const hx=lean+(elf||weak?3:1)+(low||wrap?R(3*crouch):eating?2:0);
+      const load=(braking?R(4*weight):strike?R(3*abs(q)):0)+R(gesture?.dy||0);
+      const stanceDrop=rogue?(rest||occupied?3:walk?6:8):berserker?-2:t==='alchemist'?3:t==='priest'||t==='paladin'?-2:0;
+      const waist=34+fold+(running?bob:min(0,bob))+slouch+load+stanceDrop+(motion?.drop||0);
+      const chest=waist-(rogue?14:berserker?22:giant?18:19)+(running?1:max(0,bob))+slouch+(sleep?3:0);
+      const neck=chest-2, head=neck-12+(motion?.headY||0)+(low||wrap?R(4*crouch):cheer?-R(2*q):eating?1+breath:sleep?4:weak?2:0);
+      const hx=lean+(motion?.headX||0)+(elf||weak?3:1)+(low||wrap?R(3*crouch):eating?2:0);
       // Back layer: tails, membranes and cloth all have their own lag.
       if(fiend)for(const d of [-1,1]){
         at(lean,chest,d);const w=sleep?15:giant?31:26, y=sleep?8:-10+wave*3;
@@ -1579,6 +1931,7 @@
       }
       at();
       if(design)honours.back(lean,chest);
+      if(design)honours.outline(lean,chest,waist,walk,rest);
       if(base==='bow'){
         link(L,-width,waist,-width-6,chest+4,3,5,1);
         for(let i=0;i<3;i++){const x=-width-3-3*i;line(G[2],x+4,chest+7,x,chest-i-2,2);line(B[3],x,chest-3-i,x-1,chest-6-i,3);}
@@ -1592,20 +1945,21 @@
       // Knees bend before the gait swaps the supporting foot.
       let bootX=0,bootY=0;
       function leg(d){
-        const hip=d*(giant?5:3), key=stride[(gait+(d>0?0:4))%8];
+        const hip=d*(giant||berserker?5:rogue?2:3), key=stride[(gait+(d>0?0:4))%8];
         const stance=toss?10:sit?5:rest?11:work?9:guard?8:walk?2:giant?10:design?design[5]:6;
-        const x0=d*(stance+11*swing)+(sit?12:rest?6:0);
-        const y0=62-(walk?R(max(0,d*step)*7):0);
+        const prowl=rogue&&!walk&&!occupied&&!rest;
+        const x0=d*(stance+(rogue?9:11)*swing)+(sit?12:rest?6:prowl?-3:0)+(motion&&d>0?motion.step:0);
+        const y0=62-(walk?R(max(0,d*step)*7):motion&&d>0?motion.lift:0);
         // The nearer heel slides forward, the far knee folds toward
         // the hip. Leave the class-specific boots on both feet.
         const ankle=fallen?R(x0+down*(d<0?5:3)):running?R(x0+(key[0]-x0)*weight):braking?R(x0+d*6*weight):strike?R(x0+d*4*q):R(x0);
         const y=fallen?y0-R(d>0?down*(9+v):0):running?R(y0+(key[1]-y0)*weight):y0;
-        const kneeY=running?key[3]:sit?47+d*2:rest?51:low||wrap?R(47+(d<0?14:-2)*crouch):
+        const kneeY=running?key[3]+(rogue?4:0):prowl?(d>0?44:54):sit?47+d*2:rest?51:low||wrap?R(47+(d<0?14:-2)*crouch):
           work?(d<0?61:46):R((waist+y)*.5)-max(0,d*step)*4;
-        const knee=fallen?R((hip+ankle)*.5+(d>0?10:-3)*down):running?key[2]:sit?13+d*4:R((hip+ankle)*.5)+2+
+        const knee=fallen?R((hip+ankle)*.5+(d>0?10:-3)*down):prowl?(d>0?13:-4):running?key[2]:sit?13+d*4:R((hip+ankle)*.5)+2+
           (rest?7:low||wrap?R((d>0?7:-3)*crouch):work?(d>0?7:-3):R(max(0,d*step)*5));
         const trousers=dead?B:(t==='ogre'||fiend?skin:D), boot=gear.boots?(temper[t]||G):plate||L;
-        const a=giant?(t==='ogre'?6:5):dead?2:3;
+        const a=giant?(t==='ogre'?6:5):dead||rogue?2:berserker||t==='warrior'?4:3;
         link(trousers,hip,waist,knee,kneeY,a+1,a,d<0?0:1);
         link(dead?B:boot,knee,kneeY,ankle,y,a,a-1,d<0?0:1);
         if(dead){oval(B[2],knee,kneeY,2,2);line(B[3],ankle-1,y,knee-2,kneeY);}
@@ -1619,6 +1973,18 @@
         poly(dead?B[1]:boot[0],ankle-a,y-2,ankle+2,y-2,ankle+6,y+1,ankle+6,y+4,ankle-a,y+4);
         line(dead?B[3]:boot[2],ankle,y,ankle+4,y+1,2);
         if(plate||gear.boots)box(boot[4],ankle+3,y,2);
+        if(t==='demon'){
+          link(K,knee,kneeY,ankle-d*3,y-3,5,3,1);
+          link(garnet,ankle-d*3,y-5,ankle+2,y,3,4,0);
+          poly(K[0],ankle-6,y-2,ankle+4,y-4,ankle+10,y+4,ankle-6,y+4);
+          line(garnet[3],ankle+1,y-3,ankle+6,y+3,2);
+          line(ember,ankle-3,y+3,ankle+8,y+3);
+          line(ink,ankle+3,y+3,ankle+1,y);
+        }
+        if(t==='ogre'){
+          oval(skin[1],ankle+1,y,8,4);
+          for(let i=0;i<3;i++){oval(skin[2],ankle+i*4-1,y+1,2,3);box(B[2],ankle+i*4-2,y+2,2);}
+        }
         if(d>0){bootX=ankle;bootY=y-2;}
       }
       if(!float){leg(1);leg(-1);}
@@ -1657,16 +2023,16 @@
           line(garnet[2],-3,9,-7,12,2);
           line(K[1],x-s,y-u-5,x-s-1,y-u-2,4);
         }else if(t==='thief'||t==='ranger'){
-          for(let i=2;i>=0;i--){
+          for(let i=rogue?0:2;i>=0;i--){
             const d=i*3,p=t==='thief'?opal:jade;
             poly(p[1],2,0,-3,d-3,-11-d/3,d+5,-1,d+3);
             poly(p[2],1,0,-4,d-3,-10,d+4,-2,d+1);
             line(p[3],-1,d-2,-9,d+3);
           }
           gem(magic,-2,-1,2);
-          if(t==='thief'&&!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest&&!occupied){
-            at(x,y);poly(steel[3],-2,0,-3,5,-18,11,-11,5);
-            line(opal[4],-2,4,-17,10);line(G[2],-4,-2,-1,6,2);
+          if(rogue&&!carry&&!steal&&!cast&&!eating&&!work&&!guard&&!panic&&!rest&&!occupied){
+            at(x,y);poly(steel[2],-2,0,-3,4,-15,8,-9,3);
+            line(opal[4],-2,4,-14,8);line(G[2],-4,-2,-1,6,2);
           }
         }else if(t==='mage'||t==='priest'){
           const m=t==='priest'?vellum:midnight;
@@ -1738,7 +2104,8 @@
         const far=d===1;
         const shoulder=lean+d*width, upper=chest+2;
         let x=shoulder+d*(far?6:1)-R(d*swing*7),y=chest+17+breath;
-        if(t==='zombie'||airy){x=shoulder+13;y=chest+6+wave;}
+        if(airy){x=shoulder+13;y=chest+6+wave;}
+        if(t==='zombie'){x=shoulder+(far?21:8)+d*wave;y=chest+(far?-3:20)+d*wave;}
         if(far&&base==='bow')x+=2;
         if(far&&!design&&/^(shaman|lich|siren|warlord|archer|demon)$/.test(t))x+=5;
         if(t==='ghost')y=chest+3+d*wave*2;
@@ -1747,6 +2114,10 @@
           else if(t==='thief'||t==='barbarian')x-=4;
           if(far&&t==='priest')y-=4;
           if(far&&t==='mage')y-=6;
+          if(rogue){y-=far?5:8;x+=far?0:-6;}
+          if(t==='bard'&&far)y-=4;
+          if(t==='ranger'&&far){x+=4;y-=4;}
+          if(berserker)y-=far?5:0;
         }
         if(running&&!panic){
           const pump=d*armArc[gait]*weight;
@@ -1800,9 +2171,23 @@
         else if(strike){x=shoulder-5;y=chest+12;}
         else if(cast&&!far){x=lean+(design?9:13);y=chest+3-9*q;}
         else if(cast&&far){x=lean+14;y=chest+6-5*q;}
+        if(gesture){
+          const wrist=far?gesture.far:gesture.near;
+          x+=R(wrist[0]);y+=R(wrist[1]);
+        }
+        if(motion){
+          const wrist=far?motion.far:motion.near;
+          x=lean+wrist[0];y=chest+wrist[1];
+          if(far&&eating){
+            // Grip follows the vessel as its neck turns at the mouth.
+            const tilt=motion.tilt, f=motion.sip;
+            x=R(x+(hx+(pose==='eat'?10:13)-x)*f);
+            y=R(y+(head+11-tilt*7-y)*f);
+          }
+        }
         const elbow=R((shoulder+x)*.5)+(running?-7:far?2:toss&&beat<5?-6:-4)-R((x-shoulder)*.13);
         const mid=R((upper+y)*.5)+((panic||(eating&&far)||cast||shoot||strike||carry||steal)?5:3);
-        const a=giant?(t==='ogre'?6:5):dead?2:3;
+        const a=giant?(t==='ogre'?6:5):dead||rogue?2:berserker?5:t==='warrior'?4:3;
         const armSkin=dead||fiend||elf||t==='barbarian'||t==='zombie'||tail;
         const sleeve=armSkin?skin:cloth, bracer=plate||(!armSkin&&robe?cloth:dead||tail||airy?skin:L);
         at();
@@ -1826,12 +2211,20 @@
             line(S[1],u-4,v,u+4,v,5);line(S[3],u-3,v-2,u+4,v-2,2);
             if(q>.65){gleam(ember,u+4,v+4,2);box(B[4],u+7,v+1);}
           }else{
-          const angle=work?1.31:strike?.32+1.29*blade:shoot?0:guard?-.27:(design?design[4]:.16)+wave*.025-(running?armArc[gait]*.32:swing*.08);
-          tool(work?(gear.crowbar?'bar':'dagger'):base,x,y,angle,q,gear.weapon,magic,phase,shoot,work?null:design?t:null);
+          const angle=work?1.31:strike?.32+1.29*blade:shoot?0:guard?-.27:(design?design[4]:.16)+(motion?.angle||0)+wave*.025-(running?armArc[gait]*.32:swing*.08);
+          tool(work?(gear.crowbar?'bar':'dagger'):base,x,y,angle,q,gear.weapon,magic,phase,shoot,work?null:design?t:null,
+            t==='ranger'&&pose==='archery'&&beat>=6);
           if(design&&gear.weapon&&!work)smith(t,x,y,angle,gear.weapon,level,phase);
           }
         }
         at();oval(ink,x,y,3);oval(plate?plate[2]:skin[2],x,y,2);box(skin[4],x,y-1,2);
+        if(t==='zombie'&&!eating){
+          // One long reach, one limp hand with broken fingers.
+          for(let i=-1;i<=1;i++){
+            const u=x+(far?7:i*3),z=y+(far?i*3:6+i);
+            line(skin[2],x+i,y+i,u,z,2);line(B[3],u,z,u+1,z+2);
+          }
+        }
         if(!far&&toss){
           if(beat<5)parcel(gear.toss,x,y-3);
           else if(beat===5||beat===6){
@@ -1873,7 +2266,26 @@
         }else if(!far&&fuse){
           bomb(x+3,y+1);if(beat>5)gleam(ember,x+7,y-7,3);
         }
-        if(far&&eating){
+        if(far&&eating&&motion){
+          const f=motion.sip,tilt=motion.tilt;
+          if(pose==='eat'){
+            oval(L[0],x-2,y-2,5,4);oval(colors.copper[3],x-2,y-2,4,3);
+            line(B[4],x-4,y-4,x-2,y-3,2);line(B[3],x+1,y,x+5,y+2,2);
+            if(beat===6||beat===7)box(G[4],x-1,y+4,2);
+          }else{
+            const a=f*1.48+tilt*.53,dx=-sin(a),dy=-cos(a),u=x+7*dx,w=y+7*dy;
+            const color=pose==='tonic'?0x71b4f8:0xdb4b59;
+            line(ink,x,y,u,w,5);line(B[3],x,y,u,w,3);
+            oval(ink,x,y,5);oval(S[4],x,y,4);oval(color,x,y+1,3);
+            line(G[3],u+dy*2,w-dx*2,u-dy*2,w+dx*2,2);
+            box(0xf4ffff,x-2,y-2,2,2);
+            if(pose==='drink'){
+              box(0xfff1c7,x-1,y+1,3,1);box(0xfff1c7,x,y,1,3);
+            }
+            if(beat===5||beat===6)gleam(B[4],x+4,y-4,2);
+          }
+        }
+        else if(far&&eating){
           if(pose==='drink'||pose==='tonic') potion(x-1,y-2,pose==='tonic'?0x71b4f8:0xdb4b59);
           else { oval(L[1],x-1,y-3,4,3); oval(colors.copper[3],x-2,y-4,3,2);line(B[3],x+1,y-2,x+4,y,2); }
         }
@@ -1902,6 +2314,12 @@
             line(ember,u,chest-3-j*3,u+5,chest,2);line(ember,u+5,chest,u,chest+3+j*3,2);
           }
         }
+        if(!far&&motion&&guard&&gear.power){
+          const c=gear.power==='amulet'?G[4]:mint;
+          line(G[2],lean+1,chest+6,x,y);
+          oval(ink,x,y-2,4);gem(c,x,y-2,3);gleam(B[4],x+2,y-5,1+R(motion.push*2));
+        }
+        if(!far&&motion&&aid&&t==='alchemist')potion(x+7,y-1,0x55ffae);
         if(!far&&cast&&!tail&&!rejoin) {
           oval(accent[2],x,y-5,4,4);gem(magic,x,y-5,3);
           for(let k=0;k<3;k++)gleam(magic,x+cos(phase+k*2)*8,y-5+sin(phase+k*2)*6,1);
@@ -1945,7 +2363,7 @@
             line(ember,u+1,v,u+2,v-j-4);
           }
         }
-        if(!far&&!occupied&&!carry&&!steal&&!rest&&!eating&&!shoot&&!cast&&!work&&!aid&&!talk&&!captive&&!flourish&&(helm||guard&&t==='ogre')){
+        if(!far&&!occupied&&!carry&&!steal&&!rest&&!eating&&!shoot&&!cast&&!work&&!aid&&!talk&&!captive&&!flourish&&(helm&&!gear.power||guard&&t==='ogre')){
           if(t==='ogre'){
             at(x,y-2);
             poly(ink,-10,-16,9,-14,11,15,-9,16);
@@ -1981,7 +2399,7 @@
           gem(G[3],3,hem-6,1);
         }
       }
-      link(shell,lean,chest+1,0,waist,width+1,5,1);
+      link(shell,lean,chest+1,0,waist,width+1,rogue?3:berserker?7:5,1);
       if(t==='skeleton'){
         line(B[3],lean+1,chest+1,1,waist,2);
         for(let i=0;i<4;i++){const y=chest+5+3*i; line(ink,lean-4,y,lean+5,y,2);line(B[4],lean-4,y-2,lean+5,y);}
@@ -2000,6 +2418,7 @@
         }
       }
       if(design&&gear.armor)cuirass(t,lean,chest,waist,width,gear.armor);
+      if(design)honours.uniform(lean,chest,waist,walk,rest);
       box(L[0],-7,waist-2,15,4);box(L[2],-6,waist-2,14);
       box(G[2],1,waist-2,4,4);box(G[4],1,waist-2,4);box(ink,2,waist-1,2,2);
       if(gear.charm){
@@ -2023,6 +2442,20 @@
       poly(scarf[1],-width-1,-1,-3,-5,6,-3,width+1,1,3,5,-4,3);
       poly(scarf[2],-width,-2,1,-1,width,0,3,3,-2,2);
       line(scarf[3],-width,-2,2,1);
+      if(t==='demon'){
+        for(const d of [-1,1]){
+          poly(K[1],3*d,2,13*d,-4,19*d,1,13*d,10,4*d,9);
+          line(garnet[3],5*d,6,12*d,4,2);line(ember,11*d,4,17*d,1);
+          line(ember,7*d,6,10*d,9);
+        }
+        gem(ember,1,9,4);
+      }
+      if(t==='zombie'){
+        for(let i=0;i<3;i++){
+          line(ink,-5-i*2,4+i*3,3-i*2,6+i*3,3);
+          line(B[2],-5-i*2,3+i*3,2-i*2,5+i*3,2);
+        }
+      }
       if(t==='barbarian'||t==='ogre'||t==='shaman'){
         for(let i=-width;i<=width;i+=3)poly(B[2],i,-1,i+3,0,i+1,4+i%3);
       }
@@ -2130,8 +2563,8 @@
       }
       if(t==='ogre'){line(G[3],-8,7,-8,11,2);box(G[4],-9,10,3);line(V[2],-4,2,-1,7);}
       if(design){
-        if(honours.rank)regalia(t,hx,head,phase,v,hair,blink||sleep||hurt);
-        honours.head(hx,head);
+        if(honours.rank&&!rogue)regalia(t,hx,head,phase,v,hair,blink||sleep||hurt);
+        honours.head(hx,head,blink||sleep||hurt);
       }
       else retinue(t,false,hx,head,phase,pose,skin);
       if(carry){
@@ -2301,6 +2734,7 @@
       const light=o.light??.65, src=typeof light==='number'?{strength:light}:light;
       const lamp=kitOf(o.inv||o.gear,o.simTime??time);
       if(pose==='throw')lamp.toss=o.cueItem||'ration';
+      if(order[t]&&pose==='block'&&['amulet','charm'].includes(o.cueItem))lamp.power=o.cueItem;
       if(o.tonics>0)lamp.tonic=1;
       if(o.rations>0)lamp.ration=1;
       const red=pose==='steal'||o.crystal||pose==='carry'||pose==='haul';
@@ -2315,8 +2749,10 @@
       let c=cache.get(k);
       if(!c){
         pix.fill(0); at();
-        const anchors=t==='bellkeeper'?drawBellkeeper(v,pose,phase,q,blink,beat):/^(bats|rats|hound|tracker|spider)$/.test(t)
-          ? drawBeast(t,v,pose,phase,q)
+        const anchors=t==='imp'?drawImp(v,pose,phase,q,blink,!!o.weak,beat):
+          t==='siren'?drawTemptress(v,pose,phase,q,blink,!!o.weak,beat):
+          t==='bellkeeper'?drawBellkeeper(v,pose,phase,q,blink,beat):/^(bats|rats|hound|tracker|spider)$/.test(t)
+          ? drawBeast(t,v,pose,phase,q,beat)
           : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,beat,boss);
         if(!order[t]&&typeof ydMonsterLevel==='function'){
           at();
@@ -2365,10 +2801,24 @@
       }
       return tiny.get(key);
     }
-    return ydDolls.api={actor,icon};
+    return ydDolls.api={actor,icon,sole:SOLE};
   }
   function ydActor(context,type,x,feet,height,face,options){
     return ydDolls().actor(context,type,x,feet,height,face,options);
+  }
+  // The UI uses a single native sprite pixel per grid cell. Add space
+  // around a weapon, wing or tall helm instead of stretching the drawing.
+  const YD_PORTRAIT_SIDE=100;
+  function ydDollPanel(type,options,hero=false) {
+    const wide=hero && !options.crystal && (options.pose==='attack' || options.pose==='cast');
+    const c=el('canvas');
+    c.width=hero?(wide?122:106):YD_PORTRAIT_SIDE;
+    c.height=hero?Math.round(c.width*1.1):c.width;
+    const shift=type==='demon'?4:type==='tracker'?-5:0;
+    const x=hero?(wide?59:57):c.width/2+shift;
+    const y=hero?(wide?115:107):c.height-2;
+    ydActor(c.getContext('2d'),type,x,y,ydDolls().sole,1,options);
+    return c;
   }
   function ydCuePose(actor) {
     if(actor.cueUntil>fl.time&&actor.actionCue){
@@ -2466,7 +2916,7 @@
       team:1,seed:h.id??h.lvl, level:h.lvl||1, boss:h.boss, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
       tonics:h.tonics, rations:h.rations, simTime:fl.time,
       crystal:!!h.crystal, pose, t:reduceMotion?.28:fl.time,
-      progress:pose===cue.pose?cue.progress:progress,
+      progress:pose===cue.pose||(cue.pose==='drink'&&(pose==='tonic'||pose==='eat'))?cue.progress:progress,
       cueItem:h.cueItem,actionFace:ydActionFace(h,pose,p.x,p.y),
       light,ground:ydCastGround(p.x,p.y,light)
     });

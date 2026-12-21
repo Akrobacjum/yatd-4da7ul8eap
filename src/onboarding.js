@@ -5,7 +5,7 @@
   const ydNewVisitor=(()=>{
     try {
       return ![ydTourKey,ydOfficeKey(!!window.YD.demo),SAVE_KEY,COACH_KEY,ONB_KEY,
-        'yatd-origins-v1'].some(key=>localStorage.getItem(key)!=null) && !loadRecords().runs;
+        ...(!window.YD.demo?['yatd-origins-v1']:[])].some(key=>localStorage.getItem(key)!=null) && !loadRecords().runs;
     } catch(_) { return true; }
   })();
   function ydGuideOffice(card,replay=false){
@@ -25,9 +25,21 @@
        L('Nakarm goblina. To gest dobrej woli. Nie wydasz ani jednej korony.',
          'Feed the goblin. A little kindness costs you zero Crowns.'),
        L('Nakarm','Feed')],
+      ['yd-back',L('Wydatki służbowe','Business expenses'),
+       L('W każdej sali z eksponatami kupisz za korony stałe ulepszenia. Skorzystasz z nich od następnej wyprawy.',
+         'Spend Crowns in any exhibit hall to unlock permanent upgrades. They take effect on your next run.'),
+       L('Wróć do sali','Back to the hall')],
+      ['of-research',L('Kogo zatrudnimy?','Who should we hire?'),
+       L('W drzewie znajdziesz nowych pracowników, pułapki, łupy i plany komnat. Możesz też przypiąć cel badań.',
+         'Find new minions, traps, loot and room plans in the tree. You can also pin a research goal.'),
+       L('Otwórz drzewo','Open the tree')],
+      ['yd-back',L('Od góry do dołu','From top to bottom'),
+       L('Kłódka oznacza brak sali lub wcześniejszego projektu. Wróć do sali, by zobaczyć, gdzie można rozpocząć budowę.',
+         'A lock means you need a hall or an earlier project. Go back to the hall to see where to start building.'),
+       L('Wróć do sali','Back to the hall')],
       ['of-map',L('Pora się rozejrzeć','Take a look around'),
-       L('W pozostałych salach znajdziesz pułapki, łupy i plany komnat. Zamknięte gabloty czekają na odkrycia.',
-         'The other halls hold traps, loot and room plans. Sealed cases open as you unlock projects.'),
+       L('Obok drzewa znajdziesz „Sale i warsztaty”. Tam zbudujesz pokoje załogi, rozbudujesz wystawy i ulepszysz warsztaty.',
+         'Open “Halls & workshops” next to the tree to build staff rooms, expand exhibits and upgrade workshops.'),
        L('Wróć na mapę','Return to map')],
       ['yd-contracts',L('Skąd brać korony?','How to earn Crowns'),
        L('Odpieraj najazdy i realizuj zlecenia. Korony zostają z Tobą także po porażce.',
@@ -36,14 +48,6 @@
       ['yd-back',L('Lista obowiązków','The to-do list'),
        L('Przy gotowym zleceniu stuknij „Odbierz”. Za komplet trzech tygodniowych zleceń odbierz też rubin.',
          'Tap “Claim” on completed contracts. Finish the three weekly contracts to claim a ruby too.'),
-       L('Wróć do biura','Back to office')],
-      ['yd-tech',L('Wydatki służbowe','Business expenses'),
-       L('Za korony kupujesz projekty na stałe. W Rozbudowie stawiasz potrzebne sale i pokoje socjalne.',
-         'Spend Crowns on permanent projects. Use Build to add research halls and staff rooms.'),
-       L('Otwórz rozwój','Open research')],
-      ['yd-back',L('Od góry do dołu','From top to bottom'),
-       L('Kłódka oznacza brak sali lub wcześniejszego projektu. Wybierz kafelek, by sprawdzić. Zakupy zadziałają w nowym lochu.',
-         'Follow each branch down. Select a lock to see which room or earlier project you need. Purchases apply to new dungeons.'),
        L('Wróć do biura','Back to office')],
       ['of-study',L('Serce biura','Heart of the office'),
        L('Przycisk Graj w centrum prowadzi do gabinetu. Tam rozpoczniesz grę, wczytasz zapis lub wrócisz do samouczka.',
@@ -116,6 +120,7 @@
       if(!target){finish(false);return}
       target.addEventListener('click',advance,true);
       tour.dataset.step=String(index+1);
+      tour.dataset.target=id;
       title.textContent=heading;text.textContent=body;next.textContent=cta;
       count.textContent=(index+1)+' / '+steps.length;
       direct.hidden=!(replay&&index===0);

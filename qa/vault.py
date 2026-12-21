@@ -32,7 +32,7 @@ TEST = """
       assert(read(0,{...profile,season:'other'}).xp===0,'season isolation');
       const p=ydReadProfile();
       assert(!p.earnedRubies && !ydReviewExchange(1),'empty');
-      ydRotateBoards(p);p.weekly.slots.forEach(q=>q.progress=YD_JOBS.get(q.id).weekly);
+      ydRotateBoards(p);p.weekly.slots.forEach(q=>{q.progress=ydSlotGoal(q,'weekly');q.runIds=['a','b','c','d']});
       run.ydReadyQuests=[];ydCreditBoards(p);ydCreditBoards(p);
       const period=ydStore().weekly.period;
       assert(!p.earnedRubies && ydStore().bonusReady,'bonus awaiting claim');

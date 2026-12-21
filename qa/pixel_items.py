@@ -130,6 +130,7 @@ def run(dest=None):
         print(res)
         assert not errors,errors
         p.locator('#yd-start').click()
+        p.locator('#yd-welcome-go').click()
         if p.locator('#yd-skip-intro').count():p.locator('#yd-skip-intro').click()
         p.locator('#of-study').click()
         p.locator('#yd-setup').click()

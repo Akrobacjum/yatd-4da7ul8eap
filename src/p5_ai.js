@@ -1960,9 +1960,9 @@
       tacticalCue(g, 'help'); g.inv.splice(g.inv.indexOf(pot), 1); g.giveCd = fl.time + 10;
       f.hp = Math.min(f.max, f.hp + f.max * potionHeal(pot) * itemPow(f) * taintedSip(f, pot));   // 1.18: Zepsute mikstury
       fl.stats.potionsGiven++; fl.stats.potions++; fl.stats.itemsUsed++; tl('pg', g.id, f.id);
-      { const a = heroPos(g), b = heroPos(f); afx('throw', a.x, a.y, { x2: b.x, y2: b.y, col: '#8be38f' }); heroFx('potion', f); }   // 1.24 (B): handed over
+      { const a = heroPos(g), b = heroPos(f); afx('throw', a.x, a.y, { x2: b.x, y2: b.y, col: ITEM_COLOR.potion, d:'potion' }); heroFx('potion', f); }   // 1.24 (B): handed over
       say(g, pick(SAY.potionGive), 3); P.queueSay.push({ id: f.id, text: pick(SAY.potionThanks), at: fl.time + 1.1 });
-      floatHero(f, LL('Mikstura!', 'Potion!'), '#8be38f', 14, -0.7);
+      floatHero(f, LL('Mikstura!', 'Potion!'), ITEM_COLOR.potion, 14, -0.7);
     });
     shareThink(crew, L, dt);   // 1.20: an amulet in a crisis, gear handed over at ease
     bondThink(crew, L);   // 1.21
@@ -2550,7 +2550,7 @@
   }
   /* ----- powers with a cooldown (talisman, amulet, boots): the hero decides when ----- */
   const powerReady = (h, t) => h.inv.find(x => x.type === t && fl.time >= (x.cdUntil || 0) && (x.charges === undefined || x.charges > 0));
-  function usePower(h, it) { tacticalCue(h, it.type === 'boots' ? 'dodge' : 'block'); it.cdUntil = fl.time + HITEMS[it.type].cd * (h.cursed ? 1.5 : 1); if (it.charges !== undefined) it.charges--; fl.stats.itemsUsed++; }
+  function usePower(h, it) { tacticalCue(h, it.type === 'boots' ? 'dodge' : 'block'); h.cueItem = it.type; it.cdUntil = fl.time + HITEMS[it.type].cd * (h.cursed ? 1.5 : 1); if (it.charges !== undefined) it.charges--; fl.stats.itemsUsed++; }
   // Talisman: a 3 s ward against trap damage (25% at the first level, +5% a level, at most 40%). A few uses a wave. Rookies switch it on
   // after a hard hit, veterans also right before a trap they know about.
   function useCharm(h, why) {

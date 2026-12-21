@@ -11,7 +11,7 @@ window.claimFixture=()=>{
   p.runs=1;p.coins=128;p.earnedRubies=7;p.bonusDay=0;
   ydRotateBoards(p);
   for(const kind of ['daily','weekly'])for(const q of p[kind].slots)
-    q.progress=YD_JOBS.get(q.id)[kind];
+    {q.progress=ydSlotGoal(q,kind);if(kind==='weekly')q.runIds=['a','b','c','d']}
   p.pending=[{kind:'daily',day:p.daily.day-1,id:p.daily.slots[0].id},
     {kind:'weekly',day:p.weekly.day-7,id:'ruby'}];
   ydSaveProfile(p,false);ydOffice(document.querySelector('#card'));
@@ -53,6 +53,7 @@ def check():
             p.goto(page.as_uri())
             p.evaluate('document.fonts.ready')
             p.tap('#yd-start')
+            p.tap('#yd-welcome-go')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             count=p.evaluate('claimFixture()')
             def shot(stage):

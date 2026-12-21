@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.evaluate("auditOffice.cash()")
   assert not p.locator('#yd-setup').count()
   tap('yd-start')
+  tap('yd-welcome-go')
   if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
   p.wait_for_function('()=>!!document.fullscreenElement')
   tap('yd-settings')

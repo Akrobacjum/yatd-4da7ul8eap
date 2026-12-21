@@ -33,6 +33,8 @@ with sync_playwright() as pw:
   assert p.evaluate("__yatd.run.lastLog")=='local'
  assert not p.locator('#yd-share-tests').count()
  click('yd-start')
+ assert not settings and not sent
+ click('yd-welcome-go')
  if p.locator('#yd-skip-intro').count():click('yd-skip-intro')
  click('yd-settings')
  assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='true'

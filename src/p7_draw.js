@@ -2532,6 +2532,16 @@
   }
   // Loot by kind: a coin pile, a potion flask, a gear chest (blue glow), a relic (orange glow). The cursed treasure looks like
   // a gear chest to the heroes; you see a faint violet mark on it (and a big X once a priest has sensed it).
+  // Crop transparent padding from the actual build icon. The lower edge
+  // stays on the floor, so neck and cork clear the room's rank fittings.
+  function ydHealthFlask(g,x,foot,h) {
+    const icon=ydMiniature('lpotion');
+    const height=Math.max(9,Math.round(h)),width=Math.round(height*40/56);
+    g.save();
+    g.imageSmoothingEnabled=height<46;
+    g.drawImage(icon,12,3,40,56,Math.round(x-width/2),Math.round(foot-height),width,height);
+    g.restore();
+  }
   function drawLoot(it, cx, cy, s) {
     const kind = LOOT_KIND[it.type], lr = ITEMS[it.type].rarity;
     if (lr >= 2) {
@@ -2548,11 +2558,7 @@
       (big ? [[-0.16, 0.08], [0.16, 0.06], [0, -0.06], [-0.06, 0.12], [0.08, -0.16]] : [[-0.12, 0.08], [0.12, 0.06], [0, -0.06]]).forEach(p => { ctx.beginPath(); ctx.arc(cx + p[0] * s, cy + p[1] * s, s * 0.12, 0, Math.PI * 2); ctx.fill(); });
       if (big && s >= 16) { ctx.fillStyle = '#1a1424'; ctx.font = numFont(Math.max(8, s * 0.24), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(it.gold), cx, cy + s * 0.02); }
     } else if (kind === 'potion') {
-      ctx.fillStyle = '#d9dbe6'; ctx.fillRect(cx - s * 0.06, cy - s * 0.32, s * 0.12, s * 0.14);
-      ctx.fillStyle = '#8a5a2b'; ctx.fillRect(cx - s * 0.08, cy - s * 0.38, s * 0.16, s * 0.07);
-      ctx.fillStyle = 'rgba(220,230,255,0.85)'; ctx.beginPath(); ctx.arc(cx, cy + s * 0.06, s * 0.22, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#5fd36a'; ctx.beginPath(); ctx.arc(cx, cy + s * 0.08, s * 0.18, 0, Math.PI); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(cx - s * 0.1, cy - s * 0.04, s * 0.05, s * 0.05);
+      ydHealthFlask(ctx,cx,cy+s*.28,s*.68);
     } else if (kind === 'relic') {   // a golden chalice
       ctx.fillStyle = '#ffb35c'; ctx.beginPath(); ctx.moveTo(cx - s * 0.22, cy - s * 0.26); ctx.lineTo(cx + s * 0.22, cy - s * 0.26); ctx.quadraticCurveTo(cx + s * 0.2, cy + s * 0.04, cx, cy + s * 0.06); ctx.quadraticCurveTo(cx - s * 0.2, cy + s * 0.04, cx - s * 0.22, cy - s * 0.26); ctx.fill();
       ctx.fillRect(cx - s * 0.04, cy + s * 0.04, s * 0.08, s * 0.16); ctx.fillRect(cx - s * 0.16, cy + s * 0.2, s * 0.32, s * 0.07);
@@ -4001,7 +4007,14 @@
       group.headY=Math.min(group.headY,feet-H*(rel[type]||1.1));
       if(type==='rat'||type==='bat')o.seed+=(opt.frame||0)*4;
     }
-    return ydActor(ctx,type,x,feet,H,face,o);
+    const height=ydActor(ctx,type,x,feet,H,face,o);
+    if(!reduceMotion && fl?.phase==='raid' && o?.team && ydVfxGestures.has(o.pose)){
+      // Continuous auras and teleportation sometimes have no explicit cue.
+      const loop=group && (o.pose==='aura'||o.pose==='blink'||o.pose==='cast');
+      const progress=o.progress??(loop?(fl.time*(o.pose==='aura'?.77:1.65)+(o.seed||0)*.36)%1:0);
+      ydActionPixels(ctx,type,x,feet,height,face,o,progress,GFX.lvl,DPR);
+    }
+    return height;
   }
 
   // 1.07: monsters are pixel figures like the heroes; they look towards the nearest hero and lunge a frame when they strike
@@ -4230,17 +4243,9 @@
         const big = (it.gold || 1) > 1;
         LOOT_PILE[big ? 1 : 0].forEach((q, k) => { if (detT(T) >= 24 || k % 2 === 0) pCyl(bx + q[0], by + q[1], 0.085, 0.024, '#a87a2a', q[3] ? '#f0cc6c' : '#e2b852', q[2]); });   // (far out, every other coin)
         if (big && T >= 16) signText(String(it.gold), W2S(bx, by, 0.3)[0], W2S(bx, by, 0.3)[1], numFont(Math.max(8, T * 0.24), true), '#ffe9a8');
-      } else if (kind === 'potion') {   // 1.27.5: a round glass flask with the potion in it, a neck and a cork
-        const c = W2S(bx, by, 0.14), rr = T * 0.14, lv = c[1] + rr * 0.12, lx = Math.sqrt(1 - 0.0144) * rr;
-        ctx.save(); ctx.beginPath(); ctx.arc(c[0], c[1], rr, 0, Math.PI * 2); ctx.fillStyle = 'rgba(170,190,220,0.45)'; ctx.fill(); ctx.clip();
-        ctx.fillStyle = '#3f9a4a'; ctx.fillRect(c[0] - rr, lv, rr * 2, rr * 2);
-        ctx.fillStyle = '#6fd07a'; ctx.beginPath(); ctx.ellipse(c[0], lv, lx, lx * SP, 0, 0, Math.PI * 2); ctx.fill();   // the potion's surface
-        ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.arc(c[0] + rr * 0.35, c[1] + rr * 0.1, rr, -1.2, 1.9); ctx.fill();   // the shaded side
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(220,232,250,0.55)'; ctx.lineWidth = Math.max(1, T * 0.015); ctx.beginPath(); ctx.arc(c[0], c[1], rr, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(c[0] - rr * 0.4, c[1] - rr * 0.42, rr * 0.18, rr * 0.12, -0.6, 0, Math.PI * 2); ctx.fill();
-        pCyl(bx, by, 0.045, 0.12, 'rgba(190,206,230,0.85)', 'rgba(215,226,246,0.9)', 0.26);
-        pCyl(bx, by, 0.055, 0.05, '#6a4a2a', '#8a6236', 0.37);
+      } else if (kind === 'potion') {
+        const p=W2S(bx,by,0);
+        ydHealthFlask(ctx,p[0],p[1],T*.47);
       } else if (kind === 'relic') {   // a golden chalice (1.27.5: turned: a foot, a stem with a knot, a deep cup)
         pCyl(bx, by, 0.13, 0.035, '#9a6a26', '#d99a3c');
         pCyl(bx, by, 0.032, 0.2, '#a8742c', '#d99a3c', 0.035);
@@ -4905,13 +4910,16 @@
     potion(f, k, P, T, H) {
       const r = Math.max(2.5, T * 0.1), x = P[0], y = P[1] - H * (1.05 + 0.3 * Math.min(1, k * 2));
       ctx.globalAlpha = 1 - Math.max(0, k - 0.6) / 0.4; ctx.translate(x, y); ctx.rotate(-0.5 * Math.min(1, k * 2));
-      ctx.fillStyle = '#8be38f'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#d6efe0'; ctx.fillRect(-r * 0.35, -r * 2, r * 0.7, r * 1.2); ctx.strokeStyle = '#1b2a1e'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ydHealthFlask(ctx,0,r,r*3.1);
       ctx.setTransform(1, 0, 0, 1, 0, 0); screenT(); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#b4f5b0';
       for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 3 + f.n; ctx.fillRect(P[0] + Math.cos(a) * H * 0.3 - 1.5, P[1] - H * (0.15 + 0.85 * k + 0.08 * (i % 3)) - 1.5, 3, 3); }
     },
     throw(f, k, P, T) {
       const A = W2S(f.x, f.y, 1.0), B = W2S(f.x2, f.y2, 0.3);
-      if (k < 0.75) { const q = k / 0.75, x = A[0] + (B[0] - A[0]) * q, y = A[1] + (B[1] - A[1]) * q - Math.sin(Math.PI * q) * T * 1.1; ctx.fillStyle = f.col; ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, Math.max(2.5, T * 0.1), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      if (k < 0.75) { const q = k / 0.75, x = A[0] + (B[0] - A[0]) * q, y = A[1] + (B[1] - A[1]) * q - Math.sin(Math.PI * q) * T * 1.1;
+        if(f.d==='potion')ydHealthFlask(ctx,x,y+T*.14,T*.31);
+        else {ctx.fillStyle = f.col; ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, Math.max(2.5, T * 0.1), 0, Math.PI * 2); ctx.fill(); ctx.stroke();}
+      }
       else { const q = (k - 0.75) / 0.25; ctx.globalAlpha = 1 - q; ctx.strokeStyle = f.col; ctx.lineWidth = Math.max(2, T * 0.07); ctx.beginPath(); ctx.arc(B[0], B[1], T * (0.2 + 0.9 * q), 0, Math.PI * 2); ctx.stroke(); }
     },
     charm(f, k, P, T, H) {

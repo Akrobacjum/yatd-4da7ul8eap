@@ -470,8 +470,8 @@
         ' · '+ydSeasonPlan.noAdsCost+L(' rubinów · Zablokowane',' rubies · Locked'));
       offers.append(mute);
       main.append(offers,el('div','vault-note',L(
-        'Zakupy są wyłączone. Odbierz rubin na tablicy za komplet zleceń tygodniowych.',
-        'Purchases are disabled. Claim a ruby on the board after finishing all weekly contracts.')));
+        'Zakupy są wyłączone. Rubiny zdobędziesz za komplet tygodniowy i wybrane zlecenia mistrzowskie.',
+        'Purchases are disabled. Earn rubies from the weekly set and selected Master contracts.')));
       return;
     }
     const slots={

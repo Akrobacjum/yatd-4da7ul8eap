@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
   p.on('pageerror',lambda e: errors.append(e.stack));p.set_default_timeout(10000)
   p.goto(path.as_uri());p.evaluate('inspectOffice()')
-  p.tap('#yd-start');p.tap('#yd-skip-intro');zoom_out(p)
+  p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-skip-intro');zoom_out(p)
   p.wait_for_timeout(1200)
   p.evaluate('startCounter()')
   p.wait_for_function('()=>Object.keys(roomFrames).length===25&&Object.values(roomFrames).every(v=>v.length>=2&&v.at(-1)[0]>v[0][0])')

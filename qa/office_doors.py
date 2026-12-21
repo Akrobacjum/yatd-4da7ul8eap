@@ -136,6 +136,7 @@ def test():
             p.route('https://**/*',lambda route: route.abort())
             p.goto(path.as_uri())
             p.tap('#yd-start')
+            p.tap('#yd-welcome-go')
             p.tap('#yd-skip-intro')
             p.tap('#of-study')
             p.tap('#of-gate-gallery')

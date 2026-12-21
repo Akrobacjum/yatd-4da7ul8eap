@@ -22,12 +22,16 @@ window.checkCareer=()=>{
   };
   let p=reset({coins:83,claimed:['first','champion'],runs:4,waves:9,bestWave:5,kills:6});
   const all=ydStore().quests,ids=all.map(q=>q.id),groups=ydCareerGroups();
-  check(all.length===75&&new Set(ids).size===all.length,'unique career ids');
-  check(all.every(q=>groups[q.group]&&q.goal>0&&q.reward>0&&q.name&&q.desc),'localized definitions');
+  check(all.length===451&&new Set(ids).size===all.length,'unique career ids');
+  check(all.every(q=>groups[q.group]&&q.goal>0&&q.name&&q.desc&&![q.name,q.desc].some(t=>/[{}]|undefined|kryształ|crystal/i.test(t))),'localized definitions');
+  check(new Set(all.map(q=>q.name)).size===all.length,'unique career names');
+  check(all.every(q=>[1,2,3,4].includes(q.difficulty)&&(q.ruby?q.difficulty===4&&q.reward===0:q.reward>0)),'ranks and currencies');
+  check(all.slice(75).every((q,i)=>q.difficulty===i%4+1&&q.reward<=3&&(i%4===0||q.goal>all[75+i-1].goal)),'graduated awards');
+  check(Object.keys(groups).length===12&&Object.keys(groups).every(g=>[1,2,3,4].every(n=>all.some(q=>q.group===g&&q.difficulty===n))),'category ranks');
   check(Object.keys(groups).every(k=>all.some(q=>q.group===k)),'empty category');
   check(p.coins===83&&all[0].done&&all[2].done&&all[1].progress===6&&!get('goblin').progress,'legacy progress');
-  check(ydReadProfile(true).coins===0&&!ydQuests(ydReadProfile(true),true).some(q=>['win','c_overtime','c_hard','c_last'].includes(q.id)),'demo isolated');
-  check(Object.keys(ydReadCareer({c_goblin:-1,c_tinker:'1',c_guard:-1,c_shift:NaN,bogus:100},false)).length===0,'reject malformed counters');
+  check(ydReadProfile(true).coins===0&&!ydQuests(ydReadProfile(true),true).some(q=>['win','c_overtime','c_hard','c_last','c_return_ticket_1'].includes(q.id)),'demo isolated');
+  check(Object.keys(ydReadCareer({c_goblin:-1,c_tinker:'1',c_swing:1.5,c_seconds_1:Infinity,c_guard:-1,c_shift:NaN,bogus:100},false)).length===0,'reject malformed counters');
   dismiss();userStarted=true;newRun(false);dismiss();startWave();dismiss();
   for(let i=0;i<42;i++)step(.05);
   const key=ydOfficeKey(false);
@@ -66,16 +70,26 @@ window.checkCareer=()=>{
   damageRaw(late,500,actSrc('returngate'));
   check(fl.careerScene.cut===1&&fl.careerScene.doorstep===1&&ydCareerCounts().c_bars===1,'early pry and distance threshold');
   check(localStorage.getItem(key)===before,'wave not committed mid-combat');
-  const evidence=JSON.stringify(ydCareerCounts());
+  const guest=spawn('warrior');
+  tormentTick(guest,15);tormentTick(guest,45);
+  addFear(guest,5,'portrait');
+  setStatus(guest,'bleed',4,'spikes');
+  c=ydCareerCounts();
+  check(c.c_patience_4===60&&c.c_cut_deep_1>0&&c.c_gallery_1>0&&!c.c_release_1,'real clock, status, fear, no exit yet');
+  const evidence=JSON.stringify(c);
   check(ydSaveRaid()&&resumeRun()&&JSON.stringify(ydCareerCounts())===evidence,'checkpoint restored evidence');
   dismiss();ydClearRaid();
   fl.stats.ogreGuard=1.8;
   fl.stats.reactions={rise:1,shock:1};fl.stats.maxCombo=4;
   ydHeldWave();
   const paid=ydStore().coins;
+  check(get('patience_4').ruby&&get('patience_4').ready&&!ydReadProfile().earnedRubies,'master reward waits');
+  const ruby=ydClaimQuest('quests','c_patience_4');
+  check(ruby.ok&&ruby.rubies===1&&!ruby.coins&&ydReadProfile().earnedRubies===1&&ydStore().coins===paid,'ruby only');
   check(get('promotion').ready&&!get('promotion').done&&get('goblin').progress===2&&get('chain').progress===4,'receipt and progress');
   ydProfiles.clear();ydHeldWave();
   check(!run.ydWaveCoins&&ydStore().coins===paid&&get('goblin').progress===2,'replay after reload');
+  check(get('patience_4').done&&!ydClaimQuest('quests','c_patience_4').ok&&ydReadProfile().earnedRubies===1,'ruby replay blocked');
   run.wave++;fl.stats=newStats();fl.careerScene={};fl.byType={goblin:{kills:8}};
   Object.assign(fl.stats,{ogreGuard:1.6,reactions:{rise:1,steam:1},maxCombo:5,goblinAssists:1});
   ydHeldWave();
@@ -104,7 +118,7 @@ window.checkCareer=()=>{
     fl.stats.crystalTaken=fl.stats.crystalSaved=i?1:0;
     ydHeldWave();
   }
-  const done=ydStore().quests.slice(5);
+  const done=ydStore().quests.slice(5,75);
   check(done.every(q=>q.ready&&!q.done&&q.progress===q.goal),'uncounted inputs: '+done.filter(q=>!q.ready).map(q=>q.id));
   const balance=p.coins;
   for(const q of done){
@@ -113,8 +127,64 @@ window.checkCareer=()=>{
   }
   const cap=done.reduce((n,q)=>n+q.reward,0);
   check(cap===426&&p.coins===balance+cap&&p.claimed.filter(k=>k.startsWith('c_')).length===70,'bounded reward pool');
-  return {checks:tests.length,groups:Object.fromEntries(Object.keys(groups).map(k=>[k,all.filter(q=>q.group===k).length])),cap,
-    names:done.map(q=>q.name),desc:done.map(q=>q.desc)};
+  // Drive the expanded ledger from counters and hero/room facts. Use a
+  // separate ledger so none of the 70 original awards can mask a regression.
+  p=reset({});
+  const original=fl,fields=`tormented tormentG loneTime fearDealt panics partyFlees phobiaFear traumas
+    heartUp satietyGain ofiara essTithe gotLost lostTime splitTime gateSplits secretFound patched disarmFails
+    rescues plagueJumps houndTrack reactN maxCombo crystalDropped chaseSeconds carrierStrikes ankleSnaps
+    gateBrands calledMonsters trackerPins goldPicked baits lootRisked cursed itemsGot potions treasureTale
+    retreats regroups searches healed shields faithOut songs suppliesGiven rivalMock runeBlocks altarHeals
+    rages shackleBlocks panicExits scared`;
+  const many=keys=>Object.fromEntries(keys.map(k=>[k,999]));
+  const survivor={fled:true,fleeing:true,dead:false,tormentTime:60,max:100,hp:45,gold:3,
+    dmgBy:{pierce:4,blunt:5},fearBy:{mirror:32,portrait:8,shade:29},entry:{times:1}};
+  run.wave=5;
+  fl={...original,stats:{...newStats(),kills:1,scared:1,chaseSeconds:10,crystalSaved:1,tormented:2},
+    hunger:{fedWave:false},careerScene:{},byType:{goblin:{fires:2},spikes:{fires:2},shaman:{hits:1}},
+    rooms:[{kind:'room',visited:false,rt:'ice'},{kind:'hall',visited:true,rt:'fog'}],
+    heroes:[{...survivor,dead:true},{...survivor,carriedOut:true},{...survivor,tormentTime:14.98,gold:1,fleeing:false}]};
+  c=ydCareerCounts();
+  check(!c.c_mercy_1&&!c.c_release_1&&!c.c_all_home_1&&!c.c_nightmares_1&&!c.c_return_ticket_1,'no survival awards for deaths, theft or too little time');
+  check(!c.c_pack_1&&!c.c_mixed_1&&!c.c_toolbox_1&&!c.c_tour_1&&!c.c_decor_1,'no credit for misses, healing, unseen rooms or halls');
+  check(!c.c_chef_1&&!c.c_seconds_helping_1&&!c.c_vegetarian_1&&!c.c_purse_home_1,'no top-up or poor escape awards');
+  run.starved=true;
+  c=ydCareerCounts();
+  check(!c.c_safe_return_1&&!c.c_oath_1&&!c.c_holdout_1,'saving a starving Heart still loses');
+  run.starved=false;
+  fl.heroes=[{...survivor,tormentTime:14.999999999}];
+  fl.stats.fearDealt=20.25;
+  ydCreditCareer(p);
+  ydSaveProfile(p,false);ydProfiles.clear();p=ydReadProfile();
+  check(get('patience_1').ready&&get('release_1').progress===1,'simulation clock tolerance');
+  check(p.career.c_terror_1===20.25&&get('terror_1').progress===20,'fractional fear survives reload');
+  p=reset({});
+  fl={...original,time:60,hunger:{fedWave:true},careerScene:{},
+    rooms:Array.from({length:8},(_,i)=>({kind:'room',visited:true,rt:['fog','ice','vault','crypt'][i%4]})),
+    heroes:Array.from({length:5},(_,i)=>({...survivor,boss:i===0?'champion':null})),
+    stats:{...newStats(),...many(fields.split(/\s+/)),fearSrc:{echo:600},status:many(Object.keys(STATUS))},
+    byType:Object.fromEntries([...Object.keys(MONSTERS),...Object.keys(TRAPS)].map(k=>[k,{hits:10,fear:100}]))};
+  for(let i=0;i<240;i++){
+    fl.stats.crystalTaken=fl.stats.crystalSaved=i%2;
+    ydCreditCareer(p);
+  }
+  fl=original;
+  const expanded=ydQuests(p,false).slice(75);
+  check(expanded.every(q=>q.ready&&!q.done&&q.progress===q.goal),'missing new goals '+expanded.filter(q=>!q.ready).map(q=>q.id));
+  check(!p.coins&&!p.earnedRubies,'no automatic payout');
+  ydSaveProfile(p,false);ydProfiles.clear();p=ydReadProfile();
+  const sums={coins:0,rubies:0};
+  for(const q of expanded){
+    const paid=ydClaimQuest(q.period,q.id);
+    check(paid.ok&&paid.coins===q.reward&&paid.rubies===Number(q.ruby),'manual tier claim '+q.id);
+    sums.coins+=paid.coins;sums.rubies+=paid.rubies;
+  }
+  ydProfiles.clear();p=ydReadProfile();
+  check(sums.coins===616&&sums.rubies===14&&p.coins===616&&p.earnedRubies===14,'expanded totals after reload');
+  check(ydStore().quests.slice(75).every(q=>q.done&&!q.ready)&&!ydClaimQuest('quests','c_patience_4').ok,'no repeat after reload');
+  return {checks:tests.length,total:all.length,groups:Object.fromEntries(Object.keys(groups).map(k=>[k,all.filter(q=>q.group===k).length])),cap,sums,
+    names:all.map(q=>q.name),desc:all.map(q=>q.desc)};
+
 };
 """
 def test():

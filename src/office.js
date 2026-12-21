@@ -876,126 +876,166 @@
         jewel:['#641636','#dd3846','#ff9754','#fff4ba']
       }
     };
+    // Native study pixels. The helm, mantle and gauntlets share the same grid
+    // as the resident sprites, including while the pen passes over the desk.
     const lordFrames=new Map();
     function lord(t,skin='sovereign'){
       const phase=Math.floor(t*4)%16,id=skin+'-'+phase;
+      const up=phase>=9&&phase<=13,breath=R(2*sin(phase*Math.PI/8));
+      const headX=up?-2:0,headY=breath-(up?4:0);
       if(!lordFrames.has(id)){
-        // Draw at a fixed pixel pitch. Four beats of writing, a regal pause,
-        // then the lord bends over the next page. Transparent edges stay crisp.
-        const layer=document.createElement('canvas');layer.width=90;layer.height=68;
-        const old=c;c=layer.getContext('2d');c.translate(45,0);
+        const layer=document.createElement('canvas');layer.width=180;layer.height=136;
+        const old=c;c=layer.getContext('2d');c.translate(90,8);
         const {plate:p,mantle:m,gold:g,jewel:j}=regalia[skin]||regalia.sovereign;
         const black='#0d0a15';
-        function fill(k,...xy) {
-          const n=xy.length;let left=100,right=-100;
-          for(let i=1;i<n;i+=2){left=Math.min(left,xy[i]);right=Math.max(right,xy[i])}
-          for(let y=left;y<=right;y++) {
+        // Horizontal runs avoid antialiasing thin bevels and metal inlays.
+        function fill(k,...xy){
+          let top=Infinity,bottom=-Infinity;
+          for(let i=1;i<xy.length;i+=2){top=Math.min(top,xy[i]);bottom=Math.max(bottom,xy[i])}
+          for(let y=top;y<bottom;y++){
             const xs=[];
-            for(let i=0;i<n;i+=2){
-              const j=(i+2)%n,a=xy[i+1],b=xy[j+1];
+            for(let i=0;i<xy.length;i+=2){
+              const j=(i+2)%xy.length,a=xy[i+1],b=xy[j+1];
               if(y>=Math.min(a,b)&&y<Math.max(a,b))xs.push(R(xy[i]+(xy[j]-xy[i])*(y-a)/(b-a)));
             }
             xs.sort((a,b)=>a-b);
             for(let i=0;i+1<xs.length;i+=2)rect(xs[i],y,xs[i+1]-xs[i]+1,1,k);
           }
         }
-        const up=phase>=9&&phase<=13,breath=R(sin(phase*Math.PI/8));
-        c.translate(0,breath);
-        for(let d of [-1,1]) {
-          c.save();c.scale(d,1);
-          // Split mantle with narrow gold piping and rows of overlapping lames.
-          const k=R(sin(phase*Math.PI/8+d)*2);
-          fill(black,0,33,18,29,25,32,28,47,37+k,60,8,55,0,52);
-          fill(m[1],5,34,21,31,26,45,34+k,58,8,53);
-          fill(m[2],14,34,20,32,26,47,31+k,56,22,54);
-          line(23,39,32+k,56,m[3]);line(34+k,58,20,54,g[2]);
-          fill(p[0],0,28,14,32,11,45,15,54,0,59);
-          fill(p[2],0,33,10,31,8,40,0,44);
-          fill(p[1],0,45,10,40,11,53,0,54);
-          for(let a=0;a<3;a++)line(2,45+a*3,9,42+a*3,p[2]);
-          // Winged shoulder plates. The upper spur echoes the crown.
-          fill(black,6,29,11,26,19,25,24,20,23,29,27,34,23,33,25,38,12,39,7,36);
-          fill(g[2],8,29,19,26,23,23,21,29,25,32,17,31,13,35,8,34);
-          fill(p[1],9,29,18,27,19,30,22,32,16,31,11,34);
-          line(13,28,18,27,p[4]);line(12,29,20,31,p[3]);
-          line(20,27,23,24,g[4]);line(17,30,24,32,g[3]);
+        function sides(draw){
+          for(const d of [-1,1]){
+            c.save();if(d<0){c.translate(1,0);c.scale(-1,1)}
+            draw(d);c.restore();
+          }
+        }
+        function stone(x,y,w,h){
+          const cut=(a,b,k)=>fill(k,x-a,y,x,y-b,x+a,y,x,y+b+1);
+          cut(w+2,h+2,black);cut(w+1,h+1,g[3]);cut(w,h,j[0]);cut(w-1,h-1,j[1]);
+          line(x-w+1,y,x,y-h+1,j[2]);line(x+1,y+h-2,x+w-2,y,j[2]);
+          rect(x-1,y-h+2,1,2,j[3]);
+        }
+        c.save();c.translate(0,breath);
+        sides(d=>{
+          // Piped velvet folds behind a blackened steel cuirass.
+          const k=R(sin(phase*Math.PI/8+d)*4);
+          fill(black,0,66,33,56,48,62,54,94,71+k,119,16,110,0,104);
+          fill(m[0],8,68,43,59,52,94,67+k,115,16,106);
+          fill(m[1],19,70,42,61,49,94,62+k,113,48,109);
+          fill(m[2],36,65,41,63,46,89,55+k,106,47,98);
+          line(43,74,50,94,m[3]);line(48,77,53,95,g[2]);line(53,95,67+k,115,g[3]);
+          fill(p[0],0,53,28,64,22,90,30,108,0,118);
+          fill(p[2],0,67,20,62,16,80,0,88);
+          fill(p[1],0,90,20,80,22,106,0,108);
+          for(let a=0;a<3;a++)line(4,90+a*6,18,84+a*6,p[2]);
+          // Winged pauldrons with raised ridges, brass rims and rivets.
+          fill(black,10,57,20,51,35,50,43,44,48,37,48,49,45,56,53,66,46,66,50,74,28,78,15,71);
+          fill(g[1],15,57,36,51,45,44,46,43,45,51,42,56,49,64,33,62,25,70,16,67);
+          fill(g[3],22,55,36,51,46,42,43,51,39,55,40,58,47,63,30,59);
+          fill(g[4],33,53,40,49,45,44,42,50,37,53);
+          fill(p[0],15,58,34,54,41,51,37,57,44,62,29,60,21,65);
+          fill(p[2],18,57,30,54,37,54,33,57,39,60,25,58);
+          fill(p[3],19,56,29,54,35,54,30,56,25,57);
+          line(22,55,31,53,p[4]);line(37,54,42,50,g[4]);
+          line(18,59,21,63,g[3]);rect(23,58,2,1,g[4]);
           for(let i=0;i<2;i++){
-            const y=31+i*4;
-            fill(p[0],11,y,18,y-1,24,y+4,18,y+3,13,y+5,9,y+3);
-            line(13,y,18,y-1,p[3]);line(18,y-1,23,y+3,p[2]);line(13,y+3,21,y+2,g[2]);
+            const y=61+i*7;
+            fill(black,18,y+3,28,y-2,37,y,46,y+6,37,y+5,28,y+9,19,y+6);
+            fill(p[1],21,y+3,28,y,36,y+1,41,y+4,33,y+4,27,y+7);
+            fill(p[2],21,y+3,28,y,33,y+1,26,y+5);
+            line(22,y+2,28,y,p[d<0?4:3]);line(29,y,38,y+2,p[3]);
+            line(27,y+7,36,y+4,g[2]);line(36,y+4,43,y+5,g[3]);
+            rect(25,y+3,2,2,g[1]);rect(25,y+3,1,1,g[4]);
           }
-          fill(black,11,34,16,37,19,43,17,48,11,46);
-          for(let i=0;i<3;i++)line(11,38+i*2,16,36+i*2,p[2]);
-          for(let i=0;i<5;i++) {
-            const x=2+i*2,y=35-R(i*i*.28);
-            rect(x,y,2,2,g[1]);rect(x,y,1,1,g[3]);
+          fill(black,22,70,32,74,38,86,34,96,22,92);
+          for(let i=0;i<3;i++)line(22,76+i*4,32,72+i*4,p[2]);
+        });
+        // The gorget and two runs of articulated links meet at a ruby clasp.
+        fill(black,-16,48,16,48,20,60,0,74,-20,60);
+        sides(()=>{
+          line(0,63,15,55,p[2],2);line(0,65,17,56,g[2]);line(0,66,17,57,g[1]);
+          line(0,74,16,81,g[2]);
+          for(let i=0;i<6;i++){
+            const x=5+i*3,y=69-R(i*i*.32);
+            rect(x-1,y,4,3,g[0]);rect(x,y,3,2,g[2]);rect(x,y,2,1,g[4]);
           }
-          c.restore();
-        }
-        fill(p[0],-12,44,0,38,12,44,8,52,-8,52);
-        for(let d of [-1,1]){
-          line(1*d,39,10*d,43,p[3]);
-          line(1*d,40,9*d,44,p[2]);
-          line(1*d,41,9*d,45,p[1]);
-          line(1*d,42,8*d,46,g[2]);
-          line(1*d,44,7*d,47,p[2]);
-        }
-        // Garnet throat clasp and gorget.
-        fill(black,-8,24,8,24,10,31,0,37,-10,31);
-        for(let d of [-1,1]){
-          line(1*d,32,8*d,28,g[2]);line(1*d,33,8*d,29,g[1]);
-          line(0,30,7*d,27,p[2]);line(0,37,7*d,40,g[2]);
-        }
-        diamond(0,36,4,g[3],5);diamond(0,36,3,g[0],4);diamond(0,36,2,j[1],3);rect(-1,34,2,2,j[3]);
-        c.save();c.translate(up?-1:0,up?-2:0);
-        // Long, tapering fluted helm. Each horn has its own wrapped ferrule.
-        fill(black,-9,16,-7,11,0,7,7,11,9,18,7,25,0,31,-7,25);
-        fill(p[1],-8,16,0,9,7,15,6,24,0,29,-6,24);
-        for(let d of [-1,1]){
-          c.save();c.scale(d,1);
-          fill(black,6,15,14,12,19,5,21,3,20,12,15,19,7,23);
-          fill(g[1],7,16,15,13,20,5,18,13,15,17,8,21);
-          fill(g[3],10,16,15,13,19,8,17,13,14,15,10,17);
-          line(17,11,20,5,g[4]);
-          line(9,15,11,20,g[2]);line(11,14,13,18,g[0]);line(14,13,16,16,g[1]);
-          line(16,11,18,13,g[0]);line(17,10,19,7,g[3]);
-          fill(p[0],0,11,6,7,5,12,11,10,8,18,8,24,5,27,6,20,1,20);
-          fill(g[2],1,13,6,8,4,14,10,11,7,17,8,21,5,19,1,18);
-          fill(d<0?p[3]:p[2],1,13,5,11,4,15,8,13,6,17,1,17);
-          fill(black,0,18,7,16,5,22,1,23);
-          line(2,17,8,14,g[3]);
-          if(phase!==8){
-            line(2,20,6,18,j[1],2);line(2,20,5,19,j[2]);rect(4,19,1,1,j[3]);
-          }
-          line(8,19,6,25,g[2]);rect(7,22,1,2,g[4]);
-          for(let i=1;i<=2;i++)rect(i*2,23-i,1,5,black);
-          c.restore();
-        }
-        fill(black,0,0,4,15,0,21,-4,15);
-        fill(g[2],0,2,3,14,0,18,-3,14);
-        line(-2,14,0,3,g[4]);line(0,4,2,14,g[1]);
-        diamond(0,13,2,j[0],4);rect(0,11,1,4,j[1]);rect(-1,12,1,2,j[3]);
-        line(0,19,0,29,p[3]);rect(-1,21,1,6,p[2]);rect(-1,22,1,3,p[4]);
-        // A single, completely unnecessary monocle and its chain.
-        for(let j=0;j<20;j++)rect(-4+cos(j*.314)*3,20+sin(j*.314)*3,1,1,g[j>10?3:2]);
-        rect(-6,18,1,2,g[4]);
-        for(let i=0;i<5;i++)rect(-8-R(sin(i)*2),21+i*2,1,1,g[2]);
+        });
+        stone(0,71,5,7);
         c.restore();
-        // Same pixels, materials and breathing pose as the pauldrons. Two
-        // writing beats per body frame, in front of the desk and open book.
+
+        c.save();c.translate(headX,headY);
+        fill(black,-18,32,-14,21,0,13,14,21,18,32,15,50,0,63,-15,50);
+        fill(p[1],-15,32,0,18,15,32,12,49,0,59,-12,49);
+        sides(d=>{
+          // Faceted horns. Narrow ferrules wrap across the bend.
+          fill(black,10,29,24,24,34,16,39,9,43,4,43,16,40,25,33,34,24,41,13,46);
+          fill(g[0],12,30,25,25,35,17,41,9,41,17,38,25,31,34,21,40,13,43);
+          fill(g[1],15,31,27,24,36,17,41,10,39,20,34,29,26,36,16,41);
+          fill(g[2],14,31,26,26,35,19,40,12,38,20,30,30,22,35,16,36);
+          fill(g[3],18,30,28,24,37,16,34,23,26,30,18,33);
+          line(23,27,31,22,g[4]);line(31,22,36,17,g[4]);line(36,17,41,9,g[4]);
+          line(40,18,40,15,g[3]);line(35,28,39,21,g[2]);
+          for(const [x,y,a,b] of [[20,28,24,38],[26,25,30,33],[33,20,36,26]]){
+            line(x,y,a,b,g[0],2);line(x,y,a,b,g[2]);line(x,y,x+1,y+2,g[4]);
+          }
+          // High flutes frame the mask. Cool window reflections sit on the
+          // left planes and the candles pick out the lower gilded edge.
+          fill(black,0,22,7,18,13,11,12,23,21,18,20,27,17,35,17,47,11,54,0,60);
+          fill(g[1],1,24,8,19,11,15,10,26,19,21,18,28,15,35,16,43,11,50,1,55);
+          fill(g[3],3,23,10,17,8,28,18,22,16,28,6,33);
+          fill(p[0],0,26,9,20,7,29,16,25,13,36,14,47,7,54,0,58);
+          fill(p[1],1,27,8,22,7,29,14,26,12,32,3,36);
+          fill(p[d<0?3:2],2,28,7,23,6,31,14,27,10,32,4,34);
+          line(10,18,8,26,g[4]);line(12,26,18,22,g[4]);
+          line(2,34,9,31,g[2],2);line(9,31,17,26,g[2],2);
+          line(3,34,9,31,g[4]);line(9,31,16,27,g[3]);
+          fill(black,1,36,9,33,15,31,13,39,7,43,1,45);
+          fill(p[1],2,44,10,41,14,38,13,48,5,55,1,56);
+          fill(p[2],3,44,12,41,9,47,5,53);
+          line(4,44,13,40,p[3]);line(4,45,12,42,p[2]);
+          line(15,38,14,47,g[2]);line(14,47,9,53,g[3]);
+          rect(15,41,1,4,g[4]);line(7,53,1,58,p[3]);
+          for(let i=0;i<3;i++){
+            const x=4+i*3,y=45-i;
+            line(x,y,x-1,y+8-i,black,2);line(x+1,y,x+1,y+4-i,p[1]);
+          }
+          if(phase!==8){
+            fill(j[0],2,38,13,33,12,39,5,42,2,41);
+            fill(j[1],3,38,13,34,11,39,4,41);
+            line(4,39,12,35,j[2],2);line(5,39,10,37,j[3]);
+            rect(8,37,2,3,j[3]);
+          }
+        });
+        // Tapered nasal guard and faceted crown.
+        fill(black,0,33,4,39,2,56,0,60,-3,55,-4,40);
+        fill(p[2],0,36,2,40,1,55,0,58,-2,54,-2,40);
+        line(-1,41,-1,50,p[4]);line(0,46,0,56,p[3]);rect(1,41,1,12,p[1]);
+        fill(black,0,0,7,24,8,30,0,38,-8,30,-7,24);
+        fill(g[1],0,3,6,26,0,36,-6,26);
+        fill(g[2],0,4,0,34,-6,26);
+        line(-5,25,0,5,g[4]);line(0,5,4,21,g[2]);
+        line(0,8,0,21,g[3]);line(0,35,5,30,g[3]);
+        stone(0,25,4,7);
+        // Gold monocle and the loose links of its chain.
+        for(let i=0;i<48;i++){
+          const a=Math.PI*i/24;
+          rect(-9+cos(a)*7,39+sin(a)*7,1,1,g[i>24?3:2]);
+        }
+        line(-14,35,-12,33,g[4]);rect(-15,36,1,2,g[4]);rect(-5,44,2,1,g[4]);
+        for(let i=0;i<6;i++){
+          const x=-16-R(sin(i*.65)*3),y=42+i*3;
+          line(x,y,x+1,y+2,g[1],2);rect(x,y,1,2,g[i%2?2:3]);
+        }
+        c.restore();
+        // Two writing beats per body frame. The pen lifts at the end of
+        // the line, pauses while he looks up and returns to the margin.
         function gauntlets(step){
           const front=document.createElement('canvas');
-          front.width=60;front.height=36;
-          c=front.getContext('2d');c.translate(30,-23);
-          const shadow='#30162679';
-          const beat=phase*2+step;
-          // The pen stops on the last letter, lifts, then returns to the
-          // margin. The wrist follows its grip instead of sliding on the page.
-          const lift=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,5,6,6,6,6,6,5,4,3,1,0,0,0][beat];
-          const x=[3,4,5,6,7,8,7,6,4,5,6,7,8,9,10,9,10,10,9,8,7,6,6,6,6,6,5,4,3,2,2,3][beat];
-          const y=54-R(x*.29)-(beat%2)-lift;
-          // A fluted couter at the elbow, a fan of overlapping steel plates
-          // down to the cuff. The arm is foreshortened as the pen moves out.
+          front.width=120;front.height=72;
+          c=front.getContext('2d');c.translate(60,-46);
+          const shadow='#30162679',beat=phase*2+step;
+          const lift=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,6,10,12,12,12,12,12,10,8,6,2,0,0,0][beat];
+          const x=[6,8,10,12,14,16,14,12,8,10,12,14,16,18,20,18,20,20,18,16,14,12,12,12,12,12,10,8,6,4,4,6][beat];
+          const y=108-R(x*.29)-2*(beat%2)-lift;
           function sleeve(ex,ey,wx,wy){
             const dx=wx-ex,dy=wy-ey;
             const mag=Math.hypot(dx,dy),nx=-dy/mag,ny=dx/mag;
@@ -1003,62 +1043,69 @@
             const band=(k,a,b,r,s)=>fill(k,...xy(a,r),...xy(a,-r),...xy(b,-s),...xy(b,s));
             const rim=(k,a,r)=>line(...xy(a,r),...xy(a,-r),k);
             const d=ex<0?-1:1;
-            fill(black,13*d,37+breath,20*d,37+breath,ex+4*d,ey+2,ex,ey+5,ex-5*d,ey+2);
-            fill(p[1],14*d,39+breath,19*d,38+breath,ex+3*d,ey+1,ex,ey+3,ex-3*d,ey);
-            line(15*d,39+breath,ex+2*d,ey-2,p[3]);
-            band(black,-.16,1.22,5,3);
-            band(p[1],-.1,1,4,2);
-            band(p[2],0,.95,3,1);
-            line(...xy(-.16,-2),...xy(.85,-1),p[3]);
-            rim(black,.36,3);rim(p[3],.24,2);
-            rim(g[0],.57,3);rim(g[2],.64,3);
-            rim(black,.97,3);rim(g[3],.77,3);
-            rect(...xy(.77,-2),1,1,g[4]);
-            // Angular elbow cap, with the same gilded tip as the shoulder.
-            fill(black,ex-4,ey,ex-1,ey-4,ex+4,ey-1,ex+4,ey+2,ex,ey+3,ex-4,ey+2);
-            fill(p[2],ex-3,ey,ex-1,ey-3,ex+3,ey-1,ex+3,ey+1,ex,ey+2,ex-3,ey+1);
-            line(ex-3,ey,ex-1,ey-2,p[4]);line(ex,ey-2,ex+2,ey-1,p[3]);
-            line(ex-3,ey+1,ex+2,ey+1,g[2]);rect(ex+d*2,ey,1,1,g[4]);
+            fill(black,26*d,74+breath,40*d,74+breath,ex+8*d,ey+4,ex,ey+10,ex-10*d,ey+4);
+            fill(p[1],28*d,78+breath,38*d,76+breath,ex+6*d,ey+2,ex,ey+6,ex-6*d,ey);
+            line(30*d,78+breath,ex+4*d,ey-4,p[3]);
+            band(black,-.16,1.22,10,6);band(p[1],-.1,1,8,4);
+            band(p[2],0,.95,6,2);
+            line(...xy(-.16,-4),...xy(.85,-2),p[3]);
+            rim(black,.36,7);rim(p[3],.24,5);
+            rim(g[0],.57,6);rim(g[2],.64,6);
+            rim(black,.97,6);rim(g[3],.77,6);
+            rect(...xy(.77,-4),2,1,g[4]);
+            // Fluted elbow and the gold lip of the cuff.
+            fill(black,ex-9,ey,ex-2,ey-8,ex+7,ey-4,ex+9,ey+3,ex,ey+7,ex-9,ey+4);
+            fill(p[1],ex-7,ey,ex-2,ey-6,ex+6,ey-3,ex+7,ey+2,ex,ey+5,ex-7,ey+3);
+            fill(p[2],ex-7,ey,ex-2,ey-6,ex+5,ey-3,ex,ey+1,ex-6,ey+2);
+            fill(p[3],ex-6,ey,ex-2,ey-5,ex+2,ey-4,ex-2,ey-1);
+            line(ex-6,ey,ex-2,ey-5,p[4]);line(ex-2,ey-5,ex+4,ey-3,p[3]);
+            line(ex-7,ey+2,ex,ey+3,g[3]);line(ex,ey+3,ex+6,ey+1,g[2]);
+            rect(ex+d*4,ey-1,2,2,g[2]);rect(ex+d*4,ey-1,1,1,g[4]);
           }
-          // The free hand stays planted, fanning its fingers over the page.
-          fill(shadow,-21,50,-14,48,-7,51,-8,55,-16,55,-20,53);
-          fill(shadow,x+1,52,x+9,49,x+15,49,x+13,52,x+4,55);
-          sleeve(-18,42+breath,-15,49);
-          fill(black,-19,49,-15,47,-11,48,-8,51,-11,52,-12,55,-18,54);
-          fill(p[2],-18,49,-14,48,-11,50,-14,52,-17,51);
-          line(-17,49,-13,49,p[3]);
-          line(-13,48,-10,50,g[2]);rect(-10,50,1,1,g[4]);
+          // Splayed hand holding the ledger flat, with an enamel signet.
+          fill(shadow,-42,100,-28,96,-14,102,-16,110,-32,110,-40,106);
+          fill(shadow,x+2,104,x+18,98,x+30,98,x+26,104,x+8,110);
+          sleeve(-36,84+breath,-30,98);
+          fill(black,-38,98,-30,93,-22,96,-16,102,-22,104,-24,110,-36,108);
+          fill(p[2],-36,98,-28,96,-22,100,-28,104,-34,102);
+          line(-34,98,-26,98,p[3]);line(-34,99,-29,99,p[4]);
+          line(-26,96,-20,100,g[2]);line(-21,99,-19,101,g[4]);
           for(let i=0;i<4;i++){
-            const a=-18+i*2,b=50+(i===0?0:1),h=i===0||i===3?3:4;
-            rect(a-1,b,2,h,black);rect(a,b,1,h-1,p[2]);
-            rect(a,b,1,1,i<2?g[3]:p[4]);rect(a,b+h-2,1,1,p[3]);rect(a+(i>0?1:0),b+h-1,1,1,p[2]);
+            const a=-36+i*4,b=100+(i===0?0:1),h=i===0||i===3?6:8;
+            rect(a-1,b,4,h,black);rect(a,b,3,h-2,p[1]);rect(a,b,2,h-2,p[2]);
+            rect(a,b,2,1,i<2?g[3]:p[4]);rect(a,b+2,3,1,p[0]);rect(a,b+3,2,1,p[3]);
+            rect(a+(i>0?1:0),b+h-2,2,1,p[3]);
           }
-          rect(-16,48,2,1,g[2]);rect(-15,48,1,1,j[2]);
-          sleeve(20,42+breath,x+7,y-5);
+          rect(-32,96,5,2,g[2]);rect(-31,95,3,3,j[0]);rect(-30,96,2,1,j[2]);rect(-30,95,1,1,j[3]);
+          sleeve(40,84+breath,x+14,y-10);
           c.save();c.translate(x,y);
-          // Curled steel fingers behind a real grip. A gold thumb guard and
-          // index finger pass in front of the shaft.
-          fill(black,0,-6,3,-8,7,-8,8,-4,6,-1,2,-1,1,-3);
-          fill(p[2],2,-6,5,-7,7,-5,6,-3,3,-3);
-
-          // Barbs and spine share the nib's origin, including the pause.
-          const end=lift>3?9:13;
-          fill(black,4,-7,4,-13,end-6,-17,end+1,-21,end-1,-14,8,-8);
-          fill('#91656b',5,-8,5,-13,end-5,-17,end,-20,end-2,-14,8,-9);
-          fill('#ecd7ae',5,-9,5,-13,end-5,-16,end,-20,end-3,-14);
-          line(end-4,-15,end-1,-17,p[0]);rect(5,-12,2,1,m[1]);
-          line(0,0,6,-10,black,2);line(1,-2,6,-10,g[3]);line(6,-10,end,-20,'#fff4d8');
-          rect(5,-9,2,1,g[2]);rect(5,-9,1,1,g[4]);
-          line(1,-5,3,-7,black,2);line(2,-6,4,-6,p[3],2);
-          rect(1,-5,2,2,p[1]);rect(1,-5,2,1,p[4]);
-          line(3,-4,5,-6,p[0],2);line(3,-4,5,-6,g[2]);rect(4,-5,1,1,g[4]);
-          line(6,-7,8,-4,g[3]);rect(7,-6,1,1,g[4]);
+          fill(black,0,-12,6,-16,14,-16,16,-8,12,-2,4,-2,2,-6);
+          fill(p[2],4,-12,10,-14,14,-10,12,-6,6,-6);
+          // Feather barbs lie on either side of the curved shaft. The nib,
+          // index finger and thumb use the same origin through the upstroke.
+          const end=lift>6?18:26;
+          fill(black,8,-14,8,-25,end-12,-34,end+2,-42,end-1,-31,end+1,-32,end-4,-26,15,-18);
+          fill('#91656b',10,-16,10,-26,end-10,-33,end,-40,end-3,-29,end-1,-30,end-6,-24,15,-19);
+          fill('#e4bd91',10,-18,10,-26,end-9,-33,end,-40,end-6,-27,14,-21);
+          fill('#fff2cd',10,-20,11,-26,end-8,-34,end,-40,end-7,-31,13,-23);
           for(let i=0;i<3;i++){
-            const a=4+i,b=-2-i;
-            rect(a,b-1,3,2,p[0]);rect(a,b-1,2,1,i===2?g[3]:p[3]);
-            rect(a,b-1,1,1,p[4]);
+            const u=R(13+(end-13)*i/4);
+            line(u,-22-i*4,u+4,-23-i*4,'#e1b990');
           }
-          rect(2,-4,1,1,g[3]);rect(2,-3,1,1,g[2]);
+          line(end-7,-30,end-2,-33,p[0]);rect(10,-24,3,1,m[1]);
+          line(0,0,12,-20,black,3);line(1,-2,12,-20,g[2]);line(2,-2,13,-20,g[4]);
+          line(12,-20,end,-40,'#fff4d8');
+          rect(10,-18,5,2,g[2]);rect(10,-18,2,1,g[4]);
+          line(2,-10,6,-14,black,4);line(4,-12,8,-12,p[3],3);
+          rect(2,-10,4,4,p[1]);rect(2,-10,4,1,p[4]);rect(3,-9,3,1,p[2]);
+          line(6,-8,10,-12,p[0],4);line(6,-8,10,-12,g[2],2);rect(8,-10,2,1,g[4]);
+          line(12,-14,16,-8,g[3]);rect(14,-12,1,2,g[4]);
+          for(let i=0;i<3;i++){
+            const a=8+i*2,b=-4-i*2;
+            rect(a,b-2,6,4,p[0]);rect(a,b-2,5,3,p[1]);rect(a,b-2,4,2,i===2?g[3]:p[3]);
+            rect(a,b-2,2,1,p[4]);
+          }
+          rect(4,-8,2,1,g[3]);rect(4,-7,1,2,g[2]);
           c.restore();
           return front;
         }
@@ -1066,18 +1113,16 @@
         c=old;lordFrames.set(id,{body:layer,hands});
       }
       const frame=lordFrames.get(id);
-      // A room resize resets the canvas filter, including on the way back
-      // from the floor plan. Keep both halves on the same integer grid.
+      // Restore nearest-neighbour sampling after map/room canvas resizes.
       c.save();c.imageSmoothingEnabled=false;
-      c.drawImage(frame.body,230,99,180,136);
-      if(phase!==8) {
-        const up=phase>=9&&phase<=13, y=138+(up?-4:0)+2*R(sin(phase*Math.PI/8));
+      c.drawImage(frame.body,230,91);
+      if(phase!==8){
         c.save();c.globalCompositeOperation='lighter';
-        for(const d of [-1,1])glow(320+d*8-(up?2:0),y,10,'#f1431673',.76);
+        for(const d of [-1,1])glow(320+d*8+headX,138+headY,10,'#f1431673',.76);
         c.restore();
       }
       c.drawImage(table,220,166);
-      c.drawImage(frame.hands[Math.floor(t*8)%2],260,145,120,72);
+      c.drawImage(frame.hands[Math.floor(t*8)%2],260,145);
       c.restore();glow(321,181,96,'#ff8e4528');
     }
     function throne(){
@@ -2345,7 +2390,11 @@
     wallet.append(coins,gems);frame.querySelector('.yd-bar').append(wallet);
     frame.append(panel);
     let store,cycle=first,clock=null,busy=false,section='',filter='';
-    let airborneCrowns=0,airborneGems=0;
+    const levels=['',L('Łatwe','Easy'),L('Średnie','Medium'),L('Trudne','Hard'),L('Mistrzowskie','Master')];
+    const sprites={torment:'eat',fear:'skit',rooms:'archive',supplies:'vault',expedition:'club'};
+    const icon=key=>ydPixelIcon(sprites[key]||key||'jobs');
+    const pageSize=36;
+    let limit=pageSize,level='',airborneCrowns=0,airborneGems=0;
     function totals(){
       for(const [node,n,ruby] of [[coins,store.coins-airborneCrowns,false],[gems,store.premium-airborneGems,true]]){
         const amount=String(Math.max(0,n));
@@ -2354,10 +2403,19 @@
         node.dataset.currency=ruby?'rubies':'crowns';
       }
     }
-    function refresh(){
+    function refresh(keep=false){
+      const y=keep?panel.querySelector('.of-scroll')?.scrollTop:0;
       store=ydStore();totals();panel.replaceChildren();contracts();
+      if(y)panel.querySelector('.of-scroll').scrollTop=y;
+    }
+    function groupCount(node,key){
+      const sub=key?store.quests.filter(q=>q.group===key):store.quests;
+      const n=sub.filter(q=>q.ready).length;
+      node.querySelector('small').textContent=sub.filter(q=>q.done).length+'/'+sub.length;
+      ydClaimBadge(node,n);
     }
     function badges(){
+      for(const b of panel.querySelectorAll('[data-group]'))groupCount(b,b.dataset.group);
       for(const key of ['daily','weekly','quests']){
         const node=panel.querySelector('#of-'+key);
         if(!node)continue;
@@ -2367,7 +2425,8 @@
       }
     }
     function payment(row,line,q){
-      if(!q.ready){row.append(money(q.done?'✓':'+'+q.reward,q.ruby));return}
+      if(q.ruby)line.classList.add('of-ruby');
+      if(!q.ready){row.append(money(q.done?'✓':'+'+(q.ruby?1:q.reward),q.ruby));return}
       line.classList.add('of-ready');
       const b=ydButton(row,'',L('Odbierz','Claim'),()=>{
         if(busy||b.disabled||!b.isConnected)return;
@@ -2394,6 +2453,8 @@
           line.classList.remove('of-ready');line.classList.add('of-done');
           const paid=el('span','of-paid',L('Odebrano','Claimed'));
           paid.append(money('✓',ruby));b.replaceWith(paid);
+          if(cycle==='quests' && ['ready','started','todo'].includes(filter) && !airborneGems && !airborneCrowns)
+            refresh(true);
         });
       },'of-claim');
       b.dataset.period=q.period;b.dataset.task=q.id;
@@ -2401,7 +2462,7 @@
       b.setAttribute('aria-label',L('Odbierz','Claim')+' · '+q.name+' · '+b.lastChild.getAttribute('aria-label'));
     }
     function weeklyBonus(list){
-      const completed=store.weekly.quests.filter(q=>q.done||q.ready).length;
+      const completed=store.bonusReady||store.bonusClaimed?3:store.weekly.quests.filter(q=>q.done||q.ready).length;
       const q={id:'ruby',name:L('Premia tygodniowa','Weekly bonus'),reward:1,ruby:true,
         period:store.weekly.period,ready:store.bonusReady,done:store.bonusClaimed};
       const line=el('article','of-quest vault-week'+(q.done?' of-done':''));
@@ -2415,6 +2476,77 @@
       const days=Math.floor(remaining/86400);
       clock.textContent=(days?days+L(' d ','d '):'')+
         pad(remaining/3600%24)+':'+pad(remaining/60%60)+':'+pad(remaining%60);
+    }
+    function freeSwap(parent,interval,q=null){
+      const label=q?L('Zmień zlecenie','Swap contract'):L('Odśwież zestaw','Refresh set');
+      const b=ydButton(parent,q?'of-swap-'+q.id:'of-refresh',q?'':label,()=>{
+        if(busy||!b.isConnected||panel.querySelector('.of-refresh-note'))return;
+        const apply=()=>{
+          if(busy||!frame.isConnected)return;
+          const result=ydFreeRefresh(interval.period,q?.id);
+          refresh();
+          if(!result.ok)panel.prepend(el('div','of-warning',result.reason));
+        };
+        if(q&&!q.progress&&!q.runs)return apply();
+        const note=el('div','of-refresh-note'),buttons=el('div','of-care');
+        const text=q?L('Wymiana wyzeruje postęp tego zlecenia.','Swapping clears this contract’s progress.'):
+          L('Wylosujesz trzy nowe zlecenia. Postęp niezakończonych zadań przepadnie. Gotowe nagrody zostaną.',
+            'Draw three new contracts. Unfinished progress will be lost. Unclaimed rewards stay available.');
+        note.setAttribute('role','group');note.setAttribute('aria-label',label);
+        note.append(el('strong','',q?q.name:label),el('p','',text),buttons);
+        const confirm=ydButton(buttons,'of-accept-refresh',L('Odśwież za darmo','Refresh for free'),apply);
+        const old=panel.querySelector('.of-scroll');
+        const cancel=()=>{
+          note.replaceWith(old);b.focus({preventScroll:true});
+        };
+        ydButton(buttons,'of-cancel-refresh',L('Anuluj','Cancel'),cancel);
+        note.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();cancel()}};
+        old.replaceWith(note);
+        // Keep the detached list for cancellation without invalidating the
+        // live board. Claims and rewards are reconciled on the next draw.
+        confirm.focus({preventScroll:true});
+      },q?'of-swap':'of-new-set');
+      b.title=label+(q?' · '+q.name:'');
+      b.setAttribute('aria-label',b.title);b.prepend(ydPixelIcon('exchange'));
+    }
+    function careerTabs(groups){
+      const nav=el('nav','of-categories'),rail=el('div','of-rail');
+      nav.setAttribute('aria-label',L('Kategorie kariery','Career categories'));
+      const arrow=dir=>{
+        const b=ydButton(nav,'',dir<0?'‹':'›',()=>{
+          rail.scrollBy({left:dir*Math.max(95,rail.clientWidth*.79),behavior:reduceMotion?'instant':'smooth'});
+        },'of-shift');
+        b.setAttribute('aria-label',dir<0?L('Poprzednie kategorie','Previous categories'):L('Kolejne kategorie','Next categories'));
+        return b;
+      };
+      const left=arrow(-1);
+      nav.append(rail);
+      const right=arrow(1);
+      let active;
+      for(const [key,title] of Object.entries({'':L('Całość','All'),...groups})){
+        const b=ydButton(rail,'of-group-'+(key||'all'),'',()=>{
+          if(section===key)return;
+          section=key;limit=pageSize;refresh();
+          panel.querySelector('.of-rail [aria-pressed=true]').focus({preventScroll:true});
+        });
+        const text=el('span','',title);
+        text.append(el('small'));
+        b.append(icon(key),text);b.dataset.group=key;groupCount(b,key);
+        b.setAttribute('aria-pressed',String(section===key));
+        if(section===key)active=b;
+      }
+      panel.append(nav);
+      const edges=()=>{
+        left.disabled=rail.scrollLeft<1;
+        right.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1;
+      };
+      rail.onscroll=edges;
+      const center=()=>{rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;edges()};
+      center();
+      if(typeof ResizeObserver!=='undefined'){
+        const ro=new ResizeObserver(()=>{if(!rail.isConnected)ro.disconnect();else center()});
+        ro.observe(rail);
+      }
     }
     // Keep write operations behind provider readiness and an explicit choice.
     // An ordinary reset is local, automatic and always free.
@@ -2455,23 +2587,27 @@
         for(const [id,name] of [['daily',L('Dzienne','Daily')],['weekly',L('Tygodniowe','Weekly')],['quests',L('Kariera','Career')]]){
           const b=ydButton(tabs,'of-'+id,name,()=>{
             if(cycle!==id&&typeof ydObserve==='function')ydObserve('quest',{board:id});
-            cycle=id;refresh();
+            cycle=id;limit=pageSize;refresh();
           });
           b.setAttribute('aria-pressed',String(cycle===id));
         }
         panel.append(tabs);badges();
       }else cycle='quests';
       const interval=cycle==='quests'?null:store[cycle];
-      const list=el('div','of-scroll');
+      const list=el('div','of-scroll'),options=ydRefreshOptions(),free=!options.rubies&&!options.ad;
       if(interval){
         const strip=el('div','of-row of-renewal');
-        clock=el('strong');strip.append(el('span','',L('Nowe zlecenia za','New contracts in')),clock);panel.append(strip);
+        const time=el('span','',L('Nowe za ','Renew in '));
+        clock=el('strong');time.append(clock);strip.append(time);
+        if(free)freeSwap(strip,interval);
+        panel.append(strip);
         updateClock();
       }
       if(cycle==='weekly')weeklyBonus(list);
       let rows=interval?interval.quests.slice():all.slice();
       if(!interval){
         const groups=ydCareerGroups(),bar=el('div','of-career-bar');
+        careerTabs(groups);
         const by=el('select'),state=el('select');
         const select=(element,label,choices,current,apply)=>{
           element.setAttribute('aria-label',label);
@@ -2479,47 +2615,63 @@
             const opt=el('option','',text);opt.value=id;element.append(opt);
           }
           element.value=current;
-          element.onchange=()=>{apply(element.value);refresh()};
+          element.onchange=()=>{apply(element.value);limit=pageSize;refresh()};
           bar.append(element);
         };
-        const options=Object.entries({'':L('Cała kariera','All careers'),...groups}).map(([id,title])=>{
-          const sub=all.filter(q=>!id||q.group===id);
-          return [id,title+'  '+sub.filter(q=>q.done).length+'/'+sub.length];
-        });
-        select(by,L('Kategoria','Category'),options,section,v=>section=v);
+        select(by,L('Trudność lub nagroda','Difficulty or reward'),[
+          ['',L('Każda trudność','Any difficulty')],...levels.slice(1).map((text,i)=>[String(i+1),text]),
+          ['ruby',L('Nagroda w rubinach','Ruby rewards')]],level,v=>level=v);
         select(state,L('Stan zlecenia','Contract status'),[
           ['',L('Wszystkie','All')],['ready',L('Do odbioru','Ready to claim')],['started',L('W toku','In progress')],
           ['todo',L('Do zdobycia','Incomplete')],['done',L('Zdobyte','Completed')]],filter,v=>filter=v);
         panel.append(bar);
-        rows=rows.filter(q=>(!section||q.group===section)&&(!filter||
+        rows=rows.filter(q=>(!section||q.group===section)&&
+          (!level||(level==='ruby'?q.ruby:q.difficulty===Number(level)))&&(!filter||
           (filter==='ready'?q.ready:filter==='done'?q.done:!q.done&&(filter!=='started'||q.progress>0))));
         if(!rows.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
-        if(rows.length)list.append(el('div','of-career-note',L(
-          'Zlecenia kariery nie wygasają. Odbierz korony po wykonaniu zadania.',
-          'Career contracts never expire. Claim Crowns after completing a goal.')));
+        if(rows.length)list.append(el('div','of-career-note',
+          (groups[section]||L('Cała kariera','All categories'))+L(' · bez terminu · ',' · no deadline · ')+rows.length));
       }
       const groups=ydCareerGroups();
       rows.sort((a,b)=>Number(!!b.ready)-Number(!!a.ready)||a.done-b.done||(!interval&&!a.done?b.progress/b.goal-a.progress/a.goal:0));
       if(interval)rows=[...(store.pending||[]).filter(q=>q.kind===cycle),...rows];
-      for(const q of rows) {
+      for(const q of interval?rows:rows.slice(0,limit)) {
         const line=el('article','of-quest'+(q.done?' of-done':''));
         const row=el('div','of-row');
         if(!interval){
           line.dataset.career=q.id;
           const sign=el('span','of-career-icon');
-          sign.append(ydPixelIcon(q.group));sign.title=groups[q.group];
-          line.append(sign);
+          sign.append(icon(q.group));sign.title=groups[q.group];
+          const rank=el('div','of-rank',levels[q.difficulty]);
+          rank.dataset.level=q.difficulty;
+          rank.prepend(el('span','','◆'.repeat(q.difficulty)));
+          if(!section)rank.append(el('small','',groups[q.group]));
+          line.append(sign,rank);
         }
         if(interval&&q.period!==interval.period)
           line.append(el('small','of-previous',L('Zaległa nagroda','Unclaimed reward')+' · '+q.period.split(':')[1]));
         row.append(el('strong','',q.name));payment(row,line,q);
         const meta=el('div','of-row');meta.append(el('span','',q.desc),el('span','',q.progress+'/'+q.goal));
         const strip=el('div','of-strip'),progress=el('div');progress.style.width=q.progress/q.goal*100+'%';strip.append(progress);
-        line.append(row,meta,strip);list.append(line);reroll(line,q,interval);
+        if(interval&&free&&!q.ready&&!q.done){
+          const actions=el('div','of-swap-actions');actions.append(row.lastChild);
+          freeSwap(actions,interval,q);row.append(actions);
+        }
+        line.append(row,meta,strip);
+        if(q.minRuns)line.append(el('small','of-run-progress',L('Rozgrywki z postępem','Runs with progress')+' · '+q.runs+'/'+q.minRuns));
+        list.append(line);
+        if(!free)reroll(line,q,interval);
       }
-      if(interval)list.append(el('div','of-note',L(
-        'Odbierz nagrody na tablicy. Będą tu czekać także po odnowieniu zleceń.',
-        'Claim rewards here. They stay on the board when contracts refresh.')));
+      if(!interval&&rows.length>limit)ydButton(list,'',L('Pokaż kolejne','Show more')+' · '+limit+'/'+rows.length,
+        ()=>{limit+=pageSize;refresh(true)},'of-show-more');
+      if(interval){
+        if(free)list.append(el('div','of-note',L(
+          'W prototypie wymiana jest darmowa. Gotowe nagrody czekają na odbiór także po odświeżeniu.',
+          'Swaps are free in the prototype. Unclaimed rewards stay here after a refresh.')));
+        if(cycle==='weekly')list.append(el('div','of-note',L(
+          'Każda rozgrywka, w której realizujesz cel, liczy się raz. Premię za komplet możesz odebrać raz w tygodniu.',
+          'Each run that contributes to a goal counts once. Claim the set bonus once a week.')));
+      }
       panel.append(list);
     }
     refresh();
@@ -2582,23 +2734,25 @@
     launch(extras,'yd-settings',L('Ustawienia','Settings'),()=>openModal({type:'settings',back:'start'}),'gear');
     let plan=ydOfficePlan(2), courier=()=>{};
     const labels=el('nav','of-labels'),tools=el('footer','of-return');
-    const researchButton=ydButton(scene,'yd-tech',L('Rozwój','Research'),()=>ydTech(card));
-    researchButton.prepend(glyph('tech'));
     const goalProgress=el('small','of-goal');
+    goalProgress.setAttribute('role','status');
     function showResearchBalance(){
       const p=ydReadProfile(),goal=ydResearchBudget(p);
       if(!goal){goalProgress.remove();return}
       const name=ydGoalName(goal.id);
-      const progress=goal.missing?L('Brak ','Need ')+goal.missing:'✓ '+goal.cost;
-      goalProgress.replaceChildren(el('span','',name),el('b','',progress));
+      const progress=goal.missing?L('Brakuje ','Need ')+goal.missing:'✓ '+goal.cost;
+      goalProgress.replaceChildren(glyph('tech'),el('span','',name),el('b','',progress),glyph('crown'));
       goalProgress.dataset.ready=String(!goal.missing);
-      goalProgress.title=name+' · '+progress+' '+L('koron','crowns');
-      researchButton.append(goalProgress);
+      goalProgress.title=L('Cel badań','Research goal')+' · '+name+' · '+progress+' '+L('koron','crowns');
+      goalProgress.setAttribute('aria-label',goalProgress.title);
+      bar.insertBefore(goalProgress,wallet);
     }
-    showResearchBalance();
-    const buildButton=ydButton(scene,'of-build',L('Rozbudowa','Build'),()=>directory('club'));
-    buildButton.prepend(glyph('hammer'));
-    function directory(group){
+    function directoryButton(parent,id,text,symbol,group){
+      const b=ydButton(parent,id,text,()=>directory(group,b),'yd-minor');
+      b.prepend(glyph(symbol));
+      b.setAttribute('aria-haspopup','dialog');
+    }
+    function directory(group,opener){
       const drawer=el('section','of-directory');
       drawer.id='of-directory';drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
       drawer.setAttribute('aria-label',L('Rozbudowa biura','Office construction'));
@@ -2606,7 +2760,7 @@
       function close(){
         drawer.remove();
         for(const n of [bar,content,dock,tools])n.inert=false;
-        if(!buildButton.hidden)buildButton.focus({preventScroll:true});
+        opener.focus({preventScroll:true});
       }
       head.append(el('div','of-roomname',L('Rozbudowa','Build')),money(store.coins));
       const back=ydButton(head,'of-close-sites',L('Wróć','Back'),close,'yd-minor');
@@ -2638,7 +2792,6 @@
             exchange.firstElementChild.replaceWith(money(store.coins));
             exchange.setAttribute('aria-label',exchange.title+' · '+store.premium+' / '+store.coins);
             head.children[1].replaceWith(money(store.coins));
-            showResearchBalance();
             show(id);
             list.querySelector('#of-'+key)?.focus({preventScroll:true});
           },'yd-major');
@@ -2850,7 +3003,7 @@
       return b?{x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:{...a,d:1};
     }
     scene.addEventListener('pointerdown',e=>{
-      if(e.button!==0 || e.target.closest('.of-caption,#yd-tech,#of-build'))return;
+      if(e.button!==0 || e.target.closest('.of-caption'))return;
       if(!pointers.size)drag=false;
       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(pointers.size>1)drag=true;
@@ -2870,7 +3023,7 @@
       magnify(Math.exp(clamp(-e.deltaY*.0025,-.4,.4)),e.clientX-r.left,e.clientY-r.top);
     },{passive:false});
     scene.addEventListener('click',e=>{
-      if(e.target.closest('.of-caption,#yd-tech,#of-build'))return;
+      if(e.target.closest('.of-caption'))return;
       if(drag && e.detail){e.preventDefault();e.stopPropagation();return}
       if(e.target.closest('button'))return;
       const r=scene.getBoundingClientRect();
@@ -2900,7 +3053,7 @@
       overview=!id;room=id||'study';chosen=focus;visitor=-1;caption.hidden=true;
       if(id&&typeof ydObserve==='function')ydObserve('room',{room:wings[id].wing,page:wings[id].page});
       frame.classList.toggle('of-overview',overview);
-      researchButton.hidden=buildButton.hidden=!overview;
+      if(overview)showResearchBalance();else goalProgress.remove();
       frame.dataset.room=id||'map';
       for(const [key,node] of Object.entries(wings))node.canvas.classList.toggle('of-dim',!overview&&key!==room);
       title.textContent=overview?L('Biuro Złodupca','Overlord’s office'):rooms[wings[room].wing][1];
@@ -3031,7 +3184,7 @@
       }
       if(node.wing==='club'){
         panel.append(el('div','of-roomname',L('Moc potworów ','Monster power ')+ydBindingPercent(ydSocialRooms.filter(id=>store.halls.includes(id)).length*.006)),el('div','of-note of-count',hall.desc));
-        ydButton(panel,'of-all-club',L('Pokoje załogi','Staff rooms'),()=>directory('club'),'yd-minor').prepend(glyph('club'));
+        directoryButton(panel,'of-all-club',L('Pokoje załogi','Staff rooms'),'club','club');
         return;
       }
       if(hall.theme==='album'){
@@ -3062,8 +3215,10 @@
           ydButton(panel,'of-visit-album',L('Kolekcja kart','Card collection'),()=>enter('vault-3'),'of-note of-count').prepend(glyph('deck'));
         }else panel.append(el('div','of-note of-count',L('Odkryto ','Discovered ')+n+'/'+node.items.length+' · '+L('Wybierz eksponat','Select an exhibit')));
         const p=ydReadProfile(),next=p.goal&&ydResearchRoute(p,p.goal)[0]?.project;
-        const start=hall.items.includes(next)?next:hall.items.find(i=>!owned.has(i))||hall.items[0];
-        ydButton(panel,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,start,()=>ydOffice(card,{room,page:node.page})),'yd-minor').prepend(glyph('tech'));
+        const start=next||hall.items.find(i=>!owned.has(i))||hall.items[0];
+        const actions=el('div','of-orders of-projects');panel.append(actions);
+        ydButton(actions,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,start,()=>ydOffice(card,{room,page:node.page})),'yd-minor').prepend(glyph('tech'));
+        directoryButton(actions,'of-halls',L('Sale i warsztaty','Halls & workshops'),'hammer',node.wing);
       }
     }
     function project(item) {

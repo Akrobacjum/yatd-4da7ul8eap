@@ -26,12 +26,13 @@ env = '''
       dismiss();
     };
     const catalog=()=>ydStore().catalog;
-    const ready = () => ydStore().quests.filter(q=>q.ready).map(q=>q.id);
+    // Keep exact 1.35.3 milestone checks separate from the new career tracks.
+    const ready = () => ydStore().quests.slice(0,75).filter(q=>q.ready).map(q=>q.id);
     const unclaimed=ydReportRewards({
-      quests:[{reward:3,ready:true},{reward:12,done:true}],daily:{quests:[]},weekly:{quests:[{reward:9,ready:true}]},
+      quests:[{reward:3,ready:true},{reward:12,done:true},{reward:0,ruby:true,ready:true}],daily:{quests:[]},weekly:{quests:[{reward:9,ready:true}]},
       pending:[{ready:true,reward:7},{ready:true,ruby:true,reward:0}],bonusReady:true
     });
-    assert(unclaimed.amount===19 && unclaimed.rubies===2 && unclaimed.jobs.length===5,'pending rewards are not treasury deposits');
+    assert(unclaimed.amount===19 && unclaimed.rubies===3 && unclaimed.jobs.length===6,'pending rewards are not treasury deposits');
     assert(!userStarted && ydProgress().bestWave===0, 'preview credited');
     assert(ydStore().coins===0 && ydStore().premium===0 && ydStore().runs===0,'new wallet');
     assert(catalog().filter(o=>o.owned).length===5, 'starter inventory');

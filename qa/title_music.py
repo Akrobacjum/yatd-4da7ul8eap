@@ -109,6 +109,7 @@ def check():
                 if not allowed:p.keyboard.press('Shift')
                 playing()
                 p.locator('#yd-start').tap()
+                p.locator('#yd-welcome-go').tap()
                 assert not button.count()
                 assert p.evaluate(settings+'.music')==volume
                 p.close()

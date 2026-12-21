@@ -3,7 +3,7 @@ from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-TARGETS=['of-den','of-item-goblin','of-eat','of-map','yd-contracts','yd-back','yd-tech','yd-back','of-study','yd-setup']
+TARGETS=['of-den','of-item-goblin','of-eat','yd-back','of-research','yd-back','of-map','yd-contracts','yd-back','of-study','yd-setup']
 GEOMETRY="""id=>{
  const box=s=>document.querySelector(s).getBoundingClientRect();
  const r=box('#'+id), d=box('.yd-tour-note'), b=box('#yd-skip-intro');
@@ -24,6 +24,8 @@ def main():
         page.set_default_timeout(6000)
         page.goto(path.as_uri())
         page.tap('#yd-start')
+        assert not page.locator('#yd-intro').count()
+        page.tap('#yd-welcome-go')
         for i,id in enumerate(TARGETS,1):
             page.wait_for_selector(f'#yd-intro[data-step="{i}"]')
             checks=page.evaluate(GEOMETRY,id)
@@ -35,6 +37,7 @@ def main():
         if w==390:
             page.evaluate('window.yatdSuspend()')
             page.reload();page.tap('#yd-start')
+            assert not page.locator('#yd-welcome-go').count()
             page.tap('#of-study');assert page.locator('#start-continue').is_enabled() and not page.locator('#yd-intro').count()
             page.tap('#start-tut');page.tap('#yd-guide-dungeon')
             page.tap('#yd-begin');page.tap('#yd-cancel')
@@ -47,6 +50,8 @@ def main():
         if key:page.add_init_script(f"localStorage.setItem('{key}','1')")
         page.goto(path.as_uri())
         page.click('#yd-start')
+        assert not page.locator('#yd-intro').count()
+        page.click('#yd-welcome-go')
         if key is None:
             page.click('#yd-skip-intro')
             page.reload();page.click('#yd-start')

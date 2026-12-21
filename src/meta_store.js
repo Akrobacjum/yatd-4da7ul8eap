@@ -360,64 +360,97 @@
         : ['win', L('Złodupiec roku', 'Villain of the year'), L('Obroń Serce w 10. fali.', 'Defend the Heart in wave 10.'), p.wins, 1, 20]
     ];
     return jobs.map(([id,name,desc,value,goal,reward]) => ({
-      id, group:'defense', name, desc, goal, reward, progress: Math.min(goal,value), done: p.claimed.includes(id)
+      id, group:id==='kills'?'torment':id==='panic'?'fear':'defense', name, desc, goal, reward, ruby:false,
+      difficulty:({first:1,kills:2,champion:2,panic:2,ten:2,win:3})[id],
+      progress: Math.min(goal,value), done: p.claimed.includes(id)
     })).concat(ydCareerQuests(p,demo)).map(q => ({
       ...q, period:'quests', ready:!q.done && q.progress >= q.goal
     }));
   }
   // Daily and weekly pools share definitions so an objective never appears
-  // twice on the same board. Every task works with the initial build kit in
-  // either combat mode. Daily and weekly goals and payouts are separate.
+  // twice. The first 15 work with the starting kit. Other definitions
+  // can require permanent permits, groups of tools, or a full-length run.
   const YD_DAY = 86400000;
   const YD_PERIODS = ['weekly','daily'];
   const YD_JOBS = new Map([
     // id, name, instructions, daily goal, weekly goal, base reward, wave progress
-    ['hold', L('Nocna zmiana','Night shift'), L('Przetrwaj fale najazdów.', 'Survive waves.'), 3, 16, 4,
+    ['hold', L('Nocna zmiana','Night shift'), L('Przetrwaj fale najazdów.', 'Survive waves.'), 3, 36, 4,
       () => +(!ydDefeated())],
-    ['hunt', L('Lista gości','Guest list'), ydTormentGoal(), 7, 36, 4,
+    ['hunt', L('Lista gości','Guest list'), ydTormentGoal(), 7, 100, 4,
       s => s.tormented],
-    ['clean', L('Spis z natury','Stock check'), L('Przetrwaj fale bez utraty Serca.', 'Survive waves without losing the Heart.'), 2, 9, 5,
-      () => +(!ydDefeated() && !fl.crystalLost && !fl.hunger?.ate)],
-    ['fear', L('Gęsia skórka','Goosebumps'), L('Zadaj punkty strachu.', 'Inflict fear points.'), 180, 950, 4,
+    ['clean', L('Spis z natury','Stock check'), L('Obroń fale, nie pozwalając wyrwać Serca.', 'Hold waves without letting anyone take the Heart.'), 2, 28, 5,
+      s => +(!ydDefeated() && !s.crystalTaken && !fl.crystalLost && !fl.hunger?.ate)],
+    ['fear', L('Gęsia skórka','Goosebumps'), L('Zadaj punkty strachu.', 'Inflict fear points.'), 180, 10000, 4,
       s => Math.round(s.fearDealt)],
-    ['combo', L('Efekt domina','Domino effect'), L('Zrób combo ×3 lub wyższe w różnych falach.', 'Reach a combo of 3 or higher in separate waves.'), 2, 10, 5,
+    ['combo', L('Efekt domina','Domino effect'), L('Zrób combo ×3 lub wyższe w różnych falach.', 'Reach a combo of 3 or higher in separate waves.'), 2, 32, 5,
       s => +(s.maxCombo >= 3)],
-    ['springs', L('Przegląd techniczny','Routine maintenance'), L('Uruchamiaj pułapki.', 'Trigger traps.'), 18, 90, 4,
+    ['springs', L('Przegląd techniczny','Routine maintenance'), L('Uruchamiaj pułapki.', 'Trigger traps.'), 18, 550, 4,
       () => Object.keys(fl.byType).reduce((n,t) => n + (TRAPS[t] ? fl.byType[t].fires || 0 : 0), 0)],
-    ['spikes', L('Boso po lochu','Barefoot in the dark'), L('Trafiaj bohaterów kolcami.', 'Hit heroes with spikes.'), 7, 35, 4,
+    ['spikes', L('Boso po lochu','Barefoot in the dark'), L('Trafiaj bohaterów kolcami.', 'Hit heroes with spikes.'), 7, 150, 4,
       () => fl.byType.spikes?.hits],
-    ['arrows', L('Poczta ekspresowa','Express delivery'), L('Trafiaj bohaterów strzałami.', 'Hit heroes with arrows.'), 5, 25, 4,
+    ['arrows', L('Poczta ekspresowa','Express delivery'), L('Trafiaj bohaterów strzałami.', 'Hit heroes with arrows.'), 5, 180, 4,
       () => fl.byType.arrows?.hits],
-    ['upgrades', L('Awans służbowy','Promotion day'), L('Ulepszaj pułapki lub potwory.', 'Upgrade traps or monsters.'), 3, 14, 5,
+    ['upgrades', L('Awans służbowy','Promotion day'), L('Ulepszaj pułapki lub potwory.', 'Upgrade traps or monsters.'), 3, 48, 5,
       s => s.upgrades],
-    ['meal', L('Pełna miska','A square meal'), L('Nakarm serce w czasie fali bez dopłaty z rezerwy.', 'Feed the heart during a wave without drawing from reserves.'), 2, 8, 6,
+    ['meal', L('Pełna miska','A square meal'), L('Nakarm serce w czasie fali bez dopłaty z rezerwy.', 'Feed the heart during a wave without drawing from reserves.'), 2, 24, 6,
       () => +!!fl.hunger?.fedWave],
-    ['essence', L('Utarg','Cash flow'), L('Zdobywaj Esencję w walce.', 'Earn Essence in combat.'), 180, 1050, 5,
+    ['essence', L('Utarg','Cash flow'), L('Zdobywaj Esencję w walce.', 'Earn Essence in combat.'), 180, 4200, 5,
       () => Math.round(fl.score)],
-    ['teeth', L('Rozmowa kwalifikacyjna','Job interview'), L('Zadaj obrażenia potworami.', 'Deal damage with monsters.'), 180, 900, 5,
+    ['teeth', L('Rozmowa kwalifikacyjna','Job interview'), L('Zadaj obrażenia potworami.', 'Deal damage with monsters.'), 180, 4500, 5,
       () => Math.round(Object.entries(fl.byType).reduce((n,[t,b]) =>
         n + (MONSTERS[t] ? (b.dmg || 0) + (b.passiveDmg || 0) : 0), 0))],
-    ['guard', L('Związek zawodowy','Union rules'), L('Przetrwaj fale z żywym potworem na straży.', 'Survive waves with a living monster on guard.'), 2, 9, 5,
+    ['guard', L('Związek zawodowy','Union rules'), L('Przetrwaj fale z żywym potworem na straży.', 'Survive waves with a living monster on guard.'), 2, 14, 5,
       () => +(!ydDefeated() && [...fl.items.values()].some(it => MONSTERS[it.type] && !it.temp && !it.down && it.hp > 0))],
-    ['dig', L('Więcej piwnicy','Cellar extension'), L('Wykop nowe pokoje.', 'Dig new rooms.'), 2, 8, 5,
+    ['dig', L('Więcej piwnicy','Cellar extension'), L('Wykop nowe pokoje.', 'Dig new rooms.'), 2, 16, 5,
       () => fl.byType.dig?.placed],
-    ['march', L('Wizyta kontrolna','Inspection day'), L('Przetrwaj falę trzecią lub dalszą.', 'Survive wave 3 or later.'), 1, 7, 6,
-      () => +(run.wave >= 3 && !ydDefeated())]
-  ].map(([id,name,desc,daily,weekly,reward,count]) => [id, {name,desc,daily,weekly,reward,count}]));
+    ['march', L('Wizyta kontrolna','Inspection day'), L('Przetrwaj falę trzecią lub dalszą.', 'Survive wave 3 or later.'), 1, 22, 6,
+      () => +(run.wave >= 3 && !ydDefeated())],
+    ...ydExtraContracts()
+  ].map(([id,name,desc,daily,weekly,reward,count,eligible]) => [id, {name,desc,daily,weekly,reward,count,eligible}]));
+  function ydJobAvailable(job,p,demo=!!window.YD.demo) {
+    return !!job && (!job.eligible || !!job.eligible(p,demo));
+  }
+  // A weekly goal is fixed when drawn. Unlocking a project never moves the
+  // finish line. Boards saved before 1.35.4 retain their original terms.
+  const YD_WEEK_OLD = {hold:16,hunt:36,clean:9,fear:950,combo:10,springs:90,spikes:35,arrows:25,upgrades:14,meal:8,essence:1050,teeth:900,guard:9,dig:8,march:7};
+  function ydNewSlot(p,kind,id,replaced=''){
+    const q={id,progress:0,done:false,replaced};
+    if(kind==='weekly'){
+      const permits=p.owned.length-YD_KIT.length;
+      q.tier=permits>=30?2:permits>=10?1:0;
+      q.runIds=[];
+    }
+    return q;
+  }
+  function ydSlotGoal(q,kind) {
+    const job=YD_JOBS.get(q.id);
+    if(kind==='daily')return job.daily;
+    if(q.tier==null && YD_WEEK_OLD[q.id])return YD_WEEK_OLD[q.id];
+    return Math.ceil(job.weekly*(4+ydNat(q.tier))/4);
+  }
+  const ydMinRuns = q => q.tier==null?0:4+q.tier;
+  const ydSlotReady = (q,kind) => q.progress>=ydSlotGoal(q,kind) && (q.runIds?.length||0)>=ydMinRuns(q);
   function ydReadBoard(raw, kind) {
     if (!raw || !ydNat(raw.day) || raw.day > 99999990 || !Array.isArray(raw.slots) || raw.slots.length !== 3 ||
         (kind === 'weekly' && (raw.day + 3) % 7 !== 0)) return null;
     const seen = new Set(), slots = [];
     for (const q of raw.slots) {
       if (!YD_JOBS.has(q?.id) || seen.has(q.id)) return null;
-      const goal = YD_JOBS.get(q.id)[kind];
-      slots.push({id:q.id, progress:q.done ? goal : Math.min(goal,ydNat(q.progress)),
-        done:!!q.done, replaced:YD_JOBS.has(q.replaced) ? q.replaced : ''});
+      const slot={id:q.id,done:!!q.done,replaced:YD_JOBS.has(q.replaced)?q.replaced:''};
+      if(kind==='weekly' && (q.tier!=null || !YD_WEEK_OLD[q.id])){
+        slot.tier=Math.min(2,ydNat(q.tier));
+        const ids=Array.isArray(q.runIds)?q.runIds:[];
+        slot.runIds=[...new Set(ids.filter(id=>typeof id==='string' && id && id.length<=128))].slice(0,ydMinRuns(slot));
+      }
+      const goal=ydSlotGoal(slot,kind);
+      slot.progress=q.done?goal:Math.min(goal,ydNat(q.progress));
+      slots.push(slot);
       seen.add(q.id);
     }
-    return {day:raw.day, slots};
+    return {day:raw.day, slots, round:ydNat(raw.round), draws:ydNat(raw.draws),
+      bonusReady:kind==='weekly' && raw.bonusReady===true};
   }
-  function ydCandidates(p, kind, day) {
+  function ydCandidates(p, kind, day, demo=!!window.YD.demo, draw=0) {
     // Deterministic shuffle independent from the combat RNG. Exclude both
     // current sets, including discarded tasks, before drawing replacements.
     const unavailable = new Set();
@@ -425,8 +458,8 @@
       unavailable.add(q.id);
       if (q.replaced) unavailable.add(q.replaced);
     }
-    const ids = [...YD_JOBS.keys()].filter(id => !unavailable.has(id));
-    let seed = (day * 2 + +(kind === 'weekly')) >>> 0;
+    const ids = [...YD_JOBS.keys()].filter(id => !unavailable.has(id) && ydJobAvailable(YD_JOBS.get(id),p,demo));
+    let seed = (day * 2 + +(kind === 'weekly') + Math.imul(draw,0x9e3779b9)) >>> 0;
     for (let i=ids.length-1;i>0;i--) {
       seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
       const j = Math.floor((i+1) * seed / 4294967296);
@@ -434,76 +467,97 @@
     }
     return ids;
   }
-  // Store only the identities of expired, completed rewards. The amount
+  // Store only the identities of completed rewards left on older boards. The amount
   // and localized labels always come from the same definitions as live jobs.
   function ydReadPending(raw,p) {
     const seen = new Set(), pending = [];
     for (const q of Array.isArray(raw) ? raw : []) {
       if (!YD_PERIODS.includes(q?.kind)) continue;
-      const {kind,day,id} = q;
-      if (!ydNat(day) || !(day < p[kind]?.day) || (kind === 'weekly' && (day+3)%7 !== 0)) continue;
-      if (!YD_JOBS.has(id) && !(kind === 'weekly' && id === 'ruby')) continue;
-      const key = kind + ':' + day + ':' + id;
-      if (!seen.has(key)) pending.push({kind,day,id});
+      const {kind,day,id} = q, board=p[kind], round=ydNat(q.round);
+      if (!ydNat(day) || !board || (kind === 'weekly' && (day+3)%7 !== 0)) continue;
+      if (day > board.day || (day === board.day && round >= board.round)) continue;
+      if (id === 'ruby' ? kind !== 'weekly' || day === board.day || round !== 0 : !YD_JOBS.has(id)) continue;
+      const key = ydPeriod(kind,day,round) + ':' + id;
+      if (!seen.has(key)) pending.push({kind,day,round,id,...(q.tier!=null?{tier:Math.min(2,ydNat(q.tier))}:{})});
       seen.add(key);
     }
     return pending;
   }
-  function ydPeriod(kind,day) {
-    return kind + ':' + new Date(day*YD_DAY).toISOString().slice(0,10);
+  function ydPeriod(kind,day,round=0) {
+    // The initial board keeps its legacy key. Repeated jobs on the same
+    // calendar day have different receipts after a manual refresh.
+    return kind + ':' + new Date(day*YD_DAY).toISOString().slice(0,10) + (round ? ':'+round : '');
   }
   function ydWeekReady(p) {
-    return p.weekly.day > p.bonusDay && p.weekly.slots.every(q => q.done || q.progress >= YD_JOBS.get(q.id).weekly);
+    return p.weekly.day > p.bonusDay && (p.weekly.bonusReady ||
+      p.weekly.slots.every(q => q.done || ydSlotReady(q,'weekly')));
   }
-  function ydPendingQuest({kind,day,id}) {
-    const common = {kind,id,period:ydPeriod(kind,day),ready:true,done:false};
+  function ydPendingQuest({kind,day,round,id,tier}) {
+    const common = {kind,id,period:ydPeriod(kind,day,round),ready:true,done:false};
     if (id === 'ruby') return {...common,ruby:true,goal:3,progress:3,reward:0,
       name:L('Komplet tygodniowy','Weekly set'),
       desc:L('Wykonaj trzy zlecenia tygodniowe.','Complete all three weekly contracts.')};
-    const job = YD_JOBS.get(id);
-    return {...common,ruby:false,name:job.name,desc:job.desc,goal:job[kind],progress:job[kind],
+    const job = YD_JOBS.get(id),goal=ydSlotGoal({id,tier},kind);
+    return {...common,ruby:false,name:job.name,desc:job.desc,goal,progress:goal,
       reward:job.reward*(kind === 'daily' ? 1 : 3)};
   }
-  function ydRotateBoards(p, now=Date.now()) {
+  function ydKeepRewards(p,kind,expired) {
+    const {day,round=0}=p[kind];
+    for (const q of ydBoard(p,kind).quests) {
+      if (q.ready) p.pending.push({kind,day,round,id:q.id,tier:q.tier});
+    }
+    // A weekly bonus is always tied to its calendar week, across all sets.
+    if (expired && kind==='weekly' && ydWeekReady(p)) p.pending.push({kind,day,round:0,id:'ruby'});
+  }
+  function ydRotateBoards(p, now=Date.now(), demo=!!window.YD.demo) {
     // Day 0 was Thursday. Keep the latest observed day across clock rollback.
     const today = Math.max(Math.floor(now / YD_DAY), p.daily?.day || 0, p.weekly?.day || 0);
     let changed = false;
     for (const kind of YD_PERIODS) {
       const day = kind === 'daily' ? today : today - (today + 3) % 7;
-      if (p[kind]?.day === day) continue;
-      if (p[kind]) {
-        const old = p[kind].day;
-        for (const q of ydBoard(p,kind).quests) {
-          if (q.ready) p.pending.push({kind,day:old,id:q.id});
-        }
-        if (kind === 'weekly' && ydWeekReady(p)) p.pending.push({kind,day:old,id:'ruby'});
+      const board=p[kind];
+      if (board?.day === day) {
+        // Repair only unavailable outstanding jobs on an imported board.
+        const locked = q => !q.done && !ydSlotReady(q,kind) &&
+          !ydJobAvailable(YD_JOBS.get(q.id),p,demo);
+        if (!board.slots.some(locked)) continue;
+        const ids = ydCandidates(p,kind,day,demo);
+        p[kind]={...board,slots:board.slots.map(q=>locked(q)?ydNewSlot(p,kind,ids.shift()):q)};
+      } else {
+        if (board) ydKeepRewards(p,kind,true);
+        const ids = ydCandidates(p,kind,day,demo);
+        p[kind] = {day,round:0,draws:0,bonusReady:false,slots:ids.slice(0,3).map(id=>ydNewSlot(p,kind,id))};
       }
-      const ids = ydCandidates(p, kind, day);
-      p[kind] = {day, slots:ids.slice(0,3).map(id => ({id,progress:0,done:false,replaced:''}))};
       changed = true;
     }
     return changed;
   }
   function ydBoard(p,kind) {
-    const {day,slots} = p[kind];
-    const period = ydPeriod(kind,day);
+    const {day,slots,round} = p[kind];
+    const period = ydPeriod(kind,day,round);
     const resetAt = (day + (kind === 'daily' ? 1 : 7)) * YD_DAY;
     const quests = slots.map(q => {
       const {id,progress,done} = q, job = YD_JOBS.get(id);
-      return {id,kind,period,progress,done,ready:!done && progress >= job[kind],name:job.name,desc:job.desc,goal:job[kind],
+      return {id,kind,period,progress,done,ready:!done && ydSlotReady(q,kind),name:job.name,desc:job.desc,goal:ydSlotGoal(q,kind),
+        tier:q.tier,minRuns:ydMinRuns(q),runs:q.runIds?.length||0,
         reward:job.reward*(kind === 'daily' ? 1 : 3),rerolled:!!q.replaced};
     });
     return {period,resetAt,quests};
   }
-  function ydCreditBoards(p) {
-    ydRotateBoards(p);
+  function ydCreditBoards(p,demo=!!window.YD.demo) {
+    ydRotateBoards(p,Date.now(),demo);
     const hadBonus = ydWeekReady(p);
     for (const kind of YD_PERIODS) {
       for (const q of p[kind].slots) {
-        const job = YD_JOBS.get(q.id), goal = job[kind];
-        if (q.done || q.progress >= goal) continue;
-        q.progress = Math.min(goal,q.progress + ydNat(job.count(fl.stats)));
-        if (q.progress === goal) run.ydReadyQuests.push(job.name);
+        if (q.done || ydSlotReady(q,kind)) continue;
+        const job=YD_JOBS.get(q.id), add=ydNat(job.count(fl.stats));
+        if (!add) continue;
+        // A run can contribute once even across save/reload and endless
+        // waves. Once the amount is full, later qualifying runs still count.
+        if (ydMinRuns(q) && run.id && q.runIds.length < ydMinRuns(q) && !q.runIds.includes(run.id))
+          q.runIds.push(run.id);
+        q.progress=Math.min(ydSlotGoal(q,kind),q.progress+add);
+        if (ydSlotReady(q,kind)) run.ydReadyQuests.push(job.name);
       }
     }
     if (!hadBonus && ydWeekReady(p)) run.ydReadyQuests.push(L('Komplet tygodniowy','Weekly set'));
@@ -513,7 +567,7 @@
   function ydClaimQuest(period,id) {
     const demo = !!window.YD.demo, p = ydAlbumOwner(demo);
     if (ydRotateBoards(p)) ydSaveProfile(p,demo);
-    const kind = YD_PERIODS.find(k => ydPeriod(k,p[k].day) === period);
+    const kind = YD_PERIODS.find(k => ydPeriod(k,p[k].day,p[k].round) === period);
     let q;
     const next = {...p};
     if (period === 'quests') {
@@ -526,7 +580,7 @@
       q = ydBoard(p,kind).quests.find(t => t.id === id);
       next[kind] = {...p[kind], slots:p[kind].slots.map(t => t.id === id ? {...t,done:true} : t)};
     } else {
-      const i = p.pending.findIndex(t => t.id === id && ydPeriod(t.kind,t.day) === period);
+      const i = p.pending.findIndex(t => t.id === id && ydPeriod(t.kind,t.day,t.round) === period);
       if (i >= 0) q = ydPendingQuest(p.pending[i]);
       next.pending = p.pending.filter((_,index) => index !== i);
     }
@@ -555,6 +609,41 @@
     const cost = ydNat(options?.cost);
     return {ad:options?.ad === true, rubies:options?.rubies === true && cost > 0, cost};
   }
+  // Prototype fallback for clients without a live exchange provider. The
+  // calendar and wallet never change. A replacement is committed atomically
+  // with the saved rewards, so a failed disk write cannot lose progress.
+  function ydFreeRefresh(period, id='') {
+    const failed = {ok:false,reason:L('Zestaw się zmienił. Spróbuj ponownie.', 'The board changed. Try again.')};
+    const options=ydRefreshOptions(), demo=!!window.YD.demo;
+    if (ydRerollBusy || (userStarted && run && !run.over) || options.ad || options.rubies) return failed;
+    const p=ydAlbumOwner(demo);
+    if (ydRotateBoards(p)) ydSaveProfile(p,demo);
+    const kind=YD_PERIODS.find(k=>ydPeriod(k,p[k].day,p[k].round)===period);
+    if (!kind) return failed;
+    const board=p[kind], draws=ydNat(board.draws)+1;
+    const ids=ydCandidates(p,kind,board.day,demo,draws);
+    if (ids.length<3 || !Number.isSafeInteger(draws)) return failed;
+    const next={...p};
+    if (id) {
+      const slot=board.slots.find(q=>q.id===id);
+      if (!slot || slot.done || ydSlotReady(slot,kind)) return failed;
+      next[kind]={...board,draws,slots:board.slots.map(q=>q===slot?ydNewSlot(p,kind,ids[0],id):q)};
+    } else {
+      const round=ydNat(board.round)+1;
+      if (!Number.isSafeInteger(round)) return failed;
+      next.pending=p.pending.slice();
+      ydKeepRewards(next,kind,false);
+      next[kind]={day:board.day,round,draws,bonusReady:kind==='weekly' && ydWeekReady(p),
+        slots:ids.slice(0,3).map(id=>ydNewSlot(p,kind,id))};
+    }
+    ydSaveProfile(next,demo);
+    if (!next.persistent) return {ok:false,reason:L('Nie udało się zapisać. Zlecenia bez zmian.',
+      'Could not save. Your contracts are unchanged.')};
+    Object.assign(p,next);
+    ydProfileSource.set(p,ydProfileSource.get(next));
+    ydObserve('reroll',{board:kind,method:'free',count:id?1:3,...(id?{id:ids[0],previous:id}:{})});
+    return {ok:true,reason:''};
+  }
   async function ydReroll(method, period, id) {
     const failed = reason => ({ok:false,reason});
     const unchanged = L('Nie zmieniono zadania.', 'The task was not changed.');
@@ -576,10 +665,10 @@
       if (ydRotateBoards(p)) ydSaveProfile(p,false);
       if (ydBoard(p,kind).period !== period) return failed(expired);
       const slot = p[kind].slots.find(s => s.id === id);
-      if (!slot || slot.done || slot.replaced || slot.progress >= YD_JOBS.get(id)[kind]) return failed(expired);
+      if (!slot || slot.done || slot.replaced || ydSlotReady(slot,kind)) return failed(expired);
       const [replacement] = ydCandidates(p,kind,p[kind].day);
       if (!replacement) return failed(unchanged);
-      Object.assign(slot,{id:replacement,progress:0,replaced:id});
+      Object.assign(slot,ydNewSlot(p,kind,replacement,id));
       ydSaveProfile(p,false);
       ydObserve('reroll',{board:kind,method,id:replacement,previous:id});
       return {ok:true,reason:''};
@@ -652,7 +741,7 @@
     for (const q of ydQuests(p,run.yd.demo)) {
       if (q.ready && !ready.has(q.id)) run.ydReadyQuests.push(q.name);
     }
-    ydCreditBoards(p);
+    ydCreditBoards(p,run.yd.demo);
     p.coins += earned;
     run.ydWaveCoins = earned;
     run.ydCoins = (receipt?.total || 0) + earned;

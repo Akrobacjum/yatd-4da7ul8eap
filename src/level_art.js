@@ -200,8 +200,7 @@
   function ydLevelPreview(it,level=it.lvl||1,branch=it.branch||'A'){
     let picture;
     if(MONSTERS[it.type]){
-      picture=el('canvas');picture.width=picture.height=128;
-      ydActor(picture.getContext('2d'),it.type,63,113,91,1,{
+      picture=ydDollPanel(it.type,{
         pose:'idle',seed:ydMonsterSeed(it),level,branch,t:.25,light:.86
       });
     }else{

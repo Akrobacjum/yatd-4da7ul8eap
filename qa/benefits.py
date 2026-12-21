@@ -196,6 +196,8 @@ window.craftQA=(()=>{
           w.albums=ydAlbumLevels({[ydBindingCategory(id)]:albums});w.frames=frame?[id]:[];
           check(ydBindingEssence(id)===0,'extra payout '+id);
           const expected=freshMods();
+          // Campaign hunger applies once after the card and any copies.
+          const checkMods=label=>compare(buildMods(),{...expected,hungerK:expected.hungerK*YD_CAMPAIGN.hunger},label);
           function step(isFused){
             const obj=target(expected),prior=obj[key];
             if(isFused)fuseApply(u,expected);else u.apply(expected);
@@ -208,17 +210,17 @@ window.craftQA=(()=>{
             step(fused);
             run.deck=[id];run.fused=fused?[id]:[];
             const label=id+' / '+(fused?'fused':'plain')+' / '+rate;
-            compare(buildMods(),expected,label);
+            checkMods(label);
             totals.checks++;
             if(copy){
               // A copy always applies the ordinary effect, even when its target is fused.
               step(false);
               for(const deck of [['copyist',id],[id,'soulmirror']]){
-                run.deck=deck;compare(buildMods(),expected,label+' / '+deck);
+                run.deck=deck;checkMods(label+' / '+deck);
                 totals.checks++;
               }
             }else{
-              run.deck=['copyist',id];compare(buildMods(),expected,label+' / no copy');
+              run.deck=['copyist',id];checkMods(label+' / no copy');
             }
           }catch(e){errors.push(e.message)}
         }
@@ -265,7 +267,7 @@ window.craftQA=(()=>{
 GEOMETRY="""()=>{
   const bad=[];
   const pane=document.querySelector('.of-sites');
-  const controls=document.querySelectorAll('.of-ledger,.of-groups button,.of-craft-review,.of-craft,.of-orders button,#of-close-sites');
+  const controls=document.querySelector('#of-directory').querySelectorAll('.of-ledger,.of-groups button,.of-craft-review,.of-craft,.of-orders button,#of-close-sites');
   for(const el of controls){
     const b=el.getBoundingClientRect();
     if(b.right>innerWidth+1||b.left<0||b.top<0||b.bottom>innerHeight+1||el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)
@@ -288,6 +290,7 @@ def test():
         b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
         for lang in ('pl','en'):
             p=b.new_page(locale=lang,viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)
+            p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
             errors=[]
             p.on('pageerror',lambda e: errors.append(e.stack))
             p.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
@@ -295,8 +298,10 @@ def test():
             p.goto(file.as_uri())
             p.evaluate('craftQA.cash(2000);craftQA.migration();craftQA.rejectWrites()')
             p.tap('#yd-start')
+            p.tap('#yd-welcome-go')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
-            p.tap('#of-build')
+            p.tap('#of-gallery')
+            p.tap('#of-halls')
             def inspect(name):
                 issues=p.evaluate(GEOMETRY)
                 if shots:p.screenshot(path=str(Path(shots)/f'{name}-{lang}-{w}.png'))

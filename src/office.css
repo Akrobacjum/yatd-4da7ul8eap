@@ -383,11 +383,12 @@
 #card .of-panel button.of-count:active{background:#5b2428}
 #card .of-panel #of-open-album{min-height:40px}
 @media(max-height:600px){#card .of-panel button.of-count{min-height:28px;font-size:14px}}
-/* Construction shares the office palette, touch sizes and corner anchors. */
-#card .of-scene #yd-tech{left:2px}
-#card .of-scene #of-build{right:2px}
-#card .of-scene :is(#yd-tech,#of-build){position:absolute;bottom:2px;z-index:3;display:flex;align-items:center;gap:6px;padding:4px 11px;background:linear-gradient(#423129,#191821);color:#ffe0a2;border:1px solid #aa814b;min-height:40px;font-size:16px}
-#card .of-scene :is(#yd-tech,#of-build) svg,#card .of-orders svg{width:18px;height:18px}
+/* Construction and research share the exhibit hall footer. */
+#card .of-orders svg{width:18px;height:18px}
+#card .of-panel .of-projects button.yd-minor{
+  min-width:0;gap:4px;white-space:normal;text-wrap:balance;font-size:clamp(15px,1.3vw,18px);
+  min-height:46px;padding:4px;letter-spacing:normal;color:#efd9b7
+}
 #card .of-directory{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#03060cbb;color:#f5dcad;padding:9px}
 #card .of-ledger{width:min(100%,520px);max-height:100%;padding:clamp(7px,1.3vh,16px);background:linear-gradient(160deg,#24232a,#0c101c);border:1px solid #926939;box-shadow:0 12px 30px #000b,inset 0 0 0 3px #100f17,inset 0 0 0 4px #b58b5038;display:flex;flex-direction:column;gap:9px;min-height:0}
 #card .of-ledger .of-row{justify-content:space-between;gap:4px}
@@ -407,7 +408,7 @@
 #card .of-panel .of-pager:has(:nth-child(3)) button.of-walk{white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:14px}
 #card .of-panel .of-pager:has(:nth-child(3)) svg{display:none}
 @media(max-height:460px),(max-width:360px) {
- #card .of-scene :is(#yd-tech,#of-build){font-size:14px;min-height:40px;padding:3px 8px}
+ #card .of-panel .of-projects button.yd-minor{font-size:14px;min-height:38px;padding:2px}
  #card .of-ledger{gap:4px}
  #card .of-groups button{font-size:14px;padding-block:4px}
  #card .of-balance{font-size:14px}
@@ -428,8 +429,8 @@
 /* Keep the last two office tour notes clear of Play and New game.
    The first target is centred on the map, the second is in the side pane. */
 @media(max-height:380px) and (orientation:landscape){
- #yd-intro[data-step="9"] .yd-tour-note{width:min(500px,94%)}
- #yd-intro[data-step="10"] .yd-tour-note{width:min(355px,46%)}
+ #yd-intro[data-target="of-study"] .yd-tour-note{width:min(500px,94%)}
+ #yd-intro[data-target="yd-setup"] .yd-tour-note{width:min(355px,46%)}
 }
 #card .of-sites .of-craft{border-color:#b8884c;background:linear-gradient(115deg,#3b2724,#17151b);color:#ffdc95;grid-column:1/-1}
 #card .of-sites .of-craft:disabled{opacity:1}
@@ -441,18 +442,17 @@
  #card .of-sites .of-craft{min-height:40px}
  #card .of-craft small{display:inline;padding-left:9px}
 }
-/* A goal uses the existing research shortcut, leaving room for map gestures. */
-#card .of-scene #yd-tech:has(.of-goal){max-width:calc(100% - 130px)}
-#card .of-scene #yd-tech .of-goal{
-  display:grid;gap:1px;line-height:1.04;font-size:14px;min-width:0;padding-left:7px;
-  border-left:1px solid #977042;color:#ebd6b9;text-align:left;
+/* Keep the pinned goal clear of the map and its touch targets. */
+.of-bar .of-goal{
+  display:flex;align-items:center;gap:5px;line-height:1.1;font-size:15px;min-width:0;
+  white-space:nowrap;color:#ebd6b9
 }
 .of-goal span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.of-goal b{color:#ffcb78;font-variant-numeric:tabular-nums}
+.of-goal b{color:#ffcb78;font-variant-numeric:tabular-nums;border-left:1px solid #977042;padding-left:6px}
 .of-goal[data-ready=true] b{color:#9edcbf}
-@media(max-width:425px){
- #card .of-scene #yd-tech:has(.of-goal){padding-inline:7px}
- #card .of-scene #yd-tech:has(.of-goal)>svg{display:none}
+@media(max-width:620px){
+ .of-bar:has(.of-goal){flex-wrap:wrap;row-gap:3px}
+ .of-bar .of-goal{order:1;width:100%;font-size:14px}
 }
 
 /* Integer-grid UI sprites, sized independently of system emoji fonts. */
@@ -464,7 +464,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-dock .of-nav button svg.yd-pixel:first-child{width:clamp(20px,1.8vw,26px);height:clamp(20px,1.8vw,26px)}
 #card .of-dock button svg.yd-pixel[data-sprite=lock]{width:14px;height:14px}
 #card .of-dock .of-extras button svg.yd-pixel{width:18px;height:18px}
-#card .of-scene :is(#yd-tech,#of-build) svg.yd-pixel{width:21px;height:21px}
 #card .of-expedition button svg.yd-pixel{width:24px;height:24px}
 @media (max-width:379px) and (orientation:portrait),(max-width:729px) and (orientation:landscape) {
  #card .of-dock .of-nav button svg.yd-pixel:first-child,#card .of-dock .of-extras button svg.yd-pixel:first-child{display:inline;width:16px;height:16px}
@@ -543,4 +542,58 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 @media(max-height:400px) and (min-width:480px){
  #card .of-contracts .yd-bar{padding-left:99px;min-height:40px}
  #card .of-contracts.yd-pane:not(.tech)>#yd-back{position:absolute;top:7px;left:8px;min-height:35px;padding:0 8px}
+}
+
+/* Browse career tabs independently of the vertical contract list. */
+.of-categories,.of-rail,.of-swap-actions,.of-rank{display:flex;align-items:center;gap:5px}
+.of-categories{flex:none;min-width:0}
+.of-rail{position:relative;flex:1;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;padding:2px 0}
+.of-rail::-webkit-scrollbar{display:none}
+#card .of-categories button,#card .of-contracts :is(.of-swap,.of-new-set,.of-show-more),#card .of-refresh-note button{
+ display:flex;align-items:center;justify-content:center;flex:none;gap:6px;min-height:40px;padding:4px 9px;
+ font:700 1em/1.03 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px
+}
+#card .of-rail button{position:relative;min-height:49px;white-space:nowrap;justify-content:flex-start;padding:4px 11px 4px 7px;gap:7px}
+#card .of-rail button[aria-pressed=true],#card #of-accept-refresh{background:linear-gradient(#513724,#35221c);border-color:#e3aa64;box-shadow:inset 0 -2px #c39154;color:#ffe5ad}
+#card .of-categories .of-shift{font:700 26px/1 var(--font-body);padding:0;width:30px;align-self:stretch}
+.of-categories .of-shift:disabled{opacity:.42}
+.of-rail svg.yd-pixel{width:24px;height:24px}
+.of-rail small{display:block;color:#c5bab1;font-weight:400;text-align:left;font-size:.81em;margin-top:2px}
+.of-rail [data-claims] small{color:#ffd26e}
+.of-rail [data-claims]:after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#ffcf74;box-shadow:0 0 6px #fb832c}
+.of-rank{color:#88d2b0;font-size:.8em;font-weight:700;line-height:1.04;margin-bottom:4px;gap:6px}
+.of-rank>span{font:10px/1 sans-serif;letter-spacing:1px}
+.of-rank small{font-weight:400;font-size:1em;border-left:1px solid #665747;padding-left:6px;color:#c7b9b1}
+.of-rank[data-level="2"]{color:#9bc8f5}
+.of-rank[data-level="3"]{color:#f9ba6c}
+.of-rank[data-level="4"]{color:#f598ad}
+#card .of-contracts .of-ruby .of-claim{border-color:#f6a289;background:linear-gradient(#953d43,#5a2030);color:#ffe0cc}
+#card .of-contracts .of-ruby .of-strip div{background:linear-gradient(to right,#af3048,#fd92aa)}
+#card .of-contracts .of-show-more{width:100%;margin-block:7px}
+#card .of-contracts .of-renewal{flex:none}
+.of-renewal strong{white-space:nowrap}
+#card .of-contracts .of-swap{width:40px;padding:0}
+#card .of-contracts .of-new-set{background:#33251e;color:#ffe1a3}
+#card .of-contracts :is(.of-swap,.of-new-set) svg{width:22px;height:22px}
+.of-run-progress{display:block;color:#b1c8cc;margin-top:5px;font-weight:700}
+.of-refresh-note{flex:1;min-height:0;overflow:auto;align-content:center;text-align:center;padding:6px;background:#1a161ddd;border:1px solid #785935;touch-action:pan-y}
+.of-refresh-note>strong{font-size:1.2em;color:#ffdd97}
+.of-refresh-note p{max-width:39ch;margin:7px auto 16px;line-height:1.18}
+.of-refresh-note .of-care{justify-content:center}
+@media(max-width:390px),(max-height:430px){
+ #card .of-contracts .of-new-set{padding-inline:6px;font-size:14px}
+ .of-rail svg.yd-pixel{width:20px;height:20px}
+ #card .of-rail button{padding:3px 8px 3px 5px;min-height:41px;font-size:14px;gap:4px}
+ #card .of-categories .of-shift{width:26px}
+ .of-rail,.of-categories{gap:3px}
+ #card .of-contracts .of-swap{width:36px;min-height:36px}
+ .of-rank{font-size:13px}
+}
+@media(max-height:430px){
+ #card .of-frame.of-contracts .of-panel{gap:3px}
+ #card .of-frame.of-contracts{gap:3px}
+ #card .of-contracts .of-new-set{min-height:32px}
+ .of-refresh-note p{max-width:62ch;margin:3px auto 8px}
+ .of-refresh-note{padding:2px 6px}
+ #card .of-refresh-note button{min-height:34px}
 }

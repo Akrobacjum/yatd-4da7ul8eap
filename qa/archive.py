@@ -9,12 +9,13 @@ ORIGIN='https://yatd.test/game/'
 ARCHIVE=ROOT/'archiwum'
 WEB=ROOT/'web.html'
 if not WEB.is_file(): WEB=ROOT/'index.html'
-RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2')
+RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3')
 SAMPLES=['v1','1.28.2','1.33.0',*RECENT]
 
 def check_settings(f):
     # The first build with an archive must not offer nested browsing.
     f.tap('#yd-start')
+    if f.locator('#yd-welcome-go').is_visible():f.tap('#yd-welcome-go')
     f.tap('#yd-skip-intro')
     f.tap('#yd-settings')
     f.wait_for_selector('#lang-seg')
@@ -41,10 +42,10 @@ def main():
     p.route('**/*',intercept)
     p.on('pageerror',lambda e: errors.append(e.stack))
     p.goto(ORIGIN)
-    p.tap('#yd-start');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
+    p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
     ids=p.locator('#yd-archive-list button').evaluate_all('els=>els.map(e=>e.dataset.version)')
-    assert len(set(ids))==len(ids)==93,len(ids)
-    assert ids[0]=='1.35.2'
+    assert len(set(ids))==len(ids)==94,len(ids)
+    assert ids[0]=='1.35.3'
     assert set(ids)=={e.stem for e in ARCHIVE.glob('*.html')}
     assert p.locator('#yd-archive-heading').inner_text()=='Archiwum gry'
     before=p.evaluate("()=>{localStorage.setItem('proof-parent','safe');return JSON.stringify(localStorage)}")
@@ -100,7 +101,7 @@ def main():
         p.on('pageerror',lambda e: errors.append(e.stack))
         p.context.set_offline(True)
         p.goto(packed.as_uri())
-        p.tap('#yd-start');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
+        p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
         assert p.locator('#yd-archive-heading').inner_text()=='Game archive'
         for v in SAMPLES:
             p.tap('#yd-archive-list button[data-version="'+v+'"]')

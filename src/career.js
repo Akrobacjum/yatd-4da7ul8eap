@@ -1,13 +1,16 @@
   // A wave only produces evidence for permanent contracts. Its receipt
   // commits progress once. Rewards are claimed separately in the office.
   function ydCareerGroups() {
-    return {defense:L('Obrona','Defense'), monsters:L('Potwory','Monsters'),
-      traps:L('Pułapki','Traps'), combos:L('Synergie','Synergies'),
-      chase:L('Pościg','Pursuit'), oddities:L('Osobliwości','Oddities')};
+    return {
+      defense:L('Obrona','Defense'), torment:L('Udręka','Torment'), fear:L('Strach','Fear'),
+      heart:L('Serce','Heart'), rooms:L('Labirynt','Labyrinth'), traps:L('Pułapki','Traps'),
+      monsters:L('Potwory','Monsters'), combos:L('Synergie','Synergies'), chase:L('Pościg','Pursuit'),
+      supplies:L('Łupy','Loot'), expedition:L('Drużyna','Party'), oddities:L('Osobliwości','Oddities')
+    };
   }
 
   // Capture facts that disappear when a corpse drops its purse, the carrier
-  // returns the crystal or an escort leaves. The raid save includes this map.
+  // returns the Heart or an escort leaves. The raid save includes this map.
   // Never infer that two unrelated deaths during a wave were the same event.
   function ydCareerDeath(h, attr) {
     if (fl.phase !== 'raid') return;
@@ -34,8 +37,19 @@
   const YD_CAREER = (()=>{
     const jobs=[];
     let group;
+    // Keep the 1.35.3 identifiers, thresholds and payouts. These ranks describe
+    // individual objectives, independently of the campaign rules.
+    const rank = new Map();
+    for (const [i,ids] of [
+      'goblin spikes arrows ambush fall cage chain alarm',
+      'appetite eviction archer rats spider guard restore imp powder swing timing shock blaze steam tinker ring nap slick',
+      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal',
+      'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis'
+    ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
-      jobs.push({id:'c_'+id,group,goal,reward,name,desc,count:typeof value==='function'?value:s=>s[value],best:mode==='best',full});
+      const count=typeof value==='function'?value:s=>s[value];
+      jobs.push({id:'c_'+id,group,goal,reward,name,desc,count,best:mode==='best',full,
+        difficulty:rank.get(id),ruby:false,fractional:id==='guard'||id==='restore'});
     }
     const kills=type=>()=>fl.byType?.[type]?.kills;
     const scene=key=>()=>fl.careerScene?.[key];
@@ -125,6 +139,258 @@
     job('seal',1,6,L('Przesyłka zwrotna','Return to sender'),L('Skłoń paladyna do przejęcia znamienia kompana.','Make a paladin take an ally’s mark.'),'sealTransfers');
     job('nap',4,5,L('Zgasło!','Lights out'),L('Zgaś bohaterom latarnie 4 razy.','Extinguish 4 hero lanterns.'),'lanternOut');
     job('slick',10,5,L('Śliska sprawa','Slippery business'),L('Spowoduj 10 poślizgów na lodzie.','Make heroes slip on ice 10 times.'),'slips');
+
+    // Each milestone has its own stable ID and can be collected once. All
+    // milestones in a family see the same waves, including before a claim.
+    const nouns={
+      times:['raz','razy','razy','time','times'],
+      waves:['falę','fale','fal','wave','waves'],
+      heroes:['bohatera','bohaterów','bohaterów','hero','heroes'],
+      rooms:['komnatę','komnaty','komnat','room','rooms'],
+      coins:['monetę','monety','monet','coin','coins'],
+      monsters:['potwora','potwory','potworów','monster','monsters'],
+      items:['przedmiot','przedmioty','przedmiotów','item','items'],
+      types:['rodzaj','rodzaje','rodzajów','type','types'],
+      reactions:['reakcję','reakcje','reakcji','reaction','reactions'],
+    };
+    const continuous=new Set(['loneTime','fearDealt','lostTime','splitTime','tormentG','satietyGain','essTithe','healed']);
+    function series(key,thresholds,value,name,text,{best=false,ruby=false,full=false,fractional=continuous.has(value)}={}) {
+      const count=typeof value==='function'?value:s=>s[value];
+      thresholds.forEach((goal,i)=>{
+        const gem=i===3&&ruby;
+        const desc=text.replace(/\{(\w+)\}/g, (_,k)=>{
+          if(k==='n') return goal;
+          if(k==='times'&&goal===1) return L('raz','once');
+          return nWord(goal,...nouns[k]);
+        });
+        jobs.push({id:'c_'+key+'_'+(i+1),group,goal,reward:gem?0:[1,1,2,3][i],name:name+' '+['I','II','III','IV'][i],
+          desc,count,best,full,difficulty:i+1,ruby:gem,fractional});
+      });
+    }
+    const people=()=>fl.heroes||[];
+    const howMany=test=>()=>people().filter(test).length;
+    const survived=h=>h.fled&&!h.dead&&!h.carriedOut;
+    const duration=h=>h.tormentTime||0;
+    const reached=(h,t)=>duration(h)+1e-8>=t;
+    const varied=marks=>Object.values(marks||{}).filter(n=>n>0).length;
+    const status=k=>s=>s.status?.[k];
+    const by=(type,stat)=>()=>fl.byType?.[type]?.[stat];
+    const sources=(types,test)=>Object.keys(types).filter(t=>test(fl.byType?.[t]||{})).length;
+    const active=b=>b.dmg>0||b.passiveDmg>0||b.fear>0;
+    const best={best:true},gem={ruby:true},record={best:true,ruby:true},fraction={fractional:true};
+
+    group='defense';
+    series('mercy',[1,5,20,60],s=>held()&&!s.kills&&s.scared>0,L('Drzwi są otwarte','Open doors'),
+      L('Obroń {waves} bez zabójstw, płosząc za każdym razem choć jednego bohatera.','Hold {waves} without a kill. Scare off at least one hero each time.'),gem);
+    series('holdout',[3,10,30,90],s=>held()&&s.tormented>=2,L('Wolny wieczór','A long evening'),
+      L('Obroń {waves}, przetrzymując w każdej co najmniej dwie osoby przez 15 s w bólu lub strachu.','Hold {waves} with at least two heroes per wave wounded or afraid for 15 s each.'));
+    series('untouched',[4,18,55,120],s=>held()&&!s.crystalTaken,L('Za zamkniętymi drzwiami','Behind closed doors'),
+      L('Obroń {waves}, w których nikt nie wyrwie Serca.','Hold {waves} without letting anyone take the Heart.'));
+    series('oath',[1,5,14,30],()=>held()&&run.wave%5===0,L('Goście honorowi','Guests of honour'),
+      L('Obroń {waves} z bossem.','Hold {waves} against a boss.'));
+    series('mixed',[2,8,24,65],()=>held()&&sources(TRAPS,active)>0&&sources(MONSTERS,active)>0,L('Wspólny front','United front'),
+      L('Obroń {waves}. W każdej zrań lub przestrasz bohaterów zarówno pułapką, jak i potworem.','Hold {waves}. In each, use both a trap and a monster to wound or frighten heroes.'));
+    series('long_watch',[3,12,35,100],()=>held()&&fl.time>=60,L('Po godzinach','After hours'),
+      L('Obroń {waves}. Każda musi trwać przynajmniej minutę.','Hold {waves} lasting at least one minute each.'));
+
+    group='torment';
+    series('seconds',[60,600,3000,12000],()=>people().reduce((n,h)=>n+duration(h),0),L('Klepsydra bólu','Hourglass of pain'),
+      L('Zbierz łącznie {n} s bólu lub strachu. Czas każdego bohatera liczy się osobno.','Accumulate {n} s of pain or fear. Each hero contributes separately.'),{...gem,...fraction});
+    series('patience',[15,30,45,60],()=>Math.max(0,...people().map(duration)),L('Jeszcze chwilkę','Just a little longer'),
+      L('Przetrzymaj jednego bohatera w bólu lub strachu przez {n} s.','Keep a single hero wounded or afraid for {n} s.'),{...record,...fraction});
+    series('concert',[2,3,4,5],'tormented',L('Wszyscy razem','Full house'),
+      L('Przetrzymaj {heroes} w jednej fali. Każdy ma spędzić 15 s w bólu lub strachu.','In one wave, keep {heroes} wounded or afraid for at least 15 s each.'),best);
+    series('dread',[5,40,200,800],'tormentG',L('Procent składany','Compound interest'),
+      L('Zdobądź {n} pkt Grozy z premii za przetrzymywanie rannych lub przestraszonych bohaterów.','Earn {n} bonus Dread by keeping heroes wounded or afraid.'));
+    series('release',[2,12,45,130],howMany(h=>survived(h)&&reached(h,15)),L('Żywy dowód','Living proof'),
+      L('Wypuść z lochu {heroes} bez Serca po co najmniej 15 s bólu lub strachu na osobę.','Let {heroes} escape alive without the Heart after at least 15 s of pain or fear each.'),gem);
+    series('ceiling',[1,8,36,100],howMany(h=>reached(h,30)),L('Pełna premia','Maximum bonus'),
+      L('Zdobądź maksymalną premię za {heroes}. Każdy ma spędzić 30 s w bólu lub strachu.','Bring {heroes} to the maximum bonus for 30 s of pain or fear.'));
+    series('rough_exit',[1,6,20,50],howMany(h=>survived(h)&&h.hp<h.max/2),L('Ledwo uszli','By a thread'),
+      L('Wypuść {heroes} bez Serca, z mniej niż połową PŻ.','Let {heroes} leave without the Heart and below half HP.'));
+    series('many_wounds',[2,6,25,70],howMany(h=>reached(h,15)&&varied(h.dmgBy)>=2),L('Katalog ran','A catalogue of wounds'),
+      L('Zrań {heroes} na co najmniej dwa różne sposoby. Każdy ma spędzić 15 s w bólu lub strachu.','Deal at least two types of damage to each of {heroes}. Keep each wounded or afraid for 15 s.'));
+    series('patient_boss',[1,4,12,25],howMany(h=>h.boss&&reached(h,15)),L('Audiencja','An audience'),
+      L('Przetrzymaj bossa w bólu lub strachu przez 15 s. Dokonaj tego {times}.','Keep a boss wounded or afraid for 15 s. Do this {times}.'));
+    series('solitude',[30,240,900,3600],'loneTime',L('Bez świadków','No witnesses'),
+      L('Niech bohaterowie spędzą w samotności łącznie {n} s.','Keep heroes alone for a combined {n} s.'));
+
+    group='fear';
+    series('terror',[250,1800,8000,30000],'fearDealt',L('Zimny pot','Cold sweat'),
+      L('Wywołaj łącznie {n} pkt strachu.','Inflict {n} fear in total.'));
+    series('panic_room',[3,15,60,200],'panics',L('Atak paniki','Panic attack'),
+      L('Wywołaj panikę u bohaterów {times}.','Make heroes panic {times}.'));
+    series('stampede',[1,6,20,50],'partyFlees',L('Ratuj się, kto może','Every hero for themselves'),
+      L('Zmuś drużynę do ucieczki w popłochu {times}.','Send the party into a headlong flight {times}.'),gem);
+    series('phobias',[4,24,120,400],'phobiaFear',L('Czuły punkt','A sore spot'),
+      L('Wykorzystaj fobie bohaterów {times}, by nasilić strach.','Exploit a hero’s phobia to amplify fear {times}.'));
+    series('scars',[2,12,50,175],'traumas',L('Blizny','Scars'),
+      L('Wywołaj traumę u bohaterów {times}, zadając im ciężkie rany.','Inflict trauma {times} by severely wounding heroes.'));
+    series('nightmares',[1,10,45,150],howMany(h=>survived(h)&&h.fleeing&&varied(h.fearBy)>=3),L('Trzy koszmary','Three nightmares'),
+      L('Przegoń {heroes}. Każdego przestrasz na przynajmniej trzy różne sposoby.','Scare off {heroes}. Frighten each one in at least three different ways.'));
+    series('gallery',[50,350,1400,4500],by('portrait','fear'),L('Rodzinny portret','Family portrait'),
+      L('Wywołaj {n} pkt strachu za pomocą portretów.','Inflict {n} fear with portraits.'),fraction);
+    series('reflection',[40,250,900,3000],by('mirror','fear'),L('Kto tam?','Who’s there?'),
+      L('Wywołaj {n} pkt strachu przy użyciu luster.','Inflict {n} fear with mirrors.'),fraction);
+    series('eyes',[40,200,800,2400],by('eyes','fear'),L('Ktoś patrzy','Being watched'),
+      L('Wywołaj {n} pkt strachu za pomocą Oczu.','Inflict {n} fear with Eyes.'),fraction);
+    series('echo',[20,100,400,1200],s=>s.fearSrc?.echo,L('Echo krzyku','An echo of screams'),
+      L('Wywołaj {n} pkt strachu dzięki echu z Groty.','Inflict {n} fear with echoes from the grotto.'),fraction);
+
+    group='heart';
+    series('levels',[1,6,24,70],'heartUp',L('Mocniejsze bicie','A stronger beat'),
+      L('Podnieś poziom Serca {times}.','Level up the Heart {times} across all runs.'));
+    series('satiety',[30,240,1100,4500],'satietyGain',L('Do syta','A full meal'),
+      L('Zdobądź łącznie {n} pkt Nasycenia.','Gain {n} Satiety in total.'));
+    series('offering',[10,60,240,750],'ofiara',L('Na tacy','On a platter'),
+      L('Przekaż Sercu {n} Esencji w formie Ofiary.','Give the Heart {n} Essence through offerings.'));
+    series('feast',[25,60,125,225],'essTithe',L('Uczta','Feast'),
+      L('W jednej fali oddaj Sercu {n} Esencji w ramach Daniny po zaspokojeniu głodu.','Pay the Heart {n} Essence in tribute after feeding it in a single wave.'),best);
+    series('vegetarian',[1,4,12,25],s=>fl.hunger?.fedWave&&!s.kills,L('Post','A meatless supper'),
+      L('Nakarm Serce bez zabijania i bez dopłaty z rezerwy {times}.','Feed the Heart {times} with no kills and no top-up from the reserve.'),gem);
+    series('seconds_helping',[1,5,15,40],s=>fl.hunger?.fedWave&&s.tormented>=3,L('Powolne gotowanie','Slow cooking'),
+      L('Nakarm Serce bez dopłaty {times}. Za każdym razem przetrzymaj 3 bohaterów przez 15 s bólu lub strachu.','Feed the Heart {times} without a top-up. Each time, keep 3 heroes wounded or afraid for 15 s.'));
+    series('chef',[1,3,8,18],()=>fl.hunger?.fedWave&&run.wave%5===0,L('Danie główne','Main course'),
+      L('Nakarm Serce bez dopłaty z rezerwy {times} podczas fal z bossem.','Feed the Heart {times} during boss waves without using the reserve.'));
+
+    group='rooms';
+    const visited=()=>(fl.rooms||[]).filter(r=>r.kind==='room'&&r.visited);
+    series('tour',[2,4,6,8],()=>visited().length,L('Trasa zwiedzania','Guided tour'),
+      L('Niech bohaterowie odwiedzą {rooms} w jednej fali. Każda liczy się raz.','Lead heroes through {rooms} in one wave. Each room counts once.'),best);
+    series('decor',[1,2,3,4],()=>new Set(visited().map(r=>r.rt).filter(Boolean)).size,L('Zmiana scenerii','A change of scenery'),
+      L('Niech bohaterowie odwiedzą w jednej fali {types} specjalnych komnat.','Have heroes visit {types} of special room in one wave.'),record);
+    series('lost',[2,10,40,120],'gotLost',L('Bez mapy','Off the map'),
+      L('Spraw, by bohaterowie zgubili drogę {times}.','Make heroes lose their way {times}.'));
+    series('lost_time',[20,100,450,1800],'lostTime',L('W kółko','Going in circles'),
+      L('Niech zagubieni bohaterowie błądzą po lochu przez łącznie {n} s.','Keep lost heroes wandering for a combined {n} s.'));
+    series('parting',[15,120,600,2400],'splitTime',L('Osobne drogi','Separate ways'),
+      L('Utrzymaj rozdzielenie drużyny przez łącznie {n} s. Liczy się czas każdego oddzielonego bohatera.','Split the party for a combined {n} s. Each separated hero contributes individually.'));
+    series('locked',[1,5,20,60],'gateSplits',L('Po drugiej stronie','On the other side'),
+      L('Rozdziel bohaterów zamykającą się kratą {times}.','Split up the heroes with a closing gate {times}.'));
+    series('secret_passage',[1,4,15,45],'secretFound',L('Pusta ściana','A hollow wall'),
+      L('Pozwól bohaterom odkryć tajne przejście {times}.','Let heroes discover a secret passage {times}.'));
+    series('masonry',[1,4,12,30],'patched',L('Murarz','Bricklayer'),
+      L('Załataj wyłom {times}.','Patch a breach {times}.'));
+
+    group='traps';
+    series('toolbox',[2,4,6,8],()=>sources(TRAPS,b=>b.hits>0),L('Pełen arsenał','A full arsenal'),
+      L('W jednej fali wykorzystaj {types} pułapek. Każdym rodzajem traf co najmniej raz.','Hit heroes with {types} of trap in a single wave.'),record);
+    series('webs',[5,30,125,400],by('web','hits'),L('Lepkie powitanie','A sticky welcome'),
+      L('Złap bohaterów w sieć {times}.','Catch heroes in webs {times}.'));
+    series('snare',[2,12,45,150],by('snare','hits'),L('Krok w pułapkę','Watch your step'),
+      L('Złap bohaterów we wnyki {times}.','Catch heroes in snares {times}.'));
+    series('coffins',[3,20,75,240],by('coffin','hits'),L('Skrzypiące wieko','A creaking lid'),
+      L('Przestrasz bohaterów trumną {times}.','Scare heroes with coffins {times}.'));
+    series('false_door',[1,8,35,100],by('falsedoor','hits'),L('To nie tu','Wrong way'),
+      L('Nabierz bohaterów na fałszywe przejście {times}.','Fool heroes with false doors {times}.'));
+    series('bad_tools',[1,4,15,40],'disarmFails',L('Ręce precz','Hands off'),
+      L('Niech pułapka zadziała przy nieudanym rozbrajaniu {times}.','Have failed disarm attempts trigger traps {times}.'));
+    series('prison_break',[1,5,15,40],'rescues',L('Akcja ratunkowa','Jailbreak'),
+      L('Zmuś drużynę do uwolnienia kompana z klatki {times}.','Make the party free a teammate from a cage {times}.'));
+
+    group='monsters';
+    series('pack',[1,2,3,5],()=>sources(MONSTERS,active),L('Wszystkie łapy na pokład','All claws on deck'),
+      L('Zrań lub przestrasz bohaterów w jednej fali. Zaangażuj w to {types} potworów.','Use {types} of monster to wound or scare heroes in one wave.'),record);
+    series('spectres',[100,500,2000,6000],by('ghost','fear'),L('Nawiedzony dom','Haunted house'),
+      L('Wywołaj {n} pkt strachu dzięki duchom.','Inflict {n} fear with ghosts.'),fraction);
+    series('shadows',[60,300,1200,4000],by('shade','fear'),L('Ciemny kąt','A dark corner'),
+      L('Wywołaj {n} pkt strachu dzięki cieniom.','Inflict {n} fear with shades.'),fraction);
+    series('wings',[60,300,1100,3600],by('bats','fear'),L('Trzepot skrzydeł','A flutter of wings'),
+      L('Wywołaj {n} pkt strachu dzięki nietoperzom.','Inflict {n} fear with bats.'),fraction);
+    series('serenade',[1,8,24,80],status('seduced'),L('Serenada','Serenade'),
+      L('Uwiedź bohaterów za pomocą Kusicielki {times}.','Seduce heroes with a siren’s song {times}.'));
+    series('contagion',[1,6,25,90],'plagueJumps',L('Wspólna niedola','Shared misery'),
+      L('Niech zaraza przeniesie się na kolejnego bohatera {times}.','Spread plague from one hero to another {times}.'));
+    series('blood_trail',[1,5,18,55],'houndTrack',L('Trop krwi','Trail of blood'),
+      L('Niech ogar piekielny ruszy za krwawiącym bohaterem {times}.','Have hellhounds chase bleeding heroes {times}.'));
+
+    group='combos';
+    series('reactions',[3,18,80,300],'reactN',L('Reakcja łańcuchowa','Chain reaction'),
+      L('Łącz efekty na bohaterach, by wywołać {reactions}.','Combine effects on heroes to trigger {reactions} in total.'));
+    series('ailments',[2,4,6,8],s=>varied(s.status),L('Pełna diagnoza','A full diagnosis'),
+      L('Nałóż na bohaterów {types} efektów statusu w jednej fali.','Apply {types} of status effect in one wave.'),record);
+    series('roots',[4,24,90,280],status('root'),L('Wrośnięci w ziemię','Rooted to the spot'),
+      L('Unieruchom bohaterów {times}.','Root heroes in place {times}.'));
+    series('dizzy',[1,8,30,95],status('dazed'),L('Gwiazdki przed oczami','Seeing stars'),
+      L('Oszołom bohaterów {times}.','Daze heroes {times}.'));
+    series('cut_deep',[3,16,75,250],status('bleed'),L('Otwarta rana','An open wound'),
+      L('Wywołaj krwawienie u bohaterów {times}.','Make heroes bleed {times}.'));
+    series('brand',[1,10,45,150],status('marked'),L('Pod znakiem','Under the sign'),
+      L('Naznacz bohaterów {times}.','Mark heroes {times}.'));
+    series('burn',[2,16,70,260],status('burn'),L('Do żywego','Playing with fire'),
+      L('Podpal bohaterów {times}.','Set heroes on fire {times}.'));
+    series('decoration',[1,5,18,60],s=>s.maxCombo>=4&&s.reactN>0,L('Próba generalna','Dress rehearsal'),
+      L('Osiągnij combo ×4 i wywołaj reakcję w tej samej fali. Dokonaj tego {times}.','Reach a ×4 combo and trigger a reaction in the same wave. Do this {times}.'));
+
+    group='chase';
+    series('drop',[1,3,8,20],'crystalDropped',L('Drżące ręce','Shaking hands'),
+      L('Przestrasz nosiciela tak, by upuścił Serce. Osiągnij to {times}.','Frighten the carrier into dropping the Heart {times}.'),gem);
+    series('safe_return',[5,30,120,400],s=>held()&&s.crystalSaved>0&&s.chaseSeconds,L('Wyścig z czasem','A race against time'),
+      L('Ścigaj złodziei Serca przez łącznie {n} s. Liczą się obronione fale, w których je odzyskasz.','Accumulate {n} s chasing the stolen Heart. Only count waves where you recover it and hold.'),fraction);
+    series('pounce',[2,10,40,120],'carrierStrikes',L('Na piętach','Hot on their heels'),
+      L('Niech ścigające potwory zaatakują nosiciela Serca {times}.','Have pursuing monsters strike the Heart carrier {times}.'));
+    series('ankles',[1,5,20,60],'ankleSnaps',L('Podcięcie','Hamstrung'),
+      L('Spowolnij nosiciela Serca ugryzieniem ogara tropiącego {times}.','Slow the Heart carrier with tracker hound bites {times}.'));
+    series('gate_mark',[1,3,9,24],'gateBrands',L('Cel na plecach','A target on their back'),
+      L('Odetnij nosiciela od eskorty kratą powrotną i naznacz go w ten sposób {times}.','Use a return gate to cut off and mark the Heart carrier {times}.'));
+    series('backup',[3,20,75,240],'calledMonsters',L('Posiłki w drodze','Reinforcements'),
+      L('Wezwij alarmem łącznie {monsters}.','Call in {monsters} with alarms.'));
+    series('intercept',[1,4,12,35],'trackerPins',L('Przechwycenie','Interception'),
+      L('Unieruchom nosiciela Serca ogarem tropiącym {times}. Pomogą znamię lub alarm.','Pin the carrier with tracker hounds {times}. Use a mark or an alarm.'));
+
+    group='supplies';
+    series('gold',[5,30,125,450],'goldPicked',L('Gorączka złota','Gold fever'),
+      L('Niech bohaterowie zbiorą {coins}.','Have heroes pick up {coins}.'));
+    series('baited',[2,10,40,125],'baits',L('Darmowa próbka','Free sample'),
+      L('Złap bohaterów na Przynętę {times}.','Catch heroes with bait {times}.'));
+    series('temptation',[2,12,50,175],'lootRisked',L('Warto zaryzykować','Worth the risk'),
+      L('Sprowokuj bohaterów, by zaryzykowali dla łupu {times}.','Get heroes to risk danger for loot {times}.'));
+    series('curses',[1,8,30,100],'cursed',L('Drobny druk','Fine print'),
+      L('Ściągnij na bohaterów klątwę {times}.','Curse heroes {times}.'));
+    series('equipment',[2,16,75,250],'itemsGot',L('Z pełnym plecakiem','Loaded packs'),
+      L('Niech bohaterowie zdobędą w lochu {items}.','Have heroes acquire {items} in the dungeon.'));
+    series('bottoms_up',[2,12,60,200],'potions',L('Do dna','Bottoms up'),
+      L('Skłoń bohaterów do użycia mikstury {times}.','Get heroes to use potions {times}.'));
+    series('treasure_tales',[1,6,24,80],s=>s.treasureTale>0,L('Wieści w karczmie','Tavern tales'),
+      L('Spraw, by przepłoszeni bohaterowie roznieśli wieść o skarbach. Dokonaj tego {times}.','Have frightened heroes spread tales of treasure after {waves}.'));
+    series('purse_home',[1,5,15,40],howMany(h=>survived(h)&&h.fleeing&&h.gold>=2),L('Opłata za wyjście','Paid to leave'),
+      L('Przepłosz {heroes}. Każdy ma wynieść przynajmniej 2 monety.','Scare off {heroes}. Each must carry out at least 2 coins.'),gem);
+
+    group='expedition';
+    series('retreat',[1,6,24,80],'retreats',L('Krok w tył','A step back'),
+      L('Zmuś drużynę do taktycznego odwrotu {times}.','Force a tactical retreat {times}.'));
+    series('roundup',[2,10,50,180],'regroups',L('Zbiórka','Regroup'),
+      L('Zmuś drużynę do czekania na maruderów {times}.','Make the party stop to wait for stragglers {times}.'));
+    series('search',[1,5,15,50],'searches',L('Gdzie reszta?','Where is everybody?'),
+      L('Zmuś bohaterów do poszukiwania zaginionego kompana {times}.','Send heroes searching for a lost teammate {times}.'));
+    series('dressing',[80,450,1800,6000],'healed',L('Kolejny opatrunek','Another bandage'),
+      L('Zrań bohaterów tak, by kapłani przywrócili im łącznie {n} PŻ.','Wound heroes so priests restore a total of {n} HP.'));
+    series('shields',[2,12,55,180],'shields',L('Za tarczą','Behind the shield'),
+      L('Sprowokuj wojowników do uniesienia tarczy {times}.','Make warriors raise their shields {times}.'));
+    series('faith',[1,5,20,60],'faithOut',L('Próba wiary','Test of faith'),
+      L('Doprowadź do tego, by kapłanom zabrakło wiary {times}.','Run priests low on faith {times}.'));
+    series('music',[1,6,24,75],'songs',L('Na otuchę','A song of courage'),
+      L('Skłoń bardów do podniesienia morale pieśnią {times}.','Make bards rally the party with a song {times}.'));
+    series('supplies',[1,6,24,80],'suppliesGiven',L('Podaj dalej racje','Pass the supplies'),
+      L('Niech bohaterowie podzielą się zapasami {times}.','Have heroes share supplies {times}.'));
+    series('all_home',[1,3,10,30],()=>held()&&people().length>=3&&people().every(h=>survived(h)&&reached(h,15)),L('Lista obecności','Roll call'),
+      L('Obroń {waves} z co najmniej 3 bohaterami. Każdy ma przeżyć i spędzić 15 s w bólu lub strachu.','Hold {waves} against at least 3 heroes. Each must survive and spend 15 s wounded or afraid.'),gem);
+
+    group='oddities';
+    series('mockery',[1,4,16,48],'rivalMock',L('Śmiech na sali','A laughing matter'),
+      L('Sprowokuj bohatera do wyśmiania rywala {times}.','Provoke heroes into mocking their rivals {times}.'));
+    series('rune',[1,5,15,40],'runeBlocks',L('Magia wsiąkła','Spell sponge'),
+      L('Pochłoń Runą zaklęcie maga {times}.','Absorb a mage’s spell with a rune {times}.'));
+    series('altar',[1,6,20,60],'altarHeals',L('Słaba modlitwa','Faint prayers'),
+      L('Osłab leczenie kapłana Ołtarzem {times}.','Weaken a priest’s healing with an altar {times}.'));
+    series('anger',[1,5,18,60],'rages',L('Krótki lont','Short fuse'),
+      L('Doprowadź bohaterów do furii {times}.','Send heroes into a rage {times}.'));
+    series('shackles',[1,3,9,24],'shackleBlocks',L('Policz do dziesięciu','Count to ten'),
+      L('Powstrzymaj furię bohatera Okowami {times}.','Stop a hero’s rage with shackles {times}.'));
+    series('panic_exit',[1,4,12,36],'panicExits',L('Ostatni dzwonek','Just in time'),
+      L('Niech bohater opuści loch w trakcie ataku paniki {times}.','Drive a hero out during a panic attack {times}.'));
+    series('return_ticket',[1,4,15,40],howMany(h=>survived(h)&&h.entry?.times>=1&&reached(h,15)),L('Bilet powrotny','Return ticket'),
+      L('Przetrzymaj powracającego bohatera przez 15 s w bólu lub strachu i wypuść go bez Serca. Zrób to {times}.','Keep a returning hero wounded or afraid for 15 s and let them leave without the Heart. Do this {times}.'),{ruby:true,full:true});
     return jobs;
   })();
 
@@ -133,33 +399,37 @@
     for (const q of YD_CAREER) {
       if (demo&&q.full) continue;
       const v=raw?.[q.id];
-      const n=(q.id==='c_guard'||q.id==='c_restore')&&Number.isFinite(v)&&v>0?v:ydNat(v);
+      const n=q.fractional&&Number.isFinite(v)&&v>0?v:ydNat(v);
       if (n) saved[q.id]=Math.min(q.goal,n);
     }
     return saved;
   }
   function ydCareerCounts() {
-    const counts={};
+    const counts={}, measures=new Map();
     for (const q of YD_CAREER) {
       if (run.yd.demo&&q.full) continue;
-      // Preserve fractional HP across waves. The board displays whole points.
-      const n=Number(q.count(fl.stats));
+      // A family of four goals shares a measurement. Preserve fractional
+      // seconds, fear and HP across waves. Round only for display.
+      if(!measures.has(q.count)) measures.set(q.count, Number(q.count(fl.stats)));
+      const n=measures.get(q.count);
       if (Number.isFinite(n)&&n>0) counts[q.id]=Math.min(n,q.goal);
     }
     return counts;
   }
   function ydCreditCareer(p) {
-    const counts=ydCareerCounts();
+    const counts=ydCareerCounts(),claimed=new Set(p.claimed);
     for (const q of YD_CAREER) {
       const n=counts[q.id];
-      if (!n||p.claimed.includes(q.id)) continue;
+      if (!n||claimed.has(q.id)) continue;
       const before=p.career[q.id]||0;
-      p.career[q.id]=Math.min(q.goal,q.best?Math.max(before,n):before+n);
+      const value=q.best?Math.max(before,n):before+n;
+      p.career[q.id]=value+1e-8>=q.goal?q.goal:value;
     }
   }
   function ydCareerQuests(p,demo) {
+    const claimed=new Set(p.claimed);
     return YD_CAREER.filter(q=>!demo||!q.full).map(q=>{
-      const {id,group,name,desc,goal,reward}=q,done=p.claimed.includes(id);
-      return {id,group,name,desc,goal,reward,done,progress:done?goal:Math.floor(p.career[id]||0)};
+      const {id,group,name,desc,goal,reward,difficulty,ruby}=q,done=claimed.has(id);
+      return {id,group,name,desc,goal,reward,difficulty,ruby,done,progress:done?goal:Math.floor(p.career[id]||0)};
     });
   }

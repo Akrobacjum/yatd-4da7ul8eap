@@ -146,23 +146,142 @@
       if(level>20)api.notch(level,end+7,z+1,G[4]);
       at();
     }
-    function head(x,y){
+    function outline(x,y,waist,walk,rest){
+      at(x,y);
+      if(t==='thief'){
+        const u=-28-moving-wave,v=1+wave+(walk?-5:2);
+        poly(U[0],-2,-2,-10,0,u+8,v-2,u-5,v+3,u+5,v+4,u,v+10,-12,7,0,3);
+        poly(U[2],-6,-1,-14,2,u+6,v-1,u-2,v+2,u+9,v+2,-12,5);
+        line(U[4],-9,1,-17,2);line(U[3],-17,2,u+4,v);
+      }else if(t==='ranger'){
+        // A high quiver with three individually fletched arrows.
+        poly(J[0],-18,-4,-11,-7,-4,14,-11,19);
+        for(let i=0;i<3;i++){
+          const a=-18+i*4,b=-20+i*3+wave;
+          line(A[3],a,b,-9+i,10,2);
+          vane(i===1?B:J,a+3,b+9,a-2,b-2,3);
+          line(B[4],a-1,b,a+2,b+6);
+        }
+        line(A[1],-20,-4,-9,-8,4);line(G[3],-20,-5,-9,-9,2);
+      }else if(t==='barbarian'){
+        for(const d of [-1,1]){
+          at(x,y,d);
+          poly(A[0],1,2,7,-7,14,-4,20,1,16,1,17,7,12,5,11,12,4,8);
+          poly(A[2],2,2,8,-6,16,-1,12,-2,15,4,10,1,9,7);
+          line(B[3],7,-6,13,-4,2);
+        }
+      }
+      at();
+    }
+    function uniform(x,y,w,walk,rest){
+      at();
+      const z=rest?Math.min(62,w+8):Math.min(62,w+26);
+      if(t==='priest'){
+        poly(B[1],-6,w-1,6,w,14,z-2,2,z+1,-14,z-2);
+        poly(B[3],-4,w,6,w,11,z-4,-1,z-1,-9,z-4);
+        poly(B[4],4,w,6,w,11,z-4,6,z-3);
+        poly(V[1],-2,w,4,w,5,z-3,1,z,-3,z-3);
+        line(G[3],1,w+1,1,z-3,2);line(G[3],-2,w+5,4,w+5,2);
+        line(G[3],-13,z-4,-3,z-2,2);line(G[3],5,z-3,12,z-5,2);
+      }else if(t==='mage'){
+        const u=-15-moving-wave;
+        poly(P[0],-6,w-3,6,w,12,z-3,2,z,0,z-6,-8,z-1,u-4,z-5,u+2,z-6,u-4,z-14);
+        poly(P[2],-5,w,5,w,10,z-4,3,z-3,-1,z-11,-9,z-4,u,z-6,-9,z-9);
+        line(G[2],-4,w+1,u+1,z-6,2);line(P[4],3,w+1,9,z-5,2);
+        if(!rest){gleam(light,-8,z-8,2);gleam(B[4],4,z-10,1);}
+      }else if(t==='bard'){
+        // Slashed doublet, alternating with the folds of a half-skirt.
+        poly(V[0],-7,w-2,7,w,9,w+8,1,w+5,-7,w+10,-11,w+7);
+        for(let i=0;i<4;i++){
+          const u=-7+4*i;
+          line(i%2?P[3]:V[3],u,w-1,u+(i-2),w+6,3);box(G[3],u+i-2,w+6,2,2);
+        }
+      }else if(t==='alchemist'){
+        poly(A[1],-6,w,6,w,9,z-5,4,z-3,-9,z-4);
+        poly(A[2],-3,w,5,w,7,z-6,4,z-5,-6,z-7);
+        for(let i=0;i<3;i++){
+          const u=-5+5*i;
+          box(K[1],u-1,w+2,5,9);box(i===0?U[3]:i===1?J[3]:V[3],u,w+5,3,5);
+          box(G[3],u,w+2,3,2);box(B[4],u,w+5);
+        }
+      }
+      at();
+    }
+    function head(x,y,blink){
       at(x,y);
       const top=max(-29-y,-15-min(rank,5)*2-trim),tip=top+(moving?3:0);
+      if(t==='thief'){
+        // A folded hood with a deep, asymmetric opening. Keep the point and
+        // mask visible beneath the rank pins and the champion's headpiece.
+        const u=-14-moving-wave;
+        poly(K[0],u,-6,-5,-9,4,-7,11,2,8,7,9,11,3,15,-9,13,-13,8,-9,0);
+        poly(house[2],u+1,-6,-5,-8,3,-6,9,1,1,0,-5,5,-10,11,-11,7,-8,-1);
+        poly(U[2],u+2,-6,-5,-8,3,-6,9,1,0,-3,-6,-2);
+        line(U[4],-9,1,-2,-4,2);line(U[3],-2,-4,8,1,2);
+        poly(ink,-7,9,-2,0,4,0,9,4,6,11,1,14);
+        if(!blink){line(light,-2,5,1,6,2);line(light,5,6,7,5,2);}
+        poly(U[1],-7,8,1,9,8,8,7,12,2,14,-7,12);
+        line(U[3],-5,8,1,10);line(U[3],1,10,7,8);
+        gem(G[3],-7,7,1);line(G[2],-7,8,-8,13);
+        if(!rank){if(step)vane(U,-6,6,-14,-9,3);at();return;}
+      }
       if(!rank){
         const d=step*4;
-        if(t==='mage'||t==='bard'||t==='alchemist'){
-          const u=t==='mage'?-14-d:-7-d;
-          poly(house[1],-12,2,-6,-6,-8,u,2,u+4,7,-1,12,1);
-          poly(house[3],-8,u,1,u+5,6,-2,0,-4);
-          line(lining[3],-11,1,10,0,2);
-          if(t==='alchemist'){ring(G[3],-2,4,3);ring(G[3],5,4,3);box(light,3,3,2);}
-        }else if(t==='warrior'||t==='paladin')plume(t==='paladin'?B:V,-3,-2,10+d,6+d,wave);
-        else if(t==='ranger'||t==='thief'||t==='cultist'){
-          vane(t==='ranger'?J:t==='thief'?U:V,-6,4,-14-d,-6-d,4);
-          if(t==='cultist')line(light,-2,5,5,5);
-        }else if(t==='barbarian')line(V[3],-8,1,7,0,2+step);
-        else {line(B[3],-7,1,5,0,3);line(G[2],-6,-1,-11-d,9+d,2);}
+        if(t==='mage'){
+          const u=-18-d;
+          poly(P[0],-13,1,-9,-9,-11,u+4,-19,u+7,-13,u+1,-5,u,3,-10,9,0);
+          poly(house[2],-10,0,-7,-9,-11,u+2,-6,u+1,2,-9,7,-2);
+          poly(P[3],-8,u+2,-4,u+3,4,-6,-2,-9);
+          line(G[2],-10,-3,6,-5,2);
+          poly(P[0],-21,6,-9,-3,8,-3,17,-4,12,2,1,3,-15,8);
+          poly(P[2],-19,5,-9,-1,14,-3,11,0,1,1,-14,6);
+          line(G[3],-16,5,10,0);gem(light,-6,1,2);
+          gleam(B[4],-5,-10,2);
+          if(!blink)box(light,4,5,2,2);
+        }else if(t==='bard'){
+          poly(V[0],-14,-1,-12,-6,-3,-9,7,-6,12,1,-8,3);
+          poly(V[3],-12,-2,-11,-5,-4,-8,5,-6,9,-2,-5,0);
+          line(G[3],-12,2,11,-1,2);
+          plume(B,-7,0,17+d,15+d,wave);
+          gem(G[3],-7,1,3);gem(V[4],-7,1,1);
+          line(G[3],-5,7,-6,11);gem(G[4],-6,12,1);
+        }else if(t==='alchemist'){
+          poly(A[0],-9,0,-8,-10-d,3,-12-d,6,0);
+          poly(A[2],-7,-3,-7,-9-d,2,-11-d,4,-3);
+          line(G[3],-9,-9-d,4,-11-d,2);line(G[2],-9,-2,8,-3,2);
+          box(K[0],-8,3,17,5);
+          for(const k of [-2,6]){
+            oval(G[2],k,5,4);oval(J[1],k,5,3);box(light,k-2,3,3,2);
+            box(J[3],k+1,6,2);
+          }
+          poly(A[1],1,8,7,8,14,14,4,12);
+          line(G[3],5,8,13,13);
+        }else if(t==='warrior')plume(V,-4,-1,15+d,11+d,wave);
+        else if(t==='paladin'){
+          for(const k of [-1,1])vane(B,5*k,1,k*(13+d),-12-d,4);
+          line(G[3],-7,0,7,0,2);gem(light,1,0,2);
+        }else if(t==='ranger'){
+          poly(J[0],-10,7,-10,-2,-4,-9,5,-6,11,2,2,1,-4,6,-9,10);
+          poly(J[2],-9,5,-8,-2,-4,-7,4,-5,9,0,1,-1,-6,4);
+          line(J[4],-7,4,-1,-2);line(J[3],-1,-2,10,1,2);
+          vane(B,-7,3,-14-d,-11-d,3);gem(G[3],-6,4,2);
+        }else if(t==='cultist'){
+          poly(V[0],-11,6,-7,-6,0,-18-d,9,0,10,6,2,1,-9,9);
+          poly(V[2],-9,5,-6,-5,0,-15-d,7,0,0,-3);
+          line(V[4],-8,5,0,-3,2);line(V[3],0,-3,8,3,2);
+          gem(light,0,-5,2);if(!blink)line(light,-2,5,5,5);
+        }else if(t==='barbarian'){
+          poly(A[1],-10,6,-13,-5,-8,-3,-8,-10,0,-7,3,-12,7,-3,5,2);
+          poly(A[3],-10,-3,-7,-1,-7,-7,1,-4,3,-9,5,-3);
+          line(V[3],-8,1,7,0,2+step);
+          line(V[3],-8,2,-19-wave,7,2);
+        }else if(t==='priest'){
+          poly(G[1],-8,2,-8,-8,0,-15-d,8,-8,7,2);
+          poly(B[3],-7,0,-7,-7,0,-13-d,7,-7,6,0);
+          line(B[4],0,-12-d,6,-7,2);line(V[2],0,-9-d,0,-1,2);
+          line(V[2],-3,-6-d,4,-6-d,2);
+          line(G[3],-8,1,7,1,2);line(B[3],-7,0,-10,14,3);
+        }
         at();return;
       }
       if(rank>=2){
@@ -267,5 +386,70 @@
       }
       at();
     }
-    return {rank,back,head};
+    return {rank,back,head,outline,uniform};
+  }
+
+  // The cue clock is the only time source. Ease the intake, accelerate on
+  // release, then return to the ordinary stance. Coordinates are relative
+  // to the moving ribcage, except the bottle, which pivots at the lips.
+  function ydHeroGesture(t,pose,beat,power){
+    if(!['drink','tonic','eat','cast','rally','equip','help','archery','block','dodge','repair','disarm','fuse'].includes(pose))return;
+    const round=Math.round;
+    function ease(a,b){
+      const u=Math.min(1,Math.max(0,(beat-a)/(b-a)));
+      return u*u*(3-2*u);
+    }
+    const prep=ease(0,3)-ease(3,6), push=ease(3,6)-ease(7,11);
+    const span=ease(0,4)-ease(7,11), jab=ease(4,6)-ease(6,9);
+    const g={lean:0,drop:0,headX:0,headY:0,step:0,lift:0,angle:0,push};
+    function wrists(fx,fy,nx,ny){
+      g.far=[round(fx),round(fy)];g.near=[round(nx),round(ny)];
+    }
+    if(pose==='drink'||pose==='tonic'||pose==='eat'){
+      const sip=ease(1,5)-ease(7,11), tilt=ease(4,6)-ease(7,9);
+      g.lean=round(4*prep-5*tilt);g.headX=round(-3*tilt);g.headY=round(3*prep-2*tilt);
+      g.drop=round(3*prep);g.sip=sip;g.tilt=tilt;
+      wrists(8+10*prep,16-19*sip,-6+11*span,16-10*span);
+    }else if(pose==='rally'&&t==='bard'){
+      const chord=Math.sin(beat*Math.PI*.72)*span;
+      g.lean=round(4*prep-6*push+2*chord);g.drop=round(3*span+2*chord);
+      g.step=round(4*span);g.headY=round(2*chord);g.angle=-.24*push;
+      wrists(9+2*push,14-6*push,2+4*span+3*chord,16-5*push+5*chord);
+    }else if(pose==='cast'||pose==='rally'){
+      const holy=t==='priest'||t==='paladin', brew=t==='alchemist', dark=t==='cultist';
+      g.lean=round((holy?3:-5)*prep+(holy?-3:brew?10:7)*push);
+      g.drop=round(6*prep+(holy?-2:3)*push);
+      g.step=round((holy?3:7)*push);g.headY=round(2*prep-2*push);
+      g.angle=holy?.24*prep-.10*push:brew?0:-.45*prep+.72*push;
+      if(holy)wrists(18-4*prep,12+4*prep-11*push,-6+9*prep-5*push,14-10*prep-25*push);
+      else if(brew)wrists(12-11*prep+9*push,13-22*prep-10*push,-6+16*prep-9*push,15-11*prep-6*push);
+      else if(dark)wrists(14+4*push,14-15*push,3-16*prep+7*push,12-19*prep-18*push);
+      else wrists(16-4*prep+3*push,12-10*prep-7*push,-5+7*prep+22*push,14-7*prep-16*push);
+    }else if(pose==='archery'){
+      g.lean=round(-6*prep+4*push);g.drop=round(4*span);
+      g.step=round(5*span);g.headX=round(3*span);
+      wrists(15+5*span,12-13*span,9-8*span-8*jab,14-14*span);
+    }else if(pose==='equip'||pose==='help'){
+      const equip=pose==='equip';
+      g.lean=round(5*prep+(equip?-4:7)*push);
+      g.drop=round(4*prep+(equip?0:6)*push);g.headY=round(3*prep);
+      g.step=round(5*span);
+      if(equip)wrists(9-4*prep+6*push,15-12*push,-6+11*span,14-10*push);
+      else wrists(8+12*push,15-11*push,-6+9*prep+18*push,14-5*push);
+    }else if(pose==='dodge'){
+      g.lean=round(8-6*prep-12*push);g.drop=round(-8+9*prep+1*push+5*jab);
+      g.step=round(7*push);g.lift=round(9*jab);g.headX=round(-3*push);
+      g.angle=.74*push;wrists(12+4*push,14-12*push,-8-9*push,13-16*push);
+    }else if(pose==='block'){
+      const medal=power==='amulet'||power==='charm';
+      g.lean=round((medal?3:8)*push);g.step=round((medal?2:6)*span);
+      g.headY=round(3*prep);g.drop=round(3*push);
+      if(medal)wrists(12+4*span,13-9*push,1+8*push,11-14*push);
+      else wrists(13-5*prep,13-5*span,-4+9*prep+17*push,15-7*span-6*jab);
+    }else{
+      const tap=Math.cos(beat*Math.PI*.6)*span;
+      g.lean=round(3*tap);g.drop=round(2*tap);g.headX=round(2*span);
+      wrists(12+3*tap,17+4*tap,3+6*span,17-4*tap);
+    }
+    return g;
   }

@@ -1,8 +1,19 @@
+  // Paint static artwork once at the logical resolution of its scene.
+  // Browser scaling happens only after the animated layers are composited.
+  function ydDrawScenePlate(canvas,image) {
+    const g=canvas.getContext('2d');
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+    g.drawImage(image,0,0,canvas.width,canvas.height);
+    g.imageSmoothingEnabled=false;
+  }
   // Key art is a static plate. The heart uses the raid sprite, cloth
   // is a constrained mesh with a fixed neckline, fire is drawn in pixel cells.
   function ydStageTitle(card){
     const scene=el('div','yd-scene');
-    const cv=el('canvas');cv.width=380;cv.height=470;
+    const cv=el('canvas'),plate=el('canvas'),img=new Image();
+    // Heart artwork is 72 pixels across at 230 design units. The same
+    // step size is used for the dungeon, hero, cloak, flame and sparks.
+    cv.width=plate.width=528;cv.height=plate.height=297;
     scene.setAttribute('aria-hidden','true');scene.append(cv);const clip=el('div','yd-clip');clip.append(scene);card.prepend(clip);
     const c=cv.getContext('2d'), {sin,cos,max,min,exp,abs,round}=Math;
     const poly=(ps,fill,line,width=1)=>{
@@ -98,7 +109,10 @@
       const t=still?.39:ms*.001;
       acc+=prev<0?.3:min(.1,(ms-prev)*.001);prev=ms;
       while(acc>=1/40){wind(t-acc);acc-=1/40}
-      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,380,470);c.setTransform(.5,0,0,.5,34,0);
+      c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
+      c.drawImage(plate,0,0);
+      const unit=cv.width/1672;
+      c.setTransform(unit,0,0,unit,288+68*unit,0);
       const flicker=.52+.21*sin(t*11)+.13*sin(t*17)+.14*sin(t*7.7);
       heart(t);
       c.save();c.translate(313,501);c.scale(.79,1.36);c.translate(-327,-673);
@@ -107,5 +121,9 @@
       light(361,494,120,'#ffb555',.12*flicker);
       light(380,840,164,'#ee7829',.04+.06*flicker);
     };
-    frame(performance.now());
+    img.src=getComputedStyle(scene).backgroundImage.slice(5,-2);
+    return img.decode().then(()=>{
+      ydDrawScenePlate(plate,img);
+      frame(performance.now());
+    });
   }

@@ -71,6 +71,7 @@ def exercise(browser, url, w, h):
     p.goto(url)
     p.evaluate('document.fonts.ready')
     p.click('#yd-start')
+    p.click('#yd-welcome-go')
     if p.locator('#yd-skip-intro').count():
         p.click('#yd-skip-intro')
     session = p.context.new_cdp_session(p) if mobile else None
@@ -111,7 +112,7 @@ def exercise(browser, url, w, h):
 
     p.evaluate('popupQA.book()')
     p.click('#section-3')
-    hold('.yd-entry .yd-preview',shot='Ksiega')
+    assert p.locator('#section-3').inner_text()=='Lore' and not p.locator('.yd-entry .yd-card').count()
     p.evaluate('popupQA.album()')
     cover = '.al-face:has(.al-badge)'
     hold(cover,'cooldown',True,'Album')

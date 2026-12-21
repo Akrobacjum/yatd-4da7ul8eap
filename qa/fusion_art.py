@@ -159,6 +159,7 @@ def run(out=None):
         p.set_default_timeout(6500)
         errors=[]
         p.on('pageerror',lambda e: errors.append(e.stack))
+        p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
         p.goto(page.as_uri())
         p.evaluate('document.fonts.ready')
         print(p.evaluate('fusionQA.inspect()'),flush=True)
@@ -166,6 +167,7 @@ def run(out=None):
             data=p.evaluate('fusionQA.sheet()')
             (out/'Fuzje-kart-1.35.png').write_bytes(base64.b64decode(data.split(',')[1]))
         p.tap('#yd-start')
+        p.tap('#yd-welcome-go')
         if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
         p.evaluate('fusionQA.album()')
         p.locator('.al-face:has(.al-badge)').first.tap()

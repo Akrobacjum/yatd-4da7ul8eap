@@ -62,10 +62,12 @@ def test():
             errors=[]
             p.on('pageerror',lambda e: errors.append(e.stack))
             p.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
+            p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
             p.goto(file.as_uri())
             p.evaluate('document.fonts.ready')
             p.evaluate('albumTest(null)')
             p.tap('#yd-start')
+            p.tap('#yd-welcome-go')
             p.tap('#yd-skip-intro')
             p.tap('#of-vault')
             p.tap('#of-visit-album')

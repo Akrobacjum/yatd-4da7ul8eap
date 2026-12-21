@@ -365,18 +365,24 @@
         }
         plate(I,0,1,8,I[4]);break;
       case 'siren':
-        crown();fan(b?P:I,-7,3,16,15);
-        if(b)antlers(P);
-        if(!elite){
-          back();fan(M,0,7,18,19);gem(mint,0,5,3);
-          for(let i=0;i<5;i++)oval(B[4],wave-5+2*i,9+4*i,1.3);
+        // Keep her face, bodice and outstretched hand unobscured. Kiss
+        // carries a rose halo, Jealousy fractures the halo in green.
+        crown();
+        for(const d of [-1,1]){
+          line(G[3],2,-2,d*8,-7,2);gem(b?mint:0xff56a7,d*8,-6,2);
+          line(G[2],d*8,-6,d*11,-10);box(G[4],d*11,-10,2,2);
         }
-        if(first){
-          plume(V,-7,3,26,17,wave);
-          for(let i=0;i<=6;i++)oval(B[4],-8+i*3,-5+sin(i*.52)*5,1.7);
-          back();fan(V,1,6,25,26);gem(B[4],-1,3,4);
+        thorn(b?P:G,2,-3,2,-12,3);
+        if(elite){
+          const c=b?mint:0xff76ad;
+          ring(c,1,-17+wave,12,3,b?3:0);
+          for(const d of [-1,1]){
+            if(b)thorn(P,16*d,-4,20*d,-17,4);
+            else oval(V[2],16*d,-6,4,3);
+            gem(c,16*d,-6,2);
+            for(let i=0;i<3;i++)box(c,17*d,i*3-3,1,2);
+          }
         }
-        if(b){back();fan(P,0,6,23,22);flask(-3,5,M);}
         break;
       case 'demon':
         back();
@@ -393,12 +399,22 @@
         if(first){crown();diadem(G,V[4]);back();skull(-1,1,ember);}
         break;
       case 'imp':
-        crown();line(L[2],-10,-1,10,-1,3);
-        for(const d of [-1,1]){oval(U[1],d*5,-2,5);oval(G[2],d*5,-2,4);gem(M[3],d*5,-2,3);}
-        back();
-        if(first)sack();
-        if(b)for(let i=0;i<4;i++)flame(i*5-17,6-i*3,11+i*3);
-        plate(U,0,4,7,ember);
+        // Tiny stolen rings catch on his ears. The final branches add
+        // dangling loot or actual flames along the wing bones.
+        crown();
+        for(const d of [-1,1]){
+          ring(G[3],d*12,6,2,3);gem(B[4],d*12,10,1);
+          thorn(B,d*6,1,d*9,-10,3);
+        }
+        if(first){
+          at(x-17,y-5);
+          chain(0,-2,3,G);gem(I[4],wave,12,4);gleam(B[4],wave+2,10,2);
+          chain(-7,-6,2,G);gem(mint,-7+wave,3,3);
+        }
+        if(b){
+          at(x,y);
+          for(const d of [-1,1])for(let i=0;i<3;i++)flame(d*(20+i*4)-4,-9-i*2,9+i*3);
+        }
         break;
     }
     at();

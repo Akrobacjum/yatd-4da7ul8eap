@@ -325,9 +325,7 @@
     EL.loot = (P, x, y) => { P.shadow(x, y, 11, 2.5); [[-6, 0], [-2, 1], [3, 0], [7, -1], [-4, -2], [1, -2], [5, -3], [-1, -4], [3, -5]].forEach(([dx, dy], i) => coin(P, x + dx, y - 1 + dy, i % 3 ? C.gold : C.goldHi)); P.after(() => { P.px(x + 3, y - 8, C.hot); P.px(x - 6, y - 4, C.goldHi); }); };
     EL.lpotion = (P, x, y) => {
       P.shadow(x, y, 6, 1.8);
-      P.oval(x, y - 6, 6, 6, 'rgba(200,215,240,0.55)').oval(x, y - 5, 5, 4, C.gr1).oval(x, y - 7, 5, 1.2, C.gr2);
-      P.rect(x - 2, y - 15, 4, 5, 'rgba(200,215,240,0.6)').rect(x - 2, y - 17, 4, 2, C.wd2);
-      P.after(() => { P.px(x - 3, y - 9, C.bone).px(x - 3, y - 8, C.ice); P.glow(x, y - 6, 8, '#8be38f', 0.25); });
+      ydHealthFlask(P.g,x,y,18);
     };
     EL.loot2 = (P, x, y) => { P.after(() => P.glow(x, y - 6, 15, '#6fb7ff', 0.4)); chest(P, x, y, 18, 8, [C.wd2, C.wd1], C.st4); P.after(() => P.px(x - 1, y - 11, C.ice)); };
     EL.loot3 = (P, x, y) => {

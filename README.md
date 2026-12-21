@@ -1,4 +1,4 @@
-# Dungeon Overlord 1.35.3 Preview
+# Dungeon Overlord 1.35.4 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -6,17 +6,23 @@
 
 Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Przy pierwszym wejściu do 1.35.4 Overlord powita Cię w gabinecie. W wersji internetowej już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu. Za komplet trzech zleceń tygodniowych możesz odebrać także rubin. Znajdziesz tam 75 stałych zleceń w sześciu kategoriach oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu. W karierze czeka 451 zleceń w 12 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 14 zadań najwyższego stopnia dostaniesz po rubinie.
+
+Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 105. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
+
+Każde nowe zadanie tygodniowe wymaga postępu w co najmniej czterech różnych rozgrywkach. Po zakupie 10 projektów próg rośnie do pięciu rozgrywek i 125% podstawowego celu. Po zakupie 30 wymaga sześciu i 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
 
 ## Zapis i wersje
 
+W Ustawieniach wybierz „Wyczyść zapis”, a następnie „Usuń postępy”, aby zacząć od zera. Operacja jest nieodwracalna. Obejmuje lokalne biuro, zasoby, karierę, kolekcje, bieżącą grę i raporty danego wariantu oraz wspólne rekordy i medale. Zostają preferencje, język i wybór udostępniania raportów. Usunięcie lokalnych danych nie cofa wcześniejszych wysyłek.
+
 Pierwsze uruchomienie 1.30 zaczyna nową rozgrywkę. Dawne rekordy fal i zwycięstw są odczytywane z profilu 1.29. Zapis rozpoczętego runu 1.29 pozostaje w starym kluczu i nie jest wznawiany przez tę wersję. Historia kodu zachowuje poprzednie wersje. Postęp jest lokalny dla danego urządzenia, przeglądarki i wariantu gry. Usunięcie danych aplikacji lub witryny usuwa postęp.
 
-Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i kont graczy. W Mennicy można wymienić rubiny z tygodniowych zleceń na korony. Zakupy i przepustka pozostają zablokowane. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
+Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i kont graczy. W Mennicy można wymienić rubiny z kariery i zleceń tygodniowych na korony. Zakupy i przepustka pozostają zablokowane. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
 
 ## Modele i rozwój
 
@@ -28,7 +34,7 @@ Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzys
 
 Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
 
-Na stronie GitHub Pages w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Raporty z nowych rozgrywek są domyślnie włączone. Przełącznik znajduje się wyłącznie w Ustawieniach. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Aplikacje offline nie łączą się z odbiornikiem.
+Na stronie GitHub Pages w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Raporty z nowych rozgrywek są domyślnie włączone. Wybór jest dostępny również na ekranie powitalnym. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Aplikacje offline nie łączą się z odbiornikiem.
 
 ## Budowanie
 
@@ -78,7 +84,17 @@ python qa/strategy.py 6
 
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
-Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracje w `assets/plate.webp` i `assets/welcome.webp` powstały z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.35.4
+
+- Biuro zachowuje 75 wcześniejszych celów kariery, ich postęp i wypłaty. Dochodzą 94 serie po cztery stopnie, zakładki kategorii i filtry. Zlecenia okresowe uwzględniają rozwój biura. Wymiana nie wymaga reklamy.
+- Księga lochu zawiera Lore i Mechaniki. Przeczytasz o dzikich Sercach, Overlordach i Gildii, o pamięci uciekinierów oraz o tym, jak wykorzystać Chciwość, Grozę, kombinacje i Esencję. Karty obejrzysz w Albumie, a wyposażenie w salach biura.
+- Menu ma wspólną siatkę pikseli dla tła, postaci i efektów. Przeprojektowano m.in. Złodzieja, Chochlika, Kusicielkę, Ogra i Demona otchłani. Czerwoną miksturę z jasnym krzyżykiem rozpoznasz po ikonie, w lochu i w dłoni bohatera.
+- Gesty postaci i cząsteczki towarzyszą korzystaniu z przedmiotów oraz zdolności. Pauza zatrzymuje animacje, a ograniczenie ruchu wyłącza efekty cząsteczkowe tych gestów.
+- Do ekranu powitalnego możesz wrócić przy następnej aktualizacji komunikatu. Nowa opcja w ustawieniach pozwala wyczyścić zapis po potwierdzeniu.
+
+Testy tej wersji obejmują m.in. `qa/career.py`, `qa/contract_pool.py`, `qa/contract_refresh.py`, `qa/claim_ui.py`, `qa/welcome.py`, `qa/codex.py`, `qa/portrait_grid.py`, `qa/action_art.py`, `qa/fittings.py` i `qa/reset.py`. Przygotuj najpierw wszystkie trzy pliki poleceniami `python build.py`, `python build.py --demo` i `python build.py --web`.
 
 ## Edycja 1.35.3
 
@@ -137,7 +153,7 @@ W nowej wyprawie bronisz jednego Serca. Pierwsza fala daje czas na poznanie loch
 
 Głód rozlicza się po fali. Serce pobiera najpierw Esencję zdobywaną w walce, a brak z sakiewki. Jeśli nadal czegoś brakuje, przegrywasz nawet w finale. Serce umiera wtedy z głodu. Głód w falach 2 do 10 przed modyfikatorami wynosi kolejno 18, 28, 44, 66, 84, 108, 148, 185 i 225. Starsze wyprawy zachowują poprzednie zasady. Żarłoczne serce, Pakt, Odrost, Drugie serce i Kredyt krwi mają w nowych grach zmienione działanie.
 
-W biurze Rozwój jest w lewym dolnym rogu mapy. Odległość zmienisz gestem dwóch palców lub kółkiem myszy. W Rozbudowie otwórz Pułapki, aby odwiedzić Kuźnię, albo Łupy, aby skorzystać z usług Jubilera. Potwory przenoszą między wybudowanymi salami posiłki, napoje, gry i przedmioty.
+W komnatach z eksponatami wybierz „Drzewo rozwoju” lub „Sale i warsztaty”. Odległość zmienisz gestem dwóch palców lub kółkiem myszy. W spisie sal otwórz Pułapki, aby odwiedzić Kuźnię, albo Łupy, aby skorzystać z usług Jubilera. Potwory przenoszą między wybudowanymi salami posiłki, napoje, gry i przedmioty.
 
 | Zakup | Korony | Działanie od kolejnej wyprawy |
 |---|---|---|
@@ -156,14 +172,14 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 92 wcześniejsze wydania, od v1 do 1.35.1. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 94 wcześniejsze wydania, od v1 do 1.35.3. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 
 ## Edycja 1.33
 
 - Na mapie biura jest 25 pomieszczeń i 24 przejścia. Sale działają od otwarcia biura według wspólnego zegara. Poza kadrem gra pomija rysowanie. W trybie ograniczenia ruchu widok jest spokojny.
-- Przycisk Rozbudowa prowadzi do placów budowy. Załoga może dostać kuchnię (45 koron), świetlicę (55), salę gier (70), salę treningową (90) i Bar pod Toporem (110). Od 1.34 poprawiają też moc potworów.
+- Dotknij placu budowy na mapie biura. Załoga może dostać kuchnię (45 koron), świetlicę (55), salę gier (70), salę treningową (90) i Bar pod Toporem (110). Od 1.34 poprawiają też moc potworów.
 - Zaczynasz z sześcioma salami projektów, gabinetem i albumem. Kolejnych 12 sal badawczych kosztuje 350 koron. Badanie wymaga własnej sali oraz poprzedniego węzła tam, gdzie wskazuje go linia. Drzewko prowadzi do brakującej sali. Posiadane projekty automatycznie otwierają swoje pomieszczenia przy wczytaniu starego profilu.
 - Ceny projektów wzrosły zależnie od głębokości do 2–3,5 razy dawnej ceny. Łącznie 2738 koron za 82 zakupy w drzewach, 3088 z salami badawczymi lub 3458 z całym zapleczem. Dotychczasowe saldo i odblokowania zostają.
 - W Skarbcu znajdziesz Kolekcję kart. Album zapamiętuje odkryte karty, dary Serca, karty jednorazowe i runy. Samo pokazanie oferty w sklepie nie odblokowuje wpisu. Złote oprawy wprowadzono w 1.34.

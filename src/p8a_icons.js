@@ -87,13 +87,19 @@
     });
   }
 
-  // Hand-drawn 64px cutouts. The cabinet and the tray use the same silhouettes.
-  // Leave the two upper corners of a horizontal tray tile clear for cost and key.
-  function ydMiniature(type) {
+  // The tray reads 64-unit cutouts at a final resolution of 64 × 32.
+  // Larger inspection panels paint directly on the same grid as the actors.
+  function ydMiniature(type,side=64) {
     const subject=ART.traySubjects[type];
-    if(subject) return ydMiniature(subject);
-    return ART.keep('cutout:' + type, () => {
-      const P = ART.pic(64, 64, ART.hash(type)), {g, rect, poly, line, oval, path, ring, px} = P;
+    if(subject) return ydMiniature(subject,side);
+    return ART.keep('cutout:'+side+':'+type, () => {
+      if(side!==64 && MONSTERS[type])
+        return ydDollPanel(type,{seed:ART.hash(type),pose:'idle',t:.35,light:1});
+      const P=ART.pic(side,side,ART.hash(type)), {g,rect,poly,line,oval,path,ring,px}=P;
+      if(side!==64){
+        g.translate(2,2);
+        g.scale((side-4)/64,(side-4)/64);
+      }
       const ink = '#100f19', slate = '#37384b', iron = '#72778b', steel = '#9bafbf', edge = '#e1e6e3',
         oak = '#6e4333', wood = '#ae7145', brass = '#bd8b4e', gold = '#e1b870', cream = '#fff1c7',
         red = '#b44335', orange = '#e0793c', mint = '#a4ce9f', lilac = '#b698db', blue = '#8ed6e0';
@@ -580,13 +586,14 @@
     });
   }
   function ydExhibit(g,type,x,y,size,clock=0) {
-    const cutout=ydMiniature(type);
+    const cutout=ydMiniature(type,YD_PORTRAIT_SIDE);
     if(!cutout)return false;
-    g.save();g.translate(x,y);g.scale(size/64,size/64);
-    g.imageSmoothingEnabled=false;
-    g.drawImage(cutout,-32,-32);
+    g.save();g.translate(x,y);
+    g.imageSmoothingEnabled=size<cutout.width;
+    g.drawImage(cutout,-size/2,-size/2,size,size);
     if(clock && !reduceMotion) {
       // A tiny moving highlight, kept inside the glass.
+      g.scale(size/64,size/64);
       const a=Math.sin(clock*1.65+ART.hash(type));
       if(a>.72) {
         g.globalAlpha*=(a-.72)*3.1;g.fillStyle='#ffedcd';

@@ -25,7 +25,7 @@
     const beasts = new Set(Object.keys(MONSTERS));
     const gear = new Set(Object.keys(HITEMS));
     const orders = words('first kills champion panic ten win');
-    const jobs = new Set([...orders,...YD_JOBS.keys()]);
+    const jobs = new Set([...orders,'ruby',...YD_JOBS.keys(),...YD_CAREER.map(q=>q.id)]);
     const eventCodes = new Set([...projectIds,...cards,...families,...characters,...jobs,...gear,...scenes,
       'defense','last','night','endless','tonic','ration','chalk','jam','bomb','coin']);
     const eventFields = {album:words('deck runes gifts instant'),id:eventCodes,item:projectIds,card:cards,family:families,room:rooms,hero:characters,monster:beasts,
@@ -116,13 +116,13 @@
       const owned=known(p.owned,projectIds), have=new Set(owned);
       const service=typeof ydServices==='undefined'?null:ydServices.wallet();
       // Rotation must not award anything or mutate the actual quest board.
-      const copy={daily:p.daily,weekly:p.weekly};
+      const copy={...p,pending:p.pending.slice()};
       ydRotateBoards(copy);
-      const quests={permanent:ydQuests(p,demo).map(q=>({id:q.id,...values(q,'progress goal reward done')}))};
+      const quests={permanent:ydQuests(p,demo).map(q=>({id:q.id,...values(q,'progress goal reward ruby difficulty done')}))};
       for(const kind of YD_PERIODS) {
         const board=ydBoard(copy,kind);
         quests[kind]={day:copy[kind].day,slots:board.quests.map((q,i)=>({
-          id:safeCode(jobs,q.id),...values(q,'progress goal reward done rerolled'),
+          id:safeCode(jobs,q.id),...values(q,'progress goal reward done rerolled runs minRuns'),
           replaced:safeCode(jobs,copy[kind].slots[i].replaced)
         }))};
       }
