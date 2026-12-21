@@ -74,6 +74,60 @@
     }
     // Use the very same joints the body painter used. Galloping, gathering
     // the legs and celebrating must never leave the armour floating behind.
+    if(t==='bellkeeper'){
+      at(x,y);
+      const trim=b?U:first?M:G;
+      // Reliquary epaulettes, silver chimes or a crimson war horn.
+      plate(trim,-11,0,6,b?ember:first?mint:G[4]);
+      line(trim[3],-8,4,0,8,2);line(trim[3],0,8,8,2,2);
+      if(elite){
+        if(b){
+          fan(V,-13,-2,18,19,7);
+          thorn(B,-14,-2,-29,-12,4);thorn(B,-16,3,-30,-3,3);
+        }else for(const i of [0,1,2]){
+          const u=-14-i*5,z=7+i*3+wave;
+          line(G[3],-12,-1,u,z);poly(M[2],u-1,z,u+2,z,u+4,z+7,u-4,z+7);
+          line(M[4],u-3,z+6,u+3,z+6,2);box(mint,u,z+8,2,2);
+        }
+      }
+      at(hx,head);
+      poly(trim[1],-12,-6,-12,-14,-5,-11,0,-18,8,-11,11,-14,10,-6,2,-9);
+      line(trim[3],-11,-7,1,-10,2);line(trim[4],1,-10,10,-7,2);
+      gem(b?ember:first?mint:V[4],1,-12,3);
+      if(first){
+        ring(M[3],-1,-18,14,8);gleam(mint,12,-20);gleam(M[4],-9,-25);
+      }else if(b){
+        thorn(U,6,-11,13,-24,5);thorn(U,-6,-11,-16,-25,5);
+      }
+      at(a.bx,a.by);line(trim[3],-10,-3,10,-3,2);gem(b?ember:first?mint:U[4],0,-6,3);
+      at();return;
+    }
+    if(t==='tracker'){
+      const trim=b?V:first?M:G;
+      at(a.bash,a.bodyY);
+      poly(trim[1],-17,-10,-10,-16,2,-15,6,-6,-4,4,-10,8,-20,-1);
+      poly(trim[2],-17,-10,-9,-15,2,-14,-10,3,-18,-3);
+      line(trim[4],-18,-1,-10,6,2);line(trim[3],-10,6,5,-7,2);
+      plate(elite?trim:L,-8,-6,7,first?mint:b?ember:G[3]);
+      if(first){
+        fan(M,-12,-10,20,16,6);
+        for(let i=0;i<3;i++)line(M[3],-8,-12+i*4,-26-i*2,-6+i*5+wave,2);
+      }else if(b){
+        for(let i=0;i<4;i++)thorn(B,-15+5*i,-11,-24+6*i,-22-i*2,4);
+      }
+      if(elite){
+        at(hx,a.hy);
+        poly(trim[1],-9,-6,-2,-13,6,-10,11,-4,6,-6,1,-8,-7,0);
+        line(trim[3],-8,-6,-2,-12,2);line(trim[4],-2,-12,6,-9,2);
+        if(first){
+          thorn(M,-6,-9,-18,-16,3);gem(mint,1,-9,2);
+        }else{
+          line(S[2],6,0,8,6,3);line(S[3],7,0,14,3,2);
+          poly(B[4],6,5,10,5,11,14);poly(B[4],11,5,15,5,16,12);
+        }
+      }
+      at();return;
+    }
     if(t==='bats'||t==='spider'||t==='rats'||t==='hound'){
       const {bash,bodyY}=a;
       if(t==='spider'){

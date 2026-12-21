@@ -12,19 +12,8 @@ window.testRoam=()=>{
   const full=new Set(ydExhibitionRooms('den').flatMap(h=>h.items));
   const captured=new Map(),types=new Set(),poses=new Set();
   const world=el('div','of-world');
-  const layout={study:[600,300]},paths=[];
-  let from='study';
-  for(const [wing,s,d] of [['den',1,-1],['gallery',-1,-1],['vault',-1,1],['archive',1,1]]){
-    from='study';
-    for(const [index] of ydExhibitionRooms(wing).entries()){
-      const id=index?wing+'-'+index:wing;
-      const [x,y]=layout[from];
-      layout[id]=[x+s*29.2*16,y+d*14.6*16];
-      paths.push({id,from,s,d,length:6,at:u=>[x+320+s*(5+u)*29.2,y+291+d*(5+u)*14.6,s]});
-      from=id;
-    }
-  }
-  const plan={layout,paths};
+  const plan=ydOfficePlan(2),{layout}=plan;
+  assert(Object.keys(layout).length===25,'missing staff rooms');
   let calls=0;
   ydActor=(g,id,x,y,h,s,o)=>{
     types.add(id);poses.add(o.pose);
@@ -51,7 +40,7 @@ window.testRoam=()=>{
   assert(count===world.children.length,'leaked canvases');
   const visits=new Set(),traveller=world.firstElementChild;
   let previous=null;
-  for(let i=0;i<4200;i++){
+  for(let i=0;i<plan.paths.length*2*120;i++){
     captured.clear();run(i*.1,all,10000,10000);
     const p=captured.get(traveller);
     if(p){
@@ -64,7 +53,7 @@ window.testRoam=()=>{
   }
   assert(visits.size===Object.keys(layout).length,'missing rooms');
   for(const pose of ['sleep','eat','talk','sit','cheer','repair','walk','run'])assert(poses.has(pose),'missing '+pose);
-  run(422,never,100,100);
+  run(plan.paths.length*24+1,never,100,100);
   assert([...world.children].every(n=>n.style.display==='none'),'stale sprites');
   run=ydOfficeRoam(world,plan,new Set());
   assert(!world.childElementCount,'no permits');

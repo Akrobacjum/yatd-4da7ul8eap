@@ -202,7 +202,7 @@
     if(MONSTERS[it.type]){
       picture=el('canvas');picture.width=picture.height=128;
       ydActor(picture.getContext('2d'),it.type,63,113,91,1,{
-        pose:'idle',seed:Math.floor(it.x*13+it.y*7),level,branch,t:.25,light:.86
+        pose:'idle',seed:ydMonsterSeed(it),level,branch,t:.25,light:.86
       });
     }else{
       const tier=ACTIVE[it.type]?level:ydDecorTier(it.x,it.y,it.type);

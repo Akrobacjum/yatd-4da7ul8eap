@@ -89,10 +89,13 @@
 #card .tech-node[data-state=locked] {border-color:#535969;background:linear-gradient(125deg,#242a34,#131923);color:#c3c6cb}
 .tech-node[data-state=locked] canvas {filter:grayscale(.45) brightness(.77)!important}
 .tech-node[data-state=locked] .tech-cost {color:#bcb7b3}
-.tech-node[data-state=locked] .tech-cost:before {
+.tech-node[data-state=locked] .tech-cost:before,.tech-status[data-hall=true]:before {
   content:"";display:inline-block;width:7px;height:10px;margin-right:2px;background:#a6a6b0;
   clip-path:polygon(0 100%,0 40%,12% 40%,12% 20%,32% 0,68% 0,88% 20%,88% 40%,100% 40%,100% 100%,0 100%,30% 42%,70% 42%,70% 24%,52% 14%,30% 24%,30% 42%);
 }
+.tech-node[data-hall=true] .tech-cost:before,.tech-status[data-hall=true]:before {background:#edb376}
+.tech-status[data-hall=true] {color:#ffd9a0}
+.tech-status[data-hall=true]:before {width:9px;height:12px;margin-right:6px}
 #card .tech-node[aria-pressed=true] {
   border-color:#ffe2a1;color:#fff4d8;background:linear-gradient(130deg,#5b402e,#27212a 70%);
   box-shadow:inset 0 0 0 2px #171015,0 0 0 2px #ae7f4c,0 0 19px #daa35f40;
@@ -112,6 +115,7 @@
   box-shadow:inset 0 0 0 2px #2b1418;color:#fff0d6;
 }
 #card #tech-action[data-jump=true] {background:#343242;box-shadow:inset 0 0 0 2px #13141d}
+#card #tech-action[data-hall=true] {background:linear-gradient(#6f422c,#432625);border-color:#e4b580;color:#ffe7bd}
 #card #tech-action:disabled {background:#171c23;color:#b9b8b5;border-color:#49464a;box-shadow:none;cursor:default}
 @media (max-width:700px) {
   #card .tech-tabs button {font-size:clamp(13px,3.8vw,16px);flex-direction:column;gap:2px}
@@ -119,6 +123,9 @@
   .tech-copy {font-size:15px}
   .tech-copy strong {font-size:19px}
   .tech-heading {padding:8px 10px;gap:8px;font-size:14px}
+}
+@media (min-width:520px) and (max-width:999px) and (min-height:521px) {
+  #card .yd-pane.tech {grid-template-rows:auto auto minmax(0,1fr) 80px auto}
 }
 .tech-preview,.tech-children {display:none}
 @media (min-width:520px) and (max-height:520px), (min-width:1000px) and (min-height:521px) {

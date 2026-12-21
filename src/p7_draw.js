@@ -13,7 +13,7 @@
     abyss();
     if (!fl) return;
     const V = splitViews();   // 1.03: one screen, or two halves with a camera each
-    withViews(V, T => { drawWorld(T); if (!V) drawOffscreen(T); drawBubbles(T); });
+    withViews(V, (T, side) => { drawWorld(T); if (!V) drawOffscreen(T); drawBubbles(T, side); });
     if (V) drawDivider(V);
     drawOrbs();
     drawCheck(cam.s);
@@ -33,9 +33,9 @@
   function withViews(V, fn) {   // draw fn once, or once per half (clipped to it, with its camera)
     if (!V) { fn(cam.s); return; }
     const keep = { s: cam.s, ox: cam.ox, oy: cam.oy };
-    V.forEach(v => {
+    V.forEach((v, side) => {
       ctx.save(); ctx.beginPath(); v.poly.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.clip();
-      cam.s = v.s; cam.ox = v.ox; cam.oy = v.oy; fn(cam.s);
+      cam.s = v.s; cam.ox = v.ox; cam.oy = v.oy; fn(cam.s, side);
       ctx.restore();
     });
     cam.s = keep.s; cam.ox = keep.ox; cam.oy = keep.oy;
@@ -1321,14 +1321,45 @@
     if(x+w*.5<0||top+h<0||x-w*.5>cw||top>ch)return;
     ydOccupied.push({x:x-w*.5,y:top,w,h});
   }
-  function drawWorld(T) {
-    ydOccupied.length=0;
-    let sx = 0, sy = 0;
-    if (shake > 0) { sx = (Math.random() - 0.5) * shake * 18; sy = (Math.random() - 0.5) * shake * 18; }
-    cam.ox -= sx; cam.oy -= sy;
-    const B = viewBox(), x0 = B.x0, y0 = B.y0, x1 = B.x1, y1 = B.y1;
-    const seen = (x, y) => x >= x0 - 2 && x <= x1 + 2 && y >= y0 - 2 && y <= y1 + 2;
-    ctx.save();
+  // The actor atlas has 66px from crown to sole. At the close camera
+  // (59 CSS pixels/tile) a 1.25x grid keeps a tile near that resolution
+  // without sacrificing thin outlines at the wider build zoom. Share it
+  // across all depth-sorted layers. Never quantize camera scale or position.
+  // Leave text, touch targets and split-screen clipping on the display canvas.
+  const WORLD_DENSITY = 1.25;
+  let ydWorldSurface;
+  function ydDrawScene(T, seen, x0, y0, x1, y1) {
+    const target = ctx, device = DPR, oldRC = rc;
+    if (device > WORLD_DENSITY) {
+      if (!ydWorldSurface) ydWorldSurface = document.createElement('canvas').getContext('2d');
+      if (ydWorldSurface) {
+        const surface = ydWorldSurface.canvas;
+        const w = Math.ceil(FW * WORLD_DENSITY), h = Math.ceil(FH * WORLD_DENSITY);
+        if (surface.width !== w || surface.height !== h) { surface.width = w; surface.height = h; }
+        else ydWorldSurface.clearRect(0, 0, w, h);
+        DPR = WORLD_DENSITY;
+        ctx = rc = ydWorldSurface;
+      }
+    }
+    const scene = ctx;
+    scene.save();
+    try {
+      screenT();
+      ydSceneGeometry(T, seen, x0, y0, x1, y1);
+    } finally {
+      scene.restore();
+      ctx = target; rc = oldRC; DPR = device;
+    }
+    if (scene !== target) {
+      const ratio = device / WORLD_DENSITY;
+      ctx.save();
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(scene.canvas, 0, 0);
+      ctx.restore();
+    }
+  }
+  function ydSceneGeometry(T, seen, x0, y0, x1, y1) {
     wallTick(); ydPrepareLights(T); ydTrapShadow.lights(T); ydFoundations(T);
     // 1. the floor and what is painted on it
     floorT();
@@ -1349,7 +1380,7 @@
     const wallItems = [], stand = [], drift = [];
     fl.items.forEach(it => {
       if (DRIFT[it.type]) { if(it.gx!=null)ydRankInlay(it,T); if (seen(Math.floor(it.gx !== undefined ? it.gx : it.x), Math.floor(it.gy !== undefined ? it.gy : it.y))) drift.push(it); return; }
-      if (!seen(it.x, it.y)) return;
+      if (it.walking ? !seen(Math.floor(it.gx), Math.floor(it.gy)) : !seen(it.x, it.y)) return;
       ydTrapShadow(it,T);ydRankInlay(it,T);
       if(fl.phase==='raid'&&ACTIVE[it.type]&&!MONSTERS[it.type]){
         const p=itemAnchor(it);
@@ -1378,7 +1409,9 @@
     // 3. what stands, nearest last: [depth, kind, thing, x, y, height]
     const SO = [];
     fl.objects.forEach(o => { if (seen(o.x, o.y)) SO.push([o.x + o.y + 1, 0, o, o.x + 0.5, o.y + 0.5, 0.95]); });
-    stand.forEach(it => { SO.push([it.x + it.y + 1 + (ON_OBJECT[it.type] ? 0.02 : 0), 1, it, it.x + 0.5, it.y + 0.5, MONSTERS[it.type] ? 1.3 : 1.0]); if (it.type === 'cage') SO.push([it.x + it.y + 1.05, 7, it, it.x + 0.5, it.y + 0.5, 1.0]); });   // 1.27.5: a shut cage's near bars go over the one caught in it
+    stand.forEach(it => {
+      const px = it.walking ? it.gx : it.x + .5, py = it.walking ? it.gy : it.y + .5;
+      SO.push([px + py + (ON_OBJECT[it.type] ? 0.02 : 0), 1, it, px, py, MONSTERS[it.type] ? 1.3 : 1.0]); if (it.type === 'cage') SO.push([it.x + it.y + 1.05, 7, it, it.x + 0.5, it.y + 0.5, 1.0]); });   // 1.27.5: a shut cage's near bars go over the one caught in it
     if(detT(T)>=12 && fl.ent && seen(fl.ent.x,fl.ent.y)) SO.push([fl.ent.x+fl.ent.y+.61,8,fl.ent,fl.ent.x+.5,fl.ent.y+.15,1.88]);
     ydLooseProps(SO,T);
     kindPropsSO(SO, T);   // 1.15: the small things standing in the komnaty
@@ -1408,6 +1441,16 @@
     ydDust(T);
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
     if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do
+  }
+  function drawWorld(T) {
+    ydOccupied.length=0;
+    let sx = 0, sy = 0;
+    if (shake > 0) { sx = (Math.random() - 0.5) * shake * 18; sy = (Math.random() - 0.5) * shake * 18; }
+    cam.ox -= sx; cam.oy -= sy;
+    const B = viewBox(), x0 = B.x0, y0 = B.y0, x1 = B.x1, y1 = B.y1;
+    const seen = (x, y) => x >= x0 - 2 && x <= x1 + 2 && y >= y0 - 2 && y <= y1 + 2;
+    ydDrawScene(T, seen, x0, y0, x1, y1);
+    ctx.save();
     // 4. signs over the world (upright, readable)
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); ctx.fillStyle = '#e6dcff'; ctx.font = numFont(Math.max(10, T * 0.4)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', p[0], p[1]); } });
     drawRoomTypeNames(T);
@@ -1865,7 +1908,7 @@
   }
   // flat signs of a trap or monster on its tile: level pips, a glow at level 3, ready / cooling down / switched off
   function drawItemStatus(it, T) {
-    const px = it.x * T, py = it.y * T, s = T, cx = px + s / 2, cy = py + s / 2;
+    const px = (it.walking ? it.gx - .5 : it.x) * T, py = (it.walking ? it.gy - .5 : it.y) * T, s = T, cx = px + s / 2, cy = py + s / 2;
     if (it.lvl >= 2) {   // upgrade level: gold pips, level 3 gets a glow
       if (it.lvl >= 3) { ctx.strokeStyle = 'rgba(255,170,70,' + (0.35 + 0.2 * Math.sin(realNow * 4 + it.x)).toFixed(2) + ')'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.strokeRect(px + s * 0.03, py + s * 0.03, s * 0.94, s * 0.94); }
       ctx.fillStyle = it.lvl >= 3 ? '#ff9a3c' : '#f2b94b';
@@ -3317,7 +3360,7 @@
       const k = KIND_OF[it.type]; if (!k || !inKind(it) || (MONSTERS[it.type] && it.hp <= 0) || it.disabled) return;
       let gx = it.x + 0.5, gy = it.y + 0.5;
       if (WALL_ITEM[it.type]) { const d = wallDirs(it.x, it.y)[0]; if (d) { gx += d[0] * 0.8; gy += d[1] * 0.8; } }
-      else if (DRIFT[it.type] && it.gx !== undefined) { gx = it.gx; gy = it.gy; }
+      else if ((DRIFT[it.type] || it.walking) && it.gx !== undefined) { gx = it.gx; gy = it.gy; }
       if (!onScreen(W2S(gx, gy, 0), T)) return;
       const p = 0.85 + 0.15 * Math.sin(t * 2.4 + it.x * 1.3 + it.y), r = T * 0.75 * p, col = KIND_INFO[k].color;
       ctx.drawImage(glowSprite('kaura_' + k, [[0, hexA(col, 0.42)], [0.55, hexA(col, 0.14)], [1, hexA(col, 0)]]), gx * T - r, gy * T - r, r * 2, r * 2);
@@ -3735,7 +3778,7 @@
   }
   function roomLoads() {
     const loads = new Array(fl.rooms.length).fill(0);
-    fl.items.forEach(it => { if (!SLOTTED(it.type) || it.temp) return; const r = slotRoom(it.type, it.x, it.y); if (r >= 0) loads[r]++; });   // 1.18: a risen ghost takes no slot
+    fl.items.forEach(it => { if (!SLOTTED(it.type) || it.temp) return; const r = slotRoom(it.type, it.homeX ?? it.x, it.homeY ?? it.y); if (r >= 0) loads[r]++; });   // 1.18: a risen ghost takes no slot
     return loads;
   }
   function roomFull(type, x, y, loads) {
@@ -3748,7 +3791,7 @@
     const T = ITEMS[type];
     if (!T || T.tool || !run.unlocked.has(type)) return false;
     if (type === 'crate') return crateOk(x, y);
-    if (fl.items.has(key(x, y))) return false;
+    if (fl.items.has(key(x, y)) || ydFloorBusy(x, y)) return false;
     if (BUILDINGS[type]) {   // counter-buildings: between waves, in a room (not a corridor), one of each kind per room
       if (fl.phase !== 'build') return false;
       const r = roomOf(x, y);
@@ -3869,7 +3912,7 @@
     const o=group ? Object.assign({},opt,group) : opt;
     if(group){
       if(type==='goblin'||type==='spider'||type==='rat'||type==='bat')H*=1.1;
-      const rel={bat:.63,rat:.4,spider:.9,hound:.93,demon:1.24,imp:1.23};
+      const rel={bat:.63,rat:.4,spider:.9,hound:.93,tracker:.93,bellkeeper:1.26,demon:1.24,imp:1.23};
       group.headY=Math.min(group.headY,feet-H*(rel[type]||1.1));
       if(type==='rat'||type==='bat')o.seed+=(opt.frame||0)*4;
     }
@@ -3878,6 +3921,7 @@
 
   // 1.07: monsters are pixel figures like the heroes; they look towards the nearest hero and lunge a frame when they strike
   function monFace(it, bx, by) {
+    if (it.walking && it.face) return it.face;
     let best = null, bd = 1e9;
     alive().forEach(h => { const p = heroPos(h), d = (p.x - bx) ** 2 + (p.y - by) ** 2; if (d < bd) { bd = d; best = p; } });
     if (!best || bd > 64) return it.face || 1;
@@ -4802,7 +4846,7 @@
   // Stay near the speaker. If the centre is occupied, try staggered spaces
   // along either flank, then the next row. No game state or simulation RNG.
   const ydCaptionLanes=new WeakMap();
-  function ydCaptionSlot(boxes,message,cx,top,w,h,reach,rows){
+  function ydCaptionSlot(boxes,message,cx,top,w,h,reach,rows,sideIndex){
     const l=4,r=Math.max(l,cw-w-4),bottom=Math.max(4,ch-h-4);
     const mid=clamp(cx-w/2,l,r),side=w*.5+reach;
     // Keep an existing caption on its side as it rises. An empty space
@@ -4810,6 +4854,11 @@
     const prior=ydCaptionLanes.get(message);
     const place=(row,col)=>{
       const y=clamp(top+row*(h+3),4,bottom),x=clamp(mid+col*side,l,r);
+      if(sideIndex!==undefined){
+        const nx=Math.cos(SPLIT.ang),ny=Math.sin(SPLIT.ang);
+        const d=((x+w/2-cw/2)*nx+(y+h/2-ch/2)*ny)*(sideIndex?1:-1);
+        if(d<6+(Math.abs(nx)*w+Math.abs(ny)*h)/2)return null;
+      }
       if(boxes.some(b=>x<b.x+b.w+2&&x+w+2>b.x&&y<b.y+b.h+2&&y+h+2>b.y))return null;
       const slot={x,y,w,h};boxes.push(slot);
       if(!prior||prior.row!==row||prior.col!==col)ydCaptionLanes.set(message,{row,col});
@@ -5105,66 +5154,109 @@
     });
   }
 
-  // Speech bubbles in screen space, so they stay readable at any zoom; overlapping ones stack upwards.
-  function wrapText(t, maxW) {
-    const words = t.split(' '), lines = [];
-    let cur = '';
-    words.forEach(w => { const nx = cur ? cur + ' ' + w : w; if (ctx.measureText(nx).width > maxW && cur) { lines.push(cur); cur = w; } else cur = nx; });
-    if (cur) lines.push(cur);
-    return lines.slice(0, 2);
+  // Simulation time still controls AI turns and scripted conversations. Keep
+  // one visible line per living speaker on a separate, unpaused reading clock.
+  // Never queue a backlog during fast-forward. An urgent cry can interrupt.
+  let speechClock = 0;
+  const speechShown = new WeakMap();
+  function speechFor(h) {
+    const live = h.bubble && h.bubble.until > fl.time ? h.bubble : null;
+    const prev = speechShown.get(h);
+    if (prev && prev.end > speechClock && !(live && live.prio > prev.line.prio && live.prio >= 3)) return prev;
+    if (!live || (prev && prev.line === live)) return null;
+    const seconds = Math.max(live.until - live.at, readT(live.text), 1.9) + .75;
+    const entry = { line: live, start: speechClock, end: speechClock + seconds };
+    speechShown.set(h, entry);
+    return entry;
   }
-  function drawBubbles(T) {
-    if (!fl || fl.phase === 'build') return;
-    uiScaled(() => drawBubblesIn(T));   // 1.25: x UIZ on a big screen
+  // Wrap the full line, including unusually long names. Measure again only on
+  // resize or when the embedded font finishes loading.
+  function speechLayout(entry, maxW) {
+    const fonts = ctx.font + (document.fonts && document.fonts.status);
+    if (entry.maxW === maxW && entry.fonts === fonts) return entry;
+    const lines = [];
+    let line = '', width = 0;
+    const push = () => { lines.push(line); width = Math.max(width, ctx.measureText(line).width); line = ''; };
+    for (const word of entry.line.text.split(/\s+/)) {
+      if (line && ctx.measureText(line + ' ' + word).width > maxW) push();
+      if (ctx.measureText(word).width > maxW) {
+        for (const letter of word) {
+          if (line && ctx.measureText(line + letter).width > maxW) push();
+          line += letter;
+        }
+      } else line = line ? line + ' ' + word : word;
+    }
+    if (line) push();
+    return Object.assign(entry, { lines, width: Math.ceil(width), maxW, fonts });
   }
-  function drawBubblesIn(T) {
-    const Z = UIZ;
-    // 1.08 (author: the bubbles did not fit the rest): a dark slab with an iron edge like the coach and the messages, the
-    // speaker's colour as the stripe on its left, bone text (brass, with a brass edge, for the lines that matter), a tail in
-    // steps like the pixel figures, and a thin thread down to the head when the bubble had to move up out of the way.
-    ctx.font = '500 12px "Alegreya Sans", system-ui, sans-serif'; ctx.textBaseline = 'middle';
-    const boxes = ydOccupied.map(uiIn), seen = new Set(), o = 0.5, R = 3, TAIL = 6;
+  function drawBubbles(T, side) {
+    if (!fl || fl.phase !== 'raid') return;
+    uiScaled(() => drawBubblesIn(T, side));
+  }
+  function drawBubblesIn(T, side) {
+    const Z = UIZ, split = side !== undefined;
+    const maxW = Math.floor(Math.min(clamp(cw * .56,192,244), cw - 40, split ? cw * (1 - .5 * Math.abs(Math.cos(SPLIT.ang))) - 48 : cw));
+    if (maxW < 45) return;
+    const compact = ch < 345 || cw < 295;
+    const boxes = ydOccupied.map(uiIn), seen = new Set(), TAIL = 6, leading = compact ? 14 : 17;
     if (uiRects.list) boxes.push(uiIn(uiRects.list));
-    let shown = 0;
-    alive().filter(h => h.bubble && h.bubble.until > fl.time).sort((a, b) => b.bubble.prio - a.bubble.prio).forEach(h => {
-      if (shown >= 3 || seen.has(h.bubble.text)) return;
-
-      const bb = h.bubble, p = heroPos(h), g = W2S(p.x, p.y, 0), sx = Math.round(g[0] / Z);
-      const head = (g[1] - figH(T, h.boss) - Math.max(2, T * 0.07) * 2 - 4) / Z;   // over the figure's head and bars (1.25: in the bubbles' pixels)
-      if (sx < -40 || sx > cw + 40 || head < -40 || head > ch + 60) return;
-      const lines = wrapText(bb.text, 150), lw = Math.max(...lines.map(l => ctx.measureText(l).width));
-      const w = Math.round(lw + 19), hh = lines.length * 15 + 9;
-      const inK = clamp((fl.time - bb.at) / 0.16, 0, 1), fade = clamp((bb.until - fl.time) / 0.3, 0, 1) * inK;
-      const want = Math.round(head - 2 - TAIL - hh + (1 - inK) * 4);   // it rises 4 px as it comes in
-      const free=ydCaptionSlot(boxes,bb,sx,want,w,hh+TAIL,Math.max(16,T*.65/Z),7);
-      if(!free)return;
-      seen.add(bb.text);shown++;
-      const bx=Math.round(free.x),by=Math.round(free.y);
-      const big = bb.prio >= 3, B = by + hh, tx = Math.round(clamp(sx, bx + 10, bx + w - 8));
+    if (paused || ff || autoFFOn()) {
+      const span = paused ? 206 : 96;
+      boxes.push({x:(cw-span)/2, y:6, w:span, h:28});
+    }
+    const speakers = [];
+    for (const h of alive()) {
+      if (split && (SPLIT.gid.get(h.id) || 0) !== side) continue;
+      const entry = speechFor(h);
+      if (entry) speakers.push({h,entry});
+    }
+    ctx.save();
+    ctx.font = '700 ' + (compact ? 13 : 14) + 'px "Alegreya Sans", system-ui, sans-serif';
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineWidth = 1;
+    speakers.sort((a,b) => b.entry.line.prio - a.entry.line.prio).forEach(({h,entry}) => {
+      const bb = entry.line;
+      if (seen.size >= 3 || seen.has(bb.text)) return;
+      const p = heroPos(h), g = W2S(p.x,p.y,0), sx = Math.round(g[0]/Z);
+      const head = (g[1] - figH(T,h.boss) - Math.max(2,T*.07)*2 - 4)/Z;
+      if (sx < -40 || sx > cw+40 || head < -40 || head > ch+60) return;
+      const { lines, width } = speechLayout(entry,maxW);
+      const w = width+29, hh = lines.length*leading+(compact ? 7 : 11);
+      if (hh+TAIL > ch-8) return;
+      const enter = clamp((speechClock-entry.start)/.14,0,1);
+      const fade = clamp((entry.end-speechClock)/.33,0,1)*enter;
+      const want = Math.round(head-2-TAIL-hh+(reduceMotion?0:(1-enter)**2*4));
+      const slot = ydCaptionSlot(boxes,bb,sx,want,w,hh+TAIL,Math.max(16,T*.65/Z),9,side);
+      if (!slot) return;
+      seen.add(bb.text);
+      const x = Math.round(slot.x), y = Math.round(slot.y), big = bb.prio >= 3;
+      const above = y+hh+TAIL/2 < head, tx = Math.round(clamp(sx,x+12,x+w-12));
+      const target = above ? head : Math.min(y-2,g[1]/Z+2);
+      const tip = above ? y+hh+TAIL : y;
       ctx.globalAlpha = fade;
-      if ((by < want - 6||Math.abs(tx-sx)>10) && head > B + TAIL + 4) {   // pushed up: a thread to the speaker
-        ctx.strokeStyle = 'rgba(120,126,136,0.55)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(tx + o, B + TAIL); ctx.lineTo(sx + o, head); ctx.stroke();
+      // Short leaders only. A long line across a crowd obscures other faces.
+      if (Math.hypot(tx-sx,tip-target) <= 42 && Math.abs(tip-target)>5) {
+        ctx.strokeStyle = 'rgba(210,186,134,.62)';
+        ctx.beginPath(); ctx.moveTo(tx+.5,tip); ctx.lineTo(sx+.5,target); ctx.stroke();
       }
-      // the slab and its stepped tail, one outline
-      const L = bx + o, Rr = bx + w - o, Tp = by + o, Bt = B - o;
-      ctx.beginPath();
-      ctx.moveTo(L + R, Tp); ctx.lineTo(Rr - R, Tp); ctx.arcTo(Rr, Tp, Rr, Tp + R, R);
-      ctx.lineTo(Rr, Bt - R); ctx.arcTo(Rr, Bt, Rr - R, Bt, R);
-      ctx.lineTo(tx + 4 + o, Bt); ctx.lineTo(tx + 4 + o, Bt + 2); ctx.lineTo(tx + 2 + o, Bt + 2); ctx.lineTo(tx + 2 + o, Bt + 4);
-      ctx.lineTo(tx + 1 + o, Bt + 4); ctx.lineTo(tx + 1 + o, Bt + TAIL); ctx.lineTo(tx - 1 + o, Bt + TAIL); ctx.lineTo(tx - 1 + o, Bt + 4);
-      ctx.lineTo(tx - 2 + o, Bt + 4); ctx.lineTo(tx - 2 + o, Bt + 2); ctx.lineTo(tx - 4 + o, Bt + 2); ctx.lineTo(tx - 4 + o, Bt);
-      ctx.lineTo(L + R, Bt); ctx.arcTo(L, Bt, L, Bt - R, R); ctx.lineTo(L, Tp + R); ctx.arcTo(L, Tp, L + R, Tp, R); ctx.closePath();
-      ctx.fillStyle = 'rgba(16,17,21,0.95)'; ctx.fill();
-      ctx.strokeStyle = big ? '#8a7034' : '#464b53'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.save(); rr(bx, by, w, hh, R); ctx.clip();
-      ctx.fillStyle = 'rgba(210,220,235,0.07)'; ctx.fillRect(bx, by + 1, w, 1);   // the light on the top edge of a slab
-      ctx.fillStyle = h.T.color; ctx.fillRect(bx, by, 3, hh);   // who speaks
-      ctx.restore();
-      ctx.fillStyle = big ? '#e6cf94' : '#e6e1d6'; ctx.textAlign = 'left';
-      lines.forEach((l, k) => ctx.fillText(l, bx + 10, by + 12 + k * 15));
-      ctx.globalAlpha = 1;
+      // Cut iron corners, a brass lip and the speaker's class-coloured inset.
+      const top = y+(above?0:TAIL), bottom = top+hh;
+      const a = x+.5, b = x+w-.5, u = top+.5, d = bottom-.5;
+      ctx.beginPath(); ctx.moveTo(a+4,u);
+      if (!above) { ctx.lineTo(tx-5,u); ctx.lineTo(tx,tip+.5); ctx.lineTo(tx+5,u); }
+      ctx.lineTo(b-4,u); ctx.lineTo(b,u+4); ctx.lineTo(b,d-4); ctx.lineTo(b-4,d);
+      if (above) { ctx.lineTo(tx+5,d); ctx.lineTo(tx,tip-.5); ctx.lineTo(tx-5,d); }
+      ctx.lineTo(a+4,d); ctx.lineTo(a,d-4); ctx.lineTo(a,u+4); ctx.closePath();
+      ctx.strokeStyle = '#08090e'; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = '#141519'; ctx.fill();
+      ctx.strokeStyle = big ? '#c4a052' : '#797165'; ctx.stroke();
+      ctx.fillStyle = big ? '#594427' : '#35353a'; ctx.fillRect(x+5,top+2,w-10,1);
+      const cx = x+10, cy = top+Math.floor(hh/2);
+      ctx.beginPath(); ctx.moveTo(cx,cy-5); ctx.lineTo(cx+4,cy); ctx.lineTo(cx,cy+5); ctx.lineTo(cx-4,cy); ctx.closePath();
+      ctx.fillStyle = h.T.color; ctx.fill(); ctx.strokeStyle = '#08090e'; ctx.stroke();
+      ctx.fillStyle = big ? '#ecd6a5' : '#f2e9d8';
+      lines.forEach((s,i) => ctx.fillText(s,x+19,top+(compact ? 12 : 15)+i*leading));
     });
+    ctx.restore();
   }
   function drawPause() {   // 1.07: the open build tray is the pause: a small plate at the top says how to play on
     if (!paused || !fl || fl.phase !== 'raid') return;

@@ -3,23 +3,16 @@
   const YD_BASIC = ['dig', 'tunnel', 'expand', 'demolish', 'move', 'upgrade'];
   const YD_KIT = [...YD_BASIC, 'spikes', 'arrows', 'goblin', 'loot', 'crate'];
   const YD_PRICES = {
+    alarmplate: 6, returngate: 14, bellkeeper: 12, tracker: 16,
     web: 5, trapdoor: 6, portrait: 5, fire: 8, snare: 7, powder: 7,
     archer: 6, skeleton: 6, rats: 7, ghost: 8, spider: 9, ogre: 13,
     demon: 28, lich: 24, warlord: 21, secret: 9, r_fog: 6, k_goblin: 8, k_armory: 8
   };
-  const YD_STOCK = TABS.flatMap(tab => tab.items
-    .filter(id => ITEMS[id] && !YD_BASIC.includes(id))
-    .map(id => {
-      const item = ITEMS[id], kind = tab.id === 'traps' ? 'trap' : tab.id;
-      const base = {trap: 7, monster: 8, object: 5, loot: 4, dungeon: 5}[kind];
-      const price = YD_KIT.includes(id) ? 0 : YD_PRICES[id] || base + Math.min(10, Math.ceil(item.cost || 0));
-      return {id, kind, price, name: item.name, role: item.tag || '', desc: item.desc || ''};
-    }));
   // An array is [project, ...children]. The same edges drive the map and the
   // purchase check. Each lair follows a tool that actually benefits from it.
   const YD_RESEARCH = [
     {label:L('Pułapki','Traps'), trees:[
-      ['spikes', ['web', 'k_spider', 'snare'], ['trapdoor', ['cage', 'gate', 'k_prison']], 'pendulum'],
+      ['spikes', ['web', 'k_spider', 'snare'], ['trapdoor', ['cage', ['gate', 'returngate'], 'k_prison']], 'pendulum'],
       ['arrows', 'k_armory', ['fire', ['powder', 'k_forge'], ['oilslick', 'tar']],
         ['flood', 'bolt', ['miasma', 'k_lab']]]
     ]},
@@ -42,7 +35,8 @@
     ]},
     {label:L('Loch','Dungeon'), trees:[
       ['r_fog', ['r_swamp', 'r_ice'], ['r_grotto', 'r_hush', 'r_crypt']],
-      ['secret', ['r_vault', 'r_gears'], 'r_haven']
+      ['secret', ['r_vault', 'r_gears'], 'r_haven'],
+      ['alarmplate', 'bellkeeper', 'tracker']
     ]}
   ];
   const ydResearch = new Map();
@@ -62,6 +56,17 @@
     group.rows = rows;
     group.cols = Math.max(...group.nodes.map(n => n.depth)) + 1;
   });
+  const YD_STOCK = TABS.flatMap(tab => tab.items
+    .filter(id => ITEMS[id] && !YD_BASIC.includes(id))
+    .map(id => {
+      const item = ITEMS[id], kind = tab.id === 'traps' ? 'trap' : tab.id;
+      const base = {trap: 7, monster: 8, object: 5, loot: 4, dungeon: 5}[kind];
+      const basePrice = YD_KIT.includes(id) ? 0 : YD_PRICES[id] || base + Math.min(10, Math.ceil(item.cost || 0));
+      // Deeper research costs more. A new price never revokes a permit.
+      const depth = ydResearch.get(id).depth;
+      const price = Math.ceil(basePrice * (2 + 0.5 * Math.min(depth,3)));
+      return {id, kind, basePrice, price, name: item.name, role: item.tag || '', desc: item.desc || ''};
+    }));
   const ydOfferable = (id, owned) => {
     const node = ydResearch.get(id);
     // Imported permits stay usable even if their new predecessor is missing.
@@ -71,6 +76,160 @@
   const ydProfiles = new Map();
   const ydProfileSource = new WeakMap();
   const ydNat = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
+  // The album records discoveries. It gives no extra copies or power to a
+  // new run. Only named cards and known families can cross into the profile.
+  const YD_COLLECTIBLE = new Set(UPGRADES.filter(u => u.kind === 'card' || u.kind === 'instant').map(u => u.id));
+  const ydEmptyCollection = () => ({cards:[], fused:[], runes:{}});
+  function ydMergeCollection(album, source) {
+    if (!source || typeof source !== 'object' || source.ydBenchmark) return false;
+    let changed = false;
+    function take(id, fused = false) {
+      if (!YD_COLLECTIBLE.has(id)) return;
+      if (!album.cards.includes(id)) { album.cards.push(id); changed = true; }
+      if (fused && UPG[id].kind === 'card' && !UPG[id].unique && !album.fused.includes(id)) {
+        album.fused.push(id); changed = true;
+      }
+    }
+    const list = a => Array.isArray(a) ? a : [];
+    // The historical 'sold' list includes cards explicitly declined by the
+    // player. Ignore that list, the shop, pending choices and copied effects.
+    for (const field of ['cards','upgrades','deck','stash','heartCards']) {
+      for (const id of list(source[field])) take(id);
+    }
+    for (const field of ['fused','collectedFused']) for (const id of list(source[field])) take(id, true);
+    take(source.heartPick?.took);
+    for (const gift of list(source.heartPicks)) take(gift?.took);
+    for (const family of Object.keys(FAMILIES)) {
+      const current = album.runes[family] || 0;
+      const level = Math.max(current, ...[source.famLv?.[family],source.runes?.[family]]
+        .filter(lv => Number.isInteger(lv) && lv > 0 && lv <= RUNE_MAX),
+        Math.min(RUNE_MAX, list(source.runes).filter(id => id === family).length),
+        source.shop?.runeDone === family ? 1 : 0);
+      if (level > current) { album.runes[family] = level; changed = true; }
+    }
+    return changed;
+  }
+  function ydCardCollection(demo = !!window.YD.demo) {
+    const album = ydReadProfile(demo).collection;
+    return {cards:album.cards.slice(),fused:album.fused.slice(),runes:{...album.runes}};
+  }
+  function ydCollectionReport(r) {
+    if (r.ydBenchmark) return {ydBenchmark:true};
+    const known = ids => Array.isArray(ids) ? ids.filter(id => YD_COLLECTIBLE.has(id)) : [];
+    const famLv = {};
+    for (const id of Object.keys(FAMILIES)) {
+      const n = ydNat(r.famLv?.[id]);
+      if (n && n <= RUNE_MAX) famLv[id] = n;
+    }
+    return {stash:known(r.stash),heartCards:known(r.heartCards),collectedFused:known(r.collectedFused),famLv};
+  }
+  function ydAlbumOwner(demo) {
+    const p = ydReadProfile(demo), key = ydOfficeKey(demo);
+    // A report cursor may finish after a purchase in a different tab.
+    try {
+      if (p.persistent && ydProfileSource.get(p) !== localStorage.getItem(key)) {
+        ydProfiles.delete(key);
+        return ydReadProfile(demo);
+      }
+    } catch (_) {}
+    return p;
+  }
+  function ydRecordCollection() {
+    if (!userStarted || !run?.yd || run.over || run.ydBenchmark || !!run.yd.demo !== !!window.YD.demo) return;
+    const demo = !!run.yd.demo, p = ydAlbumOwner(demo);
+    if (ydMergeCollection(p.collection,run)) ydSaveProfile(p,demo);
+  }
+  function ydTakeUpgrade(id) {
+    run.upgrades.push(id);
+    if (isFused(id)) {
+      const seen = run.collectedFused || (run.collectedFused = []);
+      if (!seen.includes(id)) seen.push(id);
+    }
+    ydRecordCollection();
+  }
+  // Recover evidence once, from the matching campaign and its local reports.
+  // Read reports one at a time. Neither timelines nor player metadata are kept.
+  const ydCardCollectionReady = Promise.resolve().then(async () => {
+    const demo = ydDemo;
+    if (ydReadProfile(demo).collectionImported) return;
+    const imported = ydEmptyCollection();
+    function collect(owner, waves, long) {
+      if (!owner || owner.ydBenchmark || (!demo && owner.status === 'demo') ||
+          (owner.yd && !!owner.yd.demo !== demo)) return;
+      ydMergeCollection(imported,owner);
+      for (const batch of [waves,long]) if (Array.isArray(batch)) {
+        for (const w of batch) {
+          ydMergeCollection(imported,w);
+          ydMergeCollection(imported,w?.summary);
+        }
+      }
+    }
+    const previous = loadSave()?.run;
+    collect(previous,previous?.waves,previous?.waveDocs);
+    // The local checkpoint must still count if IndexedDB is blocked or slow.
+    const saved = ydAlbumOwner(demo);
+    if (ydMergeCollection(saved.collection,imported)) {
+      ydSaveProfile(saved,demo);
+      window.dispatchEvent(new Event('yatd-collection'));
+    }
+    let complete = false;
+    try {
+      const db = await reportDB();
+      await new Promise((resolve,reject) => {
+        const tx = db.transaction('reports','readonly');
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+        const request = tx.objectStore('reports').openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return;
+          const doc = cursor.value;
+          if (doc?.format === 'yatd-run') collect(doc.run,doc.waves,doc.long);
+          cursor.continue();
+        };
+      });
+      complete = true;
+    } catch (_) {}   // Private browsing may have checkpoints but no IndexedDB.
+    const p = ydAlbumOwner(demo);
+    const changed = ydMergeCollection(p.collection,imported);
+    p.collectionImported = complete;
+    if (changed || (complete && p.persistent && ydProfileSource.get(p) != null)) ydSaveProfile(p,demo);
+    if (changed) window.dispatchEvent(new Event('yatd-collection'));
+  });
+  // These are independent construction permits. Room costs are paid once,
+  // even when different research chapters share a room.
+  const ydHallPrices = {
+    steel:0, iron:0, alchemy:24, mirrors:24, relics:30,
+    green:0, beast:18, undead:28, demons:42, watch:32,
+    hoard:0, armory:0, ritual:32, album:0,
+    lairs:0, workshop:24, tombs:36, grotto:22, blueprints:38,
+    kitchen:45, lounge:55, games:70, sports:90, tavern:110
+  };
+  const ydHallPlans=['gallery','den','vault','archive','club'].flatMap(wing=>
+    ydOfficeHalls(wing).map((h,page)=>({...h,wing,page,room:page?wing+'-'+page:wing,price:ydHallPrices[h.theme]})));
+  const ydProjectRooms=new Map(ydHallPlans.flatMap(h=>h.items.map(id=>[id,h])));
+  const ydProjectHall=id=>ydProjectRooms.get(id);
+  function ydBuiltHalls(raw,owned){
+    const built=new Set(Array.isArray(raw)?raw:[]);
+    return ydHallPlans.filter(h=>!h.price||built.has(h.theme)||h.items.some(id=>owned.includes(id))).map(h=>h.theme);
+  }
+  function ydBuyHall(theme){
+    const fail=(pl,en)=>({ok:false,reason:L(pl,en)});
+    if(userStarted&&run&&!run.over)return fail('Budowa między rozgrywkami.','Build between runs.');
+    const demo=!!window.YD.demo,p=ydAlbumOwner(demo),hall=ydHallPlans.find(h=>h.theme===theme);
+    if(!hall||!Number.isSafeInteger(hall.price)||hall.price<=0||p.halls.includes(theme))
+      return fail('Sala niedostępna lub już gotowa.','Unavailable or already built.');
+    if(p.coins<hall.price)return fail('Za mało koron.','Not enough Crowns.');
+    const before=p.coins;
+    p.coins-=hall.price;p.halls.push(theme);
+    ydSaveProfile(p,demo);
+    if(!p.persistent){
+      p.coins=before;p.halls.pop();
+      return fail('Brak miejsca na zapis. Korony zostały w skarbcu.','Storage unavailable. No Crowns spent.');
+    }
+    ydObserve('construction',{room:hall.wing,page:hall.page,price:hall.price,balance:p.coins});
+    return {ok:true,reason:''};
+  }
   function ydReadProfile(demo = !!window.YD.demo) {
     const key = ydOfficeKey(demo);
     if (ydProfiles.has(key)) return ydProfiles.get(key);
@@ -87,6 +246,7 @@
     const owned = Array.isArray(raw.owned) ? raw.owned : [];
     const p = {
       persistent, coins: ydNat(raw.coins),
+      collection:ydEmptyCollection(), collectionImported:raw.collectionImported === true,
       // Local weekly rewards are separate from verified native purchases.
       earnedRubies: ydNat(raw.earnedRubies), bonusDay: ydNat(raw.bonusDay),
       daily: ydReadBoard(raw.daily,'daily'), weekly: ydReadBoard(raw.weekly,'weekly'),
@@ -97,6 +257,8 @@
       receipts: Array.isArray(raw.receipts) ? raw.receipts.filter(r =>
         typeof r?.id === 'string' && ydNat(r.wave) > 0 && ydNat(r.total) === r.total).slice(-32) : []
     };
+    p.halls=ydBuiltHalls(raw.halls,p.owned);
+    ydMergeCollection(p.collection,raw.collection);
     ydProfileSource.set(p, data);
     ydProfiles.set(key, p);
     return p;
@@ -115,9 +277,9 @@
     else if (ydProfiles.get(e.key)?.persistent) ydProfiles.delete(e.key);
   });
   function ydProgress() {
-    const {coins, earnedRubies, owned, bestWave, wins, runs, waves, persistent} = ydReadProfile();
+    const {coins, earnedRubies, owned, halls, bestWave, wins, runs, waves, persistent} = ydReadProfile();
     const premium = earnedRubies + (typeof ydServices !== 'undefined' ? ydServices.wallet().rubies : 0);
-    return {coins, premium, earnedRubies, bestWave, wins, runs, waves, persistent, owned: owned.slice()};
+    return {coins, premium, earnedRubies, bestWave, wins, runs, waves, persistent, halls:halls.slice(), owned: owned.slice()};
   }
   function ydOwned(id) { return ydReadProfile().owned.includes(id); }
   function ydQuests(p, demo) {
@@ -295,14 +457,15 @@
     const p = ydReadProfile();
     if (ydRotateBoards(p)) ydSaveProfile(p,!!window.YD.demo);
     const projects = YD_STOCK.map(o => ({...o, owned: p.owned.includes(o.id)}));
-    const catalog = projects.filter(o => ydOfferable(o.id, p.owned))
+    const catalog = projects.filter(o => p.halls.includes(ydProjectHall(o.id).theme) && ydOfferable(o.id, p.owned))
       .sort((a,b) => a.price - b.price);
     return {...ydProgress(), projects, catalog, total:YD_STOCK.length, quests:ydQuests(p,!!window.YD.demo),
       daily:ydBoard(p,'daily'), weekly:ydBoard(p,'weekly'), bonusClaimed:p.bonusDay===p.weekly.day};
   }
   function ydBuy(id) {
     if (userStarted && run && !run.over) return {ok:false,reason:L('Zakupy dopiero między rozgrywkami.', 'Buy between runs.')};
-    const p = ydReadProfile(), item = YD_STOCK.find(o => o.id === id);
+    const p = ydAlbumOwner(!!window.YD.demo), item = YD_STOCK.find(o => o.id === id);
+    if (item && !p.halls.includes(ydProjectHall(id).theme)) return {ok:false,reason:L('Najpierw zbuduj salę.','Build the room first.')};
     if (!item || !ydOfferable(id, p.owned)) return {ok:false,reason:L('Niedostępne.', 'Unavailable.')};
     if (p.owned.includes(id)) return {ok:false,reason:L('Już masz ten projekt.', 'Already owned.')};
     if (p.coins < item.price) return {ok:false,reason:L('Za mało koron.', 'Not enough Crowns.')};
@@ -315,6 +478,7 @@
   const YD_KEEP_BONUS = 5;
   function ydRecordWave() {
     const p = ydReadProfile(run.yd.demo);
+    ydMergeCollection(p.collection,run);
     // A kill/reload between the profile commit and saving the wave summary
     // must not pay twice, even if the player bought a permit after that wave.
     const receipt = p.receipts.find(r => r.id === run.id);
@@ -332,7 +496,7 @@
     }
     p.kills += ydNat(fl.stats.kills);
     p.fled += ydNat(fl.stats.scared);
-    // The first completed wave always pays enough for a new trap or monster.
+    // Credit the first attempt even if its first raid fails.
     const first = p.runs === 1 && run.wave === 1;
     let earned = (held || first) ? 3 : 0;
     if (held && run.yd.difficulty === 'hard') earned++;

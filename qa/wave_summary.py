@@ -16,6 +16,13 @@ install = """window.completeWave = () => {
   if(fl.ending===null) throw Error('raid timeout');
   finishWave();
 };
+window.scoutFixture = (tutorial=false) => {
+  run.tutorial=tutorial;
+  run.next[0].boss='champion';
+  run.next[0].fog=false;
+  return run.next.length;
+};
+window.summaryState = () => [fl.phase,run.wave,modalKind,modalQueue.map(m=>m.type)];
 window.waveCase = (which) => {
   const boss = which === 'victory', end = which === 'lost';
   run.wave = boss ? RUN_WAVES : 4;
@@ -66,10 +73,6 @@ layout = """()=>{
    if(!node.closest('#card')||!node.clientWidth) continue;
    if(node.scrollWidth>node.clientWidth+2||(!node.matches('.flist')&&node.scrollHeight>node.clientHeight+2))
      bad.push([node.id||node.className,node.scrollWidth-node.clientWidth,node.scrollHeight-node.clientHeight]);
-   if(node.matches('.flist')) {
-     const next=node.querySelector('.nextp');
-     if(next&&next.nextElementSibling&&next.querySelector('.nplist').getBoundingClientRect().bottom>next.nextElementSibling.getBoundingClientRect().top+1)bad.push(['next','roster overlap']);
-   }
    if(!node.matches('button')||node.closest('.flist'))continue;
    const r=node.getBoundingClientRect();
    if(!node.contains(document.elementFromPoint(r.left+r.width*.5,r.top+r.height*.5)))bad.push([node.id,'covered']);
@@ -115,25 +118,55 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         p.wait_for_timeout(950)
         verify('normal')
         click('#wave-details')
-        for tab in ['ledger','next','heroes','items','nums']:
+        for tab in ['ledger','heroes','items','nums']:
             click('#wtab-'+tab)
             verify(tab,False)
+        assert not p.locator('#wtab-next').count()
+        click('#wtab-scout')
+        assert p.locator('.scout-head h2').inner_text().endswith('2/10')
+        click('.scout-unit:first-child')
+        click('#yd-hero-close')
+        assert p.locator('.scout').is_visible()
+        p.keyboard.press('Escape')
+        assert p.locator('#wtab-nums.on').count()==1
         click('#wave-details')
+        p.evaluate('scoutFixture(true)')
         click('#wave-forecast')
-        assert p.locator('#wtab-next.on').count()==1
-        click('#wave-details')
+        assert p.locator('#news-close').inner_text().lower()==('wróć' if lang=='pl' else 'back')
+        click('#news-close')
+        assert p.evaluate('summaryState()')==['summary',1,'wave',[]]
+        p.evaluate('scoutFixture(false)')
         for mode in ['thief','lost','victory','purse']:
             p.evaluate('mode=>waveCase(mode)',mode)
             p.wait_for_timeout(350)
             verify(mode,mode in ['thief','victory'])
+            if mode in ['lost','victory']:
+                click('#wave-forecast')
+                assert p.locator('#wtab-ledger.on').count()==1
+                assert not p.locator('#wtab-scout,.scout').count()
+                click('#wave-details')
             if mode=='victory':
                 assert p.locator('#vic-end').count() and p.locator('#vic-continue').count()
                 assert '+5' in p.locator('.ws-tale b').inner_text()
             else:
                 assert p.locator('#wave-purse-loss').inner_text()=='−7'
                 assert p.locator('#wave-mine').inner_text()=='+0'
-        click('#wave-next')
+        p.set_viewport_size(dict(width=390,height=844))
+        count=p.evaluate('scoutFixture()')
+        click('#wave-forecast')
+        assert p.locator('.scout-head h2').inner_text().endswith('5/10')
+        assert p.locator('.scout-unit').count()==count and p.locator('.bossbox').count()==1
+        assert p.evaluate('summaryState()')==['summary',4,'news',[]]
+        if OUT and lang=='pl':
+            p.wait_for_timeout(450)
+            p.screenshot(path=str(Path(OUT)/'scout133.png'))
+        click('#scout-dismiss')
+        assert p.locator('#wave-history').is_visible()
+        click('#wave-forecast')
+        click('#news-close')
         p.locator('#shop-close').wait_for()
+        state=p.evaluate('summaryState()')
+        assert state[:3]==['build',5,'shop'] and not {'shop','news'}.intersection(state[3]),state
         p.close()
         print('Checked wave summary',lang,flush=True)
     browser.close()

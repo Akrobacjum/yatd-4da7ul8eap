@@ -29,6 +29,16 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   if p.locator('#yd-skip-intro').count():p.locator('#yd-skip-intro').click()
   p.locator('#of-study').click();p.locator('#yd-setup').click();p.locator('#yd-begin').click()
   p.evaluate('cardsQA.arrange(5)');p.wait_for_timeout(500)
+  # Switching between tabs without a filter row must leave the map in place.
+  # The panel and each tab button keep the same height, even with a full hand.
+  geometry="""() => ['#tray','#drawer','#stage','#tab-deck','#tab-loot'].map(q=>
+      document.querySelector(q).getBoundingClientRect().height)"""
+  base=p.evaluate(geometry)
+  assert base[-1]==base[-2],(w,base)
+  p.locator('#tab-loot').click()
+  assert p.evaluate(geometry)==base,(w,base,p.evaluate(geometry))
+  p.locator('#tab-deck').click()
+  p.wait_for_timeout(150)
   test="""()=>{
      const r=(x)=>x.getBoundingClientRect();
      const errs=[];
@@ -59,6 +69,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.locator('#tab-traps').click();assert not p.locator('.yd-rack').count()
   p.locator('#tab-deck').click();p.evaluate('cardsQA.arrange(12,12)');p.wait_for_timeout(220)
   assert p.evaluate(test)==[],('large',w,p.evaluate(test))
+  assert p.evaluate(geometry)==base,(w,base,p.evaluate(geometry))
   assert not errors,errors
   print(w,'deck PASS hand, inspect, swap, capacity',flush=True)
   p.close()

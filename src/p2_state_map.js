@@ -380,7 +380,7 @@
       if (t === FLOOR || (doorsToo && t === DOOR)) out.push([tx, ty]);
     };
     switch (it.type) {
-      case 'spikes': case 'gate': case 'trapdoor': case 'cage': case 'decoy': out.push([x, y]); break;
+      case 'spikes': case 'gate': case 'returngate': case 'alarmplate': case 'trapdoor': case 'cage': case 'decoy': out.push([x, y]); break;
       case 'web': for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) addIf(x + dx, y + dy, true); break;
       case 'arrows': case 'eyes':   // eyes: the same line of sight as an arrow
         wallDirs(x, y).forEach(d => {
@@ -422,14 +422,14 @@
       case 'mimic': DIRS8.forEach(d => addIf(x + d[0], y + d[1], true)); break;
       case 'goblin': case 'ogre': case 'spider': for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) addIf(x + dx, y + dy, true); break;
       case 'archer': roomTilesNear(x, y, 4, roomOf(x, y)).forEach(t => out.push(t)); break;
-      case 'shaman': case 'ghost': roomTilesNear(x, y, 99, roomOf(x, y)).forEach(t => out.push(t)); break;
+      case 'bellkeeper': case 'shaman': case 'ghost': roomTilesNear(x, y, 99, roomOf(x, y)).forEach(t => out.push(t)); break;
       // 1.26: the new traps and monsters
       case 'snare': case 'falsedoor': case 'tar': out.push([x, y]); if (it.type !== 'snare') { const dd = fl.doors.get(key(x, y)); if (dd) DIRS.forEach(d => { if (walkable(x + d[0], y + d[1])) out.push([x + d[0], y + d[1]]); }); } break;
       case 'pendulum': wallDirs(x, y).forEach(d => { const px = d[1], py = d[0]; for (let k = 1; k <= 4; k++) for (let p = -1; p <= 1; p++) { const tx = x + d[0] * k + px * p, ty = y + d[1] * k + py * p; if (walkable(tx, ty)) out.push([tx, ty]); } }); break;
       case 'miasma': case 'oilslick': case 'bell': for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) addIf(x + dx, y + dy, true); break;
       case 'bolt': { const d = wallDirs(x, y)[0]; if (!d) break; roomTilesNear(x, y, 3, roomOf(x + d[0], y + d[1])).forEach(t => out.push(t)); break; }
       case 'flood': roomTilesNear(x, y, 99, roomOf(x, y)).forEach(t => out.push(t)); break;
-      case 'skeleton': case 'zombie': case 'hound': case 'sapper': case 'warlord': case 'rats': case 'demon': for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) addIf(x + dx, y + dy, true); break;
+      case 'skeleton': case 'zombie': case 'tracker': case 'hound': case 'sapper': case 'warlord': case 'rats': case 'demon': for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) addIf(x + dx, y + dy, true); break;
       case 'lich': roomTilesNear(x, y, 2, roomOf(x, y)).forEach(t => out.push(t)); break;
       case 'imp': case 'siren': { const gx = it.gx !== undefined ? it.gx : x + 0.5, gy = it.gy !== undefined ? it.gy : y + 0.5; roomTilesNear(Math.floor(gx), Math.floor(gy), it.type === 'siren' ? 4 : 2, roomOf(x, y)).forEach(t => out.push(t)); break; }
     }

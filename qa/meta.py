@@ -63,7 +63,9 @@ env = '''
     }
     assert(run.over && run.demoDone && run.wave===5 && run.result==='demo' && !run.won && !loadSave(), 'demo stop');
     assert(ydProgress().wins===0 && ydProgress().coins===32+rotating() && ydProgress().bestWave===5, 'demo accounting');
-    assert(ydBuy('web').ok && !ydBuy('web').ok && ydProgress().coins===27+rotating(), 'purchase deducted twice');
+    assert(ydBuy('web').ok && !ydBuy('web').ok && ydProgress().coins===19+rotating(), 'purchase deducted twice');
+    // Subsequent purchases assume a returning office with additional earnings.
+    ydReadProfile().coins+=60;
     assert(catalog().some(o=>o.id==='k_spider') && ydBuy('k_spider').ok, 'lair not offered');
     ydProfiles.clear();
     assert(ydOwned('web') && ydOwned('k_spider'),'purchase not saved');
@@ -121,7 +123,9 @@ env = '''
     assert(new Set(YD_STOCK.map(o=>o.id)).size===all && all===ydStore().total, 'catalog duplicates');
     assert(YD_STOCK.every(o=>o.name && o.desc && Number.isSafeInteger(o.price)), 'bad catalog data');
     // Purchase each remaining item, including all newly visible lairs.
-    ydReadProfile().coins=price;
+    const permits=ydHallPlans.filter(h=>h.price>0&&h.wing!=='club'&&!ydReadProfile().halls.includes(h.theme));
+    ydReadProfile().coins=price+permits.reduce((v,p)=>v+p.price,0);
+    for(const h of permits)assert(ydBuyHall(h.theme).ok,'buy room '+h.theme);
     for(let i=0;i<all;i++) {
       const item=catalog().find(o=>!o.owned);
       if (!item) break;
@@ -133,7 +137,7 @@ env = '''
     try {
       Object.assign(window.YD,{demo:true});
       Storage.prototype.setItem=()=>{throw new Error('test storage quota')};
-      ydReadProfile().coins=5;
+      ydReadProfile().halls.push('mirrors');ydReadProfile().coins=10;
       assert(ydBuy('portrait').ok && !ydStore().persistent && ydOwned('portrait'), 'in-memory fallback');
     } finally { Storage.prototype.setItem=setItem; window.YD.demo=false; }
     return {diff,all,price};

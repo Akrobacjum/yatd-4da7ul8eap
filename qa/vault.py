@@ -67,7 +67,7 @@ TEST = """
 """
 GEOMETRY = """() => {
   const issues=[];
-  for(const node of document.querySelectorAll('.vault,.vault-main,.vault-copy,.vault h2,.vault-track,.vault button')){
+  for(const node of document.querySelectorAll('.vault,.vault-main,.vault-copy,.vault h2,.vault button,.vault-reward,.vault-tiers,.vault-rewards,.vault-rail,.vault-offers,.vault-heading,.vault-token,.vault-casket')){
     const r=node.getBoundingClientRect();
     if(r.left<0||r.right>innerWidth+1||r.top<0||r.bottom>innerHeight+1||node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1)
       issues.push([node.id||node.className,node.scrollWidth,node.clientWidth,node.scrollHeight,node.clientHeight]);
@@ -102,6 +102,8 @@ def test():
             tap('vault-review')
             tap('vault-confirm')
             page.wait_for_function('mint.wallet()[0]===1')
+            saved=page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1'))")
+            assert (saved['earnedRubies'],saved['coins'])==(1,49)
             page.reload()
             assert page.evaluate('mint.wallet()')==[1,49]
             page.evaluate("mint.open()")
@@ -115,9 +117,27 @@ def test():
                     if mode in ['pass','store']:
                         assert page.locator('.vault-locked').is_visible()
                         assert page.locator('.vault-footer button').count()==1
+                        art=page.locator('.vault-main canvas')
+                        assert art.evaluate_all("""all=>all.every(c=>{
+                           const r=c.getBoundingClientRect();
+                           return Math.min(r.width,r.height)>24;
+                        }) && new Set(all.map(c=>c.toDataURL())).size===all.length"""), (lang,w,mode)
                         if mode=='pass':
+                            assert art.count()==12
+                            assert page.locator('.vault-tier:has(.free canvas):has(.plus canvas)').count()==6
+                            assert page.locator('#vault-tier-1[aria-pressed=true]').count()==1
+                            a=page.locator('.vault-reward.free').first.bounding_box()
+                            z=page.locator('.vault-reward.plus').first.bounding_box()
+                            assert (a['x']+a['width']<z['x'] if w<h else a['y']+a['height']<z['y'])
                             tap('vault-tier-6')
-                            assert page.locator('.vault-rewards strong').last.inner_text()==('Strój Złodupca' if lang=='pl' else 'Overlord outfit')
+                            assert page.locator('#vault-tier-6[aria-pressed=true]').count()==1
+                            assert '600' in page.locator('.vault-rewards span').inner_text()
+                            assert page.locator('.vault-rewards strong').last.text_content()==('Strój Złodupca' if lang=='pl' else 'Overlord outfit')
+                        else:
+                            assert art.count()==4
+                            assert page.locator('.vault-pack:disabled').count()==4
+                            assert page.locator('#vault-no-ads').is_disabled()
+                            assert page.locator('.vault-pack .of-gem').all_text_contents()==['+5','+15','+40','5']
                         assert page.evaluate('mint.wallet()')==[1,49]
                     if os.environ.get('VAULT_SHOTS') and lang=='pl':
                         page.screenshot(path=f'/tmp/mint-{w}-{mode}.png')
@@ -134,7 +154,7 @@ def test():
             assert not errors,errors
             page.close()
         assert not issues,issues
-        print('PASS weekly earnings, atomic exchange, store and pass locks, event rollover, 64 layouts.')
+        print('PASS weekly earnings, atomic exchange, 16 illustrations, preview locks, tier selection, event rollover, 64 layouts.')
         b.close()
 
 if __name__=='__main__':test()

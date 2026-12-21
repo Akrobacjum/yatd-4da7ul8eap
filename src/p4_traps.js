@@ -83,6 +83,7 @@
   }
   function disarmSpots(it) {
     const x = it.x, y = it.y;
+    if (it.type === 'alarmplate' || it.type === 'returngate') return [[x, y]];
     if (it.type === 'spikes' || it.type === 'web' || it.type === 'gate' || it.type === 'trapdoor' || it.type === 'cage' || it.type === 'bones' || it.type === 'creak' || it.type === 'snare' || it.type === 'falsedoor' || it.type === 'tar') return [[x, y]];
     if (WALL_TRAP[it.type]) return wallDirs(x, y).map(d => [x + d[0], y + d[1]]);
     return DIRS.map(d => [x + d[0], y + d[1]]).filter(t => walkable(t[0], t[1]));
@@ -102,14 +103,16 @@
   const lvlPow = it => { const f = (mods.fuseLv && mods.fuseLv[it.type]) || 0, L = it.lvl || 1; return TRAPS[it.type] ? lvlAt(LVL_POW, L + f) : f ? lvlAt(LVL_MON, L + f) / LVL_MON[L] : 1; };   // monsters grow through HP and power instead; 1.24: a fused ★ card for it: one level more
   // Setting a hero on fire; with Pożoga the flames jump to the heroes right next to him (one hop).
   function ignite(h, by, dur) {
+    if (statusOn(h, 'wet')) return false;
     h.burnUntil = Math.max(h.burnUntil, fl.time + (dur || 3)); h.burnBy = by;
-    if (!mods.wildfire) return;
+    if (!mods.wildfire) return true;
     const p = heroPos(h), R = 1 + 0.5 * mods.wildfire;
     alive().forEach(o => {
-      if (o === h || fl.time < o.burnUntil) return;
+      if (o === h || fl.time < o.burnUntil || statusOn(o, 'wet')) return;
       const q = heroPos(o);
       if (Math.hypot(p.x - q.x, p.y - q.y) <= R) { o.burnUntil = fl.time + (dur || 3); o.burnBy = by; floatHero(o, L('Pożoga!', 'Wildfire!'), '#ff9a3c', 13, -0.6); fl.stats.wildfire = (fl.stats.wildfire || 0) + 1; }
     });
+    return true;
   }
   // Mechanizm samobójczy: the trap being taken apart fires in the face of whoever is doing it.
   function rigged(it) {
@@ -136,18 +139,21 @@
   function fireRaw(it, pw, opt) {
     pw = pw || 1; opt = opt || {};
     if (!fl || fl.phase !== 'raid' || !ACTIVE[it.type] || it.disabled || (it.cd > 0 && !opt.echo) || it.jamUntil > fl.time || (MONSTERS[it.type] && it.hp <= 0)) return false;
+    // Neither decoys nor echoes can drop a return gate before the carrier has passed.
+    const carrier = it.type === 'returngate' && ydReturnTarget(it, opt.lock);
+    if (it.type === 'returngate' && !carrier) return false;
     const basePw = pw, boost = trapBoost(it), s0 = fl.prov || 0, k0 = fl.stats.kills;   // 1.16.1: s0 counts what this firing is worth (fl.score only moves when a chain is cashed in, so a card nearly always said 0)
     if (calmReady(it) && !opt.echo) floatTile(it.x, it.y, L('Cisza przed burzą ×', 'Calm before the storm ×') + fmt2(1 + mods.calmStorm).replace(/[.,]00$/, ''), '#ffd27a', 13, -1.4);
-    pw *= boost * lvlPow(it) * kindPow(it) * mods.pactPower * skullK(it) * famK(it.type) * omenPow(it);   // upgrade level, 1.15: its komnata, and Krwawa umowa; 1.18: Mur z czaszek; 1.26: Runa rodu, omen
+    pw *= boost * ydAlarmPower(it) * lvlPow(it) * kindPow(it) * mods.pactPower * skullK(it) * famK(it.type) * omenPow(it);   // upgrade level, 1.15: its komnata, and Krwawa umowa; 1.18: Mur z czaszek; 1.26: Runa rodu, omen
     if (TRAPS[it.type]) fl.fireN = (fl.fireN || 0) + 1;
     if (it.quick && !opt.echo) { it.quick = false; pw *= 1.5; floatTile(it.x, it.y, L('Szybki montaż ×1,5', 'Quick Assembly ×1.5'), '#ffd27a', 13, -1.2); }   // 1.18 Szybki montaż: built during the wave, its first shot +50%
     if (TRAPS[it.type]) it.lastFire = fl.time;
     // Echo mechanizmów: every k-th trap firing goes off a second time a moment later
-    if (mods.echoFire && TRAPS[it.type] && !opt.echo && !opt.choir) {
+    if (mods.echoFire && TRAPS[it.type] && it.type !== 'returngate' && !opt.echo && !opt.choir) {
       fl.trapFires = (fl.trapFires || 0) + 1;
       if (fl.trapFires % Math.max(2, 6 - mods.echoFire) === 0 && it.type !== 'powder') (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw });
     }
-    if (mods.heartEcho && TRAPS[it.type] && !opt.echo && !opt.choir && it.type !== 'powder' && fl.heartEchoW !== run.wave && heartFedNow()) { fl.heartEchoW = run.wave; (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw }); floatTile(it.x, it.y, L('Echo serca!', "Heart's Echo!"), '#ff9aa4', 14, -1.3); }   // 1.26
+    if (mods.heartEcho && TRAPS[it.type] && !opt.echo && !opt.choir && it.type !== 'powder' && it.type !== 'returngate' && fl.heartEchoW !== run.wave && heartFedNow()) { fl.heartEchoW = run.wave; (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw }); floatTile(it.x, it.y, L('Echo serca!', "Heart's Echo!"), '#ff9aa4', 14, -1.3); }   // 1.26
     const chorus = [];
     // combo: a different trap within the window (on the combo clock, which waits while the party walks through empty rooms)
     if (fl.cclock - fl.lastTrapC < (fl.comboWinNow || S.comboWin)) { if ((fl.lastTrapType !== it.type || isRt(slotRoom(it.type, it.x, it.y), 'gears') || mods.sharedMech) && fl.combo < 7) { fl.combo++; comboOrbs(it.x, it.y); } }   // 1.10: in Zębatki the same trap again counts too   // only a different type builds combo (1.10: its orbs fly to the Combo box)
@@ -171,6 +177,7 @@
     const area = areaOf(it), keys = new Set(area.map(t => key(t[0], t[1])));
     let list = heroesOn(keys);
     if (opt.lock && opt.lock.length) list = [...new Set(list.concat(opt.lock.filter(h => !h.dead && !h.fled && !h.gone && !h.fleeing)))];   // 1.09: a check's targets stay its targets
+    if (carrier) list = [carrier];
     fl.surprise = TRAPS[it.type] && !it.detected;
     sawItem(it, list);   // 1.17.1: whoever sees it go off (or gets it) remembers it
     if (TRAPS[it.type]) hearFar(it, list);   // 1.17: heard from another room
@@ -208,8 +215,8 @@
         const dur = 3 * mods.webDur * pw;
         fl.zones.push({ keys, tiles: area, until: fl.time + dur, src: it });
         list.forEach(h => {
-          h.slowUntil = fl.time + dur;
-          if (t3(it)) h.acidWebUntil = h.slowUntil;   // Kwaśna sieć
+          h.slowUntil = Math.max(h.slowUntil, fl.time + dur);
+          if (t3(it)) h.acidWebUntil = Math.max(h.acidWebUntil || -1, fl.time + dur);   // Kwaśna sieć
           if (t3B(it)) h.noItemUntil = fl.time + 4;   // 1.26 B: Kokon
           const pts = addPts(GZ.web * depthMult(h.room) * loneMult(h), 'dmgPts', h); bt('web').pts += pts;
           floatHero(h, '+' + fmtE(pts) + L(' sieć', ' web'), '#ff7a86', 14); addFear(h, 6, 'web'); hit++;
@@ -291,6 +298,21 @@
         floatTile(it.x, it.y, L('♪ Kołysanka', '♪ Lullaby'), '#e6d2ff', 14, -0.6);
         break;
       }
+      case 'alarmplate': {
+        it.cd = cdBase; it.anim = .8;
+        const h = list.find(o => o.crystal) || list[0];
+        if (h) {
+          if (t3B(it)) setStatus(h, 'marked', 6, 'alarmplate');
+          ydSignalIntruder(it, h, roomOf(it.x, it.y), t3(it) ? 2 : 1);
+          addFear(h, 5 * pw * cpow, 'alarmplate'); hit++;
+        }
+        break;
+      }
+      case 'returngate': {
+        ydCloseReturnGate(it, carrier, cdBase);
+        damage(carrier, BASE_DMG.returngate * D * pw, it, cpow); hit++;
+        break;
+      }
       case 'gate': {
         // Prototype 1.01: shut for a fixed time (power crushes harder, it does not hold longer) and the cooldown starts when it
         // opens again, so there is always a gap. Level 3 (Żelazna krata) gives 2 more closings instead of endless ones.
@@ -353,7 +375,7 @@
         const hold = mods.spiderNest ? 2 : 0;   // 1.18 Pajęcze gniazdo: a spider's web holds 2 s longer
         fl.zones.push({ keys, tiles: area, until: fl.time + 4 * pw + hold, src: it });
         fxTiles(area, '220,230,255', 0.35);
-        list.forEach(h => { h.slowUntil = fl.time + 4 * pw + hold; damage(h, 30 * D * it.power * pw, actSrc(it.type), cpow); setStatus(h, 'poison', 1, 'spider'); if (t3B(it) && !h.dead) setStatus(h, 'root', 1.5, 'spider'); hit++; });   // 1.26: the bite poisons; B: Jad paraliżujący
+        list.forEach(h => { h.slowUntil = Math.max(h.slowUntil, fl.time + 4 * pw + hold); damage(h, 30 * D * it.power * pw, actSrc(it.type), cpow); setStatus(h, 'poison', 1, 'spider'); if (t3B(it) && !h.dead) setStatus(h, 'root', 1.5, 'spider'); hit++; });   // 1.26: the bite poisons; B: Jad paraliżujący
         break;
       case 'ogre':
         it.cd = cdBase; it.anim = 0.35; shake = Math.max(shake, 0.2);
@@ -434,18 +456,39 @@
       case 'oilslick':
         it.cd = cdBase; it.anim = 0.4;
         fxTiles(area, '200,170,80', 0.5);
-        list.forEach(h => { if (setStatus(h, 'oiled', 8, 'oilslick')) { h.oilA = t3(it); h.oilSlipK = t3B(it) ? 0.5 : 0.25; } setStatus(h, 'slow', 1.5, 'oilslick'); floatHero(h, L(h.female ? 'Oblana' : 'Oblany', 'Oiled'), '#d6b25a', 12, -0.6); hit++; });
+        list.forEach(h => {
+          if (setStatus(h, 'oiled', 8, 'oilslick')) {
+            h.oilA = t3(it); h.oilSlipK = t3B(it) ? 0.5 : 0.25;
+            floatHero(h, L(h.female ? 'Oblana' : 'Oblany', 'Oiled'), '#d6b25a', 12, -0.6);
+          } else if (statusOn(h, 'wet')) floatHero(h, L('Olej spływa', 'Oil washed off'), '#9fd6ff', 12, -0.6);
+          setStatus(h, 'slow', 1.5, 'oilslick'); hit++;
+        });
         break;
       case 'bolt': {
         it.cd = cdBase; it.anim = 0.4;
         it.boltN = (it.boltN || 0) + 1;
-        const room = roomOf(area.length ? area[0][0] : it.x, area.length ? area[0][1] : it.y);
         const tgt = list.slice().sort((a, b) => Math.hypot(a.tx - it.x, a.ty - it.y) - Math.hypot(b.tx - it.x, b.ty - it.y))[0];
         if (tgt) {
           fxLine(it.x + 0.5, it.y + 0.5, heroPos(tgt).x, heroPos(tgt).y, 0.3, '170,215,255');
-          damage(tgt, 22 * D * pw, it, cpow); hit++;
+          const struck = new Set([tgt]);
+          damage(tgt, 22 * D * pw, it, cpow, struck);
           if (t3B(it) && it.boltN % 3 === 0 && !tgt.dead) { tgt.stunUntil = Math.max(tgt.stunUntil || -1, fl.time + 2); floatHero(tgt, L(tgt.female ? 'Ogłuszona!' : 'Ogłuszony!', 'Stunned!'), '#9fd6ff', 12, -0.7); }   // B: Przeciążenie
-          alive().forEach(o => { if (o === tgt || o.room !== room) return; const wet = fl.time < (o.wetUntil || -1); if (wet || (t3(it) && Math.random() < 0.5 && (o.boltHop = (o.boltHop || 0) + 1) && hit < 3)) { fxLine(heroPos(tgt).x, heroPos(tgt).y, heroPos(o).x, heroPos(o).y, 0.25, '170,215,255'); damage(o, 22 * D * pw * (wet ? 1 : 0.6), it, cpow); hit++; } });   // A: Burza
+          // Prioritize natural conductors before Storm rolls for dry targets.
+          const nearby = alive().filter(o => o.room === tgt.room && o !== tgt);
+          const jump = (o, k) => {
+            struck.add(o);
+            fxLine(heroPos(tgt).x, heroPos(tgt).y, heroPos(o).x, heroPos(o).y, 0.25, '170,215,255');
+            damage(o, 22 * D * pw * k, it, cpow, struck);
+          };
+          for (const o of nearby) if (!struck.has(o) && statusOn(o, 'wet')) jump(o, 1);
+          if (t3(it)) {
+            let extra = 0;
+            for (const o of nearby) if (!struck.has(o) && !o.dead && Math.random() < 0.5) {
+              jump(o, 0.6);
+              if (++extra === 2) break;
+            }
+          }
+          hit += struck.size;
         }
         break;
       }
@@ -453,15 +496,8 @@
         it.cd = cdBase; it.anim = 0.6;
         fxTiles(area, '90,150,230', 0.6);
         list.forEach(h => {
-          const burning = fl.time < h.burnUntil;
           setStatus(h, 'wet', 8, 'flood'); setStatus(h, 'slow', 2, 'flood'); addFear(h, 6 * pw * cpow, 'flood'); hit++;
-          if (t3B(it)) h.icyUntil = fl.time + 8;   // B: Lodowata woda
-          if (burning) {   // Para
-            reaction(h, 'steam');
-            const p = heroPos(h);
-            alive().forEach(o => { const q = heroPos(o); if (Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= 1.5) { addFear(o, 12, 'steam', 'steam'); o.blindUntil = Math.max(o.blindUntil || -1, fl.time + 3); } });
-            particles.push({ ring: true, x: p.x, y: p.y, r: 0.3, maxR: 1.7, life: 0.5, color: '#dfe8f0' });
-          }
+          if (t3B(it)) h.icyUntil = h.wetUntil;   // B: Lodowata woda
         });
         if (t3(it)) fl.zones.push({ keys, tiles: area, until: fl.time + 12, src: it });   // A: Topiel (the room slows while they are in it)
         break;
@@ -524,6 +560,27 @@
         }
         break;
       }
+      case 'bellkeeper':
+      case 'tracker': {
+        const bell = it.type === 'bellkeeper';
+        it.cd = cdBase; it.anim = bell ? .65 : .4;
+        const r = roomOf(it.x, it.y);
+        const targets = list.filter(h => roomOf(h.tx, h.ty) === r && !h.dead && !h.gone);
+        const tgt = targets.find(h => h.crystal) || targets.find(h => h.foe === it) || targets[0];
+        if (tgt) {
+          const p = heroPos(tgt);
+          if (bell) {
+            if (!it.ydMob?.rang) ydRaiseAlarm(r, tgt, 8, 1, it);
+            it.ydRingUntil = fl.time + .7;
+          }
+          fxLine(it.x + .5, it.y + .5, p.x, p.y, .26, bell ? '211,176,99' : '191,157,120');
+          if (!bell) ydCarrierContact(it, tgt);
+          damage(tgt, (bell ? 9 : 18) * D * it.power * pw, actSrc(it.type), cpow);
+          if (!bell) ydTrackerBite(it, tgt);
+          hit++;
+        }
+        break;
+      }
       case 'hound': {
         it.cd = cdBase; it.anim = 0.4;
         const r = roomOf(it.x, it.y), tgt = alive().filter(h => h.room === r && !h.gone).sort((a, b) => b.fear / b.courage - a.fear / a.courage)[0];
@@ -568,7 +625,7 @@
     fl.surprise = false;
     if (MONSTERS[it.type]) {
       const cue = it.type === 'archer' ? 'archery' : it.type === 'warlord' ? 'rally' :
-        DRIFT[it.type] || it.type === 'shaman' || it.type === 'lich' ? 'cast' :
+        DRIFT[it.type] || it.type === 'shaman' || it.type === 'lich' || it.type === 'bellkeeper' ? 'cast' :
         it.type === 'sapper' ? 'repair' : 'strike';
       tacticalCue(it, cue, .56);
     }
@@ -636,7 +693,7 @@
     fl.stats.cellDrops = (fl.stats.cellDrops || 0) + 1; tl('ce', h.id, c.x, c.y);
     fire(c, 1);
     addFear(h, 10, 'trapdoor');
-    if (mods.firepit) { ignite(h, 'trapdoor', 3 * mods.firepit); floatHero(h, L('Płonie!', 'On fire!'), '#ff9a3c', 13, -0.9); }   // Ognista otchłań
+    if (mods.firepit && ignite(h, 'trapdoor', 3 * mods.firepit)) { floatHero(h, L('Płonie!', 'On fire!'), '#ff9a3c', 13, -0.9); }   // Ognista otchłań
     return true;
   }
   function landFallen(h) {
@@ -667,7 +724,7 @@
     addFear(h, 10, 'trapdoor');
     setStatus(h, 'dazed', 3);   // 1.26 (6.1): the landing leaves him dazed (Spowolniony 3 s)
     if (h.deepFall) { h.deepFall = false; h.lost = true; h.noPathT = 0; addFear(h, 25, 'trapdoor'); floatHero(h, LL(h.female ? 'Zgubiona w ciemności' : 'Zgubiony w ciemności', 'Lost in the dark'), '#c3b2ff', 12, -0.6); }   // Bezdenny szyb
-    if (mods.firepit) { ignite(h, 'trapdoor', 3 * mods.firepit); floatHero(h, LL('Płonie!', 'On fire!'), '#ff9a3c', 13, -0.9); }   // Ognista otchłań
+    if (mods.firepit && ignite(h, 'trapdoor', 3 * mods.firepit)) { floatHero(h, LL('Płonie!', 'On fire!'), '#ff9a3c', 13, -0.9); }   // Ognista otchłań
   }
   // Cage: stuck for a while, taking extra damage. The party decides whether to come back for him.
   function cageHero(h, it, dur, fearK) {
@@ -788,7 +845,7 @@
       m.hitPoseUntil = fl.time + .72;
     }
     if (m.hp <= 0) {   // 1.26 Odrodzenie (4.7): knocked down for the rest of the wave; it stands again in the next build (+1 to the next hunger)
-      m.hp = 0; fl.stats.monstersLost++; bt(m.type).died++; tl('mn', m.type, m.x, m.y);
+      m.hp = 0; if (m.walking) ydStopGround(m); fl.stats.monstersLost++; bt(m.type).died++; tl('mn', m.type, m.x, m.y);
       if (m.temp) fl.items.delete(key(m.x, m.y)); else { m.down = true; m.downR = realNow; m.foeT = 0; if (!monsterDown(m, by)) { floatTile(m.x, m.y, L('Rozsypał się... wstanie', 'Crumbled... will rise'), '#efe6cc', 13, -0.8); } }
       if (m.grow) m.grow = 0;   // Rój szczurów: back to its base strength
       if (!m.temp) tutPop('revive');
@@ -801,7 +858,7 @@
       fl.threatDirty = true;
     }
   }
-  const monDmg = m => S.monDmg * m.power * kataK(m.type) * (mods.bonesUp && m.type === 'skeleton' && m.reN ? 1.2 : 1) * (mods.abyssPact && FAMILY_OF[m.type] === 'demons' ? 1.2 : 1) * kindPow(m) * mods.pactPower * skullK(m) * famK(m.type) * omenPow(m) * warlordK(m) * (heartFed() ? 1 + mods.heartbeat : 1) * heartK(m) * (mods.warden && roomOf(m.x, m.y) === fl.heart.room ? 1 + mods.warden : 1) *   // 1.18: Mur z czaszek; 1.26: Puls serca, Ostatni oddech, Strażnik
+  const monDmg = m => S.monDmg * ydAlarmPower(m) * m.power * kataK(m.type) * (mods.bonesUp && m.type === 'skeleton' && m.reN ? 1.2 : 1) * (mods.abyssPact && FAMILY_OF[m.type] === 'demons' ? 1.2 : 1) * kindPow(m) * mods.pactPower * skullK(m) * famK(m.type) * omenPow(m) * warlordK(m) * (heartFed() ? 1 + mods.heartbeat : 1) * heartK(m) * (mods.warden && roomOf(m.x, m.y) === fl.heart.room ? 1 + mods.warden : 1) *   // 1.18: Mur z czaszek; 1.26: Puls serca, Ostatni oddech, Strażnik
     (mods.pack && [...fl.items.values()].some(o => o !== m && MONSTERS[o.type] && o.hp > 0 && roomOf(o.x, o.y) === roomOf(m.x, m.y)) ? 1 + mods.pack : 1);   // Stado
   // v15.1: the floating monsters. The ghost follows the nearest hero, the shade the lonely one or the last in line,
   // the bats flit from one hero to another. They never block the way and nobody fights them hand to hand.
@@ -907,6 +964,7 @@
     if (n) { fl.stats.gateSplits = (fl.stats.gateSplits || 0) + 1; tl('gs', it.x, it.y, n); }
   }
   function monstersTick(dt) {
+    ydGroundTick(dt);
     fl.items.forEach(m => {
       if (!MONSTERS[m.type]) return;
       if (m.healAcc > 0 && fl.time - m.healT0 >= 1) healFlush(m);   // 1.24 (C, addendum 2): once a second
@@ -945,7 +1003,8 @@
         let d = ITEMS[m.type].melee * ydMealPower(m) * monDmg(m) * ambK * dt * houndK(m, h) * ratsK(m) * (m.type === 'demon' ? demonK(m) : 1);   // 1.26: Polowanie, a grown swarm, Pan otchłani
         const gd = h.crystal ? guardOf(h, m) : null;
         if (gd) { const k = gd.type === 'warrior' ? 0.7 : 0.5; damage(gd, d * k, m); d *= 1 - k; fl.stats.guardSoakDmg = (fl.stats.guardSoakDmg || 0) + d * k / (1 - k); }
-        damage(h, d, m); if (m.type === 'ogre' && t3(m)) addFear(h, 4 * dt, 'ogre'); if (m.type === 'hound' && t3B(m) && Math.random() < dt / 2) setStatus(h, 'burn', 3, 'hound'); if (m.type === 'rats' && t3(m) && Math.random() < dt / 2) setStatus(h, 'infected', 1, 'rats');
+        if (m.type === 'tracker') ydCarrierContact(m, h);
+        damage(h, d, m); if (m.type === 'tracker') ydTrackerBite(m, h); if (m.type === 'ogre' && t3(m)) addFear(h, 4 * dt, 'ogre'); if (m.type === 'hound' && t3B(m) && Math.random() < dt / 2) setStatus(h, 'burn', 3, 'hound'); if (m.type === 'rats' && t3(m) && Math.random() < dt / 2) setStatus(h, 'infected', 1, 'rats');
       });
       if (m.type === 'spider') {
         m.webT = (m.webT || 0) - dt;
@@ -959,7 +1018,7 @@
           }
           const hold = mods.spiderNest ? 2 : 0;   // 1.18 Pajęcze gniazdo: 3x3 without the trait (as before) and every spider's web 2 s longer
           if (mods.spiderNest || t3(m)) { const tiles = areaOf(m); fl.zones.push({ keys: new Set(tiles.map(q => key(q[0], q[1]))), tiles, until: fl.time + 3 + hold, src: m }); }
-          if (t) { t.slowUntil = fl.time + 2.5 + hold; sawAdd(t, ['web', 'spider', 'monster']); if (!t.spiderSaid) { t.spiderSaid = true; say(t, pick(SAY.spider), 2, null, 'loud'); } }
+          if (t) { t.slowUntil = Math.max(t.slowUntil, fl.time + 2.5 + hold); sawAdd(t, ['web', 'spider', 'monster']); if (!t.spiderSaid) { t.spiderSaid = true; say(t, pick(SAY.spider), 2, null, 'loud'); } }
         }
       }
       let dmgIn = 0;
@@ -1005,11 +1064,20 @@
       case 'slow': h.slowUntil = Math.max(h.slowUntil, t + dur + sh); break;
       case 'dazed': h.dazedUntil = Math.max(h.dazedUntil || -1, t + dur); h.slowUntil = Math.max(h.slowUntil, t + dur); break;
       case 'root': if (t < (h.rootImm || -1)) return false; h.rootUntil = Math.min(t + 5, Math.max(h.rootUntil || -1, t + dur + sh)); h.rootImm = h.rootUntil + 3; h.path = h.path || []; break;
-      case 'burn': if (statusOn(h, 'wet')) return false; ignite(h, src || 'fire', dur); break;
+      case 'burn': if (!ignite(h, src || 'fire', dur)) return false; break;
       case 'bleed': h.bleedUntil = Math.max(h.bleedUntil || -1, t + dur); sawNear(h, ['blood']); break;
       case 'poison': h.poison = Math.min(POISON_CAP(), (h.poison || 0) + Math.round(dur)); break;
-      case 'oiled': if (statusOn(h, 'wet')) return false; h.oilUntil = t + dur; break;
-      case 'wet': h.wetUntil = t + dur; h.oilUntil = -1; if (t < h.burnUntil) h.burnUntil = t; break;
+      case 'oiled':
+        if (statusOn(h, 'wet')) return false;
+        if (!statusOn(h, 'oiled')) clearStatus(h, 'oiled');
+        h.oilUntil = Math.max(h.oilUntil, t + dur); break;
+      case 'wet': {
+        const burning = statusOn(h, 'burn');
+        h.wetUntil = Math.max(h.wetUntil || -1, t + dur);
+        clearStatus(h, 'oiled');
+        if (burning) { clearStatus(h, 'burn'); steamCloud(h); }
+        break;
+      }
       case 'infected': h.plague = Math.min(POISON_CAP(), (h.plague || 0) + Math.round(dur)); break;
       case 'marked': h.markUntil = Math.max(h.markUntil || -1, t + dur); break;
       case 'seduced': if (h.type === 'paladin' || (h.seduceImm || -1) > t) return false; h.seduceUntil = t + dur; h.seducer = src || null; h.needPlan = true; break;
@@ -1021,9 +1089,37 @@
   }
   function clearStatus(h, k) {
     switch (k) {
-      case 'slow': h.slowUntil = fl.time; break; case 'root': h.rootUntil = fl.time; break; case 'burn': h.burnUntil = fl.time; break; case 'bleed': h.bleedUntil = fl.time; break;
-      case 'poison': h.poison = 0; break; case 'oiled': h.oilUntil = -1; break; case 'wet': h.wetUntil = -1; break; case 'infected': h.plague = 0; break;
+      case 'slow': h.slowUntil = fl.time; h.dazedUntil = -1; h.acidWebUntil = -1; break; case 'root': h.rootUntil = fl.time; h.frostUntil = -1; break; case 'burn': h.burnUntil = fl.time; break; case 'bleed': h.bleedUntil = fl.time; break;
+      case 'poison': h.poison = 0; break; case 'oiled': h.oilUntil = -1; h.oilA = false; h.oilSlipK = 0; h.oilSlipT = 0; break;
+      case 'wet': h.wetUntil = -1; h.icyUntil = -1; break; case 'infected': h.plague = 0; break;
       case 'marked': h.markUntil = -1; break; case 'seduced': h.seduceUntil = -1; h.seducer = null; break; case 'dazed': h.dazedUntil = -1; break;
+    }
+  }
+  // All splashes, including a thrown tonic, have the same ordering. Water on
+  // a flame creates steam. A flame on a wet target is simply dampened.
+  function steamCloud(h) {
+    reaction(h, 'steam');
+    const p = heroPos(h);
+    for (const o of alive()) {
+      if (o.room !== h.room) continue;
+      const q = heroPos(o);
+      if (Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) > 1.5) continue;
+      addFear(o, 12, 'steam', 'steam');
+      o.blindUntil = Math.max(o.blindUntil || -1, fl.time + 3);
+    }
+  }
+  function terrainStatus(h, room) {
+    const rt = rtOf(room), t = fl.time;
+    // No constant refresh after an antidote, shock or an about-turn at the door.
+    if (rt !== 'swamp') { if (h.swampRoom >= 0) h.swampRoom = -1; }
+    else if (h.swampRoom !== room) {
+      h.swampRoom = room;
+      if (!(h.swampReady > t) && setStatus(h, 'wet', 4, 'swamp')) h.swampReady = t + 6;
+    }
+    if (rt === 'ice' && statusOn(h, 'wet') && !rooted(h) && setStatus(h, 'root', 1.25, 'ice')) {
+      clearStatus(h, 'wet');
+      h.frostUntil = h.rootUntil;
+      reaction(h, 'frost');
     }
   }
   // the ticks: bleeding (piercing), poison and plague (2 a second a stack), burning also scares (+2 fear a second)
@@ -1033,7 +1129,7 @@
     const st = (h.poison || 0) + (h.plague || 0);
     if (st > 0) { damage(h, 2 * st * S.dmg / 0.7 * dt, POISONT); if (h.dead) return; }
     if (t < h.burnUntil) addFear(h, 2 * dt, 'fire', 'burn');
-    if (t < (h.oilUntil || -1) && h.nx !== null && !h.oilSlipT) { h.oilSlipT = t; if (Math.random() < (h.oilSlipK || 0.25)) { setStatus(h, 'root', 1, 'oil'); floatHero(h, L('Poślizg!', 'Slip!'), '#d6b25a', 12, -0.6); } }
+    if (t < (h.oilUntil || -1) && h.nx !== null && !h.oilSlipT) { h.oilSlipT = t; if (Math.random() < (h.oilSlipK || 0.25) && setStatus(h, 'root', 1, 'oil')) { floatHero(h, L('Poślizg!', 'Slip!'), '#d6b25a', 12, -0.6); } }
     if (h.nx === null) h.oilSlipT = 0;
     if (t >= (h.seduceUntil || -1) && h.seducer) seduceEnd(h);
   }
@@ -1050,26 +1146,40 @@
     burst(p.x, p.y, R.color, 14);
     addPts(0.3 * depthMult(h.room) * (1 + (mods.reactGz || 0)), 'reactPts', h);
     const by = fl.stats.reactions || (fl.stats.reactions = {}); by[k] = (by[k] || 0) + 1; fl.stats.reactN = (fl.stats.reactN || 0) + 1; tl('re', k, h.id);
-    const fid = fl.firing ? fl.firing : null;
+    // A flooded icehouse can freeze a whole party on the same step. Count
+    // each reaction, but award only one combo step for that room and tick.
+    const fid = fl.firing || (k === 'frost' ? 'frost@' + h.room : null);
     if (!fid || fl.reactFire !== fid || fl.reactFireT !== fl.time) {
       fl.reactFire = fid; fl.reactFireT = fl.time;
-      if (comboLive() || fid) { if (fl.combo < 7) { fl.combo++; comboOrbs(Math.floor(p.x), Math.floor(p.y)); } fl.lastTrapC = fl.cclock; fl.lastTrapAt = fl.time; }
+      if (comboLive() || fl.firing) { if (fl.combo < 7) { fl.combo++; comboOrbs(Math.floor(p.x), Math.floor(p.y)); } fl.lastTrapC = fl.cclock; fl.lastTrapAt = fl.time; }
       if (mods.chainReact) { fl.comboWinNow = (fl.comboWinNow || S.comboWin) + mods.chainReact; if (fl.combo < 7) fl.combo++; }
       fl.stats.maxCombo = Math.max(fl.stats.maxCombo, fl.combo);
     }
     if (!fl.reactShown) { fl.reactShown = true; tutPop('reaction'); }
   }
   // fire and shock meeting a status (damageRaw calls it with the hit's amount; returns the amount to deal)
-  function reactHit(h, amt, dtp, kind, src) {
+  function reactHit(h, amt, dtp, kind, src, struck) {
     if (kind === 'react' || !fl || fl.phase !== 'raid') return amt;
     const t = fl.time;
     if (dtp === 'fire') {
-      if (t < (h.wetUntil || -1)) { if (t < h.burnUntil) h.burnUntil = t; return amt * 0.5; }   // water: half, and the fire goes out
+      if (statusOn(h, 'wet')) {
+        clearStatus(h, 'burn');
+        if (kind === 'trap' && !(h.dampCue > t)) {
+          h.dampCue = t + 2;
+          floatHero(h, L('Ogień −50%', 'Fire −50%'), '#9fd6ff', 12, -.65);
+        }
+        return amt * 0.5;
+      }
       if (t < (h.oilUntil || -1)) {   // Pożar
-        h.oilUntil = -1; amt *= REACT_K;
-        const p = heroPos(h); setTimeoutGame(() => { if (!h.dead) h.burnUntil = fl.time + Math.max(6, 2 * Math.max(0, h.burnUntil - fl.time)); });   // 1.26.1: twice as long (at least 6 s)
+        clearStatus(h, 'oiled'); amt *= REACT_K;
+        const p = heroPos(h), wave = fl;
+        // Set the base burn immediately, before a second trap or a tonic can
+        // put it out. A queued extension must never resurrect that flame.
+        if (!statusOn(h, 'burn')) h.burnBy = 'fire';
+        h.burnUntil = Math.max(h.burnUntil, t + 3);
+        setTimeoutGame(() => { if (fl === wave && !h.dead && !statusOn(h, 'wet') && statusOn(h, 'burn')) h.burnUntil = fl.time + Math.max(6, 2 * (h.burnUntil - fl.time)); });   // 1.26.1: twice as long (at least 6 s)
         reaction(h, 'blaze');
-        alive().forEach(o => { if (o === h || !(fl.time < (o.oilUntil || -1))) return; const q = heroPos(o); if (Math.hypot(q.x - p.x, q.y - p.y) <= 1.5) { o.oilUntil = -1; ignite(o, 'fire', 4); floatHero(o, L('Pożar!', 'Ablaze!'), '#ff7a2a', 13, -0.6); } });
+        alive().forEach(o => { if (o === h || !(fl.time < (o.oilUntil || -1))) return; const q = heroPos(o); if (Math.hypot(q.x - p.x, q.y - p.y) <= 1.5) { clearStatus(o, 'oiled'); ignite(o, 'fire', 4); floatHero(o, L('Pożar!', 'Ablaze!'), '#ff7a2a', 13, -0.6); } });
         return amt;
       }
       if ((h.poison || 0) >= 2) {   // Detonacja
@@ -1082,10 +1192,17 @@
       }
     }
     if (dtp === 'shock' && t < (h.wetUntil || -1)) {   // Porażenie
-      h.wetUntil = -1; amt *= REACT_K; h.stunUntil = Math.max(h.stunUntil || -1, t + 0.5);
+      clearStatus(h, 'wet'); amt *= REACT_K; h.stunUntil = Math.max(h.stunUntil || -1, t + 0.5);
       reaction(h, 'shock');
-      const room = h.room, cond = mods.conduct ? o => fl.time < o.slowUntil : () => false;
-      alive().forEach(o => { if (o === h || o.room !== room || !(fl.time < (o.wetUntil || -1) || cond(o))) return; o.wetUntil = -1; o.stunUntil = Math.max(o.stunUntil || -1, fl.time + 0.5); damage(o, amt * 0.6, { kind: 'react', dtp: 'shock', type: 'shock' }); fxLine(heroPos(h).x, heroPos(h).y, heroPos(o).x, heroPos(o).y, 0.25, '160,210,255'); });
+      for (const o of alive()) {
+        if (o === h || o.room !== h.room || struck?.has(o)) continue;
+        if (!statusOn(o, 'wet') && !(mods.conduct && statusOn(o, 'slow'))) continue;
+        struck?.add(o);
+        clearStatus(o, 'wet');
+        o.stunUntil = Math.max(o.stunUntil || -1, t + 0.5);
+        damage(o, amt * 0.6, { kind: 'react', dtp: 'shock', type: 'shock' });
+        fxLine(heroPos(h).x, heroPos(h).y, heroPos(o).x, heroPos(o).y, 0.25, '160,210,255');
+      }
       return amt;
     }
     return amt;
@@ -1126,40 +1243,7 @@
     if (!mods.plagueAir) return; fl.plagueT = (fl.plagueT || 0) + dt; if (fl.plagueT < 3) return; fl.plagueT = 0;
     const sick = alive().filter(h => h.plague > 0); sick.forEach(h => alive().forEach(o => { if (o !== h && hdist(o, h) <= 1.5 && setStatus(o, 'infected', 1, 'plague')) fl.stats.plagueJumps = (fl.stats.plagueJumps || 0) + 1; }));
   }
-  // 1.26.1 Ogar: with nobody in its room it smells a bleeding hero in a room next door and runs to him (a short way, 8 s at most);
-  // it stays there for the wave and goes back home in the next build (setupFl)
-  function houndTrack(m, room, dt) {
-    if (m.walking) {
-      const H = m.hunt, tg = H && byId(H.id), stop = () => { m.walking = false; m.hunt = null; m.gx = m.x + 0.5; m.gy = m.y + 0.5; };
-      if (!tg || tg.dead || tg.fled || tg.gone || fl.time > H.until || !H.path.length) { stop(); return; }
-      const w = H.path[0], tx = w[0] + 0.5, ty = w[1] + 0.5, dx = tx - m.gx, dy = ty - m.gy, d = Math.hypot(dx, dy), sp = 2.6 * dt;
-      if (d <= sp) { m.gx = tx; m.gy = ty; H.path.shift(); } else { m.gx += dx / d * sp; m.gy += dy / d * sp; }
-      if (!H.path.length) {
-        const fx = w[0], fy = w[1];
-        setTimeoutGame(() => {
-          if (fl.items.get(key(m.x, m.y)) !== m || fl.items.has(key(fx, fy)) || !walkable(fx, fy)) { stop(); return; }
-          if (m.homeX == null) { m.homeX = m.x; m.homeY = m.y; }
-          fl.items.delete(key(m.x, m.y)); m.x = fx; m.y = fy; fl.items.set(key(fx, fy), m); stop(); fl.threatDirty = true;
-          fl.stats.houndTrack = (fl.stats.houndTrack || 0) + 1; floatTile(fx, fy, L('Ogar na tropie!', 'On the trail!'), '#ff7a5a', 13, -0.9);
-        });
-      }
-      return;
-    }
-    if ((m.huntCd || 0) > fl.time) return; m.huntCd = fl.time + 1;
-    if (alive().some(h => h.room === room && !h.gone)) return;
-    const nb = nbrRooms(room), tg = alive().find(h => statusOn(h, 'bleed') && !h.gone && h.room !== room && nb.includes(h.room) && Math.hypot(h.tx - m.x, h.ty - m.y) <= 9);
-    if (!tg) return;
-    const c = DIRS8.map(d => [tg.tx + d[0], tg.ty + d[1]]).filter(t => roomOf(t[0], t[1]) === tg.room && walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && slotOf(t[0], t[1]) === 'floor');
-    if (!c.length) return;
-    const b = bfs(m.x, m.y, { noDanger: true }); let best = -1, bd = 1e9;
-    c.forEach(t => { const i = t[1] * WW + t[0]; if (b.dist[i] > 0 && b.dist[i] < bd) { bd = b.dist[i]; best = i; } });
-    if (best < 0 || bd > 16) return;
-    const path = pathFrom(b, best); if (!path.length) return;
-    m.walking = true; m.gx = m.x + 0.5; m.gy = m.y + 0.5; m.hunt = { id: tg.id, until: fl.time + 8, path };
-    floatTile(m.x, m.y, L('Ogar węszy krew!', 'Smells blood!'), '#ff7a5a', 13, -0.9);
-  }
   function newMonsterTick(m, room, dt) {
-    if (m.type === 'hound') houndTrack(m, room, dt);
     if (m.type === 'zombie') {   // Zaraza: a stack of plague every 1,5 s on whoever fights it
       m.plT = (m.plT || 0) + dt;
       if (m.plT >= 1.5) { m.plT = 0; fl.heroes.forEach(h => { if (!h.dead && !h.fled && h.state === 'fight' && h.foe === m) setStatus(h, 'infected', 1, 'zombie'); }); }
@@ -1182,7 +1266,7 @@
     if (m.type === 'zombie' && t3B(m)) fl.heroes.forEach(h => { if (!h.dead && !h.fled && h.state === 'fight' && h.foe === m) setStatus(h, 'poison', 3, 'zombie'); });   // B: Gnijące mięso
     if (m.type === 'rats' && t3B(m) && !m.temp) {   // B: Nora: two small swarms for the rest of the wave
       const R = fl.rooms[roomOf(m.x, m.y)]; let n = 0;
-      if (R) R.tiles.filter(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && slotOf(t[0], t[1]) === 'floor').slice(0, 6).sort(() => Math.random() - 0.5).forEach(t => { if (n >= 2) return; n++; fl.items.set(key(t[0], t[1]), { type: 'rats', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp: 35, max: 35, power: 1, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true }); });
+      if (R) R.tiles.filter(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && !ydFloorBusy(t[0], t[1]) && slotOf(t[0], t[1]) === 'floor').slice(0, 6).sort(() => Math.random() - 0.5).forEach(t => { if (n >= 2) return; n++; fl.items.set(key(t[0], t[1]), { type: 'rats', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp: 35, max: 35, power: 1, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true }); });
       if (n) floatTile(m.x, m.y, L('Rój się dzieli!', 'The swarm splits!'), '#9a8a70', 13, -0.9);
     }
     if (m.type === 'goblin') fl.items.forEach(w => { if (w.type === 'warlord' && w.hp > 0 && roomOf(w.x, w.y) === roomOf(m.x, m.y)) { w.furyUntil = fl.time + 6; tacticalCue(w, 'rally', 1); } });   // the warlord's band goes berserk

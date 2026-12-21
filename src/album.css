@@ -1,0 +1,70 @@
+#overlay.home #card.card[data-page=album]{
+  padding:var(--safe-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;background:#07080d
+}
+#card .yd-pane.album{
+  width:min(1472px,100%);height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+  border:none;box-shadow:none;background:#12131c;color:#e5d8c2;padding:0;gap:0;overflow:hidden;font:18px/1.1 var(--font-body)
+}
+.al-head,.al-tabs,.al-footer{display:flex;align-items:center}
+.al-head{gap:9px;padding:12px clamp(10px,2vw,28px);background:linear-gradient(115deg,#302331,#1b1922 60%);border-bottom:1px solid #73573d}
+.al-book{display:flex;width:clamp(34px,6vh,52px)}
+#card .al-head h2,#card .al-copy h3{margin:0;padding:0;font:650 clamp(25px,min(7.7vw,5vh),42px)/1.4 var(--font-display);color:#ffe0ad;text-align:left}
+.al-tally{margin-left:auto;white-space:nowrap;font:22px/1 var(--font-num);color:#ffdc91;min-width:80px;text-align:right}
+.al-tally:after{content:'';display:block;margin-top:5px;height:4px;background:linear-gradient(90deg,#efb45e var(--collection),#655041 var(--collection))}
+.al-tabs{border-bottom:1px solid #4f4036}
+#card .al-tabs button{
+  flex:1 1 0;min-width:0;min-height:54px;padding:4px 0;line-height:1;font-size:clamp(14px,4.35vw,19px);
+  color:#d5c8bb;background:#191923;border:none;border-right:1px solid #39333a;border-radius:0
+}
+#card .al-tabs button:last-child{flex-grow:1.35}
+.al-tabs button span{display:block;color:#afa7ab;font:17px/1.1 var(--font-num);margin-top:4px}
+#card .al-tabs button[aria-pressed=true]{color:#ffe3ad;background:linear-gradient(#35232a,#4e3127);box-shadow:inset 0 -3px #e4ad55}
+.al-tabs button[aria-pressed=true] span{color:#fbd489}
+.al-field{
+  position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;min-height:0;overflow:hidden;touch-action:pan-y;
+  background:radial-gradient(ellipse at 42% 28%,#40263266,transparent 68%),repeating-linear-gradient(45deg,#d9ba9005 0 1px,transparent 1px 5px),#12111a;
+  box-shadow:inset 0 0 45px #05050bd9
+}
+.al-shelf{display:grid;grid-template-columns:repeat(var(--columns),var(--folio));gap:var(--gutter)}
+#card .album .al-face{
+  margin:0;padding:0;width:100%;min-height:0;height:calc(1.4 * var(--folio));isolation:isolate;position:relative;
+  border:1px solid var(--tint,#705044);border-radius:8px;overflow:hidden;color:#fcefd7;background:#120d14;
+  box-shadow:0 2px 0 #120c14,0 6px 12px #07040da6;display:grid;place-items:center;touch-action:pan-y
+}
+.al-art{display:block;width:100%;height:100%;image-rendering:pixelated;object-fit:fill}
+.al-face .al-art{position:absolute;inset:0;z-index:-1}
+.al-name{position:absolute;inset:auto 0 0;padding:12px 4px 6px;background:linear-gradient(transparent,#070911e8 26%,#090811 90%);overflow-wrap:anywhere;font:700 clamp(13px,calc(.14 * var(--folio)),19px)/1.03 var(--font-body);color:#fff1d1;text-shadow:0 1px 2px #000}
+.al-badge{position:absolute;top:3px;left:3px;padding:2px 5px;font:18px/1 var(--font-num);border:1px solid #a47746;color:#ffdd85;background:#170f19;border-radius:4px}
+#card .album .al-locked{
+  background:repeating-linear-gradient(45deg,#b4856715 0 1px,transparent 1px 10px),repeating-linear-gradient(-45deg,#b4856715 0 1px,transparent 1px 10px),radial-gradient(#38212c,#1a1620);
+  box-shadow:inset 0 0 0 3px #16131a,inset 0 0 0 4px #574037,0 3px 4px #050407a3
+}
+.al-seal{width:37%;aspect-ratio:1;border:1px solid #76543d;background:#291c25;rotate:45deg;box-shadow:0 0 0 3px #20131e,0 0 0 4px #604637;display:grid;place-items:center;font-size:0}
+.al-seal:after{content:'?';color:#ad8564;rotate:-45deg;font:600 calc(var(--folio)*.26)/1 var(--font-display)}
+.al-empty{position:absolute;background:#13121af7;border-block:1px solid #977546;width:100%;padding:14px;text-align:center;pointer-events:none}
+.al-footer{gap:6px;min-height:56px;padding:5px 10px;background:#171620;border-top:1px solid #6f563e}
+#card .al-footer button{font-size:30px;min-width:44px;min-height:44px;line-height:1;color:#ebc88c;background:#211e25;border:1px solid #70553c;padding:0 5px}
+#card .al-footer button.yd-back{margin-right:auto;font-size:18px;padding:0 12px}
+#card .al-footer button:disabled{opacity:.42}
+.al-pager{min-width:90px;font-size:16px;text-align:center}
+.al-detail{width:min(780px,94%);height:94%;display:flex;align-items:center;justify-content:center;gap:5%}
+.al-detail .al-art{width:min(39%,35vh);height:auto;max-height:92%;object-fit:contain;filter:drop-shadow(0 10px 12px #0008)}
+.al-copy{max-height:100%;overflow:auto;touch-action:pan-y;text-align:left;max-width:435px;overscroll-behavior:contain}
+.al-kind{font-size:15px;text-transform:uppercase;color:var(--tint);letter-spacing:.07em}
+#card .al-copy h3{margin:8px 0;font-size:clamp(25px,4vh,40px)}
+#card .al-copy p{font-size:clamp(18px,2.7vh,24px);margin:8px 0;line-height:1.18}
+.al-fused{color:#fad275;font-size:16px}
+@media (orientation:portrait){
+  .al-detail{flex-direction:column;gap:18px}
+  .al-detail .al-art{width:auto;height:min(50%,46vw * 1.4)}
+  #card .al-copy h3,.al-copy{text-align:center}
+}
+@media(max-height:500px){
+  .al-head{padding-block:4px}.al-book{width:32px}
+  #card .al-tabs button{min-height:42px}
+  .al-tabs button span{display:inline;margin-left:10px}
+  .al-footer{padding-block:2px;min-height:49px}
+}
+@media(max-width:360px){
+  .al-footer{gap:3px;padding-inline:5px}.al-tally{min-width:55px}.al-book{width:26px}
+}

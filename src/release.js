@@ -87,7 +87,7 @@
   function ydBook(card){
     const box=ydPane(card,'book',L('Księga lochu','Dungeon codex'));
     const tabs=el('div','yd-options yd-booktabs'),body=el('div','yd-scroll yd-index');
-    const sections=[L('Zasady','Rules'),L('Bohaterowie','Heroes'),L('Budowa','Build'),L('Karty','Cards'),L('Kronika','Records')];
+    const sections=[L('Zasady','Rules'),L('Bohaterowie','Heroes'),L('Budowa','Build'),L('Karty','Cards'),L('Kronika','Records'),L('Statusy','Statuses')];
     const filter=el('input','yd-query');filter.placeholder=L('Wyszukaj…','Search…');filter.setAttribute('aria-label',filter.placeholder);
     box.append(tabs,filter,body);
     const search=()=>{const q=filter.value.trim().toLowerCase();for(const line of body.children)line.hidden=!!q&&!line.textContent.toLowerCase().includes(q)};
@@ -114,7 +114,7 @@
         row(L('Dane i napisy','Data & credits'),L('Postęp i raporty zapisują się tutaj. Na GitHub Pages raporty z nowych gier są domyślnie wysyłane. Wyłączysz to w ustawieniach.','Progress and reports stay on this device. GitHub Pages shares new playtest reports by default. Turn it off in Settings.')+'  •  Akrobacjum  /  Alegreya Sans, Grenze Gotisch, Jersey 10 (SIL OFL 1.1).');
       }else if(i===1){
         Object.entries(HEROES).forEach(([k,h])=>{
-          const im=ydPortrait({type:k},100);
+          const im=ydPortrait({type:k});
           row(h.name[0],CLASS_SKILL[k]||L('Poszukiwacz przygód','Adventurer'),im,h.hp+' HP · '+h.dps+' DPS');
         });
       }else if(i===2){
@@ -125,6 +125,28 @@
         }
       }else if(i===3){
         for(const u of UPGRADES)if(ydCardVisible(u)&&u.kind!=='unlock')row(u.name,u.text,ART.cardImg(u.id),u.rar==='l'?L('Legendarna','Legendary'):'');
+      }else if(i===5){
+        row(L('Kolejność ma znaczenie','Order matters'),L('Woda po ogniu tworzy Parę. Ogień po wodzie zadaje połowę obrażeń. Bagno moczy na 4 s, rozbity tonik na 3,5 s, a Zalewnia na 8 s. Stuknij bohatera, by sprawdzić, ile czasu zostało.', 'Water after fire creates Steam. Fire after water deals half damage. A swamp soaks for 4 s, a thrown tonic for 3.5 s and a floodgate for 8 s. Tap a hero to see the time left.'));
+        const sentence = s => s[0].toUpperCase()+s.slice(1)+'.';
+        const pairs={
+          blaze:['oiled','fire',L('ogień','fire')], detonate:['poison','fire',L('ogień','fire')],
+          shock:['wet','bolt',L('piorun','lightning')], steam:['burn','wet',L('woda','water')],
+          frost:['wet','ice',L('lód','ice')], rise:['infected','skull',L('śmierć','death')]
+        };
+        for(const [key,r] of Object.entries(REACTIONS)){
+          const [first,second,label]=pairs[key];
+          const pic=ART.pic(25,9,1);
+          pic.g.drawImage(ART.status(first),0,0);
+          ART.bits(pic,'plus',9,1);
+          if(STATUS[second])pic.g.drawImage(ART.status(second),16,0);
+          else ART.bits(pic,second,17,1);
+          pic.c.style.cssText='width:100%;image-rendering:pixelated';
+          row(r.name,sentence(r.desc),pic.c,STATUS[first].name+' + '+label);
+        }
+        for(const [k,s] of Object.entries(STATUS)){
+          const img=el('img');img.alt='';img.src=ART.statusUrl(k);img.width=36;img.height=36;
+          row(s.name,sentence(s.desc),img);
+        }
       }else{
         const r=loadRecords(),p=ydProgress();
         row(L('Najlepszy wynik','High score'), Math.round(r.best)+L(' Esencji · ukończone fale: ',' Essence · best wave cleared: ')+p.bestWave);
@@ -152,7 +174,7 @@
       renderStart(card);ydGuideOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.32.0':'PREVIEW   /   1.32.0'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.33.0':'PREVIEW   /   1.33.0'));
     const img=new Image();
     img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
     Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
@@ -162,6 +184,8 @@
   window.yatdBack=()=>{
     if(ydLift){ydCancelLift();return true}
     if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}
+    if(modalKind==='start' && $('#of-close-sites')){$('#of-close-sites').click();return true}
+    if(modalKind==='start' && $('#of-cancel-hall')){$('#of-cancel-hall').click();return true}
     if(modalKind==='start' && $('#of-plan[aria-pressed=true]:not([hidden])')){$('#of-plan').click();return true}
     if(modalKind==='start' && $('#of-map:not([hidden])')){$('#yd-back').click();return true}
     if(modalKind==='start'){if(['title','office'].includes($('#card').dataset.page))return false;const b=$('#yd-back');if(b)b.click();else renderStart($('#card'));return true}
@@ -205,10 +229,12 @@
     if(run.ydAwards.length)try{localStorage.setItem('yatd-medals-v1',JSON.stringify([...medals]))}catch(_){}
   }
 
-  function ydPortrait(h,size=120) {
+  function ydPortrait(h) {
+    const size=144;
     const c=el('canvas','yd-person');
     c.width=Math.floor(size*.91); c.height=size;
     const g=c.getContext('2d');
+    g.imageSmoothingEnabled=false;
     const cue=h.cueUntil>fl?.time?h.actionCue:null;
     const pose=({strike:'attack',cast:'cast',repair:'work',drink:'eat',help:'cast'})[cue]||'idle';
     if(typeof ydActor==='function')ydActor(g,h.type,c.width*.47,size*.90,size*.78,1,{

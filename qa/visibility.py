@@ -31,8 +31,10 @@ window.visibilityChecks=()=>{
       assert(Math.abs(l.dx)<.00001&&Math.abs(l.dy-.43)<.00001,'flickering changed direction');
     }
     let prev=null;
-    for(let i=0;i<=100;i++){
-      const l=ydCharacterLight(x+i/100-.5,y);
+    // Sample the interior of this tile. The right edge can be in a
+    // different room with a separate set of lights.
+    for(let i=0;i<100;i++){
+      const l=ydCharacterLight(x+(i+.5)/100-.5,y);
       if(prev)assert(Math.hypot(l.dx-prev.dx,l.dy-prev.dy)<.07,'abrupt change near two lamps');
       prev=l;
     }
@@ -84,7 +86,33 @@ window.visibilityCamera=()=>{
   if(DRAWN.wb)throw Error('transient angle polluted the cache');
   setPitchNow(32);VIEW.to=32;draw();
   if(!DRAWN.wh||DRAWN.wb)throw Error('lost warm wall stamps');
-  return {detailedArches:observations,wallHits:DRAWN.wh};
+  const wallHits=DRAWN.wh;
+  const geometry=ydSceneGeometry, labels=drawRoomLabels, target=ctx;
+  let frames=0,signs=0;
+  let pixels;
+  ydSceneGeometry=function(...args){
+    if(ctx!==rc||DPR!==Math.min(WORLD_DENSITY,pixels))throw Error('wrong world grid');
+    if((ctx===target)!==(pixels<=WORLD_DENSITY))throw Error('unnecessary or missing world buffer');
+    frames++;
+    return geometry(...args);
+  };
+  drawRoomLabels=function(...args){
+    if(ctx!==target||DPR!==pixels)throw Error('scaled HUD');
+    signs++;
+    return labels(...args);
+  };
+  for(const lvl of [0,2]){
+    GFX.lvl=lvl;resize();pixels=DPR;
+    const surface=ydWorldSurface;
+    for(const scale of [34,48.25,59.15,59.5,72]){
+      cam.s=scale;draw();
+      if(cam.s!==scale||ctx!==target||DPR!==pixels)throw Error('changed camera or canvas');
+      if(surface!==ydWorldSurface)throw Error('reallocated surface while zooming');
+    }
+  }
+  ydSceneGeometry=geometry;drawRoomLabels=labels;
+  if(!frames||frames!==signs)throw Error('missing world or HUD');
+  return {detailedArches:observations,wallHits,frames};
 };
 window.visibilityScene=([seed,seconds,scale])=>{
   while(modalKind)closeModal();

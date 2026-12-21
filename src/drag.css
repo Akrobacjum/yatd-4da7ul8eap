@@ -16,7 +16,7 @@
 #app #tab-deck[aria-selected=true] svg{color:#ffdc91;filter:drop-shadow(0 0 3px #efa84a55)}
 #app #tray.yd-hand{
   display:block;overflow:hidden;padding:0;scroll-snap-type:none;mask-image:none;
-  height:clamp(128px,24vh,198px);background:#080b13aa;border-radius:4px;
+  background:#080b13aa;border-radius:4px;
 }
 html.wide #app #tray.yd-hand{height:auto;flex:1}
 #tray .yd-rack{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:3px}
@@ -49,30 +49,34 @@ html.wide #app #tray.yd-hand{height:auto;flex:1}
 .yd-hand-tip .cardart{float:left;width:26%;height:auto;margin:2px 10px 6px 0;border:1px solid #c5a26c;border-radius:4px;image-rendering:pixelated}
 .yd-hand-tip{display:flow-root}
 @media (hover:hover){#tray .yd-rack .slot:not(.empty):hover{z-index:1;transform:translateY(-2px);border-color:#ffdc92}}
-@media (orientation:landscape) and (max-height:560px){
-  html:not(.wide) #app:has(.yd-hand):not(.trayclosed) .drawer{grid-row:2/4;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
-  html:not(.wide) #app:has(.yd-hand) .handle{align-self:center;flex:none}
-  html:not(.wide) #app:has(.yd-hand) #drawer-body{display:flex;flex-direction:column;min-height:0;flex:0 1 232px;gap:3px}
-  html:not(.wide) #app:has(.yd-hand) #tabs{flex:none}
-  html:not(.wide) #app #tray.yd-hand{height:auto;min-height:0;flex:1}
+/* Keep the same strip height as every other tab. The two shortcuts
+   flank the fold handle, leaving the full tray height to the cards. */
+html:not(.wide) #app .drawer:has(.yd-hand){--fold:clamp(90px,32vw,132px);position:relative}
+html:not(.wide) #app:not(.trayclosed) .drawer:has(.yd-hand) #tray-label{
+  min-width:var(--fold);padding-inline:6px
+}
+html:not(.wide) #app #tray.yd-hand{position:static;overflow:visible}
+html:not(.wide) #tray .yd-rack{grid-template-rows:minmax(0,1fr)}
+html:not(.wide) #tray .yd-rack [data-zone]{margin-top:14px}
+html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px var(--font-body)}
+html:not(.wide) #tray .yd-hand-actions{
+  position:absolute;inset:0 0 auto;z-index:2;pointer-events:none;justify-content:space-between
+}
+html:not(.wide) #app.trayclosed #tray .yd-hand-actions{display:none}
+html:not(.wide) #tray .yd-hand-actions:has(>:only-child){justify-content:end}
+html:not(.wide) #tray .yd-hand-actions .dslot{
+  min-height:30px;pointer-events:auto;flex:none;width:min(174px,calc((100% - var(--fold))/2 - 11px));gap:3px;padding:1px
+}
+html:not(.wide) #tray .yd-hand-actions .dnm{font-size:13px}
+html:not(.wide) #tray .yd-hand-actions svg{width:16px;height:16px}
+html:not(.wide) #tray .yd-hand-actions .dtag{display:none}
+@media(min-height:660px) and (max-width:560px){
+  html:not(.wide) #tray .yd-hand-actions .dslot{min-height:35px}
+}
+@media(orientation:landscape) and (max-height:560px){
+  html:not(.wide) #app .drawer:has(.yd-hand){--fold:90px}
+  html:not(.wide) #tray .yd-hand-actions .dslot{min-height:26px}
 }
 @media(max-height:355px) and (orientation:landscape){
-  #tray .yd-hand-actions .dslot{min-height:25px;padding:0 3px;gap:4px}
-  #tray .yd-hand-actions svg{width:15px;height:15px}
-  #tray .yd-rack [data-zone]{margin-top:15px}
-  #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px var(--font-body)}
   #app #tab-deck svg{width:1.18em;margin-right:1px}
-}
-@media(max-height:379px) and (orientation:landscape){
-  /* At phone height tuck both auxiliary actions beside the fold handle. */
-  #app:has(.yd-hand) .drawer{position:relative}
-  #app:has(.yd-hand) .handle #tray-label{min-width:80px;padding-inline:5px}
-  #app #tray.yd-hand{position:static;overflow:visible}
-  #tray.yd-hand .yd-rack{grid-template-rows:minmax(0,1fr)}
-  #tray .yd-hand-actions{position:absolute;inset:0 0 auto;z-index:2;pointer-events:none;justify-content:space-between}
-  #tray .yd-hand-actions .dslot{min-height:26px;pointer-events:auto;flex:none;width:calc(50% - 48px);gap:3px;padding:1px}
-  #tray .yd-hand-actions .dnm{font-size:12px}
-  #tray .yd-hand-actions .dtag{display:none}
-  #tray .yd-hand-actions svg{width:15px;height:15px}
-  #tray .yd-hand-actions:has(>:only-child){justify-content:end}
 }

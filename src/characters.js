@@ -40,6 +40,7 @@
       lich:['iris','wine','sceptre'],siren:['mist','pine','harp'],
       demon:['wine','coal','trident'],imp:['rust','iris',''],
       shade:['smoke','iris','sickle'],ghost:['mist','bone',''],
+      tracker:['hide','tide',''],bellkeeper:['tide','brass',''],
       spider:['smoke','wine',''],hound:['coal','wine',''],
       bats:['iris','coal',''],rats:['coal','hide','']
     };
@@ -126,6 +127,87 @@
       }
       return gear;
     }
+    // The bell hangs from the wrist. Its lip and clapper trail the hand
+    // through the upswing, then cross on opposite beats of the ringing pose.
+    function drawBellkeeper(v,pose,phase,q,blink,beat) {
+      const cloak=[colors.tide,colors.pine,colors.iris,V][v],skin=colors.moss;
+      const sleep=pose==='sleep',sit=pose==='sit'||sleep||pose==='eat';
+      const panic=pose==='panic',run=pose==='run'||panic,walk=run||pose==='walk';
+      const strike=pose==='attack'?q:0, toll=pose==='cast'||pose==='cheer', lift=toll?q:0;
+      const swing=sin(phase),stride=walk?(run?11:7)*swing:0;
+      const y=R((sit?15:0)+(walk?abs(stride)*-.38:swing)-lift*4+(pose==='hurt'?4:0));
+      const x=R((walk?run?5:2:0)+strike*7-lift*2-(pose==='hurt'?6:0));
+      const hx=x+(sleep?6:1),head=y+14+(sleep?7:pose==='work'?5:0);
+      at();
+      // Boots, flaring habit, satin lining, embroidered hem and stole.
+      for(const s of [-1,1]){
+        const u=s*8+(sit?8:stride*s),k=65-(walk?max(0,s*cos(phase))*(run?10:5):0);
+        link(K,x+s*5,42+y,u,k-3,5,3);
+        poly(L[1],u-4,k-8,u+3,k-8,u+4,k-4,u+9,k-5,u+6,k,u-4,k);
+        line(L[3],u-4,k-7,u+3,k-7,2);box(G[3],u+1,k-7,2,2);
+      }
+      at(x,y);
+      const hem=sit?48:53, tail=walk?R(-9+3*swing):R(2*swing);
+      poly(cloak[0],-9,24,9,24,18,hem-1,5,hem+1,-4,hem-2,-20+tail,hem,-13,36);
+      poly(cloak[2],-9,21,5,25,6,hem-4,-1,hem-7,-11,hem-3,-18+tail,hem-5,-11,36);
+      poly(cloak[1],-6,32,1,39,-10,hem-1,-7,42,-14+tail,hem-4);
+      line(cloak[3],-8,34,-16+tail,hem-6,2);
+      line(G[2],-19+tail,hem-3,0,hem-5,2);line(G[3],0,hem-5,15,hem-3,2);
+      poly(B[2],-4,25,5,24,10,hem-2,4,hem+2,-1,hem-2);
+      line(B[4],0,27,3,hem-2,2);line(V[2],2,39,7,39,2);line(V[2],4,37,5,44,2);
+      box(L[1],-11,34,22,4);box(G[3],-1,34,6,3);box(L[0],0,35,3);
+      // A censer chain attached to the sleeve. He snacks with his free hand.
+      const snack=pose==='eat', freeX=snack?6:-14-(walk?stride*.45:2),freeY=snack?22+swing*3:panic?9:35+2*swing;
+      link(cloak,-8,24,-15,29,6,5,1);link(cloak,-15,29,freeX,freeY,5,5,1);
+      oval(skin[2],freeX,freeY,4,4);box(skin[4],freeX-2,freeY-2,3);
+      if(!snack){
+        for(let i=0;i<3;i++)ring(G[2],freeX-i*swing,freeY+4+i*3,2,2);
+        gem(ember,freeX-3*swing,freeY+14,3);
+      }
+      poly(B[2],-14,22,-9,16,10,19,15,26,10,26,5,30,-5,28,-14,31,-12,27,-17,27);
+      for(let i=-12;i<=10;i+=5)line(B[4],i,22,i-1,25+(i&1)*2,2);
+      gem(G[3],2,28,4);gem(V[3],2,28,2);
+      // Unmistakable crooked mitre with a tassel, horned ears and one tusk.
+      at(hx,head);
+      poly(cloak[0],-14,6,-13,-5,-9,-18,-13,-22,3,-17,10,-10,14,7,4,11,-7,11);
+      poly(cloak[2],-12,1,-10,-8,-11,-20,1,-16,10,-6,3,-8,-6,-3,-9,6);
+      poly(cloak[3],-9,-8,-10,-18,-4,-15,-6,-7);
+      line(G[2],-10,-20,3,-7,2);line(G[3],-11,-4,2,-8,2);line(G[2],2,-8,11,-3,2);
+      gem(G[4],2,-9,3);
+      line(V[3],-11,-20,-16+swing*3,-12,2);oval(G[3],-16+swing*3,-11,2,3);
+      poly(ink,-7,0,2,-6,10,-2,10,6,5,10,-6,8);
+      for(const s of [-1,1]){
+        poly(skin[2],s*8,0,s*21,-5,s*13,5,s*8,6);
+        line(skin[4],s*9,0,s*19,-4);line(L[1],s*10,3,s*16,-1,2);
+        ring(G[3],s*12,6,2,3);
+      }
+      for(const u of [-3,6])if(!sleep&&!blink){
+        oval(ember,u,1,panic?3:2,panic?3:1);box(0xfffadc,u,0,2,2);
+      }else line(G[1],u-1,2,u+2,2);
+      poly(skin[2],1,1,7,4,3,6,0,5);box(skin[4],2,3,3);
+      if(panic||pose==='talk'||toll)oval(V[2],3,7,3,1+abs(swing)*2);
+      poly(B[3],-4,7,-4,4,-1,7);
+      if(snack){oval(L[3],4,9+swing*3,5,3);line(B[3],1,7+swing*3,4,8+swing*3,2);}
+      at();
+      const bx=x+21+R(8*strike+lift*6+(walk?stride*.35:0)), by=y+28-R(lift*29+strike*7+(sit?3:0));
+      link(cloak,x+9,y+26,bx,by,6,5,1);
+      const tilt=(toll?sin(beat*1.6)*lift*8:walk?stride*.49:sin(phase)*1.5)+strike*8;
+      const u=bx+tilt,k=by+20;
+      line(G[1],bx,by-5,bx,by+9,4);line(G[3],bx,by-5,bx,by+7);
+      oval(skin[2],bx,by,4,4);line(skin[4],bx-1,by-2,bx+2,by-2,2);
+      poly(G[1],bx-6,by+8,bx-2,by+4,bx+5,by+6,u+8,k-4,u+11,k,u-11,k,u-8,k-4);
+      poly(G[2],bx-6,by+8,bx-1,by+5,bx+2,by+7,u+4,k-2,u-9,k-2);
+      poly(G[3],bx-5,by+8,bx-2,by+7,u-2,k-4,u-7,k-4);
+      line(G[4],bx-4,by+8,u-5,k-6,2);
+      line(G[3],u-10,k-2,u+10,k-2,2);line(G[4],u-10,k-3,u-3,k-3);
+      oval(G[0],u,k,11,2);oval(G[2],u-tilt*.78,k+1,3,3);
+      box(G[4],u-tilt*.78-1,k,2,2);
+      if(lift>.3||strike>.7)for(const s of [-1,1]){
+        line(G[4],u+s*14,k-5,u+s*19,k-8,2);line(ember,u+s*14,k-1,u+s*18,k);
+        if(lift>.8)gleam(ember,u+s*17,k+5,2);
+      }
+      return {lean:x,chest:y+25,head,hx,bx:u,by:k};
+    }
     function drawBeast(t,v,pose,phase,q) {
       const sleep=pose==='sleep', hurt=pose==='hurt', attack=pose==='attack'||pose==='cast', food=pose==='eat';
       const gallop=pose==='run',run=gallop||pose==='walk'||pose==='panic',flap=sin(phase),wag=cos(phase);
@@ -133,7 +215,8 @@
       const lift=cheer?R(8*max(0,flap)):0;
       const j=attack?q*7:0, bash=hurt?-4:j, bob=sleep?0:gallop?R(-2-5*wag):R(flap*(run?2:1))-lift;
       const fold=sleep||sit;
-      const body=[K,D,colors.hide,colors.smoke][v], mark=[V,colors.pine,colors.iris,colors.copper][v];
+      const tracker=t==='tracker', body=tracker?[L,colors.ash,colors.wheat,D][v]:[K,D,colors.hide,colors.smoke][v];
+      const mark=tracker?[colors.tide,V,colors.pine,colors.iris][v]:[V,colors.pine,colors.iris,colors.copper][v];
       const eye=hurt?B[4]:[0xff7154,0xc4ed7e,0xf997d6,0xffb95c][v];
       at();
       if(t==='spider') {
@@ -221,13 +304,18 @@
         }
         box(mark[3],1,-3,3,2);return {bash,bodyY:h,wing,tip,fold};
       }
-      const rat=t==='rats', h=sleep?52:sit?48:rat?45:33;
-      const wave=food||sniff?4*flap:attack?-7*q:talking?3*wag:cheer?(rat?-4:-1):0;
-      const cy=h+bob,hy=cy+(sleep?3:food||sniff?(rat?6:17)+wave:sit?rat?-10:-17:(rat?-5:-10)+wave);
-      const hx=18+bash-(fold?4:0)+(rat&&food?R(wag*2):0);
+      const rat=t==='rats', h=sleep?52:sit?48:rat?45:tracker?37:33;
+      const wave=tracker&&pose==='idle'?22*max(0,flap):food||sniff?4*flap:attack?-7*q:talking?3*wag:cheer?(rat?-4:-1):0;
+      const cy=h+bob,hy=cy+(sleep?3:food||sniff?(rat?6:tracker?13:17)+wave:sit?rat?-10:-17:(rat?-5:-10)+wave);
+      const hx=18+bash-(fold?4:0)+(rat&&food?R(wag*2):0)+(tracker?(sniff||food?6+R(2*wag):attack?7*q:pose==='idle'?R(6*max(0,flap)):0):0);
       at(bash,cy);
       const curl=flap*(sleep?1:cheer?10:6);
-      if(rat) {
+      if(tracker){
+        const tail=sleep?3:pose==='panic'?10:run?-10+curl:-19+curl;
+        poly(body[1],-14,-7,-24,-10,-32,tail-5,-43,tail+2,-36,tail+2,-39,tail+6,-27,tail+5,-20,2,-13,4);
+        line(body[3],-16,-8,-23,-10,2);line(body[3],-23,-10,-33,tail-4,3);
+        poly(B[3],-30,tail-5,-35,tail-6,-43,tail+2,-36,tail+2,-39,tail+6,-31,tail+3,-34,tail+1);
+      }else if(rat) {
         line(0xae706c,-18,0,-26,13,3); line(0xae706c,-26,13,-37,12,2);
         line(0xe69885,-37,12,-39,4+curl,2); line(0xe69885,-39,4+curl,-34,1+curl);
       } else {
@@ -243,6 +331,16 @@
           const lift=gallop?max(0,cos(phase-.85*s+.24*side))*13:
             cheer&&s===1?10+5*wag:sit&&rat&&s===1?10:max(0,s*side*wag)*(run?7:0);
           const y=65-cy-lift,foot=x+(gallop?13*s*cos(phase-.35*side):run?8*k:side*2)+s*3;
+          if(tracker){
+            const shade=side<0?0:1,hind=s<0;
+            const knee=x+(hind?6:-4)+(run?k*4:0),ankle=foot+(hind?-4:1);
+            const joint=max(4,y*.63),paw=foot+(fold&&hind?6:2);
+            link(body,x,0,knee,joint*.58,hind?7:5,4,shade);
+            link(body,knee,joint*.58,ankle,joint,4,3,shade);
+            link(body,ankle,joint,paw,y-3,3,2,shade);
+            oval(B[shade+1],paw+1,y-2,4,2);box(B[shade+2],paw+3,y-2,2);
+            continue;
+          }
           link(body,x,0,x-s*4,7,5,4,side<0?0:1);
           link(body,x-s*4,7,foot,y-3,3,2,side<0?0:1);
           oval(rat?0xc8897d:body[2],foot+1,y-2,4,2); box(B[3],foot+4,y-1,2);
@@ -251,12 +349,25 @@
       paws(-1);
       oval(body[1],-4,0,18,rat?10:12); oval(body[2],-6,-3,15,rat?8:9);
       line(body[3],-13,-10,3,-11,2); paws(1);
-      if(!rat) {
+      if(tracker) {
+        link(body,12,0,hx-bash,hy-cy,9,7,1);
+        poly(B[2],4,-10,13,-13,23,-4,22,8,17,5,12,16,10,9,4,11,7,1);
+        poly(B[3],8,-9,11,-12,19,-7,17,5,14,1,12,9,8,2);
+        line(mark[1],5,-13,16,5,6);line(mark[3],4,-13,15,5,2);
+        ring(G[3],16,6,3);gem(mint,16,10,2);
+      }else if(!rat) {
         poly(body[2],2,5,4,-8,0,-17,6,-14,8,-22,16,-14,22,3,16,16,9,8,6,14);
         line(mark[2],7,-13,16,3,5); line(G[2],6,-9,11,1,2); gem(G[3],13,3,2);
         for(let i=0;i<3;i++) poly(B[2],5+i*3,-12+i*4,i*3,-14+i*4,5+i*3,-9+i*4);
       }
-      if(rat){
+      if(tracker){
+        // Padded scent harness, two brass rings and a loose ribbon.
+        line(L[0],-12,-11,-8,8,5);line(L[3],-13,-11,-9,7,2);
+        line(L[1],-10,0,6,-8,4);line(B[2],-10,-2,5,-9);
+        ring(G[3],-9,0,3);ring(G[2],2,-6,2);
+        poly(mark[1],9,-11,0,-12,-12,-18+curl,-4,-16+curl,-19,-22+curl,3,-19);
+        line(mark[3],-18,-22+curl,3,-18,2);line(mark[3],3,-18,8,-10,2);
+      }else if(rat){
         // Tattered livery, a tiny key and the bossiest rat's tarnished crown.
         poly(mark[1],-19,-7,-13,-13,1,-12,6,-5,0,3,-4,-2,-11,5,-12,1,-18,3);
         poly(mark[2],-18,-8,-12,-13,2,-12,-2,-6,-13,-3);
@@ -274,6 +385,31 @@
         line(garnet[3],-12,-1,2,6,2);line(ember,-4,2,0,0);
       }
       at(hx,hy);
+      if(tracker) {
+        // Long, loose ears lag behind the leap. The muzzle follows the
+        // ground when tracking and the lower jaw opens on contact.
+        const jaw=attack?8*q:food||talking?3+2*wag:gallop?4:0;
+        const ear=run?-8:attack?-7*q:sleep?4:-2, tip=run?-6*wag:flap*2;
+        oval(body[1],-1,-1,11,10);oval(body[2],0,-3,10,8);
+        poly(body[3],-6,-8,0,-11,7,-8,10,-1,17,2,11,5,1,1);
+        poly(body[0],-4,-8,-11,-8,-15+ear,tip+4,-13+ear,tip+11,-7+ear,tip+10,-2,0);
+        poly(body[1],-5,-8,-11,-6,-13+ear,tip+4,-11+ear,tip+8,-7+ear,tip+5,-5,-2);
+        line(body[3],-5,-8,-11,-6,2);line(body[2],-11,-6,-12+ear,tip+3,2);
+        ring(G[3],-10+ear,tip+10,2);
+        poly(B[2],0,3,15,4+jaw,13,9+jaw,4,9,-1,6);
+        line(ink,3,4,15,6+jaw,2);
+        if(gallop||talking||pose==='panic')line(V[3],10,6,8,11+flap,3);
+        poly(B[3],1,-8,5,-8,7,-3,16,0,18,5,11,6,4,4,1,6,-3,3,2,1);
+        poly(B[4],4,-4,6,-4,8,-1,15,0,14,2,6,2);
+        oval(ink,16,1,4,3);box(S[3],15,-1,3);
+        if(attack){poly(B[4],7,5,10,5,8,10);poly(B[4],12,5,15,5,14,9);}
+        if(sleep)line(ink,1,-3,6,-3,2);
+        else{oval(ink,3,-4,3,2);box(mint,3,-5,3,3);box(0xffffff,4,-5);line(body[0],0,-8,6,-6,2);}
+        if(sniff||pose==='idle'&&flap>.5) {
+          line(0x9dc6cb,21,0,24,-3+wag*2);line(0x6da29f,22,3,27,2+wag*3);
+        }
+        return {bash,bodyY:cy,hx,hy};
+      }
       if(rat){oval(body[2],-5,-9,5,6); oval(0xce897f,-5,-9,3,4);}
       else {poly(body[2],-5,-5,-9,-18,0,-12,6,-15,8,-5);poly(mark[1],-4,-6,-7,-14,0,-10);}
       oval(body[2],0,0,10,9);
@@ -2244,7 +2380,7 @@
       let c=cache.get(k);
       if(!c){
         pix.fill(0); at();
-        const anchors=/^(bats|rats|hound|spider)$/.test(t)
+        const anchors=t==='bellkeeper'?drawBellkeeper(v,pose,phase,q,blink,beat):/^(bats|rats|hound|tracker|spider)$/.test(t)
           ? drawBeast(t,v,pose,phase,q)
           : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,beat);
         if(!order[t]&&typeof ydMonsterLevel==='function'){
@@ -2400,6 +2536,10 @@
       light,ground:ydCastGround(p.x,p.y,light)
     });
   }
+  // A patrol keeps the same coat as it crosses room and tile boundaries.
+  function ydMonsterSeed(it) {
+    return Math.floor((it.homeX??it.x)*13+(it.homeY??it.y)*7);
+  }
   // Old monster art callbacks position bodies, flying units and individual
   // swarm members. Share just the active item's state for this synchronous draw.
   function ydMonsterGroup(art,it,bx,by,T) {
@@ -2408,6 +2548,10 @@
     let pose=cue.pose||(it.anim>0?'attack':it.flash>0?'hurt':it.walking&&it.hunt?'run':it.walking||it.type==='rats'?'walk':'idle');
     if(fl.phase==='raid'){
       if(it.type==='spider'&&it.anim>0)pose='cast';
+      if(it.ydMotion==='flee'&&it.walking)pose='panic';
+      else if(it.type==='bellkeeper'&&it.ydRingUntil>fl.time){
+        pose='cast';cue.progress=1-(it.ydRingUntil-fl.time)/.85;
+      }
       // Read proximity only. Calling driftTarget here would reroll the bat
       // swarm's victim, changing simulation outcomes with the frame rate.
       if(it.type==='imp'&&it.blinkCd-fl.time>1.65)pose='blink';
@@ -2429,8 +2573,8 @@
       }
     }
     ydMonsterGroup.current={
-      team:2,seed:Math.floor(it.x*13+it.y*7),level:it.lvl||1,branch:it.branch||'',light,ground:ydCastGround(bx,by,light),
-      pose,actionFace:ydActionFace(it,pose,bx,by),
+      team:2,seed:ydMonsterSeed(it),level:it.lvl||1,branch:it.branch||'',light,ground:ydCastGround(bx,by,light),
+      pose,actionFace:ydActionFace(it,pose,bx,by)||(it.walking?it.face:0),
       t:reduceMotion?.28:fl.phase==='raid'?fl.time:realNow,progress:cue.progress,cueItem:it.cueItem,weak:it.hp<it.max*.3,
       flash:it.flash>0,headY:Infinity
     };

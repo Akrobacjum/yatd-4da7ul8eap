@@ -1,3 +1,13 @@
+  // The workshop and office inventory use the same portrait, pose and pixel grid.
+  function ydProjectIcon(id) {
+    const canvas=el('canvas');
+    canvas.width=canvas.height=96;
+    const ctx=canvas.getContext('2d');
+    ctx.imageSmoothingEnabled=false;
+    if(MONSTERS[id]) ydActor(ctx,id,48,88,79,1,{pose:'idle',seed:ART.hash(id),t:.35,light:1});
+    else ydExhibit(ctx,id,48,48,93);
+    return canvas;
+  }
   // Research is always outside the active run. Nothing here changes the run's
   // snapshot. Entering through a display case focuses its actual project.
   function ydTech(card, startItemId=null, onBack=()=>ydOffice(card)) {
@@ -19,8 +29,13 @@
     field.setAttribute('role','group');
     field.setAttribute('aria-label',title);
     status.setAttribute('role','status');
-    const items=new Map(YD_STOCK.map(item=>[item.id,item]));
-    let selected, chapter, layout, state=ydProgress();
+    const items=new Map(YD_STOCK.map(item=>[item.id,{...item,hall:ydProjectHall(item.id)}]));
+    let selected, chapter, layout, state=ydStore();
+    // A permit from an older save stays usable even without its exhibition hall.
+    function missingHall(id) {
+      const {hall}=items.get(id);
+      return state.owned.includes(id)||state.halls.includes(hall.theme)?null:hall;
+    }
     const last=[], buttons=new Map();
     const tabButtons=YD_RESEARCH.map((group,i)=>{
       const b=ydButton(tabs,'tech-tab-'+i,group.label,()=>open(i));
@@ -41,12 +56,19 @@
       onBack();
     },'yd-back');
     const action=ydButton(footer,'tech-action','',()=>{
+      const hall=missingHall(selected);
+      if(hall) {
+        observer.disconnect();
+        stopHold();
+        ydOffice(card,{room:hall.room});
+        return;
+      }
       if(!ydOfferable(selected,state.owned)) {
         select(ydResearch.get(selected).parent,true);
         return;
       }
       const result=ydBuy(selected);
-      state=ydProgress();
+      state=ydStore();
       refresh();
       if(!result.ok) status.textContent=result.reason;
       else {
@@ -59,7 +81,8 @@
     function open(index,id) {
       chapter=index;
       const nodes=YD_RESEARCH[index].nodes;
-      selected=id || last[index] || nodes.find(n=>ydOfferable(n.id,state.owned)&&!state.owned.includes(n.id))?.id || nodes[0].id;
+      const available=nodes.filter(n=>!state.owned.includes(n.id)&&ydOfferable(n.id,state.owned));
+      selected=id || last[index] || available.find(n=>!missingHall(n.id))?.id || available[0]?.id || nodes[0].id;
       last[index]=selected;
       draw();
     }
@@ -107,23 +130,14 @@
       b.addEventListener('keyup',e=>{if(e.key===' '){e.preventDefault();end()}});
       return b;
     }
-    function icon(id) {
-      const canvas=el('canvas');
-      canvas.width=canvas.height=96;
-      const ctx=canvas.getContext('2d');
-      ctx.imageSmoothingEnabled=false;
-      if(MONSTERS[id]) ydActor(ctx,id,48,88,79,1,{pose:'idle',seed:ART.hash(id),t:.35,light:1});
-      else ydExhibit(ctx,id,48,48,93);
-      return canvas;
-    }
     // Independent trees may start on a lower tier. This keeps siblings together
     // and leaves room for fingers without changing any unlock prerequisites.
     function ranks(width,height,index) {
       const shelves=[];
       const wide=width>height*1.22;
       const starts=(wide
-        ? [[0,1],[0,2,2],[0,0,0,0],[0,1],[0,0]]
-        : [[0,2],height>=426?[0,3,4]:[0,2,3],[0,0,1,2],[0,3],[0,0]])[index];
+        ? [[0,1],[0,2,2],[0,0,0,0],[0,1],[0,0,1]]
+        : [[0,2],height>=426?[0,3,4]:[0,2,3],[0,0,1,2],[0,3],[0,0,2]])[index];
       let root=-1;
       for(const node of YD_RESEARCH[index].nodes) {
         if(!node.parent)root++;
@@ -190,7 +204,7 @@
           const label=items.get(id).name;
           // Optional syllable breaks keep the last letter from wrapping on its own.
           const narrow=label.replace('Laboratorium','Labora\u00adtorium').replace('Sanktuarium','Sanktu\u00adarium').replace('Nawiedzona','Nawie\u00addzona');
-          b.append(icon(id),el('span','tech-name',w<84?narrow:label),cost);
+          b.append(ydProjectIcon(id),el('span','tech-name',w<84?narrow:label),cost);
           buttons.set(id,b);
           let edge;
           if(parent) {
@@ -247,14 +261,17 @@
       for(let k=selected;k;k=ydResearch.get(k).parent)path.add(k);
       for(const [id,b] of buttons) {
         const item=items.get(id), {edge,cost}=layout.get(id);
-        const mode=have(id)?'owned':ydOfferable(id,owned)?'open':'locked';
+        const hall=missingHall(id);
+        const mode=have(id)?'owned':!hall&&ydOfferable(id,owned)?'open':'locked';
         b.setAttribute('aria-pressed',String(selected===id));
         b.dataset.state=mode;
+        b.dataset.hall=String(!!hall);
         b.dataset.route=String(path.has(id));
         const large=b.dataset.shape==='wide';
         cost.textContent=have(id)?(large?'✓ '+L('Masz','Owned'):'✓'):(large?'♛ ':'')+item.price;
         b.setAttribute('aria-label',item.name+', '+(have(id)?L('Odblokowano','Owned'):
-          item.price+L(' koron',' crowns')+(mode==='locked'?L(', zablokowane',', locked'):'')));
+          item.price+L(' koron',' crowns')+(hall?L(', wymagana sala ', ', requires hall ')+hall.name:
+            mode==='locked'?L(', zablokowane',', locked'):'')));
         if(edge) {
           const style=path.has(id)?'trace':mode;
           edge.setAttribute('class',style);
@@ -263,7 +280,7 @@
         }
       }
       const item=items.get(selected), parent=ydResearch.get(selected).parent;
-      preview.replaceChildren(icon(selected));
+      preview.replaceChildren(ydProjectIcon(selected));
       children.replaceChildren();
       const next=YD_RESEARCH[chapter].nodes.filter(n=>n.parent===selected);
       if(next.length)children.append(el('span','',L('Następne projekty','Next projects')));
@@ -273,13 +290,17 @@
       name.textContent=item.name;
 
       info.scrollTop=0;
-      const got=have(selected), gate=!ydOfferable(selected,owned);
-      action.dataset.jump=String(gate);
-      action.disabled=got||(!gate&&coins<item.price);
+      const got=have(selected), hall=missingHall(selected), gate=!ydOfferable(selected,owned);
+      action.dataset.jump=String(!hall&&gate);
+      action.dataset.hall=status.dataset.hall=String(!!hall);
+      action.disabled=got||(!hall&&!gate&&coins<item.price);
       if(got) {
         action.textContent='✓ '+L('Odblokowano','Unlocked');
         status.textContent=item.price?L('Dostępne od początku nowej gry.','Available from the start of a new run.')
           :L('Wyposażenie początkowe.','Starting equipment.');
+      } else if(hall) {
+        action.textContent=L('Zbuduj salę','Build hall')+'  ·  ♛ '+hall.price;
+        status.textContent=L('Wymagana sala','Required hall')+' · '+hall.name;
       } else if(gate) {
         action.textContent='‹ '+items.get(parent).name;
         status.textContent=L('Najpierw odblokuj','First unlock')+' · '+items.get(parent).name;

@@ -21,6 +21,10 @@
     musicbox: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="14" height="9" fill="#7a3f5a"/><rect x="3" y="10" width="14" height="2.5" fill="#d9b46a"/><path d="M17 16.5h3.5v-3.5" fill="none" stroke="#d9b46a" stroke-width="1.6"/><circle cx="8" cy="7" r="1.7" fill="#e6d2ff"/><path d="M9.6 7V2.2h3.2" fill="none" stroke="#e6d2ff" stroke-width="1.3"/><circle cx="15" cy="6" r="1.4" fill="#e6d2ff" opacity="0.7"/><path d="M16.3 6V2.5" stroke="#e6d2ff" stroke-width="1.2" opacity="0.7"/></svg>',
     shade: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.5" r="10.5" fill="rgba(60,40,90,0.45)"/><path d="M12 3q6.5 2 6 9.5l1 8.5H5l1-8.5q-0.5-7.5 6-9.5z" fill="#0f0a16"/><circle cx="10" cy="10" r="1.1" fill="#b9a4ff"/><circle cx="14" cy="10" r="1.1" fill="#b9a4ff"/></svg>',
     bats: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.5L8.5 8 6 9.5 2 6.5l1.5 4.5 3 1 2-1 3.5 3 3.5-3 2 1 3-1 1.5-4.5-4 3L15.5 8z" fill="#3b2f45" stroke="#8a7a9a" stroke-width="0.7" stroke-linejoin="round"/><path d="M15 17.5l-2-1.3-1.3 0.8-2-1.6 0.8 2.4 1.6 0.5 1-0.5 1.9 1.6 1.9-1.6 1 0.5 1.6-0.5 0.8-2.4-2 1.6-1.3-0.8z" fill="#3b2f45" stroke="#8a7a9a" stroke-width="0.6" stroke-linejoin="round" transform="translate(-1 0)"/><circle cx="11.3" cy="10.8" r="0.5" fill="#ff6b6b"/><circle cx="12.7" cy="10.8" r="0.5" fill="#ff6b6b"/></svg>',
+    alarmplate: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#695361" stroke="#e5bc7b" d="M1 14 12 9 23 14 12 21Z"/><path fill="#ffdb8d" d="M6 14q2-2 2-5a4 4 0 0 1 8 0q0 3 2 5Z"/><circle fill="#ff9e59" cx="12" cy="16" r="1.5"/></svg>',
+    returngate: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#b9c9dd" d="M4 5h3v13l-1.5 3L4 18zm6 0h4v14l-2 4-2-4zm7 0h3v13l-1.5 3-1.5-3z"/><path fill="#c3925e" d="M2 3h20v4H2zm1 10h18v2H3z"/><path fill="#ee5273" d="M12 1l5 5-5 6-5-6Z"/></svg>',
+    bellkeeper: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#96b673" d="M1 9l8 3 6-1 6-2-5 7-10 1z"/><path fill="#93455c" stroke="#efc68a" d="M7 2l9 5 2 5-6-2-7 3z"/><path fill="#f3c578" d="M11 20l2-4a4 4 0 0 1 8 0l2 4z"/><circle fill="#ffebba" cx="17" cy="21" r="1.4"/></svg>',
+    tracker: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e1c59a" d="M4 9l6-6 7 3 2 5 5 2-2 4-9 1-3 5-7-8z"/><path fill="#553743" d="M9 5 4 6 1 16l4 4 4-4zM19 11l5 1-2 3-3-1z"/><circle fill="#14192c" cx="14" cy="9" r="2"/><circle fill="#8effe9" cx="14" cy="9" r="1"/></svg>',
     spikes: '<svg class="ic" viewBox="0 0 24 24" fill="#c9d1e3" aria-hidden="true"><path d="M3 20h18v2H3z"/><path d="M5 20l2.5-8 2.5 8zM9.5 20L12 7l2.5 13zM14 20l2.5-8 2.5 8z"/></svg>',
     web: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#dce4ff" stroke-width="1.4" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/><path d="M12 7.5l3.2 1.3 1.3 3.2-1.3 3.2-3.2 1.3-3.2-1.3-1.3-3.2 1.3-3.2z"/></svg>',
     arrows: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="4" height="18" fill="#6b6178"/><path d="M6 12h13M15 8l4 4-4 4" fill="none" stroke="#d9dbe6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -170,6 +174,41 @@
         line(x-5*k,y,x-2*k,y-2*k,cream,1.2);
       }
       switch (type) {
+        case 'alarmplate':
+          poly([3,28,32,12,61,28,61,39,32,55,3,39],ink);
+          poly([4,28,32,13,60,28,32,45],gold);
+          poly([4,28,32,44,32,53,4,38],iron);
+          poly([32,44,60,28,60,38,32,53],slate);
+          poly([8,28,32,16,56,28,32,41],slate);
+          for(const d of [-1,1]){
+            rivet(32+21*d,28,2.4);
+            path([32+23*d,21,32+19*d,15,32+14*d,13],orange,2);
+            path([32+27*d,18,32+24*d,13,32+19*d,10],gold,2);
+            line(32+16*d,37,32+16*d,44,brass,2);
+          }
+          oval(32,34,4,4,ink).oval(32,35,3,2,orange);
+          poly([19,33,23,29,25,20,29,17,35,17,39,20,41,29,45,33],ink);
+          poly([21,32,25,28,26,21,30,18,34,18,38,21,39,28,43,32],gold);
+          poly([32,19,37,21,39,29,35,29],brass);
+          line(27,26,28,21,cream,2).line(23,31,41,31,cream,1);
+          rivet(32,17);break;
+        case 'returngate':
+          for(const d of [-1,1]){
+            const u=32+21*d;
+            plate(u-4,10,8,44,steel,slate);
+            for(const y of [12,25,46])plate(u-5,y,10,6,gold,brass);
+          }
+          for(let i=-1;i<=1;i++){
+            const u=32+i*10,h=45-Math.abs(i)*4;
+            plate(u-2,14,5,h-13,edge,steel);
+            poly([u-4,h,u,h+10,u+4,h],edge);
+          }
+          plate(6,9,52,9,gold,brass);plate(14,32,36,5,steel,slate);
+          for(const d of [-1,1]){
+            rivet(32+d*20,13);
+            poly([32,20,32+17*d,16,32+10*d,24,32+5*d,24,32,28],gold);
+          }
+          gem(32,18,10,'#ed4d6a');break;
         case 'spikes': case 'decoy':
           poly([3,40,18,31,60,37,60,49,46,57,3,51],ink);
           poly([5,40,18,33,58,37,46,45],iron);

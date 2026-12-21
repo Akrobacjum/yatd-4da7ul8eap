@@ -55,6 +55,7 @@
     // Half-width, half-depth and height in world tiles. These casts are
     // drawn before the depth queue, so no shadow can paint over a hero.
     const forms={
+      alarmplate:[.409,.409,.14],returngate:[.45,.08,1.22],
       rune:[.21,.17,.95],howl:[.25,.21,.82],veil:[.4,.04,.95],
       fortify:[.4,.4,.55],shackles:[.08,.08,.9],altar:[.38,.27,.43],acid:[.28,.28,.42],
       coffin:[.22,.42,.3],bones:[.23,.16,.19],spikes:[.4,.4,.1],decoy:[.4,.4,.1],
@@ -80,9 +81,9 @@
       ctx.save();ctx.translate(m.x*T,(m.y+(type==='veil'?.1:0))*T);ctx.scale(T,T);
       ctx.globalAlpha*=Math.min(.69,.98*m.shade);
       ctx.fillStyle=ctx.strokeStyle='#050510';
-      if(type==='gate'||type==='tar'||(cage&&!openCage)||type==='web'){
+      if(type==='gate'||type==='returngate'||type==='tar'||(cage&&!openCage)||type==='web'){
         // Gaps remain visible between the bars of a shut portcullis or cage.
-        const d=type==='gate'&&fl.doors.get(key(it.x,it.y));
+        const d=(type==='gate'||type==='returngate')&&fl.doors.get(key(it.x,it.y));
         const base=d&&!doorClosed(d)?.72:0;
         const n=type==='tar'||type==='web'?1:m.full?5:3;
         ctx.beginPath();ctx.lineWidth=type==='web'?.026:.048;
@@ -219,6 +220,108 @@
       }
       sparkRun(sp,T);
     }
+    // The tread sinks inside its frame. The motif is in floor coordinates
+    // and the brass hammers move in time with the expanding pressure waves.
+    ISO_ART.alarmplate=(it,x,y,T)=>{
+      const m=forge(it,T), n=tier(it), tag=n===3&&it.branch==='B';
+      const hue=m.sleeping?'#736b66':tag?'#ff5362':n===3?'#7fe3de':'#f0ad50';
+      const age=m.hot&&!reduceMotion?clamp(1-it.anim/.8,0,1):0;
+      const z=m.hot?.079:m.sleeping?.093:.143, tremor=Math.sin(age*TAU*3);
+      const pt=(u,v,h=z+.013)=>W2S(x+u,y+v,h);
+      const mark=(col,...pairs)=>poly(pairs.map(([u,v])=>pt(u,v)),col);
+      groundShadow(x,y,.49,.42,.46);skirts(it,m);
+      isoBox(x,y,.86,.86,.067,m.trim,m.dye,INK,0);
+      isoBox(x,y,.77,.77,.01,INK,iron,INK,.067);
+      isoBox(x,y,.67,.67,z-.058,m.dye,brass,iron,.058);
+      pins(m,.377,.071);
+      pCyl(x,y,.294,.015,INK,n===3?tag?'#863849':'#41727a':m.trim,z);
+      pCyl(x,y,.256,.013,INK,'#241e2a',z+.016);
+      mark(m.hot?pearl:hue,[0,-.185],[.089,-.125],[.124,.043],[.177,.104],[-.177,.104],[-.124,.043],[-.089,-.125]);
+      mark(m.hot?hue:'#996143',[0,-.151],[.089,-.109],[.119,.061],[.046,.044]);
+      line2(pt(-.168,.086),pt(.168,.086),pearl,Math.max(1,T*.027));
+      pCyl(x+.05*tremor,y+.155,.047,.03,iron,hue,z+.025);
+      pCyl(x,y-.162,.042,.03,INK,pearl,z+.024);
+      if(m.fine)for(const d of [-1,1]){
+        for(let i=0;i<3;i++)line2(pt(d*(.165+.046*i),-.29),pt(d*(.29),-.165-.046*i),m.trim,T*.015);
+        metalEdge(m,pt(d*.325,-.31),pt(d*.325,.31));
+      }
+      if(n>1)for(const d of [-1,1]){
+        const a=x+d*(.365+.029*tremor);
+        isoBox(a,y,.098,.48,.115,n===3?hue:brass,m.dye,INK,.079);
+        cog(m,a,y,.192,.094,it);
+        if(n===3)for(const s of [-1,1]){
+          const b=y+s*.313;
+          pCyl(a,b,.074,.115,iron,m.trim,.104);
+          if(tag){const p=W2S(a,b,.318);crystal3D(p[0],p[1],T*.084,hue,'#702536');}
+          else{
+            pCone(a,b,.101,.14,brass,m.trim,.22);
+            pCyl(a,b,.038,.045,iron,hue,.326);
+          }
+        }
+      }
+      if(m.hot){
+        glint(pt(0,0),m,.65,hue,.8);
+        if(!reduceMotion)for(const t of [age,age-.31])if(t>=0&&t<.67){
+          ctx.save();ctx.globalAlpha*=.86*(1-t/.67);
+          const p=pt(0,0,.24+t*.75),r=T*(.22+t*.84);
+          ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*SP,0,0,TAU);
+          ctx.strokeStyle=hue;ctx.lineWidth=Math.max(1,T*.028);ctx.stroke();ctx.restore();
+        }
+      }
+    };
+    // A winged heart lock distinguishes this portcullis from ordinary
+    // gates. Only its centre slides, the housings flank the passage.
+    ISO_ART.returngate=(it,x,y,T)=>{
+      const m=forge(it,T),n=tier(it),tag=n===3&&it.branch==='B';
+      const ax=doorAlongX(it.x,it.y),h=DOOR_H,d=fl.doors.get(key(it.x,it.y)),closed=d&&doorClosed(d);
+      const fall=closed?m.hot&&!reduceMotion?clamp((.8-it.anim)/.2,0,1)**2:1:0;
+      const z=.97-.86*fall,trim=n===3?tag?'#d99263':cobalt:n>1?brass:m.trim;
+      const hue=closed?'#ffdd9c':m.sleeping?'#7d6676':tag?'#ff8b45':'#f15771';
+      const point=(u,w=0)=>[x+(ax?u:w),y+(ax?w:u)];
+      const pt=(u,w,k)=>W2S(...point(u,w),k);
+      const beam=(u,w,k,b,a,v,c)=>isoBox(...point(u,w),ax?b:a,ax?a:b,v,c,iron,INK,k);
+      for(let i=-2;i<=2;i++){
+        const u=.152*i,base=z+Math.abs(i)*.041;
+        beam(u,0,base,.058,.068,h-base,n===3?trim:cobalt);
+        pCone(...point(u),.062,-.134,trim,'#766578',base);
+        if(m.fine)metalEdge(m,pt(u,.038,base),pt(u,.038,h));
+      }
+      beam(0,0,z+.092,.82,.09,.062,trim);
+      if(closed)beam(0,0,z+.59,.82,.088,.062,trim);
+      for(const s of [-1,1]){
+        const u=s*.435;
+        beam(u,0,0,.13,.175,h,m.trim);
+        for(const k of [.03,.19,.91,h-.07])beam(u,0,k,.171,.218,.088,trim);
+        metalEdge(m,pt(u,.09,.28),pt(u,.09,.91));
+        if(n>1){
+          beam(u,.102,.345,.079,.063,.413,trim);
+          for(const k of [.317,.723])beam(u,.115,k,.122,.084,.093,trim);
+          const p=pt(u,.153,.553);
+          crystal3D(p[0],p[1],T*.083,hue,m.dye);
+        }
+        if(n===3) {
+          if(tag){
+            pCone(...point(u,.21),.123,.182,brass,m.trim,1);
+            const p=pt(u,.21,.984);
+            crystal3D(p[0],p[1],T*.056,hue,brass);
+          }else{
+            for(let i=0;i<6;i++)ring3D(...point(u*.68,.105),.18+i*.149,.069,.029,trim,pearl);
+          }
+        }
+      }
+      beam(0,0,h-.097,1.05,.19,.142,trim);
+      beam(0,0,h+.048,.71,.131,.034,m.dye);
+      if(m.fine)for(const u of [-.4,-.23,0,.23,.4])cap(m,...point(u),h+.078,.032,!u);
+      metalEdge(m,pt(-.51,.1,h+.039),pt(.51,.1,h+.039));
+      for(const s of [-1,1]){
+        poly([pt(0,.122,h-.085),pt(.43*s,.122,h+.041),pt(.27*s,.122,h-.161),pt(.138*s,.122,h-.135),pt(.11*s,.122,h-.23)],m.trim);
+        line2(pt(0,.124,h-.085),pt(.43*s,.124,h+.041),pearl,T*.025);
+      }
+      const lock=pt(0,.152,h-.128);
+      crystal3D(lock[0],lock[1],T*.158,hue,'#7c293e');
+      if(!m.sleeping||closed)glint(lock,m,.335,hue,closed?.88:.51);
+      if(closed&&m.hot)glint(pt(0,.042,z),m,.53,hue,.63);
+    };
     ISO_ART.spikes=(it,x,y,T)=>needles(it,x,y,T,false);
     ISO_ART.decoy=(it,x,y,T)=>needles(it,x,y,T,true);
 
@@ -771,7 +874,7 @@
         floor(it,T,px,py,s);
         if(!it.broken&&tier(it)>1)trapOnFloor(it,()=>fittings(it,forge(it,T)));
       };
-      if(standing)ISO_ART[t]=(it,x,y,T)=>{
+      if(standing&&t!=='alarmplate'&&t!=='returngate')ISO_ART[t]=(it,x,y,T)=>{
         const n=tier(it);
         if(BUILDINGS[t])plinth(it,x,y,n);
         standing(it,x,y,T);

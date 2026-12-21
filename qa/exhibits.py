@@ -49,7 +49,9 @@ window.testExhibits = () => {
           if(wing!=='den')assert(ydMiniature(id),'Missing miniature '+id);
         }
         if(wing==='den'){
-          for(let t=0;t<20;t+=.5)check(t);
+          art.play(3);
+          for(let t=0;t<20;t+=.125)check(t);
+          art.play(Infinity);
           for(const [i,id] of items.entries()){
             for(const [order,t] of [['eat',22+i*12],['sleep',28+i*12]]){
               const p=check(t)[i];

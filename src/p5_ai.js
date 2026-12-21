@@ -81,6 +81,7 @@
   function itemTags(it, fired) {
     const t = it && it.type; if (!t) return [];
     if (MONSTERS[t]) return [t, 'monster'];
+    if (t === 'returngate') return [t, 'gate'];
     if (t === 'lcursed' || (it.item && it.item.cursed)) return it.cursedKnown ? ['cursed', 'gear'] : ['gear'];   // it looks like gear till a priest feels the curse (1.20: a cursed item left by a hero too)
     if (LOOT_KIND[t]) return [LOOT_KIND[t]];
     if (t === 'powder') return fired && t3(it) ? ['blast', 'fire'] : ['blast'];
@@ -126,7 +127,7 @@
     if (t === 'decoy') return !!it.alarmed;   // it looks like spikes till the alarm
     if (LOOT_KIND[t] || BUILDINGS[t]) return true;
     if (!TRAPS[t]) return false;
-    if (t === 'gate') { const d = fl.doors.get(key(it.x, it.y)); return !!it.detected || !!(d && d.closedUntil > fl.time); }
+    if (t === 'gate' || t === 'returngate') { const d = fl.doors.get(key(it.x, it.y)); return !!it.detected || !!(d && d.closedUntil > fl.time); }
     if (t === 'musicbox' || t === 'creak') return false;   // these are heard when they go off, not seen
     return !!it.detected || !!SCARE[t] || t === 'fire';
   }
@@ -1092,7 +1093,7 @@
   function standing(h) { return !!h.stand && !h.stand.done; }   // a last stand (also asked by driftTarget, p4)
   function sacrificing(h) { return !!h.sac && !h.sac.done; }
   const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
-  const FLOOR_TAP = { spikes: 1, trapdoor: 1, cage: 1, web: 1 };   // what a stick on the floor can find
+  const FLOOR_TAP = { spikes: 1, trapdoor: 1, cage: 1, web: 1, alarmplate: 1 };   // what a stick on the floor can find
   const lsBrave = o => o.trait === 'brave' || o.rank >= 2 || ((o.type === 'warrior' || o.type === 'barbarian') && (o.lsRoll === undefined ? (o.lsRoll = Math.random() < 0.5) : o.lsRoll));   // rolled once a wave; 1.24: an elite too
   function finalThink(crew, L, dt) {
     const P = fl.party, F = finOf(P), c = carrierOf();
@@ -1200,7 +1201,8 @@
     fl.items.forEach(m => {
       if (!MONSTERS[m.type] || m.hp <= 0 || hiddenAmbush(m)) return;
       let d;
-      if (DRIFT[m.type]) d = Math.hypot(m.gx - p.x, m.gy - p.y);
+      if (DRIFT[m.type] || m.hunt?.id === c.id || m.ydMob?.trail === c.id)
+        d = Math.hypot(m.gx - p.x, m.gy - p.y);
       else if (alive().some(h => h.state === 'fight' && h.foe === m)) d = Math.hypot(m.x + 0.5 - p.x, m.y + 0.5 - p.y);
       else return;
       if (d < bd) { bd = d; best = m; }
@@ -1214,7 +1216,7 @@
     const P = fl.party;
     if (F.stand) return;
     const m = threatNear(c); if (!m) return;
-    const mp = DRIFT[m.type] ? [m.gx, m.gy] : [m.x + 0.5, m.y + 0.5], cp = heroPos(c), dcm = Math.hypot(cp.x - mp[0], cp.y - mp[1]);
+    const mp = DRIFT[m.type] || m.walking ? [m.gx, m.gy] : [m.x + 0.5, m.y + 0.5], cp = heroPos(c), dcm = Math.hypot(cp.x - mp[0], cp.y - mp[1]);
     const s = crew.filter(o => o !== c && calmFor(o) && (c.crystal ? planOf(o) === 'escape' : !o.crystal && !inG2(o) && !onScout(o)) && !o.goHome && o.hp >= 0.4 * o.max && !sacrificing(o) && hdist(o, c) <= 6 && lsBrave(o))   // 1.24: for a hurt or scared friend, any plan
       .sort((a, b) => Math.hypot(heroPos(a).x - mp[0], heroPos(a).y - mp[1]) - Math.hypot(heroPos(b).x - mp[0], heroPos(b).y - mp[1]))[0];
     if (!s) return;
@@ -1863,7 +1865,9 @@
     crew.forEach(h => {
       const others = crew.filter(o => o !== h);
       const nearest = others.length ? Math.min(...others.map(o => hdist(h, o))) : 0;
-      h.alone = (others.length > 0 && fl.queue.length === 0 && nearest > 4.5) || fl.time < (h.cutUntil || 0);   // 1.26: cut off behind a gate (Rozdzielenie) is alone too
+      // Prying open the return gate ends isolation before its timer expires.
+      const returnCut = h.returnCut && fl.time < h.returnCut.until && fl.time < h.returnCut.door.closedUntil;
+      h.alone = (others.length > 0 && fl.queue.length === 0 && nearest > 4.5) || fl.time < (h.cutUntil || 0) || !!returnCut;
       // 1.16: away on purpose: measured from the party (the ones not on the errand), so a scout and his mate are away together
       if (h.split && (h.lost || h === L)) h.split = false;
       let away = false;
@@ -1876,7 +1880,7 @@
         fl.stats.splitTime += dt; addFear(h, 1 * dt, null, 'split');
         h.acc += addPts(GZ.split * dt * depthMult(h.room) * (h.alone ? mods.loneMult : 1), 'splitPts', h);
         h.aloneSaid = true;   // he went on his own: no 'where is everybody?'
-      } else if (h.alone) { fl.stats.loneTime += dt; addFear(h, 2.5 * dt, fl.time < (h.cutUntil || 0) ? 'gate' : null, 'alone'); h.acc += addPts(GZ.alone * dt * depthMult(h.room) * mods.loneMult, 'lonePts', h); /* v14: steady Groza for every second alone */ if (!h.aloneSaid && !panicking(h)) { say(h, pick(SAY.alone), 2); h.aloneSaid = true; } }
+      } else if (h.alone) { fl.stats.loneTime += dt; addFear(h, 2.5 * dt, returnCut ? 'returngate' : fl.time < (h.cutUntil || 0) ? 'gate' : null, 'alone'); h.acc += addPts(GZ.alone * dt * depthMult(h.room) * mods.loneMult, 'lonePts', h); /* v14: steady Groza for every second alone */ if (!h.aloneSaid && !panicking(h)) { say(h, pick(SAY.alone), 2); h.aloneSaid = true; } }
       else h.aloneSaid = false;
       if (h.hp < 0.35 * h.max) addFear(h, 2.2 * dt, null, 'lowhp');   // v15.1: was 3/s (heavy wounds scare less, fear pays more)
       if (h.crystal && mods.carrierFear) addFear(h, mods.carrierFear * dt, null, 'carrier');
@@ -2076,14 +2080,14 @@
         // 1.20 Łom: anyone with a crowbar levers it too (x1,5; a thief with one x2,25), a level 3 gate half as fast
         const near = h => !panicking(h) && !h.fleeing && Math.hypot(h.tx - door.x, h.ty - door.y) <= 1.6;
         const it = door && fl.items.get(key(door.x, door.y)), th = door && (alive().find(h => hasCrowbar(h) && near(h)) || alive().find(h => h.type === 'thief' && near(h)));
-        if (it && it.type === 'gate' && th) {
+        if (it && (it.type === 'gate' || it.type === 'returngate') && th) {
           const bar = hasCrowbar(th);
-          if (!P.liftT) { sawAdd(th, ['gate']); sayNow(['gate'], () => say(th, pick(bar ? SAY.crowbarGate : SAY.gateLever), 3, 2)); }
+          if (!P.liftT) { sawAdd(th, [it.type, 'gate']); sayNow(['gate'], () => say(th, pick(bar ? SAY.crowbarGate : SAY.gateLever), 3, 2)); }
           P.liftT = (P.liftT || 0) + dt * (th.type === 'thief' ? (th.lvl >= 6 ? 1.5 : 1) : 1) * (bar ? 1.5 : 1) * ((it.lvl || 1) >= 3 ? 0.5 : 1);
           if (P.liftT >= 3) {
             door.closedUntil = fl.time; it.disabled = true; it.detected = true; fl.threatDirty = true; P.liftT = 0;
-            if (bar) { fl.stats.crowbarGate = (fl.stats.crowbarGate || 0) + 1; tl('lm', th.id, 'gate'); } afx('pry', door.x + 0.5, door.y + 0.5);   // 1.24 (B): levered
-            bt('gate').disarmed++; fl.stats.disarmed++; tl('lg', th.id, door.x, door.y);
+            if (bar) { fl.stats.crowbarGate = (fl.stats.crowbarGate || 0) + 1; tl('lm', th.id, it.type); } afx('pry', door.x + 0.5, door.y + 0.5);   // 1.24 (B): levered
+            bt(it.type).disarmed++; fl.stats.disarmed++; tl('lg', th.id, door.x, door.y);
             floatTile(door.x, door.y, LL('Krata podważona', 'Portcullis pried'), '#c9c2d8', 13, -0.6); replanAll();
           }
         }
@@ -2679,7 +2683,7 @@
       const S = h.stand, m = S.m; noDanger = true;
       if (tIdx(h) === S.goal || B().dist[S.goal] < 0) {
         h.intent = 'stand'; h.lootKey = null; h.path = [];
-        if (!DRIFT[m.type] && cheb(h.tx, h.ty, m.x, m.y) <= 1) { h.state = 'fight'; h.foe = m; } else { h.state = 'wait'; h.timer = 0.5; }
+        if (!DRIFT[m.type] && !m.walking && cheb(h.tx, h.ty, m.x, m.y) <= 1) { h.state = 'fight'; h.foe = m; } else { h.state = 'wait'; h.timer = 0.5; }
         return;
       }
       intent = 'stand'; goal = S.goal;
@@ -2804,7 +2808,7 @@
       if (!job && h.type === 'priest' && h.rank >= 1) job = blessJob(h, B());
       // 1.20 Łom: while the party waits at a shut gate, one with a crowbar (or a thief) goes up to it and levers it (partyThink)
       if (!job && P.blockSaid && P.plan !== 'explore' && (hasCrowbar(h) || h.type === 'thief') && !panicking(h) && !inG2(h)) {
-        const door = [...fl.doors.values()].filter(dd => dd.closedUntil > fl.time && (fl.items.get(key(dd.x, dd.y)) || {}).type === 'gate').sort((a, c) => Math.hypot(a.x - h.tx, a.y - h.ty) - Math.hypot(c.x - h.tx, c.y - h.ty))[0];
+        const door = [...fl.doors.values()].filter(dd => dd.closedUntil > fl.time && ['gate', 'returngate'].includes((fl.items.get(key(dd.x, dd.y)) || {}).type)).sort((a, c) => Math.hypot(a.x - h.tx, a.y - h.ty) - Math.hypot(c.x - h.tx, c.y - h.ty))[0];
         if (door && Math.hypot(h.tx - door.x, h.ty - door.y) <= 1.6) { h.intent = 'pry'; h.lootKey = null; h.path = []; h.state = 'wait'; h.timer = 0.5; return; }
         if (door) { const g = nearestOf(B(), DIRS.map(dd => [door.x + dd[0], door.y + dd[1]]).filter(t => walkable(t[0], t[1])).map(t => t[1] * WW + t[0])); if (g >= 0) job = { intent: 'pry', goal: g }; }
       }
@@ -3040,7 +3044,7 @@
     const way = partyWay(h, b, 8), keepT = h.bombT, wayK = keepT ? partyWay(h, b, 14) : null;
     h.bombT = null;
     for (const it of fl.items.values()) {
-      if (!TRAPS[it.type] || !it.detected || it.disabled || it.type === 'gate' || CURSED[it.type]) continue;
+      if (!TRAPS[it.type] || !it.detected || it.disabled || it.type === 'gate' || it.type === 'returngate' || CURSED[it.type]) continue;
       if (h.disarmHits?.get(it) >= 2 || alive().some(o => o !== h && o.state === 'disarm' && o.item === it)) continue;
       if (!areaOf(it).some(t => way.has(key(t[0], t[1])) || (it === keepT && wayK.has(key(t[0], t[1]))))) continue;
       if (Math.hypot(it.x - h.tx, it.y - h.ty) <= 3) {
@@ -3222,7 +3226,7 @@
     const p = heroPos(h);
     if (h.type === 'mage' && h.dispelCd <= 0 && !panicking(h)) {
       const z = fl.zones.find(zz => alive().some(o => hdist(o, h) <= 4 && zz.keys.has(key(o.tx, o.ty))));
-      if (z && spendMana(h, 16)) { z.until = fl.time; alive().forEach(o => { if (z.keys.has(key(o.tx, o.ty))) o.slowUntil = fl.time; }); h.dispelCd = 8; fl.stats.dispels++; say(h, pick(SAY.dispel), 3); fxTiles(z.tiles, '200,180,255', 0.3); }
+      if (z && spendMana(h, 16)) { z.until = fl.time; alive().forEach(o => { if (z.keys.has(key(o.tx, o.ty))) clearStatus(o, 'slow'); }); h.dispelCd = 8; fl.stats.dispels++; say(h, pick(SAY.dispel), 3); fxTiles(z.tiles, '200,180,255', 0.3); }
     }
     if (h.cast > 0) return;
     if (h.type === 'priest') {
@@ -3276,21 +3280,25 @@
     fl.items.forEach(m => {
       if (!MONSTERS[m.type] || m.hp <= 0 || roomOf(m.x, m.y) !== h.room) return;
       if (m.type === 'shade' || (m.type === 'ghost' && mods.ghostPriestOnly)) return;   // only a priest touches a shade
-      const mx = DRIFT[m.type] ? m.gx : m.x + 0.5, my = DRIFT[m.type] ? m.gy : m.y + 0.5;
+      const mx = m.gx ?? m.x + .5, my = m.gy ?? m.y + .5;
       const d = Math.hypot(mx - p.x, my - p.y) - (m.type === 'shaman' || m.type === 'lich' ? 3 : 0) + (m.type === 'sapper' && sapperCovered(m) ? 2.5 : 0);   // 1.26 Najpierw uzdrowiciel; 1.26.1: a covered saper last
       if (d < bd) { bd = d; target = m; }
     });
     if (!target) { h.cast = 0.5; return; }
     if (!spendMana(h, 26)) { h.cast = 1; return; }
     h.cast = 4;
-    const tx = DRIFT[target.type] ? target.gx : target.x + 0.5, ty = DRIFT[target.type] ? target.gy : target.y + 0.5;
+    const tx = target.gx ?? target.x + .5, ty = target.gy ?? target.y + .5;
     fxLine(p.x, p.y, tx, ty, 0.3, '255,150,60'); afx('fireball', p.x, p.y, { x2: tx, y2: ty });   // 1.24 (B): the fireball flies
     const area = [];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (tileAt(Math.floor(tx) + dx, Math.floor(ty) + dy) === FLOOR) area.push([Math.floor(tx) + dx, Math.floor(ty) + dy]);
     fxTiles(area, '255,140,50', 0.45);
     say(h, pick(SAY.fireball), 1);
     if (DRIFT[target.type]) hurtMonster(target, 30 * h.R.pow * vowK(h) * nemK(h, target), h);   // 1.21: a vow; 1.23: his grudge
-    area.forEach(t => { const m = fl.items.get(key(t[0], t[1])); if (m && MONSTERS[m.type] && !DRIFT[m.type]) hurtMonster(m, 30 * h.R.pow * vowK(h) * nemK(h, m), h); });
+    fl.items.forEach(m => {
+      if (!MONSTERS[m.type] || DRIFT[m.type] || m.hp <= 0) return;
+      const [x,y] = itemSpot(m);
+      if (area.some(t => t[0] === x && t[1] === y)) hurtMonster(m, 30 * h.R.pow * vowK(h) * nemK(h, m), h);
+    });
   }
   // 1.10: standing, a hero looks around now and then: at a friend, at loot they saw, at a trap they know, or just away
   function glance(h) {
@@ -3376,6 +3384,7 @@
     const P = fl.party;
     const r = roomOf(h.x, h.y), changed = r >= 0 && r !== h.enteredRoom;
     if (r >= 0) { h.room = r; h.enteredRoom = r; }
+    if (h.crystal) ydLeaveGate(h);
     reveal(h);
     if (changed) sawRoom(h, r);   // 1.17.1: what he sees as he walks in
     if (r >= 0 && fl.rooms[r].kind === 'room') {
@@ -3426,6 +3435,15 @@
   // 1.26 (14.1): the paladin's holy aura, the ranger's tracking and shots, the alchemist's antidote and flask
   const superRoom = r => [...fl.items.values()].some(it => (it.type === 'portrait' || it.type === 'mirror') && !it.disabled && slotRoom(it.type, it.x, it.y) === r);   // 1.26.1 Przesądny
   const sapperCovered = m => [...fl.items.values()].some(o => o !== m && MONSTERS[o.type] && o.type !== 'sapper' && o.hp > 0 && !o.down && roomOf(o.x, o.y) === roomOf(m.x, m.y));   // 1.26.1
+  const ANTIDOTE_STATUSES = ['burn', 'bleed', 'poison', 'oiled', 'wet', 'slow'];
+  function needsAntidote(o) {
+    if (!statusOn(o, 'wet') || o.hp < o.max * .92 || statusOn(o, 'bleed') ||
+        statusOn(o, 'poison') || statusOn(o, 'slow')) return true;
+    for (const it of fl.items.values()) {
+      if (it.type === 'bolt' && it.detected && !it.disabled && slotRoom(it.type, it.x, it.y) === o.room) return true;
+    }
+    return false;
+  }
   function newClassTick(h, dt) {
     if (h.dead || h.gone || panicking(h) || caged(h)) return;
     const p = heroPos(h);
@@ -3454,8 +3472,11 @@
     } else if (h.type === 'alchemist') {
       h.antT = (h.antT || 0) - dt; h.flaskT = (h.flaskT || 0) - dt;
       if (h.antT <= 0) {
-        const near = alive().filter(o => hdist(o, h) <= 3 && ['burn', 'bleed', 'poison', 'oiled', 'wet', 'slow'].some(k => statusOn(o, k)));
-        if (near.length && spendMana(h, 18, 'help')) { h.antT = 10; near.forEach(o => { ['burn', 'bleed', 'poison', 'oiled', 'wet', 'slow'].forEach(k => clearStatus(o, k)); o.hp = Math.min(o.max, o.hp + 0.08 * o.max); heroFx('heal', o, { col: '#e070b0' }); }); say(h, pick(SAY.antidote), 3); fl.stats.antidotes = (fl.stats.antidotes || 0) + 1; floatHero(h, L('Antidotum', 'Antidote'), '#e070b0', 13, -0.8); }
+        const near = alive().filter(o => hdist(o, h) <= 3 && ANTIDOTE_STATUSES.some(k => statusOn(o, k)));
+        // Save scarce mana when all that happened was a dip in the mud.
+        // A known lightning rune or an injured ally changes the decision.
+        if (near.length && !near.some(needsAntidote)) h.antT = .25;
+        else if (near.length && spendMana(h, 18, 'help')) { h.antT = 10; near.forEach(o => { ANTIDOTE_STATUSES.forEach(k => clearStatus(o, k)); o.hp = Math.min(o.max, o.hp + 0.08 * o.max); heroFx('heal', o, { col: '#e070b0' }); }); say(h, pick(SAY.antidote), 3); fl.stats.antidotes = (fl.stats.antidotes || 0) + 1; floatHero(h, L('Antidotum', 'Antidote'), '#e070b0', 13, -0.8); }
       }
       if (h.flaskT <= 0) {
         const cl = (fl.clouds || []).find(c => !c.offUntil && c.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3)), zn = fl.zones.find(z => z.src && !z.offUntil && z.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3));
@@ -3546,6 +3567,7 @@
     const n = h.path[0];
     if (!n || !passable(n[0], n[1])) { h.homeStuckT = (h.homeStuckT || 0) + dt; return true; }   // a closed gate: he waits for it
     const g = fl.items.get(key(n[0], n[1]));
+    if (g?.walking || fl.ydTransit?.has(key(n[0], n[1]))) return true;
     if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0) { h.state = 'fight'; h.foe = g; return true; }
     const o = heroBlock(h, n[0], n[1]); if (o) h.passing = o.id;   // past his friends (a step to the side, drawn)
     h.path.shift(); h.nx = n[0]; h.ny = n[1]; h.prog = 0; h.homeStuckT = 0;
@@ -3581,6 +3603,7 @@
     if (h.bombAim && (h.state !== 'fight' || h.foe !== h.bombAim.target || !(h.foe?.hp > 60) || h.noItemUntil > fl.time || !h.inv.includes(h.bombAim.bomb))) h.bombAim = null;
     const ot = heroTile(h); h.tx = ot[0]; h.ty = ot[1];
     const rr = roomOf(h.tx, h.ty); if (rr >= 0) h.room = rr;
+    terrainStatus(h, rr);
     statusTick(h, dt); if (h.dead) return;   // 1.26: bleeding, poison, plague, burning fear, oil, the end of a seduction
     heroResourceTick(h, dt);
     heroAI126(h, dt);   // 1.26 (14.4): Odwrót z łupem, Wezwanie po krzyk
@@ -3610,6 +3633,7 @@
       return;
     }
     if (h.homeRun && homeRunStep(h, dt)) return;   // 1.27.3
+    if (h.returnBars && ydPryReturnGate(h, dt)) return;
     if (h.state === 'rest') {
       const haven = h.room >= 0 && isRt(h.room, 'haven'), dream = !!h.dream && fl.time < (h.napUntil || -1); if (!(h.restAt > 0)) h.restAt = fl.time;   // 1.18: dream = asleep to the lullaby (Usypianka)
       if (fl.time >= h.burnUntil) h.hp = Math.min(h.max, h.hp + 4 * dt * (haven || dream ? 0.5 : 1));
@@ -3725,6 +3749,7 @@
         h.state = 'wait'; h.timer = 0.4; return;
       }
       const n = h.path[0], g = fl.items.get(key(n[0], n[1]));
+      if (g?.walking || fl.ydTransit?.has(key(n[0], n[1]))) return;
       if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0) { h.state = 'fight'; h.foe = g; return; }
       if (sacHold(h)) { h.state = 'wait'; h.timer = 0.3; return; }   // 1.22: the trap one of them sets off on purpose has not gone off yet
       if (youFirst(h, n) || tapStep(h, n)) return;   // 1.22: "ty pierwszy", a stick on the floor
@@ -3776,11 +3801,11 @@
       h.path.shift(); h.nx = n[0]; h.ny = n[1]; h.prog = 0;
     }
     if (rooted(h)) return;   // 1.26 Unieruchomiony: he stands where he is
-    const slow = (fl.time < h.slowUntil ? 0.35 : 1) * (fl.time < (h.wetUntil || -1) ? 0.8 : 1) * (mods.hellPack && (h.fleeing || panicking(h)) ? 0.8 : 1) * (omenK(run.wave, 'speed') || 1);   // 1.26: Mokry x0,8; Piekielna sfora; Pośpiech
+    const slow = (fl.time < h.slowUntil ? 0.35 : 1) * (mods.hellPack && (h.fleeing || panicking(h)) ? 0.8 : 1) * (omenK(run.wave, 'speed') || 1);   // Piekielna sfora, Pośpiech
     const dash = !fl.fearless && h.rank >= 1 && fl.danger[h.ny * WW + h.nx] > 0 ? 1.3 : 1;
     const careful = h.R.caution && !exiting(h) && !fl.fearless && isFrontierTile(h.ny * WW + h.nx) ? 0.8 : 1;   // elites test the floor in unknown places
     const sprint = fl.time < h.sprintUntil ? h.sprintK : 1;   // boots (a power)
-    const bog = isRt(roomOf(h.nx, h.ny), 'swamp') || isRt(roomOf(h.x, h.y), 'swamp') ? 0.65 : 1;   // Bagno
+    const bog = isRt(roomOf(h.nx, h.ny), 'swamp') || isRt(roomOf(h.x, h.y), 'swamp') ? 0.65 : statusOn(h, 'wet') ? 0.8 : 1;   // Swamp replaces the Wet movement penalty
     const purse = h.gold > 0 ? Math.max(0.8, 1 - 0.04 * h.gold) : 1;   // a heavy purse
     const load = burden(h);   // 1.20 Udźwig: a heavy pack
     if (load < 1) { fl.stats.loadSlowT = (fl.stats.loadSlowT || 0) + dt; if (!h.heavySaid) { h.heavySaid = true; say(h, pick(SAY.heavyLoad), 2); } }

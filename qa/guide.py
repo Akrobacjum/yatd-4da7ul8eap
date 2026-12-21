@@ -78,6 +78,9 @@ def go():
             point(*page.evaluate('guideTest.ring()'))
             page.locator(".guide-party").wait_for()
             assert page.locator('#tabs').is_visible()
+            assert page.locator('#coach .guide-payout b').all_text_contents() == (
+                ['Groza','Chciwość','Esencja'] if lang=='pl-PL' else ['Dread','Greed','Essence'])
+            assert page.locator('#coach').evaluate('(e)=>e.getBoundingClientRect().top>=0 && e.scrollWidth<=e.clientWidth+1')
             click('.guide-party')
             assert page.locator('#card .guide-list .np').count() == 2
             click('#card .guide-list .np')
@@ -91,6 +94,11 @@ def go():
             else:
                 expected = 'Pułapki' if lang=='pl-PL' else 'Traps'
                 assert expected in page.locator('#coach').inner_text()
+            click('#h-eq')
+            page.locator('.pay-sample').wait_for()
+            example=page.locator('.pay-sample td:last-child').all_text_contents()
+            assert [float(v.replace(',','.')) for v in example]==[11,16.5,20.63], example
+            assert page.locator('.pay-sample').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
             assert page.evaluate('guideTest.advance()')[:3] == ['loot','build',2]
             click('#coach .next')
             assert page.evaluate('guideTest.advance()')[:3] == ['monster','build',3]

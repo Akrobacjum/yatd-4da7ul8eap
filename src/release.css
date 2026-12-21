@@ -33,7 +33,7 @@
 .yd-label{margin:12px 0 7px;text-transform:uppercase;font:700 13px var(--font-body);letter-spacing:.13em;color:#d8b782}
 .yd-label:first-child{margin-top:0}
 #card p.yd-copy{font-size:17px;color:#d1cbc2;line-height:1.22;margin:8px 0}
-.yd-booktabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.yd-booktabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
 .yd-query{font:400 17px var(--font-body);background:#0d0e11;color:var(--ink);border:1px solid #54493b;border-radius:2px;min-height:41px;padding:6px 12px;user-select:text}
 .yd-index{display:block;min-height:min(38vh,300px)}
 .yd-entry{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #343438;font-size:16px;line-height:1.22;color:#c3bdb5}
@@ -55,9 +55,12 @@ button:focus-visible,input:focus-visible,#h-wave:focus-visible{outline:2px solid
   #card .yd-major,#card .yd-minor{min-height:clamp(43px,6.6vh,66px)}
   .yd-version{right:50%;transform:translateX(50%);bottom:max(1vh,env(safe-area-inset-bottom));font-size:10px}
 }
+@media(min-width:521px) and (max-width:760px){
+ .yd-options.yd-booktabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @media(max-width:520px){
  .yd-pane{gap:7px}.yd-options{gap:4px}.yd-options button{font-size:14px}
- .yd-options.yd-booktabs{display:flex;flex-wrap:wrap}.yd-booktabs button{flex:1 1 auto;padding:3px 6px;font-size:14px}
+ .yd-options.yd-booktabs{grid-template-columns:repeat(3,minmax(0,1fr))}.yd-booktabs button{padding:3px 1px;font-size:14px}
  #card p.yd-copy{font-size:15px}.yd-label{font-size:12px}
  .yd-entry{gap:7px;font-size:15px}.yd-preview{width:56px}
 }
@@ -330,11 +333,37 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card .yd-pane:not(.tech)>#yd-back{min-height:35px}
  #card .yd-pane.yd-pane:has(.yd-booktabs){display:grid;grid-template-columns:30% 1fr;grid-template-rows:auto auto 1fr auto;width:100%;gap:6px 12px}
  #card .yd-pane:has(.yd-booktabs) .yd-index{grid-area:1/2/5/3;height:100%}
- #card .yd-pane:has(.yd-booktabs) .yd-booktabs{display:flex;flex-flow:row wrap}
- #card .yd-pane:has(.yd-booktabs) .yd-booktabs button{flex:auto;min-height:34px;font-size:14px}
+ #card .yd-pane:has(.yd-booktabs) .yd-booktabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #card .yd-pane:has(.yd-booktabs) .yd-booktabs button{min-height:34px;padding:2px 0;font-size:clamp(12px,2.2vw,14px)}
  #card .yd-pane:has(.yd-booktabs) .yd-query{width:100%;min-height:35px;align-self:start}
  #card .yd-pane:has(.yd-booktabs)>#yd-back{grid-row:4;justify-self:start}
  #card .yd-pane:has(.yd-mode){display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto}
  #card .yd-pane:has(.yd-mode)>#yd-back{grid-area:3/1;align-self:stretch}
  #card .yd-pane:has(.yd-mode) :is(.yd-scroll,.yd-bar){grid-column:span 2}
 }
+/* Common parchment, bronze edges and action colors across office and raids. */
+#app #coach{
+  background:radial-gradient(ellipse at 9% -10%,#382c29,#1c1c25 55%,#11121d);
+  border-color:#907049;border-left-color:#e4b776;border-radius:4px;
+  color:#eee2cf;box-shadow:0 6px 16px #000b,inset 0 0 0 2px #100f17
+}
+#app #coach .next{
+  background:linear-gradient(#8d3c30,#5b191c);color:#fff0d6;
+  box-shadow:inset 0 0 0 1px #be9060,0 2px 3px #0009
+}
+#app #coach .skip,#app #coach .step{color:#d8cab7}
+#app .actions .iconbtn:not(:disabled),#overlay:not(.home) .card:not(.screen):not([data-page]){
+  border-color:#69583e;background-color:#171822
+}
+#app .tabs{background:#0c0e18ca}
+#app .eqrow .eq i{color:#d5cabc}
+#app .eqrow.idle :is(#eq-g,#eq-e) b{opacity:.7}
+#card .pay-sample{background:linear-gradient(140deg,#25232d,#12131e);border:1px solid #80613d;padding:9px 10px 10px;margin:12px 0;color:#e5d7c3}
+#card .pay-sample strong{color:#ffe0ac;font:700 1.17em/1.1 var(--font-display)}
+#card .pay-sample table{width:100%;margin:7px 0;border-collapse:collapse;font:700 1em/1.18 var(--font-body)}
+#card .pay-sample :is(th,td){padding:4px 1px;text-align:center;border-bottom:1px solid #65514288}
+#card .pay-sample th{font-size:.92em}
+#card .pay-sample tr :first-child{color:#ceb5ff}
+#card .pay-sample tr :nth-child(2){color:#ffda82}
+#card .pay-sample tr :last-child{color:#ffa8a0}
+#card .pay-sample small{display:block;color:#dbd1c8;font-size:.95em;line-height:1.17}

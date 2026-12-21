@@ -28,7 +28,7 @@ window.testTelemetry=()=>{
   ok(!ydObserve('office') && !ydMetaSnapshot() && !ydGameSnapshot(run),'off by default in fixture');
   qaEpoch=sentinel+'1';
   const p=ydReadProfile();
-  p.coins=12; p.owned.push(sentinel); p.claimed.push(sentinel);
+  p.coins=20; p.owned.push(sentinel); p.claimed.push(sentinel);
   p.receipts.push({id:sentinel,wave:1,total:42});
   const old=JSON.stringify(p);
   ok(!ydObserve('typedText',{text:sentinel}),'unknown event');
@@ -45,7 +45,7 @@ window.testTelemetry=()=>{
   ok(before.meta.research.flatMap(c=>c.nodes).length===YD_STOCK.length,'tree');
   ok(ydBuy('web').ok,'buy web');
   const after=ydMetaSnapshot();
-  ok(after.meta.crowns===7&&after.meta.owned.includes('web')&&before.meta.crowns===12,'wallet');
+  ok(after.meta.crowns===7&&after.meta.owned.includes('web')&&before.meta.crowns===20,'wallet');
   ok(!after.events.some(x=>x.kind==='food'),'events not repeated');
   ydPlay(false);
   while (modalKind) closeModal();

@@ -70,7 +70,7 @@
   const combatTimbres = {
     arrows:'shot', archer:'shot', spikes:'cut', pendulum:'cut', trapdoor:'boom',
     powder:'boom', ogre:'boom', fire:'heat', demon:'heat', tar:'heat',
-    bell:'bell', musicbox:'bell', shaman:'bell', ghost:'shade', eyes:'shade',
+    bellkeeper:'bell', alarmplate:'bell', returngate:'iron', tracker:'bite', bell:'bell', musicbox:'bell', shaman:'bell', ghost:'shade', eyes:'shade',
     portrait:'shade', shade:'shade', siren:'shade', lich:'shade', mirror:'shade',
     flood:'splash', web:'splash', oilslick:'splash', bolt:'zap', gate:'iron', cage:'iron',
     skeleton:'iron', snare:'iron', mimic:'bite', hound:'bite', spider:'bite', rats:'bite'

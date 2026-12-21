@@ -11,23 +11,44 @@ FIXTURE = """
       document.querySelector('#overlay').classList.add('home');
       ydTech(document.querySelector('#card'),id,()=>{window.backCalled=true});
     },
-    inventory() {return ydProgress()},
+    inventory() {return ydStore()},
     parent(id) {return ydResearch.get(id).parent},
+    closed() {
+      const {halls,owned}=ydStore();
+      const result=[];
+      for(const {id} of YD_STOCK) {
+        const hall=ydProjectHall(id);
+        if(!halls.includes(hall.theme)&&!owned.includes(id))
+          result.push({id,...hall,ready:ydOfferable(id,owned)});
+      }
+      return result;
+    },
     setup() {
       const ids=YD_RESEARCH.flatMap(g=>g.nodes.map(n=>n.id));
       const require=(v,msg)=>{if(!v)throw Error(msg)};
       require(ids.length===YD_STOCK.length && new Set(ids).size===ids.length, 'missing or duplicated nodes');
       const p=ydReadProfile();
       p.coins=250;
+      const {halls}=ydStore();
       for(const {id,price} of YD_STOCK) {
-        const node=ydResearch.get(id);
+        const node=ydResearch.get(id),hall=ydProjectHall(id);
         require(node, 'unmapped '+id);
+        require(hall?.room&&hall.theme&&hall.name&&Number.isInteger(hall.price),'missing hall '+id);
         require(!KINDS[id] || KIND_INFO[KINDS[id]].items.includes(node.parent),'bad lair '+id);
-        if(!ydOfferable(id,p.owned))require(!ydBuy(id).ok,'bypassed dependency '+id);
+        if(!ydOfferable(id,p.owned)||!halls.includes(hall.theme))
+          require(!ydBuy(id).ok,'bypassed dependency '+id);
       }
       require(p.coins===250,'rejected purchases changed wallet');
-      p.coins=5;
+      require(YD_STOCK.reduce((s,o)=>s+o.price,0)===2738,'research prices');
       return ids.length;
+    },
+    prepareWeb() {
+      const p=ydReadProfile();
+      if(!['web','k_spider'].every(id=>p.halls.includes(ydProjectHall(id).theme)))throw Error('missing starter hall');
+      p.coins=12;
+      if(ydBuy('web').ok||p.coins!==12)throw Error('price check at one below cost');
+      p.coins=13;
+      ydSaveProfile(p,!!window.YD.demo);
     },
     legacy() {
       const k=ydOfficeKey(!!window.YD.demo);
@@ -55,6 +76,7 @@ GEOMETRY = """() => {
       errors.push(['unreachable',n.id]);
     if(innerWidth<=innerHeight && (r.width<43||r.height<43))errors.push(['small node',n.id,r]);
     const id=n.id.slice(5);
+    if(n.dataset.hall==='true' && n.dataset.state!=='locked')errors.push(['missing hall lock',id]);
     const parent=researchCheck.parent(id);
     const edge=map.querySelector('path[data-to="'+id+'"]');
     if(parent){
@@ -62,7 +84,7 @@ GEOMETRY = """() => {
       if(!edge?.getAttribute('marker-end') || edge.dataset.from!==parent || p.bottom>=r.top)errors.push(['missing vertical edge',id,parent]);
     }else if(edge)errors.push(['stray edge',id]);
   }
-  for(const el of document.querySelectorAll('.tech-heading,.tech-footer button,.tech-node,.tech-detail,.tech-tabs>button,.tech-name,.tech-map canvas')) {
+  for(const el of document.querySelectorAll('.tech-heading,.tech-footer button,.tech-node,.tech-detail,.tech-copy,.tech-status,.tech-tabs>button,.tech-name,.tech-map canvas')) {
     if(el.offsetWidth+2<el.scrollWidth||el.offsetHeight+2<el.scrollHeight)
       errors.push(['overflow',el.id||el.className,el.offsetHeight,el.scrollHeight,el.offsetWidth,el.scrollWidth]);
     if(el.matches('canvas') && !el.getContext('2d').getImageData(0,0,96,96).data.some(v=>v))
@@ -89,6 +111,20 @@ def test():
             page.goto(pagefile.as_uri())
             page.set_default_timeout(2500)
             count=page.evaluate('researchCheck.setup()')
+            closed=page.evaluate('researchCheck.closed()')
+            for ready in (True,False):
+                hall=next(h for h in closed if h['ready']==ready)
+                page.evaluate('id=>researchCheck.open(id)',hall['id'])
+                node=page.locator('#tech-'+hall['id'])
+                assert node.get_attribute('data-state')=='locked'
+                assert hall['name'] in page.locator('.tech-status').inner_text()
+                action=page.locator('#tech-action')
+                assert ('Zbuduj salę' if lang=='pl' else 'Build hall') in action.inner_text()
+                assert '♛ '+str(hall['price']) in action.inner_text()
+                action.tap()
+                assert page.locator('.of-frame').get_attribute('data-room')==hall['room']
+                assert page.evaluate('researchCheck.inventory().coins')==250
+            page.evaluate('researchCheck.prepareWeb()')
             page.evaluate("researchCheck.open('k_spider')")
             button=page.locator('#tech-web')
             button.hover()

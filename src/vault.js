@@ -30,7 +30,8 @@
           return {key,slot:t[track],ready:xp>=t.xp&&(track==='free'||data.plus===true)&&!receipts.has(key)};
         }))};
     }
-    return Object.freeze({packs:Object.freeze(packs),tiers:Object.freeze(tiers),events:Object.freeze(events),project});
+    // Example ruby amount only. No local entitlement or debit.
+    return Object.freeze({noAdsCost:5,packs:Object.freeze(packs),tiers:Object.freeze(tiers),events:Object.freeze(events),project});
   })();
 
   const YD_CROWNS_PER_RUBY = 10;
@@ -75,7 +76,7 @@
   }
 
   // Pixel illustrations share the same undercroft. Draw once per tab change.
-  function ydMintArt(page) {
+  function ydMintArt() {
     const canvas=el('canvas','vault-art');
     canvas.width=180;canvas.height=96;canvas.setAttribute('aria-hidden','true');
     const g=canvas.getContext('2d');
@@ -127,8 +128,8 @@
     }
     rect(0,81,180,15,'#2a1a1d');rect(0,82,180,2,'#684033');
     for(let i=0;i<44;i++)rect((i*73)%180,84+(i*7)%13,3+i%8,1,i%3?'#3e2525':'#693b2c');
-    haze(90,64,78,page==='exchange'?'#ff9a4f3d':'#eb513331');
-    if(page==='exchange'){
+    haze(90,64,78,'#ff9a4f3d');
+    {
       block(74,76,32,5);block(80,71,20,5);block(87,18,6,52);
       block(85,62,10,4);block(85,33,10,5);
       block(52,23,76,4);block(84,17,12,14);
@@ -143,26 +144,6 @@
       }
       haze(56,53,24,'#ed334972');gem(56,44,2);
       pile(114,57,3);pile(125,57,5);
-    }else if(page==='store'){
-      const wood=['#2e1822','#401823','#74242d','#a43835','#d15138'];
-      block(55,40,70,37,wood);block(59,34,62,6,wood);block(64,31,52,4);
-      for(const x of [56,118]){block(x,38,6,43);block(x-2,73,10,6)}
-      for(const y of [51,70])block(55,y,69,4);
-      block(81,48,18,17);gem(90,51);
-      rect(89,57,3,5,'#170f11');
-      haze(72,73,30,'#d225454a');gem(66,67,2);gem(76,73);gem(48,76);
-      gem(118,72);pile(126,79,4);
-    }else{
-      for(let i=0;i<48;i++){
-        const h=57-Math.floor(Math.abs(24-i)*.54)+(i%5===1?2:0);
-        rect(66+i,25,1,h,i<2||i>45?gold[2]:i<5||i>42?red[1]:i%7===0?red[1]:'#80222e');
-      }
-      block(56,18,68,6);block(52,16,6,10);block(122,16,6,10);
-      block(72,16,4,12);block(104,16,4,12);
-      for(const [y,row] of ['2   3  3   2','43 242242 34',' 3443333443 ','  23344332  ','  21111112  ','  34444443  ',' 3434444343 ',' 3411441143 ','  31444413  ','   341143   ','   433334   ','   242242   '].entries()){
-        for(let x=0;x<row.length;x++)if(+row[x])rect(78+x*2,36+y*2,2,2,gold[+row[x]]);
-      }
-      gem(90,65);pile(57,80,3);
     }
     pile(32,85,2);pile(41,88,1);pile(135,85,3);pile(144,87,1);
     for(const x of [0,180]){
@@ -171,6 +152,370 @@
       rect(x===0?0:150,0,30,96,grad);
     }
     return canvas;
+  }
+  // Painted at native pixel scale once, when a catalogue tab opens. Art is
+  // decorative. The accessible names, price and tier number are in the DOM.
+  function ydVaultPicture(id) {
+    const offer=['purse','chest','reliquary','no_ads'].includes(id);
+    const canvas=el('canvas',offer?'vault-casket':'vault-token');
+    canvas.width=offer?96:48;canvas.height=offer?104:48;
+    canvas.setAttribute('aria-hidden','true');
+    const g=canvas.getContext('2d');
+    const ink='#0b0a15',gold=['#452333','#824829','#bf8040','#e4b56d','#fff3bd'],
+      steel=['#161224','#302f48','#535a74','#9caac2','#e1e9e9'],
+      cloth=['#290e22','#5c1a2e','#91313c','#c75447','#ffa673'],
+      ice=['#111d36','#203c5a','#33728b','#6cc1c6','#bdf9eb'],
+      leather=['#2a141e','#4c2423','#7c3b29','#a8643d','#cb9055'];
+    const r=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,y,w,h)};
+    const dot=(x,y,k)=>r(x,y,1,1,k);
+    // Flat-colour facets, including mirrored sides, with hard stepped edges.
+    function shape(k,...a) {
+      let lo=a[1],hi=lo;
+      for(let i=3;i<a.length;i+=2){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}
+      for(let y=lo;y<hi;y++){
+        const xs=[];
+        for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){
+          const y0=a[i+1],y1=a[j+1];
+          if((y0<=y)===(y1<=y))continue;
+          xs.push(Math.round(a[i]+(a[j]-a[i])*(y-y0)/(y1-y0)));
+        }
+        xs.sort((x,z)=>x-z);
+        for(let i=0;i<xs.length-1;i+=2)r(xs[i],y,xs[i+1]-xs[i],1,k);
+      }
+    }
+    function both(draw,cx=24){
+      for(const mirror of [false,true]){
+        g.save();
+        if(mirror){g.translate(2*cx,0);g.scale(-1,1)}
+        draw(mirror);g.restore();
+      }
+    }
+    function gem(x,y,w,h,p){
+      shape(p[0],x,y-h-1,x+w+1,y,x,y+h+1,x-w-1,y);
+      shape(p[1],x,y-h,x+w,y,x,y+h,x-w,y);
+      shape(p[3],x,y-h,x,y+h,x-w,y);
+      shape(p[2],x,y-h,x+w,y,x,y);
+      shape(p[4],x,y-h,x,y,x-w,y);
+      r(x-1,y-1,2,2,p[4]);
+    }
+    function bar(x,y,w,h,p=gold){
+      r(x-1,y-1,w+2,h+2,ink);r(x,y,w,h,p[1]);r(x,y,w-1,h-1,p[2]);
+      r(x,y,w-1,1,p[3]);r(x+1,y,Math.ceil(w/3),1,p[4]);r(x,y+1,1,h-2,p[3]);
+    }
+    function haze(x,y,rad,rgba) {
+      const grad=g.createRadialGradient(x,y,0,x,y,rad);
+      grad.addColorStop(0,rgba);grad.addColorStop(1,'#130d1e00');
+      r(x-rad,y-rad,2*rad,2*rad,grad);
+    }
+    function star(x,y,s){
+      r(x-s,y,s*2+1,1,'#ffdea7');r(x,y-s-1,1,s*2+3,'#fff5cd');
+      r(x-1,y-1,3,3,'#fffce7ad');
+    }
+    function wings(x,y){
+      both(m=>{
+        for(let j=0;j<3;j++){
+          const a=x+j*2,b=y+j*5;
+          shape(ink,a-2,b-2,24,b+4,24,b+11,a,b+4);
+          shape(gold[m?1:2],a,b,24,b+5,24,b+9,a,b+4);
+          shape(gold[m?3:4],a,b,24,b+5,a,b+2);
+        }
+      });
+    }
+    function banner(standard) {
+      const p=standard?ice:cloth;
+      if(standard){
+        bar(22,4,4,39);gem(24,5,3,4,gold);
+        both(m=>{bar(6,10,4,26);gem(8,38,2,4,steel)});
+      }
+      for(let x=10;x<38;x++){
+        const edge=Math.abs(x-23.5),d=standard?Math.round(edge*.63):Math.floor(edge*.45);
+        const h=32-d;
+        const shade=[12,13,16,24,29,30,31,34].includes(x)?1:x<18?3:2;
+        r(x,10,1,h,edge>12?gold[2]:p[shade]);
+        r(x,8+h,1,2,gold[3]);r(x,5+h,1,1,gold[1]);
+      }
+      bar(5,7,38,3);bar(3,5,4,7);bar(41,5,4,7);
+      both(m=>{bar(12,6,3,7);bar(19,6,2,5)});
+      if(standard)gem(24,23,7,9,gold);else wings(12,17);
+      gem(24,23,4,6,p);
+    }
+    function ruby(x,y,k=1) {
+      g.save();g.translate(x,y);g.scale(k,k);
+      shape('#290e20',-10,0,-6,-6,6,-6,10,0,0,10);
+      shape('#a91d40',-9,0,-5,-5,5,-5,9,0,0,9);
+      shape('#fa5a63',-9,0,-5,-5,5,-5,2,0);
+      shape('#ffb38f',-9,0,-5,-5,-2,-5,-5,0);
+      shape('#b52b4e',-5,0,-2,-5,2,0);
+      shape('#ec3457',-4,0,3,0,0,9);
+      shape('#631532',3,0,9,0,0,9);
+      shape('#ff8b79',-4,0,-1,0,0,9);
+      r(-6,-3,3,1,'#fff7dd');r(-5,-4,1,3,'#fff7dd');r(4,-2,2,1,'#ff947b');
+      g.restore();
+    }
+    if(offer){
+      // Relief arch, dusty shelves and a warm reflected light on grey stone.
+      for(let j=0;j<10;j++)for(let i=-1;i<6;i++) {
+        const x=i*20+10*(j%2),y=8+j*10;
+        r(x,y,19,9,['#25253237','#2a293339','#0f0d182f'][(i+j+3)%3]);
+        r(x,y,18,1,'#baa28911');
+      }
+      both(m=>{
+        shape('#07081199',2,27,19,11,48,1,48,5,20,16,2,33);
+        shape('#83604d88',2,27,19,11,48,1,48,3,20,13,2,30);
+        for(let k=0;k<4;k++)r(9+k*9,22-k*5,2,2,gold[2]);
+      },48);
+      gem(48,5,3,4,gold);
+      r(0,79,96,24,'#0e0e17');r(0,80,96,1,'#574146');
+      for(let j=0;j<29;j++)r((j*23)%87,81+(j*17)%19,2+j%7,1,j%3?'#24202b':'#443034');
+      haze(48,66,50,id==='no_ads'?'#659ab355':'#ef375d57');
+      shape(ink,6,87,33,79,82,80,92,87,54,94,20,91);
+      if(id==='no_ads'){
+        // A brass mute seal on a parchment decree.
+        shape(leather[0],14,25,83,25,76,45,82,77,16,77,20,61);
+        for(let x=18;x<78;x++){
+          const h=46-(x*17%3);
+          r(x,27,1,h,x<23?gold[2]:x>65?'#a87247':x<48?'#e4be84':'#c9995d');
+          r(x,28,1,3,'#7d4729');r(x,32,1,3,'#87512b44');
+          if(x%7===1)r(x,31,1,40,'#76401c33');
+        }
+        bar(13,19,70,9,leather);bar(14,72,68,8,leather);
+        for(const y of [16,69])both(()=>{bar(11,y,6,15);bar(19,y+1,3,13)},48);
+        r(29,40,37,2,'#9b6036');r(31,44,33,1,'#9b6036');
+        r(26,62,41,2,'#9b6036');r(31,67,34,1,'#9b6036');
+        shape(ink,48,24,69,32,68,57,62,70,48,82,34,70,28,57,27,32);
+        shape(gold[3],48,27,66,34,65,56,60,68,48,79,36,68,31,56,30,34);
+        shape(ice[1],48,30,63,36,62,55,58,66,48,75,38,66,34,55,33,36);
+        shape(ice[2],48,31,48,74,38,65,35,55,34,36);
+        shape(steel[4],42,39,57,50,42,61);
+        shape(ink,29,70,64,32,69,37,34,75);
+        shape(cloth[3],30,70,64,33,67,36,34,74);
+        shape(cloth[4],30,70,64,33,65,34,31,71);
+        star(65,35,3);star(28,26,2);
+      }else if(id==='purse'){
+        shape(ink,29,28,67,28,61,44,81,65,76,83,54,90,25,86,16,78,15,62,32,43);
+        shape(leather[1],31,29,66,28,58,44,79,65,74,81,55,88,26,84,18,76,17,63,35,43);
+        shape(leather[2],19,64,34,45,56,45,64,60,62,76,48,84,26,81,18,76);
+        shape(leather[3],20,62,34,46,40,46,30,68,39,81,24,79,20,74);
+        shape(leather[1],35,43,43,44,37,70);shape(leather[0],51,44,64,51,70,72,64,62);
+        shape(leather[3],30,29,43,28,48,45,36,41);
+        for(let i=0;i<13;i++)r(28+i*3,33+(i%3),2,8,[leather[1],leather[3],leather[2]][i%3]);
+        ruby(42,27);ruby(56,30);ruby(34,34);ruby(47,34);
+        shape(leather[2],29,35,43,38,67,35,59,44,36,44);
+        bar(31,41,34,4);bar(39,44,6,5);bar(47,44,6,5);
+        for(let j=0;j<16;j++){r(40-(j>>1),49+j,2,1,gold[3]);r(49+(j>>2),49+j,2,1,gold[2])}
+        gem(45,64,10,12,gold);ruby(45,63);
+        ruby(21,83);ruby(62,85);ruby(75,78);star(38,23,3);
+      }else if(id==='chest'){
+        bar(18,30,60,28,leather);bar(21,24,54,9,leather);bar(27,21,42,7,leather);
+        bar(23,31,50,21,cloth);r(26,35,44,14,cloth[0]);
+        for(const x of [18,70])bar(x,27,7,29);
+        bar(15,51,66,32,leather);
+        for(let j=0;j<4;j++)r(17,58+j*6,62,1,leather[0]);
+        for(let i=0;i<13;i++)ruby(23+(i*19)%53,40+(i*67)%14);
+        ruby(47,37);ruby(31,47);ruby(55,45);
+        bar(13,52,70,5);bar(13,76,70,5);
+        for(const x of [16,27,63,74]){bar(x,50,5,34);for(const y of [53,62,72,79])dot(x+2,y,ink)}
+        gem(48,65,12,14,gold);ruby(48,64);
+        ruby(28,81);ruby(16,87);ruby(69,84);star(43,33,3);star(72,40,2);
+      }else{
+        // A crowned reliquary, flanked by horns and loose ruby shards.
+        both(m=>{
+          bar(13,28,9,45,steel);bar(11,31,13,5);bar(10,61,15,10);
+          gem(17,25,6,8,gold);gem(17,25,3,5,cloth);
+          shape(ink,2,28,15,51,36,57,34,74,11,63,5,48);
+          shape(gold[2],4,33,15,53,36,58,33,71,12,61,6,48);
+          shape(gold[4],4,33,15,53,36,58,12,56);
+        },48);
+        bar(14,68,68,10,steel);bar(9,77,78,7);bar(23,62,50,9);
+        for(let i=0;i<18;i++)ruby(18+(i*37)%65,55+(i*71)%13);
+        gem(48,38,24,28,gold);gem(48,38,22,26,cloth);ruby(48,35,2);
+        for(const x of [18,33,48,63,78]){gem(x,73,6,9,gold);gem(x,73,4,6,cloth)}
+        for(const x of [14,26,37,56,71,85])ruby(x,81+x%8);
+        star(38,26,4);star(74,49,2);star(21,67,2);
+      }
+      for(let i=0;i<13;i++)dot(3+(i*47)%87,11+(i*13)%70,i%2?gold[2]:gold[4]);
+      return canvas;
+    }
+    const dark=steel[0];
+    if(id==='seal'){
+      both(m=>{
+        shape(ink,14,21,24,25,18,45,13,39,5,40);
+        shape(cloth[m?1:2],15,23,23,25,17,42,14,37,8,38);
+        shape(gold[2],13,31,21,34,20,36,12,33);
+      });
+      for(const [w,p] of [[17,ink],[15,cloth[3]],[13,cloth[1]],[11,cloth[2]]]){
+        shape(p,24,19-w,24+w,11,24+w,27,24,19+w,24-w,27,24-w,11);
+      }
+      gem(24,18,7,10,gold);gem(24,18,4,6,cloth);
+    }else if(id==='crest'){
+      both(m=>{
+        shape(ink,24,3,44,9,41,28,34,39,24,46);
+        shape(gold[m?2:4],24,5,42,10,39,28,33,37,24,44);
+        shape(ice[m?1:2],24,8,39,12,36,27,31,35,24,40);
+        for(let i=0;i<4;i++)r(32+i,14,1,7+i,gold[1]);
+      });
+      wings(9,12);gem(24,24,7,11,gold);gem(24,22,4,6,ice);
+    }else if(id==='torch'){
+      haze(24,19,21,'#61dbfd9c');
+      shape(ice[1],11,23,12,8,17,15,20,4,28,2,27,11,36,6,35,16,39,13,35,25,24,31);
+      shape(ice[3],15,19,19,21,23,8,28,18,33,11,32,23,24,28,17,24);
+      shape('#e7fffc',20,23,24,15,26,22,30,18,28,25,23,29);
+      bar(21,29,6,14,leather);bar(16,28,16,4);bar(11,24,26,4);
+      for(let y=33;y<=39;y+=3)bar(21,y,6,2,gold);
+      gem(24,28,3,5,ice);star(12,5,1);
+    }else if(id==='frame'){
+      for(const x of [9,35])bar(x,6,4,36,steel);
+      for(const y of [6,38])bar(10,y,28,4,steel);
+      r(14,11,20,26,'#1b2435');r(15,12,18,24,'#0c1524');
+      both(m=>{
+        for(const y of [9,39])gem(10,y,6,6,gold);
+        gem(11,24,4,8,ice);bar(17,7,4,2);bar(17,39,4,2);
+      });
+      gem(24,7,6,5,gold);gem(24,7,3,4,ice);star(30,18,2);
+    }else if(id==='standard'||id==='banner')banner(id==='standard');
+    else if(id==='medal'){
+      both(m=>{
+        shape(ink,5,4,21,3,28,18,20,28);
+        shape(ice[m?1:2],8,5,20,5,26,21,20,25);
+        shape(gold[3],10,5,13,5,24,24,22,25);
+      });
+      for(const [w,p] of [[17,ink],[16,gold[2]],[14,gold[4]],[12,gold[1]],[10,ice[1]]]){
+        shape(p,24,28-w,24+w,24,24+w-4,38,24,28+w,28-w,38,24-w,24);
+      }
+      gem(24,28,7,10,gold);gem(24,27,4,5,ice);star(13,20,2);
+    }else if(id==='armour'){
+      both(m=>{
+        shape(ink,24,10,13,6,5,23,12,27,14,40,24,44);
+        shape(steel[m?1:2],24,14,15,10,9,21,15,25,16,38,24,41);
+        for(let j=0;j<3;j++){
+          const y=18+j*6;
+          shape(gold[m?1:3],12+j,y,24,y+4,24,y+7,13+j,y+3);
+          shape(steel[m?2:3],14+j,y+3,24,y+7,24,y+9,15+j,y+5);
+        }
+        shape(ink,2,25,3,11,12,3,18,11,17,20);
+        shape(gold[2],4,22,5,12,12,5,16,12,15,18);
+        shape(steel[m?1:3],5,19,6,13,12,8,16,14);
+        gem(10,16,3,5,cloth);
+      });
+      gem(24,20,5,8,gold);gem(24,20,3,5,cloth);
+    }else if(id==='trap'){
+      shape(ink,2,30,22,21,46,29,45,39,27,45,3,38);
+      shape(gold[2],4,30,23,23,44,30,44,37,27,43,4,36);
+      shape(steel[1],4,30,23,22,44,30,27,37);
+      for(const [x,y,h] of [[16,27,21],[32,27,22],[9,31,17],[38,31,15],[24,34,30]]){
+        shape(ink,x-6,y,x,y-h,x+6,y,x,y+3);
+        shape(steel[3],x-4,y,x,y-h+3,x+4,y,x,y+1);
+        shape(cloth[2],x,y,x,y-h+5,x+4,y);
+        r(x-1,y-h+10,1,5,steel[4]);gem(x,y,3,3,cloth);
+      }
+      gem(26,39,4,4,gold);
+    }else if(id==='room'){
+      shape(ink,3,13,24,3,45,13,45,35,24,46,3,35);
+      shape(steel[1],4,14,24,5,44,14,44,34,24,44,4,34);
+      shape(steel[2],24,6,43,15,43,33,24,24);
+      for(let i=0;i<5;i++){
+        const d=4*i;
+        shape(steel[3],5,14+d,24,5+d,24,6+d,5,15+d);
+        shape(steel[1],24,5+d,43,14+d,43,15+d,24,6+d);
+      }
+      for(const x of [3,22,41])bar(x,x===22?6:14,4,19);
+      shape(steel[2],4,34,24,24,44,34,24,44);
+      shape(cloth[2],11,34,24,27,37,34,24,41);gem(24,34,7,4,gold);
+      for(const x of [13,35]){r(x-2,15,4,9,ink);haze(x,19,11,'#ff9344cc');gem(x,18,2,4,gold)}
+    }else if(id==='monster'){
+      // An imp in a tiny judge's wig.
+      both(m=>{
+        shape(ink,2,8,15,13,24,12,24,44,9,37,8,23);
+        shape(cloth[m?1:2],4,11,20,18,24,16,24,41,11,35,10,23);
+        shape(cloth[3],5,13,13,19,12,23);
+        for(let j=0;j<4;j++)bar(9-j%2,11+j*5,7,5,steel);
+        shape(ink,14,21,23,24,21,30,16,28);
+        r(17,24,4,3,gold[4]);r(20,25,1,2,ink);
+        shape(steel[4],15,35,18,38,17,31);
+      });
+      for(let j=0;j<6;j++)bar(9+j*5,10-Math.round(Math.sin(j*.63)*4),6,9,steel);
+      r(18,34,12,2,ink);gem(24,14,4,5,gold);
+    }else if(id==='overlord'){
+      both(m=>{
+        shape(ink,24,9,11,12,2,4,3,22,9,31,5,40,24,45);
+        shape(cloth[m?1:2],24,24,10,31,6,38,24,43);
+        shape(steel[m?1:2],24,12,12,14,13,28,24,39);
+        shape(gold[m?1:3],3,6,12,16,20,20,23,29,8,23);
+        shape(gold[m?3:4],3,6,8,18,20,20,10,15);
+        shape(ink,12,22,24,26,24,36,16,30);
+        shape(cloth[4],14,24,22,27,21,29,17,27);
+        shape(gold[3],9,34,18,35,24,41,23,43,14,38);
+        shape(gold[2],14,6,23,17,23,25,17,18);
+      });
+      gem(24,13,6,12,gold);gem(24,14,4,7,cloth);bar(23,24,2,11);
+      star(35,17,2);
+    }
+    return canvas;
+  }
+
+  function ydVaultCatalogue(main,shop,money) {
+    const intro=el('div','vault-heading');
+    const heading=el('h3','',shop?L('Sklep z rubinami','Ruby shop'):L('Przepustka sezonowa','Season pass'));
+    const info=el('div','vault-kicker',shop?L('Podgląd','Preview'):L('Podgląd · 4 tygodnie','Preview · 4 weeks'));
+    intro.append(heading,info);
+    main.replaceChildren(intro);
+    if(shop){
+      const offers=el('div','vault-offers');
+      const labels=L(['Sakwa','Kufer','Relikwiarz'],['Pouch','Chest','Reliquary']);
+      for(const pack of ydSeasonPlan.packs){
+        const id=['purse','chest','reliquary'][pack.size];
+        const tile=el('button','vault-pack');
+        tile.type='button';tile.disabled=true;
+        tile.append(ydVaultPicture(id),el('span','',labels[pack.size]),money('+'+pack.rubies,true));
+        tile.setAttribute('aria-label',labels[pack.size]+' · '+pack.rubies+L(' rubinów · Zablokowane',' rubies · Locked'));
+        offers.append(tile);
+      }
+      const mute=el('button','vault-pack');
+      mute.type='button';mute.id='vault-no-ads';mute.disabled=true;
+      const title=L('Bez reklam','Ad removal');
+      const desc=el('span','',title);
+      desc.append(el('small','',L('Na stałe','Permanent')));
+      mute.append(ydVaultPicture('no_ads'),desc,money(ydSeasonPlan.noAdsCost,true));
+      mute.setAttribute('aria-label',L('Wyłączenie reklam na stałe','Permanent ad removal')+
+        ' · '+ydSeasonPlan.noAdsCost+L(' rubinów · Zablokowane',' rubies · Locked'));
+      offers.append(mute);
+      main.append(offers,el('div','vault-note',L(
+        'Zakupy są wyłączone. Zdobądź rubin za komplet zleceń tygodniowych.',
+        'Purchases are disabled. Earn a ruby by finishing all weekly contracts.')));
+      return;
+    }
+    const slots={
+      seal:L('Pieczęć','Seal'),banner:L('Proporzec','Pennant'),
+      crest:L('Herb','Crest'),armour:L('Zbroja bohatera','Hero armour'),
+      torch:L('Pochodnia','Torch'),trap:L('Skórka pułapki','Trap skin'),
+      frame:L('Ramka','Frame'),monster:L('Skórka potwora','Monster skin'),
+      standard:L('Sztandar','Standard'),room:L('Wystrój sali','Hall decor'),
+      medal:L('Odznaka','Badge'),overlord:L('Strój Złodupca','Overlord outfit')
+    };
+    const grid=el('div','vault-tiers'),rail=el('div','vault-rail'),rewards=el('div','vault-rewards');
+    const free=L('Bezpłatnie','Free'),plus='Premium',level=L('Poziom','Tier');
+    const xp=t=>t.xp+L(' PD',' XP');
+    rail.append(el('strong','',free),el('small','',level),el('strong','',plus));
+    grid.append(rail);
+    rewards.setAttribute('role','status');
+    function preview(tier){
+      for(const [i,button] of tierButtons.entries())button.setAttribute('aria-pressed',String(i===tier.level-1));
+      rewards.replaceChildren(el('strong','',slots[tier.free]),el('span','',level+' '+tier.level+' · '+xp(tier)),el('strong','',slots[tier.plus]));
+    }
+    function reward(slot,track){
+      const art=el('span','vault-reward '+track);
+      art.append(ydVaultPicture(slot),el('span','',slots[slot]));
+      return art;
+    }
+    const tierButtons=ydSeasonPlan.tiers.map(tier=>{
+      const b=ydButton(grid,'vault-tier-'+tier.level,'',()=>preview(tier),'vault-tier');
+      const rank=el('span','vault-rank');rank.append(el('b','',tier.level));
+      b.append(reward(tier.free,'free'),rank,reward(tier.plus,'plus'));
+      b.setAttribute('aria-label',[level+' '+tier.level,xp(tier),free,slots[tier.free],plus,slots[tier.plus]].join(' · '));
+      return b;
+    });
+    main.append(grid,rewards);
+    preview(ydSeasonPlan.tiers[0]);
   }
   function ydVault(card, initial='exchange', onBack=()=>ydOffice(card)){
     const pane=ydPane(card,'treasury',L('Mennica','Mint'));
@@ -201,9 +546,10 @@
       for(const [key,b] of Object.entries(buttons)){
         b.setAttribute('aria-pressed',String(key===page));b.disabled=busy;
       }
-      const art=ydMintArt(page), body=el('div','vault-copy'), status=el('div','vault-status');
+      pane.dataset.catalogue=page;
+      const body=el('div','vault-copy'), status=el('div','vault-status');
       status.setAttribute('role','status');
-      main.replaceChildren(art,body);
+      main.scrollTop=0;
       footer.replaceChildren();
       function cancel(){
         if(busy)return;
@@ -216,6 +562,7 @@
       };
       const note=text=>body.append(el('div','vault-note',text));
       if(page==='exchange'){
+        main.replaceChildren(ydMintArt(),body);
         heading(review?L('Potwierdzasz wymianę?','Confirm exchange?'):L('Rubiny na korony','Rubies for Crowns'),
           review?L('Szczegóły wymiany','Exchange details'):L('1 rubin = ','1 ruby = ')+YD_CROWNS_PER_RUBY+L(' koron',' Crowns'));
         const amounts=el('div','vault-amounts');
@@ -288,41 +635,7 @@
           body.append(status);status.textContent=message;
         }
       }else{
-        const shop=page==='store';
-        const line=el('div','vault-track');
-        if(shop){
-          heading(L('Sklep z rubinami','Ruby shop'),L('Podgląd','Preview'));
-          for(const pack of ydSeasonPlan.packs)line.append(money(pack.rubies,true));
-          body.append(line);
-          note(L('Zakupy są wyłączone. Rubiny zdobędziesz za komplet zleceń tygodniowych.',
-            'Purchases are disabled. Earn rubies by finishing all weekly contracts.'));
-        }else{
-          const slots={
-            seal:L('Pieczęć','Seal'),banner:L('Proporzec','Pennant'),
-            crest:L('Herb','Crest'),armour:L('Zbroja bohatera','Hero armour'),
-            torch:L('Pochodnia','Torch'),trap:L('Skórka pułapki','Trap skin'),
-            frame:L('Ramka','Frame'),monster:L('Skórka potwora','Monster skin'),
-            standard:L('Sztandar','Standard'),room:L('Wystrój sali','Hall decor'),
-            medal:L('Odznaka','Badge'),overlord:L('Strój Złodupca','Overlord outfit')
-          };
-          heading(L('Przepustka sezonowa','Season pass'),L('Podgląd · 4 tygodnie','Preview · 4 weeks'));
-          line.classList.add('vault-tiers');
-          const rewards=el('div','vault-rewards');
-          rewards.setAttribute('aria-live','polite');
-          const tierButtons=ydSeasonPlan.tiers.map(tier=>{
-            const b=ydButton(line,'vault-tier-'+tier.level,tier.level,()=>preview(tier));
-            b.setAttribute('aria-label',L('Podejrzyj poziom ','Preview tier ')+tier.level);
-            return b;
-          });
-          function preview(tier){
-            tierButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tier.level-1)));
-            rewards.replaceChildren(el('span','',L('Bezpłatnie','Free')),el('strong','',slots[tier.free]),
-              el('span','','Premium'),el('strong','',slots[tier.plus]));
-            body.querySelector('.vault-kicker').textContent=L('Podgląd · 4 tygodnie · ','Preview · 4 weeks · ')+tier.xp+L(' PD',' XP');
-          }
-          body.append(line,rewards);
-          preview(ydSeasonPlan.tiers[0]);
-        }
+        ydVaultCatalogue(main,page==='store',money);
         const lock=el('span','vault-locked',L('Zablokowane','Locked'));
         lock.prepend(glyph('lock'));footer.append(lock);
       }

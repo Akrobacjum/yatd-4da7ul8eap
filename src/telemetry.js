@@ -3,19 +3,20 @@
   // never clone the profile or the checkpoint. No network or persistent queue.
   const ydTelemetry = (() => {
     const words = s => new Set(s.split(' '));
-    const kinds = words('office exchange room exhibit unlock tech quest reroll claim food intro encounter seller card rune build wave end loadout bestiary medal upgrade hero trap shop');
+    const kinds = words('office construction exchange room exhibit unlock tech quest reroll claim food intro encounter seller card rune build wave end loadout bestiary medal upgrade hero trap shop album skit');
     const actions = words('buy sell swap move reroll feed eat sleep skip start guide open select finish fused stash ok intro resume choice drop take d s unlock cast daily weekly quests build place remove upgrade choose view visit research claim replace rest wake drink throw mark forge read jam inspect equip raid pause end flee scare hit kill disarm trigger fire dodge steal carry');
     const results = words('s d ok no deck hand full ess stash fused buy sell drop take win loss defeat quit end active success failed miss crit graze locked owned poor denied cancelled done accepted replaced fed expired');
     const boards = words('daily weekly quests');
     const methods = words('ad rubies crowns coins free d s');
-    const rooms = words('study gallery den vault archive');
+    const rooms = words('study gallery den vault archive club');
     const sources = words('kit loot trade gift supply found guild returner');
     const phases = words('build raid summary');
     const plans = words('assault escape explore flee leave retreat');
     const cues = words('block archery attack strike cast drink steal haul carry eat throw walk idle panic dodge hit hurt sleep kneel jam free disarm smash defend help heal repair bandage');
-    const scenes = words('tonicSplashes monsterMeals coinJams chalkTrails forgedTrails misreadTrails readTrails toolHits toolParries clothFound clothUsed sharedMeals');
+    const scenes = words('tonicSplashes monsterMeals coinJams chalkTrails forgedTrails misreadTrails readTrails toolHits toolParries clothFound clothUsed sharedMeals alarmPlates calledMonsters returnGates gateSplits bellCalls bellRelays ankleSnaps monsterRetreats pursuitStrikes monsterChases wetTracks carrierHunts houndTrack carrierContacts carrierStrikes crowbarGate disarmed');
     const omens = new Set(Object.keys(OMENS));
     const chamberTypes = new Set(Object.keys(KIND_INFO));
+    const statusKeys = new Set(Object.keys(STATUS)), reactionKeys = new Set(Object.keys(REACTIONS));
     const chamberEffects = new Set(Object.keys(RT_INFO));
     const projectIds = new Set([...YD_BASIC,...YD_STOCK.map(x=>x.id)]);
     const cards = new Set(Object.keys(UPG));
@@ -124,14 +125,14 @@
       const research=YD_RESEARCH.map((group,chapter)=>({
         chapter,nodes:group.nodes.map(node=>{
           const {id,parent}=node,cost=YD_STOCK.find(o=>o.id===id)?.price||0;
-          const state=have.has(id)?'owned':!ydOfferable(id,owned)?'locked':cost>p.coins?'saving':'available';
+          const state=have.has(id)?'owned':!p.halls.includes(ydProjectHall(id).theme)?'unbuilt':!ydOfferable(id,owned)?'locked':cost>p.coins?'saving':'available';
           return {id,parent,cost,state};
         })
       }));
       const office={study:[]};
       for(const wing of rooms) {
-        office[wing]=ydExhibitionRooms(wing).map(hall=>({
-          theme:hall.theme,cases:hall.items.slice(),displayed:hall.items.filter(k=>have.has(k))
+        office[wing]=ydOfficeHalls(wing).map(hall=>({
+          theme:hall.theme,built:p.halls.includes(hall.theme),cost:ydHallPrices[hall.theme],cases:hall.items.slice(),displayed:hall.items.filter(k=>have.has(k))
         }));
       }
       const recorded=ydReadMedals();
@@ -140,6 +141,8 @@
         noAds:!!service?.noAds,seasonActive:!!service?.season,cosmeticsCount:service?.cosmetics?.length||0,
         ...values(p,'runs waves bestWave wins kills fled'),owned,
         bestiary:{unlocked:known(owned,beasts),locked:[...beasts].filter(k=>!have.has(k))},
+        collection:{cards:known(p.collection.cards,cards,cards.size),fused:known(p.collection.fused,cards,cards.size),
+          runes:amounts(p.collection.runes,families)},
         office,research,quests,medals,lastVisited:{...visits},
         records:values(loadRecords(),'best wave wins runs')};
     }
@@ -149,7 +152,7 @@
       intent:words('explore retreat leave escape loot fight disarm scout flee attack rescue heart boss wait'),
       plan:plans
     };
-    const placementKeys={type:projectIds,branch:eventFields.branch,actionCue:cues,memRes:words('crit ok miss graze')};
+    const placementKeys={ydMotion:words('patrol chase flee alarm return'),type:projectIds,branch:eventFields.branch,actionCue:cues,memRes:words('crit ok miss graze')};
     function gearItem(o) {
       if(!gear.has(o?.type))return;
       return {type:o.type,...values(o,'r lvl charges cdUntil kit wave weight worn used equipped'),
@@ -160,7 +163,7 @@
       return {
         ...codes(h,heroKeys),
         ...values(h,'rank lvl boss female hp max hpK x y nx ny tx ty prog room timer dur dead fled gone fleeing returning scar alone lost crystal shield gold cursed loot invCap split winded sliding hunter blocked dream raged faith faithMax fear courage mana manaMax stamina staminaMax tonics rations playerDmg trauma'),
-        timers:values(h,'slowUntil burnUntil rootUntil bleedUntil oilUntil wetUntil markUntil seduceUntil dazedUntil stunUntil panicUntil fallUntil cageUntil shieldUpUntil wardUntil sprintUntil shakenUntil braveUntil cueUntil rageUntil talkUntil scoutUntil wanderUntil hearUntil ydWayUntil ydWrongWay barrierCd dispelCd shareCd shieldCd dodgeCd shoutCd songCd callCd rageCd smashCd giveCd freeT disarmT lostT bombT nextSupply cast'),
+        timers:values(h,'slowUntil burnUntil rootUntil bleedUntil oilUntil wetUntil icyUntil frostUntil swampReady blindUntil rootImm markUntil seduceUntil dazedUntil stunUntil panicUntil fallUntil cageUntil shieldUpUntil wardUntil sprintUntil shakenUntil braveUntil cueUntil rageUntil talkUntil scoutUntil wanderUntil hearUntil ydWayUntil ydWrongWay barrierCd dispelCd shareCd shieldCd dodgeCd shoutCd songCd callCd rageCd smashCd giveCd freeT disarmT lostT bombT nextSupply cast'),
         statuses:statusList(h),stacks:values(h,'poison plague'),
         fearBy:amounts(h.fearBy,projectIds),damageBy:amounts(h.dmgBy,projectIds),
         gear:list(h.inv,24,gearItem),
@@ -174,6 +177,7 @@
     function placement(it) {
       if(!projectIds.has(it?.type))return;
       return {...codes(it,placementKeys),
+        ...(it.ydMob?{movement:{...values(it.ydMob,'ran rang alarm boost called index back next'),...values(it,'walking homeX homeY ydRingUntil ydFearUntil'),...values(it.hunt,'id')}}:{}),
         ...values(it,'x y lvl gx gy spent cd anim hp max power shot flash disabled dropped worn broken bent alarmed sleep detected rumored uses seenWave jamUntil skipUntil lastFire ambushUntil quick foeT down healGot raised reN furyUntil cueUntil reAt rangerHit rewound skullOff knocked memLvl temp')};
     }
     function encounters(s) {
@@ -197,7 +201,7 @@
         run:{...codes(r.yd,{mode:eventFields.mode,difficulty:eventFields.difficulty}),
           ...values(r,'wave total crystals maxCrystals grozaTotal greedRep freePicks shopOwed resumed essence stage continueUsed tutorial tut fires buildSec raidSec lastIncome over greedKeep greedNext won deckSize freeDigs lastInterest satiety heartLv heartLvMax regrowCount ofiaraN credit bloodHunger ydWaveCoins ydCoins'),
           deck:known(r.deck,cards),stash:known(r.stash,cards),upgrades:known(r.upgrades,cards,256),
-          fused:known(r.fused,cards),heartCards:known(r.heartCards,cards),
+          fused:known(r.fused,cards),heartCards:known(r.heartCards,cards),collectedFused:known(r.collectedFused,cards,cards.size),
           picksPending:Array.isArray(r.heartPicks)?r.heartPicks.length:0,
           omen:safeCode(omens,r.omens?.[r.wave]),
           unlocked:known(r.unlocked,projectIds),runes:amounts(r.famLv,families),stacks:amounts(r.stacks,cards),
@@ -213,6 +217,7 @@
           rooms:list(r.layout?.cells,96,c=>({...values(c,'cx cy x0 y0 x1 y1 lvl'),
             kind:safeCode(chamberTypes,c.rk),effect:safeCode(chamberEffects,c.rt)})),
           encounterTotals:amounts(q.stats,scenes),
+          statusTotals:amounts(q.stats?.status,statusKeys),reactionTotals:amounts(q.stats?.reactions,reactionKeys),
           queued:list(q.queue,24,hero),stat:values(q.stats,'kills scared upgrades fearDealt maxCombo reactN antidotes flasks calls freed lootRetreat autoFires memFires disarms pauseTime essHeart essTithe essDrained')},
         party:{plan:safeCode(plans,q.party?.plan),...values(q.party,'talkUntil waitUntil retreatLock restSince morale aheadUntil hesitated ambushT ambushN steal abandoned prepped prepCd rushUntil searchUntil detourCd')},
         heroes,items:units,encounters:encounters(q.ydEncounters),

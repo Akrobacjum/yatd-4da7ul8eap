@@ -16,20 +16,34 @@
     }
   }
 
+  // A party is rolled once at settlement. Suppress its automatic boss/omen
+  // report only when the player has already inspected this exact roster.
+  const ydScoutedParties=new WeakSet();
+  function ydNextParty(){
+    return !fl.victory&&!run.demoDone&&run.crystals>0&&run.nextFor===run.wave+1 ? run.next||[] : [];
+  }
+  function ydSummaryScout(summary){
+    const party=ydNextParty();
+    if(!party.length)return;
+    ydScoutedParties.add(party);
+    openModal({type:'news',back:summary});
+  }
   function renderNews(card,m) {
-    const party=run.nextFor===run.wave ? run.next||[] : [];
+    const summary=m.back?.type==='wave';
+    const wave=summary ? run.wave+1 : run.wave;
+    const party=run.nextFor===wave ? run.next||[] : [];
     const hidden=e=>e.fog&&!mods.revealAll;
     const fog=party.some(hidden);
-    const omen=run.omens?.[run.wave];
+    const omen=run.omens?.[wave];
     const boss=party.find(e=>e.boss&&!hidden(e));
-    const need=hungerNeed(run.wave);
+    const need=hungerNeed(wave);
     const title=L('Nadchodząca fala','Incoming wave');
     const page=el('section','scout');
     page.setAttribute('aria-label',title);
     card.dataset.page='scout';
     card.append(page);
     const header=el('header','scout-head'), intro=el('div'), stats=el('div','scout-summary');
-    intro.append(el('span','',L('Raport zwiadu','Scout report')),el('h2','',waveName()));
+    intro.append(el('span','',L('Raport zwiadu','Scout report')),el('h2','',waveName(wave)));
     const stat=(value,label)=>{
       const s=el('div');
       s.append(el('b','',value),el('span','',label));
@@ -72,7 +86,7 @@
       const T=HEROES[e.type],sex=e.female?1:0;
       const b=ydButton(list,'scout-hero-'+i,'',()=>detail(e,i),'scout-unit np');
       const art=el('span','scout-art'),text=el('span','scout-copy');
-      const portrait=ydPortrait(e,192);
+      const portrait=ydPortrait(e);
       portrait.setAttribute('aria-hidden','true');
       art.append(portrait);
       b.style.setProperty('--s-tint',T.color);
@@ -80,6 +94,7 @@
       if(e.boss)badges.push(BOSS_NAME[e.boss][sex]);
       if(e.nemesis)badges.push(L('Nemezis','Nemesis')+' · '+bountyOf(e)+' '+L('Esencji','Essence'));
       if(e.hunter)badges.push(L(sex?'Łowczyni skarbów':'Łowca skarbów','Treasure hunter'));
+      if(e.recruit)badges.push(L('Rekrut','Recruit'));
       if(e.returning)badges.push(L('Powrót','Returning'));
       if(e.trait && HERO_TRAITS[e.trait])badges.push(HERO_TRAITS[e.trait].name[sex]);
       const top=el('span','scout-title');
@@ -105,10 +120,10 @@
       note.append(el('h3','',heading),el('div','',copy));
       notes.append(note);
     }
-    if(run.wave === RUN_WAVES && !run.yd?.demo)block(L('Ostatnia obrona','Last stand'),
+    if(wave === RUN_WAVES && !run.yd?.demo)block(L('Ostatnia obrona','Last stand'),
       L('Do zwycięstwa wystarczy jeden ocalały kryształ. Jeśli wygrasz i nikt nie wyniesie kryształu w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
         'One remaining crystal wins the run. Win without losing a crystal to theft this wave for ' + YD_KEEP_BONUS + ' extra Crowns.'));
-    const guard = Math.round(guildGuardPower() * 100);
+    const guard = Math.round(guildGuardPower(wave) * 100);
     if(guard) {
       const {stamina, repeatSeconds, disruptionSeconds, extraBlock}=GUILD_DRILL;
       const repeat=guard+Math.round(extraBlock*100);
@@ -162,12 +177,14 @@
     // Automatic scouting between waves already has a shop in the modal
     // queue. Manual scouting can visit the shop or return to the dungeon.
     if(!m.omen&&!run.tutorial){
-      const x=ydButton(header,'scout-dismiss','×',closeModal);
+      const x=ydButton(header,'scout-dismiss','×',()=>window.yatdBack());
       x.setAttribute('aria-label',L('Zamknij zwiad','Close scout report'));
     }
     const next=btn('primary',run.tutorial?L('Wróć','Back'):ydShopCta(),null,()=>{
       if(modalKind!=='news'||!page.isConnected)return;
+      if(summary && run.tutorial)return window.yatdBack();
       closeModal();
+      if(summary)return afterSummary();
       if(!run.tutorial&&!modalOpen&&fl.phase==='build')openModal({type:'shop'});
     });
     next.id='news-close';footer.append(next);

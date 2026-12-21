@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = os.environ.get('YATD_SCREENSHOTS')
 marker = '  // An example dungeon sits behind'
 # Only the disposable copy can create a synthetic late-run save.
-install = """window.stockShop = (expanded, gift, empty = false) => {
+install = """window.stockShop = (expanded, gift, empty = false, offers = 6) => {
   const ordinary = UPGRADES.filter(u => u.kind === 'card' && !isGift(u.id)).map(u => u.id);
   const gifts = UPGRADES.filter(u => isGift(u.id)).map(u => u.id);
   run.deckSize = expanded ? 12 : 7;
@@ -24,8 +24,9 @@ install = """window.stockShop = (expanded, gift, empty = false) => {
   run.wave = 9;
   run.freePicks = empty ? 1 : 0;
   fl.essence = 40;
-  run.shop.ids = ordinary.slice(0,5);
-  run.shop.rune = Object.keys(FAMILIES)[0];
+  run.shop.ids = ordinary.slice(0,offers===6 ? 5 : 4);
+  run.shop.rune = offers===4 ? null : Object.keys(FAMILIES)[0];
+  mods.titheChoice = gift === 4 ? 1 : 0;
   run.shop.runeDone = null;
   run.heartPicks = gift ? [{lv:2}] : [];
   openModal({type:'shop'});
@@ -213,11 +214,36 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
             assert refreshed['rolls'] == sold['rolls'] + 1
             assert refreshed['essence'] == sold['essence'] - sold['rollPrice']
 
-        p.evaluate('stockShop(false,true)')
-        p.wait_for_timeout(700)
-        verify('gift')
-        click('#heart-later')
-        click('#heart-back')
+        # A gift replaces fewer cards. Switch the very same shop in place,
+        # without resampling the offers or changing the size of the hand.
+        def card_rects():
+            return p.locator('.offers .ccard').evaluate_all('''cards=>cards.map(c=>{
+                const r=c.getBoundingClientRect();return [r.width,r.height];
+            })''')
+        for offers,gifts in [(4,3),(5,4),(6,3)]:
+            p.evaluate('([o,g])=>stockShop(o===5,g,false,o)',[offers,gifts])
+            p.wait_for_timeout(700)
+            for w,h in [(320,568),(568,320),(390,844),(844,390),(768,1024),(1366,768)]:
+                p.set_viewport_size(dict(width=w,height=h))
+                p.wait_for_timeout(170)
+                gift=card_rects()
+                assert len(gift)==gifts,(lang,w,h,gift)
+                issues=p.evaluate(test_layout)
+                assert not issues,(lang,w,h,'gift',issues)
+                if OUT and offers==6:
+                    p.screenshot(path=str(Path(OUT)/f'{lang}-{w}-shop-gift.png'))
+                click('#heart-later')
+                # The new hand is laid out in fitMarket's animation frame.
+                p.locator('.deckp .slots[style*="grid-template-columns"]').wait_for()
+                regular=card_rects()
+                assert len(regular)==offers,(lang,w,h,regular)
+                issues=p.evaluate(test_layout)
+                assert not issues,(lang,w,h,'ordinary',issues)
+                for width,height in gift+regular:
+                    assert abs(width-regular[0][0])<1 and abs(height-regular[0][1])<1,(lang,w,h,gift,regular)
+                click('#heart-back')
+        p.set_viewport_size(dict(width=390,height=844))
+        p.wait_for_timeout(200)
         assert stats()['gifts'] == 1
         drop('#heart-offer-0')
         assert stats()['gifts'] == 0

@@ -8,6 +8,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
  path=Path(work)/'office.html'
  fixture="""window.auditOffice={
   cash(){const p=ydReadProfile();p.coins=20;ydSaveProfile(p,false)},
+  build(){const p=ydReadProfile();p.halls=Object.keys(ydHallPrices);ydSaveProfile(p,false);this.open()},
   open(){ydOffice(document.getElementById('card'))},
   owned:()=>ydReadProfile().owned,
   stats:()=>[ydStore().coins,ydStore().total]
@@ -33,7 +34,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   tap('of-gallery');tap('of-next')
   tap('of-item-web');tap('of-research')
   tap('tech-action');tap('yd-back')
-  assert p.evaluate("auditOffice.owned().includes('web')&&auditOffice.stats()[0]===15")
+  assert p.evaluate("auditOffice.owned().includes('web')&&auditOffice.stats()[0]===7")
   assert p.locator('#of-item-web').get_attribute('aria-pressed')=='true'
   assert not p.locator('#of-item-web svg').count()
   tap('of-map');tap('of-den');tap('of-item-goblin')
@@ -42,10 +43,11 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   tap('yd-back');tap('yd-contracts');tap('of-weekly');tap('of-quests');tap('yd-back')
   p.reload();tap('yd-start')
   assert p.evaluate("!document.fullscreenElement && auditOffice.owned().includes('web')")
+  p.evaluate("auditOffice.build()")
   count=p.evaluate("""()=>{
     const check=(v,msg)=>{if(!v)throw Error(msg)};
     const taken=new Set();
-    for(const [wing,n] of [['gallery',5],['den',4],['vault',3],['archive',5]]) {
+    for(const [wing,n] of [['gallery',5],['den',5],['vault',3],['archive',5]]) {
       document.getElementById('of-'+wing).click();
       for(let j=0;j<n;j++){
         const ids=[...document.querySelectorAll('.of-tabs button')].map(e=>e.id);
@@ -66,7 +68,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
     }
     return taken.size
   }""")
-  assert count==83
+  assert count==87
   tap('of-study');tap('yd-setup');tap('yd-begin');tap('item-spikes')
   assert not p.locator('#yd-selection,#btn-zoom,#of-plus,#of-minus').count()
   assert not errors,errors

@@ -1,15 +1,15 @@
   // Workers on their rounds are separate from the named residents of a hall.
   // Run on the office clock, with no simulation, save writes or extra frame loop.
-  function ydOfficeRoam(world,plan,owned) {
+  function ydOfficeRoam(world,plan,owned,halls=null) {
     for(const n of world.querySelectorAll('.of-roam'))n.remove();
     const kinds=ydExhibitionRooms('den').flatMap(h=>h.items).filter(k=>owned.has(k));
     const still=reduceMotion||UI.calmTitle;
     const rooms=new Map(),route=[],seen=new Set();
     for(const [id,[x,y]] of Object.entries(plan.layout)){
       const [wing,index]=id.split('-');
-      const hall=ydExhibitionRooms(wing)[Number(index)||0];
+      const hall=ydOfficeHalls(wing)[Number(index)||0];
       const stop=hall?.theme==='beast'?330:hall?.items.length===4?263:hall?.items.length===5?257:290;
-      rooms.set(id,{x,y,wing,stop,theme:hall?.theme,n:hall?.items.length,edges:[]});
+      rooms.set(id,{x,y,wing,site:halls&&hall&&!halls.includes(hall.theme),stop,theme:hall?.theme,n:hall?.items.length,edges:[]});
     }
     for(const road of plan.paths){
       const a=rooms.get(road.from),b=rooms.get(road.id);
@@ -102,6 +102,13 @@
     // All vignettes are pantomime, so they also work at reduced map scale.
     function pause(room,seat,phase) {
       const takesTurn=seat===0||(phase<.5)===(seat<0);
+      if(room.site)return takesTurn?'repair':'walk';
+      if(room.wing==='club'){
+        if(room.theme==='kitchen'||room.theme==='tavern')return takesTurn?'eat':'talk';
+        if(room.theme==='sports')return takesTurn?'attack':'cheer';
+        if(room.theme==='games')return takesTurn?'cheer':'talk';
+        return phase<.6?'rest':'sleep';
+      }
       if(room.wing==='den'){
         if(room.theme==='beast')return phase>.26&&phase<.84?'sleep':'sit';
         if(room.theme==='undead')return takesTurn?'talk':'sit';

@@ -10,7 +10,7 @@ window.physicalTest=()=>{
   let checks=0;
   for(const shape of [0,2]){
     const p=ydOfficePlan(shape),ids=Object.keys(p.layout),positions=new Set();
-    expect(ids.length===18&&p.paths.length===17,'topology');
+    expect(ids.length===25&&p.paths.length===24,'topology');
     for(const id of ids){
       const xy=p.layout[id];
       expect(!positions.has(xy.join()),'overlap');positions.add(xy.join());
@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
  for w,h in [(390,844),(568,320)]:
   p=b.new_page(viewport=dict(width=w,height=h),is_mobile=True,has_touch=True,locale='pl-PL')
   p.on('pageerror',lambda e: errors.append(e.stack));p.set_default_timeout(4500)
-  p.goto(path.as_uri());assert p.evaluate('physicalTest()')==68
+  p.goto(path.as_uri());assert p.evaluate('physicalTest()')==96
   p.tap('#yd-start');p.tap('#yd-skip-intro')
   p.wait_for_timeout(650)
   assert p.locator('#yd-setup,#start-tut,#start-continue').count()==0
@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   centers=p.evaluate("""()=>[...document.querySelectorAll('.of-interior')].map(e=>{
     const v=e.getBoundingClientRect();return [e.dataset.room,v.x+v.width*.5,v.y+v.height*.58];
   })""")
-  assert len(centers)==18
+  assert len(centers)==25
   for room,x,y in centers:
    assert 0<x<w and 0<y<h,(room,x,y)
    hit=p.evaluate('([x,y])=>document.elementFromPoint(x,y).closest("button")?.id||""',[x,y])
@@ -65,6 +65,6 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   assert p.locator('#vault-exchange').is_visible()
   p.tap('#yd-back');p.tap('#yd-pass');assert p.locator('#vault-pass').is_visible()
   assert not errors,errors[:1]
-  print('PASS',w,'18 rooms, actual touch on floor plan, nine gates, start + wallet',flush=True)
+  print('PASS',w,'25 rooms, actual touch on floor plan, nine gates, start + wallet',flush=True)
   p.close()
  b.close()

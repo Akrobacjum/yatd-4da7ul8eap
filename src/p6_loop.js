@@ -298,7 +298,7 @@
   const CHECK_DUR = 1.15;
   const CHECK_PREP = 0.5;
   const CHECK_SLOW = 0.25;   // 1.09: the world's speed under a check
-  const BASE_DMG = { pendulum: 45, snare: 25, miasma: 0, oilslick: 0, bolt: 22, flood: 0, bell: 0, falsedoor: 0, tar: 25, skeleton: 20, zombie: 15, lich: 25, imp: 0, hound: 30, siren: 0, demon: 40, sapper: 0, warlord: 30, rats: 8,   // 1.26
+  const BASE_DMG = { alarmplate: 0, returngate: 18, bellkeeper: 9, tracker: 18, pendulum: 45, snare: 25, miasma: 0, oilslick: 0, bolt: 22, flood: 0, bell: 0, falsedoor: 0, tar: 25, skeleton: 20, zombie: 15, lich: 25, imp: 0, hound: 30, siren: 0, demon: 40, sapper: 0, warlord: 30, rats: 8,   // 1.26
     spikes: 35, arrows: 25, fire: 20, gate: 60, powder: 60, mimic: 40, trapdoor: 20, goblin: 35, archer: 22, spider: 30, ogre: 45, ghost: 5, web: 0, cage: 0, portrait: 0, shaman: 0,
     eyes: 0, bones: 0, mirror: 0, creak: 0, coffin: 0, musicbox: 0, shade: 0, bats: 6 };
   function predictedDmg(it, pw) {
@@ -315,10 +315,12 @@
   const AREA_KEYS = new WeakMap();
   function areaKeys(A) { let s = AREA_KEYS.get(A); if (s && s.ww === WW) return s; s = new Set(); A.forEach(t => s.add(t[1] * WW + t[0])); s.ww = WW; AREA_KEYS.set(A, s); return s; }
   function heroesInArea(it) {
+    if (it.type === 'returngate') { const h = ydReturnTarget(it); return h ? [h] : []; }
     if (it.type === 'ghost') { const r = roomOf(it.x, it.y); return alive().filter(h => h.room === r); }
     const keys = areaKeys(areaOf(it)); return alive().filter(h => keys.has(h.ty * WW + h.tx) && (it.type !== 'trapdoor' || !tdSafe(h, it)));   // 1.24: not one it cannot take any more; 1.24 (C): numeric keys, kept with a remembered area
   }
   function checkWanted(it) {
+    if (it.walking) return false;
     if (!ACTIVE[it.type] || it.disabled || it.cd > 0 || it.jamUntil > fl.time || (it.skipUntil || 0) > fl.time || (MONSTERS[it.type] && it.hp <= 0)) return false;
     if (it.type === 'gate') return alive().some(h => (h.tx === it.x && h.ty === it.y) || (h.nx === it.x && h.ny === it.y) || (h.path.length && h.path[0][0] === it.x && h.path[0][1] === it.y && Math.abs(h.tx - it.x) + Math.abs(h.ty - it.y) <= 1));   // 1.24 (C, addendum 2: the author): only one at most 1 tile from the door (in it, stepping into it, or next to it and going in; was 1-2 steps)
     if (it.type === 'shaman') {
@@ -334,7 +336,7 @@
     if (it.type === 'cage') return heroesInArea(it).some(h => !caged(h));   // v14.1: the one inside does not trigger it again
     return heroesInArea(it).length > 0;
   }
-  const NO_KILL = { web: 1, shaman: 1, cage: 1, portrait: 1, eyes: 1, bones: 1, mirror: 1, creak: 1, coffin: 1, musicbox: 1, shade: 1 };
+  const NO_KILL = { alarmplate: 1, web: 1, shaman: 1, cage: 1, portrait: 1, eyes: 1, bones: 1, mirror: 1, creak: 1, coffin: 1, musicbox: 1, shade: 1 };
   // what reaches the hero after his own protection: a talisman's ward, armour (acid halves both), a curse (+30%)
   function takenK(h, it) {
     const acid = inB('acid', h.room) ? 0.5 : 1, ar = gearR(h, 'armor');
@@ -347,7 +349,7 @@
   // (the strongest one in the area); an upgraded trap gets wider zones (level 2: +15%, level 3: +30%).
   // v14: seven shapes, every kind of element has its own: bar (blades and bars), dial (fire), fuse (powder: the spark speeds up),
   // double dial (scares: two chances), spiral (webs and spiders), closing ring (falls and cages), pendulum (monsters).
-  const CHECK_SHAPE = { pendulum: 'swing', snare: 'pulse', miasma: 'spiral', oilslick: 'ring', bolt: 'double', flood: 'pulse', bell: 'fuse', falsedoor: 'double', tar: 'fuse',   // 1.26
+  const CHECK_SHAPE = { alarmplate: 'pulse', returngate: 'bar', bellkeeper: 'double', tracker: 'swing', pendulum: 'swing', snare: 'pulse', miasma: 'spiral', oilslick: 'ring', bolt: 'double', flood: 'pulse', bell: 'fuse', falsedoor: 'double', tar: 'fuse',   // 1.26
     skeleton: 'swing', zombie: 'swing', lich: 'double', imp: 'double', hound: 'swing', siren: 'double', demon: 'swing', sapper: 'bar', warlord: 'swing', rats: 'pulse',
     spikes: 'bar', arrows: 'bar', gate: 'bar', mimic: 'bar', powder: 'fuse', fire: 'ring', portrait: 'double', ghost: 'double', web: 'spiral', spider: 'spiral',
     trapdoor: 'pulse', cage: 'pulse', goblin: 'swing', archer: 'swing', ogre: 'swing', shaman: 'swing',
@@ -946,6 +948,7 @@
       const ffWant = autoFFOn() ? S.autoFF : 1; ffAuto = ffWant > ffAuto ? Math.min(ffWant, ffAuto + rdt * 4) : ffWant;
       const dt = rdt * timeScale(); FRAME.sim = 0; FRAME.steps = 0;
       if (dt > 0) {   // fast-forward runs in small steps so nothing tunnels through
+        speechClock += rdt;   // time to read, independent of raid speed and frozen while paused
         const n = Math.ceil(dt / 0.05), s0 = performance.now();
         for (let i = 0; i < n && fl.phase === 'raid'; i++) step(dt / n);
         FRAME.sim = performance.now() - s0; FRAME.steps = n;   // 1.28.0
@@ -1038,7 +1041,7 @@
   // Building: you move it. Raid: it follows the party and zooms out as they spread; a drag takes over for a few seconds.
   const fitScale = () => Math.min(cw / viewW(), ch / viewH());
   const buildScale = () => clamp(cw / 10.5, fitScale(), 44 * UIZ);   // 1.25: closer on a big screen (the dungeon was small in the middle of a monitor)
-  let MAX_S = 56;   // 1.25: x UIZ (applyLayout)
+  let MAX_S = 72;   // 1.25: x UIZ (applyLayout)
   // free: a drag, the touchpad or the keys move it: a dungeon smaller than the view still moves a quarter of the view each way
   // (1.25, author: on a computer dragging did nothing; with the whole dungeon in view the camera stood in the middle)
   function clampCam(free) {
@@ -1055,6 +1058,9 @@
   }
   // a point on the screen -> the spot of the floor under it (tiles)
   const toWorld = (sx, sy) => { const V = splitViews(), c = V ? V[splitSide(sx, sy)] : cam; return fromView((sx + c.ox) / c.s, (sy + c.oy) / c.s); };
+  // The lens closes in on a tight formation, with extra vertical room for
+  // silhouettes and the tutorial. The build camera has its own wider scale.
+  const raidLens = () => Math.min(MAX_S, Math.max(59,buildScale()*1.60));
   function autoCam(rdt) {
     viewTick(rdt);
     if (!fl || fl.phase !== 'raid') { SPLIT.k = 0; SPLIT.want = false; SPLIT.c = null; return; }
@@ -1065,14 +1071,17 @@
     if (!pts.length) { pts.push({ x: fl.ent.x + 0.5, y: fl.ent.y + 0.5 }); }
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     pts.forEach(p => { const u = vX(p.x, p.y), v = vY(p.x, p.y, 0.5); x0 = Math.min(x0, u); y0 = Math.min(y0, v); x1 = Math.max(x1, u); y1 = Math.max(y1, v); });
-    const m = 3.2, bw = x1 - x0 + 2 * m, bh = y1 - y0 + 2 * m * 0.8;
+    const bw = x1 - x0 + 3.8, bh = y1 - y0 + 3.7;
     // 1.04: with the tutorial coach at the top of the map the party is framed in the space below it (the door is at the top)
     const ins = coachInset, hc = ins + (ch - ins) / 2;
-    const ts = clamp(Math.min(cw / bw, (ch - ins) / bh), fitScale(), Math.max(34, buildScale()));   // 1.25: on a big screen as close as the build (was 34 px a tile: a small dungeon in the middle of a monitor; a phone keeps 34)
-    const k = 1 - Math.exp(-rdt * 2.6);
+    const fit = Math.min(cw / bw, (ch - ins) / bh);
+    const ts = clamp(fit, fitScale(), raidLens());
+    const k = 1 - Math.exp(-rdt * 3.45);
+    // Back away faster than we push in, to keep a sudden dash on screen.
+    const zoom = 1 - Math.exp(-rdt * (ts < cam.s ? 4.8 : 2.45));
     const cx = (cam.ox + cw / 2) / cam.s, cy = (cam.oy + hc) / cam.s;
     const tx = (x0 + x1) / 2, ty = (y0 + y1) / 2;
-    cam.s += (ts - cam.s) * k;
+    cam.s += (ts - cam.s) * zoom;
     const nx = cx + (tx - cx) * k, ny = cy + (ty - cy) * k;
     cam.ox = nx * cam.s - cw / 2; cam.oy = ny * cam.s - hc; clampCam();
     // the automatic camera keeps the dungeon in frame instead of showing the void around it
@@ -1081,12 +1090,10 @@
     if (mh > ch) cam.oy = clamp(cam.oy, -pad - ins, mh - ch + pad);
     splitCam(rdt, Math.min(cw / bw, ch / bh));
   }
-  // 1.03 (author's idea, like the LEGO games): when the party is in two places too far apart to fit on one screen at a
-  // readable size (16 px a tile), a line through the middle of the screen, square to the line between the two groups, splits
-  // it. Each half follows its group, one zoom fits both groups, and the halves slide back into one when the groups meet.
-  // 1.16.1: the line is 19 px a tile (a gap about a fifth smaller than at 16); they join again at 19 x 1,12 = 21,3.
+  // Split when the full party no longer fits at a readable scale. A
+  // separate threshold for rejoining prevents chatter near the boundary.
   const SPLIT = { k: 0, want: false, ang: 0, c: null, gid: new Map(), polys: null, tg: [null, null], cams: [null, null] };
-  const SPLIT_T = 19;   // 1.16.1 (author: split a bit sooner, at a smaller distance between the groups): was 16 px a tile
+  const SPLIT_T = 24;
   const splitSide = (sx, sy) => ((sx - cw / 2) * Math.cos(SPLIT.ang) + (sy - ch / 2) * Math.sin(SPLIT.ang)) > 0 ? 1 : 0;
   function splitPolys(ang, full) {   // the screen cut in two: [the side away from the direction, the side towards it]
     const n = [Math.cos(ang), Math.sin(ang)], c = [cw / 2, ch / 2], R = full ? [[-OX, -OY], [FW - OX, -OY], [FW - OX, FH - OY], [-OX, FH - OY]] : [[0, 0], [cw, 0], [cw, ch], [0, ch]];   // 1.24 (B): full = the whole canvas (drawing), else the view (framing)
@@ -1150,12 +1157,12 @@
         if (SPLIT.k <= 0) SPLIT.ang = ta;
         else { let d = ta - SPLIT.ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; SPLIT.ang += clamp(d, -2.4 * rdt, 2.4 * rdt); }
         SPLIT.polys = splitPolys(SPLIT.ang); SPLIT.fullPolys = splitPolys(SPLIT.ang, true);   // 1.24 (B): the halves go on under the HUD
-        const m = 2.2, fit = [0, 1].map(i => {
+        const m = 1.55, fit = [0, 1].map(i => {
           const B = box[i], P2 = SPLIT.polys[i], o = polyCentroid(P2);
           const ex = Math.min(rayOut(P2, o, [1, 0]), rayOut(P2, o, [-1, 0])), ey = Math.min(rayOut(P2, o, [0, 1]), rayOut(P2, o, [0, -1]));
           return { o, cx: (B[0] + B[2]) / 2, cy: (B[1] + B[3]) / 2, s: 0.9 * Math.min(ex / ((B[2] - B[0]) / 2 + m), ey / ((B[3] - B[1]) / 2 + m)) };
         });
-        const s = clamp(Math.min(fit[0].s, fit[1].s), fitScale(), 34), kk = 1 - Math.exp(-rdt * 3);
+        const s = clamp(Math.min(fit[0].s, fit[1].s), fitScale(), raidLens()), kk = 1 - Math.exp(-rdt * 3);
         fit.forEach((f, i) => {
           const tg = { s, wx: f.cx, wy: f.cy, ax: f.o[0], ay: f.o[1] };
           const cur = SPLIT.k <= 0 || !SPLIT.cams[i] ? { s: cam.s, wx: (f.o[0] + cam.ox) / cam.s, wy: (f.o[1] + cam.oy) / cam.s, ax: f.o[0], ay: f.o[1] } : SPLIT.cams[i];
@@ -1191,7 +1198,7 @@
   function applyLayout() {
     const w = innerWidth, h = innerHeight, de = document.documentElement;
     const z = ZOOM_OK ? clamp(Math.round(Math.min(w, h) / 600 * 20) / 20, 1, 1.3) : 1, wide = w >= h * 1.1 && h > 560;
-    if (z !== UIZ || de.style.getPropertyValue('--ui') === '') { UIZ = z; MAX_S = 56 * z; de.style.setProperty('--ui', String(z)); }
+    if (z !== UIZ || de.style.getPropertyValue('--ui') === '') { UIZ = z; MAX_S = 72 * z; de.style.setProperty('--ui', String(z)); }
     de.classList.toggle('big', z > 1); de.classList.toggle('wide', wide);
   }
   try { if (matchMedia('(hover: hover) and (pointer: fine)').matches) document.documentElement.classList.add('mouse'); } catch (e) {}

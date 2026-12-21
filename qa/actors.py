@@ -41,6 +41,7 @@ window.testActors = () => {
   // Sample an anticipation frame and a contact frame, each compared with the
   // corresponding idle image. Every species has an action in the live raid.
   const gestures={
+    bellkeeper:['cast'],tracker:['work','run'],
     goblin:['repair'],archer:['archery'],spider:['cast'],ogre:['block'],shaman:['cast'],
     ghost:['cast','aura'],shade:['cast','aura'],bats:['cast'],skeleton:['rejoin'],
     zombie:['attack'],lich:['cast'],imp:['cast','aura','blink'],hound:['attack'],

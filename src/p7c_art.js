@@ -474,7 +474,7 @@
       k_prison:'cage', k_junk:'crate', r_vault:'loot3'
     };
     ART.traySubjects=subjects;
-    const STAGE_OF = { spikes: 'floor', web: 'floor', trapdoor: 'floor', cage: 'floor', bones: 'floor', coffin: 'floor', arrows: 'wall', fire: 'wall', portrait: 'wall', eyes: 'wall', mirror: 'wall',
+    const STAGE_OF = { alarmplate: 'floor', returngate: 'door', tracker:'cave', bellkeeper:'dark', spikes: 'floor', web: 'floor', trapdoor: 'floor', cage: 'floor', bones: 'floor', coffin: 'floor', arrows: 'wall', fire: 'wall', portrait: 'wall', eyes: 'wall', mirror: 'wall',
       gate: 'door', creak: 'door', ogre: 'cave', k_ogre: 'cave', k_bats: 'dark', dig: 'cave', r_hush: 'dark', r_grotto: 'cave', k_spider: 'dark', shade: 'dark', tunnel: 'floor',
       pendulum: 'wall', bolt: 'wall', falsedoor: 'door', tar: 'door', snare: 'floor', miasma: 'floor', oilslick: 'floor', flood: 'floor', bell: 'floor', bait: 'floor', demon: 'cave', hound: 'cave', lich: 'dark', siren: 'dark', imp: 'cave', rats: 'floor' };
     // 1.27.1: a backdrop colour per family (dark base, glow), and for the objects; dungeon tools and rooms keep their stone
@@ -506,7 +506,7 @@
       g.save();g.imageSmoothingEnabled=false;g.shadowColor='#080812';g.shadowBlur=3;g.shadowOffsetY=2;
       if(actor&&!room) {
         // Crop at the waist for recognition on small screens.
-        const floating=/^(bats|spider|hound|rats)$/.test(type);
+        const floating=/^(bats|spider|hound|tracker|rats)$/.test(type);
         g.drawImage(pic,14,floating?-22:-6,94,94);
       } else g.drawImage(pic,62-size/2,room?9:0,size,size);
       g.restore();
@@ -616,8 +616,8 @@
     }
   };
   // how tall they stand on the map (T x), and how they are drawn there (the same way as the old monsters)
-  const MON_H2 = { skeleton: 0.9, zombie: 0.9, lich: 1.0, imp: 0.55, hound: 0.62, siren: 0.95, demon: 1.35, sapper: 0.8, warlord: 1.0, rats: 0.4 };
-  ['skeleton', 'zombie', 'lich', 'sapper', 'warlord', 'demon', 'hound'].forEach(t => {
+  const MON_H2 = { tracker: 0.78, bellkeeper: 0.88, skeleton: 0.9, zombie: 0.9, lich: 1.0, imp: 0.55, hound: 0.62, siren: 0.95, demon: 1.35, sapper: 0.8, warlord: 1.0, rats: 0.4 };
+  ['skeleton', 'zombie', 'lich', 'sapper', 'warlord', 'demon', 'hound', 'tracker', 'bellkeeper'].forEach(t => {
     ISO_ART[t] = (it, bx, by, T) => {
       const p = W2S(bx, by, 0), H = monH(it, T) * 1.15;
       groundShadow(bx, by, t === 'demon' ? 0.45 : t === 'hound' ? 0.38 : 0.3, 0.3, 0.42);
@@ -653,6 +653,9 @@
     EL.zombie = fig('zombie', (P, x, y) => { P.rect(x - 16, y - 8, 7, 8, C.st2).oval(x - 12.5, y - 8, 3.5, 2.5, C.st2).rect(x - 16, y - 8, 1, 8, C.st3); P.dabs(x - 14, y - 1, 10, 2, [C.wd1, C.st0], 6); });
     EL.lich = fig('lich', (P, x, y) => { P.after(() => { P.glow(x - 6, y - 24, 9, '#8cc8ff', 0.5); P.glow(x, y - 18, 14, '#5a479a', 0.25); }); });
     EL.imp = fig('imp', (P, x, y) => { P.after(() => P.glow(x, y - 18, 10, '#e0643c', 0.25)); }, 6);
+    EL.bellkeeper = fig('bellkeeper');
+    EL.tracker = fig('tracker');
+    for(const t of ['alarmplate','returngate'])EL[t]=(P,x,y)=>P.g.drawImage(ydMiniature(t),x-14,y-28,28,28);
     EL.hound = fig('hound', (P, x, y) => { P.after(() => { P.glow(x + 4, y - 9, 12, '#ff8a3a', 0.35); }); bone(P, x - 15, y - 1, x - 9, y - 2, C.st4); });
     EL.siren = fig('siren', (P, x, y) => { P.after(() => { P.glow(x, y - 16, 14, '#e28da2', 0.3); P.txt('♥', x + 12, y - 22, C.ess, 7); }); }, 4);
     EL.demon = fig('demon', (P, x, y) => { P.after(() => { P.glow(x, y - 14, 20, '#e0643c', 0.35); }); P.dabs(x - 14, y - 2, 28, 3, [C.ember, C.bl1], 8); });
@@ -1493,7 +1496,20 @@
   function heroStatusOver(h, x, feet, H, W, face, T) {
     if (!fl || fl.phase !== 'raid' || typeof statusOn !== 'function') return;
     const t = fl.time;
-    if (t < (h.rootUntil || -1) || t < (h.stunUntil || -1)) {   // an iron shackle round the ankles, a short chain into the floor
+    if (t < h.frostUntil && t < h.rootUntil) {
+      // A low crown of ice instead of the iron shackle. No per-frame particles.
+      const scale = Math.min(1, (h.frostUntil - t) * 5);
+      for (let k = -2; k <= 2; k++) {
+        const base = x + k * W * .35, tip = base + k * W * .12;
+        const height = H * scale * (k % 2 ? .26 : .16);
+        ctx.fillStyle = '#5892ad';
+        ctx.beginPath(); ctx.moveTo(base - W * .26, feet); ctx.lineTo(tip, feet - height);
+        ctx.lineTo(base + W * .24, feet); ctx.fill();
+        ctx.fillStyle = '#c9eff6';
+        ctx.beginPath(); ctx.moveTo(base, feet); ctx.lineTo(tip, feet - height);
+        ctx.lineTo(base + W * .2, feet); ctx.fill();
+      }
+    } else if (t < (h.rootUntil || -1) || t < (h.stunUntil || -1)) {   // an iron shackle round the ankles, a short chain into the floor
       ctx.strokeStyle = '#8e8a9a'; ctx.lineWidth = Math.max(1.2, H * 0.045); ctx.beginPath(); ctx.ellipse(x, feet - H * 0.04, W * 0.55, W * 0.2, 0, 0.15, Math.PI - 0.15); ctx.stroke();
       ctx.fillStyle = '#5a5664'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(x + face * W * (0.6 + k * 0.28), feet + k * 0.6, Math.max(1, W * 0.1), Math.max(0.8, W * 0.07), 0, 0, Math.PI * 2); ctx.fill(); }
     }
@@ -1778,7 +1794,7 @@
   };
   // ---------- 1.26 round 2: the animations of the new traps and monsters when they fire (trapFx -> afx) ----------
   Object.assign(TRAP_FX, { pendulum: 'swing', bolt: 'zap', snare: 'snap', bait: 'snap', miasma: 'puff', oilslick: 'splash', flood: 'wave', bell: 'toll', falsedoor: 'shimmer', tar: 'pour',
-    skeleton: 'slash', zombie: 'bite', lich: 'frost', imp: 'poof', hound: 'lunge', siren: 'kiss', demon: 'inferno', sapper: 'caltrop', warlord: 'warcry', rats: 'swarm' });
+    skeleton: 'slash', zombie: 'bite', lich: 'frost', imp: 'poof', hound: 'lunge', tracker: 'lunge', bellkeeper: 'warcry', siren: 'kiss', demon: 'inferno', sapper: 'caltrop', warlord: 'warcry', rats: 'swarm' });
   Object.assign(AFX_DUR, { swing: 0.5, zap: 0.4, snap: 0.45, puff: 0.9, splash: 0.6, wave: 0.8, toll: 1.0, shimmer: 0.7, pour: 0.7, slash: 0.4, bite: 0.45, frost: 0.6, poof: 0.5, lunge: 0.45, kiss: 0.9, inferno: 0.7, caltrop: 0.5, warcry: 0.8, swarm: 0.7 });
   const afRing = (P, T, r, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw || Math.max(1.5, T * 0.05); ctx.beginPath(); ctx.ellipse(P[0], P[1], r, r * SP, 0, 0, Math.PI * 2); ctx.stroke(); };
   Object.assign(AFX_DRAW, {

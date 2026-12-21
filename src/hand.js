@@ -10,16 +10,19 @@
     const tracks='minmax(0,'+share+'fr) minmax(0,'+(1-share)+'fr)';
     slots.style.gridTemplateColumns=vertical||packs.length===1?'minmax(0,1fr)':tracks;
     slots.style.gridTemplateRows=vertical?tracks:'minmax(0,1fr)';
+    // The dungeon uses the same fixed strip as the other build tabs.
+    // Spend less of its height on the corners and arc, keeping usable faces.
+    const compact=slots.parentElement.classList.contains('yd-rack')&&slots.clientHeight<=80;
     const bounds=packs.map(zone=>[zone.clientWidth,zone.clientHeight]);
     packs.forEach((zone,idx)=>{
       const cards=[...zone.querySelectorAll('.slot')],n=cards.length;
-      const W=bounds[idx][0]-10,H=bounds[idx][1]-9;
+      const W=bounds[idx][0]-10,H=bounds[idx][1]-(compact?4:9);
       if(!n||W<=0||H<=0)return;
       // Split only if the extra row materially increases card visibility.
       let best;
       for(let rows=1;rows<=Math.min(3,n);rows++){
         const cols=Math.ceil(n/rows);
-        const w=Math.min(116,W/(1.17+.66*(cols-1)),(H/rows-3)/1.62);
+        const w=Math.min(116,W/(1.17+.66*(cols-1)),compact?(H/rows-1)/1.5:(H/rows-3)/1.62);
         if(!best||w>best.w*1.08)best={rows,cols,w};
       }
       const {rows,cols,w}=best,h=1.4*w,rowH=Math.min(H/rows,h*1.16+4);
@@ -30,12 +33,12 @@
         const col=i-row*cols+Math.max(0,row-big);
         const offset=col-(count-1)/2;
         const t=count<2?0:offset*2/(count-1);
-        const angle=t*Math.min(6,(count-1)*1.5);
+        const angle=t*Math.min(compact?3.5:6,(count-1)*1.5);
         const step=count<2?0:Math.min(w*.92,(W-w*1.17)/(count-1));
-        const sag=.079*w*t*t;
+        const sag=(compact?.042:.079)*w*t*t;
         card.style.width=w+'px';card.style.height=h+'px';
         card.style.left=((W+10-w)*.5+offset*step)+'px';
-        card.style.top=((H+9-h)*.5+rowH*(row-(rows-1)/2)+sag-w*.045-1)+'px';
+        card.style.top=((bounds[idx][1]-h)*.5+rowH*(row-(rows-1)/2)+sag-w*.045-1)+'px';
         card.style.setProperty('--tilt',angle+'deg');
       });
     });
@@ -80,6 +83,11 @@
       const path=btn===shop?'M3 9l2-6h14l2 6M3 9v1a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9H3ZM5 13v8h14v-8M10 21v-5h4v5':'M12 2l9 10-9 10-9-10ZM12 6v12M8 11l4 4 4-4M9 8l3 3 3-3';
       btn.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"><path d="'+path+'"/></svg>');
       if(btn===shop&&!shop.classList.contains('gift'))shop.querySelector('.dtag').hidden=true;
+      else {
+        const description=btn.querySelector('.dnm').textContent+' · '+btn.querySelector('.dtag').textContent;
+        btn.title=description;
+        btn.setAttribute('aria-label',description);
+      }
     }
     // A single observer on the permanent strip, even after tab changes or
     // save reloads. Desktop panels use the vertical space for a second pack.

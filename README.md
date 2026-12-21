@@ -1,4 +1,4 @@
-# You Are the Dungeon 1.32.0 Preview
+# You Are the Dungeon 1.33.0 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -6,7 +6,7 @@
 
 Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z kryształem.
 
-Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 83 miejsca ekspozycyjne w 17 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 78 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
+Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
 Wybierz Zlecenia w biurze. Znajdziesz tam pięć stałych zleceń oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
 
@@ -18,7 +18,7 @@ Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks
 
 ## Modele i rozwój
 
-Wszystkie 10 klas ma osobne kroje wyposażenia. Na wygląd wpływa aktualny ekwipunek, jego ranga i poziom bohatera. 25 typów pułapek i 18 gatunków potworów mają warianty I, II, III A i III B. Karta elementu pokazuje bieżący wygląd, a wybór III poziomu pozwala porównać obie specjalizacje. Runy rodziny zaznaczają się kamieniami na posadzce.
+Wszystkie 10 klas ma osobne kroje wyposażenia. Na wygląd wpływa aktualny ekwipunek, jego ranga i poziom bohatera. 27 typów pułapek i 20 gatunków potworów mają warianty I, II, III A i III B. Karta elementu pokazuje bieżący wygląd, a wybór III poziomu pozwala porównać obie specjalizacje. Runy rodziny zaznaczają się kamieniami na posadzce.
 
 Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzystają z poziomu miejsca, w którym stoją. Serce rośnie wraz z Nasyceniem. Dla poziomów bez limitu silnik wylicza kolejne ornamenty i sylwetki. Ilustracje pułapek w interfejsie po zmianach ich modeli można odświeżyć przez `TRAP_THUMBS=src/trap_thumbs.js python qa/trap_levels.py` i ponowne zbudowanie gry.
 
@@ -70,6 +70,18 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.33
+
+- Na mapie biura jest 25 pomieszczeń i 24 przejścia. Sale działają od otwarcia biura według wspólnego zegara. Poza kadrem gra pomija rysowanie. W trybie ograniczenia ruchu widok jest spokojny.
+- Przycisk Rozbudowa prowadzi do placów budowy. Załoga może dostać kuchnię (45 koron), świetlicę (55), salę gier (70), salę treningową (90) i Bar pod Toporem (110). Te sale mają animacje i nie poprawiają statystyk obrony.
+- Zaczynasz z sześcioma salami projektów, gabinetem i albumem. Kolejnych 12 sal badawczych kosztuje 350 koron. Badanie wymaga własnej sali oraz poprzedniego węzła tam, gdzie wskazuje go linia. Drzewko prowadzi do brakującej sali. Posiadane projekty automatycznie otwierają swoje pomieszczenia przy wczytaniu starego profilu.
+- Ceny projektów wzrosły zależnie od głębokości do 2–3,5 razy dawnej ceny. Łącznie 2738 koron za 82 zakupy w drzewach, 3088 z salami badawczymi lub 3458 z całym zapleczem. Dotychczasowe saldo i odblokowania zostają.
+- W Skarbcu znajdziesz Kolekcję kart. Album zapamiętuje odkryte karty, dary Serca, karty jednorazowe i runy. Samo pokazanie oferty w sklepie nie odblokowuje wpisu. Złote oprawy odłożono.
+- Płyta alarmowa i Dzwonnik wzywają wsparcie. Ogar tropiący szuka nosiciela kryształu, rannych i mokrych. Krata powrotna odcina obstawę. Potwory patrolują, pilnują stanowisk, wycofują się i ruszają w pościg zależnie od gatunku. Woda wpływa na ogień, olej, mróz i porażenie.
+- Gabloty pokazują 42 obiekty renderowane z modeli lochu i 25 makiet z architekturą i efektami. Rękawice Złodupca i pióro są animowane na siatce jego postaci. Kamera automatyczna mocniej przybliża najazd. Czas czytania dialogu działa niezależnie od przyspieszenia walki.
+- Samouczek przedstawia Grozę i Chciwość przed pierwszym najazdem. Podsumowanie prowadzi do raportu zwiadu. Przepustka pokazuje dwa tory nagród. Pakiety rubinów i wyłączenie reklam pozostają zablokowane.
+- Dodatkowe testy po zbudowaniu gry to m.in. `python qa/construction.py`, `python qa/office_clock.py`, `python qa/office_map.py`, `python qa/tech.py`, `python qa/roam.py`, `python qa/album.py`, `python qa/alarms.py`, `python qa/pursuit.py`, `python qa/status.py`, `python qa/dialogue.py` i `python qa/raid_camera.py`. Po zmianie geometrii eksponatów uruchom `python qa/case_models.py --write`, następnie ponownie zbuduj grę.
 
 ## Edycja 1.32
 

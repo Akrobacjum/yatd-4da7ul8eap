@@ -7,6 +7,7 @@ OUT=Path(os.environ.get('YATD_SCREENSHOTS',tempfile.mkdtemp()))
 OUT.mkdir(exist_ok=True,parents=True)
 hook='  // An example dungeon sits behind'
 install="""window.inspector={
+ grant:()=>{const p=ydReadProfile();p.coins=18;ydSaveProfile(p,false);if(!ydBuyHall('beast').ok)throw Error('build beast')},
  hero:()=>openModal({type:'hero',entry:run.next[0]}),
  raid:()=>{startWave();for(let i=0;i<20;i++)step(.05)},
  summary:()=>{fl.check=null;finishWave()},
@@ -47,6 +48,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
     if os.environ.get('YATD_SCREENSHOTS'):p.screenshot(path=str(OUT/f'{ww}-{label}.png'))
    p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(120)
   both('title','#yd-start')
+  p.evaluate('inspector.grant()')
   click('#yd-start');click('#yd-skip-intro');both('office','#yd-store','#yd-tech','#yd-contracts','#yd-settings','#yd-pass','#yd-exchange','#of-gallery','#of-den','#of-archive','#of-vault','#of-study')
   click('#of-den');both('den','#yd-back','#of-map','#of-next','#of-item-goblin')
   click('#of-next');click('#of-item-spider');both('spider','#of-item-spider','#of-research','#of-map','#yd-back')

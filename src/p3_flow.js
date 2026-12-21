@@ -184,11 +184,16 @@
     if (C.trap ? !comboLive() : (fl.time - C.last > 1.2 || fl.time - C.t0 > 4)) payChain();
   }
   let payN = 0;
+  // Keep the live forecast, worked example and booked gross payout in sync.
+  function chainValue(C,g=C.g){
+    return g * greedE(C.greed) * C.cm * mods.regen * S.essK * (C.mx || 1) *
+      (C.fled && mods.fearCrown > 1 ? mods.fearCrown : 1);
+  }
   function payChain() {
     const C = fl && fl.chain; if (!C) return 0;
     fl.chain = null;
     const crown = C.fled && mods.fearCrown > 1 ? mods.fearCrown : 1;
-    const e = C.g * greedE(C.greed) * C.cm * mods.regen * S.essK * (C.mx || 1) * crown;   // 1.26: the multipliers, Koronacja strachu
+    const e = chainValue(C);   // 1.26: the multipliers, Koronacja strachu
     if (crown > 1) { fl.stats.crownPays = (fl.stats.crownPays || 0) + 1; floatTile(fl.heart.x, fl.heart.y, L('Koronacja strachu ×', 'Coronation of Fear ×') + fmt2(crown), '#ffd27a', 13, -1.6); }
     fl.stats.comboPts = (fl.stats.comboPts || 0) + Math.max(0, e - C.prov);
     const pre = Math.min(e, C.fedLive || 0);   // 1.16.1: the heart's share it already ate as the chain went
@@ -589,10 +594,14 @@
       party: freshParty(), stats: newStats(), disarmKeys: null
     });
     fl.items.forEach((it, k) => { if (it.temp) fl.items.delete(k); });   // 1.18 Wstający umarli: a risen ghost lasts its wave only (no refund)
-    [...fl.items.values()].forEach(it => {   // 1.26.1: a hound that followed blood goes back to its own place
+    [...fl.items.values()].forEach(it => {   // Return patrolling units before validating the player's placements.
+      if (MONSTERS[it.type]) {
+        it.ydMob = null; it.ydMotion = ''; it.ydRingUntil = it.ydFearUntil = 0;
+        it.walking = false; it.hunt = null;
+      }
       if (it.homeX == null) return; const k0 = key(it.x, it.y), k1 = key(it.homeX, it.homeY);
       if (k0 !== k1 && !fl.items.has(k1)) { fl.items.delete(k0); it.x = it.homeX; it.y = it.homeY; fl.items.set(k1, it); }
-      it.homeX = it.homeY = null; it.walking = false; it.hunt = null;
+      it.homeX = it.homeY = null;
     });
     validateItems(true);
     fl.items.forEach(it => {   // between waves everything is repaired and re-armed; monsters lick their wounds
@@ -618,7 +627,7 @@
       // a breach stays until you patch it; from wave 6 the guild may dig a new one (one at a time)
       if (!run.layout.breach && run.wave >= 6 && run.tut < 0 && Math.random() < BREACH_P && planBreach()) { rebuildDungeon(true); run.breachNew = run.wave; }
       if (run.layout.breach && !fl.breach) delete run.layout.breach;   // its wall is gone (dug over, demolished): nothing left to come through
-      if (((run.omens && OMENS[run.omens[run.wave]]) || (run.next || []).some(e => e.boss)) && !resume && !run.tutorial) queueModal({ type: 'news', omen: true });   // 1.27: a boss wave too (the champion's or the prophecy's card)   // 1.26 (15): a wave with an omen shows the tavern's news (the omen box) once
+      if (((run.omens && OMENS[run.omens[run.wave]]) || (run.next || []).some(e => e.boss)) && !resume && !run.tutorial && !ydScoutedParties.has(run.next)) queueModal({ type: 'news', omen: true });   // 1.27: a boss wave too (the champion's or the prophecy's card)   // 1.26 (15): a wave with an omen shows the tavern's news (the omen box) once
     }
     fl.cardMult = cardMultNow();
     if (run.essAtStartW !== run.wave) { run.essAtStartW = run.wave; run.essAtStart = fl.essence; run.previewN = 0; run.pv = null; }   // 1.24 (D, P0-6): essenceAtStart, previewOpened (a resumed build keeps them)
@@ -871,7 +880,7 @@
   const earlyHpK = n => Math.max(hpK0(n), atW(hpK0, earlyW(n)));   // 1.24: never below its own (wave 4: the old wave 5 has less bonus)
   const waveBase = n => atW(waveBase0, earlyW(n));   // 1.24
   const bossOf = n => n % 5 === 0 ? (n % 10 === 0 ? 'final' : 'champion') : null;
-  const waveName = () => L('Fala ', 'Wave ') + run.wave + (run.yd?.demo ? '/5' : run.wave <= RUN_WAVES ? '/' + RUN_WAVES : '');
+  const waveName = (n = run.wave) => L('Fala ', 'Wave ') + n + (run.yd?.demo ? '/5' : n <= RUN_WAVES ? '/' + RUN_WAVES : '');
   // Each wave is new people: the first ones are rookies, then they keep getting better. Every 5th wave a boss leads them.
   function makeWave(n) {
     const om = OMENS[omenOf(n)] || {};   // 1.26 (15)
@@ -940,7 +949,7 @@
       }
       if (!has('crowbar')) {
         if (g && g.kind === 'block') give(list.find(e => e.type === 'barbarian' && room(e)) || list.find(room), 'crowbar');
-        else if ([...run.items.values()].some(it => it.type === 'gate') && Math.random() < 0.3) { const c = list.filter(room); give(c.find(e => e.type === 'warrior' || e.type === 'barbarian') || (c.length ? pick(c) : null), 'crowbar'); }
+        else if ([...run.items.values()].some(it => it.type === 'gate' || it.type === 'returngate') && Math.random() < 0.3) { const c = list.filter(room); give(c.find(e => e.type === 'warrior' || e.type === 'barbarian') || (c.length ? pick(c) : null), 'crowbar'); }
       }
     }
     // 1.26 (14.1.4, author: only with the omen): Pielgrzymka: 2 cultists take the place of the last two ordinary heroes (not the boss, not a hunter)
@@ -1643,12 +1652,12 @@
   // where there were none)
   const BURN_TAGS = { spikes: ['spikes', 'blood'], arrows: ['arrows', 'fire'], powder: ['blast', 'fire'], fire: ['fire'], archer: ['archer', 'monster', 'fire'], trapdoor: ['trapdoor', 'fire'] };
   const hurtTags = (h, src) => { const k = srcKind(src); return k === 'burn' ? BURN_TAGS[h.burnBy] || ['fire'] : k === 'bleed' ? ['spikes', 'blood'] : k === 'trap' || k === 'monster' ? itemTags(src, true) : null; };
-  function damage(h, amt, src, comboMult) {
+  function damage(h, amt, src, comboMult, struck) {
     if (h.dead || h.fled || amt <= 0 || fl.ending !== null) return;
     const now = hurtTags(h, src);
-    if (!now) return damageRaw(h, amt, src, comboMult);
+    if (!now) return damageRaw(h, amt, src, comboMult, struck);
     sawAdd(h, now); if (srcKind(src) === 'burn') sawNear(h, now);   // the others see him burn or bleed
-    return sayNow(now, () => damageRaw(h, amt, src, comboMult));
+    return sayNow(now, () => damageRaw(h, amt, src, comboMult, struck));
   }
   // The guild starts drilling in wave eight, when it sends the Inquisitor.
   // This preparation belongs to the campaign and resets with every party.
@@ -1687,7 +1696,7 @@
     }
     return 1 - reduction;
   }
-  function damageRaw(h, amt, src, comboMult) {
+  function damageRaw(h, amt, src, comboMult, struck) {
     if (fl.firing) markOuch(h, fl.firing);
     const kind = srcKind(src);
     comboMult = comboMult || 1; amt *= comboMult;   // 1.12: a combo makes the wounds hit harder too
@@ -1720,7 +1729,7 @@
     if (dtp) { const tk = typeMult(h, dtp); amt *= tk; if (tk !== 1) revealPhys(h, dtp, tk); }
     if (dtp === 'pierce' && mods.tarSulfur && fl.time < (h.oilUntil || -1)) amt *= 1 + mods.tarSulfur;   // 1.26 Smoła i siarka
     if (dtp === 'shock') { const ar = gearR(h, 'armor'); if (ar) amt *= 1 + 0.05 * ar; }   // 1.26 (7.3): armour draws the lightning
-    if (dtp === 'fire' || dtp === 'shock') { amt = reactHit(h, amt, dtp, kind, src); if (h.dead) return; }   // 1.26: Pożar, Detonacja, Porażenie
+    if (dtp === 'fire' || dtp === 'shock') { amt = reactHit(h, amt, dtp, kind, src, struck); if (h.dead) return; }   // 1.26: Pożar, Detonacja, Porażenie
     const attr = tkey || (kind === 'monster' ? src.type : kind === 'burn' ? (h.burnBy || 'fire') : kind === 'loot' ? 'loot' : null);
     const real = Math.min(h.hp + h.shield, amt);
     let rest = amt;
@@ -2003,7 +2012,7 @@
   // Powstanie: a Zarażony who dies gets up as your zombie for the rest of the wave (no slot, no cost; at most 2 a wave)
   function riseZombie(h, tp) {
     const R = fl.rooms[h.room], p = heroPos(h); if (!R || !R.tiles) return null;
-    const free = R.tiles.filter(q => slotOf(q[0], q[1]) === 'floor' && walkable(q[0], q[1]) && !fl.items.has(key(q[0], q[1])));
+    const free = R.tiles.filter(q => slotOf(q[0], q[1]) === 'floor' && walkable(q[0], q[1]) && !fl.items.has(key(q[0], q[1])) && !ydFloorBusy(q[0], q[1]));
     if (!free.length) return null;
     const t = free.reduce((a, q) => Math.hypot(q[0] + 0.5 - p.x, q[1] + 0.5 - p.y) < Math.hypot(a[0] + 0.5 - p.x, a[1] + 0.5 - p.y) ? q : a, free[0]);
     const z = { type: tp || 'zombie', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp: tp ? 90 : 120, max: tp ? 90 : 120, power: 1, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true };
@@ -2016,7 +2025,7 @@
     const crypt = mods.risen && isRt(h.room, 'crypt') && (fl.risenCrypt || 0) < 2;
     if (!crypt) return null;
     const R = fl.rooms[h.room], p = heroPos(h); if (!R || !R.tiles) return null;
-    const free = R.tiles.filter(q => slotOf(q[0], q[1]) === 'floor' && walkable(q[0], q[1]) && !fl.items.has(key(q[0], q[1])));
+    const free = R.tiles.filter(q => slotOf(q[0], q[1]) === 'floor' && walkable(q[0], q[1]) && !fl.items.has(key(q[0], q[1])) && !ydFloorBusy(q[0], q[1]));
     if (!free.length) return null;
     const t = free.reduce((a, q) => Math.hypot(q[0] + 0.5 - p.x, q[1] + 0.5 - p.y) < Math.hypot(a[0] + 0.5 - p.x, a[1] + 0.5 - p.y) ? q : a, free[0]);
     fl.risenCrypt = (fl.risenCrypt || 0) + 1;
@@ -2071,7 +2080,7 @@
   // opt.knocked: knocked out of his hands (a crit, the Zbrojownia), he wants it back.
   function dropAt(x, y, item, gold, noGreed, opt) {
     const spots = [[x, y]].concat(DIRS8.map(d => [x + d[0], y + d[1]]));
-    const s = spots.find(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])));
+    const s = spots.find(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && !ydFloorBusy(t[0], t[1]));
     if (!s) return false;
     const h = opt && opt.from;
     const type = gold ? 'loot' : item.type === 'potion' ? 'lpotion' : (item.src === 'relic' || (item.src === 'trophy' && item.wasRelic)) && item.r >= 3 ? 'loot3' : 'loot2';
