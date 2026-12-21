@@ -423,7 +423,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 }
 
 /* A versioned notice between the title and the office. */
-#overlay.home #card[data-page=welcome]{background:radial-gradient(ellipse at 50% 30%,#272337,#080911 75%);padding:10px}
+#overlay.home #card[data-page=welcome]{background:radial-gradient(ellipse at 50% 30%,#272337,#080911 75%);padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 .yd-welcome{width:min(476px,100%);max-height:100%;margin:auto;display:flex;flex-direction:column;min-height:0;
  background:linear-gradient(180deg,#211f2a,#11121b 80%);box-shadow:0 12px 70px #000b,inset 0 0 0 3px #100f17;
  border:1px solid #bb884c;overflow:auto;touch-action:pan-y;scrollbar-color:#82684a #12131b;scrollbar-width:thin}
@@ -432,7 +432,14 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 .welcome-version{color:#d2aa70;letter-spacing:.15em;font-size:.73em;text-transform:uppercase;font-weight:700}
 #card .yd-welcome h2{color:#eac18a;margin:0;font:700 1.25em/1.05 var(--font-body);text-shadow:0 2px 2px #0e0d14}
 #card .yd-welcome h2 strong{display:block;font:700 1.73em/1.02 var(--font-display);color:#fff0cd;text-shadow:0 2px #643c25}
-#card .yd-welcome p{margin:0;text-wrap:pretty}
+#card .yd-welcome p{margin:0;text-wrap:pretty;line-height:1.26}
+.welcome-prompt strong{color:#f8deb4}
+.welcome-nick{display:flex;align-items:center;text-align:left;border:1px solid #917147;background:linear-gradient(90deg,#2c2223,#1b1721);color:#f3d09e;font-weight:700}
+.welcome-nick span{padding:0 13px;flex:none}
+#yd-welcome-nick{flex:1;min-width:0;min-height:44px;background:#0b0c14;color:#fff4db;caret-color:#f8c784;box-shadow:inset 0 2px 6px #0006;
+ border:0;border-left:1px solid #614d3c;border-radius:0;font:700 max(16px,1em)/1.15 var(--font-body);padding:6px 12px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#yd-welcome-nick::placeholder{color:#a7a1a1;font-weight:400}
+.welcome-nick:focus-within{border-color:#f4c27e;box-shadow:0 0 0 2px #ad743832}
 .welcome-report{padding:10px 12px;border:1px solid #514438;background:#0d0e16;color:#c9c4c4;text-align:left;font-size:.9em;line-height:1.16}
 #card #yd-welcome-share{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;width:100%;color:#fbdbab;padding:0 0 6px;font-size:1.13em}
 #yd-welcome-share b{display:flex;align-items:center;gap:6px;color:#c5bcbc}
@@ -441,9 +448,11 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #yd-welcome-share[aria-checked=true] b:after{border-color:#6eae8b;background:radial-gradient(circle at 22px 50%,#ccf9d5 5px,transparent 6px) #225444}
 #card #yd-welcome-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;color:#ffe9be;font:700 1.23em var(--font-body)}
 #yd-welcome-go svg{width:24px;height:24px}
-@media(max-height:670px),(max-width:350px){
+@media(max-height:710px),(max-width:350px){
  .welcome-copy{gap:7px;padding:11px 13px;font-size:16px}
  .welcome-report{padding:7px}
+ #yd-welcome-nick{min-height:40px;padding-inline:9px}
+ .welcome-nick span{padding-inline:10px}
  #card .yd-welcome h2{font-size:1.09em}
  #card #yd-welcome-share{font-size:1.07em;min-height:35px}
  #card #yd-welcome-go{min-height:40px}
@@ -451,7 +460,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 @media(orientation:landscape) and (max-height:730px){
  .yd-welcome{width:min(840px,100%);flex-direction:row;align-items:stretch}
  .yd-welcome canvas{width:40%;height:auto;min-height:100%;max-height:none;object-fit:cover;border:0;border-right:1px solid #a87c48;min-width:0}
- .welcome-copy{flex:1;align-self:center}
+ .welcome-copy{flex:1;min-width:0;align-self:flex-start;margin-block:auto}
 }
 @media(orientation:landscape) and (max-height:400px){
  .yd-welcome canvas{width:31%}
@@ -459,6 +468,10 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card .yd-welcome h2{font-size:1.05em}
  #card .yd-welcome h2 strong{display:inline;font-size:1.25em}
  .welcome-version{display:none}
+}
+@media(max-height:290px){
+ .yd-welcome canvas{display:none}
+ .yd-welcome{max-width:540px}
 }
 .yd-index .yd-preview>svg.yd-pixel{width:38px;height:38px;image-rendering:pixelated}
 .yd-index:is([data-section="2"],[data-section="3"]) .yd-preview{width:48px}

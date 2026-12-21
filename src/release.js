@@ -218,12 +218,13 @@
       ydWelcome(card,()=>{renderStart(card);ydGuideOffice(card)});
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.4':'PREVIEW   /   1.35.4'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.5':'PREVIEW   /   1.35.5'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
   }
   window.yatdBack=()=>{
+    if($('#yd-profile-window')?.open){$('#yd-profile-window').close();return true}
     if($('#yd-reset-cancel')){$('#yd-reset-cancel').click();return true}
     if($('#yd-welcome-go')){$('#yd-welcome-go').click();return true}
     if($('#of-cancel-refresh')){$('#of-cancel-refresh').click();return true}

@@ -2355,7 +2355,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 }
 
 /* A versioned notice between the title and the office. */
-#overlay.home #card[data-page=welcome]{background:radial-gradient(ellipse at 50% 30%,#272337,#080911 75%);padding:10px}
+#overlay.home #card[data-page=welcome]{background:radial-gradient(ellipse at 50% 30%,#272337,#080911 75%);padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 .yd-welcome{width:min(476px,100%);max-height:100%;margin:auto;display:flex;flex-direction:column;min-height:0;
  background:linear-gradient(180deg,#211f2a,#11121b 80%);box-shadow:0 12px 70px #000b,inset 0 0 0 3px #100f17;
  border:1px solid #bb884c;overflow:auto;touch-action:pan-y;scrollbar-color:#82684a #12131b;scrollbar-width:thin}
@@ -2364,7 +2364,14 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 .welcome-version{color:#d2aa70;letter-spacing:.15em;font-size:.73em;text-transform:uppercase;font-weight:700}
 #card .yd-welcome h2{color:#eac18a;margin:0;font:700 1.25em/1.05 var(--font-body);text-shadow:0 2px 2px #0e0d14}
 #card .yd-welcome h2 strong{display:block;font:700 1.73em/1.02 var(--font-display);color:#fff0cd;text-shadow:0 2px #643c25}
-#card .yd-welcome p{margin:0;text-wrap:pretty}
+#card .yd-welcome p{margin:0;text-wrap:pretty;line-height:1.26}
+.welcome-prompt strong{color:#f8deb4}
+.welcome-nick{display:flex;align-items:center;text-align:left;border:1px solid #917147;background:linear-gradient(90deg,#2c2223,#1b1721);color:#f3d09e;font-weight:700}
+.welcome-nick span{padding:0 13px;flex:none}
+#yd-welcome-nick{flex:1;min-width:0;min-height:44px;background:#0b0c14;color:#fff4db;caret-color:#f8c784;box-shadow:inset 0 2px 6px #0006;
+ border:0;border-left:1px solid #614d3c;border-radius:0;font:700 max(16px,1em)/1.15 var(--font-body);padding:6px 12px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#yd-welcome-nick::placeholder{color:#a7a1a1;font-weight:400}
+.welcome-nick:focus-within{border-color:#f4c27e;box-shadow:0 0 0 2px #ad743832}
 .welcome-report{padding:10px 12px;border:1px solid #514438;background:#0d0e16;color:#c9c4c4;text-align:left;font-size:.9em;line-height:1.16}
 #card #yd-welcome-share{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;width:100%;color:#fbdbab;padding:0 0 6px;font-size:1.13em}
 #yd-welcome-share b{display:flex;align-items:center;gap:6px;color:#c5bcbc}
@@ -2373,9 +2380,11 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #yd-welcome-share[aria-checked=true] b:after{border-color:#6eae8b;background:radial-gradient(circle at 22px 50%,#ccf9d5 5px,transparent 6px) #225444}
 #card #yd-welcome-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;color:#ffe9be;font:700 1.23em var(--font-body)}
 #yd-welcome-go svg{width:24px;height:24px}
-@media(max-height:670px),(max-width:350px){
+@media(max-height:710px),(max-width:350px){
  .welcome-copy{gap:7px;padding:11px 13px;font-size:16px}
  .welcome-report{padding:7px}
+ #yd-welcome-nick{min-height:40px;padding-inline:9px}
+ .welcome-nick span{padding-inline:10px}
  #card .yd-welcome h2{font-size:1.09em}
  #card #yd-welcome-share{font-size:1.07em;min-height:35px}
  #card #yd-welcome-go{min-height:40px}
@@ -2383,7 +2392,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 @media(orientation:landscape) and (max-height:730px){
  .yd-welcome{width:min(840px,100%);flex-direction:row;align-items:stretch}
  .yd-welcome canvas{width:40%;height:auto;min-height:100%;max-height:none;object-fit:cover;border:0;border-right:1px solid #a87c48;min-width:0}
- .welcome-copy{flex:1;align-self:center}
+ .welcome-copy{flex:1;min-width:0;align-self:flex-start;margin-block:auto}
 }
 @media(orientation:landscape) and (max-height:400px){
  .yd-welcome canvas{width:31%}
@@ -2391,6 +2400,10 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card .yd-welcome h2{font-size:1.05em}
  #card .yd-welcome h2 strong{display:inline;font-size:1.25em}
  .welcome-version{display:none}
+}
+@media(max-height:290px){
+ .yd-welcome canvas{display:none}
+ .yd-welcome{max-width:540px}
 }
 .yd-index .yd-preview>svg.yd-pixel{width:38px;height:38px;image-rendering:pixelated}
 .yd-index:is([data-section="2"],[data-section="3"]) .yd-preview{width:48px}
@@ -3593,6 +3606,187 @@ html:not(.wide) #tray .yd-hand-actions .dtag{display:none}
 @media(prefers-reduced-motion:no-preference){
   #card.rf-root.enter .rf-bars i,#card.rf-root.enter .rf-defender i{animation:growx .38s ease-out both}
   #card.rf-root.enter .rf-bars i{animation-name:grow}
+}
+/* Local account next to the office exchange. The bar still fits a 320px phone. */
+#card .of-bar .of-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card .of-bar .of-wallet{gap:9px;min-width:0;flex:0 1 auto}
+#card .of-bar .of-wallet #yd-exchange{flex:none}
+#card #yd-profile{
+  background:linear-gradient(100deg,#18171d,#2d2425);display:flex;align-items:center;text-align:left;
+  min-width:0;gap:8px;padding:3px 10px 3px 4px;box-shadow:inset 0 0 0 2px #151118;
+  border:1px solid #947046;color:#ffe1ad;font:700 19px/1.05 var(--font-body);
+}
+#card #yd-profile:hover,#card #yd-profile:focus-visible{border-color:#f6cb86}
+#yd-profile canvas,#yd-profile-window canvas{display:block;image-rendering:pixelated;aspect-ratio:1;width:100%;height:auto}
+#yd-profile canvas{width:42px;flex:none}
+.profile-id{display:grid;min-width:0;width:clamp(120px,13vw,174px);gap:4px}
+.profile-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-name.profile-long{font-size:.87em}
+.profile-line,.profile-track,.profile-choice{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.profile-level{font:700 14px/1 var(--font-body);color:#e2c499;white-space:nowrap}
+.profile-meter{display:block;position:relative;flex:1;background:#080910;height:8px;border:1px solid #5b5362;box-shadow:0 1px #0008}
+.profile-meter i{display:block;height:100%;background:linear-gradient(#c0fafe,#5bd3ca 40%,#398eaa)}
+@media(max-width:860px){
+ #card .of-bar .of-wallet{gap:5px}
+ #card #yd-profile{padding:2px 6px 2px 2px;font-size:17px;gap:5px}
+ #yd-profile canvas{width:36px}
+ .profile-id{width:clamp(88px,19vw,131px);gap:3px}
+ .profile-line{gap:4px}
+ .profile-level{font-size:13px}
+}
+@media(max-width:620px){
+ #card .of-frame .of-bar{gap:4px}
+ #card .of-frame .of-bar .of-title{font-size:clamp(19px,4.7vw,25px)}
+ #card .of-bar .of-wallet{max-width:77%}
+}
+@media(max-width:490px) and (orientation:portrait){
+ #card .of-frame .of-bar{padding-block:0 5px}
+ #card .of-frame .of-bar .of-title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.04;font-size:clamp(18px,5.5vw,25px)}
+ #card .of-bar #yd-exchange{display:grid;grid-template-columns:1fr auto;align-content:center;justify-items:start;gap:3px 6px;padding:3px 6px;font-size:15px;min-height:47px}
+ #card .of-bar #yd-exchange .of-exchange-sign{grid-area:1/2 / span 2;width:14px}
+ #card #yd-profile{min-height:47px;font-size:clamp(16px,4.7vw,20px)}
+ .profile-id{width:clamp(81px,24vw,118px)}
+}
+@media(max-width:365px) and (orientation:portrait){
+ #card .of-bar #yd-exchange{font-size:14px;gap:3px;padding-inline:5px}
+ #card .of-bar #yd-exchange .of-exchange-sign{display:none}
+ #card .of-bar #yd-exchange{grid-template-columns:1fr}
+}
+#yd-profile-window{
+  color:#e4d7c5;width:min(760px,95vw);max-width:95vw;max-height:95vh;max-height:95dvh;overflow:auto;
+  margin:auto;overscroll-behavior:contain;touch-action:pan-y;
+  font:400 18px/1.18 var(--font-body);text-align:left;
+  padding:18px 23px 20px;
+  background:radial-gradient(ellipse at 30% 0%,#3b2b35,transparent 58%),linear-gradient(150deg,#1d1b24,#0f1019);
+  border:1px solid #b98a50;box-shadow:inset 0 0 0 3px #100f17,inset 0 0 0 4px #655037,0 12px 54px #000b;
+}
+#yd-profile-window::backdrop{background:#04040cce}
+#card #yd-profile-title{
+  font:700 36px/1.07 var(--font-display);margin:0 0 13px;color:#ffe6bb;
+  display:flex;align-items:center;gap:14px;text-shadow:0 2px #421e21;text-align:center
+}
+#yd-profile-title:before,#yd-profile-title:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#bc925b)}
+#yd-profile-title:after{transform:scaleX(-1)}
+.profile-grid{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr);align-items:center;gap:23px}
+.profile-bio,.profile-details,.profile-look{min-width:0}
+.profile-bio{
+  display:grid;gap:10px;justify-items:stretch;background:linear-gradient(#18141f70,#0c0d15ba);
+  padding:14px 16px;border:1px solid #574238
+}
+.profile-portrait{width:126px;margin:auto;filter:drop-shadow(0 3px 6px #0008)}
+.profile-details{display:grid;gap:6px}
+.profile-label,.profile-choice{font:700 19px/1.1 var(--font-body);color:#f3d09e}
+#yd-profile-nick{
+  width:100%;min-width:0;min-height:42px;padding:4px 10px;font:700 18px/1.1 var(--font-body);color:#fff4db;caret-color:#f6bd76;
+  border:1px solid #876845;background:#0b0c14;box-shadow:inset 0 2px 6px #0006;user-select:text;touch-action:manipulation
+}
+#yd-profile-nick::placeholder{color:#c0b9ba;font-weight:400}
+.profile-track{font-size:16px;flex-wrap:wrap;gap:2px;margin-top:3px;color:#a6e8df}
+.profile-track b{color:#fff2d6}
+.profile-details .profile-meter{height:11px}
+.profile-total{color:#b4d7d2;font-size:16px;text-align:center}
+#card .profile-guide,#card .profile-save-note{font:400 16px/1.17 var(--font-body);text-align:center;margin:0;color:#d6cbcb;text-wrap:pretty}
+#card .profile-save-note{margin-top:9px;color:#ffaf9f}
+.profile-choice{gap:6px;margin:0 0 9px}
+.profile-choice strong{font:700 16px/1 var(--font-body);color:#e3c9b8}
+.profile-avatars,.profile-frames{display:grid;gap:7px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.profile-avatars{margin-bottom:19px}
+.profile-frames{grid-template-columns:repeat(3,minmax(0,1fr))}
+#yd-profile-window button{display:grid;place-items:center;min-width:0;font:700 18px/1.05 var(--font-body);border:1px solid #61514a;color:#e5d1b5;
+ background:linear-gradient(#272330,#120f19);box-shadow:inset 0 0 0 1px #110d16;padding:4px}
+#yd-profile-window button[aria-pressed=true]{background:linear-gradient(#70452e,#392324);border-color:#ffd077;box-shadow:inset 0 0 0 1px #e0a34f,0 0 10px #e68d3326;color:#ffdea3}
+#yd-profile-window button:hover:not(:disabled),#yd-profile-window button:focus-visible{border-color:#ffdc95}
+#yd-profile-window .profile-frames button{padding:7px 3px;gap:3px}
+.profile-frames small{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:400}
+.profile-frames svg{width:14px;height:14px}
+.profile-sample{display:block;width:min(68px,83%)}
+#yd-profile-window .profile-frames button:disabled{opacity:1;color:#c6bec3;cursor:default}
+.profile-frames button:disabled canvas{filter:brightness(.76) saturate(.8)}
+.profile-frames button:disabled small{color:#ffc57b;font-weight:700}
+.profile-frames button[aria-pressed=true] small{color:#bcf5dc}
+.profile-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:9px;margin-top:16px}
+#yd-profile-window .profile-actions button{min-height:46px;color:#f9dfbe;background:linear-gradient(#393039,#1f1b24);border-color:#897054}
+#yd-profile-window #yd-profile-save{background:linear-gradient(#a53f36,#652020);border-color:#efb567;color:#fff4db;box-shadow:inset 0 0 0 2px #4e1b19}
+@media(max-width:610px) and (orientation:portrait), (max-width:475px){
+ #yd-profile-window{width:min(440px,95vw);padding:14px 15px}
+ #card #yd-profile-title{font-size:30px;margin-bottom:10px}
+ .profile-grid{grid-template-columns:minmax(0,1fr);gap:13px}
+ .profile-bio{grid-template-columns:33% 1fr;padding:9px;gap:7px 11px;align-items:center}
+ .profile-portrait{grid-area:1/1;width:min(108px,100%)}
+ .profile-total{grid-area:2/1;font-size:14px}
+ .profile-details{grid-area:1/2/span 2;gap:5px}
+ .profile-guide{grid-column:1/-1}
+ .profile-label,.profile-choice{font-size:17px}
+ .profile-avatars,.profile-frames{gap:5px}
+ .profile-avatars{margin-bottom:12px}
+ .profile-choice{margin-bottom:6px}
+ .profile-sample{width:min(58px,86%)}
+ #yd-profile-window button{font-size:16px;padding:3px}
+ #yd-profile-window .profile-frames button{padding:5px 2px}
+ .profile-actions{margin-top:13px}
+}
+@media(max-width:610px) and (max-height:680px) and (orientation:portrait){
+ #yd-profile-window{padding:10px 11px}
+ .profile-grid{gap:7px}
+ #card #yd-profile-title{margin-bottom:5px;font-size:26px}
+ .profile-bio{padding:6px;gap:4px 7px}
+ .profile-details{gap:4px}
+ .profile-portrait{width:76px}
+ .profile-track{font-size:14px}
+ #yd-profile-nick{font-size:16px;min-height:36px}
+ #card .profile-guide{font-size:14px}
+ .profile-sample{width:44px}
+ .profile-avatars{margin-bottom:7px}
+ .profile-actions{margin-top:8px}
+ #yd-profile-window .profile-actions button{min-height:39px}
+}
+@media(min-width:476px) and (max-height:625px) and (orientation:landscape), (min-width:611px) and (max-height:625px){
+ #yd-profile-window{width:min(94vw,min(756px,calc(155vh + 70px)));padding:9px 14px}
+ #card #yd-profile-title{margin-bottom:5px;font-size:24px}
+ .profile-grid{gap:13px;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+ .profile-bio{gap:5px;padding:6px 9px}
+ .profile-portrait{width:min(20vh,90px)}
+ .profile-details{gap:4px}
+ .profile-track,.profile-total{font-size:14px}
+ #yd-profile-nick{font-size:16px;min-height:34px}
+ .profile-label,.profile-choice,#yd-profile-window button{font-size:16px}
+ .profile-choice{margin-bottom:4px}
+ .profile-avatars,.profile-frames{gap:4px}
+ .profile-avatars{margin-bottom:7px}
+ #yd-profile-window button{padding:2px}
+ #yd-profile-window .profile-frames button{gap:2px;padding:3px}
+ .profile-sample{width:min(12vh,54px)}
+ .profile-frames small{font-size:13px}
+ #card .profile-guide{font-size:14px}
+ .profile-actions{margin-top:7px}
+ #yd-profile-window .profile-actions button{min-height:36px}
+}
+@media(min-width:476px) and (max-height:360px){
+ #yd-profile-window{padding:7px 11px}
+ .profile-portrait{width:50px}
+ .profile-bio{gap:3px 6px;padding:4px 6px;grid-template-columns:50px 1fr;align-items:center}
+ .profile-bio .profile-details,.profile-guide{grid-column:1/-1}
+ .profile-details{grid-row:2}
+ .profile-choice{font-size:15px;margin-bottom:2px}
+ .profile-avatars{margin-bottom:4px}
+ #yd-profile-window .profile-avatars button canvas{width:min(100%,13.25vh)}
+ .profile-frames .profile-sample{width:32px}
+ .profile-actions{margin-top:5px}
+ #yd-profile-window .profile-actions button{min-height:33px}
+ #card #yd-profile-title{font-size:22px;margin-bottom:3px}
+}
+
+@media(min-width:476px) and (max-height:425px) and (orientation:landscape){
+ #yd-profile-window .profile-avatars button canvas{width:min(100%,14vh)}
+ #yd-profile-window .profile-frames button{padding-block:2px}
+ .profile-portrait{width:min(18vh,70px)}
+}
+#card .profile-xp{display:block;color:#a6e8df;font:700 clamp(12px,3vmin,16px)/1.07 var(--font-body)}
+#card .profile-xp.is-level{color:#ffdc81}
+#card .rf-ess:has(.profile-xp){gap:0}
+#card .rf-ess:has(.profile-xp) b{font-size:calc(.87 * var(--num))}
+@media(prefers-reduced-motion:no-preference){
+ .profile-portrait canvas{animation:rise .19s ease-out both}
 }
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-512.png"><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></head><body>
 <div id="app">
@@ -27548,7 +27742,8 @@ window.YD={mode:'auto',demo:false};
       function metric(name,value,color){
         const d=el('div',color);d.append(name,el('b','',value));metrics.append(d);return d;
       }
-      metric(icon('heart',L('Esencja','Essence')),total,'rf-ess');
+      const essence=metric(icon('heart',L('Esencja','Essence')),total,'rf-ess');
+      if(run.ydXP)essence.append(el('small','profile-xp','+'+run.ydXP+' EXP'));
       const crowns=metric(icon('crown',L('Korony','Crowns')),'+'+(run.ydCoins||0),'rf-coins');
       if(rewards.jobs.length)crowns.append(ydUnclaimedLabel(rewards));
       metric(icon('trophy',L('Ranga','Rank')),rank.name,'rf-rank');
@@ -27602,6 +27797,7 @@ window.YD={mode:'auto',demo:false};
         recordRow(L('Najwięcej obronionych fal','Most waves held'),rec.wave),
         recordRow(L('Wygrane / rozegrane','Wins / runs'),rec.wins+' / '+rec.runs),
         recordRow(L('Stan skarbca','Treasury'),balance+L(' kor.',' crowns')));
+      if(run.ydXP)records.append(recordRow(L('Poziom konta','Account level'),ydAccountProgress(ydProgress().xp).level+' · +'+run.ydXP+' EXP'));
       if(rank.next)records.append(recordRow(L('Do rangi „','To rank “')+rank.next[1]+L('”','”'),Math.ceil(rank.next[0]-run.total)+L(' Esencji',' Essence')));
       const defense=block(L('Esencja z obrony','Defense earnings'));
       for(const pair of best)defense.append(defenseRow(pair));
@@ -29148,6 +29344,11 @@ window.YD={mode:'auto',demo:false};
     const title = fl.crystalLost ? L('Serce traci 1 PŻ','Heart loses 1 HP') : ate ? L('Serce osłabło','Heart weakened') : L('Fala odparta','Wave held');
     const header = el('header','ws-head'), left = el('div');
     left.append(el('span',null,waveName()+'  ·  '+mmss(fl.time)),el('h2',null,title));
+    if(run.ydWaveXP){
+      const up=run.ydLevelAfter>run.ydLevelBefore;
+      const earned=el('small','profile-xp'+(up?' is-level':''),'+'+run.ydWaveXP+' EXP'+(up?' · ↑ '+ydLevelLabel(run.ydLevelAfter):''));
+      earned.id='wave-xp';left.append(earned);
+    }
     header.append(left);
     const stat = (id, sprite, value, label) => {
       const box = el('div','ws-stat'), total = el('b',null,value);
@@ -29209,6 +29410,13 @@ window.YD={mode:'auto',demo:false};
       const p = el('p', 'note', L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(h.entry) + L(' Esencji · ', ' Essence · ') + heroName(h) + ': ' + (h.dead ? L('wypłacona.', 'paid.') : h.fled ? L((h.female ? 'uciekła' : 'uciekł') + ', wróci z wyższą nagrodą.', 'got away, will be back with a higher bounty.') : L('wciąż w lochu.', 'still in the dungeon.'))); p.style.color = '#ffd27a'; body.appendChild(p);
     });
 
+    if(run.ydWaveXP){
+      body.append(el('div','yd-unlock','+'+run.ydWaveXP+' EXP · '+L('Poziom konta ','Account level ')+run.ydLevelAfter));
+      ydFrameLevels.forEach((min,i)=>{
+        if(run.ydLevelBefore<min&&run.ydLevelAfter>=min)
+          body.append(el('div','yd-unlock',L('Odblokowano ramkę „','Frame unlocked “')+ydFrameName(i)+L('”. Zlecenie czeka w Karierze.','”. Claim your reward in Career.')));
+      });
+    }
     if(run.ydWaveCoins)body.appendChild(el('div','yd-unlock','♛ +'+run.ydWaveCoins+L(' do skarbca',' to treasury')));
     if(run.ydReadyQuests?.length){
       const jobs=el('div','yd-unlock ws-unclaimed');
@@ -30268,7 +30476,7 @@ window.YD={mode:'auto',demo:false};
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.4', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.5', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -31290,12 +31498,14 @@ window.YD={mode:'auto',demo:false};
       if(run.reportConsent)try{run.officeAtStart=ydMetaSnapshot()}catch(_){}
     }
     run.ydCoins = run.ydWaveCoins = 0;
+    run.ydXP = run.ydWaveXP = 0;
     run.ydQuests = [];
   }
   function ydApplyMods(m) { m.hungerK *= YD_CAMPAIGN.hunger; }
   function ydHeldWave() {
     run.demoDone = !!(run.yd?.demo && run.wave >= 5 && !ydDefeated());
     run.ydWaveCoins = 0;
+    run.ydWaveXP = 0;
     run.ydQuests = [];
     if (!userStarted || !run.yd || run.ydBenchmark) return;
     ydRecordWave();
@@ -41433,7 +41643,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     frame.append(panel);
     let store,cycle=first,clock=null,busy=false,section='',filter='';
     const levels=['',L('Łatwe','Easy'),L('Średnie','Medium'),L('Trudne','Hard'),L('Mistrzowskie','Master')];
-    const sprites={torment:'eat',fear:'skit',rooms:'archive',supplies:'vault',expedition:'club'};
+    const sprites={account:'study',torment:'eat',fear:'skit',rooms:'archive',supplies:'vault',expedition:'club'};
     const icon=key=>ydPixelIcon(sprites[key]||key||'jobs');
     const pageSize=36;
     let limit=pageSize,level='',airborneCrowns=0,airborneGems=0;
@@ -41757,6 +41967,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     exchange.title=L('Wymiana rubinów na korony','Exchange rubies for crowns');
     exchange.setAttribute('aria-label',exchange.title+' · '+store.premium+' / '+store.coins);
     const title=el('div','of-title',L('Biuro Złodupca','Overlord’s office'));
+    ydProfileButton(card,wallet);
     bar.append(title,wallet);
     const dock=el('nav','of-dock'), nav=el('div','of-nav'),extras=el('div','of-extras');
     dock.append(nav,extras);
@@ -42310,11 +42521,567 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     observer.observe(scene);requestAnimationFrame(frameTick);
   }
 
+  // Dedicated busts for the office. The left half of a 28 px portrait is
+  // mirrored across the nose. Optional right halves keep scars and hair unique.
+  // Position in this table is the saved avatar ID, independent of translation.
+  const ydProfileFaces=[
+    {
+      pl:'Overlord',en:'Overlord',
+      palette:'110e1b 241b2f 433048 674d61 b48279 552431 942139 e7413b ff9e44 663631 a96338 e8a542 fff1a4 ff220b ffad31 fffac6',
+      rows:`
+...c.........b
+..cb........0c
+..ba........0c
+.cba0....0000b
+cbbba...02430b
+baa9a0..03221a
+bba990.023212a
+aba9b03432103b
+.9bbcc423203bc
+.0a9abbb30bca9
+..09a9acbba93a
+.0a2009abbba9b
+.03200009acbbb
+.01206dd609acb
+65020defed60ab
+765209deeed60a
+076012006dd606
+50702433000032
+760a2023103123
+671ab023103123
+560aa012103122
+35099012103123
+23100201203123
+4aa21201102123
+3bcba21010213a
+129abb921002ab
+02999acc9100a1
+0ab7909acbb000`
+    },{
+      pl:'Chochlik',en:'Imp',
+      palette:'180e22 43122d 73182f b72b37 e84c39 ff8852 ffc47b a26268 d99779 ffe4ac ffef59 ffaf18 fffff2 492347 82404c 391833',
+      rows:`
+..............
+..............
+.09...........
+.0980.........
+.08970......36
+.089970...0654
+..089980065443
+..078903554444
+.0017005444545
+03413344444344
+.6412332234554
+.4532011223443
+.1323496001232
+..2310caa90011
+..1310caaaba00
+..01310baaaab2
+.0e44410011bb4
+0d354333122344
+0de24632211112
+ed01330c981111
+de01230c9c9c9c
+d0112309090900
+1021330102d1ed
+02333110011eee
+03324010000000
+34430220010111
+34302310233433
+43023210344324`
+    },{
+      pl:'Kusicielka',en:'Temptress',
+      palette:'190f29 3c1736 722044 b33b5f f5708a ffaa96 ffd7b4 482842 834469 c58097 f1c4d2 fff4de f95e9a fa1649 e19955 fff190',
+      rows:`
+.9............
+.890..........
+.8790.........
+.8790.......01
+.07980....0baa
+..07880..baaa9
+..078e80ba9989
+...078efa98998
+....078ea98aaf
+....0ba98aa9ef|....0ba98ba9ef
+...0ba99ab8669|...0ba99bba669
+...ba99ba86566|...ba99bba8566
+0.0ba9baa54456|0.0ba9bba98556
+440a9baa621115|440a9bba911115
+.458ab9a455555|.458aba9a55555
+.234ab19000015|.234ab99000015
+..129b1850bc06|..129b9850bc06
+.0e07918543546|.0e07918543446
+.0f0a798545556|.0f0a798545555
+.0e09b78555554
+.079ab98755131
+.0aab99887554d
+09aba98978a555
+0ab98982719844
+ba989821110121
+98982054321000
+78225454331fff
+212445532210ed`
+    },{
+      pl:'Ogr',en:'Ogre',
+      palette:'141523 263032 405447 688456 97ae63 c5d684 f5f1a0 603537 ac6742 f7b343 fff597 746058 b5997a ebd5a7 fff7ce b53f3b',
+      rows:`
+..............
+..........0000
+........044455
+.......0655544
+......06554454
+.....055544444|.....055544f44
+.4...054444333|.4...05444f333
+.4500444433222|.45004444f3222
+.4440544334455|.4440544f34455
+.3230122223334|.323012f223334
+..220005322111
+..31001aaa0003
+...30126a02245
+...20421133453
+..094344334520
+..0a3344222300
+..090231111888
+.012e0222288a9
+.012dd0000a970
+..02ded0109700
+..02cddced8900
+.002bccb223899
+0de02222334433
+0cd01233333333
+0cc70122223332
+bc771012222211
+c7871001111101
+7887bc00111023`
+    },{
+      pl:'Licz',en:'Lich',
+      palette:'100c24 261640 4b256e 7242ab b284df 4f3d54 856873 b99886 ebd4ab fff7cd 743449 b36d43 ffb851 fff79a 35e5fa dfffff',
+      rows:`
+..........3..d
+....d.....2.dc
+....dc0...1.cc
+....cc0...0cb3
+....bc10.0cb3e
+...0bcc114bc3f
+...0abca2abcb3
+...10abccbbcc2
+...120abbbbbbc
+..0120ccccdddd
+..123307799998
+.0123407888988
+.1233406777788
+01233000066778
+01332000000678
+0233201ee00068
+1233200ffe0037
+12322000ee0067
+12320660000780
+12320678778870
+12420166688767
+02342015507807
+01234006007007
+00123205507007
+32012206666667
+b3101100556677
+ac301100000555
+0ac30121000000`
+    },{
+      pl:'Zombie',en:'Zombie',
+      palette:'1d1720 3c3639 5d5a48 8d8a57 b7b174 d4d38d ffeea7 4b1a2a 8f2f47 d84750 fc7a68 ffbb7f cdcb8e 8aae48 f6e957 ffffd4',
+      rows:`
+..............
+..............
+......000.....|..............
+.....09aa00000|..........0000
+....09aba99aaa|.......0666666
+....89aa89ab89|......06555554
+...09a9a899a88|.....065554433
+...0a889979977|....0655443344
+...08877778988|....0554423345
+...07878996896|....0544334455
+...21799566665|....0443212234
+..022336655445|....0432100002
+02033111112334|...23410000000
+03021000000123|...042000eeef0
+0232000ee00123|..04410eefffe0
+.021000ee00122|..14420effffe0
+..11000dc00132|...1330efffee0
+..021000001330|...24410eee000
+...21001113310|...04432101220
+...01232233421|..042334444421
+....0111233212|..023444333344
+.....012709060|...12320106006
+.....011780500|...01320000005
+....1831170000|....0128017800
+...89987017779|.....012779a99
+..0a9997010898|.....047788898
+.09a9897020132|....0448778872
+.8988977031011|....0432723311`
+    },{
+      pl:'Pająk',en:'Spider',
+      palette:'130f21 2a203e 47305d 715085 a482ac 653547 be655d f79778 fb3851 ff8465 fff29b fffff2 604550 b89080 f7d5a5 fff3cb',
+      rows:`
+.......f......
+.......e0..eee
+...4...de0efff
+...30..0eefee8
+..043..0efdd88
+..034000ed000e
+..023402ed080e
+..0234022d000d
+.402230322edde
+.3402203210edd
+.0340103102d00
+.0134021233344
+.0132012332222
+..012012200000
+...01012080880
+.00001000a0990
+12340200000000
+34432000008880
+21002100509ba8
+0143022000a998
+03321002308880
+01100002d10000
+0101200dec1122
+1002000edcc111
+.002101edc0000
+.0210.0decc000
+.010..01decc..
+.10....01deec.`
+    },{
+      pl:'Cień',en:'Shade',
+      palette:'100d21 17182e 29294a 40406b 535495 797fc6 abbaf2 d4f8ff 252142 392675 5934a2 9a57dc e080ff fee3ff 4e44ac 27234b',
+      rows:`
+............56
+..........5566
+.........67333
+........674232
+.......5542332
+......45423432
+..4...54234322
+..4..542332211
+.54.4543221100
+.5405422110000
+.3405321000000
+.2304210000000
+.1204200000000
+..104100000000
+..203009900000
+..203009a99000
+..10200abcc990
+.510210abcddca
+.4501200abcdca
+.345020009abc9
+..340210000990
+.0434031000000
+..344202100000
+..123440210000
+..012344021100
+.3401245402100
+.2341024540280
+.1234102454028`
+    },{
+      pl:'Szaman',en:'Shaman',
+      palette:'101323 223c39 346455 5aa062 aed075 e2ee99 563245 912d48 d74c47 ff874a ffd85d fff7c4 068d84 07d89c c5ffbf 977566',
+      rows:`
+..b...........
+..fb..........
+..6bb00.a.....
+..6fbba68.0aab
+..06fba697bafb
+...0f7aa7baf7a
+.10069aa7af71c
+.3241608997a1d
+.042006977681c
+103433008889aa
+.14233afaaaaaa
+.0042321211111
+...02310002344
+..c07360000032
+..d02669dd0000
+..c02471eeed24
+..00f314cc1344
+..e0b334333455
+..d0ab22334431
+..c00b42112310
+...07033b20111
+...07842b40000
+..078984ba9977
+.07897a9997778
+.7897a9fa97789
+068806cc068a76
+079716dd6777ff
+681bb6ce679fa0`
+    },{
+      pl:'Ogar piekielny',en:'Hellhound',
+      palette:'120f1b 28192a 402332 603042 9c3440 b34b39 d93924 ff5d24 ffa532 ffe298 fffff0 544659 837182 bda5a2 ffe4b9 732825',
+      rows:`
+...5..........
+...740........
+...840........
+..0a720.......
+..08730......5
+..07f420....75
+..082f520..785
+5.07f2420.0572
+7505f33420f221
+.8531223422322
+.0752122232252
+.5741314222312
+.0522224313111
+..413011431112
+..441000133122
+.07520f600012b
+.7871307a7612b
+0785223078712c
+07f0122206012b
+0f012b3321121b
+.05b01433311bb
+.0b16c1b322bc2
+..1176b2bbbc00
+..01861bcbb300
+..0186200bbcc1
+.007851e000000
+.077521ed06676
+0779f00dc18666`
+    }
+  ];
+  function ydAvatarName(index){
+    const a=ydProfileFaces[index]||ydProfileFaces[0];
+    return L(a.pl,a.en);
+  }
+  function ydFrameName(index){
+    return L(['Żelazo','Szron','Korona'],['Iron','Frost','Crown'])[index]||'';
+  }
+  function ydAvatarArt(avatarIndex,frameIndex=0){
+    const art=ydProfileFaces[avatarIndex]||ydProfileFaces[0];
+    const c=document.createElement('canvas'),g=c.getContext('2d');
+    c.width=c.height=36;c.style.imageRendering='pixelated';c.setAttribute('aria-hidden','true');
+    const ink=(color,x,y,w=1,h=1)=>{g.fillStyle='#'+color;g.fillRect(x,y,w,h)};
+    const palette=art.palette.split(' ');
+    const shadow=palette.map(p=>{
+      const rgb=parseInt(p,16);
+      const n=(v,f)=>Math.min(255,Math.round((v&255)*f)).toString(16).padStart(2,'0');
+      return n(rgb>>16,.84)+n(rgb>>8,.84)+n(rgb,1.08);
+    });
+    ink('1a1529',4,4,28,28);ink('342239',4,12,28,18);ink('4a2d44',4,20,28,11);
+    art.rows.trim().split('\n').forEach((row,y)=>{
+      const [a,b=a]=row.split('|');
+      for(let x=0;x<14;x++){
+        if(a[x]!=='.')ink(palette[parseInt(a[x],16)],4+x,4+y);
+        if(b[x]!=='.')ink(shadow[parseInt(b[x],16)],31-x,4+y);
+      }
+    });
+    if(frameIndex===-1)return c;
+    const frost=frameIndex===1,gold=frameIndex===2;
+    const [dark,rim,mid,light,flash,jewel,shine]=gold?
+      ['200f22','783326','c06d21','ffbe44','fff3a7','ba0a41','ff5471']:
+      frost?['16142e','343461','6370a0','accaf1','faffff','147794','39fbea']:
+      ['100e1a','34283b','665269','a396a0','f1d4ae','a2653e','dda363'];
+    for(let i=0;i<4;i++){
+      const side=(color,x,y,w=1,h=1)=>{
+        if(i&1)x=36-x-w;
+        if(i&2)y=36-y-h;
+        ink(color,x,y,w,h);
+      };
+      side(dark,5,1,13,3);side(dark,1,5,3,13);
+      side(i&2?mid:light,4,2,14);side(i&1?mid:light,2,4,1,14);
+      side(rim,4,3,14);side(rim,3,4,1,14);
+      side(i&2?light:flash,7,2,4);side(i&1?light:flash,2,7,1,3);
+      if(gold||frost){
+        side(dark,2,2,5,3);side(dark,2,4,3,3);
+        side(rim,1,1,4,3);side(rim,1,4,3,2);
+        side(light,1,1,4);side(mid,1,2,1,4);
+        side(mid,3,3,4);side(mid,3,3,1,4);
+        side(flash,2,2);side(light,4,4);side(flash,5,3);
+        side(rim,5,1,3);side(rim,1,5,1,3);
+        side(mid,1,13,1,5);side(light,0,16,1,2);side(mid,0,14,1,2);
+        side(dark,2,15,2,3);side(light,2,15);side(jewel,1,16,2,2);side(shine,1,16);
+        side(mid,13,1,5);side(light,16,0,2);side(mid,14,0,2);
+        side(dark,15,2,3,2);side(light,15,2);side(jewel,16,1,2,2);side(shine,16,1);
+        if(gold){
+          side(light,10,0,2);side(mid,11,1,3);side(flash,12,2,2);
+          side(mid,1,10,1,3);side(light,0,11);side(flash,2,12);
+          side(jewel,3,3);side(shine,3,2);side(light,6,2);
+          side(rim,14,3,2);side(mid,15,4,2);side(light,16,4,2);
+          side(mid,17,5);side(dark,17,6);
+          side(jewel,17,3);side(shine,17,2);side(flash,17,1);
+        }
+      }else{
+        side(dark,1,1,5,5);side(mid,2,2,4,4);side(rim,3,3,3,3);
+        side(light,2,2,3);side(light,2,2,1,3);side(jewel,3,3,2,2);side(shine,3,3);side(flash,2,2);
+      }
+    }
+    return c;
+  }
+
+  // Names and appearances are local to the same ledger as account XP.
+  // Never reuse the old playtest identity or feed these fields to reports.
+  const ydFrameLevels=[1,5,10];
+  const ydNickSegments=globalThis.Intl?.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+  function ydNickname(raw,typing=false){
+    if(typeof raw!=='string')return '';
+    let text=raw.slice(0,512).normalize('NFC').replace(/[\p{Cc}\p{Cs}\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu,'');
+    if(!typing)text=text.replace(/\s+/gu,' ').trim();
+    const chars=ydNickSegments?Array.from(ydNickSegments.segment(text),s=>s.segment):Array.from(text);
+    const nick=chars.slice(0,16).join('');
+    return typing?nick:(/[^\p{Cf}\p{M}\s]/u.test(nick)?nick.trimEnd():'');
+  }
+  function ydCleanIdentity(raw,xp){
+    const avatar=ydNat(raw?.avatar), frame=ydNat(raw?.frame);
+    return {nick:ydNickname(raw?.nick),avatar:avatar<10?avatar:0,
+      frame:ydFrameLevels[frame]<=ydAccountProgress(xp).level?frame:0};
+  }
+  function ydUpdateIdentity(changes){
+    const demo=!!window.YD.demo,p=ydAlbumOwner(demo);
+    const identity=ydCleanIdentity({...p.identity,...changes},p.xp);
+    p.identity=identity;
+    ydSaveProfile(p,demo);
+    return p.persistent;
+  }
+  function ydNickField(id){
+    const field=el('input','profile-nick');
+    field.id=id;field.type='text';field.placeholder='Overlord';field.autocomplete='off';
+    field.autocapitalize='none';field.spellcheck=false;field.dir='auto';field.enterKeyHint='done';
+    field.title=L('Do 16 znaków. Puste pole przywraca nick Overlord.','Up to 16 characters. Leave blank for Overlord.');
+    field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();field.blur()}};
+    const viewport=window.visualViewport;
+    const keepVisible=()=>field.scrollIntoView({block:'center',inline:'nearest'});
+    field.onfocus=()=>viewport?.addEventListener('resize',keepVisible);
+    field.onblur=()=>viewport?.removeEventListener('resize',keepVisible);
+    field.value=ydAlbumOwner(!!window.YD.demo).identity.nick;
+    const limit=()=>{
+      const value=ydNickname(field.value,true);
+      if(field.value!==value)field.value=value;
+    };
+    field.addEventListener('input',e=>{if(!e.isComposing)limit()});
+    field.addEventListener('compositionend',limit);
+    return field;
+  }
+  function ydXPBar(progress){
+    const meter=el('span','profile-meter'),fill=el('i');
+    meter.setAttribute('aria-hidden','true');
+    fill.style.width=(100*progress.current/progress.required)+'%';
+    meter.append(fill);return meter;
+  }
+  function ydLevelLabel(n){
+    return L('Poz. ','Lv. ')+n;
+  }
+  function ydProfileButton(card,wallet){
+    const button=ydButton(wallet,'yd-profile','',()=>ydProfileEditor(card,button,draw));
+    button.setAttribute('aria-haspopup','dialog');
+    function draw(){
+      const p=ydAlbumOwner(!!window.YD.demo),account=ydAccountProgress(p.xp);
+      const {avatar,frame,nick}=p.identity;
+      const name=el('b','profile-name',nick||'Overlord'),info=el('span','profile-id'),row=el('span','profile-line');
+      name.dir='auto';
+      if(name.textContent.length>=10)name.classList.add('profile-long');
+      row.append(el('span','profile-level',ydLevelLabel(account.level)),ydXPBar(account));
+      info.append(name,row);
+      button.replaceChildren(ydAvatarArt(avatar,frame),info);
+      button.title=[L('Profil gracza','Player profile'),name.textContent,ydLevelLabel(account.level),
+        account.current+' / '+account.required+' EXP'].join(' · ');
+      button.setAttribute('aria-label',button.title);
+
+    }
+    draw();
+    // Other open copies can finish a wave or save a different outfit.
+    const sync=e=>{
+      if(!button.isConnected){window.removeEventListener('storage',sync);return}
+      if(e.key===ydOfficeKey(!!window.YD.demo))draw();
+    };
+    window.addEventListener('storage',sync);
+    const observer=new MutationObserver(()=>{
+      if(!button.isConnected){observer.disconnect();window.removeEventListener('storage',sync)}
+    });
+    observer.observe(card,{childList:true});
+  }
+  function ydProfileEditor(card,opener,draw){
+    if($('#yd-profile-window'))return;
+    const owner=ydAlbumOwner(!!window.YD.demo),progress=ydAccountProgress(owner.xp);
+    const draftStart={...owner.identity},draft={...draftStart};
+    const dialog=el('dialog'),heading=el('h2','',L('Profil gracza','Player profile'));
+    dialog.id='yd-profile-window';heading.id='yd-profile-title';
+    dialog.setAttribute('aria-labelledby',heading.id);
+    const grid=el('div','profile-grid'),bio=el('section','profile-bio'),look=el('section','profile-look');
+    const portrait=el('div','profile-portrait'),line=el('div','profile-details');
+    const label=el('label','profile-label',L('Twój nick','Nickname')),name=ydNickField('yd-profile-nick');
+    label.htmlFor=name.id;
+    const meter=el('div','profile-track'),level=el('b','',L('Poziom ','Level ')+progress.level);
+    meter.append(level,el('span','',progress.current+' / '+progress.required+' EXP'));
+    line.append(label,name,meter,ydXPBar(progress));
+    const guide=el('p','profile-guide',L('Po fali zyskujesz 1 EXP za każdą Esencję z walki, także wydaną.',
+      'After each wave, earn 1 EXP per Essence gained in combat, even if spent.'));
+    const total=el('div','profile-total',L('Łącznie ','Total ')+progress.total+' EXP');
+    bio.append(portrait,line,total,guide);
+    const avatars=el('div','profile-avatars'),frames=el('div','profile-frames');
+    const title=el('div','profile-choice',L('Awatar','Avatar')),chosen=el('strong');
+    chosen.setAttribute('aria-live','polite');title.append(chosen);
+    const frameLabel=el('div','profile-choice',L('Ramka','Frame'));
+    for(const [box,text] of [[avatars,L('Awatar','Avatar')],[frames,L('Ramka','Frame')]]){
+      box.setAttribute('role','group');box.setAttribute('aria-label',text);
+    }
+    look.append(title,avatars,frameLabel,frames);
+    for(let i=0;i<10;i++){
+      const b=ydButton(avatars,'yd-avatar-'+i,'',()=>{draft.avatar=i;preview()});
+      b.title=ydAvatarName(i);b.setAttribute('aria-label',b.title);
+      b.append(ydAvatarArt(i,-1));
+    }
+    for(const [i,min] of ydFrameLevels.entries()){
+      const locked=progress.level<min;
+      const b=ydButton(frames,'yd-frame-'+i,'',()=>{if(!locked){draft.frame=i;preview()}});
+      b.disabled=locked;b.dataset.unlock=min;
+      const text=el('span','profile-frame-name',ydFrameName(i)),tag=el('small');
+      if(locked){
+        tag.append(ydPixelIcon('lock'),ydLevelLabel(min));
+        b.title=L('Odblokujesz na poziomie ','Unlock at level ')+min;
+      }else tag.textContent=L('Dostępna','Available');
+      b.append(el('span','profile-sample'),text,tag);
+    }
+    function preview(){
+      portrait.replaceChildren(ydAvatarArt(draft.avatar,draft.frame));
+      chosen.textContent=ydAvatarName(draft.avatar);
+      for(const [i,b] of [...avatars.children].entries())b.setAttribute('aria-pressed',String(i===draft.avatar));
+      for(const [i,b] of [...frames.children].entries()){
+        const active=i===draft.frame;
+        b.setAttribute('aria-pressed',String(active));
+        if(!b.disabled)b.lastChild.textContent=active?L('Wybrana','Selected'):L('Dostępna','Available');
+        b.firstChild.replaceChildren(ydAvatarArt(draft.avatar,i));
+      }
+    }
+    preview();
+    const actions=el('footer','profile-actions'),hint=el('p','profile-save-note');
+    hint.hidden=true;hint.setAttribute('role','status');
+    const cancel=ydButton(actions,'yd-profile-cancel',L('Anuluj','Cancel'),()=>dialog.close());
+    const save=ydButton(actions,'yd-profile-save',L('Zapisz','Save'),()=>{
+      const changes={};
+      const next={...draft,nick:ydNickname(name.value)};
+      for(const key of ['nick','avatar','frame'])if(next[key]!==draftStart[key])changes[key]=next[key];
+      if(!Object.keys(changes).length||ydUpdateIdentity(changes)){dialog.close();return}
+      draw();hint.hidden=false;
+      hint.textContent=L('Brak miejsca na zapis. Zmiany zostaną tylko do zamknięcia gry.',
+        'Could not save. Changes will last for this session only.');
+      cancel.textContent=L('Zamknij','Close');
+      save.textContent=L('Ponów','Retry');
+      hint.scrollIntoView({block:'nearest'});
+    });
+    grid.append(bio,look);
+    dialog.append(heading,grid,hint,actions);
+    dialog.onclose=()=>{
+      name.onblur();
+      dialog.remove();draw();opener.focus({preventScroll:true});
+    };
+    card.append(dialog);dialog.showModal();
+    avatars.children[draft.avatar].focus({preventScroll:true});
+    dialog.scrollTop=0;
+  }
+
   // A wave only produces evidence for permanent contracts. Its receipt
   // commits progress once. Rewards are claimed separately in the office.
   function ydCareerGroups() {
     return {
-      defense:L('Obrona','Defense'), torment:L('Udręka','Torment'), fear:L('Strach','Fear'),
+      account:L('Overlord','Overlord'), defense:L('Obrona','Defense'), torment:L('Udręka','Torment'), fear:L('Strach','Fear'),
       heart:L('Serce','Heart'), rooms:L('Labirynt','Labyrinth'), traps:L('Pułapki','Traps'),
       monsters:L('Potwory','Monsters'), combos:L('Synergie','Synergies'), chase:L('Pościg','Pursuit'),
       supplies:L('Łupy','Loot'), expedition:L('Drużyna','Party'), oddities:L('Osobliwości','Oddities')
@@ -42740,10 +43507,19 @@ function ydTrapPreview(type,lvl=1,branch="A"){
   }
   function ydCareerQuests(p,demo) {
     const claimed=new Set(p.claimed);
+    const level=ydAccountProgress(p.xp).level;
+    const milestones=[
+      ['account_5',5,L('Mroźna pieczęć','Frost seal'),5,2],
+      ['account_10',10,L('Korona Overlorda','Crown of the Overlord'),0,4]
+    ].map(([id,goal,name,reward,difficulty])=>({
+      id,group:'account',name,goal,reward,difficulty,ruby:goal===10,done:claimed.has(id),
+      desc:L('Osiągnij '+goal+'. poziom konta.','Reach account level '+goal+'.'),
+      progress:Math.min(goal,level)
+    }));
     return YD_CAREER.filter(q=>!demo||!q.full).map(q=>{
       const {id,group,name,desc,goal,reward,difficulty,ruby}=q,done=claimed.has(id);
       return {id,group,name,desc,goal,reward,difficulty,ruby,done,progress:done?goal:Math.floor(p.career[id]||0)};
-    });
+    }).concat(milestones);
   }
 
   // Daily and weekly contracts share an objective but have separate targets.
@@ -43153,6 +43929,14 @@ function ydTrapPreview(type,lvl=1,branch="A"){
   const ydProfileSource = new WeakMap();
   const YD_TORMENT_GOAL = 10;
   const ydNat = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
+  // Advancing from level L costs 150 L EXP. Invert the triangular sum
+  // directly so an endless run can award several levels in the same wave.
+  function ydAccountProgress(xp) {
+    const total = ydNat(xp), step = 150;
+    const level = Math.floor((1 + Math.sqrt(1 + 8 * Math.floor(total / step))) / 2);
+    const required = step * level;
+    return {level, current:total - required / 2 * (level - 1), required, total};
+  }
   // The album records discoveries. It gives no extra copies or power to a
   // new run. Only named cards and known families can cross into the profile.
   const YD_COLLECTIBLE = new Set(UPGRADES.filter(u => u.kind === 'card' || u.kind === 'instant').map(u => u.id));
@@ -43376,7 +44160,8 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     } catch (e) { persistent = false; }
     const owned = Array.isArray(raw.owned) ? raw.owned : [];
     const p = {
-      persistent, coins: ydNat(raw.coins),
+      persistent, coins: ydNat(raw.coins), xp: ydNat(raw.xp),
+      identity:ydCleanIdentity(raw.identity,raw.xp),
       collection:ydEmptyCollection(), collectionImported:raw.collectionImported === true,
       // Local weekly rewards are separate from verified native purchases.
       earnedRubies: ydNat(raw.earnedRubies), bonusDay: ydNat(raw.bonusDay),
@@ -43415,9 +44200,9 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     else if (ydProfiles.get(e.key)?.persistent) ydProfiles.delete(e.key);
   });
   function ydProgress() {
-    const {coins, earnedRubies, owned, halls, bestWave, wins, runs, waves, persistent} = ydReadProfile();
+    const {coins, xp, earnedRubies, owned, halls, bestWave, wins, runs, waves, persistent} = ydReadProfile();
     const premium = earnedRubies + (typeof ydServices !== 'undefined' ? ydServices.wallet().rubies : 0);
-    return {coins, premium, earnedRubies, bestWave, wins, runs, waves, persistent, halls:halls.slice(), owned: owned.slice()};
+    return {coins, xp, premium, earnedRubies, bestWave, wins, runs, waves, persistent, halls:halls.slice(), owned: owned.slice()};
   }
   function ydOwned(id) { return ydReadProfile().owned.includes(id); }
   function ydTormentGoal(count) {
@@ -43786,8 +44571,11 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     // A kill/reload between the profile commit and saving the wave summary
     // must not pay twice, even if the player bought a permit after that wave.
     const receipt = p.receipts.find(r => r.id === run.id);
+    run.ydLevelBefore = run.ydLevelAfter = ydAccountProgress(p.xp).level;
+    run.ydXP = Math.min(ydNat(receipt?.xp), p.xp);
     if (receipt && receipt.wave >= run.wave) {
       run.ydCoins = receipt.total;
+      run.ydWaveXP = 0;
       return;
     }
     const held = !ydDefeated();
@@ -43802,6 +44590,12 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     p.kills += ydNat(fl.stats.kills);
     p.tormentProgress = Math.min(YD_TORMENT_GOAL, p.tormentProgress + ydNat(fl.stats.tormented));
     p.fled += ydNat(fl.stats.scared);
+    // The same rounded gross Essence as the wave report, including what
+    // the Heart consumed. Starting funds, income and spending never enter it.
+    run.ydWaveXP = Math.min(ydNat(Math.round(fl.score)), Number.MAX_SAFE_INTEGER - p.xp);
+    p.xp += run.ydWaveXP;
+    run.ydXP += run.ydWaveXP;
+    run.ydLevelAfter = ydAccountProgress(p.xp).level;
     ydCreditCareer(p);
     // Credit the first attempt even if its first raid fails.
     const first = p.runs === 1 && run.wave === 1;
@@ -43822,7 +44616,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     run.ydWaveCoins = earned;
     run.ydCoins = (receipt?.total || 0) + earned;
     if (receipt) p.receipts.splice(p.receipts.indexOf(receipt),1);
-    p.receipts.push({id:run.id, wave:run.wave, total:run.ydCoins});
+    p.receipts.push({id:run.id, wave:run.wave, total:run.ydCoins, xp:run.ydXP});
     if (p.receipts.length > 32) p.receipts.shift();
     ydSaveProfile(p, run.yd.demo);
   }
@@ -49143,7 +49937,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
 
   // Changing the notice version publishes one message to existing players.
   // It is independent of tutorial progress, the save and sharing preferences.
-  const ydNoticeVersion='1.35.4', ydNoticeKey='yatd-notice-v1';
+  const ydNoticeVersion='1.35.5', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   function ydWelcome(card,enter){
     try{if(localStorage.getItem(ydNoticeKey)===ydNoticeVersion)return enter()}catch(_){}
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
@@ -49156,10 +49950,15 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     const title=el('h2','',L('Witaj w prototypie','Welcome to the'));
     title.id='welcome-title';
     title.append(' ',el('strong','',L('Dungeon Overlord','Dungeon Overlord prototype')));
-    const prompt=el('p','',L('Pomóż mi przetestować loch! Przetrzymaj bohaterów przy życiu jak najdłużej. Wykorzystaj ich ból i strach, żeby nakarmić Serce.',
-      'Help me test the dungeon! Keep heroes alive, wounded and afraid for as long as you can. See if you can keep the Heart fed.'));
+    const prompt=el('p','welcome-prompt');
+    prompt.append(el('strong','',L('Dziękuję za zainteresowanie grą!', 'Thanks for your interest in the game!')),
+      ' ',L('Pomóż mi przetestować loch. Jak długo zdołasz karmić Serce bólem i strachem bohaterów?',
+        'Help me test the dungeon. How long can you feed the Heart on the heroes’ pain and fear?'));
+    const label=el('label','welcome-nick'),nick=ydNickField('yd-welcome-nick'),original=nick.value;
+    label.htmlFor=nick.id;
+    label.append(el('span','',L('Twój nick','Nickname')),nick);
     const note=el('div','welcome-report'),online=typeof ydPublicTests==='function' && ydPublicTests();
-    copy.append(el('div','welcome-version',L('Wersja ','Version ')+ydNoticeVersion),title,prompt,note);
+    copy.append(el('div','welcome-version',L('Wersja ','Version ')+ydNoticeVersion),title,prompt,label,note);
     if(online){
       const toggle=ydButton(note,'yd-welcome-share','',()=>{
         try{ydSetSharing(!sharingSession());show()}
@@ -49182,7 +49981,9 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       'Reports stay on this device. This version does not send them to the creator.')));
     const go=ydButton(copy,'yd-welcome-go',L('Do biura','Enter office'),()=>{
       if(!box.isConnected)return;
-      try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
+      nick.blur();
+      const saved=nick.value===original||ydUpdateIdentity({nick:nick.value});
+      if(saved)try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
       enter();
     },'yd-major');
     go.prepend(ydPixelIcon('study'));
@@ -49310,7 +50111,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     // transaction also waits for earlier report writes on this profile.
     await ydCardCollectionReady;
     const db=await reportDB();
-    const keys=[ydOfficeKey(ydDemo),ydTourKey,SAVE_KEY,YD_RAID_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
+    const keys=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,SAVE_KEY,YD_RAID_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
       'yatd15-records','yatd15-best','yatd-medals-v1'];
     if(!ydDemo)keys.push('yatd-origins-v1');
     const before=new Map();
@@ -49348,8 +50149,8 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       dialog.id='yd-reset-window';title.id='yd-reset-title';
       dialog.setAttribute('aria-labelledby',title.id);
       const note=el('p','',L(
-        'Usuniesz z tego urządzenia całe biuro, waluty, zlecenia, kolekcje, bieżącą grę i lokalne raporty tej wersji. Wyzerujesz też wspólne rekordy, medale i liczbę rozgrywek.',
-        'This clears the office, currencies, contracts, collections, current run and local reports for this edition. Shared records, medals and run counts are also reset.'));
+        'Usuniesz z tego urządzenia profil gracza, poziom konta, całe biuro, waluty, zlecenia, kolekcje, bieżącą grę i lokalne raporty tej wersji. Wyzerujesz też wspólne rekordy, medale i liczbę rozgrywek.',
+        'This clears the player profile, account level, office, currencies, contracts, collections, current run and local reports for this edition. Shared records, medals and run counts are also reset.'));
       const keep=el('p','',L('Ustawienia zostaną. Wysłane już raporty pozostaną u twórcy.',
         'Settings will stay. Reports already sent to the creator will remain with them.'));
       if(typeof ydPublicTests!=='function'||!ydPublicTests())
@@ -49594,12 +50395,13 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       ydWelcome(card,()=>{renderStart(card);ydGuideOffice(card)});
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.4':'PREVIEW   /   1.35.4'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.5':'PREVIEW   /   1.35.5'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
   }
   window.yatdBack=()=>{
+    if($('#yd-profile-window')?.open){$('#yd-profile-window').close();return true}
     if($('#yd-reset-cancel')){$('#yd-reset-cancel').click();return true}
     if($('#yd-welcome-go')){$('#yd-welcome-go').click();return true}
     if($('#of-cancel-refresh')){$('#of-cancel-refresh').click();return true}
@@ -49686,7 +50488,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
   // Optional 1.34 preview module. Exclude with --no-archive.
   // This is a fixed list of published builds, never a user-supplied URL.
   const ydArchiveVersions=[
-    ['1.29 – 1.35','1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
+    ['1.29 – 1.35','1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
     ['1.20 – 1.28','1.28.2 1.28.1 1.28.0 1.27.8 1.27.7 1.27.6 1.27.5 1.27.4 1.27.3 1.27.2 1.27.1 1.27 1.26.1 1.26 1.25.1 1.25 1.24 1.23 1.22 1.21 1.20'],
     ['1.0 – 1.19','1.19 1.18 1.17.1 1.17 1.16.1 1.16 1.15.1 1.15 1.14 1.13.4 1.13.3 1.13.2 1.13.1 1.13 1.12.1 1.12 1.11.1 1.11 1.10 1.09.1 1.09 1.08 1.07 1.06 1.05 1.04 1.03 1.02 1.01 1.0'],
     ['v1 – v15','v15.2 v15.1 v15 v14.1 v14 v13 v12.1 v12 v11 v10 v9 v8 v7 v6.1 v6 v5.5 v5.4 v5.3 v5.2 v5.1a v5.1 v5 v4.4 v4.3 v4.2 v4.1 v4 v3 v2.2 v2.1 v2 v1']

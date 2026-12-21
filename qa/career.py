@@ -22,12 +22,12 @@ window.checkCareer=()=>{
   };
   let p=reset({coins:83,claimed:['first','champion'],runs:4,waves:9,bestWave:5,kills:6});
   const all=ydStore().quests,ids=all.map(q=>q.id),groups=ydCareerGroups();
-  check(all.length===451&&new Set(ids).size===all.length,'unique career ids');
+  check(all.length===453&&new Set(ids).size===all.length,'unique career ids');
   check(all.every(q=>groups[q.group]&&q.goal>0&&q.name&&q.desc&&![q.name,q.desc].some(t=>/[{}]|undefined|kryształ|crystal/i.test(t))),'localized definitions');
   check(new Set(all.map(q=>q.name)).size===all.length,'unique career names');
   check(all.every(q=>[1,2,3,4].includes(q.difficulty)&&(q.ruby?q.difficulty===4&&q.reward===0:q.reward>0)),'ranks and currencies');
-  check(all.slice(75).every((q,i)=>q.difficulty===i%4+1&&q.reward<=3&&(i%4===0||q.goal>all[75+i-1].goal)),'graduated awards');
-  check(Object.keys(groups).length===12&&Object.keys(groups).every(g=>[1,2,3,4].every(n=>all.some(q=>q.group===g&&q.difficulty===n))),'category ranks');
+  check(all.slice(75,451).every((q,i)=>q.difficulty===i%4+1&&q.reward<=3&&(i%4===0||q.goal>all[75+i-1].goal)),'graduated awards');
+  check(Object.keys(groups).length===13&&Object.keys(groups).filter(g=>g!=="account").every(g=>[1,2,3,4].every(n=>all.some(q=>q.group===g&&q.difficulty===n))),'category ranks');
   check(Object.keys(groups).every(k=>all.some(q=>q.group===k)),'empty category');
   check(p.coins===83&&all[0].done&&all[2].done&&all[1].progress===6&&!get('goblin').progress,'legacy progress');
   check(ydReadProfile(true).coins===0&&!ydQuests(ydReadProfile(true),true).some(q=>['win','c_overtime','c_hard','c_last','c_return_ticket_1'].includes(q.id)),'demo isolated');
@@ -169,7 +169,9 @@ window.checkCareer=()=>{
     ydCreditCareer(p);
   }
   fl=original;
+  p.xp=6750;
   const expanded=ydQuests(p,false).slice(75);
+  check(expanded.slice(-2).every(q=>q.group==='account'&&q.ready),'account milestones');
   check(expanded.every(q=>q.ready&&!q.done&&q.progress===q.goal),'missing new goals '+expanded.filter(q=>!q.ready).map(q=>q.id));
   check(!p.coins&&!p.earnedRubies,'no automatic payout');
   ydSaveProfile(p,false);ydProfiles.clear();p=ydReadProfile();
@@ -180,7 +182,7 @@ window.checkCareer=()=>{
     sums.coins+=paid.coins;sums.rubies+=paid.rubies;
   }
   ydProfiles.clear();p=ydReadProfile();
-  check(sums.coins===616&&sums.rubies===14&&p.coins===616&&p.earnedRubies===14,'expanded totals after reload');
+  check(sums.coins===621&&sums.rubies===15&&p.coins===621&&p.earnedRubies===15,'expanded totals after reload');
   check(ydStore().quests.slice(75).every(q=>q.done&&!q.ready)&&!ydClaimQuest('quests','c_patience_4').ok,'no repeat after reload');
   return {checks:tests.length,total:all.length,groups:Object.fromEntries(Object.keys(groups).map(k=>[k,all.filter(q=>q.group===k).length])),cap,sums,
     names:all.map(q=>q.name),desc:all.map(q=>q.desc)};

@@ -2,7 +2,7 @@
   // commits progress once. Rewards are claimed separately in the office.
   function ydCareerGroups() {
     return {
-      defense:L('Obrona','Defense'), torment:L('Udręka','Torment'), fear:L('Strach','Fear'),
+      account:L('Overlord','Overlord'), defense:L('Obrona','Defense'), torment:L('Udręka','Torment'), fear:L('Strach','Fear'),
       heart:L('Serce','Heart'), rooms:L('Labirynt','Labyrinth'), traps:L('Pułapki','Traps'),
       monsters:L('Potwory','Monsters'), combos:L('Synergie','Synergies'), chase:L('Pościg','Pursuit'),
       supplies:L('Łupy','Loot'), expedition:L('Drużyna','Party'), oddities:L('Osobliwości','Oddities')
@@ -428,8 +428,17 @@
   }
   function ydCareerQuests(p,demo) {
     const claimed=new Set(p.claimed);
+    const level=ydAccountProgress(p.xp).level;
+    const milestones=[
+      ['account_5',5,L('Mroźna pieczęć','Frost seal'),5,2],
+      ['account_10',10,L('Korona Overlorda','Crown of the Overlord'),0,4]
+    ].map(([id,goal,name,reward,difficulty])=>({
+      id,group:'account',name,goal,reward,difficulty,ruby:goal===10,done:claimed.has(id),
+      desc:L('Osiągnij '+goal+'. poziom konta.','Reach account level '+goal+'.'),
+      progress:Math.min(goal,level)
+    }));
     return YD_CAREER.filter(q=>!demo||!q.full).map(q=>{
       const {id,group,name,desc,goal,reward,difficulty,ruby}=q,done=claimed.has(id);
       return {id,group,name,desc,goal,reward,difficulty,ruby,done,progress:done?goal:Math.floor(p.career[id]||0)};
-    });
+    }).concat(milestones);
   }

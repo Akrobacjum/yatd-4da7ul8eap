@@ -1,0 +1,181 @@
+/* Local account next to the office exchange. The bar still fits a 320px phone. */
+#card .of-bar .of-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card .of-bar .of-wallet{gap:9px;min-width:0;flex:0 1 auto}
+#card .of-bar .of-wallet #yd-exchange{flex:none}
+#card #yd-profile{
+  background:linear-gradient(100deg,#18171d,#2d2425);display:flex;align-items:center;text-align:left;
+  min-width:0;gap:8px;padding:3px 10px 3px 4px;box-shadow:inset 0 0 0 2px #151118;
+  border:1px solid #947046;color:#ffe1ad;font:700 19px/1.05 var(--font-body);
+}
+#card #yd-profile:hover,#card #yd-profile:focus-visible{border-color:#f6cb86}
+#yd-profile canvas,#yd-profile-window canvas{display:block;image-rendering:pixelated;aspect-ratio:1;width:100%;height:auto}
+#yd-profile canvas{width:42px;flex:none}
+.profile-id{display:grid;min-width:0;width:clamp(120px,13vw,174px);gap:4px}
+.profile-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-name.profile-long{font-size:.87em}
+.profile-line,.profile-track,.profile-choice{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.profile-level{font:700 14px/1 var(--font-body);color:#e2c499;white-space:nowrap}
+.profile-meter{display:block;position:relative;flex:1;background:#080910;height:8px;border:1px solid #5b5362;box-shadow:0 1px #0008}
+.profile-meter i{display:block;height:100%;background:linear-gradient(#c0fafe,#5bd3ca 40%,#398eaa)}
+@media(max-width:860px){
+ #card .of-bar .of-wallet{gap:5px}
+ #card #yd-profile{padding:2px 6px 2px 2px;font-size:17px;gap:5px}
+ #yd-profile canvas{width:36px}
+ .profile-id{width:clamp(88px,19vw,131px);gap:3px}
+ .profile-line{gap:4px}
+ .profile-level{font-size:13px}
+}
+@media(max-width:620px){
+ #card .of-frame .of-bar{gap:4px}
+ #card .of-frame .of-bar .of-title{font-size:clamp(19px,4.7vw,25px)}
+ #card .of-bar .of-wallet{max-width:77%}
+}
+@media(max-width:490px) and (orientation:portrait){
+ #card .of-frame .of-bar{padding-block:0 5px}
+ #card .of-frame .of-bar .of-title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.04;font-size:clamp(18px,5.5vw,25px)}
+ #card .of-bar #yd-exchange{display:grid;grid-template-columns:1fr auto;align-content:center;justify-items:start;gap:3px 6px;padding:3px 6px;font-size:15px;min-height:47px}
+ #card .of-bar #yd-exchange .of-exchange-sign{grid-area:1/2 / span 2;width:14px}
+ #card #yd-profile{min-height:47px;font-size:clamp(16px,4.7vw,20px)}
+ .profile-id{width:clamp(81px,24vw,118px)}
+}
+@media(max-width:365px) and (orientation:portrait){
+ #card .of-bar #yd-exchange{font-size:14px;gap:3px;padding-inline:5px}
+ #card .of-bar #yd-exchange .of-exchange-sign{display:none}
+ #card .of-bar #yd-exchange{grid-template-columns:1fr}
+}
+#yd-profile-window{
+  color:#e4d7c5;width:min(760px,95vw);max-width:95vw;max-height:95vh;max-height:95dvh;overflow:auto;
+  margin:auto;overscroll-behavior:contain;touch-action:pan-y;
+  font:400 18px/1.18 var(--font-body);text-align:left;
+  padding:18px 23px 20px;
+  background:radial-gradient(ellipse at 30% 0%,#3b2b35,transparent 58%),linear-gradient(150deg,#1d1b24,#0f1019);
+  border:1px solid #b98a50;box-shadow:inset 0 0 0 3px #100f17,inset 0 0 0 4px #655037,0 12px 54px #000b;
+}
+#yd-profile-window::backdrop{background:#04040cce}
+#card #yd-profile-title{
+  font:700 36px/1.07 var(--font-display);margin:0 0 13px;color:#ffe6bb;
+  display:flex;align-items:center;gap:14px;text-shadow:0 2px #421e21;text-align:center
+}
+#yd-profile-title:before,#yd-profile-title:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#bc925b)}
+#yd-profile-title:after{transform:scaleX(-1)}
+.profile-grid{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr);align-items:center;gap:23px}
+.profile-bio,.profile-details,.profile-look{min-width:0}
+.profile-bio{
+  display:grid;gap:10px;justify-items:stretch;background:linear-gradient(#18141f70,#0c0d15ba);
+  padding:14px 16px;border:1px solid #574238
+}
+.profile-portrait{width:126px;margin:auto;filter:drop-shadow(0 3px 6px #0008)}
+.profile-details{display:grid;gap:6px}
+.profile-label,.profile-choice{font:700 19px/1.1 var(--font-body);color:#f3d09e}
+#yd-profile-nick{
+  width:100%;min-width:0;min-height:42px;padding:4px 10px;font:700 18px/1.1 var(--font-body);color:#fff4db;caret-color:#f6bd76;
+  border:1px solid #876845;background:#0b0c14;box-shadow:inset 0 2px 6px #0006;user-select:text;touch-action:manipulation
+}
+#yd-profile-nick::placeholder{color:#c0b9ba;font-weight:400}
+.profile-track{font-size:16px;flex-wrap:wrap;gap:2px;margin-top:3px;color:#a6e8df}
+.profile-track b{color:#fff2d6}
+.profile-details .profile-meter{height:11px}
+.profile-total{color:#b4d7d2;font-size:16px;text-align:center}
+#card .profile-guide,#card .profile-save-note{font:400 16px/1.17 var(--font-body);text-align:center;margin:0;color:#d6cbcb;text-wrap:pretty}
+#card .profile-save-note{margin-top:9px;color:#ffaf9f}
+.profile-choice{gap:6px;margin:0 0 9px}
+.profile-choice strong{font:700 16px/1 var(--font-body);color:#e3c9b8}
+.profile-avatars,.profile-frames{display:grid;gap:7px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.profile-avatars{margin-bottom:19px}
+.profile-frames{grid-template-columns:repeat(3,minmax(0,1fr))}
+#yd-profile-window button{display:grid;place-items:center;min-width:0;font:700 18px/1.05 var(--font-body);border:1px solid #61514a;color:#e5d1b5;
+ background:linear-gradient(#272330,#120f19);box-shadow:inset 0 0 0 1px #110d16;padding:4px}
+#yd-profile-window button[aria-pressed=true]{background:linear-gradient(#70452e,#392324);border-color:#ffd077;box-shadow:inset 0 0 0 1px #e0a34f,0 0 10px #e68d3326;color:#ffdea3}
+#yd-profile-window button:hover:not(:disabled),#yd-profile-window button:focus-visible{border-color:#ffdc95}
+#yd-profile-window .profile-frames button{padding:7px 3px;gap:3px}
+.profile-frames small{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:400}
+.profile-frames svg{width:14px;height:14px}
+.profile-sample{display:block;width:min(68px,83%)}
+#yd-profile-window .profile-frames button:disabled{opacity:1;color:#c6bec3;cursor:default}
+.profile-frames button:disabled canvas{filter:brightness(.76) saturate(.8)}
+.profile-frames button:disabled small{color:#ffc57b;font-weight:700}
+.profile-frames button[aria-pressed=true] small{color:#bcf5dc}
+.profile-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:9px;margin-top:16px}
+#yd-profile-window .profile-actions button{min-height:46px;color:#f9dfbe;background:linear-gradient(#393039,#1f1b24);border-color:#897054}
+#yd-profile-window #yd-profile-save{background:linear-gradient(#a53f36,#652020);border-color:#efb567;color:#fff4db;box-shadow:inset 0 0 0 2px #4e1b19}
+@media(max-width:610px) and (orientation:portrait), (max-width:475px){
+ #yd-profile-window{width:min(440px,95vw);padding:14px 15px}
+ #card #yd-profile-title{font-size:30px;margin-bottom:10px}
+ .profile-grid{grid-template-columns:minmax(0,1fr);gap:13px}
+ .profile-bio{grid-template-columns:33% 1fr;padding:9px;gap:7px 11px;align-items:center}
+ .profile-portrait{grid-area:1/1;width:min(108px,100%)}
+ .profile-total{grid-area:2/1;font-size:14px}
+ .profile-details{grid-area:1/2/span 2;gap:5px}
+ .profile-guide{grid-column:1/-1}
+ .profile-label,.profile-choice{font-size:17px}
+ .profile-avatars,.profile-frames{gap:5px}
+ .profile-avatars{margin-bottom:12px}
+ .profile-choice{margin-bottom:6px}
+ .profile-sample{width:min(58px,86%)}
+ #yd-profile-window button{font-size:16px;padding:3px}
+ #yd-profile-window .profile-frames button{padding:5px 2px}
+ .profile-actions{margin-top:13px}
+}
+@media(max-width:610px) and (max-height:680px) and (orientation:portrait){
+ #yd-profile-window{padding:10px 11px}
+ .profile-grid{gap:7px}
+ #card #yd-profile-title{margin-bottom:5px;font-size:26px}
+ .profile-bio{padding:6px;gap:4px 7px}
+ .profile-details{gap:4px}
+ .profile-portrait{width:76px}
+ .profile-track{font-size:14px}
+ #yd-profile-nick{font-size:16px;min-height:36px}
+ #card .profile-guide{font-size:14px}
+ .profile-sample{width:44px}
+ .profile-avatars{margin-bottom:7px}
+ .profile-actions{margin-top:8px}
+ #yd-profile-window .profile-actions button{min-height:39px}
+}
+@media(min-width:476px) and (max-height:625px) and (orientation:landscape), (min-width:611px) and (max-height:625px){
+ #yd-profile-window{width:min(94vw,min(756px,calc(155vh + 70px)));padding:9px 14px}
+ #card #yd-profile-title{margin-bottom:5px;font-size:24px}
+ .profile-grid{gap:13px;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+ .profile-bio{gap:5px;padding:6px 9px}
+ .profile-portrait{width:min(20vh,90px)}
+ .profile-details{gap:4px}
+ .profile-track,.profile-total{font-size:14px}
+ #yd-profile-nick{font-size:16px;min-height:34px}
+ .profile-label,.profile-choice,#yd-profile-window button{font-size:16px}
+ .profile-choice{margin-bottom:4px}
+ .profile-avatars,.profile-frames{gap:4px}
+ .profile-avatars{margin-bottom:7px}
+ #yd-profile-window button{padding:2px}
+ #yd-profile-window .profile-frames button{gap:2px;padding:3px}
+ .profile-sample{width:min(12vh,54px)}
+ .profile-frames small{font-size:13px}
+ #card .profile-guide{font-size:14px}
+ .profile-actions{margin-top:7px}
+ #yd-profile-window .profile-actions button{min-height:36px}
+}
+@media(min-width:476px) and (max-height:360px){
+ #yd-profile-window{padding:7px 11px}
+ .profile-portrait{width:50px}
+ .profile-bio{gap:3px 6px;padding:4px 6px;grid-template-columns:50px 1fr;align-items:center}
+ .profile-bio .profile-details,.profile-guide{grid-column:1/-1}
+ .profile-details{grid-row:2}
+ .profile-choice{font-size:15px;margin-bottom:2px}
+ .profile-avatars{margin-bottom:4px}
+ #yd-profile-window .profile-avatars button canvas{width:min(100%,13.25vh)}
+ .profile-frames .profile-sample{width:32px}
+ .profile-actions{margin-top:5px}
+ #yd-profile-window .profile-actions button{min-height:33px}
+ #card #yd-profile-title{font-size:22px;margin-bottom:3px}
+}
+
+@media(min-width:476px) and (max-height:425px) and (orientation:landscape){
+ #yd-profile-window .profile-avatars button canvas{width:min(100%,14vh)}
+ #yd-profile-window .profile-frames button{padding-block:2px}
+ .profile-portrait{width:min(18vh,70px)}
+}
+#card .profile-xp{display:block;color:#a6e8df;font:700 clamp(12px,3vmin,16px)/1.07 var(--font-body)}
+#card .profile-xp.is-level{color:#ffdc81}
+#card .rf-ess:has(.profile-xp){gap:0}
+#card .rf-ess:has(.profile-xp) b{font-size:calc(.87 * var(--num))}
+@media(prefers-reduced-motion:no-preference){
+ .profile-portrait canvas{animation:rise .19s ease-out both}
+}

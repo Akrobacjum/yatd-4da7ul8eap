@@ -81,7 +81,8 @@
       function metric(name,value,color){
         const d=el('div',color);d.append(name,el('b','',value));metrics.append(d);return d;
       }
-      metric(icon('heart',L('Esencja','Essence')),total,'rf-ess');
+      const essence=metric(icon('heart',L('Esencja','Essence')),total,'rf-ess');
+      if(run.ydXP)essence.append(el('small','profile-xp','+'+run.ydXP+' EXP'));
       const crowns=metric(icon('crown',L('Korony','Crowns')),'+'+(run.ydCoins||0),'rf-coins');
       if(rewards.jobs.length)crowns.append(ydUnclaimedLabel(rewards));
       metric(icon('trophy',L('Ranga','Rank')),rank.name,'rf-rank');
@@ -135,6 +136,7 @@
         recordRow(L('Najwięcej obronionych fal','Most waves held'),rec.wave),
         recordRow(L('Wygrane / rozegrane','Wins / runs'),rec.wins+' / '+rec.runs),
         recordRow(L('Stan skarbca','Treasury'),balance+L(' kor.',' crowns')));
+      if(run.ydXP)records.append(recordRow(L('Poziom konta','Account level'),ydAccountProgress(ydProgress().xp).level+' · +'+run.ydXP+' EXP'));
       if(rank.next)records.append(recordRow(L('Do rangi „','To rank “')+rank.next[1]+L('”','”'),Math.ceil(rank.next[0]-run.total)+L(' Esencji',' Essence')));
       const defense=block(L('Esencja z obrony','Defense earnings'));
       for(const pair of best)defense.append(defenseRow(pair));

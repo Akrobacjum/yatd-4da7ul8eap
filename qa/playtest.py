@@ -34,8 +34,10 @@ with sync_playwright() as pw:
  assert not p.locator('#yd-share-tests').count()
  click('yd-start')
  assert not settings and not sent
+ p.fill('#yd-welcome-nick','SilentGargoyle')
  click('yd-welcome-go')
  if p.locator('#yd-skip-intro').count():click('yd-skip-intro')
+ assert p.locator('.profile-name').inner_text()=='SilentGargoyle'
  click('yd-settings')
  assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='true'
  assert not settings and not sent
@@ -60,6 +62,7 @@ with sync_playwright() as pw:
  assert data['officeAtStart']['meta']['research'] and data['metagame']['bestiary'] and sent[0]['d']['game']['floor']
  print('Packet bytes', [len(json.dumps(v).encode()) for v in sent])
  assert data['status']=='active' and data['mode']=='auto' and sent[0]['d']['timeline']
+ assert 'SilentGargoyle' not in json.dumps(sent)
  assert not any('"'+k+'":' in json.dumps(sent) for k in ('reportConsent','device','playerId','player','dev','screen','settings'))
  p.reload();click('yd-start');click('yd-settings');click('yd-share-tests');p.keyboard.press('Escape')
  begin();wave();p.wait_for_timeout(200)

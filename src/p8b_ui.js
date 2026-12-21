@@ -1461,6 +1461,11 @@
     const title = fl.crystalLost ? L('Serce traci 1 PŻ','Heart loses 1 HP') : ate ? L('Serce osłabło','Heart weakened') : L('Fala odparta','Wave held');
     const header = el('header','ws-head'), left = el('div');
     left.append(el('span',null,waveName()+'  ·  '+mmss(fl.time)),el('h2',null,title));
+    if(run.ydWaveXP){
+      const up=run.ydLevelAfter>run.ydLevelBefore;
+      const earned=el('small','profile-xp'+(up?' is-level':''),'+'+run.ydWaveXP+' EXP'+(up?' · ↑ '+ydLevelLabel(run.ydLevelAfter):''));
+      earned.id='wave-xp';left.append(earned);
+    }
     header.append(left);
     const stat = (id, sprite, value, label) => {
       const box = el('div','ws-stat'), total = el('b',null,value);
@@ -1522,6 +1527,13 @@
       const p = el('p', 'note', L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(h.entry) + L(' Esencji · ', ' Essence · ') + heroName(h) + ': ' + (h.dead ? L('wypłacona.', 'paid.') : h.fled ? L((h.female ? 'uciekła' : 'uciekł') + ', wróci z wyższą nagrodą.', 'got away, will be back with a higher bounty.') : L('wciąż w lochu.', 'still in the dungeon.'))); p.style.color = '#ffd27a'; body.appendChild(p);
     });
 
+    if(run.ydWaveXP){
+      body.append(el('div','yd-unlock','+'+run.ydWaveXP+' EXP · '+L('Poziom konta ','Account level ')+run.ydLevelAfter));
+      ydFrameLevels.forEach((min,i)=>{
+        if(run.ydLevelBefore<min&&run.ydLevelAfter>=min)
+          body.append(el('div','yd-unlock',L('Odblokowano ramkę „','Frame unlocked “')+ydFrameName(i)+L('”. Zlecenie czeka w Karierze.','”. Claim your reward in Career.')));
+      });
+    }
     if(run.ydWaveCoins)body.appendChild(el('div','yd-unlock','♛ +'+run.ydWaveCoins+L(' do skarbca',' to treasury')));
     if(run.ydReadyQuests?.length){
       const jobs=el('div','yd-unlock ws-unclaimed');
@@ -2581,7 +2593,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.4', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.5', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

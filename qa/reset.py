@@ -13,9 +13,9 @@ FIXTURE=r"""
   const alternate=ydDemo?'yatd-preview-v3':'yatd-demo-v3';
   const keep=[ydOfficeKey(!ydDemo),alternate,alternate+'-raid-v1',
     'yatd-office-tour-v1'+(ydDemo?'':'-demo'),'other-app','yatd-lang','yatd-gfx','yatd-title-volume',
-    'yatd-loadout-full','yatd-loadout-demo','yatd-noask-ess','yatd-share-test-1','yatd-notice-v1',
+    'yatd-loadout-full','yatd-loadout-demo','yatd-noask-ess','yatd-share-test-1',ydDemo?'yatd-notice-v1':'yatd-notice-v1-demo',
     'yatd12-settings','yatd12-ui'];
-  const wipe=[ydOfficeKey(ydDemo),ydTourKey,SAVE_KEY,YD_RAID_KEY,'yatd15-records','yatd15-best',
+  const wipe=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,SAVE_KEY,YD_RAID_KEY,'yatd15-records','yatd15-best',
     'yatd-medals-v1',POPS_KEY,ONB_KEY,COACH_KEY];
   (ydDemo?keep:wipe).push('yatd-origins-v1');
   async function otherReports(seed=false){
@@ -36,7 +36,7 @@ FIXTURE=r"""
   window.resetSeed=async()=>{
     await ydCardCollectionReady;
     const p=ydReadProfile();
-    Object.assign(p,{coins:237,earnedRubies:8,runs:15,waves:42,wins:3,bestWave:12,kills:90,fled:11,
+    Object.assign(p,{identity:{nick:'Tester',avatar:7,frame:2},xp:67000,coins:237,earnedRubies:8,runs:15,waves:42,wins:3,bestWave:12,kills:90,fled:11,
       career:{c_goblin:3},claimed:['first'],collectionImported:false,receipts:[{id:'sample',wave:4,total:18}]});
     p.owned.push('web');p.halls.push('kitchen');
     ydRotateBoards(p);p.daily.slots[0].progress=1;
@@ -46,7 +46,7 @@ FIXTURE=r"""
     await otherReports(true);
     for(const k of keep)localStorage.setItem(k,'other');
     // Simulate a returning player who hasn't seen this version's notice yet.
-    localStorage.removeItem('yatd-notice-v1');
+    localStorage.removeItem(ydNoticeKey);
     const data={'yatd-origins-v1':{bestWave:99,wins:18},'yatd-medals-v1':['defense'],
       'yatd15-records':{wave:12,best:9000,wins:3,runs:15},'yatd15-best':9000,
       'yatd12-ui':{calmTitle:true,noFull:true},'yatd12-settings':{music:0,volume:.22},
@@ -67,7 +67,7 @@ FIXTURE=r"""
     });
     const p=ydReadProfile();
     return {keep:data(keep),wipe:data(wipe),count,alternate:await otherReports(),
-      starter:p.coins===0&&p.earnedRubies===0&&!p.bestWave&&!p.wins&&!p.waves&&!p.runs&&!p.kills&&
+      starter:p.xp===0&&!p.identity.nick&&!p.identity.avatar&&!p.identity.frame&&p.coins===0&&p.earnedRubies===0&&!p.bestWave&&!p.wins&&!p.waves&&!p.runs&&!p.kills&&
         !p.fled&&!p.claimed.length&&!p.receipts.length&&!p.pending.length&&!Object.keys(p.career).length&&
         !p.halls.includes('kitchen')&&p.owned.length===YD_KIT.length&&!loadRecords().runs&&!loadBest(),
       album:ydCardCollection(),saved:!!loadSave(),visitor:ydNewVisitor};
@@ -161,6 +161,9 @@ def check():
                 assert not any(v is not None for v in after['wipe'].values()),after['wipe']
                 p.reload()
             tap('yd-start')
+            p.locator('#yd-welcome-nick').wait_for()
+            assert p.input_value('#yd-welcome-nick')==''
+            tap('yd-welcome-go')
             p.locator('#yd-skip-intro').wait_for()
             assert not p.locator('#yd-welcome-go').count()
             tap('yd-skip-intro');tap('of-study')

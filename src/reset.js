@@ -14,7 +14,7 @@
     // transaction also waits for earlier report writes on this profile.
     await ydCardCollectionReady;
     const db=await reportDB();
-    const keys=[ydOfficeKey(ydDemo),ydTourKey,SAVE_KEY,YD_RAID_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
+    const keys=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,SAVE_KEY,YD_RAID_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
       'yatd15-records','yatd15-best','yatd-medals-v1'];
     if(!ydDemo)keys.push('yatd-origins-v1');
     const before=new Map();
@@ -52,8 +52,8 @@
       dialog.id='yd-reset-window';title.id='yd-reset-title';
       dialog.setAttribute('aria-labelledby',title.id);
       const note=el('p','',L(
-        'Usuniesz z tego urządzenia całe biuro, waluty, zlecenia, kolekcje, bieżącą grę i lokalne raporty tej wersji. Wyzerujesz też wspólne rekordy, medale i liczbę rozgrywek.',
-        'This clears the office, currencies, contracts, collections, current run and local reports for this edition. Shared records, medals and run counts are also reset.'));
+        'Usuniesz z tego urządzenia profil gracza, poziom konta, całe biuro, waluty, zlecenia, kolekcje, bieżącą grę i lokalne raporty tej wersji. Wyzerujesz też wspólne rekordy, medale i liczbę rozgrywek.',
+        'This clears the player profile, account level, office, currencies, contracts, collections, current run and local reports for this edition. Shared records, medals and run counts are also reset.'));
       const keep=el('p','',L('Ustawienia zostaną. Wysłane już raporty pozostaną u twórcy.',
         'Settings will stay. Reports already sent to the creator will remain with them.'));
       if(typeof ydPublicTests!=='function'||!ydPublicTests())

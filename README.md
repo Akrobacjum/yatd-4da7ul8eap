@@ -1,4 +1,4 @@
-# Dungeon Overlord 1.35.4 Preview
+# Dungeon Overlord 1.35.5 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -6,23 +6,37 @@
 
 Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Przy pierwszym wejściu do 1.35.4 Overlord powita Cię w gabinecie. W wersji internetowej już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Przy pierwszym wejściu do 1.35.5 Overlord powita Cię w gabinecie i poprosi o nick. Puste pole oznacza „Overlord”. W wersji internetowej już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu. W karierze czeka 451 zleceń w 12 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 14 zadań najwyższego stopnia dostaniesz po rubinie.
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu. W karierze czekają 453 zlecenia w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 15 zadań najwyższego stopnia dostaniesz po rubinie.
 
 Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 105. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
 
 Każde nowe zadanie tygodniowe wymaga postępu w co najmniej czterech różnych rozgrywkach. Po zakupie 10 projektów próg rośnie do pięciu rozgrywek i 125% podstawowego celu. Po zakupie 30 wymaga sześciu i 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
 
+## Profil gracza
+
+Stuknij portret obok koron i rubinów w prawym górnym rogu biura. Wybierz jeden z dziesięciu awatarów, wpisz nick do 16 znaków i dobierz ramkę. Przycisk „Zapisz” zatwierdza zmiany, a „Anuluj” zamyka podgląd. Profil jest lokalny. Nick oraz wybór awatara i ramki nie trafiają do raportów testowych.
+
+Każda rozliczona fala daje 1 EXP za jednostkę Esencji zdobytej w walce. Liczy się zaokrąglony wynik fali, w tym Esencja wydana lub pochłonięta przez Serce. Nie liczą się zapasy na start ani zakupy. Porażka rozlicza falę. Ręczne przerwanie najazdu zachowuje EXP z poprzednich fal. Koszt kolejnego awansu to 150 EXP razy aktualny poziom.
+
+| Poziom | Łączny EXP | Ramka | Nagroda w Zleceniach → Kariera → Overlord |
+|---|---:|---|---|
+| 1 | 0 | Żelazo | Dostępna na start |
+| 5 | 1500 | Szron | „Mroźna pieczęć”, 5 koron |
+| 10 | 6750 | Korona | „Korona Overlorda”, 1 rubin |
+
+Ramkę możesz założyć od razu po awansie. Nagrodę za zlecenie odbierasz ręcznie. Poziom konta może dalej rosnąć po zdobyciu Korony. Wcześniejsze zapisy zachowują dotychczasowe postępy. Naliczanie EXP zaczyna się wraz z aktualizacją.
+
 ## Zapis i wersje
 
-W Ustawieniach wybierz „Wyczyść zapis”, a następnie „Usuń postępy”, aby zacząć od zera. Operacja jest nieodwracalna. Obejmuje lokalne biuro, zasoby, karierę, kolekcje, bieżącą grę i raporty danego wariantu oraz wspólne rekordy i medale. Zostają preferencje, język i wybór udostępniania raportów. Usunięcie lokalnych danych nie cofa wcześniejszych wysyłek.
+W Ustawieniach wybierz „Wyczyść zapis”, a następnie „Usuń postępy”, aby zacząć od zera. Operacja jest nieodwracalna. Obejmuje profil, poziom konta, biuro, zasoby, karierę, kolekcje, bieżącą grę i raporty danego wariantu oraz wspólne rekordy i medale. Po resecie ponownie wpiszesz nick na ekranie powitalnym. Zostają preferencje, język i wybór udostępniania raportów. Usunięcie lokalnych danych nie cofa wcześniejszych wysyłek.
 
 Pierwsze uruchomienie 1.30 zaczyna nową rozgrywkę. Dawne rekordy fal i zwycięstw są odczytywane z profilu 1.29. Zapis rozpoczętego runu 1.29 pozostaje w starym kluczu i nie jest wznawiany przez tę wersję. Historia kodu zachowuje poprzednie wersje. Postęp jest lokalny dla danego urządzenia, przeglądarki i wariantu gry. Usunięcie danych aplikacji lub witryny usuwa postęp.
 
-Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i kont graczy. W Mennicy można wymienić rubiny z kariery i zleceń tygodniowych na korony. Zakupy i przepustka pozostają zablokowane. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
+Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i logowania do kont sieciowych. W Mennicy można wymienić rubiny z kariery i zleceń tygodniowych na korony. Zakupy i przepustka pozostają zablokowane. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
 
 ## Modele i rozwój
 
@@ -85,6 +99,14 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracje w `assets/plate.webp` i `assets/welcome.webp` powstały z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.35.5
+
+- Powitanie zawiera podziękowanie, pole nicku i wybór wysyłania raportów w wersji internetowej.
+- W biurze pojawił się profil gracza, dziesięć portretów, trzy ramki i pasek postępu konta. Wynik fali i podsumowanie gry pokazują zdobyty EXP.
+- Zakładka Overlord w Karierze zawiera dwa zlecenia za awanse. Zapis EXP i koron korzysta z tego samego potwierdzenia rozliczenia fali, więc powtórne wczytanie wyniku nie daje kolejnej nagrody.
+
+Testy profilu i rozwoju konta są w `qa/profile.py`, `qa/account_xp.py`, `qa/welcome.py`, `qa/reset.py` i `qa/playtest.py`.
 
 ## Edycja 1.35.4
 
@@ -172,7 +194,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 94 wcześniejsze wydania, od v1 do 1.35.3. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 95 wcześniejszych wydań, od v1 do 1.35.4. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

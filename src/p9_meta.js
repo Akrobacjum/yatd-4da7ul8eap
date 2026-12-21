@@ -17,12 +17,14 @@
       if(run.reportConsent)try{run.officeAtStart=ydMetaSnapshot()}catch(_){}
     }
     run.ydCoins = run.ydWaveCoins = 0;
+    run.ydXP = run.ydWaveXP = 0;
     run.ydQuests = [];
   }
   function ydApplyMods(m) { m.hungerK *= YD_CAMPAIGN.hunger; }
   function ydHeldWave() {
     run.demoDone = !!(run.yd?.demo && run.wave >= 5 && !ydDefeated());
     run.ydWaveCoins = 0;
+    run.ydWaveXP = 0;
     run.ydQuests = [];
     if (!userStarted || !run.yd || run.ydBenchmark) return;
     ydRecordWave();

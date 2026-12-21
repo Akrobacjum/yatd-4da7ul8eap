@@ -2391,7 +2391,7 @@
     frame.append(panel);
     let store,cycle=first,clock=null,busy=false,section='',filter='';
     const levels=['',L('Łatwe','Easy'),L('Średnie','Medium'),L('Trudne','Hard'),L('Mistrzowskie','Master')];
-    const sprites={torment:'eat',fear:'skit',rooms:'archive',supplies:'vault',expedition:'club'};
+    const sprites={account:'study',torment:'eat',fear:'skit',rooms:'archive',supplies:'vault',expedition:'club'};
     const icon=key=>ydPixelIcon(sprites[key]||key||'jobs');
     const pageSize=36;
     let limit=pageSize,level='',airborneCrowns=0,airborneGems=0;
@@ -2715,6 +2715,7 @@
     exchange.title=L('Wymiana rubinów na korony','Exchange rubies for crowns');
     exchange.setAttribute('aria-label',exchange.title+' · '+store.premium+' / '+store.coins);
     const title=el('div','of-title',L('Biuro Złodupca','Overlord’s office'));
+    ydProfileButton(card,wallet);
     bar.append(title,wallet);
     const dock=el('nav','of-dock'), nav=el('div','of-nav'),extras=el('div','of-extras');
     dock.append(nav,extras);

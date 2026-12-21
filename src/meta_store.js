@@ -77,6 +77,14 @@
   const ydProfileSource = new WeakMap();
   const YD_TORMENT_GOAL = 10;
   const ydNat = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
+  // Advancing from level L costs 150 L EXP. Invert the triangular sum
+  // directly so an endless run can award several levels in the same wave.
+  function ydAccountProgress(xp) {
+    const total = ydNat(xp), step = 150;
+    const level = Math.floor((1 + Math.sqrt(1 + 8 * Math.floor(total / step))) / 2);
+    const required = step * level;
+    return {level, current:total - required / 2 * (level - 1), required, total};
+  }
   // The album records discoveries. It gives no extra copies or power to a
   // new run. Only named cards and known families can cross into the profile.
   const YD_COLLECTIBLE = new Set(UPGRADES.filter(u => u.kind === 'card' || u.kind === 'instant').map(u => u.id));
@@ -300,7 +308,8 @@
     } catch (e) { persistent = false; }
     const owned = Array.isArray(raw.owned) ? raw.owned : [];
     const p = {
-      persistent, coins: ydNat(raw.coins),
+      persistent, coins: ydNat(raw.coins), xp: ydNat(raw.xp),
+      identity:ydCleanIdentity(raw.identity,raw.xp),
       collection:ydEmptyCollection(), collectionImported:raw.collectionImported === true,
       // Local weekly rewards are separate from verified native purchases.
       earnedRubies: ydNat(raw.earnedRubies), bonusDay: ydNat(raw.bonusDay),
@@ -339,9 +348,9 @@
     else if (ydProfiles.get(e.key)?.persistent) ydProfiles.delete(e.key);
   });
   function ydProgress() {
-    const {coins, earnedRubies, owned, halls, bestWave, wins, runs, waves, persistent} = ydReadProfile();
+    const {coins, xp, earnedRubies, owned, halls, bestWave, wins, runs, waves, persistent} = ydReadProfile();
     const premium = earnedRubies + (typeof ydServices !== 'undefined' ? ydServices.wallet().rubies : 0);
-    return {coins, premium, earnedRubies, bestWave, wins, runs, waves, persistent, halls:halls.slice(), owned: owned.slice()};
+    return {coins, xp, premium, earnedRubies, bestWave, wins, runs, waves, persistent, halls:halls.slice(), owned: owned.slice()};
   }
   function ydOwned(id) { return ydReadProfile().owned.includes(id); }
   function ydTormentGoal(count) {
@@ -710,8 +719,11 @@
     // A kill/reload between the profile commit and saving the wave summary
     // must not pay twice, even if the player bought a permit after that wave.
     const receipt = p.receipts.find(r => r.id === run.id);
+    run.ydLevelBefore = run.ydLevelAfter = ydAccountProgress(p.xp).level;
+    run.ydXP = Math.min(ydNat(receipt?.xp), p.xp);
     if (receipt && receipt.wave >= run.wave) {
       run.ydCoins = receipt.total;
+      run.ydWaveXP = 0;
       return;
     }
     const held = !ydDefeated();
@@ -726,6 +738,12 @@
     p.kills += ydNat(fl.stats.kills);
     p.tormentProgress = Math.min(YD_TORMENT_GOAL, p.tormentProgress + ydNat(fl.stats.tormented));
     p.fled += ydNat(fl.stats.scared);
+    // The same rounded gross Essence as the wave report, including what
+    // the Heart consumed. Starting funds, income and spending never enter it.
+    run.ydWaveXP = Math.min(ydNat(Math.round(fl.score)), Number.MAX_SAFE_INTEGER - p.xp);
+    p.xp += run.ydWaveXP;
+    run.ydXP += run.ydWaveXP;
+    run.ydLevelAfter = ydAccountProgress(p.xp).level;
     ydCreditCareer(p);
     // Credit the first attempt even if its first raid fails.
     const first = p.runs === 1 && run.wave === 1;
@@ -746,7 +764,7 @@
     run.ydWaveCoins = earned;
     run.ydCoins = (receipt?.total || 0) + earned;
     if (receipt) p.receipts.splice(p.receipts.indexOf(receipt),1);
-    p.receipts.push({id:run.id, wave:run.wave, total:run.ydCoins});
+    p.receipts.push({id:run.id, wave:run.wave, total:run.ydCoins, xp:run.ydXP});
     if (p.receipts.length > 32) p.receipts.shift();
     ydSaveProfile(p, run.yd.demo);
   }

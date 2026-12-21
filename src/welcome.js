@@ -1,6 +1,6 @@
   // Changing the notice version publishes one message to existing players.
   // It is independent of tutorial progress, the save and sharing preferences.
-  const ydNoticeVersion='1.35.4', ydNoticeKey='yatd-notice-v1';
+  const ydNoticeVersion='1.35.5', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   function ydWelcome(card,enter){
     try{if(localStorage.getItem(ydNoticeKey)===ydNoticeVersion)return enter()}catch(_){}
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
@@ -13,10 +13,15 @@
     const title=el('h2','',L('Witaj w prototypie','Welcome to the'));
     title.id='welcome-title';
     title.append(' ',el('strong','',L('Dungeon Overlord','Dungeon Overlord prototype')));
-    const prompt=el('p','',L('Pomóż mi przetestować loch! Przetrzymaj bohaterów przy życiu jak najdłużej. Wykorzystaj ich ból i strach, żeby nakarmić Serce.',
-      'Help me test the dungeon! Keep heroes alive, wounded and afraid for as long as you can. See if you can keep the Heart fed.'));
+    const prompt=el('p','welcome-prompt');
+    prompt.append(el('strong','',L('Dziękuję za zainteresowanie grą!', 'Thanks for your interest in the game!')),
+      ' ',L('Pomóż mi przetestować loch. Jak długo zdołasz karmić Serce bólem i strachem bohaterów?',
+        'Help me test the dungeon. How long can you feed the Heart on the heroes’ pain and fear?'));
+    const label=el('label','welcome-nick'),nick=ydNickField('yd-welcome-nick'),original=nick.value;
+    label.htmlFor=nick.id;
+    label.append(el('span','',L('Twój nick','Nickname')),nick);
     const note=el('div','welcome-report'),online=typeof ydPublicTests==='function' && ydPublicTests();
-    copy.append(el('div','welcome-version',L('Wersja ','Version ')+ydNoticeVersion),title,prompt,note);
+    copy.append(el('div','welcome-version',L('Wersja ','Version ')+ydNoticeVersion),title,prompt,label,note);
     if(online){
       const toggle=ydButton(note,'yd-welcome-share','',()=>{
         try{ydSetSharing(!sharingSession());show()}
@@ -39,7 +44,9 @@
       'Reports stay on this device. This version does not send them to the creator.')));
     const go=ydButton(copy,'yd-welcome-go',L('Do biura','Enter office'),()=>{
       if(!box.isConnected)return;
-      try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
+      nick.blur();
+      const saved=nick.value===original||ydUpdateIdentity({nick:nick.value});
+      if(saved)try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
       enter();
     },'yd-major');
     go.prepend(ydPixelIcon('study'));

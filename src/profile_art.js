@@ -1,0 +1,394 @@
+  // Dedicated busts for the office. The left half of a 28 px portrait is
+  // mirrored across the nose. Optional right halves keep scars and hair unique.
+  // Position in this table is the saved avatar ID, independent of translation.
+  const ydProfileFaces=[
+    {
+      pl:'Overlord',en:'Overlord',
+      palette:'110e1b 241b2f 433048 674d61 b48279 552431 942139 e7413b ff9e44 663631 a96338 e8a542 fff1a4 ff220b ffad31 fffac6',
+      rows:`
+...c.........b
+..cb........0c
+..ba........0c
+.cba0....0000b
+cbbba...02430b
+baa9a0..03221a
+bba990.023212a
+aba9b03432103b
+.9bbcc423203bc
+.0a9abbb30bca9
+..09a9acbba93a
+.0a2009abbba9b
+.03200009acbbb
+.01206dd609acb
+65020defed60ab
+765209deeed60a
+076012006dd606
+50702433000032
+760a2023103123
+671ab023103123
+560aa012103122
+35099012103123
+23100201203123
+4aa21201102123
+3bcba21010213a
+129abb921002ab
+02999acc9100a1
+0ab7909acbb000`
+    },{
+      pl:'Chochlik',en:'Imp',
+      palette:'180e22 43122d 73182f b72b37 e84c39 ff8852 ffc47b a26268 d99779 ffe4ac ffef59 ffaf18 fffff2 492347 82404c 391833',
+      rows:`
+..............
+..............
+.09...........
+.0980.........
+.08970......36
+.089970...0654
+..089980065443
+..078903554444
+.0017005444545
+03413344444344
+.6412332234554
+.4532011223443
+.1323496001232
+..2310caa90011
+..1310caaaba00
+..01310baaaab2
+.0e44410011bb4
+0d354333122344
+0de24632211112
+ed01330c981111
+de01230c9c9c9c
+d0112309090900
+1021330102d1ed
+02333110011eee
+03324010000000
+34430220010111
+34302310233433
+43023210344324`
+    },{
+      pl:'Kusicielka',en:'Temptress',
+      palette:'190f29 3c1736 722044 b33b5f f5708a ffaa96 ffd7b4 482842 834469 c58097 f1c4d2 fff4de f95e9a fa1649 e19955 fff190',
+      rows:`
+.9............
+.890..........
+.8790.........
+.8790.......01
+.07980....0baa
+..07880..baaa9
+..078e80ba9989
+...078efa98998
+....078ea98aaf
+....0ba98aa9ef|....0ba98ba9ef
+...0ba99ab8669|...0ba99bba669
+...ba99ba86566|...ba99bba8566
+0.0ba9baa54456|0.0ba9bba98556
+440a9baa621115|440a9bba911115
+.458ab9a455555|.458aba9a55555
+.234ab19000015|.234ab99000015
+..129b1850bc06|..129b9850bc06
+.0e07918543546|.0e07918543446
+.0f0a798545556|.0f0a798545555
+.0e09b78555554
+.079ab98755131
+.0aab99887554d
+09aba98978a555
+0ab98982719844
+ba989821110121
+98982054321000
+78225454331fff
+212445532210ed`
+    },{
+      pl:'Ogr',en:'Ogre',
+      palette:'141523 263032 405447 688456 97ae63 c5d684 f5f1a0 603537 ac6742 f7b343 fff597 746058 b5997a ebd5a7 fff7ce b53f3b',
+      rows:`
+..............
+..........0000
+........044455
+.......0655544
+......06554454
+.....055544444|.....055544f44
+.4...054444333|.4...05444f333
+.4500444433222|.45004444f3222
+.4440544334455|.4440544f34455
+.3230122223334|.323012f223334
+..220005322111
+..31001aaa0003
+...30126a02245
+...20421133453
+..094344334520
+..0a3344222300
+..090231111888
+.012e0222288a9
+.012dd0000a970
+..02ded0109700
+..02cddced8900
+.002bccb223899
+0de02222334433
+0cd01233333333
+0cc70122223332
+bc771012222211
+c7871001111101
+7887bc00111023`
+    },{
+      pl:'Licz',en:'Lich',
+      palette:'100c24 261640 4b256e 7242ab b284df 4f3d54 856873 b99886 ebd4ab fff7cd 743449 b36d43 ffb851 fff79a 35e5fa dfffff',
+      rows:`
+..........3..d
+....d.....2.dc
+....dc0...1.cc
+....cc0...0cb3
+....bc10.0cb3e
+...0bcc114bc3f
+...0abca2abcb3
+...10abccbbcc2
+...120abbbbbbc
+..0120ccccdddd
+..123307799998
+.0123407888988
+.1233406777788
+01233000066778
+01332000000678
+0233201ee00068
+1233200ffe0037
+12322000ee0067
+12320660000780
+12320678778870
+12420166688767
+02342015507807
+01234006007007
+00123205507007
+32012206666667
+b3101100556677
+ac301100000555
+0ac30121000000`
+    },{
+      pl:'Zombie',en:'Zombie',
+      palette:'1d1720 3c3639 5d5a48 8d8a57 b7b174 d4d38d ffeea7 4b1a2a 8f2f47 d84750 fc7a68 ffbb7f cdcb8e 8aae48 f6e957 ffffd4',
+      rows:`
+..............
+..............
+......000.....|..............
+.....09aa00000|..........0000
+....09aba99aaa|.......0666666
+....89aa89ab89|......06555554
+...09a9a899a88|.....065554433
+...0a889979977|....0655443344
+...08877778988|....0554423345
+...07878996896|....0544334455
+...21799566665|....0443212234
+..022336655445|....0432100002
+02033111112334|...23410000000
+03021000000123|...042000eeef0
+0232000ee00123|..04410eefffe0
+.021000ee00122|..14420effffe0
+..11000dc00132|...1330efffee0
+..021000001330|...24410eee000
+...21001113310|...04432101220
+...01232233421|..042334444421
+....0111233212|..023444333344
+.....012709060|...12320106006
+.....011780500|...01320000005
+....1831170000|....0128017800
+...89987017779|.....012779a99
+..0a9997010898|.....047788898
+.09a9897020132|....0448778872
+.8988977031011|....0432723311`
+    },{
+      pl:'Pająk',en:'Spider',
+      palette:'130f21 2a203e 47305d 715085 a482ac 653547 be655d f79778 fb3851 ff8465 fff29b fffff2 604550 b89080 f7d5a5 fff3cb',
+      rows:`
+.......f......
+.......e0..eee
+...4...de0efff
+...30..0eefee8
+..043..0efdd88
+..034000ed000e
+..023402ed080e
+..0234022d000d
+.402230322edde
+.3402203210edd
+.0340103102d00
+.0134021233344
+.0132012332222
+..012012200000
+...01012080880
+.00001000a0990
+12340200000000
+34432000008880
+21002100509ba8
+0143022000a998
+03321002308880
+01100002d10000
+0101200dec1122
+1002000edcc111
+.002101edc0000
+.0210.0decc000
+.010..01decc..
+.10....01deec.`
+    },{
+      pl:'Cień',en:'Shade',
+      palette:'100d21 17182e 29294a 40406b 535495 797fc6 abbaf2 d4f8ff 252142 392675 5934a2 9a57dc e080ff fee3ff 4e44ac 27234b',
+      rows:`
+............56
+..........5566
+.........67333
+........674232
+.......5542332
+......45423432
+..4...54234322
+..4..542332211
+.54.4543221100
+.5405422110000
+.3405321000000
+.2304210000000
+.1204200000000
+..104100000000
+..203009900000
+..203009a99000
+..10200abcc990
+.510210abcddca
+.4501200abcdca
+.345020009abc9
+..340210000990
+.0434031000000
+..344202100000
+..123440210000
+..012344021100
+.3401245402100
+.2341024540280
+.1234102454028`
+    },{
+      pl:'Szaman',en:'Shaman',
+      palette:'101323 223c39 346455 5aa062 aed075 e2ee99 563245 912d48 d74c47 ff874a ffd85d fff7c4 068d84 07d89c c5ffbf 977566',
+      rows:`
+..b...........
+..fb..........
+..6bb00.a.....
+..6fbba68.0aab
+..06fba697bafb
+...0f7aa7baf7a
+.10069aa7af71c
+.3241608997a1d
+.042006977681c
+103433008889aa
+.14233afaaaaaa
+.0042321211111
+...02310002344
+..c07360000032
+..d02669dd0000
+..c02471eeed24
+..00f314cc1344
+..e0b334333455
+..d0ab22334431
+..c00b42112310
+...07033b20111
+...07842b40000
+..078984ba9977
+.07897a9997778
+.7897a9fa97789
+068806cc068a76
+079716dd6777ff
+681bb6ce679fa0`
+    },{
+      pl:'Ogar piekielny',en:'Hellhound',
+      palette:'120f1b 28192a 402332 603042 9c3440 b34b39 d93924 ff5d24 ffa532 ffe298 fffff0 544659 837182 bda5a2 ffe4b9 732825',
+      rows:`
+...5..........
+...740........
+...840........
+..0a720.......
+..08730......5
+..07f420....75
+..082f520..785
+5.07f2420.0572
+7505f33420f221
+.8531223422322
+.0752122232252
+.5741314222312
+.0522224313111
+..413011431112
+..441000133122
+.07520f600012b
+.7871307a7612b
+0785223078712c
+07f0122206012b
+0f012b3321121b
+.05b01433311bb
+.0b16c1b322bc2
+..1176b2bbbc00
+..01861bcbb300
+..0186200bbcc1
+.007851e000000
+.077521ed06676
+0779f00dc18666`
+    }
+  ];
+  function ydAvatarName(index){
+    const a=ydProfileFaces[index]||ydProfileFaces[0];
+    return L(a.pl,a.en);
+  }
+  function ydFrameName(index){
+    return L(['Żelazo','Szron','Korona'],['Iron','Frost','Crown'])[index]||'';
+  }
+  function ydAvatarArt(avatarIndex,frameIndex=0){
+    const art=ydProfileFaces[avatarIndex]||ydProfileFaces[0];
+    const c=document.createElement('canvas'),g=c.getContext('2d');
+    c.width=c.height=36;c.style.imageRendering='pixelated';c.setAttribute('aria-hidden','true');
+    const ink=(color,x,y,w=1,h=1)=>{g.fillStyle='#'+color;g.fillRect(x,y,w,h)};
+    const palette=art.palette.split(' ');
+    const shadow=palette.map(p=>{
+      const rgb=parseInt(p,16);
+      const n=(v,f)=>Math.min(255,Math.round((v&255)*f)).toString(16).padStart(2,'0');
+      return n(rgb>>16,.84)+n(rgb>>8,.84)+n(rgb,1.08);
+    });
+    ink('1a1529',4,4,28,28);ink('342239',4,12,28,18);ink('4a2d44',4,20,28,11);
+    art.rows.trim().split('\n').forEach((row,y)=>{
+      const [a,b=a]=row.split('|');
+      for(let x=0;x<14;x++){
+        if(a[x]!=='.')ink(palette[parseInt(a[x],16)],4+x,4+y);
+        if(b[x]!=='.')ink(shadow[parseInt(b[x],16)],31-x,4+y);
+      }
+    });
+    if(frameIndex===-1)return c;
+    const frost=frameIndex===1,gold=frameIndex===2;
+    const [dark,rim,mid,light,flash,jewel,shine]=gold?
+      ['200f22','783326','c06d21','ffbe44','fff3a7','ba0a41','ff5471']:
+      frost?['16142e','343461','6370a0','accaf1','faffff','147794','39fbea']:
+      ['100e1a','34283b','665269','a396a0','f1d4ae','a2653e','dda363'];
+    for(let i=0;i<4;i++){
+      const side=(color,x,y,w=1,h=1)=>{
+        if(i&1)x=36-x-w;
+        if(i&2)y=36-y-h;
+        ink(color,x,y,w,h);
+      };
+      side(dark,5,1,13,3);side(dark,1,5,3,13);
+      side(i&2?mid:light,4,2,14);side(i&1?mid:light,2,4,1,14);
+      side(rim,4,3,14);side(rim,3,4,1,14);
+      side(i&2?light:flash,7,2,4);side(i&1?light:flash,2,7,1,3);
+      if(gold||frost){
+        side(dark,2,2,5,3);side(dark,2,4,3,3);
+        side(rim,1,1,4,3);side(rim,1,4,3,2);
+        side(light,1,1,4);side(mid,1,2,1,4);
+        side(mid,3,3,4);side(mid,3,3,1,4);
+        side(flash,2,2);side(light,4,4);side(flash,5,3);
+        side(rim,5,1,3);side(rim,1,5,1,3);
+        side(mid,1,13,1,5);side(light,0,16,1,2);side(mid,0,14,1,2);
+        side(dark,2,15,2,3);side(light,2,15);side(jewel,1,16,2,2);side(shine,1,16);
+        side(mid,13,1,5);side(light,16,0,2);side(mid,14,0,2);
+        side(dark,15,2,3,2);side(light,15,2);side(jewel,16,1,2,2);side(shine,16,1);
+        if(gold){
+          side(light,10,0,2);side(mid,11,1,3);side(flash,12,2,2);
+          side(mid,1,10,1,3);side(light,0,11);side(flash,2,12);
+          side(jewel,3,3);side(shine,3,2);side(light,6,2);
+          side(rim,14,3,2);side(mid,15,4,2);side(light,16,4,2);
+          side(mid,17,5);side(dark,17,6);
+          side(jewel,17,3);side(shine,17,2);side(flash,17,1);
+        }
+      }else{
+        side(dark,1,1,5,5);side(mid,2,2,4,4);side(rim,3,3,3,3);
+        side(light,2,2,3);side(light,2,2,1,3);side(jewel,3,3,2,2);side(shine,3,3);side(flash,2,2);
+      }
+    }
+    return c;
+  }
