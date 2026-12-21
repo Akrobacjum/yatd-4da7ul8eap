@@ -8,25 +8,19 @@
   }
   // Points, like Balatro: every wound, every scare, every kill and every hero scared away adds to the wave's GROZA (the base,
   // how deadly and scary the dungeon is); at the end the whole Groza is multiplied by CHCIWOŚĆ (the mult, how tempting it is).
-  // The Esencja a wave brings is FOOD. Prototype 1.01 (author's decision): from wave 2 the heart takes its need out of THIS
-  // wave's Esencja first; only the rest goes to your purse. A wave that brings less: the heart eats what it got and a crystal.
-  // Like a Balatro blind, the wave's score is the goal, so you want the heroes to stay in the dungeon, not to throw them out.
-  // 1.11.1 (author: the heart takes the value of its bar, and the bar has to follow how Esencja really comes in): the bar is
-  // half of what a typical wave brings. Fitted to the author's three runs with the 1.10 economy (4 heroes, the greed curve) a
-  // typical wave brings about 73 x 1,257^(wave - 2) (73, 146 in wave 5, 289 in wave 8, 457 in wave 10), so the heart wants
-  // 37 x 1,25^(wave - 2): 37, 72 in wave 5, 141 in wave 8, 221 in wave 10 (1.10: 20 to 119, about a quarter of a wave).
-  // A wave under half of the usual feeds nothing and costs a crystal; the heart's half keeps the purse from piling up.
-  // 1.12: the first run (with the guide) is a real run, so its heart is hungry from wave 2 too
-  // 1.26 "Serce zabiera" (plan 4.2): the hunger is a table (waves 2-10, then x1,2 a wave) times the cards (hungerK, Głodomór) and
-  // the omen, plus what the dungeon adds: +1 for every monster knocked down in the wave before (Odrodzenie), +2 for every Demon
-  // otchłani in the dungeon, a Kredyt krwi owed; minus Spichlerz dusz (at most 40 a run) and a demon's Głód krwi. The guided first
-  // run: waves 2-4 x0,85. In a wave the need is frozen at its start (fl.needNow), so the bar never moves under the player.
+  // The need is frozen at wave start. New runs settle any deficit from the
+  // purse, then end if it is still short. Old saves retain their own table
+  // and break a crystal instead. The tutorial discounts waves 2 through 4.
   const HUNGER_T = [0, 0, 38, 50, 72, 104, 150, 190, 230, 272, 350];
   const CAMPAIGN_NEED = {6:160, 7:210, 8:270, 9:330, 10:390};
+  // Legacy runs and the five-wave demo keep their original guild and hunger.
+  const singleCampaign = () => run?.oneHeart === true && !run.yd?.demo;
+  const SINGLE_NEED = [0, 0, 18, 28, 44, 66, 84, 108, 148, 185, 225];
   function guildCampaign() {
     return !run?.yd?.demo && (run?.yd?.difficulty === 'normal' || run?.yd?.difficulty === 'hard');
   }
   function hungerTab(n) {
+    if (singleCampaign()) return n <= RUN_WAVES ? SINGLE_NEED[n] : SINGLE_NEED[RUN_WAVES] * Math.pow(1.2, n - RUN_WAVES);
     // Keep endless anchored to its previous table, independent of wave ten.
     if (CAMPAIGN_NEED[n] && guildCampaign()) return CAMPAIGN_NEED[n];
     if (n < HUNGER_T.length) return HUNGER_T[n];
@@ -49,12 +43,13 @@
   function hungerParts(n) {
     if (n < 2 || !run || !(S.hungerK > 0)) return null;
     let mul = S.hungerK * ((mods && mods.hungerK) || 1);
+    if (run.oneHeart) mul *= (run.ravenous ? .92 : 1) * (1 + .05 * (run.pactDebt || 0));
     if (run.tutorial && n <= 4) mul *= 0.85;
     if (omenK(n, 'hunger')) mul *= omenK(n, 'hunger');
     const at = o => o && o.w === n ? o.n : 0;
     const p = { table: hungerTab(n), base: Math.round(hungerTab(n) * mul), revive: at(run.revive), demon: (2 - Math.min(1, mods.abyssPact || 0)) * (n >= run.wave ? demonCount() : 0), credit: at(run.credit),
-      granary: Math.min(40, Math.round((run.stacks.granary || 0) * ((mods && mods.granary) || 0))), blood: at(run.bloodHunger) };
-    p.need = Math.max(1, Math.round(hungerTab(n) * mul + p.revive + p.demon + p.credit - p.granary - p.blood));
+      granary: Math.min(40, Math.round((run.stacks.granary || 0) * ((mods && mods.granary) || 0))), blood: at(run.bloodHunger), regrowth: at(run.regrowth) };
+    p.need = Math.max(1, Math.round(hungerTab(n) * mul + p.revive + p.demon + p.credit - p.granary - p.blood - p.regrowth));
     return p;
   }
   const hungerNeed = n => { if (fl && fl.needFor === n && fl.phase !== 'build') return fl.needNow; const p = hungerParts(n); return p ? p.need : 0; };
@@ -193,6 +188,7 @@
     const C = fl && fl.chain; if (!C) return 0;
     fl.chain = null;
     const crown = C.fled && mods.fearCrown > 1 ? mods.fearCrown : 1;
+    if(C.cm>=2)sfx('chain');
     const e = chainValue(C);   // 1.26: the multipliers, Koronacja strachu
     if (crown > 1) { fl.stats.crownPays = (fl.stats.crownPays || 0) + 1; floatTile(fl.heart.x, fl.heart.y, L('Koronacja strachu ×', 'Coronation of Fear ×') + fmt2(crown), '#ffd27a', 13, -1.6); }
     fl.stats.comboPts = (fl.stats.comboPts || 0) + Math.max(0, e - C.prov);
@@ -428,9 +424,9 @@
   // 1.24 Połączone karty (p1: FUSE_GROUP): the deck's mods (recomputeMods and a resumed run)
   function buildMods() {
     const m = freshMods(), fz = new Set(run.fused || []);
-    run.deck.forEach(id => { const u = UPG[id]; if (!u || !u.apply) return; if (fz.has(id) && !u.unique) fuseApply(u, m); else u.apply(m); });
+    run.deck.forEach(id => { const u=UPG[id]; if(u?.apply)ydApplyBound(u,m,fz.has(id)&&!u.unique); });
     // 1.26 Kopista (the card to its right) and Lustro duszy (the first card): a copy of a plain card, not a unique or a copying one
-    run.deck.forEach((id, i) => { const t = id === 'copyist' ? run.deck[i + 1] : id === 'soulmirror' ? run.deck[0] : null, v = t && UPG[t]; if (v && copyOk(v)) v.apply(m); });
+    run.deck.forEach((id, i) => { const t = id === 'copyist' ? run.deck[i + 1] : id === 'soulmirror' ? run.deck[0] : null, v = t && UPG[t]; if (v && copyOk(v)) ydApplyBound(v,m,false); });
     ydApplyMods(m);
     return m;
   }
@@ -516,12 +512,12 @@
     stage = Math.max(1, Math.min(ONB_FULL, stage || (tutorial ? 1 : ONB_FULL)));
     coachHide();   // 1.12 (bug): the guide's card from a run left in the middle stayed on the screen in the next run
     const kit = ydProgress().owned;
-    run = { wave: 1, total: 0, waves: [], crystals: S.crystals, maxCrystals: S.crystals, grozaTotal: 0, greedRep: 1, returners: [], fallen: [], stash: [], freePicks: 0, shop: null, shopOwed: 1, stacks: {}, guild: null, resumed: 0, moleWave: 0, essence: S.essence,
+    run = { wave: 1, total: 0, waves: [], oneHeart:true, crystals: 1, maxCrystals: 1, grozaTotal: 0, greedRep: 1, returners: [], fallen: [], stash: [], freePicks: 0, shop: null, shopOwed: 1, stacks: {}, guild: null, resumed: 0, moleWave: 0, essence: S.essence,
       items: new Map(), layout: null, rumor: { tiles: new Map(), traps: new Map(), loot: new Map(), heart: -1, gold: 0 }, upgrades: [], unlocked: new Set(kit), foundAtStart: kit, stage, onbW: stage < ONB_FULL, onbNews: [],   /* 1.24 (B): a run below the full game opens it wave by wave */
       pendingUpgrades: [], continueUsed: false, startedAt: Date.now(), result: null, reason: '', checkHints: 3, tut: tutorial ? 0 : -1, tutorial: !!tutorial,
       mode: 'check', fires: 0, buildSec: 0, raidSec: 0, best: loadBest(), next: null, lastIncome: 0, afterModals: null, over: false,
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), thrIdx: 0, greedKeep: 0, greedNext: 0, waveDocs: [], won: false, logState: '', waveStart: null, deck: [], deckSize: S.deckSize || DECK_SIZE, freeDigs: 0, lastInterest: 0,
-      crystals0: S.crystals, crystalEv: [], crystalEvW: 0, crystalsSeen: S.crystals, activeSec: 0, sessions: [], playerId: playerIdNow(),
+      crystals0: 1, crystalEv: [], crystalEvW: 0, crystalsSeen: 1, activeSec: 0, sessions: [], playerId: playerIdNow(),
       satiety: 0, heartLv: 0, heartLvMax: 0, heartPicks: [], famLv: {}, heartCards: [], regrowCount: 0, ofiaraW: 0, ofiaraN: 0, revive: null, credit: null, bloodHunger: null, omens: {} };   // 1.26 (4.5, 4.7, 15)   // 1.24 (D): the crystal log (P0-2), the time played (P0-3), who plays (P0-5)
     ydBeginRun();
     mods = buildMods();
@@ -659,7 +655,10 @@
     const need = hungerNeed(run.wave);
     if (list.some(e => e.fog)) return waveName() + L(': ' + list.length + ' bohaterów we mgle wojny. Nie wiesz, kto przyjdzie ani jak są silni. ', ': ' + list.length + ' heroes in the Fog of War. You cannot see who is coming or how strong they are. ') + (need ? L('Serce chce ' + need + ' Esencji z tej fali.', 'The heart wants ' + need + ' Essence from this wave.') : '');   // 1.26
     return waveName() + L(': ' + list.length + ' bohaterów, poziom ', ': ' + list.length + ' heroes, level ') + (lo === hi ? lo : lo + '-' + hi) + '. ' +   // 1.27: the champion and the omen have their own cards above
-      (need ? L('Serce chce ' + need + ' Esencji z tej fali. Gdy fala da mniej, brak weźmie z sakiewki, a gdy i tego zabraknie, pęknie kryształ. ', 'The heart wants ' + need + ' Essence from this wave. If the wave brings less, it takes the rest from your purse, and if that runs out, a crystal breaks. ') : '') +
+      (need ? run.oneHeart
+        ? L('Serce potrzebuje ' + need + ' Esencji. Po fali dobierze brak z sakiewki. Jeśli nadal zabraknie Esencji, przegrasz. ',
+            'The heart needs ' + need + ' Essence. After the wave it takes the rest from your purse. Any remaining shortfall ends the run. ')
+        : L('Serce chce ' + need + ' Esencji z tej fali. Gdy fala da mniej, brak weźmie z sakiewki, a gdy i tego zabraknie, pęknie kryształ. ', 'The heart wants ' + need + ' Essence from this wave. If the wave brings less, it takes the rest from your purse, and if that runs out, a crystal breaks. ') : '') +
       (fl.breach ? (run.layout.breach && run.layout.breach.fresh ? L('Wyłom: gildia przekopała się do Twojego pokoju (czerwony znak) i tędy wpuści tę falę. ', 'Breach: the guild has dug into one of your rooms (red mark) and sends this wave through it. ') : L('Wyłom wciąż jest otwarty: bohaterowie wejdą nim albo drzwiami. ', 'The breach is still open: the heroes pick it or the door. ')) + L('Stuknij wyłom, żeby go załatać (' + BREACH_PATCH + ' Esencji). ', 'Tap the breach to patch it (' + BREACH_PATCH + ' Essence). ') : '') +
       (run.guild ? L('Gildia ', 'The guild ') + run.guild.text + ' ' : '') +
       (rt.traps || rt.rooms ? L('Z plotek znają: ', 'From rumours they know ') + [rt.rooms ? nWord(rt.rooms, 'pokój', 'pokoje', 'pokoi', 'room', 'rooms') : '', rt.traps ? nWord(rt.traps, 'pułapkę', 'pułapki', 'pułapek', 'trap', 'traps') : ''].filter(Boolean).join(L(' i ', ' and ')) + L(' (oczy na mapie).', ' (eye icons on the map).') : L('Nic o Tobie nie wiedzą.', 'They know nothing about you.')) +
@@ -757,7 +756,7 @@
     pre = pre || {};
     const female = pre.nm ? pre.female : Math.random() < 0.4, pool = (female ? NAMES_F : NAMES_M).filter(nm => !used.has(nm[0]));
     const nm = pre.nm || pick(pool.length ? pool : (female ? NAMES_F : NAMES_M)); used.add(nm[0]);
-    const R = levelStats(lvl), T = HEROES[type], bm = boss === 'final' ? 3 : boss ? 1.3 : 1;   // 1.26 (5.2): the champion x1,3 (was x1,7)
+    const R = levelStats(lvl), T = HEROES[type], bm = boss === 'final' ? (singleCampaign() ? 2 : 3) : boss ? 1.3 : 1;
     const opening = (!run?.tutorial && OPENING_STATS[n]) || BASE_STATS;
     // Keep the original value of each wound in the protected first wave.
     // Once hunger starts, a full kill still has to feed the heart as before.
@@ -878,7 +877,9 @@
   const atW = (f, w) => { const a = Math.floor(w), k = w - a; return k > 1e-9 ? f(a) * (1 - k) + f(a + 1) * k : f(a); };   // 1.24: f between two waves
   const hpK0 = m => (1 + (EARLY_HP[m] || 0) * S.earlyHp) * comboHp(m);   // 1.24: the HP bonus up to 1.23
   const earlyHpK = n => Math.max(hpK0(n), atW(hpK0, earlyW(n)));   // 1.24: never below its own (wave 4: the old wave 5 has less bonus)
-  const waveBase = n => atW(waveBase0, earlyW(n));   // 1.24
+  // Ease the guild's level gain (including equipment, detection, evasion and
+  // disarming) instead of trimming HP alone. Keep endless growth from wave 10.
+  const waveBase = n => atW(waveBase0, earlyW(n)) - (singleCampaign() ? .8 * S.scale * clamp(n - 1, 0, RUN_WAVES - 1) : 0);
   const bossOf = n => n % 5 === 0 ? (n % 10 === 0 ? 'final' : 'champion') : null;
   const waveName = (n = run.wave) => L('Fala ', 'Wave ') + n + (run.yd?.demo ? '/5' : n <= RUN_WAVES ? '/' + RUN_WAVES : '');
   // Each wave is new people: the first ones are rookies, then they keep getting better. Every 5th wave a boss leads them.
@@ -930,7 +931,7 @@
       r.used = n;
     });
     const boss = bossOf(n);
-    if (boss) list[0] = makeHero(list[0].type, Math.round(base + hl) + (boss === 'final' ? 5 : 0), n, used, boss);   // 1.26 (5.2): the champion +0 levels (was +2)
+    if (boss) list[0] = makeHero(list[0].type, Math.max(1,Math.round(base + hl) + (boss === 'final' ? (singleCampaign() ? 3 : 5) : 0)), n, used, boss);
     // amulets / charms: only the specialists carry them at first, everybody from wave 6
     if (g && (g.kind === 'fear' || g.kind === 'kill')) list.forEach(e => {
       if (!(n >= 6 || e.type === { fear: 'priest', kill: 'warrior' }[g.kind]) || e.inv.length >= 3 + Math.floor(e.lvl / 3)) return;
@@ -1011,6 +1012,7 @@
     { const o = OMENS[run.omens && run.omens[run.wave]]; if (o) { floatTile(fl.ent.x, fl.ent.y, 'Omen: ' + o.name, '#d9b8ff', 16, -1.6); setHint('Omen: ' + o.name + '. ' + o.text); } }   // 1.26 (15)   // 1.26 Pełna paleta, Minimalista, Krwawa łaźnia
     fl.phase = 'raid'; fl.time = 0; fl.patT = 0; fl.exitMap = null; fl.exitMapT = 0; fl.spawnTimer = 0; fl.gateOpen = false; fl.threatDirty = true; fl.bRooms = computeBRooms(); fl.bSaid = new Set(); fl.quietT = 0; fl.autoFFTime = 0;
     fl.queue = run.next.slice();
+    sfx('march');
     { const ty = new Set(); fl.items.forEach(it => { if (ACTIVE[it.type] && DMG_OF[it.type]) ty.add(DMG_OF[it.type]); }); fl.arsenal4 = ty.size >= 4; }   // Pełen arsenał (1.26: 4 of the 5 types)
     fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && mods.warden && roomOf(m.x, m.y) === fl.heart.room) m.hp = Math.round(m.hp * (1 + mods.warden)); });   // 1.26 Strażnik
     if (run.returners) run.returners = run.returners.filter(r => r.used !== run.wave);   // the returners of this wave are in
@@ -1215,11 +1217,15 @@
     if (h.nemesis) { fl.stats.nemesisOut = (fl.stats.nemesisOut || 0) + 1; if (h.crystal) fl.stats.nemesisCrystal = (fl.stats.nemesisCrystal || 0) + 1; tl('no', h.id, h.crystal ? 1 : 0); }   // 1.23: he got away (he comes back)
     const P = fl.party;
     if (h.crystal) {
-      if (mods.secondHeart && !run.secondHeartUsed) {   // 1.26.1 Drugie serce: once a run the crystal comes back
+      if (!run.oneHeart && mods.secondHeart && !run.secondHeartUsed) {   // 1.26.1 Drugie serce: once a run the crystal comes back
         run.secondHeartUsed = true; h.crystal = false; h.carriedOut = false; if (P.carrierId === h.id) P.carrierId = -1; fl.stats.secondHeart = 1;
         floatTile(fl.heart.x, fl.heart.y, L('Drugie serce: kryształ wraca!', 'Second Heart: crystal back!'), '#ffd27a', 16, -1.4); burst(fl.heart.x + 0.5, fl.heart.y + 0.5, '#ffd27a', 16); tl('cx2', h.id);
       } else {
       const c0 = run.crystals; h.crystal = false; h.carriedOut = true; fl.crystalLost = true; run.crystals = Math.max(0, run.crystals - 1); fl.stats.crystalLost++;
+      if(run.oneHeart){
+        run.defeatCause='theft';
+        fl.check=null;fl.ending=.75;
+      }
       crystalEv(run.crystals - c0, 'stolen', h.type + ' ' + h.lvl);   // 1.24 (D, P0-2)
       floatTile(fl.ent.x, fl.ent.y, L('Kryształ stracony!', 'Crystal lost!'), '#ff6b6b', 18, -0.6); shake = Math.max(shake, 0.3); tl('cx', h.id); buzz([90, 60, 90]);
       if (P.carrierId === h.id) P.carrierId = -1;
@@ -1237,6 +1243,7 @@
     } else { fl.stats.left++; tl('ex', h.id); }
     if (h.loot) run.rumor.gold += 0.05 * h.loot + 0.02 * (h.gold || 0);   // gold carried out of the dungeon makes the next wave greedier
     fl.anyOut = true;
+    if(run.oneHeart && h.carriedOut && run.defeatCause==='theft')ydSaveRaid();
   }
   function finishWave() {
     if (fl.phase !== 'raid') return;
@@ -1289,9 +1296,10 @@
     feedHeart();
     if (mods.pantry && fl.hunger && (fl.stats.sat_tithe || 0) >= 0.5 * fl.hunger.need) { run.stacks.pantry = Math.min(5 * mods.pantry, (run.stacks.pantry || 0) + 1); fl.stats.pantryUp = 1; }   // 1.26 Spiżarnia: +2 income for good (at most +10)
     run.lastBreathW = mods.lastBreath && fl.hunger && fl.essence <= 0.5 ? run.wave + 1 : 0;   // 1.26 Ostatni oddech
-    if (mods.risingLegend) run.stacks.risinglegend = fl.crystalLost || (fl.hunger && fl.hunger.ate) ? 0 : (run.stacks.risinglegend || 0) + 1;   // 1.26 Rosnąca legenda
-    if (run.wave === RUN_WAVES && run.crystals > 0 && !run.won) { run.won = true; fl.victory = true; }   // the prophecy hero is beaten (and the heart fed): the run is won
+    if (mods.risingLegend) run.stacks.risinglegend = fl.crystalLost || (fl.hunger && (fl.hunger.ate||fl.hunger.starved)) ? 0 : (run.stacks.risinglegend || 0) + 1;   // 1.26 Rosnąca legenda
+    if (run.wave === RUN_WAVES && !ydDefeated() && !run.won) { run.won = true; fl.victory = true; }   // the prophecy hero is beaten (and the heart fed): the run is won
     run.grozaTotal = (run.grozaTotal || 0) + fl.base; run.greedRep = fl.greed;   // what the guild hears: how deadly, how rich
+    if(!ydDefeated()){
     checkThresholds(run.total + fl.score);
     run.pendingUpgrades.push({ r: bossOf(run.wave) ? 3 : 1, src: bossOf(run.wave) ? 'boss' : 'wave', wave: run.wave });   // every wave held back earns a buff
     run.lastInterest = Math.min(Math.floor(fl.essence * mods.usurer), 10 * Math.round(mods.usurer / 0.15));   // Lichwiarz: interest on what you did not spend (at most 10 a copy; 1.26: 12 -> 10, after the heart took its share)
@@ -1300,6 +1308,10 @@
     { const o = OMENS[run.omens && run.omens[run.wave]]; if (o && o.free) { run.freePicks = (run.freePicks || 0) + o.free; fl.stats.omenFree = o.free; } if (o && o.satiety) { satietyAdd(o.satiety, 'omen'); fl.stats.omenSat = o.satiety; } }   // 1.26 (15): the omen's reward
     run.essence = fl.essence + income;   // Prototype 1.01: no purse limit
     fl.essence = run.essence;
+    }else{
+      run.essence=fl.essence;run.lastInterest=run.lastIncome=0;
+      run.pendingUpgrades=[];run.next=null;run.nextFor=null;
+    }
     { const got = fl.heroes.some(h => h.fled && !h.dead); (fl.secretFound || new Set()).forEach(k => { const e = run.layout.edges.get(k); if (e && e.secret && got) e.secretKnown = true; }); }   // 1.26.1: one who got out tells of it
     collectReturners();
     recordWave(rr, rt);
@@ -1307,18 +1319,17 @@
     if (run.total > run.best) { run.best = run.total; saveBest(run.best); }
     // 1.05: the next party is known right away: the wave summary shows who comes (classes, skills, gear, what the tavern knows)
     ydHeldWave();ydAwards();
-    if (!run.demoDone) onbAdvance(run.wave + 1);   // 1.24 (B): the guided run opens the next stage before the next party is made
-    if (run.crystals > 0 && !run.demoDone) { run.next = makeWave(run.wave + 1); run.nextFor = run.wave + 1; }
+    if (!ydDefeated() && !run.demoDone) onbAdvance(run.wave + 1);   // 1.24 (B): the guided run opens the next stage before the next party is made
+    if (!ydDefeated() && !run.demoDone) { run.next = makeWave(run.wave + 1); run.nextFor = run.wave + 1; }
     logWave(false);
     // saveRun refuses an in-flight build snapshot. Commit the new phase first,
     // including losses, so killing the app here cannot roll a finished raid back.
     fl.phase = 'summary';
+    sfx(run.starved?'hungry':ydDefeated()?'loss':run.won?'win':'held');
     saveRun('summary');
     updateAction();
     queueModal({ type: 'wave', rr, rt, out });   // 1.05: one screen (the reckoning is part of it)
   }
-  // Głód serca: the wave's score feeds the heart. Short: the reserve pays first, then a crystal. Surplus: the reserve
-  // (at most 2 needs); a full reserve grows a lost crystal back.
   function collectReturners() {
     if (stageOf() < 4) return;   // 1.12: the returners come with the full game
     run.returners = run.returners || [];
@@ -1344,6 +1355,7 @@
   }
   // Prototype 1.01: the heart has been eating its share of this wave's Esencja all along (essIn). When the wave ends it is
   // either fed, or it eats what it got and a crystal. Crystals do not grow back by themselves (1.05: and cannot be bought; a card may give one).
+  // Old saves only. New games check the purse and end on an unpaid shortfall.
   // 1.26 "Serce zabiera" (4.4): a wave that did not feed the heart: it takes what is missing from your purse (what is left from
   // earlier waves). Only when the purse cannot cover it does a crystal crack, and the heart eats the rest of the purse. Kamienne serce:
   // 75% of what is missing is enough; Kredyt krwi (once a run): the rest x2 goes onto the next wave's hunger instead of a crystal.
@@ -1363,10 +1375,21 @@
       floatTile(fl.heart.x, fl.heart.y, L('Serce zabrało ' + fmtE(pay) + ' z sakiewki', 'Heart took ' + fmtE(pay) + ' from purse'), '#ff9aa4', 16, -1.2);
       return;
     }
-    if (mods.bloodCredit && !run.creditUsed) {   // Kredyt krwi
+    if (!run.oneHeart && mods.bloodCredit && !run.creditUsed) {   // Kredyt krwi
       run.creditUsed = true; run.credit = { w: run.wave + 1, n: Math.round((want - pay) * 2) }; h.fed = true; h.credit = run.credit.n; tl('hg', 'credit', run.credit.n);
       floatTile(fl.heart.x, fl.heart.y, L('Kredyt krwi: +' + run.credit.n + ' głodu', 'Blood Credit: +' + run.credit.n + ' Hunger'), '#ff9aa4', 15, -1.2);
       return;
+    }
+    if(run.oneHeart){
+      // Hunger never removes a crystal. A failed payment is terminal on its own,
+      // including on a boss wave and after resuming from the summary.
+      h.shortfall=Math.ceil((want-pay)*100-1e-7)/100;
+      h.bankrupt=h.starved=run.starved=true;
+      run.defeatCause='hunger';
+      fl.stats.starved=1;
+      tl('hg','starved',h.shortfall);
+      floatTile(fl.heart.x,fl.heart.y,L('Serce zgasło','Heart starved'),'#ff6b6b',18,-1.2);
+      buzz([90,60,90]);return;
     }
     const c0 = run.crystals; run.crystals = Math.max(0, run.crystals - 1); h.ate = true; h.bankrupt = true; h.lostPurse = Math.round(fl.essence); fl.essence = 0;
     fl.stats.hungerAte = 1; tl('hg', 'ate', Math.round(want - pay));
@@ -1419,8 +1442,8 @@
     // 1.05: checks per minute of real play (game time when the device did not report, e.g. in tests) and the share frozen by checks
     const realMin = (ps && ps.realSec > 5 ? ps.realSec : fl.time) / 60;
     for (const k in fl.byType) { const r = roundStats(fl.byType[k]); if (r.placed || r.fires || r.dmg || r.passiveDmg || r.fear) items[k] = r; }
-    run.waves.push({ wave: run.wave, score: Math.round(fl.score), time: Math.round(fl.time), buildSec: fl.buildSec || 0, crystalLost: fl.crystalLost,
-      heroes: fl.heroes.map(h => ({ type: h.type, lvl: h.lvl, boss: h.boss, rank: h.rank, trait: h.trait, out: h.dead ? 'dead' : h.fleeing ? 'scared' : h.crystal ? 'crystal' : 'left', fear: Math.round(h.fear), hp: Math.round(h.hp) })),
+    run.waves.push({ wave: run.wave, defeatCause:run.defeatCause||null, score: Math.round(fl.score), time: Math.round(fl.time), buildSec: fl.buildSec || 0, crystalLost: fl.crystalLost,
+      heroes: fl.heroes.map(h => ({ type: h.type, lvl: h.lvl, boss: h.boss, rank: h.rank, trait: h.trait, out: h.dead ? 'dead' : h.fleeing ? 'scared' : h.carriedOut || h.crystal ? 'crystal' : 'left', fear: Math.round(h.fear), hp: Math.round(h.hp) })),
       hunger: fl.hunger || null, groza: Math.round(fl.base), grozaTotal: Math.round(run.grozaTotal || 0), greedRep: Math.round((run.greedRep || 1) * 100) / 100, guild: run.guild ? run.guild.kind : null,
       autoFF: Math.round(fl.autoFFTime || 0), crystals: run.crystals, greed: Math.round(fl.greed * 100) / 100, rumorRooms: rr, rumorTraps: rt, rooms: run.layout.cells.size,
       essence: Math.round(fl.essence), stats: roundStats(fl.stats), items, partial: !!partial, perf: ps, errors: PERF.errs.length ? PERF.errs.splice(0) : undefined,
@@ -1431,12 +1454,13 @@
   }
   // after the wave summary: game over, or upgrades and the next build phase
   function afterSummary() {
-    if (run.crystals <= 0) { queueModal({ type: 'over' }); return; }
+    if (ydDefeated()) { if(!fl.hunger)fl.hunger=run.waves.at(-1)?.hunger||null;queueModal({ type: 'over' }); return; }
     if (ydDemoEnd()) return;
     if (run.wave === RUN_WAVES && run.won && !run.victoryDone) { queueModal({ type: 'victory' }); return; }   // after a reload at the final summary: win or play on
     proceedToBuild();
   }
   function proceedToBuild() {
+    if(ydDefeated())return;
     if (ydDemoEnd()) return;   // also covers a continue after losing wave five
     // v14: the cards earned (wave held, points thresholds, boss) become free picks in the shop, a screen of its own after every wave
     const picks = run.pendingUpgrades.splice(0);
@@ -1664,7 +1688,7 @@
   const GUILD_DRILL = { repeatSeconds: 5, disruptionSeconds: 3, stamina: 6, extraBlock: .20 };
   function guildGuardPower(wave = run.wave) {
     if (wave < 8 || wave > RUN_WAVES || !guildCampaign()) return 0;
-    return .1 * (wave - 7);
+    return (singleCampaign() ? .06 : .1) * (wave - 7);
   }
   function guildTrapGuard(h, type) {
     const reduction = guildGuardPower();
@@ -1696,10 +1720,13 @@
     }
     return 1 - reduction;
   }
+  // Each handoff starts a fresh three-second ramp. No passive HP drain.
+  const crystalBurden = h => h.crystal && singleCampaign() ? clamp((fl.time - (h.crystalAt ?? fl.time)) / 3, 0, 1) : 0;
   function damageRaw(h, amt, src, comboMult, struck) {
     if (fl.firing) markOuch(h, fl.firing);
     const kind = srcKind(src);
     comboMult = comboMult || 1; amt *= comboMult;   // 1.12: a combo makes the wounds hit harder too
+    if (h.crystal && (kind === 'trap' || kind === 'monster')) amt *= 1 + .25 * crystalBurden(h);
     const tkey = kind === 'trap' && src.type ? src.type : null;
     if (kind === 'monster' && guildGuardPower()) {
       h.lastDrill = null;
@@ -1729,6 +1756,7 @@
     if (dtp) { const tk = typeMult(h, dtp); amt *= tk; if (tk !== 1) revealPhys(h, dtp, tk); }
     if (dtp === 'pierce' && mods.tarSulfur && fl.time < (h.oilUntil || -1)) amt *= 1 + mods.tarSulfur;   // 1.26 Smoła i siarka
     if (dtp === 'shock') { const ar = gearR(h, 'armor'); if (ar) amt *= 1 + 0.05 * ar; }   // 1.26 (7.3): armour draws the lightning
+    if (dtp === 'blunt' && amt > 0 && fl.firing && kind === 'trap' && fl.phase === 'raid') amt = ydBluntHit(h, amt);
     if (dtp === 'fire' || dtp === 'shock') { amt = reactHit(h, amt, dtp, kind, src, struck); if (h.dead) return; }   // 1.26: Pożar, Detonacja, Porażenie
     const attr = tkey || (kind === 'monster' ? src.type : kind === 'burn' ? (h.burnBy || 'fire') : kind === 'loot' ? 'loot' : null);
     const real = Math.min(h.hp + h.shield, amt);
@@ -1749,6 +1777,7 @@
     if (kind === 'trap') fl.party.morale = Math.max(0.15, fl.party.morale - 0.03);
     if (kind === 'trap' && real > 0 && src && src.x !== undefined) { const hm = fl.party.hurt || (fl.party.hurt = new Map()); (hm.get(src) || hm.set(src, new Set()).get(src)).add(h.id); }   // 1.22: who a trap hurt this wave (notThisWay)
     if (h.hp <= 0) { h.hp = 0; h.dead = true; h.killer = kind === 'monster' ? src : (src && MONSTERS[src.type] && fl.firing && fl.firing.type === src.type ? fl.firing : null); kill(h, kind, attr); return; }   // 1.26: a monster's ability (a check) is its kill too   // 1.21: killer
+    if (tkey && real > 0 && src.ydCoat) ydCoatedHit(src, h);
     bondHurt(h, real, kind, src);   // 1.21
     if (h.nemesis && !h.nemRaged && h.hp < 0.3 * h.max) nemesisRage(h);   // 1.23: badly hurt, he will not run this time
     if (kind === 'trap' && real >= 0.25 * h.max && fl.time - (fl.party.lastSay.friendHit || -99) > 5) {   // 1.05: a friend sees it and reacts
@@ -1822,6 +1851,7 @@
     if (h.dead || h.fled || amt <= 0) return;
     if (fl.firing && (TRAPS[fl.firing.type] || SCARE[fl.firing.type])) markOuch(h, fl.firing);   // 1.13: a scare that went off here too
     const raw = amt;
+    if (h.crystal && attr && ACTIVE[attr]) amt *= 1 + .5 * crystalBurden(h);
     amt *= mods.fearMult * fearResist(h, attr) * (1 + 0.03 * (run.stacks.chronicle || 0) * mods.chronicle) * (isRt(h.room, 'fog') ? 1.15 : isRt(h.room, 'hush') ? 1.1 : 1);   // Mgła: +15%, 1.10 Głusza: +20% (1.27.4: +10%); Głusza: +20%
     if (inB('altar', h.room)) amt *= 1.1; if (inB('howl', h.room)) amt *= 1.1;   // 1.26 (6.4): Ołtarz and Kamień wyjec: +10% fear in their room
     if (raging(h)) amt *= 0.5;   // 1.05: fury dulls fear
@@ -1846,6 +1876,7 @@
     if (h.trait === 'hothead' && h.hotW !== run.wave && before < pk * lim && h.fear >= pk * lim && !h.fleeing && !h.crystal && startRage(h, 'panic')) { h.hotW = run.wave; h.fear = Math.max(0, h.fear - 0.25 * lim); fl.stats.rageNoPanic = (fl.stats.rageNoPanic || 0) + 1; return; }   // 1.26 Zapaleniec: once a wave fury instead of panic
     if (h.type === 'barbarian' && before < pk * lim && h.fear >= pk * lim && !h.fleeing && !h.crystal && fl.time > h.rageCd && startRage(h, 'panic')) { h.fear = Math.max(0, h.fear - 0.25 * lim); fl.stats.rageNoPanic = (fl.stats.rageNoPanic || 0) + 1; return; }
     if (before < pk * lim && h.fear >= pk * lim && !h.fleeing && !h.crystal && fl.time > h.panicUntil && !nemHold(h)) {   // 1.23: not a Nemezis above 15% HP
+      sfx('panic');
       h.panicUntil = fl.time + 2 + Math.random() * 2; h.needPlan = true; fl.stats.panics++; say(h, pick(SAY.panic), 3, 1.8, 'loud');
     }
     if (h.fear >= lim && h.crystal && !caged(h) && !nemHold(h)) dropCrystal(h);   // 1.23: nemHold   // v14.1: terror beats greed: the carrier throws the crystal away and runs
@@ -1899,6 +1930,7 @@
   }
   // The carrier loses the crystal (killed, or down a bottomless well): it rolls back to the heart and the others decide what now.
   function crystalReturns(h) {
+    sfx('saved');
     ydSendCrystal(h, null);
     const P = fl.party;
     h.crystal = false; P.carrierId = -1; fl.stats.crystalSaved++; tl('cs', h.id); crystalEv(0, 'saved', h.type);   // 1.24 (D, P0-2)
@@ -1917,7 +1949,8 @@
     const p = heroPos(h);
     h.acc = 0; h.foe = null; h.bubble = null; h.outR = realNow; h.outKind = 'dead';   // 1.09: he tips over
     if (h.bet) betEnd(h, true);   // 1.21: a bet he did not live through
-    fl.stats.kills++; buzz(14);
+    fl.stats.kills++; buzz(14); sfx('fall');
+    if(run.oneHeart && mods.bloodCredit)gainEssence(null,1,'bloodIncome');
     if (kind === 'heart') fl.stats.killsHeart++; else if (kind === 'monster') fl.stats.killsMon++; else fl.stats.killsTrap++;
     if (attr) bt(attr).kills++;
     burst(p.x, p.y, '#d8434f', 16);
@@ -2211,6 +2244,7 @@
     greedOrbs(it.x, it.y, addGreed(kg[1] * mods.greedMult * mods.pickGreed / (1 + 0.15 * fl.stats.loot))); tl('lp', h.id, r, kind);
     if (!it.dropped) { const keep = 0.5 * kg[0] * mods.greedMult / (1 + 0.5 * run.greedKeep); run.greedKeep += keep; fl.stats.greedKept = (fl.stats.greedKept || 0) + keep; }   // part of its pull stays for good
     const pts = addPts(GZ.loot * r * depthMult(roomOf(it.x, it.y)), 'lootPts', h); fl.stats.loot++;
+    sfx(r>1?'treasure':'coin');
     floatTile(it.x, it.y, '+' + fmtE(pts) + L(' łup', ' loot'), '#ff7a86', 16);
     sawAdd(h, itemTags(it));
     if (kind === 'gold') { const n = Math.max(1, it.gold || 1); h.gold += n; fl.stats.goldPicked += n; sayNow(['gold'], () => say(h, pick(h.gold >= 3 ? SAY.goldHeavy : SAY.gold), 2)); }

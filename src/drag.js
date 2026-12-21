@@ -6,6 +6,8 @@
     const {card,m,hk,rerender}=ctx,{k,i}=pick;
     const owned=k==='d'||k==='s',rune=k==='r',gift=k==='h';
     const id=rune?run.shop.rune:(k==='d'?run.deck:k==='s'?run.stash:gift?hk.ids:run.shop.ids)[i];
+    const binding=rune?'rune:'+id:id;
+    ydFoil(b,binding);
     const u=rune?null:UPG[id],f=rune?FAMILIES[id]:null;
     const name=rune?L('Runa · ','Rune · ')+f.name:cardName(id);
     const slots=()=>card.querySelector('.deckp .slots');
@@ -21,7 +23,7 @@
       if(rune){
         const level=run.famLv[id]||0;
         badge.textContent=L('Runa rodu ','Family rune ')+level+' → '+(level+1)+' · '+runePrice(level)+L(' Esencji',' Essence');
-        text.textContent=id==='treasure'?L('Łup podbija chciwość o 8% mocniej.', 'Loot raises greed 8% more.'):L('Rodzina zyskuje 8% mocy i 4% krótsze odnowienie.', 'Family gains 8% power and 4% faster cooldowns.');
+        text.textContent=ydRuneBindingText(id);
         const group=f.items.filter(t=>ITEMS[t]&&onbOk(t)).map(t=>ITEMS[t].name);
         text.append(el('em','',group.join(', ')),el('em','',L('Od razu, bez miejsca w talii.','Instant. Uses no deck slot.')));
       }else{
@@ -36,6 +38,7 @@
           if(!gift&&!run.freePicks&&fl.essence<priceOf(u))text.append(el('em','caution',L('Za mało Esencji','Not enough Essence')));
         }
       }
+      ydBindingTip(text,binding);
       pop.append(badge,el('b','',name),text);
       document.body.append(pop);
       return pop;
@@ -112,6 +115,7 @@
         ghost.style.width=w+'px';ghost.style.height=h+'px';
         const img=rune?b.querySelector('img')?.cloneNode():ART.cardImg(id,false,true);
         if(img)ghost.append(img);
+        ydFoil(ghost,binding);
         ghost.append(el('b','',name));document.body.append(ghost);follow(performance.now());
       }
       function mark(next,slot){

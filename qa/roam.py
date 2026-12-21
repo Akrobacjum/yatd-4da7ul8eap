@@ -55,6 +55,54 @@ window.testRoam=()=>{
   for(const pose of ['sleep','eat','talk','sit','cheer','repair','walk','run'])assert(poses.has(pose),'missing '+pose);
   run(plan.paths.length*24+1,never,100,100);
   assert([...world.children].every(n=>n.style.display==='none'),'stale sprites');
+  // Track delivery records in the test build only, before camera culling.
+  const stations=['kitchen','tavern','games','sports','lounge'];
+  const expected=['stew','ale','die','ball','book'];
+  const work=['steel','green','lairs','hoard'];
+  const exercise=(shape,staff,permits,duration)=>{
+    const tracking=new Map(),moving=new Set(),received=new Set(),owners=new Set(),through=new Set();
+    let maxHop=0;
+    window.inspectDuty=(who,p,task,t)=>{
+      owners.add(who.id);
+      if(task.item&&task.travel)moving.add(task.item);
+      if(task.item&&p.bridge)through.add(task.item);
+      if(task.shared===1&&who.seat>0&&task.item){
+        assert(!p.room.site,'delivery to closed room');
+        received.add(task.item);
+      }
+      const prev=tracking.get(who.seed);
+      if(prev)maxHop=Math.max(maxHop,Math.hypot(p.x-prev.x,p.y-prev.y));
+      tracking.set(who.seed,p);
+    };
+    const go=ydOfficeRoam(world,ydOfficePlan(shape),staff,permits);
+    for(let i=0;i<duration*10;i++)go(i*.1,all,10000,10000);
+    assert(maxHop<25,'delivery teleport '+maxHop);
+    for(const species of owners)assert(staff.has(species),'missing specialist permit');
+    for(let i=0;i<stations.length;i++){
+      const allowed=permits.includes(stations[i]);
+      assert(moving.has(expected[i])===allowed,'wrong item '+stations[i]);
+      assert(through.has(expected[i])===allowed,'bridge missing '+stations[i]);
+      assert(received.has(expected[i])===allowed,'handoff missing '+stations[i]);
+    }
+    assert(world.childElementCount===count,'extra workers');
+    window.inspectDuty=null;
+  };
+  for(const s of [0,2])exercise(s,full,[...work,...stations],92);
+  for(const name of stations)exercise(2,new Set(['goblin']),[...work,name],60);
+  exercise(2,full,work,15);
+  // Return at the same clock time in the middle of sharing a bowl.
+  const single=new Set(['goblin']);
+  const snap=(shape,hidden)=>{
+    const go=ydOfficeRoam(world,ydOfficePlan(shape),single,[...work,...stations]);
+    if(hidden)go(8.35,never,100,100);
+    let at='';
+    window.inspectDuty=(who,p,task)=>{
+      if(task.item==='stew')at=[p.room?.theme,who.seat,task.shared,task.pose].join(':');
+    };
+    go(17.2,all,10000,10000);window.inspectDuty=null;
+    return at;
+  };
+  assert(snap(0,true)==='games:1:1:eat'&&snap(2,false)===snap(0,true),'activity on return');
   run=ydOfficeRoam(world,plan,new Set());
   assert(!world.childElementCount,'no permits');
   ydActor=original;UI.calmTitle=calm;
@@ -65,6 +113,11 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
     path=Path(td)/'test.html'
     game=(ROOT/'index.html').read_text(encoding='utf-8')
     assert HOOK in game
+    marker='const p=member.legs[idx](elapsed-pauseFor);'
+    assert game.count(marker)==1
+    game=game.replace(marker,marker+"""
+      if(member.duty&&window.inspectDuty)window.inspectDuty(member,p,routine(member,p,phase,idx),t);
+    """)
     path.write_text(game.replace(HOOK,CHECK+HOOK),encoding='utf-8')
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
     page=browser.new_page(locale='pl-PL')

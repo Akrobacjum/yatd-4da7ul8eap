@@ -219,3 +219,25 @@
   #card.ws .ws-forecast { padding-inline:3% }
   #card.ws .ws-history { gap:3px }
 }
+
+/* The carried crystal must remain distinguishable after the alarm fades. */
+#app .hud-row #h-cry[data-state="carried"] { color:#ffcb78;text-shadow:0 0 8px #f57136a6 }
+#app .hud-row #h-cry[data-state="lost"] { color:#b79c9e;text-shadow:none }
+#overlay #card:has(>.yd-defeat) {
+  zoom:1;width:min(470px,100%);gap:clamp(10px,2.4vmin,16px);padding:clamp(10px,3.8vmin,20px);
+  background:radial-gradient(ellipse at 18% 0%,#6e333b5e,transparent 58%),linear-gradient(115deg,#16191ff0,#0a0c12e8),var(--grain);
+  border:1px solid #8e765a;box-shadow:inset 0 0 0 2px #0e0e13,inset 0 0 0 3px #8f73482e,0 6px 40px #000b;
+}
+#card .yd-defeat { display:grid;grid-template-columns:clamp(64px,21vmin,100px) minmax(0,1fr);align-items:center;gap:clamp(10px,3.5vmin,20px) }
+#card .yd-defeat>:first-child { width:100%;height:auto;max-height:115px;object-fit:contain;image-rendering:pixelated }
+#card .yd-defeat h2 { font-size:clamp(25px,6.6vmin,35px);margin:3px 0;color:#ffa699 }
+#card .yd-defeat .sub { font-size:12px;letter-spacing:.04em;color:#d9cabb }
+#card .yd-defeat-tip { background:#211e23ba;border-block:1px solid #655142;padding:clamp(8px,2.5vmin,13px) }
+#card .yd-defeat-tip b { color:#e6c692;font:700 clamp(16px,4vmin,20px)/1.1 var(--font-display) }
+#card :is(.yd-defeat,.yd-defeat-tip) p { font:500 clamp(14px,3.6vmin,17px)/1.32 var(--font-body);color:#f7ecd9 }
+@media (max-height:365px) {
+  #overlay #card:has(>.yd-defeat) { gap:8px;padding:10px;width:min(525px,100%) }
+  #card .yd-defeat>:first-child { max-height:72px }
+  #card .yd-defeat-tip { padding:5px 8px }
+  #card .yd-defeat-tip b { font-size:15px }
+}

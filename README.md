@@ -1,4 +1,4 @@
-# You Are the Dungeon 1.33.0 Preview
+# You Are the Dungeon 1.34.0 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -35,6 +35,8 @@ Wymagany jest Python 3. Z katalogu głównego uruchom jedno z poleceń.
 | Polecenie | Wynik |
 |---|---|
 | `python build.py` | `index.html`, samodzielna gra offline |
+| `python build.py --pack-archive` | `index.html` z archiwum do testów offline Android i Windows |
+| `python build.py --web --no-archive` | `web.html` bez eksperymentalnej zakładki i jej kodu |
 | `python build.py --demo` | `demo.html`, pięć fal i osobny zapis |
 | `python build.py --web` | `web.html` z manifestem oraz rejestracją service workera |
 
@@ -71,13 +73,39 @@ Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruch
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
 
+## Edycja 1.34
+
+W nowej wyprawie bronisz jednego kryształu. Pierwsza fala daje czas na poznanie lochu. Od drugiej bohaterowie mogą wynieść kryształ. Pierwsze wyrwanie w każdej fali uruchamia alarm na 6 s i skraca o połowę pozostałą odnowę aktywnych pułapek podłogowych. Samo podniesienie jeszcze niczego nie rozstrzyga. Po wyniesieniu kryształu wyprawa się kończy.
+
+Głód rozlicza się po fali. Serce pobiera najpierw Esencję zdobywaną w walce, a brak z sakiewki. Jeśli nadal czegoś brakuje, przegrywasz nawet w finale. Kryształ jest wtedy cały. Głód w falach 2 do 10 przed modyfikatorami wynosi kolejno 18, 28, 44, 66, 84, 108, 148, 185 i 225. Starsze wyprawy zachowują poprzednie zasady. Żarłoczne serce, Pakt, Odrost, Drugie serce i Kredyt krwi mają w nowych grach zmienione działanie.
+
+W biurze Rozwój jest w lewym dolnym rogu mapy. Odległość zmienisz gestem dwóch palców lub kółkiem myszy. W Rozbudowie otwórz Pułapki, aby odwiedzić Kuźnię, albo Łupy, aby skorzystać z usług Jubilera. Potwory przenoszą między wybudowanymi salami posiłki, napoje, gry i przedmioty.
+
+| Zakup | Korony | Działanie od kolejnej wyprawy |
+|---|---|---|
+| Sala załogi | 45, 55, 70, 90 lub 110 | +0,6% mocy potworów za każdą, do 3% |
+| Kuźnia | 50, 95, 150 | +0,75% mocy pułapek za poziom |
+| Jubiler | 40, 80, 130 | +1% Chciwości z łupów za poziom |
+| Album w Skarbcu | 80, 140, 220 | +0,5% do efektów kart i run za poziom |
+| Złota oprawa | 20 | +2% do efektu wybranej, odkrytej karty lub runy |
+
+Oprawa z pełnym albumem zwiększa o 3,5% wartość bonusu samej karty. Karty z niepodzielnymi efektami lub ograniczeniami dają przy zdobyciu 0,2 Esencji za poziom albumu i 0,8 za ramkę. Nowe zakupy nie zmieniają wznowionej wyprawy. W każdej kategorii albumu zwykłe, rzadkie i legendarne karty mają stałe miejsca także przed odkryciem.
+
+Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a goblin może pokryć pułapkę jadem lub żarem. Nowe reakcje to Jad w ranie, Dysonans, Roztrzask i Rozprysk. W tłoku pierwszeństwo mają paski bohaterów, nosiciel i pilne kwestie.
+
+Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
+
+W Ustawieniach wersji testowej Archiwum gry zawiera 88 wcześniejszych wydań, od v1 do 1.33.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+
+Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
+
 ## Edycja 1.33
 
 - Na mapie biura jest 25 pomieszczeń i 24 przejścia. Sale działają od otwarcia biura według wspólnego zegara. Poza kadrem gra pomija rysowanie. W trybie ograniczenia ruchu widok jest spokojny.
-- Przycisk Rozbudowa prowadzi do placów budowy. Załoga może dostać kuchnię (45 koron), świetlicę (55), salę gier (70), salę treningową (90) i Bar pod Toporem (110). Te sale mają animacje i nie poprawiają statystyk obrony.
+- Przycisk Rozbudowa prowadzi do placów budowy. Załoga może dostać kuchnię (45 koron), świetlicę (55), salę gier (70), salę treningową (90) i Bar pod Toporem (110). Od 1.34 poprawiają też moc potworów.
 - Zaczynasz z sześcioma salami projektów, gabinetem i albumem. Kolejnych 12 sal badawczych kosztuje 350 koron. Badanie wymaga własnej sali oraz poprzedniego węzła tam, gdzie wskazuje go linia. Drzewko prowadzi do brakującej sali. Posiadane projekty automatycznie otwierają swoje pomieszczenia przy wczytaniu starego profilu.
 - Ceny projektów wzrosły zależnie od głębokości do 2–3,5 razy dawnej ceny. Łącznie 2738 koron za 82 zakupy w drzewach, 3088 z salami badawczymi lub 3458 z całym zapleczem. Dotychczasowe saldo i odblokowania zostają.
-- W Skarbcu znajdziesz Kolekcję kart. Album zapamiętuje odkryte karty, dary Serca, karty jednorazowe i runy. Samo pokazanie oferty w sklepie nie odblokowuje wpisu. Złote oprawy odłożono.
+- W Skarbcu znajdziesz Kolekcję kart. Album zapamiętuje odkryte karty, dary Serca, karty jednorazowe i runy. Samo pokazanie oferty w sklepie nie odblokowuje wpisu. Złote oprawy wprowadzono w 1.34.
 - Płyta alarmowa i Dzwonnik wzywają wsparcie. Ogar tropiący szuka nosiciela kryształu, rannych i mokrych. Krata powrotna odcina obstawę. Potwory patrolują, pilnują stanowisk, wycofują się i ruszają w pościg zależnie od gatunku. Woda wpływa na ogień, olej, mróz i porażenie.
 - Gabloty pokazują 42 obiekty renderowane z modeli lochu i 25 makiet z architekturą i efektami. Rękawice Złodupca i pióro są animowane na siatce jego postaci. Kamera automatyczna mocniej przybliża najazd. Czas czytania dialogu działa niezależnie od przyspieszenia walki.
 - Samouczek przedstawia Grozę i Chciwość przed pierwszym najazdem. Podsumowanie prowadzi do raportu zwiadu. Przepustka pokazuje dwa tory nagród. Pakiety rubinów i wyłączenie reklam pozostają zablokowane.

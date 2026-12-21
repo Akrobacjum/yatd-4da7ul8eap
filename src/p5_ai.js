@@ -1187,6 +1187,7 @@
     ydSendCrystal(c, r);
     r.crystalAt = fl.time; r.crystalSource = 'handoff'; r.crystalFrom = c.id;
     tacticalCue(c, 'help', .6); tacticalCue(r, 'help', .6);
+    sfx('relay');
     c.crystal = false; c.escort = false; r.crystal = true; r.escort = false; r.fleeing = false; r.plan = 'escape'; P.carrierId = r.id;
     [c, r].forEach(o => { o.needPlan = true; if (o.state === 'fight' || o.state === 'wait' || o.state === 'talk' || o.state === 'rest') { o.state = 'walk'; o.foe = null; } });
     fl.stats.handOvers = (fl.stats.handOvers || 0) + 1; tl('ho', c.id, r.id);
@@ -1883,6 +1884,9 @@
       } else if (h.alone) { fl.stats.loneTime += dt; addFear(h, 2.5 * dt, returnCut ? 'returngate' : fl.time < (h.cutUntil || 0) ? 'gate' : null, 'alone'); h.acc += addPts(GZ.alone * dt * depthMult(h.room) * mods.loneMult, 'lonePts', h); /* v14: steady Groza for every second alone */ if (!h.aloneSaid && !panicking(h)) { say(h, pick(SAY.alone), 2); h.aloneSaid = true; } }
       else h.aloneSaid = false;
       if (h.hp < 0.35 * h.max) addFear(h, 2.2 * dt, null, 'lowhp');   // v15.1: was 3/s (heavy wounds scare less, fear pays more)
+      // The crystal alone cannot make its carrier drop it. A trap, monster
+      // or other fear source must push them beyond the pressure threshold.
+      if (h.crystal && singleCampaign() && h.fear < .6 * h.courage) addFear(h, .015 * h.courage * dt, null, 'burden');
       if (h.crystal && mods.carrierFear) addFear(h, mods.carrierFear * dt, null, 'carrier');
       if (caged(h) && mods.cageHaunt) addFear(h, mods.cageHaunt * dt, 'cage', 'haunt');   // Nawiedzone klatki
       if (mods.cocoons && fl.time < h.slowUntil && rkOf(h.room) === 'spider' && fl.zones.some(z => z.src && (z.src.type === 'web' || z.src.type === 'spider') && z.keys.has(key(h.tx, h.ty)))) addFear(h, 6 * mods.cocoons * dt, 'web', 'cocoon');   // 1.18 Kokony (the web's attribute: fobia pająków x2)
@@ -2932,6 +2936,7 @@
     h.item = h.disarmT = it;
     h.path = [];
     h.intent = blessing ? 'bless' : 'disarm';
+    sfx(blessing?'spell':'pick');
     tacticalCue(h, 'repair', .55);
   }
   function rescueTime(h) {
@@ -3112,9 +3117,13 @@
     h.nextSupply = h.cueAt = h.cueUntil = 0;
     h.actionCue = null;
   }
+  const ydHeroSounds={strike:'strike',block:'guard',dodge:'evade',cast:'spell',throw:'toss',drink:'drink'};
   function tacticalCue(actor, cue, duration) {
     if (!actor || actor.dead || actor.fled || actor.gone) return;
     if (fl.time < actor.cueUntil && (cue === 'strike' || cue === 'rest' || cue === actor.actionCue)) return;
+    // Monsters already have a distinct material sound when they fire.
+    // Count fresh hero gestures only, not repeated AI ticks during a pose.
+    if(HEROES[actor.type]&&ydHeroSounds[cue])sfx(ydHeroSounds[cue]);
     actor.actionCue = cue; actor.cueItem = null;
     actor.cueAt = fl.time;
     actor.cueUntil = fl.time + (duration || 0.6);
@@ -3213,6 +3222,7 @@
   }
 
   function heroAbilities(h, dt) {
+    if (fl.ydEncounters?.vow?.from === h) return;
     if (h.state === 'rest' || h.stunUntil > fl.time || caged(h) || h.actionCue === 'drink' && h.cueUntil > fl.time) return;
     if (h.type === 'bard') { bardTick(h, dt); return; }
     if (h.type === 'paladin' || h.type === 'ranger' || h.type === 'alchemist') { newClassTick(h, dt); return; }   // 1.26
@@ -3381,6 +3391,7 @@
   }
   const RT_SAY = { fog: 'rtFog', swamp: 'rtSwamp', grotto: 'rtGrotto', crypt: 'rtCrypt', vault: 'rtVault', haven: 'rtHaven', gears: 'rtGears', hush: 'rtHush', ice: 'rtIce' };
   function onEnter(h) {
+    if(h.crystal)sfx('boots');
     const P = fl.party;
     const r = roomOf(h.x, h.y), changed = r >= 0 && r !== h.enteredRoom;
     if (r >= 0) { h.room = r; h.enteredRoom = r; }
@@ -3457,11 +3468,31 @@
     } else if (h.type === 'ranger') {
       h.trackT = (h.trackT || 0) - dt;
       if (h.trackT <= 0) { h.trackT = 1; nbrRooms(h.room).concat([h.room]).forEach(r => fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && roomOf(m.x, m.y) === r && !fl.known[m.y * WW + m.x] && m.trackedW !== run.wave) { m.trackedW = run.wave; fl.threatDirty = true; fl.stats.tracked = (fl.stats.tracked || 0) + 1; } })); }   // tracking: the monsters next door are known
-      if (h.state !== 'fight' && !exiting(h)) {   // a shot at a monster within 4 tiles of his room, without walking into a fight
-        let t = null, bd = 4.01; fl.items.forEach(m => { if (!MONSTERS[m.type] || m.hp <= 0 || m.down || roomOf(m.x, m.y) !== h.room || hiddenAmbush(m) || (m.type === 'sapper' && sapperCovered(m))) return; const d = Math.hypot((m.gx || m.x + 0.5) - p.x, (m.gy || m.y + 0.5) - p.y); if (d < bd) { bd = d; t = m; } });
-        // One arrow, one cost, one damage event. No invisible DPS between shots.
+      if (h.state !== 'fight' && !h.crystal && !rooted(h) && !statusOn(h,'seduced')) {
+        // Cover replaces a normal arrow. An escort can also fire it on the
+        // way out, but only once per wave and never while carrying the heart.
         h.shotT = Math.max(0, (h.shotT || 0) - dt);
-        if (t && !h.shotT && spendStamina(h, 8, 'archery')) {
+        const escort = exiting(h);
+        if (h.shotT || h.fleeing || (escort && h.coverWave === run.wave)) return;
+        let t = null, bd = 4.01, cover = false;
+        for (const m of fl.items.values()) {
+          if (!MONSTERS[m.type] || m.hp <= 0 || m.down || m.disabled || hiddenAmbush(m) ||
+              (m.type === 'sapper' && sapperCovered(m))) continue;
+          const x = m.gx ?? m.x + .5, y = m.gy ?? m.y + .5;
+          if (roomOf(Math.floor(x),Math.floor(y)) !== h.room) continue;
+          const d = Math.hypot(x-p.x,y-p.y);
+          if (d >= 4.01) continue;
+          const priority = !!ydCovering(h,m);
+          if (!priority && (cover || escort)) continue;
+          if (priority === cover && d >= bd) continue;
+          t = m; bd = d; cover = priority;
+        }
+        if (t && spendStamina(h, 8, 'archery')) {
+          if (cover) {
+            h.coverWave = run.wave;
+            ydCountEncounter('coverShots', h);
+            say(h, L('Zostaw te buty!', 'Paws off the boots!'), 3, 2);
+          }
           const first = DRIFT[t.type] && !t.rangerHit;
           t.rangerHit = true;
           h.shotT = 1.2;
@@ -3663,6 +3694,7 @@
             fl.items.delete(key(it.x, it.y)); fl.threatDirty = true; fl.stats.disarmed++; fl.stats.sapped = (fl.stats.sapped || 0) + 1; bt(it.type).disarmed++; bt(it.type).sapped = (bt(it.type).sapped || 0) + 1;
             burst(it.x + 0.5, it.y + 0.5, '#a69bbb', 10); floatTile(it.x, it.y, L('Rozmontowane!', 'Dismantled!'), '#ff9a9a', 15); say(h, pick(SAY.sapped), 3); tl('ds', h.id, it.type, it.x, it.y, 1); afx('sparks', it.x + 0.5, it.y + 0.5);   // 1.24 (B)
           } else {
+            sfx('released');
             it.disabled = true; fl.threatDirty = true; fl.stats[CURSED[it.type] ? 'blessed' : 'disarmed']++; bt(it.type).disarmed++;
             floatTile(it.x, it.y, L(CURSED[it.type] ? (it.type === 'portrait' ? 'Odczyniony' : 'Odczynione') : 'Rozbrojone', CURSED[it.type] ? 'Cleansed' : 'Disarmed'), '#a69bbb', 14); say(h, pick(CURSED[it.type] ? SAY.blessDone : SAY.disarmDone), 2); tl('ds', h.id, it.type, it.x, it.y, 0); if (CURSED[it.type]) heroFx('heal', h, { col: '#fff2c0' }); else afx('sparks', it.x + 0.5, it.y + 0.5);   // 1.17: the priest's own words (1.24 B: sparks, or light for a blessing)
             mentorProud(h, 1.6);   // 1.21
@@ -3811,7 +3843,7 @@
     if (load < 1) { fl.stats.loadSlowT = (fl.stats.loadSlowT || 0) + dt; if (!h.heavySaid) { h.heavySaid = true; say(h, pick(SAY.heavyLoad), 2); } }
     if (h.sliding) { h.prog += 3.2 * dt; if (h.prog >= 1) { h.ldx = h.nx - h.x; h.ldy = h.ny - h.y; h.slid = true; h.sliding = false; h.x = h.nx; h.y = h.ny; h.nx = null; h.ny = null; h.prog = 0; onEnter(h); } return; }   // 1.10: a slide on the ice: fast, nothing stops it
     const spd = h.T.speed * h.R.speed * (h.winded ? .88 : 1) * (S.heroSpeed / 100) * slow * (fl.fearless ? 1.3 : 1) * dash * careful * sprint * bog * purse * load *
-      (panicking(h) ? 1.2 : 1) * (h.fleeing ? 1.15 : 1) * (h.crystal ? 0.72 * mods.carrierSlow : 1) * (fl.time < P.rushUntil && !exiting(h) ? 1.25 : 1) * (fl.time < h.rageUntil ? 1.25 : 1) *
+      (panicking(h) ? 1.2 : 1) * (h.fleeing ? 1.15 : 1) * (h.crystal ? (singleCampaign() ? .55 : .72) * mods.carrierSlow : 1) * (fl.time < P.rushUntil && !exiting(h) ? 1.25 : 1) * (fl.time < h.rageUntil ? 1.25 : 1) *
       (h.tap && !exiting(h) && roomOf(h.nx, h.ny) === h.tap.room ? 0.7 : 1) * escortPace(h);   // 1.28.1 (author): a crystal carrier x0,72 (was x0,9: 0,8 of it); 1.22: tapping the floor; a guard keeps the carrier's pace
     h.prog += spd * dt;
     if (h.prog >= 1) { h.ldx = h.nx - h.x; h.ldy = h.ny - h.y; h.slid = !!h.sliding; h.sliding = false; h.passing = null; h.x = h.nx; h.y = h.ny; h.nx = null; h.ny = null; h.prog = 0; onEnter(h); }

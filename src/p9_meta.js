@@ -10,10 +10,13 @@
   function ydDifficulty() {
     return YD_DIFFICULTIES.find(d => d.id === run?.yd?.difficulty) || YD_DIFFICULTIES[1];
   }
+  function ydStarved(r=run){return !!r?.starved}
+  function ydDefeated(r=run){return ydStarved(r)||r?.crystals<=0}
   function ydBeginRun() {
     const opt = window.YD || {};
     const difficulty = YD_DIFFICULTIES.find(d => d.id === opt.difficulty) || YD_DIFFICULTIES[1];
     run.yd = { difficulty: difficulty.id, mode: opt.mode === 'classic' ? 'classic' : 'auto', demo: !!opt.demo };
+    run.benefits=ydStartBenefits(ydReadProfile(run.yd.demo));
     run.essence = Math.max(0, run.essence + difficulty.essence);
     if(userStarted&&typeof sharingSession==='function'){
       run.reportConsent=sharingSession();
@@ -24,14 +27,14 @@
   }
   function ydApplyMods(m) { m.hungerK *= ydDifficulty().hunger; }
   function ydHeldWave() {
-    run.demoDone = !!(run.yd?.demo && run.wave >= 5 && run.crystals > 0);
+    run.demoDone = !!(run.yd?.demo && run.wave >= 5 && !ydDefeated());
     run.ydWaveCoins = 0;
     run.ydQuests = [];
     if (!userStarted || !run.yd || run.ydBenchmark) return;
     ydRecordWave();
   }
   function ydDemoEnd() {
-    if (!run.yd?.demo || run.wave < 5 || run.crystals <= 0) return false;
+    if (!run.yd?.demo || run.wave < 5 || ydDefeated()) return false;
     run.demoDone = true;
     endRun(L('Demo ukończone. Czempion pokonany! W pełnej grze czeka 10 fal, a potem tryb bez końca.',
       'Demo complete. You beat the champion! The full game has 10 waves and an endless mode.'), 'demo');

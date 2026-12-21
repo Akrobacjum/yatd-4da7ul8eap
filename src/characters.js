@@ -1610,8 +1610,14 @@
       const running=pose==='run'||panic,braking=pose==='brake';
       const gait=R(phase*4/PI)&7, weight=drive*.25;
       const walk=running||pose==='walk'||pose==='haul';
-      const fold=toss?toss[1]:low||wrap?R((search?7:wrap?11:16)*crouch):sit?14:cheer?R(5-8*q):
-        sleep?24:rest?19:busy?3:work?15:dodge?8:guard?4:rejoin?R(12*(1-q)):0;
+      // A plate wearer takes the blow in the knees. A lighter fighter
+      // recoils through the shoulders and throws from a lower stance.
+      const heavy=t==='warrior'||t==='paladin'||giant||t==='warlord';
+      const quick=t==='thief'||t==='ranger'||t==='goblin'||t==='imp';
+      const impact=guard||hurt?[0,.16,.51,.89,1,.95,.66,.28,.05,-.07,-.04,0][beat]:0;
+      const windup=toss?max(0,1-abs(beat-3)/2):0;
+      const fold=toss?toss[1]+R((quick?4:heavy?2:0)*windup):low||wrap?R((search?7:wrap?11:16)*crouch):sit?14:cheer?R(5-8*q):
+        sleep?24:rest?19:busy?3:work?15:dodge?8:guard||hurt?R(impact*(heavy?7:4)):rejoin?R(12*(1-q)):0;
       const slouch=t==='zombie'?4:elf&&!giant?3:weak?3:0;
       const breath=R(sin(phase)),swing=walk?sin(phase):0, step=walk?cos(phase):0;
       const bob=running?R(hipArc[gait%4]*weight):walk?-R(abs(step)*3):breath;
@@ -1619,8 +1625,8 @@
       const width=giant?(t==='ogre'?14:12):t==='warrior'||t==='paladin'?7:t==='barbarian'||t==='warlord'?8:f?5:6;
       const poised=(t==='thief'?5:t==='ranger'||t==='barbarian'?2:t==='mage'||t==='priest'?-1:0);
       const pitch=running?5+weight*5+cos(phase*2)*1.5:braking?poised-7*weight:walk?3:poised;
-      const lean=R(pitch+slouch+(toss?toss[0]:low?9*crouch:wrap?4*crouch:sit?-3:cheer?2-5*q:
-        steal?2+wave*2:carry?-2:strike?q*8:sleep?5:work?7:hurt?-5:guard?-2:dodge?-8:0));
+      const lean=R(pitch+slouch+(toss?toss[0]+(quick?-3:heavy?2:0)*windup:low?9*crouch:wrap?4*crouch:sit?-3:cheer?2-5*q:
+        steal?2+wave*2:carry?-2:strike?q*8:sleep?5:work?7:hurt?-impact*(heavy?4:quick?10:7):guard?-impact*(heavy?3:6):dodge?-8:0));
       const load=braking?R(4*weight):strike?R(3*abs(q)):0;
       const waist=34+fold+(running?bob:min(0,bob))+slouch+load;
       const chest=waist-(giant?18:19)+(running?1:max(0,bob))+slouch+(sleep?3:0);
@@ -1829,7 +1835,11 @@
           const pump=d*armArc[gait]*weight;
           x=shoulder+R(5-12*pump);y=chest+R(11+6*pump);
         }
-        if(toss){x=lean+(far?toss[4]:toss[2]);y=chest+(far?toss[5]:toss[3]);}
+        if(toss){
+          // Every class reaches the shared projectile release point on beat five.
+          x=lean+(far?toss[4]:toss[2])+R((far?2:quick?-4:0)*windup);
+          y=chest+(far?toss[5]:toss[3])+R((heavy?-5:quick?6:0)*windup);
+        }
         else if(wrap){x=lean+(far?13:wrapKeys[beat][0]);y=chest+(far?11:wrapKeys[beat][1]);}
         else if(cheer){
           // A staggered double fist-pump. The raised elbow leads the wrist.
@@ -1861,7 +1871,7 @@
         else if(cast&&tail){x=lean+(far?13:8);y=chest+(far?8:6+wave*2);}
         else if(eating&&far){x=hx+9;y=head+13+breath;}
         else if(hurt||dodge){x=shoulder+d*9;y=chest+7+wave;}
-        else if(guard&&!far){x=lean+4+q*7;y=chest+12-q*6;}
+        else if(guard&&!far){x=lean+6+q*7-impact*4;y=chest+12-q*6-impact*(heavy?5:3);}
         else if(strike&&far){x=lean+min(17,width+9)+q*4;y=chest+5+q*(q<0?19:6)-6*sin(PI*max(0,q));}
         else if(strike){x=shoulder-5;y=chest+12;}
         else if(cast&&!far){x=lean+(design?9:13);y=chest+3-9*q;}
@@ -2011,7 +2021,7 @@
             line(ember,u+1,v,u+2,v-j-4);
           }
         }
-        if(!far&&!occupied&&!carry&&!steal&&!rest&&!eating&&!shoot&&!cast&&!work&&!aid&&!talk&&!captive&&!flourish&&(helm||guard)){
+        if(!far&&!occupied&&!carry&&!steal&&!rest&&!eating&&!shoot&&!cast&&!work&&!aid&&!talk&&!captive&&!flourish&&(helm||guard&&t==='ogre')){
           if(t==='ogre'){
             at(x,y-2);
             poly(ink,-10,-16,9,-14,11,15,-9,16);
@@ -2607,24 +2617,38 @@
     }
     ctx.restore();
   }
-  // Each camera view draws from back to front. Keep a bar off the previous
-  // adventurer's face when a second character lines up directly in front.
-  function ydLabelSlot(x,feet,height,top,width,face) {
-    const row=ydLabelSlot.row||(ydLabelSlot.row=[]);
-    row[fearRN]={x,feet,height};
-    let crowded=false,left=0,right=0;
-    for(let i=0;i<fearRN;i++){
-      const other=row[i];
-      if(!other||other.feet<top-4||other.feet-other.height*1.12>top+height*.27)continue;
-      const dx=other.x-x;
-      if(Math.abs(dx)<width*.5+other.height*.22)crowded=true;
-      if(Math.abs(dx)<width+height*.5){
-        if(dx<-3)left++;
-        if(dx>3)right++;
+  // Plan the bars only once every visible body is known. A lane follows
+  // its owner through a crowd and clears when neighbours have moved apart.
+  const ydTagLanes=new WeakMap();
+  function ydLabelSlot(unit,w,h,side){
+    const {actor,x,top,feet,H}=unit, prior=ydTagLanes.get(actor);
+    const gap=3, dx=Math.round(w*.5+H*.41+4), dy=h+gap;
+    const nx=Math.cos(SPLIT.ang),ny=Math.sin(SPLIT.ang);
+    const test=(col,row,pad)=>{
+      const a=Math.round(clamp(x-w/2+col*dx,4,cw-w-4));
+      const b=Math.floor(clamp(row===3?feet+6:top-h-gap+row*dy,4,ch-h-4));
+      if(side!==undefined){
+        const d=((a+w*.5-cw*.5)*nx+(b+h*.5-ch*.5)*ny)*(side?1:-1);
+        if(d<6+(Math.abs(nx)*w+Math.abs(ny)*h)*.5)return;
       }
+      for(const q of ydOccupied){
+        if(a<q.x+q.w+pad&&a+w+pad>q.x&&b<q.y+q.h+pad&&b+h+pad>q.y)return;
+      }
+      if(!prior||prior.col!==col||prior.row!==row)ydTagLanes.set(actor,{col,row});
+      const box={x:a,y:b,w,h};
+      ydOccupied.push(box);
+      return box;
+    };
+    const kept=prior&&(prior.col||prior.row)&&test(0,0,3);
+    if(kept)return kept;
+    if(prior){
+      const same=test(prior.col,prior.row,2);
+      if(same)return same;
     }
-    if(!crowded)return {cx:x,y:top,w:width,side:0};
-    const side=left===right?-face:left<right?-1:1;
-    const w=Math.max(16,width*.7);
-    return {cx:x+side*(w*.5+height*.28),y:feet-height*1.07,w,side};
+    const flank=x<cw*.5?1:-1;
+    return test(0,0,2)||(actor.crystal&&test(0,3,2))||test(0,-1,2)||
+      test(flank,0,2)||test(-flank,0,2)||test(0,3,2)||
+      test(flank,1,2)||test(-flank,1,2)||test(flank,-1,2)||test(-flank,-1,2)||
+      test(0,-2,2)||test(flank,-2,2)||test(-flank,-2,2)||
+      test(flank,3,2)||test(-flank,3,2)||test(2*flank,0,2)||test(-2*flank,0,2);
   }

@@ -94,11 +94,27 @@ window.testAlarms=()=>{
   {
     const s=start(), {h,x,y,door}=s;
     const it=install('returngate',x,y,3,'B');
-    const ahead=post('tracker',1), behind=post('goblin',2);
     depart(s,false);h.crystal=false;
+    // Arrive after the Heart's own alarm to isolate the return gate.
+    const ahead=post('tracker',1), behind=post('goblin',2);
     check(!fire(it,1,{lock:[h]})&&!door.wasClosed,'handoff cancels stale lock');
     h.crystal=true;checkTick();
     check(fl.stats.returnGates===1&&fl.stats.calledMonsters===1&&ahead.ydMob.called===h.id&&!behind.ydMob?.alarm,'gate alarm reaches escape side only');
+  }
+  {
+    const {h}=start(),near=post('goblin',2),far=post('tracker',0);
+    const spike=post('spikes',2), disarmed=post('spikes',1), wall=post('arrows',1);
+    disarmed.disabled=true;
+    takeCrystal([h]);
+    check(near.ydMob?.called===h.id && near.ydMob.alarm===fl.time+6 && !far.ydMob?.alarm,'heart alarm reaches one room');
+    check(spike.cd===50 && disarmed.cd===100 && wall.cd===100,'heart accelerates active floor traps only');
+    const alarmUntil=near.ydMob.alarm;
+    fl.time+=1;h.crystal=false;takeCrystal([h]);
+    check(near.ydMob.alarm===alarmUntil && spike.cd===50,'no second alarm in a wave');
+    check(crystalBurden(h)===0,'new carrier starts fresh');
+    fl.time+=1.5;check(crystalBurden(h)===.5,'burden builds');
+    fl.time+=3;check(crystalBurden(h)===1,'burden caps');
+    h.crystal=false;check(crystalBurden(h)===0,'burden ends after handoff');
   }
   {
     const s=start(),{h,x,y}=s;

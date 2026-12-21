@@ -1118,6 +1118,7 @@
       chain: [B('##.....|#.#....|.###...|..#.#..|...###.|....#.#|.....##'), C.st4],
       crystal: [B('...#...|..###..|.##.##.|.#####.|..###..|...#...|.......'), C.ess],
       moon: [B('..###..|.##....|##.....|##.....|##.....|.##....|..###..'), C.bone],
+      hammer: [B('...##..|..####.|...####|..##.##|.##....|##.....|#......'), C.st4],
       shield: [B('#######|#######|#######|.#####.|..###..|...#...|.......'), C.st4],
       web: [B('#..#..#|.#.#.#.|..###..|###.###|..###..|.#.#.#.|#..#..#'), C.bone],
       scroll: [B('.#####.|#.....#|.#####.|.#...#.|.#####.|#.....#|.#####.'), C.tan],
@@ -1463,12 +1464,17 @@
   // seduced = a thin pink thread to the temptress. No objects are made per frame.
   const ST_PRIO = ['root', 'burn', 'poison', 'oiled', 'wet', 'marked', 'seduced', 'bleed', 'slow', 'infected', 'dazed'];
   const ST_SHOW = ['', '', '', ''];
-  function heroStatusIcons(h, x, yBars, H) {
-    if (!fl || fl.phase !== 'raid' || typeof statusOn !== 'function') return 0;
+  function heroStatusLayout(h, H, limit=4) {
+    if (!fl || fl.phase !== 'raid' || typeof statusOn !== 'function') return {n:0,w:0};
     let n = 0;
-    for (let i = 0; i < ST_PRIO.length && n < 4; i++) if (statusOn(h, ST_PRIO[i])) ST_SHOW[n++] = ST_PRIO[i];
-    if (!n) return 0;
+    for (let i = 0; i < ST_PRIO.length && n < limit; i++) if (statusOn(h, ST_PRIO[i])) ST_SHOW[n++] = ST_PRIO[i];
+    if (!n) return {n:0,w:0};
     const kd = Math.max(1, Math.round(DPR * clamp(H * 0.42, 11, 15) / 9)), s = 9 * kd / DPR, gap = Math.max(1, s * 0.15), w = n * s + (n - 1) * gap;
+    return {n,s,w,gap};
+  }
+  function heroStatusIcons(h, x, yBars, H, layout=heroStatusLayout(h,H)) {
+    const {n,s,w,gap}=layout;
+    if(!n)return 0;
     const y = Math.round((yBars - s - 3) * DPR) / DPR;
     let x0 = Math.round((x - w / 2) * DPR) / DPR;
     ctx.imageSmoothingEnabled = false;

@@ -28,8 +28,15 @@
     if (obj) combatCopy.push({ obj, key, original: obj[key], val });
   }
   {
-    ITEMS.goblin.desc = L('Blokuje drogę. Co 6 s skraca odnowienie sąsiedniego mechanizmu o 1,25 s.',
-      'Blocks the path. Every 6 s, shortens an adjacent mechanism’s cooldown by 1.25 s.');
+    ITEMS.goblin.desc = L('Co 6 s skraca odnowienie sąsiedniego mechanizmu o 1,25 s. Może dodać żar lub jad.',
+      'Every 6 s, shortens an adjacent mechanism’s cooldown by 1.25 s. Can add embers or venom.');
+    ITEMS.goblin.more = (ITEMS.goblin.more || '') + L(' W kuźni lub w pobliżu ognia nakłada żar. W laboratorium, na bagnie lub przy wyziewach nakłada jad. Po 0,75 s następne trafienie podpala na 2 s lub dodaje 1 stos trucizny.',
+      ' Adds embers in the forge or near fire, venom in the lab, a swamp or near miasma. After 0.75 s the next hit burns for 2 s or adds 1 poison stack.');
+    CLASS_SKILL.paladin += L(', może przejąć znamię od kompana za 8 many', ', can take an ally’s mark for 8 mana');
+    CLASS_SKILL.bard += L(', kontrpieśnią łamie urok Kusicielki za 12 many', ', counters the Temptress’s call for 12 mana');
+    CLASS_SKILL.ranger += L(', osłania tropionego kompana', ', covers a hunted ally');
+    ITEMS.siren.more = L('Lata i straszy. Zew wabi najmniej odważnego w promieniu 4 pól na 4 s, potem dodaje 30 strachu. Kapłan i paladyn chronią pokój. Bard może uwolnić kompana w promieniu 2,5 pola, jeśli słyszą się przez 0,72 s.',
+      'Flies and spreads fear. The call lures the least brave hero within 4 tiles for 4 s, then adds 30 fear. Priests and paladins ward the room. A bard can save an ally within 2.5 tiles if they stay in earshot for 0.72 s.');
     ITEMS.ogre.desc = L('Bije wszystkich w zwarciu. Przejmuje 35% ciosów w rannego sąsiada, póki ma ponad 30% PŻ.',
       'Hits everyone in melee. Takes 35% of a wounded neighbour’s damage while above 30% HP.');
     ITEMS.archer.desc = L('Celuje najpierw w naznaczonych, niosących kryształ i unieruchomionych.',
@@ -51,50 +58,6 @@
     for (const c of combatCopy) c.obj[c.key] = style === 'classic' ? c.original : c.val;
   }
 
-  /* Short procedural cues. Deliberately scheduled on the existing audio clock
-     without consuming simulation RNG. Throttle simultaneous echoes and fast play. */
-  const combatTones = {
-    // waveform, pitch from/to in Hz, duration, level, delay
-    cut: [['triangle',1650,340,.06,.075,0],['sine',230,85,.12,.14,.045]],
-    shot: [['sine',1100,125,.09,.08,0],['triangle',280,80,.11,.14,.072]],
-    boom: [['sawtooth',105,35,.23,.043,0],['sine',150,42,.35,.19,0]],
-    heat: [['triangle',90,240,.18,.1,0],['sawtooth',510,170,.14,.021,.04]],
-    bell: [['sine',1319,1319,.45,.065,0],['sine',659,659,.55,.09,0]],
-    shade: [['sine',550,392,.32,.073,0],['sine',277,261,.29,.075,.05]],
-    splash: [['sine',186,514,.13,.1,0],['sine',250,920,.09,.07,.07]],
-    zap: [['sawtooth',970,110,.12,.04,0],['sine',1330,180,.1,.085,.025]],
-    bite: [['triangle',117,290,.06,.07,0],['triangle',190,67,.18,.15,.035]],
-    iron: [['triangle',1319,1280,.1,.046,0],['sine',210,62,.13,.14,.02]],
-    strike: [['sine',200,56,.14,.13,0],['triangle',350,160,.06,.07,.006]]
-  };
-  const combatTimbres = {
-    arrows:'shot', archer:'shot', spikes:'cut', pendulum:'cut', trapdoor:'boom',
-    powder:'boom', ogre:'boom', fire:'heat', demon:'heat', tar:'heat',
-    bellkeeper:'bell', alarmplate:'bell', returngate:'iron', tracker:'bite', bell:'bell', musicbox:'bell', shaman:'bell', ghost:'shade', eyes:'shade',
-    portrait:'shade', shade:'shade', siren:'shade', lich:'shade', mirror:'shade',
-    flood:'splash', web:'splash', oilslick:'splash', bolt:'zap', gate:'iron', cage:'iron',
-    skeleton:'iron', snare:'iron', mimic:'bite', hound:'bite', spider:'bite', rats:'bite'
-  };
-  function combatSound(kind, critical) {
-    if (!(S.volume > 0) || document.hidden) return;
-    try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      const t = actx.currentTime;
-      if (t < (combatSound.next || 0)) return;
-      combatSound.next = t + .066;
-      const notes = combatTones[combatTimbres[kind] || 'strike'];
-      const gainScale = S.volume * (ff ? .48 : .78);
-      for (const [type, start, end, len, level, lag] of notes) {
-        const osc = actx.createOscillator(), gain = actx.createGain();
-        const t0 = t + lag, k = critical ? 1.26 : 1;
-        osc.type = type; osc.frequency.setValueAtTime(start * k, t0);
-        osc.frequency.exponentialRampToValueAtTime(end * k, t0 + len);
-        gain.gain.setValueAtTime(.00001, t0);
-        gain.gain.linearRampToValueAtTime(level * gainScale, t0 + .005);
-        gain.gain.exponentialRampToValueAtTime(.00001, t0 + len);
-        osc.connect(gain); gain.connect(actx.destination);
-        osc.start(t0); osc.stop(t0 + len + .01);
-      }
-    } catch (e) { /* Audio availability must never affect combat. */ }
+  function combatSound(kind,critical) {
+    return sfx(ACTIVE[kind]?kind:'strike',critical);
   }

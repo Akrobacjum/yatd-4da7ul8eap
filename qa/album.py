@@ -11,19 +11,39 @@ window.albumTest=(empty=false)=>{
   userStarted=false;
   document.querySelector('#overlay').classList.add('home');
   const deck=UPGRADES.filter(u=>u.kind==='card'&&u.group!=='heart');
-  const ids=deck.filter((u,i)=>i%5===1).slice(0,7).map(u=>u.id);
+  const ids=['cooldown','web','fire','arrows','gate','walls','powder'].filter(id=>deck.some(u=>u.id===id));
   const gift=UPGRADES.find(u=>u.group==='heart'&&u.kind==='card');
   const profile=ydReadProfile();
-  profile.collection=ydEmptyCollection();profile.collectionImported=true;
+  profile.collection=ydEmptyCollection();profile.collectionImported=true;profile.coins=500;
+  window.alWallet=()=>ydBindery();
+  window.alShop=()=>{
+    ydPlay(false);
+    run.shop.ids=['cooldown','fire','web','gift'];run.shop.rune='fire';
+    run.deck=['cooldown'];run.freePicks=0;run.heartPicks=[];fl.essence=50;
+    openModal({type:'shop'});
+  };
+  window.alRune=()=>{
+    const power=famK('fire'),cd=cdOf('fire'),coins=fl.essence;
+    if(runeBuy()!=='ok')throw Error('rune purchase');
+    return [famK('fire')/power,cdOf('fire')/cd,coins-fl.essence,ydBindingEssence('gift')];
+  };
+  window.alDeck=()=>{closeModal();pickTab('deck');setTrayOpen(true,false);};
+  window.alTool=()=>{
+    run.unlocked.add('fire');pickTab('traps','fire');
+    showTip('fire',document.querySelector('#item-fire'),'test');
+  };
+  window.alFrames=(key)=>ydFramed(key);
   const sample=empty?{cards:[],runes:{},fused:[]}:
     {cards:[...ids,gift.id,'gift'],fused:[ids[0]],runes:{fire:3,beast:4,undead:1,haunt:2}};
   ydMergeCollection(profile.collection,sample);ydSaveProfile(profile,!!window.YD.demo);
   if(empty===null)return;
   ydAlbum(document.querySelector('#card'),()=>{window.albumBack=true});
-  return {first:deck.find(u=>ids.includes(u.id)).name,gift:gift.name};
+  const catalog=deck.slice().sort((a,b)=>'crl'.indexOf(a.rar)-'crl'.indexOf(b.rar));
+  return {first:catalog.find(u=>ids.includes(u.id)).name,gift:gift.name,
+    order:catalog.map(u=>[u.rar,ids.includes(u.id)?u.name:''])};
 };
 """
-CHECK = """()=>[...document.querySelectorAll('.al-face,.al-footer button,.al-tabs button,.al-head h2,.al-name,.al-detail')]
+CHECK = """()=>[...document.querySelectorAll('.al-face,.al-footer button,.al-tabs button,.al-head h2,.al-name,.al-detail,.al-deal,.al-craft,#album-workshop')]
 .filter(e=>{
   const r=e.getBoundingClientRect();
   return r.left<0||r.top<0||r.bottom>innerHeight+1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1
@@ -54,15 +74,37 @@ def test():
             if lang=='pl' and os.getenv('YATD_SCREENSHOTS'):
                 p.screenshot(path=str(Path(os.environ['YATD_SCREENSHOTS'])/'album-office.png'))
             p.tap('#of-open-album')
-            assert p.locator('.al-face .al-art').count()==7
+            assert p.locator('.al-face .al-art').count()>=1
             p.tap('#yd-back')
             p.locator('#of-open-album').wait_for()
             p.evaluate('albumTest(true)')
             assert p.locator('.al-empty').count()==1 and not p.locator('.al-art').count()
             info=p.evaluate('albumTest()')
+            # Traverse every back as well as the fronts. Discovery must never move a card.
+            actual=p.evaluate('''() => {
+              const rows=[];
+              for(let i=0;i<200;i++){
+                for(const card of document.querySelectorAll('.al-face')){
+                  rows.push([card.dataset.rarity,card.querySelector('.al-name')?.textContent||'']);
+                  if(card.classList.contains('al-locked')&&card.querySelector('img,button,.yd-foil'))
+                    throw Error('revealed unopened card');
+                }
+                const next=document.querySelector('#album-next');
+                if(next.disabled)break;
+                next.click();
+              }
+              return rows;
+            }''')
+            assert actual==info['order']
             for w,h in [(390,844),(844,390),(320,568),(568,320),(360,640),(1280,768)]:
                 p.set_viewport_size(dict(width=w,height=h))
                 p.wait_for_timeout(80)
+                p.tap('#album-workshop')
+                assert not p.evaluate(CHECK),(lang,w,p.evaluate(CHECK))
+                p.tap('#album-bind')
+                assert not p.evaluate(CHECK),(lang,w,p.evaluate(CHECK))
+                p.tap('#album-bind-no')
+                p.tap('#yd-back')
                 for i in range(4):
                     p.locator(f'#album-tab-{i}').tap()
                     p.evaluate('Promise.all([...document.querySelectorAll(".al-art")].map(e=>e.decode()))')
@@ -70,6 +112,9 @@ def test():
                         p.screenshot(path=str(Path(os.environ['YATD_SCREENSHOTS'])/f'album{w}.png'))
                     assert not p.evaluate(CHECK),(lang,w,i,p.evaluate(CHECK))
                     assert not p.locator('.al-locked img').count()
+                    while not p.locator('button.al-face').count():
+                        assert p.locator('#album-next').is_enabled(),(lang,w,i)
+                        p.tap('#album-next')
                     p.locator('button.al-face').first.tap()
                     assert not p.evaluate(CHECK),(lang,w,i,p.evaluate(CHECK))
                     if i==0:
@@ -81,13 +126,101 @@ def test():
                     if i==2:assert p.locator('.al-copy h3').inner_text()==info['gift']
                     p.locator('#yd-back').tap()
                     assert not p.locator('.al-detail').count()
+            shots=os.getenv('YATD_SCREENSHOTS')
+            def snap(name):
+                if shots:p.screenshot(path=str(Path(shots)/f'{name}-{lang}.png'))
+            p.set_viewport_size(dict(width=390,height=844))
+            p.wait_for_timeout(120)
+            for i,key in [(0,'cooldown'),(1,'rune:fire'),(3,'gift')]:
+                p.tap(f'#album-tab-{i}')
+                p.locator('button.al-face').first.tap()
+                before=p.evaluate('alWallet().coins')
+                p.tap('#album-bind')
+                assert p.evaluate('alWallet().coins')==before
+                assert '20' in p.locator('#album-bind-yes').inner_text()
+                if not i:snap('frame-confirm')
+                p.tap('#album-bind-no')
+                assert not p.locator('.al-frame .yd-foil').count()
+                assert p.evaluate('alWallet().coins')==before
+                p.tap('#album-bind')
+                p.tap('#album-bind-yes')
+                assert p.evaluate('alWallet().coins')==before-20
+                assert p.evaluate('key=>alFrames(key)',key)
+                assert p.locator('.al-frame.yd-framed .yd-foil').count()==1
+                assert not p.locator('#album-bind').count()
+                if i==0:snap('frame-card')
+                if i==1:
+                    assert not p.evaluate("alFrames('fire')"),'card and rune share a raw id'
+                    assert ('8,16%' if lang=='pl' else '8.16%') in p.locator('.al-copy p').inner_text()
+                    p.set_viewport_size(dict(width=844,height=390));p.wait_for_timeout(100)
+                    snap('frame-rune')
+                p.tap('#yd-back')
+                assert p.locator('.al-face.yd-framed .yd-foil').count()==1
+                assert not p.evaluate(CHECK),(lang,i,p.evaluate(CHECK))
+            p.tap('#album-workshop')
+            for n,price in enumerate([80,140,220]):
+                before=p.evaluate('alWallet().coins')
+                assert str(price) in p.locator('#album-bind').inner_text()
+                p.tap('#album-bind');p.tap('#album-bind-no')
+                assert p.evaluate('alWallet().coins')==before
+                p.tap('#album-bind');p.tap('#album-bind-yes')
+                assert p.evaluate('alWallet().coins')==before-price
+                assert p.evaluate('alWallet().albums')==n+1
+                assert not p.evaluate(CHECK),(lang,n,p.evaluate(CHECK))
+                if n==1:snap('album-upgrade')
+            assert not p.locator('#album-bind').count()
+            p.set_viewport_size(dict(width=390,height=844));p.wait_for_timeout(120)
+            snap('album-max')
+            p.tap('#yd-back')
+            p.tap('#album-tab-1')
+            p.locator('button.al-face').first.tap()
+            text=p.locator('.al-copy p').inner_text()
+            assert ('8,28%' if lang=='pl' else '8.28%') in text and ('4,14%' if lang=='pl' else '4.14%') in text
+            snap('album-max-rune')
+            p.tap('#yd-back')
+            p.tap('#album-tab-2')
+            p.locator('button.al-face').first.tap()
+            assert p.locator('#album-bind').is_disabled()
+            p.tap('#yd-back')
             p.locator('#album-tab-0').tap()
             p.locator('#album-next').tap()
             assert p.locator('#album-prev').is_enabled()
             p.locator('#yd-back').tap()
             assert p.evaluate('window.albumBack')
+            p.evaluate('alShop()')
+            p.wait_for_timeout(1150)
+            assert p.locator('#offer-0.yd-framed .yd-foil,#shop-rune.yd-framed .yd-foil,.slot.yd-framed .yd-foil').count()==3
+            assert not p.locator('#offer-1 .yd-foil').count()
+            snap('frame-market')
+            p.locator('#offer-0').hover()
+            p.mouse.down();p.wait_for_timeout(245)
+            assert p.locator('.yd-pop .yd-boost').count()==1
+            p.mouse.move(160,465,steps=6)
+            assert p.locator('.yd-lifted .yd-foil').count()==1
+            p.keyboard.press('Escape');p.mouse.up()
+            p.locator('#shop-rune').hover()
+            p.mouse.down();p.wait_for_timeout(245)
+            assert ('8,28%' if lang=='pl' else '8.28%') in p.locator('.yd-pop').inner_text()
+            p.mouse.up()
+            power,cooldown,cost,essence=p.evaluate('alRune()')
+            assert abs(power-1.0828)<1e-8 and abs(cooldown-.9586)<1e-8,(power,cooldown)
+            assert cost==5 and abs(essence-1.4)<1e-8,(cost,essence)
+            p.evaluate('alDeck()')
+            p.wait_for_timeout(520)
+            held=p.locator('#tray [data-ck=d][data-ci="0"]')
+            assert held.locator('.yd-foil').count()==1
+            held.hover();p.mouse.down();p.wait_for_timeout(370)
+            assert p.locator('.yd-hand-tip .yd-foil').count()==1
+            assert ('3,5%' if lang=='pl' else '3.5%') in p.locator('.yd-hand-tip .yd-boost').inner_text()
+            snap('frame-in-hand')
+            p.mouse.move(170,480,steps=6)
+            assert p.locator('.yd-moving-card .yd-foil').count()==1
+            p.mouse.up()
+            p.evaluate('alTool()')
+            fine=p.locator('#tip .fine').inner_text()
+            assert ('8,28%' if lang=='pl' else '8.28%') in fine and ('4,14%' if lang=='pl' else '4.14%') in fine
             assert not errors,errors
-            print(lang,'6 layouts, 4 tabs, details and navigation OK')
+            print(lang,'6 layouts, 4 tabs, sorting, frames, upgrades and drag OK')
             p.close()
         browser.close()
 

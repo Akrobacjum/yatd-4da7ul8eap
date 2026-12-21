@@ -59,6 +59,7 @@
         b.setAttribute('aria-label',L('Schowek · ','Stash · ')+cardName(u.id)+'. '+u.text);
       }
       b.title=cardName(u.id);
+      ydFoil(b,u.id);
       if(isGift(u.id)||isFused(u.id)){
         b.classList.toggle('giftslot',isGift(u.id));
         b.classList.toggle('fused',isFused(u.id));
@@ -107,11 +108,17 @@
     const tip=el('div','yd-pop yd-hand-tip');
     tip.setAttribute('role','tooltip');
     const picture=ART.cardImg(id,false,true);
-    if(picture)tip.append(picture);
+    if(picture){
+      const mount=el('span','yd-tip-card');
+      mount.append(picture);
+      ydFoil(mount,id);
+      tip.append(mount);
+    }
     const label=button.querySelector('.dtag')?.textContent;
     const tag=k==='s'?L('Schowek · nieaktywna','Stash · inactive'):label||L('W talii','In deck');
     tip.append(el('small','',tag),el('b','',cardName(id)),el('span','tx',UPG[id].text));
     if(isFused(id))tip.append(el('em','',fuseText(UPG[id])));
+    ydBindingTip(tip,id);
     document.body.append(tip);
     const wide=innerWidth>innerHeight;
     const left=wide?(x>innerWidth*.5?8:innerWidth-tip.offsetWidth-8):x-tip.offsetWidth*.5;

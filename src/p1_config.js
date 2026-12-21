@@ -30,7 +30,7 @@
 
   const DEFAULTS = {
     waveTime: 120, scale: 1, heroHp: 100, heroSpeed: 100, dmg: 0.7, monDmg: 1, essence: 25, deckSize: 7, waveIncome: 6, regenBase: 0, fearRate: 1,
-    essenceCap: 40, crystals: 3, comboWin: 3, comboQuiet: 0.25, essK: 1.1, checkDiff: 1, ffSpeed: 3, thrBase: 1500, depthMax: 2.4, volume: 0.6, hungerK: 1, tithe: 0.3, greedW: 1.0, autoFF: 1.5, earlyHp: 1,
+    essenceCap: 40, crystals: 1, comboWin: 3, comboQuiet: 0.25, essK: 1.1, checkDiff: 1, ffSpeed: 3, thrBase: 1500, depthMax: 2.4, volume: 0.6, hungerK: 1, tithe: 0.3, greedW: 1.0, autoFF: 1.5, earlyHp: 1,
     music: 0.5,   // 1.07: the music's volume (0 = off)
     haptics: 1, trayAuto: 1, series: 1, split: 1,   // game settings (0/1): vibration, tray folds during a wave, one check for a volley, split screen (1.03)
     topPad: 0,   // 1.02: extra gap at the top of the screen (px), for phones whose camera or corners still cut the top
@@ -51,10 +51,9 @@
     { k: 'waveIncome', label: 'Esencja po każdej fali', en: { label: 'Essence after each wave' }, min: 0, max: 30, step: 1 },
     { k: 'regenBase', label: 'Odnawianie w trakcie fali (na 10 s)', en: { label: 'Regen during a wave (per 10 s)' }, min: 0, max: 6, step: 0.1, fmt: f1 },
     { k: 'fearRate', label: 'Esencja z ran i strachu', en: { label: 'Essence from wounds and fear' }, min: 0, max: 6, step: 0.5, fmt: f1 },
-    { k: 'hungerK', label: 'Głód serca (× tabela 1.26; 0 = bez głodu)', en: { label: 'Heart Hunger (× the 1.26 table; 0 = none)' }, min: 0, max: 2, step: 0.04, fmt: x2 },
+    { k: 'hungerK', label: 'Głód serca (mnożnik, 0 wyłącza głód)', en: { label: 'Heart Hunger (multiplier, 0 disables Hunger)' }, min: 0, max: 2, step: 0.04, fmt: x2 },
     { k: 'tithe', label: 'Danina: część wypłat dla sytego serca', en: { label: 'Tithe: share of payouts for a full heart' }, min: 0, max: 0.6, step: 0.05, fmt: v => Math.round(v * 100) + '%' },
     { k: 'greedW', label: 'Chciwość: poziomy przywódcy za każde +1 chciwości', en: { label: 'Greed: leader levels per +1 Greed' }, min: 0, max: 3, step: 0.1, fmt: v => dec(v.toFixed(1)) },
-    { k: 'crystals', label: 'Kryształy w sercu (od nowego runu)', en: { label: 'Crystals in the heart (from the next run)' }, min: 1, max: 6, step: 1 },
     { k: 'deckSize', label: 'Miejsca w talii (od nowego runu)', en: { label: 'Deck slots (from the next run)' }, min: 3, max: 12, step: 1 },
     { k: 'comboWin', label: 'Okno combo (s)', en: { label: 'Combo window (s)' }, min: 1, max: 6, step: 0.5, fmt: f1 },
     { k: 'comboQuiet', label: 'Zegar combo w ciszy (×)', en: { label: 'Combo timer when quiet (×)' }, min: 0, max: 1, step: 0.05, fmt: f1 },
@@ -432,12 +431,16 @@
     oiled: { name: 'Oblany', short: 'olej', color: '#d6b25a', desc: 'może się poślizgnąć. Ogień wywołuje Pożar, woda zmywa olej', en: { name: 'Oiled', short: 'oil', desc: 'may slip. Fire triggers Blaze, water washes off the oil' } },
     wet: { name: 'Mokry', short: 'woda', color: '#6fb7ff', desc: 'ruch −20%, ogień −50%. Woda gasi ogień i zmywa olej. Ogar tropiący wyczuwa ślad z sąsiedniej komnaty. Piorun lub lód zużywa wodę', en: { name: 'Wet', short: 'water', desc: 'movement −20%, fire damage −50%. Water douses flames and washes off oil. A Tracker hound can follow wet tracks from the next room. Lightning or ice consumes Wet' } },
     infected: { name: 'Zarażony', short: 'zaraza', color: '#a8c86a', desc: 'zaraza rani co sekundę. Po śmierci bohater może powstać jako Twój zombie', en: { name: 'Infected', short: 'infection', desc: 'the plague deals damage every second. The fallen hero may rise as your zombie' } },
-    marked: { name: 'Naznaczony', short: 'znak', color: '#c39bff', desc: 'każdy strach ×1,3, latające potwory biorą go na cel', en: { name: 'Marked', short: 'mark', desc: 'all fear ×1.3, flying monsters target them' } },
+    marked: { name: 'Naznaczony', short: 'znak', color: '#c39bff', desc: 'każdy strach ×1,3. Latające potwory biorą go na cel, a ogary wyczuwają go w sąsiedniej komnacie', en: { name: 'Marked', short: 'mark', desc: 'all fear ×1.3. Flying monsters target them and hounds can track them from the next room' } },
     seduced: { name: 'Uwiedziony', short: 'zew', color: '#ff8ac8', desc: 'idzie do kusicielki i odłącza się od drużyny', en: { name: 'Seduced', short: 'call', desc: 'walks to the Temptress and leaves the party' } },
     dazed: { name: 'Oszołomiony', short: 'oszołomienie', color: '#efe3a8', desc: 'spowolniony po upadku', en: { name: 'Dazed', short: 'daze', desc: 'slowed after a fall' } }
   };
   // a reaction: +0,3 Groza x depth, a big word, an extra step of combo (also from the same trap); the status it used is gone
   const REACTIONS = {
+    seep: { name: 'Jad w ranie', color: '#b7dc71', desc: 'krwawienie i trucizna razem dodają 1 stos trucizny kosztem sekundy krwawienia. Raz na 7 s na bohatera', en: { name: 'Seep', desc: 'bleeding and poison add 1 extra poison stack at the cost of 1 s of bleeding. Once every 7 s per hero' } },
+    discord: { name: 'Dysonans', color: '#df95d1', desc: 'uwiedzenie zużywa znamię. Ofiara i towarzysze w promieniu 2 pól w tej samej komnacie zyskują po 12 strachu. Cisza tłumi efekt', en: { name: 'Discord', desc: 'seduction consumes a mark. The victim and allies within 2 tiles in the room gain 12 fear each. Silence suppresses the effect' } },
+    shatter: { name: 'Roztrzask', color: '#d8eaff', desc: 'po upadku lub zmrożeniu pierwszy aktywny cios obuchowy zadaje o 30% więcej obrażeń, póki trwa oszołomienie lub szron', en: { name: 'Shatter', desc: 'the first active blunt hit while dazed by a fall or frozen by Frost deals 30% extra damage' } },
+    outbreak: { name: 'Rozprysk', color: '#adc677', desc: 'aktywny cios obuchowy w zarażonego roznosi 1 stos zarazy na najbliższego zdrowego kompana w promieniu 2 pól w tej komnacie. Każdy może zarazić raz na falę', en: { name: 'Outbreak', desc: 'an active blunt hit on an infected hero spreads 1 plague stack to the nearest uninfected ally within 2 tiles in the room. Each hero can spread it once per wave' } },
     blaze: { name: 'Pożar', color: '#ff7a2a', desc: 'ogień na oleju zadaje ×1,6 obrażeń. Płomienie trwają dwa razy dłużej i przeskakują na Oblanych obok', en: { name: 'Blaze', desc: 'fire on oil deals ×1.6 damage. Flames last twice as long and spread to nearby Oiled heroes' } },
     detonate: { name: 'Detonacja', color: '#b6e05a', desc: 'ogień zużywa co najmniej 2 stosy trucizny. Każdy wzmacnia wybuch 3×3. Woda blokuje reakcję, a olej zapala się pierwszy', en: { name: 'Detonation', desc: 'fire consumes 2 or more poison stacks to power a 3×3 blast. Water prevents it and oil ignites first' } },
     shock: { name: 'Porażenie', color: '#9fd6ff', desc: 'piorun na Mokrym zadaje ×1,6 obrażeń i skacze na innych Mokrych w pokoju. Ogłusza na 0,5 s i zużywa wodę', en: { name: 'Shock', desc: 'lightning on a Wet hero deals ×1.6 damage and jumps to other Wet heroes in the room. Stuns for 0.5 s and consumes Wet' } },
@@ -618,10 +621,10 @@
   // Every card's apply() is re-run on fresh mods whenever the deck changes, so a card sold is a card gone.
   const UPGRADES = [
     // instants
-    { id: 'crystal', kind: 'instant', rar: 'l', group: 'heart', heartOnly: false, name: 'Żarłoczne serce', text: 'Serce dostaje kryształ, a jego maksimum rośnie o 1 do końca runu.', en: { name: 'Ravenous Heart', text: 'The heart gains a crystal, and its max goes up by 1 for the run.' }, apply: () => { run.crystals += 1; run.maxCrystals += 1; } },
+    { id: 'crystal', kind: 'instant', rar: 'l', group: 'heart', heartOnly: false, name: 'Żarłoczne serce', text: 'Serce dostaje kryształ, a jego maksimum rośnie o 1 do końca runu.', en: { name: 'Ravenous Heart', text: 'The heart gains a crystal, and its max goes up by 1 for the run.' }, apply: () => { if(run.oneHeart){ run.ravenous=true;return; } run.crystals += 1; run.maxCrystals += 1; } },
     { id: 'infusion', kind: 'instant', rar: 'c', name: 'Zastrzyk Esencji', text: '+15 Esencji od razu.', en: { name: 'Essence Infusion', text: '+15 Essence right now.' }, apply: () => { fl.essence += 15; run.essence = fl.essence; } },
     { id: 'gift', kind: 'instant', rar: 'r', name: 'Hojny kupiec', text: 'Wybierasz w sklepie 2 darmowe karty.', en: { name: 'Generous Merchant', text: 'Pick 2 free cards in the shop.' }, apply: () => { run.freePicks = (run.freePicks || 0) + 2; } },
-    { id: 'pact', kind: 'instant', rar: 'l', name: 'Pakt', text: '+1 miejsce w talii do końca runu, ale serce traci kryształ na stałe (zostaje co najmniej 1).', en: { name: 'Pact', text: '+1 deck slot for the run, but the heart loses a crystal for good (at least 1 stays).' }, apply: () => { run.deckSize += 1; run.maxCrystals = Math.max(1, run.maxCrystals - 1); run.crystals = Math.max(1, Math.min(run.crystals - 1, run.maxCrystals)); } },
+    { id: 'pact', kind: 'instant', rar: 'l', name: 'Pakt', text: '+1 miejsce w talii do końca runu, ale serce traci kryształ na stałe (zostaje co najmniej 1).', en: { name: 'Pact', text: '+1 deck slot for the run, but the heart loses a crystal for good (at least 1 stays).' }, apply: () => { run.deckSize += 1; if(run.oneHeart){run.pactDebt=(run.pactDebt||0)+1;return;} run.maxCrystals = Math.max(1, run.maxCrystals - 1); run.crystals = Math.max(1, Math.min(run.crystals - 1, run.maxCrystals)); } },
     // cards: traps and monsters
     { id: 'spikes', kind: 'card', rar: 'c', tag: 'kolce ×1,5', name: 'Ostrzejsze kolce', text: 'Kolce zadają +50% obrażeń.', en: { name: 'Sharper Spikes', tag: 'spikes ×1.5', text: 'Spikes deal +50% damage.' }, apply: m => { m.spikeDmg *= 1.5; } },
     { id: 'cooldown', kind: 'card', rar: 'c', tag: 'odnowa -25%', name: 'Szybkie przeładowanie', text: 'Pułapki i zdolności potworów mają o 25% krótszą odnowę.', en: { name: 'Quick Reload', tag: 'cooldown -25%', text: 'Traps and monster abilities have 25% shorter cooldowns.' }, apply: m => { m.cooldown *= 0.75; } },
@@ -763,7 +766,7 @@
     { id: 'rhythm', kind: 'card', rar: 'c', tag: 'combo +1 s', name: 'Rytm lochu', text: 'Okno combo trwa 1 s dłużej (4 s zamiast 3).', en: { name: 'Dungeon Rhythm', tag: 'combo +1 s', text: 'The Combo window lasts 1 s longer (4 s instead of 3).' }, apply: m => { m.rhythm += 1; } },
     // 1.26 (4.6) the Serce group: the old Heart Gifts that did something no card did, plus the new heart cards (13.2). They come in the
     // "Dar serca" row of the shop after a heart level. 1.26.1: the Serce group is only there (not among the ordinary offers), rare/legendary only.
-    { id: 'regrow', kind: 'instant', rar: 'r', group: 'heart', heartOnly: true, name: 'Odrost', text: 'Serce od razu odrasta jeden utracony kryształ.', en: { name: 'Regrowth', text: 'The heart regrows one lost crystal right away.' }, apply: () => { if (run.crystals < run.maxCrystals) { run.crystals += 1; run.regrowCount = (run.regrowCount || 0) + 1; if (fl && fl.stats) fl.stats.regrow = (fl.stats.regrow || 0) + 1; } } },
+    { id: 'regrow', kind: 'instant', rar: 'r', group: 'heart', heartOnly: true, name: 'Odrost', text: 'Serce od razu odrasta jeden utracony kryształ.', en: { name: 'Regrowth', text: 'The heart regrows one lost crystal right away.' }, apply: () => { if(run.oneHeart){run.regrowth={w:run.wave,n:15+(run.regrowth?.w===run.wave?run.regrowth.n:0)};run.regrowCount++;return;} if (run.crystals < run.maxCrystals) { run.crystals += 1; run.regrowCount = (run.regrowCount || 0) + 1; if (fl && fl.stats) fl.stats.regrow = (fl.stats.regrow || 0) + 1; } } },
     { id: 'heartcry', kind: 'card', rar: 'r', group: 'heart', tag: 'krzyk 10%/s', name: 'Krzyk serca', text: 'Kradnący przy sercu tracą 10% odwagi na sekundę zamiast 6%.', en: { name: 'Heart\'s Scream', tag: 'scream 10%/s', text: 'Heroes stealing from the heart lose 10% courage per second instead of 6%.' }, apply: m => { m.heartCry += 0.04; } },
     { id: 'heavycrystal', kind: 'card', rar: 'r', group: 'heart', tag: 'kradzież +1,5 s', name: 'Ciężki kryształ', text: 'Wyrwanie kryształu trwa 1,5 s dłużej.', en: { name: 'Heavy Crystal', tag: 'theft +1.5 s', text: 'Prying out a crystal takes 1.5 s longer.' }, apply: m => { m.heavyCrystal += 1; } },
     { id: 'heartroom', kind: 'card', rar: 'r', group: 'heart', unique: true, tag: 'pokój serca +1', name: 'Komora serca', text: 'Pokój serca mieści 1 element więcej.', en: { name: 'Heart Chamber', tag: 'heart room +1', text: 'The heart room holds 1 more element.' }, apply: m => { m.heartRoom += 1; } },
@@ -872,7 +875,7 @@
 
   // What the heroes say. Each decision shows up as a bubble. {m|f} picks the masculine or feminine form.
   const SAY = {
-    enter: ['Wchodzimy. Trzymajcie się razem.', 'Gdzieś tu są kryształy.', 'Cicho, idziemy.', 'Oczy szeroko, ręce przy broni.',
+    enter: ['Wchodzimy. Trzymajcie się razem.', 'Gdzieś tu jest kryształ.', 'Cicho, idziemy.', 'Oczy szeroko, ręce przy broni.',
       'Kryształ, łupy i do domu. Prosty plan.', 'Nie rozdzielać się, cokolwiek usłyszycie.', 'Każdy loch ma swoje sztuczki. Ten też.',
       'Nie wiemy, co tam siedzi. Powoli.', 'Zbroje dopięte? To do środka.'],
     gate: ['Wchodzimy!', 'Za mną!', 'Do środka!', 'Naprzód!', 'Otwarte! Ruszamy!', 'No to w drogę.', 'W imię chwały, do środka!',
@@ -997,7 +1000,7 @@
       'Ten loch zabrał {a}!', 'Jak to? {n}?!', 'Żegnaj, {v}.'],
     alone: ['Nikogo przy mnie...', 'Jest tu ktoś?', 'Nie podoba mi się ta cisza.', 'Nikogo w pobliżu...', 'Tylko ja i moje kroki.',
       'Ktokolwiek? Halo?', 'Słyszę tylko własny oddech.', 'Ej... Jest tu kto z naszych?', 'Nie lubię być sam{|a}. Nie tutaj.'],
-    heartSeen: ['Serce lochu! Tam są kryształy!', 'Wiem, gdzie są kryształy!', 'Tam bije serce lochu!', 'Serce lochu... Nareszcie wiem, gdzie.',
+    heartSeen: ['Serce lochu! Tam jest kryształ!', 'Wiem, gdzie jest kryształ!', 'Tam bije serce lochu!', 'Serce lochu... Nareszcie wiem, gdzie.',
       'Kryształ tam jest. Czuję to.', 'Ile tam może być kryształu...'],
     heartLater: ['Serce! Ale najpierw przeszukajmy resztę.', 'Serce nie ucieknie.', 'Serce już znam. Reszty lochu jeszcze nie.'],
     assault: ['Po kryształ!', 'Do serca!', 'Bierzemy kryształ!', 'Na serce lochu!', 'Teraz serce. Naprzód!', 'Idziemy po swoje!',
@@ -1407,7 +1410,7 @@
       abyss: ['Pode mną nic nie ma!', 'Ta przepaść mnie woła...', 'Nie spojrzę w dół. Nie spojrzę.', 'Grunt ucieka mi spod nóg!', 'Zaraz spadnę... wiem, że spadnę!'],
       noise: ['Cicho! Niech to ucichnie!', 'Ten dźwięk mi rozsadza głowę!', 'Za głośno... za głośno!', 'Zatkajcie to czymś!', 'Każdy trzask to jak nóż!'],
       swarm: ['Roi się! Wszędzie się roi!', 'Tysiąc małych łapek...', 'Złaźcie ze mnie!', 'Ten szum skrzydeł...', 'Ich jest za dużo!'] },
-    hunters: ['Słyszał{em|am} o złocie w tym lochu!', 'Gdzie te skarby, o których śpiewają?', 'Przysz{edłem|łam} po złoto, nie po kryształy.',
+    hunters: ['Słyszał{em|am} o złocie w tym lochu!', 'Gdzie te skarby, o których śpiewają?', 'Przysz{edłem|łam} po złoto, nie po kryształ.',
       'Mówią, że tu złoto leży na podłodze.', 'Kryształy dla gildii, złoto dla mnie.', 'Moja sakwa jest głodna.', 'Pierwsza skrzynia jest moja!',
       'Ktoś tu ukrył majątek. Czuję to.', 'Wrócę bogat{y|a} albo wcale.'],
     friendLow: ['{n}, uważaj na siebie!', 'Uważajmy na {a}.', '{n} ledwo się trzyma.', '{n} długo tak nie pociągnie.', 'Martwię się o {a}.',
@@ -3474,7 +3477,7 @@
       'Sanktuarium? W takim miejscu?', 'Czuję tu spokój. Dziwne.', 'Święte miejsce. Tu loch nie sięga.', 'Jak tu cicho i ciepło...',
       'Można by tu przysiąść... na chwilę.', 'Za spokojnie tu... za ładnie.', 'Święty spokój. Dosłownie.', 'To miejsce nie jest święte...',
       'Kaplica. Może tu odetchnę.', 'Święte miejsce. Tu chyba nic mi nie grozi.', 'Ciepło tu. Dziwnie ciepło.', 'Cisza. Nawet loch tu milknie.'],
-    heartSeen: ['Serce lochu! Tam są kryształy!', 'Tam bije serce lochu!', 'Serce! Ale najpierw przeszukajmy resztę.', 'Mam kryształ! Uciekamy!',
+    heartSeen: ['Serce lochu! Tam jest kryształ!', 'Tam bije serce lochu!', 'Serce! Ale najpierw przeszukajmy resztę.', 'Mam kryształ! Uciekamy!',
       'Kryształ jest nasz! Do wyjścia!', 'Jest! Kryształ w garści!', 'Ono parzy! Kryształ ani drgnie!', 'Serce nas odpycha!',
       'Nie da się go wyrwać, za gorąco!', 'Ten kamień płonie żywym ogniem!', 'Serce się broni!', 'Bierzcie sobie ten kamień!', 'Przeklęty kryształ!',
       'Masz swój kamień, lochu!', 'Kryształ jest ciężki... nie zatrzymujcie się!', 'Ten kryształ pulsuje jak serce...',

@@ -13,7 +13,7 @@ with sync_playwright() as pw:
   p.evaluate("""([size,zoom])=>{
    const scene=document.querySelector('.yd-scene');
    scene.style.cssText='inset:0 auto auto 0;height:941px;width:1672px;transform-origin:0 0;transform:translate('+size/2+'px,'+size/2+'px) scale('+zoom+') translate(-1249px,-279px)';
-   document.querySelector('.yd-home').style.display='none'
+   document.querySelectorAll('.yd-home,#yd-title-music').forEach(node=>node.style.display='none')
   }""",[size,zoom])
   p.screenshot(path=str(ROOT/path),clip=dict(x=0,y=0,width=size,height=size),scale='css')
  b.close()

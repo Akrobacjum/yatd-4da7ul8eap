@@ -367,3 +367,19 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #card .pay-sample tr :nth-child(2){color:#ffda82}
 #card .pay-sample tr :last-child{color:#ffa8a0}
 #card .pay-sample small{display:block;color:#dbd1c8;font-size:.95em;line-height:1.17}
+
+#card[data-page=title] #yd-title-music{
+  position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;
+  top:calc(env(safe-area-inset-top,0px) + clamp(8px,2.4vmin,22px));
+  left:calc(env(safe-area-inset-left,0px) + clamp(8px,2.4vmin,22px));
+  min-height:44px;min-width:44px;padding:8px 14px;
+  color:#d5c2a6;border:1px solid #816949;box-shadow:inset 0 0 0 2px #0e0e13,inset 0 0 0 3px #8f734838,0 3px 6px #0009;
+  background:linear-gradient(140deg,#282731f2,#101117f5);
+  font:700 clamp(16px,2.1vmin,21px)/1 var(--font-body);
+}
+#card #yd-title-music svg {width:23px;height:23px;flex:none}
+#card[data-page=title] #yd-title-music[aria-pressed=true]{
+  color:#f8da9d;background:linear-gradient(135deg,#463424f5,#201a18f8);border-color:#d6ad70;
+}
+#yd-title-music[aria-pressed=true] .yd-mute{display:none}
+#card #yd-title-music[aria-pressed=true] svg{filter:drop-shadow(0 1px 5px #f894473f)}

@@ -13,7 +13,7 @@
     abyss();
     if (!fl) return;
     const V = splitViews();   // 1.03: one screen, or two halves with a camera each
-    withViews(V, (T, side) => { drawWorld(T); if (!V) drawOffscreen(T); drawBubbles(T, side); });
+    withViews(V, (T, side) => { drawWorld(T, side); if (!V) drawOffscreen(T); drawBubbles(T, side); drawFloats(T,side); });
     if (V) drawDivider(V);
     drawOrbs();
     drawCheck(cam.s);
@@ -1317,9 +1317,9 @@
   // These bounds belong to one camera pass. Use the actual drawn figures,
   // including tall plumes and displaced bars, instead of guessing tile height.
   const ydOccupied=[];
-  function ydKeepClear(x,top,w,h) {
+  function ydKeepClear(x,top,w,h,legs=0) {
     if(x+w*.5<0||top+h<0||x-w*.5>cw||top>ch)return;
-    ydOccupied.push({x:x-w*.5,y:top,w,h});
+    ydOccupied.push({x:x-w*.5,y:top,w,h,legs});
   }
   // The actor atlas has 66px from crown to sole. At the close camera
   // (59 CSS pixels/tile) a 1.25x grid keeps a tile near that resolution
@@ -1434,7 +1434,15 @@
     let wi = 0; const later = [];
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;   // 1.28.0: frame telemetry (how much a frame draws)
     const wallsTo = d => { const s0 = wi; while (wi < WL.length && WL[wi].d <= d) wi++; if (wi > s0) drawWallRun(WL, s0, wi, T); };
-    SO.forEach(e => { if (WL.length && wallCovers(e[3], e[4], e[5])) { wallsTo(e[0]); drawSO(e); } else later.push(e); });
+    for(const e of SO){
+      if(!WL.length||!wallCovers(e[3],e[4],e[5])){later.push(e);continue}
+      wallsTo(e[0]);
+      // A foreground fighter beside a wall used to be painted first, then
+      // covered by queued allies further back. Flush in depth order without
+      // breaking up additional runs of cached masonry.
+      later.forEach(drawSO);later.length=0;
+      drawSO(e);
+    }
     wallsTo(Infinity);
     drawWallMarks(T);
     later.forEach(drawSO);
@@ -1442,8 +1450,8 @@
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
     if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do
   }
-  function drawWorld(T) {
-    ydOccupied.length=0;
+  function drawWorld(T,side) {
+    ydOccupied.length=0;ydCombatTags.length=0;
     let sx = 0, sy = 0;
     if (shake > 0) { sx = (Math.random() - 0.5) * shake * 18; sy = (Math.random() - 0.5) * shake * 18; }
     cam.ox -= sx; cam.oy -= sy;
@@ -1463,7 +1471,8 @@
     drawCostLabels(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
-    drawParticles(T, false); drawFloats(T);
+    drawParticles(T, false);
+    ydDrawCombatTags(T,side);
     ctx.restore();
     cam.ox += sx; cam.oy += sy;
   }
@@ -2340,7 +2349,7 @@
     isoBox(hx, hy, 0.68, 0.68, 0.06, '#40262c', '#301c21', '#221418');   // 1.27.5: a stepped plinth
     isoBox(hx, hy, 0.56, 0.56, 0.13, '#3a2228', '#2c1a1f', '#201316', 0.06);
     const beat = reduceMotion ? 1 : 1 + 0.11 * ydPulse(0) + (fl.heartHit > 0 ? 0.08 : 0), bob = reduceMotion ? 0 : Math.sin(realNow * 1.6) * 0.04;
-    const p = W2S(hx, hy, 0.76 + bob), hs = T * 0.53 * beat, live = run.crystals > 0;
+    const p = W2S(hx, hy, 0.76 + bob), hs = T * 0.53 * beat, live = !ydDefeated();
     ctx.drawImage(glowSprite('heart', [[0, 'rgba(255,80,95,0.5)'], [1, 'rgba(255,80,95,0)']]), p[0] - T * 0.8, p[1] - T * 0.8, T * 1.6, T * 1.6);
     if (live && detT(T)>=16) heartCrown(p,hs);
     ydHeartRank(hx,hy,T,p,hs,live);
@@ -2385,8 +2394,7 @@
     ctx.restore();
     if (MONSTERS[it.type] && (it.hp<it.max || fl.phase==='raid')) {
       const p=W2S(bx,by,0), headY=Number.isFinite(monsterTop)?monsterTop:p[1]-monH(it,T);
-      ydKeepClear(p[0],headY-10,Math.max(18,T*.69),p[1]-headY+12);
-      hpBar(p[0], headY-Math.max(6,T*.12), Math.max(14,T*.54), it.hp/it.max, '#9be37a', T);
+      ydQueueTag(it,p[0],p[1],headY,Math.max(20,p[1]-headY),true);
     }
   }
   // 1.26: a knocked-down monster lies on its tile, dim, with a small "+1" of hunger over it (after its fall, drawCorpse); a floating one is gone till the next build
@@ -4457,6 +4465,96 @@
     }
     ctx.restore();
   }
+  // Keep the objective readable at map scale without introducing a second
+  // world crystal. The same cut ruby appears on the carrier's party chip.
+  function ydRuby(x,y,s){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+    ctx.beginPath();ctx.moveTo(0,-1);ctx.lineTo(.78,-.2);ctx.lineTo(0,1);ctx.lineTo(-.78,-.2);ctx.closePath();
+    ctx.fillStyle='#be244e';ctx.fill();ctx.strokeStyle='#ffae95';ctx.lineWidth=.2;ctx.stroke();
+    ctx.fillStyle='#fff3c7';ctx.beginPath();ctx.moveTo(0,-.8);ctx.lineTo(0,-.13);ctx.lineTo(-.55,-.13);ctx.fill();
+    ctx.fillStyle='#ff6386';ctx.beginPath();ctx.moveTo(0,.84);ctx.lineTo(0,-.08);ctx.lineTo(.55,-.08);ctx.fill();
+    ctx.restore();
+  }
+  const ydCombatTags=[];
+  function ydQueueTag(actor,x,feet,top,H,monster=false){
+    if(x<-H*.23||x>cw+H*.23||feet<0||top>ch)return;
+    const frac=clamp(actor.hp/actor.max,0,1);
+    // Keep the silhouettes clear even for healthy monsters with hidden HP.
+    ydKeepClear(x,top,Math.max(18,H*.72),feet-top+2,H*.34);
+    if(monster&&frac>=1&&!actor.flash)return;
+    const priority=monster?0:actor.crystal?4:frac<.35||actor.fear>=actor.courage*.75?3:actor.boss?2:1;
+    ydCombatTags.push({actor,x,top,feet,H,frac,monster,priority});
+  }
+  function ydDrawCombatTags(T,side){
+    if(!ydCombatTags.length)return;
+    if(fl.check?.box)ydOccupied.push(fl.check.box);
+    if(side===undefined&&uiRects.list)ydOccupied.push(uiRects.list);
+    const busy=ydCombatTags.length>=4,compact=busy&&(cw<330||ch<315);
+    ydCombatTags.sort((a,b)=>b.priority-a.priority||(a.actor.id||0)-(b.actor.id||0));
+    const bh=Math.max(2,Math.round(T*.07)),fh=Math.max(3,Math.round(T*.08));
+    ctx.save();
+    for(const unit of ydCombatTags){
+      const {actor:h,x,top,H,frac,monster}=unit;
+      if(side!==undefined&&!monster&&(SPLIT.gid.get(h.id)||0)!==side)continue;
+      if(monster){
+        const w=Math.round(Math.max(15,T*.5));
+        const slot=ydLabelSlot(unit,w+4,bh+4,side);
+        if(!slot)continue;
+        ctx.fillStyle='#141322';ctx.fillRect(slot.x,slot.y,w+4,bh+4);
+        hpBar(slot.x+2+w*.5,slot.y+2,w,frac,frac<.28?'#f4a365':'#a9cf72',T);
+        continue;
+      }
+      const ruby=h.crystal, shield=h.shield>0?bh+1:0, faith=h.type==='priest'&&h.faithMax?bh+1:0;
+      const sign=fl.time<h.panicUntil?'!!':h.lost?'?':h.state==='rest'?'z':h.state==='talk'?'…':'';
+      const status=heroStatusLayout(h,H,compact?1:busy?2:4);
+      const above=status.n?Math.ceil(status.s)+5:sign?15:0;
+      const extra=ruby?16:busy?0:h.lvl>9?16:11;
+      const width=compact?22:Math.round(clamp(H*(busy?.43:.52),23,44));
+      const body=Math.max(ruby?18:0,bh+fh+shield+faith+6);
+      const w=Math.max(width+extra+6,Math.ceil(status.w)+(sign?17:0)+6);
+      let slot=ydLabelSlot(unit,w,body+above,side);
+      let details=true;
+      if(!slot){
+        // Keep HP and the tappable fear bar before ancillary signs.
+        details=false;
+        slot=ydLabelSlot(unit,(ruby?16:0)+26,body,side);
+        if(!slot){
+          if(ruby)ydRuby(clamp(x,10,cw-10),clamp(unit.feet+5,10,ch-10),7);
+          continue;
+        }
+      }
+      const inset=details||ruby?extra:0;
+      const left=slot.x, y=slot.y+slot.h-body;
+      const bw=slot.w-inset-6,bx=left+inset+3+bw*.5;
+      const base=y+Math.floor((body-bh-fh-shield-faith-2)*.5)+shield;
+      // A low tag attaches to the feet, never through the face. Keep
+      // the ruby's tether visible even when another body hides the gem.
+      const below=y>=unit.feet,anchor=below?unit.feet:top;
+      const end=clamp(x,left+4,left+slot.w-4),start=below?slot.y:y+body;
+      const span=Math.hypot(end-x,start-anchor);
+      if(span>8&&(ruby||span<H*.68)){
+        ctx.beginPath();ctx.moveTo(end,start);ctx.lineTo(x,anchor);
+        if(ruby){ctx.strokeStyle='#2d1125';ctx.lineWidth=3;ctx.stroke()}
+        ctx.strokeStyle=ruby?'#ff8b89':'#c3b9a09a';ctx.lineWidth=1;ctx.stroke();
+        if(ruby){ctx.fillStyle='#ffcb9c';ctx.fillRect(x-1.5,anchor-1.5,3,3)}
+      }
+      ctx.fillStyle=ruby?'#390f25':'#0e0d18ed';ctx.fillRect(left,y,slot.w,body);
+      if(ruby){
+        ctx.strokeStyle='#ff9684';ctx.lineWidth=1;
+        ctx.strokeRect(left+.5,y+.5,slot.w-1,body-1);
+        ydRuby(left+9,y+body*.5,6);
+      }else if(inset){
+        signText(String(h.lvl),left+3+inset*.5,y+body*.5,numFont(12),h.R.color);
+      }
+      hpBar(bx,base,bw,frac,frac>.35?'#6fd38a':'#ff7167',T);
+      fearBar(bx,base+bh+2,bw,fh,h.fear/(h.courage*(fl.fearless?1.3:1)),h.id);
+      if(shield)hpBar(bx,base-bh-1,bw,h.shield/h.max,'#7fb8ff',T);
+      if(faith)hpBar(bx,base+bh+fh+3,bw,h.faith/h.faithMax,'#ffe9a8',T);
+      if(details&&status.n)heroStatusIcons(h,left+slot.w*.5+(sign?7:0),y,H,status);
+      if(details&&sign)signText(sign,left+8,y-above*.5,numFont(13),sign==='!!'?'#ff826e':'#ffe6ad');
+    }
+    ctx.restore();
+  }
   function drawHero(h, T) {
     if (h.dead || h.fled || h.gone) { if (heroOut(h)) drawHeroOut(h, T); return; }
     const p = heroPos(h), g = W2S(p.x, p.y, 0), sm = h.state === 'smash' ? Math.sin(realNow * 40) * T * 0.04 : 0;   // 1.05: the axe swings
@@ -4477,8 +4575,14 @@
     if (fl.time < h.slowUntil) ring('#a9c6ff', 2);
     if (h.split && fl.phase === 'raid') ring(inG2(h) ? 'rgba(232,178,106,0.9)' : 'rgba(140,224,200,0.85)', 1.5, [2, 3], 0, Math.PI * 2, 1.5);   // 1.16: away on purpose (a scout)
     else if (h.alone && fl.phase === 'raid') ring('rgba(255,179,92,0.85)', 1.5, [4, 3], 0, Math.PI * 2, 1.5);
+    if(h.crystal){
+      // A soft contact light ties the marked bar to the carrier's feet.
+      const k=reduceMotion?1:.95+.05*Math.sin(fl.time*5);
+      const r=H*.65*k;
+      ctx.drawImage(glowSprite('carrier',[[0,'#ff496a99'],[.53,'#e5315846'],[1,'#da264800']]),x-r,feet-r*.42,r*2,r*.84);
+    }
     if (h.escort && !h.crystal && !h.fleeing && fl.phase === 'raid' && carrierOf()) ring('rgba(255,214,120,0.4)', 1.5, null, 0, Math.PI * 2, 1.75);   // 1.22: the carrier's escort (a faint gold ring)
-    if (h.hp / h.max < 0.3 && h.state !== 'rest') ring('rgba(255,90,90,' + (0.55 + 0.4 * Math.sin(realNow * 12)).toFixed(2) + ')', 2, null, 0, Math.PI * 2, 1.1);
+    if (!h.crystal && h.hp / h.max < 0.3 && h.state !== 'rest') ring('rgba(255,90,90,' + (0.55 + 0.4 * Math.sin(realNow * 12)).toFixed(2) + ')', 2, null, 0, Math.PI * 2, 1.1);
     const actionRing = (color, left, total) => ring(color, 2.5, null, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(1 - left / total, 0, 1), 1.4);
     if (h.state === 'disarm') actionRing(h.intent === 'bomb' ? '#e79c63' : '#ffe066', h.timer, h.dur);
     else if (h.state === 'loot') actionRing('#c9c2b8', h.timer, h.dur);
@@ -4531,6 +4635,15 @@
     ydAilment(h,fo,x,feet,PH,face);
     ydCrystalAction(fo,h,x,feet,PH,face);
     const ph = drawPixelFigure(h.type, x, feet, PH, face, fo);
+    if(fo.crystal) {
+      // A heartbeat catches on the cut facets in front of the gauntlet.
+      // Keep the gleam attached to the art and out of the flight between hands.
+      const r=ph*(reduceMotion?.29:.28+.04*ydPulse(0));
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      ctx.drawImage(glowSprite('gemGleam',[[0,'#ffd9a8d9'],[.27,'#fe284696'],[1,'#e3254800']]),
+        x+face*ph*.16-r,feet-ph*.63-r,r*2,r*2);
+      ctx.restore();
+    }
     heroStatusOver(h, x, feet, H, W, face, T);   // 1.26: shackles, drips, sheen (p7c_art.js)
     if (h.boss) { const cy = feet - ph * .98, cs = Math.max(3, H * 0.12); ctx.fillStyle = '#d9b44a'; ctx.beginPath(); ctx.moveTo(x - cs, cy); ctx.lineTo(x - cs, cy - cs * 0.9); ctx.lineTo(x - cs * 0.4, cy - cs * 0.45); ctx.lineTo(x, cy - cs * 1.1); ctx.lineTo(x + cs * 0.4, cy - cs * 0.45); ctx.lineTo(x + cs, cy - cs * 0.9); ctx.lineTo(x + cs, cy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(30,20,10,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
     if (fl.time < h.burnUntil) { ctx.fillStyle = h.burnBy === 'spikes' ? (Math.sin(realNow * 12) > 0 ? '#d8434f' : '#ff6b6b') : Math.sin(realNow * 20) > 0 ? '#ff9a3c' : '#ffd27a';   // 1.17.1: bleeding is red, not a flame
@@ -4546,21 +4659,7 @@
     // above the head: health, fear, ward, faith
     // Keep the health bar above tall hats, plumes and horns at every zoom.
     const headTop = Math.min(top, feet - ph * (/^(mage|cultist|ranger|priest|bard|paladin)$/.test(h.type)?1.26:1.18));
-    const bh = Math.max(2, T * 0.07), fh = Math.max(3, T * 0.09);
-    const label=ydLabelSlot(x,feet,ph,headTop-6-bh-fh,Math.max(T*.56,H*.62,22),face);
-    const b0=label.y,bx=label.cx,bw=label.w;
-    ydKeepClear(x,headTop,Math.max(22,ph*.77),feet-headTop+3);
-    ydKeepClear(bx,b0-bh-2,bw+4,2*bh+fh+9);
-    hpBar(bx, b0, bw, h.hp / h.max, h.hp / h.max > 0.35 ? '#6fd38a' : '#ff6b6b', T);
-    fearBar(bx, b0 + bh + 2, bw, fh, h.fear / (h.courage * (fl.fearless ? 1.3 : 1)), h.id);
-    if (h.shield > 0) hpBar(bx, b0 - bh - 1, bw, h.shield / h.max, '#7fb8ff', T);
-    if (h.type === 'priest' && h.faithMax) hpBar(bx, b0 + bh + fh + 4, bw, h.faith / h.faithMax, '#ffe9a8', T);
-    // Keep the rank number with its bar when the party bunches up.
-    const levelX=label.side?bx:x-face*Math.max(W,ph*.34),levelY=label.side?b0+bh+fh+12:top+H*.16;
-    ctx.font = numFont(clamp(H * .27,10,16), true);
-    ctx.textAlign = label.side ? 'center' : face > 0 ? 'right' : 'left'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;ctx.strokeStyle = OUT;ctx.strokeText(String(h.lvl),levelX,levelY);
-    ctx.fillStyle = h.R.color;ctx.fillText(String(h.lvl),levelX,levelY);
+    ydQueueTag(h,x,feet,headTop,ph);
     if (h.gold > 0) {   // a purse at the belt
       const gx = x - face * W * 0.95, gy = feet - H * 0.3;
       ctx.fillStyle = '#f2b94b'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(gx, gy, Math.max(2.5, H * 0.07), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -4570,13 +4669,6 @@
       ctx.fillStyle = '#c3b2ff'; ctx.font = numFont(Math.max(11, H * 0.4), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(face > 0 ? '»' : '«', x + face * W * 1.5, mid + Math.sin(realNow * 10) * 2);
     }
-    // a sign above the bars: panic, lost, talking, resting
-    const sUp = heroStatusIcons(h, bx, b0 - (h.shield > 0 ? bh + 1 : 0), H);   // 1.26: the statuses in a row over the bars (p7c_art.js); the sign goes over them
-    const sign = (t, color, size, wob) => { ctx.fillStyle = color; ctx.font = numFont(Math.max(10, size), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, bx, b0 - 8 - sUp - (h.shield > 0 ? bh + 1 : 0) + wob); };
-    if (fl.time < h.panicUntil) sign('!!', '#ff6b6b', H * 0.4, Math.sin(realNow * 14) * 1.5);
-    else if (h.lost) sign('?', '#ffe066', H * 0.42, Math.sin(realNow * 5) * 1.5);
-    else if (h.state === 'talk') sign('...', '#e8dfc8', H * 0.32, 0);
-    else if (h.state === 'rest') sign('z', '#c9c2d8', H * 0.32, Math.sin(realNow * 3) * 2);
   }
   /* ================= 1.24 (B): animations of what the heroes and the traps do ================= */
   // A pool of AFX_N slots used in turn (the oldest goes first): a kind, where (tiles, z = height), a second point (a projectile's
@@ -4875,26 +4967,46 @@
     }
     return null;
   }
-  function drawFloats(T) {
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    if(fl.check&&fl.check.box)ydOccupied.push(fl.check.box);
-    if(uiRects.list)ydOccupied.push(uiRects.list);
-    floats.forEach(f=>{
+  function drawFloats(T,side) {
+    if(!floats.length)return;
+    const boxes=ydOccupied.concat(ydSpeechBounds);
+    if(fl.check?.box)boxes.push(fl.check.box);
+    if(side===undefined&&uiRects.list)boxes.push(uiRects.list);
+    // Identical ticks in a local burst share a line. Keep the multiplier
+    // literal so that score, damage and decimal rounding never get mixed.
+    const rows=[];
+    for(const f of floats){
       const q=W2S(f.x,f.gy,0),px=q[0],py=q[1]-f.lift*T*.9;
-      if(px<0||px>cw||py<0||py>ch)return;
-      const combo=f.tag==='combo',pop=combo&&!reduceMotion?.16*Math.sin(Math.PI*clamp((1.2-f.life)*4,0,1)):0;
-      const size=Math.max(combo?14:11,f.size*T/52);
-      ctx.font=numFont(size,true);
-      const w=ctx.measureText(f.text).width+5,h=size+2;
-      const slot=ydCaptionSlot(ydOccupied,f,px,py-h*.5,w,h,Math.max(14,.56*T),5);
-      if(!slot&&!combo)return;
-      const x=slot?slot.x+w*.5:px,y=slot?slot.y+h*.5:py;
+      if(px<0||px>cw||py<0||py>ch)continue;
+      if(side!==undefined&&splitSide(px,py)!==side)continue;
+      const numeric=/^[+−-]?[0-9]+([.,][0-9]+)?$/.test(f.text);
+      const same=numeric&&rows.find(r=>r.f.text===f.text&&r.f.color===f.color&&r.f.tag===f.tag&&
+        Math.abs(r.f.life-f.life)<.38&&Math.abs(f.x-r.f.x)+Math.abs(f.gy-r.f.gy)<1.1);
+      if(same){same.n++;continue}
+      rows.push({f,px,py,n:1,priority:f.tag==='combo'?3:f.tag?2:numeric?0:1});
+    }
+    rows.sort((a,b)=>b.priority-a.priority||b.n-a.n||b.f.life-a.f.life);
+    const maxRows=Math.min(12,Math.max(5,Math.round(cw*ch/44000)));
+    let drawn=0;
+    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+    for(const {f,px,py,n} of rows){
+      if(drawn>=maxRows)break;
+      const text=n>1?f.text+' ×'+n:f.text,combo=f.tag==='combo';
+      const pop=combo&&!reduceMotion?.12*Math.sin(Math.PI*clamp((1.2-f.life)*4,0,1)):0;
+      const size=clamp(f.size*T/52,combo?14:12,combo?23:18);
+      ctx.font=numFont(size*(combo?1.12:1),true);
+      const w=ctx.measureText(text).width+6,h=Math.ceil(size*(combo?1.12:1))+4;
+      if(w>cw-8)continue;
+      const slot=ydCaptionSlot(boxes,f,px,py-h*.5,w,h,Math.max(14,.56*T),combo||n>1?11:7,side);
+      if(!slot)continue;
+      const x=slot.x+w*.5,y=slot.y+h*.5;
       ctx.globalAlpha=clamp(f.life/.5,0,1);
-      if(pop)ctx.font=numFont(size*(1+pop),true);
-      ctx.lineWidth=3;ctx.strokeStyle='rgba(10,11,13,0.9)';ctx.strokeText(f.text,x,y);
-      ctx.fillStyle=combo&&fl.combo>=5?'#ffdb91':f.color;ctx.fillText(f.text,x,y);
-    });
-    ctx.globalAlpha=1;
+      if(combo)ctx.font=numFont(size*(1+pop),true);
+      ctx.lineWidth=3;ctx.strokeStyle='rgba(10,11,13,0.9)';ctx.strokeText(text,x,y);
+      ctx.fillStyle=combo&&fl.combo>=5?'#ffdb91':f.color;ctx.fillText(text,x,y);
+      drawn++;
+    }
+    ctx.restore();
   }
   // Party panel in screen space: who is in the dungeon, how hurt, how scared, who carries the crystal.
   // Folded (default): one row of chips with HP and fear bars. Unfolded: the full list with gear. A tap switches.
@@ -4908,7 +5020,7 @@
       ctx.fillStyle = hh.T.color; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = hh.boss ? '#ff8a3c' : hh.nemesis ? '#ffd27a' : hh.R.color; ctx.lineWidth = hh.boss || hh.nemesis ? 2.4 : 1.6; ctx.stroke();   // 1.23: a Nemezis has a gold ring
       drawClassIcon(hh.type || (hh.e && hh.e.type), x, y, 10.5, '#1a1424');
-      ctx.fillStyle = hh.R.color; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.fillText(String(hh.lvl), x + 7, y - 4);
+      if(!hh.crystal){ctx.fillStyle = hh.R.color; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.fillText(String(hh.lvl), x + 7, y - 4);}
       if (hh.hp !== undefined && fl.phase === 'raid') {
         const frac = clamp(hh.hp / hh.max, 0, 1), bw = 18, bx = x - 9, by = y + 9;
         ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(bx, by, bw, 3);
@@ -4917,7 +5029,10 @@
         ctx.fillStyle = '#b48cff'; ctx.fillRect(bx, by + 4, bw * clamp(hh.fear / hh.courage, 0, 1), 2);
       }
       const g = fl.phase === 'raid' ? heroGlyph(hh) : '';
-      if (g) { ctx.globalAlpha = 1; ctx.fillStyle = hh.crystal ? '#ff9ab0' : '#fff'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.fillText(g, x, y - 10); }
+      if(hh.crystal&&!hh.dead&&!hh.fled){
+        ctx.fillStyle='#ff998c';ctx.fillRect(x-9,y+16,18,2);
+        ydRuby(x+7,y-5,4.5);
+      }else if (g) { ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.fillText(g, x, y - 10); }
       ctx.globalAlpha = 1;
     });
     ctx.fillStyle = '#8e939a'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.fillText('▾', 6 + w - 9, 6 + h / 2);
@@ -5147,6 +5262,7 @@
       const p = heroPos(h), g = W2S(p.x, p.y, 0.6), sx = g[0], sy = g[1];
       if (sx >= 0 && sx <= cw && sy >= 0 && sy <= ch) return;
       const cx = clamp(sx, 12, cw - 12), cy = clamp(sy, 12, ch - 12), a = Math.atan2(sy - cy, sx - cx);
+      if(h.crystal){ydRuby(cx,cy,9);return}
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
       ctx.fillStyle = h.T.color; ctx.strokeStyle = '#0a0b0c'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-7, -7); ctx.lineTo(-7, 7); ctx.closePath(); ctx.stroke(); ctx.fill();
@@ -5189,7 +5305,9 @@
     if (line) push();
     return Object.assign(entry, { lines, width: Math.ceil(width), maxW, fonts });
   }
+  const ydSpeechBounds=[];
   function drawBubbles(T, side) {
+    ydSpeechBounds.length=0;
     if (!fl || fl.phase !== 'raid') return;
     uiScaled(() => drawBubblesIn(T, side));
   }
@@ -5218,16 +5336,30 @@
       if (seen.size >= 3 || seen.has(bb.text)) return;
       const p = heroPos(h), g = W2S(p.x,p.y,0), sx = Math.round(g[0]/Z);
       const head = (g[1] - figH(T,h.boss) - Math.max(2,T*.07)*2 - 4)/Z;
-      if (sx < -40 || sx > cw+40 || head < -40 || head > ch+60) return;
+      if (sx < -40 || sx > cw+40 || g[1]/Z<0 || head > ch+60) return;
       const { lines, width } = speechLayout(entry,maxW);
       const w = width+29, hh = lines.length*leading+(compact ? 7 : 11);
       if (hh+TAIL > ch-8) return;
       const enter = clamp((speechClock-entry.start)/.14,0,1);
       const fade = clamp((entry.end-speechClock)/.33,0,1)*enter;
       const want = Math.round(head-2-TAIL-hh+(reduceMotion?0:(1-enter)**2*4));
-      const slot = ydCaptionSlot(boxes,bb,sx,want,w,hh+TAIL,Math.max(16,T*.65/Z),9,side);
+      const reach=Math.max(16,T*.65/Z);
+      let slot=ydCaptionSlot(boxes,bb,sx,want,w,hh+TAIL,reach,15,side);
+      if(!slot && bb.prio>=3){
+        // On a very short display a full-width gap may fall between two
+        // regular lanes. Try the visible edges before dropping an urgent line.
+        // An urgent cry may cover boots, never a face, another line,
+        // a bar or a timed check. The default placement protects all four.
+        const lower=boxes.map((b,i)=>ydOccupied[i]?.legs?
+          {...b,h:b.h-ydOccupied[i].legs/Z}:b);
+        const bottom=ch-hh-TAIL-5;
+        slot=ydCaptionSlot(lower,entry,sx,bottom,w,hh+TAIL,reach,6,side)||
+          ydCaptionSlot(lower,entry,w/2+4,bottom,w,hh+TAIL,reach,4,side);
+        if(slot)boxes.push(slot);
+      }
       if (!slot) return;
       seen.add(bb.text);
+      ydSpeechBounds.push(uiBack(slot));
       const x = Math.round(slot.x), y = Math.round(slot.y), big = bb.prio >= 3;
       const above = y+hh+TAIL/2 < head, tx = Math.round(clamp(sx,x+12,x+w-12));
       const target = above ? head : Math.min(y-2,g[1]/Z+2);

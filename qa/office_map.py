@@ -32,6 +32,13 @@ window.physicalTest=()=>{
   return checks;
 };
 '''
+def zoom_out(p):
+  p.wait_for_timeout(470)
+  scene=p.locator('.of-scene').bounding_box()
+  p.mouse.move(scene['x']+scene['width']/2,scene['y']+scene['height']/2)
+  for _ in range(5):p.mouse.wheel(0,360)
+  p.wait_for_selector('.of-overview.of-atlas')
+
 with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
  path=Path(d)/'map.html'
  path.write_text((ROOT/'index.html').read_text(encoding='utf8').replace(HOOK,INSPECT+HOOK),encoding='utf8')
@@ -44,7 +51,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   p.tap('#yd-start');p.tap('#yd-skip-intro')
   p.wait_for_timeout(650)
   assert p.locator('#yd-setup,#start-tut,#start-continue').count()==0
-  p.tap('#of-plan');p.wait_for_timeout(550)
+  zoom_out(p);p.wait_for_timeout(550)
   centers=p.evaluate("""()=>[...document.querySelectorAll('.of-interior')].map(e=>{
     const v=e.getBoundingClientRect();return [e.dataset.room,v.x+v.width*.5,v.y+v.height*.58];
   })""")

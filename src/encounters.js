@@ -268,6 +268,116 @@
     }
     if(t>a.dur+.75)s.share=null;
   }
+  // The target stays mobile. A hold, panic, silence or a broken formation
+  // can interrupt the cast. Pay once on wind-up, never again on resume.
+  function ydVowRange(a) {
+    const {from,to,song}=a;
+    return ydWalking(from)&&!statusOn(from,'seduced')&&!to.dead&&!to.fled&&!to.gone&&
+      from.room>=0&&from.room===to.room&&hdist(from,to)<=2.5&&
+      (song ? statusOn(to,'seduced')&&canHear(to,from)&&!inB('howl',from.room)
+            : statusOn(to,'marked')&&!statusOn(from,'marked'));
+  }
+  function ydStartVow(s,heroes) {
+    if(s.vow||s.sang&&s.swore)return;
+    for(const from of heroes) {
+      const song=from.type==='bard';
+      if(song ? s.sang : from.type!=='paladin'||s.swore)continue;
+      if(!ydCanThrow(from)||from.mana<(song?12:8))continue;
+      const to=heroes.find(o=>o!==from&&
+        (song?o.seduceUntil:o.markUntil)>fl.time+.8&&ydVowRange({from,to:o,song}));
+      if(!to||!spendMana(from,song?12:8,song?'rally':'help'))continue;
+      if(song)s.sang=true;else s.swore=true;
+      s.vow={from,to,song,t:fl.time,dur:.72};
+      s.nextAct=fl.time+1.85;
+      if(song)heroFx('notes',from,{col:'#85d9c7'});
+      else tacticalCue(to,'block',.52);
+      return;
+    }
+  }
+  function ydVowTick(s) {
+    const a=s.vow,{from,to,song}=a;
+    if(!ydVowRange(a)){s.vow=null;return}
+    if(fl.time<a.t+a.dur)return;
+    s.vow=null;
+    if(song) {
+      clearStatus(to,'seduced');
+      to.seduceImm=fl.time+6;
+      to.needPlan=true;
+      floatHero(to,L('Kontrpieśń!','Countersong!'),'#85d9c7',13,-1);
+      ydCountEncounter('counterSongs',from);
+    } else {
+      setStatus(from,'marked',to.markUntil-fl.time);
+      clearStatus(to,'marked');
+      tacticalCue(from,'block',.52);
+      floatHero(from,L('Biorę znamię!','I take the mark!'),'#dab2ff',13,-1);
+      ydCountEncounter('sealTransfers',from);
+    }
+  }
+  // An adjacent goblin can collect a single dose during its normal repair.
+  // Choose by climate first, then by the nearest mechanism in the same room.
+  function ydStartCoating(from,to,r) {
+    const s=fl.ydEncounters;
+    if(s?.wave!==run.wave||!ydAlertMonster(from)||to.ydCoat?.wave===run.wave||
+        s.coatings?.some(a=>a.to===to))return;
+    let kind=rkOf(r)==='forge'?'burn':rkOf(r)==='lab'||isRt(r,'swamp')?'poison':null;
+    let source=null,dist=2;
+    if(!kind)for(const m of fl.items.values()) {
+      if((m.type!=='fire'&&m.type!=='miasma')||!ydOnBoard(m)||slotRoom(m.type,m.x,m.y)!==r)continue;
+      const d=Math.hypot(m.x-to.x,m.y-to.y);
+      if(d<=dist){dist=d;source=m}
+    }
+    if(source)kind=source.type==='fire'?'burn':'poison';
+    if(kind)(s.coatings||=[]).push({from,to,t:fl.time,dur:.75,kind,source});
+  }
+  function ydCoatingTick(s) {
+    for(let i=s.coatings.length-1;i>=0;i--) {
+      const a=s.coatings[i],{from,to,kind,source}=a;
+      const valid=ydAlertMonster(from)&&ydOnBoard(to)&&(!source||ydOnBoard(source))&&
+        cheb(from.x,from.y,to.x,to.y)<=1;
+      if(valid&&fl.time<a.t+a.dur)continue;
+      s.coatings.splice(i,1);
+      if(!valid)continue;
+      to.ydCoat={kind,wave:run.wave};
+      const hot=kind==='burn';
+      floatTile(to.x,to.y,hot?L('Żar','Embers'):L('Jad','Venom'),hot?'#ffae65':'#c6e776',12,-.72);
+      ydCountHunt('trapCoatings');
+    }
+  }
+  function ydCoatedHit(it,h) {
+    const {kind,wave}=it.ydCoat;
+    it.ydCoat=null;
+    if(wave!==run.wave)return;
+    const hot=kind==='burn';
+    if(!setStatus(h,kind,hot?2:1,hot?'fire':'coating')) {
+      if(hot)floatHero(h,L('Zgasło!','Doused!'),'#bce3f7',12,-.75);
+      return;
+    }
+    ydCountHunt('coatedHits');
+    if(!reduceMotion){const p=heroPos(h);burst(p.x,p.y,hot?'#ff9b55':'#b0d669',7)}
+  }
+  // Project endpoints on every frame. Notes travel out from the bard,
+  // the seal returns towards the paladin, and droplets fall onto traps.
+  function ydDrawCurrent(a,T) {
+    const trap=!!a.kind,reverse=!trap&&!a.song;
+    const p=trap?{x:a.from.x+.5,y:a.from.y+.5}:heroPos(reverse?a.to:a.from);
+    const q=trap?null:heroPos(reverse?a.from:a.to);
+    const [xa,ya]=W2S(p.x,p.y,0),[xb,yb]=trap?itemAnchor(a.to):W2S(q.x,q.y,0);
+    if(!onScreen([xb,yb],T*4))return;
+    const age=(fl.time-a.t)/a.dur,H=figH(T)*.68,z=Math.round(clamp(T*.057,1,3));
+    const col=trap?(a.kind==='burn'?'#ff9b55':'#c6e776'):a.song?'#85d9c7':'#dab2ff';
+    for(let i=0;i<4;i++) {
+      const t=clamp((age-i*.075)/.775,0,1),k=t*t*(3-2*t);
+      if(!k||k===1)continue;
+      const x=Math.round(xa+(xb-xa)*k),y=Math.round(ya-H+(yb-ya+(trap?H:0))*k-Math.sin(k*Math.PI)*T*.55);
+      ctx.globalAlpha=1-i*.2;
+      ctx.fillStyle=col;
+      ctx.fillRect(x-z,y-z,z*2,z*2);
+      if(!i&&a.song){ctx.fillRect(x+z,y-4*z,z,5*z);ctx.fillRect(x+z,y-4*z,z*2,z)}
+      if(!i&&reverse){ctx.fillRect(x-2*z,y-z,z*4,z*2);ctx.fillRect(x-z,y-2*z,z*2,z*4)}
+      ctx.fillStyle='#fffae5';ctx.fillRect(x-z,y-z,z,z);
+    }
+    ctx.globalAlpha=1;
+  }
   function tickEncounters() {
     if(fl.ending!==null||!fl.gateOpen)return;
     let s=fl.ydEncounters;
@@ -286,11 +396,14 @@
     }
     if(s.share)ydShareTick(s,s.share);
     if(s.patch)ydPatchTick(s,s.patch);
+    if(s.vow)ydVowTick(s);
+    if(s.coatings?.length)ydCoatingTick(s);
     if(t<s.nextCheck)return;
     s.nextCheck=t+.13;
     const heroes=alive();
     if(!heroes.length)return;
     if(!s.flight&&t>=s.nextAct)ydThrowTool(s,heroes);
+    if(!s.flight&&t>=s.nextAct)ydStartVow(s,heroes);
     if(!s.flight&&t>=s.nextAct)ydProvisions(s,heroes);
     if(!s.flight&&t>=s.nextAct)ydStartPatch(s,heroes);
     ydChalk(s,heroes);
@@ -463,10 +576,12 @@
   }
   function drawEncounters(T) {
     const s=fl.ydEncounters;
-    if(!s||s.wave!==run.wave||reduceMotion||(!s.flight&&!s.share&&!s.patch))return;
+    if(!s||s.wave!==run.wave||reduceMotion||(!s.flight&&!s.share&&!s.patch&&!s.vow&&!s.coatings?.length))return;
     ctx.save();
     if(s.flight)ydDrawFlight(s.flight,T);
     if(s.share)ydDrawFlight(s.share,T);
     if(s.patch)ydDrawPatch(s.patch,T);
+    if(s.vow)ydDrawCurrent(s.vow,T);
+    if(s.coatings?.length)for(const a of s.coatings)ydDrawCurrent(a,T);
     ctx.restore();
   }

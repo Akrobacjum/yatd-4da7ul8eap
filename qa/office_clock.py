@@ -17,6 +17,13 @@ window.goblinClock=()=>{
 };
 window.startCounter=()=>{window.roomFrames={}};
 """
+def zoom_out(p):
+  p.wait_for_timeout(470)
+  scene=p.locator('.of-scene').bounding_box()
+  p.mouse.move(scene['x']+scene['width']/2,scene['y']+scene['height']/2)
+  for _ in range(5):p.mouse.wheel(0,360)
+  p.wait_for_selector('.of-overview.of-atlas')
+
 with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
  path=Path(work)/'index.html'
  src=(ROOT/'index.html').read_text()
@@ -30,7 +37,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p=b.new_page(locale='pl-PL',viewport=dict(width=w,height=h),is_mobile=True,has_touch=True)
   p.on('pageerror',lambda e: errors.append(e.stack));p.set_default_timeout(10000)
   p.goto(path.as_uri());p.evaluate('inspectOffice()')
-  p.tap('#yd-start');p.tap('#yd-skip-intro');p.tap('#of-plan')
+  p.tap('#yd-start');p.tap('#yd-skip-intro');zoom_out(p)
   p.wait_for_timeout(1200)
   p.evaluate('startCounter()')
   p.wait_for_function('()=>Object.keys(roomFrames).length===25&&Object.values(roomFrames).every(v=>v.length>=2&&v.at(-1)[0]>v[0][0])')
@@ -39,7 +46,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.tap('#of-item-goblin');p.tap('#of-eat')
   clock=p.evaluate('goblinClock()')
   assert clock[0] is not None
-  p.tap('#of-map');p.tap('#of-plan');p.set_viewport_size(dict(width=h,height=w))
+  p.tap('#of-map');zoom_out(p);p.set_viewport_size(dict(width=h,height=w))
   p.wait_for_timeout(900)
   assert p.evaluate('goblinClock()')==clock
   p.evaluate("document.getElementById('of-den').click()")

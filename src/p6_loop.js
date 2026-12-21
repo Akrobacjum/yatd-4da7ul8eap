@@ -74,220 +74,13 @@
 
   /* ================= sound ================= */
   let actx = null;
-  function sfx(type) {
-    if (!(S.volume > 0)) return;
+  function sfx(type,critical=false) {
+    if(!(S.volume>0)||document.hidden||!actx||actx.state==='closed')return false;
     try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      const cfg = { warn: [880, 'triangle', 0.12, 1320], go: [1480, 'square', 0.04], crit: [220, 'square', 0.22, 55], ok: [620, 'sine', 0.14, 520], miss: [150, 'sawtooth', 0.18, 70] }[type];
-      if (!cfg) return;
-      const t = actx.currentTime, g = actx.createGain(), o = actx.createOscillator();
-      o.type = cfg[1]; o.frequency.setValueAtTime(cfg[0], t);
-      if (cfg[3]) o.frequency.exponentialRampToValueAtTime(cfg[3], t + cfg[2]);
-      g.gain.setValueAtTime(S.volume * (type === 'go' ? 0.08 : 0.2), t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + cfg[2]);
-      o.connect(g); g.connect(actx.destination);
-      o.start(t); o.stop(t + cfg[2] + 0.02);
-    } catch (e) {}
+      const fast=fl?.phase==='raid'&&(ff||ffAuto>1);
+      return ydEffects.play(actx,type,critical,fast);
+    } catch(_) { return false; } // Audio failures cannot interrupt input or a wave.
   }
-
-  /* ================= music ================= */
-  // One 16-bar score in five synchronized arrangements. The bass and
-  // chord progression stay in phase as the instrumentation and meter change.
-  const M_SCENES = ['A','B','market','march','prophecy'];
-  const MUS = { on: false, bpm: 96, step: 0, next: 0, timer: null, bus: null, mix: null, lfo: null, noise: null, want: 'A', cur: 'A', g: { A: null, B: null } };
-  const M_BARS = [   // root (bass), chord voicing (MIDI)
-    [45, [57, 60, 64, 67, 71]], [41, [53, 57, 60, 64]], [38, [57, 60, 62, 65]], [40, [56, 59, 62, 64]],
-    [45, [57, 60, 64, 67, 71]], [48, [55, 59, 60, 64]], [46, [58, 62, 65, 69]], [40, [56, 59, 62, 65]]
-  ];
-  // the lead: [bar 0-15, 8th step 0-7, note, length in 8ths]
-  const M_LEAD = [
-    [0, 0, 76, 3], [0, 3, 74, 1], [0, 4, 72, 2], [0, 6, 71, 2], [1, 0, 69, 4], [1, 4, 72, 2], [1, 6, 76, 2],
-    [2, 0, 77, 3], [2, 3, 76, 1], [2, 4, 74, 2], [2, 6, 72, 1], [2, 7, 69, 1], [3, 0, 71, 4], [3, 4, 68, 2], [3, 6, 64, 2],
-    [4, 0, 76, 2], [4, 2, 79, 2], [4, 4, 76, 1], [4, 5, 74, 1], [4, 6, 72, 2], [5, 0, 71, 3], [5, 3, 72, 1], [5, 4, 76, 4],
-    [6, 0, 77, 2], [6, 2, 74, 2], [6, 4, 69, 2], [6, 6, 70, 2], [7, 0, 68, 2], [7, 2, 71, 2], [7, 4, 74, 1], [7, 5, 77, 1], [7, 6, 76, 2],
-    [8, 0, 81, 2], [8, 2, 76, 2], [8, 6, 72, 1], [8, 7, 74, 1], [9, 0, 76, 6],
-    [10, 0, 74, 1], [10, 1, 76, 1], [10, 2, 77, 2], [10, 4, 81, 2], [10, 6, 79, 2], [11, 0, 80, 4], [11, 4, 76, 2], [11, 6, 71, 2],
-    [12, 0, 84, 2], [12, 2, 83, 1], [12, 3, 81, 1], [12, 4, 76, 4], [13, 0, 79, 2], [13, 2, 76, 2], [13, 4, 72, 2], [13, 6, 71, 2],
-    [14, 0, 74, 2], [14, 2, 77, 2], [14, 4, 81, 2], [14, 6, 77, 2], [15, 0, 76, 4], [15, 4, 74, 1], [15, 5, 71, 1], [15, 6, 68, 2]
-  ];
-  const mhz = n => 440 * Math.pow(2, (n - 69) / 12);
-  function musicWant() {
-    if (modalKind === 'shop') return 'market';
-    if (!fl || fl.phase !== 'raid' || paused || trayIsOpen() || fl.finishing) return 'A';
-    const boss = run && bossOf(run.wave);
-    if (boss === 'final') return 'prophecy';
-    if (boss || run?.next?.some(h => h.nemesis)) return 'march';
-    return 'B';
-  }
-  function musicInit() {
-    if (MUS.bus || !actx) return;
-    const a = actx;
-    MUS.bus = a.createGain(); MUS.bus.gain.value = 0;
-    const warm = a.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 5200; warm.Q.value = 0.3;
-    // a short room: a reverb from decaying noise
-    const ir = a.createBuffer(2, Math.floor(a.sampleRate * 1.6), a.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
-    const verb = a.createConvolver(); verb.buffer = ir; const wet = a.createGain(); wet.gain.value = 0.22;
-    MUS.bus.connect(warm); warm.connect(a.destination); warm.connect(verb); verb.connect(wet); wet.connect(a.destination);
-    for (const scene of M_SCENES) {
-      const out = MUS.g[scene] = a.createGain();
-      out.gain.value = scene === 'A' ? 1 : 0;
-      out.connect(MUS.bus);
-    }
-    // the tape wobble: a slow wave on the pitch of every tuned voice (a few cents)
-    MUS.lfo = a.createOscillator(); MUS.lfo.frequency.value = 0.35; MUS.lfoG = a.createGain(); MUS.lfoG.gain.value = 9; MUS.lfo.connect(MUS.lfoG); MUS.lfo.start();
-    const nb = a.createBuffer(1, a.sampleRate, a.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; MUS.noise = nb;
-    // an echo for the lead (a dotted eighth)
-    MUS.echo = a.createDelay(1); MUS.echo.delayTime.value = 60 / MUS.bpm * 0.75; const fb = a.createGain(); fb.gain.value = 0.28; const ew = a.createGain(); ew.gain.value = 0.3;
-    MUS.echo.connect(fb); fb.connect(MUS.echo); MUS.echo.connect(ew); ew.connect(MUS.bus);
-  }
-  // one tuned note: wave type, frequency, start, length, volume, an attack and a release; the wobble on its pitch
-  function mNote(bus, type, f, t, len, vol, att, rel, cut, echo) {
-    const a = actx, o = a.createOscillator(), g = a.createGain();
-    o.type = type; o.frequency.value = f; MUS.lfoG.connect(o.detune);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setValueAtTime(vol, t + Math.max(att, len - rel)); g.gain.exponentialRampToValueAtTime(0.0001, t + len + rel);
-    let out = g;
-    if (cut) { const fl2 = a.createBiquadFilter(); fl2.type = 'lowpass'; fl2.frequency.value = cut; g.connect(fl2); out = fl2; }
-    o.connect(g); out.connect(bus); if (echo) out.connect(MUS.echo);
-    o.start(t); o.stop(t + len + rel + 0.05);
-    o.onended = () => { try { MUS.lfoG.disconnect(o.detune); } catch (e) {} };
-  }
-  function mDrum(bus, kind, t, vol) {
-    const a = actx;
-    if (kind === 'kick') {
-      const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.32); return;
-    }
-    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = MUS.noise;
-    const len = kind === 'hat' ? 0.04 : kind === 'open' ? 0.22 : 0.16;
-    f.type = kind === 'snare' ? 'bandpass' : 'highpass'; f.frequency.value = kind === 'snare' ? 1900 : 7200; f.Q.value = kind === 'snare' ? 0.8 : 0.5;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02);
-    if (kind === 'snare') { const o = a.createOscillator(), g2 = a.createGain(); o.frequency.value = 185; g2.gain.setValueAtTime(vol * 0.5, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(g2); g2.connect(bus); o.start(t); o.stop(t + 0.1); }
-  }
-  // One sixteenth. Only render audible arrangements, including crossfades.
-  function mStep(i, t) {
-    const sx = 60 / MUS.bpm / 4, bar = Math.floor(i / 16) % 16, s16 = i % 16, s8 = s16 / 2, ch = M_BARS[bar % 8], nextRoot = M_BARS[(bar + 1) % 8][0];
-    const live = k => MUS.g[k].gain.value > 0.004 || MUS.want === k;
-    if (live('A')) {   // Loch: swung eighths
-      const bus = MUS.g.A, swing = (s16 % 4 === 2) ? sx * 0.32 : 0, tt = t + swing;
-      if (s16 % 2 === 0) {
-        if (s16 === 0) ch[1].forEach((n, k) => { mNote(bus, 'square', mhz(n), t, sx * 15, 0.022, 0.08, 0.5, 1300); mNote(bus, 'sine', mhz(n + 12), t, sx * 15, 0.012 - k * 0.001, 0.12, 0.6); });   // organ chord, one per bar
-        const bp = { 0: ch[0], 4: ch[0] + 7, 8: ch[0] + 12, 12: ch[0] + 10, 14: nextRoot - 1 }[s16];
-        if (bp) mNote(bus, 'triangle', mhz(bp), tt, sx * 1.8, 0.16, 0.01, 0.08);
-        M_LEAD.forEach(L => { if (L[0] === bar && L[1] * 2 === s16) mNote(bus, 'square', mhz(L[2]), tt, sx * 2 * L[3] * 0.92, 0.035, 0.02, 0.12, 2400, true); });
-        if (s16 === 0 || s16 === 10) mDrum(bus, 'kick', tt, 0.5);
-        if (s16 === 4 || s16 === 12) mDrum(bus, 'snare', tt, 0.12);
-        mDrum(bus, 'hat', tt, s16 % 4 ? 0.025 : 0.04);
-      }
-    }
-    if (live('B')) {   // Fala: straight sixteenths, the same chords pushed
-      const bus = MUS.g.B;
-      if (s16 % 2 === 0) {
-        if (s16 % 4 === 2) ch[1].forEach(n => mNote(bus, 'square', mhz(n), t, sx * 0.9, 0.016, 0.005, 0.05, 1800));   // offbeat organ stabs
-        const bp = [ch[0], ch[0], ch[0] + 12, ch[0], ch[0] + 7, ch[0], ch[0] + 12, nextRoot - 1][s8];
-        mNote(bus, 'sawtooth', mhz(bp), t, sx * 1.6, 0.08, 0.005, 0.04, 900);
-      }
-      const up = ch[1].map(n => n + 12), arp = [0, 1, 2, 3, 2, 1, 0, 1][s16 % 8];   // a chiptune arpeggio over the chord
-      mNote(bus, 'square', mhz(up[arp % up.length]), t, sx * 0.7, 0.018, 0.003, 0.03, 3200);
-      if (bar >= 8) M_LEAD.forEach(L => { if (L[0] === bar && L[1] * 2 === s16) mNote(bus, 'square', mhz(L[2] + 12), t, sx * 2 * L[3] * 0.9, 0.03, 0.01, 0.1, 3600, true); });   // the theme, an octave up
-      if ([0, 6, 8, 11].includes(s16)) mDrum(bus, 'kick', t, 0.6);
-      if (s16 === 4 || s16 === 12) mDrum(bus, 'snare', t, 0.2);
-      mDrum(bus, s16 === 14 ? 'open' : 'hat', t, s16 % 2 ? 0.018 : 0.035);
-    }
-    if (live('market')) {
-      // The merchant: hollow plucked arpeggios, answered by two glass chimes.
-      const bus = MUS.g.market, tones = ch[1];
-      if (s16 === 0 || s16 === 8)
-        mNote(bus, 'triangle', mhz(ch[0] + (s16 ? 7 : 0)), t, sx*3, .185, .008, .22);
-      if (s16 % 2 === 0) {
-        const k = [0,2,1,3,2,1,3,1][s8], n = tones[k] + (bar % 2 ? 12 : 0);
-        const t0 = t + (s8 % 2 ? sx*.2 : 0);
-        mNote(bus, 'triangle', mhz(n), t0, sx*1.1, .098, .007, .2, 2000);
-        if (s8 === 3 || s8 === 6) {
-          mNote(bus, 'sine', mhz(n+12), t0, sx*2, .061, .01, .4, 0, true);
-          mNote(bus, 'sine', mhz(n+24), t0, sx*.56, .019, .01, .12);
-        }
-      }
-      if (s16===4 || s16===12) mDrum(bus,'hat',t,.033);
-    }
-    if (live('march')) {
-      // A brass-like call above a walking military bass. Short rolls in bar four.
-      const bus = MUS.g.march, pick = [0,0,2,3,1,1,0,2][s8];
-      if (s16 % 2 === 0) {
-        const note = ch[1][pick];
-        mNote(bus,'triangle',mhz(ch[0]+(s8%4===3 ? 7 : 0)), t, sx*1.65,.17,.009,.08);
-        if ([0,3,4,6].includes(s8)) {
-          mNote(bus,'sawtooth',mhz(note),t,sx*1.8,.047,.03,.13,1150);
-          mNote(bus,'square',mhz(note+12),t,sx*1.5,.024,.025,.11,2000);
-        }
-      }
-      if (s16===0 || s16===8 || s16===11) mDrum(bus,'kick',t,.5);
-      if (s16===4 || s16===12) mDrum(bus,'snare',t,.18);
-      if (bar%4===3 && s16>12) mDrum(bus,'snare',t,.05+(s16-13)*.02);
-    }
-    if (live('prophecy')) {
-      // A low organ choir against a double heartbeat and a 3+3+2 bell pattern.
-      const bus = MUS.g.prophecy, upper = [81,79,77,76,81,84,82,80][bar%8];
-      if (s16 === 0) {
-        mNote(bus,'sawtooth',mhz(ch[0]),t,sx*15,.073,.06,.37,520);
-        for (const n of ch[1]) {
-          mNote(bus,'triangle',mhz(n),t,sx*14,.046,.33,.41);
-          mNote(bus,'sine',mhz(n+12),t,sx*14,.018,.8,.55);
-        }
-      }
-      if (s16===0 || s16===6 || s16===12) {
-        const n = s16===6 ? ch[1][2]+12 : upper;
-        mNote(bus,'sine',mhz(n),t,sx*2,.062,.015,.42,0,true);
-        mNote(bus,'square',mhz(n-12),t,sx*1.2,.028,.007,.16,2100);
-      }
-      if (s16%8===0 || s16%8===2) mDrum(bus,'kick',t,s16 % 8 === 0 ? .55 : .33);
-      if (s16%2 && bar>=8) mDrum(bus,'hat',t,.027);
-      if (bar%2 && s16===12) mDrum(bus,'snare',t,.14);
-    }
-  }
-  function musicTick() {
-    if (!actx || !MUS.bus) return;
-    const want = musicWant(), a = actx, now = a.currentTime;
-    if (want !== MUS.want) {   // crossfade, both arrangements stay in step
-      MUS.want = want;
-      M_SCENES.forEach(k => { const g = MUS.g[k].gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(k === want ? 1 : 0, now + 1.2); });
-    }
-    const vol = (S.music || 0) * 0.55;
-    if (Math.abs(MUS.bus.gain.value - vol) > 0.001) { MUS.bus.gain.cancelScheduledValues(now); MUS.bus.gain.setTargetAtTime(vol, now, 0.15); }
-    if (!(S.music > 0)) return;
-    const sx = 60 / MUS.bpm / 4;
-    if (MUS.next < now - 0.1) MUS.next = now + 0.05;   // after a pause (hidden tab, a stall): carry on from now, no catch-up burst
-    while (MUS.next < now + 0.22) { mStep(MUS.step, MUS.next); MUS.step = (MUS.step + 1) % 256; MUS.next += sx; }
-  }
-  // music starts with the first touch (browsers allow sound only after one)
-  function musicStart() {
-    try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      musicInit();
-      if (!MUS.timer && !document.hidden) {
-        MUS.next = Math.max(MUS.next || 0, actx.currentTime + 0.1);
-        MUS.timer = setInterval(() => {
-          if (document.hidden) return;
-          try { musicTick(); } catch (e) {}
-          if (!(S.music > 0)) { clearInterval(MUS.timer); MUS.timer = 0; }
-        }, 60);
-      }
-    } catch (e) {}
-  }
-  document.addEventListener('pointerdown', () => { if (S.music > 0) musicStart(); }, { capture: true });
-  document.addEventListener('keydown', () => { if (S.music > 0) musicStart(); }, { capture: true });
-  document.addEventListener('visibilitychange', () => {
-    if (!actx) return;
-    try {
-      if (document.hidden) {
-        clearInterval(MUS.timer); MUS.timer = 0;
-        actx.suspend();
-      } else if (S.music > 0) musicStart();
-    } catch (e) {}
-  });
 
   // Vibration on phones that have it (Android); a game setting turns it off.
   function buzz(ms) { if (!S.haptics || !navigator.vibrate) return; try { navigator.vibrate(ms); } catch (e) {} }
@@ -548,7 +341,23 @@
     fl.gemFlight = null;
     carrier.crystalAt = fl.time; carrier.crystalSource = 'heart';
     carrier.crystal = true; carrier.fleeing = false; P.carrierId = carrier.id; P.plan = 'escape'; P.steal = 0;
-    fl.stats.crystalTaken++; tl('ct', carrier.id); buzz(70);
+    fl.stats.crystalTaken++; tl('ct', carrier.id); buzz(70); sfx('stolen');
+    if (singleCampaign() && fl.stats.crystalTaken === 1) {
+      // One six-second alarm from the Heart. Handoffs and subsequent thefts
+      // do not refresh it, and disarmed or jammed devices stay that way.
+      ydSignalIntruder({x:fl.heart.x, y:fl.heart.y, type:'heart'}, carrier, roomOf(fl.heart.x,fl.heart.y), 1);
+      for (const it of fl.items.values()) {
+        if (TRAPS[it.type] && !it.disabled && ITEMS[it.type].slot === 'floor' && it.cd > 0) it.cd *= .5;
+      }
+      fl.threatDirty = true;
+    }
+    if(run.oneHeart && mods.secondHeart && !fl.stats.secondHeart){
+      fl.stats.secondHeart=1;
+      const held=setStatus(carrier,'root',2.5,'secondheart');
+      if(!held)setStatus(carrier,'slow',2.5,'secondheart');
+      floatHero(carrier,held?L('Serce trzyma!','Heart snare!'):L('Spowolnienie','Slowed'),'#ffad94',14,-1.3);
+      tl('cx2',carrier.id,held?'hold':'slow');
+    }
     floatTile(fl.heart.x, fl.heart.y, L('Kryształ skradziony!', 'Crystal stolen!'), '#ff6b6b', 18, -1.2); shake = Math.max(shake, 0.2);
     say(carrier, pick(SAY.steal), 4, 2.2);
     alive().forEach(h => {   // 1.17: those who see it or hear it head out (h.plan); the rest learn when they rejoin
@@ -557,8 +366,9 @@
     });
     if (!tutPop('theft')) setHint(L('Kryształ skradziony! Zabij niosącego, zanim dojdzie do wyjścia, a kryształ wróci do serca.', 'Crystal stolen! Kill the carrier before they reach the exit and the crystal returns to the heart.'));
   }
-  const stealNeed = () => (5 + 1.5 * (mods.heavyCrystal || 0)) / Math.pow(2, mods.glass);   // Szklane serce: the crystal comes loose 2 times faster per copy; 1.26: 5 s (was 4), Ciężki kryształ +1,5 s
+  const stealNeed = () => ((singleCampaign() ? 6.5 : 5) + 1.5 * (mods.heavyCrystal || 0)) / Math.pow(2, mods.glass);
   function step(dt) {
+    if(run.oneHeart&&ydDefeated())return;
     fl.time += dt;
     gameLaterRun();   // 1.26
     fl.cardMult = cardMultNow();
@@ -614,7 +424,8 @@
     // the start and often missed it): no hero moves and no trap fires until then
     if (!fl.gateOpen && fl.time >= GATE_T) { fl.gateOpen = true; const L = leader(); if (L) say(L, pick(SAY.gate), 2, 1.6); }   // 1.17: the leader ('za mną'), not the first one in
     if (fl.gateOpen) {
-      fl.heroes.forEach(h => { if (!h.dead && !h.fled) updateHero(h, dt); });
+      fl.heroes.forEach(h => { if (!h.dead && !h.fled && !run.defeatCause) updateHero(h, dt); });
+      if(run.defeatCause)return;
       checkTick();
     }
     tickEncounters();
@@ -630,9 +441,13 @@
       // with Glass Heart. Being tired reduces leverage but never blocks theft.
       const effort = atHeart.reduce((total, h, i) => total + (i ? .5 : 1) * (h.winded ? .75 : 1), 0);
       P.steal += dt * Math.min(stealNeed(), effort * (zryw ? 1.5 : 1));
-      fl.stats.stealMax = Math.max(fl.stats.stealMax || 0, P.steal / stealNeed());
+      const best=fl.stats.stealMax||0;
+      fl.stats.stealMax = Math.max(best, P.steal / stealNeed());
+      // Once per threshold, even if the group lets go and tries again.
+      if(best<.12&&fl.stats.stealMax>=.12)sfx('danger');
+      else if(best<.72&&fl.stats.stealMax>=.72)sfx('breach');
       fl.heartHit = 0.12;
-      damage(atHeart[0], 5 * dt, HEART);
+      damage(atHeart[0], (run.wave > 1 && singleCampaign() ? 8 : 5) * dt, HEART);
       // 1.26 (5.4) Serce krzyczy: from wave 2 every thief at the heart (not a boss, not a cultist) loses 6% of his courage a second to fear
       if (run.wave >= 2) atHeart.forEach(h => { if (!h.boss && h.type !== 'cultist') addFear(h, (0.06 + (mods.heartCry || 0)) * h.courage * dt * (omenK(run.wave, 'heartCry') || 1), null, 'heartcry'); });
       if (run.wave >= 2 && !fl.cryShown) { fl.cryShown = true; floatTile(fl.heart.x, fl.heart.y, L('Serce krzyczy!', 'Heart screams!'), '#ff9ab0', 15, -1.6); tutPop('heartCry'); }

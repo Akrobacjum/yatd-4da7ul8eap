@@ -20,7 +20,7 @@
   // report only when the player has already inspected this exact roster.
   const ydScoutedParties=new WeakSet();
   function ydNextParty(){
-    return !fl.victory&&!run.demoDone&&run.crystals>0&&run.nextFor===run.wave+1 ? run.next||[] : [];
+    return !fl.victory&&!run.demoDone&&!ydDefeated()&&run.nextFor===run.wave+1 ? run.next||[] : [];
   }
   function ydSummaryScout(summary){
     const party=ydNextParty();
@@ -121,6 +121,8 @@
       notes.append(note);
     }
     if(wave === RUN_WAVES && !run.yd?.demo)block(L('Ostatnia obrona','Last stand'),
+      run.oneHeart ? L('Obroń kryształ i nakarm serce. Jeśli nikt nawet nie wyjmie kryształu z serca, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'Protect the crystal and feed the heart. If nobody even takes the crystal from the heart, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
       L('Do zwycięstwa wystarczy jeden ocalały kryształ. Jeśli wygrasz i nikt nie wyniesie kryształu w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
         'One remaining crystal wins the run. Win without losing a crystal to theft this wave for ' + YD_KEEP_BONUS + ' extra Crowns.'));
     const guard = Math.round(guildGuardPower(wave) * 100);
@@ -161,6 +163,8 @@
       block(L('Plan obrony','Defence plan'),advice);
     }
     if(need)block(L('Żądanie serca','Heart’s demand'),
+      run.oneHeart ? L('Serce potrzebuje '+need+' Esencji. Brak pobierze z sakiewki po fali. Jeśli i to nie wystarczy, przegrasz.',
+        'The heart needs '+need+' Essence. It takes any shortfall from your purse after the wave. If that still falls short, the run ends.') :
       L('Zdobądź '+need+' Esencji. Brakującą część serce pobierze z rezerwy. Jeśli jej zabraknie, pęknie kryształ.',
         'Earn '+need+' Essence. The heart takes any shortfall from your reserve. If it runs out, a crystal breaks.'));
     const rt=rumorView();

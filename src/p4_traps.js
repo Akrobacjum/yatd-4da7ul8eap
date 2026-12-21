@@ -92,7 +92,7 @@
   const WALL_TRAP = { arrows: 1, fire: 1, portrait: 1, eyes: 1, mirror: 1, pendulum: 1, bolt: 1 };   // 1.26
   // Nawiedzona galeria: a ghost haunting a room that has a portrait scares (1 + copies) times harder
   const galleryK = g => mods.hauntedGallery && fl.portraitRooms && fl.portraitRooms.has(roomOf(g.x, g.y)) ? 1 + mods.hauntedGallery : 1;
-  const cdOf = type => ITEMS[type].cd * mods.cooldown * (WALL_TRAP[type] ? mods.wallCd : 1) * (1 - 0.04 * famLv(type));   // 1.26: a Runa rodu -4% a level
+  const cdOf = type => ITEMS[type].cd * mods.cooldown * (WALL_TRAP[type] ? mods.wallCd : 1) * (1 - 0.04 * ydRunePower(type));   // 1.26: a Runa rodu -4% a level
   // Card boosts on a trap's power: Cisza przed burzą (idle 20 s or not fired yet this wave) and Krwawy rytuał (kills this wave).
   const calmReady = it => mods.calmStorm > 0 && TRAPS[it.type] && (it.lastFire == null || fl.time - it.lastFire >= 20);
   const heartFed = () => { if (!mods.heartbeat) return false; const n = hungerNeed(run.wave); return n > 0 && fl.fed >= n; };   // Bijące serce (1.01: the heart is fed in this wave)   // Bijące serce (v15: you hold enough to feed the heart)
@@ -589,7 +589,9 @@
       }
       case 'siren': {
         it.cd = cdBase; it.anim = 0.6;
-        const guard = alive().some(o => (o.type === 'priest' || o.type === 'paladin' || (o.type === 'bard' && o.songs > 0)) && o.room === roomOf(it.x, it.y));
+        // Clergy still ward the room. A bard must actually sing in range
+        // and can be interrupted or lured away before the song lands.
+        const guard = alive().some(o => (o.type === 'priest' || o.type === 'paladin') && o.room === roomOf(it.x, it.y));
         const tgt = list.filter(h => h.type !== 'paladin' && !h.boss).sort((a, b) => a.courage - b.courage)[0];
         if (tgt && !guard) { if (setStatus(tgt, 'seduced', 4, it)) { hit++; floatHero(tgt, L('Zew...', 'The call...'), '#ff8ac8', 13, -0.7); say(tgt, pick(SAY.seduced), 3); if (t3(it)) tgt.courage *= 0.8; if (t3B(it)) { fl.party.morale = Math.max(0.15, fl.party.morale - 0.1); fl.stats.sirenQuarrel = (fl.stats.sirenQuarrel || 0) + 1; } } }
         else if (tgt && guard) floatTile(it.x, it.y, L('Zew przerwany', 'Call broken'), '#ff8ac8', 12, -0.7);
@@ -773,6 +775,7 @@
       it.cd = Math.max(.6, it.cd - 1.25);
       fl.threatDirty = true;
       tacticalCue(g, 'repair', .75);
+      ydStartCoating(g, it, r);
       fxLine(g.x + .5, g.y + .5, it.x + .5, it.y + .5, .42, '215,188,128');
       floatTile(g.x, g.y, L('Nakręcam!', 'Winding!'), '#e1c48b', 12, -.9);
       if (!reduceMotion) burst(it.x + .5, it.y + .5, '#d6a86a', 5);
@@ -845,6 +848,7 @@
       m.hitPoseUntil = fl.time + .72;
     }
     if (m.hp <= 0) {   // 1.26 Odrodzenie (4.7): knocked down for the rest of the wave; it stands again in the next build (+1 to the next hunger)
+      sfx('dust');
       m.hp = 0; if (m.walking) ydStopGround(m); fl.stats.monstersLost++; bt(m.type).died++; tl('mn', m.type, m.x, m.y);
       if (m.temp) fl.items.delete(key(m.x, m.y)); else { m.down = true; m.downR = realNow; m.foeT = 0; if (!monsterDown(m, by)) { floatTile(m.x, m.y, L('Rozsypał się... wstanie', 'Crumbled... will rise'), '#efe6cc', 13, -0.8); } }
       if (m.grow) m.grow = 0;   // Rój szczurów: back to its base strength
@@ -1085,6 +1089,21 @@
     if (h.staminaMax && (k === 'root' || k === 'dazed')) h.stamina = Math.max(0, h.stamina - (k === 'root' ? 6 : 10));
     const by = fl.stats.status || (fl.stats.status = {}); by[k] = (by[k] || 0) + 1;
     if (!fl.statusShown) { fl.statusShown = true; tutPop('status'); }
+    // Either order works. Changing stacks directly avoids recursive reactions.
+    if (fl.phase === 'raid' && (k === 'bleed' || k === 'poison') && !(h.seepReady > t) &&
+        h.poison > 0 && h.poison < POISON_CAP() && h.bleedUntil > t) {
+      h.bleedUntil = Math.max(t, h.bleedUntil - 1);
+      h.poison++;
+      h.seepReady = t + 7;
+      reaction(h, 'seep');
+    }
+    if (fl.phase === 'raid' && (k === 'seduced' || k === 'marked') && h.seduceUntil > t &&
+        h.markUntil > t && h.room >= 0 && !hushAt(h) && !(h.discordReady > t)) {
+      clearStatus(h, 'marked');
+      h.discordReady = h.seduceUntil;
+      reaction(h, 'discord');
+      for (const o of alive()) if (o.room === h.room && hdist(o,h) <= 2) addFear(o, 12, 'siren');
+    }
     return true;
   }
   function clearStatus(h, k) {
@@ -1141,6 +1160,7 @@
   }
   // a reaction: the word, +0,3 Groza x depth (once a hero), an extra step of combo (once a firing)
   function reaction(h, k) {
+    sfx(k);
     const R = REACTIONS[k], p = heroPos(h);
     addFloat(p.x, p.y - 0.4, R.name.toUpperCase() + '!', R.color, 18, -1.2);
     burst(p.x, p.y, R.color, 14);
@@ -1156,6 +1176,33 @@
       fl.stats.maxCombo = Math.max(fl.stats.maxCombo, fl.combo);
     }
     if (!fl.reactShown) { fl.reactShown = true; tutPop('reaction'); }
+  }
+  // Only an active attack, never a tick of contact damage. One target in
+  // a sweep cannot immediately pass on a stack it caught from that sweep.
+  function ydBluntHit(h, amt) {
+    const t = fl.time, end = Math.max(h.frostUntil || -1, h.dazedUntil || -1);
+    if (end > t && !(h.shatteredUntil > t)) {
+      h.shatteredUntil = end;
+      reaction(h, 'shatter');
+      amt *= 1.3;
+    }
+    if (h.plague > 0 && h.room >= 0 && h.outbreakWave !== run.wave && h.infectedAt !== t) {
+      let target = null, dist = 2;
+      for (const o of alive()) {
+        if (o === h || o.room !== h.room || o.plague > 0) continue;
+        const d = hdist(h,o);
+        if (d <= dist) { target = o; dist = d; }
+      }
+      if (target && setStatus(target, 'infected', 1, 'outbreak')) {
+        h.outbreakWave = run.wave;
+        target.infectedAt = t;
+        const p = heroPos(h), q = heroPos(target);
+        fxLine(p.x,p.y,q.x,q.y,.38,'166,199,97');
+        tacticalCue(target,'block',.46);
+        reaction(h, 'outbreak');
+      }
+    }
+    return amt;
   }
   // fire and shock meeting a status (damageRaw calls it with the hit's amount; returns the amount to deal)
   function reactHit(h, amt, dtp, kind, src, struck) {
@@ -1214,7 +1261,7 @@
 
   /* ================= 1.26: families and runes (10), the new monsters' passives (9) ================= */
   const famLv = t => { const f = FAMILY_OF[t]; return f && run && run.famLv ? Math.min(5, run.famLv[f] || 0) : 0; };
-  const famK = t => 1 + 0.08 * famLv(t);   // Runa rodu: +8% power a level (rany, strach)
+  const famK = t => (1 + 0.08 * ydRunePower(t)) * ydOfficePower(t);   // Runa rodu: +8% power a level (rany, strach)
   const omenPow = it => MONSTERS[it.type] && omenK(run.wave, 'monDmg') ? omenK(run.wave, 'monDmg') : 1;   // Krwawy księżyc
   const greenNear = m => KIND_OF[m.type] === 'goblin' || m.type === 'archer' || m.type === 'ogre';   // Zielonoskórzy
   function warlordK(m) {   // a warlord in the room (A: next door too): greenskins x1,5; after a goblin fell near him, +50% for 6 s

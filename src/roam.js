@@ -33,23 +33,29 @@
     const clamp=n=>Math.min(1,Math.max(0,n));
     // Walk between display plinths. Each path stops on the carpet rather than
     // on an exhibit. Companions file through the door, then sit face to face.
-    function inside(room,door,seat) {
+    function inside(room,door,seat,staff) {
       const {x,y,n,stop}=room,s=door[0]<x+320?-1:1,front=door[1]>y+291;
+      // Meet in front of the communal furniture, leaving the cook and
+      // seated players visible. The central corridor is free on the pitch.
       let lane;
+      if(staff&&room.wing==='club'&&!room.site){
+        const y0={kitchen:355,tavern:368,games:351,sports:344,lounge:373}[room.theme];
+        return [[x+320+seat*27,y+y0],[x+320+s*88,y+328],[x+320+s*125,y+(front?337:256)]];
+      }
       if(n===3)lane=front?[82,372]:[109,277];
       else if(n===4)lane=front?[74,335]:[74,246];
       else lane=front?[105,321]:[110,258];
       return [[x+320+seat*27,y+stop],[x+320+s*lane[0],y+lane[1]]];
     }
-    function journey({road,a,b,reverse},seat) {
+    function journey({road,a,b,reverse},seat,staff=false) {
       const at=q=>road.at(reverse?road.length-q:q);
       const start=at(0),end=at(road.length);
-      const p=inside(a,start,seat);
+      const p=inside(a,start,seat,staff);
       const first=p.length;
       for(let j=0;j<road.length;j++)p.push(at(j));
       p.push(end);
       const last=p.length-1;
-      p.push(...inside(b,end,seat).reverse());
+      p.push(...inside(b,end,seat,staff).reverse());
       const distances=[0];
       for(let i=1;i<p.length;i++){
         distances.push(distances[i-1]+Math.hypot(p[i][0]-p[i-1][0],2*(p[i][1]-p[i-1][1])));
@@ -62,12 +68,13 @@
         const u=(step-out)/(7.3-out-back);
         if(u<=0||u>=1){
           const room=u<=0?a:b;
-          return {x:room.x+320+seat*27,y:room.y+room.stop,room};
+          const [x,y]=p[u<=0?0:p.length-1];
+          return {x,y,room};
         }
         // Short ease at either end. Maintain speed through intermediate tiles.
         const m=.12;
         const f=(u<m?u*u/(2*m):u>1-m?1-m-(1-u)*(1-u)/(2*m):u-m/2)/(1-m);
-        const d=distances[last+2]*f;
+        const d=distances[p.length-1]*f;
         let i=1;
         while(i<p.length-1&&distances[i]<d)i++;
         const [x,y]=p[i-1],dx=p[i][0]-x,dy=p[i][1]-y;
@@ -80,6 +87,32 @@
           bridge:i>first&&i<=last,run:!!seat&&lead&&u>.16&&u<.52};
       };
     }
+    // A short round for the kitchen wing and another for the rest wing.
+    // Read the same door pairs as the regular patrol. A finished outer room
+    // remains reachable through a building site, which gets no pickup or meal.
+    const supplies={kitchen:'stew',tavern:'ale',games:'die',sports:'ball',lounge:'book'};
+    function rounds(hubId){
+      const hub=rooms.get(hubId);
+      if(!hub)return null;
+      const edges=hub.edges.filter(e=>!e.b.site);
+      if(!edges.length||hub.site&&!edges.some(e=>e.b.wing==='club'))return null;
+      const loop=[];
+      // Visit leisure rooms first, then deliver to the adjacent workroom.
+      for(const edge of edges.reverse()){
+        const back=edge.b.edges.find(other=>other.b===hub);
+        if(!back)continue;
+        loop.push({...edge},{...back});
+      }
+      if(!loop.length)return null;
+      const at=i=>loop[(i+loop.length)%loop.length];
+      for(const [i,e] of loop.entries()){
+        const source=e.a.site?at(i-1).a:e.a;
+        const dest=e.b.site?at(i+1).b:e.b;
+        e.cargo=source!==dest&&supplies[source.theme]||null;
+      }
+      for(const [i,e] of loop.entries())e.delivery=e.a.site?null:at(i-1).cargo;
+      return loop;
+    }
     const routes=new Map();
     const crew=[];
     // Stagger arrivals by half a visit to keep workers returning from
@@ -87,16 +120,21 @@
     const teams=Math.min(6,Math.ceil(route.length/5.6));
     for(let i=0;i<teams;i++){
       const pair=i%3!==1;
+      const jobs=i===3?rounds('club'):i===5?rounds('club-4'):null;
+      const workers=i===3?['goblin','bellkeeper','shaman','sapper','skeleton','archer']:
+        ['skeleton','goblin','shaman','archer','sapper','bellkeeper'];
+      const hands=jobs&&workers.filter(id=>kinds.includes(id));
+      const duty=hands?.length?jobs:null;
       for(const seat of pair?[-1,1]:[0]){
         if(!routes.has(seat))routes.set(seat,route.map(edge=>journey(edge,seat)));
         const canvas=el('canvas','of-roam');
         canvas.width=128;canvas.height=120;canvas.setAttribute('aria-hidden','true');
         canvas.style.cssText='position:absolute;left:0;top:0;width:128px;height:120px;pointer-events:none;transition:none;display:none';
         world.append(canvas);
-        const id=kinds[(crew.length+Math.max(0,kinds.length-10))%kinds.length];
+        const id=duty?hands[seat>0&&hands.length>1?1:0]:kinds[(crew.length+Math.max(0,kinds.length-10))%kinds.length];
         const size=['ogre','warlord','demon'].includes(id)?66:['bats','rats','spider','goblin'].includes(id)?46:55;
-        crew.push({canvas,id,size,seat,seed:crew.length+43,legs:routes.get(seat),ctx:canvas.getContext('2d'),
-          shift:i*Math.floor(2*route.length/teams)/2,shown:false,stamp:-1});
+        crew.push({canvas,id,size,seat,seed:crew.length+43,duty,legs:duty?duty.map(edge=>journey(edge,seat,true)):routes.get(seat),ctx:canvas.getContext('2d'),
+          shift:duty?(i===3?0:.32):i*Math.floor(2*route.length/teams)/2,shown:false,stamp:-1});
       }
     }
     // All vignettes are pantomime, so they also work at reduced map scale.
@@ -120,9 +158,84 @@
       if(room.wing==='vault')return phase>.63?'cheer':takesTurn?'equip':'sit';
       return phase<.28?'sit':phase>.78?'cheer':takesTurn?'talk':'sit';
     }
-    function act(worker,p,t,phase,detail) {
+    // The pair have staggered strides but share the same pickup, handoff and
+    // reaction beats. Reconstruct them from the current leg, not the last
+    // rendered frame. Looking away cannot lose or duplicate a delivery.
+    function routine(member,p,phase,index){
+      const {duty,seat}=member,lead=seat<0;
+      const edge=duty[index],arrived=p.room===edge.b;
+      const station=arrived?duty[(index+1)%duty.length]:edge;
+      const u=arrived?0:phase;
+      const item=station.cargo;
+      if(!p.room||p.room.site){
+        return {pose:p.room?'idle':p.run&&!lead?'run':'walk',item:lead?item:null,travel:!p.room};
+      }
+      const delivery=station.delivery;
+      if(delivery&&u<.79){
+        const pass=clamp((u-.1)/.32),shared=pass*pass*(3-2*pass);
+        const food=delivery==='stew'||delivery==='ale',study=delivery==='book';
+        const mine=lead===(shared<.5);
+        let pose;
+        if(u<.1)pose=lead?'idle':'talk';
+        else if(u<.42)pose=lead?'work':'cheer';
+        else if(u<.67){
+          pose=food?(lead?'talk':'eat'):study?(lead?'sleep':'talk'):
+            delivery==='ball'?(lead?'cheer':'attack'):(lead?'hurt':'cheer');
+        }else pose=study?'sleep':lead?'rest':'sit';
+        return {pose,item:mine&&u<.67?delivery:null,shared};
+      }
+      const eat=item==='stew'||item==='ale';
+      if(u<.45)return {pose:eat?(lead?'work':'eat'):item==='ball'?'run':lead?'talk':'sit'};
+      if(u<.79)return {pose:lead?'work':item==='book'?'sleep':'cheer'};
+      return {pose:item?(lead?'work':'talk'):'idle',item:lead?item:null,lift:clamp((u-.79)/.17)};
+    }
+    function parcel(g,task,seat,face,t,h,detail){
+      const {item,shared,travel,lift=1}=task;
+      const arm=travel?face*16:seat<0?17:-17;
+      const handoff=shared!==undefined;
+      const air=handoff?sin(PI*shared):0;
+      const throwHigh=item==='ball'||item==='die';
+      const x=round(64+(handoff?-seat*27+(shared-.5)*20:arm));
+      const y=round(101-(handoff?18:h*.39)*lift-(throwHigh?29:7)*air+(travel?sin(t*12)*1.5:0));
+      const r=(a,b,w,v,k)=>{g.fillStyle=k;g.fillRect(x+a,y+b,w,v)};
+      const dark='#1b1221',gold='#ecb15c',ivory='#ffedbd';
+      if(!throwHigh||air<.2){
+        // A brass cuff and palm under the tray connect it to the sprite.
+        const side=seat<0?1:-1,d=travel?face:side;
+        r(d>0?-10:3,2,8,5,dark);r(d>0?-10:7,2,3,5,gold);
+        r(d>0?-7:3,2,5,4,'#a88056');
+      }
+      if(item==='stew'){
+        r(-10,-5,20,6,dark);r(-7,1,14,4,dark);r(-5,5,10,2,dark);
+        r(-9,-4,18,4,'#a46743');r(-6,0,12,4,'#6c3641');
+        r(-8,-5,16,3,'#9bb553');r(-4,-6,4,3,'#f08948');r(4,-5,3,2,ivory);
+        r(-8,-1,16,1,gold);r(-3,4,6,1,gold);
+        if(detail)for(let j=0;j<3;j++){
+          const q=(t*.9+j/3)%1;
+          r(round(4*sin(j+q*6)),-7-round(12*q),2,3,'#f6edd09f');
+        }
+      }else if(item==='ale'){
+        r(4,-6,6,9,dark);r(5,-5,4,6,gold);r(5,-4,3,4,dark);
+        r(-7,-8,14,15,dark);r(-5,-6,10,11,'#aa582f');r(-3,-6,2,11,'#d7842c');
+        r(-6,3,12,2,gold);r(-7,-9,14,4,ivory);r(-4,-11,6,3,ivory);r(1,-6,3,4,ivory);
+      }else if(item==='book'){
+        r(-9,-7,18,15,dark);r(-8,-6,16,12,'#8d3054');
+        r(-8,-5,16,2,gold);r(-8,3,16,2,gold);r(-6,-3,2,6,'#cb764e');r(1,-1,3,3,ivory);
+      }else if(item==='ball'){
+        g.save();g.translate(x,y);g.rotate(air*PI*2);
+        for(const [ink,radius] of [[dark,10],[gold,9],['#993e42',7]]){
+          g.fillStyle=ink;g.beginPath();g.arc(0,0,radius,0,PI*2);g.fill();
+        }
+        g.fillStyle=ivory;g.fillRect(-1,-8,2,16);g.fillRect(-7,-1,14,2);g.restore();
+      }else if(item==='die'){
+        r(-8,-8,16,16,dark);r(-7,-7,14,14,'#b17f53');r(-7,-7,13,12,ivory);
+        for(const d of [-1,0,1])r(-2+d*4,-2+d*4,3,3,dark);
+      }
+    }
+    function act(worker,p,t,phase,detail,idx) {
       const {id,ctx:g,seat,seed,size}=worker;
-      const pose=p.room?pause(p.room,seat,phase):p.run?'run':'walk';
+      const task=worker.duty?routine(worker,p,phase,idx):null;
+      const pose=task?.pose||(p.room?pause(p.room,seat,phase):p.run?'run':'walk');
       const face=p.face||-seat||(seed%2?-1:1);
       const h=p.bridge?round(size*.9):size;
       const x=64,y=101;
@@ -130,6 +243,7 @@
       g.fillStyle='#0808119d';g.beginPath();g.ellipse(x,y+1,h*.36,h*.105,0,0,7);g.fill();
       const light={dx:1.55,dy:.35,strength:p.bridge?.69:.8,shade:.52};
       ydActor(g,id,x,y,h,face,{pose,seed,t,light,ground:detail?{y,pitch:.5,range:42}:null});
+      if(task?.item)parcel(g,task,seat,face,t,h,detail);
       if(!detail||!p.room)return;
       const mark=(a,b,w,v,k)=>{g.fillStyle=k;g.fillRect(round(a),round(b),w,v)};
       const head=y-h-6;
@@ -150,7 +264,7 @@
       }else if(pose==='cheer'){
         for(let j=-1;j<2;j++)mark(x+10*j,head-4+abs(j)*4+2*sin(t*9),2,5,'#f8ce81');
       }
-      if(seat>0)return;
+      if(seat>0||task)return;
       const a=x-seat*27;
       if(p.room.wing==='vault'){
         const arc=clamp((phase-.16)*2);
@@ -168,9 +282,10 @@
       const stamp=Math.floor(t*(detail?14:7));
       const pad=96*camera.k;
       for(const member of crew){
-        const tick=t/11.9+member.shift,idx=Math.floor(tick)%route.length;
-        const elapsed=(tick%1)*11.9,phase=clamp(elapsed/4.6);
-        const p=member.legs[idx](elapsed-4.6);
+        const pauseFor=member.duty?6.7:4.6,period=pauseFor+7.3;
+        const tick=t/period+member.shift,idx=Math.floor(tick)%member.legs.length;
+        const elapsed=(tick%1)*period,phase=clamp(elapsed/pauseFor);
+        const p=member.legs[idx](elapsed-pauseFor);
         const sx=p.x*camera.k+camera.x,sy=p.y*camera.k+camera.y;
         const style=member.canvas.style;
         if(sx< -pad||sy< -pad||sx>w+pad||sy>h+pad||p.alpha===0){
@@ -182,7 +297,7 @@
         if(!member.shown){style.display='block';member.shown=true}
         style.transform='translate('+round(p.x-64)+'px,'+round(p.y-101)+'px)';
         style.opacity=String(p.alpha??1);
-        act(member,p,t,phase,detail);
+        act(member,p,t,phase,detail,idx);
       }
     };
   }

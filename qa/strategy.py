@@ -54,7 +54,8 @@ window.testStrategy = ([strategy,difficulty,initialSeed])=>{
         shopBuy(i);
       }
       const path=shortestPath();
-      if(run.crystals<run.maxCrystals && fl.essence>=crystalCost())buyCrystal();
+      if(!run.oneHeart && run.crystals<run.maxCrystals && fl.essence>=crystalCost())buyCrystal();
+      if(run.oneHeart && (run.crystals!==1 || run.maxCrystals!==1))throw Error('Crystal changed before combat');
       const reserve=n===1 ? 0 : Math.min(14,Math.ceil(hungerNeed(n)*.12));
       const upgrade=()=>{
         // Prioritise the previous wave's high scorers and then the build order.
@@ -89,14 +90,14 @@ window.testStrategy = ([strategy,difficulty,initialSeed])=>{
       finishWave();
       if(!Number.isFinite(run.essence) || !Number.isFinite(run.total)) throw Error('Invalid totals');
       logs.push({wave:run.wave,sec:Math.round(fl.time),kills:fl.stats.kills,
-        score:Math.round(fl.score),crystals:run.crystals,stock,hungerLoss:fl.stats.hungerAte||0,
+        score:Math.round(fl.score),crystals:run.crystals,stock,hungerLoss:fl.stats.starved||fl.stats.hungerAte||0,
         thefts:fl.stats.crystalTaken,provided:Math.round(fl.fed),needed:fl.needNow});
-      if(run.crystals<=0 || n===10)break;
+      if(run.starved || run.crystals<=0 || n===10)break;
       dismiss();
       afterSummary();
       particles.length=floats.length=orbs.length=0;
     }
-    return {strategy,difficulty,seed:initialSeed,last:run.wave,win:!!run.won,logs};
+    return {strategy,difficulty,seed:initialSeed,last:run.wave,oneHeart:!!run.oneHeart,win:!!run.won,logs};
   } finally { Math.random=prior; }
 };
 """

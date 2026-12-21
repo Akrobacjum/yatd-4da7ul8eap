@@ -141,6 +141,7 @@
   }
   function ydTakeUpgrade(id) {
     run.upgrades.push(id);
+    ydBindingReward(id);
     if (isFused(id)) {
       const seen = run.collectedFused || (run.collectedFused = []);
       if (!seen.includes(id)) seen.push(id);
@@ -227,6 +228,7 @@
       p.coins=before;p.halls.pop();
       return fail('Brak miejsca na zapis. Korony zostały w skarbcu.','Storage unavailable. No Crowns spent.');
     }
+    sfx('construct');
     ydObserve('construction',{room:hall.wing,page:hall.page,price:hall.price,balance:p.coins});
     return {ok:true,reason:''};
   }
@@ -259,6 +261,7 @@
     };
     p.halls=ydBuiltHalls(raw.halls,p.owned);
     ydMergeCollection(p.collection,raw.collection);
+    p.workshop=ydReadBenefits(raw.workshop,p.collection);
     ydProfileSource.set(p, data);
     ydProfiles.set(key, p);
     return p;
@@ -304,11 +307,11 @@
   const YD_JOBS = new Map([
     // id, name, instructions, daily goal, weekly goal, base reward, wave progress
     ['hold', L('Nocna zmiana','Night shift'), L('Przetrwaj fale najazdów.', 'Survive waves.'), 3, 16, 4,
-      () => +(run.crystals > 0)],
+      () => +(!ydDefeated())],
     ['hunt', L('Lista gości','Guest list'), L('Pokonaj bohaterów.', 'Kill heroes.'), 7, 36, 4,
       s => s.kills],
     ['clean', L('Spis z natury','Stock check'), L('Przetrwaj fale bez utraty kryształu.', 'Survive waves without losing a crystal.'), 2, 9, 5,
-      () => +(run.crystals > 0 && !fl.crystalLost && !fl.hunger?.ate)],
+      () => +(!ydDefeated() && !fl.crystalLost && !fl.hunger?.ate)],
     ['fear', L('Gęsia skórka','Goosebumps'), L('Zadaj punkty strachu.', 'Inflict fear points.'), 180, 950, 4,
       s => Math.round(s.fearDealt)],
     ['combo', L('Efekt domina','Domino effect'), L('Zrób combo ×3 lub wyższe w różnych falach.', 'Reach a combo of 3 or higher in separate waves.'), 2, 10, 5,
@@ -329,11 +332,11 @@
       () => Math.round(Object.entries(fl.byType).reduce((n,[t,b]) =>
         n + (MONSTERS[t] ? (b.dmg || 0) + (b.passiveDmg || 0) : 0), 0))],
     ['guard', L('Związek zawodowy','Union rules'), L('Przetrwaj fale z żywym potworem na straży.', 'Survive waves with a living monster on guard.'), 2, 9, 5,
-      () => +(run.crystals > 0 && [...fl.items.values()].some(it => MONSTERS[it.type] && !it.temp && !it.down && it.hp > 0))],
+      () => +(!ydDefeated() && [...fl.items.values()].some(it => MONSTERS[it.type] && !it.temp && !it.down && it.hp > 0))],
     ['dig', L('Więcej piwnicy','Cellar extension'), L('Wykop nowe pokoje.', 'Dig new rooms.'), 2, 8, 5,
       () => fl.byType.dig?.placed],
     ['march', L('Wizyta kontrolna','Inspection day'), L('Przetrwaj falę trzecią lub dalszą.', 'Survive wave 3 or later.'), 1, 7, 6,
-      () => +(run.wave >= 3 && run.crystals > 0)]
+      () => +(run.wave >= 3 && !ydDefeated())]
   ].map(([id,name,desc,daily,weekly,reward,count]) => [id, {name,desc,daily,weekly,reward,count}]));
   function ydReadBoard(raw, kind) {
     if (!raw || !ydNat(raw.day) || raw.day > 99999990 || !Array.isArray(raw.slots) || raw.slots.length !== 3 ||
@@ -472,6 +475,7 @@
     p.coins -= item.price;
     p.owned.push(id);
     ydObserve('unlock',{item:id,price:item.price,balance:p.coins});
+    sfx('unlock');
     ydSaveProfile(p, !!window.YD.demo);
     return {ok:true,reason:''};
   }
@@ -486,7 +490,7 @@
       run.ydCoins = receipt.total;
       return;
     }
-    const held = run.crystals > 0;
+    const held = !ydDefeated();
     const won = held && !run.yd.demo && run.wave === RUN_WAVES && run.won;
     if (!receipt) p.runs++;
     if (held) {
@@ -502,8 +506,8 @@
     if (held && run.yd.difficulty === 'hard') earned++;
     if (held && run.wave % 5 === 0) earned += won ? 8 : 4;
     // The finale still only requires surviving. Hunger is a separate risk,
-    // and recovering a stolen crystal before it leaves the dungeon counts.
-    if (won && !fl.crystalLost) {
+    // and the extra five crowns require a final wave without a pickup.
+    if (won && !fl.crystalLost && (!run.oneHeart||!fl.stats.crystalTaken)) {
       earned += YD_KEEP_BONUS;
       fl.stats.keepBonus = YD_KEEP_BONUS;
       run.ydQuests.push(L('Finał bez kradzieży', 'No theft in the finale') + ' +' + YD_KEEP_BONUS);

@@ -660,7 +660,8 @@
         }
         if(u>4.2&&u<5.4)stars(239,221);
         for(const d of [-1,1])dish(320+d*58,340,0);
-        cast('goblin',320+42*sin(t),384,cos(t)>0?1:-1,'walk',21,58);
+        // The apprentice paces beside the stove. Leave the pass clear for serving.
+        cast('goblin',202+32*sin(t),336,cos(t)>0?1:-1,'walk',21,53);
       }else if(bar){
         // An overenthusiastic pour. The tankard overshoots the bar.
         const u=t%6,v=ease((u-1)/2.3),fall=ease((u-3.3)/.45);
@@ -721,7 +722,7 @@
           line(x,y,x+8,y,gilt,2);line(x+8,y,x,y+8,gilt,2);line(x,y+8,x+8,y+8,gilt,2);
         }
         if(u>8&&u<9)stars(427,153);
-        cast(choose('tracker','hound','rats'),328,367,-1,sleep?'sleep':'sit',16,58);
+        cast(choose('tracker','hound','rats'),423,323,-1,sleep?'sleep':'sit',16,58);
       }
     }
     function dish(x,y,u){
@@ -2534,18 +2535,14 @@
       }
     };
     launch(nav,'yd-contracts',L('Zlecenia','Contracts'),()=>ydContracts(card),'jobs');
-    launch(nav,'yd-tech',L('Rozwój','Research'),()=>ydTech(card),'tech');
-    launch(nav,'yd-book',L('Księga','Codex'),()=>ydBook(card),'manual');
-    launch(extras,'yd-store',L('Sklep','Store'),()=>ydVault(card,'store'),'store',true);
-    launch(extras,'yd-pass',L('Przepustka','Battle pass'),()=>ydVault(card,'pass'),'pass',true);
+    launch(nav,'yd-store',L('Sklep','Store'),()=>ydVault(card,'store'),'store',true);
+    launch(nav,'yd-pass',L('Przepustka','Battle pass'),()=>ydVault(card,'pass'),'pass',true);
+    launch(extras,'yd-book',L('Księga','Codex'),()=>ydBook(card),'manual');
     launch(extras,'yd-settings',L('Ustawienia','Settings'),()=>openModal({type:'settings',back:'start'}),'gear');
     let plan=ydOfficePlan(2), courier=()=>{};
     const labels=el('nav','of-labels'),tools=el('footer','of-return');
-    let atlas=false;
-    const planButton=ydButton(scene,'of-plan','',()=>{
-      atlas=!atlas;
-      labelMap();focusCamera(true);
-    },'of-plan');
+    const researchButton=ydButton(scene,'yd-tech',L('Rozwój','Research'),()=>ydTech(card));
+    researchButton.prepend(glyph('tech'));
     const buildButton=ydButton(scene,'of-build',L('Rozbudowa','Build'),()=>directory('club'));
     buildButton.prepend(glyph('hammer'));
     function directory(group){
@@ -2565,8 +2562,43 @@
       for(const [id,title] of [['club',L('Załoga','Staff')],['gallery',L('Pułapki','Traps')],['den',L('Potwory','Beasts')],['vault',L('Łupy','Loot')],['archive',L('Plany','Plans')]]){
         const b=ydButton(tabs,'of-group-'+id,title,()=>show(id));b.prepend(glyph(id));
       }
+      function equipment(id){
+        const traps=id==='gallery',key=traps?'forge':'polish',level=ydReadProfile().workshop[key];
+        const cost=ydWorkshopPrices[key][level],name=traps?L('Kuźnia','Forge'):L('Jubiler','Jeweller');
+        const target=traps?L('Moc pułapek','Trap power'):L('Chciwość z łupów','Loot Greed');
+        const pct=lv=>ydBindingPercent(lv*(traps ? .0075 : .01));
+        const description=target+'  '+pct(level)+(cost?' → '+pct(level+1):'');
+        const heading=name+'  '+level+'/3';
+        const start=ydButton(list,'of-'+key,'',()=>{
+          list.replaceChildren();
+          const msg=el('div','of-craft-review');
+          msg.append(el('strong','',heading),el('span','',description),el('small','',
+            L('Na stałe od kolejnej wyprawy','Permanent from your next run')));
+          const controls=el('div','of-orders'),note=el('div','of-balance',store.coins<cost?
+            L('Brakuje ♛ ','Short by ♛ ')+(cost-store.coins):'♛ '+store.coins+' → '+(store.coins-cost));
+          ydButton(controls,'of-craft-cancel',L('Anuluj','Cancel'),()=>show(id),'yd-minor');
+          const buy=ydButton(controls,'of-craft-buy',L('Ulepsz','Upgrade')+'  ·  ♛ '+cost,()=>{
+            const result=ydBuyWorkshop(key,level);
+            if(!result.ok){note.textContent=result.reason;buy.disabled=true;return}
+            store.coins=ydReadProfile().coins;
+            exchange.firstElementChild.replaceWith(money(store.coins));
+            exchange.setAttribute('aria-label',exchange.title+' · '+store.premium+' / '+store.coins);
+            head.children[1].replaceWith(money(store.coins));
+            show(id);
+            list.querySelector('#of-'+key)?.focus({preventScroll:true});
+          },'yd-major');
+          buy.disabled=store.coins<cost;
+          msg.append(note,controls);list.append(msg);
+          controls.firstElementChild.focus({preventScroll:true});
+        },'of-site of-craft');
+        const title=el('span','',heading);
+        title.append(el('small','',description));
+        start.append(glyph(traps?'hammer':'gem'),title,cost?money(cost):el('b','of-complete','✓'));
+        start.disabled=!cost;
+      }
       function show(id){
         list.replaceChildren();
+        if(id==='gallery'||id==='vault')equipment(id);
         for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.id==='of-group-'+id));
         for(const hall of ydHallPlans.filter(h=>h.wing===id)){
           const built=store.halls.includes(hall.theme);
@@ -2580,12 +2612,7 @@
       for(const n of [bar,content,dock,tools])n.inert=true;
       show(group);back.focus({preventScroll:true});
     }
-    function labelMap(){
-      planButton.replaceChildren(glyph('archive'),el('span','',atlas?L('Centrum','Centre'):L('Plan biura','Floor plan')));
-      planButton.setAttribute('aria-pressed',String(atlas));
-      frame.classList.toggle('of-atlas',atlas&&overview);
-    }
-    const map=ydButton(tools,'of-map',L('Mapa','Map'),()=>{atlas=false;enter(null)},'of-map');
+    const map=ydButton(tools,'of-map',L('Mapa','Map'),()=>enter(null),'of-map');
     map.prepend(glyph('archive'));
     ydButton(tools,'yd-back','‹ '+L('Wróć','Back'),()=>{
       if(chosen){chosen='';enter(room,false)}else enter(null)
@@ -2680,6 +2707,10 @@
       camera=v;
       const {x,y,k}=v;
       world.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')';
+      // A pinch or wheel zoom can reveal the entire plan without leaving
+      // the map. Collapse labels at that scale to keep room taps unobstructed.
+      const atlas=overview&&k<=scaleMin*1.12;
+      frame.classList.toggle('of-atlas',atlas);
       if(overview) {
         for(const node of Object.values(wings)){
           const main=node.wing==='study',outer=node.page>0||node.wing==='club';
@@ -2739,7 +2770,7 @@
       const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/468);
       scaleMin=overview?fit:detail*.9;scaleMax=detail*2.35;
       const centerFit=Math.min(w/1650,h/1260);
-      const k=overview?(atlas?fit:Math.max(fit,centerFit)):detail;
+      const k=overview?Math.max(fit,centerFit):detail;
       const cx=overview?920:x+320,cy=overview?540:y+250;
       const path=previousRoom&&room!==previousRoom&&!overview
         ?plan.paths.find(p=>(p.id===room&&p.from===previousRoom)||(p.from===room&&p.id===previousRoom)):null;
@@ -2764,7 +2795,7 @@
       return b?{x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:{...a,d:1};
     }
     scene.addEventListener('pointerdown',e=>{
-      if(e.button!==0 || e.target.closest('.of-caption,.of-plan,#of-build'))return;
+      if(e.button!==0 || e.target.closest('.of-caption,#yd-tech,#of-build'))return;
       if(!pointers.size)drag=false;
       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(pointers.size>1)drag=true;
@@ -2784,7 +2815,7 @@
       magnify(Math.exp(clamp(-e.deltaY*.0025,-.4,.4)),e.clientX-r.left,e.clientY-r.top);
     },{passive:false});
     scene.addEventListener('click',e=>{
-      if(e.target.closest('.of-caption,.of-plan,#of-build'))return;
+      if(e.target.closest('.of-caption,#yd-tech,#of-build'))return;
       if(drag && e.detail){e.preventDefault();e.stopPropagation();return}
       if(e.target.closest('button'))return;
       const r=scene.getBoundingClientRect();
@@ -2814,8 +2845,7 @@
       overview=!id;room=id||'study';chosen=focus;visitor=-1;caption.hidden=true;
       if(id&&typeof ydObserve==='function')ydObserve('room',{room:wings[id].wing,page:wings[id].page});
       frame.classList.toggle('of-overview',overview);
-      planButton.hidden=buildButton.hidden=!overview;
-      labelMap();
+      researchButton.hidden=buildButton.hidden=!overview;
       frame.dataset.room=id||'map';
       for(const [key,node] of Object.entries(wings))node.canvas.classList.toggle('of-dim',!overview&&key!==room);
       title.textContent=overview?L('Biuro Złodupca','Overlord’s office'):rooms[wings[room].wing][1];
@@ -2897,7 +2927,7 @@
         fresh.prepend(glyph('play'));
         if(!sv)play.prepend(fresh);
         const tutor=ydButton(play,'start-tut',L('Samouczek','Tutorial'),()=>{
-          atlas=false;enter(null,false);ydGuideOffice(card,true);
+          enter(null,false);ydGuideOffice(card,true);
         },'yd-minor');
         tutor.prepend(glyph('lesson'));
         return;
@@ -2916,7 +2946,7 @@
         const cost=ydHallPrices[hall.theme];
         const description=hall.desc||hall.items.map(id=>items.get(id).name).join(' · ');
         const line=el('div','of-note of-count',description);
-        const info=el('div','of-roomname',node.wing==='club'?L('Dla załogi','For the crew'):L('Otwiera badania','Opens research'));
+        const info=el('div','of-roomname',node.wing==='club'?L('Potwory +0,6%','Monsters +0.6%'):L('Otwiera badania','Opens research'));
         const help=el('div','of-note of-balance');
         const actions=el('div','of-orders');
         panel.append(info,line,help,actions);
@@ -2937,12 +2967,12 @@
         build.append(glyph('hammer'),el('span','',L('Zbuduj','Build')),money(cost));
         build.disabled=store.coins<cost;
         help.textContent=build.disabled?L('Brakuje','Missing')+'  ♛ '+(cost-store.coins):
-          node.wing==='club'?L('Opcjonalna sala bez premii do walki.','Optional room with no combat bonus.'):
+          node.wing==='club'?L('Stała premia do mocy wszystkich potworów.','Permanently boosts every monster.'):
           L('Projekty kupisz osobno w drzewie.','Research each project separately.');
         return;
       }
       if(node.wing==='club'){
-        panel.append(el('div','of-roomname',L('Po służbie','Off duty')),el('div','of-note of-count',hall.desc));
+        panel.append(el('div','of-roomname',L('Moc potworów ','Monster power ')+ydBindingPercent(ydSocialRooms.filter(id=>store.halls.includes(id)).length*.006)),el('div','of-note of-count',hall.desc));
         ydButton(panel,'of-all-club',L('Pokoje załogi','Staff rooms'),()=>directory('club'),'yd-minor');
         return;
       }

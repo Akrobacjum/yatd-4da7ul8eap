@@ -78,6 +78,15 @@
     s.ankle = fl.time + 4;
     if (setStatus(h, 'slow', 1.5, 'tracker')) ydCountHunt('ankleSnaps');
   }
+  // A ranger reacts to an actual chase or the wind-up of a bite, never
+  // a stale scent, an idle dog or one running away from the party.
+  function ydCovering(h, m) {
+    if (!YD_HUNTER[m.type] || h.coverWave === run.wave || m.ydMob?.back) return false;
+    const id = m.ydMotion === 'chase' || m.ydMotion === 'alarm' ? m.hunt?.id :
+      m.ydMob?.hitAt > fl.time ? m.ydMob.windup : null;
+    const ally = id == null ? null : byId(id);
+    return ally && ally !== h && !ally.dead && !ally.gone && !ally.fled && ally.room === h.room;
+  }
   function ydHuntTarget(m, s, heroes) {
     const r = roomOf(m.x, m.y), home = roomOf(m.homeX ?? m.x, m.homeY ?? m.y);
     const tracker = m.type === 'tracker', dog = !!YD_HUNTER[m.type];
@@ -92,7 +101,8 @@
       const alarm = s.alarm > fl.time && s.called === h.id;
       const bleeding = statusOn(h, 'bleed'), wet = tracker && statusOn(h, 'wet');
       const fleeing = h.fleeing || panicking(h);
-      const trail = bleeding || wet || fleeing;
+      const marked = dog && statusOn(h,'marked');
+      const trail = bleeding || wet || fleeing || marked;
       if (!alarm && target !== home) {
         if (!dog) continue;
         if (tracker && h.crystal) {
@@ -108,7 +118,7 @@
       const d = Math.hypot(m.x - h.tx, m.y - h.ty);
       const holdsLine = standing(h) && h.stand.m === m && d <= 2;
       const score = (holdsLine ? 700 : h.crystal ? 600 : alarm ? 500 : bleeding ? 400 :
-        wet ? 300 : fleeing ? 200 : rooted(h) ? 140 : 100) - d;
+        marked ? 350 : wet ? 300 : fleeing ? 200 : rooted(h) ? 140 : 100) - d;
       if (score > top) { top = score; best = { h, alarm, wet: wet && !h.crystal && !bleeding }; }
     }
     return best;
@@ -256,6 +266,7 @@
     const guard = h.crystal && guardOf(h, m);
     const d = ITEMS[m.type].melee * .62 * monDmg(m) * ydMealPower(m);
     if (guard) {
+      tacticalCue(guard, 'block', .62);
       const cover = guard.type === 'warrior' ? .7 : .5;
       damage(guard, d * cover, m);
       fl.stats.guardSoakDmg = (fl.stats.guardSoakDmg || 0) + d * cover;
@@ -313,7 +324,7 @@
         // The tracker sidesteps dry, unsuspecting intruders. A wounded
         // hound that broke from melee saves its last sprint for the thief.
         if (m.type === 'tracker' && !h.crystal && !standing(h) &&
-            (s.ran || (!target.alarm && !statusOn(h,'bleed') && !statusOn(h,'wet') && !h.fleeing && !panicking(h)))) {
+            (s.ran || (!target.alarm && !statusOn(h,'marked') && !statusOn(h,'bleed') && !statusOn(h,'wet') && !h.fleeing && !panicking(h)))) {
           s.hitAt = 0;
           if (Math.hypot(m.x - h.tx, m.y - h.ty) < 2.1)
             ydBeginStep(m, s, ydRoute(m, h, true, occupied, true), 'patrol');

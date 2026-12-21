@@ -101,10 +101,19 @@
       body.replaceChildren();body.scrollTop=0;filter.value='';filter.hidden=i===0||i===4;
       for(const [j,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(j===i));
       if(i===0){
-        row(L('Chroń kryształy','Guard the crystals'),L('Bohaterowie muszą dotrzeć do serca i wynieść łup. Zastawiaj pułapki także na powrocie. Przetrwaj ','Heroes must reach the heart and escape with their loot. Trap their way back, too. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
+        const legacy=ydInExpedition() && !run.oneHeart;
+        if(!legacy) row(L('Jeden kryształ','One crystal'),L('Jeśli bohater wyniesie kryształ z lochu, przegrasz. Zabij lub wystrasz nosiciela, zanim dotrze do wyjścia. Przetrwaj ','If a hero escapes with the crystal, you lose. Kill or scare off the carrier before they reach the exit. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
+        else row(L('Chroń kryształy','Guard the crystals'),L('Bohaterowie muszą dotrzeć do serca i wynieść łup. Zastawiaj pułapki także na powrocie. Przetrwaj ','Heroes must reach the heart and escape with their loot. Trap their way back, too. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
+        if(!legacy && !ydDemo) {
+          row(L('Pościg za kryształem','Crystal chase'), L('W pierwszej fali serce samo odpiera złodziei. Od drugiej samotny bohater potrzebuje zwykle 6,5 s na wyrwanie kryształu. Drużyna potrafi go wyrwać szybciej. Nosiciel porusza się z 55% zwykłej prędkości i stopniowo traci odwagę. Eskorta może przejąć kryształ.',
+            'The heart repels thieves on wave one. From wave two a lone hero normally needs 6.5 seconds to pry out the crystal. A group can do it faster. The carrier moves at 55% speed and gradually loses courage. An escort can take over.'));
+          row(L('Alarm serca','Heart alarm'), L('Pierwsze wyrwanie kryształu w fali alarmuje pobliskie potwory na 6 s. Czas pozostały do odnowienia pułapek podłogowych skraca się o połowę. Rozbrojone pułapki pozostają rozbrojone. Przekazanie kryształu nie powtarza alarmu.',
+            'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the crystal does not repeat the alarm.'));
+        }
         row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Dotknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
         row(L('Karty','Cards'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Stuknij posiadaną kartę, by otworzyć sprzedaż.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Tap an owned card to sell it.'));
-        row(L('Głód i Esencja','Hunger and Essence'),L('Rany dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. Im większy iloczyn, tym więcej Esencji. Od drugiej fali nakarm serce lub stracisz kryształ.','Wounds earn Dread. Treasure boosts Greed and quick hits build combos. Multiply them for Essence. Starting on wave two, feed the heart or lose a crystal.'));
+        row(L('Głód i Esencja','Hunger and Essence'),L('Rany i strach dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. To zwiększa zysk Esencji. Od drugiej fali serce je pierwsze. Po fali dobiera brakującą Esencję z sakiewki. ','Wounds and fear earn Dread. Treasure boosts Greed and quick hits build combos. All three earn you more Essence. Starting on wave two, the heart eats first. After each wave it takes any shortfall from your purse. ')+
+          (legacy ? L('Jeśli zabraknie Esencji, stracisz kryształ.','Running short costs you a crystal.') : L('Jeśli zabraknie Esencji, przegrasz.','If that is not enough, you lose.')));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
         row(L('Biuro Złodupca','Overlord’s office'),L('Za obronę i zlecenia dostajesz Korony. W biurze wydajesz je na stałe projekty. Zmiany zobaczysz w nowej grze. Esencja i karty zostają w bieżącym lochu.', 'Earn Crowns by defending waves and completing contracts. Spend them at the office. Purchases apply from your next run. Essence and cards last one run.'));
         row(L('Rozbudowa','Expansion'),L('Pułapki i potwory zmieniają wygląd z każdym ulepszeniem. Na III poziomie wybierasz A lub B. Budowle, meble i skarby zmieniają się wraz z pomieszczeniem. Kamienie na posadzce oznaczają poziom rodziny.', 'Traps and monsters change with each upgrade. Choose A or B at level III. Buildings, furniture and treasure change with the room. Floor gems show the family level.'));
@@ -129,6 +138,9 @@
         row(L('Kolejność ma znaczenie','Order matters'),L('Woda po ogniu tworzy Parę. Ogień po wodzie zadaje połowę obrażeń. Bagno moczy na 4 s, rozbity tonik na 3,5 s, a Zalewnia na 8 s. Stuknij bohatera, by sprawdzić, ile czasu zostało.', 'Water after fire creates Steam. Fire after water deals half damage. A swamp soaks for 4 s, a thrown tonic for 3.5 s and a floodgate for 8 s. Tap a hero to see the time left.'));
         const sentence = s => s[0].toUpperCase()+s.slice(1)+'.';
         const pairs={
+          seep:['bleed','poison',STATUS.poison.name], discord:['marked','seduced',STATUS.seduced.name],
+          shatter:['dazed','hammer',L('cios obuchowy','blunt hit')],
+          outbreak:['infected','hammer',L('cios obuchowy','blunt hit')],
           blaze:['oiled','fire',L('ogień','fire')], detonate:['poison','fire',L('ogień','fire')],
           shock:['wet','bolt',L('piorun','lightning')], steam:['burn','wet',L('woda','water')],
           frost:['wet','ice',L('lód','ice')], rise:['infected','skull',L('śmierć','death')]
@@ -158,6 +170,42 @@
     }
     sections.forEach((s,i)=>ydButton(tabs,'section-'+i,s,()=>show(i)));show(0);
   }
+  // The browser starts audio only after a gesture. A first tap on the note
+  // should let the player listen, even when the saved music volume is nonzero.
+  function ydTitleMusic(card) {
+    const key='yatd-title-volume';
+    let volume=S.music>0?S.music:DEFAULTS.music;
+    if(!S.music)try{
+      const previous=Number(localStorage.getItem(key));
+      if(previous>0&&previous<=1)volume=previous;
+    }catch(_){}
+    const button=ydButton(card,'yd-title-music','',()=>{
+      if(button.getAttribute('aria-pressed')==='true'){
+        volume=S.music;
+        try{localStorage.setItem(key,String(volume))}catch(_){}
+        S.music=0;
+      }else{
+        S.music=volume;
+        musicStart();
+      }
+      saveSettings();
+      sync();
+    });
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h4V4h5V3h5v14h-1v1h-1v1h-4v-1h-1v-3h1v-1h4V8h-3v1h-5v1H9v9H8v1H7v1H3v-1H2v-3h1v-1h4Z"/><path class="yd-mute" d="M3 3l18 18" stroke="#131318" stroke-width="5"/><path class="yd-mute" d="M3 3l18 18" stroke="#db9b86" stroke-width="2"/></svg>';
+    button.append(el('span','',L('Muzyka','Music')));
+    const sync=()=>{
+      const active=S.music>0&&!!MUS.timer;
+      button.setAttribute('aria-pressed',String(active));
+      button.title=active?L('Wycisz muzykę','Mute music'):L('Odtwórz muzykę','Play music');
+    };
+    sync();
+    // The global gesture handlers can start the soundtrack with a tap elsewhere.
+    const watch=new AbortController();
+    for(const type of ['pointerdown','keydown'])document.addEventListener(type,e=>{
+      if(!button.contains(e.target))sync();
+    },{capture:true,signal:watch.signal});
+    return ()=>watch.abort();
+  }
   let ydLaunched=false;
   function renderStart(card){
     userStarted=false;clearTimeout(saveTimer);ff=false;
@@ -167,14 +215,15 @@
     const home=el('main','yd-home'),mark=el('h1','yd-mark');
     mark.append(el('span','','You are the'),el('strong','','Dungeon'));
     home.append(mark);card.append(home);
+    const stopWatchingMusic=ydTitleMusic(card);
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>{
       if(start.disabled||ydLaunched)return;
-      goFullscreen();
+      stopWatchingMusic();goFullscreen();
       ydLaunched=true;
       renderStart(card);ydGuideOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.33.0':'PREVIEW   /   1.33.0'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.34.0':'PREVIEW   /   1.34.0'));
     const img=new Image();
     img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
     Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
@@ -182,11 +231,11 @@
     });
   }
   window.yatdBack=()=>{
+    if($('#yd-archive-back')){$('#yd-archive-back').click();return true}
     if(ydLift){ydCancelLift();return true}
     if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}
     if(modalKind==='start' && $('#of-close-sites')){$('#of-close-sites').click();return true}
     if(modalKind==='start' && $('#of-cancel-hall')){$('#of-cancel-hall').click();return true}
-    if(modalKind==='start' && $('#of-plan[aria-pressed=true]:not([hidden])')){$('#of-plan').click();return true}
     if(modalKind==='start' && $('#of-map:not([hidden])')){$('#yd-back').click();return true}
     if(modalKind==='start'){if(['title','office'].includes($('#card').dataset.page))return false;const b=$('#yd-back');if(b)b.click();else renderStart($('#card'));return true}
     if(modalKind==='menu'){$('#menu-back').click();return true}
@@ -213,17 +262,17 @@
   }
   // Local milestones survive restart and never require a network profile.
   const ydMilestones=[
-    ['defense',L('Ani jednego','None shall pass'),L('Obroń falę bez utraty kryształu.','Hold a wave without losing a crystal.'),()=>!fl.crystalLost&&!fl.hunger?.ate],
+    ['defense',L('Ani jednego','None shall pass'),L('Obroń falę bez utraty kryształu.','Hold a wave without losing a crystal.'),()=>!fl.crystalLost&&!fl.hunger?.ate&&!ydStarved()],
     ['panic',L('Rozsądek zwyciężył','The sensible choice'),L('Przegoń dwóch bohaterów w jednej fali.','Scare away two heroes in one wave.'),()=>fl.stats.scared>=2],
     ['champion',L('Łowca czempionów','Champion hunter'),L('Przetrwaj piątą falę.','Survive the fifth wave.'),()=>run.wave===5],
-    ['last',L('Ostatni oddech','Last breath'),L('Przetrwaj finał z jednym kryształem.','Finish wave ten with one crystal.'),()=>run.wave===10&&run.won&&run.crystals===1],
+    ['last',L('Ostatni oddech','Last breath'),L('Odzyskaj kryształ w dziesiątej fali i wygraj.','Recover the crystal in wave ten and win.'),()=>run.wave===10&&run.won&&(run.oneHeart?fl.stats.crystalSaved>0:run.crystals===1)],
     ['night',L('Pan podziemi','Lord of the deep'),L('Wygraj na wysokim poziomie trudności.','Win a run on Hard.'),()=>run.wave===10&&run.won&&run.yd.difficulty==='hard'],
     ['endless',L('Jeszcze jedna fala','Just one more wave'),L('Obroń piętnastą falę.','Survive wave fifteen.'),()=>run.wave===15]
   ];
   function ydReadMedals(){try{const a=JSON.parse(localStorage.getItem('yatd-medals-v1'));return new Set(Array.isArray(a)?a:[])}catch(_){return new Set()}}
   function ydAwards(){
     run.ydAwards=[];
-    if(!userStarted||!run.yd||run.crystals<=0)return;
+    if(!userStarted||!run.yd||ydDefeated())return;
     const medals=ydReadMedals();
     for(const [id,title,desc,test] of ydMilestones)if(!medals.has(id)&&test()){medals.add(id);run.ydAwards.push(title)}
     if(run.ydAwards.length)try{localStorage.setItem('yatd-medals-v1',JSON.stringify([...medals]))}catch(_){}

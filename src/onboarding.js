@@ -50,8 +50,8 @@
          'Play in the centre opens your study. Start a run there, continue your save or revisit this tutorial.'),
        L('Otwórz gabinet','Visit the study')],
       ['yd-setup',L('Pierwszy najazd','Your first raid'),
-       L('Pokażę Ci, jak zastawiać pułapki i chronić kryształy. Najpierw wybierz automatyczne albo ręczne sterowanie.',
-         'Learn to set traps and guard the crystals. Start by choosing automatic or manual controls.'),
+       L('Pokażę Ci, jak zastawiać pułapki i chronić jedyny kryształ. Najpierw wybierz automatyczne albo ręczne sterowanie.',
+         'Learn to set traps and guard your only crystal. Start by choosing automatic or manual controls.'),
        L('Przejdź do nauki','Learn to play')]
     ];
     const tour=el('div','yd-tour'),ring=el('div','yd-tour-ring'),note=el('section','yd-tour-note');

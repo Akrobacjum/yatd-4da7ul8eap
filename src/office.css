@@ -301,11 +301,8 @@
 #card .of-extras button{display:flex;align-items:center;justify-content:center;gap:6px;color:#dac6a8}
 #card .of-extras svg{color:#bc9c6e;width:1em}
 #card .of-door small{font:400 .82em/1 var(--font-body);color:#d7b680}
-@media(min-aspect-ratio:1/1) and (max-width:1180px){
- #card .of-frame .of-extras svg{display:none}
-}
 @media(max-height:520px) and (orientation:landscape),(max-width:370px){
- #card .of-door small,#card .of-frame .of-extras svg{display:none}
+ #card .of-door small{display:none}
 }
 /* The door itself is a focusable shortcut. Existing exhibit hotspots take
    priority over its outer edge on the smallest displays. */
@@ -320,14 +317,16 @@
 }
 
 /* Permanent rooms and the central run desk */
-#card .of-dock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:1070px}
+#card .of-dock{display:grid;grid-template-columns:1fr;gap:7px;max-width:790px}
 #card .of-dock>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#card .of-dock .of-extras{grid-template-columns:repeat(2,minmax(0,1fr));width:66%;max-width:400px;justify-self:center}
 #card .of-dock button,#card .of-panel .of-pager button.of-walk,#card #yd-exchange{
   display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;line-height:1.04;
   color:#efd9b7;background:linear-gradient(#25252d,#11131d);border:1px solid #66533d;
   box-shadow:inset 0 0 0 2px #13131b,inset 0 2px #95826755;min-height:44px
 }
 #card .of-dock button svg,#card .of-frame .of-pager svg,#card .of-expedition svg{width:1.08em;height:1.08em;display:inline;color:#deb374}
+#card .of-dock .of-extras button{font-size:clamp(14px,1.15vw,16px);min-height:42px;padding:3px;color:#dac6a8;background:linear-gradient(#1b1b25,#10111a);border-color:#554935}
 #card .of-dock button svg:nth-child(2){width:.8em;color:#baa68c}
 #card #yd-exchange{font-size:inherit;min-height:40px;padding:4px 10px;gap:11px}
 #card #yd-exchange .of-exchange-sign{width:17px;color:#dab87f}
@@ -365,18 +364,18 @@
  #card .of-dock button,#card #yd-exchange{min-height:36px}
  #card .of-frame .of-title{font-size:20px}
 }
-#card .of-scene #of-plan{position:absolute;left:2px;bottom:2px;z-index:3;display:flex;align-items:center;gap:6px;padding:4px 11px;background:#0d0e17ec;color:#ebcea1;border:1px solid #73573a;min-height:40px;font-size:16px}
-#card #of-plan svg{width:18px}
 #card .of-overview:not(.of-atlas) .of-scene::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 32px 5px #05060e;z-index:-1}
 #card .of-overview:not(.of-atlas) .of-world{z-index:-2}
 #card .of-atlas #of-study{padding:5px 12px;font-size:19px;min-height:36px}
 #card .of-atlas #of-study svg{display:none}
 @media (max-height:520px) and (orientation:landscape) {
- #card .of-scene #of-plan{font-size:14px;min-height:34px;padding:3px 6px}
  #card .of-labels #of-study{padding:5px 11px;min-height:36px;font-size:18px}
 }
-@media(max-width:850px) and (orientation:landscape){
- #card .of-frame .of-extras button svg:last-child:not(:first-child){display:block;width:.76em}
+@media(min-width:380px) and (orientation:portrait){
+ #card .of-dock .of-nav button svg:first-child,#card .of-dock .of-extras button svg:first-child{display:inline}
+}
+@media(min-width:730px) and (orientation:landscape){
+ #card .of-dock .of-nav button svg:first-child,#card .of-dock .of-extras button svg:first-child{display:inline}
 }
 #card .of-panel button.of-count{
   background:linear-gradient(#2c2730,#171722);color:#ffe0a2;min-height:32px;
@@ -386,8 +385,10 @@
 #card .of-panel #of-open-album{min-height:40px}
 @media(max-height:600px){#card .of-panel button.of-count{min-height:28px;font-size:14px}}
 /* Construction shares the office palette, touch sizes and corner anchors. */
-#card .of-scene #of-build{position:absolute;right:2px;bottom:2px;z-index:3;display:flex;align-items:center;gap:6px;padding:4px 11px;background:linear-gradient(#423129,#191821);color:#ffe0a2;border:1px solid #aa814b;min-height:40px;font-size:16px}
-#card .of-scene #of-build svg,#card .of-orders svg{width:18px;height:18px}
+#card .of-scene #yd-tech{left:2px}
+#card .of-scene #of-build{right:2px}
+#card .of-scene :is(#yd-tech,#of-build){position:absolute;bottom:2px;z-index:3;display:flex;align-items:center;gap:6px;padding:4px 11px;background:linear-gradient(#423129,#191821);color:#ffe0a2;border:1px solid #aa814b;min-height:40px;font-size:16px}
+#card .of-scene :is(#yd-tech,#of-build) svg,#card .of-orders svg{width:18px;height:18px}
 #card .of-directory{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#03060cbb;color:#f5dcad;padding:9px}
 #card .of-ledger{width:min(100%,520px);max-height:100%;padding:clamp(7px,1.3vh,16px);background:linear-gradient(160deg,#24232a,#0c101c);border:1px solid #926939;box-shadow:0 12px 30px #000b,inset 0 0 0 3px #100f17,inset 0 0 0 4px #b58b5038;display:flex;flex-direction:column;gap:9px;min-height:0}
 #card .of-ledger .of-row{justify-content:space-between;gap:4px}
@@ -407,7 +408,7 @@
 #card .of-panel .of-pager:has(:nth-child(3)) button.of-walk{white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:14px}
 #card .of-panel .of-pager:has(:nth-child(3)) svg{display:none}
 @media(max-height:460px),(max-width:360px) {
- #card .of-scene #of-build{font-size:14px;min-height:34px;padding:3px 6px}
+ #card .of-scene :is(#yd-tech,#of-build){font-size:14px;min-height:40px;padding:3px 8px}
  #card .of-ledger{gap:4px}
  #card .of-groups button{font-size:14px;padding-block:4px}
  #card .of-balance{font-size:14px}
@@ -417,4 +418,27 @@
  #card .of-sites{grid-template-columns:repeat(2,minmax(0,1fr))}
  #card .of-sites .of-site{min-height:40px;padding:3px 6px}
  #card .of-orders button{min-height:34px}
+}
+
+/* Preserve a usable map on short phones and keep the utility controls compact. */
+@media(max-height:520px) and (orientation:landscape){
+ #card .of-dock{grid-template-columns:1.75fr 1fr;max-width:1030px}
+ #card .of-dock .of-extras{width:100%;max-width:none}
+ #card .of-dock :is(.of-nav,.of-extras) button{min-height:42px}
+}
+/* Keep the last two office tour notes clear of Play and New game.
+   The first target is centred on the map, the second is in the side pane. */
+@media(max-height:380px) and (orientation:landscape){
+ #yd-intro[data-step="9"] .yd-tour-note{width:min(500px,94%)}
+ #yd-intro[data-step="10"] .yd-tour-note{width:min(355px,46%)}
+}
+#card .of-sites .of-craft{border-color:#b8884c;background:linear-gradient(115deg,#3b2724,#17151b);color:#ffdc95;grid-column:1/-1}
+#card .of-sites .of-craft:disabled{opacity:1}
+#card .of-craft small{display:block;color:#ecd5b9;font:500 14px/1.1 var(--font-body)}
+#card .of-craft-review{display:grid;grid-column:1/-1;text-align:center;gap:6px;color:#edc187;padding:6px;font:600 19px/1.15 var(--font-body)}
+#card .of-craft-review small{color:#e4d9cd;font-size:15px}
+@media(max-height:460px){
+ #card .of-craft-review{gap:3px;padding:2px}
+ #card .of-sites .of-craft{min-height:40px}
+ #card .of-craft small{display:inline;padding-left:9px}
 }

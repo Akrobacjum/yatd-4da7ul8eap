@@ -47,6 +47,13 @@ window.testTelemetry=()=>{
   const after=ydMetaSnapshot();
   ok(after.meta.crowns===7&&after.meta.owned.includes('web')&&before.meta.crowns===20,'wallet');
   ok(!after.events.some(x=>x.kind==='food'),'events not repeated');
+  p.coins=250;p.collection.cards.push('heavy');p.collection.runes.fire=1;ydSaveProfile(p,false);
+  ok(ydBuyBinding('heavy').ok&&ydBuyBinding('rune:fire').ok&&ydBuyBinding(null).ok,'bindings');
+  ok(ydBuyWorkshop('forge',0).ok&&ydBuyWorkshop('polish',0).ok,'workshop');
+  const record=ydMetaSnapshot();inspect(record);
+  const w=record.meta.workshop;
+  ok(w.forge===1&&w.polish===1&&w.albums===1&&w.frames.includes('rune:fire'),'workshop details');
+  ok(record.events.some(e=>e.kind==='binding'&&e.family==='fire')&&record.events.some(e=>e.kind==='workshop'&&e.action==='forge'),'purchase details');
   ydPlay(false);
   while (modalKind) closeModal();
   startWave();setTrayOpen(false);
@@ -62,7 +69,12 @@ window.testTelemetry=()=>{
   run.id=sentinel;
   ydObserve('seller',{card:'heavy',action:'buy',result:'s',price:3,text:sentinel});
   ydObserve('room',{room:sentinel,action:sentinel});
+  fl.hunger={starved:true,shortfall:.01,tookPurse:9};run.starved=true;run.defeatCause='hunger';
+  fl.stats.counterSongs=2;fl.stats.sealTransfers=1;
+  run.benefits.frames.push(sentinel);
   const shot=ydGameSnapshot(run), gameBytes=inspect(shot);
+  ok(shot.run.oneHeart&&shot.run.starved&&shot.run.defeatCause==='hunger'&&shot.floor.hunger.shortfall===.01,'loss details');
+  ok(shot.run.benefits.frames.includes('heavy')&&shot.floor.encounterTotals.counterSongs===2,'effects');
   ok(shot.items.some(m=>m.type==='goblin'&&m.cd===2.4&&m.branch==='B'),'monster');
   ok(shot.heroes[0].gear.length===1&&shot.heroes[0].gear[0].charges===3,'inventory');
   ok(shot.heroes[0].mana===Math.round(h.mana*1000)/1000,'mana');

@@ -149,6 +149,89 @@ FIXTURE = """
     setStatus(a,'wet',3.5);setStatus(a,'poison',2);
     const info=el('div');renderHero(info,{id:a.id});
     ok(info.textContent.includes(STATUS.wet.name+' · '+dec('3.5')+' s')&&info.textContent.includes(STATUS.poison.name+' ×2'),'hero timer and stacks');
+    const fresh=()=>{
+      reset();room.rk=null;
+      for(const h of [a,b])Object.assign(h,{type:'warrior',dream:false,cueUntil:0,markUntil:-1,
+        seduceUntil:-1,seduceImm:0,seducer:null,noItemUntil:0,mana:48,manaMax:48,
+        goHome:false,show:null,ydWayUntil:-1,winded:false,stamina:60,staminaMax:60});
+      return fl.ydEncounters={wave:run.wave,nextCheck:fl.time,nextMark:Infinity,nextAct:0,rooms:[]};
+    };
+    const put=(type,x,y)=>{
+      const it={x,y,type,max:100,hp:100,power:1,cd:3,anim:0,lvl:1,shot:0,flash:0};
+      fl.items.set(key(x,y),it);return it;
+    };
+    fresh();setStatus(a,'bleed',4);setStatus(a,'poison',1);
+    ok(a.poison===2&&close(a.bleedUntil,fl.time+3)&&fl.stats.reactions.seep===1,'bleeding primes poison');
+    setStatus(a,'poison',1);
+    ok(a.poison===3&&fl.stats.reactions.seep===1,'seep cooldown');
+    fresh();setStatus(a,'poison',1);setStatus(a,'bleed',4);
+    ok(a.poison===2,'poison primes bleeding');
+    fresh();setStatus(a,'poison',POISON_CAP());setStatus(a,'bleed',4);
+    ok(!fl.stats.reactions.seep&&close(a.bleedUntil,fl.time+4),'no charge at poison cap');
+    fresh();setStatus(a,'marked',8);setStatus(a,'seduced',4,{type:'siren'});
+    ok(!statusOn(a,'marked')&&b.fear>0&&fl.stats.reactions.discord===1,'siren consumes mark to scare allies');
+    fresh();room.rt='hush';setStatus(a,'seduced',4,{type:'siren'});setStatus(a,'marked',8);
+    ok(statusOn(a,'marked')&&!fl.stats.reactions.discord,'silence protects the party');
+    fresh();setStatus(a,'dazed',3);setStatus(a,'infected',1);
+    const ogre=put('ogre',x,y+1);ogre.cd=0;
+    damage(a,2,ogre);
+    ok(!fl.stats.reactions.shatter&&!b.plague,'passive ticks cannot trigger blunt reactions');
+    fire(ogre,1,{lock:[a,b]});
+    ok(fl.stats.reactions.shatter===1&&fl.stats.reactions.outbreak===1&&b.plague===1,'ogre triggers shatter and outbreak');
+    clearStatus(b,'infected');
+    ok(ydBluntHit(a,10)===10&&!b.plague,'no double shatter or new infection from same hero');
+    fresh();room.rt='ice';setStatus(a,'wet',4);terrainStatus(a,r);
+    ok(ydBluntHit(a,10)===13&&ydBluntHit(a,10)===10,'frost shatters once');
+    fresh();setStatus(b,'infected',1);a.room=-1;
+    ok(ydBluntHit(b,10)===10&&!a.plague,'outbreak cannot cross walls');
+    let s=fresh();a.type='paladin';setStatus(b,'marked',6);
+    const expiry=b.markUntil;
+    tickEncounters();fl.time+=.36;drawEncounters(38);
+    ok(s.vow&&a.mana===40&&statusOn(b,'marked'),'oath costs mana before transfer');
+    const copy=ydUnpackGraph(ydPackGraph({s,heroes:[a,b]}));
+    ok(copy.s.vow.to===copy.heroes[1],'oath survives a checkpoint');
+    fl.time+=.4;tickEncounters();
+    ok(!s.vow&&close(a.markUntil,expiry)&&!statusOn(b,'marked')&&fl.stats.sealTransfers===1,'oath keeps original expiry');
+    s=fresh();a.type='bard';setStatus(b,'seduced',4,{type:'siren'});
+    tickEncounters();fl.time+=.36;drawEncounters(38);
+    ok(s.vow&&a.mana===36,'bard starts countersong');
+    room.rt='hush';tickEncounters();
+    ok(!s.vow&&statusOn(b,'seduced'),'silence interrupts countersong');
+    s=fresh();a.type='bard';a.songs=2;a.courage=160;b.courage=70;
+    const siren=put('siren',x,y+1);siren.cd=0;
+    fire(siren,1,{lock:[a,b]});
+    ok(statusOn(b,'seduced'),'a bard in the room must actually break the call');
+    tickEncounters();fl.time+=.8;tickEncounters();
+    ok(!statusOn(b,'seduced')&&!b.seducer&&b.seduceImm>fl.time&&fl.stats.counterSongs===1,'countersong cancels lure without fear');
+    s=fresh();room.rk='lab';
+    const g=put('goblin',x,y+1),sp=put('spikes',x,y);
+    goblinAssist(sp);fl.time+=.35;drawEncounters(38);
+    ok(s.coatings?.length===1&&!sp.ydCoat,'goblin winds up');
+    g.down=true;fl.time+=.45;tickEncounters();
+    ok(!sp.ydCoat,'fallen goblin cannot finish job');
+    g.down=false;fl.time+=7;sp.cd=3;goblinAssist(sp);fl.time+=.8;tickEncounters();
+    ok(sp.ydCoat?.kind==='poison'&&fl.stats.trapCoatings===1,'lab supplies venom');
+    damage(a,8,sp);damage(a,8,sp);
+    ok(a.poison===1&&!sp.ydCoat&&fl.stats.coatedHits===1,'one charge on a real hit');
+    fl.time+=7;room.rk='forge';sp.cd=3;goblinAssist(sp);fl.time+=.8;tickEncounters();
+    ok(sp.ydCoat?.kind==='burn','forge supplies embers');
+    setStatus(a,'wet',4);damage(a,8,sp);
+    ok(!statusOn(a,'burn')&&!sp.ydCoat,'wet consumes embers without ignition');
+    fl.time+=7;room.rk=null;sp.cd=3;
+    const mist=put('miasma',x+1,y);
+    goblinAssist(sp);fl.time+=.8;tickEncounters();
+    ok(sp.ydCoat?.kind==='poison','miasma provides venom outside a lab');
+    sp.ydCoat.wave=run.wave-1;damage(b,8,sp);
+    ok(!b.poison&&!sp.ydCoat,'coatings expire before a later wave');
+    fresh();a.type='ranger';a.shotT=0;a.trackT=1;
+    const dog=put('tracker',x+1,y),decoy=put('goblin',x,y);
+    setStatus(b,'marked',5);
+    ok(ydHuntTarget(dog,{},[a,b]).h===b,'marked trail attracts tracker');
+    dog.ydMotion='flee';dog.hunt={id:b.id};
+    ok(!ydCovering(a,dog),'no covering fire against a retreating tracker');
+    dog.ydMotion='chase';newClassTick(a,.05);
+    ok(dog.hp<100&&decoy.hp===100&&a.stamina===52&&fl.stats.coverShots===1,'ranger prioritises an active pursuit for the cost of one arrow');
+    ok(!ydCovering(a,dog),'one intervention per ranger per wave');
     return checks;
   };
 """
@@ -171,10 +254,10 @@ def test():
             p.evaluate('document.fonts.ready')
             for key in ['yd-start','yd-skip-intro','yd-book','section-5']:
                 p.locator('#'+key).click()
-            assert p.locator('.yd-entry').count()==18
+            assert p.locator('.yd-entry').count()==22
             assert p.locator('.yd-index').evaluate('e=>e.scrollWidth<=e.clientWidth')
             p.locator('.yd-query').fill(term)
-            assert term in p.locator('.yd-entry:visible').first.inner_text()
+            assert any(term in row for row in p.locator('.yd-entry:visible').all_inner_texts())
             checks=p.evaluate('checkElements()')
             assert not errors, errors
             print(lang,len(checks),'combat and interface checks passed')

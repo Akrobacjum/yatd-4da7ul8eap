@@ -10,7 +10,7 @@ Simulation stops at ten waves. Real players may build, pause or use fast
 forward. Combat time shown is simulated time at 1x and excludes planning.
 
 starter: starter permits, line/fort (existing qa/strategy.py).
-sparse: one attempted placement per wave, no upgrades, still buys crystals.
+sparse: one attempted placement per wave, no upgrades, legacy crystals only.
 full: all permits, same line/fort, isolates dilution of the shop offer pool.
 chase: new alarm, hound, bell keeper, return gate, plus arrows and spikes.
 wet: hound and gate, lightning and flood, plus starter weapons.
@@ -213,9 +213,10 @@ window.pricingProbe=([pool,repeats,pace])=>{
         date=start+day*864e5;
         run={yd:{demo:false,difficulty:'normal'},id:'p'+i+'/'+n,ydQuests:[]};
         for(const entry of match.logs){
+          run.oneHeart=!!match.oneHeart;run.starved=run.oneHeart&&!!entry.hungerLoss;
           run.crystals=entry.crystals;run.wave=entry.wave;run.won=match.win&&entry.wave===10;
           counters=entry.tasks;
-          fl={crystalLost:entry.lost,stats:{kills:entry.kills,scared:entry.scared}};
+          fl={crystalLost:entry.lost,stats:{kills:entry.kills,scared:entry.scared,crystalTaken:entry.thefts}};
           ydRecordWave();seconds+=entry.sec;
         }
         for(const [k,v] of Object.entries(targetsByPrice)){
@@ -313,7 +314,7 @@ def pricing(browser,path,folder,rows,version,repeats):
           battle_waves=sum(r['last'] for r in sample),wins=sum(r['win']for r in sample),
           wave5=sum(r['last']>=5 for r in sample),wave8=sum(r['last']>=8 for r in sample),
           wave10=sum(r['last']==10 for r in sample),
-          held_mean=average(sum(e['crystals']>0 for e in r['logs'])for r in sample),
+          held_mean=average(sum(e['crystals']>0 and not (r.get('oneHeart') and e['hungerLoss']) for e in r['logs'])for r in sample),
           combat_min_mean=average(sum(e['sec'] for e in r['logs'])/60 for r in sample),
           first_crowns_p10=pct(a('first'),10),first_crowns_median=median(a('first')),
           first_crowns_p90=pct(a('first'),90),first_cheap_nodes_median=median(a('firstProjects')),
