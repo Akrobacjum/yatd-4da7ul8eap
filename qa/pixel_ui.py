@@ -67,6 +67,7 @@ def run(folder=None):
                     p.screenshot(path=str(folder/f'{item}-{lang}-{w}.png'))
             tap('yd-start')
             tap('yd-welcome-go')
+            tap('yd-news-go')
             if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
             p.wait_for_selector('#yd-contracts')
             p.wait_for_timeout(250)

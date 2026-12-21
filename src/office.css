@@ -403,13 +403,28 @@
 #card .of-orders button:disabled{opacity:.63}
 #card .of-balance{color:#e1c49c;font-size:15px;margin:0;text-align:center}
 #card .of-panel .of-pager:has(:nth-child(3)) button.of-walk{white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:14px}
-/* A third exit is a branch. Keep the two directional controls on the rim. */
-#card .of-panel .of-pager #of-next{order:1}
+#card .of-frame:not(.of-contracts) .of-panel{justify-content:safe center;overflow-y:auto;scrollbar-width:thin}
+@media(min-aspect-ratio:1/1) and (max-height:395px){
+ #card .of-frame:not(.of-contracts) .of-panel{gap:3px;padding:4px}
+ #card .of-frame[data-room="study"] .of-roomname{display:none}
+ #card .of-frame .of-panel .of-expedition{gap:3px;margin:0 auto}
+ #card .of-frame .of-panel .of-expedition button{min-height:36px;font-size:16px;padding:2px 6px}
+ #card .of-frame .of-panel .of-pager button.of-walk{min-height:31px;padding:2px;font-size:13px}
+ #card .of-frame .of-panel .of-tabs button{min-height:31px;padding:1px}
+ #card .of-frame .of-panel .of-pager{padding-bottom:2px;row-gap:2px}
+ #card .of-frame .of-panel .of-projects button.yd-minor{min-height:33px;padding:1px 3px;font-size:13px}
+ #card .of-frame .of-panel .of-note.of-count{font-size:13px;line-height:1.04}
+ #card .of-frame .of-panel:has(.of-detail) .of-pager button.of-walk{min-height:28px}
+}
+/* Left and right keep their own columns, including at the end of a corridor. */
+#card .of-panel .of-pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;row-gap:3px}
+#card .of-panel .of-pager button.of-walk{width:100%;min-width:0}
+#card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk{min-height:34px;padding-block:2px}
 #card .of-panel .of-pager .of-walk-name{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
 #card .of-panel .of-pager button.of-walk svg.yd-pixel{display:block;width:16px;height:16px;flex:none;margin-inline:2px;pointer-events:none}
 #card .of-panel .of-pager button.of-walk .of-arrow-right{transform:scaleX(-1)}
 #card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk{gap:2px;font-size:clamp(12px,1.3vw,15px)}
-#card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk svg.yd-pixel{margin:0;width:14px;height:14px}
+#card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk svg.yd-pixel{margin-inline:2px;width:14px;height:14px}
 @media(max-height:460px),(max-width:360px) {
  #card .of-panel .of-projects button.yd-minor{font-size:14px;min-height:38px;padding:2px}
  #card .of-ledger{gap:4px}

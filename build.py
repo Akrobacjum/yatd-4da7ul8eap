@@ -1,4 +1,4 @@
-"""Offline release builder. python build.py [--demo | --web]"""
+"""Offline release builder. python build.py [--demo | --web | --android]"""
 import base64, json,sys,re
 from pathlib import Path
 R=Path(__file__).resolve().parent
@@ -9,6 +9,9 @@ def read(name):
     p=src/name
     return p.read_text(encoding='utf8')
 demo='--demo' in sys.argv
+android='--android' in sys.argv
+if android and ('--web' in sys.argv or demo):
+    raise SystemExit('Choose one of --web, --demo or --android')
 fonts=''
 for family,weight,name in [('Alegreya Sans','400','alegreyasans-AlegreyaSans-Regular.ttf'),('Alegreya Sans','700','alegreyasans-AlegreyaSans-Bold.ttf'),('Grenze Gotisch','100 900','GrenzeGotisch.ttf'),('Jersey 10','400','jersey10-Jersey10-Regular.ttf')]:
     fonts+="@font-face{font-family:'%s';font-weight:%s;src:url(%s) format('truetype');font-display:swap}\n"%(family,weight,data(name,'font/ttf'))
@@ -17,6 +20,7 @@ body=read('p0b_body.html')
 js='''window.YATD_LANG_DEFAULT=window.YATD_LANG_DEFAULT||(/^pl/i.test(navigator.language)?'pl':'en');
 window.YD={mode:'auto',demo:%s};
 '''%json.dumps(demo)
+if android:js+='window.YD.androidReports=true;\n'
 js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','p7c_art.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])
 # Register the expansion before building the lookup table and localising cards.
 catalogue='\n'.join(read('cards_'+name+'.js') for name in ['expansion','fear','beasts','craft','heart'])
@@ -32,7 +36,7 @@ if not demo and '--no-archive' not in sys.argv:
     if '--pack-archive' in sys.argv and '--web' not in sys.argv:
         from archive_offline import archive_bundle
         modules+='\n'+archive_bundle(R/'archiwum')
-if '--web' in sys.argv: modules+='\n'+read('playtest.js')
+if android or '--web' in sys.argv: modules+='\n'+read('playtest.js')
 sync_url='https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1'
 modules=modules.replace('CLOUD_ENDPOINT_URL','' if demo else sync_url)
 modules=modules.replace('WELCOME_ART_URL',data('welcome.webp','image/webp'))
@@ -46,6 +50,9 @@ if '--web' in sys.argv:
     out=R/'web.html'
     html=html.replace("connect-src 'none'", "connect-src 'self' https://script.google.com https://script.googleusercontent.com")
     html=html.replace('</head>',"""<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-512.png"><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></head>""").replace("default-src 'none';","default-src 'none'; worker-src 'self'; manifest-src 'self';").replace("img-src data:","img-src 'self' data:")
+if android:
+    out=R/'android.html'
+    html=html.replace("connect-src 'none'", 'connect-src '+sync_url+' https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json https://script.google.com/macros/s/ https://script.googleusercontent.com')
 if not demo:
     html=html.replace("connect-src 'none'", 'connect-src '+sync_url).replace("connect-src 'self' ","connect-src 'self' "+sync_url+' ')
 out.write_text(html,encoding='utf8')

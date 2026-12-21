@@ -30,6 +30,8 @@ window.checkWalk=()=>{
       g.drawImage=(layer,...args)=>{
         if(g.globalCompositeOperation!=='destination-out')return draw(layer,...args);
         const n=count();draw(layer,...args);
+        // On the shortest bridges a second mask may already hide the actor.
+        if(!n)return;
         const side=path.d>0?path.s:-path.s;
         if(layer===ydOfficeDoor(true,side,'near'))front.push(count()/n);
         if(layer===ydOfficeDoor(false,-side,'mask'))back.push(count()/n);
@@ -39,7 +41,10 @@ window.checkWalk=()=>{
     for(let i=0;i<110;i++)walk((i+61.25)/14,{x:0,y:0,k:1},1800,1024);
     for(const {front,back} of actors){
       const f=Math.min(...front),b=Math.min(...back);
-      if(!(f>0&&f<.96&&b<.15&&Math.max(...back)>.65))
+      // The larger study's pillar may briefly cover a small goblin completely.
+      // Require partial occlusion as well as a visible approach and departure.
+      const crosses=values=>values[0]>.65&&values.at(-1)>.65&&values.some(v=>v>0&&v<.96);
+      if(!(crosses(front)&&crosses(back)&&b<.15))
         throw Error(path.id+' missing foreground occlusion or rear emergence '+[f,b,Math.max(...back)]);
       summary.push([path.id,f,b,Math.max(...back)]);
     }
@@ -137,16 +142,17 @@ def test():
             p.goto(path.as_uri())
             p.tap('#yd-start')
             p.tap('#yd-welcome-go')
+            p.tap('#yd-news-go')
             p.tap('#yd-skip-intro')
             p.tap('#of-study')
             p.tap('#of-gate-gallery')
             p.tap('#of-gate-study')
             assert p.locator('.of-frame').get_attribute('data-room') == 'study'
-            assert p.evaluate('checkDoors()') == 48
+            assert p.evaluate('checkDoors()') == 60
             p.tap('#yd-back')
             assert not p.locator('.of-gate').count()
             assert not errors,errors[:1]
-            print('PASS',w,'four rendered entrances and 48 gate targets')
+            print('PASS',w,'four rendered entrances and 60 gate targets')
             p.close()
         p = b.new_page(reduced_motion='no-preference')
         p.route('https://**/*',lambda route: route.abort())

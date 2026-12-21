@@ -1,18 +1,26 @@
-"""Test the notice, nickname, reporting preference and keyboard in all three builds."""
+"""Test the notice, nickname, reporting preference and keyboard and per-release notes in each built variant."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 OUT=os.environ.get('YATD_NOTICES')
 URL='https://akrobacjum.github.io/yatd-4da7ul8eap/'
+ANDROID_URL='https://appassets.androidplatform.net/index.html'
 def test():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
-        for lang,w,h,build in [('pl',390,844,'web'),('pl',844,390,'web'),('en',568,320,'web'),('pl',320,568,'web'),
+        cases=[('pl',390,844,'web'),('pl',844,390,'web'),('en',568,320,'web'),('pl',320,568,'web'),
                                ('pl',1366,768,'web'),('en',812,375,'index'),('pl',360,640,'index'),('en',1280,720,'web'),
-                               ('pl',320,568,'demo')]:
-            web=build=='web'
+                               ('pl',320,568,'demo')]
+        if (ROOT/'android.html').exists():
+            cases.extend([(lang,w,h,'android') for lang,w,h in (
+                ('pl',320,568),('en',568,320),('pl',568,320),('pl',390,844),('pl',844,390),('en',1280,720))])
+        for lang,w,h,build in cases:
+            android=build=='android'
+            url=ANDROID_URL if android else URL
+            online=android or build=='web'
             key='yatd-notice-v1'+('-demo' if build=='demo' else '')
+            news=key.replace('notice','news')
             other='yatd-notice-v1'+('' if build=='demo' else '-demo')
             p=browser.new_page(locale=lang,viewport=dict(width=w,height=h),has_touch=True,is_mobile=w<1000,
                                 service_workers='block',reduced_motion='reduce')
@@ -21,7 +29,7 @@ def test():
             errors=[]
             p.on('pageerror',lambda e: errors.append(e.stack))
             def capture(route):
-                if route.request.url==URL:return route.fulfill(path=ROOT/(build+'.html'),content_type='text/html; charset=utf-8')
+                if route.request.url==url:return route.fulfill(path=ROOT/(build+'.html'),content_type='text/html; charset=utf-8')
                 if route.request.method=='POST' or route.request.url.endswith('web_config.json'):errors.append('Unexpected upload')
                 route.fulfill(status=204)
             p.route('**/*',capture)
@@ -29,13 +37,14 @@ def test():
                 if OUT:
                     Path(OUT).mkdir(exist_ok=True,parents=True)
                     p.screenshot(path=str(Path(OUT)/f'{stage}-{lang}-{w}-{build}.png'))
-            p.goto(URL)
+            p.goto(url)
             p.wait_for_selector('#yd-start:enabled')
             p.wait_for_timeout(200)
             shot('title')
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
-            p.evaluate("key=>localStorage.setItem(key,'1.35.7')",other)
+            p.evaluate("key=>localStorage.setItem(key,'1.35.8')",other)
+            p.evaluate("key=>localStorage.setItem(key,'1.35.8')",other.replace('notice','news'))
             p.tap('#yd-start')
             p.wait_for_selector('#yd-welcome-go')
             p.wait_for_function("""()=>{const c=document.querySelector('.yd-welcome canvas');
@@ -73,25 +82,51 @@ def test():
             assert p.locator('#yd-welcome-go').is_visible()
             if w<=568:p.set_viewport_size(dict(width=w,height=h))
             switch=p.locator('#yd-welcome-share')
-            if web:
+            if online:
                 assert switch.get_attribute('aria-checked')=='true'
                 switch.tap()
                 assert switch.get_attribute('aria-checked')=='false'
                 assert p.evaluate("localStorage.getItem('yatd-share-test-1')")=='off'
             else:assert not switch.count()
             p.tap('#yd-welcome-go')
+            p.wait_for_selector('#yd-news-go')
+            shot('news')
+            assert not p.locator('#yd-intro').count()
+            assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
+            assert p.locator('.yd-news-list li').count()==(5 if android else 3)
+            assert p.locator('.yd-news-list svg').count()==(5 if android else 3)
+            assert '1.35.8' in p.inner_text('.yd-news-version')
+            assert p.evaluate("key=>localStorage.getItem(key)",news) is None
+            sizes=p.evaluate("""()=>{const c=document.querySelector('.yd-news'),b=document.querySelector('#yd-news-go').getBoundingClientRect();
+                return [c.scrollWidth-c.clientWidth,c.scrollHeight-c.clientHeight, b.bottom-innerHeight]}""")
+            print('News',lang,w,h,build,sizes,errors,flush=True)
+            assert max(sizes)<=1 and not errors
+            p.tap('#yd-news-go')
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.7'
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.8'
+            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.8'
             assert p.locator('#yd-profile .profile-name').text_content()==value
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
-            assert not p.locator('#yd-welcome-go').count()
+            assert not p.locator('#yd-welcome-go,#yd-news-go').count()
             assert p.locator('#yd-profile .profile-name').text_content()==value
-            p.evaluate("key=>localStorage.setItem(key,'1.35.6')",key)
-            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-welcome-go')
-            assert nick.input_value()==value
-            if web:assert switch.get_attribute('aria-checked')=='false'
+            # Existing players upgrading to 1.35.8 see the new reporting
+            # switch only in the APK. Their saved nickname stays intact.
+            p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
+            p.reload();p.tap('#yd-start')
+            if android:
+                p.wait_for_selector('#yd-welcome-go')
+                assert nick.input_value()==value
+                assert switch.get_attribute('aria-checked')=='false'
+                p.evaluate('window.yatdBack()')
+            p.wait_for_selector('#yd-news-go')
+            assert not p.locator('#yd-welcome-go').count()
+            assert not p.locator('#yd-intro').count()
+            if online:assert p.evaluate("localStorage.getItem('yatd-share-test-1')")=='off'
             p.evaluate('window.yatdBack()')
             p.wait_for_selector('#yd-contracts')
+            assert p.locator('#yd-profile .profile-name').text_content()==value
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
+            assert not p.locator('#yd-welcome-go,#yd-news-go,#yd-intro').count()
             assert not errors,errors
             p.close()
         browser.close()

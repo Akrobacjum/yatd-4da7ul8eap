@@ -1,7 +1,10 @@
   // The local switch is independent of per-run report IDs. An explicit off
   // survives reload. Re-enabling starts a new epoch, never backfills past runs.
   const ydSharingKey='yatd-share-test-1';
-  const ydPublicTests=()=>location.hostname==='akrobacjum.github.io'&&location.protocol==='https:';
+  // Capture the build flag before loading a saved run replaces window.YD.
+  const ydAndroidReports=window.YD.androidReports===true&&!ydDemo&&
+    location.origin==='https://appassets.androidplatform.net'&&location.pathname==='/index.html';
+  const ydPublicTests=()=>ydAndroidReports||location.hostname==='akrobacjum.github.io'&&location.protocol==='https:';
   function sharingSession(){
     if(!ydPublicTests())return '';
     try{
@@ -13,9 +16,18 @@
     }catch(_){return ''}
   }
   let pendingTest=Promise.resolve(), lastTransfer='';
+  const ydOutbox=ydAndroidReports?ydAndroidOutbox():null;
+  async function ydResetReportQueue(){
+    if(!ydOutbox)return;
+    // Rotate the epoch even when sharing stays on. A stale write that
+    // survives interrupted storage cleanup must never be sent on restart.
+    if(sharingSession())localStorage.removeItem(ydSharingKey);
+    await ydOutbox.clear();
+  }
   function ydSetSharing(on){
     if(!ydPublicTests() || !!sharingSession()===on)return;
     localStorage.setItem(ydSharingKey,on?crypto.randomUUID():'off');
+    if(!on)ydOutbox?.clear();
     if(!on && run){delete run.officeAtStart;delete run.reportConsent}
     ydClearTelemetry();lastTransfer='';
   }
@@ -23,7 +35,9 @@
     if(!ydPublicTests())return;
     const desc=L('Autor otrzymuje na Dysk Google wyniki, zdarzenia, ekwipunek, układ lochu, stan biura, waluty, odkrycia, zlecenia, wybory i wydajność. Bez nicku i identyfikatora urządzenia. Wyłączenie zatrzymuje dalsze wysyłki. Ponowne włączenie dotyczy nowych gier.',
       'The author receives scores, events, equipment, dungeon layout, office progress, currencies, unlocks, contracts, choices and performance via Google Drive. No nickname or device ID. Turning off stops further transfers. Re-enabling applies to new runs.');
-    const toggle=btn('','',desc,()=>{
+    const queued=ydOutbox?L(' Po powrocie sieci gra ponowi wysyłkę. Wyłączenie usuwa oczekujące raporty.',
+      ' Pending reports retry when online. Turning off removes them.'):'';
+    const toggle=btn('','',desc+queued,()=>{
       try{
         ydSetSharing(!sharingSession());show();
       }catch(_){note.textContent=L('Nie udało się zmienić ustawienia.', 'Could not change setting.')}
@@ -44,6 +58,7 @@
     // Keep the receiver's two existing collections. Attach a bounded
     // projection to the wave rather than storing it in every checkpoint.
     const r={...snapshot.run},docs=[];
+    if(ydOutbox)r.platform='android';
     let detail;
     try{detail=ydGameSnapshot(owner)}catch(_){r.telemetryMissing=true}
     if(detail){
@@ -54,6 +69,7 @@
     }
     if(wave){
       const out={...wave,game:detail};
+      if(ydOutbox)out.platform='android';
       if(out.timeline&&docBytes(out)>245000){
         out.timeline={...out.timeline,smp:[],thinned:1};
         while(out.timeline.ev?.length>80&&docBytes(out)>245000){
@@ -66,19 +82,135 @@
     docs.push(['runs',r.runId,r]);
     // Freeze the outgoing data before asynchronous requests, bypass hardware
     // and account fields and keep writes ordered even on quick quits.
-    const packets=JSON.stringify(docs,(k,v)=>['player','playerId','device','dev','reportConsent','sessions','settings','screen'].includes(k)?undefined:v);
+    const packets=JSON.stringify(docs,(k,v)=>['player','playerId','playerName','device','deviceId','dev','reportConsent','sessions','settings','screen','nick','nickname','identity','tag','cloudTag','token'].includes(k)?undefined:v);
+    if(ydOutbox)return ydOutbox.add(session,JSON.parse(packets));
     pendingTest=pendingTest.then(async()=>{
       if(session!==sharingSession())return;
-      const response=await fetch('./web_config.json',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(9000)});
-      if(!response.ok)throw Error('config unavailable');
-      const {url,token}=await response.json();
-      const host=new URL(url);
-      if(host.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(host.pathname)||!token)throw Error('invalid route');
-      for(const [c,id,d] of JSON.parse(packets)){
+      const config=await ydReportConfig(AbortSignal.timeout(9000));
+      for(const doc of JSON.parse(packets)){
         if(session!==sharingSession())return;
-        await fetch(url,{method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000),
-          headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({t:token,c,id,d})});
+        await ydPostReport(config,doc,AbortSignal.timeout(20000));
       }
-      lastTransfer=L('Przekazano raport bez potwierdzenia zapisu przez serwer.', 'Submitted without server confirmation.');
+      if(session===sharingSession())ydReportSubmitted();
     }).catch(()=>{lastTransfer=L('Błąd połączenia. Raport znajdziesz w Kronice.', 'Connection failed. Check Records for a local copy.')});
+  }
+  async function ydReportConfig(signal){
+    const path=ydAndroidReports?'https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json':'./web_config.json';
+    const response=await fetch(path,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});
+    if(!response.ok)throw Error('config unavailable');
+    const {url,token}=await response.json();
+    const host=new URL(url);
+    if(host.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(host.pathname)||!token)throw Error('invalid route');
+    return {url,token};
+  }
+  function ydPostReport({url,token},[c,id,d],signal){
+    return fetch(url,{method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',signal,
+      headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({t:token,c,id,d})});
+  }
+  function ydReportSubmitted(){
+    lastTransfer=L('Przekazano raport bez potwierdzenia zapisu przez serwer.', 'Submitted without server confirmation.');
+  }
+
+  // Only consented, redacted packets enter this Android outbox. The local
+  // record book and cloud save are never consulted for retries. Each change
+  // is persisted independently of the network so a slow request can't block
+  // a newer summary. Only the latest copy of each Drive document is retained.
+  function ydAndroidOutbox(){
+    const rows=new Map(), limit=2*1024*1024, backoff=15000;
+    let db,order=0,bytes=0,busy=false,active,retry,delay=backoff;
+    const ready=new Promise((resolve,reject)=>{
+      const open=indexedDB.open('yatd-android-reports',1);
+      open.onupgradeneeded=()=>open.result.createObjectStore('pending');
+      open.onerror=()=>reject(open.error);
+      open.onsuccess=()=>{
+        db=open.result;
+        const get=db.transaction('pending').objectStore('pending').getAll();
+        get.onerror=()=>reject(get.error);
+        get.onsuccess=()=>resolve(get.result);
+      };
+    }).then(saved=>{
+      if(!saved.length)return;
+      const session=sharingSession(),stale=[];
+      for(const row of saved.sort((a,b)=>a.order-b.order)){
+        if(!session||session!==row.session){stale.push(row.key);continue}
+        rows.set(row.key,row);order=row.order;bytes+=row.bytes;
+      }
+      if(stale.length)persist(stale);
+    }).catch(()=>{db=null}); // Storage unavailable: in-memory retries only.
+
+    function persist(keys){
+      if(!db)return;
+      try{
+        const tx=db.transaction('pending','readwrite'), store=tx.objectStore('pending');
+        if(!keys)store.clear();
+        else for(const key of keys)rows.has(key)?store.put(rows.get(key),key):store.delete(key);
+        return new Promise(resolve=>{tx.oncomplete=tx.onabort=resolve});
+      }catch(_){}
+    }
+    function remove(key){
+      const row=rows.get(key);
+      if(row){bytes-=row.bytes;rows.delete(key)}
+    }
+    async function add(session,docs){
+      await ready;
+      if(session!==sharingSession())return;
+      const changed=new Set();
+      for(const doc of docs){
+        const key=doc[0]+'_'+doc[1];
+        remove(key);
+        const row={key,doc,session,order:++order,bytes:docBytes(doc)};
+        rows.set(key,row);bytes+=row.bytes;changed.add(key);
+      }
+      while(rows.size>48||bytes>limit){
+        const first=rows.keys().next().value;
+        remove(first);changed.add(first);
+      }
+      await persist(changed);
+      flush();
+    }
+    async function clear(){
+      clearTimeout(retry);delay=backoff;active?.abort();
+      await ready;
+      rows.clear();bytes=0;
+      await persist();
+    }
+    async function request(ms,send){
+      active=new AbortController();
+      const timer=setTimeout(()=>active.abort(),ms);
+      try{return await send(active.signal)}
+      finally{clearTimeout(timer);active=null}
+    }
+    async function flush(){
+      await ready;
+      if(busy||!rows.size||document.hidden||navigator.onLine===false)return;
+      const session=sharingSession();
+      if(!session)return;
+      clearTimeout(retry);busy=true;
+      try{
+        const config=await request(9000,ydReportConfig);
+        while(rows.size&&session===sharingSession()&&!document.hidden){
+          const row=rows.values().next().value;
+          if(row.session!==session)break;
+          await request(20000,signal=>ydPostReport(config,row.doc,signal));
+          // A newer wave may have replaced this run while the POST was in flight.
+          if(rows.get(row.key)===row){
+            remove(row.key);await persist([row.key]);
+          }
+          if(session===sharingSession())ydReportSubmitted();
+          delay=backoff;
+        }
+      }catch(_){
+        if(session===sharingSession()){
+          lastTransfer=L('Brak połączenia. Gra ponowi wysyłkę.', 'Connection failed. The game will retry.');
+          retry=setTimeout(flush,delay);delay=Math.min(300000,delay*2);
+        }
+      }finally{
+        busy=false;
+        if(rows.size&&session!==sharingSession())flush();
+      }
+    }
+    window.addEventListener('online',flush);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
+    flush();
+    return {add,clear};
   }

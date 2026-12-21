@@ -303,6 +303,7 @@ def test():
             p.evaluate('craftQA.cash(2000);craftQA.migration();craftQA.rejectWrites()')
             p.tap('#yd-start')
             p.tap('#yd-welcome-go')
+            p.tap('#yd-news-go')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             p.tap('#of-gallery')
             p.tap('#of-halls')

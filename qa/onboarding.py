@@ -27,6 +27,7 @@ def main():
         assert not page.locator('#yd-intro').count()
         page.fill('#yd-welcome-nick','Kruk')
         page.tap('#yd-welcome-go')
+        page.tap('#yd-news-go')
         assert page.locator('#yd-guide-heading').inner_text()==('Samouczek biura' if lang.startswith('pl') else 'Office tutorial')
         assert page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1')).identity.nick")=='Kruk'
         for i,id in enumerate(TARGETS,1):
@@ -59,6 +60,7 @@ def main():
         page.click('#yd-start')
         assert not page.locator('#yd-intro').count()
         page.click('#yd-welcome-go')
+        page.click('#yd-news-go')
         if key is None:
             page.click('#yd-skip-intro')
             page.reload();page.click('#yd-start')
@@ -81,6 +83,7 @@ def main():
         }""",imported)
         page.reload();page.click('#yd-start')
         page.click('#yd-welcome-go')
+        page.click('#yd-news-go')
         if not imported:
             page.wait_for_selector('#yd-intro[data-step="1"]')
             page.click('#yd-intro-next')

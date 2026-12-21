@@ -72,6 +72,7 @@ def exercise(browser, url, w, h):
     p.evaluate('document.fonts.ready')
     p.click('#yd-start')
     p.click('#yd-welcome-go')
+    p.click('#yd-news-go')
     if p.locator('#yd-skip-intro').count():
         p.click('#yd-skip-intro')
     session = p.context.new_cdp_session(p) if mobile else None

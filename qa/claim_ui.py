@@ -54,6 +54,7 @@ def check():
             p.evaluate('document.fonts.ready')
             p.tap('#yd-start')
             p.tap('#yd-welcome-go')
+            p.tap('#yd-news-go')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             count=p.evaluate('claimFixture()')
             def shot(stage):

@@ -133,7 +133,7 @@ def returning_player(phone):
         put('yatd15-best',9000);
     }""", [NICK, PRIVATE])
     phone.reload()
-    click(phone, 'yd-start', 'yd-welcome-go', 'of-study', 'yd-setup', 'yd-begin')
+    click(phone, 'yd-start', 'yd-welcome-go','yd-news-go', 'of-study', 'yd-setup', 'yd-begin')
     phone.evaluate("""() => {
       const t=__yatd;
       t.startWave();
@@ -152,6 +152,7 @@ def returning_player(phone):
 
 def enter(page):
     click(page, 'yd-start')
+    if page.locator('#yd-news-go').is_visible():click(page, 'yd-news-go')
     assert not page.locator('#yd-skip-intro').count()
     assert page.locator('#yd-profile .profile-name').text_content() == TAG
 
@@ -179,7 +180,7 @@ def first_visit(browser):
     assert not cloud.calls and not state(phone)['link']
     click(phone, 'yc-create', 'yc-accept')
     assert phone.locator('#yc-tag').text_content() == TAG
-    click(phone, 'yc-done')
+    click(phone, 'yc-done', 'yd-news-go')
     phone.locator('#yd-intro[data-step="1"]').wait_for()
     assert phone.locator('#yd-profile .profile-name').text_content() == TAG
     phone.context.close()

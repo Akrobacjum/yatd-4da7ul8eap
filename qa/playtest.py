@@ -36,6 +36,7 @@ with sync_playwright() as pw:
  assert not settings and not sent
  p.fill('#yd-welcome-nick','SilentGargoyle')
  click('yd-welcome-go')
+ click('yd-news-go')
  if p.locator('#yd-skip-intro').count():click('yd-skip-intro')
  assert p.locator('.profile-name').inner_text()=='SilentGargoyle'
  click('yd-settings')

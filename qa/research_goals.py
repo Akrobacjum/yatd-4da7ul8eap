@@ -92,7 +92,7 @@ def check():
                 if os.getenv('YATD_SCREENSHOTS'):
                     p.screenshot(path=str(Path(os.environ['YATD_SCREENSHOTS'])/f'goal-{lang}-{name}.png'))
             count=p.evaluate('planner.checks()')
-            tap('yd-start');tap('yd-welcome-go');tap('yd-skip-intro');tap('of-gallery');tap('of-research');tap('tech-goal');tap('goal-kit-chase')
+            tap('yd-start');tap('yd-welcome-go');tap('yd-news-go');tap('yd-skip-intro');tap('of-gallery');tap('of-research');tap('tech-goal');tap('goal-kit-chase')
             assert read()['goal']=='' and read()['coins']==58
             tap('goal-save')
             assert read()['goal']=='kit:chase' and read()['coins']==58

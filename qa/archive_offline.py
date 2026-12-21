@@ -1,6 +1,6 @@
 """Offline byte comparison of a packed index or the HTML inside a real APK.
 
-python build.py --pack-archive
+python build.py --android --pack-archive
 CHROMIUM=/path/to/chromium python qa/archive_offline.py [--apk path/to/test.apk]
 Exercises Chromium with the Android wrapper's origin and offline settings.
 It does not launch Android Java code or execute the archived scripts.
@@ -71,10 +71,15 @@ def main():
     if args.apk:
         with ZipFile(args.apk) as z:
             html=z.read('assets/index.html')
-            # The full game permits an opt-in cloud save. Archive reads stay local.
-            target=re.search(rb'connect-src ([^;]+);',html[:2048]).group(1)
-            assert re.fullmatch(rb'https://[a-zA-Z0-9.-]+/sync/v1',target)
-            assert target in z.read('classes.dex')
+            # Only the full game can use cloud saves and playtest reports.
+            # The offline context above still fails on any archive request.
+            targets=re.search(rb'connect-src ([^;]+);',html[:2048]).group(1).split()
+            sync, = [v for v in targets if re.fullmatch(rb'https://[a-zA-Z0-9.-]+/sync/v1',v)]
+            assert sync in z.read('classes.dex')
+            assert set(targets)-{sync} == {
+                b'https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json',
+                b'https://script.google.com/macros/s/', b'https://script.googleusercontent.com',
+            }
             assert 'android.permission.INTERNET'.encode('utf-16le') in z.read('AndroidManifest.xml')
     else:
         html=args.game.read_bytes()

@@ -40,4 +40,6 @@
 }
 @media (orientation:landscape) and (max-height:470px){
   #yd-intro .yd-tour-note {width:min(355px,53%);font-size:15px}
+  /* In the barracks the first tile sits midway down the right-hand panel. */
+  #yd-intro[data-target="of-item-goblin"] .yd-tour-note {width:min(355px,48%)}
 }

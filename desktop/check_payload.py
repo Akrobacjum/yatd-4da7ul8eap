@@ -52,6 +52,7 @@ def main():
                 assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
                 assert not page.locator('#yd-welcome-share').count()
                 page.locator('#yd-welcome-go').click(timeout=5000)
+                page.locator('#yd-news-go').click(timeout=5000)
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
             page.locator('#cv').wait_for(state='visible', timeout=5000)
             page.locator('#of-study').click(timeout=5000)

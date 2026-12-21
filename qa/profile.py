@@ -32,7 +32,7 @@ def test():
                  .filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1||e.getBoundingClientRect().bottom>innerHeight+1)
                  .map(e=>[e.id||e.className,e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight])""")
                 assert not bad,(w,lang,bad)
-            tap('yd-start');tap('yd-welcome-go')
+            tap('yd-start');tap('yd-welcome-go');tap('yd-news-go')
             if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
             assert p.inner_text('.profile-name')=='Overlord'
             assert p.inner_text('.profile-level').endswith(' '+str(level))

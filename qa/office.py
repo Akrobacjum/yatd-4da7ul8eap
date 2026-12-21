@@ -26,6 +26,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   assert not p.locator('#yd-setup').count()
   tap('yd-start')
   tap('yd-welcome-go')
+  tap('yd-news-go')
   if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
   p.wait_for_function('()=>!!document.fullscreenElement')
   tap('yd-settings')

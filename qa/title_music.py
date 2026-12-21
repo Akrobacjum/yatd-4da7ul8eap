@@ -110,6 +110,7 @@ def check():
                 playing()
                 p.locator('#yd-start').tap()
                 p.locator('#yd-welcome-go').tap()
+                p.locator('#yd-news-go').tap()
                 assert not button.count()
                 assert p.evaluate(settings+'.music')==volume
                 p.close()

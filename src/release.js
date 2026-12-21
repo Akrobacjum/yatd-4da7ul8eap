@@ -223,7 +223,7 @@
       ydEnterOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.7':'PREVIEW   /   1.35.7'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.8':'PREVIEW   /   1.35.8'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
@@ -233,6 +233,7 @@
     if($('#yd-profile-window')?.open){$('#yd-profile-window').close();return true}
     if($('#yd-reset-cancel')){$('#yd-reset-cancel').click();return true}
     if($('#yd-welcome-go')){$('#yd-welcome-go').click();return true}
+    if($('#yd-news-go')){$('#yd-news-go').click();return true}
     if($('#of-cancel-refresh')){$('#of-cancel-refresh').click();return true}
     if($('#yd-archive-back')){$('#yd-archive-back').click();return true}
     if(ydLift){ydCancelLift();return true}

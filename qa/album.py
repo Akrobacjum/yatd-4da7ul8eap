@@ -68,6 +68,7 @@ def test():
             p.evaluate('albumTest(null)')
             p.tap('#yd-start')
             p.tap('#yd-welcome-go')
+            p.tap('#yd-news-go')
             p.tap('#yd-skip-intro')
             p.tap('#of-vault')
             p.tap('#of-visit-album')

@@ -1,8 +1,9 @@
 """Smoke-test the real APK payload in mobile Chromium. This doesn't run Android Java code."""
 from pathlib import Path
-import argparse, os, re
+import argparse, os
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
+from check_page import check_page, CONFIG, SYNC
 
 ORIGIN = "https://appassets.androidplatform.net/index.html"
 USER_AGENT = ("Mozilla/5.0 (Linux; Android 15; Pixel; wv) AppleWebKit/537.36 "
@@ -15,15 +16,16 @@ def verify(apk):
         dex = z.read('classes.dex')
         assert ORIGIN.encode() in dex and b'yatdSuspend' in dex and b'yatdBack' in dex
         html = z.read('assets/index.html')
-        assert b'script.google.com/macros' not in html and b'const ydSharingKey=' not in html
         manifest = z.read('AndroidManifest.xml')
         demo = 'pl.akrobacjum.yatd.preview.demo'.encode('utf-16le') in manifest
         assert ('android.permission.INTERNET'.encode('utf-16le') in manifest) == (not demo)
-        target = re.search(rb'connect-src ([^;]+);', html[:2048]).group(1)
-        if demo:
-            assert target == b"'none'"
-        else:
-            assert re.fullmatch(rb'https://[a-zA-Z0-9.-]+/sync/v1', target) and target in dex
+        check_page(html, demo)
+        if not demo:
+            assert SYNC.encode() in dex and CONFIG.encode() in dex
+            base = CONFIG.rsplit('/',1)[0].encode() + b'/mobile/'
+            assert base+b'update.txt' in dex and base+b'game.dat' in dex
+            assert b'setInstanceFollowRedirects' in dex and b'SHA256withRSA' in dex
+            assert b'setAcceptCookie' in dex and b'setAcceptThirdPartyCookies' in dex
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
         for lang,w,h in [('pl-PL',360,690),('en-US',412,853),('pl-PL',1024,690)]:
@@ -44,8 +46,15 @@ def verify(apk):
             page.locator('#yd-start').tap()
             if page.locator('#yd-welcome-go').is_visible():
                 assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
-                assert not page.locator('#yd-welcome-share').count()
+                share = page.locator('#yd-welcome-share')
+                if demo:
+                    assert not share.count()
+                else:
+                    assert share.get_attribute('aria-checked') == 'true'
+                    share.tap()
+                    assert share.get_attribute('aria-checked') == 'false'
                 page.locator('#yd-welcome-go').tap()
+                page.locator('#yd-news-go').tap()
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
             page.locator('#of-study').tap()
             page.locator('#yd-setup').tap()

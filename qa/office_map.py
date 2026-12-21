@@ -10,8 +10,15 @@ window.physicalTest=()=>{
   let checks=0;
   for(const shape of [0,2]){
     const p=ydOfficePlan(shape),ids=Object.keys(p.layout),positions=new Set();
-    expect(ids.length===25&&p.paths.length===24,'topology');
+    expect(ids.length===25&&p.paths.length===30,'topology');
+    expect(new Set(Object.values(p.scales)).size===4,'room sizes');
+    expect(ids.every(id=>id==='study'||p.scales[id]<p.scales.study),'study size');
+    expect(p.doors.club.some(g=>g.id==='den')&&p.doors.club.some(g=>g.id==='club-1'),'kitchen');
+    expect(p.doors.gallery.some(g=>g.id==='vault-1'),'armoury');
+    expect(p.doors['den-1'].some(g=>g.id==='club-3'),'training');
     for(const id of ids){
+      expect(new Set(p.doors[id].map(g=>g.s+','+g.d)).size===p.doors[id].length,'duplicate door');
+      expect(p.layout[id].join()===ydOfficePlan(2).layout[id].join(),'rotation');
       const xy=p.layout[id];
       expect(!positions.has(xy.join()),'overlap');positions.add(xy.join());
       for(const gate of p.doors[id]){
@@ -24,7 +31,7 @@ window.physicalTest=()=>{
     for(const path of p.paths){
       for(const [key,f,q] of [[path.from,1,0],[path.id,-1,path.length]]){
         const [x,y]=path.at(q),[l,t]=p.layout[key];
-        expect(Math.abs(x-l-320-146*path.s*f)<.01&&Math.abs(y-t-291-73*path.d*f)<.01,'misaligned door');
+        expect(Math.abs(x-l-320-146*path.s*f*p.scales[key])<.01&&Math.abs(y-t-291-73*path.d*f*p.scales[key])<.01,'misaligned door');
         expect(path.contains(x,y),key);
       }
     }
@@ -47,8 +54,8 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
  for w,h in [(390,844),(568,320)]:
   p=b.new_page(viewport=dict(width=w,height=h),is_mobile=True,has_touch=True,locale='pl-PL')
   p.on('pageerror',lambda e: errors.append(e.stack));p.set_default_timeout(4500)
-  p.goto(path.as_uri());assert p.evaluate('physicalTest()')==96
-  p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-skip-intro')
+  p.goto(path.as_uri());assert p.evaluate('physicalTest()')==120
+  p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-news-go');p.tap('#yd-skip-intro')
   p.wait_for_timeout(650)
   assert p.locator('#yd-setup,#start-tut,#start-continue').count()==0
   zoom_out(p);p.wait_for_timeout(550)

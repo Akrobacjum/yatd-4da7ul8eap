@@ -100,7 +100,7 @@ def check():
             p.reload()
             def tap(selector):p.locator('#'+selector).tap()
             def state():return p.evaluate('resetState()')
-            for sel in ['yd-start','yd-welcome-go','of-study','yd-setup','yd-begin']:tap(sel)
+            for sel in ['yd-start','yd-welcome-go','yd-news-go','of-study','yd-setup','yd-begin']:tap(sel)
             p.evaluate('''()=>{const t=__yatd;t.startWave();t.step(.05);window.yatdSuspend()}''')
             if live:
                 tap('btn-settings')

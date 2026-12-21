@@ -41,6 +41,7 @@
     });
     // Other open copies must drop their active run before a pagehide save.
     try{localStorage.setItem(ydResetKey,String(Date.now()))}catch(_){}
+    if(typeof ydResetReportQueue==='function')await ydResetReportQueue();
     ydFinishReset();
   }
   function ydResetSettings(card){

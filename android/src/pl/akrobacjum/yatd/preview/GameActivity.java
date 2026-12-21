@@ -1,13 +1,17 @@
 package pl.akrobacjum.yatd.preview;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -23,15 +27,20 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.PublicKey;
+import java.security.cert.CertificateFactory;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicBoolean;
 
-/** The game stays in the APK. Only an optional save request can leave the WebView. */
+/** The game stays in the APK. The WebView sends only cloud saves and playtest reports. */
 @SuppressWarnings("deprecation")
 public final class GameActivity extends Activity {
     // This is a stable, private Web Storage origin. No request goes to this host.
     private static final String ORIGIN = "https://appassets.androidplatform.net/index.html";
-    private static final String SYNC = "https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1";
+    private static final AtomicBoolean checked = new AtomicBoolean();
     private WebView game;
+    private volatile byte[] activePage;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -65,6 +74,8 @@ public final class GameActivity extends Activity {
         settings.setAllowContentAccess(false);
         final boolean full = checkSelfPermission(android.Manifest.permission.INTERNET)
                 == PackageManager.PERMISSION_GRANTED;
+        CookieManager.getInstance().setAcceptCookie(false);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
         settings.setBlockNetworkLoads(!full);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptEnabled(true);
@@ -84,11 +95,10 @@ public final class GameActivity extends Activity {
                 if (url.startsWith("data:") || url.startsWith("blob:")) return null;
                 if (ORIGIN.equals(url) && "GET".equals(req.getMethod())) {
                     try {
-                        return new WebResourceResponse("text/html", "UTF-8", getAssets().open("index.html"));
+                        return new WebResourceResponse("text/html", "UTF-8", openPage());
                     } catch (IOException ignored) { /* Fail closed instead of contacting the virtual host. */ }
                 }
-                if (full && !req.isForMainFrame() && !req.isRedirect() && SYNC.equals(url)
-                        && ("POST".equals(req.getMethod()) || "OPTIONS".equals(req.getMethod()))) {
+                if (NetworkPolicy.allows(full, req.isForMainFrame(), req.isRedirect(), req.getMethod(), url)) {
                     return null;
                 }
                 return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden",
@@ -103,11 +113,53 @@ public final class GameActivity extends Activity {
                 }
             }
         });
-        loadGame();
+        if (full) startFullGame();
+        else loadGame();
+    }
+
+    private static MobileUpdate updater(Context context) {
+        try {
+            PackageManager manager = context.getPackageManager();
+            String id = context.getPackageName();
+            boolean current = Build.VERSION.SDK_INT >= 28;
+            PackageInfo app = manager.getPackageInfo(id, current
+                    ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES);
+            if (app.versionName == null || !app.versionName.endsWith("-preview")) return null;
+            Signature[] signatures = current ? app.signingInfo.getApkContentsSigners() : app.signatures;
+            if (signatures == null || signatures.length != 1) return null;
+            PublicKey key = CertificateFactory.getInstance("X.509")
+                    .generateCertificate(new ByteArrayInputStream(signatures[0].toByteArray())).getPublicKey();
+            String version = app.versionName.substring(0, app.versionName.length() - "-preview".length());
+            return new MobileUpdate(context.getNoBackupFilesDir(), key, id, version);
+        } catch (PackageManager.NameNotFoundException | GeneralSecurityException | IOException | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private void startFullGame() {
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            MobileUpdate update = updater(app);
+            byte[] selected = update == null ? null : update.openCached();
+            runOnUiThread(() -> {
+                if (game == null || isFinishing() || isDestroyed()) return;
+                activePage = selected;
+                loadGame();
+                // Do not change the document on resume, language reload or during a raid.
+                if (update != null && checked.compareAndSet(false, true)) {
+                    new Thread(update::checkForUpdate, "Game-update").start();
+                }
+            });
+        }, "Game-cache").start();
+    }
+
+    private InputStream openPage() throws IOException {
+        byte[] page = activePage;
+        return page == null ? getAssets().open("index.html") : new ByteArrayInputStream(page);
     }
 
     private void loadGame() {
-        try (InputStream stream = getAssets().open("index.html");
+        try (InputStream stream = openPage();
              InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             StringBuilder page = new StringBuilder(stream.available());
             char[] chars = new char[16384];

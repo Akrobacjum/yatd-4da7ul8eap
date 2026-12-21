@@ -1,0 +1,184 @@
+package pl.akrobacjum.yatd.preview;
+
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Locale;
+import javax.net.ssl.HttpsURLConnection;
+
+/** Signed, standalone game pages. No APK installation or WebView navigation. */
+final class MobileUpdate {
+    private static final String SITE = "https://akrobacjum.github.io/yatd-4da7ul8eap/mobile/";
+    private static final int HEADER_LIMIT = 4096;
+    private static final int PAGE_LIMIT = 32 * 1024 * 1024;
+    private final File cache;
+    private final PublicKey signer;
+    private final String packageId;
+    private final Download download;
+    private long active;
+
+    interface Download {
+        byte[] get(String url, int size) throws IOException;
+    }
+
+    MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion) throws IOException {
+        this(directory, key, packageId, installedVersion, MobileUpdate::fetch);
+    }
+
+    MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion,
+                 Download download) throws IOException {
+        this.cache = new File(directory, "game-preview-1.bin");
+        this.signer = key;
+        this.packageId = packageId;
+        this.download = download;
+        this.active = version(installedVersion);
+    }
+
+    private static long version(String name) throws IOException {
+        if (!name.matches("(?:0|[1-9][0-9]{0,2})(?:\\.(?:0|[1-9][0-9]{0,2})){2}")) {
+            throw new IOException("Invalid game version");
+        }
+        long value = 0;
+        for (String part : name.split("\\.")) value = 1000 * value + Integer.parseInt(part);
+        return value;
+    }
+
+    private static final class Release {
+        final long number;
+        final int size;
+        final String digest;
+
+        Release(long number, int size, String digest) {
+            this.number = number;
+            this.size = size;
+            this.digest = digest;
+        }
+
+        boolean matches(byte[] page) throws GeneralSecurityException {
+            if (page.length != size) return false;
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(page);
+            StringBuilder hex = new StringBuilder(64);
+            for (byte b : hash) hex.append(String.format(Locale.ROOT, "%02x", b & 255));
+            return digest.equals(hex.toString());
+        }
+    }
+
+    private Release verify(byte[] bytes) throws GeneralSecurityException, IOException {
+        if (bytes.length == 0 || bytes.length > HEADER_LIMIT) return null;
+        String text = new String(bytes, StandardCharsets.US_ASCII);
+        String[] line = text.split("\n", -1);
+        if (!Arrays.equals(bytes, text.getBytes(StandardCharsets.US_ASCII))
+                || line.length != 8 || !line[7].isEmpty() || !"YATD-MOBILE-1".equals(line[0])
+                || !("package=" + packageId).equals(line[1]) || !"channel=preview-1".equals(line[2])
+                || !line[3].startsWith("version=") || !line[4].matches("size=[1-9][0-9]{0,7}")
+                || !line[5].matches("sha256=[0-9a-f]{64}") || !line[6].startsWith("signature=")) {
+            return null;
+        }
+        Signature verifier = Signature.getInstance("SHA256withRSA");
+        verifier.initVerify(signer);
+        verifier.update(bytes, 0, bytes.length - line[6].length() - 1);
+        if (!verifier.verify(Base64.getDecoder().decode(line[6].substring(10)))) return null;
+        long number = version(line[3].substring(8));
+        int size = Integer.parseInt(line[4].substring(5));
+        if (number <= active || size > PAGE_LIMIT) return null;
+        return new Release(number, size, line[5].substring(7));
+    }
+
+    // Only the bytes selected here are served to WebView for this session.
+    byte[] openCached() {
+        if (!cache.isFile()) return null;
+        try (DataInputStream in = new DataInputStream(new FileInputStream(cache))) {
+            int length = in.readInt();
+            if (length <= 0 || length > HEADER_LIMIT) return null;
+            byte[] header = new byte[length];
+            in.readFully(header);
+            Release release = verify(header);
+            if (release == null) return null;
+            byte[] page = readPage(in, release.size);
+            if (!release.matches(page)) return null;
+            active = release.number;
+            return page;
+        } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    // The game remains playable offline. A failed transfer leaves the prior
+    // signed file intact. No URL from the manifest is ever used.
+    void checkForUpdate() {
+        try {
+            byte[] header = download.get(SITE + "update.txt", 0);
+            Release release = verify(header);
+            if (release == null) return;
+            byte[] page = download.get(SITE + "game.dat", release.size);
+            if (!release.matches(page)) return;
+            File next = File.createTempFile("update-", ".tmp", cache.getParentFile());
+            try {
+                try (FileOutputStream stream = new FileOutputStream(next);
+                     DataOutputStream out = new DataOutputStream(stream)) {
+                    out.writeInt(header.length);
+                    out.write(header);
+                    out.write(page);
+                    out.flush();
+                    stream.getFD().sync();
+                }
+                Files.move(next.toPath(), cache.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+                active = release.number;
+            } finally {
+                next.delete();
+            }
+        } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
+            // Retry on a subsequent launch, never reload a running session.
+        }
+    }
+
+    private static byte[] readPage(DataInputStream in, int size) throws IOException {
+        byte[] page = new byte[size];
+        in.readFully(page);
+        if (in.read() != -1) throw new IOException("Unexpected trailing bytes");
+        return page;
+    }
+
+    private static byte[] fetch(String address, int size) throws IOException {
+        HttpsURLConnection connection = (HttpsURLConnection) URI.create(address).toURL().openConnection();
+        try {
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
+            connection.setConnectTimeout(6000);
+            connection.setReadTimeout(15000);
+            connection.setRequestProperty("Accept-Encoding", "identity");
+            if (connection.getResponseCode() != 200) throw new IOException("Update unavailable");
+            long length = connection.getContentLengthLong();
+            if (length >= 0 && (size == 0 ? length > HEADER_LIMIT : length != size)) {
+                throw new IOException("Unexpected update length");
+            }
+            try (DataInputStream in = new DataInputStream(connection.getInputStream())) {
+                if (size > 0) return readPage(in, size);
+                byte[] header = new byte[HEADER_LIMIT + 1];
+                int offset = 0;
+                while (offset < header.length) {
+                    int count = in.read(header, offset, header.length - offset);
+                    if (count < 0) return Arrays.copyOf(header, offset);
+                    offset += count;
+                }
+                throw new IOException("Update metadata too large");
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+}

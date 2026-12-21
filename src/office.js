@@ -2175,47 +2175,64 @@
     return {background,paint,call,play};
   }
 
-  // Every door connects two permanent rooms. Each extension moves along
-  // just one axis of the dungeon grid. Bend the outer wings to fit a phone.
+  // ISO coordinates are fixed in both orientations. Save IDs and hall pages
+  // remain independent of where the rooms sit on this map. The last number
+  // is the floor radius in bridge tiles, measured from the centre to a door.
   function ydOfficePlan(shape) {
-    const tile=29.2,span=18;
-    const layout={study:[600,300]},paths=[],doors={study:[]};
-    function link(from,id,s,d,trim){
-      const [left,top]=layout[from];
-        const project=(u,v)=>[left+320+s*tile*(u-v),top+291+d*tile*(u+v)/2];
-        const [x,y]=project(span,0);
-        layout[id]=[x-320,y-291];
-        const length=span-10;
-        function at(step){return [...project(step+5,0),s]}
-        function contains(x,y){
-          const a=s*(x-left-320)/(2*tile),b=d*(y-top-291)/tile;
-          return a+b>=4 && a+b<=span-4 && Math.abs(a-b)<=1.5;
-        }
-        paths.push({from,id,s,d,trim,project,segments:[{u:5,v:0,du:1,dv:0,n:length}],at,length,contains});
-        doors[from].push({s,d,id});
-        doors[id]=[{s:-s,d:-d,id:from}];
+    const tile=29.2,span=19;
+    const grid={
+      study:[0,0,7],
+      gallery:[-1,-1,6], 'gallery-1':[-2,-2,5], 'gallery-2':[-3,-3,5],
+      'gallery-3':[-4,-2,5], 'gallery-4':[-3,-1,4],
+      den:[1,-1,6], 'den-1':[2,-2,5], 'den-2':[3,-3,5],
+      'den-3':[4,-2,6], 'den-4':[3,-1,4],
+      club:[0,-2,5], 'club-1':[-1,-3,5], 'club-2':[-2,-4,4],
+      'club-3':[1,-3,6], 'club-4':[0,-4,4],
+      vault:[-1,1,5], 'vault-1':[-2,0,5], 'vault-2':[-3,1,5], 'vault-3':[-2,2,4],
+      archive:[1,1,5], 'archive-1':[2,2,6], 'archive-2':[1,3,5],
+      'archive-3':[0,4,6], 'archive-4':[-1,3,4]
+    };
+    const layout={},scales={},paths=[],doors={};
+    let rx=0,ry=0;
+    for(const [id,[i,j,r]] of Object.entries(grid)){
+      const x=i*tile*span,y=j*tile*span/2,k=r/5;
+      layout[id]=[600+x,300+y];scales[id]=k;doors[id]=[];
+      rx=Math.max(rx,Math.abs(x)+320*k+16);
+      ry=Math.max(ry,291*k-y-51+24,189*k+y+51+24);
     }
-    for(const [wing,sx,sy,trim] of [
-      ['gallery',-1,-1,'#674359'],['den',1,-1,'#40564a'],
-      ['vault',-1,1,'#714135'],['archive',1,1,'#334d65']
-    ]) {
+    function link(from,id,trim){
+      const [i,j,start]=grid[from],[u,v,end]=grid[id];
+      const s=u-i,d=v-j,[left,top]=layout[from],length=span-start-end;
+      // The deck starts at u=5 in the painter. Shift its origin to the
+      // actual sill on each room instead of stretching the stone tiles.
+      const project=(u,v)=>[left+320+s*tile*(u+start-5-v),top+291+d*tile*(u+start-5+v)/2];
+      function at(step){return [...project(step+5,0),s]}
+      function contains(x,y){
+        const a=s*(x-left-320)/(2*tile),b=d*(y-top-291)/tile;
+        return a+b>=start-1 && a+b<=span-end+1 && Math.abs(a-b)<=1.5;
+      }
+      paths.push({from,id,s,d,trim,project,start,end,span,segments:[{u:5,v:0,du:1,dv:0,n:length}],at,length,contains});
+      doors[from].push({s,d,id});
+      doors[id].push({s:-s,d:-d,id:from});
+    }
+    for(const [wing,trim] of [['gallery','#674359'],['den','#40564a'],['vault','#714135'],['archive','#334d65']]){
       let from='study';
       for(const [index] of ydOfficeHalls(wing).entries()){
         const id=index?wing+'-'+index:wing;
-        const inward=index>1&&index%2===0;
-        const s=inward&&shape!==2?-sx:sx, d=inward&&shape===2?-sy:sy;
-        link(from,id,s,d,trim);
+        link(from,id,trim);
         from=id;
       }
     }
-    // Branch into the unoccupied bays on either side of the main cross.
-    // Swap projected grid axes on rotation, keeping all door pairs intact.
-    for(const [from,id,s,d] of [
-      ['gallery','club',1,-1],['club','club-1',-1,-1],['club','club-2',1,-1],
-      ['archive','club-4',-1,1],['club-4','club-3',-1,1]
-    ])link(from,id,shape===2?s:d,shape===2?d:s,'#59422b');
-    const width=660+(shape===2?10:6)*span*tile,height=534+(shape===2?6:10)*span*tile/2;
-    return {shape,layout,paths,width,height,doors};
+    // Food and leisure between the barracks and the staff entrance.
+    for(const [from,to] of [
+      ['den','club'],['club','club-1'],['club-1','club-2'],['club-1','club-4'],
+      ['den-1','club-3'],['club','club-3'],['gallery','club']
+    ])link(from,to,'#59422b');
+    link('gallery','vault-1','#674359');  // blades / armoury
+    link('den-1','den-4','#40564a');      // beast handlers / watch
+    link('vault','vault-3','#714135');    // treasure / collection
+    link('vault-3','archive-4','#334d65');// collection / blueprints
+    return {shape,layout,scales,paths,width:2*rx,height:2*ry,doors};
   }
   // Reuse one ambient layer and a full-resolution deck per bridge.
   // Never retain an active office's event handlers after leaving the map.
@@ -2251,8 +2268,8 @@
       row(x-w,y-w,w*2,w*2,g);
     }
     const ink='#090b13',rim='#736c6c',stone=['#494751','#373640','#272732','#171621'];
-    for(const [x,y] of Object.values(plan.layout)){
-      fade(x+320,y+272,365,'#2c304578');
+    for(const [id,[x,y]] of Object.entries(plan.layout)){
+      fade(x+320,y+291-19*plan.scales[id],365*plan.scales[id],'#2c304578');
     }
     for(const path of plan.paths){
       const {s,d,trim,segments,at,length,project}=path;
@@ -2845,7 +2862,7 @@
         label.append(el('small','',ids.filter(k=>owned.has(k)).length+'/'+ids.length));
       }
       const clock=wing==='den'?ydResidentClock(hall,page):null;
-      wings[id]={x,y,wing,page,hall,items:hall?.items||[],label,canvas,clock,unbuilt,last:-Infinity};
+      wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.items||[],label,canvas,clock,unbuilt,last:-Infinity};
     }
     // Keep the architecture. Only the focused room and the near field need
     // full-size output buffers. Map views use the same scene at half scale.
@@ -2859,15 +2876,15 @@
     }
     function renderRoom(id,t,focus='',vis=-1){
       const n=wings[id],art=buildRoom(id);
-      const width=(!overview&&room===id)||(camera?.k||0)>.40?640:320;
+      const width=(!overview&&room===id)||(camera?.k||0)*n.scale>.40?640:320;
       if(n.canvas.width!==width){n.canvas.width=width;n.canvas.height=width*3/4}
       n.selected=!!focus;n.ready=true;n.last=t;
       return art.paint(t,n.items,focus,vis,owned);
     }
     function visibleRoom(n){
       const {x,y,k}=camera;
-      const left=x+k*n.x,top=y+k*n.y;
-      return left<lastWidth && left+640*k>0 && top<lastHeight && top+480*k>0;
+      const left=x+k*n.left,top=y+k*n.top;
+      return left<lastWidth && left+640*k*n.scale>0 && top<lastHeight && top+480*k*n.scale>0;
     }
     function updateRooms(t){
       const queue=[], eco=GFX.mode==='eco', detail=camera.k>.29;
@@ -2930,10 +2947,10 @@
         labelScale=k;labelPlan=plan;
         for(const node of Object.values(wings)){
           const main=node.wing==='study',outer=node.page>0||node.wing==='club';
-          const px=k*(node.x+320),py=k*(node.y+250);
+          const px=k*(node.x+320),py=k*(node.y+291-41*node.scale);
           const sx=Math.sign(node.x-600),sy=Math.sign(node.y-300);
           // Keep the five principal actions clear of one another at minimum zoom.
-          const yNudge=k>.48?k*154:main?(atlas?0:k*145):outer?0:sy*(k*145+10);
+          const yNudge=k>.48?k*154*node.scale:main?(atlas?0:k*145):outer?0:sy*(k*120+10);
           const hide=outer?k<.34:atlas&&!main;
           if(node.label.hidden!==hide)node.label.hidden=hide;
           node.label.style.left=(px+(outer?0:sx*Math.max(0,58-k*467)))+'px';
@@ -2941,8 +2958,8 @@
         }
       } else {
         const node=wings[room];
-        stage.style.left=x+k*node.x+'px';stage.style.top=y+k*node.y+'px';
-        stage.style.width=640*k+'px';stage.style.height=480*k+'px';
+        stage.style.left=x+k*node.left+'px';stage.style.top=y+k*node.top+'px';
+        stage.style.width=640*k*node.scale+'px';stage.style.height=480*k*node.scale+'px';
       }
     }
     function fly(v,animated,travel) {
@@ -2955,11 +2972,11 @@
         const k=from.k+(v.k-from.k)*a;
         if(travel) {
           const f=room===travel.from?1-a:a;
-          const [px,py]=travel.at((travel.length+10)*f-5);
+          const [px,py]=travel.at(travel.span*f-travel.start);
           const z=k*(1-.15*Math.sin(Math.PI*a));
           const sx=(lastWidth*.5-from.x)/from.k,sy=(lastHeight*.5-from.y)/from.k;
-          const [ox,oy]=travel.at(room===travel.from?travel.length+5:-5);
-          const x=px+(sx-ox)*(1-a),y=py+(sy-oy)*(1-a)-41*a;
+          const [ox,oy]=travel.at(room===travel.from?travel.span-travel.start:-travel.start);
+          const x=px+(sx-ox)*(1-a),y=py+(sy-oy)*(1-a)-41*a*wings[room].scale;
           setCamera({x:lastWidth*.5-x*z,y:lastHeight*.5-y*z,k:z});
         } else setCamera({x:from.x+(v.x-from.x)*a,y:from.y+(v.y-from.y)*a,k});
         if(u<1)flight=requestAnimationFrame(step);
@@ -2978,16 +2995,18 @@
         for(const [id,node] of Object.entries(wings)) {
           [node.x,node.y]=plan.layout[id];
           node.art=null;node.ready=false;node.last=-Infinity;
-          node.canvas.style.left=node.x+'px';node.canvas.style.top=node.y+'px';
+          node.left=node.x+320*(1-node.scale);node.top=node.y+291*(1-node.scale);
+          node.canvas.style.left=node.left+'px';node.canvas.style.top=node.top+'px';
+          node.canvas.style.width=640*node.scale+'px';node.canvas.style.height=480*node.scale+'px';
         }
         populate();
       }
-      const {x,y}=wings[room];
-      const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/468);
+      const {x,y,scale}=wings[room];
+      const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/468)/scale;
       scaleMin=overview?fit:detail*.9;scaleMax=detail*2.35;
       const centerFit=Math.min(w/1650,h/1260);
       const k=overview?Math.max(fit,centerFit):detail;
-      const cx=overview?920:x+320,cy=overview?540:y+250;
+      const cx=overview?920:x+320,cy=overview?540:y+291-41*scale;
       const path=previousRoom&&room!==previousRoom&&!overview
         ?plan.paths.find(p=>(p.id===room&&p.from===previousRoom)||(p.from===room&&p.id===previousRoom)):null;
       fly({x:w*.5-cx*k,y:h*.5-cy*k,k},animated,path);
@@ -3043,15 +3062,16 @@
       const x=(e.clientX-r.left-camera.x)/camera.k,y=(e.clientY-r.top-camera.y)/camera.k;
       if(!overview){
         for(const gate of plan.doors[room]){
-          const a=wings[room].x+320+gate.s*146,b=wings[room].y+291+gate.d*73;
-          if(Math.abs(x-a)<41 && y>=b-(gate.d<0?98:54) && y<=b+15){
+          const {x:l,y:t,scale}=wings[room];
+          const a=(x-l-320)/scale-gate.s*146,b=(y-t-291)/scale-gate.d*73;
+          if(Math.abs(a)<41 && b>=-(gate.d<0?98:54) && b<=15){
             enter(gate.id);
             return;
           }
         }
       }
       for(const [id,node] of Object.entries(wings)) {
-        const u=Math.abs(x-node.x-320),v=y-node.y;
+        const u=Math.abs(x-node.x-320)/node.scale,v=(y-node.top)/node.scale;
         if(u<=298 && v>=14+u*.5 && v<=463-u*.5){
           if(overview||room!==id)enter(id);
           return;
@@ -3133,6 +3153,27 @@
     function drawPanel(){
       panel.replaceChildren();
       if(overview)return;
+      pager.replaceChildren();panel.append(pager);
+      const exits=plan.doors[room];
+      // The two columns always correspond to the world, even for one-way
+      // ends and U-turns. Retain the old IDs for keyboard and test clients.
+      const stacked=exits.some(g=>exits.some(h=>h!==g&&h.s===g.s));
+      for(const dest of [...exits].sort((a,b)=>a.d-b.d||a.s-b.s)){
+        const i=exits.indexOf(dest),next=wings[dest.id],left=dest.s<0;
+        const gate=ydButton(pager,i>1?'of-side-'+i:i?'of-next':'of-prev',next.hall?.name||L('Gabinet','Study'),()=>enter(dest.id),'of-walk');
+        const name=gate.textContent;
+        const pair=exits.some(g=>g!==dest&&g.s===dest.s);
+        gate.dataset.target=dest.id;
+        gate.style.gridColumn=left?'1':'2';
+        gate.style.gridRow=pair?(dest.d<0?'1':'2'):stacked?'1 / span 2':'1';
+        gate.replaceChildren(el('span','of-walk-name',name));
+        const icon=ydPixelIcon('roomArrow',left?'of-arrow-left':'of-arrow-right');
+        if(pair)icon.style.rotate=(dest.d*dest.s*27)+'deg';
+        if(left)gate.prepend(icon);else gate.append(icon);
+        const direction=left?L('W lewo','Left'):L('W prawo','Right');
+        gate.title=direction+' · '+name;
+        gate.setAttribute('aria-label',gate.title);
+      }
       if(room==='study'){
         panel.append(el('div','of-roomname',L('Wyprawy do lochu','Dungeon runs')));
         const ready=sv&&typeof ydRaidAvailable==='function'&&ydRaidAvailable(sv);
@@ -3157,20 +3198,6 @@
         return;
       }
       const node=wings[room], hall=node.hall;
-      pager.replaceChildren();panel.append(pager);
-      const exits=plan.doors[room];
-      for(const [i,dest] of exits.entries()){
-        const next=wings[dest.id];
-        const gate=ydButton(pager,i>1?'of-side-'+i:i?'of-next':'of-prev',next.hall?.name||L('Gabinet','Study'),()=>enter(dest.id),'of-walk');
-        const name=gate.textContent;
-        gate.replaceChildren(el('span','of-walk-name',name));
-        if(i===0)gate.prepend(ydPixelIcon('roomArrow','of-arrow-left'));
-        if(i===1)gate.append(ydPixelIcon('roomArrow','of-arrow-right'));
-        const direction=i===0?L('Poprzednia komnata','Previous room'):
-          i===1?L('Następna komnata','Next room'):L('Boczna komnata','Side room');
-        gate.title=direction+' · '+name;
-        gate.setAttribute('aria-label',gate.title);
-      }
       title.textContent=hall.name;
       if(node.unbuilt){
         const cost=ydHallPrices[hall.theme];

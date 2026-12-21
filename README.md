@@ -1,4 +1,4 @@
-# Dungeon Overlord 1.35.7 Preview
+# Dungeon Overlord 1.35.8 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -6,7 +6,7 @@
 
 Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Przy pierwszym wejściu do 1.35.7 Overlord powita Cię w gabinecie i poprosi o nick. Puste pole oznacza „Overlord”. W wersji internetowej już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Przy pierwszym wejściu Overlord powita Cię w gabinecie i poprosi o nick. Puste pole oznacza „Overlord”. W wersji internetowej i testowej aplikacji na Androida już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Po powitaniu raz na wersję zobaczysz ekran „Co nowego?”. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
@@ -68,7 +68,9 @@ Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzys
 
 Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
 
-Na stronie GitHub Pages w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Raporty z nowych rozgrywek są domyślnie włączone. Wybór jest dostępny również na ekranie powitalnym. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Aplikacje offline nie łączą się z odbiornikiem.
+Na stronie GitHub Pages i w pełnym APK w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Raporty z nowych rozgrywek są domyślnie włączone. Wybór jest dostępny również na ekranie powitalnym. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Wersja Windows, samodzielny plik HTML i demo zachowują raporty na urządzeniu.
+
+Android korzysta z istniejącego pliku `web_config.json` na GitHub Pages. W polu `d.platform` dodaje oznaczenie `android`. Przy błędzie sieci ponawia wysyłkę. Przechowuje do 48 dokumentów o łącznym rozmiarze do 2 MiB. Wyłączenie wysyłki lub wyczyszczenie zapisu usuwa oczekujące raporty. Jeśli urządzenie nie udostępnia IndexedDB, kolejka działa tylko do zamknięcia gry.
 
 ## Budowanie
 
@@ -77,12 +79,13 @@ Wymagany jest Python 3. Z katalogu głównego uruchom jedno z poleceń.
 | Polecenie | Wynik |
 |---|---|
 | `python build.py` | `index.html`, samodzielna gra offline |
-| `python build.py --pack-archive` | `index.html` z archiwum do testów offline Android i Windows |
+| `python build.py --pack-archive` | `index.html` z archiwum do testów offline i Windows |
+| `python build.py --android --pack-archive` | `android.html` z archiwum i raportowaniem w APK |
 | `python build.py --web --no-archive` | `web.html` bez eksperymentalnej zakładki i jej kodu |
 | `python build.py --demo` | `demo.html`, pięć fal i osobny zapis |
 | `python build.py --web` | `web.html` z manifestem oraz rejestracją service workera |
 
-Do publikacji przez GitHub Pages zastąp `index.html` kopią `web.html`. W repozytorium pozostaw pliki manifestu, ikon oraz `sw.js`. Szczegóły uruchamiania na innych platformach zawierają [Android](android/README.md) i [Windows](desktop/README.md).
+Do publikacji przez GitHub Pages zastąp `index.html` kopią `web.html`. W repozytorium pozostaw pliki manifestu, ikon oraz `sw.js`. Do tego samego wydania dołącz podpisane pliki `mobile/update.txt` i `mobile/game.dat` zgodnie z [instrukcją podpisywania](android/README.md#przygotowanie-publikacji). Samo zastąpienie strony nie aktualizuje APK. Szczegóły uruchamiania na innych platformach zawierają [Android](android/README.md) i [Windows](desktop/README.md).
 
 ## Sprawdzanie
 
@@ -119,6 +122,13 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracje w `assets/plate.webp` i `assets/welcome.webp` powstały z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.35.8
+
+- Gabinet Złodupca jest największy z 25 pokojów. Do koszar i baru przejdziesz bezpośrednio z kuchni. Gniazdo bestii sąsiaduje z salą treningową, a zbrojownia z ostrzami i bełtami. Zakupione sale i projekty zostają w Twoim zapisie.
+- Każde z 30 przejść działa w obie strony. Przyciski po lewej prowadzą w lewo, a te po prawej w prawo. Gdy w tę samą stronę prowadzi dwoje drzwi, górna strzałka odpowiada wyżej położonej sali. Obrót ekranu zachowuje plan biura.
+- Raz na wydanie zobaczysz „Co nowego?”. Przy przejściu ze starszej aplikacji na Androida dodatkowo pojawi się powitanie z wyborem udostępniania raportów.
+- Testowe APK od 1.35.8 sprawdza aktualizacje przy starcie i pobiera w tle podpisane wydania gry z GitHub Pages. Nowa wersja włączy się przy kolejnym pełnym uruchomieniu. Bez sieci uruchomi się ostatnia sprawdzona kopia lub gra wbudowana w APK. Zmiany w natywnej części aplikacji wymagają nowego APK.
 
 ## Edycja 1.35.7
 
@@ -233,7 +243,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 97 wcześniejszych wydań, od v1 do 1.35.6. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 98 wcześniejszych wydań, od v1 do 1.35.7. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

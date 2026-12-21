@@ -1,8 +1,57 @@
-  // Changing the notice version publishes one message to existing players.
-  // It is independent of tutorial progress, the save and sharing preferences.
-  const ydNoticeVersion='1.35.7', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  // Keep the first-visit form separate from the per-release notes. Both
+  // markers are local, so a save imported from another device cannot dismiss
+  // this installation's notes or change its reporting preferences.
+  const ydNoticeVersion='1.35.8', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
+  function ydNews(card,enter,android){
+    let seen=false;
+    try{seen=localStorage.getItem(ydNewsKey)===ydNoticeVersion}catch(_){}
+    if(seen)return enter();
+    card.replaceChildren();card.dataset.page='news';card.scrollTop=0;
+    const box=el('section','yd-welcome yd-news'),head=el('header','yd-news-heading');
+    const title=el('h2','',L('Co nowego?','What’s new?'));
+    title.id='yd-news-title';
+    box.setAttribute('aria-labelledby',title.id);
+    head.append(el('div','yd-news-version',L('Wersja ','Version ')+ydNoticeVersion),title);
+    const list=el('ul','yd-news-list');
+    function row(icon,label,detail){
+      const item=el('li'),copy=el('div');
+      copy.append(el('strong','',label),el('p','',detail));
+      item.append(ydPixelIcon(icon),copy);list.append(item);
+    }
+    row('study',L('Różne rozmiary komnat','Rooms of all sizes'),
+      L('Twój gabinet jest teraz największy.',
+        'Your study is now the largest room.'));
+    row('eat',L('Kuchnia przy koszarach','Kitchen by the barracks'),
+      L('Gobliny mają już tylko krok do obiadu.',
+        'Goblins are just a step away from lunch.'));
+    row('roomArrow',L('Strzałki zgodne z mapą','Arrows follow the map'),
+      L('Każda strzałka wskazuje, po której stronie jest sąsiednia sala.',
+        'Each arrow points toward the next room.'));
+    if(android){
+      row('gear',L('Automatyczne aktualizacje','Automatic updates'),
+        L('Przy starcie gra pobiera nową wersję w tle. Zagrasz w nią przy kolejnym uruchomieniu.',
+          'The game downloads updates in the background at launch. Play the new version next time you start the app.'));
+      row('jobs',L('Raporty z rozgrywki','Playtest reports'),
+        L('Wysyłkę do twórcy włączysz lub wyłączysz w ustawieniach.',
+          'Turn reports to the creator on or off in Settings.'));
+    }
+    box.append(head,list);
+    const go=ydButton(box,'yd-news-go',L('Do biura','Enter office'),()=>{
+      if(!box.isConnected)return;
+      try{localStorage.setItem(ydNewsKey,ydNoticeVersion)}catch(_){}
+      enter();
+    },'yd-major');
+    go.prepend(ydPixelIcon('study'));
+    card.append(box);
+  }
   function ydWelcome(card,enter){
-    try{if(localStorage.getItem(ydNoticeKey)===ydNoticeVersion)return enter()}catch(_){}
+    const android=typeof ydAndroidReports!=='undefined'&&ydAndroidReports;
+    let previous='';
+    try{previous=localStorage.getItem(ydNoticeKey)}catch(_){}
+    // Android builds through 1.35.7 had no sharing switch. Show it once
+    // on upgrade, including when a nickname is already saved.
+    if(previous&&!(android&&/^1\.35\.[0-7]$/.test(previous)))return ydNews(card,enter,android);
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
     const box=el('section','yd-welcome'),art=el('canvas'),copy=el('div','welcome-copy');
     box.setAttribute('aria-labelledby','welcome-title');
@@ -56,12 +105,14 @@
       cloud.title=link?L('Zarządzaj zapisem w chmurze','Manage your cloud save')
         :L('Wczytaj zapis lub utwórz nowy tag','Load a save or create a new tag');
     }
-    const go=ydButton(actions,'yd-welcome-go',L('Do biura','Enter office'),()=>{
+    let next=L('Dalej','Continue');
+    try{if(localStorage.getItem(ydNewsKey)===ydNoticeVersion)next=L('Do biura','Enter office')}catch(_){}
+    const go=ydButton(actions,'yd-welcome-go',next,()=>{
       if(!box.isConnected)return;
       nick.blur();
       const saved=nick.readOnly||nick.value===original||ydUpdateIdentity({nick:nick.value});
       if(saved)try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
-      enter();
+      ydNews(card,enter,android);
     },'yd-major');
     go.prepend(ydPixelIcon('study'));
     box.append(art,copy);card.append(box);

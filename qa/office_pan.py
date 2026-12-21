@@ -91,7 +91,7 @@ def test():
             p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
             p.goto((ROOT/'index.html').as_uri())
             activate=p.tap if touch else p.click
-            for key in ['yd-start','yd-welcome-go','yd-skip-intro']:
+            for key in ['yd-start','yd-welcome-go','yd-news-go','yd-skip-intro']:
                 activate('#'+key)
             p.wait_for_selector('.of-overview #of-study')
             p.evaluate('()=>document.fonts.ready.then(()=>true)')

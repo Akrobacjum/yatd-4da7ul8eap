@@ -114,6 +114,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
 
         click('#yd-start')
         click('#yd-welcome-go')
+        click('#yd-news-go')
         if p.locator('#yd-skip-intro').is_visible():
             p.locator('#yd-skip-intro').click()
         click('#of-study');click('#yd-setup')

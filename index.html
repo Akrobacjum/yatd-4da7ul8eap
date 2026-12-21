@@ -1341,13 +1341,28 @@ html.mouse .tray > .item.art[data-k]::after { left: 2px; top: 2px; padding: 1px 
 #card .of-orders button:disabled{opacity:.63}
 #card .of-balance{color:#e1c49c;font-size:15px;margin:0;text-align:center}
 #card .of-panel .of-pager:has(:nth-child(3)) button.of-walk{white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:14px}
-/* A third exit is a branch. Keep the two directional controls on the rim. */
-#card .of-panel .of-pager #of-next{order:1}
+#card .of-frame:not(.of-contracts) .of-panel{justify-content:safe center;overflow-y:auto;scrollbar-width:thin}
+@media(min-aspect-ratio:1/1) and (max-height:395px){
+ #card .of-frame:not(.of-contracts) .of-panel{gap:3px;padding:4px}
+ #card .of-frame[data-room="study"] .of-roomname{display:none}
+ #card .of-frame .of-panel .of-expedition{gap:3px;margin:0 auto}
+ #card .of-frame .of-panel .of-expedition button{min-height:36px;font-size:16px;padding:2px 6px}
+ #card .of-frame .of-panel .of-pager button.of-walk{min-height:31px;padding:2px;font-size:13px}
+ #card .of-frame .of-panel .of-tabs button{min-height:31px;padding:1px}
+ #card .of-frame .of-panel .of-pager{padding-bottom:2px;row-gap:2px}
+ #card .of-frame .of-panel .of-projects button.yd-minor{min-height:33px;padding:1px 3px;font-size:13px}
+ #card .of-frame .of-panel .of-note.of-count{font-size:13px;line-height:1.04}
+ #card .of-frame .of-panel:has(.of-detail) .of-pager button.of-walk{min-height:28px}
+}
+/* Left and right keep their own columns, including at the end of a corridor. */
+#card .of-panel .of-pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;row-gap:3px}
+#card .of-panel .of-pager button.of-walk{width:100%;min-width:0}
+#card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk{min-height:34px;padding-block:2px}
 #card .of-panel .of-pager .of-walk-name{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
 #card .of-panel .of-pager button.of-walk svg.yd-pixel{display:block;width:16px;height:16px;flex:none;margin-inline:2px;pointer-events:none}
 #card .of-panel .of-pager button.of-walk .of-arrow-right{transform:scaleX(-1)}
 #card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk{gap:2px;font-size:clamp(12px,1.3vw,15px)}
-#card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk svg.yd-pixel{margin:0;width:14px;height:14px}
+#card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk svg.yd-pixel{margin-inline:2px;width:14px;height:14px}
 @media(max-height:460px),(max-width:360px) {
  #card .of-panel .of-projects button.yd-minor{font-size:14px;min-height:38px;padding:2px}
  #card .of-ledger{gap:4px}
@@ -1580,6 +1595,8 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 @media (orientation:landscape) and (max-height:470px){
   #yd-intro .yd-tour-note {width:min(355px,53%);font-size:15px}
+  /* In the barracks the first tile sits midway down the right-hand panel. */
+  #yd-intro[data-target="of-item-goblin"] .yd-tour-note {width:min(355px,48%)}
 }
 #overlay.home #card[data-page="tech"].card {
   padding:var(--safe-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -2358,7 +2375,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 }
 
 /* A versioned notice between the title and the office. */
-#overlay.home #card[data-page=welcome]{background:radial-gradient(ellipse at 50% 30%,#272337,#080911 75%);padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#overlay.home #card:is([data-page=welcome],[data-page=news]){background:radial-gradient(ellipse at 50% 30%,#272337,#080911 75%);padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 .yd-welcome{width:min(476px,100%);max-height:100%;margin:auto;display:flex;flex-direction:column;min-height:0;
  background:linear-gradient(180deg,#211f2a,#11121b 80%);box-shadow:0 12px 70px #000b,inset 0 0 0 3px #100f17;
  border:1px solid #bb884c;overflow:auto;touch-action:pan-y;scrollbar-color:#82684a #12131b;scrollbar-width:thin}
@@ -2437,6 +2454,48 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 @media(max-height:430px){
  #yd-reset-window{width:min(530px,94vw);font-size:16px}
  #yd-reset-window p,#yd-reset-window .row{margin-block:7px}
+}
+
+/* Release notes share the welcome frame and the office sprite atlas. */
+#card .yd-news{width:min(500px,100%);flex-direction:column;align-items:stretch;
+  padding:clamp(14px,2.4vh,24px);gap:clamp(12px,2vh,20px);color:#e8dfd3;
+  font:400 clamp(16px,2.1vh,19px)/1.2 var(--font-body)}
+.yd-news-heading{text-align:center}
+.yd-news-version{display:flex;align-items:center;gap:12px;color:#dfb06e;
+  letter-spacing:.14em;text-transform:uppercase;font-size:.78em;font-weight:700}
+.yd-news-version:before,.yd-news-version:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#a37948)}
+.yd-news-version:after{transform:scaleX(-1)}
+#card .yd-news h2{margin-top:5px;font:700 2.15em/1.05 var(--font-display);color:#fff0cd;text-shadow:0 2px #643c25}
+#card .yd-news-list{margin:0;padding:0;list-style:none;text-align:left}
+#card .yd-news-list li{display:flex;align-items:center;gap:14px;padding-block:clamp(10px,1.8vh,18px);
+  border-top:1px solid #554637}
+#card .yd-news-list li:last-child{padding-bottom:0}
+#card .yd-news-list strong{font-size:1.13em;color:#ffdaa4}
+#card .yd-news-list p{margin:3px 0 0;line-height:1.15}
+.yd-news-list svg{width:40px;height:40px;flex:none;filter:drop-shadow(0 2px 3px #0008)}
+#card #yd-news-go{display:flex;justify-content:center;align-items:center;gap:8px;
+  min-height:46px;color:#ffe9be;font:700 1.2em var(--font-body)}
+#yd-news-go svg{width:24px;height:24px}
+@media(max-height:700px),(max-width:350px){
+ #card .yd-news{padding:10px 12px;gap:9px;font-size:15px}
+ #card .yd-news-list li{padding-block:7px;gap:9px}
+ .yd-news-list svg{width:32px;height:32px}
+ #card .yd-news-list p{margin-top:1px}
+ #card #yd-news-go{min-height:40px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #card .yd-news{width:min(850px,100%);display:grid;grid-template-columns:30% 1fr;grid-template-rows:1fr 1fr;column-gap:18px}
+ .yd-news-heading{align-self:end}
+ #card .yd-news-list{grid-area:1/2/3/3;align-self:center}
+ #card .yd-news-list li:first-child{border-top:0;padding-top:0}
+ #card #yd-news-go{align-self:start}
+}
+@media(orientation:landscape) and (max-height:412px){
+ #card .yd-news{grid-template-columns:26% 1fr;column-gap:12px;font-size:14px}
+ #card .yd-news-list li{padding-block:4px}
+ #card .yd-news h2{font-size:1.8em}
+ .yd-news-version{gap:4px}
+ .yd-news-list svg{width:28px;height:28px}
 }
 /* Between-wave shop. The header, actions and collection reserve their own
    tracks. The offers use the remaining space without a swipe carousel. */
@@ -32214,7 +32273,7 @@ window.YD={mode:'auto',demo:false};
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.7', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.8', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -43166,47 +43225,64 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     return {background,paint,call,play};
   }
 
-  // Every door connects two permanent rooms. Each extension moves along
-  // just one axis of the dungeon grid. Bend the outer wings to fit a phone.
+  // ISO coordinates are fixed in both orientations. Save IDs and hall pages
+  // remain independent of where the rooms sit on this map. The last number
+  // is the floor radius in bridge tiles, measured from the centre to a door.
   function ydOfficePlan(shape) {
-    const tile=29.2,span=18;
-    const layout={study:[600,300]},paths=[],doors={study:[]};
-    function link(from,id,s,d,trim){
-      const [left,top]=layout[from];
-        const project=(u,v)=>[left+320+s*tile*(u-v),top+291+d*tile*(u+v)/2];
-        const [x,y]=project(span,0);
-        layout[id]=[x-320,y-291];
-        const length=span-10;
-        function at(step){return [...project(step+5,0),s]}
-        function contains(x,y){
-          const a=s*(x-left-320)/(2*tile),b=d*(y-top-291)/tile;
-          return a+b>=4 && a+b<=span-4 && Math.abs(a-b)<=1.5;
-        }
-        paths.push({from,id,s,d,trim,project,segments:[{u:5,v:0,du:1,dv:0,n:length}],at,length,contains});
-        doors[from].push({s,d,id});
-        doors[id]=[{s:-s,d:-d,id:from}];
+    const tile=29.2,span=19;
+    const grid={
+      study:[0,0,7],
+      gallery:[-1,-1,6], 'gallery-1':[-2,-2,5], 'gallery-2':[-3,-3,5],
+      'gallery-3':[-4,-2,5], 'gallery-4':[-3,-1,4],
+      den:[1,-1,6], 'den-1':[2,-2,5], 'den-2':[3,-3,5],
+      'den-3':[4,-2,6], 'den-4':[3,-1,4],
+      club:[0,-2,5], 'club-1':[-1,-3,5], 'club-2':[-2,-4,4],
+      'club-3':[1,-3,6], 'club-4':[0,-4,4],
+      vault:[-1,1,5], 'vault-1':[-2,0,5], 'vault-2':[-3,1,5], 'vault-3':[-2,2,4],
+      archive:[1,1,5], 'archive-1':[2,2,6], 'archive-2':[1,3,5],
+      'archive-3':[0,4,6], 'archive-4':[-1,3,4]
+    };
+    const layout={},scales={},paths=[],doors={};
+    let rx=0,ry=0;
+    for(const [id,[i,j,r]] of Object.entries(grid)){
+      const x=i*tile*span,y=j*tile*span/2,k=r/5;
+      layout[id]=[600+x,300+y];scales[id]=k;doors[id]=[];
+      rx=Math.max(rx,Math.abs(x)+320*k+16);
+      ry=Math.max(ry,291*k-y-51+24,189*k+y+51+24);
     }
-    for(const [wing,sx,sy,trim] of [
-      ['gallery',-1,-1,'#674359'],['den',1,-1,'#40564a'],
-      ['vault',-1,1,'#714135'],['archive',1,1,'#334d65']
-    ]) {
+    function link(from,id,trim){
+      const [i,j,start]=grid[from],[u,v,end]=grid[id];
+      const s=u-i,d=v-j,[left,top]=layout[from],length=span-start-end;
+      // The deck starts at u=5 in the painter. Shift its origin to the
+      // actual sill on each room instead of stretching the stone tiles.
+      const project=(u,v)=>[left+320+s*tile*(u+start-5-v),top+291+d*tile*(u+start-5+v)/2];
+      function at(step){return [...project(step+5,0),s]}
+      function contains(x,y){
+        const a=s*(x-left-320)/(2*tile),b=d*(y-top-291)/tile;
+        return a+b>=start-1 && a+b<=span-end+1 && Math.abs(a-b)<=1.5;
+      }
+      paths.push({from,id,s,d,trim,project,start,end,span,segments:[{u:5,v:0,du:1,dv:0,n:length}],at,length,contains});
+      doors[from].push({s,d,id});
+      doors[id].push({s:-s,d:-d,id:from});
+    }
+    for(const [wing,trim] of [['gallery','#674359'],['den','#40564a'],['vault','#714135'],['archive','#334d65']]){
       let from='study';
       for(const [index] of ydOfficeHalls(wing).entries()){
         const id=index?wing+'-'+index:wing;
-        const inward=index>1&&index%2===0;
-        const s=inward&&shape!==2?-sx:sx, d=inward&&shape===2?-sy:sy;
-        link(from,id,s,d,trim);
+        link(from,id,trim);
         from=id;
       }
     }
-    // Branch into the unoccupied bays on either side of the main cross.
-    // Swap projected grid axes on rotation, keeping all door pairs intact.
-    for(const [from,id,s,d] of [
-      ['gallery','club',1,-1],['club','club-1',-1,-1],['club','club-2',1,-1],
-      ['archive','club-4',-1,1],['club-4','club-3',-1,1]
-    ])link(from,id,shape===2?s:d,shape===2?d:s,'#59422b');
-    const width=660+(shape===2?10:6)*span*tile,height=534+(shape===2?6:10)*span*tile/2;
-    return {shape,layout,paths,width,height,doors};
+    // Food and leisure between the barracks and the staff entrance.
+    for(const [from,to] of [
+      ['den','club'],['club','club-1'],['club-1','club-2'],['club-1','club-4'],
+      ['den-1','club-3'],['club','club-3'],['gallery','club']
+    ])link(from,to,'#59422b');
+    link('gallery','vault-1','#674359');  // blades / armoury
+    link('den-1','den-4','#40564a');      // beast handlers / watch
+    link('vault','vault-3','#714135');    // treasure / collection
+    link('vault-3','archive-4','#334d65');// collection / blueprints
+    return {shape,layout,scales,paths,width:2*rx,height:2*ry,doors};
   }
   // Reuse one ambient layer and a full-resolution deck per bridge.
   // Never retain an active office's event handlers after leaving the map.
@@ -43242,8 +43318,8 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       row(x-w,y-w,w*2,w*2,g);
     }
     const ink='#090b13',rim='#736c6c',stone=['#494751','#373640','#272732','#171621'];
-    for(const [x,y] of Object.values(plan.layout)){
-      fade(x+320,y+272,365,'#2c304578');
+    for(const [id,[x,y]] of Object.entries(plan.layout)){
+      fade(x+320,y+291-19*plan.scales[id],365*plan.scales[id],'#2c304578');
     }
     for(const path of plan.paths){
       const {s,d,trim,segments,at,length,project}=path;
@@ -43836,7 +43912,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         label.append(el('small','',ids.filter(k=>owned.has(k)).length+'/'+ids.length));
       }
       const clock=wing==='den'?ydResidentClock(hall,page):null;
-      wings[id]={x,y,wing,page,hall,items:hall?.items||[],label,canvas,clock,unbuilt,last:-Infinity};
+      wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.items||[],label,canvas,clock,unbuilt,last:-Infinity};
     }
     // Keep the architecture. Only the focused room and the near field need
     // full-size output buffers. Map views use the same scene at half scale.
@@ -43850,15 +43926,15 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     }
     function renderRoom(id,t,focus='',vis=-1){
       const n=wings[id],art=buildRoom(id);
-      const width=(!overview&&room===id)||(camera?.k||0)>.40?640:320;
+      const width=(!overview&&room===id)||(camera?.k||0)*n.scale>.40?640:320;
       if(n.canvas.width!==width){n.canvas.width=width;n.canvas.height=width*3/4}
       n.selected=!!focus;n.ready=true;n.last=t;
       return art.paint(t,n.items,focus,vis,owned);
     }
     function visibleRoom(n){
       const {x,y,k}=camera;
-      const left=x+k*n.x,top=y+k*n.y;
-      return left<lastWidth && left+640*k>0 && top<lastHeight && top+480*k>0;
+      const left=x+k*n.left,top=y+k*n.top;
+      return left<lastWidth && left+640*k*n.scale>0 && top<lastHeight && top+480*k*n.scale>0;
     }
     function updateRooms(t){
       const queue=[], eco=GFX.mode==='eco', detail=camera.k>.29;
@@ -43921,10 +43997,10 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         labelScale=k;labelPlan=plan;
         for(const node of Object.values(wings)){
           const main=node.wing==='study',outer=node.page>0||node.wing==='club';
-          const px=k*(node.x+320),py=k*(node.y+250);
+          const px=k*(node.x+320),py=k*(node.y+291-41*node.scale);
           const sx=Math.sign(node.x-600),sy=Math.sign(node.y-300);
           // Keep the five principal actions clear of one another at minimum zoom.
-          const yNudge=k>.48?k*154:main?(atlas?0:k*145):outer?0:sy*(k*145+10);
+          const yNudge=k>.48?k*154*node.scale:main?(atlas?0:k*145):outer?0:sy*(k*120+10);
           const hide=outer?k<.34:atlas&&!main;
           if(node.label.hidden!==hide)node.label.hidden=hide;
           node.label.style.left=(px+(outer?0:sx*Math.max(0,58-k*467)))+'px';
@@ -43932,8 +44008,8 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         }
       } else {
         const node=wings[room];
-        stage.style.left=x+k*node.x+'px';stage.style.top=y+k*node.y+'px';
-        stage.style.width=640*k+'px';stage.style.height=480*k+'px';
+        stage.style.left=x+k*node.left+'px';stage.style.top=y+k*node.top+'px';
+        stage.style.width=640*k*node.scale+'px';stage.style.height=480*k*node.scale+'px';
       }
     }
     function fly(v,animated,travel) {
@@ -43946,11 +44022,11 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         const k=from.k+(v.k-from.k)*a;
         if(travel) {
           const f=room===travel.from?1-a:a;
-          const [px,py]=travel.at((travel.length+10)*f-5);
+          const [px,py]=travel.at(travel.span*f-travel.start);
           const z=k*(1-.15*Math.sin(Math.PI*a));
           const sx=(lastWidth*.5-from.x)/from.k,sy=(lastHeight*.5-from.y)/from.k;
-          const [ox,oy]=travel.at(room===travel.from?travel.length+5:-5);
-          const x=px+(sx-ox)*(1-a),y=py+(sy-oy)*(1-a)-41*a;
+          const [ox,oy]=travel.at(room===travel.from?travel.span-travel.start:-travel.start);
+          const x=px+(sx-ox)*(1-a),y=py+(sy-oy)*(1-a)-41*a*wings[room].scale;
           setCamera({x:lastWidth*.5-x*z,y:lastHeight*.5-y*z,k:z});
         } else setCamera({x:from.x+(v.x-from.x)*a,y:from.y+(v.y-from.y)*a,k});
         if(u<1)flight=requestAnimationFrame(step);
@@ -43969,16 +44045,18 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         for(const [id,node] of Object.entries(wings)) {
           [node.x,node.y]=plan.layout[id];
           node.art=null;node.ready=false;node.last=-Infinity;
-          node.canvas.style.left=node.x+'px';node.canvas.style.top=node.y+'px';
+          node.left=node.x+320*(1-node.scale);node.top=node.y+291*(1-node.scale);
+          node.canvas.style.left=node.left+'px';node.canvas.style.top=node.top+'px';
+          node.canvas.style.width=640*node.scale+'px';node.canvas.style.height=480*node.scale+'px';
         }
         populate();
       }
-      const {x,y}=wings[room];
-      const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/468);
+      const {x,y,scale}=wings[room];
+      const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/468)/scale;
       scaleMin=overview?fit:detail*.9;scaleMax=detail*2.35;
       const centerFit=Math.min(w/1650,h/1260);
       const k=overview?Math.max(fit,centerFit):detail;
-      const cx=overview?920:x+320,cy=overview?540:y+250;
+      const cx=overview?920:x+320,cy=overview?540:y+291-41*scale;
       const path=previousRoom&&room!==previousRoom&&!overview
         ?plan.paths.find(p=>(p.id===room&&p.from===previousRoom)||(p.from===room&&p.id===previousRoom)):null;
       fly({x:w*.5-cx*k,y:h*.5-cy*k,k},animated,path);
@@ -44034,15 +44112,16 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       const x=(e.clientX-r.left-camera.x)/camera.k,y=(e.clientY-r.top-camera.y)/camera.k;
       if(!overview){
         for(const gate of plan.doors[room]){
-          const a=wings[room].x+320+gate.s*146,b=wings[room].y+291+gate.d*73;
-          if(Math.abs(x-a)<41 && y>=b-(gate.d<0?98:54) && y<=b+15){
+          const {x:l,y:t,scale}=wings[room];
+          const a=(x-l-320)/scale-gate.s*146,b=(y-t-291)/scale-gate.d*73;
+          if(Math.abs(a)<41 && b>=-(gate.d<0?98:54) && b<=15){
             enter(gate.id);
             return;
           }
         }
       }
       for(const [id,node] of Object.entries(wings)) {
-        const u=Math.abs(x-node.x-320),v=y-node.y;
+        const u=Math.abs(x-node.x-320)/node.scale,v=(y-node.top)/node.scale;
         if(u<=298 && v>=14+u*.5 && v<=463-u*.5){
           if(overview||room!==id)enter(id);
           return;
@@ -44124,6 +44203,27 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     function drawPanel(){
       panel.replaceChildren();
       if(overview)return;
+      pager.replaceChildren();panel.append(pager);
+      const exits=plan.doors[room];
+      // The two columns always correspond to the world, even for one-way
+      // ends and U-turns. Retain the old IDs for keyboard and test clients.
+      const stacked=exits.some(g=>exits.some(h=>h!==g&&h.s===g.s));
+      for(const dest of [...exits].sort((a,b)=>a.d-b.d||a.s-b.s)){
+        const i=exits.indexOf(dest),next=wings[dest.id],left=dest.s<0;
+        const gate=ydButton(pager,i>1?'of-side-'+i:i?'of-next':'of-prev',next.hall?.name||L('Gabinet','Study'),()=>enter(dest.id),'of-walk');
+        const name=gate.textContent;
+        const pair=exits.some(g=>g!==dest&&g.s===dest.s);
+        gate.dataset.target=dest.id;
+        gate.style.gridColumn=left?'1':'2';
+        gate.style.gridRow=pair?(dest.d<0?'1':'2'):stacked?'1 / span 2':'1';
+        gate.replaceChildren(el('span','of-walk-name',name));
+        const icon=ydPixelIcon('roomArrow',left?'of-arrow-left':'of-arrow-right');
+        if(pair)icon.style.rotate=(dest.d*dest.s*27)+'deg';
+        if(left)gate.prepend(icon);else gate.append(icon);
+        const direction=left?L('W lewo','Left'):L('W prawo','Right');
+        gate.title=direction+' · '+name;
+        gate.setAttribute('aria-label',gate.title);
+      }
       if(room==='study'){
         panel.append(el('div','of-roomname',L('Wyprawy do lochu','Dungeon runs')));
         const ready=sv&&typeof ydRaidAvailable==='function'&&ydRaidAvailable(sv);
@@ -44148,20 +44248,6 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         return;
       }
       const node=wings[room], hall=node.hall;
-      pager.replaceChildren();panel.append(pager);
-      const exits=plan.doors[room];
-      for(const [i,dest] of exits.entries()){
-        const next=wings[dest.id];
-        const gate=ydButton(pager,i>1?'of-side-'+i:i?'of-next':'of-prev',next.hall?.name||L('Gabinet','Study'),()=>enter(dest.id),'of-walk');
-        const name=gate.textContent;
-        gate.replaceChildren(el('span','of-walk-name',name));
-        if(i===0)gate.prepend(ydPixelIcon('roomArrow','of-arrow-left'));
-        if(i===1)gate.append(ydPixelIcon('roomArrow','of-arrow-right'));
-        const direction=i===0?L('Poprzednia komnata','Previous room'):
-          i===1?L('Następna komnata','Next room'):L('Boczna komnata','Side room');
-        gate.title=direction+' · '+name;
-        gate.setAttribute('aria-label',gate.title);
-      }
       title.textContent=hall.name;
       if(node.unbuilt){
         const cost=ydHallPrices[hall.theme];
@@ -48257,7 +48343,7 @@ aa..0346c44334
       const [wing,index]=id.split('-');
       const hall=ydOfficeHalls(wing)[Number(index)||0];
       const stop=hall?.theme==='beast'?330:hall?.items.length===4?263:hall?.items.length===5?257:290;
-      rooms.set(id,{x,y,wing,site:halls&&hall&&!halls.includes(hall.theme),stop,theme:hall?.theme,n:hall?.items.length,edges:[]});
+      rooms.set(id,{x,y,scale:plan.scales[id],wing,site:halls&&hall&&!halls.includes(hall.theme),stop,theme:hall?.theme,n:hall?.items.length,edges:[]});
     }
     for(const road of plan.paths){
       const a=rooms.get(road.from),b=rooms.get(road.id);
@@ -48265,12 +48351,12 @@ aa..0346c44334
       a.edges.push({road,a,b,reverse:false});
       b.edges.push({road,a:b,b:a,reverse:true});
     }
-    // A round trip through every branch, including single-door rooms. Rebuild
-    // from the actual door network on resize, keeping the workers' clock.
+    // Visit each bridge in both directions. The kitchen shortcuts form loops,
+    // so marking just the rooms would skip some of the new doors.
     function tour(room) {
-      seen.add(room);
       for(const edge of room.edges){
-        if(seen.has(edge.b))continue;
+        if(seen.has(edge.road))continue;
+        seen.add(edge.road);
         route.push(edge);tour(edge.b);
         route.push({...edge,a:edge.b,b:edge.a,reverse:!edge.reverse});
       }
@@ -48282,27 +48368,30 @@ aa..0346c44334
     // Walk between display plinths. Each path stops on the carpet rather than
     // on an exhibit. Companions file through the door, then sit face to face.
     function inside(room,door,seat,staff) {
-      const {x,y,n,stop}=room,s=door[0]<x+320?-1:1,front=door[1]>y+291;
+      const {x,y,n,stop,scale}=room,s=door[0]<x+320?-1:1,front=door[1]>y+291;
+      // Furniture follows the room's scale. Keep the two workers a fixed
+      // arm's reach apart so passing a bowl works on every size of carpet.
+      const point=(dx,v)=>[x+320+s*dx*scale,y+291+(v-291)*scale];
+      const home=(v=stop)=>[x+320+seat*27,y+291+(v-291)*scale];
       // Meet in front of the communal furniture, leaving the cook and
       // seated players visible. The central corridor is free on the pitch.
       let lane;
       if(staff&&room.wing==='club'&&!room.site){
         const y0={kitchen:355,tavern:368,games:351,sports:344,lounge:373}[room.theme];
-        return [[x+320+seat*27,y+y0],[x+320+s*88,y+328],[x+320+s*125,y+(front?337:256)]];
+        return [home(y0),point(88,328),point(125,front?337:256)];
       }
       // Stay in the aisle between the desk and the study cases. At the
       // lower exits follow the carpet in front of the smaller plinths.
       if(room.wing==='study'){
-        const home=[x+320+seat*27,y+stop];
-        if(front)return [home,[x+320+s*14,y+339],[x+320+s*56,y+379],[x+320+s*105,y+381]];
-        return [home,[x+320+s*80,y+264],[x+320+s*95,y+241]];
+        if(front)return [home(),point(14,339),point(56,379),point(105,381)];
+        return [home(),point(80,264),point(95,241)];
       }
       if(front&&n===6&&!room.site&&room.wing!=='den')
-        return [[x+320+seat*27,y+stop],[x+320+s*14,y+335],[x+320+s*56,y+369],[x+320+s*103,y+378]];
+        return [home(),point(14,335),point(56,369),point(103,378)];
       if(n===3)lane=front?[82,372]:[109,277];
       else if(n===4)lane=front?[74,335]:[74,246];
       else lane=front?[105,321]:[110,258];
-      return [[x+320+seat*27,y+stop],[x+320+s*lane[0],y+lane[1]]];
+      return [home(),point(...lane)];
     }
     function journey({road,a,b,reverse},seat,staff=false) {
       const at=q=>road.at(reverse?road.length-q:q);
@@ -48319,14 +48408,14 @@ aa..0346c44334
       }
       const lead=seat&&Math.sign(start[0]-a.x-320)!==seat;
       const follow=seat&&Math.sign(end[0]-b.x-320)===seat;
-      const out=lead?.83:0,back=follow?0:.83;
+      const out=lead?.83:0,wait=follow?0:.83;
       // Same anchors, profiles and door angles as the room renderer.
-      const gate=(room,[x,y])=>({x,y,front:y>room.y+291,side:x<room.x+320?-1:1});
+      const gate=(room,[x,y])=>({x,y,scale:room.scale,front:y>room.y+291,side:x<room.x+320?-1:1});
       const entry=gate(a,start),exit=gate(b,end);
       const glass=a.wing==='study'&&!entry.front&&entry.side<0?a:
         b.wing==='study'&&!exit.front&&exit.side<0?b:null;
       return function(step){
-        const u=(step-out)/(7.3-out-back);
+        const u=(step-out)/(7.3-out-wait);
         if(u<=0||u>=1){
           const room=u<=0?a:b;
           const [x,y]=p[u<=0?0:p.length-1];
@@ -48340,51 +48429,59 @@ aa..0346c44334
         while(i<p.length-1&&distances[i]<d)i++;
         const [x,y]=p[i-1],dx=p[i][0]-x,dy=p[i][1]-y;
         const k=(d-distances[i-1])/(distances[i]-distances[i-1]||1);
-        const from=d-distances[first],to=distances[last]-d;
-        const door=from<to?entry:exit;
-        const offset=Math.min(from,to);
-        const portal=(door.front?offset>-95&&offset<88:offset>=-5&&offset<190)?door:null;
-        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,portal,glass,
+        // The large study has short bridges. Its rear wall can still hide a
+        // worker beyond the midpoint, before the next room's jamb takes over.
+        const from=(d-distances[first])/entry.scale,to=(distances[last]-d)/exit.scale;
+        const near=entry.front?entry:exit,far=entry.front?exit:entry;
+        const front=entry.front?from:to,back=entry.front?to:from;
+        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,glass,
+          jamb:front>-95&&front<88?near:null,wall:back>=-15&&back<190?far:null,back,
           bridge:i>first&&i<=last,run:!!seat&&lead&&u>.16&&u<.52};
       };
     }
-    // A short round for the kitchen wing and another for the rest wing.
-    // Read the same door pairs as the regular patrol. A finished outer room
-    // remains reachable through a building site, which gets no pickup or meal.
+    // The cooks feed the barracks. Another team serves the leisure rooms.
+    // Walk only the branches that lead to a completed station on this shift.
+    // Carry supplies through construction sites without serving them there.
     const supplies={kitchen:'stew',tavern:'ale',games:'die',sports:'ball',lounge:'book'};
-    function rounds(hubId){
-      const hub=rooms.get(hubId);
-      if(!hub)return null;
-      const edges=hub.edges.filter(e=>!e.b.site);
-      if(!edges.length||hub.site&&!edges.some(e=>e.b.wing==='club'))return null;
-      const loop=[];
-      // Visit leisure rooms first, then deliver to the adjacent workroom.
-      for(const edge of edges.reverse()){
-        const back=edge.b.edges.find(other=>other.b===hub);
-        if(!back)continue;
-        loop.push({...edge},{...back});
+    function rounds(hubId,stations){
+      const hub=rooms.get(hubId),visited=new Set(),loop=[];
+      const pickup=r=>!r.site&&stations.includes(r.theme);
+      function visit(room){
+        visited.add(room);
+        let needed=pickup(room);
+        for(const e of room.edges){
+          if(e.b.wing!=='club'||visited.has(e.b))continue;
+          loop.push({...e});
+          if(!visit(e.b)){loop.pop();continue}
+          loop.push({...e,a:e.b,b:e.a,reverse:!e.reverse});
+          needed=true;
+        }
+        return needed;
       }
-      if(!loop.length)return null;
-      const at=i=>loop[(i+loop.length)%loop.length];
-      for(const [i,e] of loop.entries()){
-        const source=e.a.site?at(i-1).a:e.a;
-        const dest=e.b.site?at(i+1).b:e.b;
-        e.cargo=source!==dest&&supplies[source.theme]||null;
+      if(!hub||hub.site||!visit(hub))return null;
+      let item=null;
+      for(const e of loop){
+        if(!e.a.site){
+          e.delivery=item;
+          item=pickup(e.a)?supplies[e.a.theme]:null;
+        }
+        e.cargo=item;
       }
-      for(const [i,e] of loop.entries())e.delivery=e.a.site?null:at(i-1).cargo;
+      loop[0].delivery=item;
+      // Begin the first shift at the kitchen door, on the way to the goblins.
+      if(hubId==='den')loop.unshift(loop.pop());
       return loop;
     }
     const routes=new Map();
     const crew=[];
-    // Offsets are measured in legs of the 24-bridge, 48-leg tour. Starting
-    // every eight legs would seat two pairs on the same rug in the study. Stagger
-    // patrols independently of kitchen and lounge shifts, which carry cargo.
+    // Keep pairs on opposite grid parities, with solos half a step out of
+    // phase. Evenly spaced patrols otherwise sit on the very same seats.
     const teams=Math.min(6,Math.ceil(route.length/5.6));
-    const patrol=route.length===48?[0,11.2,28,39.3,16.6,44.7]:
-      Array.from({length:teams},(_,i)=>i*route.length/teams);
+    const patrol=Array.from({length:teams},(_,i)=>i*route.length/teams-[0,1.5,1][i%3]);
     for(let i=0;i<teams;i++){
       const pair=i%3!==1;
-      const jobs=i===3?rounds('club'):i===5?rounds('club-4'):null;
+      const jobs=i===3?rounds('den',['kitchen','tavern']):
+        i===5?rounds('gallery',['games','sports','lounge']):null;
       const workers=i===3?['goblin','bellkeeper','shaman','sapper','skeleton','archer']:
         ['skeleton','goblin','shaman','archer','sapper','bellkeeper'];
       const hands=jobs&&workers.filter(id=>kinds.includes(id));
@@ -48511,22 +48608,18 @@ aa..0346c44334
       // A walker disappears behind the spike case as they reach the arch.
       // Clip only the case silhouette. Its top edge follows the 2:1 glass.
       if(p.glass){
-        const u=p.x-p.glass.x,v=p.y-p.glass.y;
+        const {x:ox,y:oy,scale}=p.glass;
+        const u=320+(p.x-ox-320)/scale,v=291+(p.y-oy-291)/scale;
         if(u>108&&u<272&&v<293&&v>165){
-          g.save();g.translate(p.glass.x-round(p.x-x)+188,p.glass.y-round(p.y-y)+213);
+          g.save();g.translate(ox+320-132*scale-round(p.x-x),oy+291-78*scale-round(p.y-y));
+          g.scale(scale,scale);
           g.globalCompositeOperation='destination-out';g.fillStyle='#000';
           g.beginPath();g.moveTo(-34,0);g.lineTo(0,-17);g.lineTo(34,0);
           g.lineTo(34,80);g.lineTo(-34,80);g.closePath();g.fill();g.restore();
         }
       }
-      if(p.portal){
-        // Only the foreground jamb can cover a centred walker. At the back
-        // wall the silhouette is clipped by stone but visible in the opening.
-        const m=p.portal,stamp=ydOfficeDoor(m.front,m.side,m.front?'near':'mask');
-        g.save();g.globalCompositeOperation='destination-out';
-        g.drawImage(stamp,m.x-round(p.x-x)-104,m.y-round(p.y-y)-148);
-        g.restore();
-      }
+      if(p.wall)occlude(g,p.wall,p,clamp((p.back+15)/20));
+      if(p.jamb)occlude(g,p.jamb,p,1);
       if(!detail||!p.room)return;
       const mark=(a,b,w,v,k)=>{g.fillStyle=k;g.fillRect(round(a),round(b),w,v)};
       const head=y-h-6;
@@ -48557,6 +48650,13 @@ aa..0346c44334
         mark(a-11,y-6,23,7,'#835939');mark(a-10,y-7,21,6,'#edc586');
         mark(a-9,y-9,3,9,'#feebad');mark(a+3,y-6,4,4,'#9b3930');
       }
+    }
+    function occlude(g,m,p,alpha){
+      const stamp=ydOfficeDoor(m.front,m.side,m.front?'near':'mask');
+      g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=alpha;
+      g.translate(m.x-round(p.x-64),m.y-round(p.y-101));g.scale(m.scale,m.scale);
+      g.drawImage(stamp,-104,-148);
+      g.restore();
     }
     return function(t,camera,w,h) {
       if(!camera||!w||!h)return;
@@ -52609,11 +52709,60 @@ aa..0346c44334
     show();frame=requestAnimationFrame(track);
   }
 
-  // Changing the notice version publishes one message to existing players.
-  // It is independent of tutorial progress, the save and sharing preferences.
-  const ydNoticeVersion='1.35.7', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  // Keep the first-visit form separate from the per-release notes. Both
+  // markers are local, so a save imported from another device cannot dismiss
+  // this installation's notes or change its reporting preferences.
+  const ydNoticeVersion='1.35.8', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
+  function ydNews(card,enter,android){
+    let seen=false;
+    try{seen=localStorage.getItem(ydNewsKey)===ydNoticeVersion}catch(_){}
+    if(seen)return enter();
+    card.replaceChildren();card.dataset.page='news';card.scrollTop=0;
+    const box=el('section','yd-welcome yd-news'),head=el('header','yd-news-heading');
+    const title=el('h2','',L('Co nowego?','What’s new?'));
+    title.id='yd-news-title';
+    box.setAttribute('aria-labelledby',title.id);
+    head.append(el('div','yd-news-version',L('Wersja ','Version ')+ydNoticeVersion),title);
+    const list=el('ul','yd-news-list');
+    function row(icon,label,detail){
+      const item=el('li'),copy=el('div');
+      copy.append(el('strong','',label),el('p','',detail));
+      item.append(ydPixelIcon(icon),copy);list.append(item);
+    }
+    row('study',L('Różne rozmiary komnat','Rooms of all sizes'),
+      L('Twój gabinet jest teraz największy.',
+        'Your study is now the largest room.'));
+    row('eat',L('Kuchnia przy koszarach','Kitchen by the barracks'),
+      L('Gobliny mają już tylko krok do obiadu.',
+        'Goblins are just a step away from lunch.'));
+    row('roomArrow',L('Strzałki zgodne z mapą','Arrows follow the map'),
+      L('Każda strzałka wskazuje, po której stronie jest sąsiednia sala.',
+        'Each arrow points toward the next room.'));
+    if(android){
+      row('gear',L('Automatyczne aktualizacje','Automatic updates'),
+        L('Przy starcie gra pobiera nową wersję w tle. Zagrasz w nią przy kolejnym uruchomieniu.',
+          'The game downloads updates in the background at launch. Play the new version next time you start the app.'));
+      row('jobs',L('Raporty z rozgrywki','Playtest reports'),
+        L('Wysyłkę do twórcy włączysz lub wyłączysz w ustawieniach.',
+          'Turn reports to the creator on or off in Settings.'));
+    }
+    box.append(head,list);
+    const go=ydButton(box,'yd-news-go',L('Do biura','Enter office'),()=>{
+      if(!box.isConnected)return;
+      try{localStorage.setItem(ydNewsKey,ydNoticeVersion)}catch(_){}
+      enter();
+    },'yd-major');
+    go.prepend(ydPixelIcon('study'));
+    card.append(box);
+  }
   function ydWelcome(card,enter){
-    try{if(localStorage.getItem(ydNoticeKey)===ydNoticeVersion)return enter()}catch(_){}
+    const android=typeof ydAndroidReports!=='undefined'&&ydAndroidReports;
+    let previous='';
+    try{previous=localStorage.getItem(ydNoticeKey)}catch(_){}
+    // Android builds through 1.35.7 had no sharing switch. Show it once
+    // on upgrade, including when a nickname is already saved.
+    if(previous&&!(android&&/^1\.35\.[0-7]$/.test(previous)))return ydNews(card,enter,android);
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
     const box=el('section','yd-welcome'),art=el('canvas'),copy=el('div','welcome-copy');
     box.setAttribute('aria-labelledby','welcome-title');
@@ -52667,12 +52816,14 @@ aa..0346c44334
       cloud.title=link?L('Zarządzaj zapisem w chmurze','Manage your cloud save')
         :L('Wczytaj zapis lub utwórz nowy tag','Load a save or create a new tag');
     }
-    const go=ydButton(actions,'yd-welcome-go',L('Do biura','Enter office'),()=>{
+    let next=L('Dalej','Continue');
+    try{if(localStorage.getItem(ydNewsKey)===ydNoticeVersion)next=L('Do biura','Enter office')}catch(_){}
+    const go=ydButton(actions,'yd-welcome-go',next,()=>{
       if(!box.isConnected)return;
       nick.blur();
       const saved=nick.readOnly||nick.value===original||ydUpdateIdentity({nick:nick.value});
       if(saved)try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
-      enter();
+      ydNews(card,enter,android);
     },'yd-major');
     go.prepend(ydPixelIcon('study'));
     box.append(art,copy);card.append(box);
@@ -53424,6 +53575,7 @@ aa..0346c44334
     });
     // Other open copies must drop their active run before a pagehide save.
     try{localStorage.setItem(ydResetKey,String(Date.now()))}catch(_){}
+    if(typeof ydResetReportQueue==='function')await ydResetReportQueue();
     ydFinishReset();
   }
   function ydResetSettings(card){
@@ -53687,7 +53839,7 @@ aa..0346c44334
       ydEnterOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.7':'PREVIEW   /   1.35.7'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.8':'PREVIEW   /   1.35.8'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
@@ -53697,6 +53849,7 @@ aa..0346c44334
     if($('#yd-profile-window')?.open){$('#yd-profile-window').close();return true}
     if($('#yd-reset-cancel')){$('#yd-reset-cancel').click();return true}
     if($('#yd-welcome-go')){$('#yd-welcome-go').click();return true}
+    if($('#yd-news-go')){$('#yd-news-go').click();return true}
     if($('#of-cancel-refresh')){$('#of-cancel-refresh').click();return true}
     if($('#yd-archive-back')){$('#yd-archive-back').click();return true}
     if(ydLift){ydCancelLift();return true}
@@ -53783,7 +53936,7 @@ aa..0346c44334
   // Optional 1.34 preview module. Exclude with --no-archive.
   // This is a fixed list of published builds, never a user-supplied URL.
   const ydArchiveVersions=[
-    ['1.29 – 1.35','1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
+    ['1.29 – 1.35','1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
     ['1.20 – 1.28','1.28.2 1.28.1 1.28.0 1.27.8 1.27.7 1.27.6 1.27.5 1.27.4 1.27.3 1.27.2 1.27.1 1.27 1.26.1 1.26 1.25.1 1.25 1.24 1.23 1.22 1.21 1.20'],
     ['1.0 – 1.19','1.19 1.18 1.17.1 1.17 1.16.1 1.16 1.15.1 1.15 1.14 1.13.4 1.13.3 1.13.2 1.13.1 1.13 1.12.1 1.12 1.11.1 1.11 1.10 1.09.1 1.09 1.08 1.07 1.06 1.05 1.04 1.03 1.02 1.01 1.0'],
     ['v1 – v15','v15.2 v15.1 v15 v14.1 v14 v13 v12.1 v12 v11 v10 v9 v8 v7 v6.1 v6 v5.5 v5.4 v5.3 v5.2 v5.1a v5.1 v5 v4.4 v4.3 v4.2 v4.1 v4 v3 v2.2 v2.1 v2 v1']
@@ -53954,7 +54107,10 @@ aa..0346c44334
   // The local switch is independent of per-run report IDs. An explicit off
   // survives reload. Re-enabling starts a new epoch, never backfills past runs.
   const ydSharingKey='yatd-share-test-1';
-  const ydPublicTests=()=>location.hostname==='akrobacjum.github.io'&&location.protocol==='https:';
+  // Capture the build flag before loading a saved run replaces window.YD.
+  const ydAndroidReports=window.YD.androidReports===true&&!ydDemo&&
+    location.origin==='https://appassets.androidplatform.net'&&location.pathname==='/index.html';
+  const ydPublicTests=()=>ydAndroidReports||location.hostname==='akrobacjum.github.io'&&location.protocol==='https:';
   function sharingSession(){
     if(!ydPublicTests())return '';
     try{
@@ -53966,9 +54122,18 @@ aa..0346c44334
     }catch(_){return ''}
   }
   let pendingTest=Promise.resolve(), lastTransfer='';
+  const ydOutbox=ydAndroidReports?ydAndroidOutbox():null;
+  async function ydResetReportQueue(){
+    if(!ydOutbox)return;
+    // Rotate the epoch even when sharing stays on. A stale write that
+    // survives interrupted storage cleanup must never be sent on restart.
+    if(sharingSession())localStorage.removeItem(ydSharingKey);
+    await ydOutbox.clear();
+  }
   function ydSetSharing(on){
     if(!ydPublicTests() || !!sharingSession()===on)return;
     localStorage.setItem(ydSharingKey,on?crypto.randomUUID():'off');
+    if(!on)ydOutbox?.clear();
     if(!on && run){delete run.officeAtStart;delete run.reportConsent}
     ydClearTelemetry();lastTransfer='';
   }
@@ -53976,7 +54141,9 @@ aa..0346c44334
     if(!ydPublicTests())return;
     const desc=L('Autor otrzymuje na Dysk Google wyniki, zdarzenia, ekwipunek, układ lochu, stan biura, waluty, odkrycia, zlecenia, wybory i wydajność. Bez nicku i identyfikatora urządzenia. Wyłączenie zatrzymuje dalsze wysyłki. Ponowne włączenie dotyczy nowych gier.',
       'The author receives scores, events, equipment, dungeon layout, office progress, currencies, unlocks, contracts, choices and performance via Google Drive. No nickname or device ID. Turning off stops further transfers. Re-enabling applies to new runs.');
-    const toggle=btn('','',desc,()=>{
+    const queued=ydOutbox?L(' Po powrocie sieci gra ponowi wysyłkę. Wyłączenie usuwa oczekujące raporty.',
+      ' Pending reports retry when online. Turning off removes them.'):'';
+    const toggle=btn('','',desc+queued,()=>{
       try{
         ydSetSharing(!sharingSession());show();
       }catch(_){note.textContent=L('Nie udało się zmienić ustawienia.', 'Could not change setting.')}
@@ -53997,6 +54164,7 @@ aa..0346c44334
     // Keep the receiver's two existing collections. Attach a bounded
     // projection to the wave rather than storing it in every checkpoint.
     const r={...snapshot.run},docs=[];
+    if(ydOutbox)r.platform='android';
     let detail;
     try{detail=ydGameSnapshot(owner)}catch(_){r.telemetryMissing=true}
     if(detail){
@@ -54007,6 +54175,7 @@ aa..0346c44334
     }
     if(wave){
       const out={...wave,game:detail};
+      if(ydOutbox)out.platform='android';
       if(out.timeline&&docBytes(out)>245000){
         out.timeline={...out.timeline,smp:[],thinned:1};
         while(out.timeline.ev?.length>80&&docBytes(out)>245000){
@@ -54019,21 +54188,137 @@ aa..0346c44334
     docs.push(['runs',r.runId,r]);
     // Freeze the outgoing data before asynchronous requests, bypass hardware
     // and account fields and keep writes ordered even on quick quits.
-    const packets=JSON.stringify(docs,(k,v)=>['player','playerId','device','dev','reportConsent','sessions','settings','screen'].includes(k)?undefined:v);
+    const packets=JSON.stringify(docs,(k,v)=>['player','playerId','playerName','device','deviceId','dev','reportConsent','sessions','settings','screen','nick','nickname','identity','tag','cloudTag','token'].includes(k)?undefined:v);
+    if(ydOutbox)return ydOutbox.add(session,JSON.parse(packets));
     pendingTest=pendingTest.then(async()=>{
       if(session!==sharingSession())return;
-      const response=await fetch('./web_config.json',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(9000)});
-      if(!response.ok)throw Error('config unavailable');
-      const {url,token}=await response.json();
-      const host=new URL(url);
-      if(host.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(host.pathname)||!token)throw Error('invalid route');
-      for(const [c,id,d] of JSON.parse(packets)){
+      const config=await ydReportConfig(AbortSignal.timeout(9000));
+      for(const doc of JSON.parse(packets)){
         if(session!==sharingSession())return;
-        await fetch(url,{method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000),
-          headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({t:token,c,id,d})});
+        await ydPostReport(config,doc,AbortSignal.timeout(20000));
       }
-      lastTransfer=L('Przekazano raport bez potwierdzenia zapisu przez serwer.', 'Submitted without server confirmation.');
+      if(session===sharingSession())ydReportSubmitted();
     }).catch(()=>{lastTransfer=L('Błąd połączenia. Raport znajdziesz w Kronice.', 'Connection failed. Check Records for a local copy.')});
+  }
+  async function ydReportConfig(signal){
+    const path=ydAndroidReports?'https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json':'./web_config.json';
+    const response=await fetch(path,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});
+    if(!response.ok)throw Error('config unavailable');
+    const {url,token}=await response.json();
+    const host=new URL(url);
+    if(host.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(host.pathname)||!token)throw Error('invalid route');
+    return {url,token};
+  }
+  function ydPostReport({url,token},[c,id,d],signal){
+    return fetch(url,{method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',signal,
+      headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({t:token,c,id,d})});
+  }
+  function ydReportSubmitted(){
+    lastTransfer=L('Przekazano raport bez potwierdzenia zapisu przez serwer.', 'Submitted without server confirmation.');
+  }
+
+  // Only consented, redacted packets enter this Android outbox. The local
+  // record book and cloud save are never consulted for retries. Each change
+  // is persisted independently of the network so a slow request can't block
+  // a newer summary. Only the latest copy of each Drive document is retained.
+  function ydAndroidOutbox(){
+    const rows=new Map(), limit=2*1024*1024, backoff=15000;
+    let db,order=0,bytes=0,busy=false,active,retry,delay=backoff;
+    const ready=new Promise((resolve,reject)=>{
+      const open=indexedDB.open('yatd-android-reports',1);
+      open.onupgradeneeded=()=>open.result.createObjectStore('pending');
+      open.onerror=()=>reject(open.error);
+      open.onsuccess=()=>{
+        db=open.result;
+        const get=db.transaction('pending').objectStore('pending').getAll();
+        get.onerror=()=>reject(get.error);
+        get.onsuccess=()=>resolve(get.result);
+      };
+    }).then(saved=>{
+      if(!saved.length)return;
+      const session=sharingSession(),stale=[];
+      for(const row of saved.sort((a,b)=>a.order-b.order)){
+        if(!session||session!==row.session){stale.push(row.key);continue}
+        rows.set(row.key,row);order=row.order;bytes+=row.bytes;
+      }
+      if(stale.length)persist(stale);
+    }).catch(()=>{db=null}); // Storage unavailable: in-memory retries only.
+
+    function persist(keys){
+      if(!db)return;
+      try{
+        const tx=db.transaction('pending','readwrite'), store=tx.objectStore('pending');
+        if(!keys)store.clear();
+        else for(const key of keys)rows.has(key)?store.put(rows.get(key),key):store.delete(key);
+        return new Promise(resolve=>{tx.oncomplete=tx.onabort=resolve});
+      }catch(_){}
+    }
+    function remove(key){
+      const row=rows.get(key);
+      if(row){bytes-=row.bytes;rows.delete(key)}
+    }
+    async function add(session,docs){
+      await ready;
+      if(session!==sharingSession())return;
+      const changed=new Set();
+      for(const doc of docs){
+        const key=doc[0]+'_'+doc[1];
+        remove(key);
+        const row={key,doc,session,order:++order,bytes:docBytes(doc)};
+        rows.set(key,row);bytes+=row.bytes;changed.add(key);
+      }
+      while(rows.size>48||bytes>limit){
+        const first=rows.keys().next().value;
+        remove(first);changed.add(first);
+      }
+      await persist(changed);
+      flush();
+    }
+    async function clear(){
+      clearTimeout(retry);delay=backoff;active?.abort();
+      await ready;
+      rows.clear();bytes=0;
+      await persist();
+    }
+    async function request(ms,send){
+      active=new AbortController();
+      const timer=setTimeout(()=>active.abort(),ms);
+      try{return await send(active.signal)}
+      finally{clearTimeout(timer);active=null}
+    }
+    async function flush(){
+      await ready;
+      if(busy||!rows.size||document.hidden||navigator.onLine===false)return;
+      const session=sharingSession();
+      if(!session)return;
+      clearTimeout(retry);busy=true;
+      try{
+        const config=await request(9000,ydReportConfig);
+        while(rows.size&&session===sharingSession()&&!document.hidden){
+          const row=rows.values().next().value;
+          if(row.session!==session)break;
+          await request(20000,signal=>ydPostReport(config,row.doc,signal));
+          // A newer wave may have replaced this run while the POST was in flight.
+          if(rows.get(row.key)===row){
+            remove(row.key);await persist([row.key]);
+          }
+          if(session===sharingSession())ydReportSubmitted();
+          delay=backoff;
+        }
+      }catch(_){
+        if(session===sharingSession()){
+          lastTransfer=L('Brak połączenia. Gra ponowi wysyłkę.', 'Connection failed. The game will retry.');
+          retry=setTimeout(flush,delay);delay=Math.min(300000,delay*2);
+        }
+      }finally{
+        busy=false;
+        if(rows.size&&session!==sharingSession())flush();
+      }
+    }
+    window.addEventListener('online',flush);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
+    flush();
+    return {add,clear};
   }
 
   // An example dungeon sits behind the start screen so the page is never empty.
