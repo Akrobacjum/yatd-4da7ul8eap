@@ -11,9 +11,9 @@
 #yd-profile canvas,#yd-profile-window canvas{display:block;image-rendering:pixelated;aspect-ratio:1;width:100%;height:auto}
 #yd-profile canvas{width:42px;flex:none}
 .profile-id{display:grid;min-width:0;width:clamp(120px,13vw,174px);gap:4px}
-.profile-name{display:flex;min-width:0;white-space:nowrap;direction:ltr}
-.profile-stem{overflow:hidden;text-overflow:ellipsis}
-.profile-suffix{flex:none;color:#a6e8df}
+.profile-name{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;direction:ltr;line-height:1}
+.profile-stem{unicode-bidi:isolate}
+.profile-suffix{display:inline-block;white-space:nowrap;color:#a6e8df}
 .profile-name.profile-long{font-size:.87em}
 .profile-line,.profile-track,.profile-choice{display:flex;align-items:center;gap:7px;justify-content:space-between}
 .profile-level{font:700 14px/1 var(--font-body);color:#e2c499;white-space:nowrap}
@@ -227,4 +227,24 @@
 #card .rf-ess:has(.profile-xp) b{font-size:calc(.87 * var(--num))}
 @media(prefers-reduced-motion:no-preference){
  .profile-portrait canvas{animation:rise .19s ease-out both}
+}
+/* Keep the generated number readable while editing the nickname. */
+.profile-tag-entry{display:flex;align-items:center;min-width:0;flex:1;background:#0b0c14;direction:ltr}
+.profile-tag-entry input{min-width:0;flex:1}
+.profile-digits{color:#a6e8df;white-space:nowrap;letter-spacing:.015em;font:700 1em var(--font-body);padding:0 8px 0 2px}
+.profile-details .profile-tag-entry{border:1px solid #876845}
+.profile-details .profile-tag-entry #yd-profile-nick{border:0;padding-inline:6px 2px}
+#yd-cloud-window .profile-tag-entry input{width:0}
+#yd-cloud-window .profile-tag-entry{border:1px solid #876845}
+#card #yd-profile .profile-name{font-variant-numeric:tabular-nums}
+#card #yd-profile .profile-stem{min-width:0}
+#card #yd-profile .profile-suffix{margin-inline-start:1px}
+#card #yd-profile .profile-id{width:clamp(132px,16vw,198px)}
+@media(max-width:860px){
+ #card #yd-profile .profile-id{width:clamp(111px,28vw,142px)}
+ #card .profile-name.profile-long{font-size:clamp(13px,3.8vw,15px)}
+}
+@media(max-width:375px){
+ #card #yd-profile .profile-id{width:clamp(97px,29vw,107px)}
+ #card #yd-profile .profile-name.profile-long{font-size:13px}
 }

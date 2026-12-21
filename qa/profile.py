@@ -34,7 +34,9 @@ def test():
                 assert not bad,(w,lang,bad)
             tap('yd-start');tap('yd-welcome-go');tap('yd-news-go')
             if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
-            assert p.inner_text('.profile-name')=='Overlord'
+            suffix=p.locator('.profile-suffix').text_content()
+            assert len(suffix)==5 and suffix[0]=='#' and suffix[1:].isdigit()
+            assert p.locator('.profile-name').text_content()=='Overlord'+suffix
             assert p.inner_text('.profile-level').endswith(' '+str(level))
             tap('yd-profile');fits()
             assert p.locator('#yd-profile-cloud').get_attribute('aria-haspopup')=='dialog'
@@ -67,7 +69,7 @@ def test():
             if lang=='pl':p.keyboard.press('Escape')
             else:assert p.evaluate('window.yatdBack()')
             close()
-            assert p.inner_text('.profile-name')=='Overlord'
+            assert p.locator('.profile-name').text_content()=='Overlord'+suffix
             tap('yd-profile')
             assert p.locator('#yd-avatar-0').get_attribute('aria-pressed')=='true'
             assert not p.input_value('#yd-profile-nick')
@@ -79,7 +81,7 @@ def test():
             tap('yd-profile-save');close()
             assert owner()['identity']=={'nick':'Żmij <🦇>','avatar':n+8,'frame':n-1},owner()['identity']
             p.reload();tap('yd-start')
-            assert p.inner_text('.profile-name')=='Żmij <🦇>'
+            assert p.locator('.profile-name').text_content()=='Żmij <🦇>'+suffix
             tap('yd-profile')
             assert p.locator('#yd-frame-'+str(n-1)).get_attribute('aria-pressed')=='true'
             assert p.locator('#yd-avatar-'+str(n+8)).get_attribute('aria-pressed')=='true'

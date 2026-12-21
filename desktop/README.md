@@ -8,20 +8,24 @@ Rozpakuj cały ZIP i otwórz `YATD.exe`. Wersja testowa wymaga Windows 10 lub 11
 
 Dane należą do lokalnego użytkownika Windows. Pełna wersja używa `%LOCALAPPDATA%\\Akrobacjum\\YATD\\WebView2`, a demo korzysta z osobnego katalogu `%LOCALAPPDATA%\\Akrobacjum\\YATD-Demo\\WebView2`. Wersje testowe są niepodpisane. Nie ma w nich obsługi płatności ani logowania do Steam.
 
-Domyślnie gra zapisuje postęp lokalnie. W pełnej wersji można włączyć chmurę. Każdy, kto zna identyfikator `Nick#1234`, może wczytać i zmienić ten zapis. W prototypie zachowaj swój identyfikator dla siebie. Połączenia gry są ograniczone do usługi zapisu. Program nie wysyła raportów z rozgrywki.
+Postęp jest zapisywany lokalnie. W pełnej wersji można też włączyć chmurę. Każdy, kto zna identyfikator `Nick#1234`, może wczytać i zmienić ten zapis. W prototypie zachowaj swój identyfikator dla siebie.
+
+W testowej wersji Windows raporty z rozgrywki są domyślnie wyłączone. Aby przekazywać je twórcy na Dysk Google, włącz „Raporty dla twórcy” na powitaniu lub „Udostępnianie raportów testowych” w ustawieniach. To osobny wybór, niezależny od zapisu w chmurze. Przy włączonych raportach po pierwszej rozgrywce możesz również przesłać odpowiedzi na pytania w ankiecie. Po wyłączeniu udostępniania gra usuwa kolejkę oczekujących raportów.
+
+Pełna wersja korzysta z usługi zapisu oraz, po włączeniu raportów, z pliku `web_config.json` na GitHub Pages i odbiornika Google Apps Script. Okno gry blokuje nawigację do zewnętrznych stron. Demo działa bez dostępu do sieci.
 
 ## Budowanie
 
 Wykonaj polecenia w katalogu z głównym skryptem `build.py`. Potrzebny jest Python 3.12 lub nowszy. Pierwsze budowanie pobiera pakiety Microsoft z NuGet i sprawdza ich sumy SHA-256. Na Linux x64 skrypt pobiera również lokalny runtime kompilatora. Windows używa kompilatora z pakietu dla .NET Framework. Do osadzenia ikony w pliku EXE służy opcjonalny ImageMagick.
 
 ```sh
-python build.py
+python build.py --desktop --pack-archive
 python desktop/build.py
 python build.py --demo
 python desktop/build.py --page demo.html --out desktop/build/YATD-Demo
 ```
 
-Powstaną dwa niezależne archiwa, `desktop/build/YATD-Windows.zip` i `desktop/build/YATD-Demo.zip`. Flaga kompilatora `DEMO` wynika z nazwy wejściowej `demo.html`. Przy aktualizacji zachowaj tę nazwę, aby profil dema pozostał osobny. Ograniczenia zawartości wynikają z właściwego pliku HTML.
+Powstaną dwa niezależne archiwa, `desktop/build/YATD-Windows.zip` i `desktop/build/YATD-Demo.zip`. Domyślnym wejściem jest `desktop.html`. Tylko wariant z obsługą raportów dla Windows włącza w aplikacji flagę `DESKTOP_REPORTS`. Flaga kompilatora `DEMO` wynika z nazwy wejściowej `demo.html`. Przy aktualizacji zachowaj tę nazwę, aby profil dema pozostał osobny.
 
 ## Kontrola przed wydaniem
 

@@ -966,7 +966,8 @@
       if (ts && ts.topTex && dt >= 10) { ctx.save(); tileMap(x, y, h, null); ctx.drawImage(kindTopTex(KIDS[K.top[i] - 1]), 0, 0, 1, 1); ctx.restore(); }
       if (ts && dt>=12) {
         ctx.save();tileMap(x,y,h,null);
-        ctx.globalAlpha=.6;ctx.drawImage(ydStone('cap',tileHash(x,y)),0,0,1,1);ctx.restore();
+        const stone=ydCavePalette[KIDS[K.top[i]-1]];
+        ctx.globalAlpha=stone?.88:.6;ctx.drawImage(ydRockCap(stone,tileHash(x,y)),0,0,1,1);ctx.restore();
       }
       if (ts && ts.topSolid && dt >= 10 && tileHash(x+4,y+12)%3) ts.topSolid(x, y, h, T);   // 1.27.5 (round 3)
       ctx.strokeStyle = 'rgba(205,210,225,0.16)'; ctx.lineWidth = 1; ctx.beginPath();
@@ -2491,7 +2492,7 @@
     if (T < 14) return;
     fl.rooms.forEach(R => {
       if (R.kind !== 'room' || (!R.rt && !R.rk)) return;
-      const p = W2S(R.x0 + 0.15, R.y1 + 0.85, 0), fs = Math.max(9, T * 0.22), font = numFont(fs, true);
+      const p = W2S((R.left?.[0]??R.x0) + 0.15, (R.left?.[1]??R.y1) + 0.85, 0), fs = Math.max(9, T * 0.22), font = numFont(fs, true);
       let dy = 0;
       if (R.rt) { const I = RT_INFO[R.rt]; signText(I.glyph + ' ' + I.name, p[0], p[1], font, I.color, 'left', 'bottom'); dy = fs * 1.15; }
       if (R.rk) { const K = KIND_INFO[R.rk]; signText(K.glyph + ' ' + K.name, p[0], p[1] - dy, font, K.color, 'left', 'bottom'); }   // 1.15: the komnata above the effect
@@ -2588,7 +2589,7 @@
   const kH = (x, y, s) => (tileHash(x * 31 + s * 7 + 3, y * 17 + s * 13 + 5) % 10007) / 10007;   // 0..1, fixed per tile and salt
   const hexA = (hex, a) => 'rgba(' + parseInt(hex.slice(1, 3), 16) + ',' + parseInt(hex.slice(3, 5), 16) + ',' + parseInt(hex.slice(5, 7), 16) + ',' + a + ')';
   const kindRooms = () => fl.rooms.filter(R => R.kind === 'room' && R.rk);
-  const edgeTile = (R, tx, ty) => tx === R.x0 || tx === R.x1 || ty === R.y0 || ty === R.y1;
+  const edgeTile = (R, tx, ty) => tx === R.x0 || tx === R.x1 || ty === R.y0 || ty === R.y1 || (R.form && DIRS.some(([dx,dy])=>roomOf(tx+dx,ty+dy)!==R.id));
   const roomMid = R => [(R.x0 + R.x1 + 1) / 2, (R.y0 + R.y1 + 1) / 2];
   function blob(c, cx, cy, r, n, seed, fill) {   // an uneven splash: a few circles around a point
     c.fillStyle = fill; c.beginPath();
@@ -2810,12 +2811,13 @@
   // changes by a step), at the screen's resolution: a phone draws one picture a frame instead of hundreds of strokes
   const KFC = new Map();
   function kindFloorCache(R, T) {
-    const s = Math.max(4, Math.round(T * DPR / 3) * 3), W = R.x1 - R.x0 + 1, H = R.y1 - R.y0 + 1, key = R.rk + '|' + s + '|' + R.x0 + ',' + R.y0 + ',' + W + ',' + H;
+    const s = Math.max(4, Math.round(T * DPR / 3) * 3), W = R.x1 - R.x0 + 1, H = R.y1 - R.y0 + 1, key = R.rk + '|' + s + '|' + rfxBox(R);
     let e = KFC.get(R.key);
     if (e && e.key === key) return e.c;
     if (KFC.size > 80) KFC.clear();
     const c = (e && e.c) || document.createElement('canvas'); c.width = W * s; c.height = H * s;
     const g = c.getContext('2d'); g.translate(-R.x0 * s, -R.y0 * s);
+    if(R.form) { g.scale(s,s); g.clip(rfxTilePath(R)); g.scale(1/s,1/s); }
     KIND_FLOOR[R.rk](g, R, s);
     KFC.set(R.key, { key, c }); return c;
   }
@@ -2827,7 +2829,7 @@
       const x = R.x0 * T, y = R.y0 * T, w = (R.x1 - R.x0 + 1) * T, h = (R.y1 - R.y0 + 1) * T;
       ctx.drawImage(kindFloorCache(R, T), x, y, w, h);
       const lv = KIND_LIVE[R.rk]; if (!lv || detT(T) < 9) return;   // 1.28.0: detT (the moving part only; the still floor stays)
-      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.save(); ctx.scale(T,T); ctx.clip(rfxTilePath(R)); ctx.scale(1/T,1/T);
       lv(ctx, R, T, t);
       ctx.restore();
     });
@@ -3055,7 +3057,7 @@
   })();
   const KPROP = new Map();
   function kindProps(R) {
-    const k = R.rk + '|' + R.x0 + ',' + R.y0 + ',' + R.x1 + ',' + R.y1; let e = KPROP.get(R.key);
+    const k = R.rk + '|' + rfxBox(R); let e = KPROP.get(R.key);
     if (e && e.key === k) return e.list;
     const raw = []; if (PROP_PLAN[R.rk]) PROP_PLAN[R.rk](R, raw);
     const list = raw.map(([t, x, y, s, v, h]) => ({ t, x, y, s, v, h, seed: (x * 7.3 + y * 3.1) % 10 }));
@@ -3323,7 +3325,7 @@
   };
   const KCL = new Map(), KCS = new Map();
   function kindClutter(R) {
-    const k = R.rk + '|' + R.x0 + ',' + R.y0 + ',' + R.x1 + ',' + R.y1; let e = KCL.get(R.key);
+    const k = R.rk + '|' + rfxBox(R); let e = KCL.get(R.key);
     if (e && e.key === k) return e.list;
     const raw = []; if (CLUTTER_PLAN[R.rk]) CLUTTER_PLAN[R.rk](R, raw);
     const list = raw.map(([t, x, y, v]) => ({ t, x, y, v, s: 1, h: 0.15, seed: 0 }));
@@ -3767,7 +3769,8 @@
     fl.rooms.forEach(R => {
       if (R.kind !== 'room' || !R.rt || !roomSeen(R, T)) return;   // 1.15: only what is on screen
       const x = R.x0 * T, y = R.y0 * T, w = (R.x1 - R.x0 + 1) * T, h = (R.y1 - R.y0 + 1) * T;
-      if (T < 6 || !RFX_FLOOR[R.rt]) { ctx.fillStyle = RT_TINT[R.rt] || 'rgba(0,0,0,0)'; ctx.fillRect(x, y, w, h); return; }
+      if (T < 6 || !RFX_FLOOR[R.rt]) { ctx.fillStyle = RT_TINT[R.rt] || 'rgba(0,0,0,0)'; ctx.save(); ctx.scale(T,T); ctx.fill(rfxTilePath(R)); ctx.restore(); return; }
+      if(R.form) { ctx.save(); ctx.scale(T,T); ctx.clip(rfxTilePath(R)); ctx.scale(1/T,1/T); }
       ctx.drawImage(rfxFloorCache(R, T), x, y, w, h);
       rfxSolid(R, T, t);   // 1.27.5: the small things lying on it, solid; the gears' pits (p7c_art.js)
       rfxLive(R, T, t);
@@ -3780,6 +3783,7 @@
         });
         ctx.restore();
       }
+      if(R.form) ctx.restore();
     });
   }
   // 1.24 (B, P1-4: testers did not see fear at all): each hero's fear as a violet bar under his HP, a notch at its end (the way out),
@@ -3807,7 +3811,7 @@
     const loads = fl.phase === 'build' ? roomLoads() : null, font = numFont(Math.max(10, T * 0.24), true);
     fl.rooms.forEach(r => {
       if (r.kind !== 'room') return;
-      const m = depthMult(r.id), p = W2S(r.x1 + 0.85, r.y1 + 0.85, 0);
+      const m = depthMult(r.id), p = W2S((r.front?.[0]??r.x1) + 0.85, (r.front?.[1]??r.y1) + 0.85, 0);
       let t = '×' + dec(m.toFixed(1)), col = isEdgeRoom(r.id) ? 'rgba(255,170,140,0.95)' : 'rgba(255,214,170,0.85)';
       if (loads) { const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = loads[r.id] >= cap; t += '  ' + (cap <= 6 ? '●'.repeat(n) + '○'.repeat(cap - n) : n + '/' + cap); if (full) col = '#ff9a9a'; }   // 1.27: free places as dots
       signText(t, p[0], p[1], font, col, 'right', 'bottom');
@@ -3832,7 +3836,7 @@
     if (s === 'door') { const dd = fl.doors.get(key(x, y)); return dd ? (dd.b >= 0 ? dd.b : dd.a) : -1; }
     return roomOf(x, y);
   }
-  const roomCap = R => (R.kind === 'hall' ? 1 : 2 + (R.tiles.length >= 20 ? 1 : 0)) + (R.lvl || 0) + (mods && mods.heartRoom && fl && R.id === fl.heart.room ? mods.heartRoom : 0);   // 1.26 Komora serca
+  const roomCap = R => (R.kind === 'hall' ? 1 : 2 + ((R.plotArea || R.tiles.length) >= 20 ? 1 : 0)) + (R.lvl || 0) + (mods && mods.heartRoom && fl && R.id === fl.heart.room ? mods.heartRoom : 0);   // 1.26 Komora serca
   // A crate: only on a room floor, never next to a door or the heart, and the room must stay one connected space.
   function crateOk(x, y) {
     if (fl.phase !== 'build' || slotOf(x, y) !== 'floor' || fl.items.has(key(x, y))) return false;

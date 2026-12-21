@@ -116,7 +116,7 @@
   function ydLivingFloor(T){
     const R=fl.rooms[fl.heart?.room];if(!R||!roomSeen(R,T))return;
     const a=ydVeins(R);
-    ctx.save();ctx.scale(T,T);ctx.translate(R.x0,R.y0);
+    ctx.save();ctx.scale(T,T);if(R.form)ctx.clip(rfxTilePath(R));ctx.translate(R.x0,R.y0);
     ctx.drawImage(a.c,0,0,a.W,a.H);
     if(!ydHeartAway() && !ydDefeated() && detT(T)>13){
       ctx.beginPath();ctx.rect(0,0,a.W,a.H);ctx.clip();

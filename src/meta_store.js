@@ -581,43 +581,59 @@
     }
     if (!hadBonus && ydWeekReady(p)) run.ydReadyQuests.push(L('Komplet tygodniowy','Weekly set'));
   }
-  // Resolve a single office click against the latest ledger. Pairing id
-  // with period lets an old and a current copy of one job coexist.
   function ydClaimQuest(period,id) {
-    const demo = !!window.YD.demo, p = ydAlbumOwner(demo);
-    if (ydRotateBoards(p)) ydSaveProfile(p,demo);
-    const kind = YD_PERIODS.find(k => ydPeriod(k,p[k].day,p[k].round) === period);
-    let q;
-    const next = {...p};
-    if (period === 'quests') {
-      q = ydQuests(p,demo).find(t => t.id === id);
-      if (q?.ready) next.claimed = [...p.claimed,id];
-    } else if (kind === 'weekly' && id === 'ruby') {
-      q = {ready:ydWeekReady(p),reward:0,ruby:true};
-      next.bonusDay = p.weekly.day;
-    } else if (kind) {
-      q = ydBoard(p,kind).quests.find(t => t.id === id);
-      next[kind] = {...p[kind], slots:p[kind].slots.map(t => t.id === id ? {...t,done:true} : t)};
-    } else {
-      const i = p.pending.findIndex(t => t.id === id && ydPeriod(t.kind,t.day,t.round) === period);
-      if (i >= 0) q = ydPendingQuest(p.pending[i]);
-      next.pending = p.pending.filter((_,index) => index !== i);
+    return ydClaimRewards({period,id});
+  }
+  function ydClaimAll(){
+    return ydClaimRewards(null);
+  }
+  // Resolve against the latest profile, not a filtered or paginated screen.
+  // Refreshes can repeat an ID. The period distinguishes each earned copy.
+  function ydClaimRewards(only) {
+    const demo=!!window.YD.demo,p=ydAlbumOwner(demo);
+    // Rotation may move expired jobs into pending. Stage that move too,
+    // so a failed write leaves both the previous boards and balances intact.
+    const next={...p,pending:p.pending.slice()};
+    ydRotateBoards(next);
+    let coins=0,rubies=0,count=0;
+    const events=new Map();
+    function take(q){
+      if(!q.ready || (only && (q.id!==only.id || q.period!==only.period)))return false;
+      const board=q.kind||'quests',method=q.ruby?'rubies':'coins',key=board+'/'+method;
+      const value=q.ruby?1:q.reward;
+      if(q.ruby)rubies+=value;else coins+=value;
+      count++;
+      // A large collection should not displace the whole activity log.
+      if(!events.has(key))events.set(key,{board,method,reward:0,count:0});
+      const event=events.get(key);
+      event.reward+=value;event.count++;
+      if(only)event.id=q.id;
+      return true;
     }
-    const coins = q?.reward || 0, rubies = q?.ruby ? 1 : 0;
-    if (!q?.ready || !Number.isSafeInteger(p.coins + coins) || !Number.isSafeInteger(p.earnedRubies + rubies)) {
+    if(!only||only.period==='quests'){
+      const ids=ydQuests(next,demo).filter(take).map(q=>q.id);
+      if(ids.length)next.claimed=p.claimed.concat(ids);
+    }
+    for(const kind of YD_PERIODS){
+      const board=ydBoard(next,kind);
+      if(only&&only.period!==board.period)continue;
+      if(kind==='weekly'&&take({kind,id:'ruby',period:board.period,ruby:true,ready:ydWeekReady(next)}))
+        next.bonusDay=next.weekly.day;
+      const slots=next[kind].slots.map((slot,i)=>take(board.quests[i])?{...slot,done:true}:slot);
+      next[kind]={...next[kind],slots};
+    }
+    next.pending=next.pending.filter(row=>!take(ydPendingQuest(row)));
+    if (!count || !Number.isSafeInteger(p.coins + coins) || !Number.isSafeInteger(p.earnedRubies + rubies)) {
       return {ok:false,reason:L('Brak nagrody do odbioru.','No reward to claim.'),coins:0,rubies:0};
     }
-    // Both changes must reach local storage together. Leave the live
-    // profile untouched when the device runs out of space mid-claim.
-    next.coins += coins;
-    next.earnedRubies += rubies;
+    next.coins+=coins;next.earnedRubies+=rubies;
     ydSaveProfile(next,demo);
     if (!next.persistent) return {ok:false,coins:0,rubies:0,
-      reason:L('Nie udało się zapisać. Nagroda nadal czeka.', 'Could not save. Your reward is still available.')};
+      reason:L('Nie udało się zapisać. Nagrody nadal czekają.', 'Could not save. Your rewards are still available.')};
     Object.assign(p,next);
     ydProfileSource.set(p,ydProfileSource.get(next));
-    ydObserve('claim',{board:kind || q.kind || 'quests',id,method:rubies?'rubies':'coins',reward:coins || rubies});
-    return {ok:true,reason:'',coins,rubies};
+    for(const event of events.values())ydObserve('claim',event);
+    return {ok:true,reason:'',coins,rubies,count};
   }
   let ydRerollBusy = false;
   function ydRefreshOptions() {

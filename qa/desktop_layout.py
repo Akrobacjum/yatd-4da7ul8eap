@@ -1,0 +1,117 @@
+"""Desktop browser and Windows layout checks using local builds and disposable storage."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+WIDE = [(1366, 768), (2560, 1080), (1920, 1080), (960, 600), (1280, 720)]
+WINDOWS = [(800, 540), (590, 760), (1024, 1280)]
+CHECK = """selectors => {
+    const issues = [];
+    for (const selector of selectors) {
+        const el = document.querySelector(selector);
+        if (!el) {issues.push('missing '+selector); continue}
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        if (!r.width || !r.height || r.top < -1 || r.left < -1 || r.right > innerWidth+1 ||
+            r.bottom > innerHeight+1 || !el.contains(hit))
+            issues.push([selector,r.toJSON(),hit?.id]);
+    }
+    return issues;
+}"""
+
+
+def exercise(browser, desktop):
+    name = 'desktop' if desktop else 'web'
+    page = browser.new_page(viewport=dict(width=1366, height=768), locale='en' if desktop else 'pl',
+                            reduced_motion='reduce', service_workers='block', offline=True)
+    page.set_default_timeout(10000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    if desktop:
+        page.add_init_script('window.YATD_DESKTOP=true')
+    page.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
+    url = 'https://yatd.example/index.html' if desktop else 'https://akrobacjum.github.io/yatd-4da7ul8eap/'
+    page.route('**/*', lambda r: r.fulfill(path=ROOT/(name+'.html'),content_type='text/html; charset=utf-8')
+               if r.request.url == url else r.abort())
+    page.goto(url)
+    page.wait_for_selector('#yd-start:enabled')
+
+    def check(size, *selectors):
+        w,h = size
+        page.set_viewport_size(dict(width=w, height=h))
+        page.evaluate("() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(()=>ok())))")
+        issues = page.evaluate(CHECK, selectors)
+        assert not issues, (name,size,issues)
+        assert not errors, (name,size,errors)
+
+    def click(*ids):
+        for id in ids:
+            page.locator('#'+id).click()
+
+    def rect(selector):
+        return page.locator(selector).bounding_box()
+
+    for size in WIDE:
+        check(size, '#yd-start', '#yd-title-music')
+        assert rect('#yd-title-music')['y'] >= rect('#yd-start')['y'] + rect('#yd-start')['height']
+    click('yd-start','yd-welcome-go','yd-news-go','yd-skip-intro')
+    for size in WINDOWS + WIDE:
+        check(size, '#of-study','#yd-contracts','#yd-store','#yd-pass','#yd-book','#yd-settings')
+        assert rect('.of-scene')['width'] >= size[0] * .95
+        if size in WIDE:
+            assert abs(rect('#yd-settings')['y'] - rect('#yd-contracts')['y']) < 1
+
+    click('of-study')
+    for size in WIDE:
+        check(size, '#yd-setup','#start-continue','#start-tut','#yd-back')
+        panel = rect('.of-panel')
+        assert abs(panel['x'] - rect('#yd-back')['x']) < 1
+        assert rect('.of-scene')['width'] + panel['width'] >= size[0] * .93
+
+    click('yd-setup','yd-classic')
+    check((1366,768),'#yd-begin','#yd-auto','#yd-classic','#yd-back')
+    assert abs(rect('#yd-begin')['y'] - rect('#yd-back')['y']) < 1
+    click('yd-begin')
+    for size in WINDOWS + WIDE + [(2560,1440)]:
+        check(size,'#tray-toggle','#tab-traps','#tab-deck','#item-spikes','#btn-settings','#btn-action')
+        for selector in ('#app','#cv'):
+            b = rect(selector)
+            assert abs(b['width']-size[0]) < 1 and abs(b['height']-size[1]) < 1, (size,selector,b)
+        assert page.evaluate('() => Math.abs(cv.width / cv.height - innerWidth / innerHeight) < .01')
+        if size in WIDE or size[0] == 2560:
+            assert rect('#tab-deck')['y'] > rect('#tab-traps')['y']
+            assert page.evaluate("""() => {
+                const g=window.__yatd, r=document.querySelector('#stage').getBoundingClientRect();
+                return [g.fl.ent,g.fl.heart].every(p => {
+                    const [x,y]=g.w2s(p.x+.5,p.y+.5);
+                    return x>r.left && x<r.right && y>r.top && y<r.bottom
+                });
+            }"""), size
+    # Simulate the visible rows of a late-game catalogue without changing the save.
+    assert page.evaluate("""() => {
+        const nodes=[...document.querySelectorAll('#tray>.item.art')].slice(0,6);
+        for (const n of nodes)n.hidden=false;
+        const ok=nodes.length===6 && nodes[3].getBoundingClientRect().top > nodes[0].getBoundingClientRect().bottom;
+        window.__yatd.pickTab('traps');
+        return ok;
+    }""")
+    page.evaluate('window.__yatd.startWave()')
+    check((1920,1080),'#tray-toggle','#btn-settings')
+    assert rect('#stage')['width'] >= 1880
+    assert rect('#cv')['width'] == 1920
+    print(name,'office, controls, map and raid OK')
+    page.close()
+
+
+def test():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
+        exercise(browser, True)
+        if (ROOT / 'web.html').exists():
+            exercise(browser, False)
+        browser.close()
+
+
+if __name__ == '__main__':
+    test()

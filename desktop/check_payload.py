@@ -7,6 +7,9 @@ from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
 
 HOME = 'https://yatd.example/index.html'
+CONFIG = 'https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json'
+SCRIPT = 'https://script.google.com/macros/s/'
+RESPONSE = 'https://script.googleusercontent.com'
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -21,14 +24,20 @@ def main():
         for dll in ('Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll'):
             assert z.read(root+dll)[:2] == b'MZ'
         html = z.read(page_name)
-        assert b'script.google.com/macros/' not in html and b'const ydSharingKey=' not in html
-        target = re.search(rb'connect-src ([^;]+);', html[:2048]).group(1).decode('ascii')
+        reports = b'window.YD.desktopReports=true;' in html
+        assert reports == (b'const ydSharingKey=' in html)
+        assert reports == (CONFIG.encode('utf-16le') in exe)
+        assert reports == ((RESPONSE + '/macros/echo?').encode('utf-16le') in exe)
+        assert b'window.YD.androidReports=true;' not in html
+        targets = re.search(rb'connect-src ([^;]+);', html[:2048]).group(1).decode('ascii').split()
         demo = 'YATD-Demo'.encode('utf-16le') in exe
         if demo:
-            assert target == "'none'"
+            assert not reports and targets == ["'none'"]
+            assert '/sync/v1'.encode('utf-16le') not in exe
         else:
-            assert re.fullmatch(r'https://[a-zA-Z0-9.-]+/sync/v1', target)
-            assert target.encode('utf-16le') in exe
+            assert re.fullmatch(r'https://[a-zA-Z0-9.-]+/sync/v1', targets[0])
+            assert targets[0].encode('utf-16le') in exe
+            assert set(targets[1:]) == ({CONFIG, SCRIPT, RESPONSE} if reports else set())
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
         for lang, size in [('pl-PL',(1366,768)), ('en-US',(1920,1080))]:
@@ -50,7 +59,11 @@ def main():
             page.locator('#yd-start').click(timeout=5000)
             if page.locator('#yd-welcome-go').is_visible():
                 assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
-                assert not page.locator('#yd-welcome-share').count()
+                switch = page.locator('#yd-welcome-share')
+                if reports:
+                    assert switch.is_visible() and switch.get_attribute('aria-checked') == 'false'
+                else:
+                    assert not switch.count()
                 page.locator('#yd-welcome-go').click(timeout=5000)
                 page.locator('#yd-news-go').click(timeout=5000)
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()

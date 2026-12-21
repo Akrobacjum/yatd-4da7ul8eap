@@ -223,12 +223,13 @@
       ydEnterOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.8':'PREVIEW   /   1.35.8'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.9':'PREVIEW   /   1.35.9'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
   }
   window.yatdBack=()=>{
+    if($('#yd-survey')?.open){$('#survey-skip')?.click();return true}
     if($('#yd-cloud-window')?.open){$('#yc-close')?.click();return true}
     if($('#yd-profile-window')?.open){$('#yd-profile-window').close();return true}
     if($('#yd-reset-cancel')){$('#yd-reset-cancel').click();return true}

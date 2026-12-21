@@ -72,7 +72,7 @@ details.testers > summary, details.older > summary { font-size: 13px; color: var
 .langrow .seg button { font-size: 14px; padding: 6px 12px 8px; }   /* 1.27: details in small print */
 #gfx-seg { min-width: 0; flex: 0 1 auto; } #gfx-seg button { flex: 0 0 auto; padding: 6px 8px 8px; } .note.gfxwhy { margin: -6px 0 12px; }   /* 1.28.0: Grafika: three choices, a line on the one chosen */
 #app {
-  height: 100%; height: 100dvh; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 7px;
+  height: 100%; height: 100dvh; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 7px;
   padding-top: max(8px, var(--safe-top));
   padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -830,21 +830,11 @@ details summary { cursor: pointer; color: var(--gold); font-size: 14px; margin-b
 .score-big { font-family: var(--font-num); font-size: 30px; color: var(--ess); }
 .note { font-size: 12.5px; color: var(--muted); }
 .webrow { display: grid; gap: 6px; }
-/* the survey after the first run (web version) */
-.survey { display: grid; gap: 12px; }
-.survey .q { display: grid; gap: 6px; }
-.survey .q > b { font-size: 14.5px; font-weight: 600; }
-.survey .opts { display: flex; flex-wrap: wrap; gap: 6px; }
-.survey .opts button { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: var(--r); border: 1px solid var(--line); background-color: var(--panel2); color: var(--ink); cursor: pointer; box-shadow: inset 0 1px 0 var(--edge), 0 2px 0 #000; }
-.survey .opts.nums button { min-width: 44px; font-family: var(--font-num); font-size: 15px; }
-.survey .opts button.on { border-color: var(--gold); background-color: var(--panel3); box-shadow: inset 0 0 0 1px var(--gold); }
-.survey .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); max-width: 260px; }
-.survey textarea { font: inherit; font-size: 14px; color: var(--ink); background: #0b0c0e; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; min-height: 64px; resize: vertical; -webkit-user-select: text; user-select: text; }
 .webrow .btn { text-align: center; }
 
 /* 1.24 (B): a phone held sideways: the controls in a column on the right, the map on the left (and under everything) */
 @media (orientation: landscape) and (max-height: 560px) {
-  #app { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) min(360px, 46vw); grid-template-rows: auto minmax(0, 1fr) auto auto; column-gap: 14px; row-gap: 6px; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) min(360px, 46vw); grid-template-rows: auto minmax(0, 1fr) auto auto; column-gap: 14px; row-gap: 6px; }
   .hud { grid-column: 2; grid-row: 1; gap: 3px; }
   #stage { grid-column: 1; grid-row: 1 / span 4; }
   .drawer { grid-column: 2; grid-row: 3; }
@@ -864,8 +854,7 @@ details summary { cursor: pointer; color: var(--gold); font-size: 14px; margin-b
    (the canvas stays the size of the screen: it draws its own panels x --ui); html.wide (wider than tall, taller than 560 px) puts the
    build in a panel on the right, the HUD in the top left corner over the map and the map in all the rest */
 html.big .hud, html.big .drawer, html.big .actions, html.big #coach, html.big #banner, html.big .overlay > .card, html.big #tip, html.big #toast, html.big #hov { zoom: var(--ui, 1); }
-html.big #app { max-width: none; }
-html.wide #app { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) min(calc(340px * var(--ui, 1)), 42vw); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: calc(16px * var(--ui, 1)); row-gap: 8px; }
+html.wide #app { display: grid; grid-template-columns: minmax(0, 1fr) min(calc(340px * var(--ui, 1)), 42vw); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: calc(16px * var(--ui, 1)); row-gap: 8px; }
 html.wide .hud { grid-column: 1; grid-row: 1; width: min(100%, 540px); justify-self: start; }
 html.wide .hud::before { right: -90px; bottom: -36px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 90px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 90px), transparent); }
 html.wide #stage { grid-column: 1; grid-row: 2 / span 2; }

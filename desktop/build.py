@@ -70,8 +70,12 @@ def build(cache, out, page):
     if not page.is_file():
         raise FileNotFoundError(f'Build the game first. Missing {page}')
     payload = page.read_bytes()
-    if b'script.google.com/macros/' in payload or b'const ydSharingKey=' in payload:
-        raise ValueError('Refusing to package a web build with playtest reporting.')
+    demo = page.name.lower() == 'demo.html'
+    reports = b'window.YD.desktopReports=true;' in payload
+    if (reports and demo) or b'window.YD.androidReports=true;' in payload:
+        raise ValueError('Unexpected reporting mode for this Windows build.')
+    if reports != (b'const ydSharingKey=' in payload) or reports != (b'script.google.com/macros/' in payload):
+        raise ValueError('Use python build.py --desktop for opt-in reports or package the offline HTML.')
     cache.mkdir(parents=True, exist_ok=True)
     sdk = package(cache, 'microsoft.web.webview2')
     framework = package(cache, 'microsoft.netframework.referenceassemblies.net48') / 'build/.NETFramework/v4.8'
@@ -89,9 +93,11 @@ def build(cache, out, page):
         for file in ('LICENSE.txt', 'NOTICE.txt'):
             shutil.copyfile(sdk / file, stage / ('WebView2_' + file))
         notes = (HERE / 'START.txt').read_text(encoding='utf-8')
-        if page.name.lower() == 'demo.html':
+        if demo:
             cmd.append('-define:DEMO')
             notes = notes.replace('Playtest', 'Demo').replace('\\YATD\\', '\\YATD-Demo\\')
+        elif reports:
+            cmd.append('-define:DESKTOP_REPORTS')
         (stage / 'START.txt').write_text(notes, encoding='utf-8-sig')
         for license_file in sorted((PROJECT / 'assets').glob('*-OFL.txt')):
             (stage / 'licenses').mkdir(exist_ok=True)
@@ -126,6 +132,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--cache', type=Path, default=Path.home()/'.cache/yatd-windows')
     p.add_argument('--out', type=Path, default=HERE/'build/YATD-Windows')
-    p.add_argument('--page', type=Path, default=PROJECT/'index.html')
+    p.add_argument('--page', type=Path, default=PROJECT/'desktop.html')
     a = p.parse_args()
     build(a.cache.resolve(), a.out.resolve(), a.page.resolve())

@@ -4,6 +4,43 @@
   const ydFrameLevels=[1,...ydAccountMilestones];
   const ydAvatarLevels=[...Array(10).fill(1),...ydAccountMilestones];
   const ydNickSegments=globalThis.Intl?.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+  // The tentative number is independent of the snapshot and telemetry.
+  // Linked saves always take their complete, canonical tag from the server.
+  const ydSuffixKey='yatd-player-suffix-v1'+(window.YD.demo?'-demo':'');
+  let ydSuffixMemory='';
+  function ydPlayerSuffix(){
+    const linked=ydCloudEnabled&&ydCloudLink();
+    if(linked)return linked.tag.slice(-5);
+    try{
+      const cached=localStorage.getItem(ydSuffixKey);
+      if(/^#\d{4}$/.test(cached))return cached;
+    }catch(_){}
+    if(!ydSuffixMemory){
+      let n;
+      do{n=crypto.getRandomValues(new Uint16Array(1))[0]}while(n>=60000);
+      ydSuffixMemory='#'+String(n%10000).padStart(4,'0');
+    }
+    try{localStorage.setItem(ydSuffixKey,ydSuffixMemory)}catch(_){}
+    return ydSuffixMemory;
+  }
+  function ydPlayerTag(nick){
+    return ydCloudLink()?.tag||(ydNickname(nick)||'Overlord')+ydPlayerSuffix();
+  }
+  function ydBoundTag(){
+    const link=ydCloudLink();
+    if(link)return link;
+    if(ydCloudStarting())return {tag:ydPlayerTag(ydAlbumOwner(false).identity.nick),pending:true};
+    return null;
+  }
+  function ydNickWithNumber(field,link){
+    if(link)return field;
+    const box=el('div','profile-tag-entry');
+    const code=el('b','profile-digits',ydPlayerSuffix());
+    code.id=field.id+'-digits';
+    field.setAttribute('aria-describedby',field.getAttribute('aria-describedby')+' '+code.id);
+    box.append(field,code);
+    return box;
+  }
   function ydNickname(raw,typing=false){
     if(typeof raw!=='string')return '';
     let text=raw.slice(0,512).normalize('NFC').replace(/[\p{Cc}\p{Cs}\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu,'');
@@ -23,7 +60,7 @@
   function ydUpdateIdentity(changes){
     const demo=!!window.YD.demo,p=ydAlbumOwner(demo);
     const identity=ydCleanIdentity({...p.identity,...changes},p.xp);
-    if(ydCloudEnabled&&ydCloudLink())identity.nick=p.identity.nick;
+    if(ydBoundTag())identity.nick=p.identity.nick;
     p.identity=identity;
     ydSaveProfile(p,demo);
     return p.persistent;
@@ -81,9 +118,9 @@
       const p=ydAlbumOwner(!!window.YD.demo),account=ydAccountProgress(p.xp);
       const {avatar,frame,nick}=p.identity;
       const name=el('b','profile-name'),info=el('span','profile-id'),row=el('span','profile-line');
-      const link=ydCloudEnabled&&ydCloudLink();
+      const link=ydBoundTag();
       name.append(el('bdi','profile-stem',link?link.tag.slice(0,-5):nick||'Overlord'));
-      if(link)name.append(el('span','profile-suffix',link.tag.slice(-5)));
+      name.append(el('span','profile-suffix',ydPlayerSuffix()));
       if(name.textContent.length>=10)name.classList.add('profile-long');
       row.append(el('span','profile-level',ydLevelLabel(account.level)),ydXPBar(account));
       info.append(name,row);
@@ -91,12 +128,12 @@
       button.title=[L('Profil gracza','Player profile'),name.textContent,ydLevelLabel(account.level),
         account.current+' / '+account.required+' EXP',link&&ydCloudStatus()].filter(Boolean).join(' · ');
       button.setAttribute('aria-label',button.title);
-      button.dataset.sync=link?.newer?'conflict':link?.dirty?'pending':'';
+      button.dataset.sync=link?.newer?'conflict':link?.dirty||link?.pending?'pending':'';
     }
     draw();
     if(ydCloudEnabled)queueMicrotask(ydCloudPrompt);
     // Other open copies can finish a wave or save a different outfit.
-    const sync=e=>{if(e.key===ydOfficeKey(!!window.YD.demo))draw()};
+    const sync=e=>{if(e.key===ydOfficeKey(!!window.YD.demo)||e.key===ydSuffixKey)draw()};
     window.addEventListener('storage',sync);
     if(ydCloudEnabled)document.addEventListener('yd-cloud-change',draw);
     const observer=new MutationObserver(()=>{
@@ -116,7 +153,7 @@
     dialog.setAttribute('aria-labelledby',heading.id);
     const grid=el('div','profile-grid'),bio=el('section','profile-bio'),look=el('section','profile-look');
     const portrait=el('div','profile-portrait'),line=el('div','profile-details');
-    const link=ydCloudEnabled&&ydCloudLink();
+    const link=ydBoundTag();
     const xpHelp=L('Po fali zyskujesz 1 EXP za każdą Esencję z walki, także wydaną.',
       'After each wave, earn 1 EXP per Essence gained in combat, even if spent.');
     const guide=el('p','profile-guide',xpHelp);
@@ -127,18 +164,28 @@
     caption.append(label);
     const meter=el('div','profile-track'),level=el('b','',L('Poziom ','Level ')+progress.level);
     meter.append(level,el('span','',progress.current+' / '+progress.required+' EXP'));
-    line.append(caption,name,meter,ydXPBar(progress));
+    line.append(caption,ydNickWithNumber(name,link),meter,ydXPBar(progress));
     const total=el('div','profile-total',L('Łącznie ','Total ')+progress.total+' EXP');
     meter.title=xpHelp;
     function showGuide(){
-      if(!link){guide.classList.remove('nick-warning');guide.textContent=xpHelp;return}
+      if(!link){
+        guide.classList.remove('nick-warning');
+        guide.textContent=ydCloudEnabled?L('Tylko na tym urządzeniu. Włącz zapis w chmurze, aby przenieść grę.',
+          'Only on this device. Enable cloud saves to transfer the game.'):xpHelp;
+        return;
+      }
+      const live=ydCloudLink();
+      if(live){name.value=live.tag;const copy=caption.querySelector('#yd-profile-copy');if(copy)copy.disabled=false}
       const status=ydCloudStatus();
-      guide.replaceChildren(el('strong','',status),status?' ':'',name.title);
+      guide.replaceChildren(el('strong','',status),status?' ':'',live?
+        L('Nie udostępniaj tagu. Daje dostęp do zapisu.','Keep your tag private. It grants access to the save.'):
+        L('Poczekaj na synchronizację przed zmianą urządzenia.','Wait for sync before switching devices.'));
     }
     if(link){
       const copy=ydButton(caption,'yd-profile-copy',L('Kopiuj','Copy'),async()=>{
         let copied=false;
-        try{await navigator.clipboard.writeText(link.tag);copied=true}
+        if(!ydCloudLink()){showGuide();return}
+        try{await navigator.clipboard.writeText(ydCloudLink().tag);copied=true}
         catch(_){
           name.focus();name.select();
           try{copied=document.execCommand('copy')}catch(_){}
@@ -146,6 +193,7 @@
         guide.textContent=copied?L('Skopiowano tag. Zachowaj go dla siebie.','Tag copied. Keep it private.')
           :L('Zaznaczono tag. Wybierz „Kopiuj” na urządzeniu.','Tag selected. Use Copy on your device.');
       });
+      copy.disabled=!ydCloudLink();
       copy.setAttribute('aria-label',L('Kopiuj tag zapisu','Copy save tag'));
       document.addEventListener('yd-cloud-change',showGuide);
     }

@@ -38,7 +38,7 @@ with sync_playwright() as pw:
  click('yd-welcome-go')
  click('yd-news-go')
  if p.locator('#yd-skip-intro').count():click('yd-skip-intro')
- assert p.locator('.profile-name').inner_text()=='SilentGargoyle'
+ assert p.locator('.profile-name').text_content()=='SilentGargoyle'+p.evaluate("localStorage.getItem('yatd-player-suffix-v1')")
  click('yd-settings')
  assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='true'
  assert not settings and not sent

@@ -32,6 +32,10 @@
     const outcome=run.demoDone?'demo':won&&!endless?'win':
       run.result==='quit'||(endless&&!ydDefeated()&&!run.defeatCause)?'quit':cause;
     const rec=loadRecords();
+    // This counter belongs to the account, follows cloud imports and is
+    // updated once per result. Never store the survey answers in a save.
+    m.firstResult??=(!run.recorded && !rec.runs) ||
+      (run.victoryDone && run.recorded && rec.runs===1);
     m.wasBest??=run.bestBeforeVictory??rec.best??0;
     m.duration??=mmss(Math.max(0,(Date.now()-run.startedAt)/1000));
     // Wave ten and its eventual endless ending share one record, even on reload.
@@ -201,13 +205,19 @@
       function action(id,label,fn,primary=false){
         const b=btn(primary?'primary':'',label,null,()=>{if(curModal===m&&b.isConnected)fn()});b.id=id;foot.append(b);return b;
       }
-      action('end-office',L('Biuro','Office'),()=>{leave();openModal({type:'start'})});
+      function finish(next){
+        if(!m.firstResult || typeof ydAskFirstRun!=='function')return next();
+        if($('#yd-survey'))return;
+        m.firstResult=false;
+        ydAskFirstRun(run,next);
+      }
+      action('end-office',L('Biuro','Office'),()=>finish(()=>{leave();openModal({type:'start'})}));
       const toggle=action(detail?'end-back':'end-details',detail?L('Wróć','Back'):L('Szczegóły','Details'),()=>{
         card.classList.remove('enter');page(!detail);
         card.querySelector(detail?'#end-details':'#end-back').focus({preventScroll:true});
       });
       toggle.setAttribute('aria-expanded',String(detail));
-      action('end-again',L('Jeszcze raz','Play again'),()=>{leave();if(onbStage()<=4)startGuided();else newRun(false)},!m.canContinue);
+      action('end-again',L('Jeszcze raz','Play again'),()=>finish(()=>{leave();if(onbStage()<=4)startGuided();else newRun(false)}),!m.canContinue);
       if(m.canContinue){
         const go=action('vic-continue',L('Bez końca','Endless'),()=>{
           run.victoryDone=true;delete run.reason;

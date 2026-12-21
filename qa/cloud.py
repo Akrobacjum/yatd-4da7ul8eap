@@ -263,7 +263,7 @@ def test():
         click(phone, 'yd-profile', 'yd-profile-cloud', 'yc-unlink', 'yc-accept')
         click(phone, 'yd-start')
         assert not state(phone)['link']
-        assert phone.locator('#yd-profile .profile-name').text_content() == NICK
+        assert phone.locator('#yd-profile .profile-name').text_content() == NICK+phone.evaluate("localStorage.getItem('yatd-player-suffix-v1')")
         assert state(phone)['raid'] == original['raid'] and state(phone)['wallet'] == original['wallet']
 
         # A local edit survives a failed upload. Chromium's online event

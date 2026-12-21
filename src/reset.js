@@ -14,9 +14,9 @@
     // transaction also waits for earlier report writes on this profile.
     await ydCardCollectionReady;
     const db=await reportDB();
-    const keys=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,SAVE_KEY,YD_RAID_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
+    const keys=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,ydSuffixKey,SAVE_KEY,YD_RAID_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
       'yatd15-records','yatd15-best','yatd-medals-v1'];
-    if(!ydDemo)keys.push('yatd-origins-v1',ydCloudKey);
+    if(!ydDemo)keys.push('yatd-origins-v1',ydCloudKey,ydCloudChoiceKey);
     const before=new Map();
     await new Promise((resolve,reject)=>{
       const tx=db.transaction('reports','readwrite');

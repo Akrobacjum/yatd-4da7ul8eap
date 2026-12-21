@@ -90,6 +90,7 @@
     const original=b.getAttribute('aria-label')||name;
     b.setAttribute('aria-label',original+'. '+(rune?L('Wzmacnia rodzinę','Boosts family'):u.text));
     b.removeAttribute('title');
+    ydHoverTip(b,()=>active()&&popup());
     b.addEventListener('contextmenu',e=>e.preventDefault());
     b.addEventListener('dragstart',e=>e.preventDefault());
     function lift(ev){
@@ -142,7 +143,7 @@
       function move(e){
         if(ended||e.pointerId!==ev.pointerId)return;
         x=e.clientX;y=e.clientY;
-        if(!dragging&&Math.hypot(x-sx,y-sy)<7)return;
+        if(!dragging&&Math.hypot(x-sx,y-sy)<ydReadSlop(e,e.pointerType==='mouse'||b.classList.contains('is-held')))return;
         if(!dragging){
           if(owned&&!sale)return;
           dragging=true;b.classList.add('is-carried');makeGhost();

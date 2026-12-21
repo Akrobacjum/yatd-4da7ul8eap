@@ -179,7 +179,7 @@
       ['yatd-medals-v1',JSON.stringify(medals)], ['yatd15-records',JSON.stringify(records)], ['yatd15-best',String(best)],
       [SAVE_KEY,save && JSON.stringify({...save,run:{...save.run,...localRun}})],
       [YD_RAID_KEY,packet], [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
-      [ydCloudKey,JSON.stringify(link)],
+      [ydCloudKey,JSON.stringify(link)], [ydCloudChoiceKey,'on'],
       // Reuse the reset notification so older tabs drop their active game
       // before pagehide. This does not clear local reports or preferences.
       [ydResetKey,String(Date.now())]

@@ -875,8 +875,18 @@
   const viewSettling = () => VIEW.t < 1;
   // Building: you move it. Raid: it follows the party and zooms out as they spread; a drag takes over for a few seconds.
   const fitScale = () => Math.min(cw / viewW(), ch / viewH());
-  const buildScale = () => clamp(cw / 10.5, fitScale(), 44 * UIZ);   // 1.25: closer on a big screen (the dungeon was small in the middle of a monitor)
-  let MAX_S = 72;   // 1.25: x UIZ (applyLayout)
+  // Keep the map legible past the HUD's font-size cap on large monitors.
+  let worldZoom = 1, MAX_S = 72, previousBuildScale = 0;
+  const baseScale = () => clamp(cw / 10.5, fitScale(), 44 * worldZoom);
+  function buildScale() {
+    const normal = baseScale();
+    if (FW < 960 || FH <= 560 || !fl?.ent || !fl.heart) return normal;
+    // The initial focus is the midpoint between the door and the Heart.
+    // Leave room around both targets and a readable minimum tile size.
+    const dx = fl.ent.x - fl.heart.x, dy = fl.ent.y - fl.heart.y;
+    const spanX = Math.abs(dx - dy) * R2, spanY = Math.abs(dx + dy) * R2 * Math.sin(PITCH_BUILD * Math.PI / 180);
+    return Math.min(normal, Math.max(30, fitScale(), Math.min(cw / (spanX + 8), ch / (spanY + 7))));
+  }
   // free: a drag, the touchpad or the keys move it: a dungeon smaller than the view still moves a quarter of the view each way
   // (1.25, author: on a computer dragging did nothing; with the whole dungeon in view the camera stood in the middle)
   function clampCam(free) {
@@ -895,7 +905,7 @@
   const toWorld = (sx, sy) => { const V = splitViews(), c = V ? V[splitSide(sx, sy)] : cam; return fromView((sx + c.ox) / c.s, (sy + c.oy) / c.s); };
   // The lens closes in on a tight formation, with extra vertical room for
   // silhouettes and the tutorial. The build camera has its own wider scale.
-  const raidLens = () => Math.min(MAX_S, Math.max(59,buildScale()*1.60));
+  const raidLens = () => Math.min(MAX_S, Math.max(59,baseScale()*1.60));
   function autoCam(rdt) {
     // Don't chase the now empty entrance or merge a split behind the report.
     // startBuild resets the lens only once the player leaves the wave report.
@@ -1041,7 +1051,9 @@
   function applyLayout() {
     const w = innerWidth, h = innerHeight, de = document.documentElement;
     const z = ZOOM_OK ? clamp(Math.round(Math.min(w, h) / 600 * 20) / 20, 1, 1.3) : 1, wide = w >= h * 1.1 && h > 560;
-    if (z !== UIZ || de.style.getPropertyValue('--ui') === '') { UIZ = z; MAX_S = 72 * z; de.style.setProperty('--ui', String(z)); }
+    if (z !== UIZ || de.style.getPropertyValue('--ui') === '') { UIZ = z; de.style.setProperty('--ui', String(z)); }
+    worldZoom = Math.max(z, 1.3 * Math.min(1.75, Math.min(w, h) / 1080));
+    MAX_S = 72 * worldZoom;
     de.classList.toggle('big', z > 1); de.classList.toggle('wide', wide);
   }
   try { if (matchMedia('(hover: hover) and (pointer: fine)').matches) document.documentElement.classList.add('mouse'); } catch (e) {}
@@ -1064,6 +1076,7 @@
     // much of the map shows. 1.24 (B, no frame): the canvas is the whole screen, the HUD and the tray stand on it; the camera
     // frames the dungeon in the free part (#stage), which starts at OX, OY.
     const de = document.documentElement;
+    const oldW = FW, oldH = FH;
     FW = Math.max(cw, de.clientWidth || innerWidth); FH = Math.max(ch, de.clientHeight || innerHeight); OX = Math.round(rect.left); OY = Math.round(rect.top);
     GFX.scale = gfxScaleFor(base); DPR = base * GFX.scale;   // 1.28.0: graphics level 2 on a big canvas: fewer pixels (the page's size and every tap stay in CSS pixels)
     const W = Math.round(FW * DPR), H = Math.round(FH * DPR); FP.wake = true; kick();   // 1.24 (C): a new size is drawn at once
@@ -1073,6 +1086,12 @@
     }
     if (cv.style.width !== FW + 'px') cv.style.width = FW + 'px';
     if (cv.style.height !== FH + 'px') cv.style.height = FH + 'px';
+    const nextBuildScale = buildScale();
+    // Preserve the player's relative zoom and focus during a window resize.
+    // Folding the tray and changing HUD height must not zoom the camera.
+    if (had && previousBuildScale && fl?.phase === 'build' && (oldW !== FW || oldH !== FH)
+        && Math.max(oldW, FW) >= 960) cam.s *= nextBuildScale / previousBuildScale;
+    previousBuildScale = nextBuildScale;
     if (had) { cam.s = clamp(cam.s, fitScale() * 0.95, MAX_S); centerOnView(cx, cy); }
   }
 

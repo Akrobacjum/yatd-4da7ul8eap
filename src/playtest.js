@@ -4,24 +4,56 @@
   // Capture the build flag before loading a saved run replaces window.YD.
   const ydAndroidReports=window.YD.androidReports===true&&!ydDemo&&
     location.origin==='https://appassets.androidplatform.net'&&location.pathname==='/index.html';
-  const ydPublicTests=()=>ydAndroidReports||location.hostname==='akrobacjum.github.io'&&location.protocol==='https:';
+  const ydDesktopReports=window.YD.desktopReports===true&&!ydDemo&&
+    location.origin==='https://yatd.example'&&location.pathname==='/index.html';
+  const ydReportPlatform=ydAndroidReports?'android':ydDesktopReports?'windows':'web';
+  const ydNativeReports=ydAndroidReports||ydDesktopReports;
+  const ydPublicTests=()=>ydNativeReports||location.hostname==='akrobacjum.github.io'&&location.protocol==='https:';
   function sharingSession(){
     if(!ydPublicTests())return '';
     try{
       const value=localStorage.getItem(ydSharingKey);
       if(value==='off')return '';
       if(value)return value;
+      if(ydDesktopReports)return ''; // Windows players opt in explicitly.
       const key=crypto.randomUUID();
       localStorage.setItem(ydSharingKey,key);return key;
     }catch(_){return ''}
   }
   let pendingTest=Promise.resolve(), lastTransfer='';
-  const ydOutbox=ydAndroidReports?ydAndroidOutbox():null;
+  const ydOutbox=ydPublicTests()?ydReportOutbox():null;
+  // The receiver upserts a separate JSON document by collection and run ID.
+  // Never resend an older run snapshot to attach comments to it.
+  function ydAskFirstRun(owner,next){
+    const session=owner.reportConsent;
+    if(!ydOutbox||!session||session!==sharingSession())return next();
+    const id=owner.id;
+    let done=false;
+    const finish=answers=>{
+      if(done)return;
+      done=true;
+      try{
+        if(!answers||session!==sharingSession())return;
+        const d={v:1,runId:id,release:ydNoticeVersion,platform:ydReportPlatform,
+          at:new Date().toISOString(),language:LANG,scale:5};
+        for(const key of ['fun','understanding','difficulty','recommend','returnIntent']){
+          const n=answers[key];
+          if(!Number.isInteger(n)||n<1||n>5)return;
+          d[key]=n;
+        }
+        // Avoid leaking a pasted save tag through either free-text field.
+        for(const key of ['liked','disliked'])d[key]=String(answers[key]||'')
+          .replace(/#\s*\d{4}/gu,'#****').trim().slice(0,800);
+        ydOutbox.add(session,[['surveys',id,d]]);
+      }finally{next()}
+    };
+    try{ydSurvey(finish)}catch(_){$('#yd-survey')?.remove();finish(null)}
+  }
   async function ydResetReportQueue(){
     if(!ydOutbox)return;
     // Rotate the epoch even when sharing stays on. A stale write that
     // survives interrupted storage cleanup must never be sent on restart.
-    if(sharingSession())localStorage.removeItem(ydSharingKey);
+    if(sharingSession())localStorage.setItem(ydSharingKey,crypto.randomUUID());
     await ydOutbox.clear();
   }
   function ydSetSharing(on){
@@ -35,7 +67,7 @@
     if(!ydPublicTests())return;
     const desc=L('Autor otrzymuje na Dysk Google wyniki, zdarzenia, ekwipunek, układ lochu, stan biura, waluty, odkrycia, zlecenia, wybory i wydajność. Bez nicku i identyfikatora urządzenia. Wyłączenie zatrzymuje dalsze wysyłki. Ponowne włączenie dotyczy nowych gier.',
       'The author receives scores, events, equipment, dungeon layout, office progress, currencies, unlocks, contracts, choices and performance via Google Drive. No nickname or device ID. Turning off stops further transfers. Re-enabling applies to new runs.');
-    const queued=ydOutbox?L(' Po powrocie sieci gra ponowi wysyłkę. Wyłączenie usuwa oczekujące raporty.',
+    const queued=ydNativeReports?L(' Po powrocie sieci gra ponowi wysyłkę. Wyłączenie usuwa oczekujące raporty.',
       ' Pending reports retry when online. Turning off removes them.'):'';
     const toggle=btn('','',desc+queued,()=>{
       try{
@@ -58,7 +90,7 @@
     // Keep the receiver's two existing collections. Attach a bounded
     // projection to the wave rather than storing it in every checkpoint.
     const r={...snapshot.run},docs=[];
-    if(ydOutbox)r.platform='android';
+    if(ydNativeReports)r.platform=ydReportPlatform;
     let detail;
     try{detail=ydGameSnapshot(owner)}catch(_){r.telemetryMissing=true}
     if(detail){
@@ -69,7 +101,7 @@
     }
     if(wave){
       const out={...wave,game:detail};
-      if(ydOutbox)out.platform='android';
+      if(ydNativeReports)out.platform=ydReportPlatform;
       if(out.timeline&&docBytes(out)>245000){
         out.timeline={...out.timeline,smp:[],thinned:1};
         while(out.timeline.ev?.length>80&&docBytes(out)>245000){
@@ -83,7 +115,7 @@
     // Freeze the outgoing data before asynchronous requests, bypass hardware
     // and account fields and keep writes ordered even on quick quits.
     const packets=JSON.stringify(docs,(k,v)=>['player','playerId','playerName','device','deviceId','dev','reportConsent','sessions','settings','screen','nick','nickname','identity','tag','cloudTag','token'].includes(k)?undefined:v);
-    if(ydOutbox)return ydOutbox.add(session,JSON.parse(packets));
+    if(ydNativeReports)return ydOutbox.add(session,JSON.parse(packets));
     pendingTest=pendingTest.then(async()=>{
       if(session!==sharingSession())return;
       const config=await ydReportConfig(AbortSignal.timeout(9000));
@@ -95,7 +127,7 @@
     }).catch(()=>{lastTransfer=L('Błąd połączenia. Raport znajdziesz w Kronice.', 'Connection failed. Check Records for a local copy.')});
   }
   async function ydReportConfig(signal){
-    const path=ydAndroidReports?'https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json':'./web_config.json';
+    const path=ydNativeReports?'https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json':'./web_config.json';
     const response=await fetch(path,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});
     if(!response.ok)throw Error('config unavailable');
     const {url,token}=await response.json();
@@ -111,15 +143,15 @@
     lastTransfer=L('Przekazano raport bez potwierdzenia zapisu przez serwer.', 'Submitted without server confirmation.');
   }
 
-  // Only consented, redacted packets enter this Android outbox. The local
+  // Only consented, redacted packets enter this report outbox. The local
   // record book and cloud save are never consulted for retries. Each change
   // is persisted independently of the network so a slow request can't block
   // a newer summary. Only the latest copy of each Drive document is retained.
-  function ydAndroidOutbox(){
+  function ydReportOutbox(){
     const rows=new Map(), limit=2*1024*1024, backoff=15000;
     let db,order=0,bytes=0,busy=false,active,retry,delay=backoff;
     const ready=new Promise((resolve,reject)=>{
-      const open=indexedDB.open('yatd-android-reports',1);
+      const open=indexedDB.open('yatd-'+ydReportPlatform+'-reports',1);
       open.onupgradeneeded=()=>open.result.createObjectStore('pending');
       open.onerror=()=>reject(open.error);
       open.onsuccess=()=>{

@@ -1910,7 +1910,7 @@
   // raised pieces stand out of the faces of its walls (RFX_WALL3D, from rtWallWash). With a komnata in the same room the effect
   // steps back: a lighter floor, fewer and smaller props only on the edge tiles the komnata left free, thin wall pieces only.
   const RFX_TILES = new Map(), RFC = new Map(), RFP = new Map();
-  const rfxBox = R => R.x0 + ',' + R.y0 + ',' + R.x1 + ',' + R.y1 + ',' + R.tiles.length;
+  const rfxBox = R => R.x0 + ',' + R.y0 + ',' + R.x1 + ',' + R.y1 + ',' + R.tiles.length + ',' + (R.form||0);
   function rfxTilePath(R) {   // the room's tiles as one path, in tile units (a plain rectangle when the room is one)
     const k = rfxBox(R); let e = RFX_TILES.get(R.key);
     if (e && e.k === k) return e.p;

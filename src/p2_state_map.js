@@ -119,7 +119,7 @@
     const horiz = A.cy === B.cy;
     if ((horiz && A.cx > B.cx) || (!horiz && A.cy > B.cy)) { const t = ka; ka = kb; kb = t; A = L.cells.get(ka); B = L.cells.get(kb); }
     const ht = L.heartKey ? heartTile(L) : [-9, -9];
-    const free = (c, x, y) => !objAt(c, x, y) && !(x === ht[0] && y === ht[1]);
+    const free = (c, x, y) => (!c.form || (c.form & ydChamberBit(c,x,y))) && !objAt(c, x, y) && !(x === ht[0] && y === ht[1]);
     let pa, pb;
     if (horiz) {
       const ra = [], rb = [];
@@ -239,6 +239,135 @@
     return 'rgb(' + a.map((v, k) => Math.round((v + (b[k] - v) * u) * (dark ? 0.62 : 1))).join(',') + ')';
   }
 
+  // The footprint lives in the inner 5x5 of a cell. Store it relative to the cell
+  // so digging to the west, undo and save/load need no coordinate conversions.
+  // Unmodified rooms (including earlier saves) still use just their rectangle.
+  const ydChamberPlans = {
+    ogre:['.##..','####.','#####','.####','..##.'],
+    spider:['#.#.#','#####','.###.','#####','#.#.#'],
+    bats:['..##.','.####','####.','####.','.##..'],
+    goblin:['###..','#####','#####','#####','..###'],
+    haunt:['..#..','.###.','#####','.###.','.###.'],
+    ossuary:['.###.','#####','.###.'],
+    armory:['#####','#####','#####'],
+    forge:['.###.','.###.','#####','#####','#...#'],
+    prison:['##.##','#####','##.##'],
+    junk:['.####','####.','#####','####.','##.#.'],
+    gallery:['#####','#####','#####'],
+    lab:['###..','###..','#####','#####','.###.'],
+    graveyard:['.###.','#####','#####','#####','.###.'],
+    abyssgate:['..#..','.###.','#####','.###.','..#..'],
+    nursery:['.###.','#####','#####','.###.','..#..'],
+    fog:['###..','####.','#####','.####','..###'],
+    swamp:['##...','####.','#####','#####','..###'],
+    grotto:['..##.','#####','#####','####.','.##..'],
+    crypt:['.###.','#####','.###.'],
+    vault:['.###.','#####','#####','#####','.###.'],
+    haven:['..#..','.###.','#####','#####','.###.'],
+    gears:['##.##','#####','.###.','#####','##.##'],
+    hush:['#####','#####','#####'],
+    ice:['..#..','.###.','#####','.###.','..#..']
+  };
+  function ydChamberBit(c,x,y) {
+    const u=x-c.cx*CELL-2, v=y-c.cy*CELL-2;
+    return u>=0 && v>=0 && u<5 && v<5 ? 1<<(u+5*v) : 0;
+  }
+  function ydFitChamber(L,k) {
+    const c=L.cells.get(k), R=fl.rooms.find(r=>r.key===k), plan=ydChamberPlans[c.rk||c.rt];
+    if(!plan && !c.plot) return;
+    const ox=c.cx*CELL, oy=c.cy*CELL;
+    const plot=c.plot || [c.x0-ox,c.y0-oy,c.x1-ox,c.y1-oy];
+    const [l,t,r,b]=plot, w=r-l+1, h=b-t+1;
+    const bit=(x,y)=>ydChamberBit(c,x,y);
+    const fixed=k===L.heartKey, locks=[fixed,fixed,fixed,fixed];
+    let keep=0, blocked=0, exclude=0;
+    // Both ends of every existing corridor and the guild breach stay put.
+    for(const d of R.doors) {
+      locks[d.x<c.x0 ? 0 : d.y<c.y0 ? 1 : d.x>c.x1 ? 2 : 3]=true;
+      keep|=bit(clamp(d.x,c.x0,c.x1),clamp(d.y,c.y0,c.y1));
+    }
+    if(fixed) {
+      blocked|=bit(fl.heart.x,fl.heart.y);
+      for(const [x,y] of fl.heartAdj) keep|=bit(x,y);
+    }
+    for(const [x,y] of c.objs) blocked|=bit(x,y);
+    for(const it of fl.items.values()) {
+      const {x,y}=it;
+      if(slotOf(x,y)==='wall') {
+        // A wall trap keeps the same firing directions even at an inside corner.
+        exclude|=bit(x,y);
+        for(const [dx,dy] of DIRS) {
+          if(roomOf(x+dx,y+dy)===R.id) keep|=bit(x+dx,y+dy);
+          else exclude|=bit(x+dx,y+dy);
+        }
+      } else {
+        keep|=bit(x,y);
+        if(BUILDINGS[it.type]) blocked|=bit(x,y);
+      }
+    }
+    keep|=blocked;
+    // Long halls follow the original long axis or the entry axis on square plots.
+    const vertical=plan && plan.length===3 && (w<h || (w===h && !R.doors[0]?.horiz));
+    const W=plan ? vertical ? 3 : 5 : w, H=plan ? vertical ? 5 : plan.length : h;
+    const bounds=[];
+    for(let x=2;x<=4;x++) for(let y=2;y<=4;y++)
+      for(let u=x+2;u<=6;u++) for(let v=y+2;v<=6;v++) {
+        if((locks[0] && ox+x!==c.x0)||(locks[1] && oy+y!==c.y0)||
+           (locks[2] && ox+u!==c.x1)||(locks[3] && oy+v!==c.y1)) continue;
+        const score=10*(Math.abs(u-x+1-W)+Math.abs(v-y+1-H))+Math.abs(x+u-l-r)+Math.abs(y+v-t-b);
+        bounds.push({x0:x+ox,y0:y+oy,x1:u+ox,y1:v+oy,score});
+      }
+    const adjacent=m=>((m&~0x108421)>>>1)|((m&~0x1084210)<<1)|(m>>>5)|(m<<5);
+    function connected(m,sides) {
+      const open=m&~blocked;
+      if(!open || sides.some(s=>!(open&s)) || (blocked&~adjacent(open))) return false;
+      let seen=open&-open;
+      for(;;) {
+        const next=seen|(adjacent(seen)&open);
+        if(next===seen) return seen===open;
+        seen=next;
+      }
+    }
+    for(const {x0,y0,x1,y1} of bounds.sort((a,b)=>a.score-b.score)) {
+      let rect=0, trim=0;
+      const sides=[0,0,0,0], centre=bit((x0+x1+1)>>1,(y0+y1+1)>>1);
+      for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) {
+        const p=bit(x,y);
+        rect|=p;
+        if(x===x0) sides[0]|=p;
+        if(y===y0) sides[1]|=p;
+        if(x===x1) sides[2]|=p;
+        if(y===y1) sides[3]|=p;
+        if(plan) {
+          const a=Math.round((x-x0)*(W-1)/(x1-x0)), b=Math.round((y-y0)*(H-1)/(y1-y0));
+          if((vertical?plan[a][b]:plan[b][a])==='.') trim|=p;
+        }
+      }
+      let mask=rect&~exclude;
+      if(((keep|centre)&~mask) || !connected(mask,sides)) continue;
+      // Carve only while all furniture remains reachable, the floor connected
+      // and every side has a walkable anchor for a future corridor.
+      trim&=mask&~(keep|centre);
+      let area=0;
+      for(let bits=mask;bits;bits&=bits-1) area++;
+      if(area<8) continue;
+      for(;trim && area>8;trim&=trim-1) {
+        const next=mask&~(trim&-trim);
+        if(connected(next,sides)) { mask=next;area--; }
+      }
+      const next={...c,x0,y0,x1,y1,plot,form:mask===rect?0:mask};
+      L.cells.set(k,next);
+      const map=buildMap(L);
+      if(fl.breach && !map.breach) { L.cells.set(k,c); continue; }
+      Object.assign(fl,map);
+      fl.known=new Uint8Array(WW*WH);
+      fl.danger=new Float32Array(WW*WH);
+      fl.threatDirty=true;
+      return;
+    }
+    // A fully furnished room may need its old outline. Its new effect still works.
+  }
+
   // Tile map from the layout. Deterministic: the same layout always gives the same tiles.
   function buildMap(L) {
     regrid(L);
@@ -249,7 +378,18 @@
       const d = dist.has(k) ? dist.get(k) : maxD;
       const r = { id: rooms.length, kind: 'room', key: k, cx: c.cx, cy: c.cy, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, dist: d, doors: [], tiles: [], color: tint(d / maxD), born: c.born, lvl: c.lvl || 0, rt: c.rt || null, rk: c.rk || null };
       rooms.push(r); byCell.set(k, r);
-      for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { tiles[y * WW + x] = FLOOR; roomAt[y * WW + x] = r.id; r.tiles.push([x, y]); }
+      if(c.form) r.form=c.form;
+      if(c.plot) r.plotArea=(c.plot[2]-c.plot[0]+1)*(c.plot[3]-c.plot[1]+1);
+      for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
+        if(c.form && !(c.form & ydChamberBit(c,x,y))) continue;
+        tiles[y * WW + x] = FLOOR; roomAt[y * WW + x] = r.id; r.tiles.push([x, y]);
+      }
+      if(r.form) {
+        // Labels follow the actual isometric silhouette instead of hovering
+        // over a corner cut from the bounding rectangle.
+        r.left=r.tiles.reduce((a,b)=>a[1]-a[0]>=b[1]-b[0]?a:b);
+        r.front=r.tiles.reduce((a,b)=>a[0]+a[1]>=b[0]+b[1]?a:b);
+      }
     });
     const doors = new Map();
     const addDoor = (x, y, a, b, horiz) => {

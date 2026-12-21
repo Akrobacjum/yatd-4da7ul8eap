@@ -102,10 +102,95 @@
     }
     fit();
   }
-  // Anchor to the physical card, including a rotated hand, rather than to
-  // the pointer. Touch, mouse and keyboard therefore reveal the same view.
+  // Measure from the press, not the last move. Small tremors are harmless,
+  // but a deliberate drag still works after reading the description.
+  function ydReadSlop(e,reading){
+    return e.pointerType==='mouse'?(reading?23:14):(reading?32:20);
+  }
+  function ydKeepReading(anchor,active){
+    // Let a quick swipe scroll normally. Once a tip is open, a touch scroll
+    // would cancel the pointer before the movement threshold is reached.
+    anchor.addEventListener('touchmove',e=>{
+      if(e.cancelable&&e.touches.length===1&&active())e.preventDefault();
+    },{passive:false});
+  }
+  // A mouse must rest on the same target. Hover never starts a purchase,
+  // captures the pointer, or consumes the next tap.
+  function ydHoverTip(anchor,show,hide=tip=>tip.remove()){
+    let timer,tip,ctl,observer;
+    function stop(){
+      clearTimeout(timer);
+      if(tip)hide(tip);
+      observer?.disconnect();ctl?.abort();
+      timer=tip=ctl=observer=null;
+    }
+    function rest(e){
+      if(e.pointerType!=='mouse'||e.buttons||tip||!matchMedia('(any-hover:hover)').matches)return;
+      if(!ctl){
+        ctl=new AbortController();
+        const opt={capture:true,signal:ctl.signal};
+        for(const name of ['pointerdown','keydown','resize','scroll','pagehide'])window.addEventListener(name,stop,opt);
+        window.addEventListener('blur',stop,{signal:ctl.signal});
+        document.addEventListener('visibilitychange',stop,opt);
+      }
+      clearTimeout(timer);
+      timer=setTimeout(()=>{
+        if(!anchor.isConnected||!anchor.matches(':hover')||ydLift||document.querySelector('.yd-hand-tip'))return stop();
+        tip=show();
+        if(!tip)return stop();
+        observer=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)stop()});
+        observer.observe(anchor);
+      },420);
+    }
+    anchor.addEventListener('pointerenter',rest);
+    anchor.addEventListener('pointermove',rest);
+    anchor.addEventListener('pointerleave',stop);
+  }
+  function ydTouchTips(){return coarsePointer?.matches||!PC()}
+  function ydPlaceTouchTip(tip,anchor,zoom=1){
+    const r=anchor.getBoundingClientRect(),edge=7,gap=15;
+    const W=innerWidth-edge*2,H=innerHeight-edge*2;
+    const card=tip.classList.contains('yd-hand-tip');
+    const fit=({width,compact})=>{
+      tip.classList.toggle('yd-narrow',width<236);
+      tip.classList.toggle('yd-compact',compact);
+      tip.style.width=width+'px';
+    };
+    const clamp=(n,max)=>Math.max(edge,Math.min(n,max-edge));
+    // Try the space above first, then a shallower layout and the left.
+    // At the top-left corner keep the text outside the finger and legible.
+    let best;
+    const trySide=(side,roomW,roomH,compact=false)=>{
+      if(roomW<60||roomH<40)return false;
+      const max=compact?460:card?315:440;
+      const width=Math.floor(Math.max(card?166:228,Math.min(max,roomW/zoom)));
+      const option={side,width,compact};
+      fit(option);
+      option.scale=Math.min(1,roomW/(tip.offsetWidth*zoom),roomH/(tip.offsetHeight*zoom));
+      if(!best||option.scale>best.scale)best=option;
+      return option.scale>=.82;
+    };
+    const above=r.top-edge-gap;
+    trySide('top',W,above)||trySide('top',W,above,true)||
+      trySide('left',r.left-edge-gap,H)||trySide('right',innerWidth-r.right-edge-gap,H)||
+      trySide('bottom',W,innerHeight-r.bottom-edge-gap,true);
+    if(!best)trySide('top',W,H,true);
+    fit(best);
+    const {side,scale}=best;
+    const w=tip.offsetWidth*zoom*scale,h=tip.offsetHeight*zoom*scale;
+    const x=side==='left'?r.left-gap-w:side==='right'?r.right+gap:r.left+r.width*.65-w;
+    const y=side==='top'?r.top-gap-h:side==='bottom'?r.bottom+gap:r.top+r.height*.4-h;
+    tip.dataset.side=side;
+    tip.style.animation='none';
+    tip.style.transformOrigin='top left';
+    tip.style.transform='scale('+scale+')';
+    tip.style.left=clamp(x,innerWidth-w)/zoom+'px';
+    tip.style.top=clamp(y,innerHeight-h)/zoom+'px';
+  }
+  // Anchor to the physical card, including a rotated hand.
   function ydPlaceCardTip(tip,anchor){
-    const r=anchor.getBoundingClientRect(),edge=7,gap=9;
+    if(ydTouchTips())return ydPlaceTouchTip(tip,anchor);
+    const r=anchor.getBoundingClientRect(),edge=7,gap=13;
     const W=innerWidth-edge*2,H=innerHeight-edge*2;
     const left=r.left>innerWidth-r.right,above=r.top>innerHeight-r.bottom;
     const side=(left?r.left:innerWidth-r.right)-edge-gap;
@@ -168,7 +253,9 @@
   // The album and run history have no drag transactions. Preserve the
   // album's short tap, swipe and vertical scrolling after a long press.
   function ydInspectCard(anchor,id,options){
-    let consumed=false;
+    let consumed=false,reading=false;
+    ydKeepReading(anchor,()=>reading);
+    ydHoverTip(anchor,()=>ydCardTip(anchor,id,options()));
     const button=anchor.tagName==='BUTTON';
     if(!button){
       anchor.tabIndex=0;
@@ -190,11 +277,11 @@
       let tip;
       const timer=setTimeout(()=>{
         if(!anchor.isConnected){stop();return}
-        consumed=true;
+        consumed=reading=true;
         tip=ydCardTip(anchor,id,options());
       },240);
       function stop(){
-        clearTimeout(timer);tip?.remove();ctl.abort();
+        reading=false;clearTimeout(timer);tip?.remove();ctl.abort();
       }
       for(const action of ['pointerdown','pointerup','pointercancel','resize','scroll'])listen(window,action,stop);
       listen(window,'blur',e=>{if(e.target===window||key&&e.target===anchor)stop()});
@@ -206,7 +293,7 @@
       });
       listen(window,'keydown',e=>{if(!e.repeat)stop()});
       if(!key)listen(window,'pointermove',e=>{
-        if(Math.hypot(e.clientX-ev.clientX,e.clientY-ev.clientY)>9)stop();
+        if(e.pointerId===ev.pointerId&&Math.hypot(e.clientX-ev.clientX,e.clientY-ev.clientY)>ydReadSlop(ev,reading))stop();
       });
     }
     anchor.addEventListener('pointerdown',begin);

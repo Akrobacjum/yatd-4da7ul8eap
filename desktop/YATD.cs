@@ -11,8 +11,37 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Dungeon Overlord")]
 [assembly: AssemblyProduct("Dungeon Overlord")]
-[assembly: AssemblyVersion("1.35.8.0")]
-[assembly: AssemblyInformationalVersion("1.35.8-preview")]
+[assembly: AssemblyVersion("1.35.9.0")]
+[assembly: AssemblyInformationalVersion("1.35.9-preview")]
+
+#if !DEMO
+internal static class GameRequests
+{
+    const string Sync = "https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1";
+#if DESKTOP_REPORTS
+    const string Config = "https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json";
+    const string Echo = "https://script.googleusercontent.com/macros/echo?";
+    static readonly System.Text.RegularExpressions.Regex Script = new System.Text.RegularExpressions.Regex(
+        @"\Ahttps://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec\z");
+#endif
+
+    internal static bool Allows(CoreWebView2WebResourceContext context, string method, string url)
+    {
+        // WebView2 may classify fetch as XmlHttpRequest. Never permit a
+        // document, script, frame, image, etc. to use the API exceptions.
+        if (context != CoreWebView2WebResourceContext.XmlHttpRequest &&
+            context != CoreWebView2WebResourceContext.Fetch) return false;
+        if (url == Sync) return method == "POST" || method == "OPTIONS";
+#if DESKTOP_REPORTS
+        if (url == Config) return method == "GET";
+        // Apps Script can redirect its reply to a single-use echo URL.
+        if (method == "GET") return url.StartsWith(Echo, StringComparison.Ordinal) && url.Length > Echo.Length;
+        if (method == "POST") return Script.IsMatch(url);
+#endif
+        return false;
+    }
+}
+#endif
 
 internal sealed class DungeonWindow : Form
 {
@@ -22,7 +51,6 @@ internal sealed class DungeonWindow : Form
 #else
     const string GameTitle = "Dungeon Overlord";
     const string AppKey = "YATD";
-    const string Sync = "https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1";
 #endif
     const string Host = "yatd.example";
     const string Origin = "https://" + Host + "/";
@@ -116,9 +144,7 @@ internal sealed class DungeonWindow : Form
                     url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
                     url.StartsWith("blob:" + Origin, StringComparison.OrdinalIgnoreCase)) return;
 #if !DEMO
-                if (url.Equals(Sync, StringComparison.Ordinal) &&
-                    a.ResourceContext != CoreWebView2WebResourceContext.Document &&
-                    (a.Request.Method == "POST" || a.Request.Method == "OPTIONS")) return;
+                if (GameRequests.Allows(a.ResourceContext, a.Request.Method, url)) return;
 #endif
                 a.Response = env.CreateWebResourceResponse(null, 403, "Forbidden", "");
             };

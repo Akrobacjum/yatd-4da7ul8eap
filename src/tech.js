@@ -231,11 +231,14 @@
         if(!consumed || !e.detail)select(id);
         consumed=false;
       },'tech-node');
+      ydKeepReading(b,()=>hold?.b===b&&consumed);
+      ydHoverTile(b,id);
       b.addEventListener('pointerdown',e=>{
         if(!e.isPrimary || e.button!==0)return;
         stopHold();
         consumed=false;
-        hold={b,timer:setTimeout(()=>{
+        try{b.setPointerCapture(e.pointerId)}catch(_){}
+        hold={b,x:e.clientX,y:e.clientY,pid:e.pointerId,timer:setTimeout(()=>{
           if(!b.isConnected)return stopHold();
           consumed=true;
           showTip(id,b);
@@ -243,7 +246,9 @@
       });
       const end=()=>{if(hold?.b===b)stopHold()};
       b.addEventListener('pointermove',e=>{
-        if(hold?.b===b && !b.contains(document.elementFromPoint(e.clientX,e.clientY)))end();
+        if(hold?.b===b&&hold.pid===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>ydReadSlop(e,consumed)){
+          consumed=true;end();
+        }
       });
       for(const type of ['pointerup','pointerleave','pointercancel','lostpointercapture','blur'])b.addEventListener(type,end);
       b.addEventListener('contextmenu',e=>e.preventDefault());
@@ -387,7 +392,7 @@
       const planned=new Set(budget?ydResearchRoute(p,p.goal).map(row=>row.project):[]);
       plan.dataset.active=String(!!budget);
       plan.textContent=budget?L('Mój cel','My goal'):L('Cel badań','Set goal');
-      hint.textContent=!budget?L('Przytrzymaj kafelek, aby zobaczyć opis.','Hold a tile for details.'):
+      hint.textContent=!budget?(ydTouchTips()?L('Przytrzymaj kafelek, aby zobaczyć opis.','Hold a tile for details.'):L('Najedź na kafelek, aby zobaczyć opis.','Hover over a tile for details.')):
         ydGoalName(p.goal)+' · '+(budget.missing?L('brakuje ','short by ')+budget.missing:L('wystarczy koron','fully funded'));
       hint.classList.toggle('tech-progress',!!budget);
       for(let k=selected;k;k=ydResearch.get(k).parent)path.add(k);

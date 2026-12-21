@@ -4,7 +4,7 @@
   padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
   overflow:hidden
 }
-.of-frame{width:min(1290px,100%);height:min(870px,100%);display:flex;flex-direction:column;gap:12px;font:400 clamp(16px,1.35vw,19px)/1.2 var(--font-body);color:#e3ddcf;text-align:left}
+.of-frame{width:100%;height:100%;display:flex;flex-direction:column;gap:12px;font:400 clamp(16px,1.35vw,19px)/1.2 var(--font-body);color:#e3ddcf;text-align:left}
 .of-frame svg{width:1.28em;height:1.28em;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .of-row,.of-bar,.of-wallet,.of-cost,.of-gem,.of-pager,.of-content,.of-frame button.of-buy{display:flex;align-items:center}
 .of-row{justify-content:space-between;gap:10px}
@@ -18,12 +18,14 @@
 .of-scene{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden;isolation:isolate;touch-action:none;cursor:grab;overscroll-behavior:none}
 .of-scene:active{cursor:grabbing}
 .of-bar{border-bottom:1px solid #66503a}
-.of-world,.of-stage,.of-labels,.of-world canvas{position:absolute;left:0;top:0;pointer-events:none}
+.of-world,.of-stage,.of-labels,.of-world .of-interior,.of-world canvas{position:absolute;left:0;top:0;pointer-events:none}
 .of-world{width:1840px;height:1080px;transform-origin:0 0;will-change:transform}
 /* Keep the room opaque during travel. A transparent door would reveal
    the parapet behind its wooden leaves as the camera moves away. */
 .of-world .of-interior{width:640px;height:480px;transition:filter .28s}
-.of-world canvas.of-dim{filter:brightness(.62)}
+.of-world .of-interior.of-dim{filter:brightness(.62)}
+.of-world .of-preview{width:100%;height:100%}
+.of-world :is(.of-detail-layer,.of-bridge-deck,.of-roam,.of-courier){image-rendering:pixelated}
 .of-world .of-bridges{width:auto;height:auto;max-width:none;transform:none}
 .of-world .of-courier{width:76px;height:78px}
 .of-labels{inset:0;will-change:transform;-webkit-tap-highlight-color:transparent}
@@ -77,9 +79,9 @@
 .of-frame button.of-buy{font-size:1.05em;min-height:48px;padding:6px 10px;justify-content:space-between;gap:4px;width:100%;background:linear-gradient(#8a372f,#581d1b);border:1px solid #dcb174;color:#fff4d9;margin-top:18px}
 .of-frame button.of-buy:disabled{background:#1b1b25;color:#c2b9ae;cursor:default;border-color:#55483e}
 .of-warning{color:#ffd39e;font-size:.9em;padding:4px;background:#612323}
-@media(min-width:1000px){.of-frame{padding:12px 2vw}}
+@media(min-width:1000px){.of-frame{padding:6px clamp(4px,1vw,18px)}}
 @media(max-aspect-ratio:1/1),(max-width:620px){
-  .of-frame{gap:7px;max-width:760px;height:100%}
+  .of-frame{gap:7px}
   .of-bar{padding:0 3px}
   .of-title{font-size:clamp(20px,6.3vw,34px)}
   .of-wallet{gap:7px;font-size:.97em}
@@ -211,7 +213,7 @@
 /* Office home, wing navigation and object labels */
 .of-routes{position:absolute;inset:0;pointer-events:none}
 #card .of-frame [hidden]{display:none!important}
-#card .of-frame:not(.of-contracts){margin:auto;gap:clamp(4px,1vh,12px);height:100%;width:min(1550px,100%)}
+#card .of-frame:not(.of-contracts){margin:auto;gap:clamp(4px,1vh,12px)}
 .of-bar{padding:3px 8px 7px;gap:10px}
 .of-bar .of-wallet{gap:12px}
 .of-dock,.of-return,.of-nav,.of-extras,.of-play{display:flex;align-items:stretch;gap:8px;justify-content:center}
@@ -444,6 +446,23 @@
  #card .of-dock .of-extras{width:100%;max-width:none}
  #card .of-dock :is(.of-nav,.of-extras) button{min-height:42px}
 }
+
+/* One desktop toolbar for the office. Keep Back next to the active room controls. */
+@media(min-width:960px) and (min-height:561px) and (orientation:landscape){
+ #card .of-dock{grid-template-columns:3fr 2fr;max-width:1160px}
+ #card .of-dock .of-extras{width:100%;max-width:none}
+ #card .of-dock button{min-height:clamp(46px,5vh,58px);font-size:clamp(17px,1.3vw,21px)}
+ #card .of-frame:not(.of-contracts){--room-controls:clamp(336px,31%,490px)}
+ #card .of-frame:not(.of-contracts) .of-panel{width:var(--room-controls)}
+ #card .of-return{width:var(--room-controls);align-self:flex-end}
+ #card .of-return button.yd-back{flex:1;min-height:46px;font-size:19px}
+ #card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk{min-height:43px;font-size:clamp(15px,1.1vw,18px)}
+ #card .of-panel .of-tabs button{min-height:46px}
+ #card .of-panel .of-pager{gap:7px;padding-bottom:10px}
+ #card .of-return button.yd-back:is(:hover,:focus-visible){
+   border-color:#e1b06b;background:linear-gradient(#3d3434,#221f25)
+ }
+}
 /* Keep the last two office tour notes clear of Play and New game.
    The first target is centred on the map, the second is in the side pane. */
 @media(max-height:380px) and (orientation:landscape){
@@ -510,7 +529,31 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card #of-research .of-cost svg.yd-pixel{margin:0}
 
 /* The purse stays put while the contract ledger scrolls underneath it. */
-#card .of-contracts{position:relative;overflow:hidden}
+#card .of-frame.of-contracts{
+ position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);
+ grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'hd hd' 'list list' 'back batch'
+}
+#card .of-contracts .yd-bar{grid-area:hd}
+#card .of-contracts .of-panel{grid-area:list;min-width:0}
+#card .of-contracts.yd-pane:not(.tech)>#yd-back{grid-area:back;align-self:stretch}
+#card .of-contracts #of-claim-all{
+ grid-area:batch;justify-self:end;width:100%;max-width:330px;min-height:44px;
+ display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 8px;
+ border:1px solid #f1bd6c;box-shadow:inset 0 0 0 2px #382018,0 1px 5px #0007;
+ background:linear-gradient(#965830,#532e1c);color:#fff1c7;
+ font:700 1.07em/1.05 var(--font-body);text-shadow:0 2px #381b10
+}
+#card #of-claim-all .of-prize{display:flex;align-items:center;gap:9px;font-size:.95em;font-variant-numeric:tabular-nums}
+#card #of-claim-all .of-cost,#card #of-claim-all .of-gem{gap:3px}
+#card #of-claim-all .of-cost{color:#ffdc91}
+#card #of-claim-all .of-gem{color:#ffc7c6}
+#card #of-claim-all svg.yd-pixel{width:1.04em;height:1.04em}
+#card .of-contracts #of-claim-all:not(:disabled):is(:active,:hover,:focus-visible){filter:brightness(1.18)}
+#card .of-contracts #of-claim-all:disabled{opacity:1;color:#948879;background:#17161c;border-color:#55483e;text-shadow:none;box-shadow:none;cursor:default}
+#card .of-contracts #of-claim-all.of-collected{color:#abddb9;background:#152022;border-color:#476450}
+@media(max-width:465px),(max-height:400px){
+ #card .of-contracts #of-claim-all{flex-direction:column;gap:2px;min-height:43px;padding:3px;font-size:15px}
+}
 #card .of-contracts .yd-bar{padding:4px 5px 8px;border-bottom:1px solid #73532f;gap:6px;flex-wrap:wrap}
 #card .of-contracts .yd-bar h2{margin:0;white-space:nowrap;line-height:1.04}
 .of-board-wallet{display:flex;align-items:center;margin-left:auto;justify-content:flex-end;gap:clamp(8px,2.1vw,18px);font-size:clamp(16px,2vw,22px);font-variant-numeric:tabular-nums}
@@ -558,8 +601,13 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  .of-board-wallet>span{padding:3px;gap:3px}
 }
 @media(max-height:400px) and (min-width:480px){
- #card .of-contracts .yd-bar{padding-left:99px;min-height:40px}
- #card .of-contracts.yd-pane:not(.tech)>#yd-back{position:absolute;top:7px;left:8px;min-height:35px;padding:0 8px}
+ #card .of-frame.of-contracts{
+  grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:'back hd batch' 'list list list'
+ }
+ #card .of-contracts .yd-bar{padding:0 5px;border-bottom:0}
+ #card .of-contracts.yd-pane:not(.tech)>#yd-back{min-height:35px;padding:0 8px}
+ #card .of-contracts #of-claim-all{min-width:147px;min-height:40px;padding:2px 6px;font-size:14px}
 }
 
 /* Browse career tabs independently of the vertical contract list. */

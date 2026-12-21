@@ -1697,6 +1697,7 @@
       }
     }
     if (!ok) { undoStack.pop(); updateUndoBtn(); note(LL('Nie tutaj', 'Not here')); return false; }
+    if(KINDS[m.tool] || (ROOMTYPES[m.tool] && !L.cells.get(m.room).rk)) ydFitChamber(L,m.room);
     fl.essence -= cost;
     fl.stats.built++; bt(m.tool).placed++; bt(m.tool).spent += cost;
     run.next = run.next || makeWave(run.wave);

@@ -1,5 +1,5 @@
 """Test the notice, nickname, reporting preference and keyboard and per-release notes in each built variant."""
-import os
+import os, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -21,6 +21,7 @@ def test():
             online=android or build=='web'
             key='yatd-notice-v1'+('-demo' if build=='demo' else '')
             news=key.replace('notice','news')
+            suffix='yatd-player-suffix-v1'+('-demo' if build=='demo' else '')
             other='yatd-notice-v1'+('' if build=='demo' else '-demo')
             p=browser.new_page(locale=lang,viewport=dict(width=w,height=h),has_touch=True,is_mobile=w<1000,
                                 service_workers='block',reduced_motion='reduce')
@@ -43,8 +44,8 @@ def test():
             shot('title')
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
-            p.evaluate("key=>localStorage.setItem(key,'1.35.8')",other)
-            p.evaluate("key=>localStorage.setItem(key,'1.35.8')",other.replace('notice','news'))
+            p.evaluate("key=>localStorage.setItem(key,'1.35.9')",other)
+            p.evaluate("key=>localStorage.setItem(key,'1.35.9')",other.replace('notice','news'))
             p.tap('#yd-start')
             p.wait_for_selector('#yd-welcome-go')
             p.wait_for_function("""()=>{const c=document.querySelector('.yd-welcome canvas');
@@ -93,9 +94,13 @@ def test():
             shot('news')
             assert not p.locator('#yd-intro').count()
             assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
-            assert p.locator('.yd-news-list li').count()==(5 if android else 3)
-            assert p.locator('.yd-news-list svg').count()==(5 if android else 3)
-            assert '1.35.8' in p.inner_text('.yd-news-version')
+            assert p.locator('.yd-news-list').count()==1
+            notes=p.locator('.yd-news-list li').all_inner_texts()
+            assert len(notes)==p.locator('.yd-news-list svg').count()==(7 if android else 6 if online else 5)
+            assert all(v in p.inner_text('.yd-news-version') for v in ('1.35.8','1.35.9'))
+            assert value+p.evaluate("key=>localStorage.getItem(key)",suffix) in notes[0]
+            assert (('Nie udostępniaj' if lang=='pl' else 'Keep your tag private') in notes[0])==(build!='demo')
+            assert ('Odbierz wszystko' if lang=='pl' else 'Claim all') in notes[1]
             assert p.evaluate("key=>localStorage.getItem(key)",news) is None
             sizes=p.evaluate("""()=>{const c=document.querySelector('.yd-news'),b=document.querySelector('#yd-news-go').getBoundingClientRect();
                 return [c.scrollWidth-c.clientWidth,c.scrollHeight-c.clientHeight, b.bottom-innerHeight]}""")
@@ -103,14 +108,24 @@ def test():
             assert max(sizes)<=1 and not errors
             p.tap('#yd-news-go')
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.8'
-            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.8'
-            assert p.locator('#yd-profile .profile-name').text_content()==value
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.9'
+            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.9'
+            digits=p.evaluate("key=>localStorage.getItem(key)",suffix)
+            assert digits and re.fullmatch(r'#[0-9]{4}',digits)
+            tag=value+digits
+            assert p.locator('#yd-profile .profile-name').text_content()==tag
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
-            assert p.locator('#yd-profile .profile-name').text_content()==value
-            # Existing players upgrading to 1.35.8 see the new reporting
-            # switch only in the APK. Their saved nickname stays intact.
+            assert p.locator('#yd-profile .profile-name').text_content()==tag
+            # A user upgrading from the first auto-updating APK gets one
+            # combined list, even if they already read the 1.35.8 notes.
+            p.evaluate("keys=>keys.forEach(k=>localStorage.setItem(k,'1.35.8'))",[key,news])
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
+            assert not p.locator('#yd-welcome-go,#yd-intro').count()
+            assert p.locator('.yd-news-list li').all_inner_texts()==notes
+            p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
+            assert p.locator('#yd-profile .profile-name').text_content()==tag
+            # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')
             if android:
@@ -124,7 +139,7 @@ def test():
             if online:assert p.evaluate("localStorage.getItem('yatd-share-test-1')")=='off'
             p.evaluate('window.yatdBack()')
             p.wait_for_selector('#yd-contracts')
-            assert p.locator('#yd-profile .profile-name').text_content()==value
+            assert p.locator('#yd-profile .profile-name').text_content()==tag
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go,#yd-intro').count()
             assert not errors,errors

@@ -54,6 +54,14 @@ html.wide #app #tray.yd-hand{height:auto;flex:1}
 .yd-hand-tip.yd-narrow{font-size:14px;line-height:1.15;padding:9px 10px}
 .yd-hand-tip.yd-narrow b{font-size:18px;margin:3px 0 5px}
 .yd-hand-tip.yd-narrow .yd-tip-card{width:32%;margin-right:7px}
+/* A shallow description leaves room above the first few rows on a phone. */
+.yd-hand-tip.yd-compact{font-size:14px;line-height:1.14;padding:8px 10px}
+.yd-hand-tip.yd-compact b{font-size:18px;margin:2px 0 3px}
+.yd-hand-tip.yd-compact .yd-tip-card{width:48px;margin:0 8px 1px 0}
+#tip.yd-compact{gap:2px;padding:6px 8px}
+#tip.yd-compact .th b{font-size:18px}
+#tip.yd-compact .fine{line-height:1.16;margin-top:1px}
+#tip.yd-compact p{line-height:1.23}
 .yd-inspect-card{user-select:none;-webkit-touch-callout:none;cursor:help}
 @media (hover:hover){#tray .yd-rack .slot:not(.empty):hover{z-index:1;transform:translateY(-2px);border-color:#ffdc92}}
 /* Keep the same strip height as every other tab. The two shortcuts

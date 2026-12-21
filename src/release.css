@@ -1,10 +1,19 @@
 :root{--muted:#aaa9a8;--line:#343539;--gold-hi:#ecd6a5;--ink:#f2e9d8;--ess:#f1837a}
 #overlay.home{padding:0;background:#090a0f;isolation:isolate}
 #overlay.home{background:#07080d}
-.yd-scene{position:absolute;height:100%;aspect-ratio:16/9;right:min(0px,calc((100vw - 177.68vh)*.25));top:0;background:url(KEYART_URL) center/100% 100% no-repeat;z-index:-1;pointer-events:none}
+/* Cover the title viewport with the entire animated scene scaled as one plate.
+   The heart lies at 75% of the plate. Keep it in view even on ultrawide screens. */
+.yd-scene{
+  --plate-width:calc(var(--title-height) * 16 / 9);
+  position:absolute;aspect-ratio:16/9;width:max(100%,var(--plate-width));
+  right:25%;top:50%;
+  /* Centre the crop until it would cut into the top of the heart. */
+  transform:translate(25%,max(-50%,calc(var(--title-height) / -2 - 11%)));
+  background:url(KEYART_URL) center/100% 100% no-repeat;z-index:-1;pointer-events:none;
+}
 #overlay.home #card{isolation:isolate}
 .yd-scene canvas{position:absolute;left:0;width:100%;height:100%;top:0;image-rendering:pixelated}
-.yd-scene:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#07080d,transparent 58%)}
+.yd-scene:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#07080d66,transparent 58%)}
 #overlay.home #card{border:0;border-radius:0;padding:0;box-shadow:none;background:none;zoom:1;display:flex;align-items:center;width:100%;height:100%;overflow:auto;user-select:none;gap:0;animation:none}
 #overlay.home #card:before,#overlay.home #card:after{display:none}
 .home button{cursor:pointer;touch-action:manipulation;font-family:var(--font-body);color:var(--ink);font-weight:700;background:none;border:0;border-radius:2px}
@@ -62,8 +71,8 @@
 button:focus-visible,input:focus-visible,#h-wave:focus-visible{outline:2px solid #ffe4a0;outline-offset:-3px}
 @media (hover:hover){.home button:hover{filter:brightness(1.24);color:#fff3d4!important}#card .yd-minor:hover{border-color:#d5b886}}
 @media(max-aspect-ratio:1/1){
-  .yd-scene{height:56%;right:50%;transform:translateX(74%);width:auto}
-  .yd-scene:after{background:linear-gradient(transparent 62%,#07080d22 74%,#07080d 100%)}
+  .yd-scene{right:min(53%,calc(var(--plate-width) / 4))}
+  .yd-scene:after{background:linear-gradient(transparent 48%,#07080de8 100%)}
   .yd-home{z-index:1}
   #card .yd-mark{font-size:min(19vw,10.8vh,123px);margin-bottom:2vh}
   .yd-home{width:min(82vw,470px);margin:auto auto 0;padding:12px 0 max(4.5vh,calc(15px + env(safe-area-inset-bottom)));gap:1vh}
@@ -88,10 +97,6 @@ button:focus-visible,input:focus-visible,#h-wave:focus-visible{outline:2px solid
  .yd-pane .yd-bar button{min-height:32px!important}.yd-pane .yd-bar h2{font-size:24px}
 }
 html,body{overflow:hidden;overflow:clip}html #app{position:fixed;inset:0;margin-inline:auto}
-@media(max-aspect-ratio:1/1){
-  .yd-scene{transform:translateX(26%);height:min(56%,calc(100% - 225px))}
-  #card:has(#start-continue) .yd-scene{height:min(50%,calc(100% - 270px))}
-}
 #app .item.off:has(.lock){filter:grayscale(.55);opacity:.68}
 #app .item .cost{font-size:15px;text-shadow:1px 1px 1px black}
 #app .tab[aria-selected="true"]{color:#ffe1a8;background:linear-gradient(0deg,#a4824830,transparent 90%)}
@@ -143,6 +148,24 @@ html.wide #app .tray:has(>.item:nth-child(1 of :not([hidden]))):not(:has(>.item:
 html.wide .tray>.item.art{height:80px}
 html.wide .tray>.item.art .scene{height:52px}
 html.wide .tray>.item.art .iname{font-size:15px}
+
+/* Six build categories above a three-column tray. Art tiles need a full row. */
+html.wide #app .tray:not(.yd-hand){grid-auto-rows:minmax(62px,auto)}
+@media(min-width:960px) and (min-height:561px){
+ html.wide #app #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border:0}
+ html.wide #app #tabs .tab{
+   min-height:34px;padding:4px 2px;font-size:15px;line-height:1.1;
+   border:1px solid #49433e;background:linear-gradient(#24242b,#11131d);color:#e2d9c9
+ }
+ html.wide #app #tabs .tab[aria-selected=true]{border-color:#d4a961;background:linear-gradient(#473527,#2c221b);color:#ffe7b6}
+ html.wide #app #tabs .tab:is(:hover,:focus-visible){border-color:#d4a961;color:#fff4db}
+ html.wide #app #tray:not(.yd-hand){grid-template-columns:repeat(3,minmax(0,1fr))}
+ html.wide #app #tray-toggle{height:36px;width:100%;padding:0}
+ html.wide #app #tray-label{width:100%;font-size:15px;padding-block:6px}
+ html.wide #app #subs{height:29px;gap:4px}
+ html.wide #app #subs.none{display:none}
+ html.wide #app #subs .sub{padding-inline:3px;flex:1;min-width:0;font-size:13px}
+}
 #app .item[aria-pressed=true]{border-color:#f6cb84;box-shadow:inset 0 0 0 1px #e6ba73;background:#442f1c}
 #app .tab[aria-selected=true]{font-weight:700}
 html:not(.wide) #app .tray>.item.art{flex-basis:88px}
@@ -156,7 +179,6 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
    Use the width of landscape phones instead of stacking the entire shop. */
 #overlay.home #card[data-page=title]{overflow-x:hidden}
 @media(max-aspect-ratio:1/1){
-  .yd-scene{max-height:calc(100% - 255px);right:50%;transform:translateX(26%)}
   .yd-home{padding-bottom:max(4vh,calc(22px + env(safe-area-inset-bottom)))}
 }
 #card.screen .scr-body{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:#776752 #10151b}
@@ -222,7 +244,8 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card .yd-pane:has(.yd-mode) .yd-options button{font-size:15px}
  #card .yd-pane:has(.yd-mode) p{font-size:14px;line-height:1.15}
 }
-.yd-clip{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.yd-clip{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;container-type:size;--title-height:100vh}
+@supports (height:1cqh){.yd-clip{--title-height:100cqh}}
 .yd-clip .yd-scene{z-index:0}
 #card .deckp h3 .r{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
 #card .deckp h3{align-items:baseline}
@@ -336,8 +359,6 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #card .yd-home{margin-block:auto}
 @media(max-aspect-ratio:1/1){
  #card .yd-home{margin-block:auto 0}
- #card[data-page=title] .yd-scene{height:calc(100% - min(104px,15vh));max-height:none;right:50%;transform:translateX(26%)}
- #card[data-page=title] .yd-scene:after{background:linear-gradient(transparent 48%,#07080d 100%)}
  #card .yd-mark{margin:0 0 2vh}
 }
 @media(orientation:landscape) and (max-height:480px){
@@ -402,6 +423,25 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 }
 #yd-title-music[aria-pressed=true] .yd-mute{display:none}
 #card #yd-title-music[aria-pressed=true] svg{filter:drop-shadow(0 1px 5px #f894473f)}
+
+/* Group primary and secondary actions on spacious screens without stretching the art. */
+@media(min-width:960px) and (min-height:561px) and (orientation:landscape){
+ #overlay.home #card[data-page=title]{
+   display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto 1fr;justify-items:center
+ }
+ #card[data-page=title] .yd-home{grid-area:2/1;margin:0;padding:0}
+ #card[data-page=title] #yd-title-music{position:static;grid-area:3/1;margin-top:clamp(12px,2vh,24px);min-width:145px}
+ #card[data-page=setup] .yd-pane{
+   display:grid;grid-template-columns:1fr 2fr;grid-template-rows:auto minmax(0,1fr) auto;
+   width:clamp(670px,56vw,850px);padding:clamp(18px,2.4vh,30px);gap:clamp(12px,1.7vh,19px)
+ }
+ #card[data-page=setup] :is(.yd-scroll,.yd-bar){grid-column:span 2}
+ #card[data-page=setup] .yd-pane>#yd-back{grid-area:3/1;align-self:stretch}
+ #card[data-page=setup] .yd-pane .yd-label{margin:18px 0 8px;font-size:15px}
+ #card[data-page=setup] .yd-pane .yd-options button,
+ #card[data-page=setup] .yd-pane #yd-begin{min-height:50px;font-size:20px}
+ #card[data-page=setup] .yd-pane p{font-size:clamp(17px,1.8vh,20px);line-height:1.25}
+}
 #app .actions #btn-action[data-chase]{background:linear-gradient(180deg,#361e2b,#21121b);color:#ffd4ad;border-color:#ac6355;box-shadow:inset 0 0 0 2px #1f101c;font-size:clamp(16px,4.8vw,21px);line-height:1.04;opacity:1}
 #app .actions #btn-action[data-chase] small{opacity:1;color:#f2dec9;line-height:1.08;white-space:nowrap}
 #app .actions #btn-action[data-chase=danger]{background:linear-gradient(#6f2636,#34111c);border-color:#e7765b;color:#fff4cd}
@@ -515,7 +555,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 .yd-news-version:after{transform:scaleX(-1)}
 #card .yd-news h2{margin-top:5px;font:700 2.15em/1.05 var(--font-display);color:#fff0cd;text-shadow:0 2px #643c25}
 #card .yd-news-list{margin:0;padding:0;list-style:none;text-align:left}
-#card .yd-news-list li{display:flex;align-items:center;gap:14px;padding-block:clamp(10px,1.8vh,18px);
+#card .yd-news-list li{display:flex;align-items:center;gap:14px;padding-block:clamp(6px,1.05vh,15px);
   border-top:1px solid #554637}
 #card .yd-news-list li:last-child{padding-bottom:0}
 #card .yd-news-list strong{font-size:1.13em;color:#ffdaa4}
@@ -524,7 +564,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #card #yd-news-go{display:flex;justify-content:center;align-items:center;gap:8px;
   min-height:46px;color:#ffe9be;font:700 1.2em var(--font-body)}
 #yd-news-go svg{width:24px;height:24px}
-@media(max-height:700px),(max-width:350px){
+@media(max-height:760px),(max-width:350px){
  #card .yd-news{padding:10px 12px;gap:9px;font-size:15px}
  #card .yd-news-list li{padding-block:7px;gap:9px}
  .yd-news-list svg{width:32px;height:32px}
@@ -534,14 +574,49 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 @media(orientation:landscape) and (max-height:560px){
  #card .yd-news{width:min(850px,100%);display:grid;grid-template-columns:30% 1fr;grid-template-rows:1fr 1fr;column-gap:18px}
  .yd-news-heading{align-self:end}
- #card .yd-news-list{grid-area:1/2/3/3;align-self:center}
+ #card .yd-news-list{grid-area:1/2/3/3;align-self:safe center}
  #card .yd-news-list li:first-child{border-top:0;padding-top:0}
  #card #yd-news-go{align-self:start}
 }
-@media(orientation:landscape) and (max-height:412px){
+@media(orientation:portrait) and (max-height:650px){
+ #card .yd-news{font-size:14px;padding:8px 10px;gap:7px}
+ #card .yd-news-list li{padding-block:4px;gap:7px}
+ .yd-news-list svg{width:28px;height:28px}
+}
+@media(orientation:landscape) and (max-height:470px){
  #card .yd-news{grid-template-columns:26% 1fr;column-gap:12px;font-size:14px}
  #card .yd-news-list li{padding-block:4px}
  #card .yd-news h2{font-size:1.8em}
  .yd-news-version{gap:4px}
  .yd-news-list svg{width:28px;height:28px}
+}
+@media(orientation:landscape) and (max-height:380px),(orientation:landscape) and (max-width:685px){
+ #card .yd-news{padding:6px 9px;column-gap:9px}
+ #card .yd-news-list li{padding-block:2px;gap:7px}
+ #card .yd-news-list p{margin-top:0;line-height:1.04}
+ #card .yd-news-list strong{font-size:1.07em}
+ #card .yd-news-version{letter-spacing:.08em}
+ #card #yd-news-go{font-size:1.13em;padding-inline:4px;gap:4px}
+}
+/* Keep the sync choice visible even on short landscape screens. */
+#card .yd-news-list li:first-child strong{overflow-wrap:anywhere;unicode-bidi:isolate}
+.yd-news-actions{display:grid;align-content:start;min-width:0;gap:8px}
+#card .yd-news-actions .yd-cloud-info{font-size:.93em;line-height:1.13;color:#cfccca}
+#card .yd-news-actions .yd-save-mode{display:grid;grid-template-columns:1.2fr 1fr;gap:7px}
+#card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:44px;font:700 1.08em/1.05 var(--font-body);padding:4px 7px;min-width:0}
+#card .yd-save-mode #yd-news-go{color:#dcd3c4;border-color:#857159;background:#1a1921}
+#card .yd-offer-cloud .yd-news-list{min-height:0;overflow:auto;touch-action:pan-y;scrollbar-color:#97704a #191720;scrollbar-width:thin}
+#card .yd-offer-cloud .yd-news-actions{flex:none;padding-top:8px;border-top:1px solid #544330}
+@media(orientation:landscape) and (max-height:560px){
+ #card .yd-offer-cloud{grid-template-columns:31% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #card .yd-offer-cloud .yd-news-heading{align-self:end}
+ #card .yd-offer-cloud .yd-news-actions{align-self:center;gap:7px;padding-top:5px}
+ #card .yd-offer-cloud .yd-save-mode{grid-template-columns:1fr;gap:5px}
+ #card .yd-offer-cloud .yd-news-list{max-height:100%}
+ #card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:37px}
+}
+@media(max-height:650px){
+ .yd-news-actions{gap:5px}
+ #card .yd-offer-cloud .yd-news-actions{padding-top:5px}
+ #card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:36px}
 }

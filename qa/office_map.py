@@ -28,13 +28,44 @@ window.physicalTest=()=>{
         checks++;
       }
     }
+    const areas=[],profiles=new Set();
+    for(const id of ids){
+      const f=p.floors[id], [x,y]=f.back, w=f.chord;
+      const vertices=[[x+w,y+w/2],[x-w,y+w/2],...f.lip];
+      expect(f.contains(320,291),id+' centre');
+      profiles.add(JSON.stringify(vertices));
+      const area=vertices.reduce((acc,[x1,y1],i)=>{
+        const [x2,y2]=vertices[(i+1)%vertices.length];
+        return acc+x1*y2-x2*y1;
+      },0);
+      areas.push(Math.abs(area)*p.scales[id]**2);
+      for(let i=1;i<f.lip.length;i++)expect(f.lip[i-1][0]<f.lip[i][0],id+' fold');
+    }
+    expect(profiles.size===ids.length&&Math.max(...areas)===areas[ids.indexOf('study')],'variety / study');
+    expect(p.floors['club-3'].a>p.floors['club-3'].b*1.5,'long pitch');
+    expect(p.floors['den-1'].wild&&p.floors['den-1'].lip.length>=8,'broken rock');
+    const decks=new Set();
     for(const path of p.paths){
+      decks.add(JSON.stringify(path.courses));
+      for(let i=0;i<80;i++){
+        const [x,y]=path.at(i*path.length/80);
+        expect(path.contains(x,y),path.id+' worker outside bridge');
+      }
       for(const [key,f,q] of [[path.from,1,0],[path.id,-1,path.length]]){
-        const [x,y]=path.at(q),[l,t]=p.layout[key];
-        expect(Math.abs(x-l-320-146*path.s*f*p.scales[key])<.01&&Math.abs(y-t-291-73*path.d*f*p.scales[key])<.01,'misaligned door');
+        const [x,y]=path.at(q),[l,t]=p.layout[key],k=p.scales[key];
+        const gate=p.doors[key].find(g=>g.s===path.s*f&&g.d===path.d*f);
+        expect(gate&&Math.abs(x-l-320-(gate.x-320)*k)<.01&&Math.abs(y-t-291-(gate.y-291)*k)<.01,'misaligned door');
+        const floor=p.floors[key];
+        const sill=gate.d>0?floor.edge(gate.x):145+Math.abs(gate.x-floor.back[0])/2;
+        expect(Math.abs(gate.y-sill)<.01,'sill detached from masonry');
+        if(gate.d>0){
+          const corner=floor.lip.at(gate.s>0?-2:1)[0];
+          expect((gate.x-corner)*gate.s>1.5*29.2,'foundation cuts the threshold '+key);
+        }else expect(Math.abs(gate.x-floor.back[0])-floor.chord>34,'wall blocks the arch '+key);
         expect(path.contains(x,y),key);
       }
     }
+    expect(decks.size>=8&&p.paths.some(r=>r.courses.some(c=>Math.abs(c.turn)===2)),'bridge bends');
   }
   return checks;
 };

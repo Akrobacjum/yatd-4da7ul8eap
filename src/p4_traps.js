@@ -894,11 +894,22 @@
   }
   function driftTick(m, room, dt) {
     const R = fl.rooms[room], tgt = driftTarget(m, room);
-    if (!tgt) { if (R) { m.gx += ((m.x + 0.5) - m.gx) * Math.min(1, dt); m.gy += ((m.y + 0.5) - m.gy) * Math.min(1, dt); } return; }
+    const ox=m.gx,oy=m.gy;
+    // At a cut corner, glide along the wall. A level-three ghost can phase through it.
+    function slide() {
+      if(!R?.form || (m.type==='ghost' && t3B(m))) return;
+      const inside=(x,y)=>roomOf(Math.floor(x),Math.floor(y))===room;
+      if(inside(m.gx,m.gy)) return;
+      if(inside(ox,m.gy)) m.gx=ox;
+      else if(inside(m.gx,oy)) m.gy=oy;
+      else {m.gx=ox;m.gy=oy;}
+    }
+    if (!tgt) { if (R) { m.gx += ((m.x + 0.5) - m.gx) * Math.min(1, dt); m.gy += ((m.y + 0.5) - m.gy) * Math.min(1, dt); slide(); } return; }
     const p = heroPos(tgt), d = Math.max(0.01, Math.hypot(p.x - m.gx, p.y - m.gy)), sp = Math.min(d, DRIFT_SPEED[m.type] * dt);
     m.gx += (p.x - m.gx) / d * sp; m.gy += (p.y - m.gy) / d * sp;
     if (m.type === 'bats') { m.gx += Math.sin(fl.time * 9 + m.x) * 0.9 * dt; m.gy += Math.cos(fl.time * 7 + m.y) * 0.9 * dt; }   // the swarm flutters
     if (R && !(m.type === 'ghost' && t3B(m))) { m.gx = clamp(m.gx, R.x0 + 0.3, R.x1 + 0.7); m.gy = clamp(m.gy, R.y0 + 0.3, R.y1 + 0.7); }
+    slide();
     alive().forEach(h => {
       const q = heroPos(h), dd = Math.hypot(q.x - m.gx, q.y - m.gy);
       if (m.type === 'ghost') {   // chills everyone close

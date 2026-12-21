@@ -51,6 +51,13 @@ window.checkWalk=()=>{
   }
   return summary;
 };
+window.furnishOffice=()=>{
+  const profile=ydReadProfile();
+  profile.halls=Object.keys(ydHallPrices);
+  profile.owned=YD_STOCK.map(p=>p.id);
+  ydSaveProfile(profile,false);
+  ydOffice(document.getElementById('card'));
+};
 window.checkDoors=()=>{
   function expect(ok,msg){if(!ok)throw Error(msg)}
   const frame=document.querySelector('.of-frame'),scene=frame.querySelector('.of-scene').getBoundingClientRect();
@@ -106,7 +113,7 @@ window.checkDoors=()=>{
       if(!button.classList.contains('of-gate'))continue;
       const gate=plan.doors[id].find(g=>'of-gate-'+g.id===button.id);
       const u=Math.round((x-room.x)/k),v=Math.round((y-room.y)/k);
-      expect(gate&&button.title&&Math.abs(u-320-146*gate.s)<4&&Math.abs(v-(gate.d<0?174:357))<=16,name+' misaligned');
+      expect(gate&&button.title&&Math.abs(u-gate.x)<4&&Math.abs(v-gate.y+(gate.d<0?44:7))<=16,name+' misaligned');
       expect(b.left>=scene.left&&b.right<=scene.right&&b.top>=scene.top&&b.bottom<=scene.bottom,name+' cropped');
       if(id==='den-1')for(const m of poses)
         expect(Math.hypot(m.x-u,m.y-v)>m.r,name+' blocked by '+m.id);
@@ -134,7 +141,7 @@ def test():
         path.write_text(game.replace(HOOK, INSPECT+HOOK), encoding='utf8')
         b = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
         for w,h in [(390,844),(844,390),(1366,768)]:
-            p = b.new_page(viewport=dict(width=w,height=h),is_mobile=True,has_touch=True,
+            p = b.new_page(viewport=dict(width=w,height=h),is_mobile=w<1000,has_touch=True,
                            locale='pl-PL',reduced_motion='reduce')
             errors=[]
             p.on('pageerror',lambda e: errors.append(e.stack))
@@ -151,8 +158,11 @@ def test():
             assert p.evaluate('checkDoors()') == 60
             p.tap('#yd-back')
             assert not p.locator('.of-gate').count()
+            p.evaluate('furnishOffice()')
+            p.tap('#of-study')
+            assert p.evaluate('checkDoors()') == 60
             assert not errors,errors[:1]
-            print('PASS',w,'four rendered entrances and 60 gate targets')
+            print('PASS',w,'all 60 gate targets before and after furnishing')
             p.close()
         p = b.new_page(reduced_motion='no-preference')
         p.route('https://**/*',lambda route: route.abort())

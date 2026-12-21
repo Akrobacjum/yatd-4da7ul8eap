@@ -55,6 +55,10 @@ CHECK = """async (card,args)=>{
   else if(b.top<0||b.left<0||b.right>innerWidth+1||b.bottom>innerHeight+1)issue='offscreen';
   else if(pop.scrollWidth>pop.clientWidth+2||pop.scrollHeight>pop.clientHeight+2)issue='overflow';
   else if(Math.max(dx,dy)<5||Math.max(dx,dy)>20||Math.min(dx,dy)>0)issue='detached or overlapping';
+  else if(matchMedia('(pointer:coarse)').matches){
+    if(a.top>=b.height+23 && b.bottom>a.top && b.right>a.left)issue='not above or left';
+    if(b.bottom<=a.top&&b.left>Math.max(8,a.left))issue='above but right of card';
+  }
   if(issue)return {issue,dx,dy,a:a.toJSON(),b:b.toJSON(),title:pop.querySelector('b').innerText};
 }"""
 
@@ -93,10 +97,25 @@ def exercise(browser, url, w, h):
         item.scroll_into_view_if_needed()
         box = item.bounding_box()
         x,y = box['x']+box['width']/2,box['y']+box['height']/2
+        if not mobile:
+            p.mouse.move(x-7,y)
+            p.wait_for_timeout(240)
+            p.mouse.move(x,y)
+            p.wait_for_timeout(220)
+            assert not p.locator('.yd-pop:visible').count(),(selector,'hover fired while moving')
+            p.locator('.yd-pop:visible').wait_for(timeout=1500)
+            failure=item.evaluate(CHECK,[card,fused])
+            assert not failure,(selector,'hover',failure)
+            assert not p.locator('.yd-lifted').count()
+            p.mouse.move(2,2)
+            p.locator('.yd-pop').wait_for(state='detached')
         pointer('Start',x,y)
         try:
+            pointer('Move',x+11,y+2)
             p.locator('.yd-pop:visible').wait_for(timeout=1600)
             p.wait_for_timeout(175)
+            pointer('Move',x+19,y+6)
+            p.wait_for_timeout(60)
             failure = item.evaluate(CHECK,[card,fused])
             assert not failure,(w,selector,failure)
             if OUT and shot and w in (390,844):

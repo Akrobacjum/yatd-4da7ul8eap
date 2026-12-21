@@ -53,7 +53,7 @@
           if (b.classList.contains('off')) { nope(b, ''); note(tb.label + ': ' + subWhen(tb) + '.'); return; }   // 1.27.1: a tab of a later stage stays in its place, locked
           if (trayTab) trayScroll[trayTab] = tray.scrollLeft; tab = tb.id; try { localStorage.setItem('yatd-tab', tab); } catch (e) {} updateTray();
           if (tb.id === 'dungeon' && run) { const fl2 = Object.keys(FAMILIES).filter(f => run.famLv && run.famLv[f]); setHint(L('Loch: kopanie, przejścia, komnaty i klimat pokoi. Rodziny: ', 'Dungeon: digging, passages, lairs and room moods. Families: ') + (fl2.length ? fl2.map(f => FAMILIES[f].name + ' ' + run.famLv[f]).join(', ') : L('żadna nie ma jeszcze poziomu', 'none has a level yet')) + '.'); }   // 1.26
-          if (tb.id === 'deck' && run) setHint(L('Talia: ' + deckUsed() + ' z ' + run.deckSize + ' kart. Przytrzymaj, by przeczytać. Między falami przeciągnij na Sklep, by sprzedać.', 'Deck: ' + deckUsed() + ' of ' + run.deckSize + ' cards. Hold to read. Between waves, drag onto Shop to sell.'));
+          if (tb.id === 'deck' && run) setHint(L('Talia: ' + deckUsed() + ' z ' + run.deckSize + ' kart. ', 'Deck: ' + deckUsed() + ' of ' + run.deckSize + ' cards. ')+ydInspectHint()+L(' Między falami przeciągnij na Sklep, by sprzedać.', ' Between waves, drag onto Shop to sell.'));
         });
         tabs.appendChild(b);
       });
@@ -69,15 +69,21 @@
         if (LOOT_COLOR[t]) b.querySelector('.sl').style.color = LOOT_COLOR[t];
         else if (ROOMTYPES[t]) b.querySelector('.sl').style.color = RT_INFO[ROOMTYPES[t]].color;
         else if (KINDS[t]) b.querySelector('.sl').style.color = KIND_INFO[KINDS[t]].color;   // 1.15
+        ydKeepReading(b,()=>tipFor===t&&b.classList.contains('holding'));
         b.addEventListener('pointerdown', e => {   // Prototype 1.0: hold a tile to read what it does
           if (e.button > 0) return;
+          try{b.setPointerCapture(e.pointerId)}catch(_){}
           hideTip(); tipEat = false; tipAt = [e.clientX, e.clientY];
           tipTimer = setTimeout(() => { tipTimer = 0; tipEat = true; showTip(t, b); }, 380);
         });
-        b.addEventListener('pointermove', e => { if (tipTimer && e.buttons && Math.hypot(e.clientX - tipAt[0], e.clientY - tipAt[1]) > 10) { clearTimeout(tipTimer); tipTimer = 0; } });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, e => { if (ev === 'pointerup' && e.button === 2) return; if (tipTimer || tipFor) hideTip(); }));
+        b.addEventListener('pointermove', e => {
+          if(e.isPrimary&&e.buttons&&(tipTimer||tipFor===t)&&Math.hypot(e.clientX-tipAt[0],e.clientY-tipAt[1])>ydReadSlop(e,tipFor===t)){
+            tipEat=true;hideTip();
+          }
+        });
+        ['pointerup', 'pointercancel', 'pointerleave','lostpointercapture'].forEach(ev => b.addEventListener(ev, e => { if (ev === 'pointerup' && e.button === 2) return; if (tipTimer || tipFor) hideTip(); }));
         // 1.25: with a mouse the tip comes when the pointer rests on the tile, and a right click shows it at once
-        b.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || e.buttons) return; clearTimeout(tipTimer); tipAt = [e.clientX, e.clientY]; tipTimer = setTimeout(() => { tipTimer = 0; if (b.matches(':hover')) showTip(t, b, 'hover'); }, 420); });
+        ydHoverTile(b,t);
         b.addEventListener('contextmenu', e => { e.preventDefault(); if (tipFor === t || (e.pointerType && e.pointerType !== 'mouse')) return; clearTimeout(tipTimer); tipTimer = 0; showTip(t, b, 'hover'); });   // 1.27.2: a phone's long press also fires contextmenu: the tip played its animation twice
         b.addEventListener('click', () => {
           if (tipEat) { tipEat = false; return; }   // the end of a hold is not a tap
@@ -146,6 +152,16 @@
   }
   // Prototype 1.0: what a tile does shows while you hold it (the description no longer sits under the map for good)
   let tipTimer = 0, tipFor = null, tipEat = false, tipAt = [0, 0];
+  function ydInspectHint(){
+    return ydTouchTips()?L('Przytrzymaj kartę, by przeczytać opis.','Hold a card to read it.'):L('Najedź na kartę, by przeczytać opis.','Hover over a card to read it.');
+  }
+  function ydHoverTile(b,t){
+    ydHoverTip(b,()=>{
+      if(tipTimer||tipFor)return null;
+      showTip(t,b,'hover');
+      return $('#tip');
+    },()=>{if(tipFor===t)hideTip()});
+  }
   function showTip(t, b, how) {
     if (tipFor === t && !$('#tip').hidden) return;   // 1.27.2: already up, do not play it again
     const box = $('#tip'), I = ITEMS[t]; box.innerHTML = '';
@@ -171,9 +187,12 @@
     // 1.25: zoomed on a big screen, so its place is given in its own (unzoomed) pixels; in the side panel it stands left of the panel, level with the tile
     const z = UIZ, side = document.documentElement.classList.contains('wide');
     box.classList.toggle('side', side); box.style.top = ''; box.style.right = ''; box.style.bottom = '';
+    box.style.left='';box.style.width='';box.style.transform='';box.style.transformOrigin='';
+    box.classList.remove('yd-narrow','yd-compact');delete box.dataset.side;
     const tech = b.classList.contains('tech-node');
     box.classList.toggle('tech-tip', tech);
-    if (tech) {
+    if (ydTouchTips()) ydPlaceTouchTip(box,b,z);
+    else if (tech) {
       const r = b.getBoundingClientRect(), h = box.offsetHeight * z;
       const y = r.top >= h + 14 || r.top > innerHeight - r.bottom ? r.top - h - 9 : r.bottom + 9;
       box.style.top = (Math.max(6, Math.min(innerHeight - h - 6, y)) / z) + 'px';
@@ -287,6 +306,11 @@
   }
   function cardGestures(b, k, i, opt) {
     b.dataset.ck = k; b.dataset.ci = i;
+    ydHoverTip(b,()=>{
+      if(!fl||!['build','raid'].includes(fl.phase)||opt.blocked?.())return null;
+      const id=(k==='d'?run.deck:run.stash)[i];
+      return id&&ydDeckTip(b,id,k);
+    });
     b.addEventListener('pointerdown', e => {
       if (e.button > 0 || !e.isPrimary || !fl || !['build','raid'].includes(fl.phase) || (opt.blocked && opt.blocked())) return;
       const arr = k === 'd' ? run.deck : run.stash, id = arr[i]; if (!id) return;
@@ -310,7 +334,7 @@
         if (ev.pointerId !== pid) return;
         const dx = ev.clientX - sx, dy = ev.clientY - sy;
         if (!drag) {
-          if (Math.hypot(dx, dy) < 9) return;
+          if (Math.hypot(dx, dy) < ydReadSlop(ev,held)) return;
           clearTimeout(holdT); tip?.remove(); b.classList.remove('pressing');
           if (!canDrag) { stop(); return; }
           if(shop)ydPriceTarget(shop,id);
@@ -742,7 +766,7 @@
     const card = $('#card'); delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
-    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, survey: renderSurvey, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
+    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
     $('#overlay').hidden = false;
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
   }
@@ -762,45 +786,6 @@
   // takes the browser away), the browser's install prompt when it offers one, and a plain line about what gets saved.
   const WEB = !!window.YATD_WEB;
   const deviceId = (() => { try { let d = localStorage.getItem('yatd-device'); if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('yatd-device', d); } return d; } catch (e) { return 'nostore'; } })();
-  // The optional web survey is available from the menu.
-  const surveyState = () => { try { return localStorage.getItem('yatd-survey') || ''; } catch (e) { return ''; } };
-  const setSurveyState = v => { try { localStorage.setItem('yatd-survey', v); } catch (e) {} };
-  const SURVEY = [
-    { id: 'fun', q: L('Jak Ci się grało?', 'How was the game?'), nums: true, o: ['1', '2', '3', '4', '5'], scale: L(['nudno', 'świetnie'], ['boring', 'great']) },
-    { id: 'clear', q: L('Czy było jasne, co masz robić?', 'Was it clear what to do?'), o: ['Tak, od początku', 'Po chwili tak', 'Długo nie', 'Do końca nie'], oe: ['Yes, from the start', 'After a while', 'Not for a long time', 'Not even at the end'] },
-    { id: 'best', q: L('Co było najfajniejsze?', 'What was the most fun?'), o: ['Budowanie lochu', 'Pułapki w akcji', 'Skill checki', 'Straszenie bohaterów', 'Karty i sklep', 'Nic szczególnego'], oe: ['Building the dungeon', 'Traps in action', 'Skill checks', 'Scaring heroes', 'Cards and the shop', 'Nothing really'] },
-    { id: 'worst', q: L('Co najbardziej przeszkadzało?', 'What bothered you most?'), o: ['Za dużo zasad i tekstu', 'Za długie fale albo run', 'Za trudno', 'Za łatwo', 'Sterowanie na telefonie', 'Nic'], oe: ['Too many rules and text', 'Waves or run too long', 'Too hard', 'Too easy', 'Phone controls', 'Nothing'] },
-    { id: 'again', q: L('Zagrasz jeszcze raz?', 'Will you play again?'), o: ['Tak', 'Może', 'Nie'], oe: ['Yes', 'Maybe', 'No'] }
-  ];
-  function renderSurvey(card, m) {
-    m.ans = m.ans || {};
-    card.appendChild(el('div', 'sub', L('Ankieta · 5 pytań · około minuty', 'Survey · 5 questions · about a minute')));
-    card.appendChild(el('h2', null, L('Jak było?', 'How was it?')));
-    card.appendChild(el('p', 'note', L('Odpowiedzi trafią do autora razem z przebiegiem gry. Każde pytanie możesz pominąć.', 'Your answers go to the author with a record of your game. Every question is optional.')));
-    const box = el('div', 'survey');
-    SURVEY.forEach(Q => {
-      const q = el('div', 'q'); q.appendChild(el('b', null, Q.q));
-      const row = el('div', 'opts' + (Q.nums ? ' nums' : ''));
-      Q.o.forEach((o, oi) => { const b = el('button', m.ans[Q.id] === o ? 'on' : '', PL || !Q.oe ? o : Q.oe[oi]); b.type = 'button'; b.dataset.v = o; b.addEventListener('click', () => { m.ans[Q.id] = m.ans[Q.id] === o ? undefined : o; row.querySelectorAll('button').forEach(x => x.classList.toggle('on', m.ans[Q.id] === x.dataset.v)); }); row.appendChild(b); });
-      q.appendChild(row);
-      if (Q.scale) { const s = el('div', 'scale'); s.appendChild(el('span', null, Q.scale[0])); s.appendChild(el('span', null, Q.scale[1])); q.appendChild(s); }
-      box.appendChild(q);
-    });
-    const tq = el('div', 'q'); tq.appendChild(el('b', null, L('Coś jeszcze? (opcjonalnie)', 'Anything else? (optional)')));
-    const ta = el('textarea'); ta.id = 'survey-text'; ta.maxLength = 1000; ta.placeholder = L('co zmienić, co dodać, co nie działa...', 'what to change, what to add, what is broken...'); ta.value = m.text || ''; ta.addEventListener('input', () => { m.text = ta.value; });
-    tq.appendChild(ta); box.appendChild(tq);
-    card.appendChild(box);
-    const after = () => { if (m.next) openModal(Object.assign({}, m.next, { afterSurvey: true })); else { closeModal(); if (m.unpause && fl && fl.phase === 'raid') setPaused(false); } };
-    const send = btn('primary', L('Wyślij', 'Send'), L('dzięki!', 'thanks!'), () => {
-      const doc = { version: LOG_VERSION, device: deviceId, runId: run ? run.id : null, at: new Date().toISOString(), player: (playerName || '').slice(0, 40), playerId: playerIdNow(), lang: LANG, answers: Object.assign({}, m.ans), text: (m.text || '').slice(0, 1000),   // 1.24 (D): playerId
-        run: run ? { result: runStatus(), waves: run.waves.length, total: Math.round(run.total), tutorial: run.tutorial, minutes: Math.round((Date.now() - run.startedAt) / 60000) } : null };
-      setSurveyState('done');
-      getDb().then(db => db && db.collection('survey').doc(deviceId + '_' + (run ? run.id : 'menu')).set(doc)).catch(() => {});
-      after();
-    }); send.id = 'survey-send';
-    const skip = el('button', 'link', L('Pomiń ankietę', 'Skip the survey')); skip.type = 'button'; skip.id = 'survey-skip'; skip.addEventListener('click', () => { if (!surveyState()) setSurveyState('skipped'); after(); });
-    card.appendChild(send); card.appendChild(skip);
-  }
   const standalone = () => { try { return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -874,7 +859,6 @@
     const g = btn('primary', L('Wróć do gry', 'Back to game'), null, back); g.id = 'menu-back'; box.appendChild(g);
     box.appendChild(btn('', L('Ustawienia', 'Settings'), L('Język, grafika, dźwięk i sterowanie', 'Language, graphics, sound and controls'), () => { closeModal(); openModal({ type: 'settings', back: 'menu', unpause: m.unpause }); }));
     if (PC()) box.appendChild(btn('', L('Sterowanie', 'Controls'), L('mysz, touchpad i klawiatura', 'mouse, touchpad and keyboard'), () => { closeModal(); openModal({ type: 'keys', unpause: m.unpause }); }));   // 1.25
-    if (WEB && surveyState() !== 'done') box.appendChild(btn('', L('Ankieta', 'Survey'), L('5 krótkich pytań o grę', '5 quick questions about the game'), () => openModal({ type: 'survey', unpause: m.unpause })));
     if (ydCanFullscreen()) {   // the web version: full screen on and off
       const full = isFull(); box.appendChild(btn('', full ? L('Wyjdź z pełnego ekranu', 'Exit full screen') : L('Pełny ekran', 'Full screen'), full ? L('wróci pasek przeglądarki', 'the browser bar comes back') : L('bez paska przeglądarki', 'no browser bar'), () => { UI.noFull = full; saveUI(); if (full) leaveFullscreen(); else goFullscreen(); back(); }));
     }
@@ -1708,8 +1692,8 @@
     // that stays until Rozumiem or until a card is taken (it was a message over the big button, fading after 2 s)
     if (run.tutorial && !run.shopTipDone) {
       const tip = el('div', 'shoptip'); tip.id = 'shop-tip';
-      tip.appendChild(el('div', null, L('Przytrzymaj kartę, żeby poznać jej działanie. Przeciągnij do talii, żeby kupić. Przeciągnij z talii na oferty, żeby sprzedać.',
-        'Hold a card to read it. Drag to your deck to buy. Drag back onto the offers to sell.')));
+      tip.appendChild(el('div', null, ydInspectHint()+L(' Przeciągnij do talii, żeby kupić. Przeciągnij z talii na oferty, żeby sprzedać.',
+        ' Drag to your deck to buy. Drag back onto the offers to sell.')));
       const row = el('div', 'crow'); row.appendChild(el('span', 'step', L('Samouczek', 'Tutorial')));
       const ok = el('button', 'next', L('Rozumiem', 'Got it')); ok.type = 'button'; ok.id = 'shop-tip-ok'; ok.addEventListener('click', () => { run.shopTipDone = true; rerender(); }); row.appendChild(ok);
       tip.appendChild(row); card.appendChild(tip);
@@ -1768,7 +1752,7 @@
     og.classList.add('n' + og.children.length);
     stage.appendChild(og);
     const hint=el('div','shop-hint');
-    hint.append(el('span','',picks.length?L('Przytrzymaj, by obejrzeć. Przeciągnij do talii.', 'Hold to inspect. Drag to your deck.'):L('Kupiono wszystko','Sold out')));
+    hint.append(el('span','',picks.length?(ydTouchTips()?L('Przytrzymaj, by obejrzeć.', 'Hold to inspect.'):L('Najedź, by obejrzeć.','Hover to inspect.'))+L(' Przeciągnij do talii.', ' Drag to your deck.'):L('Kupiono wszystko','Sold out')));
     stage.append(hint);
     // Refresh offers with Essence only.
     const acts = el('div', 'acts');
@@ -2600,7 +2584,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.8', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.9', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

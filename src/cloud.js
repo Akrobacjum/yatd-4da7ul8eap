@@ -2,6 +2,49 @@
   // An operation id deduplicates a retry. It is not a second player credential.
   const ydCloudEnabled=!window.YD.demo, ydCloudKey='yatd-cloud-v1';
   let ydCloudTimer,ydCloudWork,ydCloudReady=false,ydCloudState='',ydCloudPrompted=0;
+  // The pending value is the id of one consented create operation. It
+  // survives an offline first launch and a lost reply. No tag is looked up
+  // automatically, and a local-only choice never enables network sync.
+  const ydCloudChoiceKey='yatd-cloud-choice-v1';
+  function ydCloudChoice(){
+    try{return localStorage.getItem(ydCloudChoiceKey)}catch(_){return 'off'}
+  }
+  function ydOfferAutoCloud(){
+    return ydCloudEnabled&&!ydCloudLink()&&ydCloudChoice()===null;
+  }
+  function ydCloudStarting(){
+    if(!ydCloudEnabled||ydCloudLink())return '';
+    const choice=ydCloudChoice();
+    return /^[a-f0-9]{32}$/.test(choice)?choice:'';
+  }
+  function ydChooseCloud(on){
+    if(!ydOfferAutoCloud())return;
+    try{
+      if(!on){localStorage.setItem(ydCloudChoiceKey,'off');return}
+      const p=ydAlbumOwner(false);
+      if(!p.identity.nick && !ydUpdateIdentity({nick:'Overlord'}))throw Error('storage');
+      ydPlayerSuffix();
+      localStorage.setItem(ydCloudChoiceKey,ydCloudOp());
+      ydCloudSync();
+    }catch(_){ydCloudNotify(L('Tylko lokalnie','Local only'))}
+  }
+  async function ydStartCloud(op){
+    await ydCardCollectionReady;
+    if(ydCloudStarting()!==op)return;
+    if(navigator.onLine===false)throw Error('network');
+    const data=ydCloudSnapshot(),nick=data.office.identity.nick,preferredSuffix=ydPlayerSuffix();
+    ydCloudNotify(L('Pierwszy zapis…','First sync…'));
+    const r=await ydCloudRequest({action:'create',op,nick,data,preferredSuffix});
+    // A reset, import or explicit cancellation wins over a late response.
+    if(ydCloudStarting()!==op)return;
+    const link=ydCloudMeta(r,data.fallback);
+    // Do not lose changes made during a slow first upload or after a lost reply.
+    if(r.replayed||JSON.stringify(data)!==JSON.stringify(ydCloudSnapshot()))link.dirty=ydCloudOp();
+    if(r.tag!==nick+preferredSuffix)link.changedNumber=true;
+    ydCloudStore(link);
+    try{localStorage.setItem(ydCloudChoiceKey,'on')}catch(_){}
+    if(link.dirty)ydCloudSchedule();
+  }
   function ydCloudLink(){
     if(!ydCloudEnabled)return null;
     try{
@@ -14,9 +57,9 @@
   }
   function ydCloudStatus(){
     const link=ydCloudLink();
-    if(!link)return '';
+    if(!link)return ydCloudStarting()?(ydCloudState||L('Czeka na połączenie','Waiting for network')):'';
     if(link.newer)return link.dirty?L('Konflikt zapisów','Save conflict'):L('Nowszy zapis w chmurze','Newer cloud save');
-    return ydCloudState || (link.dirty?L('Czeka na wysłanie','Upload pending'):
+    return ydCloudState || (link.changedNumber&&!link.dirty?L('Zsynchronizowano · zmieniono zajęty numer','Synced · busy number replaced'):link.dirty?L('Czeka na wysłanie','Upload pending'):
       link.fallback?L('Zapis sprzed fali','Pre-wave checkpoint'):L('Zsynchronizowano','Synced'));
   }
   function ydCloudNotify(state=''){
@@ -124,12 +167,14 @@
     }
   }
   function ydCloudSync(check=true){
-    if(!ydCloudLink()||!ydCloudReady||$('#yd-cloud-window'))return;
+    const starting=ydCloudStarting();
+    if((!starting&&!ydCloudLink())||!ydCloudReady||$('#yd-cloud-window'))return;
     if(ydCloudWork){ydCloudSchedule(2200);return}
-    ydCloudWork=ydCloudBackground(check).catch(e=>{
+    ydCloudWork=(starting?ydStartCloud(starting):ydCloudBackground(check)).catch(e=>{
+      if(starting&&starting!==ydCloudStarting())return;
       const invalid=['size','storage','invalid'].includes(e.message);
       ydCloudNotify(invalid?L('Sprawdź zapis','Check save'):L('Brak połączenia','Offline'));
-      if(!invalid && ydCloudLink())ydCloudSchedule(65000,true);
+      if(!invalid && (ydCloudLink()||ydCloudStarting()))ydCloudSchedule(65000,true);
     }).finally(()=>{ydCloudWork=null});
     return ydCloudWork;
   }
@@ -176,7 +221,7 @@
         else reload();
         return;
       }
-      if(ydCloudLink()?.dirty)ydCloudSchedule();
+      if(ydCloudLink()?.dirty||ydCloudStarting())ydCloudSchedule();
     };
     function note(text,cls=''){
       const p=el('p',cls,text);panel.append(p);return p;
@@ -248,16 +293,19 @@
       const data=ydCloudSnapshot();data.office.identity.nick=nick;
       ydCheckSnapshot(data);
       page(L('Włączyć chmurę?','Enable cloud saves?'));
-      summary(nick,data);
+      summary(ydPlayerTag(nick),data);
       note(L('Gra wyśle na serwer profil, biuro, zlecenia, kolekcje, rekordy i trwającą grę. Kolejne zmiany zapisze automatycznie. Zachowa też trzy poprzednie wersje.',
         'Your profile, office, contracts, collections, records and current run will be sent to the server. Changes will sync automatically. Three previous versions are kept.'));
       note(risk,'yc-alert');
       if(!creation||JSON.stringify(creation)!==JSON.stringify(data)){creation=data;createOp=ydCloudOp()}
-      ask(L('Utwórz tag','Create tag'),async()=>{
+      ask(L('Włącz chmurę','Enable cloud saves'),async()=>{
         if(ydCloudLink())throw Error('conflict');
-        const r=await ydCloudRequest({action:'create',op:createOp,nick,data});
+        const preferredSuffix=ydPlayerSuffix();
+        const r=await ydCloudRequest({action:'create',op:createOp,nick,data,preferredSuffix});
         page(L('Twój tag zapisu','Your save tag'));
         const label=tagLabel(r.tag);
+        if(nick+preferredSuffix!==r.tag)note(L('Poprzedni numer był zajęty. Zapisz nowy tag powyżej.',
+          'That number was taken. Keep the new tag above.'),'yc-alert');
         note(L('Na drugim urządzeniu wybierz „Zapis w chmurze” i wpisz ten tag razem z cyframi.',
           'Choose Cloud save on your other device and enter this tag including all four digits.'));
         note(risk,'yc-alert');
@@ -317,7 +365,9 @@
     }
     function refreshStatus(){
       const status=$('#yc-status'),a=ydCloudLink();
-      if(!status||!a)return;
+      if(!status)return;
+      if(!a){status.textContent=ydCloudStatus();return}
+      if(panel.querySelector('#yc-retry')){home();return}
       status.textContent=ydCloudStatus()+' · '+date(a.at);
       status.className=a.newer?'yc-alert':'yc-ok';
     }
@@ -326,9 +376,26 @@
       const a=ydCloudLink();
       page(L('Zapis w chmurze','Cloud save'));
       if(!a){
+        if(ydCloudStarting()){
+          tagLabel(ydPlayerTag(ydAlbumOwner(false).identity.nick));
+          note('').id='yc-status';refreshStatus();
+          note(L('Pierwszy zapis czeka na połączenie. Przed przeniesieniem gry poczekaj na potwierdzenie synchronizacji.',
+            'Your first save is pending. Wait for sync to finish before transferring the game.'));
+          const row=actions();
+          action(row,'yc-retry',L('Ponów','Retry'),async()=>{await idle();dialog.close();ydCloudSchedule(0)},'yc-main');
+          action(row,'yc-cancel-start',L('Tylko lokalnie','Local only'),()=>{
+            if(ydCloudLink())return home();
+            localStorage.setItem(ydCloudChoiceKey,'off');
+            clearTimeout(ydCloudTimer);ydCloudNotify();reload();
+          });
+          return;
+        }
         const restore=el('section','yc-box'),start=el('section','yc-box');panel.append(restore,start);
         const input=field(restore,'yc-code',L('Mam już tag','I have a tag'),code,'Nick#0000');
         const name=field(start,'yc-nick',L('Pierwszy zapis w chmurze','First cloud save'),draft,'Overlord');
+        const number=el('b','profile-digits',ydPlayerSuffix());
+        const entry=el('div','profile-tag-entry');
+        name.replaceWith(entry);entry.append(name,number);
         const remember=()=>{draft=name.value;code=input.value.normalize('NFC').trim()};
         const read=action(restore,'yc-load',L('Wczytaj','Load'),()=>{remember();return load(code)},'yc-teal');
         const add=action(start,'yc-create',L('Utwórz','Create'),()=>{
@@ -339,8 +406,8 @@
         for(const [f,b] of [[input,read],[name,add]])f.onkeydown=e=>{
           if(e.key==='Enter'&&!e.isComposing){e.preventDefault();b.click()}
         };
-        note(L('Wpisz nick, a gra wylosuje cztery cyfry. Kilku graczy może mieć ten sam nick.',
-          'Choose a nickname. The game assigns four digits so players can share a name.'));
+        note(L('Twój tag jest lokalny. Włącz chmurę, żeby wczytać postępy na drugim urządzeniu. Jeśli numer jest zajęty, dostaniesz nowy.',
+          'Your tag is local. Enable cloud saves to transfer progress. If the number is taken, you will get a new one.'));
         note(risk,'yc-alert');
         return;
       }
@@ -370,6 +437,8 @@
         ask(L('Odłącz','Disconnect'),async()=>{
           await idle();
           if(ydCloudLink()?.tag!==a.tag)throw Error('conflict');
+          localStorage.setItem(ydCloudChoiceKey,'off');
+          localStorage.removeItem(ydSuffixKey);
           localStorage.removeItem(ydCloudKey);
           reload();
         });

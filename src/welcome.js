@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='1.35.8', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  const ydNoticeVersion='1.35.9', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   function ydNews(card,enter,android){
     let seen=false;
@@ -12,37 +12,68 @@
     const title=el('h2','',L('Co nowego?','What’s new?'));
     title.id='yd-news-title';
     box.setAttribute('aria-labelledby',title.id);
-    head.append(el('div','yd-news-version',L('Wersja ','Version ')+ydNoticeVersion),title);
+    // This release alone also includes the previous mobile launch notes.
+    const combined=ydNoticeVersion==='1.35.9';
+    const version=combined?L('Wersje ','Versions ')+'1.35.8 + '+ydNoticeVersion:L('Wersja ','Version ')+ydNoticeVersion;
+    head.append(el('div','yd-news-version',version),title);
     const list=el('ul','yd-news-list');
     function row(icon,label,detail){
       const item=el('li'),copy=el('div');
       copy.append(el('strong','',label),el('p','',detail));
       item.append(ydPixelIcon(icon),copy);list.append(item);
     }
-    row('study',L('Różne rozmiary komnat','Rooms of all sizes'),
-      L('Twój gabinet jest teraz największy.',
-        'Your study is now the largest room.'));
-    row('eat',L('Kuchnia przy koszarach','Kitchen by the barracks'),
-      L('Gobliny mają już tylko krok do obiadu.',
-        'Goblins are just a step away from lunch.'));
-    row('roomArrow',L('Strzałki zgodne z mapą','Arrows follow the map'),
-      L('Każda strzałka wskazuje, po której stronie jest sąsiednia sala.',
-        'Each arrow points toward the next room.'));
-    if(android){
-      row('gear',L('Automatyczne aktualizacje','Automatic updates'),
-        L('Przy starcie gra pobiera nową wersję w tle. Zagrasz w nią przy kolejnym uruchomieniu.',
-          'The game downloads updates in the background at launch. Play the new version next time you start the app.'));
-      row('jobs',L('Raporty z rozgrywki','Playtest reports'),
-        L('Wysyłkę do twórcy włączysz lub wyłączysz w ustawieniach.',
-          'Turn reports to the creator on or off in Settings.'));
+    const tag=ydPlayerTag(ydAlbumOwner(!!window.YD.demo).identity.nick);
+    row('lock',L('Twój tag · ','Your tag · ')+tag,
+      L('Gra losuje cztery cyfry.','Your name gets four random digits.')+
+      (ydCloudEnabled?L(' Nie udostępniaj tagu. Daje dostęp do zapisu.',
+        ' Keep your tag private. It grants access to your cloud save.'):''));
+    row('trophy',L('Odbierz wszystko','Claim all'),
+      L('Zbierz nagrody ze wszystkich zakładek zleceń.',
+        'Collect rewards from all contract tabs in one tap.'));
+    if(combined){
+      row('study',L('Nowe kształty komnat','New room shapes'),
+        L('Różne kształty w biurze i lochu. Gabinet jest największy.',
+          'Rooms across the office and dungeon have distinct shapes. Your study is the largest office room.'));
+      row('eat',L('Kuchnia przy koszarach','Kitchen by the barracks'),
+        L('Gobliny mają już tylko krok do obiadu.','Goblins are just a step away from lunch.'));
+      row('roomArrow',L('Strzałki zgodne z mapą','Arrows follow the map'),
+        L('Prowadzą do sąsiednich sal.',
+          'Each arrow points toward the next room.'));
+      if(android){
+        row('gear',L('Automatyczne aktualizacje','Automatic updates'),
+          L('Gra pobiera zmiany w tle. Zobaczysz je przy kolejnym starcie.',
+            'Updates download in the background at launch. Restart the game to play the new version.'));
+      }
+      if(typeof ydPublicTests==='function'&&ydPublicTests()){
+        row('jobs',L('Raporty i ankieta','Reports and survey'),
+          sharingSession()?L('Po pierwszej grze możesz ją ocenić.','You can rate your first run when it ends.')
+            :L('Włącz raporty, by ocenić pierwszą grę.','Enable reports to rate your first run.'));
+      }
     }
     box.append(head,list);
-    const go=ydButton(box,'yd-news-go',L('Do biura','Enter office'),()=>{
+    const offer=ydOfferAutoCloud();
+    const foot=el('footer','yd-news-actions');
+    function start(useCloud){
       if(!box.isConnected)return;
+      if(offer)ydChooseCloud(useCloud);
       try{localStorage.setItem(ydNewsKey,ydNoticeVersion)}catch(_){}
       enter();
-    },'yd-major');
-    go.prepend(ydPixelIcon('study'));
+    }
+    if(offer){
+      box.classList.add('yd-offer-cloud');
+      const info=el('p','yd-cloud-info',L('Chmura zapisuje profil i grę na serwerze. Każdy, kto zna tag, może zmienić zapis.',
+        'Cloud saves your profile and game on the server. Anyone with your tag can change the save.'));
+      info.id='yd-cloud-info';
+      const buttons=el('div','yd-save-mode');
+      const cloud=ydButton(buttons,'yd-news-cloud',L('Graj z chmurą','Play with cloud saves'),()=>start(true),'yd-major');
+      cloud.setAttribute('aria-describedby',info.id);
+      ydButton(buttons,'yd-news-go',L('Tylko lokalnie','Local only'),()=>start(false),'yd-minor');
+      foot.append(info,buttons);
+    }else{
+      const go=ydButton(foot,'yd-news-go',L('Do biura','Enter office'),()=>start(false),'yd-major');
+      go.prepend(ydPixelIcon('study'));
+    }
+    box.append(foot);
     card.append(box);
   }
   function ydWelcome(card,enter){
@@ -67,11 +98,11 @@
         'Help me test the dungeon. How long can you feed the Heart on the heroes’ pain and fear?'));
     feedback.id='yd-welcome-guide';
     prompt.append(el('strong','',L('Dziękuję za zainteresowanie grą!', 'Thanks for your interest in the game!')),' ',feedback);
-    const link=ydCloudEnabled&&ydCloudLink();
+    const link=ydBoundTag();
     const label=el('label','welcome-nick'),nick=ydNickField('yd-welcome-nick',link,feedback),original=nick.value;
     if(link)feedback.textContent=nick.title;
     label.htmlFor=nick.id;
-    label.append(el('span','',link?L('Tag zapisu','Save tag'):L('Twój nick','Nickname')),nick);
+    label.append(el('span','',link?L('Tag zapisu','Save tag'):L('Twój nick','Nickname')),ydNickWithNumber(nick,link));
     const note=el('div','welcome-report'),online=typeof ydPublicTests==='function' && ydPublicTests();
     copy.append(el('div','welcome-version',L('Wersja ','Version ')+ydNoticeVersion),title,prompt,label,note);
     if(online){

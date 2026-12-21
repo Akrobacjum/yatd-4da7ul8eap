@@ -41,7 +41,9 @@
     const theme=R.rk || ydBaseRooms[v];
     const [dye,trim,glass,shelf]=ydInteriors[theme]||ydInteriors.library;
     const ward=ydWards[R.rt];
-    return {R,W,H,level:ydExpansion(R),seed,v,theme,dye,trim,glass:ward||glass,ward,shelf,props:[]};
+    // Office thumbnails reuse these carpets without a dungeon tile map.
+    const stone=R.kind==='room' && Array.isArray(R.tiles) && ydCavePalette[R.rk||R.rt];
+    return {R,W,H,level:ydExpansion(R),seed,v,theme,dye,trim,glass:ward||glass,ward,shelf,props:[],stone};
   }
   function ydPlan() {
     const A=ydArchitecture;
@@ -72,8 +74,15 @@
         if(!WA.stand[i] || WA.torchAt.has(i)) return;
         sides[+!s].push({x,y,i,face,a,room:R.id,gx:x+(s?.5:1.04),gy:y+(s?1.04:.5),rank:roll()});
       }
-      for(let x=R.x0;x<=R.x1;x++) add(x,R.y0-1,'S');
-      for(let y=R.y0;y<=R.y1;y++) add(R.x0-1,y,'E');
+      if(R.form) {
+        for(const [x,y] of R.tiles) {
+          if(tileAt(x,y-1)===WALL) add(x,y-1,'S');
+          if(tileAt(x-1,y)===WALL) add(x-1,y,'E');
+        }
+      } else {
+        for(let x=R.x0;x<=R.x1;x++) add(x,R.y0-1,'S');
+        for(let y=R.y0;y<=R.y1;y++) add(R.x0-1,y,'E');
+      }
       // Keep at least one source of moonlight, even in a three-tile room.
       if(sides[1].length>sides[0].length || (sides[0].length===sides[1].length && (a.v&1))) sides.reverse();
       sides.forEach(arr=>arr.sort((l,r)=>r.rank-l.rank));
@@ -98,19 +107,29 @@
           p.color=a.glass; p.radius=4.18; A.lights.push(p); A.windows.push(p);
         }
       }
-      reserve(sides[0].shift(),'window');
-      if(sides[1].length>=3 || (!R.rk && sides[1].length>=2 && a.v%2)) reserve(sides[1].shift(),'window');
-      const more=sides.flat().sort((l,r)=>l.rank-r.rank);
-      // First reserve the piece that tells the room's story.
-      reserve(more.shift(),ydFit[a.theme]||'desk');
-      if((R.rk==='lab'||R.rk==='forge'||R.rk==='prison') && more.length>=2)
-        reserve(more.pop(),R.rk==='forge'?'workbench':'pipe');
-      if(more.length>=2 || !R.rk) reserve(more.shift(),'shelf');
-      if(more.length && (!R.rk || more.length>=3)) reserve(more.pop(),'banner');
-      if(!R.rk && more.length) reserve(more.pop(),'pillar');
-      if(!R.rk && more.length) reserve(more.shift(),a.v&1?'pipe':'bars');
+      if(a.stone) {
+        // A seam of luminous ore instead of a stained-glass window.
+        for(const side of sides) if(side.length) {
+          const p=side[0];
+          reserve(p,'seam');
+          p.color=a.stone[4];p.radius=2.6;
+          A.lights.push(p);
+        }
+      } else {
+        reserve(sides[0].shift(),'window');
+        if(sides[1].length>=3 || (!R.rk && sides[1].length>=2 && a.v%2)) reserve(sides[1].shift(),'window');
+        const more=sides.flat().sort((l,r)=>l.rank-r.rank);
+        // First reserve the piece that tells the room's story.
+        reserve(more.shift(),ydFit[a.theme]||'desk');
+        if((R.rk==='lab'||R.rk==='forge'||R.rk==='prison') && more.length>=2)
+          reserve(more.pop(),R.rk==='forge'?'workbench':'pipe');
+        if(more.length>=2 || !R.rk) reserve(more.shift(),'shelf');
+        if(more.length && (!R.rk || more.length>=3)) reserve(more.pop(),'banner');
+        if(!R.rk && more.length) reserve(more.pop(),'pillar');
+        if(!R.rk && more.length) reserve(more.shift(),a.v&1?'pipe':'bars');
+      }
       // Keep a clear centre. All freestanding pieces yield to real game objects.
-      if(!R.rk) {
+      if(!R.rk && !a.stone) {
         const list=[
           ['chair','candelabra','bust','bowl','bottles'],
           ['sack','bucket','bottles','rat','sticks'],
@@ -129,7 +148,7 @@
 
         }
       }
-      a.shapes=R.rk?kindProps(R):a.props;
+      a.shapes=R.rk?kindProps(R).filter(p=>roomOf(Math.floor(p.x),Math.floor(p.y))===R.id):a.props;
       a.fxShapes=R.rt && RFX_PLAN[R.rt]?rfxPlan(R).props:[];
       for(const p of a.shapes) {
         const lamp=ydFloorLamps[p.t];
@@ -282,12 +301,94 @@
     ctx.save();floorT(WALL_LIP);
     for(const i of lips) {
       const x=i%WW,y=(i-x)/WW;
-      ctx.globalAlpha=KW.top[i]?.48:.78;
-      ctx.drawImage(ydStone('cap',tileHash(x,y)),x*T,y*T,T,T);
+      const stone=ydCavePalette[KIDS[KW.top[i]-1]];
+      ctx.globalAlpha=stone?.89:KW.top[i]?.48:.78;
+      ctx.drawImage(ydRockCap(stone,tileHash(x,y)),x*T,y*T,T,T);
       const a=ydArchitecture.rims.get(i);
       if(a) {ctx.globalAlpha=.91;ctx.drawImage(ydTierRim(a),x*T,y*T,T,T);}
     }
     ctx.restore();
+  }
+  // Shadow, shale, broken edge, mineral and glow. The veins and facets
+  // are seeded per tile and only repainted when the wall cache changes.
+  const ydCavePalette={
+    ogre:['#241720','#513935','#85614a','#c09262','#ffaf52'],
+    spider:['#181422','#352b40','#60526b','#907487','#c2ee9c'],
+    bats:['#111122','#26253b','#514d70','#777297','#b19aff'],
+    grotto:['#101f2a','#293c44','#446267','#7b9886','#8bffdb']
+  };
+  function ydRockCap(s,seed) {
+    if(!s) return ydStone('cap',seed);
+    const v=seed%9;
+    return ydPlate('crag'+s[0]+v,64,64,g=>{
+      const r=texRand(47+v*173);
+      g.fillStyle=s[0];g.fillRect(0,0,1,1);
+      for(let j=0;j<13;j++) {
+        const x=j<4?.19+.57*(j%2):r(),y=j<4?.16+.62*(j>>1):r();
+        const d=j<4?.27+r()*.19:.06+r()*.135;
+        const pts=Array.from({length:6},(_,k)=>{
+          const a=k*Math.PI/3+r()*.42;
+          return [x+Math.cos(a)*d,y+Math.sin(a)*d*(.66+r()*.29)];
+        });
+        const peak=[x-d*.21,y-d*.32];
+        kcPoly(g,pts,s[1]);
+        for(let i=0;i<6;i++) {
+          kcPoly(g,[peak,pts[i],pts[(i+1)%6]],s[[0,1,1,2,2,1][i]]);
+        }
+        ydStroke(g,[...pts[3],...peak,...pts[5]],s[3]+'8a',.017);
+      }
+      for(let j=0;j<62;j++) {
+        g.fillStyle=s[j%4]+'91';g.fillRect(r(),r(),.015+r()*.034,.016);
+      }
+    });
+  }
+  function ydCaveFloor(g,a,r) {
+    const {R,stone:s}=a;
+    for(const [x,y] of R.tiles) {
+      g.save();g.translate(x-R.x0,y-R.y0);
+      g.fillStyle=s[1]+'74';g.fillRect(.024,.024,.952,.952);
+      for(let j=0;j<20;j++) {
+        const u=r(),v=r(),w=.025+r()*.07;
+        g.fillStyle=s[j%4]+'79';g.fillRect(u,v,w,.032);
+      }
+      for(const [dx,dy] of DIRS) {
+        if(tileAt(x+dx,y+dy)!==WALL) continue;
+        g.save();g.translate(.5,.5);g.rotate(Math.atan2(dx,-dy));g.translate(-.5,-.5);
+        for(let j=0;j<4;j++) {
+          const x=j*.25,y=.082+r()*.16;
+          kcPoly(g,[[x,0],[x+.26,0],[x+.22,y],[x+.07,y+.03]],s[0]);
+          kcPoly(g,[[x,0],[x+.26,0],[x+.15,y],[x+.03,y*.61]],s[2]);
+          kcPoly(g,[[x+.12,.02],[x+.26,0],[x+.15,y]],s[1]);
+          g.fillStyle=s[3];g.fillRect(x+.03,y*.45,.072,.024);
+        }
+        g.restore();
+      }
+      g.restore();
+    }
+  }
+  function ydCaveWall(F,h,i,s,seam) {
+    const rand=texRand(tileHash(i%WW,(i/WW)|0)+(F.E?831:41));
+    const at=(u,d,z)=>F.P(F.E?1-u:u,d,z*h);
+    // Let the old worn rock, gouges and stains show between the outcrops.
+    poly([at(0,0,0),at(0,0,1),at(1,0,1),at(1,0,0)],s[0]+'67');
+    for(let j=0;j<9;j++) {
+      const u=rand()*.76,v=rand()*.82,w=.14+rand()*.31,z=.08+rand()*.14;
+      const a=at(u,0,v),b=at(u+.035,.02,v+z),c=at(Math.min(1,u+w),0,v+z*.87);
+      const d=at(Math.min(1,u+w-.038),0,v+.021),p=at(u+.095,.09,v+z*.38);
+      poly([a,b,c,d],s[1]+'d2');
+      poly([p,b,c],s[rand()>.86?3:2]+'c3');
+      poly([p,c,d],s[0]+'93');
+    }
+    if(seam) for(let j=0;j<7;j++) {
+      const x=.21+j*.082,y=.36+x*.35+rand()*.078;
+      poly([at(x,.076,y),at(x+.035,.08,y+.065),at(x+.061,.105,y+.024),at(x+.044,.1,y-.06)],s[4]);
+    }
+    // Overhanging stone teeth and low stalagmites project beyond the face.
+    for(const top of [0,1]) for(let j=0;j<4;j++) {
+      const x=j*.25,z=(top?-1:1)*(.13+rand()**2*(top?.42:.19));
+      const a=at(x,0,top),b=at(x+.25,0,top),c=at(x+.11,.18,top+z*.21),p=at(x+.08+rand()*.1,.125,top+z);
+      poly([a,b,p],s[0]);poly([a,c,p],s[2]);poly([b,c,p],s[1]);poly([a,b,c],s[top?2:3]);
+    }
   }
   // Distinct floor plan per household: runner, broken mosaic, astrolabe or
   // dark inlaid parquet. The playable tile seams always shine through.
@@ -296,6 +397,8 @@
     const {R,W,H,dye,trim,seed,v,ward}=a,r=texRand(seed), s=56;
     const c=document.createElement('canvas');c.width=s*W;c.height=s*H;
     const g=c.getContext('2d');g.scale(s,s);a.floor=c;
+    if(R.form) {g.translate(-R.x0,-R.y0);g.clip(rfxTilePath(R));g.translate(R.x0,R.y0);}
+    if(a.stone) {ydCaveFloor(g,a,r);return c;}
     const metal=ward||trim;
     const rect=(d,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.strokeRect(d,d,W-2*d,H-2*d);};
     const diamond=(x,y,b,col,w)=>{
@@ -537,6 +640,11 @@
       const s=face==='S';
       if(wallH(x+(s?0:1),y+(s?1:0))>=h-.001) continue;
       const F=wallFrame(x,y,face), p=ydArchitecture.faces.get(ydFaceKey(i,face));
+      const rock=ydArchitecture.byRoom[roomOf(x+(s?0:1),y+(s?1:0))]?.stone || ydCavePalette[KIDS[KW.top[i]-1]];
+      if(rock) {
+        ydCaveWall(F,h,i,rock,p?.role==='seam' && !WA.itemAt.has(i));
+        continue;
+      }
       if(!(s?KW.s[i]:KW.e[i])) {
         ctx.save();F.plane(0,0,h);ctx.drawImage(ydStone('wall',tileHash(x+4,y+(s?3:1))),0,0,1,1);ctx.restore();
       }
@@ -589,7 +697,10 @@
       if(roomSeen(a.R,T)) ctx.drawImage(ydTierFloor(a),a.R.x0,a.R.y0,a.W,a.H);
     }
     ctx.fillStyle='#02061766';
-    for(const a of ydArchitecture.rooms) if(roomSeen(a.R,T)) ctx.fillRect(a.R.x0,a.R.y0,a.W,a.H);
+    for(const a of ydArchitecture.rooms) if(roomSeen(a.R,T)) {
+      if(a.R.form) ctx.fill(rfxTilePath(a.R));
+      else ctx.fillRect(a.R.x0,a.R.y0,a.W,a.H);
+    }
     for(const l of ydArchitecture.active) {
       if(l.heart || !onScreen(W2S(l.gx,l.gy,0),4*T)) continue;
       const R=fl.rooms[l.room]; if(!R || R.kind!=='room') continue;
@@ -598,6 +709,7 @@
       const r=l.radius*(l.torch?.69:l.prop?.78:.7), x=l.gx-r, y=l.gy-r;
       const x0=Math.max(R.x0,x), y0=Math.max(R.y0,y), w=Math.min(R.x1+1,l.gx+r)-x0, h=Math.min(R.y1+1,l.gy+r)-y0;
       const src=ydHalo(l.color), scale=src.width/(2*r);
+      if(R.form) {ctx.save();ctx.clip(rfxTilePath(R));}
       ctx.globalAlpha=(l.torch?.87:l.prop?.62:.61)*l.power;
       ctx.drawImage(src,(x0-x)*scale,(y0-y)*scale,w*scale,h*scale,x0,y0,w,h);
       if(l.role==='window') {
@@ -609,6 +721,7 @@
         ctx.drawImage(ydBeam(l),-.53,.055,1.06,2.77);
         ctx.restore();
       }
+      if(R.form)ctx.restore();
     }
     ctx.restore();
     if(detT(T)>=15) ydProjectDecor(T);
@@ -1220,6 +1333,7 @@
       if(len<.042) return;
       const mask=ydShadowMask(shape);
       ctx.save();
+      if(R.form)ctx.clip(rfxTilePath(R));
       ctx.transform(uy,-ux,ux,uy,x,y);
       ctx.globalAlpha=Math.min(.33,l.shade*.66);
       ctx.drawImage(mask,-width*.572,0,width*1.144,len*1.045);
@@ -1300,6 +1414,7 @@
   function ydTierFloor(a) {
     if(a.inlay) return a.inlay;
     const {R,level:n,W,H,v}=a, hall=R.kind==='hall', g=ydTierCanvas(W,H,48);
+    if(R.form) {g.translate(-R.x0,-R.y0);g.clip(rfxTilePath(R));g.translate(R.x0,R.y0);}
     const metal=n===1?'#a68972':n===2?'#c79355':'#e0c296', light=a.ward||a.glass;
     const set=new Set(R.tiles.map(([x,y])=>key(x,y)));
     for(const [x,y] of R.tiles) {

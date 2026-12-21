@@ -3,10 +3,10 @@
   // Cache the small cutaway layers, never a separate canvas per walker.
   const ydOfficeDoor=(()=>{
     const stamps=new Map();
-    function make(front,side,layer){
-      const canvas=document.createElement('canvas');
-      canvas.width=208;canvas.height=202;
-      const g=canvas.getContext('2d'),sg=front?side:-side;
+    function make(front,side,layer,target){
+      const canvas=target?.canvas||document.createElement('canvas');
+      if(!target){canvas.width=208;canvas.height=202}
+      const g=target||canvas.getContext('2d'),sg=front?side:-side;
       const point=([u,v,z])=>[104+Math.round(sg*(v-u)),148+Math.round((u+v)/2-z)];
       const ink='#0b0c16',gold='#c18d54',rim='#98817a',edge='#e3ba77';
       const slate=['#777181','#413e51','#262737'],dark=['#4d4a5a','#242333','#191923'];
@@ -128,7 +128,10 @@
       }
       return canvas;
     }
-    return (front,s,part)=>{
+    return (front,s,part,target)=>{
+      // Zoomed rooms project the mesh straight onto their own pixel grid.
+      // Keep native stamps for the walkers' occlusion masks and distant views.
+      if(target)return make(front,s,part,target);
       const key=[front,s,part].join(':');
       if(!stamps.has(key))stamps.set(key,make(front,s,part));
       return stamps.get(key);
