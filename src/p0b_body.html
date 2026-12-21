@@ -4,10 +4,10 @@
     <div class="hud-row">
       <div class="num" id="h-wave">Fala 1</div>
       <div id="h-mid"><b class="num" id="h-score">0</b> <span class="num" id="h-best"></span></div>
-      <div class="num" id="h-right"><span id="h-cry" title="Kryształ serca">◆</span></div>
+      <div class="num" id="h-right"><span id="h-cry" role="img" title="Kryształ serca"></span></div>
     </div>
     <div class="hud-row barrow"><div class="bar" id="h-barwrap"><i id="h-bar"></i></div><div class="pips" id="h-pips" hidden aria-label="Postęp runu"></div><div class="num" id="h-time">budowa</div></div>
-    <div class="hud-row hungerrow" id="h-hrow" role="button" tabindex="0" aria-label="Serce: głód, Danina, poziom i Ofiara" title="Serce: stuknij, żeby zobaczyć głód, Nasycenie i Ofiarę"><span class="heart" id="h-heart">♥<sub id="h-hlv"></sub></span><div class="hbar"><i id="h-hfill"></i><em id="h-sfill"></em><b id="h-hmark"></b></div><span class="num" id="h-hlabel">serce</span></div>
+    <div class="hud-row hungerrow" id="h-hrow" role="button" tabindex="0" aria-label="Serce: głód, Danina, poziom i Ofiara" title="Serce: stuknij, żeby zobaczyć głód, Nasycenie i Ofiarę"><span class="heart" id="h-heart"><sub id="h-hlv"></sub></span><div class="hbar"><i id="h-hfill"></i><em id="h-sfill"></em><b id="h-hmark"></b></div><span class="num" id="h-hlabel">serce</span></div>
     <div class="hud-row eqrow idle eq-off" id="h-eq" role="button" tabindex="0" aria-label="Skąd Esencja: Groza razy Chciwość razy Combo">
       <span class="eq" id="eq-g"><i>Groza</i><b>0</b></span><span class="op">×</span><span class="eq" id="eq-c"><i>Chciwość</i><b>1</b></span><span class="op">×</span><span class="eq" id="eq-k"><i>Combo</i><b>1</b></span><span class="op" id="eq-rop" hidden>×</span><span class="eq" id="eq-r" hidden><i>Żyła</i><b>1</b></span><span class="op">=</span><span class="eq res" id="eq-e"><i>Esencja</i><b>+0</b></span>
     </div>
@@ -26,11 +26,9 @@
     </div>
   </div>
   <div class="actions">
-    <button class="iconbtn" id="btn-settings" type="button" aria-label="Menu">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
+    <button class="iconbtn" id="btn-settings" type="button" aria-label="Menu"></button>
     <button class="iconbtn" id="btn-undo" type="button" aria-label="Cofnij">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg><span class="badge" id="undo-n" hidden></span>
+      <span class="badge" id="undo-n" hidden></span>
     </button>
     <button id="btn-action" type="button">Wypuść falę</button>
   </div>

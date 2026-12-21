@@ -17,10 +17,10 @@ body=read('p0b_body.html')
 js='''window.YATD_LANG_DEFAULT=window.YATD_LANG_DEFAULT||(/^pl/i.test(navigator.language)?'pl':'en');
 window.YD={mode:'auto',difficulty:'normal',demo:%s};
 '''%json.dumps(demo)
-js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','p7c_art.js','p8a_icons.js','p8b_ui.js'])
+js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','p7c_art.js','pixel_ui.js','p8a_icons.js','p8b_ui.js'])
 modules='\n'.join(read(x) for x in [
     'p9_meta.js','p9_combat.js','effects.js','p9_suspend.js','rooms.js','heartroom.js',
-    'level_art.js','trap_thumbs.js','monster_levels.js','characters.js','traps_art.js','case_models.js','office.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
+    'level_art.js','trap_thumbs.js','monster_levels.js','characters.js','traps_art.js','case_models.js','office.js','career.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
     'title.js','reports.js','tech.js','card_art.js','hand.js','drag.js','encounters.js','alarms.js','pursuit.js','wave_preview.js','telemetry.js','onboarding.js','release.js'])
 if not demo and '--no-archive' not in sys.argv:
     modules+='\n'+read('archive.js')

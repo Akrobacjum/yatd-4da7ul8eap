@@ -33,6 +33,10 @@
   }
   function ydButton(parent,id,text,action,cls=''){
     const b=el('button',cls,text);b.type='button'; if(id)b.id=id;
+    if(typeof text==='string' && text.includes('♛'))ydCrownText(b);
+    if((id==='yd-back'&&text.startsWith('‹ '))||id==='of-close-sites'||id==='goal-close'){
+      b.replaceChildren(ydPixelIcon('back'),text.replace(/^‹ /,''));
+    }
     b.addEventListener('click',action);parent.appendChild(b);return b;
   }
   function ydAsk(card,guide,opts){
@@ -111,7 +115,7 @@
             'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the crystal does not repeat the alarm.'));
         }
         row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Dotknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
-        row(L('Karty','Cards'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Stuknij posiadaną kartę, by otworzyć sprzedaż.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Tap an owned card to sell it.'));
+        row(L('Karty','Cards'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów serca nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Heart gifts cannot be sold.'));
         row(L('Głód i Esencja','Hunger and Essence'),L('Rany i strach dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. To zwiększa zysk Esencji. Od drugiej fali serce je pierwsze. Po fali dobiera brakującą Esencję z sakiewki. ','Wounds and fear earn Dread. Treasure boosts Greed and quick hits build combos. All three earn you more Essence. Starting on wave two, the heart eats first. After each wave it takes any shortfall from your purse. ')+
           (legacy ? L('Jeśli zabraknie Esencji, stracisz kryształ.','Running short costs you a crystal.') : L('Jeśli zabraknie Esencji, przegrasz.','If that is not enough, you lose.')));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
@@ -223,7 +227,7 @@
       renderStart(card);ydGuideOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.34.1':'PREVIEW   /   1.34.1'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.0':'PREVIEW   /   1.35.0'));
     const img=new Image();
     img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
     Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
@@ -240,7 +244,7 @@
     if(modalKind==='start'){if(['title','office'].includes($('#card').dataset.page))return false;const b=$('#yd-back');if(b)b.click();else renderStart($('#card'));return true}
     if(modalKind==='menu'){$('#menu-back').click();return true}
     if(modalKind==='settings'){settingsBack(curModal)();return true}
-    if(modalKind==='shop'){($('#sheet-close')||$('#shop-close'))?.click();return true}
+    if(modalKind==='shop'){$('#shop-close')?.click();return true}
     if(modalKind==='keys'){$('#card .btn.primary')?.click();return true}
     if(['news','hero','item','heart','esencja','families','card'].includes(modalKind)){
       const m=curModal; closeModal(); if(m.back&&typeof m.back==='object')openModal(m.back);

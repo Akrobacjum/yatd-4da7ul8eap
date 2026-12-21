@@ -1,4 +1,4 @@
-"""Verify game history, interrupted reports, reloading and JSON export locally."""
+"""Verify game history, pause menu, reloading and export from Records only."""
 import json, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -19,7 +19,7 @@ with sync_playwright() as pw:
  enter="()=>{const t=__yatd;t.startWave();for(let i=0;i<32;i++)t.step(.05);}"
  p.evaluate(enter)
  p.evaluate("window.yatdBack()")
- assert export('#yd-export')['long'][-1]['wave']==1
+ assert not p.locator('#yd-export,button:has-text("Pobierz raport JSON")').count()
  click('#menu-back')
  p.evaluate('()=>{__yatd.finishWave()}')
  assert p.evaluate('__yatd.run.lastLog')=='local'
@@ -30,20 +30,19 @@ with sync_playwright() as pw:
  p.evaluate("window.yatdBack()")
  click("button:has-text('Zakończ run')");click("button:has-text('Na pewno')")
  assert p.evaluate('__yatd.run.lastLog')=='local'
- out=export('#yd-export')
+ assert not p.locator('#yd-export,button:has-text("Pobierz raport JSON")').count()
+ p.reload();click('#yd-start');click('#yd-book');click('#section-4')
+ report='.yd-index section .mini'
+ out=export(report)
  assert out['run']['runId']==uid and out['run']['status']=='quit'
  assert all(k not in out['run'] for k in ['player','playerId','device'])
  assert len(out['waves'])==2 and all(w['timeline'] and w['heroes'][0]['staminaMax'] for w in out['waves'])
  assert out['waves'][1]['partial'] and out['run']['mode']=='auto'
- p.reload();click('#yd-start');click('#yd-book');click('#section-4')
- report='.yd-index section .mini'
- saved=export(report)
- assert saved['run']['runId']==uid and saved['waves']==out['waves']
  p.set_viewport_size(dict(width=568,height=320))
  assert not p.evaluate("document.querySelector('.yd-index').scrollWidth>document.querySelector('.yd-index').clientWidth+2")
  p.screenshot(path=os.environ.get('YATD_HISTORY_SHOT','/tmp/yatd-reports.png'))
  click(report+':last-child');click(report+':last-child')
  p.locator(report).first.wait_for(state='detached')
  assert not errors,errors
- print('PASS JSON, mid-raid capture, full wave + quit after reload, timelines, Records, delete')
+ print('PASS JSON only in Records, full wave + quit after reload, timelines, Records, delete')
  b.close()

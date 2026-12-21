@@ -483,34 +483,74 @@
     const OBJ_TINT = ['#2a1b12', '#c4a052'];
     const tintOf = t => FAM_TINT[FAMILY_OF[t]] || (BUILDINGS[t] || t === 'crate' ? OBJ_TINT : null);
     ART.tintOf = tintOf;
+    // The tray reads at ~40 CSS px high. Finish each scene on a 64 by 32
+    // pixel grid, with the same silhouettes as the display cases. Keep hard
+    // contours against the recessed background, including on lighter walls.
     function paintTile(type) {
       const room=ROOMS[type], subject=subjects[type]||type;
-      const P=ART.pic(128,64,ART.hash(type)), g=P.g;
-      const tone=tintOf(subject)||[room?'#253348':'#312c29', room?'#aabccf':'#e6bd84'];
-      P.vgrad(0,0,128,64,'#11161e','#070910');
-      if(room) {
-        const back=scene('room:'+type, STAGE_OF[type]||'floor', p=>room(p),{warm:.03});
-        g.globalAlpha=.54;g.imageSmoothingEnabled=false;g.drawImage(back,0,0,128,64);g.globalAlpha=1;
-      }
-      P.glow(59,29,53,tone[0],.69).glow(58,26,38,tone[1],.21);
-      // A room is distinguished from its inhabitants by a gothic arch.
-      if(room) {
-        P.path([31,62,31,34,35,22,44,12,63,2,81,12,91,23,95,34,95,62],'#16121a',7);
-        P.path([31,62,31,34,35,22,44,12,63,2,81,12,91,23,95,34,95,62],'#af8954',2);
-        P.poly([32,63,32,34,36,22,45,13,63,4,80,13,90,23,94,34,94,63],'rgba(7,11,19,.58)');
-        [31,95].forEach(x=>P.rect(x-4,32,8,4,'#ac875b').rect(x-4,32,8,1,'#eacf96'));
-      }
       const pic=ydMiniature(subject);
       if(!pic)return null;
-      const actor=!!MONSTERS[subject],size=room?56:64;
-      g.save();g.imageSmoothingEnabled=false;g.shadowColor='#080812';g.shadowBlur=3;g.shadowOffsetY=2;
+      const P=ART.pic(64,32,ART.hash(type)), {g,px,rect}=P;
+      const tone=tintOf(subject)||[room?'#253348':'#312c29', room?'#aabccf':'#e6bd84'];
+      const dark='#100f19', light='#fff1c8', rim='#dc9744';
+      g.imageSmoothingEnabled=false;
+      rect(0,0,64,32,'#09090b');
+      if(room){
+        const back=scene('room:'+type, STAGE_OF[type]||'floor', p=>room(p),{warm:.03});
+        g.globalAlpha=.68;g.drawImage(back,0,0,64,32);g.globalAlpha=1;
+      } else {
+        for(let y=1;y<32;y+=6){
+          for(let x=(y%12===1?-6:-1);x<64;x+=11){
+            rect(x,y,10,5,'#0c0e18');
+            rect(x+1,y,8,1,'#191a23');
+            px(x+1+Math.floor(P.R()*7),y+1,'#1f222c');
+          }
+        }
+        rect(0,28,64,4,'#0c0d13');
+      }
+      P.glow(31,15,28,tone[0],.73).glow(30,13,16,tone[1],.21);
+      // The room miniature gets a pointed arch with stepped stone ribs.
+      if(room) {
+        const offsets=[0,2,4,6,8,9,10,11,12,13,13,14,14,15,15,15];
+        offsets.forEach((v,y)=>rect(32-v,y,1+v*2,32-y,'#12141c'));
+        for(const d of [-1,1]){
+          offsets.forEach((v,y)=>{
+            const x=32+d*v;
+            rect(x-1,y,3,2,'#633f2c');
+            rect(x+(d<0?-1:0),y,2,1,y%5===1?'#a76434':'#dcab5d');
+          });
+          const x=32+d*15;
+          rect(x-1,15,3,17,'#513023').rect(x,16,1,16,'#bd8b4e');
+          for(const y of [15,29])rect(x-2,y,5,3,'#683426').rect(x-2,y,5,1,'#e1b870').px(x-1,y,light);
+        }
+        rect(31,0,3,3,rim).px(32,1,light);
+      }
+      // Reduce the outer light to a handful of discrete tones. The outline
+      // casts one pixel to the right, with a second step under the object.
+      const fg=ART.pic(64,32),f=fg.g;
+      const actor=!!MONSTERS[subject],size=room?26:32;
+      // Preserve high contrast on faces, teeth and the wooden handles.
+      f.imageSmoothingEnabled=!actor;
       if(actor&&!room) {
-        // Crop at the waist for recognition on small screens.
-        const floating=/^(bats|spider|hound|tracker|rats)$/.test(type);
-        g.drawImage(pic,14,floating?-22:-6,94,94);
-      } else g.drawImage(pic,62-size/2,room?9:0,size,size);
-      g.restore();
-      return P.c;
+        const floating=/^(bats|spider|tracker|rats)$/.test(type);
+        const y=type==='hound'?-3:floating?-7:/^(demon|lich|imp|siren|ghost)$/.test(type)?3:-2;
+        f.drawImage(pic,10,y,44,44);
+      } else f.drawImage(pic,32-size/2,room?5:0,size,size);
+      if(!room)ydTrayAccents(fg,type);
+      ART.quantize(fg.c,0);
+      // Use a separate mask so the original trimmed sprite stays cached.
+      const mask=ART.pic(64,32).g;
+      mask.drawImage(fg.c,0,0);
+      mask.globalCompositeOperation='source-in';mask.fillStyle=dark;
+      mask.fillRect(0,0,64,32);
+      for(const [x,y] of [[-1,0],[1,0],[0,-1],[0,1],[1,2]])g.drawImage(mask.canvas,x,y);
+      g.drawImage(fg.c,0,0);
+      ART.quantize(P.c,1);
+      // Preserve the established tray PNG dimensions for callers on desktop.
+      const tile=ART.pic(128,64);
+      tile.g.imageSmoothingEnabled=false;
+      tile.g.drawImage(P.c,0,0,128,64);
+      return tile.c;
     }
     ART.tile = type => ART.url('tile:' + type, () => paintTile(type));
     ART.tileCanvas = type => ART.keep('tile:' + type, () => paintTile(type));
@@ -518,9 +558,9 @@
   ART.ITEM_ORDER = ITEM_ORDER;
   ART.has = t => !!(ART.EL[t] || ART.ROOMS[t]);
   // an <img> of a card's picture (big: the card's own window, twice the size); null when there is none
-  ART.cardImg = (id, big, tall) => {
-    const u = tall && ART.cardTall ? ART.cardTall(id) : ART.card ? ART.card(id) : ''; if (!u) return null;
-    const im = document.createElement('img'); im.className = 'cardart' + (big ? ' cardbig' : '') + (tall ? ' tall' : '') + (ART.isHeart && ART.isHeart(id) ? ' heart' : ''); im.alt = ''; im.draggable = false; im.src = u; return im;
+  ART.cardImg = (id, big, tall, fused=false) => {
+    const u = tall && ART.cardTall ? ART.cardTall(id,fused) : ART.card ? ART.card(id,fused) : ''; if (!u) return null;
+    const im = document.createElement('img'); if(fused)im.dataset.fused='1'; im.className = 'cardart' + (big ? ' cardbig' : '') + (tall ? ' tall' : '') + (ART.isHeart && ART.isHeart(id) ? ' heart' : ''); im.alt = ''; im.draggable = false; im.src = u; return im;
   };
   // ---------- 1.26: the new monsters as pixel figures (20 x 28, feet on the bottom row, facing right), painted like the old
   // ones (paintFigure calls FIG_ART[type] for a type it does not know) ----------

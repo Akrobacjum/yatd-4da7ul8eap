@@ -47,7 +47,7 @@
   // Carry the same illustrations, leather backs and fan geometry into the
   // dungeon. Each physical card remains a button and a distinct drop target.
   function ydDeckTab(tab) {
-    tab.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 29 24" fill="#331c28" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><rect x="4" y="5" width="13" height="17" rx="1.5" transform="rotate(-20 11 14)"/><rect x="12" y="5" width="13" height="17" rx="1.5" transform="rotate(20 18 14)"/><rect x="8" y="2" width="13" height="18" rx="1.5"/><path d="M14.5 6l3 5-3 5-3-5Z" fill="currentColor"/></svg>');
+    tab.prepend(ydPixelIcon('deck'));
   }
   function ydDeckSlot(zone,b,u) {
     b.classList.add('slot');
@@ -55,7 +55,7 @@
     if(storage)b.classList.add('st');
     if(u) {
       if(storage){
-        const art=ART.cardImg(u.id,false,true);if(art)b.prepend(art);
+        const art=ART.cardImg(u.id,false,true,isFused(u.id));if(art)b.prepend(art);
         b.setAttribute('aria-label',L('Schowek · ','Stash · ')+cardName(u.id)+'. '+u.text);
       }
       b.title=cardName(u.id);
@@ -81,8 +81,7 @@
     if(!raid)zone(stash,'s',L('Schowek ','Stash ')+run.stash.length+'/'+stashCap());
     const shop=tray.querySelector('.shoptile'),fam=tray.querySelector('.famtile');
     for(const btn of [shop,fam])if(btn){
-      const path=btn===shop?'M3 9l2-6h14l2 6M3 9v1a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9H3ZM5 13v8h14v-8M10 21v-5h4v5':'M12 2l9 10-9 10-9-10ZM12 6v12M8 11l4 4 4-4M9 8l3 3 3-3';
-      btn.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"><path d="'+path+'"/></svg>');
+      btn.prepend(ydPixelIcon(btn===shop?'store':'rune'));
       if(btn===shop&&!shop.classList.contains('gift'))shop.querySelector('.dtag').hidden=true;
       else {
         const description=btn.querySelector('.dnm').textContent+' · '+btn.querySelector('.dtag').textContent;
@@ -107,7 +106,7 @@
   function ydDeckTip(button,id,k,x,y) {
     const tip=el('div','yd-pop yd-hand-tip');
     tip.setAttribute('role','tooltip');
-    const picture=ART.cardImg(id,false,true);
+    const picture=ART.cardImg(id,false,true,isFused(id));
     if(picture){
       const mount=el('span','yd-tip-card');
       mount.append(picture);
@@ -118,6 +117,8 @@
     const tag=k==='s'?L('Schowek · nieaktywna','Stash · inactive'):label||L('W talii','In deck');
     tip.append(el('small','',tag),el('b','',cardName(id)),el('span','tx',UPG[id].text));
     if(isFused(id))tip.append(el('em','',fuseText(UPG[id])));
+    if(isGift(id))tip.append(el('em','',L('Dar serca pozostaje w talii.','Heart gifts stay in the deck.')));
+    else if(fl.phase==='build')tip.append(el('em','',L('Przeciągnij na Sklep · +','Drop on Shop · +')+sellFor(id)+L(' Esencji',' Essence')));
     ydBindingTip(tip,id);
     document.body.append(tip);
     const wide=innerWidth>innerHeight;

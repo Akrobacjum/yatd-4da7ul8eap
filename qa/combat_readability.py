@@ -40,10 +40,20 @@ window.giveGem=()=>{
 };
 window.crowdCheck=([scale,image])=>{
   cam.s=scale;centerOn(19.5,6.5);
+  // A maximally zoomed manual crop can put the speaker's head offscreen.
+  // Verify that no disconnected caption is shown there, then frame the crowd.
+  const speaker=fl.heroes[2];
+  const anchor=()=>ydCombatTags.find(t=>t.actor===speaker);
+  draw();
+  if(anchor().top<20 && ydSpeechBounds.length)throw Error('speech detached from cropped hero');
+  cam.oy-=Math.max(0,78-anchor().top);
   const text=[],fill=ctx.fillText,hero=drawHero,depth=[];
   drawHero=(h,T)=>{const p=heroPos(h);depth.push(p.x+p.y);hero(h,T)};
   ctx.fillText=function(t){text.push(t);return fill.apply(this,arguments)};
   try{draw()}finally{ctx.fillText=fill;drawHero=hero}
+  const bubble=ydSpeechBounds[0], unit=anchor();
+  if(!bubble || unit.x<bubble.x || unit.x>bubble.x+bubble.w || bubble.y+bubble.h>unit.top+1)
+    throw Error('bubble must be overhead '+JSON.stringify([bubble,unit.x,unit.top]));
   const active=FEARR.slice(0,fearRN);
   const hits=active.filter(r=>fearBarAt(r.x+r.w/2,r.y+r.h/2)?.id!==r.id);
   const overlaps=active.filter((a,i)=>active.some((b,j)=>j>i&&a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y));

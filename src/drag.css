@@ -80,3 +80,26 @@ html:not(.wide) #tray .yd-hand-actions .dtag{display:none}
 @media(max-height:355px) and (orientation:landscape){
   #app #tab-deck svg{width:1.18em;margin-right:1px}
 }
+
+/* Only a held, sellable card exposes these targets. Neither moves the layout. */
+#card.market .offers.yd-selling{position:relative;isolation:isolate}
+#card.market .offers.yd-selling::after,#tray .shoptile.yd-selling::after{
+  content:attr(data-price);pointer-events:none;position:absolute;inset:1px;z-index:20;
+  display:grid;place-items:center;border:2px dashed #dba36a;box-shadow:inset 0 0 0 3px #21131d;
+  border-radius:6px;color:#ffe0ac;background:#0d0a11bf;font:700 clamp(18px,4.2vmin,30px)/1.1 var(--font-body);
+  text-align:center;text-shadow:0 2px 3px #000;white-space:nowrap;
+}
+#card.market .offers.yd-selling::after{align-items:end;padding-bottom:clamp(7px,3vmin,26px)}
+#tray .shoptile.yd-selling::after{background:#28171df5;font-size:18px}
+.yd-lifted[data-sale]::after{
+  content:attr(data-sale);position:absolute;top:3px;left:2px;right:2px;
+  color:#fff1b7;background:#401d20f5;border-bottom:1px solid #d59d57;
+  font:700 18px/1.2 var(--font-body);text-shadow:0 1px 2px #000;text-align:center
+}
+#card.market .offers.yd-selling.is-target::after,#tray .shoptile.yd-selling.droptarget::after{
+  background:#451e1ceb;color:#fff4ce;border-style:solid;border-color:#ffc376;box-shadow:inset 0 0 18px #c4642438
+}
+
+#tray .shoptile.yd-selling.droptarget::after{
+  content:attr(data-verb);font-size:clamp(13px,3.8vmin,16px);background:#451e1c
+}

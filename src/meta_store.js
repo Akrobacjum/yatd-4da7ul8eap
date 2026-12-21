@@ -210,6 +210,58 @@
     ydOfficeHalls(wing).map((h,page)=>({...h,wing,page,room:page?wing+'-'+page:wing,price:ydHallPrices[h.theme]})));
   const ydProjectRooms=new Map(ydHallPlans.flatMap(h=>h.items.map(id=>[id,h])));
   const ydProjectHall=id=>ydProjectRooms.get(id);
+  // A plan is a bookmark, never a reservation, discount or automatic purchase.
+  // Only its id persists. Rebuild the remaining route from actual permits and
+  // current prices so legacy ownership and purchases in other branches count.
+  const ydResearchKits = new Map([
+    ['kit:chase',{name:L('Pościg','Pursuit'), ids:['tracker','alarmplate','returngate','bellkeeper'],
+      tip:L('Płytę połącz z dzwonnikiem. Kratą oddziel nosiciela od eskorty, a ogara postaw po stronie wyjścia.',
+        'Pair the alarm plate with a bell keeper. Split the carrier from the party with a return gate. Place the hound on the exit side.')}],
+    ['kit:elements',{name:L('Żywioły','Elements'), ids:['flood','bolt'],
+      tip:L('Postaw zalewnię przy wejściu, a runę piorunów na ścianie tego samego pokoju. Piorun przeskoczy między mokrymi bohaterami.',
+        'Place the floodgate near the entrance and the lightning rune on the wall of the same room. Lightning jumps between wet heroes.')}],
+    ['kit:fort',{name:L('Garnizon','Garrison'), ids:['archer','shaman','ogre'],
+      tip:L('Ogr przy drzwiach zatrzyma drużynę. Ustaw szamana do dwóch pól za nim, a łucznika w głębi komnaty.',
+        'Hold the doorway with an ogre. Put a shaman within two tiles of the ogre and an archer at the back of the room.')}]
+  ]);
+  const ydResearchStock = new Map(YD_STOCK.map(item=>[item.id,item]));
+  function ydResearchPath(p,ids){
+    const projects=new Set(p.owned), halls=new Set(p.halls), path=[];
+    function add(id){
+      if(projects.has(id)||!ydResearch.has(id))return;
+      const {parent}=ydResearch.get(id);
+      if(parent)add(parent);
+      const hall=ydProjectHall(id);
+      if(!halls.has(hall.theme)){
+        halls.add(hall.theme);
+        path.push({type:'hall',id:hall.theme,project:id,price:hall.price,name:hall.name});
+      }
+      const {price,name}=ydResearchStock.get(id);
+      projects.add(id);
+      path.push({type:'project',id,project:id,price,name});
+    }
+    for(const id of ids)add(id);
+    return path;
+  }
+  function ydResearchRoute(p,id){
+    return ydResearchPath(p,ydResearchKits.get(id)?.ids||[id]);
+  }
+  function ydResearchBudget(p,id=p.goal){
+    if(!id)return null;
+    const route=ydResearchRoute(p,id);
+    if(!route.length)return null;
+    const cost=route.reduce((n,row)=>n+row.price,0);
+    const {id:next,type}=route[0];
+    return {id,cost,missing:Math.max(0,cost-p.coins),next,type,steps:route.length};
+  }
+  function ydPinResearch(id){
+    if(userStarted&&run&&!run.over)return false;
+    const demo=!!window.YD.demo,p=ydAlbumOwner(demo);
+    if(id!==''&&!ydResearchBudget(p,id))return false;
+    p.goal=id;
+    ydSaveProfile(p,demo);
+    return true;
+  }
   function ydBuiltHalls(raw,owned){
     const built=new Set(Array.isArray(raw)?raw:[]);
     return ydHallPlans.filter(h=>!h.price||built.has(h.theme)||h.items.some(id=>owned.includes(id))).map(h=>h.theme);
@@ -255,11 +307,13 @@
       owned: YD_KIT.concat(YD_STOCK.filter(o => o.price && owned.includes(o.id)).map(o => o.id)),
       bestWave: ydNat(raw.bestWave), wins: ydNat(raw.wins), runs: ydNat(raw.runs),
       waves: ydNat(raw.waves), kills: ydNat(raw.kills), fled: ydNat(raw.fled),
+      career: ydReadCareer(raw.career,demo),
       claimed: Array.isArray(raw.claimed) ? raw.claimed.filter(q => typeof q === 'string') : [],
       receipts: Array.isArray(raw.receipts) ? raw.receipts.filter(r =>
         typeof r?.id === 'string' && ydNat(r.wave) > 0 && ydNat(r.total) === r.total).slice(-32) : []
     };
     p.halls=ydBuiltHalls(raw.halls,p.owned);
+    p.goal=typeof raw.goal==='string'&&ydResearchBudget(p,raw.goal)?raw.goal:'';
     ydMergeCollection(p.collection,raw.collection);
     p.workshop=ydReadBenefits(raw.workshop,p.collection);
     ydProfileSource.set(p, data);
@@ -293,11 +347,11 @@
       ['panic', L('Wyjście awaryjne', 'Emergency exit'), L('Przegoń 5 bohaterów strachem.', 'Scare off 5 heroes.'), p.fled, 5, 9],
       demo
         ? ['ten', L('Praca na dwie zmiany', 'Double shift'), L('Przetrwaj łącznie 10 fal.', 'Survive 10 waves in total.'), p.waves, 10, 12]
-        : ['win', L('Złodupiec roku', 'Villain of the year'), L('Zachowaj choć jeden kryształ po 10. fali.', 'Keep at least one crystal after wave 10.'), p.wins, 1, 20]
+        : ['win', L('Złodupiec roku', 'Villain of the year'), L('Obroń kryształ w 10. fali.', 'Defend the crystal in wave 10.'), p.wins, 1, 20]
     ];
     return jobs.map(([id,name,desc,value,goal,reward]) => ({
-      id, name, desc, goal, reward, progress: Math.min(goal,value), done: p.claimed.includes(id)
-    }));
+      id, group:'defense', name, desc, goal, reward, progress: Math.min(goal,value), done: p.claimed.includes(id)
+    })).concat(ydCareerQuests(p,demo));
   }
   // Daily and weekly pools share definitions so an objective never appears
   // twice on the same board. Every task works with the initial build kit in
@@ -474,6 +528,7 @@
     if (p.coins < item.price) return {ok:false,reason:L('Za mało koron.', 'Not enough Crowns.')};
     p.coins -= item.price;
     p.owned.push(id);
+    if(p.goal&&!ydResearchBudget(p))p.goal='';
     ydObserve('unlock',{item:id,price:item.price,balance:p.coins});
     sfx('unlock');
     ydSaveProfile(p, !!window.YD.demo);
@@ -500,6 +555,7 @@
     }
     p.kills += ydNat(fl.stats.kills);
     p.fled += ydNat(fl.stats.scared);
+    ydCreditCareer(p);
     // Credit the first attempt even if its first raid fails.
     const first = p.runs === 1 && run.wave === 1;
     let earned = (held || first) ? 3 : 0;

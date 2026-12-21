@@ -117,6 +117,11 @@ details.testers > summary, details.older > summary { font-size: 13px; color: var
 @media (max-width: 440px) { #h-mid { display: flex; flex-direction: column; align-items: center; line-height: 1.05; } #h-best { font-size: 11px; } }
 #h-right { font-size: 15px; }
 #h-cry { color: var(--rose); letter-spacing: 2px; text-shadow: 0 0 8px rgba(226, 110, 140, 0.4); display: inline-block; }
+#h-cry svg { width:20px; height:20px; vertical-align:middle; }
+#h-cry[data-state=legacy] svg { width:14px; height:14px; }
+#h-cry[data-state=carried] { filter:drop-shadow(0 1px 3px #be5d2c); }
+#h-heart svg { width:16px; height:16px; vertical-align:middle; }
+.ws-stat .yd-pixel,.ws-heart .yd-pixel { width:.95em; height:.95em; margin-right:3px; vertical-align:-.08em; }
 #h-cry.lost { animation: crylost 0.9s ease-out; }
 @keyframes crylost { 0%, 100% { transform: none; color: var(--rose); } 10% { transform: translateX(-5px) scale(1.25); color: #fff; } 25% { transform: translateX(5px); color: var(--blood-hi); } 40% { transform: translateX(-3px); } 55% { transform: translateX(3px); } 70% { transform: translateX(-1px); color: var(--blood-hi); } }
 /* the heart's hunger, the main bar of the screen */
@@ -402,7 +407,9 @@ label.askno { display: flex; gap: 6px; align-items: center; font-size: 13px; col
 .item .top { display: flex; align-items: center; gap: 4px; }
 .item .sl { font-size: 10.5px; line-height: 1.1; color: var(--muted); white-space: nowrap; overflow: hidden; max-width: 100%; }
 .item .cost { font-family: var(--font-num); color: var(--ess); font-size: 12px; display: inline-flex; align-items: center; gap: 3px; }
-.item .cost::before { content: ""; width: 6px; height: 6px; background: var(--ess); transform: rotate(-45deg); border-radius: 50% 0 50% 50%; box-shadow: 0 0 4px rgba(255, 60, 80, 0.8); }   /* 1.27: a drop of Esencja, not a crystal diamond */
+/* Each cost gets the same tiny drop. The browser caches this 7 by 9 sprite. */
+.item .cost::before { content:""; width:7px; height:9px; flex:none;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23721d3f' d='M3 0h1v1h1v2h1v1h1v3H6v1H5v1H2V8H1V7H0V4h1V3h1V1h1Z'/%3E%3Cpath fill='%23b9304b' d='M2 1h3v2h1v4H4v1H2V7H0V4h1V3h1Z'/%3E%3Cpath fill='%23e65258' d='M3 0h1v2h1v3H4v1H3v1H1V6H0V4h1V3h1V1h1Z'/%3E%3Cpath fill='%23ff9a79' d='M3 0h1v1H3v2H2v1H0v1h1V3h1V1h1Z'/%3E%3Cpath fill='%23fff3d3' d='M2 3h1v1H2v1H1V4h1Z'/%3E%3C/svg%3E"); }
 .item .cost.nocost::before { display: none; }
 .item .lock { position: absolute; top: 3px; right: 4px; width: 11px; height: 11px; color: var(--dim); }
 .item[aria-pressed="true"] { border-color: var(--gold); background-color: var(--panel3); box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 14px rgba(196, 160, 82, 0.25), 0 0 10px rgba(196, 160, 82, 0.35); animation: pick 0.22s ease-out; }
@@ -426,7 +433,7 @@ label.askno { display: flex; gap: 6px; align-items: center; font-size: 13px; col
 /* ---------- the action bar ---------- */
 .actions { display: flex; gap: 8px; align-items: stretch; }
 .actions .iconbtn { width: 48px; height: auto; min-height: 48px; }
-.actions .iconbtn svg { width: 22px; height: 22px; }
+.actions .iconbtn svg { width: 24px; height: 24px; }
 #btn-action {
   flex: 1; min-width: 0; font: 700 21px/1.05 var(--font-display); letter-spacing: 0.01em; padding: 7px 10px 8px; min-height: 48px;
   border-radius: var(--r); border: 1px solid #3a070c; color: #f2ece2; cursor: pointer;
@@ -720,20 +727,6 @@ details summary { cursor: pointer; color: var(--gold); font-size: 14px; margin-b
    under ~4 lines, the offers go to one row of the same cards that scrolls sideways (the rest are a swipe away) (class tight, set in renderShop) */
 .shopstage > .offers.cards.tight { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding: 4px 2px 6px; margin: -4px -2px -6px; }
 .shopstage > .offers.cards.tight::-webkit-scrollbar { display: none; } .offers.cards.tight .offer.ccard { flex: 0 0 calc((100% - 18px) / 3.3); scroll-snap-align: start; }   /* the 4th card peeks in: more to swipe */ .offers.cards.tight .offer.ccard .cardart { display: block; }
-/* a card from the deck or the stash, opened over the offers (the rest of the screen stays put) */
-.sheet {
-  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 10px;
-  background-color: #1a1c21; border: 1px solid var(--line2); border-top: 4px solid #b6bac1; border-radius: var(--r);
-  box-shadow: 0 0 0 1px #000, 0 10px 24px rgba(0, 0, 0, 0.7); animation: rise 0.2s ease-out;
-  background-image: linear-gradient(180deg, rgba(220, 228, 240, 0.035), rgba(0, 0, 0, 0.15)), var(--grain);
-}
-.sheet.rar-r { border-top-color: #7aa6d6; } .sheet.rar-l { border-top-color: var(--ember); }
-.sheet .dk { font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.sheet b { font: 700 24px/1.05 var(--font-display); }
-.sheet .tx { font-size: 14px; color: var(--ink); line-height: 1.38; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-.sheet .da { display: flex; gap: 6px; }
-.sheet .da .mini { flex: 1; }
-.sheet .x { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border: 0; background: none; color: var(--muted); font: 22px/1 var(--font-body); cursor: pointer; }
 .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .acts button { font: inherit; padding: 5px 4px; border-radius: var(--r); border: 1px solid var(--line); background-color: var(--panel2); color: var(--ink); display: grid; gap: 0; cursor: pointer; min-width: 0; box-shadow: inset 0 1px 0 var(--edge), 0 2px 0 #000; }
 .acts button:active:not(:disabled) { transform: translateY(1px); }
@@ -741,25 +734,20 @@ details summary { cursor: pointer; color: var(--gold); font-size: 14px; margin-b
 .acts button span.ess { color: var(--ess); }
 .acts button:disabled { opacity: 0.4; cursor: default; }
 .slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-/* 1.27.8: cards are dragged to a new place and held to sell (like the objects on the map) */
+/* Hold to inspect, drag between slots or onto the shop. */
 .slots .slot[data-ck] { touch-action: none; -webkit-user-select: none; user-select: none; position: relative; overflow: hidden; }
 .tray > .item.dslot[data-ck] { touch-action: pan-x; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.slot.sellhold::after, .item.dslot.sellhold::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: rgba(214, 64, 76, 0.42); transform-origin: left; transform: scaleX(0); animation: sellfill var(--hold, 0.8s) linear forwards; pointer-events: none; }
-@keyframes sellfill { to { transform: scaleX(1); } }
 .slot.dragging, .item.dslot.dragging { opacity: 0.35; }
 .slot.droptarget, .item.dslot.droptarget { outline: 2px dashed #f2c94c; outline-offset: -2px; }
-.cardghost { position: fixed; z-index: 90; transform: translate(-50%, -120%); pointer-events: none; padding: 6px 10px; max-width: 150px; font: 600 12.5px/1.15 var(--font-body); color: var(--ink); background: #22252c; border: 1px solid var(--line2); border-top: 3px solid #b6bac1; border-radius: 4px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55); }
-.cardghost.rar-r { border-top-color: #7aa6d6; } .cardghost.rar-l { border-top-color: var(--ember); } .cardghost.fused { border-color: #f2c94c; color: #f2c94c; }
 .slot .cpy { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (prefers-reduced-motion: reduce) { .slot.sellhold::after, .item.dslot.sellhold::after { animation-duration: 0.01s; animation-delay: calc(var(--hold, 0.8s) - 0.01s); } }
 .slot { font: inherit; height: 34px; overflow-wrap: break-word; hyphens: auto; border-radius: var(--r); border: 1px solid var(--line); border-top: 3px solid #b6bac1; background-color: var(--panel); color: var(--ink); font-size: 11.5px; line-height: 1.15; padding: 2px 4px; overflow: hidden; text-align: center; display: flex; align-items: center; justify-content: center; cursor: pointer; min-width: 0; box-shadow: inset 0 1px 0 var(--edge); }
 .slot.rar-r { border-top-color: #7aa6d6; } .slot.rar-l { border-top-color: var(--ember); }
 .slot.st { border-style: dashed; background: transparent; }
 .slot.empty { border-style: dashed; border-top-width: 1px; color: var(--muted); opacity: 0.55; cursor: default; }
 .slot.sel { outline: 2px solid var(--gold); outline-offset: -2px; }
 /* 1.24: a fused ★ card (two copies in one): a golden frame and name */
-.slot.fused, .item.dslot.fused, .sheet.fused { border-color: #d9b14a; border-top-color: #f2c94c; box-shadow: inset 0 0 0 1px rgba(242, 201, 76, 0.45), 0 0 8px rgba(242, 201, 76, 0.25); color: #f2d98a; }
-.item.dslot.fused .dnm, .sheet.fused b { color: #f2c94c; }
+.slot.fused, .item.dslot.fused { border-color: #d9b14a; border-top-color: #f2c94c; box-shadow: inset 0 0 0 1px rgba(242, 201, 76, 0.45), 0 0 8px rgba(242, 201, 76, 0.25); color: #f2d98a; }
+.item.dslot.fused .dnm { color: #f2c94c; }
 .offer.fuse, .cardpick.fuse { box-shadow: inset 0 0 0 1px rgba(242, 201, 76, 0.5); }
 .offer .fit.fz, .cardpick.fuse .cx { color: #f2c94c; }
 .fuseline { color: #f2c94c; font-weight: 700; }

@@ -63,6 +63,7 @@
       fl.stats.gateSplits = (fl.stats.gateSplits || 0) + 1;
       if (!accompanied) {
         h.returnCut = { door, until: door.closedUntil };
+        if (setStatus(h, 'marked', 4, 'returngate')) ydCountHunt('gateBrands');
         h.alone = true;
         floatHero(h, L('Bez eskorty!', 'No escort!'), '#e1ccac', 13, -.7);
       }
@@ -73,6 +74,7 @@
     if (t3B(it)) ydSignalIntruder(it, h, room, 1);
     replanAll();
     shake = Math.max(shake, .12);
+    return behind > 0 && !accompanied;
   }
 
   // The party's usual lever action is suspended during an escape. Let a

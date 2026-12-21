@@ -1579,10 +1579,11 @@
     function humanoid(t,v,f,gear,pose,phase,q,blink,weak,level,drive,beat){
       const blade=bladeArc[beat];
       const toss=pose==='throw'?tossKeys[beat]:null, wrap=pose==='bandage';
+      const fallen=pose==='fallen', down=fallen?min(1,beat/8):0;
       const sit=pose==='sit', cheer=pose==='cheer', social=sit||cheer;
       const inspect=pose==='disarm', chalk=pose==='chalk', rummage=pose==='loot', fuse=pose==='fuse';
       const search=pose==='search';
-      const low=inspect||chalk||rummage||fuse||search, occupied=low||toss||wrap||social;
+      const low=inspect||chalk||rummage||fuse||search, occupied=low||toss||wrap||social||fallen;
       const crouch=low||wrap?min(1,beat*.5,(12-beat)*.5):0;
       const [outfit,trim,base]=dress[t]||dress.warrior;
       const giant=t==='ogre'||t==='demon', elf=/^(goblin|shaman|sapper|warlord|archer|ogre)$/.test(t);
@@ -1600,7 +1601,7 @@
       const hair=tail?[colors.pine,colors.iris,colors.mist,V][v]:[K,colors.wheat,colors.copper,S][v];
       const magic=design?design[3]:fiend?ember:t==='priest'?G[4]:dead||t==='mage'?0xd6acff:mint;
       const sleep=pose==='sleep',rest=pose==='rest'||sleep||sit;
-      const panic=pose==='panic',hurt=pose==='hurt',work=pose==='work'||pose==='repair'||pose==='equip'||low;
+      const panic=pose==='panic',hurt=pose==='hurt'||fallen,work=pose==='work'||pose==='repair'||pose==='equip'||low;
       const flourish=pose==='rally',mend=pose==='repair',busy=pose==='equip',aid=pose==='help';
       const captive=pose==='caged',talk=pose==='talk',aura=pose==='aura',rejoin=pose==='rejoin';
       const eating=pose==='eat'||pose==='drink'||pose==='tonic', cast=pose==='cast'||aura||pose==='blink'||rejoin;
@@ -1681,11 +1682,13 @@
         const stance=toss?10:sit?5:rest?11:work?9:guard?8:walk?2:giant?10:design?design[5]:6;
         const x0=d*(stance+11*swing)+(sit?12:rest?6:0);
         const y0=62-(walk?R(max(0,d*step)*7):0);
-        const ankle=running?R(x0+(key[0]-x0)*weight):braking?R(x0+d*6*weight):strike?R(x0+d*4*q):R(x0);
-        const y=running?R(y0+(key[1]-y0)*weight):y0;
+        // The nearer heel slides forward, the far knee folds toward
+        // the hip. Leave the class-specific boots on both feet.
+        const ankle=fallen?R(x0+down*(d<0?5:3)):running?R(x0+(key[0]-x0)*weight):braking?R(x0+d*6*weight):strike?R(x0+d*4*q):R(x0);
+        const y=fallen?y0-R(d>0?down*(9+v):0):running?R(y0+(key[1]-y0)*weight):y0;
         const kneeY=running?key[3]:sit?47+d*2:rest?51:low||wrap?R(47+(d<0?14:-2)*crouch):
           work?(d<0?61:46):R((waist+y)*.5)-max(0,d*step)*4;
-        const knee=running?key[2]:sit?13+d*4:R((hip+ankle)*.5)+2+
+        const knee=fallen?R((hip+ankle)*.5+(d>0?10:-3)*down):running?key[2]:sit?13+d*4:R((hip+ankle)*.5)+2+
           (rest?7:low||wrap?R((d>0?7:-3)*crouch):work?(d>0?7:-3):R(max(0,d*step)*5));
         const trousers=dead?B:(t==='ogre'||fiend?skin:D), boot=gear.boots?(temper[t]||G):plate||L;
         const a=giant?(t==='ogre'?6:5):dead?2:3;
@@ -1870,6 +1873,13 @@
         else if(flourish){x=lean+d*12;y=chest+(far?9:5)-R((far?7:13)*q);}
         else if(cast&&tail){x=lean+(far?13:8);y=chest+(far?8:6+wave*2);}
         else if(eating&&far){x=hx+9;y=head+13+breath;}
+        else if(fallen){
+          // The leading forearm reaches the floor one beat before the
+          // trailing hand settles. Avoid a rigid rotated standing pose.
+          const drop=min(1,max(0,(beat-(far?3:5))/5));
+          x=shoulder+d*R(9+drop*(far?1+v:5));
+          y=chest+R(8+drop*(far?8:-10+v));
+        }
         else if(hurt||dodge){x=shoulder+d*9;y=chest+7+wave;}
         else if(guard&&!far){x=lean+6+q*7-impact*4;y=chest+12-q*6-impact*(heavy?5:3);}
         else if(strike&&far){x=lean+min(17,width+9)+q*4;y=chest+5+q*(q<0?19:6)-6*sin(PI*max(0,q));}

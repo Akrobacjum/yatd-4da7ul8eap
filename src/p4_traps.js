@@ -304,13 +304,13 @@
         if (h) {
           if (t3B(it)) setStatus(h, 'marked', 6, 'alarmplate');
           ydSignalIntruder(it, h, roomOf(it.x, it.y), t3(it) ? 2 : 1);
-          addFear(h, 5 * pw * cpow, 'alarmplate'); hit++;
+          addFear(h, 10 * pw * cpow, 'alarmplate'); hit++;
         }
         break;
       }
       case 'returngate': {
-        ydCloseReturnGate(it, carrier, cdBase);
-        damage(carrier, BASE_DMG.returngate * D * pw, it, cpow); hit++;
+        const isolated = ydCloseReturnGate(it, carrier, cdBase);
+        damage(carrier, BASE_DMG.returngate * (isolated ? 2 : 1) * D * pw, it, cpow); hit++;
         break;
       }
       case 'gate': {
@@ -570,12 +570,13 @@
         if (tgt) {
           const p = heroPos(tgt);
           if (bell) {
-            if (!it.ydMob?.rang) ydRaiseAlarm(r, tgt, 8, 1, it);
+            if (ydCanRing(it,tgt)) ydRaiseAlarm(r, tgt, 8, 1, it);
             it.ydRingUntil = fl.time + .7;
           }
           fxLine(it.x + .5, it.y + .5, p.x, p.y, .26, bell ? '211,176,99' : '191,157,120');
           if (!bell) ydCarrierContact(it, tgt);
           damage(tgt, (bell ? 9 : 18) * D * it.power * pw, actSrc(it.type), cpow);
+          if (bell && !tgt.dead) addFear(tgt, 7 * pw * cpow, 'bellkeeper');
           if (!bell) ydTrackerBite(it, tgt);
           hit++;
         }

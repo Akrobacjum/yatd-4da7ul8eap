@@ -5,15 +5,19 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
 FIXTURE="""window.cardsQA={
-  arrange(full,poor=false) {
+  arrange(full,poor=false,sale=false) {
     const ids=UPGRADES.filter(u=>u.kind==='card'&&!isGift(u.id)&&!u.unique).map(u=>u.id);
     run.deckSize=7;run.freePicks=0;run.heartPicks=[];
     run.deck=ids.slice(0,full?7:3);run.fused=[];
     run.stash=ids.slice(11,full?14:13);
+    if(sale){run.fused=[ids[1]];run.deck.push(UPGRADES.find(u=>isGift(u.id)).id);}
+    run.sold=[];
     run.shop.ids=ids.slice(16,21);
     run.shop.rune=null;run.essence=fl.essence=poor?0:100;
     recomputeMods();openModal({type:'shop'});
   },
+  unit:id=>sellOf(UPG[id]),
+  saved:()=>{const r=loadSave().run;return [r.deck,r.stash,r.essence,r.fused,r.sold];},
   state:()=>[...['deck','stash'].map(k=>run[k].slice()),fl.essence,run.shop.ids.slice()]
 };"""
 with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
@@ -61,7 +65,42 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   drag('#offer-1',s);assert state()==init
   fixture(False,True);init=state()
   drag('#offer-1',d);assert state()==init
+  # No card sheet and no sale by tapping. Release on the shop itself is
+  # required, even if a pending sale has already highlighted its target.
+  p.evaluate('cardsQA.arrange(false,false,true)');p.wait_for_timeout(370)
+  init=state()
+  sale='.offers.cards'
+  for owned in (d+a,s+a):
+   p.locator(owned).click()
+   assert not p.locator('#shop-sheet,#card-sell,#stash-deck,.yd-pop,.yd-selling').count()
+   drag(owned,sale,True)
+   assert state()==init and not p.locator('.yd-selling,.is-target').count()
+  drag(d+'.giftslot',sale)
+  assert state()==init
+  sold=[]
+  def verify_sale(source,index,unit_count,key=False):
+   prev=state()
+   card=prev[source][index]
+   gain=p.evaluate('id=>cardsQA.unit(id)',card)*unit_count
+   selector=(s if source else d)+'[data-ci="'+str(index)+'"]'
+   if key:
+    p.locator(selector).press('Space');p.keyboard.press('s')
+   else:
+    p.mouse.move(*center(selector));p.mouse.down()
+    p.mouse.move(*center(sale),steps=7)
+   price=p.locator(sale+'.yd-selling.is-target').get_attribute('data-price')
+   assert ('+'+str(gain)+' ') in price and state()==prev,(price,gain)
+   if key:p.keyboard.press('Enter')
+   else:p.mouse.up()
+   p.wait_for_timeout(260)
+   sold.append(prev[source].pop(index));prev[2]+=gain
+   assert state()==prev,(state(),prev)
+   assert p.evaluate('cardsQA.saved()')==prev[:3]+[[],sold]
+   assert not p.locator('.yd-lifted,.yd-selling,.yd-pop,#shop-sheet').count()
+  verify_sale(0,1,2)
+  verify_sale(1,0,1)
+  verify_sale(0,0,1,key=True)
   assert not errors,errors
-  print(w,h,'PASS drop, cancel, swaps, order, full, cost',flush=True)
+  print(w,h,'PASS drop, cancel, swaps, order, full, cost, sales, gifts, keyboard, save',flush=True)
   p.close()
  b.close()

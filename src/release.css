@@ -150,7 +150,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #card.screen .yd-unlock{padding:1px 5px}
 #card .cdetail .buy{background:linear-gradient(#923b30,#681f20);color:#fff4db;border:1px solid #c39b75;min-height:37px}
 #card .cdetail .buy:disabled{background:#12161e;color:#b7afa2;border-color:#514b47}
-#card .cdetail .tx,#card .sheet .tx{overflow-y:auto;touch-action:pan-y;font-size:max(13px,1em)}
+#card .cdetail .tx{overflow-y:auto;touch-action:pan-y;font-size:max(13px,1em)}
 #card .acts{grid-template-columns:1fr}
 #card .acts button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:34px}
 #card .acts button b,#card .acts button span{font-size:14px}
@@ -187,7 +187,6 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card.screen .shopstage>.cdetail{grid-row:1;grid-column:2;min-height:0;gap:3px;padding:6px}
  #card.screen .shopstage .cdetail b{font-size:18px}
  #card.screen .shopstage .cdetail .tx{font-size:14px!important;min-height:28px;line-height:1.22}
- #card.screen .shopstage .sheet{overflow:auto;touch-action:pan-y}
  #card.screen .shopstage .buy{white-space:normal;line-height:1.04;font-size:13px;padding:2px}
  #card.screen .scr-body>.acts{grid-column:2;grid-row:1}
  #card.screen:has(.shopstage) .scr-body>.deckp{grid-area:2/2;min-height:0;overflow-y:auto;touch-action:pan-y}
@@ -383,3 +382,8 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 }
 #yd-title-music[aria-pressed=true] .yd-mute{display:none}
 #card #yd-title-music[aria-pressed=true] svg{filter:drop-shadow(0 1px 5px #f894473f)}
+#app .actions #btn-action[data-chase]{background:linear-gradient(180deg,#361e2b,#21121b);color:#ffd4ad;border-color:#ac6355;box-shadow:inset 0 0 0 2px #1f101c;font-size:clamp(16px,4.8vw,21px);line-height:1.04;opacity:1}
+#app .actions #btn-action[data-chase] small{opacity:1;color:#f2dec9;line-height:1.08;white-space:nowrap}
+#app .actions #btn-action[data-chase=danger]{background:linear-gradient(#6f2636,#34111c);border-color:#e7765b;color:#fff4cd}
+#app .actions #btn-action[data-chase=saved]{background:linear-gradient(#183837,#142326);border-color:#6dafa2;color:#bef5d9}
+#app .actions #btn-action[data-chase=pry]{color:#ffe8b6;border-color:#bf905b}

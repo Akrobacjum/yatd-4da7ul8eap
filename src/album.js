@@ -195,7 +195,7 @@
     const head=el('header','al-head'),tabs=el('nav','al-tabs'),field=el('div','al-field');
     const footer=el('footer','al-footer'),pager=el('span','al-pager');
     const book=el('span','al-book');
-    book.innerHTML='<svg viewBox="0 0 42 38" fill="#573337" stroke="#d7a860" stroke-width="1.5" aria-hidden="true"><path d="M3 8h36v24H3z"/><path fill="#181621" d="M5 4Q13 3 21 9Q29 3 37 4V28Q29 27 21 33Q13 27 5 28Z"/><path d="M21 9v24M8 9l8 3m-8 2 8 3m18-8-8 3m8 2-8 3"/><path d="M21 13l6 8-6 8-6-8Z" fill="#ae4d43"/><path d="M21 16l2 5-2 2-2-2Z" fill="#ffe4ac"/></svg>';
+    book.append(ydPixelIcon('manual'));
     const tally=el('strong','al-tally',count+' / '+total);
     tally.style.setProperty('--collection',100*count/total+'%');
     tally.setAttribute('aria-label',L('Odkryte karty ','Discovered cards ')+tally.textContent);
@@ -238,7 +238,7 @@
     }
     function art(u){
       const im=el('img','al-art');
-      im.src=u.kind==='rune'?ART.runeTall(u.id):ART.cardTall(u.id);
+      im.src=u.kind==='rune'?ART.runeTall(u.id):ART.cardTall(u.id,u.fused);
       im.alt='';im.draggable=false;
       return im;
     }
@@ -262,7 +262,19 @@
         const sub=u.kind==='rune'?L('Rekord','Best level')+' '+u.level+' / '+RUNE_MAX:RAR_NAME[u.rar];
         const description=u.kind==='rune'?ydRuneBindingText(u.id):u.text;
         info.append(el('b','al-kind',kind+' · '+sub),el('h3','',u.name),el('p','',description));
-        if(u.fused)info.append(el('strong','al-fused',L('★ Zdobyto także w fuzji','★ Fused version collected')));
+        if(u.fused){
+          const toggle=el('button','al-compare'),effect=el('p','al-fused',fuseText(u));
+          toggle.type='button';
+          const show=fused=>{
+            toggle.setAttribute('aria-pressed',String(fused));
+            toggle.textContent=fused?L('★ Fuzja · pokaż oryginał','★ Fused · show original'):L('Oryginał · pokaż fuzję','Original · show fusion');
+            effect.hidden=!fused;
+            const pic=mount.querySelector('.al-art');
+            if(pic)pic.src=ART.cardTall(u.id,fused);
+          };
+          toggle.onclick=()=>show(toggle.getAttribute('aria-pressed')!=='true');
+          show(true);info.prepend(toggle);info.append(effect);
+        }
         const essence=ydBindingEssence(key,true);
         const ratio=ydBindingPercent(level*.005+.02);
         benefit.textContent=essence?'+'+ydBindingNumber(essence)+L(' Esencji przy zdobyciu',' Essence on pickup'):
@@ -301,10 +313,11 @@
           draw();field.querySelector('#album-bind')?.focus({preventScroll:true});
         });
         status.textContent=balance+' → ♛ '+(coins-price);
+        ydCrownText(status);
         craft.replaceChildren(prompt,buttons,status);
         cancel.focus({preventScroll:true});
       }
-      line.append(el('span','al-purse',balance));
+      line.append(ydCrownText(el('span','al-purse',balance)));
       if(done)line.append(el('b','al-mark','✓ '+(u?L('Złota oprawa','Gold frame'):L('Maks. poziom','Max level'))));
       else{
         const button=ydButton(line,'album-bind',label+' · ♛ '+price,preview);
@@ -315,7 +328,7 @@
         coins<price?L('Brakuje ♛ ','Short by ♛ ')+(price-coins):'';
       if(u&&!done&&(!level||ydBindingEssence(key,true)))benefit.prepend(L('Po oprawieniu · ','With frame · '));
       status.append(benefit);
-      if(message||reason)status.append(el('span','al-feedback',message||reason));
+      if(message||reason)status.append(ydCrownText(el('span','al-feedback',message||reason)));
       craft.append(line,status);
       field.append(stage);
     }

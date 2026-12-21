@@ -4,15 +4,19 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
 FIXTURE="""window.cardsQA={
-  arrange(n,capacity=7) {
+  arrange(n,capacity=7,gift=false) {
     const ids=UPGRADES.filter(u=>u.kind==='card'&&!isGift(u.id)&&!u.unique).map(u=>u.id);
     run.deckSize=capacity;run.freePicks=0;run.heartPicks=[];
     run.deck=ids.slice(0,n);run.fused=n>2?[ids[2]]:[];
+    if(gift)run.deck.push(UPGRADES.find(u=>isGift(u.id)).id);
+    run.sold=[];
     run.stash=ids.slice(35,35+Math.min(n,2));
     run.shop.ids=ids.slice(16,21);
     run.shop.rune=null;run.essence=fl.essence=100;
     recomputeMods();pickTab('deck');setTrayOpen(true,false);
   },
+  unit:id=>sellOf(UPG[id]),
+  saved:()=>{const r=loadSave().run;return [r.deck,r.stash,r.essence,r.fused,r.sold];},
   state:()=>[...['deck','stash'].map(k=>run[k].slice()),fl.essence,run.shop.ids.slice()]
 };"""
 with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
@@ -70,7 +74,50 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.locator('#tab-deck').click();p.evaluate('cardsQA.arrange(12,12)');p.wait_for_timeout(220)
   assert p.evaluate(test)==[],('large',w,p.evaluate(test))
   assert p.evaluate(geometry)==base,(w,base,p.evaluate(geometry))
+  p.evaluate('cardsQA.arrange(5,7,true)');p.wait_for_timeout(250)
+  init=state()
+  shop='#tile-shop'
+  def cleared():
+   assert not p.locator('.yd-pop,.yd-lifted,.yd-selling,.droptarget,#overlay:visible,#card-sell,#shop-sheet').count()
+  p.locator(d).click();cleared();assert state()==init
+  for cancel in ('Escape','resize','second pointer','gift'):
+   p.mouse.move(*center('#tray .giftslot' if cancel=='gift' else d));p.mouse.down()
+   p.mouse.move(*center(shop),steps=8)
+   if cancel!='gift':
+    assert p.locator('#tile-shop.droptarget.yd-selling').count()
+    if cancel=='Escape':p.keyboard.press('Escape')
+    elif cancel=='resize':p.evaluate("dispatchEvent(new Event('resize'))")
+    else:p.evaluate("dispatchEvent(new PointerEvent('pointerdown',{pointerId:8,isPrimary:false}))")
+   else:assert not p.locator('.yd-selling,.yd-lifted').count()
+   p.mouse.up()
+   cleared();assert state()==init
+  sold=[]
+  for source,index,mult in [(0,2,2),(1,1,1),(0,0,1)]:
+   prev=state()
+   card=prev[source][index]
+   gain=p.evaluate('id=>cardsQA.unit(id)',card)*mult
+   selector='#tray [data-ck='+('s' if source else 'd')+'][data-ci="'+str(index)+'"]'
+   x,y=center(selector);u,v=center(shop)
+   if w<900:
+    # Generate native touch input to catch synthesized clicks after touchEnd.
+    cdp=p.context.new_cdp_session(p)
+    def touch(phase,t=0):
+     points=[] if phase=='touchEnd' else [dict(x=x+(u-x)*t,y=y+(v-y)*t,id=1)]
+     cdp.send('Input.dispatchTouchEvent',dict(type=phase,touchPoints=points))
+    touch('touchStart')
+    for step in range(1,7):touch('touchMove',step/6)
+   else:
+    p.mouse.move(x,y);p.mouse.down();p.mouse.move(u,v,steps=6)
+   price=p.locator('#tile-shop.droptarget.yd-selling').get_attribute('data-price')
+   assert price=='+'+str(gain) and state()==prev,(price,gain)
+   if w<900:touch('touchEnd');cdp.detach()
+   else:p.mouse.up()
+   p.wait_for_timeout(220)
+   sold.append(prev[source].pop(index));prev[2]+=gain
+   assert state()==prev,(state(),prev)
+   assert p.evaluate('cardsQA.saved()')==prev[:3]+[[],sold]
+   cleared()
   assert not errors,errors
-  print(w,'deck PASS hand, inspect, swap, capacity',flush=True)
+  print(w,'deck PASS hand, inspect, swap, capacity, sale, save, cancel, gift',flush=True)
   p.close()
  b.close()

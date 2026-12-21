@@ -442,3 +442,53 @@
  #card .of-sites .of-craft{min-height:40px}
  #card .of-craft small{display:inline;padding-left:9px}
 }
+/* A goal uses the existing research shortcut, leaving room for map gestures. */
+#card .of-scene #yd-tech:has(.of-goal){max-width:calc(100% - 130px)}
+#card .of-scene #yd-tech .of-goal{
+  display:grid;gap:1px;line-height:1.04;font-size:14px;min-width:0;padding-left:7px;
+  border-left:1px solid #977042;color:#ebd6b9;text-align:left;
+}
+.of-goal span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.of-goal b{color:#ffcb78;font-variant-numeric:tabular-nums}
+.of-goal[data-ready=true] b{color:#9edcbf}
+@media(max-width:425px){
+ #card .of-scene #yd-tech:has(.of-goal){padding-inline:7px}
+ #card .of-scene #yd-tech:has(.of-goal)>svg{display:none}
+}
+
+/* Integer-grid UI sprites, sized independently of system emoji fonts. */
+svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-events:none;shape-rendering:crispEdges}
+#card .yd-crown-sign{position:relative;display:inline-block;width:1em;color:transparent;line-height:1;text-shadow:none;flex:none}
+#card .yd-crown-sign svg.yd-pixel{position:absolute;inset:0;width:1em;height:1em;display:inline}
+#card .al-book svg.yd-pixel{height:auto;width:100%}
+#card .yd-back>svg.yd-pixel,#card #of-close-sites>svg,#card #goal-close>svg,#card #of-open-album>svg{margin-right:.22em;width:1.1em;height:1.1em}
+#card .of-dock .of-nav button svg.yd-pixel:first-child{width:clamp(20px,1.8vw,26px);height:clamp(20px,1.8vw,26px)}
+#card .of-dock button svg.yd-pixel[data-sprite=lock]{width:14px;height:14px}
+#card .of-dock .of-extras button svg.yd-pixel{width:18px;height:18px}
+#card .of-scene :is(#yd-tech,#of-build) svg.yd-pixel{width:21px;height:21px}
+#card .of-expedition button svg.yd-pixel{width:24px;height:24px}
+@media (max-width:379px) and (orientation:portrait),(max-width:729px) and (orientation:landscape) {
+ #card .of-dock .of-nav button svg.yd-pixel:first-child,#card .of-dock .of-extras button svg.yd-pixel:first-child{display:inline;width:16px;height:16px}
+ #card .of-dock button svg.yd-pixel[data-sprite=lock]{width:11px;height:12px}
+ #card .of-nav button{padding-inline:1px;gap:2px;font-size:13px}
+}
+
+/* Permanent contracts keep their filters visible as the ledger scrolls. */
+.of-career-bar{display:grid;grid-template-columns:1.28fr 1fr;gap:6px;flex-shrink:0}
+.of-career-bar select{appearance:auto;min-width:0;width:100%;margin:0;padding:4px 6px;min-height:40px;color:#edcf98;border:1px solid #645038;border-radius:4px;font:700 1em var(--font-body);background:#19171c;color-scheme:dark;cursor:pointer}
+.of-career-note{color:#c3b9ab;line-height:1.16;font-size:.92em;margin:4px 0 8px}
+.of-contracts article[data-career]{position:relative;padding-left:44px}
+.of-career-icon{position:absolute;left:2px;top:15px;width:34px;height:36px;display:grid;place-items:center;background:linear-gradient(145deg,#241e28,#0c0d15);box-shadow:inset 0 0 0 1px #61503b;border-radius:3px}
+.of-career-icon svg{width:26px;height:26px;image-rendering:pixelated}
+.of-contracts article[data-career] .of-row>span:last-child{flex-shrink:0;font-variant-numeric:tabular-nums}
+.of-contracts article[data-career]:not(.of-done) .of-strip>div{background:linear-gradient(to right,#97662d,#f9c571)}
+.of-contracts article[data-career].of-done{opacity:.83}
+@media(max-height:430px),(max-width:380px){
+  .of-career-bar select{padding:3px;min-height:34px;font-size:14px}
+  .of-career-icon{width:26px;height:28px;top:8px}
+  .of-career-icon svg{width:22px;height:22px}
+  .of-contracts article[data-career]{padding-left:34px}
+}
+#card .of-labels :is(#of-vault,#of-den,#of-gallery,#of-archive) svg.yd-pixel {display:inline;width:16px;height:16px}
+#card .of-care button svg.yd-pixel,#card :is(#of-visit-album,#of-skit,#of-all-club,#of-research) svg.yd-pixel:first-child{width:18px;height:18px;margin-right:.22em}
+#card #of-research .of-cost svg.yd-pixel{margin:0}

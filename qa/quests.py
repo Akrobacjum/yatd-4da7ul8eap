@@ -39,7 +39,7 @@ CHECK = """
     const before=ydStore(), day=before.daily, week=before.weekly;
     assert(day.period==='daily:2026-12-19'&&week.period==='weekly:2026-12-14','period');
     assert(day.resetAt===Date.parse('2026-12-20T00:00Z')&&week.resetAt===Date.parse('2026-12-21T00:00Z'),'UTC calendar');
-    assert(day.quests.length===3&&week.quests.length===3&&before.quests.length===5&&new Set(ids(before)).size===6,'distinct');
+    assert(day.quests.length===3&&week.quests.length===3&&before.quests.length===5+YD_CAREER.length&&new Set(ids(before)).size===6,'distinct');
     const initial=snapshot();
     ydProfiles.clear();
     assert(initial===snapshot(),'persisted slots');
@@ -88,7 +88,9 @@ CHECK = """
       run.id='paid-wave-'+i;
       runWave();
     }
-    const expected=16*3+3+7+active(saturday).reduce((n,t)=>n+t.reward,0);
+    // The synthetic combo also pays the new career record once.
+    assert(ydStore().quests.find(q=>q.id==='c_chain').done,'combo reward');
+    const expected=16*3+3+7+5+active(saturday).reduce((n,t)=>n+t.reward,0);
     assert(complete(ydStore()) && ydStore().coins===expected, 'reward total');
     ydProfiles.clear();
     runWave();

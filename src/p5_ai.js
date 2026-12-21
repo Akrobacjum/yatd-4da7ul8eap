@@ -1180,7 +1180,10 @@
     // (the first hand-over of a wave also from a mage, a priest or a bard to a warrior or a barbarian with 70%+ HP: "you carry it")
     const scared = c.fear >= 0.6 * c.courage, hurt = c.hp < 0.5 * c.max, weak = !hurt && !scared && F.hand === 0 && (c.type === 'mage' || c.type === 'priest' || c.type === 'bard');
     if ((!hurt && !scared && !weak) || F.hand >= 2 || fl.time - F.handT < 6 || fl.time - c.crystalAt < .8 || caged(c)) return;
-    const r = crew.filter(o => o !== c && o.hp >= 0.5 * o.max && (weak ? (o.type === 'warrior' || o.type === 'barbarian') && o.hp >= 0.7 * o.max : o.hp / o.max >= c.hp / c.max + (scared ? 0 : 0.2)) && (!scared || o.fear < 0.4 * o.courage) && calmFor(o) && !o.goHome && !standing(o) && !sacrificing(o) && hdist(o, c) <= 2.5 && canSee(o, c))
+    const r = crew.filter(o => o !== c && o.hp >= 0.5 * o.max && (weak ? (o.type === 'warrior' || o.type === 'barbarian') && o.hp >= 0.7 * o.max : o.hp / o.max >= c.hp / c.max + (scared ? 0 : 0.2)) && (!scared || o.fear < 0.4 * o.courage) && calmFor(o) && !o.goHome && !standing(o) && !sacrificing(o) && hdist(o, c) <= 2.5 && canSee(o, c) &&
+      // Conversation range extends through a wall. A physical pass needs
+      // an open route (at most three orthogonal steps in throwing range).
+      passable(c.tx, c.ty) && stepsWithin(c, o, 3))
       .sort((a, b) => b.hp / b.max - a.hp / a.max)[0];
     if (!r) return;
     F.hand++; F.handT = fl.time; F.handTo = r.id;
@@ -1189,6 +1192,7 @@
     tacticalCue(c, 'help', .6); tacticalCue(r, 'help', .6);
     sfx('relay');
     c.crystal = false; c.escort = false; r.crystal = true; r.escort = false; r.fleeing = false; r.plan = 'escape'; P.carrierId = r.id;
+    ydPassScent(c, r);
     [c, r].forEach(o => { o.needPlan = true; if (o.state === 'fight' || o.state === 'wait' || o.state === 'talk' || o.state === 'rest') { o.state = 'walk'; o.foe = null; } });
     fl.stats.handOvers = (fl.stats.handOvers || 0) + 1; tl('ho', c.id, r.id);
     floatHero(c, L('Oddaje kryształ', 'Passes the crystal'), '#ff9ab0', 14, -0.9); floatHero(r, L('Niesie kryształ', 'Has the crystal'), '#ff9ab0', 13, -0.4);   // 1.24: the giver's float
@@ -2258,6 +2262,58 @@
       L.needPlan = true;
     } else { P.queueSay.push({ id: L.id, text: nameFill(pick(SAY.leaveLost), h), at: fl.time + 0.3 }); if (ls) noLeave(h, L, ls.y * WW + ls.x); }   // 1.21: noLeave
   }
+  // Speech may travel around corners, but spotting a fallen hero needs an
+  // unobstructed ray between two tile centres. Crossing a grid corner must
+  // not reveal a corpse through two diagonally touching walls.
+  function ydFallenVisible(o,x,y){
+    let a=o.tx,b=o.ty;
+    if(a===x&&b===y)return true;
+    if(!passable(a,b))return false;
+    const dx=Math.abs(x-a),dy=Math.abs(y-b),sx=Math.sign(x-a),sy=Math.sign(y-b);
+    for(let i=0,j=0;i<dx||j<dy;){
+      const cross=(1+2*i)*dy-(1+2*j)*dx;
+      if(!cross&&(!passable(a+sx,b)||!passable(a,b+sy)))return false;
+      if(cross<=0){a+=sx;i++}
+      if(cross>=0){b+=sy;j++}
+      if(!passable(a,b))return false;
+    }
+    return true;
+  }
+  function ydFindFallen(captain,crew){
+    const P=fl.party,s=fl.stats;
+    for(const d of fl.deaths||[]){
+      if(d.x==null||d.y==null||fl.time<d.t+.5)continue;
+      const dead=byId(d.id);
+      if(!dead)continue;
+      // Old raid checkpoints only recorded knowledge. Avoid paying a second
+      // fright to any possible eyewitness after loading an old checkpoint.
+      const seen=d.sawBody||=(new Set(d.knows));
+      for(const o of crew){
+        if(seen.has(o.id)||o.gone||o.dead||o.fled||panicking(o)||caged(o)||o.state==='rest')continue;
+        if((o.tx-d.x)**2+(o.ty-d.y)**2>6.25||!ydFallenVisible(o,d.x,d.y))continue;
+        const news=d.knows.has(o.id),mate=!news&&bondOf(o)===dead;
+        seen.add(o.id);d.knows.add(o.id);sawAdd(o,['blood']);
+        // Seeing a body after hearing the news is a smaller shock. Do not
+        // repeat grief, vows, or the leader's morale loss. Found Body keeps
+        // its original full witness strength, stacking and Hush interaction.
+        const factor=mods.body?(1+.5*(mods.body-1))*(d.hush?2:1):.35;
+        const base=Math.max(15*o.R.panic,.12*o.courage+4)*factor*(d.crypt?2:1)*(news?.5:1);
+        o.shakenUntil=Math.max(o.shakenUntil||0,fl.time+(mods.body?9:4));
+        if(mate)griefOf(o,dead,base,d,.2);
+        else{
+          const before=o.fear;
+          addFear(o,base*(o.trait==='coward'?1.5:1),null,'death');
+          s.deathFear+=Math.max(0,o.fear-before);
+        }
+        if(o===captain&&!d.morale){d.morale=true;P.morale=Math.max(.15,P.morale-.25)}
+        s.bodies=(s.bodies||0)+1;tl('bf',o.id,d.id);
+        if(news)s.bodiesAfterNews=(s.bodiesAfterNews||0)+1;
+        if(o.state==='walk'&&!o.crystal&&!(o.cueUntil>fl.time))tacticalCue(o,'panic',.55);
+        floatHero(o,L('Ciało!','Body!'),'#cca4df',13,-1);
+        if(!news&&!mate)P.queueSay.push({id:o.id,text:nameFill(pick(SAY.bodyFound),dead),at:fl.time+.2,prio:3,late:3});
+      }
+    }
+  }
   // 1.17: who knows what. Every party tick: the leader's plan reaches those who see or hear him (h.plan); where each one was
   // last seen by the leader (P.seen); a death reaches those who did not see or hear it when they meet one who knows (one at a
   // time: the teller says it, the other takes it in, a smaller fright; the morale drops when the leader learns); a lost one is
@@ -2279,28 +2335,13 @@
       if (L && (o === L || canSee(L, o) || canHear(L, o))) seen[o.id] = { x: o.tx, y: o.ty, t: fl.time };
       if (o.lost && !o.lostNoticed && fl.time - (o.lostAt || 0) >= 4 && L && !canHear(L, o) && !inG2(o)) missLost(o, L);
     });
-    // 1.18 Odnalezione ciało: one who comes upon the body of a friend whose death he did not know of learns it there and then and
-    // fears it like a witness (x2 when it lies in a Głusza, +50% a second copy)
-    if (mods.body) (fl.deaths || []).forEach(d => {
-      const dead = byId(d.id); if (!dead || d.x == null) return;
-      const at = { tx: d.x, ty: d.y };
-      crew.forEach(o => {
-        if (d.knows.has(o.id) || panicking(o) || caged(o) || o.gone || !samePlace(o, at)) return;
-        d.knows.add(o.id); sawAdd(o, ['blood']);   // he knows it before he says it (the line needs the death)
-        const k = (d.hush ? 2 : 1) * (d.crypt ? 2 : 1) * (1 + 0.5 * (mods.body - 1)) * (o.trait === 'coward' ? 1.5 : 1), mate = bondOf(o) === dead;   // 1.21: his pair's body
-        o.shakenUntil = fl.time + 9;
-        if (mate) griefOf(o, dead, Math.max(15 * o.R.panic, 0.12 * o.courage + 4) * k / (o.trait === 'coward' ? 1.5 : 1), d, 0.2);
-        else { const f0 = o.fear; addFear(o, Math.max(15 * o.R.panic, 0.12 * o.courage + 4) * k, null, 'death'); fl.stats.deathFear += Math.max(0, o.fear - f0); }
-        if (o === L && !d.morale) { d.morale = true; P.morale = Math.max(0.15, P.morale - 0.25); }
-        fl.stats.bodies = (fl.stats.bodies || 0) + 1; tl('bf', o.id, d.id);
-        if (!mate) P.queueSay.push({ id: o.id, text: nameFill(pick(SAY.bodyFound), dead), at: fl.time + 0.2, prio: 3, late: 3 });
-      });
-    });
+    ydFindFallen(L,crew);
     (fl.deaths || []).forEach(d => {
       const dead = byId(d.id); if (!dead) return;
       for (const o of crew) {
         if (d.knows.has(o.id) || panicking(o) || caged(o)) continue;
-        const k = crew.find(t => t !== o && d.knows.has(t.id) && !panicking(t) && (canSee(o, t) || canHear(o, t)));
+        const k = crew.find(t => t !== o && d.knows.has(t.id) && !panicking(t) &&
+          ((canSee(o, t) && ydFallenVisible(o,t.tx,t.ty)) || (canHear(o, t) && stepsWithin(o,t,7))));
         if (!k) continue;
         d.knows.add(o.id);
         const mate = bondOf(o) === dead, nb = 0.6 * Math.max(5 * o.R.panic, 0.05 * o.courage + 2) * (d.crypt ? 2 : 1) * (1 + mods.badnews);   // 1.21: his pair

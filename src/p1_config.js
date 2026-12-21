@@ -77,10 +77,10 @@
   const rankOf = pts => { let i = 0; RANKS.forEach((r, k) => { if (pts >= r[0]) i = k; }); return { i, name: RANKS[i][1], next: RANKS[i + 1] || null }; };
   const SLOT_LABEL = L({ floor: 'podłoga', wall: 'ściana', door: 'drzwi', object: 'mebel', dig: 'skała przy lochu', tunnel: 'dwa sąsiednie pokoje', hall: 'przejście między pokojami', demolish: 'pokój albo przejście', expand: 'pokój albo korytarz', roomtype: 'cały pokój', roomkind: 'cały pokój' }, { floor: 'floor', wall: 'wall', door: 'door', object: 'furniture', dig: 'rock next to the dungeon', tunnel: 'two neighbouring rooms', hall: 'a passage between rooms', demolish: 'a room or a passage', expand: 'a room or a corridor', roomtype: 'the whole room', roomkind: 'the whole room' });
   const ITEMS = {
-    alarmplate: { name: 'Płyta alarmowa', cost: 4, slot: 'floor', cd: 11, tag: 'alarm', desc: 'Pierwszy krok na płycie płoszy bohatera i wzywa potwory z sąsiednich komnat.', more: 'Przez 6 s pobliskie patrole ścigają intruza. Dzwonnik może przekazać alarm dalej. Złodziej potrafi rozbroić płytę.', en: { name: 'Alarm plate', tag: 'alert', desc: 'Stepping on the plate scares a hero and calls monsters from adjoining rooms.', more: 'Nearby patrols hunt the intruder for 6 s. A bell keeper can relay the alarm. A thief can disarm the plate.' } },
-    returngate: { name: 'Krata powrotna', cost: 7, slot: 'door', cd: 12, tag: 'odcina eskortę', desc: 'Uderza w bohatera z kryształem i zamyka przejście za nim na 4 s.', more: 'Umieść w drzwiach na trasie odwrotu. W drodze do serca przepuszcza drużynę. Zostaw po stronie wyjścia potwora, by dopadł samotnego nosiciela.', en: { name: 'Return gate', tag: 'splits escorts', desc: 'Strikes the crystal carrier and shuts the passage behind them for 4 s.', more: 'Place it in a doorway on the escape route. It lets the party pass on the way in. Station a monster on the exit side to ambush the isolated carrier.' } },
-    bellkeeper: { name: 'Dzwonnik', cost: 7, slot: 'floor', cd: 9, hp: 115, melee: 9, tag: 'wzywa pomoc', desc: 'Bije na alarm, gdy do komnaty wejdzie bohater. Potrafi też przekazać sygnał z płyty.', more: 'Rozstaw w pobliżu ruchliwych patroli. Dzwonnik łączy odległe grupy strażników i walczy obuchowo w zwarciu.', en: { name: 'Bell keeper', tag: 'calls help', desc: 'Sounds the alarm when a hero enters the room. Can also relay a signal from an alarm plate.', more: 'Place near mobile patrols. The keeper links distant guards and deals blunt damage in melee.' } },
-    tracker: { name: 'Ogar tropiący', cost: 8, slot: 'floor', cd: 5, hp: 108, melee: 18, tag: 'tropi kryształ', desc: 'Ściga złodzieja kryształu przez dwie komnaty. Wyczuwa też krew i mokre ślady.', more: 'Priorytet ma nosiciel kryształu. Ogar podejmie też trop krwawiącego, mokrego lub uciekającego bohatera za sąsiednimi drzwiami.', en: { name: 'Tracker hound', tag: 'hunts carriers', desc: 'Pursues the crystal carrier across two rooms. Also senses blood and wet tracks.', more: 'The carrier comes first. The hound can also track a bleeding, wet or fleeing hero in the next room.' } },
+    alarmplate: { name: 'Płyta alarmowa', cost: 4, slot: 'floor', cd: 11, tag: 'alarm', desc: 'Pierwszy krok na płycie płoszy bohatera i wzywa potwory z sąsiednich komnat.', more: 'Przez 6 s patrole ścigają intruza. Dzwonnik przekazuje alarm. Przed kradzieżą sygnał daje ogarowi szansę powrotu do walki. Złodziej potrafi rozbroić płytę.', en: { name: 'Alarm plate', tag: 'alert', desc: 'Stepping on the plate scares a hero and calls monsters from adjoining rooms.', more: 'Patrols hunt the intruder for 6 s. A bell keeper relays the call. Before a theft it lets a tracker rejoin the fight later. Thieves can disarm the plate.' } },
+    returngate: { name: 'Krata powrotna', cost: 7, slot: 'door', cd: 12, tag: 'odcina eskortę', desc: 'Uderza w bohatera z kryształem i zamyka przejście za nim na 4 s.', more: 'Przepuszcza drużynę w drodze do serca. Gdy odetnie eskortę, zadaje podwójne obrażenia i znaczy nosiciela na 4 s. Ustaw ogara po stronie wyjścia.', en: { name: 'Return gate', tag: 'splits escorts', desc: 'Strikes the crystal carrier and shuts the passage behind them for 4 s.', more: 'Lets the party through on the way in. Cutting the carrier off from the escort doubles damage and marks them for 4 s. Place a tracker on the exit side.' } },
+    bellkeeper: { name: 'Dzwonnik', cost: 7, slot: 'floor', cd: 9, hp: 115, melee: 9, tag: 'wzywa pomoc', desc: 'Bije na alarm, gdy do komnaty wejdzie bohater. Potrafi też przekazać sygnał z płyty.', more: 'Przekazuje alarm patrolom. Zachowuje osobne wezwanie na czas ucieczki z kryształem. Cios dzwonem budzi też strach.', en: { name: 'Bell keeper', tag: 'calls help', desc: 'Sounds the alarm when a hero enters the room. Can also relay a signal from an alarm plate.', more: 'Relays the alarm to patrols and saves a separate call for the escape with the crystal. A bell strike also causes fear.' } },
+    tracker: { name: 'Ogar tropiący', cost: 8, slot: 'floor', cd: 5, hp: 108, melee: 18, tag: 'tropi kryształ', desc: 'Ściga złodzieja kryształu przez dwie komnaty. Wyczuwa też krew i mokre ślady.', more: 'Po alarmie z płyty lub dzwonu przed kradzieżą powalony ogar może raz na falę wstać z 40% PŻ, gdy wyczuje kryształ. Pierwsze ugryzienie oznaczonego lub wskazanego alarmem nosiciela straszy i próbuje go spętać na 1,25 s.', en: { name: 'Tracker hound', tag: 'hunts carriers', desc: 'Pursues the crystal carrier across two rooms. Also senses blood and wet tracks.', more: 'After a plate or bell alarm before the theft, a fallen tracker can rise once per wave with 40% HP on sensing the crystal. Its first ambush of a marked or alerted carrier causes fear and tries to root them for 1.25 s.' } },
     spikes: { name: 'Kolce', cost: 4, slot: 'floor', tag: 'szybkie', cd: 1.5, desc: 'Ranią każdego, kto na nie wejdzie, i szybko się odnawiają.', more: 'Podłoga, kłute. Jedno pole. +50% obrażeń, gdy bohater stoi: walczy, czeka, jest w sieci albo w klatce. Najlepsze tuż za drzwiami.', en: { name: 'Spikes', tag: 'fast', desc: 'They stab whoever steps on them and reset quickly.', more: 'Floor, pierce. One tile. +50% damage when the hero stands still: fighting, waiting, in a web or a cage. Best right behind a door.' } },
     web: { name: 'Sieć', cost: 3, slot: 'floor', tag: 'spowalnia', cd: 7, desc: 'Oplata bohaterów, więc są wolniejsi i dostają więcej obrażeń.', more: 'Podłoga. Kwadrat 3×3, 3 s, +30% obrażeń. Mag potrafi ją rozproszyć.', en: { name: 'Web', tag: 'slows', desc: 'Entangles heroes, so they slow down and take more damage.', more: 'Floor. 3×3 area, 3 s, +30% damage. A mage can dispel it.' } },
     trapdoor: { name: 'Zapadnia', cost: 4, slot: 'floor', tag: 'rozdziela', cd: 8, desc: 'Bohater spada pod podłogę i wychodzi sam w innym pokoju.', more: 'Podłoga, obuchowe. Wychodzi po chwili, często zgubiony i oszołomiony (Spowolniony 3 s). Najwyżej 2 upadki na bohatera w fali (elita i poziom 12+: 1), potem widzi zapadnie. Złodziej ją rozbraja.', en: { name: 'Trapdoor', tag: 'splits', desc: 'Drops a hero through the floor; they climb out alone in another room.', more: 'Floor, blunt. They come out after a moment, often lost and dazed (Slowed 3 s). At most 2 falls per hero per wave (elites and level 12+: 1), then they spot trapdoors. A thief can disarm it.' } },   // 1.24: the cap
@@ -463,19 +463,152 @@
     bard: 'pieśń dodaje otuchy, woła zgubionych', barbarian: 'furia, rozbija skrzynie i budowle' }, {
     paladin: 'an oath calms the party, smites undead and demons, leaves no one behind', ranger: 'spots floor traps and nearby monsters, shoots monsters', alchemist: 'an antidote removes statuses, a flask hurts monsters or clears zones', cultist: 'heads for the heart and drinks its Essence', warrior: 'shield, fights monsters', thief: 'spots and disarms traps', priest: 'heals, shields, cleanses', mage: 'fireball, disrupts traps',
     bard: 'song lifts spirits, calls the lost', barbarian: 'rage, smashes crates and buildings' });
-  // 1.05: class icons (24x24, drawn on the map and in the lists): sword, dagger, cross, wand, lute, axe; the bag marks a treasure hunter
+  // One 11 px grid for the party discs and the larger class badges.
+  // Readable in solid ink on the hero colour, or gold in the boss panel.
   const CLASS_ICON = {
-    warrior: { rot: 0, d: 'M11 1.5h2l1.2 2.3V14h-4.4V3.8z M6.5 14h11v2.3h-11z M10.9 16.3h2.2v4h-2.2z M12 19.6a1.7 1.7 0 1 1-0.01 0z' },
-    thief: { rot: 45, d: 'M12 3l2 3.4V14h-4V6.4z M7.6 14h8.8v2.1H7.6z M11 16.1h2v3.6h-2z M12 19.2a1.5 1.5 0 1 1-0.01 0z' },
-    priest: { rot: 0, d: 'M10 1.5h4v6h6.5v4H14V22.5h-4V11.5H3.5v-4H10z' },
-    mage: { rot: 0, d: 'M3.2 19.4l10.6-10.6 1.8 1.8L5 21.2z M17.5 1.5l1.3 3 3.2 1.2-3.2 1.3-1.3 3-1.3-3-3.2-1.3 3.2-1.2z' },
-    bard: { rot: 0, d: 'M8.5 9a6.2 6.2 0 1 1-0.01 0z M8.5 13.6a1.6 1.6 0 1 0 0.01 0z M11.6 10.6l6.6-6.6 1.6 1.6-6.6 6.6z M17.4 3.2l2.2-1.7 2.9 2.9-1.7 2.2z' },
-    barbarian: { rot: 0, d: 'M12 2h2.2v20.5H12z M12 4.6L5.4 2.2C2.6 6.2 2.6 11.6 5.4 15.6L12 12.6z M14.2 6.2h2.8v4.4h-2.8z' },
-    bag: { rot: 0, d: 'M8.8 6.6h6.4l-1.1-3.6H9.9z M5 15.2c0-4.9 3.3-7.6 7-7.6s7 2.7 7 7.6c0 4.2-3 6.3-7 6.3s-7-2.1-7-6.3z' },
-    paladin: { rot: 0, d: 'M12 2l8 3v6c0 5-3.6 9-8 11-4.4-2-8-6-8-11V5z M11 6h2v4h3v2h-3v6h-2v-6H8v-2h3z' },   // 1.26: a shield, a bow, a flask, a hood
-    ranger: { rot: 0, d: 'M5 2.5C13 5 15 9 15 12s-2 7-10 9.5l-.8-1.4C11 18 13 15 13 12S11 6 4.2 3.9z M3.5 11h13.5l-2.4-2.4 1-1L20 12l-4.4 4.4-1-1 2.4-2.4H3.5z' },
-    alchemist: { rot: 0, d: 'M9 2h6v2h-1v5l5.5 9.5A2.4 2.4 0 0 1 17.4 22H6.6a2.4 2.4 0 0 1-2.1-3.5L10 9V4H9z M7.5 16h9l-2.3-4H9.8z' },
-    cultist: { rot: 0, d: 'M12 2c4 0 7 4 7 9v11H5V11c0-5 3-9 7-9z M9 11a3 3 0 0 0 6 0z' }
+    warrior: [
+      '.....#.....',
+      '....###....',
+      '....###....',
+      '....###....',
+      '....###....',
+      '....###....',
+      '..#..#..#..',
+      '..#######..',
+      '.....#.....',
+      '....###....',
+      '....###....'
+    ],
+    thief: [
+      '...........',
+      '........##.',
+      '.......###.',
+      '......###..',
+      '..#..###...',
+      '..#####....',
+      '...###.....',
+      '..#####....',
+      '.###..#....',
+      '.##........',
+      '...........'
+    ],
+    priest: [
+      '....###....',
+      '....###....',
+      '....###....',
+      '.#########.',
+      '.#########.',
+      '.#########.',
+      '....###....',
+      '....###....',
+      '....###....',
+      '....###....',
+      '.....#.....'
+    ],
+    mage: [
+      '........#..',
+      '.......##..',
+      '......#####',
+      '...#...##..',
+      '.....#..#..',
+      '....###....',
+      '...###...#.',
+      '..###......',
+      '.###.......',
+      '.##........',
+      '...........'
+    ],
+    bard: [
+      '...........',
+      '........##.',
+      '.......###.',
+      '......###..',
+      '..######...',
+      '.######....',
+      '.##..##....',
+      '.##..##....',
+      '.#####.....',
+      '..###......',
+      '...........'
+    ],
+    barbarian: [
+      '......##...',
+      '..##..##...',
+      '.#########.',
+      '.#########.',
+      '.#########.',
+      '.####.##...',
+      '..#...##...',
+      '......##...',
+      '......##...',
+      '......##...',
+      '...........'
+    ],
+    bag: [
+      '...........',
+      '..##.#.##..',
+      '...#####...',
+      '...........',
+      '...#####...',
+      '..#######..',
+      '.#########.',
+      '.#########.',
+      '.#########.',
+      '..#######..',
+      '...........'
+    ],
+    paladin: [
+      '.....#.....',
+      '..#######..',
+      '.####.####.',
+      '.####.####.',
+      '.##.....##.',
+      '.####.####.',
+      '..###.###..',
+      '..###.###..',
+      '...#####...',
+      '....###....',
+      '.....#.....'
+    ],
+    ranger: [
+      '..##.......',
+      '...###.....',
+      '.....##....',
+      '......##...',
+      '........##.',
+      '###########',
+      '........##.',
+      '......##...',
+      '.....##....',
+      '...###.....',
+      '..##.......'
+    ],
+    alchemist: [
+      '...#####...',
+      '....###....',
+      '....#.#....',
+      '....#.#....',
+      '...##.##...',
+      '...#...#...',
+      '..#######..',
+      '.#########.',
+      '.#########.',
+      '..#######..',
+      '...........'
+    ],
+    cultist: [
+      '....###....',
+      '...#####...',
+      '..#######..',
+      '..##...##..',
+      '.##.....##.',
+      '.##.#.#.##.',
+      '.##.....##.',
+      '.###...###.',
+      '.#########.',
+      '.###...###.',
+      '...........'
+    ]
   };
 
   // body: a weakness or a toughness (some heroes have one; a scar from your dungeon gives one too)
@@ -744,7 +877,7 @@
     { id: 'cell', kind: 'card', rar: 'r', unique: true, req: () => hasRk('prison'), tag: 'zapadnia → klatka', name: 'Cela pod zapadnią', text: 'Kto spadnie przez zapadnię w Więzieniu, ląduje w gotowej klatce w Więzieniu, a klatka się zamyka.', en: { name: 'Trapdoor Cell', tag: 'trapdoor → cage', text: 'A hero who falls through a trapdoor in the Prison lands in a ready Prison cage, which slams shut.' }, apply: m => { m.cell = true; } },
     { id: 'vaultsnap', kind: 'card', rar: 'r', unique: true, req: () => hasRt('vault'), tag: 'Sezam: alarm', name: 'Zatrzask sezamu', text: 'Gdy bohater podniesie łup w Sezamie, odpalają wszystkie gotowe pułapki w Sezamie (najwyżej raz na 6 s).', en: { name: 'Vault Latch', tag: 'Vault: alarm', text: 'When a hero picks up loot in the Vault, every ready trap in the Vault fires (at most once per 6 s).' }, apply: m => { m.vaultsnap = true; } },
     { id: 'wisps', kind: 'card', rar: 'c', req: () => hasRt('fog'), tag: 'Mgła prowadzi', name: 'Błędne ogniki', text: 'Przywódca błądzący we Mgle idzie prosto na pułapkę, której drużyna nie zna, i błądzi 2 s dłużej.', en: { name: 'Will-o\'-Wisps', tag: 'Fog leads', text: 'A leader wandering in Fog walks straight into a trap the party does not know, and wanders 2 s longer.' }, apply: m => { m.wisps += 1; } },
-    { id: 'body', kind: 'card', rar: 'r', req: () => hasRt('hush'), tag: 'ciało straszy', name: 'Odnalezione ciało', text: 'Kto znajdzie ciało towarzysza, o którego śmierci nie wiedział, boi się jak świadek. W Głuszy 2 razy mocniej.', en: { name: 'Found Body', tag: 'body scares', text: 'Finding the body of a friend whose death they missed scares a hero like a witness. Twice as hard in the Hush.' }, apply: m => { m.body += 1; } },
+    { id: 'body', kind: 'card', rar: 'r', req: () => hasRt('hush'), tag: 'ciało straszy', name: 'Odnalezione ciało', text: 'Widok ciała straszy teraz tak mocno jak śmierć na oczach bohatera. W Głuszy podwójnie. Kto już słyszał o śmierci, odczuwa połowę strachu. Świadek nie boi się ponownie.', en: { name: 'Found Body', tag: 'body scares', text: 'Finding a body now hits as hard as witnessing the death. Double in the Hush. Half the fear if the hero heard the news. Eyewitnesses are not scared twice.' }, apply: m => { m.body += 1; } },
     { id: 'falsecall', kind: 'card', rar: 'r', unique: true, req: () => hasRk('haunt'), tag: 'sala woła', name: 'Fałszywe wołanie', text: 'Zgubiony bohater, który woła drużynę w pobliżu Nawiedzonej sali, czasem słyszy odpowiedź z sali i idzie prosto do niej.', en: { name: 'False Call', tag: 'the hall calls', text: 'A lost hero calling for the party near the Haunted Hall may hear an answer from it and walk right in.' }, apply: m => { m.falsecall = true; } },
     { id: 'frames', kind: 'card', rar: 'r', req: () => hasRk('gallery'), tag: 'Galeria patrzy', name: 'Spojrzenie z ramy', text: 'Kto w Galerii ogląda portret, oczy albo lustro, budzi je: pułapka odpala na niego z 1,5 raza większą mocą.', en: { name: 'Gaze from the Frame', tag: 'the Gallery watches', text: 'A hero who looks at a portrait, eyes or mirror in the Gallery wakes it: it fires at them with 1.5× power.' }, apply: m => { m.frames += 1; } },
     { id: 'restock', kind: 'card', rar: 'c', unique: true, req: () => hasRk('forge'), tag: 'proch wraca', name: 'Beczki z kuźni', text: 'Proch w Kuźni po wybuchu wraca w następnej fali razem z meblem, za darmo i na tym samym poziomie.', en: { name: 'Kegs from the Forge', tag: 'gunpowder returns', text: 'Gunpowder in the Forge comes back the next wave after it blows, with its furniture, free and at the same level.' }, apply: m => { m.restock = true; } },

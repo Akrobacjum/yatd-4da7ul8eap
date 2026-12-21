@@ -335,10 +335,23 @@
 
   /* ================= simulation step (game time) ================= */
   const heroCode = h => h.gone ? 'g' : h.state === 'caged' ? 'c' : h.crystal ? 'k' : h.fleeing ? 'f' : h.state === 'rest' ? 'r' : h.state === 'fight' ? 'b' : h.state === 'disarm' ? 'x' : h.state === 'boss' ? 'h' : h.lost ? 'l' : fl.time < h.panicUntil ? 'p' : 'w';
+  // One pursuit spans all hand-offs. Only its starting time is needed in
+  // a suspended game. A legacy raid might already be carrying the gem.
+  function ydFinishChase(saved){
+    const s=fl.stats;
+    if(Number.isFinite(fl.chaseAt)){
+      const elapsed=Math.round(Math.max(0,fl.time-fl.chaseAt)*10)/10;
+      s.lastChaseSeconds=elapsed;
+      s.chaseSeconds=Math.round(((s.chaseSeconds||0)+elapsed)*10)/10;
+    }
+    fl.chaseAt=null;
+    if(saved)fl.lastRescue=fl.time;
+  }
   function takeCrystal(atHeart) {
     const P = fl.party, carrier = atHeart.slice().sort((a, b) => b.hp - a.hp)[0];
     if (!carrier) return;
     fl.gemFlight = null;
+    fl.chaseAt=fl.time;
     carrier.crystalAt = fl.time; carrier.crystalSource = 'heart';
     carrier.crystal = true; carrier.fleeing = false; P.carrierId = carrier.id; P.plan = 'escape'; P.steal = 0;
     fl.stats.crystalTaken++; tl('ct', carrier.id); buzz(70); sfx('stolen');
@@ -368,7 +381,7 @@
   }
   const stealNeed = () => ((singleCampaign() ? 6.5 : 5) + 1.5 * (mods.heavyCrystal || 0)) / Math.pow(2, mods.glass);
   function step(dt) {
-    if(run.oneHeart&&ydDefeated())return;
+    if(fl.ending!=null||(run.oneHeart&&ydDefeated()))return;
     fl.time += dt;
     gameLaterRun();   // 1.26
     fl.cardMult = cardMultNow();
@@ -477,13 +490,19 @@
     if (fl.ending === null && (fl.exhausted || fl.patT >= S.waveTime)) homeRunTick(dt);   // 1.27.3: the way home (stuck ones walk out by themselves)
     if (fl.ending === null && fl.patT >= S.waveTime + 150) waveForceOut();
     if (fl.ending === null && fl.time >= (fl.longAt || 240)) { fl.longAt = fl.time + 120; try { logLong(); } catch (e) { perfErr(e); } }   // 1.27.4: a long wave reports itself   // 1.24: the true safety net: nobody stays forever
-    if (fl.ending === null && fl.queue.length === 0 && fl.heroes.length && fl.heroes.every(h => h.dead || h.fled)) fl.ending = 1.2;
+    if (fl.ending === null && fl.queue.length === 0 && fl.heroes.length && fl.heroes.every(h => h.dead || h.fled)) {
+      // The final pose gets a beat on the floor, even when fast-forwarding.
+      // Keep the existing length for a party walking out without a last kill.
+      const lastDeath=fl.heroes.reduce((last,h)=>h.dead&&h.outR>last?h.outR:last,-Infinity);
+      fl.ending=Math.max(1.2, HERO_OUT + .95 - (realNow-lastDeath));
+      fl.check=null;
+    }
     fl.heroes.forEach(h => { if (h.bubble && h.bubble.until <= fl.time) h.bubble = null; });
   }
 
   /* ================= main loop (real time) ================= */
   function timeScale() {
-    if (!fl || modalOpen || fl.phase !== 'raid' || paused) return 0;
+    if (!fl || modalOpen || fl.phase !== 'raid' || fl.ending!=null || paused) return 0;
     if (fl.check && !fl.check.result) return tutCheckHold() ? 0 : CHECK_SLOW;   // 1.09 (author: more time to watch the heroes): slowed, not stopped (was 0.06); 1.15.1: the guide's first check stops the world
     const sp = 1;   // v14: no speed button; holding the finger speeds up
     if (ff) return Math.max(S.ffSpeed, sp);
@@ -877,6 +896,9 @@
   // silhouettes and the tutorial. The build camera has its own wider scale.
   const raidLens = () => Math.min(MAX_S, Math.max(59,buildScale()*1.60));
   function autoCam(rdt) {
+    // Don't chase the now empty entrance or merge a split behind the report.
+    // startBuild resets the lens only once the player leaves the wave report.
+    if(fl && (fl.phase==='summary'||(fl.phase==='raid'&&fl.ending!=null)))return;
     viewTick(rdt);
     if (!fl || fl.phase !== 'raid') { SPLIT.k = 0; SPLIT.want = false; SPLIT.c = null; return; }
     if (paused || trayIsOpen()) return;
@@ -903,6 +925,11 @@
     const mw = viewW() * cam.s, mh = viewH() * cam.s, pad = cam.s * 0.6;
     if (mw > cw) cam.ox = clamp(cam.ox, -pad, mw - cw + pad);
     if (mh > ch) cam.oy = clamp(cam.oy, -pad - ins, mh - ch + pad);
+    // Give speech, hats and health bars headroom as the lens closes in.
+    // The reserve is constant at a given zoom, independent of who is talking.
+    const topEdge = y0 * cam.s - figH(cam.s,false)*1.44 - ins - 47*UIZ;
+    const footEdge = y1 * cam.s + cam.s*.84 - ch;
+    if (footEdge < topEdge) cam.oy = clamp(cam.oy,footEdge,topEdge);
     splitCam(rdt, Math.min(cw / bw, ch / bh));
   }
   // Split when the full party no longer fits at a readable scale. A

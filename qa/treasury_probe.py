@@ -60,6 +60,7 @@ def sample_game():
       ("const type=types[i%types.length];","const type=types[(strategy==='sparse'?n-1:['chase','wet'].includes(kit)?i+(n-1)*3:i)%types.length];"),
       ('      upgrade();\n      dismiss();', "      if(strategy!=='sparse')upgrade();\n      dismiss();"),
       ('logs.push({wave:run.wave',"""logs.push({wave:run.wave,scared:fl.stats.scared,
+        career:typeof ydCareerCounts==='function'?ydCareerCounts():{},
         tasks:Object.fromEntries([...YD_JOBS].map(([key,job])=>[key,ydNat(job.count(fl.stats))])),
         events:Object.fromEntries(['monsterChases','monsterRetreats','pursuitStrikes',
           'alarmPlates','returnGates','gateSplits','bellCalls','bellRelays','wetTracks',
@@ -120,6 +121,8 @@ window.pricingProbe=([pool,repeats,pace])=>{
   const oldDate=Date.now,save=ydSaveProfile,read=ydReadProfile;
   const oldCounts=new Map([...YD_JOBS].map(([key,v])=>[key,v.count]));
   const oldRun=run,oldFl=fl;
+  const oldCareer=typeof ydCareerCounts==='function'?ydCareerCounts:null;
+  let career={};
   const catalog=YD_STOCK.map(({id,price,basePrice})=>{
     const node=ydResearch.get(id);
     const original=basePrice??price;
@@ -193,6 +196,7 @@ window.pricingProbe=([pool,repeats,pace])=>{
   const results=[];
   try {
     ydSaveProfile=()=>{};
+    if(oldCareer)ydCareerCounts=()=>career;
     Date.now=()=>date;
     for(const [id,job] of YD_JOBS)job.count=()=>counters[id];
     for(let i=0;i<repeats;i++){
@@ -215,7 +219,7 @@ window.pricingProbe=([pool,repeats,pace])=>{
         for(const entry of match.logs){
           run.oneHeart=!!match.oneHeart;run.starved=run.oneHeart&&!!entry.hungerLoss;
           run.crystals=entry.crystals;run.wave=entry.wave;run.won=match.win&&entry.wave===10;
-          counters=entry.tasks;
+          counters=entry.tasks;career=entry.career||{};
           fl={crystalLost:entry.lost,stats:{kills:entry.kills,scared:entry.scared,crystalTaken:entry.thefts}};
           ydRecordWave();seconds+=entry.sec;
         }
@@ -267,6 +271,7 @@ window.pricingProbe=([pool,repeats,pace])=>{
       paid:prices.length,prices,cheapest};
   }finally{
     for(const [id,job] of YD_JOBS)job.count=oldCounts.get(id);
+    if(oldCareer)ydCareerCounts=oldCareer;
     ydSaveProfile=save;Date.now=oldDate;
     run=oldRun;fl=oldFl;ydProfiles.clear();localStorage.removeItem(key);
   }

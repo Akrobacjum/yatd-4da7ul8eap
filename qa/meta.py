@@ -110,10 +110,12 @@ env = '''
     start({difficulty:'normal'});
     prior=rotating();
     fl.stats.kills=4; fl.stats.scared=3; ydHeldWave();
-    assert(run.ydWaveCoins===19+rotating()-prior && ydStore().quests.every(q=>q.done), 'cumulative quests');
+    const done=ydStore().quests.filter(q=>q.done).map(q=>q.id);
+    // Three heroes fled in the last wave, paying the new single-wave record too.
+    assert(run.ydWaveCoins===19+5+rotating()-prior && done.join(',')==='first,kills,champion,panic,win,c_eviction', 'cumulative quests');
     start({difficulty:'normal'});
     run.crystals=0; ydHeldWave();
-    assert(run.ydWaveCoins===0 && ydProgress().coins===106+rotating(),'repeated loss farming');
+    assert(run.ydWaveCoins===0 && ydProgress().coins===106+5+rotating(),'repeated loss farming');
     start({difficulty:'normal'});
     prior=rotating();
     run.wave=RUN_WAVES; run.won=true; fl.crystalLost=true; ydHeldWave();

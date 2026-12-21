@@ -1,4 +1,7 @@
-  const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+  const LOCK = ydPixelMarkup('lock','lock');
+  $('#btn-settings').prepend(ydPixelIcon('gear'));
+  $('#btn-undo').prepend(ydPixelIcon('undo'));
+  $('#h-heart').prepend(ydPixelIcon('heart'));
   let tab = 'traps';
   try { tab = localStorage.getItem('yatd-tab') || 'traps'; } catch (e) {}
   if (!TABS.some(t => t.id === tab)) tab = 'traps';
@@ -43,7 +46,7 @@
           if (b.classList.contains('off')) { nope(b, ''); note(tb.label + ': ' + subWhen(tb) + '.'); return; }   // 1.27.1: a tab of a later stage stays in its place, locked
           if (trayTab) trayScroll[trayTab] = tray.scrollLeft; tab = tb.id; try { localStorage.setItem('yatd-tab', tab); } catch (e) {} updateTray();
           if (tb.id === 'dungeon' && run) { const fl2 = Object.keys(FAMILIES).filter(f => run.famLv && run.famLv[f]); setHint(L('Loch: kopanie, przejścia, komnaty i klimat pokoi. Rodziny: ', 'Dungeon: digging, passages, lairs and room moods. Families: ') + (fl2.length ? fl2.map(f => FAMILIES[f].name + ' ' + run.famLv[f]).join(', ') : L('żadna nie ma jeszcze poziomu', 'none has a level yet')) + '.'); }   // 1.26
-          if (tb.id === 'deck' && run) setHint(L('Talia: ' + deckUsed() + ' z ' + run.deckSize + ' kart. Stuknij kartę, żeby ją przeczytać albo sprzedać (sprzedajesz tylko między falami).', 'Deck: ' + deckUsed() + ' of ' + run.deckSize + ' cards. Tap a card to read or sell it (selling only between waves).'));
+          if (tb.id === 'deck' && run) setHint(L('Talia: ' + deckUsed() + ' z ' + run.deckSize + ' kart. Przytrzymaj, by przeczytać. Między falami przeciągnij na Sklep, by sprzedać.', 'Deck: ' + deckUsed() + ' of ' + run.deckSize + ' cards. Hold to read. Between waves, drag onto Shop to sell.'));
         });
         tabs.appendChild(b);
       });
@@ -51,7 +54,7 @@
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'item' + (TOOLS[t] ? ' tool' : ''); b.id = 'item-' + t;
         if (ART.has(t)) { b.classList.add('art'); b.innerHTML = '<span class="scene"><img alt="" draggable="false"><span class="cost"></span></span><span class="nm"></span><span class="sl"></span>'; }   // 1.26: a painted scene (its picture comes when the tile is first shown)
-        else b.innerHTML = '<span class="top">' + (ICONS[t] || genIcon(t)) + '<span class="cost"></span></span><span class="nm"></span><span class="sl"></span>';
+        else b.innerHTML = '<span class="top">' + ydPixelMarkup('hammer','ic') + '<span class="cost"></span></span><span class="nm"></span><span class="sl"></span>';
         b.querySelector('.nm').textContent = ITEMS[t].name;
         { const tn = ART.tintOf && ART.tintOf(t); if (tn) { b.style.setProperty('--fam', tn[1]); b.classList.add('fam'); } }   // 1.27.1: the family colour on the tile
         if (ITEMS[t].name.length >= 9) b.classList.add('longnm');
@@ -226,10 +229,9 @@
       b.type = 'button'; b.className = 'item dslot ' + (u ? 'rar-' + u.rar : 'empty') + (u && isFused(u.id) ? ' fused' : '') + (gift ? ' giftcard' : '');   // 1.24: ★
       if (u) {
         b.innerHTML = '<span class="dtag"></span><span class="dnm"></span>';
-        { const ca = ART.cardImg(u.id,false,true); if (ca) { b.prepend(ca); b.classList.add('hasart'); } }   // 1.26: the card's picture on its tile
+        { const ca = ART.cardImg(u.id,false,true,isFused(u.id)); if (ca) { b.prepend(ca); b.classList.add('hasart'); } }   // 1.26: the card's picture on its tile
         b.querySelector('.dtag').textContent = gift ? L('♥ Serce', '♥ Heart') : u.grows ? L('rośnie: ', 'grows: ') + (run.stacks[u.id] || 0) : u.tag; b.querySelector('.dnm').textContent = cardName(u.id);
         b.setAttribute('aria-label', u.name + ', ' + RAR_NAME[u.rar] + L(' karta. ', ' card. ') + u.text);
-        b.addEventListener('click', () => { if (!modalOpen && run) { if (fl && fl.phase === 'raid' && !paused) setPaused(true); openModal({ type: 'card', idx: i }); } });
         if (u.id === 'copyist' || u.id === 'soulmirror') { const t = copyTarget(u.id); b.querySelector('.dtag').textContent = t ? L('kopiuje: ', 'copies: ') + cardName(t) : L('nic nie kopiuje', 'copies nothing'); }   // 1.27.8: what it copies, right on the tile
         cardGestures(b, 'd', i, trayDnD);   // drag to move, hold to inspect
       } else { b.innerHTML = '<span class="dnm">' + L('wolne miejsce', 'free slot') + '</span>'; b.disabled = true; b.dataset.ck = 'd'; b.dataset.ci = -1; }   // 1.27.8: a drop target
@@ -240,7 +242,7 @@
       b.type = 'button'; b.className = 'item dslot stash ' + (u ? 'rar-' + u.rar : 'empty');
       b.innerHTML = '<span class="dtag"></span><span class="dnm"></span>';
       b.querySelector('.dtag').textContent = L('schowek', 'stash'); b.querySelector('.dnm').textContent = u ? cardName(u.id) : L('pusto', 'empty');   // 1.24: ★
-      if (u) { b.addEventListener('click', () => { if (!modalOpen && fl && fl.phase === 'build') openModal({ type: 'shop' }); }); cardGestures(b, 's', i, trayDnD); } else { b.disabled = true; b.dataset.ck = 's'; b.dataset.ci = -1; }   // 1.27.8
+      if (u) { cardGestures(b, 's', i, trayDnD); } else { b.disabled = true; b.dataset.ck = 's'; b.dataset.ci = -1; }   // 1.27.8
       ydDeckSlot(stash,b,u);
     }
     slots.append(hand);
@@ -279,42 +281,69 @@
         held=true;b._eat=true;
         tip=ydDeckTip(b,id,k,sx,sy);
       },240);
-      const over = (x, y) => { const el0 = document.elementFromPoint(x, y), s = el0 && el0.closest('[data-ck]'); return s && opt.slots().includes(s) ? s : null; };
+      const shop=canDrag?$('#tile-shop'):null;
+      const over=(x,y)=>{
+        const under=document.elementFromPoint(x,y);
+        if(shop?.isConnected&&!shop.disabled&&shop.contains(under))return shop;
+        const slot=under?.closest('[data-ck]');
+        return slot && opt.slots().includes(slot)?slot:null;
+      };
       const move = ev => {
         if (ev.pointerId !== pid) return;
         const dx = ev.clientX - sx, dy = ev.clientY - sy;
         if (!drag) {
           if (Math.hypot(dx, dy) < 9) return;
-          clearTimeout(holdT); tip?.remove(); b.classList.remove('pressing', 'sellhold');
+          clearTimeout(holdT); tip?.remove(); b.classList.remove('pressing');
           if (!canDrag) { stop(); return; }
+          if(shop)ydPriceTarget(shop,id);
           drag = el('div','yd-lifted yd-moving-card');
-          const picture=ART.cardImg(id,false,true);if(picture)drag.append(picture);
+          const picture=ART.cardImg(id,false,true,isFused(id));if(picture)drag.append(picture);
           ydFoil(drag,id);
           drag.append(el('b','',cardName(id)));
           document.body.appendChild(drag); b.classList.add('dragging'); try { b.setPointerCapture(pid); } catch (er) {}
         }
         ev.preventDefault();
-        drag.style.transform='translate('+ev.clientX+'px,'+ev.clientY+'px) translate(-50%,-92%)';
-        const t = over(ev.clientX, ev.clientY); if (t !== tgt) { if (tgt) tgt.classList.remove('droptarget'); tgt = t; if (tgt && tgt !== b) tgt.classList.add('droptarget'); }
+        drag.style.transform='translate('+ev.clientX+'px,'+ev.clientY+'px) translate(-50%,calc(-100% - 24px))';
+        const t = over(ev.clientX, ev.clientY); if (t !== tgt) { if (tgt) tgt.classList.remove('droptarget'); tgt = t;
+          if(shop&&tgt===shop)drag.dataset.sale=shop.dataset.price;
+          else delete drag.dataset.sale;
+          if (tgt && tgt !== b) tgt.classList.add('droptarget'); }
       };
       const up = ev => {
         if (ev.pointerId !== pid) return;
-        const was = drag, t = tgt; stop();
+        const was=drag,t=was&&ev.type==='pointerup'?over(ev.clientX,ev.clientY):null;stop();
         if (ev.type==='pointercancel'||held&&!was){b._eat=true;setTimeout(()=>{b._eat=false},400);return}
         if (was) {
           b._eat = true; setTimeout(() => { b._eat = false; }, 400);
-          if (b.isConnected && !modalOpen && t?.isConnected && t !== b && (k==='d'?run.deck:run.stash)[i]===id) { const tk = t.dataset.ck, ti = +t.dataset.ci, u = UPG[id];
+          if (b.isConnected && !modalOpen && t?.isConnected && t !== b && (k==='d'?run.deck:run.stash)[i]===id) {
+            if(t===shop){
+              const gain=ydTradeCard(k,i,id);
+              if(gain){opt.done();saveRun('build');setHint(ydSoldMessage(id,gain));buzz(14)}
+              return;
+            }
+            const tk = t.dataset.ck, ti = +t.dataset.ci, u = UPG[id];
             const ok = moveCard(k, i, tk, ti); buzz(ok ? 12 : 20);
             opt.done(ok ? (k !== tk ? u.name + (tk === 's' ? L(': w schowku.', ': to the stash.') : L(': w talii.', ': into the deck.')) : '') : (tk === 'd' && deckFull() ? L('Talia pełna: upuść kartę na inną, żeby je zamienić.', 'The deck is full: drop it on a card to swap them.') : L('Schowek pełny.', 'The stash is full.')));
           }
         }
       };
-      const cleanup = () => { clearTimeout(holdT); tip?.remove(); b.classList.remove('pressing', 'sellhold', 'dragging'); if (drag) drag.remove(); drag = null; if (tgt) tgt.classList.remove('droptarget'); };
+      const cleanup = () => { if(shop)ydPriceTarget(shop,null);clearTimeout(holdT); tip?.remove(); b.classList.remove('pressing', 'dragging'); if (drag) drag.remove(); drag = null; if (tgt) tgt.classList.remove('droptarget'); };
       const cancel = () => {b._eat=true; stop(); setTimeout(()=>{b._eat=false},400)};
       const escape = ev => {if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();cancel()}};
       addEventListener('keydown',escape,true);addEventListener('blur',cancel);addEventListener('resize',cancel);
-      const stop = () => { cleanup(); removeEventListener('keydown',escape,true);removeEventListener('blur',cancel);removeEventListener('resize',cancel);removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
+      addEventListener('pointerdown',cancel,true);document.addEventListener('visibilitychange',cancel);
+      b.addEventListener('lostpointercapture',cancel);
+      const stop = () => { cleanup();removeEventListener('pointerdown',cancel,true);document.removeEventListener('visibilitychange',cancel);
+        b.removeEventListener('lostpointercapture',cancel);removeEventListener('keydown',escape,true);removeEventListener('blur',cancel);removeEventListener('resize',cancel);removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
       addEventListener('pointermove', move, { capture: true, passive: false }); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+    });
+    b.addEventListener('keydown',e=>{
+      if(!['Enter',' '].includes(e.key)||e.repeat||modalOpen)return;
+      const id=(k==='d'?run.deck:run.stash)[i];if(!id)return;
+      e.stopPropagation();e.preventDefault();
+      const r=b.getBoundingClientRect(),tip=ydDeckTip(b,id,k,r.left+r.width/2,r.top);
+      const hide=()=>{tip.remove();removeEventListener('keyup',hide);b.removeEventListener('blur',hide)};
+      addEventListener('keyup',hide);b.addEventListener('blur',hide);
     });
     b.addEventListener('click', e => { if (b._eat) { e.stopImmediatePropagation(); e.preventDefault(); b._eat = false; } }, true);
     b.addEventListener('contextmenu', e => e.preventDefault());
@@ -326,9 +355,61 @@
     if (sub) { const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); }
     return true;
   }
+  // The disabled wave button already has room for two lines. Keep the
+  // world visible and never give away a route before a theft. A short BFS
+  // ignores tactical detours but honours grates, blockers and BOTH exits.
+  let ydExitScan=null;
+  function ydStepsOut(h){
+    const start=h.y*WW+h.x;
+    let c=ydExitScan;
+    if(!c||c.floor!==fl||c.queue.length!==WW*WH){
+      c=ydExitScan={floor:fl,queue:new Int32Array(WW*WH),dist:new Int32Array(WW*WH),until:-1};
+    }
+    if(c.start===start && fl.time<c.until)return c.steps;
+    c.start=start;c.until=fl.time+.4;c.steps=-1;
+    const {queue,dist}=c,ends=exitGoals();
+    dist.fill(-1);dist[start]=0;queue[0]=start;
+    let write=1;
+    for(let i=0;i<write;i++){
+      const n=queue[i];
+      if(ends.includes(n)){ c.steps=dist[n];break; }
+      for(const [dx,dy] of DIRS){
+        const x=n%WW+dx,y=Math.floor(n/WW)+dy,j=y*WW+x;
+        if(dist[j]!==-1||!passable(x,y))continue;
+        queue[write++]=j;dist[j]=dist[n]+1;
+      }
+    }
+    return c.steps;
+  }
+  function ydChaseLabel(b){
+    const p=fl.party, h=carrierOf();
+    let state,main,sub;
+    if(h){
+      const dist=ydStepsOut(h);
+      const hand=h.crystalSource==='handoff'&&fl.time-h.crystalAt<2;
+      state=dist>=0&&dist<=5?'danger':'carry';
+      main=(hand?L('Podanie · ','Pass · '):L('Pościg · ','Chase · '))+h.nm[0];
+      const condition=rooted(h)?L('Spętanie','Rooted'):h.returnCut?.until>fl.time?L('Bez eskorty','Isolated'):
+        statusOn(h,'marked')?L('Znamię','Marked'):L('Kryształ','Crystal');
+      sub=condition+' · '+(dist<0?L('droga zamknięta','path blocked'):L('do wyjścia ','tiles to exit ')+dist);
+    }else if(fl.crystalLost&&run.oneHeart){
+      state='danger';main=L('Kryształ wyniesiony','Crystal lost');sub=L('Serce zgasło','The Heart fell');
+    }else if(run.wave>1 && p?.steal>.01){
+      state='pry';main=L('Kradzież · ','Theft · ')+Math.min(99,Math.floor(100*p.steal/stealNeed()))+'%';
+      sub=L('Przerwij wyrywanie kryształu','Interrupt the theft');
+    }else if(Number.isFinite(fl.lastRescue)&&fl.time-fl.lastRescue<2.8){
+      state='saved';main=L('Kryształ wrócił','Crystal returned');
+      sub=L('Serce bezpieczne','The Heart is safe');
+    }
+    if(!state)return false;
+    if(b.dataset.chase!==state)b.dataset.chase=state;
+    actLabel(b,main,sub);return true;
+  }
   function updateAction() {
     ydAction();combatUI();
     const b = $('#btn-action'), build = !!(fl && fl.phase === 'build'), raid = !!(fl && fl.phase === 'raid');
+    if(b.dataset.chase)delete b.dataset.chase;
+    if(!raid)ydExitScan=null;
     $('#btn-undo').hidden = raid;   // 1.07: no pause button: in a wave the build tray is the pause
     updateUndoBtn();
     b.classList.remove('focus-on', 'silence-on', 'ready');
@@ -345,6 +426,7 @@
     if (fl.phase === 'raid') {   // v14: no silence: the button only says how to speed up
       b.disabled = true;
       if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), L('Stuknij obiekt, by ulepszyć', 'Tap a unit to upgrade')); return; }   // 1.08
+      if(ydChaseLabel(b))return;
       actLabel(b, L('Fala trwa', 'Wave running'), PC() ? L('przytrzymaj F albo mapę: szybciej', 'hold F or the map: faster') : L('przytrzymaj mapę: szybciej', 'hold the map: faster'));
       return;
     }
@@ -403,6 +485,10 @@
   function updateHud() {
     setText('h-wave', run.yd?.demo ? L('Fala ','Wave ')+run.wave+'/5' : run.wave <= RUN_WAVES ? L('Fala ', 'Wave ') + run.wave + '/' + RUN_WAVES : L('Fala ', 'Wave ') + run.wave + ' ∞');
     ydWaveButton();
+    if(fl.phase==='raid'&&!(paused&&trayIsOpen())){
+      const action=$('#btn-action');
+      if(!ydChaseLabel(action)&&action.dataset.chase)updateAction();
+    }
     const tot = run.total + (fl.phase === 'raid' ? fl.score : 0), raidNow = fl.phase === 'raid';
     // the big number is the Esencja in your purse; in a wave, under it, what this wave has brought so far (the heart's share too)
     tickScore();
@@ -434,7 +520,16 @@
       }
     }
     const out = fl.party && fl.party.carrierId >= 0 && fl.phase === 'raid' ? 1 : 0;
-    setText('h-cry', '◆'.repeat(Math.max(0, run.crystals - out)) + (out ? '◈' : '') + '◇'.repeat(Math.max(0, run.maxCrystals - run.crystals)));
+    // Older runs can hold multiple crystals. A handoff does not need
+    // to rebuild these glyphs while the carrier remains in the dungeon.
+    if(hudCache.crystals!==run.crystals || hudCache.out!==out || hudCache.capacity!==run.maxCrystals){
+      hudCache.crystals=run.crystals;hudCache.out=out;hudCache.capacity=run.maxCrystals;
+      const gems=[];
+      for(let i=0;i<run.maxCrystals;i++){
+        gems.push(ydPixelIcon(i>=run.crystals?'lost':i===run.crystals-out?'carried':'crystal'));
+      }
+      $('#h-cry').replaceChildren(...gems);
+    }
     const crystalState = run.oneHeart ? (out ? 'carried' : run.crystals ? 'safe' : 'lost') : 'legacy';
     if (hudCache.crystalState !== crystalState) {
       hudCache.crystalState = crystalState;
@@ -627,7 +722,7 @@
     const card = $('#card'); delete card.dataset.page; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
-    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, over: renderOver, name: renderName, unspent: renderUnspent, end: renderEnd, survey: renderSurvey, victory: renderVictory, card: renderCard, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
+    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, over: renderOver, name: renderName, unspent: renderUnspent, end: renderEnd, survey: renderSurvey, victory: renderVictory, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
     $('#overlay').hidden = false;
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
   }
@@ -776,7 +871,6 @@
       });
       box.appendChild(q);
     }
-    if(live && (run.waveDocs.length || fl.phase==='raid'))reportButton(box);
     card.appendChild(box); card.appendChild(note);
   }
   // 1.25: the controls on a computer
@@ -1104,6 +1198,10 @@
     if (!ydDefeated() && s.revived) bits.push(L('powalone potwory wstaną: ' + s.revived + ' (Głód następnej fali +' + s.revived + ')', 'fallen monsters will rise: ' + s.revived + ' (next Hunger +' + s.revived + ')'));
     if (s.feastPts >= 1) bits.push(L('Uczta: +', 'Feast: +') + fmtE(s.feastPts) + L(' (zabici przez potwory)', ' (monster kills)'));
     if (run.oneHeart && s.crystalSaved) bits.push(L('odzyskany kryształ ×', 'crystal recovered ×') + s.crystalSaved);
+    if (s.lastChaseSeconds!=null) bits.push(L('ostatni pościg ','last chase ')+dec(s.lastChaseSeconds.toFixed(1))+' s');
+    if (s.handOvers) bits.push(L('podania kryształu ×','crystal passes ×')+s.handOvers);
+    if (s.trackerPins) bits.push(L('ogar zatrzymał nosiciela ×','hound pins ×')+s.trackerPins);
+    if (s.gateBrands) bits.push(L('krata odcięła eskortę ×','escorts cut off ×')+s.gateBrands);
     if (run.oneHeart && s.secondHeart) bits.push(L('Drugie serce spętało lub spowolniło nosiciela', 'Second Heart rooted or slowed the carrier'));
     if (s.bloodIncome) bits.push(L('Kredyt krwi +', 'Blood Credit +') + fmtE(s.bloodIncome));
     if (s.bindingIncome) bits.push(L('Oprawy i albumy +', 'Frames and albums +') + preciseEssence(s.bindingIncome));
@@ -1133,10 +1231,12 @@
     if ((s === 'body' || (h && it.ownerNm && it.ownerNm[0] !== h.nm[0])) && it.ownerNm) { const on = nameGen({ nm: it.ownerNm, female: it.ownerFem }); return L(' - z rzeczy ' + on, ' - from ' + on + "'s things"); }
     return s === 'guild' ? L(' - od gildii', ' - from the guild') : L(' - z domu', ' - from home');
   }
-  const svgI = (inner, color, cls) => '<svg class="' + (cls || 'gi') + '" viewBox="0 0 24 24" aria-hidden="true"><g fill="' + color + '" fill-rule="evenodd">' + inner + '</g></svg>';
-  function classIconSvg(type, color, cls) {
-    const ic = CLASS_ICON[type]; if (!ic) return '';
-    return '<svg class="' + (cls || 'ci') + '" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(' + ic.rot + ' 12 12)"><path fill-rule="evenodd" fill="' + color + '" d="' + ic.d + '"/></g></svg>';
+  function classIconSvg(type, color, cls='ci') {
+    const rows=CLASS_ICON[type];
+    if (!rows) return '';
+    const path=rows.map((row,y) => Array.from(row.matchAll(/#+/g),
+      m=>'M'+m.index+' '+y+'h'+m[0].length+'v1H'+m.index+'Z').join('')).join('');
+    return '<svg class="'+cls+'" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+color+'" d="'+path+'"/></svg>';
   }
   const DMG_SHORT = L({ pierce: 'kłute', blunt: 'obuch.', fire: 'ogień', poison: 'trucizna', shock: 'porażenie' }, { pierce: 'pierce', blunt: 'blunt', fire: 'fire', poison: 'poison', shock: 'shock' });
   // what a hero entry is weak to: class and (when known) body; the strongest first
@@ -1217,7 +1317,8 @@
       : !H ? (run.wave === 1 ? L('Głód od fali 2','Hunger from wave 2') : L('Bez rozliczenia głodu','No hunger charge'))
       : H.ate ? L('Głód zniszczył kryształ','Hunger broke a crystal')
       : H.credit ? L('Kredyt krwi','Blood credit') : H.fedWave ? L('Serce syte','Heart full') : L('Głód przed dopłatą','Before purse payment');
-    meter.append(el('span',null,'♥  ' + status));
+    const hunger=el('span',null,status);
+    hunger.prepend(ydPixelIcon('heart'));meter.append(hunger);
     if (H) {
       const fill = el('i');
       const fed = Math.min(H.need,H.starved ? fl.fed : H.fedAmt ?? fl.fed ?? 0);
@@ -1340,12 +1441,13 @@
     const header = el('header','ws-head'), left = el('div');
     left.append(el('span',null,waveName()+'  ·  '+mmss(fl.time)),el('h2',null,title));
     header.append(left);
-    const stat = (id, value, label) => {
-      const box = el('div','ws-stat'); box.id = id;
-      box.append(el('b',null,value),el('span',null,label)); header.append(box);
+    const stat = (id, sprite, value, label) => {
+      const box = el('div','ws-stat'), total = el('b',null,value);
+      box.id = id;total.prepend(ydPixelIcon(sprite));
+      box.append(total,el('span',null,label));header.append(box);
     };
-    stat('wave-crystals','◆ '+run.crystals+'/'+run.maxCrystals,run.oneHeart ? L('Kryształ','Crystal') : L('Kryształy','Crystals'));
-    stat('wave-crowns','♛ +'+(run.ydWaveCoins||0),L('Korony','Crowns'));
+    stat('wave-crystals',run.crystals?'crystal':'lost',run.crystals+'/'+run.maxCrystals,run.oneHeart ? L('Kryształ','Crystal') : L('Kryształy','Crystals'));
+    stat('wave-crowns','crown','+'+(run.ydWaveCoins||0),L('Korony','Crowns'));
     const body = el('div',m.details ? 'ws-detail' : 'ws-brief');
     card.append(header,body);
     if (m.details) waveDetails(body,card,m);
@@ -1444,6 +1546,8 @@
       if (!src.length) lg.appendChild(el('span', null, L('Ta fala nic nie dała.', 'This wave earned nothing.')));
       ps.appendChild(lg);
       waveLedger(list, m);
+      if(s.bodies)frow(list,L('Odkrycia ciał · ','Bodies discovered · ')+s.bodies+
+        (s.bodiesAfterNews?L('  (w tym po usłyszeniu wieści · ','  (after hearing the news · ')+s.bodiesAfterNews+')':''));
       if (!ydNextParty().length) { list.tabIndex=0; return; }
       // Last wave's accounting stays in the ledger. Scouting uses one shared report.
       const items = [s.swaps ? L('wymiany: ', 'swaps: ') + s.swaps : '', s.potionsGiven ? L('podane mikstury: ', 'potions given: ') + s.potionsGiven : '', s.charms ? L('talizmany: ', 'charms: ') + s.charms : '', s.amulets ? L('amulety: ', 'amulets: ') + s.amulets : '', s.boots ? L('buty: ', 'boots: ') + s.boots : '',
@@ -1552,19 +1656,19 @@
     // that stays until Rozumiem or until a card is taken (it was a message over the big button, fading after 2 s)
     if (run.tutorial && !run.shopTipDone) {
       const tip = el('div', 'shoptip'); tip.id = 'shop-tip';
-      tip.appendChild(el('div', null, L('Przytrzymaj kartę, żeby poznać jej działanie. Przeciągnij ją do talii, żeby ją wziąć.',
-        'Hold a card to read it. Drag it into your deck to claim it.')));
+      tip.appendChild(el('div', null, L('Przytrzymaj kartę, żeby poznać jej działanie. Przeciągnij do talii, żeby kupić. Przeciągnij z talii na oferty, żeby sprzedać.',
+        'Hold a card to read it. Drag to your deck to buy. Drag back onto the offers to sell.')));
       const row = el('div', 'crow'); row.appendChild(el('span', 'step', L('Samouczek', 'Tutorial')));
       const ok = el('button', 'next', L('Rozumiem', 'Got it')); ok.type = 'button'; ok.id = 'shop-tip-ok'; ok.addEventListener('click', () => { run.shopTipDone = true; rerender(); }); row.appendChild(ok);
       tip.appendChild(row); card.appendChild(tip);
     }
     const body = el('div', 'scr-body'); card.appendChild(body);
-    const sel = m.sel && (m.sel.k === 'd' || m.sel.k === 's') ? m.sel : null;
     // Every offer stays visible. Selecting a card never spends Essence.
     const stage = el('div', 'shopstage'); body.appendChild(stage);
     const og = el('div', 'offers cards');
+    og.dataset.zone='sell';
     // 1.26 Dar serca: a heart level waits: its cards take the offers' place until one is taken (or Później)
-    const hk = heartOffer(), heartView = !!hk && !m.heartLater && !sel;
+    const hk = heartOffer(), heartView = !!hk && !m.heartLater;
     const runeOn = !heartView && run.shop.rune && FAMILIES[run.shop.rune];
     const picks = heartView ? hk.ids.map((_, i) => ({ k: 'h', i })) : run.shop.ids.map((id, i) => UPG[id] ? { k: 'o', i } : null).filter(Boolean).concat(runeOn ? [{ k: 'r', i: 0 }] : []);
     const dragContext={card,m,rerender,heartView,hk};
@@ -1586,12 +1690,12 @@
       hd.querySelector('.sub').textContent = L('Poziom ', 'Level ') + hk.lv;
       const bonus = head.querySelector('.free-count') || head.insertBefore(el('span', 'free-count'), head.lastChild);
       bonus.textContent = '♥ × ' + run.heartPicks.length;
-      hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'heart rar-' + u.rar, art: ART.cardImg(u.id, false, true), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', pick: { k: 'h', i } }); });
+      hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'heart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', pick: { k: 'h', i } }); });
     } else {
       run.shop.ids.forEach((id, i) => {
         const u = UPG[id]; if (!u) { boughtTile('offer-' + i); return; }
         const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u);
-        cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true), name: u.name,
+        cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name,
           price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit && !fit.ok ? '!' : '', pick: { k: 'o', i } });
       });
       // 1.26 Runa rodu: one rune a shop, a card in its family's colour (1.27.1: once bought its place stays, empty)
@@ -1614,37 +1718,11 @@
     const hint=el('div','shop-hint');
     hint.append(el('span','',picks.length?L('Przytrzymaj, by obejrzeć. Przeciągnij do talii.', 'Hold to inspect. Drag to your deck.'):L('Kupiono wszystko','Sold out')));
     stage.append(hint);
-    // a card from the deck or the stash opens over the offers: the rest of the screen does not move
-    if (sel) {
-      const arr = sel.k === 'd' ? run.deck : run.stash, u = UPG[arr[sel.i]];
-      if (u) {
-        const fz = isFused(u.id), sh = el('div', 'sheet rar-' + u.rar + (fz ? ' fused' : '')); sh.id = 'shop-sheet';   // 1.24: a fused ★ card
-        sh.appendChild(el('div', 'dk', (sel.k === 'd' ? L('w talii · ', 'in deck · ') : L('w schowku, nie działa · ', 'in stash, inactive · ')) + RAR_NAME[u.rar]));
-        sh.appendChild(el('b', null, cardName(u.id))); sh.appendChild(el('div', 'tx', u.text + (fz ? ' ' + fuseText(u) : '')));
-        const picture = ART.cardImg(u.id, false, true);
-        if (picture) { picture.className = 'owned'; sh.prepend(picture); }
-        if (sel.k === 'd' && (u.id === 'copyist' || u.id === 'soulmirror')) {
-          const target = copyTarget(u.id);
-          sh.querySelector('.tx').appendChild(el('strong', 'target', target ? L('Kopiuje ', 'Copies ') + cardName(target) : L('Nic nie kopiuje', 'Copies nothing')));
-        }
-        const da = el('div', 'da');
-        const mini = (id, txt, fn, cls, off) => { const b = el('button', 'mini' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; if (id) b.id = id; b.disabled = !!off; b.addEventListener('click', fn); da.appendChild(b); return b; };
-        if (sel.k === 'd') mini('deck-stash', L('Do schowka', 'To stash'), () => { if (toStash(sel.i)) { m.sel = null; m.msg = u.name + L(': w schowku.', ': moved to stash.'); } rerender(); }, '', run.stash.length >= stashCap() || isGift(u.id));
-        else mini('stash-deck', L('Do talii', 'To deck'), () => { if (fromStash(sel.i)) { m.sel = null; m.msg = u.name + L(': z powrotem w talii.', ': back in deck.'); } rerender(); }, '', deckFull());
-        const sb = mini('card-sell', L('Sprzedaj +', 'Sell +') + sellFor(u.id), () => {   // 1.24: sellFor
-          if (!sb.dataset.sure) { sb.dataset.sure = '1'; sb.textContent = L('Na pewno? +', 'Sure? +') + sellFor(u.id); sb.classList.add('warn'); return; }
-          const g = sel.k === 'd' ? sellCard(sel.i) : sellStash(sel.i); m.sel = null; m.msg = L('Sprzedane: ', 'Sold: ') + u.name + ' (+' + g + L(' Esencji).', ' Essence).'); rerender();
-        });
-        sh.appendChild(da);
-        const x = el('button', 'x', '×'); x.type = 'button'; x.id = 'sheet-close'; x.setAttribute('aria-label', L('Zamknij kartę', 'Close card')); x.addEventListener('click', () => { m.sel = null; rerender(); }); sh.appendChild(x);
-        stage.appendChild(sh);
-      }
-    }
     // Refresh offers with Essence only.
     const acts = el('div', 'acts');
     const act = (id, title, sub, off, fn) => { const b = el('button'); b.type = 'button'; b.id = id; b.appendChild(el('b', null, title)); b.appendChild(el('span', / (Esencji|Essence)$/.test(sub) ? 'ess' : null, sub)); b.disabled = !!off; b.addEventListener('click', fn); acts.appendChild(b); return b; };
     const rc = rerollCost();
-    act('shop-reroll', L('Odśwież', 'Refresh'), rc ? rc + L(' Esencji', ' Essence') : L('gratis', 'free'), fl.essence < rc, () => { if (shopReroll(false, heartView)) { m.pick = null; m.sel = null; m.msg = L('Nowa oferta.', 'New offer.'); } else m.msg = L('Za mało Esencji na odświeżenie.', 'Not enough Essence to refresh.'); rerender(); });
+    act('shop-reroll', L('Odśwież', 'Refresh'), rc ? rc + L(' Esencji', ' Essence') : L('gratis', 'free'), fl.essence < rc, () => { if (shopReroll(false, heartView)) { m.pick = null; m.msg = L('Nowa oferta.', 'New offer.'); } else m.msg = L('Za mało Esencji na odświeżenie.', 'Not enough Essence to refresh.'); rerender(); });
 
     // the deck and the stash: every slot has its place, empty ones too
     const gifts = run.deck.length - deckUsed();
@@ -1655,7 +1733,7 @@
     hand.setAttribute('aria-label',L('Talia','Deck'));stash.setAttribute('aria-label',L('Schowek','Stash'));
     g.append(hand,stash);
     const slot = (u, k, i, empty) => {
-      const b = el('button', 'slot' + (k === 's' ? ' st' : '') + (u ? ' rar-' + u.rar : ' empty') + (u && isFused(u.id) ? ' fused' : '') + (sel && sel.k === k && sel.i === i ? ' sel' : '')); b.type = 'button';   // 1.24: ★
+      const b = el('button', 'slot' + (k === 's' ? ' st' : '') + (u ? ' rar-' + u.rar : ' empty') + (u && isFused(u.id) ? ' fused' : '')); b.type = 'button';   // 1.24: ★
       b.dataset.ck=k;b.dataset.ci=i;
       if(u)ydCardInput(b,{k,i},dragContext);
       else b.setAttribute('aria-disabled','true');
@@ -1663,7 +1741,7 @@
       const slotName=(k === 's' ? L('Schowek · ', 'Stash · ') : '') + label;
       b.setAttribute('aria-label', slotName);
       if (u) {
-        const image = ART.cardImg(u.id, false, true);
+        const image = ART.cardImg(u.id, false, true,isFused(u.id));
         if (image) b.appendChild(image);
         b.appendChild(el('b', null, label));
         if (isGift(u.id) || isFused(u.id)) b.appendChild(el('i', 'seal', isGift(u.id) ? '♥' : '★'));
@@ -1682,7 +1760,7 @@
     done.title = free || hp ? L('Darmowe karty poczekają.', 'Free cards will wait.') : L('Wrócisz tu z zakładki Talia.', 'Reopen from the Deck tab.');
     foot.appendChild(acts);
     if (heartView) ydButton(foot,'heart-later',L('Później','Later'),()=>{m.heartLater=true;rerender()},'mini heartback');
-    else if (hk) ydButton(foot,'heart-back',L('♥ Dar × ', '♥ Gift × ') + hp,()=>{m.heartLater=false;m.sel=null;rerender()},'mini heartback');
+    else if (hk) ydButton(foot,'heart-back',L('♥ Dar × ', '♥ Gift × ') + hp,()=>{m.heartLater=false;rerender()},'mini heartback');
     foot.appendChild(done);
     if (m.msg) { const status = el('div', 'shopmsg', m.msg); status.setAttribute('role', 'status'); card.appendChild(status); m.msg = ''; }
     // A single observer on the permanent modal also handles device rotation.
@@ -1704,20 +1782,11 @@
       const wide = img.clientWidth > img.clientHeight, id = img.dataset.cardId;
       if (img.dataset.format === (wide ? 'wide' : 'tall')) continue;
       img.dataset.format = wide ? 'wide' : 'tall';
-      const source = wide ? ART.card(id) : ART.cardTall(id);
+      const fused=img.dataset.fused==='1';
+      const source = wide ? ART.card(id,fused) : ART.cardTall(id,fused);
       if (source && img.src !== source) img.src = source;
     }
-    card.querySelectorAll('.sheet').forEach(box => {
-      const tx = box.querySelector('.tx');
-      if (!tx) return;
-      tx.style.removeProperty('--copy-size');
-      const over = () => tx.scrollHeight > tx.clientHeight + 1;
-      for (let f = parseFloat(getComputedStyle(tx).fontSize); over() && f > 11; ) {
-        f = Math.max(11, f - .5);
-        tx.style.setProperty('--copy-size', f + 'px');
-      }
-      box.dataset.fit = over() ? 'no' : 'ok';
-    });
+
   }
 
   /* ----- the end of the run ----- */
@@ -1755,7 +1824,6 @@
     if (run.deck.length) frow(list, L('Talia: ', 'Deck: ') + run.deck.map(id => UPG[id] ? UPG[id].name : id).join(', ') + '.');
     frow(list, L('Rekordy na tym urządzeniu: ' + Math.round(rec.best) + ' Esencji w runie · najdalej fala ' + rec.wave + ' · wygrane ' + rec.wins + ' z ' + rec.runs + '.', 'Records on this device: ' + Math.round(rec.best) + ' Essence in a run · furthest wave ' + rec.wave + ' · wins ' + rec.wins + ' of ' + rec.runs + '.'));
     fitList(list);
-    reportButton(body);
     const foot = el('div', 'scr-foot'); card.appendChild(foot);
     const row = el('div', 'row');
     const again = btn('primary', L('Jeszcze raz', 'Play again'), null, () => { closeModal(); if (onbStage() <= 4) startGuided(); else newRun(false); }); again.id = 'end-again';   // 1.12.1: the first runs go on in order
@@ -1958,11 +2026,6 @@
   }
   // A placed element, tapped between waves: what it does, its level, upgrade it or take it down (full refund).
   // 1.26: going to level 3 takes a branch, A or B (tapUpgrade and the item card ask first; a call without one takes A)
-  // 1.26: an icon for a tile that has no drawing yet (the family's colour and glyph, or the first letter)
-  function genIcon(t) {
-    const f = FAMILY_OF[t] || (KINDS[t] ? FAMILY_OF[(KIND_INFO[KINDS[t]].items || [])[0]] : null), F = f ? FAMILIES[f] : null, col = F ? F.color : '#c9c2d8', g = KINDS[t] ? KIND_INFO[KINDS[t]].glyph : F ? F.glyph : (ITEMS[t] ? ITEMS[t].name[0] : '?');
-    return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="#1b1a20" stroke="' + col + '" stroke-width="1.4"/><text x="12" y="16.5" text-anchor="middle" font-size="12" fill="' + col + '" font-family="serif">' + g + '</text></svg>';
-  }
   // 1.27.5 (6.7 of the 1.26 plan, faster building): every element of this type and level in the same room in one tap, one undo
   // step (the element card's "Ulepsz wszystkie w pokoju"; at level 2 the trait window asks once for all of them)
   // Raid upgrades act on the live objects. Never replace references held by
@@ -2345,40 +2408,6 @@
     row.appendChild(pb); row.appendChild(btn('', L('Zostaw', 'Leave it'), L('niech wybierają', 'let them choose'), closeModal));
     card.appendChild(row);
   }
-  // A card from the deck tab: read it, or sell it between waves.
-  function renderCard(card, m) {
-    const id = run.deck[m.idx], u = UPG[id];
-    if (!u) { card.appendChild(el('p', null, L('Tej karty już nie ma.', 'This card is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
-    const n = run.deck.filter(x => x === id).length, fz = isFused(id);
-    card.appendChild(el('div', 'sub', capFirst(RAR_NAME[u.rar]) + L(' karta', ' card') + (fz ? L(' · połączona', ' · fused') : '') + (isGift(id) ? L(' · ♥ Dar serca, bez miejsca w talii', " · ♥ Heart's Gift, no deck slot") : L(' · talia ', ' · deck ') + deckUsed() + L(' z ', '/') + run.deckSize)));
-    { const ca = ART.cardImg(id, true); if (ca) card.appendChild(ca); }   // 1.26: the card's picture, twice as big
-    const h = el('h2', null, cardName(id)); h.style.color = fz ? '#f2c94c' : RAR_COLOR[u.rar]; card.appendChild(h);   // 1.24: a fused ★ card is golden
-    card.appendChild(el('p', null, u.text));
-    if (fz) card.appendChild(el('p', 'fuseline', fuseText(u)));   // 1.24
-    if (n > 1) card.appendChild(el('p', 'note', L('Masz ' + n + ' kopie tej karty. Działają razem.', 'You have ' + n + ' copies of this card. They work together.')));
-    if (u.grows) card.appendChild(el('p', 'note', L('Zebrane w tym runie: ' + (run.stacks[u.id] || 0) + '. Sprzedaż ostatniej kopii zeruje licznik.', 'Collected this run: ' + (run.stacks[u.id] || 0) + '. Selling the last copy resets it.')));
-    if (id === 'copyist' || id === 'soulmirror') { const t = copyTarget(id); card.appendChild(el('p', 'note', t ? L('Teraz kopiuje: ', 'Now copying: ') + cardName(t) + '.' : L('Teraz nic nie kopiuje: ' + (id === 'copyist' ? 'po prawej' : 'na pierwszym miejscu') + ' nie ma karty, którą może skopiować.', 'Copying nothing now: ' + (id === 'copyist' ? 'the card to its right' : 'the first card') + ' cannot be copied.'))); }
-    // 1.26: the order of the deck matters for Kopista and Lustro duszy: move a card left or right (between waves)
-    const nOrd = deckUsed();   // 1.27.5: moving only among the ordinary cards (the gift cards stay at the end)
-    if (fl && fl.phase === 'build' && !isGift(id) && run.deck.some(x => x === 'copyist' || x === 'soulmirror') && nOrd > 1) {
-      const mv = el('div', 'row'), go = d => { const j = m.idx + d; if (j < 0 || j >= nOrd) return; const a = run.deck[m.idx]; run.deck[m.idx] = run.deck[j]; run.deck[j] = a; recomputeMods(); saveRunSoon(); openModal({ type: 'card', idx: j }); };
-      const lb = btn('', L('◀ W lewo', '◀ Left'), L('miejsce ', 'slot ') + m.idx + L(' z ', ' of ') + nOrd, () => go(-1)); lb.id = 'card-left'; if (m.idx === 0) lb.disabled = true;
-      const rb = btn('', L('W prawo ▶', 'Right ▶'), L('miejsce ', 'slot ') + (m.idx + 2) + L(' z ', ' of ') + nOrd, () => go(1)); rb.id = 'card-right'; if (m.idx >= nOrd - 1) rb.disabled = true;
-      mv.appendChild(lb); mv.appendChild(rb); card.appendChild(el('p', 'note', L('Kolejność ma znaczenie dla Kopisty i Lustra duszy.', 'The order matters for Copyist and Soul Mirror.'))); card.appendChild(mv);
-    }
-    const row = el('div', 'row');
-    if (fl && fl.phase === 'build') {
-      const tb = btn('', L('Do schowka', 'To stash'), isGift(id) ? L('Dar serca zostaje w talii', "a Heart's Gift stays in the deck") : run.stash && run.stash.length >= stashCap() ? L('schowek pełny', 'stash full') : L('czeka, nie działa', 'waits, does nothing'), () => { if (toStash(m.idx)) { closeModal(); setHint(u.name + L(': w schowku.', ': in the stash.')); } });
-      if ((run.stash || []).length >= stashCap() || isGift(id)) tb.disabled = true; row.appendChild(tb);
-      const sb = btn('', L('Sprzedaj', 'Sell'), '+' + sellFor(id) + L(' Esencji, karta przestanie działać', ' Essence, the card stops working'), () => {   // 1.24: sellFor
-        if (!sb.dataset.sure) { sb.dataset.sure = '1'; sb.querySelector('b').textContent = L('Na pewno? Stuknij jeszcze raz', 'Sure? Tap again'); return; }
-        const got = sellCard(m.idx); closeModal(); setHint(L('Sprzedane: ', 'Sold: ') + u.name + ' (+' + got + L(' Esencji).', ' Essence).'));
-      });
-      sb.id = 'card-sell'; row.appendChild(sb);
-    } else card.appendChild(el('p', 'note', L('Karty sprzedajesz tylko między falami.', 'You can sell cards only between waves.')));
-    row.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal));
-    card.appendChild(row);
-  }
   const fate = h => h.dead ? L(h.female ? 'zginęła' : 'zginął', 'died') : h.carriedOut ? L(h.female ? 'wyniosła kryształ' : 'wyniósł kryształ', 'took a crystal') : h.fled ? (h.fleeing ? L(h.female ? 'uciekła ze strachu' : 'uciekł ze strachu', 'fled in fear') : L(h.female ? 'wyszła' : 'wyszedł', 'left')) : '?';
   // where the fear came from, in plain words
   const FEAR_SRC = { dmg: L('rany', 'wounds'), death: L('śmierć towarzyszy', 'fallen friends'), lost: L('zgubienie', 'getting lost'), alone: L('samotność', 'being alone'), split: L('rozdzielenie (zwiad)', 'split up (scouting)'), echo: L('echo groty', 'grotto echo'), curse: L('klątwa', 'curse'), panic: L('panika', 'panic'), lowhp: L('ciężkie rany', 'bad wounds'), ambush: L('zasadzki', 'ambushes'),
@@ -2580,7 +2609,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.34.1', mode:run.yd?.mode, difficulty:run.yd?.difficulty, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.0', mode:run.yd?.mode, difficulty:run.yd?.difficulty, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

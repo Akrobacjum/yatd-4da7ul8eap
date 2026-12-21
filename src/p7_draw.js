@@ -13,7 +13,7 @@
     abyss();
     if (!fl) return;
     const V = splitViews();   // 1.03: one screen, or two halves with a camera each
-    withViews(V, (T, side) => { drawWorld(T, side); if (!V) drawOffscreen(T); drawBubbles(T, side); drawFloats(T,side); });
+    withViews(V, (T, side) => { drawWorld(T, side); if (!V) drawOffscreen(T); drawFloats(T,side); });
     if (V) drawDivider(V);
     drawOrbs();
     drawCheck(cam.s);
@@ -1417,7 +1417,16 @@
     kindPropsSO(SO, T);   // 1.15: the small things standing in the komnaty
     rfxPropsSO(SO, T);   // 1.27.5: and in the effect rooms (p7c_art.js)
     SO.push([fl.heart.x + fl.heart.y + 1, 2, null, fl.heart.x + 0.5, fl.heart.y + 0.5, 1.7]);
-    fl.heroes.forEach(h => { if ((!h.dead && !h.fled && !h.gone) || heroOut(h)) { const p = heroPos(h); SO.push([p.x + p.y, 3, h, p.x, p.y, 1.35]); } });
+    fl.heroes.forEach(h => {
+      if(ydFallenHero(h)){
+        const p=ydBodyPoint(h), k=ydFallTime(h);
+        // As the shoulders hit the ground the body passes below loot, doors
+        // and living characters on its tile. It never acquires an input target.
+        if(seen(Math.floor(p.x),Math.floor(p.y)))SO.push([p.x+p.y-(k>=.68?.29:0),9,h,p.x,p.y,k>=.68?.28:1.35,k]);
+      }else if((!h.dead&&!h.fled&&!h.gone)||heroOut(h)){
+        const p=heroPos(h); SO.push([p.x+p.y,3,h,p.x,p.y,1.35]);
+      }
+    });
     fl.fx.forEach(f => { if (f.kind === 'corpse') SO.push([f.x + f.y, 4, f, f.x, f.y, 1.2]); });   // 1.09: a monster falling
     fl.doors.forEach(d => { if (d.secret && seen(d.x, d.y)) SO.push([d.x + d.y + 1, 6, d, d.x + 0.5, d.y + 0.5, 1.1]); });   // 1.26.1 Ukryte przejście
     // The projected bounding box of a rotated map contains large offscreen
@@ -1429,7 +1438,7 @@
     }
     SO.length=count;
     SO.sort((a, b) => a[0] - b[0]);
-    const drawSO = e => { if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else drawHero(e[2], T); };
+    const drawSO = e => { if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else drawHero(e[2], T); };
     // what a standing wall in front of it covers goes between the walls, in depth order; the rest after all of them
     let wi = 0; const later = [];
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;   // 1.28.0: frame telemetry (how much a frame draws)
@@ -1472,6 +1481,10 @@
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
     drawParticles(T, false);
+    // Speech owns the space above its speaker. Health bars and floating
+    // numbers are placed afterwards, with the same shake and viewport.
+    drawBubbles(T,side);
+    ydOccupied.push(...ydSpeechBounds);
     ydDrawCombatTags(T,side);
     ctx.restore();
     cam.ox += sx; cam.oy += sy;
@@ -3895,12 +3908,21 @@
     });
   }
   // 1.05 (testers could not tell the heroes apart): a class icon on every hero disc instead of a letter
-  const CI_PATH = {};
   function drawClassIcon(type, cx, cy, size, color) {
-    const ic = CLASS_ICON[type]; if (!ic) return;
-    const p = CI_PATH[type] || (CI_PATH[type] = new Path2D(ic.d));
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(size / 24, size / 24); if (ic.rot) ctx.rotate(ic.rot * Math.PI / 180); ctx.translate(-12, -12);
-    ctx.fillStyle = color; ctx.fill(p, 'evenodd'); ctx.restore();
+    const rows = CLASS_ICON[type];
+    if (!rows) return;
+    const icon = ART.keep('role:' + type + ':' + color, () => {
+      const {c, g} = ART.pic(11,11);
+      g.fillStyle = color;
+      rows.forEach((row,y) => {
+        for (let x=0; x<row.length; x++) if (row[x]==='#') g.fillRect(x,y,1,1);
+      });
+      return c;
+    });
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    const d=Math.round(size);
+    ctx.drawImage(icon,Math.round(cx-d/2),Math.round(cy-d/2),d,d);
+    ctx.restore();
   }
   // 1.06 (author: the class icons on the discs were invisible, heroes still looked alike from afar): heroes are standing figurines
   // with a class silhouette: helmet, shield and sword (warrior), hood and dagger (thief), halo, robe and cross (priest), pointed
@@ -4339,17 +4361,43 @@
     const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k));
     return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
   }
-  // 1.09: a hero on his way out: the dead tip over and fade, the ones who get out fade at the door, the fallen sink into the floor
-  const HERO_OUT = 0.7;
-  function drawHeroOut(h, T) {
-    const p = heroPos(h), g = W2S(p.x, p.y, 0), k = clamp((realNow - h.outR) / HERO_OUT, 0, 1), face = h.face || 1, H = figH(T, h.boss) * 1.15;
-    const o = { alpha: 1 };
-    if (h.outKind === 'dead') { const t = clamp(k / 0.5, 0, 1); o.rot = face * Math.PI / 2 * t * t; o.alpha = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45; o.dy = -H * 0.05 * Math.sin(Math.PI * t); }
-    else if (h.outKind === 'fall') { o.ky = 1 - k; o.kx = 1 - k * 0.3; o.alpha = 1 - k * 0.6; }
-    else o.alpha = 1 - k;
-    ctx.fillStyle = 'rgba(0,0,0,' + (0.45 * (1 - k)).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(g[0], g[1], H * 0.3, H * 0.1, 0, 0, Math.PI * 2); ctx.fill();
-    drawPixelFigure(h.type, g[0], g[1], H, face, ydHeroArt(h,p,o));
-    if(h.outKind==='dead' && detT(T)>=16) {
+  // The hero takes a final stagger, knees buckle, then bracers hit
+  // stone. The resting pose stays in the scene until the next build.
+  const HERO_OUT = .7;
+  const ydFallenHero = h => h.dead && h.outKind==='dead';
+  const ydFallTime = h => reduceMotion || !Number.isFinite(h.outR) ? 1 : clamp((realNow-h.outR)/HERO_OUT,0,1);
+  // Never apply heroPos's passing offsets to a body when a live hero
+  // crosses it. Older mid-wave saves did not record the exact landing.
+  const ydBodyPoint = h => h.ydRemains || {x:h.tx+.5,y:h.ty+.5};
+  function drawFallenHero(h,T,k) {
+    const p=ydBodyPoint(h),g=W2S(p.x,p.y,0),face=h.face||1;
+    const H=figH(T,h.boss)*1.15;
+    if(!onScreen(g,H*1.6))return;
+    const t=Math.min(k/.68,1), fall=t*t, strike=k<.68||k>=1?0:Math.sin(Math.PI*(k-.68)/.32);
+    const angle=(h.id%2===0?1:-1)*SP*(.28+.13*(h.id%3));
+    const tilt=angle*fall, length=Math.min(H*.87,T*1.23);
+    const height=H+(length-H)*fall;
+    const offset=-face*height*.42*fall;
+    const slip=fall*H*((h.id%3)-1)*.063;
+    const bounce=strike*(1-k)*.16;
+    ctx.save();
+    ctx.translate(g[0],g[1]+slip);
+    ctx.rotate(tilt);
+    ctx.fillStyle='rgba(4,4,10,.59)';
+    ctx.beginPath();
+    ctx.ellipse(0,0,height*(.31+.24*fall),height*(.09+.046*fall),0,0,Math.PI*2);
+    ctx.fill();
+    const light=ydCharacterLight(p.x,p.y);
+    // Keep the class silhouette, original livery, boots and plate. A
+    // fixed last key prevents breathing, idle glints or a lingering spell.
+    ydActor(ctx,h.type,offset,-height*(bounce+.035*fall),height,face,{
+      pose:'fallen',frameIndex:0,progress:k,level:h.lvl||1,seed:h.id,team:1,
+      female:h.female,inv:p.kit,light,
+      rot:face*(fall*Math.PI*.5-bounce*3.1-.12*Math.sin(Math.PI*t)),
+      kx:1-fall*(.4-.31*SP)-bounce*3,alpha:1-fall*.1
+    });
+    ctx.restore();
+    if(k<1 && detT(T)>=16) {
       // A tiny pixel soul makes a final escape, even when its owner cannot.
       const unit=clamp(H*.034,1,2.6);
       ctx.save();ctx.translate(g[0]+Math.sin(k*5)*H*.14,g[1]-H*(.35+k*.95));
@@ -4360,7 +4408,15 @@
       ctx.restore();
     }
   }
-  const heroOut = h => (h.dead || h.fled || h.gone) && h.outR !== undefined && realNow - h.outR < HERO_OUT && !reduceMotion;
+  // Escapes and temporary falls through a pit do not leave a body.
+  function drawHeroOut(h,T){
+    const p=heroPos(h),g=W2S(p.x,p.y,0),k=clamp((realNow-h.outR)/HERO_OUT,0,1),H=figH(T,h.boss)*1.15;
+    const o=h.outKind==='fall'?{ky:1-k,kx:1-k*.3,alpha:1-k*.6}:{alpha:1-k};
+    ctx.fillStyle='rgba(0,0,0,'+(.45*(1-k)).toFixed(2)+')';
+    ctx.beginPath();ctx.ellipse(g[0],g[1],H*.3,H*.1,0,0,Math.PI*2);ctx.fill();
+    drawPixelFigure(h.type,g[0],g[1],H,h.face||1,ydHeroArt(h,p,o));
+  }
+  const heroOut = h => !h.dead && (h.fled || h.gone) && h.outR !== undefined && realNow - h.outR < HERO_OUT && !reduceMotion;
   // Visual only. World-space endpoints follow both cameras and the recipient.
   // Never delay the actual transfer, even if the new carrier dies mid-flight.
   function ydSendCrystal(h, to) {
@@ -4468,11 +4524,9 @@
   // Keep the objective readable at map scale without introducing a second
   // world crystal. The same cut ruby appears on the carrier's party chip.
   function ydRuby(x,y,s){
-    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-    ctx.beginPath();ctx.moveTo(0,-1);ctx.lineTo(.78,-.2);ctx.lineTo(0,1);ctx.lineTo(-.78,-.2);ctx.closePath();
-    ctx.fillStyle='#be244e';ctx.fill();ctx.strokeStyle='#ffae95';ctx.lineWidth=.2;ctx.stroke();
-    ctx.fillStyle='#fff3c7';ctx.beginPath();ctx.moveTo(0,-.8);ctx.lineTo(0,-.13);ctx.lineTo(-.55,-.13);ctx.fill();
-    ctx.fillStyle='#ff6386';ctx.beginPath();ctx.moveTo(0,.84);ctx.lineTo(0,-.08);ctx.lineTo(.55,-.08);ctx.fill();
+    const sprite=ydPixelCanvas('crystal'),side=Math.ceil(s*2.2);
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(sprite,Math.round(x-side/2),Math.round(y-side/2),side,side);
     ctx.restore();
   }
   const ydCombatTags=[];
@@ -4935,7 +4989,7 @@
     });
     ctx.globalAlpha = 1;
   }
-  // Stay near the speaker. If the centre is occupied, try staggered spaces
+  // Combat numbers only. If the centre is occupied, try staggered spaces
   // along either flank, then the next row. No game state or simulation RNG.
   const ydCaptionLanes=new WeakMap();
   function ydCaptionSlot(boxes,message,cx,top,w,h,reach,rows,sideIndex){
@@ -4969,7 +5023,7 @@
   }
   function drawFloats(T,side) {
     if(!floats.length)return;
-    const boxes=ydOccupied.concat(ydSpeechBounds);
+    const boxes=ydOccupied.slice();
     if(fl.check?.box)boxes.push(fl.check.box);
     if(side===undefined&&uiRects.list)boxes.push(uiRects.list);
     // Identical ticks in a local burst share a line. Keep the multiplier
@@ -4997,7 +5051,8 @@
       ctx.font=numFont(size*(combo?1.12:1),true);
       const w=ctx.measureText(text).width+6,h=Math.ceil(size*(combo?1.12:1))+4;
       if(w>cw-8)continue;
-      const slot=ydCaptionSlot(boxes,f,px,py-h*.5,w,h,Math.max(14,.56*T),combo||n>1?11:7,side);
+      let slot=ydCaptionSlot(boxes,f,px,py-h*.5,w,h,Math.max(14,.56*T),combo||n>1?11:7,side);
+      if(!slot&&(n>1||combo))slot=ydCaptionSlot(boxes,f,px,py-h*.5,w,h,Math.max(20,cw*.35),17,side);
       if(!slot)continue;
       const x=slot.x+w*.5,y=slot.y+h*.5;
       ctx.globalAlpha=clamp(f.life/.5,0,1);
@@ -5062,7 +5117,7 @@
       ctx.fillStyle = '#b48cff'; ctx.fillRect(25, y + 8, 48 * clamp(hh.fear / hh.courage, 0, 1), 3);
       ctx.fillStyle = '#c9c2d8'; ctx.font = numFont(9); ctx.textAlign = 'left';
       const st = heroGlyph(hh);
-      ctx.fillStyle = hh.crystal ? '#ff9ab0' : '#c9c2d8'; ctx.fillText(st, 78, y + 6);
+      if (hh.crystal) ydRuby(82,y+6,5); else ctx.fillText(st, 78, y+6);
       ctx.fillStyle = hh.R.color; ctx.font = numFont(9, true); ctx.textAlign = 'right'; ctx.fillText(String(hh.lvl), w + 2, y + 6); ctx.textAlign = 'left';
       (hh.inv || []).slice(0, 8).forEach((it, j) => { ctx.globalAlpha = (hh.queued ? 0.45 : 1) * (fl.time < (it.cdUntil || 0) || it.charges === 0 ? 0.35 : 1); ctx.fillStyle = ITEM_COLOR[it.type] || rarColor(it.r); ctx.fillRect(25 + j * 6, y + 13, 4, 3); });
       ctx.globalAlpha = hh.queued ? 0.45 : (hh.dead || hh.fled ? 0.5 : 1);
@@ -5311,72 +5366,96 @@
     if (!fl || fl.phase !== 'raid') return;
     uiScaled(() => drawBubblesIn(T, side));
   }
-  function drawBubblesIn(T, side) {
-    const Z = UIZ, split = side !== undefined;
-    const maxW = Math.floor(Math.min(clamp(cw * .56,192,244), cw - 40, split ? cw * (1 - .5 * Math.abs(Math.cos(SPLIT.ang))) - 48 : cw));
-    if (maxW < 45) return;
-    const compact = ch < 345 || cw < 295;
-    const boxes = ydOccupied.map(uiIn), seen = new Set(), TAIL = 6, leading = compact ? 14 : 17;
-    if (uiRects.list) boxes.push(uiIn(uiRects.list));
-    if (paused || ff || autoFFOn()) {
-      const span = paused ? 206 : 96;
-      boxes.push({x:(cw-span)/2, y:6, w:span, h:28});
+  // Constrain the whole balloon to this viewport and the tail to the
+  // speaker. Slide upwards over obstacles, never search another column.
+  function ydOverheadSlot(boxes, sx, head, w, height, side) {
+    const gap=3, edge=4;
+    let y=Math.floor(Math.min(head-gap,ch-edge)-height);
+    const dir=side?1:-1, nx=Math.cos(SPLIT.ang)*dir, ny=Math.sin(SPLIT.ang)*dir;
+    while(y>=edge){
+      let left=edge, right=Math.floor(cw-w-edge);
+      if(side!==undefined){
+        const cut=7+Math.abs(nx)*w/2+Math.abs(ny)*height/2-ny*(y+height/2-ch/2);
+        if(Math.abs(nx)<.001){ if(cut>0)return null; }
+        else if(nx>0)left=Math.max(left,Math.ceil(cw/2-w/2+cut/nx));
+        else right=Math.min(right,Math.floor(cw/2-w/2+cut/nx));
+      }
+      if(right<left)return null;
+      let x=clamp(Math.round(sx-w/2),left,right);
+      if(sx<x+3||sx>x+w-3)return null;
+      let next=y;
+      for(const q of boxes){
+        if(y>=q.y+q.h+gap||y+height+gap<=q.y||x>=q.x+q.w+gap||x+w+gap<=q.x)continue;
+        // A speech tail can shift within its own box for the party panel.
+        if(q.hud){
+          if(sx>=q.x+q.w+12)left=Math.max(left,Math.ceil(q.x+q.w+gap));
+          else if(sx<=q.x-12)right=Math.min(right,Math.floor(q.x-gap-w));
+          if(left<=right){
+            const shifted=clamp(x,left,right);
+            if(shifted!==x){ x=shifted;continue; }
+          }
+        }
+        next=Math.min(next, Math.floor(q.y-gap-height));
+      }
+      if(next===y){
+        if(boxes.some(q=>x<q.x+q.w+2&&x+w+2>q.x&&y<q.y+q.h+2&&y+height+2>q.y))return null;
+        return {x,y,w,h:height};
+      }
+      y=next;
     }
-    const speakers = [];
-    for (const h of alive()) {
-      if (split && (SPLIT.gid.get(h.id) || 0) !== side) continue;
-      const entry = speechFor(h);
-      if (entry) speakers.push({h,entry});
+    return null;
+  }
+  function drawBubblesIn(T, side) {
+    const Z=UIZ, split=side!==undefined;
+    const maxW=Math.floor(Math.min(clamp(cw*.56,192,244),cw-40,split?cw*(1-.5*Math.abs(Math.cos(SPLIT.ang)))-48:cw));
+    if(maxW<45)return;
+    const speakers=[];
+    for(const h of alive()){
+      if(split&&(SPLIT.gid.get(h.id)||0)!==side)continue;
+      const entry=speechFor(h);
+      if(entry)speakers.push({h,entry});
+    }
+    if(!speakers.length)return;
+    const boxes=ydOccupied.filter(q=>q.legs).map(uiIn),seen=new Set();
+    if(!split){
+      const n=fl.heroes.length+fl.queue.length;
+      if(n)boxes.unshift({x:6,y:6,w:UI.listOpen?112:Math.min(cw-12,22+25*n),h:UI.listOpen?n*19+8:30,hud:true});
+    }
+    if(fl.check?.box)boxes.unshift({...uiIn(fl.check.box),hud:true});
+    if(paused||ff||autoFFOn()){
+      const span=paused?206:96;
+      boxes.unshift({x:(cw-span)/2,y:6,w:span,h:28,hud:true});
     }
     ctx.save();
-    ctx.font = '700 ' + (compact ? 13 : 14) + 'px "Alegreya Sans", system-ui, sans-serif';
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineWidth = 1;
-    speakers.sort((a,b) => b.entry.line.prio - a.entry.line.prio).forEach(({h,entry}) => {
-      const bb = entry.line;
-      if (seen.size >= 3 || seen.has(bb.text)) return;
-      const p = heroPos(h), g = W2S(p.x,p.y,0), sx = Math.round(g[0]/Z);
-      const head = (g[1] - figH(T,h.boss) - Math.max(2,T*.07)*2 - 4)/Z;
-      if (sx < -40 || sx > cw+40 || g[1]/Z<0 || head > ch+60) return;
-      const { lines, width } = speechLayout(entry,maxW);
-      const w = width+29, hh = lines.length*leading+(compact ? 7 : 11);
-      if (hh+TAIL > ch-8) return;
-      const enter = clamp((speechClock-entry.start)/.14,0,1);
-      const fade = clamp((entry.end-speechClock)/.33,0,1)*enter;
-      const want = Math.round(head-2-TAIL-hh+(reduceMotion?0:(1-enter)**2*4));
-      const reach=Math.max(16,T*.65/Z);
-      let slot=ydCaptionSlot(boxes,bb,sx,want,w,hh+TAIL,reach,15,side);
-      if(!slot && bb.prio>=3){
-        // On a very short display a full-width gap may fall between two
-        // regular lanes. Try the visible edges before dropping an urgent line.
-        // An urgent cry may cover boots, never a face, another line,
-        // a bar or a timed check. The default placement protects all four.
-        const lower=boxes.map((b,i)=>ydOccupied[i]?.legs?
-          {...b,h:b.h-ydOccupied[i].legs/Z}:b);
-        const bottom=ch-hh-TAIL-5;
-        slot=ydCaptionSlot(lower,entry,sx,bottom,w,hh+TAIL,reach,6,side)||
-          ydCaptionSlot(lower,entry,w/2+4,bottom,w,hh+TAIL,reach,4,side);
-        if(slot)boxes.push(slot);
+    ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1;
+    speakers.sort((a,b)=>b.entry.line.prio-a.entry.line.prio||a.h.id-b.h.id).forEach(({h,entry})=>{
+      const bb=entry.line;
+      if(seen.size>=3||seen.has(bb.text))return;
+      const unit=ydCombatTags.find(u=>u.actor===h);
+      if(!unit)return;
+      const sx=Math.round(unit.x/Z),head=unit.top/Z;
+      if(sx<7||sx>cw-7||head<23||head>ch+5)return;
+      let slot,lines,leading,hh,w,compact,small,tail;
+      for(const mode of (ch<345||cw<295?[1,2]:[0,1,2])){
+        compact=mode>0;small=mode===2;
+        ctx.font='700 '+(small?12:compact?13:14)+'px "Alegreya Sans",system-ui,sans-serif';
+        leading=small?13:compact?14:17;tail=small?4:6;
+        const layout=speechLayout(entry,small?Math.floor(Math.min(cw-38,maxW*1.35)):maxW);
+        lines=layout.lines;w=layout.width+(small?24:29);hh=lines.length*leading+(small?4:compact?7:11);
+        slot=ydOverheadSlot(boxes,sx,head+(small?4:0),w,hh+tail,side);
+        if(slot)break;
       }
-      if (!slot) return;
-      seen.add(bb.text);
+      if(!slot)return;
+      boxes.push(slot);seen.add(bb.text);
       ydSpeechBounds.push(uiBack(slot));
-      const x = Math.round(slot.x), y = Math.round(slot.y), big = bb.prio >= 3;
-      const above = y+hh+TAIL/2 < head, tx = Math.round(clamp(sx,x+12,x+w-12));
-      const target = above ? head : Math.min(y-2,g[1]/Z+2);
-      const tip = above ? y+hh+TAIL : y;
-      ctx.globalAlpha = fade;
-      // Short leaders only. A long line across a crowd obscures other faces.
-      if (Math.hypot(tx-sx,tip-target) <= 42 && Math.abs(tip-target)>5) {
-        ctx.strokeStyle = 'rgba(210,186,134,.62)';
-        ctx.beginPath(); ctx.moveTo(tx+.5,tip); ctx.lineTo(sx+.5,target); ctx.stroke();
-      }
-      // Cut iron corners, a brass lip and the speaker's class-coloured inset.
-      const top = y+(above?0:TAIL), bottom = top+hh;
-      const a = x+.5, b = x+w-.5, u = top+.5, d = bottom-.5;
-      ctx.beginPath(); ctx.moveTo(a+4,u);
-      if (!above) { ctx.lineTo(tx-5,u); ctx.lineTo(tx,tip+.5); ctx.lineTo(tx+5,u); }
+      const {x,y}=slot,big=bb.prio>=3,tx=clamp(sx,x+10,x+w-10);
+      const tip=y+hh+tail,top=y,bottom=top+hh;
+      const enter=clamp((speechClock-entry.start)/.14,0,1);
+      ctx.globalAlpha=clamp((entry.end-speechClock)/.33,0,1)*enter;
+      const a=x+.5,b=x+w-.5,u=top+.5,d=bottom-.5;
+      ctx.beginPath();ctx.moveTo(a+4,u);
       ctx.lineTo(b-4,u); ctx.lineTo(b,u+4); ctx.lineTo(b,d-4); ctx.lineTo(b-4,d);
-      if (above) { ctx.lineTo(tx+5,d); ctx.lineTo(tx,tip-.5); ctx.lineTo(tx-5,d); }
+      ctx.lineTo(tx+5,d); ctx.lineTo(sx,tip-.5); ctx.lineTo(tx-5,d);
       ctx.lineTo(a+4,d); ctx.lineTo(a,d-4); ctx.lineTo(a,u+4); ctx.closePath();
       ctx.strokeStyle = '#08090e'; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1;
       ctx.fillStyle = '#141519'; ctx.fill();
@@ -5386,7 +5465,7 @@
       ctx.beginPath(); ctx.moveTo(cx,cy-5); ctx.lineTo(cx+4,cy); ctx.lineTo(cx,cy+5); ctx.lineTo(cx-4,cy); ctx.closePath();
       ctx.fillStyle = h.T.color; ctx.fill(); ctx.strokeStyle = '#08090e'; ctx.stroke();
       ctx.fillStyle = big ? '#ecd6a5' : '#f2e9d8';
-      lines.forEach((s,i) => ctx.fillText(s,x+19,top+(compact ? 12 : 15)+i*leading));
+      lines.forEach((s,i) => ctx.fillText(s,x+(small?17:19),top+(small?9:compact?12:15)+i*leading));
     });
     ctx.restore();
   }

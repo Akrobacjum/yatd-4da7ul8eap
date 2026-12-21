@@ -1,4 +1,4 @@
-# You Are the Dungeon 1.34.1 Preview
+# You Are the Dungeon 1.35.0 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -8,7 +8,7 @@ Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy p
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-Wybierz Zlecenia w biurze. Znajdziesz tam pięć stałych zleceń oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
+Wybierz Zlecenia w biurze. Znajdziesz tam 75 stałych zleceń w sześciu kategoriach oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
 
 ## Zapis i wersje
 
@@ -73,6 +73,18 @@ Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruch
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
 
+## Edycja 1.35.0
+
+- Ciała bohaterów zostają w lochu do końca fali. Odkrycie ciała wywołuje strach. Świadek nie otrzymuje drugiego wstrząsu za ten sam zgon. Wcześniejsza wieść osłabia reakcję. Po ostatnim zabójstwie kamera pozostaje na miejscu aż do zamknięcia podsumowania.
+- Eksport JSON jest dostępny przy zapisanej rozgrywce w Kronice. Usunięto go z menu pauzy oraz z ekranu wyniku.
+
+- Przytrzymanie pokazuje opis, przeciąganie między talią i schowkiem przenosi karty. Obszar sprzedaży pokazuje kwotę przed puszczeniem. Dary serca są chronione. Samo dotknięcie karty nie otwiera dodatkowego ekranu.
+- Efekt połączenia ma własny motyw w ilustracji. W albumie można porównać odkryte warianty. Małe ikony akcji, klas oraz budowy korzystają z pixel artu.
+- Wypowiedzi pojawiają się nad postaciami. W pościgu przycisk fali pokazuje stan kryształu, nosiciela i odległość do dostępnego wyjścia.
+- Ogary przejmują trop po przekazaniu kryształu. Alarm może sprowadzić ogara z powrotem do walki raz na falę. Powrotna krata premiuje rozdzielenie eskorty, a zamknięta krata blokuje podanie.
+- W Karierze dochodzi 70 zleceń. Nowe liczniki zbierają zdarzenia od instalacji tej wersji. Biuro pokazuje koszt przypiętego celu rozwoju razem z brakującymi pokojami i technologiami. Przypięcie nie wydaje koron.
+- Testy odnajdywania ciał i pracy kamery są w `qa/fallen.py` i `qa/last_fall.py`. Testy gestów znajdują się w `qa/shop.py`, `qa/card_drag.py` i `qa/deck_tray.py`. Testy mechanik i oprawy obejmują `qa/career.py`, `qa/chase_rescue.py`, `qa/chase_ui.py`, `qa/research_goals.py`, `qa/pixel_ui.py`, `qa/pixel_items.py` oraz `qa/fusion_art.py`. Symulacje strategii korzystają z `qa/audit135.py` i `qa/garrison.py`.
+
 ## Edycja 1.34.1
 
 W Skarbcu wybierz Kolekcję kart i Album. Każda kategoria ma osobną okładkę, postęp, ceny i premię. Dawny wspólny poziom z 1.34.0 przechodzi bez dopłaty na cztery albumy. Zapis rozpoczętego runu zachowuje wcześniejsze premie. Oprawy nadal działają wyłącznie na wybraną kartę albo runę. Jednorazowe dary Serca należą do Darów.
@@ -104,7 +116,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 89 wcześniejszych wydań, od v1 do 1.34.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 90 wcześniejszych wydań, od v1 do 1.34.1. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 
@@ -134,7 +146,7 @@ Po zbudowaniu wersji offline sprawdź `qa/office_map.py`, `qa/roam.py`, `qa/vaul
 
 Pierwsza wizyta otwiera przewodnik po biurze. Pomiń zamyka go na stałe, Samouczek pozwala go powtórzyć. W drzewie rozwoju przytrzymaj kafelek po opis, a po zaznaczeniu sprawdź koszt i poprzednika. Stan konta nie zmienia zestawu rozpoczętej gry.
 
-W sklepie przytrzymaj kartę, aby przeczytać opis. Przeciągnij do talii, żeby kupić. Zwykłą kartę możesz upuścić w nieaktywnym schowku. Puszczenie poza celem anuluje ruch. Przekładanie zmienia kolejność i może zmienić efekt Kopisty. Stuknij posiadaną kartę, aby sprzedać ją po potwierdzeniu. Z klawiatury użyj spacji, strzałek i Enter. Escape anuluje.
+W sklepie przytrzymaj kartę, aby przeczytać opis. Przeciągnij do talii, żeby kupić. Zwykłą kartę możesz upuścić w nieaktywnym schowku. Puszczenie poza celem anuluje ruch. Przekładanie zmienia kolejność i może zmienić efekt Kopisty. Między falami upuść swoją kartę na oferty w sklepie lub na kafelek Sklep w zakładce Talia, aby ją sprzedać. W sklepie z klawiatury użyj spacji, strzałek i Enter. Klawisz S wskazuje sprzedaż, a Enter ją potwierdza. Escape anuluje.
 
 Na falach 8 do 10 w trybach Normalnym i Trudnym gildia uczy się powtarzanych pułapek. Naprzemienne typy obrony, panika i wiązanie przeciwników walką ograniczają jej zdolność reagowania. Na ekranie podsumowania słupki pokazują Esencję, a kreski potrzeby serca.
 

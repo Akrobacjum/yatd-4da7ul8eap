@@ -24,34 +24,51 @@
     }
     return rooms;
   }
-  function ydRing(m) {
+  // One ordinary call and a separate one for the chase. Neither can be
+  // refreshed by a hand-off, a second theft or a neighbouring relay.
+  const ydCanRing = (m,h) => h.crystal ? !m.ydMob?.rangOut : !m.ydMob?.rang;
+  function ydRing(m, hero) {
     const s = m.ydMob || (m.ydMob = {});
+    if (hero.crystal) {
+      s.rangOut = true;
+      ydCountHunt('bellIntercepts');
+    }
     s.rang = true;
     m.ydRingUntil = fl.time + .85;
     tacticalCue(m, 'cast', .85);
-    floatTile(m.x, m.y, L('Na pomoc!', 'To arms!'), '#e4be75', 13, -.95);
+    floatTile(m.x, m.y, hero.crystal ? L('Odciąć drogę!', 'Cut them off!') : L('Na pomoc!', 'To arms!'), '#e4be75', 13, -.95);
     fxTiles(roomTilesNear(m.x, m.y, 2, roomOf(m.x, m.y)), '210,168,92', .36);
     ydCountHunt('bellCalls');
   }
   function ydRaiseAlarm(sourceRoomId, hero, durationSeconds, radiusInRooms = 1, keeper = null) {
     if (!hero || sourceRoomId < 0) return 0;
     const queue = [[sourceRoomId, radiusInRooms, keeper]], alerted = new Set();
-    if (keeper) ydRing(keeper);
-    // Each bell can relay only once per wave. Its own A bonus never stacks
-    // recursively along a chain of bells.
+    if (keeper) {
+      if (!ydCanRing(keeper, hero)) return 0;
+      ydRing(keeper, hero);
+    }
+    // A keeper's A bonus never stacks recursively along a chain of bells.
     for (let i = 0; i < queue.length; ++i) {
       const [r, radius, bell] = queue[i], heard = ydHearing(r, radius);
       const until = fl.time + durationSeconds + (bell && t3(bell) ? 4 : 0);
       for (const m of fl.items.values()) {
-        if (!ydOnDuty(m) || !heard.has(roomOf(m.x, m.y))) continue;
+        if (!MONSTERS[m.type] || !heard.has(roomOf(m.x, m.y))) continue;
+        // A plate or bell before the theft stores one rally, including for
+        // downed trackers. The Heart's own alarm cannot grant this charge.
+        if (m.type === 'tracker' && !m.disabled && !m.temp && !hero.crystal && !fl.stats.crystalTaken) {
+          (m.ydMob ||= {}).primed = true;
+        }
+        if (!ydOnDuty(m)) continue;
         const s = m.ydMob || (m.ydMob = {});
-        if (m.type === 'bellkeeper' && !s.rang) {
-          ydRing(m);
+        if (m.type === 'bellkeeper' && ydCanRing(m, hero)) {
+          ydRing(m, hero);
           queue.push([roomOf(m.x, m.y), 1, m]);
           ydCountHunt('bellRelays');
         }
         if (bell && bell !== m && t3B(bell)) s.boost = Math.max(s.boost || 0, until);
         if (!YD_PATROL[m.type] && !YD_HUNTER[m.type]) continue;
+        // An escort on a plate cannot steal a live call for the carrier.
+        if (s.alarm > fl.time && byId(s.called)?.crystal && !hero.crystal) continue;
         s.alarm = Math.max(s.alarm || 0, until);
         s.called = hero.id;
         s.next = 0;
@@ -61,6 +78,55 @@
     return alerted.size;
   }
   const ydAlarmPower = m => m.ydMob?.boost > fl.time ? 1.2 : 1;
+
+  // The hero changes, but a call for the crystal keeps its original expiry.
+  // Never teleport the hunter out of a step or transfer a bite mid-windup.
+  function ydPassScent(from, to) {
+    for (const m of fl.items.values()) {
+      if (!ydOnDuty(m) || !(YD_HUNTER[m.type] || YD_PATROL[m.type])) continue;
+      const s = m.ydMob;
+      if (!s || s.called !== from.id && s.windup !== from.id && m.hunt?.id !== from.id) continue;
+      if (s.called === from.id && s.alarm > fl.time) {
+        s.called = to.id;
+        ydCountHunt('alarmTransfers');
+      }
+      if (s.windup === from.id) s.hitAt = 0;
+      if (m.hunt?.id === from.id) m.hunt.id = to.id;
+      s.next = 0;
+    }
+  }
+
+  // At most once per primed hound per wave. A hint precedes the rise, so
+  // the party can still walk past. Recheck scent and reservations at commit.
+  function ydRallyTracker(m, carrier, occupied) {
+    const s = m.ydMob;
+    if (!s?.primed || s.rallyCheck > fl.time || m.disabled || m.temp) return;
+    s.rallyCheck = fl.time + .2;
+    const target = roomOf(carrier.tx,carrier.ty);
+    if (!ydHearing(roomOf(m.x,m.y), t3(m) ? 4 : 2).has(target < 0 && passable(carrier.tx,carrier.ty) ? carrier.room : target)) {
+      s.waking = 0;
+      return;
+    }
+    if (!s.waking || s.wakeTheft !== fl.stats.crystalTaken) {
+      s.wakeTheft = fl.stats.crystalTaken;
+      s.waking = fl.time + .8;
+      particles.push({ring:true,x:m.x+.5,y:m.y+.5,r:.2,maxR:1,life:.8,color:'#ffca7b'});
+      return;
+    }
+    if (s.waking > fl.time || occupied.has(m.y * WW + m.x) || fl.ydTransit.has(key(m.x,m.y))) return;
+    s.primed = false;
+    s.called = carrier.id;
+    s.alarm = Math.max(s.alarm || 0, fl.time + 6);
+    s.next = s.hitAt = s.waking = 0;
+    m.down = false;
+    m.downR = null;
+    m.hp = Math.max(1, Math.round(.4 * m.max));
+    m.cueUntil = m.ydFearUntil = 0;
+    fl.threatDirty = true;
+    ydCountHunt('trackerRallies');
+    floatTile(m.x, m.y, L('Drugi oddech!', 'Second wind!'), '#ffd68a', 13, -.85);
+    burst(m.x + .5, m.y + .5, '#d3ab78', 7);
+  }
 
   // One contact per carrier and sustained engagement, not once per
   // simulation frame. Include active bites, melee and pursuit lunges.
@@ -72,8 +138,20 @@
     s.contactUntil = fl.time + 1.5;
   }
   function ydTrackerBite(m, h) {
-    if (!h.crystal || h.dead || !t3B(m)) return;
+    if (!h.crystal || h.dead) return;
     const s = m.ydMob || (m.ydMob = {});
+    // A hunt ordered by an alarm or a marked trail is rewarded once per
+    // carrier, across the entire pack and all three bite paths.
+    if (!h.ydPinned && (statusOn(h,'marked') || s.called === h.id && s.alarm > fl.time)) {
+      h.ydPinned = true;
+      ydCountHunt('trackerAmbushes');
+      if (setStatus(h,'root',1.25,'tracker')) {
+        ydCountHunt('trackerPins');
+        floatHero(h, L('Ogar trzyma!', 'Pinned!'), '#ffcb83', 13, -.8);
+      }
+      addFear(h, .12 * h.courage, 'tracker');
+    }
+    if (!h.crystal || !t3B(m)) return;
     if (s.ankle > fl.time) return;
     s.ankle = fl.time + 4;
     if (setStatus(h, 'slow', 1.5, 'tracker')) ydCountHunt('ankleSnaps');
@@ -286,13 +364,16 @@
     }
     fl.ydHomes ||= new Set();
     fl.ydTransit ||= new Set();
-    const movers = [];
+    const movers = [], carrier = carrierOf();
     // A movement commit deletes and reinserts its map entry. Snapshot first
     // to avoid processing the new entry twice during this tick.
     for (const m of fl.items.values()) {
-      if ((only && m !== only) || !ydOnDuty(m)) continue;
-      if (m.type === 'bellkeeper' && !m.ydMob?.rang) {
-        const r = roomOf(m.x, m.y), intruder = heroes.find(h => roomOf(h.tx, h.ty) === r);
+      if (only && m !== only) continue;
+      if (m.type === 'tracker' && m.down && carrier) ydRallyTracker(m, carrier, occupied);
+      if (!ydOnDuty(m)) continue;
+      if (m.type === 'bellkeeper' && (!m.ydMob?.rang || carrier && !m.ydMob?.rangOut)) {
+        const r = roomOf(m.x, m.y), intruder = carrier && roomOf(carrier.tx,carrier.ty) === r ? carrier :
+          heroes.find(h => roomOf(h.tx, h.ty) === r && ydCanRing(m,h));
         if (intruder) ydRaiseAlarm(r, intruder, 8, 1, m);
       }
       if ((YD_PATROL[m.type] || YD_HUNTER[m.type]) && !m.temp) movers.push(m);

@@ -2357,31 +2357,7 @@
   }
 
   function ydOfficeIcons(){
-    const paths={
-      club:'M3 9h15v3a7 7 0 0 1-15 0z M18 10h2a3 3 0 0 1-3 6M2 21h19M6 6Q9 5 7 2M11 6Q14 5 12 2',
-      hammer:'M4 3h10l4 4 2-1 3 3-5 5-3-3 1-2-4-2-9 2z M10 8l3 3L5 22l-4-4z',
-      store:'M3 10v11h18V10M2 9l2-6h16l2 6q-2 4-5 1-3 3-5 0-3 3-5 0Q4 13 2 9M9 21v-6h6v6',
-      pass:'M5 22V2M5 4c6-5 7 4 15 0v12c-6 4-8-4-15-1M12 7l2 3-2 2-2-2z',
-      play:'M4 20l5-5m6-6 5-5M4 4l5 2 11 14m-6-2 5-5M4 4l2 5 11 10M5 13l6 6M10 14l8-10 2-1-1 4-7 9',
-      tech:'M4 10h5v5H4z M15 3h6v5h-6z M15 16h6v5h-6z M9 12h3V6h3 M12 12v6h3',
-      jobs:'M5 5h14v16H5z M9 3h6v4H9z M8 13l3 3 5-6',
-      study:'M2 5l5 4 5-6 5 6 5-4-3 12H5z M5 20h14 M12 10l2 2-2 2-2-2z',
-      gallery:'M2 19h20v3H2z M3 18L6 5l3 13m0 0 3-16 3 16m0 0 3-13 3 13',
-      den:'M3 3v9l3 6 6 3 6-3 3-6V3l-5 5-4-2-4 2z M7 12l3 2m4 0 3-2m-6 5h2',
-      vault:'M2 10V7l3-3h14l3 3v3z M2 10v10h20V10 M6 4v16 M18 4v16 M10 10v4h4v-4',
-      archive:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15 M5 10l2 3 M7 10l-2 3',
-      gem:'M2 9l5-6h10l5 6-10 12z M2 9h20 M12 21L8 9l4-6 4 6z',
-      lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
-      manual:'M12 5Q8 2 2 4v15q6-2 10 1 4-3 10-1V4Q16 2 12 5v15 M5 8h4 M5 12h4',
-      gear:'M10 2h4l1 3 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1z M12 8a4 4 0 1 0 .1 0',
-      lesson:'M3 19c4-7 11 2 18-16Q6 1 5 16L2 22 M6 16L16 7'
-
-    };
-    function glyph(which) {
-      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
-      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-      path.setAttribute('d',paths[which]);svg.append(path);return svg;
-    }
+    const glyph=ydPixelIcon;
     function money(value,premium=false) {
       const a=el('span',premium?'of-gem':'of-cost',value);
       const label=premium?L('Rubiny','Rubies'):L('Korony','Crowns');
@@ -2401,7 +2377,7 @@
       const row=el('div','of-row of-heading');
       row.append(el('div','',name),el('span','',extra));parent.append(row);
     }
-    let cycle='daily',clock=null,busy=false;
+    let cycle='daily',clock=null,busy=false,section='',filter='';
     function updateClock(){
       if(!clock?.isConnected || cycle==='quests')return;
       const end=store[cycle].resetAt,remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
@@ -2444,7 +2420,8 @@
     }
     function contracts(){
       const n=store.projects.filter(o=>o.owned).length;
-      title(panel,L('Zlecenia','Contracts'),L('Zbiory ','Collection ')+n+'/'+store.total);
+      const all=store.quests;
+      if(cycle!=='quests')title(panel,L('Zlecenia','Contracts'),L('Zbiory ','Collection ')+n+'/'+store.total);
       if(store.daily&&store.weekly){
         const tabs=el('div','of-periods');
         for(const [id,name] of [['daily',L('Dzienne','Daily')],['weekly',L('Tygodniowe','Weekly')],['quests',L('Kariera','Career')]]){
@@ -2464,12 +2441,46 @@
         updateClock();
       }
       if(cycle==='weekly'&&typeof ydWeeklyBonus==='function')ydWeeklyBonus(list,store);
-      if(!interval)list.append(el('div','of-note',L(
-        'Broń lochu, by zdobywać korony. Wydaj je w drzewie rozwoju na stałe projekty.',
-        'Defend your dungeon to earn Crowns. Spend them in the research tree.')));
-      for(const q of [...(interval?.quests||store.quests)].sort((a,b)=>a.done-b.done)) {
+      let rows=interval?interval.quests.slice():all.slice();
+      if(!interval){
+        const groups=ydCareerGroups(),bar=el('div','of-career-bar');
+        const by=el('select'),state=el('select');
+        const select=(element,label,choices,current,apply)=>{
+          element.setAttribute('aria-label',label);
+          for(const [id,text] of choices){
+            const opt=el('option','',text);opt.value=id;element.append(opt);
+          }
+          element.value=current;
+          element.onchange=()=>{apply(element.value);refresh()};
+          bar.append(element);
+        };
+        const options=Object.entries({'':L('Cała kariera','All careers'),...groups}).map(([id,title])=>{
+          const sub=all.filter(q=>!id||q.group===id);
+          return [id,title+'  '+sub.filter(q=>q.done).length+'/'+sub.length];
+        });
+        select(by,L('Kategoria','Category'),options,section,v=>section=v);
+        select(state,L('Stan zlecenia','Contract status'),[
+          ['',L('Wszystkie','All')],['started',L('W toku','In progress')],
+          ['todo',L('Do zdobycia','Incomplete')],['done',L('Zdobyte','Completed')]],filter,v=>filter=v);
+        panel.append(bar);
+        rows=rows.filter(q=>(!section||q.group===section)&&(!filter||
+          (filter==='done'?q.done:!q.done&&(filter!=='started'||q.progress>0))));
+        if(!rows.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
+        if(rows.length)list.append(el('div','of-career-note',L(
+          'Zlecenia stałe. Po fali korony trafiają do skarbca automatycznie.',
+          'Permanent goals. Crowns are paid automatically after the wave.')));
+      }
+      const groups=ydCareerGroups();
+      rows.sort((a,b)=>a.done-b.done||(!interval&&!a.done?b.progress/b.goal-a.progress/a.goal:0));
+      for(const q of rows) {
         const line=el('article','of-quest'+(q.done?' of-done':''));
         const row=el('div','of-row');
+        if(!interval){
+          line.dataset.career=q.id;
+          const sign=el('span','of-career-icon');
+          sign.append(ydPixelIcon(q.group));sign.title=groups[q.group];
+          line.append(sign);
+        }
         row.append(el('strong','',q.name),money(q.done?'✓':'+'+q.reward));
         const meta=el('div','of-row');meta.append(el('span','',q.desc),el('span','',q.progress+'/'+q.goal));
         const strip=el('div','of-strip'),progress=el('div');progress.style.width=q.progress/q.goal*100+'%';strip.append(progress);
@@ -2517,9 +2528,7 @@
     const store=ydStore(), sv=loadSave(), items=new Map(store.projects.map(i=>[i.id,i]));
     const owned=new Set(store.projects.filter(i=>i.owned).map(i=>i.id));
     const exchange=ydButton(wallet,'yd-exchange','',()=>ydVault(card,'exchange',()=>ydOffice(card,overview?null:{room,id:chosen})));
-    exchange.append(money(store.coins),money(store.premium,true),glyph('gem'));
-    exchange.lastChild.setAttribute('class','of-exchange-sign');
-    exchange.lastChild.firstElementChild.setAttribute('d','M2 8h19l-4-4M22 16H3l4 4');
+    exchange.append(money(store.coins),money(store.premium,true),glyph('exchange','of-exchange-sign'));
     exchange.title=L('Wymiana rubinów na korony','Exchange rubies for crowns');
     exchange.setAttribute('aria-label',exchange.title+' · '+store.premium+' / '+store.coins);
     const title=el('div','of-title',L('Biuro Złodupca','Overlord’s office'));
@@ -2543,6 +2552,18 @@
     const labels=el('nav','of-labels'),tools=el('footer','of-return');
     const researchButton=ydButton(scene,'yd-tech',L('Rozwój','Research'),()=>ydTech(card));
     researchButton.prepend(glyph('tech'));
+    const goalProgress=el('small','of-goal');
+    function showResearchBalance(){
+      const p=ydReadProfile(),goal=ydResearchBudget(p);
+      if(!goal){goalProgress.remove();return}
+      const name=ydGoalName(goal.id);
+      const progress=goal.missing?L('Brak ','Need ')+goal.missing:'✓ '+goal.cost;
+      goalProgress.replaceChildren(el('span','',name),el('b','',progress));
+      goalProgress.dataset.ready=String(!goal.missing);
+      goalProgress.title=name+' · '+progress+' '+L('koron','crowns');
+      researchButton.append(goalProgress);
+    }
+    showResearchBalance();
     const buildButton=ydButton(scene,'of-build',L('Rozbudowa','Build'),()=>directory('club'));
     buildButton.prepend(glyph('hammer'));
     function directory(group){
@@ -2576,6 +2597,7 @@
             L('Na stałe od kolejnej wyprawy','Permanent from your next run')));
           const controls=el('div','of-orders'),note=el('div','of-balance',store.coins<cost?
             L('Brakuje ♛ ','Short by ♛ ')+(cost-store.coins):'♛ '+store.coins+' → '+(store.coins-cost));
+          ydCrownText(note);
           ydButton(controls,'of-craft-cancel',L('Anuluj','Cancel'),()=>show(id),'yd-minor');
           const buy=ydButton(controls,'of-craft-buy',L('Ulepsz','Upgrade')+'  ·  ♛ '+cost,()=>{
             const result=ydBuyWorkshop(key,level);
@@ -2584,6 +2606,7 @@
             exchange.firstElementChild.replaceWith(money(store.coins));
             exchange.setAttribute('aria-label',exchange.title+' · '+store.premium+' / '+store.coins);
             head.children[1].replaceWith(money(store.coins));
+            showResearchBalance();
             show(id);
             list.querySelector('#of-'+key)?.focus({preventScroll:true});
           },'yd-major');
@@ -2603,7 +2626,7 @@
         for(const hall of ydHallPlans.filter(h=>h.wing===id)){
           const built=store.halls.includes(hall.theme);
           const b=ydButton(list,'of-site-'+hall.theme,'',()=>{close();enter(hall.room)},'of-site');
-          b.append(glyph(built?'study':'hammer'),el('span','',hall.name));
+          b.append(glyph(built?hall.wing:'hammer'),el('span','',hall.name));
           if(built)b.append(el('b','of-complete',L('Odwiedź','Visit')));
           else b.append(money(hall.price));
         }
@@ -2627,7 +2650,7 @@
       canvas.setAttribute('aria-label',hall?.name||rooms[wing][1]);canvas.setAttribute('role','img');
       world.append(canvas);
       const label=ydButton(labels,'of-'+id,page?hall.name:rooms[wing][0],()=>enter(id),'of-door');
-      label.prepend(glyph(wing==='study'?'play':wing));
+      label.prepend(glyph(wing==='study'?'play':hall?.theme==='album'?'deck':wing));
       label.setAttribute('aria-label',page?hall.name:rooms[wing][0]);
       const unbuilt=!!hall&&!store.halls.includes(hall.theme);
       if(unbuilt){
@@ -2921,6 +2944,7 @@
         };
         const play=el('div','of-expedition');panel.append(play);
         const go=ydButton(play,'start-continue',L('Kontynuuj','Continue'),resume,sv?'yd-major':'yd-minor');
+        go.prepend(glyph('resume'));
         go.disabled=!sv;
         go.append(el('small','',sv?(ready?L('Najazd','Raid'):sv.stage==='summary'?L('Po fali','After wave'):L('Fala','Wave'))+' '+sv.run.wave:L('Brak zapisu','No saved run')));
         const fresh=ydButton(play,'yd-setup',L('Nowa gra','New game'),()=>ydSetup(card),sv?'yd-minor':'yd-major');
@@ -2938,7 +2962,7 @@
       for(const [i,dest] of exits.entries()){
         const next=wings[dest.id];
         const gate=ydButton(pager,i>1?'of-side-'+i:i?'of-next':'of-prev',next.hall?.name||L('Gabinet','Study'),()=>enter(dest.id),'of-walk');
-        gate.prepend(glyph(next.wing));
+        gate.prepend(glyph(next.hall?.theme==='album'?'deck':next.wing));
         gate.title=L('Przejdź do','Go to')+' · '+gate.textContent;
       }
       title.textContent=hall.name;
@@ -2956,6 +2980,7 @@
             confirm=true;
             help.textContent=L('Po budowie pozostanie','Balance after building')+'  ♛ '+(store.coins-cost);
             build.textContent=L('Potwierdź','Confirm')+'  ·  ♛ '+cost;
+            ydCrownText(help);ydCrownText(build);
             const cancel=ydButton(actions,'of-cancel-hall',L('Anuluj','Cancel'),drawPanel,'yd-minor');
             actions.prepend(cancel);
             return;
@@ -2969,18 +2994,19 @@
         help.textContent=build.disabled?L('Brakuje','Missing')+'  ♛ '+(cost-store.coins):
           node.wing==='club'?L('Stała premia do mocy wszystkich potworów.','Permanently boosts every monster.'):
           L('Projekty kupisz osobno w drzewie.','Research each project separately.');
+        ydCrownText(help);
         return;
       }
       if(node.wing==='club'){
         panel.append(el('div','of-roomname',L('Moc potworów ','Monster power ')+ydBindingPercent(ydSocialRooms.filter(id=>store.halls.includes(id)).length*.006)),el('div','of-note of-count',hall.desc));
-        ydButton(panel,'of-all-club',L('Pokoje załogi','Staff rooms'),()=>directory('club'),'yd-minor');
+        ydButton(panel,'of-all-club',L('Pokoje załogi','Staff rooms'),()=>directory('club'),'yd-minor').prepend(glyph('club'));
         return;
       }
       if(hall.theme==='album'){
         const {cards,runes}=ydCardCollection();
         panel.append(el('div','of-roomname',L('Karty','Cards')+'  '+cards.length+'   ·   '+L('Runy','Runes')+'  '+Object.keys(runes).length));
         panel.append(el('div','of-count of-note',L('Tu trafiają karty i runy zdobyte we wszystkich wyprawach. Sprzedane karty zostają w albumie.','Cards and runes from all your runs appear here. Sold cards stay in the album.')));
-        ydButton(panel,'of-open-album',L('Otwórz album','Open album'),showAlbum,'yd-major');
+        ydButton(panel,'of-open-album',L('Otwórz album','Open album'),showAlbum,'yd-major').prepend(glyph('deck'));
         return;
       }
       const tabs=el('nav','of-tabs');
@@ -2999,11 +3025,13 @@
           ydButton(panel,'of-skit',name,()=>{
             buildRoom(room).play(time());paint();
             if(typeof ydObserve==='function')ydObserve('skit',{room:'den',page:node.page});
-          },'of-note of-count');
+          },'of-note of-count').prepend(glyph('skit'));
         }else if(room==='vault'){
-          ydButton(panel,'of-visit-album',L('Kolekcja kart','Card collection'),()=>enter('vault-3'),'of-note of-count');
+          ydButton(panel,'of-visit-album',L('Kolekcja kart','Card collection'),()=>enter('vault-3'),'of-note of-count').prepend(glyph('deck'));
         }else panel.append(el('div','of-note of-count',L('Odkryto ','Discovered ')+n+'/'+node.items.length+' · '+L('Wybierz eksponat','Select an exhibit')));
-        ydButton(panel,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,hall.items.find(i=>!owned.has(i))||hall.items[0],()=>ydOffice(card,{room,page:node.page})),'yd-minor');
+        const p=ydReadProfile(),next=p.goal&&ydResearchRoute(p,p.goal)[0]?.project;
+        const start=hall.items.includes(next)?next:hall.items.find(i=>!owned.has(i))||hall.items[0];
+        ydButton(panel,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,start,()=>ydOffice(card,{room,page:node.page})),'yd-minor').prepend(glyph('tech'));
       }
     }
     function project(item) {
@@ -3022,7 +3050,7 @@
               wings[room].art.call(item.id,time(),wings[room].items.indexOf(item.id),order);
               caption.textContent=order==='eat'?L('„Dziś gulasz z drużyny dnia.”','“Today’s special. Adventurer stew.”'):L('„Śpij. Bohaterowie sami się złapią.”','“Sleep tight. The traps have this covered.”');
               caption.hidden=false;visitor=time()+3;paint();
-            });
+            }).prepend(glyph(order));
           }
           footer.append(care);
         }
@@ -3031,7 +3059,7 @@
         const b=ydButton(footer,'of-research',L('Pokaż w drzewie','Find in tree'),()=>{
           ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));
         },'of-buy');
-        b.append(money(item.price));
+        b.prepend(glyph('tech'));b.append(money(item.price));
       }
     }
     enter(restore?.room||null,false,restore?.id||'');

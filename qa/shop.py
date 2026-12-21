@@ -203,10 +203,10 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
             assert p.locator('#shop-rune.bought').count() == 1
             assert stats()['essence'] < before['essence']
             p.locator('.stash-zone .slot:not(.empty)').last.click()
-            assert p.locator('#stash-deck').is_disabled()
-            click('#card-sell')
+            assert not p.locator('#shop-sheet,#card-sell,#stash-deck').count()
             assert stats()['stash'] == before['stash']
-            click('#card-sell')
+            item='.stash-zone .slot[data-ci="'+str(len(before['stash'])-1)+'"]'
+            touch_drop(item,'.offers.cards')
             sold = stats()
             assert sold['stash'] == before['stash'][:-1]
             click('#shop-reroll')

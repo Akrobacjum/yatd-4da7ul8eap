@@ -1203,7 +1203,7 @@
     fl.heroes.forEach(h => {
       if (h.dead || h.fled) return;
       if (h.homeRun && (h.homeStuckT || 0) < 10 && fl.patT < S.waveTime + 240) return;   // 1.27.3: walking home (homeRun): no vanishing while he still has a way out
-      if (h.crystal) { h.crystal = false; if (P.carrierId === h.id) P.carrierId = -1; fl.stats.crystalSaved++; floatTile(fl.heart.x, fl.heart.y, L('Kryształ wraca!', 'Crystal back!'), '#ff7a86', 15, -1); crystalEv(0, 'saved', 'forcedOut'); }   // 1.24 (D): logged
+      if (h.crystal) { ydFinishChase(true); h.crystal = false; if (P.carrierId === h.id) P.carrierId = -1; fl.stats.crystalSaved++; floatTile(fl.heart.x, fl.heart.y, L('Kryształ wraca!', 'Crystal back!'), '#ff7a86', 15, -1); crystalEv(0, 'saved', 'forcedOut'); }   // 1.24 (D): logged
       h.gone = false; floatHero(h, L('Ucieka', 'Flees'), '#c9c2d8', 13, -0.9);
       fl.stats.forcedOut = (fl.stats.forcedOut || 0) + 1; tl('fo', h.id, h.tx, h.ty, h.state);   // 1.24
       heroExit(h);
@@ -1218,9 +1218,11 @@
     const P = fl.party;
     if (h.crystal) {
       if (!run.oneHeart && mods.secondHeart && !run.secondHeartUsed) {   // 1.26.1 Drugie serce: once a run the crystal comes back
+        ydFinishChase(true);
         run.secondHeartUsed = true; h.crystal = false; h.carriedOut = false; if (P.carrierId === h.id) P.carrierId = -1; fl.stats.secondHeart = 1;
         floatTile(fl.heart.x, fl.heart.y, L('Drugie serce: kryształ wraca!', 'Second Heart: crystal back!'), '#ffd27a', 16, -1.4); burst(fl.heart.x + 0.5, fl.heart.y + 0.5, '#ffd27a', 16); tl('cx2', h.id);
       } else {
+      ydFinishChase(false);
       const c0 = run.crystals; h.crystal = false; h.carriedOut = true; fl.crystalLost = true; run.crystals = Math.max(0, run.crystals - 1); fl.stats.crystalLost++;
       if(run.oneHeart){
         run.defeatCause='theft';
@@ -1930,6 +1932,7 @@
   }
   // The carrier loses the crystal (killed, or down a bottomless well): it rolls back to the heart and the others decide what now.
   function crystalReturns(h) {
+    ydFinishChase(true);
     sfx('saved');
     ydSendCrystal(h, null);
     const P = fl.party;
@@ -1947,12 +1950,15 @@
   // A dead hero: points, a soul for the dungeon, a louder legend (Infamy), panic among the others. His secrets die with him.
   function kill(h, kind, attr) {
     const p = heroPos(h);
+    // Keep only the floor pose and visible kit. Loot may be taken independently.
+    h.ydRemains={x:p.x,y:p.y,kit:h.inv.filter(it=>['armor','boots'].includes(it.type)).map(({type,r})=>({type,r}))};
     h.acc = 0; h.foe = null; h.bubble = null; h.outR = realNow; h.outKind = 'dead';   // 1.09: he tips over
     if (h.bet) betEnd(h, true);   // 1.21: a bet he did not live through
     fl.stats.kills++; buzz(14); sfx('fall');
     if(run.oneHeart && mods.bloodCredit)gainEssence(null,1,'bloodIncome');
     if (kind === 'heart') fl.stats.killsHeart++; else if (kind === 'monster') fl.stats.killsMon++; else fl.stats.killsTrap++;
     if (attr) bt(attr).kills++;
+    ydCareerDeath(h,attr);
     burst(p.x, p.y, '#d8434f', 16);
     const crypt = isRt(h.room, 'crypt');
     const pts = addPts(GZ.kill * (h.boss ? 2 : 1) * (h.type === 'cultist' ? 1.5 : 1) * (omenK(run.wave, 'killK') || 1) * mods.soulMult * (crypt ? 1.5 : 1), 'killPts', h); tl('k', h.id, attr || kind);   // v15: a death is Groza like everything else (Żniwiarz x2, Krypta x1,5)
@@ -1988,16 +1994,17 @@
     // 1.17 (author: "they know about each other in other rooms, e.g. when someone dies"): only the ones who see it (the same
     // place) react in full; the ones who only hear the death cry (14 steps, not through a Głusza) get the smaller fright and no
     // name; the rest learn later from someone who knows (perceiveThink: news), and the party's morale drops when the leader knows
-    const d = { id: h.id, t: fl.time, crypt, knows: new Set(), x: h.tx, y: h.ty, room: h.room, hush: isRt(h.room, 'hush'), killer: kind === 'monster' ? h.killer : null }; (fl.deaths || (fl.deaths = [])).push(d);   // 1.18: where the body lies (Odnalezione ciało); 1.21: killer
+    const d = { id: h.id, t: fl.time, crypt, knows: new Set(), sawBody: new Set(), x: h.tx, y: h.ty, room: h.room, hush: isRt(h.room, 'hush'), killer: kind === 'monster' ? h.killer : null }; (fl.deaths || (fl.deaths = [])).push(d);   // 1.18: where the body lies (Odnalezione ciało); 1.21: killer
     const echo = mods.farecho && isRt(h.room, 'grotto');   // 1.18 Niosące się echo: who hears a death in a Grota fears it like a witness
     const Lnow = leader();
     if (mods.lastGasp) alive().forEach(o => { if (o.room === h.room) addFear(o, mods.lastGasp * o.courage, null, 'death'); });   // Ostatnie tchnienie
     const nd = h.nemesis ? alive().find(o => !o.fleeing && !panicking(o) && !caged(o) && canSee(o, h)) : null;   // 1.23: a companion who sees a Nemezis fall
     if (nd) { say(nd, nameFill(pick(SAY.nemesisDown), h), 4, 2.4); fl.stats.nemesisDown = (fl.stats.nemesisDown || 0) + 1; }
     alive().forEach(o => {
-      const near = canSee(o, h), hears = !near && canHearShout(o, h);
+      const near = canSee(o, h) && ydFallenVisible(o,h.tx,h.ty);
+      const hears = !near && canHearShout(o, h) && stepsWithin(h,o,shoutRange(h));
       if (!near && !hears) return;
-      d.knows.add(o.id); if (near) sawAdd(o, ['blood']); if (o === Lnow && !d.morale) { d.morale = true; P.morale = Math.max(0.15, P.morale - 0.25); }
+      d.knows.add(o.id); if (near) { d.sawBody.add(o.id); sawAdd(o, ['blood']); } if (o === Lnow && !d.morale) { d.morale = true; P.morale = Math.max(0.15, P.morale - 0.25); }
       const base = (near || echo ? Math.max(15 * o.R.panic, 0.12 * o.courage + 4) : 1.3 * Math.max(5 * o.R.panic, 0.05 * o.courage + 2) * (1 + mods.badnews)) * (crypt ? 2 : 1);   // v14: softer for rookies (was max(30 x panic, ...)); 1.18: Złe wieści x2 for one who only hears it, Niosące się echo
       o.shakenUntil = fl.time + (near ? 9 : 5);
       if (bondOf(o) === h) { griefOf(o, h, base, d, 0); return; }   // 1.21: his pair (he knows the voice too): grief, maybe a vow

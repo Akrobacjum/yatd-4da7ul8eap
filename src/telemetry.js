@@ -13,7 +13,7 @@
     const phases = words('build raid summary');
     const plans = words('assault escape explore flee leave retreat');
     const cues = words('block archery attack strike cast drink steal haul carry eat throw walk idle panic dodge hit hurt sleep kneel jam free disarm smash defend help heal repair bandage');
-    const scenes = words('sealTransfers counterSongs coverShots trapCoatings coatedHits starved bloodIncome bindingIncome tonicSplashes monsterMeals coinJams chalkTrails forgedTrails misreadTrails readTrails toolHits toolParries clothFound clothUsed sharedMeals alarmPlates calledMonsters returnGates gateSplits bellCalls bellRelays ankleSnaps monsterRetreats pursuitStrikes monsterChases wetTracks carrierHunts houndTrack carrierContacts carrierStrikes crowbarGate disarmed');
+    const scenes = words('bodies bodiesAfterNews sealTransfers counterSongs coverShots trapCoatings coatedHits starved bloodIncome bindingIncome tonicSplashes monsterMeals coinJams chalkTrails forgedTrails misreadTrails readTrails toolHits toolParries clothFound clothUsed sharedMeals alarmPlates calledMonsters returnGates gateSplits trackerAmbushes trackerPins trackerRallies gateBrands bellIntercepts alarmTransfers bellCalls bellRelays ankleSnaps monsterRetreats pursuitStrikes monsterChases wetTracks carrierHunts houndTrack carrierContacts carrierStrikes crowbarGate disarmed');
     const omens = new Set(Object.keys(OMENS));
     const chamberTypes = new Set(Object.keys(KIND_INFO));
     const statusKeys = new Set(Object.keys(STATUS)), reactionKeys = new Set(Object.keys(REACTIONS));
@@ -148,7 +148,7 @@
         workshop:workshop(p.workshop),
         collection:{cards:known(p.collection.cards,cards,cards.size),fused:known(p.collection.fused,cards,cards.size),
           runes:amounts(p.collection.runes,families)},
-        office,research,quests,medals,lastVisited:{...visits},
+        office,research,researchGoal:ydResearchBudget(p),quests,medals,lastVisited:{...visits},
         records:values(loadRecords(),'best wave wins runs')};
     }
     const heroKeys = {
@@ -224,7 +224,7 @@
             kind:safeCode(chamberTypes,c.rk),effect:safeCode(chamberEffects,c.rt)})),
           encounterTotals:amounts(q.stats,scenes),
           statusTotals:amounts(q.stats?.status,statusKeys),reactionTotals:amounts(q.stats?.reactions,reactionKeys),
-          queued:list(q.queue,24,hero),stat:values(q.stats,'kills scared upgrades fearDealt maxCombo reactN antidotes flasks calls freed lootRetreat autoFires memFires disarms pauseTime essHeart essTithe essDrained')},
+          queued:list(q.queue,24,hero),stat:values(q.stats,'kills scared upgrades fearDealt maxCombo reactN antidotes flasks calls freed lootRetreat autoFires memFires disarms crystalTaken crystalSaved crystalLost handOvers chaseSeconds lastChaseSeconds pauseTime essHeart essTithe essDrained')},
         party:{plan:safeCode(plans,q.party?.plan),...values(q.party,'talkUntil waitUntil retreatLock restSince morale aheadUntil hesitated ambushT ambushN steal abandoned prepped prepCd rushUntil searchUntil detourCd')},
         heroes,items:units,encounters:encounters(q.ydEncounters),
         truncated:{heroes:(q.heroes?.length||0)>heroes.length,items:(q.items?.size||0)>units.length,

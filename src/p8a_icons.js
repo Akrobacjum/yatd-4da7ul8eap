@@ -1,76 +1,5 @@
 
   /* ================= UI ================= */
-  const ICONS = {
-    k_goblin: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#2b2a16"/><path d="M6.5 21.5l2.6-1.8M10.2 21.8l1.6-2.2M13.4 21.6l2.4-1.6M16 22l1.6-1.5" stroke="#d6c070" stroke-width="0.9" stroke-linecap="round"/><path d="M5.2 11.6l4.3 1.6-1.3 2.8zM18.8 11.6l-4.3 1.6 1.3 2.8z" fill="#86bd48"/><circle cx="12" cy="14" r="4.3" fill="#a7d060"/><circle cx="10.3" cy="13.3" r="1" fill="#ffe066"/><circle cx="13.7" cy="13.3" r="1" fill="#ffe066"/><path d="M10.2 16.2q1.8 1 3.6 0" fill="none" stroke="#2d3a14" stroke-width="0.9"/><path d="M10.9 16.5l.4.9.4-.9M12.4 16.5l.4.9.4-.9" fill="#f4f0dc"/></svg>',
-    k_spider: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#211a30"/><g stroke="#d4cbe8" stroke-width="0.7" fill="none" opacity="0.85"><path d="M12 15.5L5 9M12 15.5L19 9M12 15.5L4.6 15.5M12 15.5L19.4 15.5M12 15.5L6 22M12 15.5L18 22M12 15.5V7"/><path d="M9.6 13.3L12 11.6l2.4 1.7.9 2.2-.9 2.4L12 19.4l-2.4-1.5-.9-2.4z"/><path d="M7.4 11.2L12 9l4.6 2.2 1.8 4.3-1.8 4.5L12 21.4 7.4 20l-1.8-4.5z"/></g><g stroke="#e9e3f6" stroke-width="0.8" stroke-linecap="round"><path d="M10.4 14.6l-2.2-1.6M10.4 15.4l-2.6-.2M10.6 16.2l-2.2 1.4M13.6 14.6l2.2-1.6M13.6 15.4l2.6-.2M13.4 16.2l2.2 1.4"/></g><ellipse cx="12" cy="15.6" rx="1.9" ry="2.3" fill="#120d1a" stroke="#e9e3f6" stroke-width="0.6"/><circle cx="12" cy="13.2" r="1.1" fill="#120d1a" stroke="#e9e3f6" stroke-width="0.5"/><circle cx="11.6" cy="13" r="0.3" fill="#ff5a6a"/><circle cx="12.4" cy="13" r="0.3" fill="#ff5a6a"/></svg>',
-    k_ogre: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#33201a"/><path d="M6.5 20q2.5-1.4 4.2.2 1.4 1.5-.8 2.3H6.2q-1.3-1.1.3-2.5z" fill="#8e1f1a"/><g stroke="#120a06" stroke-width="1.1" stroke-linecap="round"><path d="M14.5 8.8l2.6 5.2M16.6 8.4l2.4 4.8M12.4 9.4l2.6 5.2"/></g><path d="M7.6 18.4L16 12.6" stroke="#ece2c8" stroke-width="2.3" stroke-linecap="round"/><circle cx="6.9" cy="17.6" r="1.25" fill="#ece2c8"/><circle cx="7.9" cy="19.3" r="1.25" fill="#ece2c8"/><circle cx="15.8" cy="11.6" r="1.25" fill="#ece2c8"/><circle cx="16.9" cy="13.3" r="1.25" fill="#ece2c8"/></svg>',
-    k_haunt: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#16253a"/><circle cx="12" cy="15" r="6.2" fill="none" stroke="#a6e8ff" stroke-width="0.9"/><path d="M12 9.2l3.4 10.5-8.9-6.5h11l-8.9 6.5z" fill="none" stroke="#a6e8ff" stroke-width="0.8" stroke-linejoin="round"/><path d="M9 13.5q0-4 3-4t3 4v5l-1-1-1 1-1-1-1 1-1-1-1 1z" fill="#e8f8ff" opacity="0.92"/><circle cx="11" cy="13" r="0.7" fill="#16253a"/><circle cx="13" cy="13" r="0.7" fill="#16253a"/></svg>',
-    k_bats: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#1d1530"/><circle cx="14.2" cy="12" r="4.6" fill="#bba2e6"/><circle cx="16" cy="11" r="4" fill="#1d1530"/><path d="M12 16.6q-1.6-2.6-6.6-2.4 1.6 1 1.2 2.8 1.6-.8 2.6.6.8-1.2 2.8-1zM12 16.6q1.6-2.6 6.6-2.4-1.6 1-1.2 2.8-1.6-.8-2.6.6-.8-1.2-2.8-1z" fill="#0c0812" stroke="#bba2e6" stroke-width="0.5" stroke-linejoin="round"/><ellipse cx="12" cy="17" rx="1.1" ry="1.4" fill="#0c0812"/><circle cx="11.6" cy="16.7" r="0.28" fill="#ff5a6a"/><circle cx="12.4" cy="16.7" r="0.28" fill="#ff5a6a"/><g fill="#d8d2c0"><circle cx="7" cy="21.3" r="0.5"/><circle cx="9.5" cy="21.8" r="0.4"/><circle cx="15.5" cy="21.5" r="0.5"/><circle cx="17.6" cy="21.9" r="0.4"/></g></svg>',
-    k_ossuary: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#2a2520"/><path d="M6.3 22v-3.4h1.6V22zM16.1 22v-3.4h1.6V22z" fill="#f2e8cc"/><path d="M7.1 18.3q-.6-.8 0-1.6.6.8 0 1.6zM16.9 18.3q-.6-.8 0-1.6.6.8 0 1.6z" fill="#ffc35a"/><circle cx="12" cy="13.6" r="4" fill="#efe6cc"/><rect x="9.8" y="16.3" width="4.4" height="2.6" rx="0.6" fill="#efe6cc"/><circle cx="10.4" cy="13.5" r="1.15" fill="#1a1424"/><circle cx="13.6" cy="13.5" r="1.15" fill="#1a1424"/><path d="M11.6 15.6h.8l-.4.9z" fill="#1a1424"/><path d="M10.9 17.2v1.5M12 17.2v1.5M13.1 17.2v1.5" stroke="#8a826e" stroke-width="0.5"/></svg>',
-    k_armory: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#262c35"/><path d="M7 8.6l10 11M17 8.6l-10 11" stroke="#d4dbe4" stroke-width="1.5" stroke-linecap="round"/><path d="M5.6 18.4l2.4 2.4M18.4 18.4l-2.4 2.4" stroke="#8a6a32" stroke-width="2" stroke-linecap="round"/><path d="M12 10.6q3 .9 4.2.4v4.2q0 3.8-4.2 5.6-4.2-1.8-4.2-5.6V11q1.2.5 4.2-.4z" fill="#7a2a24" stroke="#c9a24e" stroke-width="0.9"/><path d="M12 12v6.6M9.3 14.6h5.4" stroke="#c9a24e" stroke-width="0.8"/></svg>',
-    k_forge: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#311a0e"/><path d="M5.6 15.6h12.2q2.2 0 2.4 1.4h-4.6l-1 1.6v2.4h1.4v1H8v-1h1.4v-2.4l-1-1.6H5.6z" fill="#3c3f47" stroke="#8d939e" stroke-width="0.5"/><path d="M10.2 13.6L15.6 8.2" stroke="#8a6a32" stroke-width="1.4" stroke-linecap="round"/><rect x="13.6" y="6.6" width="4.6" height="2.6" rx="0.5" transform="rotate(45 15.9 7.9)" fill="#6b6f78"/><g fill="#ffb05c"><circle cx="8.6" cy="12.6" r="0.6"/><circle cx="7" cy="11" r="0.45"/><circle cx="9.9" cy="10.6" r="0.4"/><circle cx="6.4" cy="13.6" r="0.35"/></g><path d="M7.4 15.6h7.6" stroke="#ff8a3c" stroke-width="0.7"/></svg>',
-    k_prison: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#24221e"/><rect x="7" y="8.6" width="10" height="7" fill="#0d0f12" stroke="#55585f" stroke-width="0.8"/><rect x="7.6" y="9.2" width="8.8" height="5.8" fill="#9fb2cc" opacity="0.3"/><path d="M9.5 8.6v7M12 8.6v7M14.5 8.6v7" stroke="#6b6e76" stroke-width="1"/><g fill="none" stroke="#9a9ca4" stroke-width="0.7"><ellipse cx="7.4" cy="17.4" rx="0.6" ry="0.9"/><ellipse cx="8.4" cy="18.6" rx="0.9" ry="0.55"/><ellipse cx="9.5" cy="19.7" rx="0.6" ry="0.9"/><circle cx="11.2" cy="20.4" r="1.2" stroke-width="1"/></g><path d="M14 18v3M15.1 18v3M16.2 18v3M17.3 18v3M13.6 20.6l4.2-2.2" stroke="#d8d0bc" stroke-width="0.6"/></svg>',
-    k_junk: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#2c2216"/><path d="M5.6 13.4h12.8M5.6 18.4h12.8" stroke="#6a4a2a" stroke-width="1.1"/><rect x="6.4" y="9.6" width="1.5" height="3.6" fill="#8a2f2a"/><rect x="8" y="10.2" width="1.4" height="3" fill="#3d5f8c"/><rect x="9.5" y="9.4" width="1.6" height="3.8" fill="#5a7a3a"/><path d="M13 13.2v-2.2q0-.8.8-.8h1.4q.8 0 .8.8v2.2z" fill="#7aa6a0" opacity="0.9"/><rect x="13.6" y="9.4" width="1.8" height="0.9" fill="#a0784a"/><circle cx="17.4" cy="12.4" r="0.8" fill="#c08a4a"/><rect x="6.6" y="15.2" width="4" height="3" fill="#8a6a3a" stroke="#4a3418" stroke-width="0.4"/><path d="M12.6 18.2v-1.6l1-1.4h.8l1 1.4v1.6z" fill="#4a6a5a"/><g fill="#f2c450"><circle cx="16.6" cy="17.6" r="0.75"/><circle cx="17.6" cy="16.9" r="0.6"/></g><path d="M6.4 21.4l4-1M13 21.6l4.4-.8" stroke="#a0784a" stroke-width="1" stroke-linecap="round"/></svg>',
-    k_gallery: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#3a1520"/><path d="M5 22.5h14v-2.2H5z" fill="#801020"/><path d="M5.6 21.4h12.8" stroke="#e8c05c" stroke-width="0.5" stroke-dasharray="1 1"/><rect x="7" y="8" width="10" height="11" fill="#c9a24e"/><rect x="8" y="9" width="8" height="9" fill="#1c1416"/><ellipse cx="12" cy="12.6" rx="1.9" ry="2.4" fill="#4a3a34"/><path d="M8.6 18v-1.8q3.4-2.4 6.8 0V18z" fill="#4a3a34"/><rect x="10.9" y="12.1" width="0.9" height="0.6" fill="#ffe9a8"/><rect x="12.3" y="12.1" width="0.9" height="0.6" fill="#ffe9a8"/></svg>',
-    k_nursery: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="#4a4c55"/><path d="M2 22.5V11a10 9 0 0 1 20 0v11.5z" fill="none" stroke="#2a2b31" stroke-width="0.8"/><path d="M4.4 22.5V11.4a7.6 7 0 0 1 15.2 0v11.1z" fill="#33222c"/><rect x="6" y="15.6" width="4.4" height="4.4" fill="#e58aa8"/><path d="M8.2 16.8l-1 2.4M8.2 16.8l1 2.4M7.6 18.4h1.2" stroke="#fff" stroke-width="0.6"/><rect x="10.8" y="17.2" width="3.2" height="3.2" fill="#7fc6a4"/><rect x="8.3" y="12.6" width="3.2" height="3.2" fill="#f0c96a"/><circle cx="16.4" cy="20.6" r="0.8" fill="#8ea6e8"/><circle cx="17.8" cy="20.2" r="0.7" fill="#e58aa8"/><path d="M15.6 13.8v-5l3-1v5" fill="none" stroke="#f2bcd4" stroke-width="0.9"/><ellipse cx="14.9" cy="13.9" rx="1.1" ry="0.8" fill="#f2bcd4"/><ellipse cx="17.9" cy="12.9" rx="1.1" ry="0.8" fill="#f2bcd4"/></svg>',
-    eyes: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="4" height="18" fill="#6b6178"/><rect x="7" y="7.5" width="15" height="9" rx="4.5" fill="#120e18"/><circle cx="11" cy="12" r="2.1" fill="#ffe066"/><circle cx="18" cy="12" r="2.1" fill="#ffe066"/></svg>',
-    bones: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21L20 13M4 13l16 8" stroke="#e8e0d0" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="8" r="5.5" fill="#e8e0d0"/><circle cx="9.8" cy="7.6" r="1.5" fill="#1a1424"/><circle cx="14.2" cy="7.6" r="1.5" fill="#1a1424"/><rect x="10.3" y="11.5" width="3.4" height="2.2" fill="#e8e0d0"/></svg>',
-    mirror: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="4" height="18" fill="#6b6178"/><ellipse cx="14.5" cy="12" rx="7" ry="9.5" fill="#8a7a5a"/><ellipse cx="14.5" cy="12" rx="5" ry="7.4" fill="#9fb4c8"/><path d="M11.5 8.5l2.2-2.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>',
-    creak: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="13" height="18" fill="#6a4a2a" stroke="#3a2814"/><rect x="4" y="6" width="3" height="2.4" fill="#b9bccb"/><rect x="4" y="15.5" width="3" height="2.4" fill="#b9bccb"/><circle cx="14" cy="12" r="1.2" fill="#d9b46a"/><path d="M19.5 8q2.2 2 0 4M19.5 13.5q2.2 2 0 4" fill="none" stroke="#c3b2ff" stroke-width="1.4" stroke-linecap="round"/></svg>',
-    coffin: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6l4 6-2 14H7L5 8z" fill="#5a3f2a" stroke="#2a1a10"/><path d="M12 6.5v10M9 9.5h6" stroke="#c9b48a" stroke-width="1.7"/></svg>',
-    musicbox: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="14" height="9" fill="#7a3f5a"/><rect x="3" y="10" width="14" height="2.5" fill="#d9b46a"/><path d="M17 16.5h3.5v-3.5" fill="none" stroke="#d9b46a" stroke-width="1.6"/><circle cx="8" cy="7" r="1.7" fill="#e6d2ff"/><path d="M9.6 7V2.2h3.2" fill="none" stroke="#e6d2ff" stroke-width="1.3"/><circle cx="15" cy="6" r="1.4" fill="#e6d2ff" opacity="0.7"/><path d="M16.3 6V2.5" stroke="#e6d2ff" stroke-width="1.2" opacity="0.7"/></svg>',
-    shade: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.5" r="10.5" fill="rgba(60,40,90,0.45)"/><path d="M12 3q6.5 2 6 9.5l1 8.5H5l1-8.5q-0.5-7.5 6-9.5z" fill="#0f0a16"/><circle cx="10" cy="10" r="1.1" fill="#b9a4ff"/><circle cx="14" cy="10" r="1.1" fill="#b9a4ff"/></svg>',
-    bats: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.5L8.5 8 6 9.5 2 6.5l1.5 4.5 3 1 2-1 3.5 3 3.5-3 2 1 3-1 1.5-4.5-4 3L15.5 8z" fill="#3b2f45" stroke="#8a7a9a" stroke-width="0.7" stroke-linejoin="round"/><path d="M15 17.5l-2-1.3-1.3 0.8-2-1.6 0.8 2.4 1.6 0.5 1-0.5 1.9 1.6 1.9-1.6 1 0.5 1.6-0.5 0.8-2.4-2 1.6-1.3-0.8z" fill="#3b2f45" stroke="#8a7a9a" stroke-width="0.6" stroke-linejoin="round" transform="translate(-1 0)"/><circle cx="11.3" cy="10.8" r="0.5" fill="#ff6b6b"/><circle cx="12.7" cy="10.8" r="0.5" fill="#ff6b6b"/></svg>',
-    alarmplate: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#695361" stroke="#e5bc7b" d="M1 14 12 9 23 14 12 21Z"/><path fill="#ffdb8d" d="M6 14q2-2 2-5a4 4 0 0 1 8 0q0 3 2 5Z"/><circle fill="#ff9e59" cx="12" cy="16" r="1.5"/></svg>',
-    returngate: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#b9c9dd" d="M4 5h3v13l-1.5 3L4 18zm6 0h4v14l-2 4-2-4zm7 0h3v13l-1.5 3-1.5-3z"/><path fill="#c3925e" d="M2 3h20v4H2zm1 10h18v2H3z"/><path fill="#ee5273" d="M12 1l5 5-5 6-5-6Z"/></svg>',
-    bellkeeper: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#96b673" d="M1 9l8 3 6-1 6-2-5 7-10 1z"/><path fill="#93455c" stroke="#efc68a" d="M7 2l9 5 2 5-6-2-7 3z"/><path fill="#f3c578" d="M11 20l2-4a4 4 0 0 1 8 0l2 4z"/><circle fill="#ffebba" cx="17" cy="21" r="1.4"/></svg>',
-    tracker: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e1c59a" d="M4 9l6-6 7 3 2 5 5 2-2 4-9 1-3 5-7-8z"/><path fill="#553743" d="M9 5 4 6 1 16l4 4 4-4zM19 11l5 1-2 3-3-1z"/><circle fill="#14192c" cx="14" cy="9" r="2"/><circle fill="#8effe9" cx="14" cy="9" r="1"/></svg>',
-    spikes: '<svg class="ic" viewBox="0 0 24 24" fill="#c9d1e3" aria-hidden="true"><path d="M3 20h18v2H3z"/><path d="M5 20l2.5-8 2.5 8zM9.5 20L12 7l2.5 13zM14 20l2.5-8 2.5 8z"/></svg>',
-    web: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#dce4ff" stroke-width="1.4" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/><path d="M12 7.5l3.2 1.3 1.3 3.2-1.3 3.2-3.2 1.3-3.2-1.3-1.3-3.2 1.3-3.2z"/></svg>',
-    arrows: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="4" height="18" fill="#6b6178"/><path d="M6 12h13M15 8l4 4-4 4" fill="none" stroke="#d9dbe6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    fire: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="4" height="18" fill="#6b6178"/><path d="M14 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 2 3 1-2 1-4 1-7z" fill="#ff9a3c"/></svg>',
-    gate: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#b9bccb" stroke-width="2" aria-hidden="true"><path d="M6 4v16M10 4v16M14 4v16M18 4v16M4 9h16M4 15h16"/></svg>',
-    powder: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="14" r="7" fill="#2b2b33" stroke="#77727f"/><path d="M15 8l3-3" stroke="#b08a5a" stroke-width="2"/><circle cx="19" cy="4" r="1.8" fill="#ff9a3c"/></svg>',
-    mimic: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="1" fill="#7a5a34"/><path d="M3 9h18l-2 3-2-3-2 3-2-3-2 3-2-3-2 3-2-3z" fill="#f1e7d3"/><circle cx="8" cy="5.5" r="1.6" fill="#ffe066"/><circle cx="16" cy="5.5" r="1.6" fill="#ffe066"/></svg>',
-    goblin: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l5 2-1 3zM22 9l-5 2 1 3z" fill="#5fa84a"/><circle cx="12" cy="13" r="7" fill="#5fa84a"/><circle cx="9.5" cy="12" r="1.3" fill="#ffe066"/><circle cx="14.5" cy="12" r="1.3" fill="#ffe066"/></svg>',
-    archer: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l3 2M16 6l-3 2" stroke="#7fae4a" stroke-width="2"/><circle cx="10" cy="7.5" r="4" fill="#7fae4a"/><path d="M6.2 6.5a4 4 0 0 1 7.6 0z" fill="#5a4630"/><rect x="8" y="7" width="1.6" height="1.6" fill="#e8d24a"/><rect x="10.6" y="7" width="1.6" height="1.6" fill="#e8d24a"/><path d="M10 12v8M6 15h8" stroke="#5a7a3a" stroke-width="1.6"/><path d="M16 5a9 9 0 0 1 0 14" fill="none" stroke="#a0703a" stroke-width="1.8"/></svg>',
-    ogre: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#7d8a5a"/><circle cx="9" cy="11" r="1.3" fill="#ff6b6b"/><circle cx="15" cy="11" r="1.3" fill="#ff6b6b"/><path d="M8 16l1.5 3 1-3zM16 16l-1.5 3-1-3z" fill="#f1e7d3"/></svg>',
-    shaman: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7l1.5-5 1.5 5zM9.5 6l1.5-5 1.5 5zM13 7l1.5-5 1.5 5z" fill="#d94a4a"/><circle cx="11" cy="14" r="6" fill="#5fa84a"/><circle cx="9" cy="13" r="1.1" fill="#ffe066"/><circle cx="13" cy="13" r="1.1" fill="#ffe066"/><path d="M20 7v15" stroke="#8a5a2b" stroke-width="1.6"/><circle cx="20" cy="5.5" r="2.2" fill="#8be38f"/></svg>',
-    trapdoor: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" fill="#3a2c22" stroke="#1e1610"/><path d="M12 4v16" stroke="#1e1610" stroke-width="1.5"/><rect x="5" y="11" width="2" height="2.5" fill="#8a8496"/><rect x="17" y="11" width="2" height="2.5" fill="#8a8496"/></svg>',
-    cage: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#b9bccb" stroke-width="1.8" aria-hidden="true"><path d="M4 4h16M5 4v17M9.5 4v17M14.5 4v17M19 4v17M4 21h16"/></svg>',
-    portrait: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="18" height="20" fill="#6a4a22"/><rect x="5.5" y="4.5" width="13" height="15" fill="#1e1a28"/><circle cx="9.5" cy="10" r="1.4" fill="#ffe066"/><circle cx="14.5" cy="10" r="1.4" fill="#ffe066"/><path d="M9 15q3 2 6 0" stroke="#7a6a9a" fill="none"/></svg>',
-    spider: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13L3 8M12 13L2 13M12 13l-8 6M12 13l9-5M12 13h10M12 13l8 6" stroke="#5a4a66" stroke-width="1.6"/><circle cx="12" cy="13" r="5" fill="#3b2f45"/><circle cx="10.5" cy="12" r="1" fill="#ff6b6b"/><circle cx="13.5" cy="12" r="1" fill="#ff6b6b"/></svg>',
-    ghost: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10l-2.3-2-2.3 2-2.4-2-2.3 2-2.4-2z" fill="#e1e8ff" opacity="0.85"/><circle cx="9.5" cy="11" r="1.5" fill="#1a1424"/><circle cx="14.5" cy="11" r="1.5" fill="#1a1424"/></svg>',
-    dig: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2" fill="#141519"/><rect x="6" y="6" width="12" height="12" fill="#43464c" stroke="#7c828b" stroke-dasharray="2 1.5"/><path d="M12 8.5v7M8.5 12h7" stroke="#f2b94b" stroke-width="2.2" stroke-linecap="round"/></svg>',
-    tunnel: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="6" width="7" height="12" fill="#43464c"/><rect x="15.5" y="6" width="7" height="12" fill="#43464c"/><path d="M8.5 12h7" stroke="#7c828b" stroke-width="3"/><path d="M6 12h12M8 9.5L5.5 12 8 14.5M16 9.5l2.5 2.5-2.5 2.5" stroke="#f2b94b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    expand: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="13" fill="#43464c" stroke="#7c828b"/><path d="M16 7h5v13h-5" fill="none" stroke="#f2b94b" stroke-width="1.6" stroke-dasharray="2 1.5"/><path d="M18.5 2.5v6M15.5 5.5h6" stroke="#f2b94b" stroke-width="2" stroke-linecap="round"/></svg>',
-    crate: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" fill="#7a5a34" stroke="#4a3420" stroke-width="1.6"/><path d="M3.5 5l17 15M20.5 5l-17 15" stroke="#4a3420" stroke-width="1.6"/></svg>',
-    demolish: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" fill="#43464c"/><path d="M6 20l3-6 3 3 3-5 3 8z" fill="#55505e"/><path d="M8 8l8 8M16 8l-8 8" stroke="#ff6b6b" stroke-width="2.2" stroke-linecap="round"/></svg>',
-    loot: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="17" rx="8" ry="3.5" fill="#b07a24"/><circle cx="8.5" cy="14" r="3" fill="#f2b94b"/><circle cx="15" cy="13.5" r="3" fill="#f2b94b"/><circle cx="12" cy="10" r="3" fill="#ffd27a"/></svg>',
-    loot2: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(110,180,255,0.22)"/><rect x="4" y="10" width="16" height="10" fill="#6a4a26" stroke="#3a2814"/><path d="M4 10q8-7 16 0z" fill="#7f5a2e" stroke="#3a2814"/><rect x="10.5" y="10" width="3" height="4" fill="#9fd0ff"/></svg>',
-    rune: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21l1-16 7-2 2 18z" fill="#5b5868"/><path d="M11.5 7v10M11.5 10l3-2.5M11.5 13l3-2.5" stroke="#8cc8ff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
-    altar: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="12" width="16" height="8" fill="#4a1f2a"/><rect x="3" y="10" width="18" height="2.5" fill="#7a2f3f"/><rect x="6" y="5" width="2" height="5" fill="#e8dcc0"/><rect x="16" y="5" width="2" height="5" fill="#e8dcc0"/><circle cx="7" cy="4" r="1.3" fill="#ffaa3c"/><circle cx="17" cy="4" r="1.3" fill="#ffaa3c"/></svg>',
-    decoy: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18v2H3z" fill="#c9d1e3"/><path d="M5 20l2.5-8 2.5 8zM9.5 20L12 7l2.5 13zM14 20l2.5-8 2.5 8z" fill="#c9d1e3"/><rect x="2" y="2" width="20" height="20" rx="3" fill="none" stroke="#ffa05a" stroke-width="1.5" stroke-dasharray="3 2"/></svg>',
-    acid: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" fill="#4a3a2a"/><rect x="5" y="10" width="14" height="3" fill="#7fe05a"/><circle cx="9" cy="7" r="1.6" fill="#aaff78"/><circle cx="14" cy="5" r="1.2" fill="#aaff78"/><circle cx="12" cy="8" r="1" fill="#aaff78"/></svg>',
-    veil: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="2" fill="#3b2a55"/><path d="M4 5q3 8 1 16h4q2-8-1-16zM10 5q3 8 1 16h4q2-8-1-16zM16 5q3 8 1 16h3V5z" fill="#5b3f8a"/></svg>',
-    howl: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21Q4 9 11 3q7 2 7 18z" fill="#6e6a78"/><ellipse cx="11" cy="10" rx="1.8" ry="2.6" fill="#16131b"/><circle cx="13.6" cy="15" r="1.3" fill="#16131b"/><path d="M20 8q2 4 0 8M2.6 8q-1.6 4 0 8" fill="none" stroke="#73d6c6" stroke-width="1.4" stroke-linecap="round"/></svg>',
-    shackles: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="10.5" y="3" width="3" height="18" fill="#3a3440"/><rect x="9.5" y="2.5" width="5" height="2" fill="#5a5262"/><g fill="none" stroke="#9a96a6" stroke-width="1.4"><ellipse cx="8" cy="9" rx="1.4" ry="0.9"/><ellipse cx="6.2" cy="11.4" rx="1.4" ry="0.9"/><ellipse cx="16" cy="9" rx="1.4" ry="0.9"/><ellipse cx="17.8" cy="11.4" rx="1.4" ry="0.9"/><circle cx="4.8" cy="15.6" r="2"/><circle cx="19.2" cy="15.6" r="2"/></g></svg>',
-    fortify: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" fill="#6b6178"/><path d="M3 10h18M3 15h18M12 5v5M7.5 10v5M16.5 10v5M12 15v5" stroke="#2a2433" stroke-width="1.4"/></svg>',
-    upgrade: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 7h-4v8H9v-8H5z" fill="#ffb35c"/><rect x="6" y="19" width="12" height="2" fill="#f2b94b"/></svg>',
-    move: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#c3b2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
-    loot3: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="rgba(255,140,60,0.3)"/><path d="M6 4h12q0 8-6 9-6-1-6-9z" fill="#ffb35c"/><rect x="11" y="13" width="2" height="4" fill="#ffb35c"/><rect x="8" y="17" width="8" height="2.5" rx="1" fill="#ffb35c"/><circle cx="12" cy="7.5" r="1.6" fill="#ff5a6a"/></svg>',
-    lpotion: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="3" width="4" height="5" fill="#d9dbe6"/><rect x="9" y="2" width="6" height="2" fill="#8a5a2b"/><circle cx="12" cy="14" r="7" fill="rgba(220,230,255,0.85)"/><path d="M5.2 14a6.8 6.8 0 0 0 13.6 0z" fill="#5fd36a"/></svg>',
-    lcursed: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" fill="#6a4a26" stroke="#3a2814"/><path d="M4 10q8-7 16 0z" fill="#7f5a2e" stroke="#3a2814"/><circle cx="12" cy="14.5" r="3" fill="#b48cff"/><rect x="1.5" y="1.5" width="21" height="21" rx="3" fill="none" stroke="#b48cff" stroke-width="1.4" stroke-dasharray="3 2"/></svg>',
-    r_fog: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#233056"/><path d="M4 9q4-3 8 0t8 0M4 14q4-3 8 0t8 0M4 19q4-3 8 0t8 0" fill="none" stroke="#c9d3e8" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    r_swamp: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#2e3d1e"/><path d="M3 15q3-2 6 0t6 0 6 0" fill="none" stroke="#8fbf6a" stroke-width="1.8"/><circle cx="8" cy="9" r="1.8" fill="#a6d07a"/><circle cx="15" cy="7" r="1.2" fill="#a6d07a"/><circle cx="17" cy="11" r="0.9" fill="#a6d07a"/></svg>',
-    r_grotto: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#26304f"/><path d="M9 12a3 3 0 0 1 6 0M6.5 12a5.5 5.5 0 0 1 11 0M4 12a8 8 0 0 1 16 0" fill="none" stroke="#9fb6ff" stroke-width="1.6"/><circle cx="12" cy="12" r="1.4" fill="#dce4ff"/></svg>',
-    r_crypt: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#2a1d3a"/><path d="M8 20v-9a4 4 0 0 1 8 0v9z" fill="#55505e"/><path d="M12 12v5M10 14h4" stroke="#e1d6f2" stroke-width="1.6"/></svg>',
-    r_haven: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#3a3220"/><circle cx="12" cy="11" r="6.5" fill="rgba(255,230,160,0.25)"/><path d="M12 6v10M8 10h8" stroke="#f3e2b0" stroke-width="2.2" stroke-linecap="round"/><path d="M7 19h10" stroke="#8a7a52" stroke-width="1.6"/></svg>',
-    r_gears: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#33281a"/><circle cx="9.5" cy="10.5" r="4.2" fill="none" stroke="#d6a86a" stroke-width="2.4" stroke-dasharray="2 1.3"/><circle cx="9.5" cy="10.5" r="1.4" fill="#d6a86a"/><circle cx="16" cy="16" r="2.8" fill="none" stroke="#b8894f" stroke-width="2" stroke-dasharray="1.6 1.1"/></svg>',
-    r_hush: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#1d2129"/><circle cx="12" cy="12" r="6" fill="none" stroke="#9aa6bb" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M8 16l8-8" stroke="#9aa6bb" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    r_ice: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#1f3442"/><path d="M12 6v12M6.8 9l10.4 6M6.8 15l10.4-6" stroke="#bfe6ff" stroke-width="1.8" stroke-linecap="round"/><path d="M4 19l5-2" stroke="#e8f7ff" stroke-width="1.2" stroke-linecap="round"/></svg>',
-    r_vault: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2" fill="#3a2e16"/><path d="M12 5l3 5-3 5-3-5z" fill="#ffd27a"/><circle cx="7" cy="17" r="2" fill="#f2b94b"/><circle cx="12" cy="18" r="2" fill="#f2b94b"/><circle cx="17" cy="17" r="2" fill="#f2b94b"/></svg>',
-  };
   // 1.27: the words in the static HTML (p0b_body.html) in the current language. Some are never rewritten by the code (the
   // equation's Groza, Żyła and Esencja, the aria-labels, the crystal title); the rest only show until the first HUD update.
   try {
@@ -87,6 +16,19 @@
     ];
     STATIC_TXT.forEach(([sel, attr, pl, en]) => { const e = document.querySelector(sel); if (!e) return; if (attr === 'textContent') e.textContent = L(pl, en); else e.setAttribute(attr, L(pl, en)); });
   } catch (e) {}
+
+  // The carrier on the battlefield and the counter use one atlas. Paint
+  // the integer paths once rather than decoding an SVG on every handoff.
+  function ydPixelCanvas(name){
+    return ART.keep('ui:'+name,()=>{
+      const {c,g}=ART.pic(16,16);
+      for(const path of ydPixelAtlas.sprite(name).children){
+        g.fillStyle=path.getAttribute('fill');
+        g.fill(new Path2D(path.getAttribute('d')));
+      }
+      return c;
+    });
+  }
 
   // Hand-drawn 64px cutouts. The cabinet and the tray use the same silhouettes.
   // Leave the two upper corners of a horizontal tray tile clear for cost and key.
@@ -523,14 +465,23 @@
             path([8+i*2,y,23,y-3,36,y,54-i*3,y-3],type==='r_fog'?edge:mint,type==='r_fog'?5:3);
           }
           break;
-        case 'r_grotto': case 'r_ice':
+        case 'r_grotto':
           for(const [x,a,k] of [[14,-.27,.64],[44,.42,.65],[30,.18,1]]){
             g.save();g.translate(x,54);g.scale(k,k);g.rotate(a);
-            poly([0,0,-12,-30,-7,-47,7,-36,10,-3],type==='r_grotto'?lilac:blue);
+            poly([0,0,-12,-30,-7,-47,7,-36,10,-3],lilac);
             poly([0,0,-12,-30,-7,-47,-3,-33],edge);
-            poly([0,0,-3,-33,7,-36,10,-3],type==='r_grotto'?'#66547d':'#5889ab');g.restore();
+            poly([0,0,-3,-33,7,-36,10,-3],'#66547d');g.restore();
           }
           spark(44,14,5,cream);break;
+        case 'r_ice':
+          // A six-point frost rune, distinct from the grotto's purple shards.
+          for(let i=0;i<6;i++) {
+            g.save();g.translate(32,32);g.rotate(i*Math.PI/3);
+            rect(-2,-24,5,23,blue).rect(-2,-24,2,23,edge);
+            for(const d of [-1,1])line(0,-12,d*7,-19,edge,4);
+            g.restore();
+          }
+          gem(32,32,8,steel);break;
         case 'r_hush':
           for(const r of [12,22])P.arc(20,33,r,-1,1,steel,4);
           line(13,52,49,11,ink,9);line(13,52,49,11,cream,4);
@@ -583,5 +534,84 @@
     }
     g.restore();
     return true;
+  }
+
+  // Integer details are inked at the target size. In particular the
+  // needle tips and arrow fletching disappear in a smaller prop render.
+  function ydTrayAccents({g,rect,px},type) {
+    const dark='#09090b', slate='#33475a', iron='#6f9aa8', steel='#a9d4da', frost='#e6e1d6',
+      bronze='#7a5432', gold='#c4a052', amber='#ffb35c', ivory='#fff1c8', blood='#8c1a24', ruby='#cc3640';
+    const clear=()=>g.clearRect(0,0,64,32);
+    function star(x,y){
+      rect(x-1,y,3,1,gold).rect(x,y-2,1,5,amber).px(x,y,ivory);
+    }
+    const stud=(x,y)=>rect(x,y,2,2,bronze).px(x,y,ivory).px(x+1,y,gold);
+    switch(type){
+      case 'spikes':{
+        clear();
+        // Uneven serrations, cold along the light side, red on the tallest tip.
+        rect(19,20,26,8,dark).rect(20,21,24,6,slate).rect(20,22,24,1,iron);
+        for(const x of [21,31,41])stud(x,24);
+        for(const [x,y,h] of [[23,18,11],[32,17,15],[41,19,12],[27,22,13],[37,22,11]]){
+          for(let i=0;i<h;i++){
+            const v=Math.floor(i*3.4/h);
+            rect(x-v-1,y-h+i,3+v*2,2,dark);
+          }
+          for(let i=0;i<h;i++){
+            const v=Math.floor(i*3.4/h),u=y-h+i;
+            rect(x-v,u,v*2+1,1,slate).rect(x-v,u,v+1,1,steel);
+            px(x-v,u,i<h*.8?frost:iron);
+            if(i%4===0)px(x,u,iron);
+          }
+          px(x,y-h,ivory).rect(x-2,y,5,1,iron).px(x-2,y,frost);
+        }
+        px(32,3,ruby).rect(32,4,1,2,blood).px(33,6,blood).px(31,5,ruby);break;
+      }
+      case 'arrows':{
+        clear();
+        for(const [x,y,n] of [[17,3,9],[29,3,7],[20,12,10]]){
+          for(let j=0;j<n;j++){
+            rect(x+j,y+j,2,3,bronze).px(x+j+1,y+j,gold);
+            if(j<5)px(x+j+2,y+j,j===3?ivory:ruby).px(x+j,y+j+2,j===3?ivory:blood);
+          }
+          // Barbed tips. Leave a dark notch where socket meets shaft.
+          const a=x+n,b=y+n;
+          for(let i=0;i<8;i++){
+            const start=Math.floor(i*.57)-2;
+            rect(a+i,b+start,1,i-start,iron).px(a+i,b+start,steel);
+            rect(a+start,b+i,i-start,1,slate).px(a+start,b+i,iron);
+            px(a+i,b+i,frost);
+          }
+          for(let j=-1;j<3;j++){
+            px(a-2,b+j,dark).px(a+j,b-2,dark);
+          }
+          px(a+8,b+8,ivory);
+        }
+        break;
+      }
+      case 'fire':
+        for(const [x,y] of [[30,24],[26,22],[36,23]])rect(x,y-3,2,4,amber).rect(x,y-1,1,2,ivory);
+        px(21,8,amber).px(20,7,ruby).px(39,7,ivory).px(40,5,amber).px(32,3,ruby);break;
+      case 'web':
+        px(32,15,ivory).px(31,16,steel).px(33,16,iron);
+        for(const [x,y] of [[20,7],[42,8],[26,26]])px(x,y,ivory);
+        break;
+      case 'loot':case 'loot3':case 'bait':star(39,6);break;
+      case 'lpotion':case 'acid':
+        rect(27,16,1,4,ivory).px(28,15,ivory).px(38,23,iron);break;
+      case 'alarmplate':
+        px(32,10,ivory).rect(30,12,1,3,ivory).rect(28,16,8,1,amber);break;
+      case 'returngate':
+        rect(30,8,2,2,ivory).px(31,7,frost).px(32,6,ruby).px(33,10,blood);break;
+      case 'powder':
+        star(38,5);px(40,7,amber).px(35,4,ivory);break;
+      case 'bolt':
+        star(43,13);px(27,9,ivory).px(25,11,steel);break;
+      case 'mimic':
+        px(26,12,ruby).px(28,11,ivory);break;
+      case 'flood':
+        for(const [x,y] of [[23,11],[33,7],[39,13]])px(x,y,frost).px(x-1,y-1,steel);
+        break;
+    }
   }
 

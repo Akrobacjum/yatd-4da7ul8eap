@@ -65,7 +65,7 @@
     };
     const ink='#0b0914', night='#171624', umber='#5b3131', bronze='#ac6537', gilt='#efb64f', leaf='#fff4ac';
     const steel='#53617a', silver='#adbdca', ivory='#fff3db', ruby='#dd2c43';
-    function paint(id,tall,rune) {
+    function paint(id,tall,rune,fused=false) {
       const entry=(rune?runes:plates)[id];
       if(!entry)return null;
       const [color,scene,focus,prop]=entry.split(' '), [dark,mid,hot,light]=pigments[color];
@@ -563,6 +563,119 @@
           }
         }
       }
+      // The fusion property is the same one used by fuseApply. Its motif
+      // sits behind the subject and returns in the foreground, so it remains
+      // recognisable after cropping a wide shop tile. Never roll gameplay RNG.
+      const fusion=fused?fuseGroup(UPG[id]):'';
+      const tones={
+        fear:['#7660ab','#d3c4ff'],greed:['#dd872a','#fff3ad'],ess:['#159b99','#adfff4'],
+        hero:['#be2945','#ffe6ab'],named:['#ac6125','#ffd58a'],power:['#c84428','#ffdd8e'],shop:['#369b81','#fff0ad']
+      };
+      function fusionScene(front){
+        const [tone,shine]=tones[fusion];
+        const high=tall?-43:-31,low=tall?41:29;
+        function sovereign(){
+          oval(ink,0,1,7,8);oval(bronze,0,1,6,7);oval(gilt,0,0,6,6);
+          oval(umber,0,0,4,4,1);poly(leaf,-2,-1,0,-4,2,-1,0,3);rect(ivory,-4,-4,3,1)
+        }
+        function spirit(){
+          for(let i=3;i>=0;i--){
+            const v=i*2;
+            poly(i===3?ink:i===2?tone:i===1?shine:ivory,-4-v,4,-3-v,-2,3-v,-7,4-v,-14,
+              9,-3,9+v,4,4,11,-4,9);
+          }
+          poly(ink,-7,1,-1,4,-2,7,-6,5);poly(ink,7,1,1,4,2,7,6,5)
+        }
+        if(!front){
+          // Backlight on the masonry, leaving the central silhouette intact.
+          glow(0,-5,67,tone+'ad');
+          if(fusion==='named'){
+            twin(()=>{
+              at(35,-13,.64,gear,-.28);
+              at(30,-3,.96,()=>weapon('sword'),.39);
+            });
+          }else if(fusion==='fear'){
+            twin(()=>{
+              poly(ink,3,-10,5,high-8,20,high-4,38,-24,52,-41,45,-8,31,9);
+              poly(tone,13,high,38,-20,51,-37,43,-9,36,1);
+              for(let i=0;i<4;i++)line(shine,1,45-i,-17+i*3,40-i,-13+i*3);
+            });
+            at(0,high+5,.67,skull);
+          }else if(fusion==='hero'){
+            twin(()=>{
+              poly(ink,21,-40,47,-50,43,-4,48,17,29,5,25,11);
+              poly('#88233b',24,-40,45,-47,40,-5,44,12,30,1,25,8);
+              line(gilt,1.8,27,-37,43,-43,39,-6,43,9);
+              facet(35,-26,5,tone,shine)
+            });
+            oval(ink,0,0,38,38,5);oval(shine,0,0,38,38,2);oval(tone,0,0,32,32,2);
+          }else if(fusion==='ess'){
+            twin(()=>{
+              line('#10212e',10,16,low,39,12,43,-19,25,high,0,high-6);
+              line(tone,6,16,low,39,12,43,-19,25,high,0,high-6);
+              line(shine,1.5,16,low,39,12,43,-19,25,high,0,high-6);
+              facet(29,high+3,7,tone,shine);
+            });
+          }else if(fusion==='shop'){
+            for(let i=-1;i<=1;i++)at(i*23,high+8,1,()=>{
+              rect(ink,-13,-18,26,38);rect(gilt,-11,-16,22,34);
+              rect('#163a3e',-9,-14,18,30);facet(0,-5,6,tone,shine);rect(leaf,-7,-13,4,1)
+            },i*.44);
+          }else if(fusion==='greed'){
+            at(0,high+10,.89,crown);
+            twin(()=>{for(let i=0;i<5;i++)at(33+(i%2)*6,low-i*5,.9,sovereign,i*.18)});
+          }else{
+            wheel(14,i=>{
+              const reach=43+(i%3)*8;
+              poly('#431d2b',-10,-24,2,-reach,7,-27);
+              poly(tone,-7,-26,2,-reach,3,-26);line(shine,1,1,-reach+4,-5,-26)
+            });
+          }
+          return;
+        }
+        twin(()=>{
+          if(fusion==='fear'){
+            at(33,low-10,.9,spirit,.23);
+            line(shine,1,22,low,14,low+4,2,low+1)
+          }else if(fusion==='hero'){
+            line(ink,5,48,-1,28,0,37,-4);line(shine,2,48,-1,28,0,37,-4);
+            at(32,low-5,.38,()=>weapon('sword'),-.66);
+          }else if(fusion==='named'){
+            poly(ink,15,low+7,35,low-17,43,low,29,low+6);
+            poly(gilt,18,low+5,35,low-14,41,low-2,28,low+3);
+            poly(leaf,18,low+5,35,low-14,30,low-4);
+            facet(34,low-4,4,ruby,ivory)
+          }else if(fusion==='ess'){
+            at(30,low-3,.93,spirit,-.32);
+            for(let i=0;i<3;i++)star(38-i*2,-i*7+6,3-i*.5,shine)
+          }else if(fusion==='greed'){
+            for(let i=0;i<3;i++)at(18+10*i,low+2-i*6,1.25-i*.13,sovereign,-.25+i*.3);
+            star(31,low-13,5)
+          }else if(fusion==='shop'){
+            line(ink,7,18,low+4,34,low-7,41,9,38,-12);
+            line(tone,4,18,low+4,34,low-7,41,9,38,-12);
+            line(shine,1,18,low+3,33,low-8,40,9,37,-12);
+            poly(gilt,31,-6,43,-12,35,-20);star(35,-18,4,shine)
+          }else{
+            line(ink,6,48,-21,32,3,41,2,14,low+4);
+            line(tone,4,48,-21,32,3,41,2,14,low+4);
+            line(shine,1.5,48,-21,32,3,41,2,14,low+4)
+          }
+          glow(35,12,17,tone+'99');star(39,-10,3,shine)
+        });
+        // Paired cut stones and a two-tone star distinguish the fusion
+        // from the permanent gold frame the player can buy in the album.
+        const cy=low+5;
+        twin(()=>{line(bronze,3,0,cy,17,cy+3,26,cy-2);line(leaf,1,0,cy-1,17,cy+2,26,cy-3);facet(15,cy+2,3,tone,shine)});
+        at(0,cy,1,()=>{
+          for(const [r,c] of [[12,ink],[10,shine],[8,tone]]){
+            const pts=[];
+            for(let i=0;i<10;i++){const a=i*pi/5-pi/2,k=i%2?r*.48:r;pts.push(Math.cos(a)*k,Math.sin(a)*k)}
+            poly(c,...pts)
+          }
+          star(0,-1,3.8,ivory);
+        });
+      }
       rect(ink,0,0,w,h);
       at(w/2,tall?68:h/2,tall?1:rune?.69:.96,()=>{
         glow(0,-10,95,mid);glow(0,-12,58,hot+'b9');
@@ -573,7 +686,8 @@
         }
         glow(-4,-8,44,hot+'ae');
         if(rune){oval(ink,0,0,36);seal();glow(0,0,36,mid)}
-        at(0,prop?-5:0,rune?.78:1,()=>image(focus));
+        if(fusion)fusionScene(false);
+        at(0,prop?-5:0,rune?.78:fusion?.91:1,()=>image(focus));
         if(prop){
           const position={
             crown:[0,-22,.69],slash:[0,0,1],teeth:[0,2,.75],gaze:[0,0,1],skull:[2,4,.48],
@@ -583,6 +697,7 @@
           }[prop]||[15,16,.62];
           at(...position,()=>image(prop))
         }
+        if(fusion)fusionScene(true);
         for(let i=0;i<95;i++){
           const x=R()*160-80,y=R()*164-70;
           if(x*x+y*y>725){if(i%15===0)star(x,y,2+R()*3,light);else rect(i%3?hot:light,x,y,1,1+R()*2)}
@@ -606,10 +721,15 @@
       g.putImageData(pix,0,0);return canvas
     }
     function install(kind,isRune){
-      const key=(id,tall)=>'cabinet:'+kind+(tall?'T:':':')+id;
-      ART[kind]=id=>ART.url(key(id,false),()=>paint(id,false,isRune));
-      ART[kind+'Tall']=id=>ART.url(key(id,true),()=>paint(id,true,isRune));
-      ART[kind+'Canvas']=(id,tall=false)=>ART.keep(key(id,tall),()=>paint(id,tall,isRune))
+      function picture(id,tall,fused,canvas=false){
+        const upgrade=fused&&!isRune&&UPG[id]?.kind==='card'&&!UPG[id].unique;
+        const key='cabinet:'+kind+(tall?'T:':':')+(upgrade?'fusion:':'')+id;
+        const draw=()=>paint(id,tall,isRune,upgrade);
+        return canvas?ART.keep(key,draw):ART.url(key,draw);
+      }
+      ART[kind]=(id,fused=false)=>picture(id,false,fused);
+      ART[kind+'Tall']=(id,fused=false)=>picture(id,true,fused);
+      ART[kind+'Canvas']=(id,tall=false,fused=false)=>picture(id,tall,fused,true);
     }
     install('card',false);install('rune',true)
   })();
