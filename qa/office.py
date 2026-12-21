@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   assert p.evaluate("auditOffice.owned().includes('web')&&auditOffice.stats()[0]===7")
   assert p.locator('#of-item-web').get_attribute('aria-pressed')=='true'
   assert not p.locator('#of-item-web svg').count()
-  tap('of-map');tap('of-den');tap('of-item-goblin')
+  tap('yd-back');tap('yd-back');tap('of-den');tap('of-item-goblin')
   tap('of-eat');tap('of-sleep');tap('yd-back')
   assert p.locator('#of-item-goblin').get_attribute('aria-pressed')=='false'
   tap('yd-back');tap('yd-contracts');tap('of-weekly');tap('of-quests');tap('yd-back')
@@ -65,7 +65,10 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         }
         if(j+1<n)document.getElementById('of-next').click();
       }
-      document.getElementById('of-map').click()
+      document.getElementById('yd-back').click()
+      check(!document.querySelector('.of-detail'),wing+': close exhibit');
+      document.getElementById('yd-back').click()
+      check(document.querySelector('.of-overview'),wing+': return to office');
     }
     return taken.size
   }""")

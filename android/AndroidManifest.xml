@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pl.akrobacjum.yatd.preview"
-    android:versionCode="13505" android:versionName="1.35.5-preview">
+    android:versionCode="13506" android:versionName="1.35.6-preview">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Dungeon Overlord" android:icon="@drawable/icon"
         android:allowBackup="false" android:usesCleartextTraffic="false"

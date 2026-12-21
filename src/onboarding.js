@@ -1,19 +1,36 @@
-  // Capture this before ydStore creates a first-day ledger. An old campaign,
-  // even a suspended tutorial, always keeps its ordinary Continue screen.
+  // Capture this before a nickname or cloud save can create an office ledger.
+  // A new tag can reload the welcome page before the player's first visit.
   const ydTourKey='yatd-office-tour-v1'+(window.YD.demo?'-demo':'');
   let ydTourOffered=false;
   const ydNewVisitor=(()=>{
     try {
-      return ![ydTourKey,ydOfficeKey(!!window.YD.demo),SAVE_KEY,COACH_KEY,ONB_KEY,
-        ...(!window.YD.demo?['yatd-origins-v1']:[])].some(key=>localStorage.getItem(key)!=null) && !loadRecords().runs;
+      const visit=localStorage.getItem(ydTourKey);
+      if(visit!==null&&visit!=='pending')return false;
+      if(visit===null&&localStorage.getItem(ydOfficeKey(!!window.YD.demo))!==null)return false;
+      return ![SAVE_KEY,COACH_KEY,ONB_KEY,...(!window.YD.demo?['yatd-origins-v1']:[])]
+        .some(key=>localStorage.getItem(key)!=null) && !loadRecords().runs;
     } catch(_) { return true; }
   })();
+  function ydEnterOffice(card){
+    if(ydNewVisitor)try{
+      if(localStorage.getItem(ydTourKey)===null)localStorage.setItem(ydTourKey,'pending');
+    }catch(_){}
+    ydWelcome(card,()=>{renderStart(card);ydGuideOffice(card)});
+  }
   function ydGuideOffice(card,replay=false){
     if(document.getElementById('yd-intro')||card.dataset.page!=='office')return;
-    if(!replay&&(!ydNewVisitor||ydTourOffered||loadSave()))return;
+    if(!replay){
+      if(!ydNewVisitor||ydTourOffered||loadSave())return;
+      try{
+        // A second tab may have started the lesson or imported a campaign.
+        const visit=localStorage.getItem(ydTourKey);
+        if(visit!==null&&visit!=='pending')return;
+        localStorage.setItem(ydTourKey,'started');
+      }catch(_){}
+    }
     ydTourOffered=true;
     const steps=[
-      ['of-den',L('Klucze do biura','The keys are yours'),
+      ['of-den',L('Samouczek biura','Office tutorial'),
        L('Tu zarządzasz lochem między najazdami. Zajrzyj do bestiariusza. Pierwszy pracownik już czeka.',
          'Manage your dungeon here between runs. Visit the bestiary to meet your first employee.'),
        L('Otwórz bestiariusz','Visit bestiary')],
@@ -37,10 +54,10 @@
        L('Kłódka oznacza brak sali lub wcześniejszego projektu. Wróć do sali, by zobaczyć, gdzie można rozpocząć budowę.',
          'A lock means you need a hall or an earlier project. Go back to the hall to see where to start building.'),
        L('Wróć do sali','Back to the hall')],
-      ['of-map',L('Pora się rozejrzeć','Take a look around'),
+      ['yd-back',L('Pora się rozejrzeć','Take a look around'),
        L('Obok drzewa znajdziesz „Sale i warsztaty”. Tam zbudujesz pokoje załogi, rozbudujesz wystawy i ulepszysz warsztaty.',
          'Open “Halls & workshops” next to the tree to build staff rooms, expand exhibits and upgrade workshops.'),
-       L('Wróć na mapę','Return to map')],
+       L('Wróć do biura','Back to office')],
       ['yd-contracts',L('Skąd brać korony?','How to earn Crowns'),
        L('Odpieraj najazdy i realizuj zlecenia. Korony zostają z Tobą także po porażce.',
          'Defend against raids and complete contracts. You keep your Crowns even after a defeat.'),
@@ -50,8 +67,8 @@
          'Tap “Claim” on completed contracts. Finish the three weekly contracts to claim a ruby too.'),
        L('Wróć do biura','Back to office')],
       ['of-study',L('Serce biura','Heart of the office'),
-       L('Przycisk Graj w centrum prowadzi do gabinetu. Tam rozpoczniesz grę, wczytasz zapis lub wrócisz do samouczka.',
-         'Play in the centre opens your study. Start a run there, continue your save or revisit this tutorial.'),
+       L('Stuknij „Graj” w centrum biura. Tam rozpoczniesz grę, wczytasz zapis lub powtórzysz samouczek.',
+         'Tap Play in the centre of the office to start a run, load your save or replay the tutorial.'),
        L('Otwórz gabinet','Visit the study')],
       ['yd-setup',L('Pierwszy najazd','Your first raid'),
        L('Pokażę Ci, jak zastawiać pułapki i chronić Serce lochu. Najpierw wybierz automatyczne albo ręczne sterowanie.',
@@ -103,7 +120,7 @@
     function advance(e){
       target.removeEventListener('click',advance,true);
       if(index===steps.length-1){
-        // The highlighted New game button must lead to the guided setup here.
+        // Close the overlay before entering the guided setup.
         // ydAsk still owns the original confirmation for an existing save.
         e.preventDefault();e.stopImmediatePropagation();finish(true);
       }else {

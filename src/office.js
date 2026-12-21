@@ -2821,9 +2821,7 @@
       for(const n of [bar,content,dock,tools])n.inert=true;
       show(group);back.focus({preventScroll:true});
     }
-    const map=ydButton(tools,'of-map',L('Mapa','Map'),()=>enter(null),'of-map');
-    map.prepend(glyph('archive'));
-    ydButton(tools,'yd-back','‹ '+L('Wróć','Back'),()=>{
+    ydButton(tools,'yd-back','‹ '+L('Wstecz','Back'),()=>{
       if(chosen){chosen='';enter(room,false)}else enter(null)
     },'yd-back');
     const routes=el('div','of-routes');world.append(routes);
@@ -3058,7 +3056,7 @@
       frame.dataset.room=id||'map';
       for(const [key,node] of Object.entries(wings))node.canvas.classList.toggle('of-dim',!overview&&key!==room);
       title.textContent=overview?L('Biuro Złodupca','Overlord’s office'):rooms[wings[room].wing][1];
-      tools.hidden=map.hidden=stage.hidden=panel.hidden=overview;
+      tools.hidden=stage.hidden=panel.hidden=overview;
       dock.hidden=labels.hidden=!overview;
       drawPanel();focusCamera(animated&&!!previous,from);setMarkers();
     }
@@ -3133,10 +3131,12 @@
         go.prepend(glyph('resume'));
         go.disabled=!sv;
         go.append(el('small','',sv?(ready?L('Najazd','Raid'):sv.stage==='summary'?L('Po fali','After wave'):L('Fala','Wave'))+' '+sv.run.wave:L('Brak zapisu','No saved run')));
-        const fresh=ydButton(play,'yd-setup',L('Nowa gra','New game'),()=>ydSetup(card),sv?'yd-minor':'yd-major');
+        const lesson=!!$('#yd-intro');
+        const fresh=ydButton(play,'yd-setup',lesson?L('Przejdź do nauki','Learn to play'):L('Nowa gra','New game'),()=>ydSetup(card,lesson),sv?'yd-minor':'yd-major');
         fresh.prepend(glyph('play'));
         if(!sv)play.prepend(fresh);
-        const tutor=ydButton(play,'start-tut',L('Samouczek','Tutorial'),()=>{
+        if(lesson)return;
+        const tutor=ydButton(play,'start-tut',L('Powtórz samouczek','Replay tutorial'),()=>{
           enter(null,false);ydGuideOffice(card,true);
         },'yd-minor');
         tutor.prepend(glyph('lesson'));

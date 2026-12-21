@@ -35,13 +35,21 @@ def test():
             assert p.inner_text('.profile-name')=='Overlord'
             assert p.inner_text('.profile-level').endswith(' '+str(level))
             tap('yd-profile');fits()
+            assert p.locator('#yd-profile-cloud').get_attribute('aria-haspopup')=='dialog'
+            assert not p.locator('#yd-profile-copy').count()
             assert p.locator('.profile-avatars button').count()==10
             assert p.locator('.profile-frames button:enabled').count()==n
             assert p.locator('.profile-frames button').count()==3
             assert p.evaluate("new Set([...document.querySelectorAll('.profile-avatars canvas')].map(c=>c.toDataURL())).size")==10
             assert p.evaluate("new Set([...document.querySelectorAll('.profile-frames canvas')].map(c=>c.toDataURL())).size")==3
             tap('yd-avatar-7')
+            tap('yd-profile-cloud')
+            assert ('zapisz' if lang=='pl' else 'Save') in p.inner_text('#yd-profile-guide')
+            p.fill('#yd-profile-nick','Ż#mi#j')
+            assert p.input_value('#yd-profile-nick')=='Żmij'
+            assert '#' in p.inner_text('#yd-profile-guide')
             p.fill('#yd-profile-nick','New name')
+            assert '#' not in p.inner_text('#yd-profile-guide')
             if lang=='pl':p.keyboard.press('Escape')
             else:assert p.evaluate('window.yatdBack()')
             close()

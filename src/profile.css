@@ -1,4 +1,4 @@
-/* Local account next to the office exchange. The bar still fits a 320px phone. */
+/* Player account next to the office exchange. The bar still fits a 320px phone. */
 #card .of-bar .of-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #card .of-bar .of-wallet{gap:9px;min-width:0;flex:0 1 auto}
 #card .of-bar .of-wallet #yd-exchange{flex:none}
@@ -11,7 +11,9 @@
 #yd-profile canvas,#yd-profile-window canvas{display:block;image-rendering:pixelated;aspect-ratio:1;width:100%;height:auto}
 #yd-profile canvas{width:42px;flex:none}
 .profile-id{display:grid;min-width:0;width:clamp(120px,13vw,174px);gap:4px}
-.profile-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-name{display:flex;min-width:0;white-space:nowrap;direction:ltr}
+.profile-stem{overflow:hidden;text-overflow:ellipsis}
+.profile-suffix{flex:none;color:#a6e8df}
 .profile-name.profile-long{font-size:.87em}
 .profile-line,.profile-track,.profile-choice{display:flex;align-items:center;gap:7px;justify-content:space-between}
 .profile-level{font:700 14px/1 var(--font-body);color:#e2c499;white-space:nowrap}
@@ -66,17 +68,21 @@
 }
 .profile-portrait{width:126px;margin:auto;filter:drop-shadow(0 3px 6px #0008)}
 .profile-details{display:grid;gap:6px}
+.profile-caption{display:flex;align-items:center;justify-content:space-between;gap:3px}
 .profile-label,.profile-choice{font:700 19px/1.1 var(--font-body);color:#f3d09e}
 #yd-profile-nick{
   width:100%;min-width:0;min-height:42px;padding:4px 10px;font:700 18px/1.1 var(--font-body);color:#fff4db;caret-color:#f6bd76;
   border:1px solid #876845;background:#0b0c14;box-shadow:inset 0 2px 6px #0006;user-select:text;touch-action:manipulation
 }
 #yd-profile-nick::placeholder{color:#c0b9ba;font-weight:400}
+#card textarea.profile-nick{resize:none;field-sizing:content;align-content:center;overflow-wrap:anywhere;text-align:center;padding:3px 4px}
 .profile-track{font-size:16px;flex-wrap:wrap;gap:2px;margin-top:3px;color:#a6e8df}
 .profile-track b{color:#fff2d6}
 .profile-details .profile-meter{height:11px}
 .profile-total{color:#b4d7d2;font-size:16px;text-align:center}
 #card .profile-guide,#card .profile-save-note{font:400 16px/1.17 var(--font-body);text-align:center;margin:0;color:#d6cbcb;text-wrap:pretty}
+#card .profile-guide strong{color:#a6e8df}
+#card .welcome-prompt .nick-warning,#card .profile-guide.nick-warning{color:#ffb99b}
 #card .profile-save-note{margin-top:9px;color:#ffaf9f}
 .profile-choice{gap:6px;margin:0 0 9px}
 .profile-choice strong{font:700 16px/1 var(--font-body);color:#e3c9b8}
@@ -96,7 +102,10 @@
 .profile-frames button:disabled small{color:#ffc57b;font-weight:700}
 .profile-frames button[aria-pressed=true] small{color:#bcf5dc}
 .profile-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:9px;margin-top:16px}
+.profile-actions.with-cloud{grid-template-columns:1fr 1.5fr 1fr}
 #yd-profile-window .profile-actions button{min-height:46px;color:#f9dfbe;background:linear-gradient(#393039,#1f1b24);border-color:#897054}
+#yd-profile-window #yd-profile-cloud,#yd-profile-window #yd-profile-copy{color:#a6e8df;border-color:#527975;background:linear-gradient(#223739,#151c25)}
+#yd-profile-window #yd-profile-copy{font-size:.92em;min-height:28px;padding:2px 9px}
 #yd-profile-window #yd-profile-save{background:linear-gradient(#a53f36,#652020);border-color:#efb567;color:#fff4db;box-shadow:inset 0 0 0 2px #4e1b19}
 @media(max-width:610px) and (orientation:portrait), (max-width:475px){
  #yd-profile-window{width:min(440px,95vw);padding:14px 15px}
@@ -114,7 +123,8 @@
  .profile-sample{width:min(58px,86%)}
  #yd-profile-window button{font-size:16px;padding:3px}
  #yd-profile-window .profile-frames button{padding:5px 2px}
- .profile-actions{margin-top:13px}
+ .profile-actions{margin-top:13px;gap:5px}
+ .profile-actions.with-cloud{grid-template-columns:1fr 1.85fr 1fr}
 }
 @media(max-width:610px) and (max-height:680px) and (orientation:portrait){
  #yd-profile-window{padding:10px 11px}
@@ -154,10 +164,11 @@
 }
 @media(min-width:476px) and (max-height:360px){
  #yd-profile-window{padding:7px 11px}
- .profile-portrait{width:50px}
+ .profile-bio .profile-portrait{width:44px}
  .profile-bio{gap:3px 6px;padding:4px 6px;grid-template-columns:50px 1fr;align-items:center}
  .profile-bio .profile-details,.profile-guide{grid-column:1/-1}
- .profile-details{grid-row:2}
+ .profile-details{grid-row:2;gap:3px}
+ .profile-caption{font-size:16px}
  .profile-choice{font-size:15px;margin-bottom:2px}
  .profile-avatars{margin-bottom:4px}
  #yd-profile-window .profile-avatars button canvas{width:min(100%,13.25vh)}

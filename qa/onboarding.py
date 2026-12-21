@@ -3,7 +3,7 @@ from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-TARGETS=['of-den','of-item-goblin','of-eat','yd-back','of-research','yd-back','of-map','yd-contracts','yd-back','of-study','yd-setup']
+TARGETS=['of-den','of-item-goblin','of-eat','yd-back','of-research','yd-back','yd-back','yd-contracts','yd-back','of-study','yd-setup']
 GEOMETRY="""id=>{
  const box=s=>document.querySelector(s).getBoundingClientRect();
  const r=box('#'+id), d=box('.yd-tour-note'), b=box('#yd-skip-intro');
@@ -25,11 +25,17 @@ def main():
         page.goto(path.as_uri())
         page.tap('#yd-start')
         assert not page.locator('#yd-intro').count()
+        page.fill('#yd-welcome-nick','Kruk')
         page.tap('#yd-welcome-go')
+        assert page.locator('#yd-guide-heading').inner_text()==('Samouczek biura' if lang.startswith('pl') else 'Office tutorial')
+        assert page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1')).identity.nick")=='Kruk'
         for i,id in enumerate(TARGETS,1):
             page.wait_for_selector(f'#yd-intro[data-step="{i}"]')
             checks=page.evaluate(GEOMETRY,id)
             assert all(checks),(lang,w,i,checks)
+            if id=='yd-setup':
+                assert page.locator('#yd-setup').inner_text()==page.locator('#yd-intro-next').inner_text()
+                assert not page.locator('#start-tut').count()
             page.tap('#'+id if w==390 else '#yd-intro-next')
         assert page.locator('#yd-begin').is_visible() and not page.locator('#yd-intro').count()
         page.tap('#yd-begin')
@@ -39,6 +45,7 @@ def main():
             page.reload();page.tap('#yd-start')
             assert not page.locator('#yd-welcome-go').count()
             page.tap('#of-study');assert page.locator('#start-continue').is_enabled() and not page.locator('#yd-intro').count()
+            assert page.locator('#start-tut').inner_text()=='Powtórz samouczek'
             page.tap('#start-tut');page.tap('#yd-guide-dungeon')
             page.tap('#yd-begin');page.tap('#yd-cancel')
             page.tap('#of-study');assert page.locator('#start-continue').is_enabled()
@@ -62,5 +69,31 @@ def main():
         assert not page.locator('#yd-intro').count()
         page.close()
     print('Skip, replay, back and returning players OK')
+    # Creating a new cloud tag can reload the game before the first visit.
+    # Loading a remote campaign, including a blank office, is a return visit.
+    for imported in (False,True):
+        page=browser.new_page(locale='en-US')
+        page.set_default_timeout(6000)
+        page.goto(path.as_uri());page.click('#yd-start')
+        page.evaluate("""imported=>{
+            localStorage.setItem('yatd-office-v1',JSON.stringify({identity:{nick:'Raven'}}));
+            if(imported)localStorage.setItem('yatd-office-tour-v1','imported');
+        }""",imported)
+        page.reload();page.click('#yd-start')
+        page.click('#yd-welcome-go')
+        if not imported:
+            page.wait_for_selector('#yd-intro[data-step="1"]')
+            page.click('#yd-intro-next')
+            page.wait_for_selector('#yd-intro[data-step="2"]')
+            # Interrupting a lesson leaves replay available, not a forced loop.
+            page.reload();page.click('#yd-start')
+        assert not page.locator('#yd-intro').count()
+        page.click('#of-study')
+        assert page.locator('#start-tut').inner_text()=='Replay tutorial'
+        page.click('#start-tut')
+        assert page.locator('#yd-intro[data-step="1"]').is_visible()
+        page.click('#yd-skip-intro')
+        page.close()
+    print('New profile after reload, existing import and interrupted lesson OK')
     browser.close()
 if __name__=='__main__':main()

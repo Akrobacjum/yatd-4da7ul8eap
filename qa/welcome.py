@@ -35,7 +35,7 @@ def test():
             shot('title')
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
-            p.evaluate("key=>localStorage.setItem(key,'1.35.5')",other)
+            p.evaluate("key=>localStorage.setItem(key,'1.35.6')",other)
             p.tap('#yd-start')
             p.wait_for_selector('#yd-welcome-go')
             p.wait_for_function("""()=>{const c=document.querySelector('.yd-welcome canvas');
@@ -47,6 +47,11 @@ def test():
             print(lang,w,h,build,sizes,errors,flush=True)
             assert max(sizes)<=1 and not errors
             assert ('Dziękuję' if lang=='pl' else 'Thanks') in p.locator('.welcome-prompt').inner_text()
+            cloud=p.locator('#yd-welcome-cloud')
+            if build=='demo':assert not cloud.count()
+            else:
+                assert cloud.is_visible() and cloud.get_attribute('aria-haspopup')=='dialog'
+                assert cloud.inner_text()==('Zapis w chmurze' if lang=='pl' else 'Cloud save')
             nick=p.get_by_label('Twój nick' if lang=='pl' else 'Nickname')
             assert nick.get_attribute('id')=='yd-welcome-nick'
             assert nick.get_attribute('placeholder')=='Overlord'
@@ -59,7 +64,11 @@ def test():
                     return n.id==='yd-welcome-nick' && r.top>=0 && r.bottom<=innerHeight}""")
             nick.fill('Ż' * 15 + '🐉!')
             assert nick.input_value()=='Ż' * 15 + '🐉'
+            nick.fill('Żaba#0078')
+            assert nick.input_value()=='Żaba'
+            assert '#' in p.inner_text('#yd-welcome-guide')
             nick.fill(value)
+            assert '#' not in p.inner_text('#yd-welcome-guide')
             nick.press('Enter')
             assert p.locator('#yd-welcome-go').is_visible()
             if w<=568:p.set_viewport_size(dict(width=w,height=h))
@@ -72,12 +81,12 @@ def test():
             else:assert not switch.count()
             p.tap('#yd-welcome-go')
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.5'
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.6'
             assert p.locator('#yd-profile .profile-name').text_content()==value
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go').count()
             assert p.locator('#yd-profile .profile-name').text_content()==value
-            p.evaluate("key=>localStorage.setItem(key,'1.35.4')",key)
+            p.evaluate("key=>localStorage.setItem(key,'1.35.5')",key)
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-welcome-go')
             assert nick.input_value()==value
             if web:assert switch.get_attribute('aria-checked')=='false'

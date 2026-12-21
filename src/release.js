@@ -215,15 +215,16 @@
       if(start.disabled||ydLaunched)return;
       goFullscreen();
       ydLaunched=true;
-      ydWelcome(card,()=>{renderStart(card);ydGuideOffice(card)});
+      ydEnterOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.5':'PREVIEW   /   1.35.5'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.6':'PREVIEW   /   1.35.6'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
   }
   window.yatdBack=()=>{
+    if($('#yd-cloud-window')?.open){$('#yc-close')?.click();return true}
     if($('#yd-profile-window')?.open){$('#yd-profile-window').close();return true}
     if($('#yd-reset-cancel')){$('#yd-reset-cancel').click();return true}
     if($('#yd-welcome-go')){$('#yd-welcome-go').click();return true}
@@ -233,7 +234,7 @@
     if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}
     if(modalKind==='start' && $('#of-close-sites')){$('#of-close-sites').click();return true}
     if(modalKind==='start' && $('#of-cancel-hall')){$('#of-cancel-hall').click();return true}
-    if(modalKind==='start' && $('#of-map:not([hidden])')){$('#yd-back').click();return true}
+    if(modalKind==='start' && $('.of-return:not([hidden]) #yd-back')){$('#yd-back').click();return true}
     if(modalKind==='start'){if(['title','office'].includes($('#card').dataset.page))return false;const b=$('#yd-back');if(b)b.click();else renderStart($('#card'));return true}
     if(modalKind==='menu'){$('#menu-back').click();return true}
     if(modalKind==='settings'){settingsBack(curModal)();return true}
@@ -273,7 +274,7 @@
     if(!userStarted||!run.yd||ydDefeated())return;
     const medals=ydReadMedals();
     for(const [id,title,desc,test] of ydMilestones)if(!medals.has(id)&&test()){medals.add(id);run.ydAwards.push(title)}
-    if(run.ydAwards.length)try{localStorage.setItem('yatd-medals-v1',JSON.stringify([...medals]))}catch(_){}
+    if(run.ydAwards.length)try{localStorage.setItem('yatd-medals-v1',JSON.stringify([...medals]));ydCloudMark()}catch(_){}
   }
 
   function ydPortrait(h) {
@@ -307,3 +308,5 @@
     if(verbs[cue])card.append(el('div','yd-unlock',verbs[cue]));
     if(hero.winded)card.append(el('div','note',L('Bez tchu. Porusza się wolniej i słabiej walczy wręcz do odzyskania 30% kondycji.', 'Winded. Slower movement and weaker melee until 30% stamina.')));
   }
+
+  ydCloudStart();

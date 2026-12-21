@@ -70,8 +70,8 @@ def build(cache, out, page):
     if not page.is_file():
         raise FileNotFoundError(f'Build the game first. Missing {page}')
     payload = page.read_bytes()
-    if b'script.google.com/macros/' in payload:
-        raise ValueError('Refusing to package a build containing the original remote test endpoint.')
+    if b'script.google.com/macros/' in payload or b'const ydSharingKey=' in payload:
+        raise ValueError('Refusing to package a web build with playtest reporting.')
     cache.mkdir(parents=True, exist_ok=True)
     sdk = package(cache, 'microsoft.web.webview2')
     framework = package(cache, 'microsoft.netframework.referenceassemblies.net48') / 'build/.NETFramework/v4.8'

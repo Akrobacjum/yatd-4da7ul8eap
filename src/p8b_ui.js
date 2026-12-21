@@ -757,7 +757,7 @@
     const d = { best: loadBest(), wave: 0, wins: 0, runs: 0 };
     try { return Object.assign(d, JSON.parse(localStorage.getItem('yatd15-records') || '{}')); } catch (e) { return d; }
   }
-  function saveRecords(r) { try { localStorage.setItem('yatd15-records', JSON.stringify(r)); } catch (e) {} }
+  function saveRecords(r) { try { localStorage.setItem('yatd15-records', JSON.stringify(r)); ydCloudMark(); } catch (e) {} }
   // Prototype 1.0, the web version: full screen from the tap that starts the game (Android; on an iPhone only "Add to Home Screen"
   // takes the browser away), the browser's install prompt when it offers one, and a plain line about what gets saved.
   const WEB = !!window.YATD_WEB;
@@ -2497,6 +2497,7 @@
         return v;
       });
       localStorage.setItem(SAVE_KEY, data);
+      ydCloudMark();
       return true;
     } catch (e) { return false; }
   }
@@ -2507,7 +2508,7 @@
       return sv && sv.v === SAVE_VER && sv.run && sv.run.layout ? sv : null;
     } catch (e) { return null; }
   }
-  function clearSave() { ydClearRaid(); clearTimeout(saveTimer); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function clearSave() { ydClearRaid(); clearTimeout(saveTimer); try { localStorage.removeItem(SAVE_KEY); ydCloudMark(); } catch (e) {} }
   function resumeRun() {
     const sv = loadSave(); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();
@@ -2593,7 +2594,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.5', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.6', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

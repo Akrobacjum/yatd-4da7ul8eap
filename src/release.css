@@ -446,7 +446,10 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #yd-welcome-share b:after{content:'';box-sizing:border-box;width:32px;height:17px;border-radius:12px;border:2px solid #685e59;background:radial-gradient(circle at 6px 50%,#cec3b9 5px,transparent 6px) #312d34}
 #yd-welcome-share[aria-checked=true] b{color:#a7e6bd}
 #yd-welcome-share[aria-checked=true] b:after{border-color:#6eae8b;background:radial-gradient(circle at 22px 50%,#ccf9d5 5px,transparent 6px) #225444}
-#card #yd-welcome-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;color:#ffe9be;font:700 1.23em var(--font-body)}
+.welcome-actions{display:flex;gap:8px}
+#card .welcome-actions button{flex:1;min-width:0;padding:6px;min-height:46px;letter-spacing:normal}
+#card #yd-welcome-cloud{font-size:1.04em;color:#a6e8df;border-color:#527975}
+#card #yd-welcome-go{display:flex;align-items:center;justify-content:center;gap:8px;color:#ffe9be;font:700 1.23em var(--font-body)}
 #yd-welcome-go svg{width:24px;height:24px}
 @media(max-height:710px),(max-width:350px){
  .welcome-copy{gap:7px;padding:11px 13px;font-size:16px}
@@ -455,7 +458,8 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  .welcome-nick span{padding-inline:10px}
  #card .yd-welcome h2{font-size:1.09em}
  #card #yd-welcome-share{font-size:1.07em;min-height:35px}
- #card #yd-welcome-go{min-height:40px}
+ #card .welcome-actions button{min-height:40px}
+ #card #yd-welcome-go{gap:4px;font-size:1.1em}
 }
 @media(orientation:landscape) and (max-height:730px){
  .yd-welcome{width:min(840px,100%);flex-direction:row;align-items:stretch}

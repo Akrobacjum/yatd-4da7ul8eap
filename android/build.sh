@@ -20,8 +20,8 @@ if [[ ! -f "$entry" || ! -f "$platform" || ! -x "$bt/d8" ]]; then
     echo 'Build the offline index.html and set ANDROID_HOME to the SDK root.' >&2
     exit 1
 fi
-if grep -q 'script.google.com/macros' "$entry"; then
-    echo 'Refusing to package a game with legacy survey credentials.' >&2
+if grep -qF -e 'script.google.com/macros' -e 'const ydSharingKey=' "$entry"; then
+    echo 'Refusing to package a web build with playtest reporting.' >&2
     exit 1
 fi
 tmp=$(mktemp -d)
@@ -29,6 +29,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,res/drawable-xxxhdpi,assets} out
 if [[ "$variant" = YATD-Demo ]]; then
     sed -e 's/package="pl.akrobacjum.yatd.preview"/package="pl.akrobacjum.yatd.preview.demo"/' \
+        -e '/android.permission.INTERNET/d' \
         -e 's/android:name=".GameActivity"/android:name="pl.akrobacjum.yatd.preview.GameActivity"/' \
         -e 's/android:label="Dungeon Overlord"/android:label="Dungeon Overlord Demo"/' \
         "$manifest" > "$tmp/AndroidManifest.xml"

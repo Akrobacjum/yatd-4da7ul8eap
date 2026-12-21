@@ -1,0 +1,208 @@
+  // Only game progress crosses devices. The two checkpoints share a run id
+  // with the payment ledger. They must travel together, even across a reload.
+  const ydSnapshotLimit = 1800000;
+  const ydSnapshotLocal = new Set((
+    'player playerId playerName device deviceId clientId dev screen settings consent reportConsent officeAtStart '+
+    'telemetry reports sessions sessNew activeSec resumed logState lastLog waveDocs waveStart timeline tl tutLog '+
+    'perf errors buildSec raidSec pauseTime ffTime autoFF autoFFTime trayPauses previewVis previewOpened previewN pv '+
+    'fearUi cpm frozen afterModals'
+  ).split(' '));
+  const ydOfficeFields = ('coins xp identity collection earnedRubies bonusDay daily weekly owned bestWave wins '+
+    'runs waves kills fled tormentProgress career claimed receipts pending halls goal workshop').split(' ');
+  const ydSnapshotSize = value => new TextEncoder().encode(JSON.stringify(value)).length;
+  function ydSnapshotRequire(ok) { if (!ok) throw Error('invalid'); }
+
+  function ydCloudSnapshot() {
+    ydSnapshotRequire(!ydDemo);
+    const p = ydAlbumOwner(false), {best,wave,wins,runs} = loadRecords();
+    const office = Object.fromEntries(ydOfficeFields.map(k => [k,p[k]]));
+    const earned = ydReadMedals();
+    const medals = ydMilestones.map(([id]) => id).filter(id => earned.has(id));
+    const save = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    const data = JSON.parse(JSON.stringify({
+      v:1, office, medals, records:{best,wave,wins,runs}, best:loadBest(), save, raid:null
+    }, (k,v) => ydSnapshotLocal.has(k) ? undefined : v));
+    if (save?.stage === 'build') {
+      try {
+        const raid = ydReadRaid(save);
+        if (raid) {
+          // Removing an edge alone would leave the log and its strings in
+          // unreachable nodes. Repacking keeps aliases and discards orphans.
+          for (const [kind,fields] of raid.nodes) if (kind === 'obj')
+            for (let i=fields.length-1;i>=0;i--)
+              if (ydSnapshotLocal.has(fields[i][0])) fields.splice(i,1);
+          const {gv,id,wave,at,demo} = raid;
+          data.raid = {gv,id,wave,at,demo,nodes:ydPackGraph(ydUnpackGraph(raid.nodes))};
+          return ydCheckSnapshot(data);
+        }
+      } catch (_) {
+        // A corrupt or oversized live raid still has a pre-wave checkpoint.
+        data.raid = null;
+        data.fallback = true;
+      }
+    }
+    return ydCheckSnapshot(data);
+  }
+
+  // Treat even a successful response as untrusted. In addition to ordinary
+  // JSON keys, the packed graph stores object keys as strings in pairs.
+  function ydCheckSnapshot(data) {
+    const ok = ydSnapshotRequire, nat = n => Number.isSafeInteger(n) && n >= 0;
+    const dict = o => !!o && typeof o === 'object' && Object.getPrototypeOf(o) === Object.prototype;
+    const exact = (o,keys) => dict(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o,k));
+    const list = (a,n=10000) => Array.isArray(a) && a.length <= n;
+    const strings = a => list(a) && a.every(s => typeof s === 'string');
+    const safeKey = k => typeof k === 'string' && k !== 'prototype' && !Object.hasOwn(Object.prototype,k) &&
+      !ydSnapshotLocal.has(k) && !/[<>"\x00-\x1f]/.test(k);
+    ok(!ydDemo && data?.v === 1 && (data.fallback == null || data.fallback === true));
+    ok(exact(data,['v','office','medals','records','best','save','raid',...(data.fallback ? ['fallback'] : [])]));
+    if (ydSnapshotSize(data) > ydSnapshotLimit) throw Error('size');
+    function inspect(x,depth=0) {
+      ok(depth <= 48);
+      if (x == null || typeof x === 'boolean') return;
+      if (typeof x === 'number') return ok(Number.isFinite(x));
+      if (typeof x === 'string') return ok(x.length <= 8192 && !/[<\x00]/.test(x) &&
+          x !== 'prototype' && !Object.hasOwn(Object.prototype,x));
+      if (Array.isArray(x)) { for (const v of x) inspect(v,depth+1); return; }
+      ok(dict(x));
+      for (const [k,v] of Object.entries(x)) {
+        ok(safeKey(k));
+        if (k === '__m') ok(exact(x,[k]) && list(v,100000) && v.every(e => list(e,2) && e.length === 2));
+        if (k === '__s') ok(exact(x,[k]) && list(v,100000));
+        // Profile names only go into textContent and input.value.
+        if (x !== data.office?.identity || k !== 'nick') inspect(v,depth+1);
+      }
+    }
+    inspect(data);
+    const {office:p,medals,records,save,raid} = data;
+    ok(exact(p,ydOfficeFields) && exact(p.identity,['nick','avatar','frame']));
+    const identity = ydCleanIdentity(p.identity,p.xp);
+    ok(Object.keys(identity).every(k => p.identity[k] === identity[k]));
+    ok(['coins','xp','earnedRubies','bonusDay','bestWave','wins','runs','waves','kills','fled','tormentProgress'].every(k => nat(p[k])));
+    ok(strings(p.owned) && strings(p.halls) && strings(p.claimed) && typeof p.goal === 'string' &&
+      dict(p.career) && dict(p.workshop) && strings(p.collection?.cards) &&
+      strings(p.collection.fused) && dict(p.collection.runes));
+    for (const kind of ['daily','weekly']) ok(p[kind] === null || ydReadBoard(p[kind],kind));
+    ok(list(p.pending) && ydReadPending(p.pending,p).length === p.pending.length);
+    ok(list(p.receipts,32) && p.receipts.every(r => typeof r?.id === 'string' && r.id && nat(r.wave) &&
+      r.wave > 0 && nat(r.total) && (r.xp == null || nat(r.xp))) &&
+      new Set(p.receipts.map(r => r.id)).size === p.receipts.length);
+    ok(strings(medals) && medals.every(id => ydMilestones.some(m => m[0] === id)));
+    ok(nat(data.best) && exact(records,['best','wave','wins','runs']) && Object.values(records).every(nat));
+    if (data.fallback) ok(save?.stage === 'build' && raid === null);
+    if (save === null) { ok(raid === null); return data; }
+    // 1.35.1 and 1.35.2 did not stamp entryGuard. resumeRun upgrades the
+    // waiting party only when that flag is absent.
+    ok(exact(save,['v','gv','at','stage','run',...(save.entryGuard === true ? ['entryGuard'] : [])]) &&
+      save.v === SAVE_VER && save.gv === LOG_VERSION && nat(save.at) &&
+      (save.stage === 'build' || save.stage === 'summary'));
+    function checkRun(r) {
+      ok(dict(r) && !r.over && !r.ydBenchmark && r.yd?.demo === false &&
+        typeof r.id === 'string' && r.id && r.id.length <= 128 && nat(r.wave) && r.wave > 0 &&
+        r.wave <= 10000 && nat(r.startedAt) && r.startedAt < 8640000000000000 &&
+        Number.isFinite(r.total) && Number.isFinite(r.essence) && list(r.waves) &&
+        nat(r.deckSize) && r.deckSize <= 512 && nat(r.maxCrystals) && r.maxCrystals <= 512 &&
+        (r.rankIdx == null || nat(r.rankIdx)) && (r.fused == null || strings(r.fused)) &&
+        r.waves.every(w => nat(w?.wave) && w.wave <= r.wave && dict(w.stats)) &&
+        strings(r.deck) && strings(r.upgrades) && strings(r.stash) && list(r.pendingUpgrades) &&
+        (r.next === null || (list(r.next,256) && r.next.every(h => Object.hasOwn(HEROES,h?.type)))));
+      const L = r.layout;
+      ok(L?.cells instanceof Map && L.edges instanceof Map && L.cells.size <= 4096 &&
+        L.cells.has(L.entrance) && L.cells.has(L.heartKey) && r.items instanceof Map &&
+        r.unlocked instanceof Set && r.rumor?.tiles instanceof Map && r.rumor.traps instanceof Map);
+      let maxX=0,maxY=0;
+      for (const [id,c] of L.cells) {
+        ok(nat(c.cx) && nat(c.cy) && id === cellKey(c.cx,c.cy) && list(c.objs,256) &&
+          [c.x0,c.x1,c.y0,c.y1].every(nat) && c.x0 <= c.x1 && c.y0 <= c.y1 &&
+          c.x0 >= c.cx*CELL && c.x1 < (c.cx+1)*CELL && c.y0 >= c.cy*CELL && c.y1 < (c.cy+1)*CELL);
+        maxX=Math.max(maxX,c.cx); maxY=Math.max(maxY,c.cy);
+      }
+      ok((maxX+3)*(maxY+2)*CELL*CELL <= 2000000 && nat(L.entX) && L.entX < (maxX+2)*CELL);
+      for (const [id,e] of L.edges) {
+        const a=L.cells.get(e.a),b=L.cells.get(e.b);
+        ok(a && b && id === edgeKey(e.a,e.b) && nat(e.pa) && nat(e.pb) && (e.horiz ?
+          a.cx+1===b.cx && a.cy===b.cy && a.y0<=e.pa && e.pa<=a.y1 && b.y0<=e.pb && e.pb<=b.y1 :
+          a.cy+1===b.cy && a.cx===b.cx && a.x0<=e.pa && e.pa<=a.x1 && b.x0<=e.pb && e.pb<=b.x1));
+      }
+      for (const [id,it] of r.items) ok(Object.hasOwn(ITEMS,it.type) && nat(it.x) && nat(it.y) && id === key(it.x,it.y));
+    }
+    const restored = JSON.parse(JSON.stringify(save.run), (k,x) =>
+      x?.__m ? new Map(x.__m) : x?.__s ? new Set(x.__s) : x);
+    checkRun(restored);
+    if (raid !== null) {
+      ok(exact(raid,['gv','id','wave','at','demo','nodes']) && save.stage === 'build' && raid.gv === save.gv && raid.at === save.at &&
+        raid.id === restored.id && raid.wave === restored.wave && raid.demo === false && list(raid.nodes,100000));
+      for (const [kind,fields] of raid.nodes) if (kind === 'obj') {
+        const seen=new Set();
+        for (const [k] of fields) {
+          ok(safeKey(k) && !seen.has(k));
+          seen.add(k);
+        }
+      }
+      const s = ydUnpackGraph(raid.nodes), f = s.fl, n = s.WW*s.WH;
+      checkRun(s.run);
+      ok(s.run.id === raid.id && s.run.wave === raid.wave && f?.phase === 'raid' && !f.finishing &&
+        nat(s.WW) && nat(s.WH) && n > 0 && n <= 2000000 && f.items === s.run.items &&
+        f.tiles instanceof Uint8Array && f.danger instanceof Float32Array &&
+        f.roomAt instanceof Int16Array && f.known instanceof Uint8Array &&
+        [f.tiles,f.roomAt,f.known,f.danger].every(a => ArrayBuffer.isView(a) && a.length === n) &&
+        list(f.heroes,256) && list(f.queue,256) && list(f.rooms) && dict(f.stats) && list(s.orbs) &&
+        f.doors instanceof Map && f.objects instanceof Map && f.rooms.length === s.run.layout.cells.size+s.run.layout.edges.size &&
+        f.rooms.every(room => [room.x0,room.x1,room.y0,room.y1].every(nat) &&
+          room.x0 <= room.x1 && room.x1 < s.WW && room.y0 <= room.y1 && room.y1 < s.WH && list(room.tiles)) &&
+        [s.zoom,s.camCentre?.x,s.camCentre?.y,s.realNow,f.time,f.essence,f.score].every(Number.isFinite));
+      // Hero colour is interpolated into an SVG attribute by the wave ledger.
+      for (const h of f.heroes) ok(Object.hasOwn(HEROES,h.type) && h.T?.color === HEROES[h.type].color && list(h.inv));
+    }
+    return data;
+  }
+
+  async function ydApplySnapshot(data, link) {
+    // Let the one-time migration finish against the old owner before switching.
+    // Keep reports on this device. They must never seed the incoming album.
+    await ydCardCollectionReady;
+    const {office,medals,records,best,save,raid} = ydCheckSnapshot(data);
+    const localRun = {waveDocs:[],sessions:[],activeSec:0,buildSec:0,raidSec:0};
+    let packet = null;
+    if (raid) {
+      const s = ydUnpackGraph(raid.nodes);
+      Object.assign(s.run,localRun);
+      s.fl.autoFFTime = s.fl.stats.ffTime = s.fl.stats.pauseTime = 0;
+      packet = JSON.stringify({...raid,nodes:ydPackGraph(s)});
+    }
+    const writes = [
+      [ydOfficeKey(false),JSON.stringify({...office,collectionImported:true})],
+      ['yatd-medals-v1',JSON.stringify(medals)], ['yatd15-records',JSON.stringify(records)], ['yatd15-best',String(best)],
+      [SAVE_KEY,save && JSON.stringify({...save,run:{...save.run,...localRun}})],
+      [YD_RAID_KEY,packet], [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
+      [ydCloudKey,JSON.stringify(link)],
+      // Reuse the reset notification so older tabs drop their active game
+      // before pagehide. This does not clear local reports or preferences.
+      [ydResetKey,String(Date.now())]
+    ];
+    // localStorage has no multi-key transaction. Stage everything in memory
+    // and free any shrinking slots first, including on a quota rollback.
+    let before;
+    try { before = writes.map(([k]) => [k,localStorage.getItem(k)]); }
+    catch (_) { throw Error('storage'); }
+    function store(pairs) {
+      for (const [k,v] of pairs) if (v === null) localStorage.removeItem(k);
+      for (const [k,v] of pairs) if (k !== ydResetKey && k !== ydCloudKey && v !== null && v.length < (localStorage.getItem(k)?.length || 0))
+        localStorage.setItem(k,v);
+      for (const [k,v] of pairs) {
+        if (v !== null && localStorage.getItem(k) !== v) localStorage.setItem(k,v);
+        if (localStorage.getItem(k) !== v) throw Error('storage');
+      }
+    }
+    try {
+      store(writes);
+    } catch (_) {
+      for (const [k,v] of before) if ((localStorage.getItem(k)?.length || 0) > (v?.length || 0)) localStorage.removeItem(k);
+      store(before);
+      throw Error('storage');
+    }
+    userStarted = false;
+    clearTimeout(saveTimer);
+    ydProfiles.delete(ydOfficeKey(false));
+    return true;
+  }

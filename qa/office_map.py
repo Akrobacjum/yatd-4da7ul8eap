@@ -66,7 +66,17 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
    p.wait_for_timeout(750)
    p.tap('#of-gate-'+room)
    assert p.locator('.of-frame').get_attribute('data-room')==room,room
-  p.tap('#of-map');p.tap('#of-study')
+  assert p.locator('.of-return button').count()==1 and not p.locator('#of-map').count()
+  assert p.locator('.of-return #yd-back').inner_text()=='Wstecz'
+  p.tap('#yd-back')
+  assert p.locator('.of-frame').get_attribute('data-room')=='map'
+  p.tap('#of-den');p.tap('#of-item-goblin')
+  assert p.evaluate('window.yatdBack()')
+  assert p.locator('#of-item-goblin').get_attribute('aria-pressed')=='false'
+  p.keyboard.press('Escape')
+  assert p.locator('.of-frame').get_attribute('data-room')=='map'
+  assert not p.evaluate('window.yatdBack()')
+  p.tap('#of-study')
   assert p.locator('#start-continue').is_disabled()
   p.tap('#start-tut');p.tap('#yd-skip-intro');p.tap('#yd-exchange')
   assert p.locator('#vault-exchange').is_visible()

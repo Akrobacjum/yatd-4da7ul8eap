@@ -337,9 +337,11 @@
   function ydSaveProfile(p, demo) {
     try {
       const data = JSON.stringify(p);
+      const changed = !demo && localStorage.getItem(ydOfficeKey(demo)) !== data;
       localStorage.setItem(ydOfficeKey(demo), data);
       ydProfileSource.set(p, data);
       p.persistent = true;
+      if (changed) ydCloudMark();
     }
     catch (e) { p.persistent = false; }  // Keep the entire ledger in RAM for private WebViews.
   }

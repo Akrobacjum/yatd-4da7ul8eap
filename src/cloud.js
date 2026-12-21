@@ -1,0 +1,380 @@
+  // Optional prototype sync. Only the tag is needed to restore a profile.
+  // An operation id deduplicates a retry. It is not a second player credential.
+  const ydCloudEnabled=!window.YD.demo, ydCloudKey='yatd-cloud-v1';
+  let ydCloudTimer,ydCloudWork,ydCloudReady=false,ydCloudState='',ydCloudPrompted=0;
+  function ydCloudLink(){
+    if(!ydCloudEnabled)return null;
+    try{
+      const a=JSON.parse(localStorage.getItem(ydCloudKey));
+      return a && ydValidTag(a.tag) && Number.isSafeInteger(a.revision) && a.revision>0?a:null;
+    }catch(_){return null}
+  }
+  function ydValidTag(tag){
+    return typeof tag==='string' && /#\d{4}$/.test(tag) && tag.length>5 && ydNickname(tag.slice(0,-5))===tag.slice(0,-5);
+  }
+  function ydCloudStatus(){
+    const link=ydCloudLink();
+    if(!link)return '';
+    if(link.newer)return link.dirty?L('Konflikt zapisów','Save conflict'):L('Nowszy zapis w chmurze','Newer cloud save');
+    return ydCloudState || (link.dirty?L('Czeka na wysłanie','Upload pending'):
+      link.fallback?L('Zapis sprzed fali','Pre-wave checkpoint'):L('Zsynchronizowano','Synced'));
+  }
+  function ydCloudNotify(state=''){
+    ydCloudState=state;
+    document.dispatchEvent(new Event('yd-cloud-change'));
+  }
+  function ydCloudStore(link){
+    try{
+      const text=JSON.stringify(link);
+      localStorage.setItem(ydCloudKey,text);
+      if(localStorage.getItem(ydCloudKey)!==text)throw Error();
+    }catch(_){throw Error('storage')}
+    ydCloudNotify();
+  }
+  function ydCloudMeta(r,fallback=false){
+    return {tag:r.tag,revision:r.revision,at:r.at,fallback:!!fallback};
+  }
+  function ydCloudOp(){
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  async function ydCloudRequest(message){
+    if(!ydCloudEnabled)throw Error('invalid');
+    const signal=new AbortController(),timer=setTimeout(()=>signal.abort(),20000);
+    try{
+      const body=JSON.stringify(message);
+      const response=await fetch('CLOUD_ENDPOINT_URL',{
+        method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body,
+        signal:signal.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+        keepalive:document.hidden && new TextEncoder().encode(body).length<60000
+      });
+      const r=await response.json();
+      if(!response.ok||!r.ok)throw Error(r.error||'network');
+      if(!ydValidTag(r.tag) || !Number.isSafeInteger(r.revision) || r.revision<1 || !Number.isSafeInteger(r.at) ||
+        (message.tag && message.tag.toLowerCase()!==r.tag.toLowerCase()) ||
+        (message.nick && r.tag.slice(0,-5)!==message.nick) || (message.op && r.op!==message.op))throw Error('invalid');
+      if(message.action==='load'){
+        ydCheckSnapshot(r.data);
+        if(r.data.office.identity.nick!==r.tag.slice(0,-5) ||
+          (message.revision && (r.loadedRevision||r.revision)!==message.revision))throw Error('invalid');
+      }
+      return r;
+    }finally{clearTimeout(timer)}
+  }
+  function ydCloudSchedule(ms=1200,check=false){
+    clearTimeout(ydCloudTimer);
+    ydCloudTimer=setTimeout(()=>ydCloudSync(check),ms);
+  }
+  function ydCloudMark(){
+    try{
+      if(!ydCloudReady || !ydLaunched)return;
+      const link=ydCloudLink();
+      if(!link)return;
+      ydCloudStore({...link,dirty:ydCloudOp()});
+      ydCloudSchedule();
+    }catch(_){ydCloudNotify(L('Brak miejsca','Storage full'))}
+  }
+  function ydCloudAck(a,r){
+    const live=ydCloudLink();
+    if(!live||live.tag!==a.tag||live.revision!==a.revision)return;
+    const updated=ydCloudMeta(r,live.pendingFallback);
+    if(live.dirty!==r.op)updated.dirty=live.dirty;
+    ydCloudStore(updated);
+    if(updated.dirty)ydCloudSchedule();
+  }
+  function ydCloudPrompt(){
+    const link=ydCloudLink(),card=$('#card');
+    if(!link?.newer || link.newer===ydCloudPrompted || !$('#yd-profile') || document.hidden ||
+      card?.dataset.page!=='office' || document.querySelector('dialog[open],#yd-intro'))return;
+    ydCloudPrompted=link.newer;
+    ydOpenCloud(card);
+  }
+  async function ydCloudBackground(check){
+    await ydCardCollectionReady;
+    let a=ydCloudLink();
+    if(!a || $('#yd-cloud-window'))return;
+    // The local checkpoint can change while an older upload is in flight.
+    // Reconcile its operation id on reconnect, then send any later edits.
+    if(check||a.sent){
+      const remote=await ydCloudRequest({action:'head',tag:a.tag});
+      const live=ydCloudLink();
+      if(!live||live.tag!==a.tag||live.revision!==a.revision)return;
+      if(remote.revision!==a.revision){
+        if(live.sent && remote.op===live.sent)ydCloudAck(live,remote);
+        else{ydCloudStore({...live,newer:remote.revision});ydCloudPrompt()}
+        return;
+      }
+      a=live;
+      ydCloudNotify();
+    }
+    if(!a.dirty||a.newer||$('#yd-cloud-window'))return;
+    const data=ydCloudSnapshot();
+    if(data.office.identity.nick!==a.tag.slice(0,-5))throw Error('invalid');
+    ydCloudStore({...a,sent:a.dirty,pendingFallback:!!data.fallback});
+    ydCloudNotify(L('Zapisywanie…','Saving…'));
+    try{
+      const r=await ydCloudRequest({action:'save',tag:a.tag,base:a.revision,op:a.dirty,data});
+      ydCloudAck(a,r);
+    }catch(e){
+      const live=ydCloudLink();
+      if(e.message!=='conflict')throw e;
+      if(live && live.tag===a.tag && live.revision===a.revision){
+        ydCloudStore({...live,newer:a.revision+1});
+        // Mark the portrait immediately and offer comparison on the next visit.
+      }
+    }
+  }
+  function ydCloudSync(check=true){
+    if(!ydCloudLink()||!ydCloudReady||$('#yd-cloud-window'))return;
+    if(ydCloudWork){ydCloudSchedule(2200);return}
+    ydCloudWork=ydCloudBackground(check).catch(e=>{
+      const invalid=['size','storage','invalid'].includes(e.message);
+      ydCloudNotify(invalid?L('Sprawdź zapis','Check save'):L('Brak połączenia','Offline'));
+      if(!invalid && ydCloudLink())ydCloudSchedule(65000,true);
+    }).finally(()=>{ydCloudWork=null});
+    return ydCloudWork;
+  }
+  function ydCloudStart(){
+    if(!ydCloudEnabled)return;
+    ydCloudReady=true;
+    ydCloudSync();
+    window.addEventListener('online',()=>ydCloudSync());
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden)ydCloudSync();
+      else if(ydCloudLink()?.dirty)ydCloudSync(false);
+    });
+    window.addEventListener('storage',e=>{
+      if(e.key!==ydCloudKey)return;
+      let before;
+      try{before=JSON.parse(e.oldValue)}catch(_){}
+      if(before?.tag!==ydCloudLink()?.tag)ydFinishReset();
+      else ydCloudNotify();
+    });
+  }
+  function ydOpenCloud(card,initialNick=''){
+    if(!ydCloudEnabled||$('#yd-cloud-window'))return;
+    const dialog=el('dialog'),title=el('h2'),panel=el('div','yc-panel'),error=el('p'),closebar=el('div','yc-header');
+    dialog.id='yd-cloud-window';title.id='yc-title';error.id='yc-error';error.setAttribute('role','alert');
+    dialog.setAttribute('aria-labelledby',title.id);
+    let busy=false,linkedNow=false,draft=initialNick,code='',createOp='',creation;
+    const date=at=>new Date(at).toLocaleString(L('pl-PL','en-GB'),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const risk=L('Każdy, kto zna lub odgadnie tag, może wczytać i zmienić Twój zapis. Zachowaj tag dla siebie.',
+      'Anyone who knows or guesses the tag can load and change your save. Keep it private.');
+    const reload=()=>{userStarted=false;clearTimeout(saveTimer);location.reload()};
+    closebar.append(title);
+    const close=ydButton(closebar,'yc-close','×',()=>{if(!busy)dialog.close()});
+    close.setAttribute('aria-label',L('Zamknij','Close'));
+    const wait=el('small','yc-wait',L('Łączenie z chmurą…','Connecting to cloud…'));
+    wait.setAttribute('role','status');dialog.append(closebar,wait,panel,error);
+    dialog.oncancel=e=>{if(busy)e.preventDefault()};
+    dialog.onclose=()=>{
+      document.removeEventListener('yd-cloud-change',refreshStatus);
+      dialog.remove();
+      if(linkedNow){
+        // A new player who entered a nickname can go straight into the tour.
+        const enter=$('#yd-welcome-go');
+        if(enter)enter.click();
+        else reload();
+        return;
+      }
+      if(ydCloudLink()?.dirty)ydCloudSchedule();
+    };
+    function note(text,cls=''){
+      const p=el('p',cls,text);panel.append(p);return p;
+    }
+    function page(text){
+      title.textContent=text;panel.replaceChildren();error.textContent='';dialog.scrollTop=0;
+    }
+    function explain(e){
+      const messages={
+        invalid:L('Sprawdź nick i cztery cyfry po #. Możliwe też, że zapis pochodzi z innej wersji gry.',
+          'Check your name and all four digits after #. The save may be from a different game version.'),
+        storage:L('Brak miejsca na tym urządzeniu. Zwolnij pamięć i spróbuj ponownie.','Free some space on this device and try again.'),
+        not_found:L('Nie znaleziono zapisu. Sprawdź cały tag.','Save not found. Check the full tag.'),
+        limited:L('Za dużo prób. Odczekaj kilka minut.','Too many attempts. Try again in a few minutes.'),
+        conflict:L('Zapis zmienił się w czasie podglądu. Wróć i sprawdź go ponownie.','The save changed during preview. Go back and check again.'),
+        size:L('Zapis jest za duży. Spróbuj po zakończeniu fali.','Save too large. Try again after this wave.')
+      };
+      error.textContent=messages[e.message]||L('Brak połączenia z chmurą. Zapis na urządzeniu jest dostępny.','Cloud unavailable. Your local save is still available.');
+      error.scrollIntoView({block:'nearest'});
+    }
+    function action(parent,id,text,fn,cls=''){
+      return ydButton(parent,id,text,async()=>{
+        if(busy)return;
+        error.textContent='';busy=true;
+        const buttons=dialog.querySelectorAll('button,input');
+        buttons.forEach(b=>b.disabled=true);
+        dialog.setAttribute('aria-busy','true');
+        try{await fn()}
+        catch(e){explain(e)}
+        finally{busy=false;buttons.forEach(b=>b.disabled=false);dialog.removeAttribute('aria-busy')}
+      },cls);
+    }
+    function actions(){
+      const row=el('div','yc-actions');panel.append(row);return row;
+    }
+    function ask(text,fn){
+      const row=actions();
+      action(row,'yc-back',L('Wróć','Back'),home);
+      action(row,'yc-accept',text,fn,'yc-main');
+    }
+    function field(parent,id,caption,value,placeholder){
+      const label=el('label','',caption),input=el('input');
+      input.id=id;input.value=value;input.placeholder=placeholder;input.autocapitalize='none';
+      input.autocomplete='off';input.spellcheck=false;input.maxLength=520;
+      label.htmlFor=id;label.append(input);parent.append(label);
+      input.onfocus=()=>input.scrollIntoView({block:'nearest'});
+      return input;
+    }
+    function tagLabel(s){
+      const tag=el('bdi','',s);tag.id='yc-tag';tag.dir='ltr';panel.append(tag);return tag;
+    }
+    function summary(label,data,at){
+      const p=data.office,box=el('section','yc-summary');
+      const metric=(value,unit)=>value+' '+unit;
+      box.append(el('strong','',label+(at?' · '+date(at):'')),
+        el('span','',ydLevelLabel(ydAccountProgress(p.xp).level)+' · '+metric(p.xp,'EXP')+' · '+L('Korony ','Crowns ')+p.coins+' · '+L('Rubiny ','Rubies ')+p.earnedRubies));
+      const save=data.save;
+      if(save)box.append(el('span','',L('Fala ','Wave ')+save.run.wave+' · '+(data.raid?L('Najazd','Raid'):
+        save.stage==='summary'?L('Podsumowanie','Summary'):L('Budowa','Build'))));
+      if(data.fallback)box.append(el('span','yc-alert',L('Duży najazd. Wrócisz do początku fali.','Large raid. You will resume before this wave.')));
+      panel.append(box);
+    }
+    async function idle(){
+      await ydCloudWork;await ydCardCollectionReady;
+    }
+    async function create(nick){
+      await idle();
+      if(ydCloudLink())throw Error('conflict');
+      const data=ydCloudSnapshot();data.office.identity.nick=nick;
+      ydCheckSnapshot(data);
+      page(L('Włączyć chmurę?','Enable cloud saves?'));
+      summary(nick,data);
+      note(L('Gra wyśle na serwer profil, biuro, zlecenia, kolekcje, rekordy i trwającą grę. Kolejne zmiany zapisze automatycznie. Zachowa też trzy poprzednie wersje.',
+        'Your profile, office, contracts, collections, records and current run will be sent to the server. Changes will sync automatically. Three previous versions are kept.'));
+      note(risk,'yc-alert');
+      if(!creation||JSON.stringify(creation)!==JSON.stringify(data)){creation=data;createOp=ydCloudOp()}
+      ask(L('Utwórz tag','Create tag'),async()=>{
+        if(ydCloudLink())throw Error('conflict');
+        const r=await ydCloudRequest({action:'create',op:createOp,nick,data});
+        page(L('Twój tag zapisu','Your save tag'));
+        const label=tagLabel(r.tag);
+        note(L('Na drugim urządzeniu wybierz „Zapis w chmurze” i wpisz ten tag razem z cyframi.',
+          'Choose Cloud save on your other device and enter this tag including all four digits.'));
+        note(risk,'yc-alert');
+        const row=actions();
+        const copy=action(row,'yc-copy',L('Kopiuj','Copy'),async()=>{
+          try{await navigator.clipboard.writeText(r.tag);copy.textContent=L('Skopiowano','Copied')}
+          catch(_){window.getSelection()?.selectAllChildren(label);copy.textContent=L('Zaznaczono','Selected')}
+        });
+        action(row,'yc-done',L('Gotowe','Done'),()=>dialog.close(),'yc-main');
+        if(!ydUpdateIdentity({nick}))throw Error('storage');
+        ydCloudStore(ydCloudMeta(r,data.fallback));
+        linkedNow=true;
+        try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
+      });
+    }
+    async function load(tag,revision){
+      if(!ydValidTag(tag))throw Error('invalid');
+      await idle();
+      const before=localStorage.getItem(ydCloudKey);
+      const r=await ydCloudRequest({action:'load',tag,revision});
+      const old=revision && revision!==r.revision;
+      page(old?L('Przywrócić kopię?','Restore backup?'):L('Wczytać zapis?','Load save?'));
+      tagLabel(r.tag);
+      summary(old?L('Kopia','Backup'):L('Chmura','Cloud'),r.data,old?r.versions.find(v=>v.revision===revision)?.at:r.at);
+      try{summary(L('To urządzenie','This device'),ydCloudSnapshot())}catch(_){}
+      note(old?L('Kopia zastąpi postęp tutaj i stanie się najnowszym zapisem w chmurze.',
+        'This replaces local progress and makes the backup your latest cloud save.'):
+        L('Postęp na tym urządzeniu zostanie zastąpiony. Od teraz gra będzie automatycznie zapisywać zmiany pod tym tagiem.',
+          'This replaces progress on this device. The game will auto-save future changes under this tag.'),'yc-alert');
+      if(!before)note(risk);
+      ask(old?L('Przywróć','Restore'):L('Wczytaj','Load'),async()=>{
+        if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
+        const latest=old?await ydCloudRequest({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data:r.data}):r;
+        ydCloudReady=false;clearTimeout(ydCloudTimer);
+        try{
+          await ydApplySnapshot(r.data,ydCloudMeta(latest,r.data.fallback));
+        }catch(e){ydCloudReady=true;throw e}
+        reload();
+      });
+    }
+    async function push(){
+      await idle();
+      const a=ydCloudLink(),data=ydCloudSnapshot(),before=localStorage.getItem(ydCloudKey);
+      const r=await ydCloudRequest({action:'load',tag:a.tag});
+      async function send(){
+        if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
+        const saved=await ydCloudRequest({action:'save',tag:a.tag,op:ydCloudOp(),base:r.revision,data});
+        if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
+        ydCloudStore(ydCloudMeta(saved,data.fallback));home();
+      }
+      if(a.revision===r.revision)return send();
+      page(L('Zastąpić nowszy zapis?','Replace newer save?'));
+      summary(L('Chmura','Cloud'),r.data,r.at);
+      summary(L('To urządzenie','This device'),data);
+      note(L('Wyślesz stan tego urządzenia. Obecny zapis w chmurze trafi do historii.','This uploads your local progress. The current cloud save will move to history.'),'yc-alert');
+      ask(L('Zastąp w chmurze','Replace cloud save'),send);
+    }
+    function refreshStatus(){
+      const status=$('#yc-status'),a=ydCloudLink();
+      if(!status||!a)return;
+      status.textContent=ydCloudStatus()+' · '+date(a.at);
+      status.className=a.newer?'yc-alert':'yc-ok';
+    }
+    document.addEventListener('yd-cloud-change',refreshStatus);
+    function home(){
+      const a=ydCloudLink();
+      page(L('Zapis w chmurze','Cloud save'));
+      if(!a){
+        const restore=el('section','yc-box'),start=el('section','yc-box');panel.append(restore,start);
+        const input=field(restore,'yc-code',L('Mam już tag','I have a tag'),code,'Nick#0000');
+        const name=field(start,'yc-nick',L('Pierwszy zapis w chmurze','First cloud save'),draft,'Overlord');
+        const remember=()=>{draft=name.value;code=input.value.normalize('NFC').trim()};
+        const read=action(restore,'yc-load',L('Wczytaj','Load'),()=>{remember();return load(code)},'yc-teal');
+        const add=action(start,'yc-create',L('Utwórz','Create'),()=>{
+          remember();
+          if(draft.includes('#'))throw Error('invalid');
+          return create(ydNickname(draft)||'Overlord');
+        },'yc-main');
+        for(const [f,b] of [[input,read],[name,add]])f.onkeydown=e=>{
+          if(e.key==='Enter'&&!e.isComposing){e.preventDefault();b.click()}
+        };
+        note(L('Wpisz nick, a gra wylosuje cztery cyfry. Kilku graczy może mieć ten sam nick.',
+          'Choose a nickname. The game assigns four digits so players can share a name.'));
+        note(risk,'yc-alert');
+        return;
+      }
+      tagLabel(a.tag);
+      note('').id='yc-status';refreshStatus();
+      if(a.newer)note(L('Inne urządzenie przesłało nowszą wersję. Automatyczny zapis jest wstrzymany. Sprawdź obie wersje przed wyborem.',
+        'Another device uploaded a newer version. Auto-save is paused. Compare both saves before choosing.'));
+      else note(L('Przed zmianą urządzenia sprawdź, czy zapis został wysłany. Aby pobrać postęp z innego urządzenia, wybierz „Wczytaj”.',
+        'Check the sync status before switching devices. Choose Load to get progress from another device.'));
+      const row=actions();
+      action(row,'yc-load',L('Wczytaj','Load'),()=>load(a.tag),'yc-teal');
+      action(row,'yc-push',L('Wyślij teraz','Upload now'),push,'yc-main');
+      action(panel,'yc-history',L('Poprzednie wersje','Previous versions'),async()=>{
+        await idle();
+        const r=await ydCloudRequest({action:'head',tag:a.tag});
+        page(L('Poprzednie wersje','Previous versions'));
+        const earlier=r.versions.filter(v=>v.revision<r.revision).slice(0,3);
+        if(!earlier.length)note(L('Na razie masz tylko jeden zapis.','Only one save so far.'));
+        for(const v of earlier)action(panel,'yc-restore-'+v.revision,'#'+v.revision+' · '+date(v.at),()=>load(a.tag,v.revision),'yc-teal');
+        action(panel,'yc-back',L('Wróć','Back'),home);
+      });
+      action(panel,'yc-unlink',L('Odłącz to urządzenie','Disconnect this device'),()=>{
+        page(L('Odłączyć urządzenie?','Disconnect device?'));tagLabel(a.tag);
+        note(L('Zachowasz obecną grę na urządzeniu. Chmura przestanie odbierać zmiany. Zapisz tag, aby wrócić do kopii na serwerze.',
+          'Your local game stays here. Changes will stop syncing. Keep your tag to return to the cloud copy.'));
+        if(a.dirty)note(L('Ostatnie zmiany są tylko tutaj.','Recent changes are only on this device.'),'yc-alert');
+        ask(L('Odłącz','Disconnect'),async()=>{
+          await idle();
+          if(ydCloudLink()?.tag!==a.tag)throw Error('conflict');
+          localStorage.removeItem(ydCloudKey);
+          reload();
+        });
+      });
+      note(risk,'yc-alert');
+    }
+    home();card.append(dialog);dialog.showModal();close.focus({preventScroll:true});
+  }

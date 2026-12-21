@@ -12,7 +12,7 @@ demo='--demo' in sys.argv
 fonts=''
 for family,weight,name in [('Alegreya Sans','400','alegreyasans-AlegreyaSans-Regular.ttf'),('Alegreya Sans','700','alegreyasans-AlegreyaSans-Bold.ttf'),('Grenze Gotisch','100 900','GrenzeGotisch.ttf'),('Jersey 10','400','jersey10-Jersey10-Regular.ttf')]:
     fonts+="@font-face{font-family:'%s';font-weight:%s;src:url(%s) format('truetype');font-display:swap}\n"%(family,weight,data(name,'font/ttf'))
-html='''<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#05070d"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'self' blob: data:; base-uri 'none'"><style>html,body{margin:0;padding:0}'''+fonts+'</style>'+read('p0_head.html')+'<style>'+read('office.css')+read('onboarding.css')+read('tech.css')+read('release.css').replace('KEYART_URL',data('plate.webp','image/webp'))+read('shop.css')+read('drag.css')+read('summary.css')+read('wave_preview.css')+read('vault.css')+read('album.css')+read('finale.css')+read('profile.css')+'</style></head><body>'
+html='''<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#05070d"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'self' blob: data:; base-uri 'none'"><style>html,body{margin:0;padding:0}'''+fonts+'</style>'+read('p0_head.html')+'<style>'+read('office.css')+read('onboarding.css')+read('tech.css')+read('release.css').replace('KEYART_URL',data('plate.webp','image/webp'))+read('shop.css')+read('drag.css')+read('summary.css')+read('wave_preview.css')+read('vault.css')+read('album.css')+read('finale.css')+read('profile.css')+read('cloud.css')+'</style></head><body>'
 body=read('p0b_body.html')
 js='''window.YATD_LANG_DEFAULT=window.YATD_LANG_DEFAULT||(/^pl/i.test(navigator.language)?'pl':'en');
 window.YD={mode:'auto',demo:%s};
@@ -21,13 +21,15 @@ js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.j
 modules='\n'.join(read(x) for x in [
     'p9_meta.js','p9_combat.js','effects.js','p9_suspend.js','rooms.js','heartroom.js',
     'level_art.js','trap_thumbs.js','monster_levels.js','hero_levels.js','action_art.js','characters.js','traps_art.js','office_mesh.js','office_models.js','office_door.js','office.js','profile_art.js','profile.js','career.js','contracts.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
-    'title.js','reports.js','tech.js','card_art.js','hand.js','drag.js','encounters.js','alarms.js','pursuit.js','wave_preview.js','telemetry.js','onboarding.js','welcome.js','mechanics.js','reset.js','release.js'])
+    'title.js','reports.js','tech.js','card_art.js','hand.js','drag.js','encounters.js','alarms.js','pursuit.js','wave_preview.js','telemetry.js','onboarding.js','welcome.js','mechanics.js','cloud_snapshot.js','cloud.js','reset.js','release.js'])
 if not demo and '--no-archive' not in sys.argv:
     modules+='\n'+read('archive.js')
     if '--pack-archive' in sys.argv and '--web' not in sys.argv:
         from archive_offline import archive_bundle
         modules+='\n'+archive_bundle(R/'archiwum')
 if '--web' in sys.argv: modules+='\n'+read('playtest.js')
+sync_url='https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1'
+modules=modules.replace('CLOUD_ENDPOINT_URL','' if demo else sync_url)
 modules=modules.replace('WELCOME_ART_URL',data('welcome.webp','image/webp'))
 marker='  // An example dungeon sits behind'
 assert marker in js
@@ -39,6 +41,8 @@ if '--web' in sys.argv:
     out=R/'web.html'
     html=html.replace("connect-src 'none'", "connect-src 'self' https://script.google.com https://script.googleusercontent.com")
     html=html.replace('</head>',"""<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-512.png"><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></head>""").replace("default-src 'none';","default-src 'none'; worker-src 'self'; manifest-src 'self';").replace("img-src data:","img-src 'self' data:")
+if not demo:
+    html=html.replace("connect-src 'none'", 'connect-src '+sync_url).replace("connect-src 'self' ","connect-src 'self' "+sync_url+' ')
 out.write_text(html,encoding='utf8')
 (R/'dist').mkdir(exist_ok=True)
 (R/'dist'/'check.js').write_text(html.split('<script>')[-1].split('</script>')[0],encoding='utf8')

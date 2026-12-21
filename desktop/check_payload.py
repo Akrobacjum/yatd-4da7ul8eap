@@ -1,6 +1,7 @@
 """Verify the ZIP's HTML under its offline desktop origin in Playwright. No Windows host required."""
 import argparse
 import os
+import re
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
@@ -20,7 +21,14 @@ def main():
         for dll in ('Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll'):
             assert z.read(root+dll)[:2] == b'MZ'
         html = z.read(page_name)
-        assert b'script.google.com/macros/' not in html, 'Remote playtest target still present'
+        assert b'script.google.com/macros/' not in html and b'const ydSharingKey=' not in html
+        target = re.search(rb'connect-src ([^;]+);', html[:2048]).group(1).decode('ascii')
+        demo = 'YATD-Demo'.encode('utf-16le') in exe
+        if demo:
+            assert target == "'none'"
+        else:
+            assert re.fullmatch(r'https://[a-zA-Z0-9.-]+/sync/v1', target)
+            assert target.encode('utf-16le') in exe
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
         for lang, size in [('pl-PL',(1366,768)), ('en-US',(1920,1080))]:
@@ -40,7 +48,10 @@ def main():
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.goto(HOME)
             page.locator('#yd-start').click(timeout=5000)
-            if page.locator('#yd-welcome-go').is_visible():page.locator('#yd-welcome-go').click(timeout=5000)
+            if page.locator('#yd-welcome-go').is_visible():
+                assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
+                assert not page.locator('#yd-welcome-share').count()
+                page.locator('#yd-welcome-go').click(timeout=5000)
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
             page.locator('#cv').wait_for(state='visible', timeout=5000)
             page.locator('#of-study').click(timeout=5000)

@@ -6,7 +6,9 @@ Program uruchamia lokalną grę z `content/index.html` przez WebView2. Korzysta 
 
 Rozpakuj cały ZIP i otwórz `YATD.exe`. Wersja testowa wymaga Windows 10 lub 11 x64, .NET Framework 4.8 i [Microsoft Edge WebView2 Runtime x64](https://developer.microsoft.com/microsoft-edge/webview2/). ZIP zawiera biblioteki SDK oraz loader. Środowisko uruchomieniowe jest instalowane w systemie. Do rozgrywki wystarczy tryb offline.
 
-Dane należą do lokalnego użytkownika Windows. Pełna wersja używa `%LOCALAPPDATA%\\Akrobacjum\\YATD\\WebView2`, a demo korzysta z osobnego katalogu `%LOCALAPPDATA%\\Akrobacjum\\YATD-Demo\\WebView2`. Buildy testowe są niepodpisane. Nie ma w nich obsługi płatności, logowania do Steam ani synchronizacji.
+Dane należą do lokalnego użytkownika Windows. Pełna wersja używa `%LOCALAPPDATA%\\Akrobacjum\\YATD\\WebView2`, a demo korzysta z osobnego katalogu `%LOCALAPPDATA%\\Akrobacjum\\YATD-Demo\\WebView2`. Wersje testowe są niepodpisane. Nie ma w nich obsługi płatności ani logowania do Steam.
+
+Domyślnie gra zapisuje postęp lokalnie. W pełnej wersji można włączyć chmurę. Każdy, kto zna identyfikator `Nick#1234`, może wczytać i zmienić ten zapis. W prototypie zachowaj swój identyfikator dla siebie. Połączenia gry są ograniczone do usługi zapisu. Program nie wysyła raportów z rozgrywki.
 
 ## Budowanie
 
@@ -36,8 +38,9 @@ Ten test sprawdza wczytanie gry w trybie offline, dostępność płótna i przec
 2. Przełączanie pełnego ekranu, powrót do okna i skalowanie 125–150%.
 3. Przejście do innego programu podczas najazdu, powrót, wznowienie i wyjście przez Alt+F4.
 4. Wznowienie gry po przeniesieniu folderu instalacyjnego i działanie bez sieci.
-5. Niezależność zapisów pełnej gry oraz dema.
-6. Uruchomienie przez klienta Steam na świeżej instalacji z właściwymi zależnościami oraz sprawdzenie nakładki.
+5. Zapis w chmurze na koncie testowym i wczytanie go na drugim urządzeniu w pełnej wersji.
+6. Niezależność zapisów pełnej gry oraz dema.
+7. Uruchomienie przez klienta Steam na świeżej instalacji z właściwymi zależnościami oraz sprawdzenie nakładki.
 
 ## Przygotowanie podglądu SteamPipe
 

@@ -1,0 +1,310 @@
+"""Two independent devices, one in-memory cloud. Run after python build.py --web.
+All requests, including the Pages document, are intercepted before navigation.
+"""
+import json
+import os
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = 'https://akrobacjum.github.io/yatd-4da7ul8eap/'
+NICK = 'Żar'
+TAG = NICK + '#0042'
+PRIVATE = 'qa-local-only-'
+
+
+class Cloud:
+    def __init__(self):
+        self.versions = []
+        self.calls = []
+        self.errors = []
+        self.stale = False
+        self.offline = False
+
+    def handle(self, route, device):
+        request = route.request
+        if request.url == SITE:
+            return route.fulfill(path=ROOT/'web.html', content_type='text/html; charset=utf-8')
+        if request.url.startswith(SITE) and request.url.endswith(('.webmanifest', '.png')):
+            return route.fulfill(status=204)
+        if not request.url.endswith('/sync/v1') or request.method != 'POST':
+            self.errors.append('Unexpected request ' + request.url)
+            return route.abort()
+        message = json.loads(request.post_data)
+        action = message['action']
+        self.calls.append((device, action))
+        if not request.headers.get('content-type', '').startswith('text/plain'):
+            self.errors.append('Cloud request requires a preflight')
+        if request.headers.get('referer') or request.headers.get('cookie'):
+            self.errors.append('Request leaked referring page or cookies')
+        if PRIVATE in json.dumps(message):
+            self.errors.append('Device state or reporting consent included in cloud request')
+        if self.offline:
+            return route.abort('internetdisconnected')
+
+        def reply(status=200, **body):
+            route.fulfill(status=status, headers={'Access-Control-Allow-Origin': '*'},
+                          json={'ok': status == 200, **body})
+
+        if action == 'create':
+            if self.versions or message['nick'] != NICK:
+                return reply(400, error='invalid')
+        elif message.get('tag') != TAG or not self.versions:
+            return reply(404, error='not_found')
+        if action == 'save' and message.get('base') != len(self.versions):
+            return reply(409, error='conflict')
+        if action in ('create', 'save'):
+            self.versions.append(dict(revision=len(self.versions)+1, at=int(time.time()*1000),
+                                      op=message['op'], data=message['data']))
+        elif action not in ('head', 'load'):
+            return reply(400, error='invalid')
+        # Make the race deterministic even if Chromium fires a focus check.
+        # The old device's last observed head predates the other device's edit.
+        history = self.versions[:1] if self.stale and device == 'phone' and action == 'head' else self.versions[-4:]
+        item = history[-1]
+        versions = [dict(revision=v['revision'], at=v['at']) for v in reversed(history)]
+        result = {}
+        if action == 'load':
+            revision = message.get('revision') or item['revision']
+            loaded = next((v for v in history if v['revision'] == revision), None)
+            if not loaded:
+                return reply(404, error='not_found')
+            result = dict(loadedRevision=loaded['revision'], data=loaded['data'])
+        return reply(tag=TAG, revision=item['revision'], at=item['at'], op=item['op'], versions=versions,
+                     **result)
+
+
+def device(browser, cloud, name):
+    mobile = name == 'phone'
+    context = browser.new_context(
+        viewport=dict(width=390, height=844) if mobile else dict(width=1280, height=720),
+        locale='pl-PL' if mobile else 'en-US', is_mobile=mobile, has_touch=mobile,
+        service_workers='block', reduced_motion='reduce')
+    context.route('**/*', lambda route: cloud.handle(route, name))
+    page = context.new_page()
+    page.on('pageerror', lambda e: cloud.errors.append(e.stack))
+    page.set_default_timeout(12000)
+    page.goto(SITE)
+    return page
+
+
+def click(page, *ids):
+    for ident in ids:
+        page.locator('#' + ident).click()
+
+
+def wait_link(page, **expected):
+    # Keep the release CSP active. wait_for_function uses eval in Chromium.
+    deadline = time.monotonic() + 12
+    while True:
+        current = page.evaluate("JSON.parse(localStorage.getItem('yatd-cloud-v1'))")
+        if current and expected.items() <= current.items():
+            return
+        if time.monotonic() > deadline:
+            raise AssertionError((expected, current))
+        page.wait_for_timeout(100)
+
+
+def state(page):
+    return page.evaluate("""() => {
+      const read = key => JSON.parse(localStorage.getItem(key));
+      const office = read('yatd-office-v1'), raid = read('yatd-preview-v3-raid-v1');
+      return {link:read('yatd-cloud-v1'), identity:office?.identity,
+        wallet:office && [office.coins, office.earnedRubies, office.xp],
+        collection:office?.collection, claimed:office?.claimed,
+        medals:read('yatd-medals-v1'), best:read('yatd15-best'), records:read('yatd15-records'),
+        run:read('yatd-preview-v3')?.run.id, raid:raid?.id,
+        sharing:localStorage.getItem('yatd-share-test-1'), device:localStorage.getItem('yatd-device')};
+    }""")
+
+
+def returning_player(phone):
+    phone.evaluate("""([nick,marker]) => {
+        const put = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+        localStorage.setItem('yatd-office-tour-v1','done');
+        localStorage.setItem('yatd-device',marker+'phone');
+        localStorage.setItem('yatd-share-test-1',marker+'reports');
+        put('yatd-office-v1', {xp:6750, coins:237, earnedRubies:8, identity:{nick,avatar:7,frame:2},
+          collectionImported:true, collection:{cards:['cooldown'],fused:['cooldown'],runes:{fire:3}},
+          claimed:['first'], runs:15, waves:42, bestWave:12, wins:3});
+        put('yatd-medals-v1',['defense']);
+        put('yatd15-records',{best:9000,wave:12,wins:3,runs:15});
+        put('yatd15-best',9000);
+    }""", [NICK, PRIVATE])
+    phone.reload()
+    click(phone, 'yd-start', 'yd-welcome-go', 'of-study', 'yd-setup', 'yd-begin')
+    phone.evaluate("""() => {
+      const t=__yatd;
+      t.startWave();
+      for(let i=0;i<20;i++) t.step(.05);
+      window.yatdSuspend();
+    }""")
+    phone.reload()
+    click(phone, 'yd-start')
+    before = state(phone)
+    assert before['run'] and before['run'] == before['raid']
+    assert before['wallet'] == [237, 8, 6750]
+    assert before['identity'] == dict(nick=NICK, avatar=7, frame=2)
+    assert before['collection']['runes']['fire'] == 3 and before['claimed'] == ['first']
+    return before
+
+
+def enter(page):
+    click(page, 'yd-start')
+    assert not page.locator('#yd-skip-intro').count()
+    assert page.locator('#yd-profile .profile-name').text_content() == TAG
+
+
+def restore_new(page):
+    click(page, 'yd-start', 'yd-welcome-cloud')
+    page.fill('#yc-code', TAG)
+    click(page, 'yc-load')
+    page.locator('#yc-accept').wait_for()
+    assert not state(page)['link'] and not state(page).get('raid')
+    click(page, 'yc-accept')
+    enter(page)
+
+
+def first_visit(browser):
+    cloud = Cloud()
+    phone = device(browser, cloud, 'phone')
+    click(phone, 'yd-start')
+    phone.fill('#yd-welcome-nick', NICK)
+    click(phone, 'yd-welcome-cloud')
+    assert phone.input_value('#yc-nick') == NICK
+    phone.fill('#yc-code', TAG[:-1])
+    click(phone, 'yc-load')
+    phone.locator('#yc-error').wait_for()
+    assert not cloud.calls and not state(phone)['link']
+    click(phone, 'yc-create', 'yc-accept')
+    assert phone.locator('#yc-tag').text_content() == TAG
+    click(phone, 'yc-done')
+    phone.locator('#yd-intro[data-step="1"]').wait_for()
+    assert phone.locator('#yd-profile .profile-name').text_content() == TAG
+    phone.context.close()
+    assert not cloud.errors, cloud.errors
+
+
+def outfit(page, avatar):
+    click(page, 'yd-profile')
+    field = page.locator('#yd-profile-nick')
+    assert field.input_value() == TAG and not field.is_editable()
+    page.evaluate("""() => {
+        Object.defineProperty(navigator,'clipboard',
+            {configurable:true, value:{writeText:async text=>{window.copied=text}}});
+    }""")
+    click(page, 'yd-profile-copy')
+    assert page.evaluate('window.copied') == TAG
+    page.evaluate("""() => {
+        Object.defineProperty(navigator,'clipboard',{value:null});
+        document.execCommand = () => false;
+    }""")
+    click(page, 'yd-profile-copy')
+    assert field.evaluate('e => e.value.slice(e.selectionStart, e.selectionEnd)') == TAG
+    click(page, 'yd-avatar-' + str(avatar), 'yd-profile-save')
+    page.locator('#yd-profile-window').wait_for(state='detached')
+
+
+def test():
+    cloud = Cloud()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
+        first_visit(browser)
+        phone = device(browser, cloud, 'phone')
+        original = returning_player(phone)
+        click(phone, 'yd-profile', 'yd-profile-cloud', 'yc-create')
+        phone.locator('#yc-accept').wait_for()
+        assert not cloud.calls and not state(phone)['link']
+        click(phone, 'yc-accept')
+        assert phone.locator('#yc-tag').text_content() == TAG, cloud.errors
+        click(phone, 'yc-done')
+        enter(phone)
+        assert state(phone)['link']['revision'] == 1
+        assert cloud.versions[0]['data']['raid']['id'] == original['run']
+        assert not cloud.errors, cloud.errors
+
+        desktop = device(browser, cloud, 'desktop')
+        desktop.evaluate("""marker => {
+            localStorage.setItem('yatd-share-test-1','off');
+            localStorage.setItem('yatd-device',marker+'desktop');
+        }""", PRIVATE)
+        restore_new(desktop)
+        restored = state(desktop)
+        assert restored['link']['tag'] == TAG and restored['link']['revision'] == 1
+        for key in ('identity', 'wallet', 'collection', 'claimed', 'medals', 'best', 'records', 'run', 'raid'):
+            assert restored[key] == original[key], (key, restored[key], original[key])
+        assert restored['sharing'] == 'off' and restored['device'] == PRIVATE+'desktop'
+
+        # The second device wins. The stale edit must stay local until the
+        # first player explicitly accepts the newer cloud data.
+        cloud.stale = True
+        outfit(desktop, 8)
+        wait_link(desktop, revision=2)
+        assert cloud.versions[-1]['data']['office']['identity']['avatar'] == 8
+        with phone.expect_response(lambda r: r.url.endswith('/sync/v1') and r.status == 409):
+            outfit(phone, 3)
+        cloud.stale = False
+        wait_link(phone, newer=2)
+        assert state(phone)['identity']['avatar'] == 3 and len(cloud.versions) == 2
+        # A newer remote version detected on the title screen must still
+        # trigger a comparison prompt once the player enters the office.
+        phone.reload()
+        enter(phone)
+        phone.locator('#yd-cloud-window').wait_for()
+        click(phone, 'yc-load')
+        phone.locator('#yc-accept').wait_for()
+        assert state(phone)['identity']['avatar'] == 3
+        click(phone, 'yc-accept')
+        enter(phone)
+        assert state(phone)['identity']['avatar'] == 8 and state(phone)['link']['revision'] == 2
+
+        click(phone, 'yd-profile', 'yd-profile-cloud', 'yc-unlink', 'yc-accept')
+        click(phone, 'yd-start')
+        assert not state(phone)['link']
+        assert phone.locator('#yd-profile .profile-name').text_content() == NICK
+        assert state(phone)['raid'] == original['raid'] and state(phone)['wallet'] == original['wallet']
+
+        # A local edit survives a failed upload. Chromium's online event
+        # must resend the new frame without a manual push or a second edit.
+        desktop.context.set_offline(True)
+        cloud.offline = True
+        with desktop.expect_event('requestfailed', predicate=lambda r: r.url.endswith('/sync/v1')):
+            click(desktop, 'yd-profile', 'yd-frame-1', 'yd-profile-save')
+        pending = state(desktop)
+        assert pending['identity']['frame'] == 1 and pending['link']['dirty']
+        assert len(cloud.versions) == 2 and cloud.versions[-1]['data']['office']['identity']['frame'] == 2
+        cloud.offline = False
+        desktop.context.set_offline(False)
+        wait_link(desktop, revision=3)
+        assert cloud.versions[-1]['data']['office']['identity']['frame'] == 1
+
+        # Restoring a backup is itself a new revision. Both intermediate
+        # versions remain available and a preview alone must change neither copy.
+        click(desktop, 'yd-profile', 'yd-profile-cloud', 'yc-history', 'yc-restore-1')
+        desktop.locator('#yc-accept').wait_for()
+        assert state(desktop)['identity']['avatar'] == 8 and len(cloud.versions) == 3
+        click(desktop, 'yc-accept')
+        enter(desktop)
+        assert state(desktop)['link']['revision'] == 4 and len(cloud.versions) == 4
+        assert cloud.versions[-1]['data'] == cloud.versions[0]['data']
+        assert state(desktop)['identity'] == original['identity']
+        click(desktop, 'of-study', 'start-continue')
+        run, phase, seconds = desktop.evaluate('[__yatd.run.id, __yatd.fl.phase, __yatd.fl.time]')
+        assert (run, phase) == (original['run'], 'raid') and seconds >= 0.99
+        desktop.reload()
+        click(desktop, 'yd-start', 'yd-settings', 'yd-reset-save', 'yd-reset-confirm')
+        desktop.locator('#yd-start').wait_for()
+        cleared = state(desktop)
+        assert not cleared['link'] and not cleared['wallet'] and not cleared.get('run') and not cleared.get('raid')
+        assert cleared['sharing'] == 'off'
+        restore_new(desktop)
+        assert state(desktop)['identity'] == original['identity'] and state(desktop)['wallet'] == original['wallet']
+        assert state(desktop)['run'] == original['run']
+        browser.close()
+        assert not cloud.errors, cloud.errors
+        print('PASS local cloud mock: first visit, validation, consent, restore, privacy, autosave, conflict, unlink, reconnect, history, raid and reset')
+
+
+if __name__ == '__main__':
+    test()

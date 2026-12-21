@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Dungeon Overlord")]
 [assembly: AssemblyProduct("Dungeon Overlord")]
-[assembly: AssemblyVersion("1.35.5.0")]
-[assembly: AssemblyInformationalVersion("1.35.5-preview")]
+[assembly: AssemblyVersion("1.35.6.0")]
+[assembly: AssemblyInformationalVersion("1.35.6-preview")]
 
 internal sealed class DungeonWindow : Form
 {
@@ -22,6 +22,7 @@ internal sealed class DungeonWindow : Form
 #else
     const string GameTitle = "Dungeon Overlord";
     const string AppKey = "YATD";
+    const string Sync = "https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1";
 #endif
     const string Host = "yatd.example";
     const string Origin = "https://" + Host + "/";
@@ -114,7 +115,12 @@ internal sealed class DungeonWindow : Form
                 if (url.StartsWith(Origin, StringComparison.OrdinalIgnoreCase) ||
                     url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
                     url.StartsWith("blob:" + Origin, StringComparison.OrdinalIgnoreCase)) return;
-                a.Response = env.CreateWebResourceResponse(null, 403, "Offline", "");
+#if !DEMO
+                if (url.Equals(Sync, StringComparison.Ordinal) &&
+                    a.ResourceContext != CoreWebView2WebResourceContext.Document &&
+                    (a.Request.Method == "POST" || a.Request.Method == "OPTIONS")) return;
+#endif
+                a.Response = env.CreateWebResourceResponse(null, 403, "Forbidden", "");
             };
             web.KeyDown += Shortcut;
             web.KeyUp += (s, a) => { if (a.KeyCode == Keys.F11 || a.KeyCode == Keys.Enter) shortcutHeld = false; };

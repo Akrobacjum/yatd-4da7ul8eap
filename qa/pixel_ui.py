@@ -75,11 +75,11 @@ def run(folder=None):
             assert set(buttons)=={'manual','jobs','store','pass','gear','study'},buttons
             tap('of-gallery')
             assert set(p.evaluate("validateButtons('#of-research,#of-halls')"))=={'tech','hammer'}
-            tap('of-map')
+            tap('yd-back')
             tap('of-study')
             snap('study')
-            assert len(p.evaluate("validateButtons('.of-expedition button,.of-return button')"))==5
-            tap('of-map')
+            assert set(p.evaluate("validateButtons('.of-expedition button,.of-return button')"))=={'play','resume','lesson','back'}
+            tap('yd-back')
             tap('yd-store')
             snap('store')
             assert 'back' in p.evaluate("validateButtons('#yd-back')")

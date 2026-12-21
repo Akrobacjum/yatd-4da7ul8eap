@@ -1,4 +1,4 @@
-# Dungeon Overlord 1.35.5 Preview
+# Dungeon Overlord 1.35.6 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -6,7 +6,7 @@
 
 Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Przy pierwszym wejściu do 1.35.5 Overlord powita Cię w gabinecie i poprosi o nick. Puste pole oznacza „Overlord”. W wersji internetowej już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Przy pierwszym wejściu do 1.35.6 Overlord powita Cię w gabinecie i poprosi o nick. Puste pole oznacza „Overlord”. W wersji internetowej już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
@@ -16,9 +16,21 @@ Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 w
 
 Każde nowe zadanie tygodniowe wymaga postępu w co najmniej czterech różnych rozgrywkach. Po zakupie 10 projektów próg rośnie do pięciu rozgrywek i 125% podstawowego celu. Po zakupie 30 wymaga sześciu i 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
 
+## Zapis na drugim urządzeniu
+
+1. Na urządzeniu, na którym masz postępy, stuknij portret gracza → „Zapis w chmurze” → „Utwórz”. Potwierdź i zachowaj cały tag w formacie `Nick#0000`. Gra losuje cztery cyfry. Tag można skopiować z profilu. Przy zakładaniu profilu na ekranie powitalnym też możesz od razu utworzyć zapis w chmurze.
+2. Przed zmianą urządzenia sprawdź stan zapisu w profilu. Po utracie sieci gra przechowuje zmiany lokalnie i ponawia wysyłkę po odzyskaniu połączenia. Jeśli zamkniesz grę przed wysyłką, otwórz ją ponownie na tym samym urządzeniu.
+3. Na drugim urządzeniu otwórz „Zapis w chmurze” z powitania lub profilu. Wpisz pełny tag w polu „Mam już tag”, wybierz „Wczytaj”, sprawdź podgląd i potwierdź zastąpienie lokalnych postępów. Jeżeli urządzenie ma już inny tag, najpierw go odłącz.
+
+**Nie udostępniaj tagu.** W prototypie każdy, kto zna lub odgadnie tag, może wczytać i zmienić zapis. Użyj pseudonimu. Nick jest zablokowany przy aktywnym połączeniu. W przyszłości tag ma służyć do znajdowania graczy.
+
+Synchronizacja obejmuje profil, biuro, EXP, waluty, zlecenia, kolekcje, medale, rekordy i rozgrywkę. Opcje urządzenia, zgoda na raporty i same raporty pozostają poza zapisem w chmurze. Przy wyjątkowo dużym najazdzie gra przenosi punkt kontrolny sprzed fali. Demo i wersje z archiwum działają lokalnie.
+
+Gdy urządzenia mają różne postępy, automatyczna wysyłka zostaje wstrzymana. „Wczytaj” pozwala wybrać stan serwera. „Wyślij teraz” pozwala po potwierdzeniu zastąpić nowszy zapis wersją z tego urządzenia. „Poprzednie wersje” udostępniają trzy ostatnie kopie. Przywrócenie kopii zapisuje ją jako nową wersję. Odłączenie lub wyczyszczenie urządzenia nie usuwa zapisu na serwerze.
+
 ## Profil gracza
 
-Stuknij portret obok koron i rubinów w prawym górnym rogu biura. Wybierz jeden z dziesięciu awatarów, wpisz nick do 16 znaków i dobierz ramkę. Przycisk „Zapisz” zatwierdza zmiany, a „Anuluj” zamyka podgląd. Profil jest lokalny. Nick oraz wybór awatara i ramki nie trafiają do raportów testowych.
+Stuknij portret obok koron i rubinów w prawym górnym rogu biura. Wybierz jeden z dziesięciu awatarów, wpisz nick do 16 znaków i dobierz ramkę. Przycisk „Zapisz” zatwierdza zmiany, a „Anuluj” zamyka podgląd. Domyślnie profil pozostaje na urządzeniu. Nick oraz wybór awatara i ramki nie trafiają do raportów testowych.
 
 Każda rozliczona fala daje 1 EXP za jednostkę Esencji zdobytej w walce. Liczy się zaokrąglony wynik fali, w tym Esencja wydana lub pochłonięta przez Serce. Nie liczą się zapasy na start ani zakupy. Porażka rozlicza falę. Ręczne przerwanie najazdu zachowuje EXP z poprzednich fal. Koszt kolejnego awansu to 150 EXP razy aktualny poziom.
 
@@ -34,7 +46,7 @@ Ramkę możesz założyć od razu po awansie. Nagrodę za zlecenie odbierasz rę
 
 W Ustawieniach wybierz „Wyczyść zapis”, a następnie „Usuń postępy”, aby zacząć od zera. Operacja jest nieodwracalna. Obejmuje profil, poziom konta, biuro, zasoby, karierę, kolekcje, bieżącą grę i raporty danego wariantu oraz wspólne rekordy i medale. Po resecie ponownie wpiszesz nick na ekranie powitalnym. Zostają preferencje, język i wybór udostępniania raportów. Usunięcie lokalnych danych nie cofa wcześniejszych wysyłek.
 
-Pierwsze uruchomienie 1.30 zaczyna nową rozgrywkę. Dawne rekordy fal i zwycięstw są odczytywane z profilu 1.29. Zapis rozpoczętego runu 1.29 pozostaje w starym kluczu i nie jest wznawiany przez tę wersję. Historia kodu zachowuje poprzednie wersje. Postęp jest lokalny dla danego urządzenia, przeglądarki i wariantu gry. Usunięcie danych aplikacji lub witryny usuwa postęp.
+Pierwsze uruchomienie 1.30 zaczyna nową rozgrywkę. Dawne rekordy fal i zwycięstw są odczytywane z profilu 1.29. Zapis rozpoczętego runu 1.29 pozostaje w starym kluczu i nie jest wznawiany przez tę wersję. Historia kodu zachowuje poprzednie wersje. Bez włączonej chmury postęp jest lokalny dla danego urządzenia, przeglądarki i wariantu gry. Usunięcie danych aplikacji lub witryny usuwa lokalny postęp.
 
 Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i logowania do kont sieciowych. W Mennicy można wymienić rubiny z kariery i zleceń tygodniowych na korony. Zakupy i przepustka pozostają zablokowane. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
 
@@ -99,6 +111,14 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracje w `assets/plate.webp` i `assets/welcome.webp` powstały z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.35.6
+
+- Opcjonalny zapis z tagiem działa na stronie, w pełnej wersji HTML i w aplikacjach na Androida i Windows. [Informacje o usłudze](https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/).
+- Po wpisaniu nicku nowy gracz zaczyna od samouczka. Wczytanie istniejącego biura pomija oprowadzanie.
+- W komnatach zostaje jeden przycisk „Wstecz”. Wyświetla plan biura po wyjściu z komnaty.
+
+Po `python build.py` i `python build.py --web` uruchom `qa/cloud.py`, `qa/cloud_snapshot.py`, `qa/onboarding.py` oraz `qa/office_map.py` w Pythonie. Testy korzystają z odizolowanych profili przeglądarki i lokalnej symulacji usługi.
 
 ## Edycja 1.35.5
 
@@ -194,7 +214,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 95 wcześniejszych wydań, od v1 do 1.35.4. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 96 wcześniejszych wydań, od v1 do 1.35.5. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 
@@ -222,7 +242,7 @@ Po zbudowaniu wersji offline sprawdź `qa/office_map.py`, `qa/roam.py`, `qa/vaul
 
 ## Edycja 1.31
 
-Pierwsza wizyta otwiera przewodnik po biurze. Pomiń zamyka go na stałe, Samouczek pozwala go powtórzyć. W drzewie rozwoju przytrzymaj kafelek po opis, a po zaznaczeniu sprawdź koszt i poprzednika. Stan konta nie zmienia zestawu rozpoczętej gry.
+Pierwsza wizyta otwiera przewodnik po biurze. „Pomiń” kończy oprowadzanie. „Graj” → „Powtórz samouczek” uruchamia je ponownie. W drzewie rozwoju przytrzymaj kafelek po opis, a po zaznaczeniu sprawdź koszt i poprzednika. Stan konta nie zmienia zestawu rozpoczętej gry.
 
 W sklepie przytrzymaj kartę, aby przeczytać opis. Przeciągnij do talii, żeby kupić. Zwykłą kartę możesz upuścić w nieaktywnym schowku. Puszczenie poza celem anuluje ruch. Przekładanie zmienia kolejność i może zmienić efekt Kopisty. Między falami upuść swoją kartę na oferty w sklepie lub na kafelek Sklep w zakładce Talia, aby ją sprzedać. W sklepie z klawiatury użyj spacji, strzałek i Enter. Klawisz S wskazuje sprzedaż, a Enter ją potwierdza. Escape anuluje.
 

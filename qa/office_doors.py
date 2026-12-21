@@ -143,7 +143,7 @@ def test():
             p.tap('#of-gate-study')
             assert p.locator('.of-frame').get_attribute('data-room') == 'study'
             assert p.evaluate('checkDoors()') == 48
-            p.tap('#of-map')
+            p.tap('#yd-back')
             assert not p.locator('.of-gate').count()
             assert not errors,errors[:1]
             print('PASS',w,'four rendered entrances and 48 gate targets')

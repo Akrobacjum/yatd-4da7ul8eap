@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.tap('#of-item-goblin');p.tap('#of-eat')
   clock=p.evaluate('goblinClock()')
   assert clock[0] is not None
-  p.tap('#of-map');zoom_out(p);p.set_viewport_size(dict(width=h,height=w))
+  p.tap('#yd-back');p.tap('#yd-back');zoom_out(p);p.set_viewport_size(dict(width=h,height=w))
   p.wait_for_timeout(900)
   assert p.evaluate('goblinClock()')==clock
   p.evaluate("document.getElementById('of-den').click()")

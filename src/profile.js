@@ -1,10 +1,12 @@
-  // Names and appearances are local to the same ledger as account XP.
+  // Names and appearances belong to the same ledger as account XP.
   // Never reuse the old playtest identity or feed these fields to reports.
   const ydFrameLevels=[1,5,10];
   const ydNickSegments=globalThis.Intl?.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
   function ydNickname(raw,typing=false){
     if(typeof raw!=='string')return '';
     let text=raw.slice(0,512).normalize('NFC').replace(/[\p{Cc}\p{Cs}\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu,'');
+    // Pasting a whole tag into the nickname field must not append its digits to the name.
+    text=text.replace(/#\d{4}\s*$/u,'').replace(/#/g,'');
     if(!typing)text=text.replace(/\s+/gu,' ').trim();
     const chars=ydNickSegments?Array.from(ydNickSegments.segment(text),s=>s.segment):Array.from(text);
     const nick=chars.slice(0,16).join('');
@@ -18,24 +20,43 @@
   function ydUpdateIdentity(changes){
     const demo=!!window.YD.demo,p=ydAlbumOwner(demo);
     const identity=ydCleanIdentity({...p.identity,...changes},p.xp);
+    if(ydCloudEnabled&&ydCloudLink())identity.nick=p.identity.nick;
     p.identity=identity;
     ydSaveProfile(p,demo);
     return p.persistent;
   }
-  function ydNickField(id){
-    const field=el('input','profile-nick');
-    field.id=id;field.type='text';field.placeholder='Overlord';field.autocomplete='off';
+  function ydNickField(id,link,feedback){
+    const field=el(link?'textarea':'input','profile-nick');
+    field.id=id;field.placeholder='Overlord';field.autocomplete='off';
     field.autocapitalize='none';field.spellcheck=false;field.dir='auto';field.enterKeyHint='done';
-    field.title=L('Do 16 znaków. Puste pole przywraca nick Overlord.','Up to 16 characters. Leave blank for Overlord.');
+    field.title=L('Do 16 znaków bez #. Puste pole przywraca nick Overlord.','Up to 16 characters without #. Leave blank for Overlord.');
     field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();field.blur()}};
     const viewport=window.visualViewport;
     const keepVisible=()=>field.scrollIntoView({block:'center',inline:'nearest'});
     field.onfocus=()=>viewport?.addEventListener('resize',keepVisible);
     field.onblur=()=>viewport?.removeEventListener('resize',keepVisible);
-    field.value=ydAlbumOwner(!!window.YD.demo).identity.nick;
+    field.setAttribute('aria-describedby',feedback.id);
+    feedback.setAttribute('role','status');
+    if(link){
+      field.readOnly=true;field.rows=2;field.value=link.tag;
+      field.title=L('Nick jest stałą częścią tagu zapisu.','Your nickname is a fixed part of the save tag.');
+      field.onclick=()=>field.select();
+      return field;
+    }
+    field.type='text';field.value=ydAlbumOwner(!!window.YD.demo).identity.nick;
+    const help=feedback.textContent;
     const limit=()=>{
-      const value=ydNickname(field.value,true);
+      const hash=field.value.includes('#'),value=ydNickname(field.value,true);
       if(field.value!==value)field.value=value;
+      if(hash){
+        feedback.textContent=ydCloudEnabled
+          ?L('Nick bez #. Cały tag wpisz w oknie zapisu w chmurze.','Omit # here. Enter your full tag under Cloud save.')
+          :L('Nick nie może zawierać #.','Nicknames cannot include #.');
+        feedback.classList.add('nick-warning');
+      }else if(feedback.classList.contains('nick-warning')){
+        feedback.classList.remove('nick-warning');
+        feedback.textContent=help;
+      }
     };
     field.addEventListener('input',e=>{if(!e.isComposing)limit()});
     field.addEventListener('compositionend',limit);
@@ -56,26 +77,30 @@
     function draw(){
       const p=ydAlbumOwner(!!window.YD.demo),account=ydAccountProgress(p.xp);
       const {avatar,frame,nick}=p.identity;
-      const name=el('b','profile-name',nick||'Overlord'),info=el('span','profile-id'),row=el('span','profile-line');
-      name.dir='auto';
+      const name=el('b','profile-name'),info=el('span','profile-id'),row=el('span','profile-line');
+      const link=ydCloudEnabled&&ydCloudLink();
+      name.append(el('bdi','profile-stem',link?link.tag.slice(0,-5):nick||'Overlord'));
+      if(link)name.append(el('span','profile-suffix',link.tag.slice(-5)));
       if(name.textContent.length>=10)name.classList.add('profile-long');
       row.append(el('span','profile-level',ydLevelLabel(account.level)),ydXPBar(account));
       info.append(name,row);
       button.replaceChildren(ydAvatarArt(avatar,frame),info);
       button.title=[L('Profil gracza','Player profile'),name.textContent,ydLevelLabel(account.level),
-        account.current+' / '+account.required+' EXP'].join(' · ');
+        account.current+' / '+account.required+' EXP',link&&ydCloudStatus()].filter(Boolean).join(' · ');
       button.setAttribute('aria-label',button.title);
-
+      button.dataset.sync=link?.newer?'conflict':link?.dirty?'pending':'';
     }
     draw();
+    if(ydCloudEnabled)queueMicrotask(ydCloudPrompt);
     // Other open copies can finish a wave or save a different outfit.
-    const sync=e=>{
-      if(!button.isConnected){window.removeEventListener('storage',sync);return}
-      if(e.key===ydOfficeKey(!!window.YD.demo))draw();
-    };
+    const sync=e=>{if(e.key===ydOfficeKey(!!window.YD.demo))draw()};
     window.addEventListener('storage',sync);
+    if(ydCloudEnabled)document.addEventListener('yd-cloud-change',draw);
     const observer=new MutationObserver(()=>{
-      if(!button.isConnected){observer.disconnect();window.removeEventListener('storage',sync)}
+      if(!button.isConnected){
+        observer.disconnect();window.removeEventListener('storage',sync);
+        document.removeEventListener('yd-cloud-change',draw);
+      }
     });
     observer.observe(card,{childList:true});
   }
@@ -88,14 +113,39 @@
     dialog.setAttribute('aria-labelledby',heading.id);
     const grid=el('div','profile-grid'),bio=el('section','profile-bio'),look=el('section','profile-look');
     const portrait=el('div','profile-portrait'),line=el('div','profile-details');
-    const label=el('label','profile-label',L('Twój nick','Nickname')),name=ydNickField('yd-profile-nick');
+    const link=ydCloudEnabled&&ydCloudLink();
+    const xpHelp=L('Po fali zyskujesz 1 EXP za każdą Esencję z walki, także wydaną.',
+      'After each wave, earn 1 EXP per Essence gained in combat, even if spent.');
+    const guide=el('p','profile-guide',xpHelp);
+    guide.id='yd-profile-guide';
+    const label=el('label','profile-label',link?L('Tag zapisu','Save tag'):L('Twój nick','Nickname'));
+    const name=ydNickField('yd-profile-nick',link,guide),caption=el('div','profile-caption');
     label.htmlFor=name.id;
+    caption.append(label);
     const meter=el('div','profile-track'),level=el('b','',L('Poziom ','Level ')+progress.level);
     meter.append(level,el('span','',progress.current+' / '+progress.required+' EXP'));
-    line.append(label,name,meter,ydXPBar(progress));
-    const guide=el('p','profile-guide',L('Po fali zyskujesz 1 EXP za każdą Esencję z walki, także wydaną.',
-      'After each wave, earn 1 EXP per Essence gained in combat, even if spent.'));
+    line.append(caption,name,meter,ydXPBar(progress));
     const total=el('div','profile-total',L('Łącznie ','Total ')+progress.total+' EXP');
+    meter.title=xpHelp;
+    function showGuide(){
+      if(!link){guide.classList.remove('nick-warning');guide.textContent=xpHelp;return}
+      const status=ydCloudStatus();
+      guide.replaceChildren(el('strong','',status),status?' ':'',name.title);
+    }
+    if(link){
+      const copy=ydButton(caption,'yd-profile-copy',L('Kopiuj','Copy'),async()=>{
+        let copied=false;
+        try{await navigator.clipboard.writeText(link.tag);copied=true}
+        catch(_){
+          name.focus();name.select();
+          try{copied=document.execCommand('copy')}catch(_){}
+        }
+        guide.textContent=copied?L('Skopiowano tag. Zachowaj go dla siebie.','Tag copied. Keep it private.')
+          :L('Zaznaczono tag. Wybierz „Kopiuj” na urządzeniu.','Tag selected. Use Copy on your device.');
+      });
+      copy.setAttribute('aria-label',L('Kopiuj tag zapisu','Copy save tag'));
+      document.addEventListener('yd-cloud-change',showGuide);
+    }
     bio.append(portrait,line,total,guide);
     const avatars=el('div','profile-avatars'),frames=el('div','profile-frames');
     const title=el('div','profile-choice',L('Awatar','Avatar')),chosen=el('strong');
@@ -122,6 +172,7 @@
       b.append(el('span','profile-sample'),text,tag);
     }
     function preview(){
+      showGuide();
       portrait.replaceChildren(ydAvatarArt(draft.avatar,draft.frame));
       chosen.textContent=ydAvatarName(draft.avatar);
       for(const [i,b] of [...avatars.children].entries())b.setAttribute('aria-pressed',String(i===draft.avatar));
@@ -136,9 +187,21 @@
     const actions=el('footer','profile-actions'),hint=el('p','profile-save-note');
     hint.hidden=true;hint.setAttribute('role','status');
     const cancel=ydButton(actions,'yd-profile-cancel',L('Anuluj','Cancel'),()=>dialog.close());
+    if(ydCloudEnabled){
+      actions.classList.add('with-cloud');
+      const cloud=ydButton(actions,'yd-profile-cloud',L('Zapis w chmurze','Cloud save'),()=>{
+        name.blur();
+        if(draft.avatar!==draftStart.avatar||draft.frame!==draftStart.frame){
+          guide.textContent=L('Najpierw zapisz zmiany wyglądu lub je cofnij.','Save or undo your appearance changes first.');
+          return;
+        }
+        ydOpenCloud(card,link?draftStart.nick:name.value);
+      });
+      cloud.setAttribute('aria-haspopup','dialog');
+    }
     const save=ydButton(actions,'yd-profile-save',L('Zapisz','Save'),()=>{
       const changes={};
-      const next={...draft,nick:ydNickname(name.value)};
+      const next={...draft,nick:link?draftStart.nick:ydNickname(name.value)};
       for(const key of ['nick','avatar','frame'])if(next[key]!==draftStart[key])changes[key]=next[key];
       if(!Object.keys(changes).length||ydUpdateIdentity(changes)){dialog.close();return}
       draw();hint.hidden=false;
@@ -151,6 +214,7 @@
     grid.append(bio,look);
     dialog.append(heading,grid,hint,actions);
     dialog.onclose=()=>{
+      document.removeEventListener('yd-cloud-change',showGuide);
       name.onblur();
       dialog.remove();draw();opener.focus({preventScroll:true});
     };

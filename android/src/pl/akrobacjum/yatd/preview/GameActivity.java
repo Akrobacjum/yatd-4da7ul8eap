@@ -1,6 +1,7 @@
 package pl.akrobacjum.yatd.preview;
 
 import android.app.Activity;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -9,6 +10,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -16,16 +18,19 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
-/** Offline launcher for one fully embedded HTML document. No network or native JS interface. */
+/** The game stays in the APK. Only an optional save request can leave the WebView. */
 @SuppressWarnings("deprecation")
 public final class GameActivity extends Activity {
     // This is a stable, private Web Storage origin. No request goes to this host.
     private static final String ORIGIN = "https://appassets.androidplatform.net/index.html";
+    private static final String SYNC = "https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1";
     private WebView game;
 
     @Override public void onCreate(Bundle state) {
@@ -58,7 +63,9 @@ public final class GameActivity extends Activity {
         settings.setUserAgentString(settings.getUserAgentString() + " YATD-Android/1");
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setBlockNetworkLoads(true);
+        final boolean full = checkSelfPermission(android.Manifest.permission.INTERNET)
+                == PackageManager.PERMISSION_GRANTED;
+        settings.setBlockNetworkLoads(!full);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptEnabled(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -70,6 +77,22 @@ public final class GameActivity extends Activity {
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
                 return !ORIGIN.equals(request.getUrl().toString());
+            }
+
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest req) {
+                String url = req.getUrl().toString();
+                if (url.startsWith("data:") || url.startsWith("blob:")) return null;
+                if (ORIGIN.equals(url) && "GET".equals(req.getMethod())) {
+                    try {
+                        return new WebResourceResponse("text/html", "UTF-8", getAssets().open("index.html"));
+                    } catch (IOException ignored) { /* Fail closed instead of contacting the virtual host. */ }
+                }
+                if (full && !req.isForMainFrame() && !req.isRedirect() && SYNC.equals(url)
+                        && ("POST".equals(req.getMethod()) || "OPTIONS".equals(req.getMethod()))) {
+                    return null;
+                }
+                return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden",
+                        Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
             }
 
             @Override public void onReceivedError(WebView w, WebResourceRequest req, WebResourceError error) {

@@ -1,6 +1,8 @@
 # Dungeon Overlord na Androidzie
 
-Lokalne wydanie testowe ma identyfikator `pl.akrobacjum.yatd.preview`. Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Aplikacja zawiera cały plik gry w APK. Nie żąda dostępu do internetu. Jedynym zadeklarowanym uprawnieniem jest obsługa wibracji.
+Lokalne wydanie testowe ma identyfikator `pl.akrobacjum.yatd.preview`. Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Cała gra jest w APK i działa bez sieci. Aplikacja korzysta z wibracji. Pełna wersja ma też dostęp do internetu na potrzeby opcjonalnego zapisu w chmurze. Demo pozostaje bez uprawnienia do sieci. Aplikacja nie wysyła raportów z rozgrywki.
+
+Zapis lokalny działa bez konfiguracji. Po włączeniu chmury każdy, kto zna identyfikator `Nick#1234`, może wczytać i zmienić ten zapis. W prototypie zachowaj swój identyfikator dla siebie.
 
 ## Budowanie
 
@@ -25,6 +27,7 @@ W środowisku zawierającym tylko JRE z narzędziem keytool można ustawić `ECJ
 3. Na ekranie budowy ustaw pułapkę, zminimalizuj grę, zamknij ją i sprawdź zapis przy kolejnym uruchomieniu.
 4. Sprawdź systemowy gest Wstecz oraz nawigację przyciskami. Wypróbuj mały ekran z wycięciem, tablet w poziomie i tryb podzielonego ekranu.
 5. Powtórz test na starszym urządzeniu w późnej fali. Obserwuj liczbę klatek, temperaturę i zużycie pamięci.
+6. W pełnej wersji włącz chmurę na koncie testowym i wczytaj zapis na drugim urządzeniu. Porównaj stan biura i bieżącej rozgrywki. Wróć do trybu samolotowego i sprawdź zapis lokalny.
 
 ## Pięciofalowe demo
 

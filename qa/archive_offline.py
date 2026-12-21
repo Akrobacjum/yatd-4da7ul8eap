@@ -7,6 +7,7 @@ It does not launch Android Java code or execute the archived scripts.
 """
 import argparse
 import os
+import re
 from pathlib import Path
 from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
@@ -69,8 +70,12 @@ def main():
     args=parser.parse_args()
     if args.apk:
         with ZipFile(args.apk) as z:
-            assert 'android.permission.INTERNET'.encode('utf-16le') not in z.read('AndroidManifest.xml')
             html=z.read('assets/index.html')
+            # The full game permits an opt-in cloud save. Archive reads stay local.
+            target=re.search(rb'connect-src ([^;]+);',html[:2048]).group(1)
+            assert re.fullmatch(rb'https://[a-zA-Z0-9.-]+/sync/v1',target)
+            assert target in z.read('classes.dex')
+            assert 'android.permission.INTERNET'.encode('utf-16le') in z.read('AndroidManifest.xml')
     else:
         html=args.game.read_bytes()
     verify(html,args.reference)

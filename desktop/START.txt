@@ -4,7 +4,9 @@ PL
 Rozpakuj cały folder, a następnie uruchom YATD.exe.
 Zostaw pliki DLL i folder content obok programu.
 F11 lub Alt+Enter przełącza pełny ekran. Alt+F4 kończy grę.
-Wybierz język w ustawieniach gry. Postęp jest lokalny dla konta Windows.
+Wybierz język w ustawieniach gry. Domyślnie postęp jest zapisany na tym komputerze.
+Pełna wersja pozwala włączyć chmurę. Zachowaj Nick#1234 dla siebie.
+Każdy, kto zna Twój identyfikator, może wczytać i zmienić zapis w chmurze.
 Wymagany system Windows 10 lub 11 x64, .NET Framework 4.8
 oraz Microsoft Edge WebView2 Runtime x64.
 Do gry nie jest wymagane połączenie z internetem ani konto Steam.
@@ -14,7 +16,9 @@ EN
 Extract the whole folder, then launch YATD.exe.
 Keep the DLLs and the content folder next to the executable.
 F11 or Alt+Enter toggles full screen. Alt+F4 closes the game.
-Change language in the game settings. Progress is local to your Windows account.
+Change language in the game settings. Progress is saved on this computer by default.
+Cloud saves are optional in the full game. Keep your Nick#1234 private.
+Anyone who knows your ID can load and change your cloud save.
 Requires Windows 10 or 11 x64, .NET Framework 4.8 and Microsoft Edge
 WebView2 Runtime x64. No network connection or Steam account needed to play.
 Unsigned playtest build. No Steamworks services are included.
