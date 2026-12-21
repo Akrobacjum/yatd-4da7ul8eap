@@ -73,18 +73,20 @@ window.checkCareer=()=>{
   fl.stats.reactions={rise:1,shock:1};fl.stats.maxCombo=4;
   ydHeldWave();
   const paid=ydStore().coins;
-  check(get('promotion').done&&get('goblin').progress===2&&get('chain').progress===4,'receipt and progress');
+  check(get('promotion').ready&&!get('promotion').done&&get('goblin').progress===2&&get('chain').progress===4,'receipt and progress');
   ydProfiles.clear();ydHeldWave();
   check(!run.ydWaveCoins&&ydStore().coins===paid&&get('goblin').progress===2,'replay after reload');
   run.wave++;fl.stats=newStats();fl.careerScene={};fl.byType={goblin:{kills:8}};
   Object.assign(fl.stats,{ogreGuard:1.6,reactions:{rise:1,steam:1},maxCombo:5,goblinAssists:1});
   ydHeldWave();
-  check(get('goblin').done&&get('goblin').progress===10&&get('tinker').progress===1,'kills and assists independent');
+  check(get('goblin').ready&&!get('goblin').done&&get('goblin').progress===10&&get('tinker').progress===1,'kills and assists independent');
   check(get('guard').progress===3,'fractional HP survives reload');
   check(get('variety').progress===2&&get('chain').progress===5&&get('rise').progress===1,'best wave cannot sum');
   run.wave++;fl.stats.reactions={steam:5,rise:2,blaze:1};fl.stats.maxCombo=7;
   ydHeldWave();
-  check(get('variety').done&&get('chain').done&&get('rise').done&&!run.ydQuests.some(s=>s.includes(get('goblin').name)),'only new awards');
+  check(get('variety').ready&&get('chain').ready&&get('rise').ready&&!run.ydQuests.length&&
+    !run.ydReadyQuests.includes(get('goblin').name),'only new contracts');
+  check(ydClaimQuest('quests','c_goblin').ok&&!ydClaimQuest('quests','c_goblin').ok,'single manual claim');
   const packet=ydMetaSnapshot().meta.quests.permanent;
   check(packet.length===all.length&&packet.some(q=>q.id==='c_goblin'&&q.done&&q.progress===10),'test report carries career');
   // Exercise all 70 definitions with synthetic *input* events, not direct
@@ -103,9 +105,14 @@ window.checkCareer=()=>{
     ydHeldWave();
   }
   const done=ydStore().quests.slice(5);
-  check(done.every(q=>q.done&&q.progress===q.goal),'uncounted inputs: '+done.filter(q=>!q.done).map(q=>q.id));
+  check(done.every(q=>q.ready&&!q.done&&q.progress===q.goal),'uncounted inputs: '+done.filter(q=>!q.ready).map(q=>q.id));
+  const balance=p.coins;
+  for(const q of done){
+    const paid=ydClaimQuest(q.period,q.id);
+    check(paid.ok&&paid.coins===q.reward&&!ydClaimQuest(q.period,q.id).ok,'manual claim '+q.id);
+  }
   const cap=done.reduce((n,q)=>n+q.reward,0);
-  check(cap===426&&p.claimed.filter(k=>k.startsWith('c_')).length===70,'bounded reward pool');
+  check(cap===426&&p.coins===balance+cap&&p.claimed.filter(k=>k.startsWith('c_')).length===70,'bounded reward pool');
   return {checks:tests.length,groups:Object.fromEntries(Object.keys(groups).map(k=>[k,all.filter(q=>q.group===k).length])),cap,
     names:done.map(q=>q.name),desc:done.map(q=>q.desc)};
 };

@@ -1,4 +1,4 @@
-"""Career filters and the action label during an interrupted crystal theft.
+"""Career filters and the action label during an interrupted theft of the Heart.
 
 After build.py run CHROMIUM=/path/to/chromium python qa/chase_ui.py.
 Optionally set YATD_SCREENSHOTS to export staged captures of the actual UI.
@@ -112,6 +112,7 @@ def run():
             p.on('pageerror',lambda e: errors.append(e.stack or str(e)))
             p.route('https://**',lambda route:route.abort())
             p.set_default_timeout(6000)
+            p.add_init_script("Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined")
             p.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
             p.goto(file.as_uri());p.evaluate('document.fonts.ready')
             p.tap('#yd-start');p.tap('#yd-skip-intro')
@@ -187,11 +188,13 @@ def run():
                 s=act('breach');assert s[0]=='danger' and s[4]==0,s
                 assert act('restore')[0]=='carry'
                 s=act('near');assert s[0]=='danger' and s[4]==3,s
-                assert act('rescue')[0]=='saved'
+                s=act('rescue')
+                assert s[0]=='saved' and ('Serce wróciło' if lang=='pl' else 'Heart returned') in s[1],s
+                check('rescue',w,'#btn-action,#btn-action small,#tray-toggle')
                 assert act('idle')[0] is None
                 assert act('again')[0]=='carry'
                 s=act('exit')
-                assert s[0]=='danger' and s[2] is None and ('wyniesiony' if lang=='pl' else 'lost') in s[1],s
+                assert s[0]=='danger' and s[2] is None and ('Serce skradzione' if lang=='pl' else 'Heart stolen') in s[1],s
                 check('exit',w,'#btn-action,#btn-action small,#tray-toggle')
                 s=act('summary')
                 assert s==[2,8.7],s

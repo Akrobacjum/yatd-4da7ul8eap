@@ -315,6 +315,7 @@
       receipts: Array.isArray(raw.receipts) ? raw.receipts.filter(r =>
         typeof r?.id === 'string' && ydNat(r.wave) > 0 && ydNat(r.total) === r.total).slice(-32) : []
     };
+    p.pending = ydReadPending(raw.pending,p);
     if (p.claimed.includes('kills')) p.tormentProgress = YD_TORMENT_GOAL;
     p.halls=ydBuiltHalls(raw.halls,p.owned);
     p.goal=typeof raw.goal==='string'&&ydResearchBudget(p,raw.goal)?raw.goal:'';
@@ -356,11 +357,13 @@
       ['panic', L('Wyjście awaryjne', 'Emergency exit'), L('Przegoń 5 bohaterów strachem.', 'Scare off 5 heroes.'), p.fled, 5, 9],
       demo
         ? ['ten', L('Praca na dwie zmiany', 'Double shift'), L('Przetrwaj łącznie 10 fal.', 'Survive 10 waves in total.'), p.waves, 10, 12]
-        : ['win', L('Złodupiec roku', 'Villain of the year'), L('Obroń kryształ w 10. fali.', 'Defend the crystal in wave 10.'), p.wins, 1, 20]
+        : ['win', L('Złodupiec roku', 'Villain of the year'), L('Obroń Serce w 10. fali.', 'Defend the Heart in wave 10.'), p.wins, 1, 20]
     ];
     return jobs.map(([id,name,desc,value,goal,reward]) => ({
       id, group:'defense', name, desc, goal, reward, progress: Math.min(goal,value), done: p.claimed.includes(id)
-    })).concat(ydCareerQuests(p,demo));
+    })).concat(ydCareerQuests(p,demo)).map(q => ({
+      ...q, period:'quests', ready:!q.done && q.progress >= q.goal
+    }));
   }
   // Daily and weekly pools share definitions so an objective never appears
   // twice on the same board. Every task works with the initial build kit in
@@ -373,7 +376,7 @@
       () => +(!ydDefeated())],
     ['hunt', L('Lista gości','Guest list'), ydTormentGoal(), 7, 36, 4,
       s => s.tormented],
-    ['clean', L('Spis z natury','Stock check'), L('Przetrwaj fale bez utraty kryształu.', 'Survive waves without losing a crystal.'), 2, 9, 5,
+    ['clean', L('Spis z natury','Stock check'), L('Przetrwaj fale bez utraty Serca.', 'Survive waves without losing the Heart.'), 2, 9, 5,
       () => +(!ydDefeated() && !fl.crystalLost && !fl.hunger?.ate)],
     ['fear', L('Gęsia skórka','Goosebumps'), L('Zadaj punkty strachu.', 'Inflict fear points.'), 180, 950, 4,
       s => Math.round(s.fearDealt)],
@@ -431,6 +434,36 @@
     }
     return ids;
   }
+  // Store only the identities of expired, completed rewards. The amount
+  // and localized labels always come from the same definitions as live jobs.
+  function ydReadPending(raw,p) {
+    const seen = new Set(), pending = [];
+    for (const q of Array.isArray(raw) ? raw : []) {
+      if (!YD_PERIODS.includes(q?.kind)) continue;
+      const {kind,day,id} = q;
+      if (!ydNat(day) || !(day < p[kind]?.day) || (kind === 'weekly' && (day+3)%7 !== 0)) continue;
+      if (!YD_JOBS.has(id) && !(kind === 'weekly' && id === 'ruby')) continue;
+      const key = kind + ':' + day + ':' + id;
+      if (!seen.has(key)) pending.push({kind,day,id});
+      seen.add(key);
+    }
+    return pending;
+  }
+  function ydPeriod(kind,day) {
+    return kind + ':' + new Date(day*YD_DAY).toISOString().slice(0,10);
+  }
+  function ydWeekReady(p) {
+    return p.weekly.day > p.bonusDay && p.weekly.slots.every(q => q.done || q.progress >= YD_JOBS.get(q.id).weekly);
+  }
+  function ydPendingQuest({kind,day,id}) {
+    const common = {kind,id,period:ydPeriod(kind,day),ready:true,done:false};
+    if (id === 'ruby') return {...common,ruby:true,goal:3,progress:3,reward:0,
+      name:L('Komplet tygodniowy','Weekly set'),
+      desc:L('Wykonaj trzy zlecenia tygodniowe.','Complete all three weekly contracts.')};
+    const job = YD_JOBS.get(id);
+    return {...common,ruby:false,name:job.name,desc:job.desc,goal:job[kind],progress:job[kind],
+      reward:job.reward*(kind === 'daily' ? 1 : 3)};
+  }
   function ydRotateBoards(p, now=Date.now()) {
     // Day 0 was Thursday. Keep the latest observed day across clock rollback.
     const today = Math.max(Math.floor(now / YD_DAY), p.daily?.day || 0, p.weekly?.day || 0);
@@ -438,6 +471,13 @@
     for (const kind of YD_PERIODS) {
       const day = kind === 'daily' ? today : today - (today + 3) % 7;
       if (p[kind]?.day === day) continue;
+      if (p[kind]) {
+        const old = p[kind].day;
+        for (const q of ydBoard(p,kind).quests) {
+          if (q.ready) p.pending.push({kind,day:old,id:q.id});
+        }
+        if (kind === 'weekly' && ydWeekReady(p)) p.pending.push({kind,day:old,id:'ruby'});
+      }
       const ids = ydCandidates(p, kind, day);
       p[kind] = {day, slots:ids.slice(0,3).map(id => ({id,progress:0,done:false,replaced:''}))};
       changed = true;
@@ -446,38 +486,65 @@
   }
   function ydBoard(p,kind) {
     const {day,slots} = p[kind];
-    const period = kind + ':' + new Date(day*YD_DAY).toISOString().slice(0,10);
+    const period = ydPeriod(kind,day);
     const resetAt = (day + (kind === 'daily' ? 1 : 7)) * YD_DAY;
     const quests = slots.map(q => {
       const {id,progress,done} = q, job = YD_JOBS.get(id);
-      return {id,progress,done,name:job.name,desc:job.desc,goal:job[kind],
+      return {id,kind,period,progress,done,ready:!done && progress >= job[kind],name:job.name,desc:job.desc,goal:job[kind],
         reward:job.reward*(kind === 'daily' ? 1 : 3),rerolled:!!q.replaced};
     });
     return {period,resetAt,quests};
   }
   function ydCreditBoards(p) {
     ydRotateBoards(p);
-    let earned = 0;
+    const hadBonus = ydWeekReady(p);
     for (const kind of YD_PERIODS) {
-      const {quests} = ydBoard(p,kind);
-      p[kind].slots.forEach((q,i) => {
-        if (q.done) return;
-        const {name,goal,reward} = quests[i];
-        q.progress = Math.min(goal,q.progress + ydNat(YD_JOBS.get(q.id).count(fl.stats)));
-        if (q.progress < goal) return;
-        q.done = true;
-        earned += reward;
-        run.ydQuests.push(name + ' +' + reward);
-      });
+      for (const q of p[kind].slots) {
+        const job = YD_JOBS.get(q.id), goal = job[kind];
+        if (q.done || q.progress >= goal) continue;
+        q.progress = Math.min(goal,q.progress + ydNat(job.count(fl.stats)));
+        if (q.progress === goal) run.ydReadyQuests.push(job.name);
+      }
     }
-    if (p.weekly.day > p.bonusDay && p.weekly.slots.every(q => q.done) &&
-        Number.isSafeInteger(p.earnedRubies + 1)) {
-      p.earnedRubies++;
-      p.bonusDay = p.weekly.day;
-      run.ydQuests.push(L('Komplet tygodniowy +1 rubin','Weekly set +1 ruby'));
-      ydObserve('claim',{board:'weekly',method:'rubies',reward:1});
+    if (!hadBonus && ydWeekReady(p)) run.ydReadyQuests.push(L('Komplet tygodniowy','Weekly set'));
+  }
+  // Resolve a single office click against the latest ledger. Pairing id
+  // with period lets an old and a current copy of one job coexist.
+  function ydClaimQuest(period,id) {
+    const demo = !!window.YD.demo, p = ydAlbumOwner(demo);
+    if (ydRotateBoards(p)) ydSaveProfile(p,demo);
+    const kind = YD_PERIODS.find(k => ydPeriod(k,p[k].day) === period);
+    let q;
+    const next = {...p};
+    if (period === 'quests') {
+      q = ydQuests(p,demo).find(t => t.id === id);
+      if (q?.ready) next.claimed = [...p.claimed,id];
+    } else if (kind === 'weekly' && id === 'ruby') {
+      q = {ready:ydWeekReady(p),reward:0,ruby:true};
+      next.bonusDay = p.weekly.day;
+    } else if (kind) {
+      q = ydBoard(p,kind).quests.find(t => t.id === id);
+      next[kind] = {...p[kind], slots:p[kind].slots.map(t => t.id === id ? {...t,done:true} : t)};
+    } else {
+      const i = p.pending.findIndex(t => t.id === id && ydPeriod(t.kind,t.day) === period);
+      if (i >= 0) q = ydPendingQuest(p.pending[i]);
+      next.pending = p.pending.filter((_,index) => index !== i);
     }
-    return earned;
+    const coins = q?.reward || 0, rubies = q?.ruby ? 1 : 0;
+    if (!q?.ready || !Number.isSafeInteger(p.coins + coins) || !Number.isSafeInteger(p.earnedRubies + rubies)) {
+      return {ok:false,reason:L('Brak nagrody do odbioru.','No reward to claim.'),coins:0,rubies:0};
+    }
+    // Both changes must reach local storage together. Leave the live
+    // profile untouched when the device runs out of space mid-claim.
+    next.coins += coins;
+    next.earnedRubies += rubies;
+    ydSaveProfile(next,demo);
+    if (!next.persistent) return {ok:false,coins:0,rubies:0,
+      reason:L('Nie udało się zapisać. Nagroda nadal czeka.', 'Could not save. Your reward is still available.')};
+    Object.assign(p,next);
+    ydProfileSource.set(p,ydProfileSource.get(next));
+    ydObserve('claim',{board:kind || q.kind || 'quests',id,method:rubies?'rubies':'coins',reward:coins || rubies});
+    return {ok:true,reason:'',coins,rubies};
   }
   let ydRerollBusy = false;
   function ydRefreshOptions() {
@@ -497,7 +564,7 @@
     const kind = YD_PERIODS.find(k => store[k].period === period);
     if (!kind || store[kind].resetAt - Date.now() < 60000) return failed(L('Poczekaj na nowy zestaw zadań.', 'Wait for the next set of tasks.'));
     const q = store[kind].quests.find(s => s.id === id);
-    if (!q || q.done || q.rerolled) return failed(unchanged);
+    if (!q || q.done || q.ready || q.rerolled) return failed(unchanged);
     const opt = ydRefreshOptions();
     if (!opt[method] || (method === 'rubies' && store.premium < opt.cost)) return failed(unchanged);
     ydRerollBusy = true;
@@ -505,11 +572,11 @@
       if (await ydServices.refreshQuest(method,period,id) !== true) return failed(unchanged);
       // A video can outlive a reset. Recheck the slot against the current
       // ledger before making changes, even after a successful host receipt.
-      const p = ydReadProfile(false);
+      const p = ydAlbumOwner(false);
       if (ydRotateBoards(p)) ydSaveProfile(p,false);
       if (ydBoard(p,kind).period !== period) return failed(expired);
       const slot = p[kind].slots.find(s => s.id === id);
-      if (!slot || slot.done || slot.replaced) return failed(expired);
+      if (!slot || slot.done || slot.replaced || slot.progress >= YD_JOBS.get(id)[kind]) return failed(expired);
       const [replacement] = ydCandidates(p,kind,p[kind].day);
       if (!replacement) return failed(unchanged);
       Object.assign(slot,{id:replacement,progress:0,replaced:id});
@@ -520,13 +587,16 @@
     finally { ydRerollBusy = false; }
   }
   function ydStore() {
-    const p = ydReadProfile();
+    const p = ydAlbumOwner(!!window.YD.demo);
     if (ydRotateBoards(p)) ydSaveProfile(p,!!window.YD.demo);
     const projects = YD_STOCK.map(o => ({...o, owned: p.owned.includes(o.id)}));
     const catalog = projects.filter(o => p.halls.includes(ydProjectHall(o.id).theme) && ydOfferable(o.id, p.owned))
       .sort((a,b) => a.price - b.price);
-    return {...ydProgress(), projects, catalog, total:YD_STOCK.length, quests:ydQuests(p,!!window.YD.demo),
-      daily:ydBoard(p,'daily'), weekly:ydBoard(p,'weekly'), bonusClaimed:p.bonusDay===p.weekly.day};
+    const quests = ydQuests(p,!!window.YD.demo), daily = ydBoard(p,'daily'), weekly = ydBoard(p,'weekly');
+    const pending = p.pending.map(ydPendingQuest), bonusReady = ydWeekReady(p);
+    const readyCount = pending.length + Number(bonusReady) + quests.concat(daily.quests,weekly.quests).filter(q => q.ready).length;
+    return {...ydProgress(), projects, catalog, total:YD_STOCK.length, quests, daily, weekly,
+      pending, readyCount, bonusReady, bonusClaimed:p.bonusDay===p.weekly.day};
   }
   function ydBuy(id) {
     if (userStarted && run && !run.over) return {ok:false,reason:L('Zakupy dopiero między rozgrywkami.', 'Buy between runs.')};
@@ -545,7 +615,8 @@
   }
   const YD_KEEP_BONUS = 5;
   function ydRecordWave() {
-    const p = ydReadProfile(run.yd.demo);
+    run.ydReadyQuests = [];
+    const p = ydAlbumOwner(run.yd.demo);
     ydMergeCollection(p.collection,run);
     // A kill/reload between the profile commit and saving the wave summary
     // must not pay twice, even if the player bought a permit after that wave.
@@ -556,6 +627,7 @@
     }
     const held = !ydDefeated();
     const won = held && !run.yd.demo && run.wave === RUN_WAVES && run.won;
+    const ready = new Set(ydQuests(p,run.yd.demo).filter(q => q.ready).map(q => q.id));
     if (!receipt) p.runs++;
     if (held) {
       p.bestWave = Math.max(p.bestWave, run.wave);
@@ -578,12 +650,9 @@
       run.ydQuests.push(L('Finał bez kradzieży', 'No theft in the finale') + ' +' + YD_KEEP_BONUS);
     }
     for (const q of ydQuests(p,run.yd.demo)) {
-      if (q.done || q.progress < q.goal) continue;
-      p.claimed.push(q.id);
-      run.ydQuests.push(q.name + ' +' + q.reward);
-      earned += q.reward;
+      if (q.ready && !ready.has(q.id)) run.ydReadyQuests.push(q.name);
     }
-    earned += ydCreditBoards(p);
+    ydCreditBoards(p);
     p.coins += earned;
     run.ydWaveCoins = earned;
     run.ydCoins = (receipt?.total || 0) + earned;

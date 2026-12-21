@@ -34,8 +34,8 @@
          'Defend against raids and complete contracts. You keep your Crowns even after a defeat.'),
        L('Zobacz zlecenia','View contracts')],
       ['yd-back',L('Lista obowiązków','The to-do list'),
-       L('Sprawdź zlecenia dzienne i tygodniowe. Za wykonane zadania dostaniesz korony po fali.',
-         'Check the daily and weekly deadlines. Crowns for completed contracts arrive after the wave.'),
+       L('Przy gotowym zleceniu stuknij „Odbierz”. Za komplet trzech tygodniowych zleceń odbierz też rubin.',
+         'Tap “Claim” on completed contracts. Finish the three weekly contracts to claim a ruby too.'),
        L('Wróć do biura','Back to office')],
       ['yd-tech',L('Wydatki służbowe','Business expenses'),
        L('Za korony kupujesz projekty na stałe. W Rozbudowie stawiasz potrzebne sale i pokoje socjalne.',
@@ -50,8 +50,8 @@
          'Play in the centre opens your study. Start a run there, continue your save or revisit this tutorial.'),
        L('Otwórz gabinet','Visit the study')],
       ['yd-setup',L('Pierwszy najazd','Your first raid'),
-       L('Pokażę Ci, jak zastawiać pułapki i chronić jedyny kryształ. Najpierw wybierz automatyczne albo ręczne sterowanie.',
-         'Learn to set traps and guard your only crystal. Start by choosing automatic or manual controls.'),
+       L('Pokażę Ci, jak zastawiać pułapki i chronić Serce lochu. Najpierw wybierz automatyczne albo ręczne sterowanie.',
+         'Learn to set traps and defend the Heart of your dungeon. Start by choosing automatic or manual controls.'),
        L('Przejdź do nauki','Learn to play')]
     ];
     const tour=el('div','yd-tour'),ring=el('div','yd-tour-ring'),note=el('section','yd-tour-note');

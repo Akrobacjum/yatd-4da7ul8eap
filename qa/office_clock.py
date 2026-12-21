@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
  for w,h in [(390,844),(844,390)]:
   errors=[]
   p=b.new_page(locale='pl-PL',viewport=dict(width=w,height=h),is_mobile=True,has_touch=True)
+  p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
   p.on('pageerror',lambda e: errors.append(e.stack));p.set_default_timeout(10000)
   p.goto(path.as_uri());p.evaluate('inspectOffice()')
   p.tap('#yd-start');p.tap('#yd-skip-intro');zoom_out(p)

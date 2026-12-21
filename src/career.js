@@ -1,5 +1,5 @@
-  // Permanent contracts. A wave only produces evidence. Progress and rewards
-  // are committed with the same receipt as the office's normal wave payout.
+  // A wave only produces evidence for permanent contracts. Its receipt
+  // commits progress once. Rewards are claimed separately in the office.
   function ydCareerGroups() {
     return {defense:L('Obrona','Defense'), monsters:L('Potwory','Monsters'),
       traps:L('Pułapki','Traps'), combos:L('Synergie','Synergies'),
@@ -48,7 +48,7 @@
     job('eviction',3,5,L('Eksmisja','Eviction'),L('Przegoń strachem 3 bohaterów w jednej fali.','Scare off 3 heroes in one wave.'),'scared','best');
     job('courtesy',1,5,L('Uprzejmie proszę wyjść','Please leave quietly'),L('Obroń falę 3. lub dalszą bez zabójstw, płosząc co najmniej 2 bohaterów.','Hold wave 3 or later with zero kills and at least 2 heroes scared away.'),s=>held()&&run.wave>=3&&!s.kills&&s.scared>=2);
     job('chief',5,9,L('Łowca głów','Headhunter'),L('Zabij 5 bossów.','Kill 5 bosses.'),scene('boss'));
-    job('hard',1,10,L('Bez taryfy ulgowej','No leniency'),L('Wygraj, nie pozwalając wyrwać kryształu w finale.','Win without a crystal pickup in the final wave.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&!s.crystalTaken,'sum',true);
+    job('hard',1,10,L('Bez taryfy ulgowej','No leniency'),L('Wygraj, nie pozwalając wyrwać Serca w finale.','Win without letting the heroes take the Heart in the final wave.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&!s.crystalTaken,'sum',true);
     job('overtime',1,12,L('Płatne nadgodziny','Paid overtime'),L('Obroń falę 15. w trybie bez końca.','Hold wave 15 in endless mode.'),()=>held()&&run.wave===15,'sum',true);
 
     group='monsters';
@@ -104,13 +104,13 @@
     job('ring',5,5,L('Podaj dalej','Pass it on'),L('Niech dzwonnicy przekażą alarm 5 razy.','Have bell keepers relay alarms 5 times.'),'bellRelays');
     job('scent',3,5,L('Mokry nos','Wet nose'),L('Niech ogary tropiące 3 razy podejmą mokry trop.','Have tracker hounds pick up a wet trail 3 times.'),'wetTracks');
     job('gate',5,5,L('Drzwi się zamykają','Doors closing'),L('Zatrzaśnij kratę powrotną 5 razy.','Close return gates 5 times.'),'returnGates');
-    job('save',6,7,L('Biuro zwrotów','Returns desk'),L('Odzyskaj wyrwany kryształ 6 razy.','Recover the stolen crystal 6 times.'),'crystalSaved');
-    job('fetch',1,7,L('Aport!','Fetch!'),L('Dobij nosiciela kryształu ogarem tropiącym.','Have a tracker hound finish the crystal carrier.'),scene('fetch'));
+    job('save',6,7,L('Biuro zwrotów','Returns desk'),L('Odzyskaj wyrwane Serce 6 razy.','Recover the stolen Heart 6 times.'),'crystalSaved');
+    job('fetch',1,7,L('Aport!','Fetch!'),L('Dobij nosiciela Serca ogarem tropiącym.','Have a tracker hound finish the Heart carrier.'),scene('fetch'));
     job('bars',1,7,L('Przytrzaśnięty','Mind the gap'),L('Zabij nosiciela uderzeniem kraty powrotnej.','Kill the carrier with a return gate strike.'),scene('bars'));
-    job('relay',1,7,L('Koniec sztafety','End of the relay'),L('Zabij bohatera, gdy niesie kryształ przekazany przez kompana.','Kill the carrier after a teammate hands them the crystal.'),scene('relay'));
+    job('relay',1,7,L('Koniec sztafety','End of the relay'),L('Zabij bohatera, gdy niesie Serce przekazane przez kompana.','Kill the carrier after a teammate hands them the Heart.'),scene('relay'));
     job('cut',1,7,L('Tylko dla personelu','Staff only'),L('Zabij nosiciela odciętego od eskorty, zanim krata powrotna się otworzy.','Kill an isolated carrier before the return gate reopens.'),scene('cut'));
     job('doorstep',1,8,L('Już witał się z gąską','So close'),L('Zabij nosiciela najwyżej 3 pola od wyjścia.','Kill the carrier within 3 tiles of an exit.'),scene('doorstep'));
-    job('last',1,10,L('Zwrot w finale','Final recall'),L('Odzyskaj kryształ w 10. fali i wygraj.','Recover the crystal in wave 10 and win.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&s.crystalSaved>0,'sum',true);
+    job('last',1,10,L('Zwrot w finale','Final recall'),L('Odzyskaj Serce w 10. fali i wygraj.','Recover the Heart in wave 10 and win.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&s.crystalSaved>0,'sum',true);
 
     group='oddities';
     job('promotion',1,9,L('Awans ponad stan','Punching above your weight'),L('Zabij bossa goblinem.','Finish a boss with a goblin.'),scene('promotion'));

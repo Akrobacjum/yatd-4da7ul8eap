@@ -1,33 +1,61 @@
-  // Final report. Changing pages never repeats the record, payout or survey.
+  // The office owns these rewards. Wave and run reports only display a snapshot.
+  function ydReportRewards(store=ydStore()){
+    const jobs=[...store.quests,...store.daily.quests,...store.weekly.quests,...(store.pending||[])].filter(q=>q.ready);
+    if(store.bonusReady)jobs.push({name:L('Komplet tygodniowy','Weekly set'),ruby:true});
+    const amount=jobs.reduce((n,q)=>n+(q.ruby?0:q.reward),0);
+    return {jobs,amount,rubies:jobs.filter(q=>q.ruby).length};
+  }
+  function ydUnclaimedLabel({amount,rubies}){
+    const label=el('small','yd-unclaimed');
+    label.textContent=rubies ? L('Czeka ','Pending ')+(amount?amount+' + ':'')+rubies+'♦' : L('Do odbioru ','Unclaimed ')+amount;
+    label.title=ydOfficeRewardsTitle();
+    return label;
+  }
+  function ydOfficeRewardsTitle(){
+    return L('Odbierz nagrody w biurze','Claim rewards at the office');
+  }
+  function ydReportRewardValue(q){
+    return q.ruby ? L('1 rubin','1 ruby') : q.reward+L(' kor.',' crowns');
+  }
+  // The illustrated report shares a single result and payout across both views.
   function renderEnd(card,m={}) {
     const waves=run.waves, last=waves.at(-1), cap=run.yd?.demo?5:RUN_WAVES;
-    const lost=w=>w.crystalLost||w.hunger?.starved||w.defeatCause;
-    const held=waves.filter(w=>!w.partial&&!(run.oneHeart&&lost(w))).length;
+    const lost=w=>w.crystalLost||w.hunger?.starved||w.hunger?.ate||w.defeatCause;
+    const held=waves.filter(w=>!w.partial&&!((run.oneHeart||w.crystals===0)&&lost(w))).length;
     const sum=k=>waves.reduce((n,w)=>n+(w.stats?.[k]||0),0);
-    const total=Math.round(run.total), rank=rankOf(run.total), balance=ydStore().coins;
+    const store=ydStore(), rewards=ydReportRewards(store);
+    const total=Math.round(run.total), rank=rankOf(run.total), balance=store.coins;
     const won=run.result==='win'||run.won;
     const cause=run.defeatCause||last?.defeatCause||(run.starved||last?.hunger?.ate||last?.hunger?.starved?'hunger':'theft');
-    const outcome=run.demoDone?'demo':won?(run.endless>0||held>cap?'endless':'win'):run.result==='quit'?'quit':cause;
+    // A won campaign stays on the books. The picture shows what ended the run.
+    const endless=won&&(run.endless>0||held>cap);
+    const outcome=run.demoDone?'demo':won&&!endless?'win':
+      run.result==='quit'||(endless&&!ydDefeated()&&!run.defeatCause)?'quit':cause;
     const rec=loadRecords();
-    m.wasBest??=rec.best||0;
+    m.wasBest??=run.bestBeforeVictory??rec.best??0;
     m.duration??=mmss(Math.max(0,(Date.now()-run.startedAt)/1000));
-    if(!run.recorded){
-      run.recorded=true;rec.runs++;if(won)rec.wins++;
-      rec.best=Math.max(m.wasBest,total);rec.wave=Math.max(rec.wave||0,held);saveRecords(rec);
+    // Wave ten and its eventual endless ending share one record, even on reload.
+    if(!run.recorded||total>rec.best||held>rec.wave){
+      if(!run.recorded){run.recorded=true;rec.runs++;if(won)rec.wins++}
+      rec.best=Math.max(rec.best||0,total);rec.wave=Math.max(rec.wave||0,held);saveRecords(rec);
+    }
+    if(m.canContinue){
+      run.bestBeforeVictory=m.wasBest;
+      saveRun('summary');
     }
     const record=total>m.wasBest;
     const title={
-      hunger:L('Serce zgasło','Heart starved'),theft:L('Kryształ skradziony','Crystal stolen'),
-      quit:L('Run przerwany','Run ended'),win:L('Zwycięstwo','Victory'),demo:L('Demo ukończone','Demo complete'),
-      endless:L('Zwycięstwo','Victory')
+      hunger:L('Serce umarło z głodu','The Heart starved'),theft:L('Serce skradzione','Heart stolen'),
+      quit:L('Run przerwany','Run ended'),win:L('Zwycięstwo','Victory'),demo:L('Demo ukończone','Demo complete')
     }[outcome];
-    const reason={
+    const reason=endless ?
+      (outcome==='hunger'?hungerDeficit(last?.hunger||fl?.hunger)+' ':L('Tryb bez końca. ','Endless mode. '))+
+        L('Wygrana zostaje.','You keep the win.') : {
       hunger:hungerDeficit(last?.hunger||fl?.hunger),
-      theft:L('Bohaterowie wynieśli kryształ z lochu.','The heroes escaped with the crystal.'),
+      theft:L('Bohaterowie uciekli z Sercem.','The heroes escaped with the Heart.'),
       quit:L('Zdobyte korony zostają w biurze.','You keep the crowns you earned.'),
-      win:L('Loch przetrwał wszystkie 10 fal.','Your dungeon held all 10 waves.'),
-      demo:L('Czempion pokonany. W pełnej grze czeka 10 fal.','Champion defeated. The full game has 10 waves.'),
-      endless:L('Tryb bez końca · obronione fale po finale ','Endless · waves held after victory ')+Math.max(0,held-RUN_WAVES)
+      win:run.reason,
+      demo:L('Serce przetrwało 5 fal. W pełnej grze czeka 10.','The Heart survived 5 waves. The full game has 10.')
     }[outcome];
     const scores=new Map();
     for(const wave of waves)for(const [id,b] of Object.entries(wave.items||{})){
@@ -35,7 +63,7 @@
       scores.set(id,(scores.get(id)||0)+(b.pts||0)+(b.passivePts||0)+(b.fearPts||0));
     }
     const best=[...scores].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
-    const art=ydFinalArt(outcome==='endless'?'win':outcome);
+    const art=ydFinalArt(outcome);
     const icon=(name,caption)=>{const a=el('span','rf-label',caption);a.prepend(ydPixelIcon(name));return a};
     const block=label=>{const box=el('section','rf-box');box.append(el('h3','',label));return box};
     const recordRow=(name,value)=>{const row=el('div','rf-line');row.append(el('span','',name),el('b','',value));return row};
@@ -52,16 +80,17 @@
       const body=el('div','rf-summary');
       const metrics=el('div','rf-metrics');
       function metric(name,value,color){
-        const d=el('div',color);d.append(name,el('b','',value));metrics.append(d);
+        const d=el('div',color);d.append(name,el('b','',value));metrics.append(d);return d;
       }
       metric(icon('heart',L('Esencja','Essence')),total,'rf-ess');
-      metric(icon('crown',L('Korony','Crowns')),'+'+(run.ydCoins||0),'rf-coins');
+      const crowns=metric(icon('crown',L('Korony','Crowns')),'+'+(run.ydCoins||0),'rf-coins');
+      if(rewards.jobs.length)crowns.append(ydUnclaimedLabel(rewards));
       metric(icon('trophy',L('Ranga','Rank')),rank.name,'rf-rank');
       const stats=el('div','rf-stats');
       for(const [name,value] of [
         [L('Obronione fale','Waves held'),held>cap?held:held+'/'+cap],
         [L('Groza','Dread'),waves.reduce((n,w)=>n+(w.groza||0),0)],[L('Spłoszeni','Scared off'),sum('scared')],
-        run.oneHeart?[L('Odzyskania','Recoveries'),sum('crystalSaved')]:[L('Pożarte','Devoured'),waves.filter(w=>w.hunger?.ate).length]
+        run.oneHeart?[L('Odzyskania','Recoveries'),sum('crystalSaved')]:[L('Głód','Hunger'),waves.filter(w=>w.hunger?.ate).length]
       ]){
         const d=el('div');d.append(el('b','',value),el('span','',name));stats.append(d);
       }
@@ -111,9 +140,24 @@
       const defense=block(L('Esencja z obrony','Defense earnings'));
       for(const pair of best)defense.append(defenseRow(pair));
       if(!best.length)empty(defense);
+      const torment=block(L('Ból i strach','Pain and fear'));
+      torment.classList.add('rf-torment');
+      let longest=0;
+      for(const w of waves)for(const h of w.heroes||[])longest=Math.max(longest,h.tormentTime||0);
+      torment.append(
+        recordRow(L('Przetrzymani przez min. ','Held for at least ')+TORMENT_GOAL_SECONDS+' s',sum('tormented')),
+        recordRow(L('Najdłużej w bólu lub strachu','Longest in pain or fear'),longest+' s'),
+        recordRow(L('Premia do Grozy','Bonus Dread'),'+'+fmtG(sum('tormentG'))));
+      scroll.append(torment);
+      if(rewards.jobs.length){
+        const jobs=block(ydOfficeRewardsTitle());
+        jobs.classList.add('rf-unclaimed');
+        for(const q of rewards.jobs)jobs.append(recordRow(q.name,ydReportRewardValue(q)));
+        scroll.append(jobs);
+      }
       scroll.append(records,defense);
       if(run.ydQuests?.length){
-        const jobs=block(L('Wykonane zlecenia i premie','Contracts and bonuses'));
+        const jobs=block(L('Wypłacone premie','Bonuses paid'));
         for(const line of run.ydQuests)jobs.append(el('div','rf-line',line));
         scroll.append(jobs);
       }
@@ -129,6 +173,8 @@
       }
       const list=block(L('Przebieg runu','Run history'));
       list.append(el('p','',run.reason));
+      if(endless)list.append(el('p','',L('Kampania wygrana. Fale obronione w trybie bez końca: ',
+        'Campaign won. Waves held in endless mode: ')+Math.max(0,held-RUN_WAVES)));
       for(const w of waves){
         const status=w.partial?L('Przerwana','Stopped'):w.hunger?.starved||w.hunger?.ate?L('Głód','Hunger'):
           w.crystalLost?L('Kradzież','Theft'):L('Obroniona','Held');
@@ -145,17 +191,29 @@
       if(record)meta.append(el('strong','',L('Rekord!','Best!')));
       copy.append(meta,el('h2','',detail?L('Szczegóły runu','Run details'):title),el('div','rf-reason',detail?title+' · '+total+L(' Esencji',' Essence'):reason));
       header.append(art,copy);
-      const foot=el('footer','rf-foot');
-      function action(id,label,fn,primary=false){
-        const b=btn(primary?'primary':'',label,null,fn);b.id=id;foot.append(b);return b;
+      const foot=el('footer',m.canContinue?'rf-foot rf-continue':'rf-foot');
+      function leave(){
+        // The player has already seen the report. Commit without opening it twice.
+        if(m.canContinue){run.victoryDone=true;endRun(run.reason,'win',false)}
+        closeModal();
       }
-      action('end-office',L('Biuro','Office'),()=>{closeModal();openModal({type:'start'})});
+      function action(id,label,fn,primary=false){
+        const b=btn(primary?'primary':'',label,null,()=>{if(curModal===m&&b.isConnected)fn()});b.id=id;foot.append(b);return b;
+      }
+      action('end-office',L('Biuro','Office'),()=>{leave();openModal({type:'start'})});
       const toggle=action(detail?'end-back':'end-details',detail?L('Wróć','Back'):L('Szczegóły','Details'),()=>{
         card.classList.remove('enter');page(!detail);
         card.querySelector(detail?'#end-details':'#end-back').focus({preventScroll:true});
       });
       toggle.setAttribute('aria-expanded',String(detail));
-      action('end-again',L('Jeszcze raz','Play again'),()=>{closeModal();if(onbStage()<=4)startGuided();else newRun(false)},true);
+      action('end-again',L('Jeszcze raz','Play again'),()=>{leave();if(onbStage()<=4)startGuided();else newRun(false)},!m.canContinue);
+      if(m.canContinue){
+        const go=action('vic-continue',L('Bez końca','Endless'),()=>{
+          run.victoryDone=true;delete run.reason;
+          closeModal();proceedToBuild();
+        },true);
+        go.title=L('Graj dalej. Wygrana zostaje.','Keep playing. Your victory is safe.');
+      }
       card.replaceChildren(header,detail?details():overview(),foot);
     }
     page();

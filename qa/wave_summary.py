@@ -24,24 +24,18 @@ window.scoutFixture = (tutorial=false) => {
 };
 window.summaryState = () => [fl.phase,run.wave,modalKind,modalQueue.map(m=>m.type)];
 window.waveCase = (which) => {
-  const boss = which === 'victory', end = which === 'lost';
-  run.wave = boss ? RUN_WAVES : 4;
+  run.wave = 4;
   run.nextFor = run.wave+1;
-  run.crystals = end ? 0 : boss ? 3 : 1;
-  run.ydWaveCoins = boss ? 22 : 13;
-  run.ydQuests = ['Królewskie łupy +10','Próba gladiatora +3'];
-  fl.victory = boss;
-  fl.stats.keepBonus = boss ? YD_KEEP_BONUS : 0;
-  fl.score = 36;
-  fl.fed = boss ? 20 : 36;
-  fl.stats.essHeart = fl.fed;
-  fl.stats.essTithe = boss ? 3 : 0;
-  fl.stats.essWave = boss ? 13 : 0;
-  fl.stats.heartTook = boss ? 0 : 7;
+  run.crystals = 1;
+  run.ydWaveCoins = 13;
+  run.ydQuests = [];
+  fl.score = fl.fed = fl.stats.essHeart = 36;
+  fl.stats.essTithe = fl.stats.essWave = 0;
+  fl.stats.heartTook = 7;
   fl.stats.kills = 2;
   fl.stats.scared = 1;
-  fl.hunger = {need:boss?20:end?52:43, fed:!end, ate:end,fedWave:boss,fedAmt:fl.fed,tookPurse:fl.stats.heartTook,purse0:7};
-  fl.crystalLost = which === 'thief' || end;
+  fl.hunger = {need:43,fed:true,ate:false,fedWave:false,fedAmt:fl.fed,tookPurse:fl.stats.heartTook,purse0:7};
+  fl.crystalLost = which === 'thief';
   if (fl.heroes.length) fl.heroes[0].carriedOut=fl.crystalLost;
   const sample = run.waves[0];
   run.waves = Array.from({length:run.wave},(_,i)=> i===run.wave-1
@@ -91,7 +85,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         p=browser.new_page(viewport=dict(width=390,height=844),locale=lang,is_mobile=True,has_touch=True)
         p.set_default_timeout(6500)
         p.on('pageerror',lambda e: failures.append(e.stack or str(e)))
-        p.add_init_script('let seed=29; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)')
+        p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined;let seed=29; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)')
         p.goto(path.as_uri())
         def click(selector):
             p.locator(selector).click()
@@ -117,7 +111,10 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         p.locator('#wave-next').wait_for()
         p.wait_for_timeout(950)
         verify('normal')
+        assert p.locator('#wave-crowns b').inner_text()=='+4'
+        assert p.locator('#wave-crowns .yd-unclaimed').count()==1
         click('#wave-details')
+        assert p.locator('.ws-unclaimed').count()==1
         for tab in ['ledger','heroes','items','nums']:
             click('#wtab-'+tab)
             verify(tab,False)
@@ -136,21 +133,13 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         click('#news-close')
         assert p.evaluate('summaryState()')==['summary',1,'wave',[]]
         p.evaluate('scoutFixture(false)')
-        for mode in ['thief','lost','victory','purse']:
+        # Final waves use the illustrated report, covered by final_flow.py.
+        for mode in ['thief','purse']:
             p.evaluate('mode=>waveCase(mode)',mode)
             p.wait_for_timeout(350)
-            verify(mode,mode in ['thief','victory'])
-            if mode in ['lost','victory']:
-                click('#wave-forecast')
-                assert p.locator('#wtab-ledger.on').count()==1
-                assert not p.locator('#wtab-scout,.scout').count()
-                click('#wave-details')
-            if mode=='victory':
-                assert p.locator('#vic-end').count() and p.locator('#vic-continue').count()
-                assert '+5' in p.locator('.ws-tale b').inner_text()
-            else:
-                assert p.locator('#wave-purse-loss').inner_text()=='−7'
-                assert p.locator('#wave-mine').inner_text()=='+0'
+            verify(mode,mode=='thief')
+            assert p.locator('#wave-purse-loss').inner_text()=='−7'
+            assert p.locator('#wave-mine').inner_text()=='+0'
         p.set_viewport_size(dict(width=390,height=844))
         count=p.evaluate('scoutFixture()')
         click('#wave-forecast')

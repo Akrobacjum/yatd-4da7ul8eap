@@ -36,7 +36,7 @@ HOOK = """
 """
 LAYOUT = """()=>{
  const bad=[];
- for(const node of document.querySelectorAll('#card,#wave-next,.yd-defeat,.yd-defeat-tip,.yd-defeat~button,.ws-event,.ws-head h2,#wave-history,.ws-tale span,.ws-heart')) {
+ for(const node of document.querySelectorAll('#card,#wave-next,.rf-banner,.rf-foot,.rf-foot button,.rf-reason,.ws-event,.ws-head h2,#wave-history,.ws-tale span,.ws-heart')) {
    const r=node.getBoundingClientRect();
    if(node.scrollWidth>node.clientWidth+2||(node.scrollHeight>node.clientHeight+2&&getComputedStyle(node).overflowY!=="visible")||r.top<0||r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1)
      bad.push([node.id||node.className||node.tagName, r.top,r.bottom,node.scrollWidth-node.clientWidth,node.scrollHeight-node.clientHeight]);
@@ -80,26 +80,19 @@ def test():
                 assert p.evaluate('heartTest.begin()')==[2,1,1]
                 state = p.evaluate('theft=>heartTest.die(theft)',not hungry)
                 assert state==['end',cause,1 if hungry else 0,.25 if hungry else None],state
-                assert not p.locator('#wave-save,#vic-end').count()
-                assert p.locator('#wave-history i.lost').count()==1
-                assert ('1/1' if hungry else '0/1') in p.locator('#wave-crystals').inner_text()
+                assert not p.locator('#wave-save,#wave-next,#vic-continue,.yd-defeat').count()
+                assert p.locator(f'#card.rf-root[data-outcome="{cause}"] .rf-art').count()==1
+                assert p.locator('.rf-bars .rf-fail').count()==1
+                assert p.evaluate('heartTest.report()')==['end',True,'over']
                 deficit = '0,25' if lang=='pl' else '0.25'
                 if hungry:
-                    assert deficit in p.locator('.ws-tale').inner_text()
-                verify('summary-'+cause)
-                p.locator('#wave-details').click()
-                assert not p.locator('#wtab-scout,#wave-save,#wave-retire').count()
-                assert p.locator('#wave-crystal-why').count()==1
-                if hungry:
-                    assert deficit in p.locator('#wave-crystal-why').inner_text()
-                p.locator('#wave-next').click()
-                p.locator('.yd-defeat').wait_for()
+                    assert deficit in p.locator('.rf-reason').inner_text()
                 verify('loss-'+cause)
+                p.locator('#end-details').click()
                 if hungry:
-                    assert p.evaluate('heartTest.resume()')
-                    assert deficit in p.locator('.yd-defeat').inner_text()
-                p.locator('#card .btn.primary').click()
-                assert p.evaluate('heartTest.report()')==['end',True,'over']
+                    assert deficit in p.locator('.rf-scroll').inner_text()
+                p.locator('#end-back').click()
+                assert not p.evaluate('heartTest.resume()')
             assert p.evaluate('heartTest.begin(true)')==[2,3,3]
             assert p.evaluate('heartTest.die(false)')==['active',None,2,None]
             assert p.locator('#wave-save').count()==1

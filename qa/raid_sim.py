@@ -54,9 +54,9 @@ window.combatRun = ([mode, seed]) => {
       }
       if(fl.ending===null) throw Error('raid timeout '+w);
       finishWave();
-      if(fl.phase!=='summary' || !Number.isFinite(run.essence) || !Number.isFinite(run.total)) throw Error('bad totals');
+      if(fl.phase!==(ydDefeated()?'over':'summary') || !Number.isFinite(run.essence) || !Number.isFinite(run.total)) throw Error('bad totals');
       waves.push({n:w,sec:Math.round(fl.time),kills:fl.stats.kills,score:Math.round(fl.score),crystals:run.crystals,checks:fl.stats.checkCrit||0,rations:fl.stats.rations||0,tonics:fl.stats.tonics||0,assists:fl.stats.goblinAssists||0});
-      if(run.won || run.crystals<=0) break;
+      if(run.won || ydDefeated()) break;
       dismiss(); afterSummary();
       // Keep transient effects bounded during simulation without draw frames.
       particles.length=floats.length=orbs.length=0;

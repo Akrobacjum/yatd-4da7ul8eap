@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
  for w,h,l in [(320,568,'pl'),(390,844,'pl'),(360,740,'en'),(412,915,'pl'),(768,1024,'en')]:
   if len(sys.argv)>1 and str(w) not in sys.argv[1:]: continue
   p=b.new_page(viewport=dict(width=w,height=h),locale=l,is_mobile=True,has_touch=True)
+  p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
   p.set_default_timeout(4000)
   p.on('pageerror',lambda e: errors.append(e.stack))
   p.goto(path.as_uri());p.evaluate('document.fonts.ready')

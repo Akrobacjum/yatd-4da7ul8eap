@@ -5,7 +5,7 @@
   try {
     const STATIC_TXT = [
       ['#h-wave', 'textContent', 'Fala 1', 'Wave 1'], ['#h-time', 'textContent', 'budowa', 'build'], ['#h-hlabel', 'textContent', 'serce', 'heart'],
-      ['#h-cry', 'title', 'Kryształ serca', 'Heart crystal'], ['#h-pips', 'aria-label', 'Postęp runu', 'Run progress'],
+      ['#h-cry', 'title', 'Serce lochu', 'Dungeon Heart'], ['#h-pips', 'aria-label', 'Postęp runu', 'Run progress'],
       ['#h-hrow', 'aria-label', 'Serce: głód, Danina, poziom i Ofiara', 'Heart: Hunger, Tithe, level and Offering'],
       ['#h-hrow', 'title', 'Serce: stuknij, żeby zobaczyć głód, Nasycenie i Ofiarę', 'Heart: tap to see Hunger, Satiety and Offering'],
       ['#h-eq', 'aria-label', 'Skąd się bierze Esencja: Groza razy Chciwość razy Combo', 'Where Essence comes from: Dread times Greed times Combo'],

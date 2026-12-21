@@ -318,7 +318,7 @@
         line2(pt(0,.124,h-.085),pt(.43*s,.124,h+.041),pearl,T*.025);
       }
       const lock=pt(0,.152,h-.128);
-      crystal3D(lock[0],lock[1],T*.158,hue,'#7c293e');
+      ydLivingHeart(ctx,lock[0],lock[1],T*.32,closed?1:.4,m.sleeping&&!closed);
       if(!m.sleeping||closed)glint(lock,m,.335,hue,closed?.88:.51);
       if(closed&&m.hot)glint(pt(0,.042,z),m,.53,hue,.63);
     };

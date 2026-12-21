@@ -121,10 +121,13 @@
       notes.append(note);
     }
     if(wave === RUN_WAVES && !run.yd?.demo)block(L('Ostatnia obrona','Last stand'),
-      run.oneHeart ? L('Obroń kryształ i nakarm serce. Jeśli nikt nawet nie wyjmie kryształu z serca, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
-        'Protect the crystal and feed the heart. If nobody even takes the crystal from the heart, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
-      L('Do zwycięstwa wystarczy jeden ocalały kryształ. Jeśli wygrasz i nikt nie wyniesie kryształu w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
-        'One remaining crystal wins the run. Win without losing a crystal to theft this wave for ' + YD_KEEP_BONUS + ' extra Crowns.'));
+      run.oneHeart ? L('Nakarm Serce i obroń je. Jeśli nikt nawet go nie wyrwie, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'Feed and protect the Heart. If nobody even manages to tear it free, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
+      L('Do zwycięstwa wystarczy, że Serce zachowa 1 PŻ. Jeśli wygrasz i udaremnisz wszystkie kradzieże w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'Win with at least 1 HP left on the Heart. Prevent all thefts this wave and win for ' + YD_KEEP_BONUS + ' extra Crowns.'));
+    if (campaignPressure(wave) && !run.layout.breach?.fresh) block(L('Szyk przy wejściu','Entrance guard'),
+      L('Przy wejściu wystrasz bohaterów do 60%, żeby przełamać ich osłonę. Zmieniaj rodzaj ataku i rozstaw obronę także za pierwszą komnatą.',
+        'Raise fear to 60% at the entrance to break the guard. Vary your attacks and defend beyond the first room.'));
     const guard = Math.round(guildGuardPower(wave) * 100);
     if(guard) {
       const {stamina, repeatSeconds, disruptionSeconds, extraBlock}=GUILD_DRILL;
@@ -163,10 +166,10 @@
       block(L('Plan obrony','Defence plan'),advice);
     }
     if(need)block(L('Żądanie serca','Heart’s demand'),
-      run.oneHeart ? L('Serce potrzebuje '+need+' Esencji. Brak pobierze z sakiewki po fali. Jeśli i to nie wystarczy, przegrasz.',
-        'The heart needs '+need+' Essence. It takes any shortfall from your purse after the wave. If that still falls short, the run ends.') :
-      L('Zdobądź '+need+' Esencji. Brakującą część serce pobierze z rezerwy. Jeśli jej zabraknie, pęknie kryształ.',
-        'Earn '+need+' Essence. The heart takes any shortfall from your reserve. If it runs out, a crystal breaks.'));
+      run.oneHeart ? L('Serce potrzebuje '+need+' Esencji. Brak pobierze z sakiewki po fali. Jeśli i to nie wystarczy, Serce umrze z głodu.',
+        'The heart needs '+need+' Essence. It takes any shortfall from your purse after the wave. If that is not enough, the Heart will starve to death.') :
+      L('Zdobądź '+need+' Esencji. Brakującą część serce pobierze z rezerwy. Jeśli jej zabraknie, Serce straci 1 PŻ.',
+        'Earn '+need+' Essence. The heart takes any shortfall from your reserve. If it runs out, the Heart loses 1 HP.'));
     const rt=rumorView();
     if(run.guild?.text)block(L('Gildia','Guild'),run.guild.text);
     block(L('Co wiedzą o lochu?','What do they know?'),rt.rooms||rt.traps?

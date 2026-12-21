@@ -12,7 +12,7 @@
   "orientation": "any",
   "background_color": "#09090b",
   "theme_color": "#09090b",
-  "description": "Buduj loch, zastawiaj pułapki i broń kryształu przed bohaterami.",
+  "description": "Zatrzymaj bohaterów w lochu. Karm Serce bólem i strachem, zanim je wyniosą.",
   "icons": [
     {
       "src": "icon-192.png",

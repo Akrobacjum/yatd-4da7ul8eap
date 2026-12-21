@@ -491,3 +491,56 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-labels :is(#of-vault,#of-den,#of-gallery,#of-archive) svg.yd-pixel {display:inline;width:16px;height:16px}
 #card .of-care button svg.yd-pixel,#card :is(#of-visit-album,#of-skit,#of-all-club,#of-research) svg.yd-pixel:first-child{width:18px;height:18px;margin-right:.22em}
 #card #of-research .of-cost svg.yd-pixel{margin:0}
+
+/* The purse stays put while the contract ledger scrolls underneath it. */
+#card .of-contracts{position:relative;overflow:hidden}
+#card .of-contracts .yd-bar{padding:4px 5px 8px;border-bottom:1px solid #73532f;gap:6px;flex-wrap:wrap}
+#card .of-contracts .yd-bar h2{margin:0;white-space:nowrap;line-height:1.04}
+.of-board-wallet{display:flex;align-items:center;margin-left:auto;justify-content:flex-end;gap:clamp(8px,2.1vw,18px);font-size:clamp(16px,2vw,22px);font-variant-numeric:tabular-nums}
+.of-board-wallet>span{padding:4px 6px;background:#100f18;border:1px solid #564337;border-radius:4px}
+.of-board-wallet>.of-gem{border-color:#633643}
+#card .of-board-wallet svg.yd-pixel{width:1.18em;height:1.18em}
+#card .of-contracts .of-periods{padding:0}
+#card .of-contracts .of-periods button{position:relative;min-width:0;border:1px solid #554637;background:#13141e}
+#card .of-contracts .of-periods button[aria-pressed=true]{border-color:#b78855;background:#483123}
+#card .of-contracts .of-periods button[data-claims]:after{right:1px;top:-5px}
+#card .of-contracts .of-renewal{padding:2px 0}
+#card .of-contracts .of-scroll{padding:1px 14px 5px 0}
+#card .of-contracts .of-quest strong{line-height:1.12;overflow-wrap:anywhere}
+#card .of-contracts .of-quest .of-row>span:last-child{flex-shrink:0;font-variant-numeric:tabular-nums}
+#card .of-contracts .of-quest.of-ready{background:linear-gradient(90deg,#84542c14,#d1913533);border-top-color:#a17b48}
+#card .of-contracts .of-quest.of-ready .of-strip div{background:#ffcb6e}
+#card .of-contracts .of-quest.of-ready .of-row{padding-right:5px}
+#card .of-contracts .of-quest.of-ready:not([data-career]){padding-left:6px}
+#card .of-contracts .of-quest.vault-week{border-top:0;padding:5px 0 9px}
+#card .of-contracts .of-quest.vault-week strong{color:#f9b9ae}
+#card .of-contracts .of-quest.vault-week.of-ready{background:linear-gradient(90deg,#7a294316,#b044493a)}
+#card .of-contracts .of-claim,.of-paid{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex-shrink:0}
+#card .of-contracts .of-claim{border:1px solid #e8b866;color:#ffe8b5;padding:6px 12px;min-height:43px;line-height:1.05;font:700 1em var(--font-body);border-radius:4px;background:linear-gradient(#784727,#47291f);box-shadow:inset 0 0 0 2px #321e19,0 1px 4px #0006;text-shadow:0 2px #3e2018}
+#card .of-contracts .of-claim .of-cost{color:#ffdc91;gap:3px}
+#card .of-contracts .of-claim .of-gem{color:#ffc7c6;gap:3px}
+#card .of-contracts .vault-week .of-claim{border-color:#f6a289;background:linear-gradient(#953d43,#5a2030);color:#ffe0cc}
+#card .of-contracts .of-claim:disabled{opacity:.6}
+#card .of-contracts .of-claim:active{filter:brightness(1.25)}
+.of-previous{display:block;color:#dbb778;margin-bottom:3px}
+.of-paid{font-size:.92em;color:#a8d1b3}
+#card #yd-contracts[data-claims]{position:relative;border-color:#efb25f;color:#ffe7a7}
+#card #yd-contracts[data-claims]:after,#card .of-periods button[data-claims]:after{content:attr(data-claims);position:absolute;top:-6px;right:-3px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;box-sizing:border-box;font:700 14px/1 var(--font-body);background:#f9c167;border:1px solid #ffda98;box-shadow:0 0 0 2px #1a1116,0 0 9px #cf842483;color:#351920;text-shadow:none;border-radius:12px;pointer-events:none;z-index:2}
+.of-reward-flight{position:absolute;inset:0;pointer-events:none;z-index:18;overflow:hidden}
+.of-reward-orb{position:absolute;left:-18px;top:-18px;display:grid;place-items:center;width:36px;height:36px;opacity:0;border-radius:50%;background:radial-gradient(#fff5b4 0,#e49939a6 43%,#c2801600 72%);box-shadow:0 0 18px #ee9e3277;will-change:transform}
+.of-reward-orb.ruby{background:radial-gradient(#ffbba4 0,#f5545dbb 43%,#ae023b00 72%);box-shadow:0 0 18px #d4515977}
+#card .of-reward-orb svg.yd-pixel{width:24px;height:24px}
+@media (max-width:380px),(max-height:430px){
+ #card .of-frame.of-contracts{gap:5px;padding:8px}
+ #card .of-frame.of-contracts .of-panel{gap:5px;padding:2px}
+ #card .of-contracts .yd-bar{padding:0 0 4px}
+ #card .of-contracts .yd-bar h2{font-size:24px}
+ #card .of-contracts .of-claim{min-height:39px;font-size:15px;padding-inline:6px;gap:5px}
+ #card #yd-contracts[data-claims]:after,#card .of-periods button[data-claims]:after{top:-5px;right:-2px;height:17px;min-width:17px;font-size:12px;padding:0 2px}
+ .of-board-wallet{font-size:15px;gap:5px}
+ .of-board-wallet>span{padding:3px;gap:3px}
+}
+@media(max-height:400px) and (min-width:480px){
+ #card .of-contracts .yd-bar{padding-left:99px;min-height:40px}
+ #card .of-contracts.yd-pane:not(.tech)>#yd-back{position:absolute;top:7px;left:8px;min-height:35px;padding:0 8px}
+}

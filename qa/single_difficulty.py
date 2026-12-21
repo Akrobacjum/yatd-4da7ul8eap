@@ -69,7 +69,11 @@ AFTER = COMMON + r"""
     };
     const waiting=save=>{
       check(partyId()===save.party,'no reroll');
-      check(run.next.every((h,i)=>h.hp===h.max&&h.max===save.health[i]),'waiting HP');
+      check(run.next.every((h,i)=>h.hp===h.max&&Math.abs(h.max-1.25*save.health[i])<=2),'waiting HP');
+      check(run.next.every(h=>{
+        const hp=partyHeroHp(h.type,levelStats(h.lvl).hp,run.nextFor,h.boss);
+        return h.max===(run.nextFor===8&&h.nemesis&&!h.returning?ydInquisitorHp(hp):hp);
+      }),'precise waiting HP');
       check(run.essence===save.purse,'purse');
     };
     dismissTest();clearSave();userStarted=true;
@@ -82,7 +86,7 @@ AFTER = COMMON + r"""
         !/Trudność|Difficulty|Łatwy|Normalny|Trudny|\b(Easy|Normal|Hard)\b/.test(card.textContent),'setup');
     }
     newRun(false);controls();
-    check(run.essence===reference.stock&&makeHero('warrior',5,4,new Set()).hp===reference.warrior,
+    check(run.essence===reference.stock&&Math.abs(makeHero('warrior',5,4,new Set()).hp-reference.warrior*1.25)<=1,
       'starting purse and hero HP');
     check(hungerNeed(1)===0&&hungerNeed(2)===Math.round(hungerTab(2)*S.hungerK*1.2),'hunger');
     load(old.build);waiting(old.build);

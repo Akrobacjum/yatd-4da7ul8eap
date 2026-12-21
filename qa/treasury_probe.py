@@ -1,5 +1,6 @@
 """Simulate actual combat with throwaway permits, then replay each run's exact
 wave awards through the current quest ledger across multiple calendars.
+The probe collects all available contract rewards after each simulated run.
 
 CHROMIUM=/tmp/chromium python qa/treasury_probe.py --seeds 16 --out prices.csv --crowns-out crowns.csv
 Build with 'python build.py' first. To compare two releases add --before
@@ -195,7 +196,7 @@ window.pricingProbe=([pool,repeats,pace])=>{
   }
   const results=[];
   try {
-    ydSaveProfile=()=>{};
+    ydSaveProfile=p=>{if(typeof ydProfileSource!=='undefined')ydProfileSource.set(p,null)};
     if(oldCareer)ydCareerCounts=()=>career;
     Date.now=()=>date;
     for(const [id,job] of YD_JOBS)job.count=()=>counters[id];
@@ -222,6 +223,13 @@ window.pricingProbe=([pool,repeats,pace])=>{
           counters=entry.tasks;career=entry.career||{};
           fl={crystalLost:entry.lost,stats:{kills:entry.kills,tormented:entry.tormented,scared:entry.scared,crystalTaken:entry.thefts}};
           ydRecordWave();seconds+=entry.sec;
+        }
+        // Exercise the same explicit claims as the office on newer builds.
+        if(typeof ydClaimQuest==='function'){
+          const ready=ydQuests(p,false).concat(...YD_PERIODS.map(k=>ydBoard(p,k).quests),p.pending.map(ydPendingQuest))
+            .filter(q=>q.ready);
+          if(ydWeekReady(p))ready.push({period:ydBoard(p,'weekly').period,id:'ruby'});
+          for(const q of ready)if(!ydClaimQuest(q.period,q.id).ok)throw Error('unpaid '+q.id);
         }
         for(const [k,v] of Object.entries(targetsByPrice)){
           if(p.coins>=v&&!stats[k]){

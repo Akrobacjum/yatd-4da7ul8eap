@@ -118,7 +118,7 @@
     const a=ydVeins(R);
     ctx.save();ctx.scale(T,T);ctx.translate(R.x0,R.y0);
     ctx.drawImage(a.c,0,0,a.W,a.H);
-    if(run.crystals>0 && detT(T)>13){
+    if(!ydHeartAway() && !ydDefeated() && detT(T)>13){
       ctx.beginPath();ctx.rect(0,0,a.W,a.H);ctx.clip();
       const p=ydPulse(0);
       ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=a.C[3];
@@ -164,7 +164,7 @@
         }
         ctx.restore();
       }
-      if(run.crystals>0)wL(()=>{
+      if(!ydHeartAway() && !ydDefeated())wL(()=>{
         const p=ydPulse(.33+((seed>>>8)%5)*.045);
         if(p<.08)return;
         ctx.save();F.plane(.04,0,h);ctx.globalAlpha=.7*p;ctx.fillStyle=C[3];ctx.beginPath();

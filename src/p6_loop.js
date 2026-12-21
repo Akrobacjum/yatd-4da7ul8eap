@@ -238,7 +238,7 @@
       fl.stats.checks++; all.forEach(o => { bt(o.type).checks++; });
       if (extra.length) { fl.stats.volleys = (fl.stats.volleys || 0) + 1; fl.stats.volleyTraps = (fl.stats.volleyTraps || 0) + extra.length; }
       fl.check.note = [inA.some(h => h.state === 'disarm' && h.item === it) ? L('rozbraja ją!', 'disarming it!') : '',
-        inA.some(h => h.crystal) ? L('niesie kryształ!', 'has the crystal!') : '',
+        inA.some(h => h.crystal) ? L('niesie Serce!', 'has the Heart!') : '',
         it.type === 'spikes' && inA.some(held) ? L('stoi: ×', 'standing: ×') + dec(1.5) : '',
         inA.some(caged) ? L('w klatce +50%', 'caged +50%') : '',
         inA.some(webbed) && it.type !== 'web' ? L('w sieci +30%', 'webbed +30%') : '',
@@ -371,13 +371,13 @@
       floatHero(carrier,held?L('Serce trzyma!','Heart snare!'):L('Spowolnienie','Slowed'),'#ffad94',14,-1.3);
       tl('cx2',carrier.id,held?'hold':'slow');
     }
-    floatTile(fl.heart.x, fl.heart.y, L('Kryształ skradziony!', 'Crystal stolen!'), '#ff6b6b', 18, -1.2); shake = Math.max(shake, 0.2);
+    floatTile(fl.heart.x, fl.heart.y, L('Wyrwali Serce!', 'Heart taken!'), '#ff6b6b', 18, -1.2); shake = Math.max(shake, 0.2);
     say(carrier, pick(SAY.steal), 4, 2.2);
     alive().forEach(h => {   // 1.17: those who see it or hear it head out (h.plan); the rest learn when they rejoin
       if (h !== carrier && !perceives(h, carrier, true)) return;
       h.plan = 'escape'; if (h.state === 'boss' || h.state === 'rest' || h.state === 'talk') h.state = 'walk'; h.needPlan = true; if (h !== carrier && Math.random() < 0.4) say(h, pick(SAY.escape), 2);
     });
-    if (!tutPop('theft')) setHint(L('Kryształ skradziony! Zabij niosącego, zanim dojdzie do wyjścia, a kryształ wróci do serca.', 'Crystal stolen! Kill the carrier before they reach the exit and the crystal returns to the heart.'));
+    if (!tutPop('theft')) setHint(L('Niosą Serce! Wystrasz lub zabij nosiciela przed wyjściem, a Serce wróci do komnaty.', 'They have the Heart! Scare or kill the carrier before they escape to return the Heart to its chamber.'));
   }
   const stealNeed = () => ((singleCampaign() ? 6.5 : 5) + 1.5 * (mods.heavyCrystal || 0)) / Math.pow(2, mods.glass);
   function step(dt) {

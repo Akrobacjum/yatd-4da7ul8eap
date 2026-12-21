@@ -12,42 +12,42 @@ FIXTURE="""window.finaleQA={
   info:()=>[run.total,run.ydCoins,run.waves.map(w=>[w.wave,w.score,w.groza,w.stats.scared,w.stats.crystalSaved])],
   state:()=>[modalKind,fl.phase,run.over,run.wave],
   show(outcome,empty=false){
-    const n=empty?0:{quit:4,hunger:7,theft:8,demo:5,win:10,endless:12}[outcome];
+    const n=empty?0:{quit:4,hunger:7,theft:8,demo:5,win:10,endless:20,starved:11}[outcome];
     const reason={
       quit:L('Przerwałeś run.','You quit the run.'),
-      hunger:L('Serce zgasło z głodu. Zabrakło 3 Esencji.','The heart starved. Short by 3 Essence.'),
-      theft:L('Bohaterowie wynieśli kryształ z lochu.','The heroes escaped with the crystal.'),
-      win:L('Loch przetrwał wszystkie 10 fal.','The dungeon survived all 10 waves.'),
+      hunger:L('Serce umarło z głodu. Zabrakło 3 Esencji.','The Heart starved to death. Short by 3 Essence.'),
+      theft:L('Bohaterowie uciekli z Sercem.','The heroes escaped with the Heart.'),
+      win:L('Serce przetrwało wszystkie 10 fal.','The Heart survived all 10 waves.'),
       demo:L('Demo ukończone. Czempion pokonany! W pełnej grze czeka 10 fal, a potem tryb bez końca.',
         'Demo complete. You beat the champion! The full game has 10 waves and an endless mode.')
     };
-    const cause=outcome==='endless'?'theft':['theft','hunger'].includes(outcome)?outcome:null;
-    const won=outcome==='win'||outcome==='endless', demo=outcome==='demo', quit=outcome==='quit';
+    const cause=outcome==='endless'?'theft':outcome==='starved'?'hunger':['theft','hunger'].includes(outcome)?outcome:null;
+    const won=['win','endless','starved'].includes(outcome), demo=outcome==='demo', quit=outcome==='quit';
     const waves=Array.from({length:n},(_,i)=>{
       const last=i===n-1, lost=last&&cause==='theft', starved=last&&cause==='hunger';
-      const need=hungerParts(i+1)?.need||0,extra=[22,10,26,43,35,21,49,26,80,74,45,33][i];
+      const need=hungerParts(i+1)?.need||0,extra=[22,10,26,43,35,21,49,26,80,74,45,33][i%12];
       const score=starved?need-3:need+extra;
       const pts=f=>Math.round(score*f);
       return {wave:i+1,score,time:30+3*i,buildSec:18,partial:last&&quit,
         crystalLost:lost,defeatCause:last?cause:null,crystals:lost?0:1,
         hunger:{need,fed:!starved,fedAmt:Math.min(score,need),starved,shortfall:starved?3:0,tookPurse:0},
-        groza:21+5*i,stats:{tormentG:2*i+1,kills:1+Math.floor(i/2),scared:i%3===0?1:0,crystalSaved:i%3===2?1:0},
+        groza:21+5*i,stats:{tormented:i%2,tormentG:2*i+1,kills:1+Math.floor(i/2),scared:i%3===0?1:0,crystalSaved:i%3===2?1:0},
         items:{spikes:{pts:pts(.3),passivePts:pts(.05)},goblin:{pts:pts(.23),fearPts:pts(.04)},arrows:{pts:pts(.14)},
-          tracker:{pts:i>3?pts(.1):0},alarmplate:{fearPts:i>2?pts(.05):0}},heroes:[]};
+          tracker:{pts:i>3?pts(.1):0},alarmplate:{fearPts:i>2?pts(.05):0}},heroes:[{tormentTime:10+i}]};
     });
     const deck=empty?[]:UPGRADES.filter(u=>u.kind==='card'&&!isGift(u.id)&&!u.unique).slice(0,6).map(u=>u.id);
-    Object.assign(run,{won,recorded:false,oneHeart:true,over:true,demoDone:demo,waves,deck,
-      fused:deck.slice(0,1),wave:n||1,reason:reason[outcome]||reason.theft,
+    Object.assign(run,{won,recorded:false,bestBeforeVictory:null,oneHeart:true,over:outcome!=='win',demoDone:demo,waves,deck,
+      fused:deck.slice(0,1),wave:n||1,reason:reason[outcome]||reason[cause],
       result:won?'win':quit?'quit':demo?'demo':'end',endless:won?n-10:0,
       defeatCause:cause,starved:cause==='hunger',crystals:cause==='theft'?0:1,
       total:waves.reduce((s,w)=>s+w.score,0),ydCoins:n*7,
-      ydQuests:n?[L('Pracownik miesiąca +5','Employee of the month +5'),L('Pełny etat +7','Full time +7')]:[],
+      ydQuests:won?[L('Finał bez kradzieży +5','No theft in the finale +5')]:[],
       startedAt:Date.now()-1000*(n*96+3)});
-    run.yd.demo=demo;fl.phase='over';fl.hunger=waves.at(-1)?.hunger;fl.crystalLost=cause==='theft';
-    ydReadProfile().coins=63+run.ydCoins;
+    run.yd.demo=demo;fl.phase=run.over?'over':'summary';fl.hunger=waves.at(-1)?.hunger;fl.crystalLost=cause==='theft';
+    Object.assign(ydReadProfile(), {coins:63+run.ydCoins,runs:n?1:0,bestWave:n,wins:Number(won),fled:5,tormentProgress:10});
     saveRecords({runs:1,wins:0,best:153,wave:2});
     const rec=loadRecords();
-    openModal({type:'end'});
+    openModal({type:'end',canContinue:outcome==='win'});
     return {runs:rec.runs+1,wins:rec.wins+Number(won),best:Math.max(rec.best,run.total),
       wave:Math.max(rec.wave,n-Number(n>0&&!!(quit||cause)))};
   }
@@ -55,6 +55,7 @@ FIXTURE="""window.finaleQA={
 """
 CHECK=r"""details=>{
  const card=document.querySelector('#card'),bad=[],buttons=[];
+ if(/kryształ|crystal/i.test(card.innerText))bad.push('outdated Heart terminology');
  if(/\bNaN\b|\bundefined\b|\[object Object\]|JSON|\{\s*"/i.test(card.innerText))bad.push('raw report or invalid data');
  for(const e of [card,...card.querySelectorAll('*')]){
    if(!e.clientWidth||!e.clientHeight||e.matches('svg,canvas,img'))continue;
@@ -97,7 +98,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
         p=b.new_page(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True,locale=lang)
         p.set_default_timeout(4500)
         p.on('pageerror',lambda e:failures.append(e.stack or str(e)))
-        p.add_init_script("let seed=29; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)")
+        p.add_init_script("Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined;let seed=29; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)")
         p.goto(path.as_uri())
         def click(selector):p.locator(selector).click()
         def verify(stage,details=False):
@@ -113,24 +114,28 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
         click('#yd-start')
         if p.locator('#yd-skip-intro').is_visible():click('#yd-skip-intro')
         click('#of-study');click('#yd-setup');click('#yd-begin')
-        for outcome in ['hunger','theft','demo','quit','win','endless','empty']:
+        for outcome in ['hunger','theft','demo','quit','win','endless','starved','empty']:
             kind='quit' if outcome=='empty' else outcome
             expected=p.evaluate('([kind,empty])=>finaleQA.show(kind,empty)',[kind,outcome=='empty'])
-            p.locator(f'#card.rf-root[data-outcome="{kind}"]').wait_for()
+            art={'endless':'theft','starved':'hunger'}.get(outcome,kind)
+            p.locator(f'#card.rf-root[data-outcome="{art}"] .rf-art').wait_for()
+            if outcome in ['endless','starved']:
+                assert ('Wygrana zostaje' if lang=='pl' else 'You keep the win') in p.locator('.rf-reason').inner_text()
             p.wait_for_timeout(950)
             for btn in ['#end-again','#end-office','#end-details']:
                 assert p.locator(btn).is_visible(),(kind,btn)
+            assert p.locator('#vic-continue').count()==int(outcome=='win')
             total,coins,waves=p.evaluate('finaleQA.info()')
             assert p.locator('.rf-ess b').text_content()==str(total)
             assert p.locator('.rf-coins b').text_content()=='+'+str(coins)
             cap=5 if outcome=='demo' else 10
-            held=len(waves)-int(outcome in ['hunger','theft','quit','endless'])
+            held=len(waves)-int(outcome in ['hunger','theft','quit','endless','starved'])
             counts=[str(held) if held>cap else f'{held}/{cap}']
             counts.append(str(sum(row[2] for row in waves)))
             counts.extend(str(sum(row[i] for row in waves)) for i in [3,4])
             assert p.locator('.rf-stats b').all_text_contents()==counts,(outcome,counts)
             assert p.locator('.rf-bars button:enabled').count()==min(len(waves),10)
-            assert p.locator('.rf-bars .rf-fail').count()==int(outcome in ['hunger','theft','endless'])
+            assert p.locator('.rf-bars .rf-fail').count()==int(outcome in ['hunger','theft','endless','starved'])
             assert p.locator('.rf-bars .rf-partial').count()==int(outcome=='quit')
             assert p.locator('.rf-rows .rf-defender').count()==(3 if waves else 0)
             verify(outcome)
@@ -142,6 +147,8 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
             click('#end-details')
             p.locator('#end-back').wait_for()
             assert p.locator('.rf-grid .rf-card').count()==(6 if waves else 0)
+            torment=p.locator('.rf-torment .rf-line b').all_text_contents()
+            assert torment[:2]==[str(len(waves)//2),str(9+len(waves) if waves else 0)+' s'],torment
             assert p.locator('.rf-scroll .rf-box:last-child .rf-line').count()==len(waves)
             verify(outcome+'-details',True)
             p.locator('.rf-scroll').evaluate('e=>e.scrollTop=e.scrollHeight')

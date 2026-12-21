@@ -1,16 +1,16 @@
-# Dungeon Overlord 1.35.2 Preview
+# Dungeon Overlord 1.35.3 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
 ## Pierwsza rozgrywka
 
-Chroń kryształ i karm Serce. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z kryształem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
+Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z kryształem.
+Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-Wybierz Zlecenia w biurze. Znajdziesz tam 75 stałych zleceń w sześciu kategoriach oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu. Za komplet trzech zleceń tygodniowych możesz odebrać także rubin. Znajdziesz tam 75 stałych zleceń w sześciu kategoriach oraz po trzy dzienne i tygodniowe z puli 15 celów. Darmowe odnowienie następuje o północy UTC, a w przypadku zadań tygodniowych w poniedziałek o północy UTC. Czas pochodzi z urządzenia. Powtórne wczytanie tej samej fali nie powinno dać kolejnej wypłaty.
 
 ## Zapis i wersje
 
@@ -54,6 +54,8 @@ node qa/service.cjs
 python qa/menus.py
 python qa/single_difficulty.py
 python qa/torment.py
+python qa/heart_terms.py
+python qa/final_flow.py
 python qa/breach.py
 python qa/rotate.py
 python qa/turn_check.py
@@ -77,6 +79,15 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.35.3
+
+- Bohaterowie wyrywają z komnaty bijące Serce. Wystrasz nosiciela, zanim dotrze do wyjścia. Po odzyskaniu Serce wraca do komnaty. Jeśli po fali zabraknie Esencji również w sakiewce, Serce umiera z głodu.
+- W pełnej kampanii bohaterowie mają o 25% więcej zdrowia w porównaniu z 1.35.2. Drużyna w szyku dostaje o 60% mniej obrażeń od potworów i o 25% mniej od pułapek, a potworom zadaje o 50% więcej. Bohater zapamiętuje ostatni rodzaj ataku spośród kolców, strzał i ostrzału łucznika. Przy powtórzeniu tego ataku blokuje 85% obrażeń.
+- Szyk działa na podejściu od głównego wejścia i w pierwszej sąsiedniej komnacie. Bohater traci osłonę po przejściu dalej, przy co najmniej 60% strachu, podczas odwrotu i po kradzieży. Szyk nie obejmuje wyłomu ani komnaty Serca. Wywołaj strach przy wejściu, zmieniaj rodzaj ataku i rozstawiaj kolejne pułapki w głębi.
+- Rany dają 50% bazowej Grozy w szyku i 80% poza nim. Tarcza absorbuje obrażenia bez premii za ból. Strach zachowuje pełną wartość. Po rozliczeniu głodu i Daniny zatrzymujesz pierwsze 50 Esencji zarobione w fali oraz 10% nadwyżki. Serce pochłania resztę bez dodatkowego Nasycenia. Oszczędności, sprzedaż i stały dochód pozostają bez zmian. Samouczek zachowuje własne zasady do końca czwartej fali.
+- Run kończy jeden ilustrowany raport. Wybierz Szczegóły, by obejrzeć statystyki. Po dziesiątej fali możesz kontynuować grę. Jeśli później stracisz Serce, ilustracja pokaże przyczynę, a zwycięstwo w kampanii zostanie w statystykach.
+- Zlecenia stałe, dzienne i tygodniowe mają przycisk „Odbierz”. Gotowe nagrody czekają w biurze także po zmianie dnia lub tygodnia. Korony za obronę fali i za bezpieczny finał nadal wpływają od razu.
 
 ## Edycja 1.35.2
 
@@ -109,8 +120,8 @@ Finał runu pokazuje przyczynę wyniku, zdobyte korony, rangę, statystyki i naj
 
 - Przytrzymanie pokazuje opis, przeciąganie między talią i schowkiem przenosi karty. Obszar sprzedaży pokazuje kwotę przed puszczeniem. Dary serca są chronione. Samo dotknięcie karty nie otwiera dodatkowego ekranu.
 - Efekt połączenia ma własny motyw w ilustracji. W albumie można porównać odkryte warianty. Małe ikony akcji, klas oraz budowy korzystają z pixel artu.
-- Wypowiedzi pojawiają się nad postaciami. W pościgu przycisk fali pokazuje stan kryształu, nosiciela i odległość do dostępnego wyjścia.
-- Ogary przejmują trop po przekazaniu kryształu. Alarm może sprowadzić ogara z powrotem do walki raz na falę. Powrotna krata premiuje rozdzielenie eskorty, a zamknięta krata blokuje podanie.
+- Wypowiedzi pojawiają się nad postaciami. W pościgu przycisk fali pokazuje stan Serca, nosiciela i odległość do dostępnego wyjścia.
+- Ogary przejmują trop po przekazaniu Serca. Alarm może sprowadzić ogara z powrotem do walki raz na falę. Powrotna krata premiuje rozdzielenie eskorty, a zamknięta krata blokuje podanie.
 - W Karierze dochodzi 70 zleceń. Nowe liczniki zbierają zdarzenia od instalacji tej wersji. Biuro pokazuje koszt przypiętego celu rozwoju razem z brakującymi pokojami i technologiami. Przypięcie nie wydaje koron.
 - Testy odnajdywania ciał i pracy kamery są w `qa/fallen.py` i `qa/last_fall.py`. Testy gestów znajdują się w `qa/shop.py`, `qa/card_drag.py` i `qa/deck_tray.py`. Testy mechanik i oprawy obejmują `qa/career.py`, `qa/chase_rescue.py`, `qa/chase_ui.py`, `qa/research_goals.py`, `qa/pixel_ui.py`, `qa/pixel_items.py` oraz `qa/fusion_art.py`. Symulacje strategii korzystają z `qa/audit135.py` i `qa/garrison.py`.
 
@@ -122,9 +133,9 @@ W Skarbcu wybierz Kolekcję kart i Album. Każda kategoria ma osobną okładkę,
 
 ## Edycja 1.34
 
-W nowej wyprawie bronisz jednego kryształu. Pierwsza fala daje czas na poznanie lochu. Od drugiej bohaterowie mogą wynieść kryształ. Pierwsze wyrwanie w każdej fali uruchamia alarm na 6 s i skraca o połowę pozostałą odnowę aktywnych pułapek podłogowych. Samo podniesienie jeszcze niczego nie rozstrzyga. Po wyniesieniu kryształu wyprawa się kończy.
+W nowej wyprawie bronisz jednego Serca. Pierwsza fala daje czas na poznanie lochu. Od drugiej bohaterowie mogą wynieść Serce. Pierwsze wyrwanie w każdej fali uruchamia alarm na 6 s i skraca o połowę pozostałą odnowę aktywnych pułapek podłogowych. Samo podniesienie jeszcze niczego nie rozstrzyga. Po wyniesieniu Serca wyprawa się kończy.
 
-Głód rozlicza się po fali. Serce pobiera najpierw Esencję zdobywaną w walce, a brak z sakiewki. Jeśli nadal czegoś brakuje, przegrywasz nawet w finale. Kryształ jest wtedy cały. Głód w falach 2 do 10 przed modyfikatorami wynosi kolejno 18, 28, 44, 66, 84, 108, 148, 185 i 225. Starsze wyprawy zachowują poprzednie zasady. Żarłoczne serce, Pakt, Odrost, Drugie serce i Kredyt krwi mają w nowych grach zmienione działanie.
+Głód rozlicza się po fali. Serce pobiera najpierw Esencję zdobywaną w walce, a brak z sakiewki. Jeśli nadal czegoś brakuje, przegrywasz nawet w finale. Serce umiera wtedy z głodu. Głód w falach 2 do 10 przed modyfikatorami wynosi kolejno 18, 28, 44, 66, 84, 108, 148, 185 i 225. Starsze wyprawy zachowują poprzednie zasady. Żarłoczne serce, Pakt, Odrost, Drugie serce i Kredyt krwi mają w nowych grach zmienione działanie.
 
 W biurze Rozwój jest w lewym dolnym rogu mapy. Odległość zmienisz gestem dwóch palców lub kółkiem myszy. W Rozbudowie otwórz Pułapki, aby odwiedzić Kuźnię, albo Łupy, aby skorzystać z usług Jubilera. Potwory przenoszą między wybudowanymi salami posiłki, napoje, gry i przedmioty.
 
@@ -156,7 +167,7 @@ Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefi
 - Zaczynasz z sześcioma salami projektów, gabinetem i albumem. Kolejnych 12 sal badawczych kosztuje 350 koron. Badanie wymaga własnej sali oraz poprzedniego węzła tam, gdzie wskazuje go linia. Drzewko prowadzi do brakującej sali. Posiadane projekty automatycznie otwierają swoje pomieszczenia przy wczytaniu starego profilu.
 - Ceny projektów wzrosły zależnie od głębokości do 2–3,5 razy dawnej ceny. Łącznie 2738 koron za 82 zakupy w drzewach, 3088 z salami badawczymi lub 3458 z całym zapleczem. Dotychczasowe saldo i odblokowania zostają.
 - W Skarbcu znajdziesz Kolekcję kart. Album zapamiętuje odkryte karty, dary Serca, karty jednorazowe i runy. Samo pokazanie oferty w sklepie nie odblokowuje wpisu. Złote oprawy wprowadzono w 1.34.
-- Płyta alarmowa i Dzwonnik wzywają wsparcie. Ogar tropiący szuka nosiciela kryształu, rannych i mokrych. Krata powrotna odcina obstawę. Potwory patrolują, pilnują stanowisk, wycofują się i ruszają w pościg zależnie od gatunku. Woda wpływa na ogień, olej, mróz i porażenie.
+- Płyta alarmowa i Dzwonnik wzywają wsparcie. Ogar tropiący szuka nosiciela Serca, rannych i mokrych. Krata powrotna odcina obstawę. Potwory patrolują, pilnują stanowisk, wycofują się i ruszają w pościg zależnie od gatunku. Woda wpływa na ogień, olej, mróz i porażenie.
 - Gabloty pokazują 42 obiekty renderowane z modeli lochu i 25 makiet z architekturą i efektami. Rękawice Złodupca i pióro są animowane na siatce jego postaci. Kamera automatyczna mocniej przybliża najazd. Czas czytania dialogu działa niezależnie od przyspieszenia walki.
 - Samouczek przedstawia Grozę i Chciwość przed pierwszym najazdem. Podsumowanie prowadzi do raportu zwiadu. Przepustka pokazuje dwa tory nagród. Pakiety rubinów i wyłączenie reklam pozostają zablokowane.
 - Dodatkowe testy po zbudowaniu gry to m.in. `python qa/construction.py`, `python qa/office_clock.py`, `python qa/office_map.py`, `python qa/tech.py`, `python qa/roam.py`, `python qa/album.py`, `python qa/alarms.py`, `python qa/pursuit.py`, `python qa/status.py`, `python qa/dialogue.py` i `python qa/raid_camera.py`. Po zmianie geometrii eksponatów uruchom `python qa/case_models.py --write`, następnie ponownie zbuduj grę.
@@ -165,7 +176,7 @@ Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefi
 
 Przycisk Graj otwiera gabinet. Plan biura pokazuje 17 sal oraz gabinet, połączone 17 przejściami. Wybierz na mapie komnatę, potem drzwi lub nazwę sąsiedniej sali. Pokoje korzystają z kamienia, ornamentów, oświetlenia i mebli lochu. Potwory patrolują biuro, odpoczywają i jedzą. Zakładka Talia w lochu pokazuje wachlarze kart i schowek. Raport zwiadu prowadzi przyciskiem Do sklepu do jednej instancji sklepu. Własny zwiad można zamknąć krzyżykiem.
 
-Za wykonanie trzech zleceń tygodniowych przyznawany jest jeden rubin na tydzień. Dotknij salda w prawym górnym rogu i zatwierdź wymianę jednego rubinu na 10 koron lub wielokrotność tej kwoty. Wymiana korzysta wyłącznie z lokalnie zdobytych rubinów. Sklep i przepustka pokazują przykładową ofertę bez zakupów, punktów doświadczenia i odbioru nagród. Model sezonu i kontrola uprawnień w podglądzie są w `src/vault.js`. Wersja produkcyjna wymaga autorytatywnego konta i weryfikacji po stronie serwera.
+Za wykonanie trzech zleceń tygodniowych czeka do odbioru jeden rubin na tydzień. Dotknij salda w prawym górnym rogu i zatwierdź wymianę jednego rubinu na 10 koron lub wielokrotność tej kwoty. Wymiana korzysta wyłącznie z lokalnie zdobytych rubinów. Sklep i przepustka pokazują przykładową ofertę bez zakupów, punktów doświadczenia i odbioru nagród. Model sezonu i kontrola uprawnień w podglądzie są w `src/vault.js`. Wersja produkcyjna wymaga autorytatywnego konta i weryfikacji po stronie serwera.
 
 Goblin lub saper może przeszkodzić w rozbrojeniu. Sojusznik osłania bohatera, zużywając wytrzymałość. Postacie mogą opatrywać rany znalezionym materiałem i dzielić się jedzeniem. Kredowe kreski zastępują strzałki. Kampania na poziomach Normalnym i Trudnym wymaga więcej Esencji od szóstej fali. Na falach 8 do 10 powtórzenie tej samej pułapki w ciągu 5 s daje dodatkowe 20 punktów procentowych redukcji obrażeń przy skutecznej obronie gildii. Trafienie od potwora zakłóca obronę na 3 s. Wygrana bez kradzieży w dziesiątej fali daje dodatkowe 5 koron.
 

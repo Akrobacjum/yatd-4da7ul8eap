@@ -352,10 +352,10 @@
       [-9, 9].forEach(dx => P.rect(x + dx - 1, y - 18, 2, 6, C.bone));
       P.after(() => [-9, 9].forEach(dx => { flameAt(P, x + dx, y - 18, 4); P.glow(x + dx, y - 20, 8, '#ffb060', 0.4); }));
     };
-    EL.decoy = (P, x, y) => {   // a fake heart's crystal on a stand, a snare in the shadow under it
+    EL.decoy = (P, x, y) => {   // a false heart on a stand, a snare in the shadow under it
       P.shadow(x, y, 10, 2.5);
       P.rect(x - 4, y - 10, 8, 10, C.st2).rect(x - 6, y - 12, 12, 2, C.st3).rect(x - 6, y - 1, 12, 1, C.st1);
-      P.poly([x, y - 22, x + 4, y - 16, x, y - 12, x - 4, y - 16], C.bl2); P.poly([x, y - 22, x + 4, y - 16, x, y - 16], C.ess);
+      ydLivingHeart(P.g,x,y-17,10,.5);
       P.after(() => { P.px(x - 1, y - 19, C.hot); P.glow(x, y - 17, 9, '#ff6a7a', 0.35); P.path([x - 12, y - 1, x - 9, y - 3, x - 6, y - 1], C.st4, 1); P.path([x + 6, y - 1, x + 9, y - 3, x + 12, y - 1], C.st4, 1); });
     };
     EL.acid = (P, x, y) => {
@@ -1158,7 +1158,7 @@
       star: [B('...#...|..###..|#######|.#####.|.##.##.|.#...#.|.......'), C.goldHi],
       grow: [B('......#|......#|....#.#|....#.#|..#.#.#|#.#.#.#|#.#.#.#'), C.gr2],
       chain: [B('##.....|#.#....|.###...|..#.#..|...###.|....#.#|.....##'), C.st4],
-      crystal: [B('...#...|..###..|.##.##.|.#####.|..###..|...#...|.......'), C.ess],
+      crystal: [B('.##.##.|#######|#######|.#####.|..###..|...#...|.......'), C.ess],
       moon: [B('..###..|.##....|##.....|##.....|##.....|.##....|..###..'), C.bone],
       hammer: [B('...##..|..####.|...####|..##.##|.##....|##.....|#......'), C.st4],
       shield: [B('#######|#######|#######|.#####.|..###..|...#...|.......'), C.st4],
@@ -1223,7 +1223,7 @@
     }
     // emblems (drawn standing at (x, y): their foot)
     const E = {
-      crystal(P, x, y) { P.after(() => P.glow(x, y - 12, 14, '#ff6a7a', 0.45)); P.poly([x, y - 26, x + 8, y - 14, x, y - 2, x - 8, y - 14], C.bl2); P.poly([x, y - 26, x + 8, y - 14, x, y - 14], C.ess); P.poly([x - 8, y - 14, x, y - 2, x, y - 14], C.bl1); P.after(() => P.px(x - 3, y - 18, C.hot)); },
+      crystal(P, x, y) { E.heart(P, x, y); },
       ess(P, x, y) { P.after(() => P.glow(x, y - 12, 16, '#ff4f5e', 0.55)); P.poly([x, y - 24, x + 9, y - 12, x, y, x - 9, y - 12], C.ess); P.poly([x, y - 24, x + 9, y - 12, x, y - 12], '#ffb0b6'); P.after(() => P.px(x - 2, y - 17, C.hot)); },
       bag(P, x, y) { P.shadow(x, y, 9, 2); P.oval(x, y - 8, 9, 8, C.wd2).rect(x - 3, y - 18, 6, 3, C.wd1).oval(x, y - 20, 5, 2, C.tan); P.rect(x - 4, y - 16, 8, 1, C.gold); P.txt('$', x, y - 7, C.goldHi, 9); },
       scroll(P, x, y) { P.rect(x - 10, y - 22, 20, 18, C.tan).rect(x - 11, y - 24, 22, 3, C.wd2).rect(x - 11, y - 5, 22, 3, C.wd2); for (let k = 0; k < 4; k++) P.rect(x - 7, y - 19 + k * 3, 12 - (k % 2) * 4, 1, C.wd1); P.oval(x + 5, y - 7, 2.6, 2.6, C.bl2); },
@@ -1258,7 +1258,7 @@
       cell(P, x, y) { P.shade(x, y - 12, 20, 0.6); E.hero(P, x, y); P.after(() => P.glow(x, y - 26, 8, '#a9d4da', 0.25)); },
       door(P, x, y) { P.rect(x - 11, y - 26, 22, 26, C.st1).oval(x, y - 26, 11, 6, C.st1); P.poly([x - 8, y, x - 8, y - 24, x + 6, y - 26, x + 6, y + 1], C.wd1); P.rect(x + 2, y - 13, 2, 2, C.gold); P.after(() => { P.rect(x + 6, y - 24, 2, 24, 'rgba(255,200,120,0.4)'); }); },
       fogE(P, x, y) { for (let k = 0; k < 6; k++) P.oval(x - 16 + (k * 7) % 32, y - 4 - k * 4, 14, 2.4, 'rgba(185,196,216,0.45)'); },
-      heart(P, x, y) { P.after(() => P.glow(x, y - 13, 16, '#ff4f5e', 0.5)); const cy = y - 14; P.oval(x - 5, cy - 4, 6, 6, C.bl2).oval(x + 5, cy - 4, 6, 6, C.bl2).poly([x - 11, cy - 3, x + 11, cy - 3, x, cy + 11], C.bl2); P.oval(x - 6, cy - 6, 2.4, 2, '#ffb0b6'); P.path([x - 2, cy - 9, x - 4, cy - 14], C.bl1, 2); },
+      heart(P, x, y) { P.glow(x, y - 13, 16, '#ff4f5e', 0.5); ydLivingHeart(P.g,x,y-14,24,.5); },
       wall(P, x, y) { bricks(P, x - 16, y - 24, x + 16, y, { cols: [C.st2, C.st1, C.st2], hi: C.st3 }); },
       wisp(P, x, y) { E.fogE(P, x, y); P.after(() => { [[-8, -16], [6, -20], [12, -10]].forEach(([dx, dy]) => { P.glow(x + dx, y + dy, 6, '#a9d4da', 0.6); P.px(x + dx, y + dy, C.hot); }); }); },
       cauldron(P, x, y) { P.oval(x, y - 6, 12, 7, C.st0).oval(x, y - 12, 12, 3, C.st1).oval(x, y - 12, 10, 2.2, C.bl1); P.after(() => { P.glow(x, y - 4, 12, '#ff8a3a', 0.4); flameAt(P, x - 5, y + 1, 5); flameAt(P, x + 5, y + 1, 5); coin(P, x - 3, y - 13); coin(P, x + 4, y - 14); }); },
@@ -1271,7 +1271,7 @@
       mirror2(P, x, y) { EL.mirror(P, x - 9, y - 13); EL.mirror(P, x + 9, y - 13); },
       bolt(P, x, y) { P.after(() => { P.glow(x, y - 13, 16, '#8cc8ff', 0.5); P.poly([x + 4, y - 27, x - 7, y - 12, x, y - 12, x - 4, y + 1, x + 8, y - 16, x + 1, y - 16], C.ice); P.path([x + 4, y - 27, x - 7, y - 12], C.bone, 1); }); },
       coins(P, x, y) { EL.loot(P, x, y); },
-      heartAltar(P, x, y) { P.rect(x - 9, y - 7, 18, 7, C.st1).rect(x - 10, y - 8, 20, 2, C.st2); P.g.save(); P.g.translate(x, y - 6); P.g.scale(0.75, 0.75); P.g.translate(-x, -(y - 6)); E.heart(P, x, y - 6); P.g.restore(); P.after(() => { [[-14, -16], [14, -18], [-11, -26], [12, -27]].forEach(([dx, dy]) => P.poly([x + dx, y + dy - 3, x + dx + 2, y + dy, x + dx, y + dy + 3, x + dx - 2, y + dy], C.ess)); }); },
+      heartAltar(P, x, y) { P.rect(x - 9, y - 7, 18, 7, C.st1).rect(x - 10, y - 8, 20, 2, C.st2); ydLivingHeart(P.g,x,y-17,18,.5); },
       tithe(P, x, y) { E.heart(P, x, y + 2); P.after(() => { [[-16, -24], [14, -22], [-12, -10], [16, -8]].forEach(([dx, dy]) => coin(P, x + dx, y + dy)); P.path([x - 14, y - 22, x - 8, y - 18], C.goldHi, 1); P.path([x + 13, y - 20, x + 8, y - 17], C.goldHi, 1); }); },
       gluttonE(P, x, y) { E.heart(P, x, y); P.after(() => { [[-6, -4], [-1, -2], [5, -5]].forEach(([dx, dy]) => { P.rect(x + dx, y + dy, 1, 4, C.bl2); P.px(x + dx, y + dy + 4, C.bl1); }); P.oval(x, y + 1, 11, 2, C.bl1); }); },
       pulse(P, x, y) { E.heart(P, x, y); P.after(() => P.path([x - 30, y - 12, x - 14, y - 12, x - 10, y - 20, x - 6, y - 4, x - 2, y - 14, x + 30, y - 14], C.goldHi, 1.2)); },

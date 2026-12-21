@@ -31,7 +31,7 @@ CHECK = """
     const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
     const active=b=>[...b.daily.quests,...b.weekly.quests];
     const ids=b=>active(b).map(q=>q.id);
-    const complete=b=>active(b).every(q=>q.done&&q.progress===q.goal);
+    const complete=b=>active(b).every(q=>q.ready&&!q.done&&q.progress===q.goal);
     const snapshot=()=>JSON.stringify([ydStore().daily,ydStore().weekly]);
     const noOverlap=(a,b)=>a.quests.every(q=>!b.quests.some(r=>q.id===r.id));
     const host=window.yatdNativeStore;
@@ -40,6 +40,8 @@ CHECK = """
     assert(day.period==='daily:2026-12-19'&&week.period==='weekly:2026-12-14','period');
     assert(day.resetAt===Date.parse('2026-12-20T00:00Z')&&week.resetAt===Date.parse('2026-12-21T00:00Z'),'UTC calendar');
     assert(day.quests.length===3&&week.quests.length===3&&before.quests.length===5+YD_CAREER.length&&new Set(ids(before)).size===6,'distinct');
+    assert(!ydClaimQuest('quests','first').ok&&!ydClaimQuest(week.period,'ruby').ok &&
+      !ydClaimQuest(day.period,day.quests[0].id).ok&&!ydClaimQuest(day.period,'ruby').ok,'premature claim');
     const initial=snapshot();
     ydProfiles.clear();
     assert(initial===snapshot(),'persisted slots');
@@ -88,21 +90,36 @@ CHECK = """
       run.id='paid-wave-'+i;
       runWave();
     }
-    // The synthetic combo also pays the new career record once.
-    assert(ydStore().quests.find(q=>q.id==='c_chain').done,'combo reward');
-    const expected=16*4+3+7+5+active(saturday).reduce((n,t)=>n+t.reward,0);
-    assert(complete(ydStore()) && ydStore().coins===expected, 'reward total');
+    const earned=ydStore(), base=16*4;
+    assert(complete(earned)&&earned.bonusReady&&!earned.bonusClaimed&&earned.readyCount===10,'completed contracts');
+    assert(earned.coins===base&&!earned.earnedRubies&&run.ydCoins===4&&!run.ydQuests.length,'no automatic payment');
+    const expected=base+3+7+5+active(saturday).reduce((n,t)=>n+t.reward,0);
     ydProfiles.clear();
     runWave();
-    assert(ydStore().coins===expected&&run.ydWaveCoins===0,'replay');
+    assert(ydStore().coins===base&&run.ydWaveCoins===0&&!run.ydReadyQuests.length,'replay');
     userStarted=false;
     const calls=host?.calls.length||0;
-    assert(!(await ydReroll('ad',day.period,ydStore().daily.quests[0].id)).ok,'completed reroll');
+    assert(!(await ydReroll('ad',day.period,earned.daily.quests[0].id)).ok,'completed reroll');
     assert(calls===(host?.calls.length||0),'completed task used host');
+    const claim=q=>{
+      const before=ydStore(), paid=ydClaimQuest(q.period,q.id);
+      assert(q.ready&&paid.ok&&paid.coins===q.reward&&paid.rubies===Number(!!q.ruby),'claim '+q.id);
+      assert(!ydClaimQuest(q.period,q.id).ok,'double click '+q.id);
+      ydProfiles.clear();
+      assert(!ydClaimQuest(q.period,q.id).ok,'replay after reload '+q.id);
+      const after=ydStore();
+      assert(after.readyCount===before.readyCount-1&&after.coins===before.coins+paid.coins&&
+        after.earnedRubies===before.earnedRubies+paid.rubies,'saved award '+q.id);
+    };
+    for(const id of ['first','kills','c_chain'])claim(earned.quests.find(q=>q.id===id));
+    const ruby={period:week.period,id:'ruby',ruby:true,reward:0,ready:true};
+    if(native)claim(ruby);  // Collect the set before the individual jobs.
+    claim(earned.daily.quests[0]);claim(earned.weekly.quests[0]);
     window.testDay=day.resetAt;
     const sunday=ydStore();
-    assert(noOverlap(saturday.daily,sunday.daily)&&sunday.daily.quests.every(t=>!t.done&&!t.rerolled),'Sunday daily');
-    assert(sunday.weekly.quests.every(t=>t.done)&&sunday.weekly.period===week.period,'Sunday weekly');
+    assert(noOverlap(saturday.daily,sunday.daily)&&sunday.daily.quests.every(t=>!t.done&&!t.ready&&!t.rerolled),'Sunday daily');
+    assert(sunday.weekly.quests.filter(t=>t.ready).length===2&&sunday.weekly.period===week.period,'Sunday weekly');
+    assert(sunday.pending.length===2&&sunday.pending.every(q=>q.period===day.period),'unclaimed daily retained');
     if(native){
       host.mode='cross-reset';
       assert(!(await ydReroll('ad',sunday.daily.period,sunday.daily.quests[0].id)).ok,'stale response');
@@ -110,10 +127,14 @@ CHECK = """
     window.testDay=week.resetAt;
     const monday=ydStore(), reset=snapshot();
     assert(monday.weekly.period==='weekly:2026-12-21'&&noOverlap(monday.weekly,sunday.weekly),'Monday weekly');
-    assert(noOverlap(monday.daily,sunday.daily)&&active(monday).every(t=>!t.done&&!t.rerolled&&!t.progress),'Monday daily');
-    assert(monday.coins===expected&&monday.quests.slice(0,2).every(t=>t.done),'lost balance or career');
+    assert(noOverlap(monday.daily,sunday.daily)&&active(monday).every(t=>!t.done&&!t.ready&&!t.rerolled&&!t.progress),'Monday daily');
+    assert(monday.coins===sunday.coins&&monday.quests.slice(0,2).every(t=>t.done),'lost balance or career');
+    assert(!monday.bonusReady&&!monday.bonusClaimed&&monday.pending.length===(native?4:5),'Monday bonus reset');
     window.testDay-=3*YD_DAY; ydProfiles.clear();
-    assert(snapshot()===reset,'clock rollback');
+    assert(snapshot()===reset&&JSON.stringify(monday.pending)===JSON.stringify(ydStore().pending),'clock rollback');
+    for(const q of monday.pending)claim(q);
+    const paid=ydStore();
+    assert(paid.coins===expected&&paid.earnedRubies===1&&!paid.bonusClaimed&&!paid.pending.length&&!paid.readyCount,'ledger settled');
     let previous=monday, seen=new Set(ids(monday));
     for(let i=1;i<=180;i++){
       window.testDay=week.resetAt+i*YD_DAY;
@@ -154,19 +175,23 @@ CHECK = """
       wave(2,0,3);progress(9,goal-1);
       wave(2,0,3);progress(9,goal-1);
       assert(!run.ydWaveCoins,'replay added credit');
-      wave(3,0,1);progress(10,goal,true);
-      assert(run.ydWaveCoins===4+7+reward,'both contracts paid once');
+      wave(3,0,1);progress(10,goal);
+      assert(run.ydWaveCoins===4&&run.ydReadyQuests.length===2,'completion without automatic reward');
+      claim(ydStore().quests.find(q=>q.id==='kills'));
+      claim(ydStore()[kind].quests.find(q=>q.id==='hunt'));
+      progress(10,goal,true);
       wave(4,0,1);progress(10,goal,true);
       assert(run.ydWaveCoins===4&&ydReadProfile().kills===56,'no repeat or extra kills');
       // Previously completed contracts retain their paid status on upgrade.
       profile.claimed.push('kills');profile.kills=42;slot.done=true;
       restore();progress(10,goal,true);wave(1,0,1);
-      assert(run.ydWaveCoins===4,'legacy claim paid twice');
+      assert(run.ydWaveCoins===4&&!ydClaimQuest('quests','kills').ok&&
+        !ydClaimQuest(ydStore()[kind].period,'hunt').ok,'legacy claim paid twice');
       // Zero stored progress must survive reload even if many kills followed.
       profile.kills=0;profile.claimed.pop();slot.done=false;
       restore();wave(1,50,0);progress(0,goal-4);
     }
-    return {native,days:180,pool:seen.size,coins:monday.coins};
+    return {native,days:180,pool:seen.size,coins:paid.coins};
   };
 """
 

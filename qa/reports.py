@@ -38,7 +38,9 @@ with sync_playwright() as pw:
  assert all(k not in out['run'] for k in ['player','playerId','device'])
  assert len(out['waves'])==2 and all(w['timeline'] and w['heroes'][0]['staminaMax'] for w in out['waves'])
  assert out['waves'][1]['partial'] and out['run']['mode']=='auto'
- p.set_viewport_size(dict(width=568,height=320))
+ # Chromium cannot resize a fullscreen native window. Rotate the emulated phone.
+ p.context.new_cdp_session(p).send('Emulation.setDeviceMetricsOverride',
+     dict(width=568,height=320,mobile=True,deviceScaleFactor=1))
  assert not p.evaluate("document.querySelector('.yd-index').scrollWidth>document.querySelector('.yd-index').clientWidth+2")
  p.screenshot(path=os.environ.get('YATD_HISTORY_SHOT','/tmp/yatd-reports.png'))
  click(report+':last-child');click(report+':last-child')

@@ -21,14 +21,17 @@ env = '''
       for (let k=0;k<15;k++) step(0.06);
       finishWave();
       const saved=loadSave();
-      assert(fl.phase === 'summary' && saved.stage === 'summary' && saved.run.wave === run.wave,'missing summary w'+run.wave);
+      if(run.demoDone)assert(run.over && modalKind==='end' && $('#card').dataset.outcome==='demo' && !saved,'direct demo ending');
+      else assert(fl.phase === 'summary' && saved.stage === 'summary' && saved.run.wave === run.wave,'missing summary w'+run.wave);
       dismiss();
     };
     const catalog=()=>ydStore().catalog;
-    const rotating = () => {
-      const {daily,weekly}=ydStore();
-      return [...daily.quests,...weekly.quests].reduce((sum,q)=>sum+(q.done?q.reward:0),0);
-    };
+    const ready = () => ydStore().quests.filter(q=>q.ready).map(q=>q.id);
+    const unclaimed=ydReportRewards({
+      quests:[{reward:3,ready:true},{reward:12,done:true}],daily:{quests:[]},weekly:{quests:[{reward:9,ready:true}]},
+      pending:[{ready:true,reward:7},{ready:true,ruby:true,reward:0}],bonusReady:true
+    });
+    assert(unclaimed.amount===19 && unclaimed.rubies===2 && unclaimed.jobs.length===5,'pending rewards are not treasury deposits');
     assert(!userStarted && ydProgress().bestWave===0, 'preview credited');
     assert(ydStore().coins===0 && ydStore().premium===0 && ydStore().runs===0,'new wallet');
     assert(catalog().filter(o=>o.owned).length===5, 'starter inventory');
@@ -51,19 +54,23 @@ env = '''
       clear();
       const before = ydStore().coins;
       if (i===1) {
-        assert(before===7 && run.ydCoins===7 && run.ydWaveCoins===7 && run.ydQuests.length===1,'first payday');
-        assert(ydStore().quests[0].done && !ydBuy('web').ok, 'quest or live purchase');
+        assert(before===4 && run.ydCoins===4 && run.ydWaveCoins===4,'first payday');
+        assert(ready().includes('first') && !ydBuy('web').ok, 'quest or live purchase');
         ydProfiles.clear();
         ydHeldWave();
-        assert(ydProgress().coins===before && run.ydWaveCoins===0 && run.ydCoins===7, 'duplicate payment after reload');
+        assert(ydProgress().coins===before && run.ydWaveCoins===0 && run.ydCoins===4 && ready().includes('first'), 'duplicate payment after reload');
       }
-      if (i===5) assert(resumeRun(),'demo resume');
+      if (i===5) assert(!resumeRun(),'demo cannot be replayed after finishing');
       else afterSummary();
       if (i<5) assert(run.wave===i+1, 'demo progression');
     }
     assert(run.over && run.demoDone && run.wave===5 && run.result==='demo' && !run.won && !loadSave(), 'demo stop');
-    assert(ydProgress().wins===0 && ydProgress().coins===37+rotating() && ydProgress().bestWave===5, 'demo accounting');
-    assert(ydBuy('web').ok && !ydBuy('web').ok && ydProgress().coins===24+rotating(), 'purchase deducted twice');
+    assert(ydProgress().wins===0 && ydProgress().coins===24 && ready().includes('champion') && ydProgress().bestWave===5, 'demo accounting');
+    const payday=ydStore().quests.find(q=>q.id==='first');
+    const receipt=ydClaimQuest(payday.period,payday.id);
+    assert(receipt.ok && receipt.coins===3 && !ready().includes('first') && ydProgress().coins===27,'manual payday');
+    assert(!ydClaimQuest(payday.period,payday.id).ok && ydProgress().coins===27,'no duplicate payday');
+    assert(ydBuy('web').ok && !ydBuy('web').ok && ydProgress().coins===14, 'purchase deducted twice');
     // Subsequent purchases assume a returning office with additional earnings.
     ydReadProfile().coins+=60;
     assert(catalog().some(o=>o.id==='k_spider') && ydBuy('k_spider').ok, 'lair not offered');
@@ -94,25 +101,21 @@ env = '''
       afterSummary();
     }
     const p = ydProgress();
-    assert(!run.over && run.won && run.wave===12 && p.wins===1 && p.bestWave===11 && p.coins===104+rotating(),'endless');
-    assert(ydStore().quests.filter(q=>q.done).length===4 && p.runs===1,'victory quests');
-    let prior=rotating();
+    assert(!run.over && run.won && run.wave===12 && p.wins===1 && p.bestWave===11 && p.coins===61,'endless');
+    assert(ready().length===4 && p.runs===1,'victory quests');
     start({});
     fl.stats.tormented=6; fl.stats.scared=2; ydHeldWave();
-    assert(run.ydWaveCoins===4+rotating()-prior && ydStore().quests.find(q=>q.id==='kills').progress===6, 'quest progress');
+    assert(run.ydWaveCoins===4 && ydStore().quests.find(q=>q.id==='kills').progress===6, 'quest progress');
     start({});
-    prior=rotating();
     fl.stats.tormented=4; fl.stats.scared=3; ydHeldWave();
-    const done=ydStore().quests.filter(q=>q.done).map(q=>q.id);
-    // Three heroes fled in the last wave, paying the new single-wave record too.
-    assert(run.ydWaveCoins===20+5+rotating()-prior && done.join(',')==='first,kills,champion,panic,win,c_eviction,c_hard', 'cumulative quests');
+    // A single-wave record also becomes eligible for manual collection.
+    assert(run.ydWaveCoins===4 && ready().join(',')==='first,kills,champion,panic,win,c_eviction,c_hard', 'cumulative quests');
     start({});
     run.crystals=0; ydHeldWave();
-    assert(run.ydWaveCoins===0 && ydProgress().coins===128+5+rotating(),'repeated loss farming');
+    assert(run.ydWaveCoins===0 && ydProgress().coins===69,'repeated loss farming');
     start({});
-    prior=rotating();
     run.wave=RUN_WAVES; run.won=true; fl.crystalLost=true; ydHeldWave();
-    assert(run.ydWaveCoins===12+rotating()-prior && !fl.stats.keepBonus,'no bonus if crystal stolen');
+    assert(run.ydWaveCoins===12 && !fl.stats.keepBonus,'no bonus if the Heart is stolen');
     userStarted=false;
     const all=YD_STOCK.length, price=YD_STOCK.reduce((s,o)=>s+o.price,0);
     assert(new Set(YD_STOCK.map(o=>o.id)).size===all && all===ydStore().total, 'catalog duplicates');

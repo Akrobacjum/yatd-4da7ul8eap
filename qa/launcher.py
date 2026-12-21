@@ -1,4 +1,4 @@
-"""Export the title scene's gem as a launcher icon, independent of device DPI."""
+"""Export the title scene's beating Heart as a launcher icon, independent of device DPI."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os

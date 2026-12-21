@@ -65,16 +65,6 @@
       return navigator.locks?.request ? await navigator.locks.request(key,commit) : commit();
     } catch(_) { return 'storage'; }
   }
-  function ydWeeklyBonus(parent,store) {
-    const completed=store.weekly.quests.filter(q=>q.done).length;
-    const row=el('div','of-row vault-week');
-    row.append(el('strong','',store.bonusClaimed?L('Premia odebrana','Bonus received'):
-      completed===3?L('Premia po następnej fali','Bonus after the next wave'):
-      L('Premia tygodniowa','Weekly bonus')+' · '+completed+'/3'),
-      ydOfficeIcons().money('+1',true));
-    parent.append(row);
-  }
-
   // Pixel illustrations share the same undercroft. Draw once per tab change.
   function ydMintArt() {
     const canvas=el('canvas','vault-art');
@@ -480,8 +470,8 @@
         ' · '+ydSeasonPlan.noAdsCost+L(' rubinów · Zablokowane',' rubies · Locked'));
       offers.append(mute);
       main.append(offers,el('div','vault-note',L(
-        'Zakupy są wyłączone. Zdobądź rubin za komplet zleceń tygodniowych.',
-        'Purchases are disabled. Earn a ruby by finishing all weekly contracts.')));
+        'Zakupy są wyłączone. Odbierz rubin na tablicy za komplet zleceń tygodniowych.',
+        'Purchases are disabled. Claim a ruby on the board after finishing all weekly contracts.')));
       return;
     }
     const slots={
@@ -615,7 +605,7 @@
           }
           if(!message)note(store.bonusClaimed?
             L('Tygodniowa premia odebrana. Kolejna w poniedziałek.','Weekly bonus collected. A new set arrives on Monday.'):
-            L('Wykonaj trzy zlecenia tygodniowe, by zdobyć 1 rubin.','Complete all three weekly contracts to earn 1 ruby.'));
+            L('Wykonaj trzy zlecenia tygodniowe i odbierz 1 rubin na tablicy.','Complete all three weekly contracts and claim 1 ruby on the board.'));
           if(available && store.persistent){
             ydButton(footer,'vault-review',L('Sprawdź wymianę','Review exchange'),()=>{
               review=ydReviewExchange(count);
@@ -625,8 +615,7 @@
             },'yd-major');
           }else{
             ydButton(footer,'vault-jobs',L('Zlecenia tygodniowe','Weekly contracts'),()=>{
-              ydContracts(card);
-              card.querySelector('#of-weekly')?.click();
+              ydContracts(card,'weekly');
             },'yd-minor');
           }
         }

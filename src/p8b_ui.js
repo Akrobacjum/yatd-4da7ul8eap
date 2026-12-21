@@ -408,16 +408,16 @@
       state=dist>=0&&dist<=5?'danger':'carry';
       main=(hand?L('Podanie · ','Pass · '):L('Pościg · ','Chase · '))+h.nm[0];
       const condition=rooted(h)?L('Spętanie','Rooted'):h.returnCut?.until>fl.time?L('Bez eskorty','Isolated'):
-        statusOn(h,'marked')?L('Znamię','Marked'):L('Kryształ','Crystal');
+        statusOn(h,'marked')?L('Znamię','Marked'):L('Serce','Heart');
       sub=condition+' · '+(dist<0?L('droga zamknięta','path blocked'):L('do wyjścia ','tiles to exit ')+dist);
     }else if(fl.crystalLost&&run.oneHeart){
-      state='danger';main=L('Kryształ wyniesiony','Crystal lost');sub=L('Serce zgasło','The Heart fell');
+      state='danger';main=L('Serce skradzione','Heart stolen');sub=L('Wynieśli je z lochu','The heroes escaped');
     }else if(run.wave>1 && p?.steal>.01){
       state='pry';main=L('Kradzież · ','Theft · ')+Math.min(99,Math.floor(100*p.steal/stealNeed()))+'%';
-      sub=L('Przerwij wyrywanie kryształu','Interrupt the theft');
+      sub=L('Powstrzymaj kradzież Serca','Interrupt the theft');
     }else if(Number.isFinite(fl.lastRescue)&&fl.time-fl.lastRescue<2.8){
-      state='saved';main=L('Kryształ wrócił','Crystal returned');
-      sub=L('Serce bezpieczne','The Heart is safe');
+      state='saved';main=L('Serce wróciło','Heart returned');
+      sub=L('Znów bije w komnacie','It beats in its chamber again');
     }
     if(!state)return false;
     if(b.dataset.chase!==state)b.dataset.chase=state;
@@ -525,10 +525,10 @@
         hudCache.hunger = k;
         row.classList.toggle('off', !need); row.classList.toggle('fed', ok); row.classList.toggle('hungry', !!need && !ok && inW); row.classList.toggle('warn', !!risk);
         row.title = run.oneHeart && need && !ok
-          ? L('Serce potrzebuje ' + need + ' Esencji. Po fali dobierze brak z sakiewki. Jeśli i to nie wystarczy, przegrasz.',
-              'The heart needs ' + need + ' Essence. After the wave it takes any shortfall from your purse. If that still falls short, you lose.')
-          : risk ? L('Głód: ' + need + ' Esencji. Jeśli fala da mniej, serce weźmie brak z sakiewki (masz ' + purse + '), a gdy i tego zabraknie, pęknie kryształ' + (last ? ' (ostatnia fala dała ' + Math.round(last.score) + ')' : '') + '.',
-          'Hunger: ' + need + ' Essence. If the wave brings less, the heart takes the rest from your purse (you have ' + purse + '), and if that runs out too, a crystal breaks' + (last ? ' (last wave: ' + Math.round(last.score) + ')' : '') + '.') : L('Serce: stuknij, żeby zobaczyć Głód, Nasycenie i Ofiarę', 'Heart: tap to see Hunger, Satiety and Offering');
+          ? L('Serce potrzebuje ' + need + ' Esencji. Po fali dobierze brak z sakiewki. Jeśli i to nie wystarczy, Serce umrze z głodu.',
+              'The heart needs ' + need + ' Essence. After the wave it takes any shortfall from your purse. If that is not enough, the Heart will starve to death.')
+          : risk ? L('Głód: ' + need + ' Esencji. Jeśli fala da mniej, serce weźmie brak z sakiewki (masz ' + purse + '), a gdy i tego zabraknie, Serce straci 1 PŻ' + (last ? ' (ostatnia fala dała ' + Math.round(last.score) + ')' : '') + '.',
+          'Hunger: ' + need + ' Essence. If the wave brings less, the heart takes the rest from your purse (you have ' + purse + '), and if that runs out too, the Heart loses 1 HP' + (last ? ' (last wave: ' + Math.round(last.score) + ')' : '') + '.') : L('Serce: stuknij, żeby zobaczyć Głód, Nasycenie i Ofiarę', 'Heart: tap to see Hunger, Satiety and Offering');
         $('#h-hfill').style.width = (need ? (ok ? sf : Math.min(1, fed / need)) * 100 : 0).toFixed(1) + '%';
         $('#h-sfill').style.width = (sf * 100).toFixed(1) + '%';
         { const wt = heartUpBlocked(); row.classList.toggle('waiting', wt); if (wt && !risk) row.title = L('Nasycenie pełne: następny poziom w kolejnej fali', 'Satiety full: next level next wave'); }   // 1.27.5 (brief A)
@@ -538,25 +538,28 @@
       }
     }
     const out = fl.party && fl.party.carrierId >= 0 && fl.phase === 'raid' ? 1 : 0;
-    // Older runs can hold multiple crystals. A handoff does not need
-    // to rebuild these glyphs while the carrier remains in the dungeon.
-    if(hudCache.crystals!==run.crystals || hudCache.out!==out || hudCache.capacity!==run.maxCrystals){
-      hudCache.crystals=run.crystals;hudCache.out=out;hudCache.capacity=run.maxCrystals;
-      const gems=[];
+    // Keep saved counters intact. Starvation kills the Heart even if the
+    // old theft counter still reads 1. A handoff keeps the same HUD icon.
+    const starved = ydStarved(), heartHP = starved ? 0 : run.crystals;
+    if(hudCache.crystals!==heartHP || hudCache.out!==out || hudCache.capacity!==run.maxCrystals){
+      hudCache.crystals=heartHP;hudCache.out=out;hudCache.capacity=run.maxCrystals;
+      const hearts=[];
       for(let i=0;i<run.maxCrystals;i++){
-        gems.push(ydPixelIcon(i>=run.crystals?'lost':i===run.crystals-out?'carried':'crystal'));
+        hearts.push(ydPixelIcon(i>=heartHP?'lost':i===heartHP-out?'carried':'crystal'));
       }
-      $('#h-cry').replaceChildren(...gems);
+      $('#h-cry').replaceChildren(...hearts);
     }
-    const crystalState = run.oneHeart ? (out ? 'carried' : run.crystals ? 'safe' : 'lost') : 'legacy';
-    if (hudCache.crystalState !== crystalState) {
-      hudCache.crystalState = crystalState;
-      const crystal = $('#h-cry');
-      crystal.title = !run.oneHeart ? L('Kryształy w sercu','Crystals in your heart')
+    const crystalState = run.oneHeart ? (!heartHP ? 'lost' : out ? 'carried' : 'safe') : 'legacy';
+    if (hudCache.crystalState !== crystalState || hudCache.starved !== starved) {
+      hudCache.crystalState = crystalState;hudCache.starved = starved;
+      const heart = $('#h-cry');
+      heart.title = !run.oneHeart ? L('PŻ Serca','Heart HP')
+        : starved ? L('Serce umarło z głodu','The Heart starved')
+        : !heartHP ? L('Serce skradzione','Heart stolen')
         : out ? L('Powstrzymaj nosiciela przed wyjściem!', 'Stop the carrier before the exit!')
-        : run.crystals ? L('Jedyny kryształ serca','Your only heart crystal') : L('Kryształ skradziony','Crystal stolen');
-      crystal.dataset.state = crystalState;
-      crystal.setAttribute('aria-label', crystal.title);
+        : L('Serce lochu','Dungeon Heart');
+      heart.dataset.state = crystalState;
+      heart.setAttribute('aria-label', heart.title);
     }
     { const c = 2 * run.crystals - out; if (SC.cry != null && c < SC.cry && fl.phase !== 'build') crystalAlarm(); SC.cry = c; }   // stolen or eaten: the crystals shake, the map flashes red
     setText('h-time', fl.phase === 'build' ? L('budowa', 'build') : fl.phase === 'raid' ? (paused ? L('pauza', 'paused') : fl.fearless ? (fl.storm ? L('szturm!', 'assault!') : L('odwrót', 'retreat')) : fl.party && fl.party.council ? L('narada', 'council') : mmss(Math.max(0, S.waveTime - (fl.patT || 0)))) : L('koniec', 'over'));
@@ -733,14 +736,13 @@
   }
   function openModal(m) {
     $('#overlay').classList.toggle('home',m.type==='start');
-    if (m.type === 'end' && WEB && !m.afterSurvey && !surveyState()) m = { type: 'survey', next: m };   // the first finished run on this phone: the survey first
     if (fl && run && fl.phase === 'build' && (m.type === 'news' || (m.type === 'hero' && m.entry))) notePreview();   // 1.24 (D, P0-6): the next wave looked at
     if (fl && run && fl.phase === 'raid' && m.type === 'hero') noteFearUi('card');   // 1.24 (D, P0-6): a hero card in the wave (it shows his fear)
     modalOpen = true; modalKind = m.type; curModal = m; ff = false; updateAction(); hideToast(); hideTip();
     const card = $('#card'); delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
-    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, over: renderOver, name: renderName, unspent: renderUnspent, end: renderEnd, survey: renderSurvey, victory: renderVictory, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
+    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, survey: renderSurvey, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
     $('#overlay').hidden = false;
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
   }
@@ -760,8 +762,7 @@
   // takes the browser away), the browser's install prompt when it offers one, and a plain line about what gets saved.
   const WEB = !!window.YATD_WEB;
   const deviceId = (() => { try { let d = localStorage.getItem('yatd-device'); if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('yatd-device', d); } return d; } catch (e) { return 'nostore'; } })();
-  // The survey after the first finished run (web version only). This phone remembers that it was answered or skipped, so it never
-  // comes back on its own; the menu still offers it until it is answered.
+  // The optional web survey is available from the menu.
   const surveyState = () => { try { return localStorage.getItem('yatd-survey') || ''; } catch (e) { return ''; } };
   const setSurveyState = v => { try { localStorage.setItem('yatd-survey', v); } catch (e) {} };
   const SURVEY = [
@@ -1204,7 +1205,7 @@
     if (H && !H.starved && !H.fedWave && (H.tookPurse || 0) > 0) {
       const p0 = Math.max(1, H.purse0 || 0), p1 = Math.max(0, p0 - (H.tookPurse || 0)) - (H.ate ? (H.lostPurse || 0) : 0);
       const r = el('div', 'purse-take' + (H.ate || H.starved ? ' ate' : '')), bar = el('div', 'pbar'), fill = el('i'); bar.appendChild(fill);
-      r.appendChild(el('span', null, H.ate ? L('♥ Serce zjadło całą sakiewkę (' + Math.round(p0) + ') i kryształ', '♥ The heart ate your purse (' + Math.round(p0) + ') and a crystal') : L('♥ Serce wzięło ' + fmtE(H.tookPurse) + ' z sakiewki (', '♥ The heart took ' + fmtE(H.tookPurse) + ' from your purse (') + Math.round(p0) + ' → ' + Math.round(Math.max(0, p1)) + ')'));
+      r.appendChild(el('span', null, H.ate ? L('♥ Serce opróżniło sakiewkę (' + Math.round(p0) + ') i straciło 1 PŻ', '♥ The Heart drained your purse (' + Math.round(p0) + ') and lost 1 HP') : L('♥ Serce wzięło ' + fmtE(H.tookPurse) + ' z sakiewki (', '♥ The heart took ' + fmtE(H.tookPurse) + ' from your purse (') + Math.round(p0) + ' → ' + Math.round(Math.max(0, p1)) + ')'));
       r.appendChild(bar); box.appendChild(r);
       fill.style.width = '100%';
       setTimeout(() => { fill.style.width = (100 * Math.max(0, p1) / p0).toFixed(1) + '%'; }, reduceMotion ? 0 : 450);
@@ -1215,15 +1216,15 @@
     if (!ydDefeated() && heartUpBlocked()) bits.push(L('Nasycenie pełne: poziom serca wejdzie na początku budowy', 'Satiety full: the heart levels up when the build starts'));   // 1.27.5 (brief A)
     if (!ydDefeated() && s.revived) bits.push(L('powalone potwory wstaną: ' + s.revived + ' (Głód następnej fali +' + s.revived + ')', 'fallen monsters will rise: ' + s.revived + ' (next Hunger +' + s.revived + ')'));
     if (s.feastPts >= 1) bits.push(L('Uczta: +', 'Feast: +') + fmtE(s.feastPts) + L(' (zabici przez potwory)', ' (monster kills)'));
-    if (run.oneHeart && s.crystalSaved) bits.push(L('odzyskany kryształ ×', 'crystal recovered ×') + s.crystalSaved);
+    if (run.oneHeart && s.crystalSaved) bits.push(L('odzyskane Serce ×', 'Heart recovered ×') + s.crystalSaved);
     if (s.lastChaseSeconds!=null) bits.push(L('ostatni pościg ','last chase ')+dec(s.lastChaseSeconds.toFixed(1))+' s');
-    if (s.handOvers) bits.push(L('podania kryształu ×','crystal passes ×')+s.handOvers);
+    if (s.handOvers) bits.push(L('przekazania Serca ×','Heart handoffs ×')+s.handOvers);
     if (s.trackerPins) bits.push(L('ogar zatrzymał nosiciela ×','hound pins ×')+s.trackerPins);
     if (s.gateBrands) bits.push(L('krata odcięła eskortę ×','escorts cut off ×')+s.gateBrands);
     if (run.oneHeart && s.secondHeart) bits.push(L('Drugie serce spętało lub spowolniło nosiciela', 'Second Heart rooted or slowed the carrier'));
     if (s.bloodIncome) bits.push(L('Kredyt krwi +', 'Blood Credit +') + fmtE(s.bloodIncome));
     if (s.bindingIncome) bits.push(L('Oprawy i albumy +', 'Frames and albums +') + preciseEssence(s.bindingIncome));
-    if (!fl.crystalLost && !s.crystalTaken && (s.stealMax || 0) >= 0.3) { const left = Math.max(0, (1 - s.stealMax) * stealNeed()), ls = fmt2(left).replace(/[.,]?0+$/, ''); if (left < 3) bits.push(L('o włos: złodziej był ' + ls + ' s od kryształu', 'close call: a thief was ' + ls + ' s from a crystal')); }
+    if (!fl.crystalLost && !s.crystalTaken && (s.stealMax || 0) >= 0.3) { const left = Math.max(0, (1 - s.stealMax) * stealNeed()), ls = fmt2(left).replace(/[.,]?0+$/, ''); if (left < 3) bits.push(L('do wyrwania Serca zabrakło ' + ls + ' s', 'the thief was ' + ls + ' s from taking the Heart')); }
     if (s.reactN) bits.push(L('reakcje: ', 'reactions: ') + Object.entries(s.reactions || {}).map(([k, v]) => REACTIONS[k].name + ' ' + v).join(', '));
     if (bits.length) box.appendChild(el('p', 'note', bits.join(' · ') + '.'));
     if (box.children.length) body.appendChild(box);
@@ -1312,7 +1313,7 @@
     const ledger = el('section','ws-ledger');
     const total = el('div','ws-total');
     const balance = el('strong','', String(Math.floor(run.essence))); balance.id = 'wave-balance';
-    total.append(ART.cardImg('essence'), el('span','',L('Esencja w sakiewce','Essence in purse')), balance);
+    total.append(ART.cardImg('miser'), el('span','',L('Esencja w sakiewce','Essence in purse')), balance);
     const book = el('div','ws-book');
     const entry = (label, amount, cls, key) => {
       const row = el('div',cls), number = el('b',null,amount);
@@ -1321,7 +1322,8 @@
     };
     if (heart > 0 || tithe > 0 || H) {
       entry(L('Zebrana Esencja','Essence collected'),amountText(fl.score), 'ws-gross', 'wave-score');
-      entry(tithe > 0 ? L('Głód i danina', 'Hunger and tithe') : L('Dla serca', 'To the heart'),
+      if(s.essGlut>0) entry(L('Obżarstwo','Gluttony'),'+' + fmtE(s.essGlut),'ws-income');
+      entry(s.essSurplus > 0 ? L('Dla Serca łącznie','Heart total') : tithe > 0 ? L('Głód i danina', 'Hunger and tithe') : L('Dla serca', 'To the heart'),
         heart + tithe ? '−' + amountText(heart + tithe) : '0','ws-cost','wave-share');
       entry(L('Twój udział','Your share'), '+' + fmtE(mine),'ws-share','wave-mine');
     } else {
@@ -1332,10 +1334,10 @@
     if (purse > 0) entry(L('Serce pobrało z sakiewki','Heart took from purse'), '−' + amountText(purse), 'ws-cost', 'wave-purse-loss');
     entry(L('Dochód po fali','Income after wave'), '+' + fmtE(run.lastIncome || 0), 'ws-income');
     const meter = el('div','ws-heart' + (H?.ate || H?.starved ? ' broken' : ''));
-    const status = H?.starved ? L('Serce zgasło','Heart starved')
+    const status = H?.starved ? L('Serce umarło z głodu','The Heart starved')
       : !H && run.oneHeart && fl.crystalLost ? L('Głód pominięty','Hunger skipped')
       : !H ? (run.wave === 1 ? L('Głód od fali 2','Hunger from wave 2') : L('Bez rozliczenia głodu','No hunger charge'))
-      : H.ate ? L('Głód zniszczył kryształ','Hunger broke a crystal')
+      : H.ate ? L('Głód osłabił Serce','Hunger weakened the Heart')
       : H.credit ? L('Kredyt krwi','Blood credit') : H.fedWave ? L('Serce syte','Heart full') : L('Głód przed dopłatą','Before purse payment');
     const hunger=el('span',null,status);
     hunger.prepend(ydPixelIcon('heart'));meter.append(hunger);
@@ -1356,9 +1358,9 @@
     if (thief || fl.crystalLost) {
       art = thief ? ydPortrait({...thief,crystal:true}) : ART.cardImg('trails');
       caption = thief ? heroName(thief) : L('Kradzież','Theft');
-      line = H?.ate ? L('Kradzież i głód zabrały kryształy.', 'Theft and hunger cost you crystals.')
-        : thieves.length > 1 ? L('Drużyna wyniosła kryształy. Strata: ', 'Crystals stolen by the party: ') + thieves.length
-        : L(thief?.female ? 'Wyniosła kryształ z lochu.' : 'Wyniósł kryształ z lochu.', 'Escaped with the crystal.');
+      line = H?.ate ? L('Kradzież i głód osłabiły Serce.', 'Theft and hunger weakened the Heart.')
+        : thieves.length > 1 ? L('Kradzieże odebrały Sercu tyle PŻ: ', 'Heart HP lost to theft: ') + thieves.length
+        : L(thief?.female ? 'Wyniosła Serce z lochu.' : 'Wyniósł Serce z lochu.', 'Escaped with the Heart.');
     } else if (H?.starved) {
       art = ART.cardImg('hunger');
       caption = L('Głód serca','Hunger');
@@ -1366,21 +1368,21 @@
     } else if (H?.ate || H?.credit || purse > 0) {
       art = ART.cardImg(H.ate ? 'hunger' : 'bloodpact');
       caption = H.ate ? L('Głód wygrał', 'Hunger won') : H.credit ? L('Kredyt krwi', 'Blood credit') : L('Głodne serce','A hungry heart');
-      line = H.ate ? L('Serce pochłonęło resztę sakiewki i kryształ.', 'The heart devoured your purse and a crystal.')
+      line = H.ate ? L('Serce opróżniło sakiewkę i straciło 1 PŻ.', 'The Heart drained your purse and lost 1 HP.')
         : H.credit ? L('W kolejnej fali głód wzrośnie o ', 'Next wave, hunger increases by ') + H.credit + '.'
         : L('Serce pobrało ', 'The heart took ') + fmtE(purse) + L(' Esencji z sakiewki.', ' Essence from your purse.');
     } else if (run.oneHeart && s.crystalSaved && !fl.victory && !run.demoDone && !s.heartUp) {
       art = ART.cardImg(s.secondHeart ? 'secondheart' : 'heavycrystal');
       caption = L('Udany pościg','Successful chase');
       line = s.secondHeart ? L('Drugie serce opóźniło ucieczkę.', 'Second Heart delayed the escape.')
-        : L('Kryształ wrócił do serca.', 'The crystal returned to the heart.');
+        : L('Serce wróciło do komnaty.', 'The Heart returned to its chamber.');
     } else if (fl.victory || run.demoDone || s.heartUp || near || s.secondHeart) {
       art = ART.cardImg(fl.victory ? 'greed' : 'crystal');
       caption = fl.victory || run.demoDone ? L('Loch ocalał','The dungeon stands') : s.heartUp ? L('Serce rośnie','Heart leveled up') : L('O włos','A close call');
       line = fl.victory || run.demoDone ? L('Ostatnia drużyna nie zniszczyła serca.', 'The heart survived the final party.')
         : s.heartUp ? L('W sklepie czeka Dar serca.', "A Heart's Gift awaits in the shop.")
         : s.secondHeart && run.oneHeart ? L('Drugie serce zatrzymało lub spowolniło nosiciela.', 'Second Heart rooted or slowed the carrier.')
-        : s.secondHeart ? L('Drugie serce odzyskało kryształ.', 'Second Heart recovered your crystal.') : L('Bohaterowie prawie zabrali kryształ.', 'The heroes nearly stole a crystal.');
+        : s.secondHeart ? L('Drugie serce udaremniło kradzież.', 'Second Heart stopped the theft.') : L('Bohaterowie prawie wyrwali Serce.', 'The heroes nearly stole the Heart.');
     } else if (fav) {
       const source = [...fl.items.values()].find(it=>it.type===fav);
       art = (source && (MONSTERS[fav] || ACTIVE[fav]) && ydLevelPreview(source)) || ART.cardImg(UPG[fav] ? fav : MONSTERS[fav] ? 'monster' : 'sharp');
@@ -1388,7 +1390,7 @@
       line = L('Najwięcej aktywacji w fali', 'Most triggers this wave') + ' · ' + fl.byType[fav].fires + '×';
     } else {
       art = ART.cardImg(s.scared ? 'panic' : s.kills ? 'harvest' : 'maze');
-      caption = s.scared ? L('Nogi za pas','On the run') : s.kills ? L('Żniwa lochu','Dungeon harvest') : L('Serce bezpieczne','Safe and sound');
+      caption = s.scared ? L('Nogi za pas','On the run') : s.kills ? L('Żniwa lochu','Dungeon harvest') : L('Komnata bezpieczna','Safe and sound');
       line = s.scared ? L('Im dłużej się boją, tym lepiej.', 'The longer they tremble, the better.')
         : s.kills ? L('Żywy bohater może dać więcej Grozy.', 'A living hero can earn more Dread.') : L('Gildia chyba wysłała turystów.', 'The guild must have sent tourists.');
     }
@@ -1425,7 +1427,7 @@
     const history = el('section','ws-history');
     const label = el('div','ws-chart-label'), title = L('Esencja z fal','Essence per wave');
     const legend = el('div','ws-legend');
-    legend.append(el('span','need',L('Głód','Hunger')),el('span','loss',run.oneHeart ? L('Porażka','Defeat') : L('Strata kryształu','Crystal lost')));
+    legend.append(el('span','need',L('Głód','Hunger')),el('span','loss',run.oneHeart ? L('Porażka','Defeat') : L('Utrata PŻ Serca','Heart HP lost')));
     label.append(el('b',null,title),legend);
     history.append(label);
     const chart = waveChart(history,run.waves,run.wave);
@@ -1435,7 +1437,7 @@
       if (!col) continue;
       const hint = L('Fala ','Wave ') + w.wave + ' · ' + w.score + L(' Esencji',' Essence') +
         (w.hunger?.need ? L(' · Głód ',' · Hunger ') + w.hunger.need : '') +
-        (w.hunger?.starved ? L(' · Głód serca',' · Starvation') : w.crystalLost || w.hunger?.ate ? L(' · Strata kryształu',' · Crystal lost') : '');
+        (w.hunger?.starved ? L(' · Głód serca',' · Starvation') : w.crystalLost && run.oneHeart ? L(' · Kradzież Serca',' · Heart stolen') : w.crystalLost || w.hunger?.ate ? L(' · Utrata PŻ Serca',' · Heart HP lost') : '');
       col.title = hint;
       col.querySelector('i')?.removeAttribute('title');
       col.setAttribute('role','img');
@@ -1451,23 +1453,23 @@
   }
 
   function renderWave(card, m) {
-    const s = fl.stats, won = !!fl.victory, H = fl.hunger, ate = !!(H?.ate || H?.starved);
+    const H = fl.hunger, ate = !!H?.ate;
     card.classList.add('ws');
     card.classList.toggle('ws-report',!!m.details);
     card.classList.toggle('ws-loss',!!fl.crystalLost || ate);
-    const title = won ? L('Zwycięstwo!', 'Victory!') : ydStarved() ? L('Serce zgasło','Heart starved')
-      : run.oneHeart && fl.crystalLost ? L('Kradzież','Crystal stolen') : !run.crystals ? L('Serce zgasło','Heart lost')
-      : fl.crystalLost ? L('Kradzież kryształu','Crystal stolen') : ate ? L('Kryształ pękł','Crystal broken') : L('Fala odparta','Wave held');
+    const title = fl.crystalLost ? L('Serce traci 1 PŻ','Heart loses 1 HP') : ate ? L('Serce osłabło','Heart weakened') : L('Fala odparta','Wave held');
     const header = el('header','ws-head'), left = el('div');
     left.append(el('span',null,waveName()+'  ·  '+mmss(fl.time)),el('h2',null,title));
     header.append(left);
     const stat = (id, sprite, value, label) => {
       const box = el('div','ws-stat'), total = el('b',null,value);
       box.id = id;total.prepend(ydPixelIcon(sprite));
-      box.append(total,el('span',null,label));header.append(box);
+      box.append(total,el('span',null,label));header.append(box);return box;
     };
-    stat('wave-crystals',run.crystals?'crystal':'lost',run.crystals+'/'+run.maxCrystals,run.oneHeart ? L('Kryształ','Crystal') : L('Kryształy','Crystals'));
-    stat('wave-crowns','crown','+'+(run.ydWaveCoins||0),L('Korony','Crowns'));
+    stat('wave-crystals',run.crystals?'heart':'lost',run.crystals+'/'+run.maxCrystals,run.oneHeart ? L('Serce','Heart') : L('PŻ Serca','Heart HP'));
+    const crowns=stat('wave-crowns','crown','+'+(run.ydWaveCoins||0),L('Korony','Crowns'));
+    m.rewards??=ydReportRewards();
+    if(m.rewards.jobs.length)crowns.append(ydUnclaimedLabel(m.rewards));
     const body = el('div',m.details ? 'ws-detail' : 'ws-brief');
     card.append(header,body);
     if (m.details) waveDetails(body,card,m);
@@ -1475,23 +1477,15 @@
     if (H?.ate && !m.alarmed) { m.alarmed = true; setTimeout(() => { if (modalKind === 'wave') crystalAlarm(); }, reduceMotion ? 0 : 900); }
     // the way on
     const foot = el('div', 'scr-foot'); card.appendChild(foot);
-    if (won) {
-      const row = el('div', 'row');
-      const go = btn('primary', L('Graj dalej', 'Keep going'), L('fale bez końca', 'endless waves'), () => { run.victoryDone = true; closeModal(); afterSummary(); }); go.id = 'vic-continue';
-      const end = btn('', L('Zakończ run', 'End run'), L('jako zwycięstwo', 'as a win'), () => { run.victoryDone = true; closeModal(); endRun(L('Loch przetrwał wszystkie ' + RUN_WAVES + ' fal.', 'Your dungeon held all ' + RUN_WAVES + ' waves.'), 'win'); }); end.id = 'vic-end';
-      row.appendChild(go); row.appendChild(end); foot.appendChild(row);
-    } else {
-      const pu = run.pendingUpgrades, fp = pu.length + (run.freePicks || 0) + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0), alive = !ydDefeated() && !(run.wave === RUN_WAVES && !run.won);
-
-      const nb = btn('primary', run.demoDone ? L('Koniec dema','Finish demo') : !ydDefeated() ? ydShopCta() : L('Wynik runu  ›', 'Run results  ›'), !run.demoDone && alive && fp ? L('Gratis × ', 'Free × ') + fp + (pu.some(p => p.src === 'boss') ? ' ★' : '') : null, () => { closeModal(); afterSummary(); });
-      nb.id = 'wave-next'; foot.appendChild(nb);
-    }
+    const pu = run.pendingUpgrades, fp = pu.length + (run.freePicks || 0) + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0);
+    const nb = btn('primary', ydShopCta(), fp ? L('Gratis × ', 'Free × ') + fp + (pu.some(p => p.src === 'boss') ? ' ★' : '') : null, () => { closeModal(); afterSummary(); });
+    nb.id = 'wave-next'; foot.appendChild(nb);
     const mr = el('div', 'minirow'), dn = el('p', 'note', '');
     const det = el('button', 'mini' + (m.details ? '' : ' strong'), m.details ? L('‹ Wróć', '‹ Back') : L('Szczegóły', 'Details')); det.type = 'button'; det.id = 'wave-details';
     det.addEventListener('click', () => { m.details = !m.details; if (m.details) m.tab = 'ledger'; card.classList.remove('enter'); card.innerHTML = ''; renderWave(card, m); });
     mr.appendChild(det);
-    if (!ydDefeated() && !won && !run.demoDone) { const sq = el('button', 'mini', L('Zapisz i wyjdź', 'Save & exit')); sq.type = 'button'; sq.id = 'wave-save'; sq.title = L('Zapisz run i wróć do menu', 'Save the run and go to the menu'); sq.addEventListener('click', () => { saveRun('summary'); closeModal(); openModal({ type: 'start' }); }); mr.appendChild(sq); }
-    if (m.details && !ydDefeated() && !won && !run.demoDone) {
+    const sq = el('button', 'mini', L('Zapisz i wyjdź', 'Save & exit')); sq.type = 'button'; sq.id = 'wave-save'; sq.title = L('Zapisz run i wróć do menu', 'Save the run and go to the menu'); sq.addEventListener('click', () => { saveRun('summary'); closeModal(); openModal({ type: 'start' }); }); mr.appendChild(sq);
+    if (m.details) {
       const q = el('button', 'mini', L('Zakończ', 'End run')); q.type = 'button'; q.id = 'wave-retire';
       q.addEventListener('click', () => { if (!q.dataset.sure) { q.dataset.sure = '1'; q.textContent = L('Na pewno?', 'Are you sure?'); return; } closeModal(); endRun(L('Run zakończony po fali ' + run.wave + '.', 'You ended the run after wave ' + run.wave + '.'), 'quit'); });
       mr.appendChild(q);
@@ -1499,13 +1493,13 @@
     foot.appendChild(mr);
     dn.textContent = m.logNote || L('Zapisuję falę...', 'Saving the wave...'); if (m.details && m.tab === 'ledger') body.querySelector('.flist').appendChild(dn);   // 1.27: the save note is for testers: only under Szczegóły
     if (!m.logNote) Promise.resolve(run.lastLog).then(() => { m.logNote = (logText(run.logState) || '') + L(' Run zapisany na tym urządzeniu.', ' Run saved locally.'); if (dn.isConnected) dn.textContent = m.logNote; });
-    if (won && !m.pushed) { m.pushed = true; pushLog(null); }
   }
 
   // The detailed report uses one scrolling list. No hidden tail rows.
   function waveLedger(body, m) {
     const s = fl.stats, H = fl.hunger, ate = !!(H?.ate || H?.starved);
-    const {heart, tithe, mine} = waveAmounts();
+    const {heart:heartTotal, tithe, mine} = waveAmounts();
+    const heart = Math.max(0,heartTotal - (s.essSurplus || 0));
     { const fp = el('p', 'note fearline'); fp.id = 'wave-fear-line';   // 1.24 (B, P1-4): scaring is a way too, so it is said even at 0
       fp.innerHTML = L('Przetrzymani przez co najmniej ', 'Held for at least ') + TORMENT_GOAL_SECONDS + ' s · <b>' + (s.tormented || 0) + '</b><br>' +
         '<span class="sc">' + L('Spłoszeni', 'Scared off') + ' <b>' + s.scared + '</b></span> · ' + L('Zabici', 'Killed') + ' <b>' + s.kills + '</b>';
@@ -1517,7 +1511,9 @@
     const part = (cls, html) => { const sp = el('span', cls); sp.innerHTML = html; rk.appendChild(sp); };
     part('g', L('Groza ', 'Dread ') + '<b>' + fmtG(fl.base) + '</b> × ' + L('średni mnożnik ', 'average multiplier ') + fmt2(fl.base > 0 ? fl.score / fl.base : 1) + ' = <b class="e">' + (H?.starved ? preciseEssence(fl.score) : fmtE(fl.score)) + '</b>');
     if (H?.starved) part('h', '♥ <b>−' + preciseEssence(heart) + '</b> ' + L('i', 'and') + ' <b>−' + preciseEssence(fl.stats.heartTook || 0) + '</b>' + L(' z sakiewki', ' from purse'));
-    else if (H) part('h', H.fedWave ? '♥ <b>−' + fmtE(heart) + '</b>' : H.ate ? '♥ ' + L('za mało: ', 'short: ') + '<b>−' + fmtE(heart) + ' −' + fmtE(H.tookPurse || 0) + L(' z sakiewki · kryształ', ' from purse · a crystal') + '</b>' : '♥ <b>−' + fmtE(heart) + '</b> ' + L('i', 'and') + ' <b>−' + fmtE(H.tookPurse || 0) + '</b>' + L(' z sakiewki', ' from purse'));
+    else if (H) part('h', H.fedWave ? '♥ <b>−' + fmtE(heart) + '</b>' : H.ate ? '♥ ' + L('za mało: ', 'short: ') + '<b>−' + fmtE(heart) + ' −' + fmtE(H.tookPurse || 0) + L(' z sakiewki · −1 PŻ Serca', ' from purse · −1 Heart HP') + '</b>' : '♥ <b>−' + fmtE(heart) + '</b> ' + L('i', 'and') + ' <b>−' + fmtE(H.tookPurse || 0) + '</b>' + L(' z sakiewki', ' from purse'));
+    if (s.essGlut > 0) part('m', L('Obżarstwo +', 'Gluttony +') + fmtE(s.essGlut));
+    if (s.essSurplus > 0) part('h', L('Nadwyżka dla Serca −','Excess to Heart −') + fmtE(s.essSurplus));
     if (tithe > 0) part('t', L('Danina ', 'Tithe ') + '<b>' + fmtE(tithe) + '</b>');
     part('m', L('dla Ciebie ', 'yours ') + '<b>+' + fmtE(mine) + '</b>' + (run.lastIncome ? ' <small>' + L('+' + run.lastIncome + ' dochodu po fali', '+' + run.lastIncome + ' income after the wave') + '</small>' : ''));
     body.appendChild(rk);
@@ -1525,7 +1521,16 @@
       const p = el('p', 'note', L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(h.entry) + L(' Esencji · ', ' Essence · ') + heroName(h) + ': ' + (h.dead ? L('wypłacona.', 'paid.') : h.fled ? L((h.female ? 'uciekła' : 'uciekł') + ', wróci z wyższą nagrodą.', 'got away, will be back with a higher bounty.') : L('wciąż w lochu.', 'still in the dungeon.'))); p.style.color = '#ffd27a'; body.appendChild(p);
     });
 
-    if(run.ydWaveCoins)body.appendChild(el('div','yd-unlock','♛ +'+run.ydWaveCoins+L(' do biura',' to the office')));
+    if(run.ydWaveCoins)body.appendChild(el('div','yd-unlock','♛ +'+run.ydWaveCoins+L(' do skarbca',' to treasury')));
+    if(run.ydReadyQuests?.length){
+      const jobs=el('div','yd-unlock ws-unclaimed');
+      jobs.append(el('b','',ydOfficeRewardsTitle()));
+      for(const name of run.ydReadyQuests){
+        const q=m.rewards.jobs.find(q=>q.name===name);
+        jobs.append(el('div','',q?name+' · '+ydReportRewardValue(q):name));
+      }
+      body.append(jobs);
+    }
     if(run.ydQuests?.length)body.appendChild(el('div','yd-unlock',run.ydQuests.join(' · ')));
     if(run.ydAwards?.length) body.appendChild(el('div','yd-unlock','✦ '+run.ydAwards.join(' · ')));
     waveChart(panel(body, L('Esencja z fal', 'Essence per wave'), L('kreska oznacza głód','tick marks hunger')), run.waves, run.wave);
@@ -1575,9 +1580,10 @@
       // Last wave's accounting stays in the ledger. Scouting uses one shared report.
       const items = [s.swaps ? L('wymiany: ', 'swaps: ') + s.swaps : '', s.potionsGiven ? L('podane mikstury: ', 'potions given: ') + s.potionsGiven : '', s.charms ? L('talizmany: ', 'charms: ') + s.charms : '', s.amulets ? L('amulety: ', 'amulets: ') + s.amulets : '', s.boots ? L('buty: ', 'boots: ') + s.boots : '',
         s.gearGiven ? L('przekazane: ', 'handed over: ') + s.gearGiven : '', s.bodyLoot ? L('z ciał: ', 'from bodies: ') + s.bodyLoot : '', s.gearKnocked ? L('wybite: ', 'knocked away: ') + s.gearKnocked : '', s.lanternOut ? L('zgaszone latarnie: ', 'lanterns out: ') + s.lanternOut : '', s.bombCook ? L('bomby w ogniu: ', 'bombs in fire: ') + s.bombCook : ''].filter(Boolean);   // 1.20
-      if (H && H.ate) frow(list, L('Serce chciało ' + H.need + ' Esencji. Fala dała ' + fmtE(fl.score) + ', z sakiewki wzięło ' + fmtE(H.tookPurse || 0) + '. Za mało: pękł kryształ.', 'The heart wanted ' + H.need + ' Essence. The wave gave ' + fmtE(fl.score) + ', your purse ' + fmtE(H.tookPurse || 0) + '. Not enough: a crystal broke.'), 'heart');
+      if (H && H.ate) frow(list, L('Serce chciało ' + H.need + ' Esencji. Fala dała ' + fmtE(fl.score) + ', z sakiewki wzięło ' + fmtE(H.tookPurse || 0) + '. Zabrakło Esencji. Serce straciło 1 PŻ.', 'The heart wanted ' + H.need + ' Essence. The wave gave ' + fmtE(fl.score) + ', your purse ' + fmtE(H.tookPurse || 0) + '. Not enough Essence. The Heart lost 1 HP.'), 'heart');
       else if (H && !H.fedWave) frow(list, L('Serce chciało ' + H.need + ' Esencji, fala dała ' + fmtE(fl.score) + '. Brakujące ' + fmtE(H.tookPurse || 0) + ' wzięło z Twojej sakiewki' + (H.credit ? ' (Kredyt krwi: Głód następnej fali +' + H.credit + ')' : '') + '.', 'The heart wanted ' + H.need + ' Essence, the wave gave ' + fmtE(fl.score) + '. It took the missing ' + fmtE(H.tookPurse || 0) + ' from your purse' + (H.credit ? ' (Blood Credit: next Hunger +' + H.credit + ')' : '') + '.'), 'heart');
-      else if (H) frow(list, L('Serce wzięło pierwsze ' + H.need + ' Esencji' + (H.fedAt != null ? ' (syte w ' + mmss(H.fedAt) + ')' : '') + ', potem Daninę ' + fmtE(H.tithe || 0) + ' do Nasycenia. Reszta trafiła do Ciebie.', 'The heart took the first ' + H.need + ' Essence' + (H.fedAt != null ? ' (full at ' + mmss(H.fedAt) + ')' : '') + ', then a Tithe of ' + fmtE(H.tithe || 0) + ' for Satiety. The rest went to you.'), 'heart');
+      else if (H) frow(list, L('Serce wzięło pierwsze ' + H.need + ' Esencji' + (H.fedAt != null ? ' (syte w ' + mmss(H.fedAt) + ')' : '') + ', potem Daninę ' + fmtE(H.tithe || 0) + ' do Nasycenia.', 'The heart took the first ' + H.need + ' Essence' + (H.fedAt != null ? ' (full at ' + mmss(H.fedAt) + ')' : '') + ', then a Tithe of ' + fmtE(H.tithe || 0) + ' for Satiety.'), 'heart');
+      if (s.essSurplus > 0) frow(list, surplusRule(), 'heart');
       frow(list, L('Esencja: +' + run.lastIncome + ' po fali' + (run.lastInterest ? ' (odsetki ' + run.lastInterest + ')' : '') + ', masz ' + Math.floor(run.essence) + '.', 'Essence: +' + run.lastIncome + ' after the wave' + (run.lastInterest ? ' (interest ' + run.lastInterest + ')' : '') + ', you have ' + Math.floor(run.essence) + '.'), 'ess');
       frow(list, m.out ? L('Plotki: uciekinierzy opowiedzą o ' + nWord(m.rr, 'pokoju', 'pokojach', 'pokojach') + ' i ' + nWord(m.rt, 'pułapce', 'pułapkach', 'pułapkach') + ', które ich zraniły albo przestraszyły. Przestaw je albo postaw Zasłonę.', 'Rumours: runaways will tell of ' + nWord(m.rr, '', '', '', 'room', 'rooms') + ' and ' + nWord(m.rt, '', '', '', 'trap', 'traps') + ' that hurt or scared them. Move them or place a Veil.') : L('Nikt nie wyszedł żywy: Twoje sekrety są bezpieczne.', 'Nobody got out alive: your secrets are safe.'));
       if (s.treasureTale) frow(list, L('Opowieści o skarbach: następna fala zaczyna z Chciwością +', 'Treasure tales: the next wave starts with Greed +') + fmt2(s.treasureTale) + '.', 'ess');
@@ -2240,8 +2246,8 @@
     superstitious: 'rekwizyty strachu i Nawiedzenie straszą go 1,4 raza mocniej, nie tknie przeklętego łupu, nie wejdzie pierwszy do pokoju z portretem albo lustrem', curious: 'widzi łup z daleka (+4 pola), idzie sprawdzić usłyszaną pułapkę, dwa razy dokładniej przeszukuje meble, jako przywódca chętniej się rozgląda', loyal: 'zawsze ratuje uwięzionych, biegnie na wołanie o pomoc nawet przez pułapki, za przyjaciela ślubuje zemstę', hothead: 'szarżuje na każdego potwora w pokoju (także na ogra), częściej idzie przez znane pułapki, raz na falę zamiast paniki wpada w furię, wytrzymuje 10% więcej strachu' },
     { greedy: 'goes for loot despite the risk', coward: "panics sooner, a friend's death scares them more", brave: "turns a friend's death into fury", careful: 'checks the floor, falls into traps less often',
     superstitious: "scare props and Haunting scare them 1.4× more, won't touch cursed loot, won't enter a room with a portrait or mirror first", curious: 'sees loot from afar (+4 tiles), checks out traps they hear, searches furniture twice as well, looks around more as leader', loyal: 'always frees the trapped, runs to calls for help even through traps, vows revenge for a friend', hothead: 'charges every monster in the room (even an ogre), walks through known traps more often, once a wave flies into a rage instead of panicking, takes 10% more fear' });   // 1.26
-  const STATE_TEXT = L({ drink: 'pije Esencję z serca', walk: 'idzie', rest: 'odpoczywa', talk: 'naradza się', wait: 'czeka', boss: 'wyważa kryształ', disarm: 'rozbraja', free: 'uwalnia kogoś', fight: 'walczy', smash: 'rozbija' },
-    { drink: 'drinks Essence from the heart', walk: 'walking', rest: 'resting', talk: 'conferring', wait: 'waiting', boss: 'prying a crystal loose', disarm: 'disarming', free: 'freeing someone', fight: 'fighting', smash: 'smashing' });
+  const STATE_TEXT = L({ drink: 'pije Esencję z serca', walk: 'idzie', rest: 'odpoczywa', talk: 'naradza się', wait: 'czeka', boss: 'wyrywa Serce', disarm: 'rozbraja', free: 'uwalnia kogoś', fight: 'walczy', smash: 'rozbija' },
+    { drink: 'drinks Essence from the heart', walk: 'walking', rest: 'resting', talk: 'conferring', wait: 'waiting', boss: 'tearing the Heart free', disarm: 'disarming', free: 'freeing someone', fight: 'fighting', smash: 'smashing' });
   // v15.1: a tap on the equation row: what each part means, and where this wave's Esencja came from
   function renderEsencja(card, m) {
     const raid = fl.phase === 'raid', s = fl.stats, cm = 1 + 0.25 * (comboNow() - 1);
@@ -2263,11 +2269,16 @@
     card.append(example);
     card.appendChild(el('h2', 'h2small', L('Co daje Grozę?', 'What earns Dread?')));
     card.appendChild(el('p','note',tormentRule()));
+    if (campaignPressure()) {
+      card.appendChild(el('p','note', L('Tarcza chroni przed bólem. W szyku rany dają połowę bazowej Grozy, poza nim 80%. Strach zachowuje pełną wartość.',
+        'Shields prevent pain. Wounds earn half their base Dread while guarded and 80% otherwise. Fear keeps its full value.')));
+      card.appendChild(el('p','note',surplusRule()));
+    }
     card.appendChild(el('p','note',L('Zdarzenia w głębi lochu dają więcej Grozy. Mnożnik w rogu komnaty rośnie od ×1 przy wejściu do ×','Earn more Dread deep in the dungeon. The multiplier in the corner rises from ×1 near the entrance to ×')+fmtE(S.depthMax)+L(' przy sercu.',' near the heart.')));
     const gt = el('table', 'stats');
     [[L('Rany (pułapki, łup)', 'Wounds (traps, loot)'), L('całe HP bohatera = ', "a hero's full HP = ") + fmtE(GZ.dmg)], [L('Rany od potworów walczących same', 'Wounds from monsters fighting alone'), L('całe HP = ', 'full HP = ') + fmt2(GZ.dmg * MON_FACTOR)], [L('Strach', 'Fear'), L('pełny pasek = ', 'full bar = ') + fmtE(GZ.fear)], [L('Ucieczka ze strachu', 'Fleeing in fear'), fmtE(GZ.scare) + L(' (boss 2 razy tyle)', ' (boss ×2)')],
      [L('Śmierć bohatera', 'Hero death'), fmtE(GZ.kill) + L(' (boss 2 razy tyle)', ' (boss ×2)')], [L('Zgubiony / samotny / na zwiadzie', 'Lost / alone / scouting'), fmt2(GZ.lost) + ' / ' + fmt2(GZ.alone) + ' / ' + fmt2(GZ.split) + L(' na sekundę', ' per second')], [L('Zabrany łup', 'Loot taken'), fmt2(GZ.loot) + L(' × rzadkość', ' × rarity')], [L('Leczenie kapłana', 'Priest healing'), fmt2(GZ.heal) + L(' za całe HP', ' per full HP')],
-     [L('Sieć / klatka', 'Web / cage'), fmt2(GZ.web) + ' / ' + fmt2(GZ.cage)], [L('Odzyskany kryształ', 'Crystal recovered'), fmtE(GZ.crystal)]]
+     [L('Sieć / klatka', 'Web / cage'), fmt2(GZ.web) + ' / ' + fmt2(GZ.cage)], [L('Odzyskane Serce', 'Heart recovered'), fmtE(GZ.crystal)]]
       .forEach(r => { const tr = el('tr'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, r[1])); gt.appendChild(tr); });
     card.appendChild(gt);
     card.appendChild(el('h2', 'h2small', L('Chciwość ×', 'Greed ×') + fmt2(raid ? fl.greed : greedStartNow()) + (raid ? '' : L(' na start', ' at start'))));
@@ -2279,7 +2290,7 @@
     if (raid || fl.phase === 'summary') {
       card.appendChild(el('h2', 'h2small', L('W tej fali', 'This wave')));
       const pt = el('table', 'stats');
-      [[L('Rany', 'Wounds'), s.dmgPts], [L('Strach', 'Fear'), s.fearPts], [L('Ucieczki ze strachu (', 'Fled in fear (') + s.scared + ')', s.scarePts], [L('Zabici (', 'Kills (') + s.kills + ')', s.killPts], [L('Łup', 'Loot'), s.lootPts], [L('Kryształ odzyskany', 'Crystal recovered'), s.crystalPts], [L('Zgubieni i samotni', 'Lost and alone'), (s.lostPts || 0) + (s.lonePts || 0)], [L('Zwiad (celowo osobno)', 'Scouting (split on purpose)'), s.splitPts || 0], [L('Leczenie kapłana', 'Priest healing'), s.healPts], [L('Combo wstecz', 'Combo (retroactive)'), s.comboPts || 0]]
+      [[L('Rany', 'Wounds'), s.dmgPts], [L('Strach', 'Fear'), s.fearPts], [L('Ucieczki ze strachu (', 'Fled in fear (') + s.scared + ')', s.scarePts], [L('Zabici (', 'Kills (') + s.kills + ')', s.killPts], [L('Łup', 'Loot'), s.lootPts], [L('Odzyskane Serce', 'Heart recovered'), s.crystalPts], [L('Zgubieni i samotni', 'Lost and alone'), (s.lostPts || 0) + (s.lonePts || 0)], [L('Zwiad (celowo osobno)', 'Scouting (split on purpose)'), s.splitPts || 0], [L('Leczenie kapłana', 'Priest healing'), s.healPts], [L('Combo wstecz', 'Combo (retroactive)'), s.comboPts || 0]]
         .filter(r => r[1] > 0).forEach(r => { const tr = el('tr'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, fmtE(r[1]) + L(' Esencji', ' Essence'))); pt.appendChild(tr); });
       [[L('Groza razem', 'Total Dread'), fmtE(fl.base)], [L('W tym premia za czas', 'Including time bonus'), '+' + fmtG(s.tormentG || 0)], [L('Średnio na punkt Grozy', 'Average per Dread point'), '×' + fmt2(fl.base > 0 ? fl.score / fl.base : 1)], [L('= Esencja z fali', '= Essence this wave'), fmtE(fl.score)]].forEach(r => { const tr = el('tr', 'sum'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, r[1])); pt.appendChild(tr); });
       card.appendChild(pt);
@@ -2306,12 +2317,13 @@
     const ul = el('ul', 'conseq');
     const add = t => { if (t) ul.appendChild(el('li', null, t)); };
     if (live) {
-      const st = live.dead ? L(fem ? 'Zginęła.' : 'Zginął.', 'Dead.') : live.fled ? (live.carriedOut ? L((fem ? 'Wyniosła' : 'Wyniósł') + ' kryształ.', 'Carried out a crystal.') : live.fleeing ? L((fem ? 'Uciekła' : 'Uciekł') + ' ze strachu.', 'Fled in fear.') : L((fem ? 'Wyszła' : 'Wyszedł') + ' z lochu.', 'Left the dungeon.')) :
-        [live.fleeing ? L('UCIEKA', 'FLEEING') : '', live.crystal ? L('NIESIE KRYSZTAŁ', 'CARRYING A CRYSTAL') : '', caged(live) ? L('w klatce', 'caged') : '', live.lost ? L(fem ? 'zgubiona' : 'zgubiony', 'lost') : live.goHome ? L(live.female ? 'wraca sama do domu' : 'wraca sam do domu', 'going home alone') : inG2(live) ? (fl.party.g2.leaderId === live.id ? L('prowadzi drugą grupę', 'leads the second group') : L('w drugiej grupie', 'in the second group')) : live.split ? L('na zwiadzie', 'scouting') : live.look && !live.look.done ? L('rozgląda się', 'looking around') : live.alone ? L(fem ? 'sama' : 'sam', 'alone') : '', fl.time < live.burnUntil ? (live.burnBy === 'spikes' ? L('krwawi', 'bleeding') : L('płonie', 'burning')) : '', live.cursed ? L(fem ? 'przeklęta' : 'przeklęty', 'cursed') : '', fl.time < live.shakenUntil ? L(fem ? 'wstrząśnięta śmiercią' : 'wstrząśnięty śmiercią', 'shaken by a death') : '', STATE_TEXT[live.state] || ''].filter(Boolean).join(', ');
+      const st = live.dead ? L(fem ? 'Zginęła.' : 'Zginął.', 'Dead.') : live.fled ? (live.carriedOut ? L((fem ? 'Wyniosła' : 'Wyniósł') + ' Serce.', 'Carried out the Heart.') : live.fleeing ? L((fem ? 'Uciekła' : 'Uciekł') + ' ze strachu.', 'Fled in fear.') : L((fem ? 'Wyszła' : 'Wyszedł') + ' z lochu.', 'Left the dungeon.')) :
+        [live.fleeing ? L('UCIEKA', 'FLEEING') : '', live.crystal ? L('NIESIE SERCE', 'CARRYING THE HEART') : '', caged(live) ? L('w klatce', 'caged') : '', live.lost ? L(fem ? 'zgubiona' : 'zgubiony', 'lost') : live.goHome ? L(live.female ? 'wraca sama do domu' : 'wraca sam do domu', 'going home alone') : inG2(live) ? (fl.party.g2.leaderId === live.id ? L('prowadzi drugą grupę', 'leads the second group') : L('w drugiej grupie', 'in the second group')) : live.split ? L('na zwiadzie', 'scouting') : live.look && !live.look.done ? L('rozgląda się', 'looking around') : live.alone ? L(fem ? 'sama' : 'sam', 'alone') : '', fl.time < live.burnUntil ? (live.burnBy === 'spikes' ? L('krwawi', 'bleeding') : L('płonie', 'burning')) : '', live.cursed ? L(fem ? 'przeklęta' : 'przeklęty', 'cursed') : '', fl.time < live.shakenUntil ? L(fem ? 'wstrząśnięta śmiercią' : 'wstrząśnięty śmiercią', 'shaken by a death') : '', STATE_TEXT[live.state] || ''].filter(Boolean).join(', ');
       add(L('Teraz: ', 'Now: ') + st + '.');
       if (!live.dead && !live.fled) {
         add(L('Ból i strach · ', 'Pain and fear · ') + Math.floor((live.tormentTime || 0) + 1e-8) +
           ' s · +' + Math.floor(100 * tormentBonus(live) + 1e-6) + L('% Grozy za kolejne rany i strach.', '% Dread from further wounds and scares.'));
+        if (vanguard(live)) { add(vanguardStats()); add(vanguardRule()); }
         const remaining = t => dec((Math.ceil((t - fl.time) * 10) / 10).toFixed(1)) + ' s';
         const expiry = {slow:live.slowUntil, root:Math.max(live.rootUntil || -1, live.stunUntil || -1),
           burn:live.burnUntil, bleed:live.bleedUntil, oiled:live.oilUntil, wet:live.wetUntil, marked:live.markUntil,
@@ -2372,10 +2384,10 @@
     const cost = hungerNeed(run.wave);
     card.appendChild(el('p', 'lead', L('Zdobądź w tej fali ' + cost + ' Esencji, żeby nakarmić serce.', 'Earn ' + cost + ' Essence this wave to feed your heart.')));
     card.appendChild(el('p', null, run.oneHeart
-      ? L('Po fali serce dobierze brak z sakiewki. Gdy zabraknie Esencji, przegrasz. Stuknij ♥, żeby sprawdzić głód.',
-          'After the wave the heart takes any shortfall from your purse. If it runs out, you lose. Tap ♥ to check hunger.')
-      : L('Brakującą część serce zabierze z Twoich zapasów. Jeśli ich zabraknie, stracisz kryształ. Stuknij ♥, by sprawdzić głód.',
-      'The heart takes any shortfall from your reserves. If you run out, a crystal breaks. Tap ♥ to check hunger.')));
+      ? L('Po fali serce dobierze brak z sakiewki. Gdy zabraknie Esencji, Serce umrze z głodu. Stuknij ♥, żeby sprawdzić głód.',
+          'After the wave the heart takes any shortfall from your purse. If that is not enough, the Heart will starve to death. Tap ♥ to check hunger.')
+      : L('Brakującą część serce zabierze z Twoich zapasów. Jeśli ich zabraknie, Serce straci 1 PŻ. Stuknij ♥, by sprawdzić głód.',
+      'The heart takes any shortfall from your reserves. If you run out, the Heart loses 1 HP. Tap ♥ to check hunger.')));
     card.appendChild(btn('primary', L('Rozumiem', 'Got it'), null, closeModal));
   }
   // The breach, tapped between waves: what it means and the patch.
@@ -2403,10 +2415,10 @@
     row.appendChild(pb); row.appendChild(btn('', L('Zostaw', 'Leave it'), B.fresh ? L('wejdą tędy', 'they enter here') : L('niech wybierają', 'let them choose'), closeModal));
     card.appendChild(row);
   }
-  const fate = h => h.dead ? L(h.female ? 'zginęła' : 'zginął', 'died') : h.carriedOut ? L(h.female ? 'wyniosła kryształ' : 'wyniósł kryształ', 'took a crystal') : h.fled ? (h.fleeing ? L(h.female ? 'uciekła ze strachu' : 'uciekł ze strachu', 'fled in fear') : L(h.female ? 'wyszła' : 'wyszedł', 'left')) : '?';
+  const fate = h => h.dead ? L(h.female ? 'zginęła' : 'zginął', 'died') : h.carriedOut ? L(h.female ? 'wyniosła Serce' : 'wyniósł Serce', 'escaped with the Heart') : h.fled ? (h.fleeing ? L(h.female ? 'uciekła ze strachu' : 'uciekł ze strachu', 'fled in fear') : L(h.female ? 'wyszła' : 'wyszedł', 'left')) : '?';
   // where the fear came from, in plain words
   const FEAR_SRC = { dmg: L('rany', 'wounds'), death: L('śmierć towarzyszy', 'fallen friends'), lost: L('zgubienie', 'getting lost'), alone: L('samotność', 'being alone'), split: L('rozdzielenie (zwiad)', 'split up (scouting)'), echo: L('echo groty', 'grotto echo'), curse: L('klątwa', 'curse'), panic: L('panika', 'panic'), lowhp: L('ciężkie rany', 'bad wounds'), ambush: L('zasadzki', 'ambushes'),
-    burden: L('ciężar kryształu', 'crystal burden'), carrier: L('klątwa kryształu', 'crystal curse'), roar: L('ryk potworów', 'monster roars'), haunt: L('nawiedzone klatki', 'haunted cages'), cageAlone: L('porzucenie w klatce', 'left in a cage'), lull: L('kołysanka', 'lullaby'), other: L('inne', 'other'),
+    burden: L('ciężar Serca', 'weight of the Heart'), carrier: L('klątwa Serca', 'Heart curse'), roar: L('ryk potworów', 'monster roars'), haunt: L('nawiedzone klatki', 'haunted cages'), cageAlone: L('porzucenie w klatce', 'left in a cage'), lull: L('kołysanka', 'lullaby'), other: L('inne', 'other'),
     heart: L('żar serca', "heart's glow"), screams: L('krzyki uciekających', 'screams of the fleeing'), phobia: L('fobia', 'phobia'), nightmare: L('koszmary', 'nightmares'), heartcry: L('krzyk serca', "heart's cry"), burn: L('płomienie', 'flames'), siren: L('zew kusicielki', "Temptress's call"), steam: L('para', 'steam'), bell: L('dzwon żałobny', 'Funeral Bell') };   // 1.26   // 1.12.1: these showed as raw keys
   const fearSrcName = k => FEAR_SRC[k] || (ITEMS[k] ? ITEMS[k].name.toLowerCase() : k);
   function statTile(box, v, label, cls) { const d = el('div', 'stat' + (cls ? ' ' + cls : '')); d.appendChild(el('b', null, v)); d.appendChild(el('span', null, label)); box.appendChild(d); }
@@ -2451,49 +2463,6 @@
     return H?.shortfall > 0 ? L('Zabrakło ', 'Short by ') + dec(String(H.shortfall)) + L(' Esencji.', ' Essence.')
       : L('Zabrakło Esencji.', 'Not enough Essence.');
   }
-  function renderDefeat(card) {
-    const hungry = ydStarved(), H = fl.hunger || run.waves.at(-1)?.hunger;
-    const thief = fl.heroes?.find(h => h.carriedOut);
-    const reason = hungry ? L('Serce zgasło z głodu. ', 'The heart starved. ') + hungerDeficit(H)
-      : L('Bohaterowie wynieśli kryształ z lochu.', 'The heroes escaped with the crystal.');
-    const scene = el('section', 'yd-defeat');
-    const art = hungry ? ART.cardImg('hunger') : thief ? ydPortrait({...thief,crystal:true}) : ART.cardImg('heavycrystal');
-    const copy = el('div');
-    copy.append(el('div', 'sub', waveName() + '  ·  ' + L('Koniec runu','Run over')),
-      el('h2', null, hungry ? L('Serce zgasło','Heart starved') : L('Kryształ skradziony', 'Crystal stolen')),
-      el('p', null, hungry ? hungerDeficit(H) : thief ? heroName(thief) + L(thief.female ? ' uciekła z kryształem.' : ' uciekł z kryształem.', ' escaped with the crystal.') : reason));
-    scene.append(art, copy);
-    const advice = el('div', 'yd-defeat-tip');
-    advice.append(el('b', null, L('W kolejnym runie','Next run')), el('p', null, hungry ?
-      L('Sprawdź głód pod ♥. Zostaw zapas w sakiewce, a łup połóż przed pułapkami, żeby podbić Chciwość.',
-        'Check hunger under ♥. Keep a reserve in your purse and place loot before traps to raise Greed.') :
-      L('Zastaw pułapkę na drodze powrotnej. Jeśli nosiciel zginie albo ucieknie w panice, odzyskasz kryształ.',
-        'Trap the return route. If the carrier dies or flees in panic, you recover the crystal.')));
-    card.append(scene, advice, btn('primary', L('Podsumowanie', 'Run summary'), null, () => { closeModal(); endRun(reason, 'end'); }));
-  }
-  function renderOver(card) {
-    if (run.oneHeart) return renderDefeat(card);
-    card.appendChild(el('div', 'sub', L('Serce lochu gaśnie', 'Your heart is fading')));
-    const ate = fl.hunger && fl.hunger.ate;
-    card.appendChild(el('h2', null, ate ? L('Serce zjadło ostatni kryształ', 'The heart ate its last crystal') : L('Ostatni kryształ skradziony', 'The last crystal is stolen')));
-    card.appendChild(el('p', null, (ate ? L('Fale nie dały sercu dość Esencji, więc zjadło samo siebie.', 'The waves did not feed the heart enough Essence, so it ate itself.') : L('Bohaterowie wynieśli wszystkie kryształy.', 'The heroes carried out every crystal.'))));
-    card.appendChild(btn('primary', L('Podsumowanie', 'Run summary'), null, () => { closeModal(); endRun(ate ? L('Serce zjadło ostatni kryształ.', 'The heart ate its last crystal.') : L('Bohaterowie wynieśli wszystkie kryształy.', 'The heroes carried out every crystal.'), 'end'); }));
-  }
-  // After a reload at the final summary: the same choice as on the summary (win now or play on).
-  function renderVictory(card) {
-    card.classList.add('vic');
-    card.appendChild(el('div', 'sub', waveName() + L(' odparta', ' held')));
-    card.appendChild(el('h2', null, L('Zwycięstwo!', 'Victory!')));
-    card.appendChild(el('p', null, run.oneHeart ? L('Kryształ ocalał! ', 'The crystal is safe! ') + Math.round(run.total) + L(' Esencji · ', ' Essence · ') + rankOf(run.total).name
-      : L('Bohater z przepowiedni nie zabrał Twojego serca. Run wygrany! Esencja: ' + Math.round(run.total) + ' · ranga: ' + rankOf(run.total).name + ' · kryształy: ' + run.crystals + ' z ' + run.maxCrystals + '.', 'The hero of the prophecy did not take your heart. You won the run! Essence: ' + Math.round(run.total) + ' · rank: ' + rankOf(run.total).name + ' · crystals: ' + run.crystals + '/' + run.maxCrystals + '.')));
-    card.appendChild(el('p', 'note', L('Możesz grać dalej: fale bez końca, co 5 fal boss. Wygrana zostaje, nawet jeśli potem przegrasz.', 'You can play on: endless waves, a boss every 5. The win stays even if you fall later.')));
-    pushLog(null);
-    const row = el('div', 'row');
-    const go = btn('primary', L('Graj dalej', 'Play on'), L('fale bez końca', 'endless waves'), () => { run.victoryDone = true; closeModal(); proceedToBuild(); }); go.id = 'vic-continue';
-    const end = btn('', L('Zakończ: zwycięstwo', 'End with victory'), null, () => { run.victoryDone = true; closeModal(); endRun(L('Loch przetrwał wszystkie ' + RUN_WAVES + ' fal.', 'The dungeon survived all ' + RUN_WAVES + ' waves.'), 'win'); }); end.id = 'vic-end';
-    row.appendChild(go); row.appendChild(end);
-    card.appendChild(row);
-  }
   /* ================= save between waves (this browser only) ================= */
   // Saved when a build phase starts, while you build, right before a wave and after each wave. A tab closed mid-wave
   // comes back to the build before that wave. The wave timelines stay out of the save (they are in the database).
@@ -2506,7 +2475,7 @@
     try {
       if (fl && fl.phase === 'build' && stage === 'build') run.essence = fl.essence;
       const prim = o => { const c = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function') c[k] = v; } if (o.item) c.item = Object.assign({}, o.item); if (o.fromNm) c.fromNm = o.fromNm.slice(); if (o.belly) c.belly = o.belly.map(x => Object.assign({}, x)); return c; };   // loot left by a hero keeps its exact item (1.20: and whose it was; a mimic its belly)
-      const data = JSON.stringify({ v: SAVE_VER, gv: LOG_VERSION, stage, at: Date.now(), run }, function (k, v) {
+      const data = JSON.stringify({ v: SAVE_VER, gv: LOG_VERSION, entryGuard: true, stage, at: Date.now(), run }, function (k, v) {
         if (k === 'afterModals' || k === 'lastLog') return undefined;
         if (k === 'waveDocs') return v.map(d => Object.assign({}, d, { timeline: null }));
         if (k === 'items' && v instanceof Map) return { __m: [...v.entries()].map(e => [e[0], prim(e[1])]) };
@@ -2530,7 +2499,7 @@
     const sv = loadSave(); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();
     run = sv.run;
-    const legacyParty = !run.yd || run.yd.difficulty != null;
+    const legacyParty = !sv.entryGuard || !run.yd || run.yd.difficulty != null;
     ydRestoreControls();
     if (ydRestoreRaid(sv)) { ydRecordCollection(); return true; }
     if (!run.stage) run.stage = ONB_FULL;   // 1.12: a run saved before is the full game
@@ -2611,7 +2580,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.2', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.3', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -2668,8 +2637,8 @@
     const lines = [];
     if (H?.starved) lines.push(L('Serce potrzebowało ', 'The heart needed ') + H.need + L(' Esencji. Dostało ', ' Essence. It got ') +
       preciseEssence(fl.fed) + L(' z fali i ', ' from the wave and ') + preciseEssence(fl.stats.heartTook || 0) + L(' z sakiewki. ', ' from your purse. ') + hungerDeficit(H));
-    if (H && H.ate) lines.push(L('Głód rozbił kryształ: serce chciało ' + H.need + ' Esencji, fala dała ' + fmtE(heart) + ', a sakiewka tylko ' + fmtE(H.tookPurse || 0) + '. Serce zjadło też resztę sakiewki.', 'Hunger cost you a crystal: the heart wanted ' + H.need + ' Essence, the wave gave ' + fmtE(heart) + ' and your purse only ' + fmtE(H.tookPurse || 0) + '. The heart ate the rest of your purse too.'));
-    fl.heroes.filter(h => h.carriedOut).forEach(h => lines.push(L('Kryształ skradziony: ' + heroName(h) + ' (' + className(h).toLowerCase() + ' ' + h.lvl + ') ' + (h.female ? 'wyniosła' : 'wyniósł') + ' go z lochu.', 'Crystal stolen: ' + heroName(h) + ' (' + className(h).toLowerCase() + ', level ' + h.lvl + ') carried it out.')));
+    if (H && H.ate) lines.push(L('Głód odebrał Sercu 1 PŻ. Serce potrzebowało ' + H.need + ' Esencji, fala dała ' + fmtE(heart) + ', a sakiewka tylko ' + fmtE(H.tookPurse || 0) + '. Serce zjadło też resztę sakiewki.', 'Hunger cost the Heart 1 HP. It needed ' + H.need + ' Essence, the wave gave ' + fmtE(heart) + ' and your purse only ' + fmtE(H.tookPurse || 0) + '. The heart ate the rest of your purse too.'));
+    fl.heroes.filter(h => h.carriedOut).forEach(h => lines.push(L(heroName(h) + ' (' + className(h).toLowerCase() + ' ' + h.lvl + ') ' + (h.female ? 'wyniosła' : 'wyniósł') + ' Serce z lochu.', heroName(h) + ' (' + className(h).toLowerCase() + ', level ' + h.lvl + ') escaped with the Heart.')));
     if (!lines.length) return;
     const p = el('p', 'note crywhy', lines.join(' ')); p.id = 'wave-crystal-why'; body.appendChild(p);
   }
@@ -2709,16 +2678,17 @@
     card.appendChild(el('div', 'sub', L('Serce · poziom ', 'Heart · level ') + hl));
     card.appendChild(el('h2', null, need ? L('Głód fali ' + n + ': ' + need, 'Wave ' + n + ' Hunger: ' + need) : L('Serce', 'Heart')));
     const ul = el('ul', 'conseq');
-    ul.appendChild(el('li', null, L('Serce je pierwsze: z wypłat w fali bierze swoje, aż się naje (czerwony pasek). Reszta jest Twoja.', 'The heart eats first: it takes its share of each payout until it is full (red bar). The rest is yours.')));
+    ul.appendChild(el('li', null, L('Serce je pierwsze: z wypłat w fali bierze swoje, aż się naje (czerwony pasek).', 'The heart eats first: it takes its share of each payout until it is full (red bar).')));
     ul.appendChild(el('li', null, run.oneHeart
-      ? L('Po fali serce pobiera z sakiewki ' + (mods.stoneHeart ? '75% brakującej Esencji' : 'brakującą Esencję') + '. Jeśli i to nie wystarczy, przegrasz.',
-          'After the wave, the heart takes ' + (mods.stoneHeart ? '75% of the shortfall' : 'the shortfall') + ' from your purse. If that still falls short, you lose.')
-      : L('Fala dała za mało? Po fali serce bierze brak z sakiewki' + (mods.stoneHeart ? ' (Kamienne serce: 75% braku)' : '') + '. Gdy sakiewka nie wystarczy, pęka kryształ, a serce zjada całą sakiewkę.', 'Wave fell short? Afterwards the heart takes the rest from your purse' + (mods.stoneHeart ? ' (Stone Heart: 75% of it)' : '') + '. If the purse is short too, a crystal breaks and the heart eats the whole purse.')));
+      ? L('Po fali serce pobiera z sakiewki ' + (mods.stoneHeart ? '75% brakującej Esencji' : 'brakującą Esencję') + '. Jeśli i to nie wystarczy, Serce umrze z głodu.',
+          'After the wave, the heart takes ' + (mods.stoneHeart ? '75% of the shortfall' : 'the shortfall') + ' from your purse. If that is not enough, the Heart will starve to death.')
+      : L('Fala dała za mało? Po fali serce bierze brak z sakiewki' + (mods.stoneHeart ? ' (Kamienne serce: 75% braku)' : '') + '. Gdy sakiewka nie wystarczy, Serce opróżnia ją i traci 1 PŻ.', 'Wave fell short? Afterwards the heart takes the rest from your purse' + (mods.stoneHeart ? ' (Stone Heart: 75% of it)' : '') + '. If the purse is short too, the Heart drains your purse and loses 1 HP.')));
+    if (campaignPressure(n)) ul.appendChild(el('li', null, surplusRule()));
     ul.appendChild(el('li', null, L('Syte serce bierze Daninę: ' + Math.round(titheNow() * 100) + '% dalszych wypłat idzie w Nasycenie (złoty pasek). Pełne Nasycenie to nowy poziom serca.', 'A full heart takes a Tithe: ' + Math.round(titheNow() * 100) + '% of later payouts goes to Satiety (gold bar). Fill it to level up the heart.')));
     ul.appendChild(el('li', null, run.oneHeart
       ? L('Serce może awansować raz na falę. Każdy poziom daje darmową kartę poza limitem talii. Od poziomu 3 co drugi poziom możesz wybrać Odrost i obniżyć głód tej fali o 15.',
           'The heart can level up once per wave. Its free gift takes no deck slot. At levels 3, 5, 7 and so on, pick Regrowth to reduce hunger by 15 this wave.')
-      : L('Każdy poziom daje darmową kartę z rzędu Dar serca. Karty Daru nie zajmują miejsc w talii. Najwyżej 1 poziom na falę. Poziomy 3, 5, 7: może trafić się Odrost (kryształ wraca).', "Each level gives a free card from the Heart's Gift row. Heart's Gift cards take no deck slots. At most 1 level per wave. Levels 3, 5, 7: Regrowth may show up (a crystal back).")));   // 1.27.5 (brief A, B)
+      : L('Każdy poziom daje darmową kartę z rzędu Dar serca. Karty Daru nie zajmują miejsc w talii. Najwyżej 1 poziom na falę. Poziomy 3, 5, 7: może trafić się Odrost (+1 PŻ Serca).', "Each level gives a free card from the Heart's Gift row. Heart's Gift cards take no deck slots. At most 1 level per wave. Levels 3, 5, 7: Regrowth may show up (+1 Heart HP).")));   // 1.27.5 (brief A, B)
     card.appendChild(ul);
     if (P) {
       const parts = [L('podstawa ', 'base ') + P.base];
@@ -2735,7 +2705,7 @@
         info.push(minimum <= 0 ? L('Zapas wystarczy na cały głód.', 'Your reserve covers all hunger.')
           : L('Zdobądź co najmniej ', 'Earn at least ') + preciseEssence(minimum) + (run.oneHeart
             ? L(' Esencji z fali, żeby nakarmić serce.', ' Essence this wave to feed the heart.')
-            : L(' Esencji z fali, żeby zachować kryształ.', ' Essence this wave to keep your crystal.')));
+            : L(' Esencji z fali, żeby uniknąć utraty PŻ Serca.', ' Essence this wave to avoid losing Heart HP.')));
       }
       if (info.length) card.appendChild(el('p', 'note', info.join(' ')));
     }
@@ -3142,9 +3112,9 @@
   function showHov(w, cx, cy) {
     const box = $('#hov'); box.innerHTML = '';
     if (w.h) {
-      const h = w.h; box.appendChild(el('b', null, h.nm[0] + (h.nemesis ? ' ' + h.nemesis.title : '')));
+      const h = w.h; box.appendChild(el('b', null, heroName(h)));
       box.appendChild(el('div', 'hs', h.T.name[h.female ? 1 : 0] + L(' · poz. ', ' · lvl ') + h.lvl + (h.boss ? ' · ' + BOSS_NAME[h.boss][h.female ? 1 : 0] : '')));
-      box.appendChild(el('div', null, L('Życie ', 'HP ') + Math.max(0, Math.ceil(h.hp)) + '/' + Math.round(h.max) + L(' · strach ', ' · fear ') + Math.round(100 * clamp(h.fear / h.courage, 0, 1)) + '%' + (h.crystal ? L(' · niesie kryształ!', ' · has a crystal!') : '')));
+      box.appendChild(el('div', null, L('Życie ', 'HP ') + Math.max(0, Math.ceil(h.hp)) + '/' + Math.round(h.max) + L(' · strach ', ' · fear ') + Math.round(100 * clamp(h.fear / h.courage, 0, 1)) + '%' + (h.crystal ? L(' · niesie Serce!', ' · has the Heart!') : '')));
       box.appendChild(el('div', 'hk', L('Kliknij: karta bohatera', 'Click: hero card')));
     } else if (w.it) {
       const it = w.it, I = ITEMS[it.type], lb = effWords(it.type);
@@ -3379,8 +3349,8 @@
   }
   const TUT = [
     { id: 'spikes', text: () => run.oneHeart
-        ? L('Od fali 2 przegrasz, jeśli wyniosą kryształ. Wybierz Kolce.', 'From wave 2, you lose if heroes escape with the crystal. Choose Spikes.')
-        : L('Obroń kryształy w sercu lochu. Wybierz Kolce.', 'Protect the crystals in your heart. Choose Spikes.'),
+        ? L('Od fali 2 przegrasz, jeśli wyniosą Serce. Wybierz Kolce.', 'From wave 2, you lose if heroes escape with the Heart. Choose Spikes.')
+        : L('Obroń Serce lochu. Wybierz Kolce.', 'Protect the Heart of your dungeon. Choose Spikes.'),
       hl: ['#item-spikes'], prep: () => { selected = null; movingKey = null; movingObj = null; pickTab('traps', 'spikes'); setTrayOpen(true); },
       done: () => selected === 'spikes' || countType('spikes') > tutFlags.sp0 },
     { id: 'place', text: L('Postaw kolce w złotym kręgu. Tędy przejdą bohaterowie.', 'Place the spikes in the gold ring. Heroes will walk right over them.'),
@@ -3410,8 +3380,8 @@
   // Keep the catalogue of first encounters available between waves.
   const TUT_POP = {
     pay: L('Przetrzymaj rannych i przestraszonych. Kolejne rany i strach dadzą więcej Grozy. Chciwość i Combo mnożą ją przy wypłacie. Czerwone kule to Esencja.', 'Keep wounded or frightened heroes inside. Further wounds and scares earn more Dread. Greed and Combo multiply it at payout. Red orbs are Essence.'),
-    pursuit: L('Pierwsze wyrwanie kryształu w fali wywołuje alarm na 6 s i skraca o połowę pozostały czas odnowienia pułapek podłogowych. Powstrzymaj nosiciela, zanim dotrze do wyjścia.', 'The first theft each wave sounds a 6-second alarm and halves the remaining cooldown of floor traps. Stop the carrier before they reach the exit.'),
-    theft: L('Kryształ skradziony! Zabij albo wystrasz tego, kto go niesie, zanim dotrze do wyjścia. Wtedy kryształ wróci.', "A crystal is stolen! Kill or scare whoever carries it before they reach the exit, and it comes back."),
+    pursuit: L('Pierwsze wyrwanie Serca w fali wywołuje alarm na 6 s i skraca o połowę pozostały czas odnowienia pułapek podłogowych. Powstrzymaj nosiciela, zanim dotrze do wyjścia.', 'The first theft each wave sounds a 6-second alarm and halves the remaining cooldown of floor traps. Stop the carrier before they reach the exit.'),
+    theft: L('Wyrwali Serce! Wystrasz lub zabij nosiciela, zanim dotrze do wyjścia. Serce wróci do komnaty.', "They have the Heart! Scare or kill the carrier before they escape. The Heart will return to its chamber."),
     flee: L('Bohater ucieka ze strachu (pełny fioletowy pasek). Dostaniesz za to Esencję, ale opowie innym o Twoich pułapkach.', "A hero flees in fear (full purple bar). You get Essence for it, but they will tell others about your traps."),
     // 1.12: the full game (run 4 of the first ones): the first time each of these shows up
     body: L('Słabość albo odporność! Ten bohater obrywa mocniej albo słabiej od jednego typu obrażeń. Stuknij go, żeby sprawdzić.', "Weakness or resistance! This hero takes more or less damage from one damage type. Tap them to check."),
@@ -3419,12 +3389,12 @@
     returner: L('Powracający! Ten bohater kiedyś Ci uciekł. Wraca silniejszy i pamięta Twój loch.', "A returner! This hero escaped you once. Now they are back, stronger, and they remember your dungeon."),
     // 1.26: the new rules explain themselves the first time they happen, in every run (once in this browser)
     heartLv: L('Serce rośnie! Każdy poziom daje darmową kartę w sklepie (Dar serca). Złoty pasek to Nasycenie: napełnia go Danina, czyli część wypłat po tym, jak serce się naje. Najwyżej 1 poziom na falę.', "Your heart grows! Each level gives a free card in the shop (Heart's Gift). The gold bar is Satiety: the Tithe fills it with part of your payouts once the heart is full. At most 1 level per wave."),
-    heartCry: L('Serce rani pierwszego napastnika i straszy zwykłych bohaterów wyrywających kryształ. Razem wyrwą go szybciej. Unieruchom jednego z nich, żeby przerwać jego próbę.', 'The heart wounds the first attacker and scares ordinary heroes prying out the crystal. They work faster together. Root a hero to interrupt their attempt.'),
+    heartCry: L('Serce rani pierwszego napastnika i straszy zwykłych bohaterów, którzy próbują je wyrwać. Razem wyrwą je szybciej. Unieruchom jednego z nich, żeby przerwać jego próbę.', 'The Heart wounds the first attacker and scares ordinary heroes trying to tear it free. They work faster together. Root a hero to interrupt their attempt.'),
     status: L('Status! Ikonka nad bohaterem to stan, np. Spowolniony albo Podpalony. Co nakłada pułapka, zobaczysz w jej opisie.', "Status! The icon over the hero is a status, like Slowed or Burning. A trap's description tells you what it applies."),
     reaction: L('Reakcja! Status i pasujące obrażenia dały coś mocniejszego, np. olej i ogień to Pożar. Reakcja daje Grozę i krok combo.', "Reaction! A status met the right damage and made something stronger, like oil and fire making a Blaze. Reactions give Dread and a combo step."),
     revive: L('Potwór powalony! Wstanie przed następną falą, ale serce będzie wtedy głodniejsze o 1 Esencję.', "Monster down! It gets back up before the next wave, but the heart will want 1 more Essence then."),
     omen: L('Omen! Ta fala ma specjalną zasadę. Trudniejszy omen daje nagrodę, łatwiejszy podnosi głód serca.', "Omen! This wave has a special rule. A harder omen gives a reward; an easier one makes the heart hungrier."),
-    cultist: L('Kultysta! Zamiast kryształu kradnie Esencję, którą zjadło serce. Zabij go szybko: zabity oddaje połowę.', "Cultist! They ignore the crystal and drink the Essence your heart has eaten. Kill them fast: a slain cultist gives half back.")
+    cultist: L('Kultysta wysysa z Serca Esencję. Gdy zginie, odda połowę.', "The cultist drains Essence from the Heart. If they die, you get half of it back.")
   };
   const tutPopNow = null; // Kept for older input hooks and the check meter.
   function coachSync() { const co = $('#coach'); coachInset = !co.hidden && co.classList.contains('top') ? Math.round(co.getBoundingClientRect().bottom - stage.getBoundingClientRect().top) : 0; }   // 1.25: on the screen (the coach is zoomed on a big screen)   // read once per change, not every frame

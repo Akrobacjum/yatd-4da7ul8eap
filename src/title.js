@@ -1,4 +1,4 @@
-  // Key art is a static plate. The gem is made of projected triangles, cloth
+  // Key art is a static plate. The heart uses the raid sprite, cloth
   // is a constrained mesh with a fixed neckline, fire is drawn in pixel cells.
   function ydStageTitle(card){
     const scene=el('div','yd-scene');
@@ -16,32 +16,14 @@
     }
     function heart(t){
       const f=t%1.62,beat=exp(-(((f-.28)*12)**2))+.63*exp(-(((f-.56)*14)**2));
-      const size=1+.055*beat+.009*sin(t*3),a=sin(t*.72)*.107,ca=cos(a),sa=sin(a);
-      const project=([x,y,z])=>[(ca*x+sa*z)*size,y*size+.035*(ca*z-sa*x)*sin(t*1.35)];
+      const size=230*(1+.075*beat+.009*sin(t*3));
+      const y=254+6*sin(1.65*t)-2*beat;
       light(272,296,210,'#cf211d',.13+.19*beat);
       light(270,419,99,'#ee2819',.18+.36*beat);
-      c.save();c.translate(269,262+6*sin(1.65*t)-2*beat);
-      const rim=[[3,-65,0],[44,-103,2],[80,-102,3],[114,-73,-4],[125,-29,0],[101,22,0],[62,60,0],[0,117,0]];
-      const ring=[[0,-40,38],[27,-70,33],[61,-83,30],[88,-62,26],[77,-24,42],[61,12,39],[37,53,30],[0,74,24]];
-      const shades=['#462331','#84434a','#392832','#251523','#160e19','#3f181e','#641b1b','#2d141b'];
-      for(const s of [-1,1]){
-        const side=ps=>ps.map(([x,y,z])=>project([s*x,y,z]));
-        const A=side(rim),B=side(ring),C=side([[0,-8,64],[0,20,59],[0,58,39]]);
-        for(let i=0;i<7;i++){
-          const [u,v,w,q]=[A[i],A[i+1],B[i+1],B[i]];
-          poly([u,v,w],shades[i],i<3?'#a16c68':'#581f22',1.45);
-          poly([u,w,q],['#28141a','#482b35','#281928','#351720','#281118','#5b171e','#be3327'][i],'#5d2229',1.15);
-          if(i<3)poly([u,v,[q[0],q[1]-3]],i===1?'#643d48':'#3e252f',s===1?'#b8897e':'#825956',1);
-        }
-        for(let i=0;i<7;i++)poly([B[i],B[i+1],C[i>4?2:0]],['#1f131d','#381b24','#160f18','#21121c','#1d0f18','#42141b','#802121'][i],'#431920',1);
-        poly([B[5],C[0],C[2]],'#2a1118','#591e21',1);
-        poly([C[0],B[4],B[5],C[1]],'#180e15','#40141d',1);
-        poly([C[2],B[7],A[7],B[6]],s===1?'#751915':'#a9241a','#cb3021',1.1);
-        poly([A[1],A[2],[A[1][0]+s*6,A[1][1]+3]],'#ebc2a1');
-        poly([A[2],A[3],[A[2][0]+s*2,A[2][1]+5]],s===1?'#c29886':'#7e4952');
-      }
-      light(0,92,77,'#ff4322',.34+.42*beat);
-      light(0,113,18,'#ffaf72',.43+.4*beat);c.restore();
+      light(269,y,169,'#ea3319',.19+beat*.23);
+      ydLivingHeart(c,269,y,size,beat);
+      light(288,y+107,77,'#ff4322',.30+.43*beat);
+      light(288,y+111,18,'#ffaf72',.38+.39*beat);
     }
     // Verlet integration with fixed timesteps, stretch constraints and
     // aerodynamic pressure strongest on the trailing corners of the hem.

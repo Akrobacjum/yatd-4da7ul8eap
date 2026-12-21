@@ -654,7 +654,7 @@
     }
     // Each order carries its own silhouette and one bright, recognisable colour.
     // These are costume layers on the existing joint rig, including when kneeling,
-    // wielding equipment or carrying a crystal. No random rolls in the renderer.
+    // wielding equipment or carrying the Heart. No random rolls in the renderer.
     const steel=[0x141321,0x293041,0x4c5970,0x8996a9,0xc0ddec];
     const garnet=[0x270f22,0x53152d,0x892237,0xb73b48,0xfb7453];
     const opal=[0x13182b,0x20273e,0x324760,0x6597a6,0xb5efe6];
@@ -940,7 +940,7 @@
 
     // The retinue shares the stitched cloth, aged brass and luminous accents
     // of the orders above. Back ornaments attach to the spine, masks to the
-    // skull. The rear layer never covers the hands, food, or carried crystal.
+    // skull. The rear layer never covers the hands, food, or carried Heart.
     function retinue(t,behind,x,y,phase,pose,skin){
       at(x,y);
       const wind=R(sin(phase)*2),fall=pose==='sleep'||pose==='rest',b=fall?0:wind;
@@ -1149,7 +1149,7 @@
     const orderIndex=Object.fromEntries(Object.keys(order).map((t,i)=>[t,i]));
     const heroInk={at,poly,box,line,oval,gem,gleam,ring,plume,ink,colors,notch};
     // Cuirasses are fitted separately to the shoulder and belt, so the
-    // decorated front stays attached during a lunge, dodge or crystal lift.
+    // decorated front stays attached during a lunge, dodge or Heart lift.
     function cuirass(t,x,y,waist,width,r){
       const p=temper[t],g=order[t][3],a=min(5,r),edge=rankLight(r);
       at(x,y);
@@ -1630,7 +1630,7 @@
         }
       }
       // The near shoulder and free hand carry the secondary class read, even
-      // when the weapon hand is occupied with food or the heart crystal.
+      // when the weapon hand is occupied with food or the Heart.
       function finery(s,u,x,y){
         at(s,u);
         if(t==='warrior'||t==='paladin'){
@@ -2135,19 +2135,16 @@
       }
       else retinue(t,false,hx,head,phase,pose,skin);
       if(carry){
-        // The gem sits *between* their hands. A glint travels down its facets.
-        at(lean+10,chest+6);
-        poly(0x541d3a,-7,0,0,-10,7,0,0,10);
-        poly(0xfb8697,-6,0,0,-9,6,0,0,9);
-        poly(0xca325f,-6,0,6,0,0,9);
-        poly(0xffdfd5,-6,0,0,-9,-1,0);
-        poly(0xffadbc,-1,0,4,0,0,7);
-        gleam(0xfff0da,wave-2,breath-3,2);
+        // A small pulsing Heart between the hands, tucked behind the gauntlet.
+        at(lean+10,chest+6-breath);
+        const flesh={u:0x5b1027,v:0x991224,w:wave>0?0xf62335:0xcf1826,x:0xff6a4d,l:0xffc089};
+        for(const [x,y] of ydPixelAtlas.heartPixels)box(ink,x-1,y-1,3,3);
+        for(const [x,y,key] of ydPixelAtlas.heartPixels)box(flesh[key],x,y);
       }
       arm(-1);
       if(steal){
         at(lean+12+wave,chest+3-wave);
-        gem(0xff899b,1,-1,3);gleam(B[4],wave-1,-4,2);
+        gleam(0xff9871,wave-1,-3,2);
       }
       at();
       // These follow the inventory, including swapping equipment, a lantern

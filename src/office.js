@@ -2290,19 +2290,124 @@
     }
     return {glyph,money};
   }
-  function ydContracts(card){
-    if(typeof ydObserve==='function')ydObserve('quest',{board:'daily'});
+  // Commit before starting the animation. Only the displayed amount is held
+  // back. Leaving the board or interrupting the flight cannot lose a payout.
+  function ydClaimFlight(frame,origin,destination,ruby,arrive){
+    if(reduceMotion){arrive();return}
+    const layer=el('div','of-reward-flight');
+    layer.setAttribute('aria-hidden','true');
+    const slots=ruby?1:3,orbs=[];
+    for(let i=0;i<slots;i++){
+      const orb=el('span',ruby?'of-reward-orb ruby':'of-reward-orb');
+      orb.append(ydPixelIcon(ruby?'gem':'study'));layer.append(orb);orbs.push(orb);
+    }
+    const start=performance.now();
+    const src=origin.getBoundingClientRect();
+    frame.append(layer);
+    const step=now=>{
+      if(!frame.isConnected)return;
+      const area=layer.getBoundingClientRect();
+      const end=destination.getBoundingClientRect();
+      const sx=src.left+src.width*.5-area.left,sy=src.top+src.height*.5-area.top;
+      const tx=end.left+end.width*.5-area.left,ty=end.top+end.height*.5-area.top;
+      const side=sx>area.width*.5?-1:1;
+      let complete=true;
+      for(const [i,orb] of orbs.entries()){
+        const u=Math.min(1,Math.max(0,(now-start-i*73)/555));
+        if(u<1)complete=false;
+        const t=u*u*(3-2*u), arc=Math.sin(Math.PI*u);
+        const x=sx+(tx-sx)*t+side*arc*(35+23*i);
+        const y=sy+(ty-sy)*t-arc*(20+5*i);
+        orb.style.transform='translate('+x+'px,'+y+'px) scale('+(.68+arc*.52)+')';
+        orb.style.opacity=u===0||u===1?'0':'1';
+      }
+      if(!complete){requestAnimationFrame(step);return}
+      layer.remove();arrive();
+    };
+    requestAnimationFrame(step);
+  }
+  function ydClaimBadge(node,count){
+    if(count){
+      node.dataset.claims=count;
+      node.setAttribute('aria-label',node.textContent+L(', do odbioru ', ', ready to claim ')+count);
+    }else{
+      delete node.dataset.claims;node.removeAttribute('aria-label');
+    }
+  }
+  function ydContracts(card,first='daily'){
+    if(typeof ydObserve==='function')ydObserve('quest',{board:first});
     const frame=ydPane(card,'contracts',L('Zlecenia','Contracts'));
     const panel=el('div','of-panel'),{money}=ydOfficeIcons();
     frame.classList.add('of-frame','of-contracts');
+    const wallet=el('div','of-board-wallet');
+    wallet.setAttribute('aria-live','polite');wallet.setAttribute('aria-atomic','true');
+    const coins=money(0),gems=money(0,true);
+    wallet.append(coins,gems);frame.querySelector('.yd-bar').append(wallet);
     frame.append(panel);
-    let store;
-    function refresh(){store=ydStore();panel.replaceChildren();contracts()}
-    function title(parent,name,extra) {
-      const row=el('div','of-row of-heading');
-      row.append(el('div','',name),el('span','',extra));parent.append(row);
+    let store,cycle=first,clock=null,busy=false,section='',filter='';
+    let airborneCrowns=0,airborneGems=0;
+    function totals(){
+      for(const [node,n,ruby] of [[coins,store.coins-airborneCrowns,false],[gems,store.premium-airborneGems,true]]){
+        const amount=String(Math.max(0,n));
+        if(node.lastChild.nodeValue!==amount)node.lastChild.nodeValue=amount;
+        node.setAttribute('aria-label',node.title+' '+amount);
+        node.dataset.currency=ruby?'rubies':'crowns';
+      }
     }
-    let cycle='daily',clock=null,busy=false,section='',filter='';
+    function refresh(){
+      store=ydStore();totals();panel.replaceChildren();contracts();
+    }
+    function badges(){
+      for(const key of ['daily','weekly','quests']){
+        const node=panel.querySelector('#of-'+key);
+        if(!node)continue;
+        const rows=key==='quests'?store.quests:store[key].quests;
+        const n=rows.filter(q=>q.ready).length+(store.pending||[]).filter(q=>q.kind===key).length;
+        ydClaimBadge(node,n+(key==='weekly'&&store.bonusReady?1:0));
+      }
+    }
+    function payment(row,line,q){
+      if(!q.ready){row.append(money(q.done?'✓':'+'+q.reward,q.ruby));return}
+      line.classList.add('of-ready');
+      const b=ydButton(row,'',L('Odbierz','Claim'),()=>{
+        if(busy||b.disabled||!b.isConnected)return;
+        b.disabled=true;
+        const result=ydClaimQuest(q.period,q.id);
+        if(!result.ok){
+          refresh();
+          panel.prepend(el('div','of-warning',result.reason||L('Nie udało się odebrać nagrody.','Could not claim this reward.')));
+          return;
+        }
+        const amount=result.rubies||result.coins,ruby=!!result.rubies;
+        const target=ruby?gems:coins;
+        if(ruby)airborneGems+=amount;else airborneCrowns+=amount;
+        store=ydStore();totals();badges();
+        ydClaimFlight(frame,b,target.firstElementChild,ruby,()=>{
+          if(ruby)airborneGems-=amount;else airborneCrowns-=amount;
+          totals();
+          if(!reduceMotion)target.animate?.([
+            {transform:'scale(1)',filter:'brightness(1)'},
+            {transform:'scale(1.14)',filter:'brightness(1.65)',offset:.28},
+            {transform:'scale(1)',filter:'brightness(1)'}
+          ],{duration:340});
+          if(!line.isConnected)return;
+          line.classList.remove('of-ready');line.classList.add('of-done');
+          const paid=el('span','of-paid',L('Odebrano','Claimed'));
+          paid.append(money('✓',ruby));b.replaceWith(paid);
+        });
+      },'of-claim');
+      b.dataset.period=q.period;b.dataset.task=q.id;
+      b.append(money('+'+(q.ruby?1:q.reward),q.ruby));
+      b.setAttribute('aria-label',L('Odbierz','Claim')+' · '+q.name+' · '+b.lastChild.getAttribute('aria-label'));
+    }
+    function weeklyBonus(list){
+      const completed=store.weekly.quests.filter(q=>q.done||q.ready).length;
+      const q={id:'ruby',name:L('Premia tygodniowa','Weekly bonus'),reward:1,ruby:true,
+        period:store.weekly.period,ready:store.bonusReady,done:store.bonusClaimed};
+      const line=el('article','of-quest vault-week'+(q.done?' of-done':''));
+      const row=el('div','of-row');row.append(el('strong','',q.name+' · '+completed+'/3'));
+      payment(row,line,q);line.append(row);list.append(line);
+    }
     function updateClock(){
       if(!clock?.isConnected || cycle==='quests')return;
       const end=store[cycle].resetAt,remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
@@ -2314,7 +2419,7 @@
     // Keep write operations behind provider readiness and an explicit choice.
     // An ordinary reset is local, automatic and always free.
     function reroll(line,q,interval){
-      if(!interval||q.done||q.rerolled||typeof ydRefreshOptions!=='function')return;
+      if(!interval||q.done||q.ready||q.rerolled||typeof ydRefreshOptions!=='function')return;
       const options=ydRefreshOptions();
       if(!options.ad&&!options.rubies)return;
       const box=el('div','of-actions');line.append(box);
@@ -2344,9 +2449,7 @@
       });
     }
     function contracts(){
-      const n=store.projects.filter(o=>o.owned).length;
       const all=store.quests;
-      if(cycle!=='quests')title(panel,L('Zlecenia','Contracts'),L('Zbiory ','Collection ')+n+'/'+store.total);
       if(store.daily&&store.weekly){
         const tabs=el('div','of-periods');
         for(const [id,name] of [['daily',L('Dzienne','Daily')],['weekly',L('Tygodniowe','Weekly')],['quests',L('Kariera','Career')]]){
@@ -2356,7 +2459,7 @@
           });
           b.setAttribute('aria-pressed',String(cycle===id));
         }
-        panel.append(tabs);
+        panel.append(tabs);badges();
       }else cycle='quests';
       const interval=cycle==='quests'?null:store[cycle];
       const list=el('div','of-scroll');
@@ -2365,7 +2468,7 @@
         clock=el('strong');strip.append(el('span','',L('Nowe zlecenia za','New contracts in')),clock);panel.append(strip);
         updateClock();
       }
-      if(cycle==='weekly'&&typeof ydWeeklyBonus==='function')ydWeeklyBonus(list,store);
+      if(cycle==='weekly')weeklyBonus(list);
       let rows=interval?interval.quests.slice():all.slice();
       if(!interval){
         const groups=ydCareerGroups(),bar=el('div','of-career-bar');
@@ -2385,18 +2488,19 @@
         });
         select(by,L('Kategoria','Category'),options,section,v=>section=v);
         select(state,L('Stan zlecenia','Contract status'),[
-          ['',L('Wszystkie','All')],['started',L('W toku','In progress')],
+          ['',L('Wszystkie','All')],['ready',L('Do odbioru','Ready to claim')],['started',L('W toku','In progress')],
           ['todo',L('Do zdobycia','Incomplete')],['done',L('Zdobyte','Completed')]],filter,v=>filter=v);
         panel.append(bar);
         rows=rows.filter(q=>(!section||q.group===section)&&(!filter||
-          (filter==='done'?q.done:!q.done&&(filter!=='started'||q.progress>0))));
+          (filter==='ready'?q.ready:filter==='done'?q.done:!q.done&&(filter!=='started'||q.progress>0))));
         if(!rows.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
         if(rows.length)list.append(el('div','of-career-note',L(
-          'Zlecenia stałe. Po fali korony trafiają do skarbca automatycznie.',
-          'Permanent goals. Crowns are paid automatically after the wave.')));
+          'Zlecenia kariery nie wygasają. Odbierz korony po wykonaniu zadania.',
+          'Career contracts never expire. Claim Crowns after completing a goal.')));
       }
       const groups=ydCareerGroups();
-      rows.sort((a,b)=>a.done-b.done||(!interval&&!a.done?b.progress/b.goal-a.progress/a.goal:0));
+      rows.sort((a,b)=>Number(!!b.ready)-Number(!!a.ready)||a.done-b.done||(!interval&&!a.done?b.progress/b.goal-a.progress/a.goal:0));
+      if(interval)rows=[...(store.pending||[]).filter(q=>q.kind===cycle),...rows];
       for(const q of rows) {
         const line=el('article','of-quest'+(q.done?' of-done':''));
         const row=el('div','of-row');
@@ -2406,14 +2510,16 @@
           sign.append(ydPixelIcon(q.group));sign.title=groups[q.group];
           line.append(sign);
         }
-        row.append(el('strong','',q.name),money(q.done?'✓':'+'+q.reward));
+        if(interval&&q.period!==interval.period)
+          line.append(el('small','of-previous',L('Zaległa nagroda','Unclaimed reward')+' · '+q.period.split(':')[1]));
+        row.append(el('strong','',q.name));payment(row,line,q);
         const meta=el('div','of-row');meta.append(el('span','',q.desc),el('span','',q.progress+'/'+q.goal));
         const strip=el('div','of-strip'),progress=el('div');progress.style.width=q.progress/q.goal*100+'%';strip.append(progress);
         line.append(row,meta,strip);list.append(line);reroll(line,q,interval);
       }
       if(interval)list.append(el('div','of-note',L(
-        'Korony trafiają do skarbca po fali. Zlecenia odnawiają się bezpłatnie.',
-        'Crowns are paid after each wave. Contracts refresh automatically for free.')));
+        'Odbierz nagrody na tablicy. Będą tu czekać także po odnowieniu zleceń.',
+        'Claim rewards here. They stay on the board when contracts refresh.')));
       panel.append(list);
     }
     refresh();
@@ -2469,6 +2575,7 @@
       }
     };
     launch(nav,'yd-contracts',L('Zlecenia','Contracts'),()=>ydContracts(card),'jobs');
+    ydClaimBadge(nav.querySelector('#yd-contracts'),store.readyCount);
     launch(nav,'yd-store',L('Sklep','Store'),()=>ydVault(card,'store'),'store',true);
     launch(nav,'yd-pass',L('Przepustka','Battle pass'),()=>ydVault(card,'pass'),'pass',true);
     launch(extras,'yd-book',L('Księga','Codex'),()=>ydBook(card),'manual');

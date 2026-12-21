@@ -434,7 +434,7 @@
           if (m.type === 'tracker' && target.wet) ydCountHunt('wetTracks');
           if (m.type === 'tracker' && h.crystal) ydCountHunt('carrierHunts');
           if (m.type === 'hound' && statusOn(h, 'bleed')) ydCountHunt('houndTrack');
-          if (YD_HUNTER[m.type]) floatTile(m.x, m.y, h.crystal ? L('Kryształ!', 'Crystal!') :
+          if (YD_HUNTER[m.type]) floatTile(m.x, m.y, h.crystal ? L('Serce!', 'Heart!') :
             target.wet ? L('Mokry ślad!', 'Wet trail!') : L('Na tropie!', 'On the trail!'), '#dbb288', 12, -.85);
         }
         continue;

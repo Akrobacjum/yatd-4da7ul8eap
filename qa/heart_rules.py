@@ -66,12 +66,11 @@ window.heartRules=(legacy)=>{
     ok(!run.pendingUpgrades.length&&run.nextFor!==n+1&&!fl.stats.keepBonus,label+'no card, bonus or next party');
     const before=run.waves.length;
     finishWave();proceedToBuild();startWave();
-    ok(run.waves.length===before&&fl.phase==='summary'&&run.wave===n,label+'no replay or advance');
-    ok(loadSave()?.stage==='summary'&&!ydRaidAvailable(loadSave())&&!ydSaveRaid(),label+'replaces old raid checkpoint');
+    ok(run.waves.length===before&&fl.phase==='over'&&run.wave===n,label+'no replay or advance');
+    ok(run.over&&modalKind==='end'&&$('#card').dataset.outcome===cause,label+'direct illustrated ending');
+    ok(!loadSave()&&!ydSaveRaid(),label+'clears old raid checkpoint');
     dismiss();
-    ok(resumeRun()&&modalKind==='over'&&fl.phase==='summary'&&run.wave===n&&
-       ydDefeated()&&run.defeatCause===cause&&run.crystals===count,label+'resume goes straight to defeat');
-    ok(!hungry||close(fl.hunger?.shortfall,.25),label+'saved shortfall');
+    ok(!resumeRun(),label+'cannot replay a completed raid');
     const p={...ydReadProfile(false)};
     ok(p.waves===profile.waves&&p.wins===profile.wins&&p.coins===profile.coins,label+'resume never pays twice');
   }
@@ -95,7 +94,7 @@ window.heartRules=(legacy)=>{
   scenario('card effects',()=>{
     build(10);
     const slots=run.deckSize,base=hungerTab(10)*S.hungerK*mods.hungerK;
-    ok(/przegrasz|ends the run/.test(waveHint())&&!/pęknie kryształ|a crystal breaks/.test(waveHint()),'hunger hint');
+    ok(/Serce umrze z głodu|Heart will starve to death/.test(waveHint())&&!/kryształ|crystal/i.test(waveHint()),'hunger hint');
     applyUpgrade(UPG.crystal);
     ok(run.ravenous&&run.crystals===1&&run.maxCrystals===1&&
        hungerParts(10).base===Math.round(base*.92),'Ravenous Heart reduces hunger permanently');
@@ -188,8 +187,8 @@ window.heartRules=(legacy)=>{
       // The display clock settles a defeat even though the simulation is frozen.
       for(let i=0;i<20&&fl.phase==='raid';i++)frameBody(lastT+50);
     }
-    ok(fl.phase==='summary'&&run.waves.length===1&&run.waves[0].defeatCause==='theft'&&
-       loadSave().stage==='summary','the end animation resolves into one saved loss '+suspended);
+    ok(fl.phase==='over'&&run.waves.length===1&&run.waves[0].defeatCause==='theft'&&
+       !loadSave()&&modalKind==='end','the end animation resolves into one recorded loss '+suspended);
   });
   scenario('stuck carrier',()=>{
     build(2);launch();
@@ -218,7 +217,7 @@ window.heartRules=(legacy)=>{
     ok(p.wins===prior.wins+1&&p.waves===prior.waves+1,'win recorded once '+saved);
     ok(saved?!fl.stats.keepBonus:fl.stats.keepBonus===YD_KEEP_BONUS,'untouched final bonus '+saved);
     dismiss();
-    ok(resumeRun()&&modalKind==='victory'&&ydReadProfile(false).wins===p.wins,'resume victory '+saved);
+    ok(resumeRun()&&modalKind==='end'&&$('#vic-continue')&&ydReadProfile(false).wins===p.wins,'resume victory '+saved);
   });
   scenario('legacy',()=>{
     build();

@@ -11,10 +11,10 @@
       disarm:'ash chains lock', suicide:'rose gears skull spikes',
       essence:'soul cave shards', income:'soul nave coins', usurer:'violet vault balance', dig:'steel cave pick',
       mole:'gold cave goblin pick', harvest:'soul grave scythe', soul:'soul moon+grave lich scythe',
-      greed:'gold forest fleece', fever:'fire blaze coins', depth:'violet tower stairs', infamous:'gold tower shards',
+      greed:'gold forest fleece', fever:'fire blaze coins', depth:'violet tower stairs', infamous:'gold tower heart coins',
       collector:'gold vault book', miser:'gold cave bag', lonely:'ice moon+grave wanderer', maze:'steel tower maze',
       haunt:'violet moon+grave ghost', echo:'ice cave scream', panic:'violet forest panic', hgallery:'soul grave frame skull',
-      curse:'violet roots crystal skull', deaf:'steel tower bars chains', trails:'toxic forest thief', cursed:'ash chains shield',
+      curse:'violet roots heart skull', deaf:'steel tower bars chains', trails:'toxic forest thief', cursed:'ash chains shield',
       sticky:'violet web spikes', wildfire:'fire forest+blaze flame', blood:'rose seal chalice', calm:'ice storm clock',
       well:'ice moon whirlpool', echofire:'fire gears spikes', glass:'ice frost heart', nopick:'gold chains coins lock',
       gambler:'rose vault dice', choir:'violet nave chorus', hunger:'rose roots spikes teeth', chronicle:'violet grave book',
@@ -36,7 +36,7 @@
       skullwall:'ash tower skulls', strip:'steel forge shield slash', mire:'toxic forest+roots whirlpool', farecho:'soul cave bell',
       deepsleep:'ice moon+forest priest', gearlink:'steel chains gears', blackice:'ice frost shards skull', badnews:'violet grave parchment',
       coins:'gold nave coins', tainted:'toxic grave potion skull', rhythm:'violet seal clock',
-      regrow:'soul roots heart', heartcry:'rose seal scream heart', heavycrystal:'rose chains crystal', heartroom:'rose nave altar',
+      regrow:'soul roots heart', heartcry:'rose seal scream heart', heavycrystal:'rose chains heart chains', heartroom:'rose nave altar',
       warden:'rose tower warlord heart', darkforge:'rose forge hammer', darklore:'rose seal book', heartmem:'rose forest frame heart',
       tithe:'rose vault balance', stoneheart:'steel cave+chains heart chains', bloodcredit:'rose cave parchment coins', glutton:'rose blaze ogre teeth',
       bloodflow:'rose roots chalice blood', kingsfeast:'gold blaze chalice crown', lastbreath:'rose grave skull flame',
@@ -48,8 +48,8 @@
       hellpack:'fire blaze pack', bonesunbroken:'steel grave skeleton', undyingarmy:'soul grave army', abysspact:'fire seal demon parchment',
       goldendream:'gold moon chest', croesus:'gold vault skull crown',
       heartguide:'rose storm heart wings', heartdread:'rose nave shade heart', heartgreed:'rose vault heart crown',
-      heartpatience:'rose roots clock', heartgrowth:'rose roots altar', heartcore:'rose cave+seal shards heart',
-      secondheart:'rose nave twins', resonance:'soul chains book', heartpulse:'rose roots crystal pulse'
+      heartpatience:'rose roots clock', heartgrowth:'rose roots altar', heartcore:'rose cave+seal heart',
+      secondheart:'rose nave twins', resonance:'soul chains book', heartpulse:'rose roots heart pulse'
     };
     const runes = {
       mech:'steel gears gear', fire:'fire forge flame', alch:'toxic seal potion', haunt:'ice moon ghost',
@@ -221,17 +221,9 @@
             }
             line(ink,4,...p);line(red[1],2.2,...p);line(red[2],.7,...p)
           }
-          poly(ink,-1,34,30,1,29,-17,17,-28,7,-27,-1,-18);
-          poly(red[0],-.5,30,28,0,26,-16,16,-25,7,-24,-.5,-15);
-          poly(red[1],-.5,23,26,-5,14,-22,0,-14);poly(red[2],0,18,16,-5,0,-12);
-          poly(red[3],7,-20,15,-23,19,-18,5,-12)
         });
-        poly(red[3],-22,-12,-15,-20,-13,-10,-20,-3);
-        poly(red[2],-22,-1,-19,-10,-14,-7,-8,14);
-        line(red[0],1,21,-8,4,1,8,6,2,16);line(red[0],.9,8,5,12,4,15,7);
-        line(red[3],.8,-18,-2,-9,4,-4,1,3,7,-4,11,-2,18);
-        line(red[0],1.2,-4,-22,-9,-11,-4,-5,-9,4,-5,9);
-        line(red[3],1,24,-14,26,-4,20,4);star(-16,-17,7);glow(0,-6,21,red[2]+'80')
+        glow(0,-6,32,red[2]+'90');
+        ydLivingHeart(g,0,0,64,.55,id==='stoneheart');
       }
       function crystal(){
         poly(ink,0,-40,21,-16,17,15,0,38,-19,13,-21,-14);
@@ -357,12 +349,11 @@
               else{oval(gilt,0,1,5,5,2);rivet(0,-2,2)}
             });
             break;
+          case 'shards':twin(()=>at(22,5,.67,crystal,.47));crystal();break;
           case 'heart':heart();break;
           case 'twins':at(-13,6,.75,heart,-.22);at(13,-6,.77,heart,.3);break;
           case 'skull':skull();break;
           case 'skulls':twin(()=>at(23,9,.72,skull,.3));at(0,-6,.94,skull);break;
-          case 'crystal':crystal();break;
-          case 'shards':twin(()=>at(22,5,.67,crystal,.47));crystal();break;
           case 'crown':at(0,0,1.1,crown,-.13);break;
           case 'altar':
             for(let i=0;i<3;i++)band(-22-i*6,12+i*7,44+i*12,6);
@@ -489,7 +480,7 @@
             });
             if(name==='abyss')at(0,-10,1,()=>actor('thief',0,17,40,1,'panic'),1.8);
             else{
-              if(id==='well')at(0,-11,.53,crystal);
+              if(id==='well')ydLivingHeart(g,0,-11,32,.5);
               else{actor('warrior',0,37,56,-1,'panic');oval(dark,0,22,29,11);oval(hot,0,20,27,6,2)}
               for(let i=0;i<16;i++)oval(light,60*R()-30,21-56*R(),R()*1.8+.2)
             }break;

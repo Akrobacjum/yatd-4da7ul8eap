@@ -676,7 +676,7 @@
     h.gone = true; h.state = 'fallen'; h.fallUntil = fl.time + mods.fallTime * Math.max(1, pw); h.outR = realNow; h.outKind = 'fall';   // 1.09: sinks into the floor
     h.path = []; h.nx = null; h.ny = null; h.prog = 0; h.foe = null; h.item = null;
     fl.stats.falls++; say(h, pick(SAY.fall), 4); tl('tr', h.id);
-    if (h.crystal && mods.bottomless) { floatHero(h, L('Kryształ w studni!', 'Crystal down the well!'), '#ff9ab0', 15, -1); crystalReturns(h); }
+    if (h.crystal && mods.bottomless) { floatHero(h, L('Serce w studni!', 'Heart down the well!'), '#ff9ab0', 15, -1); crystalReturns(h); }
     const p = heroPos(h); burst(p.x, p.y, '#3a2e4a', 12);
     addFear(h, 25, 'trapdoor');
     if (fl.party.leaderId === h.id) fl.party.leaderId = -1;
@@ -797,7 +797,7 @@
         fxLine(g.x + .5, g.y + .5, m.x + .5, m.y + .5, .55, '155,190,228');
         floatTile(g.x, g.y, L('Osłaniam!', 'Cover!'), '#adceeb', 12, -.8);
       }
-      hurtMonster(g, absorb, by);
+      hurtMonster(g, absorb, by, true);
       fl.stats.ogreGuard = (fl.stats.ogreGuard || 0) + absorb;
       return dmg - absorb;
     }
@@ -834,10 +834,11 @@
     }
     return target;
   }
-  function hurtMonster(m, dmg, by) {
+  function hurtMonster(m, dmg, by, powerApplied=false) {
     if (m.hp <= 0) return;
     const r = roomOf(m.x, m.y);
     if (m.type === 'imp' && fl.time > (m.blinkCd || 0) && Math.random() < 0.5) { m.blinkCd = fl.time + 2; const R = fl.rooms[r]; if (R) { const t = pick(R.tiles); m.gx = t[0] + 0.5; m.gy = t[1] + 0.5; } floatTile(m.x, m.y, 'Teleport!', '#ff7a5a', 12, -0.8); return; }   // 1.26 Chochlik: half the hits miss as it blinks
+    if (by && !powerApplied && vanguard(by)) dmg *= 1.5;
     dmg = guardMonster(m, dmg, by);
     if (m.type === 'skeleton' && t3B(m) && by && by.type !== 'mage') dmg *= 0.6;   // 1.26 B: Kościany pancerz (blades and arrows, not the fire)
     if ([...fl.items.values()].some(o => o.type === 'shaman' && t3(o) && o.hp > 0 && roomOf(o.x, o.y) === r)) dmg *= 0.7;   // Tarcza ducha
@@ -1032,12 +1033,12 @@
       attackers.forEach(h => {
         tacticalCue(h, 'strike', h.winded ? .85 : .55);
         const holy = h.type === 'paladin' && (FAMILY_OF[m.type] === 'undead' || FAMILY_OF[m.type] === 'demons');
-        dmgIn += h.T.dps * h.R.dps * (h.type === 'warrior' ? 1.4 : 1) * (holy ? 1.5 : 1) *
+        dmgIn += h.T.dps * h.R.dps * (vanguard(h) ? 1.5 : 1) * (h.type === 'warrior' ? 1.4 : 1) * (holy ? 1.5 : 1) *
           (raging(h) ? 1.5 : 1) * vowK(h) * nemK(h, m) * (h.winded ? .68 : 1) *
           (1 + .25 * gearR(h, 'weapon') * itemPow(h)) * dt;
       });
       if (m.type === 'sapper' && [...fl.items.values()].some(o => o !== m && MONSTERS[o.type] && o.hp > 0 && !o.down && o.type !== 'sapper' && Math.max(Math.abs(o.x - m.x), Math.abs(o.y - m.y)) <= 1)) dmgIn *= 0.6;   // 1.26.1: the saper keeps behind the others
-      hurtMonster(m, dmgIn, attackers[0]);
+      hurtMonster(m, dmgIn, attackers[0], true);
     });
   }
 

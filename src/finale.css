@@ -28,6 +28,9 @@
 .rf-metrics b{font:400 var(--num)/.94 var(--font-num);color:#ffc86d}
 .rf-label{display:flex;align-items:center;justify-content:center;gap:.32em;font-weight:700}
 .rf-label svg{width:1.18em;height:1.18em}
+#card .yd-unclaimed{font:700 clamp(11px,3vmin,15px)/1 var(--font-body);color:#e6c692;white-space:nowrap;letter-spacing:0}
+.rf-coins:has(.yd-unclaimed){gap:0}
+.rf-coins:has(.yd-unclaimed) b{font-size:calc(.87 * var(--num))}
 .rf-ess b{color:#fc908e}
 .rf-rank b{font:700 clamp(16px,4.35vmin,27px)/1 var(--font-display);text-wrap:balance;color:#e5c597}
 .rf-stats{grid-template-columns:1.16fr .77fr .95fr 1.12fr;background:#0d0e15ab;color:#cfc6ba;border-block:1px solid #473b32}
@@ -55,6 +58,8 @@
 .rf-foot{display:grid;gap:var(--gap);grid-template-columns:.84fr 1fr 1.32fr}
 #card.rf-root .rf-foot .btn{min-width:0;min-height:0;padding:2px;justify-content:center;align-items:center;text-align:center;border-radius:4px}
 #card.rf-root .rf-foot .btn b{font:700 clamp(17px,4.8vmin,26px)/1 var(--font-display);text-align:center;white-space:nowrap}
+.rf-foot.rf-continue{grid-template-columns:.73fr 1.08fr 1.23fr 1.1fr}
+#card.rf-root .rf-foot.rf-continue .btn b{font-size:clamp(14px,4.2vmin,24px)}
 .rf-root button:focus-visible{outline:2px solid #ffe4a8;outline-offset:-2px}
 .rf-scroll{display:flex;flex-direction:column;gap:var(--gap);touch-action:pan-y;overflow:auto;overscroll-behavior:contain;min-width:0;scrollbar-color:#916b48 #11111a}
 .rf-scroll .rf-box{flex:none;padding:calc(1.5 * var(--gap));gap:var(--gap);font-size:max(var(--caption),15px);line-height:1.2}

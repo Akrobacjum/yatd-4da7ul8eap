@@ -9,7 +9,7 @@ ORIGIN='https://yatd.test/game/'
 ARCHIVE=ROOT/'archiwum'
 WEB=ROOT/'web.html'
 if not WEB.is_file(): WEB=ROOT/'index.html'
-RECENT=('1.34.0','1.34.1','1.35.0','1.35.1')
+RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2')
 SAMPLES=['v1','1.28.2','1.33.0',*RECENT]
 
 def check_settings(f):
@@ -43,8 +43,8 @@ def main():
     p.goto(ORIGIN)
     p.tap('#yd-start');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
     ids=p.locator('#yd-archive-list button').evaluate_all('els=>els.map(e=>e.dataset.version)')
-    assert len(set(ids))==len(ids)==92,len(ids)
-    assert ids[0]=='1.35.1'
+    assert len(set(ids))==len(ids)==93,len(ids)
+    assert ids[0]=='1.35.2'
     assert set(ids)=={e.stem for e in ARCHIVE.glob('*.html')}
     assert p.locator('#yd-archive-heading').inner_text()=='Archiwum gry'
     before=p.evaluate("()=>{localStorage.setItem('proof-parent','safe');return JSON.stringify(localStorage)}")

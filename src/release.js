@@ -62,8 +62,8 @@
     buttons.setAttribute('role','group');
     buttons.setAttribute('aria-label',label);
     const goal=el('section','yd-goal');
-    goal.append(ART.cardImg('panic'),el('p','',L('Chroń kryształ i jak najdłużej trzymaj bohaterów przy życiu. Im dłużej cierpią, tym więcej Grozy dają kolejne rany i strach.',
-      'Guard the crystal and keep heroes alive as long as you can. The longer they suffer, the more Dread each new wound or scare earns.')));
+    goal.append(ART.cardImg('panic'),el('p','',L('Chroń Serce i jak najdłużej trzymaj bohaterów przy życiu. Im dłużej cierpią, tym więcej Grozy dają kolejne rany i strach.',
+      'Guard the Heart and keep heroes alive as long as you can. The longer they suffer, the more Dread each new wound or scare earns.')));
     body.append(goal,el('div','yd-label',label),buttons,info);
     const select=mode=>{
       choice.mode=mode.id;
@@ -95,21 +95,25 @@
       for(const [j,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(j===i));
       if(i===0){
         const legacy=ydInExpedition() && !run.oneHeart;
-        if(!legacy) row(L('Jeden kryształ','One crystal'),L('Jeśli bohater wyniesie kryształ z lochu, przegrasz. Zabij lub wystrasz nosiciela, zanim dotrze do wyjścia. Przetrwaj ','If a hero escapes with the crystal, you lose. Kill or scare off the carrier before they reach the exit. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
-        else row(L('Chroń kryształy','Guard the crystals'),L('Bohaterowie muszą dotrzeć do serca i wynieść łup. Zastawiaj pułapki także na powrocie. Przetrwaj ','Heroes must reach the heart and escape with their loot. Trap their way back, too. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
+        if(!legacy) row(L('Chroń Serce','Guard the Heart'),L('Przegrasz, jeśli bohater wyniesie Serce z lochu. Wystrasz lub zabij nosiciela przed wyjściem, a Serce wróci do komnaty. Przetrwaj ','You lose if a hero escapes with the Heart. Scare or kill the carrier before they escape to return the Heart to its chamber. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
+        else row(L('Chroń Serce','Guard the Heart'),L('Każda udana kradzież kosztuje Serce 1 PŻ. Zastawiaj pułapki także na powrocie. Przetrwaj ','Each successful theft costs the Heart 1 HP. Trap their way back, too. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
         if(!legacy && !ydDemo) {
-          row(L('Pościg za kryształem','Crystal chase'), L('W pierwszej fali serce samo odpiera złodziei. Od drugiej samotny bohater potrzebuje zwykle 6,5 s na wyrwanie kryształu. Drużyna potrafi go wyrwać szybciej. Nosiciel porusza się z 55% zwykłej prędkości i stopniowo traci odwagę. Eskorta może przejąć kryształ.',
-            'The heart repels thieves on wave one. From wave two a lone hero normally needs 6.5 seconds to pry out the crystal. A group can do it faster. The carrier moves at 55% speed and gradually loses courage. An escort can take over.'));
-          row(L('Alarm serca','Heart alarm'), L('Pierwsze wyrwanie kryształu w fali alarmuje pobliskie potwory na 6 s. Czas pozostały do odnowienia pułapek podłogowych skraca się o połowę. Rozbrojone pułapki pozostają rozbrojone. Przekazanie kryształu nie powtarza alarmu.',
-            'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the crystal does not repeat the alarm.'));
+          row(L('Pościg za nosicielem','Chasing the carrier'), L('W pierwszej fali Serce samo odpiera złodziei. Od drugiej samotny bohater potrzebuje zwykle 6,5 s na wyrwanie Serca. Drużyna potrafi je wyrwać szybciej. Nosiciel porusza się z 55% zwykłej prędkości i stopniowo traci odwagę. Eskorta może przejąć Serce.',
+            'The Heart repels thieves on wave one. From wave two a lone hero normally needs 6.5 seconds to tear the Heart free. A group can do it faster. The carrier moves at 55% speed and gradually loses courage. An escort can take over.'));
+          row(L('Alarm Serca','Heart alarm'), L('Pierwsze wyrwanie Serca w fali alarmuje pobliskie potwory na 6 s. Czas pozostały do odnowienia pułapek podłogowych skraca się o połowę. Rozbrojone pułapki pozostają rozbrojone. Przekazanie Serca nie powtarza alarmu.',
+            'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the Heart does not repeat the alarm.'));
         }
         row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Dotknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
         row(L('Karty','Cards'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów serca nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Heart gifts cannot be sold.'));
         row(L('Ból i strach','Pain and fear'),tormentRule());
+        if (!legacy && !ydDemo) {
+          row(L('Szyk przy wejściu','Entrance guard'),vanguardRule() + ' ' + vanguardStats());
+          row(L('Udział Serca','The Heart’s share'),surplusRule());
+        }
         row(L('Głód i Esencja','Hunger and Essence'),L('Rany i strach dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. To zwiększa zysk Esencji. Od drugiej fali serce je pierwsze. Po fali dobiera brakującą Esencję z sakiewki. ','Wounds and fear earn Dread. Treasure boosts Greed and quick hits build combos. All three earn you more Essence. Starting on wave two, the heart eats first. After each wave it takes any shortfall from your purse. ')+
-          (legacy ? L('Jeśli zabraknie Esencji, stracisz kryształ.','Running short costs you a crystal.') : L('Jeśli zabraknie Esencji, przegrasz.','If that is not enough, you lose.')));
+          (legacy ? L('Jeśli zabraknie Esencji, Serce straci 1 PŻ.','Running short costs the Heart 1 HP.') : L('Jeśli nadal zabraknie Esencji, Serce umrze z głodu.','If that is not enough, the Heart will starve to death.')));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
-        row(L('Biuro Złodupca','Overlord’s office'),L('Za obronę i zlecenia dostajesz Korony. W biurze wydajesz je na stałe projekty. Zmiany zobaczysz w nowej grze. Esencja i karty zostają w bieżącym lochu.', 'Earn Crowns by defending waves and completing contracts. Spend them at the office. Purchases apply from your next run. Essence and cards last one run.'));
+        row(L('Biuro Złodupca','Overlord’s office'),L('Korony za obronę dostajesz po fali. Nagrody za zlecenia czekają w biurze, aż wybierzesz „Odbierz”. W biurze wydajesz je na stałe projekty. Zmiany zobaczysz w nowej grze. Esencja i karty zostają w bieżącym lochu.', 'Earn Crowns for defending waves. Tap “Claim” on completed contracts in the office. Spend them at the office. Purchases apply from your next run. Essence and cards last one run.'));
         row(L('Rozbudowa','Expansion'),L('Pułapki i potwory zmieniają wygląd z każdym ulepszeniem. Na III poziomie wybierasz A lub B. Budowle, meble i skarby zmieniają się wraz z pomieszczeniem. Kamienie na posadzce oznaczają poziom rodziny.', 'Traps and monsters change with each upgrade. Choose A or B at level III. Buildings, furniture and treasure change with the room. Floor gems show the family level.'));
         row(L('Zmęczenie','Fatigue'),L('Stuknij bohatera podczas najazdu. Sprawdź jego siły, zapasy i ciężar plecaka. Obciążony łupem bohater wolniej wraca do wyjścia.', 'Inspect a hero during a raid to see stamina, supplies and pack weight. Loot slows their return to the exit.'));
         ydModes.forEach(m=>row(m.name,m.desc));
@@ -216,7 +220,7 @@
       renderStart(card);ydGuideOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.2':'PREVIEW   /   1.35.2'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.3':'PREVIEW   /   1.35.3'));
     const img=new Image();
     img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
     Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
@@ -256,10 +260,10 @@
   }
   // Local milestones survive restart and never require a network profile.
   const ydMilestones=[
-    ['defense',L('Ani jednego','None shall pass'),L('Obroń falę bez utraty kryształu.','Hold a wave without losing a crystal.'),()=>!fl.crystalLost&&!fl.hunger?.ate&&!ydStarved()],
+    ['defense',L('Ani jednego','None shall pass'),L('Obroń Serce i nakarm je do końca fali.','Defend and feed the Heart for a wave.'),()=>!fl.crystalLost&&!fl.hunger?.ate&&!ydStarved()],
     ['panic',L('Rozsądek zwyciężył','The sensible choice'),L('Przegoń dwóch bohaterów w jednej fali.','Scare away two heroes in one wave.'),()=>fl.stats.scared>=2],
     ['champion',L('Łowca czempionów','Champion hunter'),L('Przetrwaj piątą falę.','Survive the fifth wave.'),()=>run.wave===5],
-    ['last',L('Ostatni oddech','Last breath'),L('Odzyskaj kryształ w dziesiątej fali i wygraj.','Recover the crystal in wave ten and win.'),()=>run.wave===10&&run.won&&(run.oneHeart?fl.stats.crystalSaved>0:run.crystals===1)],
+    ['last',L('Ostatni oddech','Last breath'),L('Odzyskaj Serce w dziesiątej fali i wygraj.','Recover the Heart in wave ten and win.'),()=>run.wave===10&&run.won&&(run.oneHeart?fl.stats.crystalSaved>0:run.crystals===1)],
     ['night',L('Pan podziemi','Lord of the deep'),L('Obroń loch przez 10 fal.','Defend the dungeon for 10 waves.'),()=>run.wave===10&&run.won],
     ['endless',L('Jeszcze jedna fala','Just one more wave'),L('Obroń piętnastą falę.','Survive wave fifteen.'),()=>run.wave===15]
   ];

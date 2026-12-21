@@ -39,8 +39,8 @@
       'Flies and spreads fear. The call lures the least brave hero within 4 tiles for 4 s, then adds 30 fear. Priests and paladins ward the room. A bard can save an ally within 2.5 tiles if they stay in earshot for 0.72 s.');
     ITEMS.ogre.desc = L('Bije wszystkich w zwarciu. Przejmuje 35% ciosów w rannego sąsiada, póki ma ponad 30% PŻ.',
       'Hits everyone in melee. Takes 35% of a wounded neighbour’s damage while above 30% HP.');
-    ITEMS.archer.desc = L('Celuje najpierw w naznaczonych, niosących kryształ i unieruchomionych.',
-      'Targets marked heroes, crystal carriers and immobilised heroes first.');
+    ITEMS.archer.desc = L('Celuje najpierw w naznaczonych, niosących Serce i unieruchomionych.',
+      'Targets marked heroes, Heart carriers and immobilised heroes first.');
     for (const item of Object.values(ITEMS)) {
       if (item.more && /skill check/i.test(item.more)) {
         combatText(item, 'more', item.more.replace(/skill check/gi, L('Aktywacja', 'Trigger')));

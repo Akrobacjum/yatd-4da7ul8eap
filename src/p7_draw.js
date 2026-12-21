@@ -2283,7 +2283,7 @@
     if(detT(T)>=18) ydObjectDetail(o,cx,cy,T);
     ctx.restore();
   }
-  // the heart: a dark pedestal, the heart beating over it, the crystals floating around it
+  // The heart beats above its plinth until a party takes it away.
   function heartSeal(x,y,T) {
     if (detT(T)<16) return;
     ctx.save();ctx.translate(x,y);
@@ -2315,6 +2315,7 @@
     const x = (fl.heart.x + 0.5) * T, y = (fl.heart.y + 0.5) * T;
     const g = ctx.createRadialGradient(x, y, 0, x, y, T * 1.6);
     heartSeal(x,y,T);
+    if(ydHeartAway() || ydDefeated())return;
     g.addColorStop(0, 'rgba(216,67,79,'+(.35+ydPulse(0)*.25)+')'); g.addColorStop(1, 'rgba(216,67,79,0)');
     ctx.fillStyle = g; ctx.fillRect(x - T * 1.6, y - T * 1.6, T * 3.2, T * 3.2);
     if (fl.party && fl.party.steal > 0 && fl.phase === 'raid') {
@@ -2322,60 +2323,123 @@
       ctx.beginPath(); ctx.arc(x, y, T * 0.62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(fl.party.steal / stealNeed(), 0, 1)); ctx.stroke();
     }
   }
-  // 1.27.5: the heart as a body, painted once per size step and state: its round side turned a little to the right (slices
-  // growing towards the front), two lit lobes over a crease, a cool rim light on its upper left, a glint
-  const HEARTC = new Map();
-  function heartBody(hs0, live) {
-    const n = Math.max(2, Math.round(hs0 * DPR / 3)), k = (live ? 'L' : 'D') + n; let e = HEARTC.get(k); if (e) return e;
-    const hs = n * 3, W = Math.ceil(hs * 2.5), H = Math.ceil(hs * 1.9), c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'), ox = W * 0.46, oy = H * 0.52;
-    const path = (x, y, s) => { g.beginPath(); g.moveTo(x, y + s * 0.4); g.bezierCurveTo(x - s * 0.95, y - s * 0.2, x - s * 0.45, y - s * 0.9, x, y - s * 0.35); g.bezierCurveTo(x + s * 0.45, y - s * 0.9, x + s * 0.95, y - s * 0.2, x, y + s * 0.4); g.closePath(); };
-    const side = live ? ['#3e0c14', '#6a1622', '#8e2230'] : ['#1c1013', '#2e1a1e', '#3e252a'];
-    for (let j = 0, N = 9; j < N; j++) {   // its depth: from the back (to the right and up, smaller) to the front
-      const t = j / (N - 1), q = 1 - t, sc = 0.88 + 0.12 * Math.sin(t * Math.PI / 2);
-      path(ox + hs * 0.22 * q, oy - hs * 0.05 * q, hs * sc); g.fillStyle = t < 0.5 ? side[0] : t < 0.85 ? side[1] : side[2]; g.fill();
+  // One sprite, from the title down to the altar. Its two chambers flex
+  // out of phase. Cache the eight steps of the beat on a small pixel grid.
+  const ydHeartFrames = [];
+  function ydLivingHeart(g,x,y,w,beat=0,dead=false) {
+    const k=dead?8:Math.round(Math.max(0,Math.min(1,beat))*7);
+    if(!ydHeartFrames[k]) {
+      const c=document.createElement('canvas');
+      c.width=72;c.height=78;
+      const a=c.getContext('2d',{willReadFrequently:true});
+      const p=dead?0:k/7;
+      const path=(d,f,s,l)=>{
+        const sh=new Path2D(d);
+        if(f){a.fillStyle=f;a.fill(sh)}
+        if(s){a.lineWidth=l;a.strokeStyle=s;a.stroke(sh)}
+      };
+      const line=(d,s,l=1)=>path(d,null,s,l);
+      const ink='#160f20', wine='#4a1025', blush='#fc614b', glint='#ffbf8a';
+      const edge=p>.5?'#ff8b57':'#ea4937';
+      const flesh=(x,y,r,colors)=>{
+        const f=a.createRadialGradient(x,y,0,x,y,r);
+        colors.forEach((v,i)=>f.addColorStop(i/(colors.length-1),v));return f;
+      };
+      a.lineJoin=a.lineCap='round';
+      // Aorta and returning vessels behind the lobes.
+      const tube=(d,t,cool=false)=>{
+        line(d,ink,t+2);
+        line(d,cool?'#3e213a':wine,t);
+        a.save();a.translate(-.8,-1);
+        line(d,cool?'#74405c':'#a21d32',t*.59);a.translate(0,-.7);
+        line(d,cool?'#ae6375':'#e7453f',t*.19);a.restore();
+      };
+      tube('M26 32Q28 18 18 12L15 7',6,true);
+      tube('M39 30Q44 18 54 14L60 9',5,true);
+      tube('M32 14L30 5',5);
+      tube('M38 13L38 4',4);
+      tube('M43 13L46 6',5);
+      tube('M28 29C28 8 44 7 47 20L47 30',11);
+      tube('M24 28Q35 16 43 21Q53 25 61 19',7,true);
+      tube('M39 31C39 20 24 24 23 12',6);
+      a.save();a.translate(36,38);a.scale(1-p*.027,1+p*.05);a.translate(-36,-38);
+      // The slight offset of the apex keeps the silhouette asymmetrical.
+      const body='M35 28C28 12 3 14 2 34C1 52 21 66 40 74Q46 75 58 59C70 44 76 23 59 18Q44 13 35 28Z';
+      path(body,flesh(53,26,38,['#ff624c','#b41e33','#7d1128','#460e26','#260d1d']),ink,3.8);
+      path('M36 29C28 9 1 17 2 36C3 52 19 65 40 74Q42 74 47 69C42 58 51 47 36 29',
+        flesh(15,26,40,['#ff855e','#e33438','#ac1228','#7d1024','#480e21']));
+      path('M36 31Q29 19 20 21Q9 21 4 35Q6 20 18 18Q31 16 36 31','#ff6349');
+      line('M5 26Q11 16 23 18',glint,1.4);
+      path('M39 26Q48 12 61 19Q67 22 68 29Q58 13 39 26','#f77f63');
+      line('M48 19Q54 16 61 20','#ffb085',1.5);
+      path('M68 29Q63 43 58 44C54 44 53 37 44 40Q54 43 53 54Q48 67 43 72Q55 61 62 49Q69 38 68 29',wine);
+      path('M3 32C4 48 24 52 41 73C20 64 1 49 3 32','#630f21');
+      path('M3 35Q11 58 41 73Q20 65 10 54Q2 46 3 35','#d62a29');
+      line('M14 56Q24 66 41 73Q45 73 56 60',edge,1.6);
+      line('M22 63L31 69M39 73L42 73L46 70',glint,1);
+      path('M21 45C29 32 41 37 42 46Q39 54 45 64Z',flesh(33,40,19,['#e42b34','#9a112b','#690f24']));
+      path('M22 48C31 51 31 56 39 61Q33 51 38 50Q28 52 22 48','#cb2633');
+      // Coronary arteries wind around both chambers and split into capillaries.
+      const artery=(d,t=1)=>{
+        line(d,'#4d1125',t*2.7);a.save();a.translate(0,-.6);
+        line(d,p>.55?'#ff7850':'#ed4240',t*1.35);a.restore();
+      };
+      artery('M36 28Q32 37 38 39C48 43 39 54 45 59L46 66',1.55);
+      artery('M37 38C27 33 23 44 14 42Q9 40 7 45',1.1);
+      artery('M35 33C40 30 47 36 53 32Q63 27 66 31',1.15);
+      artery('M42 43Q46 37 50 42Q55 48 53 54',.9);
+      artery('M25 40Q22 45 25 48L29 54',.75);
+      artery('M53 32L59 36L60 39M54 31L53 27L57 23M45 33L44 29L47 25',.72);
+      artery('M15 42L11 37L6 36M22 41L18 37L19 33M43 54L39 57L39 61',.68);
+      line('M30 21Q35 27 35 29M32 32L29 29L29 25M27 29L23 34L24 37',wine,.95);
+      // Warm edges of the tissue catch the torch light.
+      path('M9 33Q10 22 24 22Q20 25 16 26L14 30Z','#ff915e');
+      path('M11 28L15 23L21 23L17 25L15 28Z',glint);
+      path('M44 24Q49 20 55 21L52 23L45 26Z','#ff855e');
+      line('M12 32L10 34M50 23L48 24M29 40L33 39M31 14L34 12',glint,1.45);
+      line('M6 39L6 36M17 49L22 51M22 26L24 26M30 44L33 44M39 36L43 37M65 32L63 37',blush,1.3);
+      a.restore();
+      const im=a.getImageData(0,0,c.width,c.height),d=im.data;
+      for(let j=0;j<d.length;j+=4){
+        d[j+3]=d[j+3]<120?0:255;
+        if(!d[j+3])continue;
+        if(dead){
+          const v=(d[j]*.25+d[j+1]*.45+d[j+2]*.15);
+          d[j]=v*1.12;d[j+1]=v;d[j+2]=v*1.13;
+        }else{
+          d[j]*=.93+.15*p;d[j+1]*=.95+.22*p;
+        }
+      }
+      a.putImageData(im,0,0);ydHeartFrames[k]=c;
     }
-    g.save(); path(ox, oy, hs); g.clip();
-    g.fillStyle = live ? '#ffb0b8' : '#7a6066'; g.fillRect(0, 0, W, H);   // the rim light, left where the front below is shifted off
-    path(ox + hs * 0.035, oy + hs * 0.045, hs);
-    const gr = g.createRadialGradient(ox - hs * 0.3, oy - hs * 0.3, hs * 0.04, ox + hs * 0.1, oy + hs * 0.05, hs * 0.95);
-    if (live) { gr.addColorStop(0, '#f27a86'); gr.addColorStop(0.4, '#c23644'); gr.addColorStop(0.8, '#80202c'); gr.addColorStop(1, '#5a121c'); } else { gr.addColorStop(0, '#6e4e54'); gr.addColorStop(0.5, '#4a2a30'); gr.addColorStop(1, '#24151a'); }
-    g.fillStyle = gr; g.fill();
-    [[-0.27, -0.3, 0.34, 0.42], [0.27, -0.3, 0.3, 0.26]].forEach(([u, v, r, a]) => {   // the two lobes, each a round swell
-      const lg = g.createRadialGradient(ox + hs * (u - 0.08), oy + hs * (v - 0.07), 0, ox + hs * u, oy + hs * v, hs * r);
-      lg.addColorStop(0, live ? 'rgba(255,170,180,' + a + ')' : 'rgba(170,140,150,' + a * 0.6 + ')'); lg.addColorStop(1, 'rgba(255,170,180,0)');
-      g.fillStyle = lg; g.fillRect(0, 0, W, H);
-    });
-    const cg = g.createRadialGradient(ox, oy - hs * 0.36, 0, ox, oy - hs * 0.36, hs * 0.3);   // the crease between the lobes
-    cg.addColorStop(0, 'rgba(40,0,8,0.55)'); cg.addColorStop(1, 'rgba(40,0,8,0)'); g.fillStyle = cg; g.fillRect(0, 0, W, H);
-    const bg = g.createLinearGradient(ox, oy - hs * 0.2, ox + hs * 0.5, oy + hs * 0.45);   // its lower right turning away into shade
-    bg.addColorStop(0, 'rgba(30,0,6,0)'); bg.addColorStop(1, 'rgba(30,0,6,0.45)'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.restore();
-    g.fillStyle = 'rgba(255,236,240,0.85)'; g.beginPath(); g.ellipse(ox - hs * 0.33, oy - hs * 0.36, hs * 0.1, hs * 0.055, -0.6, 0, Math.PI * 2); g.fill();   // the glint
-    g.fillStyle = 'rgba(255,236,240,0.35)'; g.beginPath(); g.ellipse(ox + hs * 0.22, oy - hs * 0.4, hs * 0.06, hs * 0.03, -0.3, 0, Math.PI * 2); g.fill();
-    if (HEARTC.size > 12) HEARTC.clear();
-    e = { c, ox, oy, hs }; HEARTC.set(k, e); return e;
+    const sprite=ydHeartFrames[k],h=w*sprite.height/sprite.width;
+    g.save();
+    const m=g.getTransform();
+    g.imageSmoothingEnabled=w*Math.hypot(m.a,m.b)<sprite.width*.82;
+    g.drawImage(sprite,x-w*.5,y-h*.5,w,h);g.restore();
+  }
+  function ydHeartAway() {
+    return fl.party?.carrierId>=0 || !!ydGemMoving() || (run.crystals<=0 && !ydStarved());
   }
   function drawHeartIso(T) {
     const hx = fl.heart.x + 0.5, hy = fl.heart.y + 0.5;
     groundShadow(hx, hy, 0.44, 0.44, 0.45);
     isoBox(hx, hy, 0.68, 0.68, 0.06, '#40262c', '#301c21', '#221418');   // 1.27.5: a stepped plinth
     isoBox(hx, hy, 0.56, 0.56, 0.13, '#3a2228', '#2c1a1f', '#201316', 0.06);
-    const beat = reduceMotion ? 1 : 1 + 0.11 * ydPulse(0) + (fl.heartHit > 0 ? 0.08 : 0), bob = reduceMotion ? 0 : Math.sin(realNow * 1.6) * 0.04;
-    const p = W2S(hx, hy, 0.76 + bob), hs = T * 0.53 * beat, live = !ydDefeated();
-    ctx.drawImage(glowSprite('heart', [[0, 'rgba(255,80,95,0.5)'], [1, 'rgba(255,80,95,0)']]), p[0] - T * 0.8, p[1] - T * 0.8, T * 1.6, T * 1.6);
-    if (live && detT(T)>=16) heartCrown(p,hs);
+    const away=ydHeartAway(), live=!away&&!ydDefeated();
+    const pulse=live?ydPulse():0, beat=reduceMotion?1:1+.104*pulse;
+    const bob=live&&!reduceMotion?Math.sin(realNow*1.6)*.04:0;
+    const p=W2S(hx,hy,.76+bob),hs=T*.55*beat;
     ydHeartRank(hx,hy,T,p,hs,live);
-    { const e = heartBody(T * 0.53, live), k = hs / e.hs; ctx.drawImage(e.c, p[0] - e.ox * k, p[1] - e.oy * k, e.c.width * k, e.c.height * k); }   // 1.27.5: a rounded solid heart (heartBody), beating by its size
-    const home = run.crystals - ((fl.party && fl.party.carrierId >= 0) || (ydGemMoving() && fl.gemFlight.to<0) ? 1 : 0), total = run.maxCrystals;   // one in a thief's hands is missing here
-    for (let k = 0; k < total; k++) {
-      const a = (reduceMotion?0:realNow * 0.6) + k * Math.PI * 2 / total, q = W2S(hx + Math.cos(a) * 0.55, hy + Math.sin(a) * 0.55, 0.76 + bob + (reduceMotion ? 0 : 0.035 * Math.sin(realNow * 2 + k)));
-      // Keep the entire ellipse centred on the beating heart.
-      if (k < home) crystal3D(q[0], q[1], T * 0.085, '#ffb4c6', '#d0607e'); else if (k < run.crystals) crystal3D(q[0], q[1], T * 0.085, 'rgba(255,154,176,0.3)', 'rgba(200,90,120,0.25)'); else crystal3D(q[0], q[1], T * 0.085, 'rgba(90,70,80,0.65)', 'rgba(50,36,44,0.65)');   // 1.27.5: solid crystals
+    if(away)return;
+    if(live){
+      ctx.drawImage(glowSprite('heart', [[0, 'rgba(255,80,95,0.5)'], [1, 'rgba(255,80,95,0)']]), p[0] - T * 0.8, p[1] - T * 0.8, T * 1.6, T * 1.6);
+      if(detT(T)>=16)heartCrown(p,hs);
     }
+    ydLivingHeart(ctx,p[0],p[1],hs*1.29,pulse,!live);
   }
   function drawHeartLabel(T) {
-    if (T < 14 || (fl.phase==='build' && selected==='expand')) return;
+    if (T < 14 || ydHeartAway() || (fl.phase==='build' && selected==='expand')) return;
     const p = W2S(fl.heart.x + 0.5, fl.heart.y + 0.5, 0);
     ctx.font = numFont(Math.max(9, T * 0.22), true); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.85)'; ctx.strokeText(L('SERCE', 'HEART'), p[0], p[1] + T * 0.18);
@@ -3732,16 +3796,6 @@
     ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(cx - w / 2, y, w, Math.max(2, T * 0.07));
     ctx.fillStyle = color; ctx.fillRect(cx - w / 2, y, w * clamp(frac, 0, 1), Math.max(2, T * 0.07));
   }
-  function heartPath(x, y, s) {
-    ctx.beginPath(); ctx.moveTo(x, y + s * 0.4);
-    ctx.bezierCurveTo(x - s * 0.95, y - s * 0.2, x - s * 0.45, y - s * 0.9, x, y - s * 0.35);
-    ctx.bezierCurveTo(x + s * 0.45, y - s * 0.9, x + s * 0.95, y - s * 0.2, x, y + s * 0.4);
-    ctx.closePath();
-  }
-  function crystalShape(x, y, r, color) {
-    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x, y - r * 1.4); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.4); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1; ctx.stroke();
-  }
   function drawRoomLabels(T) {   // 1.07: the depth multiplier (and in building, the room's load) by the room's front corner, upright
     if (T < 14) return;
     const loads = fl.phase === 'build' ? roomLoads() : null, font = numFont(Math.max(10, T * 0.24), true);
@@ -4415,7 +4469,9 @@
     const o=h.outKind==='fall'?{ky:1-k,kx:1-k*.3,alpha:1-k*.6}:{alpha:1-k};
     ctx.fillStyle='rgba(0,0,0,'+(.45*(1-k)).toFixed(2)+')';
     ctx.beginPath();ctx.ellipse(g[0],g[1],H*.3,H*.1,0,0,Math.PI*2);ctx.fill();
-    drawPixelFigure(h.type,g[0],g[1],H,h.face||1,ydHeroArt(h,p,o));
+    ydHeroArt(h,p,o);
+    if(h.carriedOut)o.crystal=true;
+    drawPixelFigure(h.type,g[0],g[1],H,h.face||1,o);
   }
   const heroOut = h => !h.dead && (h.fled || h.gone) && h.outR !== undefined && realNow - h.outR < HERO_OUT && !reduceMotion;
   // Visual only. World-space endpoints follow both cameras and the recipient.
@@ -4430,10 +4486,8 @@
     const f=fl.gemFlight;
     return !reduceMotion && fl.phase==='raid' && f && f.age<f.duration;
   }
-  function ydOrbit(k) {
-    const a=realNow*.6+k*Math.PI*2/run.maxCrystals;
-    return W2S(fl.heart.x+.5+Math.cos(a)*.55,fl.heart.y+.5+Math.sin(a)*.55,
-      .76+Math.sin(realNow*1.6)*.04+.035*Math.sin(realNow*2+k));
+  function ydHeartAnchor() {
+    return W2S(fl.heart.x+.5,fl.heart.y+.5,.76+Math.sin(realNow*1.6)*.04);
   }
   function ydDrawGem(T) {
     const f=fl.gemFlight;
@@ -4444,7 +4498,7 @@
       const q=W2S(p.x,p.y,0), h=1.15*figH(T,boss);
       return [q[0]+(face||1)*.15*h,q[1]-.67*h];
     };
-    const a=palm(f,f.face,f.boss),b=target?palm(heroPos(target),target.face,target.boss):ydOrbit(run.crystals-1);
+    const a=palm(f,f.face,f.boss),b=target?palm(heroPos(target),target.face,target.boss):ydHeartAnchor();
     const k=clamp(f.age/f.duration,0,1),height=T*(target ? .58:1.04);
     const point=u=>{
       const t=target?u:u*u*(3-2*u);
@@ -4468,8 +4522,8 @@
       ctx.globalAlpha=.65;
       ctx.drawImage(glowSprite('heart',[[0,'rgba(255,80,95,0.5)'],[1,'rgba(255,80,95,0)']]),-size*4,-size*4,size*8,size*8);
       ctx.globalAlpha=1;
-      ctx.rotate(k*Math.PI*2);
-      crystal3D(0,0,size,'#ffe1cf','#c84665');
+      ctx.rotate(-.25*Math.sin(k*Math.PI*2));
+      ydLivingHeart(ctx,0,0,Math.max(11,T*(target?.32:.32+.39*k*k)),ydPulse());
     }else{
       const u=(f.age-f.duration)/.22;
       ctx.globalAlpha=1-u;ctx.fillStyle='#ffe0b0';
@@ -4523,8 +4577,8 @@
     ctx.restore();
   }
   // Keep the objective readable at map scale without introducing a second
-  // world crystal. The same cut ruby appears on the carrier's party chip.
-  function ydRuby(x,y,s){
+  // world object. The same heart appears on the carrier's party chip.
+  function ydHeartChip(x,y,s){
     const sprite=ydPixelCanvas('crystal'),side=Math.ceil(s*2.2);
     ctx.save();ctx.imageSmoothingEnabled=false;
     ctx.drawImage(sprite,Math.round(x-side/2),Math.round(y-side/2),side,side);
@@ -4574,7 +4628,7 @@
         details=false;
         slot=ydLabelSlot(unit,(ruby?16:0)+26,body,side);
         if(!slot){
-          if(ruby)ydRuby(clamp(x,10,cw-10),clamp(unit.feet+5,10,ch-10),7);
+          if(ruby)ydHeartChip(clamp(x,10,cw-10),clamp(unit.feet+5,10,ch-10),7);
           continue;
         }
       }
@@ -4583,7 +4637,7 @@
       const bw=slot.w-inset-6,bx=left+inset+3+bw*.5;
       const base=y+Math.floor((body-bh-fh-shield-faith-2)*.5)+shield;
       // A low tag attaches to the feet, never through the face. Keep
-      // the ruby's tether visible even when another body hides the gem.
+      // the Heart's tether visible even when another body hides the carrier.
       const below=y>=unit.feet,anchor=below?unit.feet:top;
       const end=clamp(x,left+4,left+slot.w-4),start=below?slot.y:y+body;
       const span=Math.hypot(end-x,start-anchor);
@@ -4597,7 +4651,7 @@
       if(ruby){
         ctx.strokeStyle='#ff9684';ctx.lineWidth=1;
         ctx.strokeRect(left+.5,y+.5,slot.w-1,body-1);
-        ydRuby(left+9,y+body*.5,6);
+        ydHeartChip(left+9,y+body*.5,6);
       }else if(inset){
         signText(String(h.lvl),left+3+inset*.5,y+body*.5,numFont(12),h.R.color);
       }
@@ -4691,11 +4745,11 @@
     ydCrystalAction(fo,h,x,feet,PH,face);
     const ph = drawPixelFigure(h.type, x, feet, PH, face, fo);
     if(fo.crystal) {
-      // A heartbeat catches on the cut facets in front of the gauntlet.
+      // Pulse of warm light in front of the gauntlet.
       // Keep the gleam attached to the art and out of the flight between hands.
       const r=ph*(reduceMotion?.29:.28+.04*ydPulse(0));
       ctx.save();ctx.globalCompositeOperation='lighter';
-      ctx.drawImage(glowSprite('gemGleam',[[0,'#ffd9a8d9'],[.27,'#fe284696'],[1,'#e3254800']]),
+      ctx.drawImage(glowSprite('heartGleam',[[0,'#ff775134'],[.49,'#fe28465d'],[1,'#e3254800']]),
         x+face*ph*.16-r,feet-ph*.63-r,r*2,r*2);
       ctx.restore();
     }
@@ -5064,9 +5118,9 @@
     }
     ctx.restore();
   }
-  // Party panel in screen space: who is in the dungeon, how hurt, how scared, who carries the crystal.
+  // Party panel in screen space: who is in the dungeon, how hurt, how scared, who carries the Heart.
   // Folded (default): one row of chips with HP and fear bars. Unfolded: the full list with gear. A tap switches.
-  function heroGlyph(hh) { return hh.dead ? '†' : hh.fled ? (hh.fleeing ? '»' : '↑') : hh.crystal ? '◆' : hh.gone ? '↓' : hh.state === 'caged' ? '#' : hh.state === 'rest' ? 'z' : hh.lost ? '?' : hh.fleeing ? '»' : (hh.panicUntil > fl.time) ? '!' : hh.split ? '›' : hh.alone ? 's' : ''; }
+  function heroGlyph(hh) { return hh.dead ? '†' : hh.fled ? (hh.fleeing ? '»' : '↑') : hh.crystal ? '♥' : hh.gone ? '↓' : hh.state === 'caged' ? '#' : hh.state === 'rest' ? 'z' : hh.lost ? '?' : hh.fleeing ? '»' : (hh.panicUntil > fl.time) ? '!' : hh.split ? '›' : hh.alone ? 's' : ''; }
   function drawChips(list, label) {
     const cwid = Math.min(25,(cw-36)/list.length), pad = 5, n = list.length, w = Math.min(cw - 12, pad * 2 + n * cwid + 12), h = 30;
     ctx.fillStyle = 'rgba(10,11,13,0.8)'; rr(6, 6, w, h, 3); ctx.fill();
@@ -5087,7 +5141,7 @@
       const g = fl.phase === 'raid' ? heroGlyph(hh) : '';
       if(hh.crystal&&!hh.dead&&!hh.fled){
         ctx.fillStyle='#ff998c';ctx.fillRect(x-9,y+16,18,2);
-        ydRuby(x+7,y-5,4.5);
+        ydHeartChip(x+7,y-5,4.5);
       }else if (g) { ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.fillText(g, x, y - 10); }
       ctx.globalAlpha = 1;
     });
@@ -5118,7 +5172,7 @@
       ctx.fillStyle = '#b48cff'; ctx.fillRect(25, y + 8, 48 * clamp(hh.fear / hh.courage, 0, 1), 3);
       ctx.fillStyle = '#c9c2d8'; ctx.font = numFont(9); ctx.textAlign = 'left';
       const st = heroGlyph(hh);
-      if (hh.crystal) ydRuby(82,y+6,5); else ctx.fillText(st, 78, y+6);
+      if (hh.crystal) ydHeartChip(82,y+6,5); else ctx.fillText(st, 78, y+6);
       ctx.fillStyle = hh.R.color; ctx.font = numFont(9, true); ctx.textAlign = 'right'; ctx.fillText(String(hh.lvl), w + 2, y + 6); ctx.textAlign = 'left';
       (hh.inv || []).slice(0, 8).forEach((it, j) => { ctx.globalAlpha = (hh.queued ? 0.45 : 1) * (fl.time < (it.cdUntil || 0) || it.charges === 0 ? 0.35 : 1); ctx.fillStyle = ITEM_COLOR[it.type] || rarColor(it.r); ctx.fillRect(25 + j * 6, y + 13, 4, 3); });
       ctx.globalAlpha = hh.queued ? 0.45 : (hh.dead || hh.fled ? 0.5 : 1);
@@ -5318,7 +5372,7 @@
       const p = heroPos(h), g = W2S(p.x, p.y, 0.6), sx = g[0], sy = g[1];
       if (sx >= 0 && sx <= cw && sy >= 0 && sy <= ch) return;
       const cx = clamp(sx, 12, cw - 12), cy = clamp(sy, 12, ch - 12), a = Math.atan2(sy - cy, sx - cx);
-      if(h.crystal){ydRuby(cx,cy,9);return}
+      if(h.crystal){ydHeartChip(cx,cy,9);return}
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
       ctx.fillStyle = h.T.color; ctx.strokeStyle = '#0a0b0c'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-7, -7); ctx.lineTo(-7, 7); ctx.closePath(); ctx.stroke(); ctx.fill();

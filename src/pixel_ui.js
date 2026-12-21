@@ -444,53 +444,54 @@
         '.jjiijjjjiiih.',
         '...iiiiiiii...'
       ],
+      // These save-era keys now show the physical Heart at home, in
+      // the carrier's hands (gold arrow) and absent from its altar.
       crystal: [
-        '......lx......',
-        '.....lxxw.....',
-        '....lxwwxv....',
-        '...lxwwwwvv...',
-        '..lxwwxwwwvv..',
-        '.lxwwxlxwwvvu.',
-        'lxwwxlllxwwvvu',
-        'xwwxxlwxwwvvuu',
-        '.xwwvwvwvvvuu.',
-        '..wwvwwvvvuu..',
-        '...wvwwvvuu...',
-        '....vvwvuu....',
-        '.....vvuu.....',
-        '......vu......'
+        '.....v.vv.....',
+        '...u.vwvv.u...',
+        '...uvvuuvvu...',
+        '..xxxv..xxxw..',
+        '.xllwwvxwxwwv.',
+        'xlxwwwvwwwwwwv',
+        'xwwwvwvvvwwuvu',
+        'wwvvuwwvvuuvvu',
+        '.vwvwwwwvuvuu.',
+        '.vwvvwvuvvvuu.',
+        '..vwvvvuvvuu..',
+        '...vwvvuvuu...',
+        '.....vwvuu....',
+        '.......vu.....'
       ],
       carried: [
-        '......de......',
-        '.....dcbe.....',
-        '....dc..bd....',
-        '...dc.xx.bd...',
-        '..dc.xxww.bd..',
-        '.dc.xxwwvv.bd.',
-        'dc.xxwxwvvu.bd',
-        'dc.xwvwwvuu.bd',
-        '.dc.wwvvuu.bd.',
-        '..dc.wvvu.bd..',
-        '...dc.vu.bd...',
-        '....dc..bd....',
-        '.....dcbd.....',
-        '......dc......'
+        '..........ed..',
+        '..........ded.',
+        '.....ddddddeed',
+        '.....cccccced.',
+        '..xxw..xxwcd..',
+        '.xlxwwxwwwv...',
+        'xlxwwvwwwwvu..',
+        'wwvvwwvvvwuu..',
+        'vwvwwwvuvvuu..',
+        '.vwvvwvvvuu...',
+        '..vwvvuvuu....',
+        '...vwvvuu.....',
+        '....vwuu......',
+        '.....vu.......'
       ],
       lost: [
-        '......jj......',
-        '.....jhhi.....',
-        '....jh..hi....',
-        '...jh....hi...',
-        '..jh......hi..',
-        '.jh........hi.',
-        'jh..........hi',
-        'ih..........hi',
-        '.ih........hi.',
-        '..ih......hi..',
-        '...ih....hi...',
-        '....ih..hi....',
-        '.....ihhi.....',
-        '......ii......'
+        '..jjj....jjj..',
+        '.kjhij..jhhij.',
+        'kj..hijji..hij',
+        'jh...hih....hi',
+        'jh....h.....hi',
+        'ih..........ih',
+        '.ih........ih.',
+        '.jih......hih.',
+        '..jih....hih..',
+        '...jih..hih...',
+        '....jihhih....',
+        '.....jiih.....',
+        '......hh......'
       ],
       eat: [
         '.......qppp...',
@@ -608,7 +609,12 @@
       }
       cache.set(key,node);return node;
     }
-    return {sprite, keys:Object.keys(art)};
+    // Dolls use the same pigment layout but render in their own, lit palette.
+    const heartPixels=[];
+    art.crystal.forEach((row,j)=>[...row].forEach((ch,i)=>{
+      if(ch!=='.')heartPixels.push([i-7,j-7,ch]);
+    }));
+    return {sprite, keys:Object.keys(art), heartPixels};
   })();
   function ydPixelIcon(which,cls=''){
     const node=ydPixelAtlas.sprite(which).cloneNode(true);

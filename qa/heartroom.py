@@ -35,7 +35,7 @@ window.hearts=(time,film=false)=>{
     if(film)g.drawImage(temp,600-W/2,376-H/2,W,H,0,0,W,H);
     else {
       g.drawImage(temp,600-W/2+4,376-(H-56)/2,W-8,H-56,x,y,W-8,H-56);
-      label('N'+(k+1),x+12,y+H-25,24,'#c69464');label(['Tętnice','Ciernie','Żebra','Kryształowa sieć'][k],x+58,y+H-25,25,'#ede2d5');
+      label('N'+(k+1),x+12,y+H-25,24,'#c69464');label(['Tętnice','Ciernie','Żebra','Sieć naczyń'][k],x+58,y+H-25,25,'#ede2d5');
     }
   }
   return plate.toDataURL();

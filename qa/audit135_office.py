@@ -4,7 +4,8 @@ CHROMIUM=/tmp/chromium python qa/audit135_office.py --before old/index.html \
     --game index.html --load /tmp/new.json --csv /tmp/office.csv
 
 Input is raw qa/audit135.py output from the new game. No purchases, ruby
-exchange or extra rerolls. Use new project routes on both sides to count
+exchange or extra rerolls. Collect all available rewards after each run.
+Use new project routes on both sides to count
 how early all requirements (including paid halls) are affordable. This
 isolates the effect of rewards from changes in combat or recommendations.
 """

@@ -18,6 +18,7 @@ TEST = """
     },
     wallet(){const p=ydProgress();return [p.earnedRubies,p.coins]},
     async unit() {
+      await ydCardCollectionReady;
       const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
       const week=7*YD_DAY, season={id:'crimson',start:100000}, from=season.start;
       const profile={season:'crimson',xp:200,eventId:'crimson/week/1',progress:999,claimed:['crimson/free/1']};
@@ -31,15 +32,25 @@ TEST = """
       assert(read(0,{...profile,season:'other'}).xp===0,'season isolation');
       const p=ydReadProfile();
       assert(!p.earnedRubies && !ydReviewExchange(1),'empty');
-      ydRotateBoards(p);p.weekly.slots.forEach(q=>q.done=true);
-      run.ydQuests=[];ydCreditBoards(p);ydCreditBoards(p);
-      assert(p.earnedRubies===1 && p.bonusDay===p.weekly.day,'bonus once');
-      ydSaveProfile(p,false);ydProfiles.clear();ydCreditBoards(ydReadProfile());
-      assert(ydReadProfile().earnedRubies===1,'restart duplicate');
+      ydRotateBoards(p);p.weekly.slots.forEach(q=>q.progress=YD_JOBS.get(q.id).weekly);
+      run.ydReadyQuests=[];ydCreditBoards(p);ydCreditBoards(p);
+      const period=ydStore().weekly.period;
+      assert(!p.earnedRubies && ydStore().bonusReady,'bonus awaiting claim');
+      ydSaveProfile(p,false);
+      const write=Storage.prototype.setItem;
+      try{
+        Storage.prototype.setItem=()=>{throw Error('quota')};
+        assert(!ydClaimQuest(period,'ruby').ok&&!p.earnedRubies&&ydStore().bonusReady,'failed claim rollback');
+      }finally{Storage.prototype.setItem=write}
+      assert(ydClaimQuest(period,'ruby').ok&&!ydClaimQuest(period,'ruby').ok&&
+        p.earnedRubies===1 && p.bonusDay===p.weekly.day,'bonus once');
+      ydProfiles.clear();ydCreditBoards(ydReadProfile());
+      assert(ydReadProfile().earnedRubies===1&&!ydClaimQuest(period,'ruby').ok,'restart duplicate');
       const current=ydReadProfile();
       ydRotateBoards(current,Date.now()+week);
       current.weekly.slots.forEach(q=>q.done=true);ydCreditBoards(current);
-      assert(current.earnedRubies===2,'next week');
+      assert(current.earnedRubies===1&&ydClaimQuest(ydStore().weekly.period,'ruby').ok&&
+        current.earnedRubies===2,'next week');
       mint.set(4);
       for(const value of [-1,0,1.3,NaN,Infinity,'1',5])assert(!ydReviewExchange(value),'invalid amount');
       const q=ydReviewExchange(2);
@@ -101,7 +112,7 @@ def test():
             assert page.evaluate('mint.wallet()')==[3,29]
             tap('vault-review')
             tap('vault-confirm')
-            page.wait_for_function('mint.wallet()[0]===1')
+            page.locator('#vault-review').wait_for()
             saved=page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1'))")
             assert (saved['earnedRubies'],saved['coins'])==(1,49)
             page.reload()
@@ -146,7 +157,7 @@ def test():
             tap('vault-exchange')
             tap('vault-review')
             tap('vault-confirm')
-            page.wait_for_function('mint.wallet()[0]===0')
+            page.locator('#vault-jobs').wait_for()
             assert page.evaluate('mint.wallet()')==[0,59]
             tap('vault-jobs')
             assert page.locator('#of-weekly').get_attribute('aria-pressed')=='true'

@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Dungeon Overlord")]
 [assembly: AssemblyProduct("Dungeon Overlord")]
-[assembly: AssemblyVersion("1.35.2.0")]
-[assembly: AssemblyInformationalVersion("1.35.2-preview")]
+[assembly: AssemblyVersion("1.35.3.0")]
+[assembly: AssemblyInformationalVersion("1.35.3-preview")]
 
 internal sealed class DungeonWindow : Form
 {

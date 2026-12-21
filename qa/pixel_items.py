@@ -35,7 +35,7 @@ window.dungeonGlyphs=async()=>{
   text('DUNGEON OVERLORD',margin+20,43,20,gold);
   text('Ikony lochu',margin+18,90,54,warm,'left',440,'Grenze Gotisch');
   text('Sterowanie, klasy i budowa',C.width-margin-12,80,25,dim,'right',505);
-  const controls=[['gear','Menu'],['undo','Cofnij'],['heart','Głód'],['crystal','Kryształ'],
+  const controls=[['gear','Menu'],['undo','Cofnij'],['heart','Głód'],['crystal','Serce'],
     ['carried','Kradzież'],['lost','Utrata'],['deck','Talia'],['store','Sklep'],['rune','Rodziny'],['crown','Korony']];
   const dx=(C.width-2*margin)/controls.length;
   const controlImages=new Set();
@@ -89,15 +89,28 @@ window.dungeonGlyphs=async()=>{
 }
 window.dungeonGemStates=()=>{
   const read=()=>Array.from(document.querySelectorAll('#h-cry svg'),x=>x.dataset.sprite).join(',');
-  const old=fl.phase,p=fl.party,legacy=[run.crystals,run.maxCrystals,run.oneHeart];
+  const old=fl.phase,p=fl.party,flight=fl.gemFlight,legacy=[run.crystals,run.maxCrystals,run.oneHeart,run.starved];
+  const check=(ok,where)=>{if(!ok)throw Error('Heart sprite '+where)};
   try{
     updateHud();const out=[read()];
+    check(!ydHeartAway(),'at home');
     fl.phase='raid';fl.party={...p,carrierId:0};updateHud();out.push(read());
-    fl.party.carrierId=-1;run.crystals=0;updateHud();out.push(read());
+    check(ydHeartAway(),'empty altar after theft');
+    fl.party.carrierId=-1;
+    fl.gemFlight={to:-1,age:.05,duration:.5};
+    check(ydHeartAway()===!reduceMotion,'returning');
+    fl.gemFlight.age=.51;
+    check(!ydHeartAway(),'at home after return');
+    run.crystals=0;updateHud();out.push(read());
+    check(ydHeartAway(),'stolen');
+    const stolen=document.querySelector('#h-cry').title;
+    run.crystals=1;run.starved=true;updateHud();out.push(read());
+    check(!ydHeartAway()&&ydDefeated()&&document.querySelector('#h-cry').title!==stolen,'starved at home');
+    run.starved=false;
     run.oneHeart=false;run.maxCrystals=3;run.crystals=2;fl.party.carrierId=0;updateHud();out.push(read());
     return out;
   }finally{
-    [run.crystals,run.maxCrystals,run.oneHeart]=legacy;fl.phase=old;fl.party=p;updateHud();
+    [run.crystals,run.maxCrystals,run.oneHeart,run.starved]=legacy;fl.phase=old;fl.party=p;fl.gemFlight=flight;updateHud();
   }
 };
 """
@@ -121,7 +134,7 @@ def run(dest=None):
         p.locator('#of-study').click()
         p.locator('#yd-setup').click()
         p.locator('#yd-begin').click()
-        assert p.evaluate('dungeonGemStates()')==['crystal','carried','lost','crystal,carried,lost']
+        assert p.evaluate('dungeonGemStates()')==['crystal','carried','lost','lost','crystal,carried,lost']
         p.locator('#tab-deck').click()
         for sel in ('#btn-settings','#btn-undo','#h-heart','#tab-deck','#tray .shoptile','#tray .famtile'):
             assert p.locator(sel+' svg[shape-rendering=crispEdges]').count()==1,sel
