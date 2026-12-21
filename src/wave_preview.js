@@ -134,11 +134,11 @@
           `A mobile hero can spend ${stamina} stamina to block ${guard}% damage from a known trap. Two consecutive hits of the same type within ${repeatSeconds} s raise the block to ${repeat}%. Monster hits disable it for ${disruptionSeconds} s.`));
     }
     if(fl.breach) {
-      const fresh=run.layout.breach?.fresh;
+      const fresh=run.layout.breach?.fresh, price=breachPatchCost(wave);
       block(L('Otwarty wyłom','Open breach'),
         (fresh?L('Gildia wprowadzi drużynę przez wyłom. ','The guild will enter through the breach. '):
           L('Drużyna może wybrać wyłom lub drzwi. ','The party can take the breach or the door. '))+
-        L('Dotknij wyrwy, by ją załatać za '+BREACH_PATCH+' Esencji.','Tap the breach to seal it for '+BREACH_PATCH+' Essence.'));
+        L('W fazie budowy możesz załatać wyłom za '+price+' Esencji.','You can patch the breach for '+price+' Essence during construction.'));
     }
     if(OMENS[omen]) {
       notes.append(omenBox(omen));

@@ -9,7 +9,7 @@ MARKER='  // An example dungeon sits behind'
 FIXTURE="""window.finaleQA={
   records:()=>loadRecords(),
   treasury:()=>ydStore().coins,
-  info:()=>[run.total,run.ydCoins,run.waves.map(w=>[w.wave,w.score,w.stats.kills,w.stats.scared,w.stats.crystalSaved])],
+  info:()=>[run.total,run.ydCoins,run.waves.map(w=>[w.wave,w.score,w.groza,w.stats.scared,w.stats.crystalSaved])],
   state:()=>[modalKind,fl.phase,run.over,run.wave],
   show(outcome,empty=false){
     const n=empty?0:{quit:4,hunger:7,theft:8,demo:5,win:10,endless:12}[outcome];
@@ -31,7 +31,7 @@ FIXTURE="""window.finaleQA={
       return {wave:i+1,score,time:30+3*i,buildSec:18,partial:last&&quit,
         crystalLost:lost,defeatCause:last?cause:null,crystals:lost?0:1,
         hunger:{need,fed:!starved,fedAmt:Math.min(score,need),starved,shortfall:starved?3:0,tookPurse:0},
-        stats:{kills:1+Math.floor(i/2),scared:i%3===0?1:0,crystalSaved:i%3===2?1:0},
+        groza:21+5*i,stats:{tormentG:2*i+1,kills:1+Math.floor(i/2),scared:i%3===0?1:0,crystalSaved:i%3===2?1:0},
         items:{spikes:{pts:pts(.3),passivePts:pts(.05)},goblin:{pts:pts(.23),fearPts:pts(.04)},arrows:{pts:pts(.14)},
           tracker:{pts:i>3?pts(.1):0},alarmplate:{fearPts:i>2?pts(.05):0}},heroes:[]};
     });
@@ -126,7 +126,8 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
             cap=5 if outcome=='demo' else 10
             held=len(waves)-int(outcome in ['hunger','theft','quit','endless'])
             counts=[str(held) if held>cap else f'{held}/{cap}']
-            counts.extend(str(sum(row[i] for row in waves)) for i in [2,3,4])
+            counts.append(str(sum(row[2] for row in waves)))
+            counts.extend(str(sum(row[i] for row in waves)) for i in [3,4])
             assert p.locator('.rf-stats b').all_text_contents()==counts,(outcome,counts)
             assert p.locator('.rf-bars button:enabled').count()==min(len(waves),10)
             assert p.locator('.rf-bars .rf-fail').count()==int(outcome in ['hunger','theft','endless'])

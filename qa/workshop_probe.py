@@ -34,7 +34,7 @@ def fixture():
             setTrayOpen(false,true);
           }
         }"""),
-        ("return {strategy,mode,difficulty","return {purchases,checkIndex,strategy,mode,difficulty")
+        ("return {strategy,mode,seed:","return {purchases,checkIndex,strategy,mode,seed:")
     ]:
         assert js.count(old)==1,old
         js=js.replace(old,new)
@@ -57,7 +57,7 @@ def test():
             for base in (7110,7310,8110,8310):
                 for seed in range(base,base+3):
                     for strategy in ('fort','line'):
-                        row=page.evaluate('window.testStrategy',[strategy,'normal',seed,mode,10])
+                        row=page.evaluate('window.testStrategy',[strategy,seed,mode,10])
                         assert not errors,errors
                         rows.append(row)
             assert sum(r['purchases'] for r in rows)>0

@@ -97,7 +97,7 @@ def go():
             click('#h-eq')
             page.locator('.pay-sample').wait_for()
             example=page.locator('.pay-sample td:last-child').all_text_contents()
-            assert [float(v.replace(',','.')) for v in example]==[11,16.5,20.63], example
+            assert [float(v.replace(',','.')) for v in example]==[10,15,18.75], example
             assert page.locator('.pay-sample').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
             assert page.evaluate('guideTest.advance()')[:3] == ['loot','build',2]
             click('#coach .next')

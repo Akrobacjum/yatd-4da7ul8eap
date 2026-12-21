@@ -15,7 +15,7 @@ for family,weight,name in [('Alegreya Sans','400','alegreyasans-AlegreyaSans-Reg
 html='''<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#05070d"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'self' blob: data:; base-uri 'none'"><style>html,body{margin:0;padding:0}'''+fonts+'</style>'+read('p0_head.html')+'<style>'+read('office.css')+read('onboarding.css')+read('tech.css')+read('release.css').replace('KEYART_URL',data('plate.webp','image/webp'))+read('shop.css')+read('drag.css')+read('summary.css')+read('wave_preview.css')+read('vault.css')+read('album.css')+read('finale.css')+'</style></head><body>'
 body=read('p0b_body.html')
 js='''window.YATD_LANG_DEFAULT=window.YATD_LANG_DEFAULT||(/^pl/i.test(navigator.language)?'pl':'en');
-window.YD={mode:'auto',difficulty:'normal',demo:%s};
+window.YD={mode:'auto',demo:%s};
 '''%json.dumps(demo)
 js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','p7c_art.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])
 modules='\n'.join(read(x) for x in [

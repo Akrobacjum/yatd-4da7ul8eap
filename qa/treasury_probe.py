@@ -41,7 +41,7 @@ from strategy import ROOT, HOOK
 def sample_game():
     js=opening_bot()
     for before,after in [
-      ('difficulty,initialSeed,mode,limit]', 'difficulty,initialSeed,mode,limit,kit]'),
+      ('initialSeed,mode,limit]', 'initialSeed,mode,limit,kit]'),
       ("newRun(false);", """const profile=ydReadProfile();
        // Starter vs full offer pool. Each run uses a fixed permit set.
        profile.owned=[...YD_KIT];
@@ -67,7 +67,7 @@ def sample_game():
           'carrierHunts','carrierContacts','carrierStrikes','calledMonsters','carrierHits','carrierGoblinHits','ydCarrierUnique'].map(k=>[k,fl.stats[({carrierHits:'ydProbeHits',carrierGoblinHits:'ydProbeGoblinHits'})[k]||k]||0])),
         built:Object.fromEntries(['tracker','bellkeeper','alarmplate','returngate'].map(key=>[key,
           [...fl.items.values()].filter(i=>i.type===key).length]))"""),
-      ('return {strategy,mode,difficulty','return {strategy,kit,mode,difficulty')
+      ('return {strategy,mode,seed:','return {strategy,kit,mode,seed:')
     ]:
         if js.count(before)!=1: raise ValueError(before)
         js=js.replace(before,after)
@@ -78,7 +78,7 @@ def get_samples(page,seeds,first_seed,kits):
     for seed in range(first_seed,first_seed+seeds):
         for kit in kits:
             for strategy in (['sparse'] if kit=='sparse' else ['line'] if kit in ('chase','wet') else ['line','fort']):
-                sample=page.evaluate('window.testStrategy',[strategy,'normal',seed,'auto',10,kit])
+                sample=page.evaluate('window.testStrategy',[strategy,seed,'auto',10,kit])
                 rows.append(sample)
         print('seed',seed,flush=True)
     return rows
@@ -215,12 +215,12 @@ window.pricingProbe=([pool,repeats,pace])=>{
         const match=pool[n===1?i%pool.length:Math.floor(random()*pool.length)];
         const day=Math.floor((n-1)*pace);
         date=start+day*864e5;
-        run={yd:{demo:false,difficulty:'normal'},id:'p'+i+'/'+n,ydQuests:[]};
+        run={yd:{demo:false},id:'p'+i+'/'+n,ydQuests:[]};
         for(const entry of match.logs){
           run.oneHeart=!!match.oneHeart;run.starved=run.oneHeart&&!!entry.hungerLoss;
           run.crystals=entry.crystals;run.wave=entry.wave;run.won=match.win&&entry.wave===10;
           counters=entry.tasks;career=entry.career||{};
-          fl={crystalLost:entry.lost,stats:{kills:entry.kills,scared:entry.scared,crystalTaken:entry.thefts}};
+          fl={crystalLost:entry.lost,stats:{kills:entry.kills,tormented:entry.tormented,scared:entry.scared,crystalTaken:entry.thefts}};
           ydRecordWave();seconds+=entry.sec;
         }
         for(const [k,v] of Object.entries(targetsByPrice)){
@@ -383,7 +383,7 @@ def write_crowns_csv(outpath,rows):
                 def get(key):
                     return row[key+'_'+field]
                 cells={
-                  'Wersja próby':row['version'],'Scenariusz Normal Auto':names[row['combat']],
+                  'Wersja próby':row['version'],'Scenariusz Auto':names[row['combat']],
                   'Gry dziennie':row['runs_per_day'],'Cennik':title,'Gry w puli':row['combat_samples'],
                   'Profile':row['reset_profiles'],'Wypłata 1 (mediana)':row['first_crowns_median'],
                   'Zakupy z 1 wypłaty (maks. liczba tanich projektów, mediana)':get('afford_budgets_q50'),

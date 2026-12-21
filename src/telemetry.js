@@ -30,7 +30,7 @@
       'defense','last','night','endless','tonic','ration','chalk','jam','bomb','coin']);
     const eventFields = {album:words('deck runes gifts instant'),id:eventCodes,item:projectIds,card:cards,family:families,room:rooms,hero:characters,monster:beasts,
       action:new Set([...actions,...scenes]),board:boards,method:methods,result:results,quest:jobs,previous:jobs,next:jobs,
-      mode:words('auto classic'),difficulty:words('easy normal hard'),branch:words('A B'),source:words('d s'),destination:words('d s')};
+      mode:words('auto classic'),branch:words('A B'),source:words('d s'),destination:words('d s')};
     const safeCode = (set,value) => set.has(value) ? value : undefined;
     function codes(source,dict) {
       const out={};
@@ -203,7 +203,7 @@
       for(const key of projectIds)if(q.byType?.[key])byType[key]=values(q.byType[key],
         'placed fires hits kills dmg passiveDmg fear upgrades spent sold removed disarms destroyed crit ok miss');
       return {
-        run:{...codes(r.yd,{mode:eventFields.mode,difficulty:eventFields.difficulty}),
+        run:{...codes(r.yd,{mode:eventFields.mode}),
           benefits:workshop(r.benefits),defeatCause:safeCode(new Set(['hunger','theft']),r.defeatCause),
           ...values(r,'oneHeart starved ravenous pactDebt wave total crystals maxCrystals grozaTotal greedRep freePicks shopOwed resumed essence stage continueUsed tutorial tut fires buildSec raidSec lastIncome over greedKeep greedNext won deckSize freeDigs lastInterest satiety heartLv heartLvMax regrowCount ofiaraN credit bloodHunger ydWaveCoins ydCoins'),
           deck:known(r.deck,cards),stash:known(r.stash,cards),upgrades:known(r.upgrades,cards,256),

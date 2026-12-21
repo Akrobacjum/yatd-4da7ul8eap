@@ -8,14 +8,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 env=r"""
-window.testBot = ([loadout,difficulty,seed]) => {
+window.testBot = ([loadout,seed]) => {
   const close=()=>{ for(let i=0;i<20 && modalKind;i++) closeModal(); };
   close(); userStarted=true;
   const rand = Math.random;
   Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   ydProfiles.clear();
   localStorage.removeItem(ydOfficeKey(false)); if(loadout==='office')ydReadProfile().owned.push('archer','web');
-  Object.assign(window.YD,{mode:'auto',difficulty,demo:false});
+  Object.assign(window.YD,{mode:'auto',demo:false});
   newRun(false);
   const logs=[];
   for(let n=1;n<=10;n++){
@@ -46,11 +46,11 @@ window.testBot = ([loadout,difficulty,seed]) => {
     if (fl.time>=599) throw Error('stuck '+n);
     finishWave();
     logs.push([run.wave,actions,Math.round(fl.time),fl.stats.kills,fl.stats.scared,Math.round(fl.score),run.crystals]);
-    if(run.crystals<=0 || n===10) break;
+    if(run.starved || run.crystals<=0 || n===10) break;
     close();afterSummary();
   }
   Math.random=rand;
-  return {loadout,difficulty,last:run.wave,win:run.won,logs};
+  return {loadout,last:run.wave,win:run.won,logs};
 };
 """
 with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
@@ -62,7 +62,6 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
     p.on('pageerror',lambda e: print(e,file=sys.stderr))
     p.goto(path.as_uri())
     for seed in range(int(sys.argv[1]) if len(sys.argv)>1 else 1):
-        for d in ['normal','easy','hard']:
-            for o in ['starter','office']:
-                print(json.dumps(p.evaluate('window.testBot',[o,d,7009+seed])),flush=True)
+        for o in ['starter','office']:
+            print(json.dumps(p.evaluate('window.testBot',[o,7009+seed])),flush=True)
     b.close()

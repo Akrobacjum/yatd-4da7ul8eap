@@ -699,14 +699,14 @@
   function pushUndo(label) {
     if (!fl || fl.phase !== 'build' || !run) return;
     undoStack.push({ label, layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence,
-      freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, rumorTiles: new Map(run.rumor.tiles) });
+      freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, patched: fl.stats.patched, rumorTiles: new Map(run.rumor.tiles) });
     if (undoStack.length > 30) undoStack.shift();
     updateUndoBtn();
   }
   function undo() {
     const u = undoStack.pop(); if (!u || !fl || fl.phase !== 'build') { updateUndoBtn(); return; }
     run.layout = u.layout; run.items.clear(); u.items.forEach(([k, it]) => run.items.set(k, it));
-    fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; fl.stats.built = u.built; run.rumor.tiles = u.rumorTiles;
+    fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; fl.stats.built = u.built; fl.stats.patched = u.patched; run.rumor.tiles = u.rumorTiles;
     rebuildDungeon(true); fl.threatDirty = true; movingKey = null; movingObj = null; carryCache = null;
     updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); saveRunSoon();
   }
@@ -1270,10 +1270,12 @@
     const fav = best(b => b.fires, b => b.fires >= 2);
     if (fav) out.push({ k: 'fav', l: L('Ulubiona pułapka', 'Favourite trap'), v: ITEMS[fav].name, d: L(B[fav].fires + '× w akcji', 'fired ' + B[fav].fires + '×') });
     const pool = [];
-    const killer = best(b => b.kills, b => b.kills >= 1);
-    if (killer) pool.push({ k: 'kill', l: L('Zabójca fali', 'Top killer'), v: ITEMS[killer].name, d: B[killer].kills + (B[killer].kills === 1 ? L(' zabity', ' kill') : L(' zabitych', ' kills')) });
+    const longest = fl.heroes.filter(h => h.entry && h.tormentTime >= 1).sort((a,b) => b.tormentTime - a.tormentTime)[0];
+    if (longest) out.push({ k:'torment', l:L('Najdłużej w bólu lub strachu','Longest in pain or fear'),
+      v:longest.nm[0] + ' · ' + Math.floor(longest.tormentTime + 1e-8) + ' s',
+      d:L('Premia do Grozy','Dread bonus') + ' +' + Math.floor(100 * tormentBonus(longest) + 1e-8) + '%' });
     const quiet = best(b => b.passivePts + (b.memFires || 0), b => b.passivePts >= 1 || (b.memFires || 0) >= 3);
-    if (quiet) { const b = B[quiet]; pool.push({ k: 'quiet', l: b.kills ? L('Cichy zabójca', 'Silent killer') : L('Cichy pomocnik', 'Silent helper'), v: ITEMS[quiet].name, d: (b.memFires || 0) >= 3 ? L(b.memFires + ' ' + plural(b.memFires, 'cios', 'ciosy', 'ciosów') + ' bez stuknięcia', b.memFires + ' hits without a tap') : L(fmtE(b.passivePts) + ' Esencji bez skill checku', fmtE(b.passivePts) + ' Essence, no skill check') }); }
+    if (quiet) { const b = B[quiet]; pool.push({ k: 'quiet', l: L('Cichy pomocnik', 'Silent helper'), v: ITEMS[quiet].name, d: (b.memFires || 0) >= 3 ? L(b.memFires + ' ' + plural(b.memFires, 'cios', 'ciosy', 'ciosów') + ' bez stuknięcia', b.memFires + ' hits without a tap') : L(fmtE(b.passivePts) + ' Esencji bez skill checku', fmtE(b.passivePts) + ' Essence, no skill check') }); }
     const hs = fl.heroes.filter(h => h.entry);
     const taken = h => Object.values(h.dmgBy || {}).reduce((a, v) => a + v, 0);
     const mvp = hs.filter(h => !h.dead).sort((a, b) => taken(b) - taken(a))[0];
@@ -1387,14 +1389,14 @@
     } else {
       art = ART.cardImg(s.scared ? 'panic' : s.kills ? 'harvest' : 'maze');
       caption = s.scared ? L('Nogi za pas','On the run') : s.kills ? L('Żniwa lochu','Dungeon harvest') : L('Serce bezpieczne','Safe and sound');
-      line = s.scared ? L('Strach też przynosi Esencję.', 'Fear pays in Essence too.')
-        : s.kills ? L('Gildia ma wakaty.', 'The guild is hiring.') : L('Gildia chyba wysłała turystów.', 'The guild must have sent tourists.');
+      line = s.scared ? L('Im dłużej się boją, tym lepiej.', 'The longer they tremble, the better.')
+        : s.kills ? L('Żywy bohater może dać więcej Grozy.', 'A living hero can earn more Dread.') : L('Gildia chyba wysłała turystów.', 'The guild must have sent tourists.');
     }
     if (fl.victory && s.keepBonus) caption = L('Bez kradzieży', 'No theft') + ' · +' + s.keepBonus + ' ♛';
     tale.append(el('b',null,caption),el('span',null,line)); event.append(art,tale);
     const counts = el('div','ws-counts');
     const count = (n,label,cls) => {const e=el('div',cls); e.append(el('b',null,n),el('span',null,label)); counts.append(e)};
-    count(s.kills,L('Zabici','Killed'),'kills');
+    count('+' + fmtG(s.tormentG || 0),L('Premia Grozy','Bonus Dread'),'torment');
     count(s.scared,L('Spłoszeni','Scared off'),'scared');
     count(s.loot,L('Zabrany łup','Loot taken'),'loot');
     const forecast = el('button','ws-forecast');
@@ -1505,7 +1507,8 @@
     const s = fl.stats, H = fl.hunger, ate = !!(H?.ate || H?.starved);
     const {heart, tithe, mine} = waveAmounts();
     { const fp = el('p', 'note fearline'); fp.id = 'wave-fear-line';   // 1.24 (B, P1-4): scaring is a way too, so it is said even at 0
-      fp.innerHTML = L('Zabici: ', 'Killed: ') + '<b>' + s.kills + '</b> (' + fmtE((s.killPts || 0) + (s.dmgPts || 0)) + L(' pkt z ran)', ' from wounds)') + ' · <span class="sc">' + L('Wystraszeni: ', 'Scared off: ') + '<b>' + s.scared + '</b> (' + fmtE((s.scarePts || 0) + (s.fearPts || 0)) + L(' pkt ze strachu)', ' from fear)') + '</span>';
+      fp.innerHTML = L('Przetrzymani przez co najmniej ', 'Held for at least ') + TORMENT_GOAL_SECONDS + ' s · <b>' + (s.tormented || 0) + '</b><br>' +
+        '<span class="sc">' + L('Spłoszeni', 'Scared off') + ' <b>' + s.scared + '</b></span> · ' + L('Zabici', 'Killed') + ' <b>' + s.kills + '</b>';
       body.appendChild(fp); }
     crystalWhy(body, H, H?.fedAmt ?? fl.fed ?? 0);   // 1.24 (D, P0-2)
     heartLines(body, H);   // 1.26: what the heart took, the Danina, a new level, the monsters that will stand up
@@ -1563,6 +1566,8 @@
       src.slice().sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(r => { const d = el('span'), dot = el('i'); dot.style.background = r[2]; d.appendChild(dot); d.appendChild(document.createTextNode(r[0] + ' ' + fmtE(r[1]))); lg.appendChild(d); });
       if (!src.length) lg.appendChild(el('span', null, L('Ta fala nic nie dała.', 'This wave earned nothing.')));
       ps.appendChild(lg);
+      frow(list,L('Premia Grozy za czas w bólu lub strachu · +','Bonus Dread for time spent wounded or afraid · +') + fmtG(s.tormentG || 0) +
+        L(' (wliczona w rany i strach).',' (included in wounds and fear).'));
       waveLedger(list, m);
       if(s.bodies)frow(list,L('Odkrycia ciał · ','Bodies discovered · ')+s.bodies+
         (s.bodiesAfterNews?L('  (w tym po usłyszeniu wieści · ','  (after hearing the news · ')+s.bodiesAfterNews+')':''));
@@ -1578,7 +1583,11 @@
       if (s.treasureTale) frow(list, L('Opowieści o skarbach: następna fala zaczyna z Chciwością +', 'Treasure tales: the next wave starts with Greed +') + fmt2(s.treasureTale) + '.', 'ess');
       if (s.greedKept) frow(list, L('Zabrany łup: chciwość +' + fmt2(s.greedKept) + ' do końca runu (razem +' + fmt2(run.greedKeep) + ').', 'Loot taken: greed +' + fmt2(s.greedKept) + ' for the rest of the run (total +' + fmt2(run.greedKeep) + ').'), 'ess');
       frow(list, L('Gildia słyszy o chciwości ×' + fmt2(run.greedRep || 1) + ': przywódca +' + f1(huntersLv()) + ' poziomu' + (huntersN(run.greedRep || 1) ? ', przyjdą łowcy skarbów (' + huntersN(run.greedRep || 1) + ')' : '') + '.', 'The guild hears of greed ×' + fmt2(run.greedRep || 1) + ': leader +' + f1(huntersLv()) + ' levels' + (huntersN(run.greedRep || 1) ? ', treasure hunters coming (' + huntersN(run.greedRep || 1) + ')' : '') + '.'));
-      if (s.breach || s.breachOpen) frow(list, s.breach ? L('Ta fala weszła przez wyłom. W budowie stuknij go, żeby załatać.', 'This wave came in through a breach. Tap it while building to patch it.') : L('Wyłom wciąż jest otwarty. W budowie stuknij go, żeby załatać.', 'The breach is still open. Tap it while building to patch it.'), 'wave');
+      if (s.breach || s.breachOpen) {
+        const price = breachPatchCost(run.wave + 1);
+        frow(list, (s.breach ? L('Ta fala weszła przez wyłom. ', 'This wave came in through the breach. ') : L('Wyłom wciąż jest otwarty. ', 'The breach is still open. ')) +
+          L('Przed następną falą naprawa kosztuje ' + price + ' Esencji.', 'Patching it before the next wave costs ' + price + ' Essence.'), 'wave');
+      }
       if (s.preps) frow(list, L('Drużyna szykowała się ' + s.preps + '× przed groźnym pokojem. Przeciw temu: Runa, Ołtarz, Wabik.', 'The party got ready ' + s.preps + '× before a dangerous room. Counters: Rune, Altar, Decoy.'));
       if (s.runeBlocks || s.altarBlocks || s.alarms) frow(list, L('Budowle zadziałały: ', 'Buildings worked: ') + [s.runeBlocks ? L('runa ', 'rune ') + s.runeBlocks + '×' : '', s.altarBlocks ? L('ołtarz ', 'altar ') + s.altarBlocks + '×' : '', s.alarms ? L('wabik ', 'decoy ') + s.alarms + '×' : ''].filter(Boolean).join(', ') + '.');
       if (s.detours || s.gotLost) frow(list, L('Błądzenie: złe skręty ' + s.detours + ', zgubieni ' + s.gotLost + '.', 'Wandering: wrong turns ' + s.detours + ', got lost ' + s.gotLost + '.'));
@@ -2253,6 +2262,7 @@
     example.append(demo,el('small','',L('Przed nakarmieniem serca. Wliczono przelicznik ×','Before feeding the heart. Includes ×')+fmt2(S.essK)+L(' i stałe premie.',' conversion and permanent bonuses.')));
     card.append(example);
     card.appendChild(el('h2', 'h2small', L('Co daje Grozę?', 'What earns Dread?')));
+    card.appendChild(el('p','note',tormentRule()));
     card.appendChild(el('p','note',L('Zdarzenia w głębi lochu dają więcej Grozy. Mnożnik w rogu komnaty rośnie od ×1 przy wejściu do ×','Earn more Dread deep in the dungeon. The multiplier in the corner rises from ×1 near the entrance to ×')+fmtE(S.depthMax)+L(' przy sercu.',' near the heart.')));
     const gt = el('table', 'stats');
     [[L('Rany (pułapki, łup)', 'Wounds (traps, loot)'), L('całe HP bohatera = ', "a hero's full HP = ") + fmtE(GZ.dmg)], [L('Rany od potworów walczących same', 'Wounds from monsters fighting alone'), L('całe HP = ', 'full HP = ') + fmt2(GZ.dmg * MON_FACTOR)], [L('Strach', 'Fear'), L('pełny pasek = ', 'full bar = ') + fmtE(GZ.fear)], [L('Ucieczka ze strachu', 'Fleeing in fear'), fmtE(GZ.scare) + L(' (boss 2 razy tyle)', ' (boss ×2)')],
@@ -2271,7 +2281,7 @@
       const pt = el('table', 'stats');
       [[L('Rany', 'Wounds'), s.dmgPts], [L('Strach', 'Fear'), s.fearPts], [L('Ucieczki ze strachu (', 'Fled in fear (') + s.scared + ')', s.scarePts], [L('Zabici (', 'Kills (') + s.kills + ')', s.killPts], [L('Łup', 'Loot'), s.lootPts], [L('Kryształ odzyskany', 'Crystal recovered'), s.crystalPts], [L('Zgubieni i samotni', 'Lost and alone'), (s.lostPts || 0) + (s.lonePts || 0)], [L('Zwiad (celowo osobno)', 'Scouting (split on purpose)'), s.splitPts || 0], [L('Leczenie kapłana', 'Priest healing'), s.healPts], [L('Combo wstecz', 'Combo (retroactive)'), s.comboPts || 0]]
         .filter(r => r[1] > 0).forEach(r => { const tr = el('tr'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, fmtE(r[1]) + L(' Esencji', ' Essence'))); pt.appendChild(tr); });
-      [[L('Groza razem', 'Total Dread'), fmtE(fl.base)], [L('Średnio na punkt Grozy', 'Average per Dread point'), '×' + fmt2(fl.base > 0 ? fl.score / fl.base : 1)], [L('= Esencja z fali', '= Essence this wave'), fmtE(fl.score)]].forEach(r => { const tr = el('tr', 'sum'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, r[1])); pt.appendChild(tr); });
+      [[L('Groza razem', 'Total Dread'), fmtE(fl.base)], [L('W tym premia za czas', 'Including time bonus'), '+' + fmtG(s.tormentG || 0)], [L('Średnio na punkt Grozy', 'Average per Dread point'), '×' + fmt2(fl.base > 0 ? fl.score / fl.base : 1)], [L('= Esencja z fali', '= Essence this wave'), fmtE(fl.score)]].forEach(r => { const tr = el('tr', 'sum'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, r[1])); pt.appendChild(tr); });
       card.appendChild(pt);
     }
     card.appendChild(btn('primary', L('Zamknij', 'Close'), null, () => { closeModal(); if (m.unpause) setPaused(false); }));
@@ -2300,6 +2310,8 @@
         [live.fleeing ? L('UCIEKA', 'FLEEING') : '', live.crystal ? L('NIESIE KRYSZTAŁ', 'CARRYING A CRYSTAL') : '', caged(live) ? L('w klatce', 'caged') : '', live.lost ? L(fem ? 'zgubiona' : 'zgubiony', 'lost') : live.goHome ? L(live.female ? 'wraca sama do domu' : 'wraca sam do domu', 'going home alone') : inG2(live) ? (fl.party.g2.leaderId === live.id ? L('prowadzi drugą grupę', 'leads the second group') : L('w drugiej grupie', 'in the second group')) : live.split ? L('na zwiadzie', 'scouting') : live.look && !live.look.done ? L('rozgląda się', 'looking around') : live.alone ? L(fem ? 'sama' : 'sam', 'alone') : '', fl.time < live.burnUntil ? (live.burnBy === 'spikes' ? L('krwawi', 'bleeding') : L('płonie', 'burning')) : '', live.cursed ? L(fem ? 'przeklęta' : 'przeklęty', 'cursed') : '', fl.time < live.shakenUntil ? L(fem ? 'wstrząśnięta śmiercią' : 'wstrząśnięty śmiercią', 'shaken by a death') : '', STATE_TEXT[live.state] || ''].filter(Boolean).join(', ');
       add(L('Teraz: ', 'Now: ') + st + '.');
       if (!live.dead && !live.fled) {
+        add(L('Ból i strach · ', 'Pain and fear · ') + Math.floor((live.tormentTime || 0) + 1e-8) +
+          ' s · +' + Math.floor(100 * tormentBonus(live) + 1e-6) + L('% Grozy za kolejne rany i strach.', '% Dread from further wounds and scares.'));
         const remaining = t => dec((Math.ceil((t - fl.time) * 10) / 10).toFixed(1)) + ' s';
         const expiry = {slow:live.slowUntil, root:Math.max(live.rootUntil || -1, live.stunUntil || -1),
           burn:live.burnUntil, bleed:live.bleedUntil, oiled:live.oilUntil, wet:live.wetUntil, marked:live.markUntil,
@@ -2372,15 +2384,23 @@
     if (!B || !fl.breach || fl.phase !== 'build') { card.appendChild(el('p', null, L('Wyłomu już nie ma.', 'The breach is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
     // 1.01: the camera goes to the breach and leaves it in view under this sheet (about two thirds down the map), with a pulse
     centerOn(fl.breach.x + 0.5, fl.breach.y + 0.5); cam.oy -= ch * 0.18; clampCam(); fl.breachPing = realNow;
-    card.appendChild(el('div', 'sub', L('Wyłom', 'Breach') + (B.born ? L(' · od fali ', ' · since wave ') + B.born : '') + L(' · na mapie poniżej', ' · on the map below')));
-    card.appendChild(el('h2', null, m && m.fresh ? L('Nowy wyłom!', 'New breach!') : L('Wyłom w ścianie', 'A breach in the wall')));
-    card.appendChild(el('p', 'lead', B.fresh ? L('Gildia przebiła tunel do tego pokoju (czerwone kółko). Ta fala wejdzie właśnie tędy.', 'The guild dug a tunnel into this room (red circle). This wave comes in right here.') : L('Tunel gildii wciąż jest otwarty. Każda fala wybiera wyłom albo drzwi, zwykle tę drogę, na której według plotek jest mniej pułapek.', 'The guild tunnel is still open. Each wave picks the breach or the door, usually the way rumoured to have fewer traps.')));
-    card.appendChild(el('p', 'note', L('Przez wyłom bohaterowie omijają część lochu. Załatany znika na dobre (Bastion chroni pokój przed nowym).', 'Through the breach heroes skip part of your dungeon. Once patched, it is gone for good (Bastion protects a room from new ones).')));
+    const title = B.fresh ? L('Nowy wyłom!', 'New breach!')
+      : B.born ? L('Wyłom od fali ', 'Breach since wave ') + B.born : L('Wyłom w ścianie', 'A breach in the wall');
+    card.appendChild(el('h2', null, title));
+    card.appendChild(el('p', 'lead', B.fresh
+      ? L('Gildia przebiła tunel do tego pokoju. Jeśli zostawisz wyłom, cała drużyna wejdzie tędy.', 'The guild dug into this room. Leave the breach open and the whole party will enter here.')
+      : L('Drużyna wybiera wyłom albo drzwi. Zwykle idzie tam, gdzie według plotek jest mniej pułapek.', 'The party picks the breach or the door, usually the way rumoured to have fewer traps.')));
+    const price = breachPatchCost(), next = breachPatchCost(run.wave + 1);
+    const reason = m?.blocked === 'demolish'
+      ? L('Zanim zasypiesz ten pokój, załataj wyłom. ', 'Patch the breach before filling in this room. ')
+      : m?.blocked ? L('Zanim zaczniesz tu kopać, załataj wyłom. ', 'Patch the breach before digging here. ')
+        : L('Bastion chroni pokój przed nowym wyłomem. ', 'A Bastion protects a room from new breaches. ');
+    card.appendChild(el('p', 'note', reason + L('W następnej fali naprawa będzie kosztować ' + next + ' Esencji.', 'Next wave, repairs will cost ' + next + ' Essence.')));
     const row = el('div', 'row');
-    const pb = btn('primary', L('Załataj', 'Patch it'), BREACH_PATCH + L(' Esencji', ' Essence'), () => { if (patchBreach()) { closeModal(); setHint(L('Wyłom załatany. Gildia może przebić nowy w kolejnych falach (Bastion chroni pokój).', 'Breach patched. The guild may dig a new one later (Bastion protects a room).')); } });
+    const pb = btn('primary', L('Załataj', 'Patch it'), price + L(' Esencji', ' Essence'), () => { if (patchBreach()) { closeModal(); setHint(L('Wyłom załatany. Gildia może przebić nowy w kolejnych falach (Bastion chroni pokój).', 'Breach patched. The guild may dig a new one later (Bastion protects a room).')); } });
     pb.id = 'sheet-patch';
-    if (fl.essence < BREACH_PATCH) { pb.disabled = true; pb.querySelector('span').textContent = BREACH_PATCH + L(' Esencji (masz ' + Math.floor(fl.essence) + ')', ' Essence (you have ' + Math.floor(fl.essence) + ')'); }
-    row.appendChild(pb); row.appendChild(btn('', L('Zostaw', 'Leave it'), L('niech wybierają', 'let them choose'), closeModal));
+    if (fl.essence < price) { pb.disabled = true; pb.querySelector('span').textContent = price + L(' Esencji (masz ' + Math.floor(fl.essence) + ')', ' Essence (you have ' + Math.floor(fl.essence) + ')'); }
+    row.appendChild(pb); row.appendChild(btn('', L('Zostaw', 'Leave it'), B.fresh ? L('wejdą tędy', 'they enter here') : L('niech wybierają', 'let them choose'), closeModal));
     card.appendChild(row);
   }
   const fate = h => h.dead ? L(h.female ? 'zginęła' : 'zginął', 'died') : h.carriedOut ? L(h.female ? 'wyniosła kryształ' : 'wyniósł kryształ', 'took a crystal') : h.fled ? (h.fleeing ? L(h.female ? 'uciekła ze strachu' : 'uciekł ze strachu', 'fled in fear') : L(h.female ? 'wyszła' : 'wyszedł', 'left')) : '?';
@@ -2510,7 +2530,8 @@
     const sv = loadSave(); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();
     run = sv.run;
-    if (run.yd) Object.assign(window.YD,run.yd);
+    const legacyParty = !run.yd || run.yd.difficulty != null;
+    ydRestoreControls();
     if (ydRestoreRaid(sv)) { ydRecordCollection(); return true; }
     if (!run.stage) run.stage = ONB_FULL;   // 1.12: a run saved before is the full game
     Object.assign(run, { afterModals: null, over: false, best: loadBest(), resumed: (run.resumed || 0) + 1, logState: '' });
@@ -2542,6 +2563,12 @@
     ydRecordCollection();
     if (run.shop && run.shop.ids) run.shop.ids = run.shop.ids.map(id => id && UPG[id] ? id : null);   // 1.18: a card gone from the game (u-portrait) is no offer
     mods = buildMods();   // 1.24: with the fused ★ cards
+    // Update only the waiting party’s health. Never reroll it or alter a live raid.
+    if (legacyParty && sv.gv >= 38) for (const h of run.next || []) {
+      const hp = partyHeroHp(h.type, levelStats(h.lvl).hp, run.nextFor, h.boss);
+      const inquisitor = run.nextFor === 8 && h.nemesis && !h.returning;
+      h.hp = h.max = inquisitor ? ydInquisitorHp(hp) : hp;
+    }
     floats = []; particles = []; paused = false; ff = false; selected = null;
     if (sv.stage === 'summary') {   // the wave was over: show what was left to pick, then build
       setupFl('summary');
@@ -2560,7 +2587,7 @@
   // Version 31. runs/<runId> holds the summary (status active / win / end / quit), updated after every wave and at the end.
   // waves/<runId>_<nn> holds one wave: its summary, the heroes, the dungeon as it stood when the wave started, and a timeline
   // (events plus a sample of every hero once a second). Closing the tab loses at most the wave in progress.
-  const LOG_VERSION = 65;   // 1.30: controls, difficulty, currencies, unlocks, stamina, mana and consumables.
+  const LOG_VERSION = 65;   // 1.30: controls, currencies, unlocks, stamina, mana and consumables.
   //   // 1.28.0: waves.summary.perf gets simMed/P90, drawMed/P90, stepsMed/Max, tileMed/Min, wallsMed, soMed/Max, dev {cores, mem, model} and the graphics level fields; 63: 1.27.5 (brief "Serce hamuje" E): waves.summary heartPicks (every Heart's Gift pick of the build: lv, took, offer, phase), heartUpBlocked, satietyOver, deckUsed, giftCards, reserveAtGo, reserveWarn; stats heartUpBlocked, heartRerolls, upgradeAll, repeatPlace, homeRun, hushFound
   //   // 1.26: waves.summary satiety, satietyGain, heartLv, heartPick, regrow, feastPts, tithePts, ofiara, revived, stealMax, omen; stats essTithe, essDrained, reactN, antidotes, flasks, tracked, calls, freed, lootRetreat, crownPays...
   // 61:   // 1.25.1: waves.summary.previewVis {buildSec, sec, openSec, coveredSec, firstAt} (how long the next wave's preview was on screen in the build), stats.unspentPick / unspentPicks (the buy hint in the unspent-Esencja question). 1.25 (60): runs.screen (w, h, ui, wide, mouse, touch: which layout and pointer the run was played with). Before: 1.24 Part B (the same 59): runs: tut.stepTimes (seconds on each step, by TUT order) and tut.stepIds; stage now follows the wave in the first run (runs.stage = the stage reached); waves: fearUi.bar (taps on a fear bar), stats.tutSpike (the guide's spikes sprung once). 1.24 Part D (59):runs: status one of win/end/quit/active (won => win), playerId, crystals0 + crystalEvents [{t, delta, cause, wave, why}] (cause stolen/hunger/saved/card/other), activeSec, sessions [{start, end}], endBonus (total = sum of waveMini.sc + endBonus); waves summary: crystalEvents, essenceAtStart, essenceAtWaveStart, itemsCount, roomsCount, previewOpened, fearUi {card, bar}, stats.checkByShape {shape: {ok, crit, miss, skip, auto}}, stats.calmAuto, unspentAsk, unspentGo; settings calmWaves, calmGap, okPulse, okSwing. 58, 1.24 Part A adds runs/waves fused (the fused ★ card ids), stats: exhausted, forcedOut, tdSeen; timeline xh (worn out: how many inside) fo (forced out: id, x, y, state). 1.23 adds heroes[].nem and stats: nemeses, nemesisNew, nemesisDropped, nemRooms, nemTraps, nemesisReply, nemesisWarn, nemesisBoast, nemesisRage, nemesisDown, nemesisOut, nemesisCrystal, grudgeHits, grudgeDone, bounties, essBounty, bountyTalk, fallenMemory; timeline nn nm ng nd nx nr nb no nw2 bn fm. 1.22 adds stats: escortForms, escortGuards, guardSoaks, guardSoakDmg, handOvers, lastStands, lastStandT, sacrifices, sacrificeFired, youFirst, taps, tapFound, notThisWay, notThisWayMoved, frontLines, woundedBack, nearExit; timeline ef gs ho lx le sf sd yf tp tf nw fm wb ne. 1.21 adds heroes[].bond (type[:role]:id) and stats: bonds, bondsBy, bondLines, griefs, revengeVows, revengeFights, grownUp, noLeave, noLeaveSaved, mentorWatch, mentorProud, rivalMock, quarrels, quarrelStops, quarrelWins, quarrelSulks, bets, betsWon, betsLost, betsOff; timeline bo bk gf vw gu rm mw mp qq nl ns ob bt be. 1.20 adds heroes[].endSrc/took/load and stats: lootFallen, predecessorSeen, bodyLoot, bodyLootBy, gearGiven, gearTrades, amuletGiven, tooHeavy, loadSlowT, lootAssign, lootRival, lootOffer, lootOfferTaken, lanternSaves, lanternOut, lanterns, lanternGrope, crowbarGate, crowbarCage, gearKnocked, gearBack, mimicAte, mimicSpill, bombCook, bombFriendly, bombHeld, returnGear, cursePassed, greedBody, lootDeadObject; timeline gv bl pr qa qo qr la lm kn mx bx bf2 rq st (st: gear knocked off in a Zbrojownia, it was sp). 58: Prototype 1.13 (1.13.1 the same fields: solo lines when alone; 1.13.2 adds stats.swapWay: idle heroes who swapped places to let one pass; 1.13.3 the same fields: a shorter scene before a deadly room; 1.14 adds found (runs file): what the run started with from earlier discoveries; 1.15 adds layout cell [9]: the room's komnata (KIND_INFO id or null); 1.13.4 adds stats.disarmQuit: a thief who gave up a trap after it went off in his face twice, and stats.restBy: a retreating hero who sat down next to a friend resting in his way): conversations (stats.convos = exchanges started, stats.convoNo = why one did not start: breath, talk, queue, luck, hush, alone, fit), talks only for the ones standing together (h.talkUntil), alone a hero talks to himself (SOLO) or keeps quiet, nobody stands still in a trap (stats.toSafety); the check at the top of the map; talks, rests, the stop before a room, a hero down a trapdoor and everyone caged are quiet
@@ -2584,7 +2611,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.1', mode:run.yd?.mode, difficulty:run.yd?.difficulty, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.2', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -3382,7 +3409,7 @@
   const FIRST_RAID_STEP = guideStep('novice'), READY_STEP = guideStep('go');
   // Keep the catalogue of first encounters available between waves.
   const TUT_POP = {
-    pay: L('Rany i strach dają Grozę. Gdy bohaterowie zauważą łup, rośnie Chciwość. Ona i Combo mnożą Grozę całej serii. Czerwone kule to Esencja. Nadwyżkę możesz wydać już w trakcie fali.', 'Wounds and scares earn Dread. Spotted loot raises Greed. Greed and Combo multiply the whole streak. Red orbs are Essence. Spend your surplus even during the wave.'),
+    pay: L('Przetrzymaj rannych i przestraszonych. Kolejne rany i strach dadzą więcej Grozy. Chciwość i Combo mnożą ją przy wypłacie. Czerwone kule to Esencja.', 'Keep wounded or frightened heroes inside. Further wounds and scares earn more Dread. Greed and Combo multiply it at payout. Red orbs are Essence.'),
     pursuit: L('Pierwsze wyrwanie kryształu w fali wywołuje alarm na 6 s i skraca o połowę pozostały czas odnowienia pułapek podłogowych. Powstrzymaj nosiciela, zanim dotrze do wyjścia.', 'The first theft each wave sounds a 6-second alarm and halves the remaining cooldown of floor traps. Stop the carrier before they reach the exit.'),
     theft: L('Kryształ skradziony! Zabij albo wystrasz tego, kto go niesie, zanim dotrze do wyjścia. Wtedy kryształ wróci.', "A crystal is stolen! Kill or scare whoever carries it before they reach the exit, and it comes back."),
     flee: L('Bohater ucieka ze strachu (pełny fioletowy pasek). Dostaniesz za to Esencję, ale opowie innym o Twoich pułapkach.', "A hero flees in fear (full purple bar). You get Essence for it, but they will tell others about your traps."),
@@ -3607,7 +3634,7 @@
     makeBonds, bondOf, bondLabel, bondMate, bondTalk, griefOf, bondHurt, mentorWatch, mentorProud, quarrel, quarrelWon, noLeave, rescueThink, betThink, betStart, betEnd, bondThink, decideCage, missLost, lootBanned, mateBody, vowK, convoStart, riftThink, CONVO, raging, cageHero,   // 1.21
     shareThink, loadOf, carryOf, burden, claimScore, lootReassign, onLootDead, onLootRival, lanternNear, litLantern, dropAt, bodyLoot, CLASS_FIT, CARRY, fitOf, canTake, lootOffer, mimicSpill, douseLantern, bombCook, fogRoll, hasCrowbar, srcText, smashDone, bombJob, heroAbilities, scanTraps, LOOT_GREED, itemLabel, canSee, setGreed, freeCaged, SOLO,   // 1.20
     patchBreach, chooseEntrance, useCharm, useAmulet, useBoots, giveItem, dropItem, pickup, itemValue, getLost, startSplit, onScout, splitting, lookRoll, lookSpots, hearFar, councilVote, nameGen, g2Start, g2End, g2Think, g2Leader, inG2, groupLeaderOf, mutinyThink, sulkThink, councilDone, lineOk, lineTags, fitLine, TRAPS, MONSTERS, isLoot, SAY, knowsTag, sawSweep, sawItem, sawAdd, itemTags, sayNow, LINE_NEEDS, setSayHook: f => { sayHook = f; }, say, nameFill, GZ, maybeDetour, lostChance, checkPos, CHECK_SHAPE, isRt, rtOf, t3, kindPow, inKind, slotRoom, servedRooms, kindProps, PROP, PROP_PLAN, KIND_WALL3D, snapshotLayout, KINDS, KIND_INFO, KIND_OF, RT_INFO, nbrRooms, roomCount, sizeMult,
-    rollItem, curse, comboNow, get orbs() { return orbs; }, boxOrbs, tileScreen, bfs, say: (h, t, p, d, how) => say(h, t, p, d, how), sayTick, floorBusy, readT, talkAs: (d, l) => talkAs(d, l), greedCurve, greedRaw, addGreed, waveSize, partySize, safestRoom: h => safestRoom(h), planHero: h => planHero(h), lootSeen: it => lootSeen(it), kill: (h, k, a) => kill(h, k, a), damage, loadRecords, BREACH_PATCH, HITEMS, LOOT_KIND, noticeLoot, lootDecision, leader, alive, heroExit, driftTarget, SCARE, CURSED, DRIFT, TABS, objTargetOk, roomOf, dropCarry, holdRemove, buildTap, onbStage, setOnb, onbDone, startGuided, endRun: (r, x) => endRun(r, x), revealPhobia, revealPhys, ONB_STAGES, ONB_CARD, ONB_ITEM, comboHp, onbOk, coachDone,
+    rollItem, curse, comboNow, get orbs() { return orbs; }, boxOrbs, tileScreen, bfs, say: (h, t, p, d, how) => say(h, t, p, d, how), sayTick, floorBusy, readT, talkAs: (d, l) => talkAs(d, l), greedCurve, greedRaw, addGreed, waveSize, partySize, safestRoom: h => safestRoom(h), planHero: h => planHero(h), lootSeen: it => lootSeen(it), kill: (h, k, a) => kill(h, k, a), damage, loadRecords, breachPatchCost, get BREACH_PATCH() { return breachPatchCost(); }, HITEMS, LOOT_KIND, noticeLoot, lootDecision, leader, alive, heroExit, driftTarget, SCARE, CURSED, DRIFT, TABS, objTargetOk, roomOf, dropCarry, holdRemove, buildTap, onbStage, setOnb, onbDone, startGuided, endRun: (r, x) => endRun(r, x), revealPhobia, revealPhys, ONB_STAGES, ONB_CARD, ONB_ITEM, comboHp, onbOk, coachDone,
     get movingObj() { return movingObj; },
     get FP() { return FP; }, frameIv, frameSig, IV_FAST, IV_CALM, IV_STILL,   // 1.24 C
     GFX, GQ, setGfxMode, gfxSet, perfTest, perfHud, detT,   // 1.28.0

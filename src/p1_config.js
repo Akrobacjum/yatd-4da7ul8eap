@@ -29,8 +29,8 @@
   const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
   const DEFAULTS = {
-    waveTime: 120, scale: 1, heroHp: 100, heroSpeed: 100, dmg: 0.7, monDmg: 1, essence: 25, deckSize: 7, waveIncome: 6, regenBase: 0, fearRate: 1,
-    essenceCap: 40, crystals: 1, comboWin: 3, comboQuiet: 0.25, essK: 1.1, checkDiff: 1, ffSpeed: 3, thrBase: 1500, depthMax: 2.4, volume: 0.6, hungerK: 1, tithe: 0.3, greedW: 1.0, autoFF: 1.5, earlyHp: 1,
+    waveTime: 120, scale: 1, heroHp: 100, heroSpeed: 100, dmg: 0.7, monDmg: 1, essence: 25, deckSize: 7, waveIncome: 5, regenBase: 0, fearRate: 1,
+    essenceCap: 40, crystals: 1, comboWin: 3, comboQuiet: 0.25, essK: 1, checkDiff: 1, ffSpeed: 3, thrBase: 1500, depthMax: 2.4, volume: 0.6, hungerK: 1, tithe: 0.4, greedW: 1.0, autoFF: 1.5, earlyHp: 1,
     music: 0.5,   // 1.07: the music's volume (0 = off)
     haptics: 1, trayAuto: 1, series: 1, split: 1,   // game settings (0/1): vibration, tray folds during a wave, one check for a volley, split screen (1.03)
     topPad: 0,   // 1.02: extra gap at the top of the screen (px), for phones whose camera or corners still cut the top
@@ -67,7 +67,7 @@
     { k: 'haptics', label: 'Wibracje (Android)', en: { label: 'Vibration (Android)' }, toggle: true },
     { k: 'series', label: 'Jeden skill check na kilka pułapek naraz', en: { label: 'One skill check for several traps at once' }, toggle: true },
     { k: 'split', label: 'Dziel ekran, gdy drużyna się rozdzieli', en: { label: 'Split the screen when the party splits up' }, toggle: true },
-    { k: 'checkDiff', label: 'Trudność skill checków', en: { label: 'Skill check difficulty' }, min: 0.6, max: 1.8, step: 0.1, fmt: x1 },
+    { k: 'checkDiff', label: 'Wymagana precyzja w próbach zręczności', en: { label: 'Required skill check precision' }, min: 0.6, max: 1.8, step: 0.1, fmt: x1 },
     { k: 'autoFF', label: 'Przyspieszaj, gdy nic się nie dzieje (1 = wyłączone)', en: { label: 'Speed up when nothing happens (1 = off)' }, min: 1, max: 4, step: 0.5, fmt: x1 },
     { k: 'ffSpeed', label: 'Przyspieszenie po przytrzymaniu palca', en: { label: 'Fast-forward when you hold a finger down' }, min: 2, max: 6, step: 0.5, fmt: x1 },
     { k: 'topPad', label: 'Odstęp od góry (gdy aparat albo róg ucina ekran)', en: { label: 'Top margin (if the camera or a corner cuts the screen)' }, min: 0, max: 48, step: 4, fmt: v => v ? '+' + v + ' px' : 'auto' }
@@ -226,12 +226,12 @@
       'Ciała i fobie: niektórzy bohaterowie mają słabe albo odporne ciało i fobię, przez którą jedna rzecz straszy ich 2 razy mocniej. Karczma zdradza część z tego przed falą, resztę zobaczysz w lochu (stuknij bohatera).',
       'Powracający: uciekinier może wrócić po 2-3 falach, silniejszy, z blizną i pamięcią Twojego lochu.',
       'Łowcy skarbów: przy dużej chciwości część drużyny to łowcy (mieszek przy figurce). Są chciwsi od reszty.',
-      'Wyłom: gildia może przebić tunel do głębszego pokoju. Załatasz go za Esencję albo zostawisz.'],
+      'Gildia może przebić wyłom do głębszego pokoju. Załatanie go z każdą falą kosztuje więcej Esencji.'],
       en: { name: 'Full game', news: [
       'Bodies and phobias: some heroes have a weak or tough body and a phobia that makes one thing scare them twice as much. The tavern gives some of it away before the wave, the rest you see in the dungeon (tap a hero).',
       'Returners: a runaway can come back after 2-3 waves, stronger, scarred and remembering your dungeon.',
       'Treasure hunters: with high Greed some of the party are hunters (a bag by their figure). They are greedier than the rest.',
-      'Breach: the guild can dig a tunnel into a deeper room. Patch it for Essence or leave it.'] } }];
+      'The guild can breach a room deep in the dungeon. Patching the breach costs more Essence each wave.'] } }];
   // 1.24 (B, author: unlocking new features over a single run): the guided first run opens stage s at wave ONB_WAVE[s] (run.onbW);
   // every later run is the full game. (A run saved before 1.24 in a stage keeps its stage.)
   const ONB_WAVE = [0, 1, 3, 5, 7];
@@ -907,7 +907,7 @@
     { id: 'darkforge', kind: 'card', rar: 'r', group: 'heart', tag: 'ulepszenia -25%', name: 'Kuźnia ciemności', text: 'Ulepszenia pułapek i potworów kosztują o 25% mniej.', en: { name: 'Forge of Darkness', tag: 'upgrades -25%', text: 'Upgrading traps and monsters costs 25% less.' }, apply: m => { m.upgDisc = Math.min(0.6, m.upgDisc + 0.25); } },
     { id: 'darklore', kind: 'card', rar: 'r', group: 'heart', unique: true, tag: 'sklep +1 karta', name: 'Wiedza mroku', text: 'Sklep pokazuje 1 kartę więcej.', en: { name: 'Dark Lore', tag: 'shop +1 card', text: 'The shop shows 1 more card.' }, apply: m => { m.shopPlus += 1; } },
     { id: 'heartmem', kind: 'card', rar: 'r', group: 'heart', unique: true, tag: 'pamięć zostaje', name: 'Pamięć serca', text: 'Ulepszenie nie kasuje zapamiętanego wyniku skill checku.', en: { name: 'Heart\'s Memory', tag: 'memory stays', text: 'Upgrading keeps the remembered skill check result.' }, apply: m => { m.heartMem = true; } },
-    { id: 'tithe', kind: 'card', rar: 'r', group: 'heart', tag: 'Danina 45%', name: 'Dziesięcina', text: 'Danina rośnie z 30% do 45%, a w Darze serca wybierasz z 4 kart zamiast z 3.', en: { name: 'Greater Tithe', tag: 'Tithe 45%', text: 'The Tithe goes from 30% to 45%, and the Heart\'s Gift offers 4 cards instead of 3.' }, apply: m => { m.titheAdd += 0.15; m.titheChoice += 1; } },
+    { id: 'tithe', kind: 'card', rar: 'r', group: 'heart', tag: 'Danina 55%', name: 'Dziesięcina', text: 'Danina rośnie z 40% do 55%, a w Darze serca wybierasz z 4 kart zamiast z 3.', en: { name: 'Greater Tithe', tag: 'Tithe 55%', text: 'The Tithe goes from 40% to 55%, and the Heart\'s Gift offers 4 cards instead of 3.' }, apply: m => { m.titheAdd += 0.15; m.titheChoice += 1; } },
     { id: 'stoneheart', kind: 'card', rar: 'r', group: 'heart', tag: 'brak -25%', name: 'Kamienne serce', text: 'Po fali serce bierze z sakiewki tylko 75% brakującej Esencji. Za to Nasycenie rośnie o 25% wolniej.', en: { name: 'Stone Heart', tag: 'shortfall -25%', text: 'After a wave the heart takes only 75% of the shortfall from your purse. But Satiety grows 25% slower.' }, apply: m => { m.stoneHeart = true; m.satietyK *= 0.75; } },
     { id: 'bloodcredit', kind: 'card', rar: 'r', group: 'heart', unique: true, tag: 'raz: dług', name: 'Kredyt krwi', text: 'Raz na run: gdy sakiewka nie pokryje głodu, kryształ nie pęka. Brakująca reszta ×2 przechodzi na głód następnej fali.', en: { name: 'Blood Credit', tag: 'once: debt', text: 'Once a run: if your purse cannot cover the Hunger, no crystal breaks. The missing part ×2 goes onto the next wave\'s Hunger.' }, apply: m => { m.bloodCredit = true; } },
     { id: 'glutton', kind: 'card', rar: 'l', unique: true, tag: 'głód +20%, Nasycenie ×2', name: 'Głodomór', text: 'Serce chce o 20% więcej, ale Danina daje 2 razy więcej Nasycenia.', en: { name: 'Glutton', tag: 'Hunger +20%, Satiety ×2', text: 'The heart wants 20% more, but the Tithe gives twice the Satiety.' }, apply: m => { m.hungerK *= 1.2; m.satietyK *= 2; } },
@@ -1001,7 +1001,7 @@
   // is about 1,5 Groza), and Esencja = Groza x Chciwość x Combo is paid out at once.
   // 1.16 (author: they may also split up on purpose, e.g. to scout, and that pays Groza slower than getting lost): split 0,04
   // a second while a scout (or his mate, or a rookie on his own errand) is away from the party, instead of 'alone' (0,09)
-  const GZ = { dmg: 1.5, fear: 1.6, kill: 1.2, scare: 4, lost: 0.12, alone: 0.09, split: 0.04, loot: 0.4, heal: 0.45, web: 0.25, cage: 0.45, crystal: 6 };   // 1.26: an escape 2,5 -> 4 (a fear build ends waves early), a crystal won back 4 -> 6
+  const GZ = { dmg: 1.5, fear: 1.8, kill: 0.4, scare: 3, lost: 0.12, alone: 0.09, split: 0.04, loot: 0.4, heal: 0.45, web: 0.25, cage: 0.45, crystal: 6 };
   const fmtE = v => v >= 10 ? String(Math.round(v)) : dec((Math.round(v * 10) / 10).toFixed(1).replace('.0', ''));
   const ACTS = {};
   const actSrc = type => ACTS[type] || (ACTS[type] = { kind: 'trap', type });   // a tapped monster ability scores like a trap

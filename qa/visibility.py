@@ -120,7 +120,7 @@ window.visibilityScene=([seed,seconds,scale])=>{
   const prior=Math.random;
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   try{
-    Object.assign(window.YD,{mode:'auto',difficulty:'normal',demo:false});
+    Object.assign(window.YD,{mode:'auto',demo:false});
     realNow=1;
     newRun(false);
     while(modalKind)closeModal();

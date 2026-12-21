@@ -96,7 +96,7 @@ window.checkCareer=()=>{
     reactions:Object.fromEntries(Object.keys(REACTIONS).map(k=>[k,999]))};
   fl.hunger={fedWave:true};
   fl.careerScene=Object.fromEntries('boss nemesis purse burglar promotion pinned refund fetch bars relay cut doorstep'.split(' ').map(k=>[k,999]));
-  run.yd.difficulty='hard';run.won=true;run.crystals=1;run.starved=false;
+  run.won=true;run.crystals=1;run.starved=false;
   for(let i=0;i<40;i++){
     run.id='coverage-'+i;run.wave=i<2?10:15;
     fl.stats.crystalTaken=fl.stats.crystalSaved=i?1:0;

@@ -241,3 +241,5 @@
   #card .yd-defeat-tip { padding:5px 8px }
   #card .yd-defeat-tip b { font-size:15px }
 }
+
+#card.ws .ws-counts .torment b{color:#d9aaff}

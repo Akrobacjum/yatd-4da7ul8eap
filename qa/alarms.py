@@ -33,7 +33,7 @@ window.testAlarms=()=>{
   function start(){
     const dismiss=()=>{ for(let i=0; modalKind && i<15;i++) closeModal() };
     dismiss();userStarted=true;
-    Object.assign(window.YD,{mode:'auto',difficulty:'normal',demo:false});
+    Object.assign(window.YD,{mode:'auto',demo:false});
     newRun(false);dismiss();startWave();dismiss();
     fl.queue=[]; fl.gateOpen=true; fl.time=2; fl.items.clear(); fl.objects.clear();
     const door=fl.rooms[fl.heart.room].doors.find(d=>!d.entrance);

@@ -15,9 +15,9 @@
   const CAMPAIGN_NEED = {6:160, 7:210, 8:270, 9:330, 10:390};
   // Legacy runs and the five-wave demo keep their original guild and hunger.
   const singleCampaign = () => run?.oneHeart === true && !run.yd?.demo;
-  const SINGLE_NEED = [0, 0, 18, 28, 44, 66, 84, 108, 148, 185, 225];
+  const SINGLE_NEED = [0, 0, 20, 31, 48, 72, 94, 122, 166, 210, 255];
   function guildCampaign() {
-    return !run?.yd?.demo && (run?.yd?.difficulty === 'normal' || run?.yd?.difficulty === 'hard');
+    return !run?.yd?.demo;
   }
   function hungerTab(n) {
     if (singleCampaign()) return n <= RUN_WAVES ? SINGLE_NEED[n] : SINGLE_NEED[RUN_WAVES] * Math.pow(1.2, n - RUN_WAVES);
@@ -53,10 +53,10 @@
     return p;
   }
   const hungerNeed = n => { if (fl && fl.needFor === n && fl.phase !== 'build') return fl.needNow; const p = hungerParts(n); return p ? p.need : 0; };
-  // 1.26 Danina (4.3): a fed heart keeps taking 30% of every payout into Nasycenie (cards add, 60% at most); Nasycenie raises the
+  // 1.26 Danina (4.3): a fed heart keeps taking 40% of every payout into Nasycenie (cards add, 60% at most); Nasycenie raises the
   // heart's level (4.5): every level a free card from the "Dar serca" row in the shop, levels 2, 4 and 6 a slot in the deck, levels
   // 3, 5, 7 (and every second after) an Odrost card in that row when a crystal is missing
-  const titheNow = () => Math.min(0.6, Math.max(0, (S.tithe != null ? S.tithe : 0.3) + (mods.titheAdd || 0) + (omenK(run.wave, 'tithe') || 0)));
+  const titheNow = () => Math.min(0.6, Math.max(0, (S.tithe != null ? S.tithe : 0.4) + (mods.titheAdd || 0) + (omenK(run.wave, 'tithe') || 0)));
   const HEART_LV = [0, 30, 75, 135, 210, 300, 410, 540];
   const heartLvAt = k => k < HEART_LV.length ? HEART_LV[k] : HEART_LV[HEART_LV.length - 1] + 150 * (k - HEART_LV.length + 1);
   const heartRegrowLv = L => L >= 3 && L % 2 === 1;
@@ -105,10 +105,33 @@
   // addPts returns what the event is worth at the multipliers now (the stats per element use it); the chain pays at least that,
   // the extra from the combo working backwards is booked as 'comboPts'.
   const comboLive = () => !!fl && fl.cclock - fl.lastTrapC < (fl.comboWinNow || S.comboWin);
+  // Each living hero builds their own bonus in simulation time. It pays
+  // only on later wounds and scares, never on a killing blow or elapsed time.
+  const TORMENT_CAP = 30, TORMENT_RATE = .02;
+  const TORMENT_GOAL_SECONDS = 15;
+  const tormentBonus = h => Math.min(h.tormentTime || 0, TORMENT_CAP) * TORMENT_RATE;
+  function tormentRule() {
+    const rate = Math.round(100 * TORMENT_RATE), max = rate * TORMENT_CAP;
+    return L('Każda sekunda, którą bohater spędza ranny lub przestraszony, daje +' + rate + '% Grozy za kolejne rany i strach. Po ' + TORMENT_CAP + ' s premia sięga ' + max + '%. Śmiertelny cios jej nie dostaje.',
+      'For each second a hero spends wounded or afraid, their next wounds and scares earn +' + rate + '% Dread. The bonus reaches ' + max + '% after ' + TORMENT_CAP + ' s. Killing blows earn no bonus.');
+  }
+  function tormentTick(h, dt) {
+    if (h.hp >= h.max && !(h.fear > 0)) return;
+    const before = h.tormentTime || 0;
+    h.tormentTime = before + dt;
+    if (before + 1e-8 < TORMENT_GOAL_SECONDS && h.tormentTime + 1e-8 >= TORMENT_GOAL_SECONDS) {
+      fl.stats.tormented = (fl.stats.tormented || 0) + 1;
+    }
+  }
+  function tormentDread(h, g) {
+    const extra = g * tormentBonus(h);
+    if (extra > 0) fl.stats.tormentG = (fl.stats.tormentG || 0) + extra;
+    return g + extra;
+  }
   function addPts(g, stat, h) {
     if (!(g > 0) || !fl) return 0;
     const cm = 1 + 0.25 * (comboNow() - 1), mx = essMultNow();
-    const e = g * greedE(fl.greed) * cm * mods.regen * S.essK * mx;   // 1.26: the multipliers (essMultNow), Krezus (greedE)   // 1.12.1: S.essK (1,1) brings the Esencja back to what 1.11.1 paid (replays of the author's two runs)
+    const e = g * greedE(fl.greed) * cm * mods.regen * S.essK * mx;   // 1.26: the multipliers (essMultNow), Krezus (greedE)
     fl.base += g;
     let C = fl.chain;
     if (!C) C = fl.chain = { g: 0, prov: 0, cm: 1, greed: fl.greed, t0: fl.time, last: fl.time, trap: false, who: new Map(), n: 0, mx: 1 };
@@ -222,10 +245,10 @@
     fl.stats.essHeart = (fl.stats.essHeart || 0) + heart;
     gainEssence('eq', rest, 'essWave', heart + tithe);   // 1.02: the Esencja leaves the equation's result box
   }
-  // 1.26 Uczta (4.8): a hero killed by a monster feeds the heart 0,8 x his level, no multipliers; it is paid like any payout
+  // A monster kill still grants a small Feast. It bypasses Greed and combo
   // (the hunger first, then the Danina and the purse) and counts in the wave's score
   function feastIn(h) {
-    const e = 0.8 * h.lvl * (mods.feastK || 1) * (omenK(run.wave, 'feast') || 1);
+    const e = 0.25 * h.lvl * (mods.feastK || 1) * (omenK(run.wave, 'feast') || 1);
     if (!(e > 0) || !fl || fl.phase !== 'raid') return 0;
     fl.score += e; fl.stats.feastPts = (fl.stats.feastPts || 0) + e;
     essIn(e, null);
@@ -498,7 +521,7 @@
       checks: 0, checkOk: 0, checkCrit: 0, checkMiss: 0, checkSkip: 0, skipLethal: 0, souls: 0, itemsGot: 0, itemsUsed: 0,
       dodges: 0, shields: 0, charms: 0, bombs: 0, potions: 0, heals: 0, cleanses: 0, barriers: 0, dispels: 0, blessed: 0, lines: 0, slept: 0,
       silenceTime: 0, pauseTime: 0, ffTime: 0, essBase: 0, essFear: 0, essSoul: 0, essDrop: 0, built: 0, monstersLost: 0,
-      falls: 0, cages: 0, rescues: 0, abandons: 0, timing: 0, healed: 0, lostTime: 0, loneTime: 0, splitTime: 0, splits: 0, splitLost: 0, restScouts: 0, fearSrc: {}, preps: 0, wards: 0, jams: 0, prepDisarms: 0, breach: 0, sapped: 0, sensed: 0, greedKept: 0,
+      falls: 0, cages: 0, rescues: 0, abandons: 0, timing: 0, healed: 0, lostTime: 0, loneTime: 0, splitTime: 0, splits: 0, splitLost: 0, restScouts: 0, fearSrc: {}, preps: 0, wards: 0, jams: 0, prepDisarms: 0, breach: 0, patched: 0, sapped: 0, sensed: 0, greedKept: 0,
       // v12: gear and powers, getting lost, detours, curses, faith
       swaps: 0, potionsGiven: 0, amulets: 0, boots: 0, goldPicked: 0, cursed: 0, curseLifts: 0, faithOut: 0, detours: 0, gotLost: 0, searches: 0, deathFear: 0, roomsVisited: 0,
       checkByShape: {} };   // 1.24 (D, P0-6): filled by shapeStat (p6)
@@ -621,7 +644,7 @@
       if (run.onbNews && run.onbNews.length) { queueModal({ type: 'onb', stages: run.onbNews.slice() }); run.onbNews = []; }   // 1.24 (B): what this wave of the first run opens
       if (mods.mole && run.wave % 2 === 0 && run.moleWave !== run.wave) { run.freeDigs += mods.mole; run.moleWave = run.wave; }   // Kret: a free room every second wave
       // a breach stays until you patch it; from wave 6 the guild may dig a new one (one at a time)
-      if (!run.layout.breach && run.wave >= 6 && run.tut < 0 && Math.random() < BREACH_P && planBreach()) { rebuildDungeon(true); run.breachNew = run.wave; }
+      if (!run.layout.breach && run.wave >= BREACH_FIRST_WAVE && run.tut < 0 && Math.random() < BREACH_P && planBreach()) { rebuildDungeon(true); run.breachNew = run.wave; }
       if (run.layout.breach && !fl.breach) delete run.layout.breach;   // its wall is gone (dug over, demolished): nothing left to come through
       if (((run.omens && OMENS[run.omens[run.wave]]) || (run.next || []).some(e => e.boss)) && !resume && !run.tutorial && !ydScoutedParties.has(run.next)) queueModal({ type: 'news', omen: true });   // 1.27: a boss wave too (the champion's or the prophecy's card)   // 1.26 (15): a wave with an omen shows the tavern's news (the omen box) once
     }
@@ -659,7 +682,7 @@
         ? L('Serce potrzebuje ' + need + ' Esencji. Po fali dobierze brak z sakiewki. Jeśli nadal zabraknie Esencji, przegrasz. ',
             'The heart needs ' + need + ' Essence. After the wave it takes the rest from your purse. Any remaining shortfall ends the run. ')
         : L('Serce chce ' + need + ' Esencji z tej fali. Gdy fala da mniej, brak weźmie z sakiewki, a gdy i tego zabraknie, pęknie kryształ. ', 'The heart wants ' + need + ' Essence from this wave. If the wave brings less, it takes the rest from your purse, and if that runs out, a crystal breaks. ') : '') +
-      (fl.breach ? (run.layout.breach && run.layout.breach.fresh ? L('Wyłom: gildia przekopała się do Twojego pokoju (czerwony znak) i tędy wpuści tę falę. ', 'Breach: the guild has dug into one of your rooms (red mark) and sends this wave through it. ') : L('Wyłom wciąż jest otwarty: bohaterowie wejdą nim albo drzwiami. ', 'The breach is still open: the heroes pick it or the door. ')) + L('Stuknij wyłom, żeby go załatać (' + BREACH_PATCH + ' Esencji). ', 'Tap the breach to patch it (' + BREACH_PATCH + ' Essence). ') : '') +
+      (fl.breach ? (run.layout.breach && run.layout.breach.fresh ? L('Wyłom: gildia przekopała się do Twojego pokoju (czerwony znak) i tędy wpuści tę falę. ', 'Breach: the guild has dug into one of your rooms (red mark) and sends this wave through it. ') : L('Wyłom wciąż jest otwarty: bohaterowie wejdą nim albo drzwiami. ', 'The breach is still open: the heroes pick it or the door. ')) + L('Stuknij wyłom, żeby go załatać (' + breachPatchCost() + ' Esencji). ', 'Tap the breach to patch it (' + breachPatchCost() + ' Essence). ') : '') +
       (run.guild ? L('Gildia ', 'The guild ') + run.guild.text + ' ' : '') +
       (rt.traps || rt.rooms ? L('Z plotek znają: ', 'From rumours they know ') + [rt.rooms ? nWord(rt.rooms, 'pokój', 'pokoje', 'pokoi', 'room', 'rooms') : '', rt.traps ? nWord(rt.traps, 'pułapkę', 'pułapki', 'pułapek', 'trap', 'traps') : ''].filter(Boolean).join(L(' i ', ' and ')) + L(' (oczy na mapie).', ' (eye icons on the map).') : L('Nic o Tobie nie wiedzą.', 'They know nothing about you.')) +
       (run.wave === 1 ? L(' Stawiaj elementy z paska. Każdy pokój mieści kilka (kropki przy pokoju). Nowe pokoje kopiesz w zakładce Loch.', ' Place elements from the bar. Each room holds a few (dots by the room). Dig new rooms in the Dungeon tab.') : '');
@@ -693,7 +716,9 @@
   // Breaches: from wave 6, on random waves (35%), the guild tunnels into a deep room, preferring rooms close to the heart that the
   // tavern says are quiet. Announced in the build phase. The first wave comes through it; the breach then STAYS until you patch it
   // (a tap on it between waves), and every later wave picks: the breach or the front door, whichever looks safer.
-  const BREACH_P = 0.35, BREACH_PATCH = 15;   // Prototype 1.01: 5 was pocket change; 1.26: 20 -> 15
+  const BREACH_P = 0.35, BREACH_FIRST_WAVE = 6;
+  // Even an older breach costs the current wave's price. Scouting may quote the next wave.
+  const breachPatchCost = (wave = run?.wave ?? BREACH_FIRST_WAVE) => 50 + 15 * Math.max(0, wave - BREACH_FIRST_WAVE);
   function planBreach() {
     const L = run.layout; delete L.breach;
     if (run.tut >= 0 || stageOf() < 4) return false;   // 1.12: the breach comes with the full game
@@ -721,10 +746,11 @@
   }
   // Patching the breach: between waves, a tap on it (see the breach sheet).
   function patchBreach() {
-    if (!fl || fl.phase !== 'build' || !run.layout.breach) return false;
-    if (fl.essence < BREACH_PATCH) { note(L('Za mało Esencji (' + BREACH_PATCH + ')', 'Not enough Essence (' + BREACH_PATCH + ')'), fl.breach.x, fl.breach.y); return false; }
+    if (!fl || fl.phase !== 'build' || !run.layout.breach || !fl.breach) return false;
+    const price = breachPatchCost();
+    if (fl.essence < price) { note(L('Za mało Esencji (' + price + ')', 'Not enough Essence (' + price + ')'), fl.breach.x, fl.breach.y); return false; }
     pushUndo(L('łatanie wyłomu', 'breach patch'));
-    delete run.layout.breach; fl.essence -= BREACH_PATCH; fl.stats.patched = (fl.stats.patched || 0) + 1;
+    delete run.layout.breach; fl.essence -= price; fl.stats.patched++;
     rebuildDungeon(true); fl.threatDirty = true;
     updateTray(); setHint(waveHint()); saveRunSoon();
     return true;
@@ -752,19 +778,23 @@
   }
   const spawnPt = () => (fl.spawnAt === 'breach' && fl.breach) ? fl.breach : fl.ent;
   const isExitTile = (x, y) => (x === fl.ent.x && y === fl.ent.y) || (fl.breach && x === fl.breach.x && y === fl.breach.y);
+  // The preview and combat use the same health total, including the guild's veterans.
+  const openingStats = n => (!run?.tutorial && OPENING_STATS[n]) || BASE_STATS;
+  function partyHeroHp(type, levelHp, n, boss) {
+    const bm = boss === 'final' ? (singleCampaign() ? 2 : 3) : boss ? 1.3 : 1;
+    const endurance = guildGuardPower(n) ? 1 + .04 * (n - 7) : 1;
+    return Math.round(HEROES[type].hp * levelHp * bm * YD_CAMPAIGN.hp * S.heroHp / 100 *
+      earlyHpK(n) * openingStats(n).hp * endurance * (omenK(n, 'hpK') || 1));
+  }
   function makeHero(type, lvl, n, used, boss, pre) {
     pre = pre || {};
     const female = pre.nm ? pre.female : Math.random() < 0.4, pool = (female ? NAMES_F : NAMES_M).filter(nm => !used.has(nm[0]));
     const nm = pre.nm || pick(pool.length ? pool : (female ? NAMES_F : NAMES_M)); used.add(nm[0]);
-    const R = levelStats(lvl), T = HEROES[type], bm = boss === 'final' ? (singleCampaign() ? 2 : 3) : boss ? 1.3 : 1;
-    const opening = (!run?.tutorial && OPENING_STATS[n]) || BASE_STATS;
+    const R = levelStats(lvl);
+    const opening = openingStats(n);
     // Keep the original value of each wound in the protected first wave.
-    // Once hunger starts, a full kill still has to feed the heart as before.
     const hpK = atW(comboHp, earlyW(n)) * (n === 1 ? opening.hp : 1);
-    // Veterans arrive with the Inquisitor. The party preview, saved party and
-    // combat all use this same health total, including the final wave.
-    const endurance = guildGuardPower(n) ? 1 + .04 * (n - 7) : 1;
-    const max = Math.round(T.hp * R.hp * bm * ydDifficulty().hp * S.heroHp / 100 * earlyHpK(n) * opening.hp * endurance * (omenK(n, 'hpK') || 1));   // 1.26: Krwawy księżyc   // 1.12: comboHp; 1.24: earlyHpK (the HP of the wave it plays like)
+    const max = partyHeroHp(type, R.hp, n, boss);
     let trait = null;
     if (!boss && type !== 'cultist' && Math.random() < 0.6) trait = pick(Object.keys(HERO_TRAITS));   // about half of them have a personality (1.26: 60%, 8 traits)
     if (pre.trait !== undefined) trait = pre.trait;
@@ -1445,7 +1475,7 @@
     const realMin = (ps && ps.realSec > 5 ? ps.realSec : fl.time) / 60;
     for (const k in fl.byType) { const r = roundStats(fl.byType[k]); if (r.placed || r.fires || r.dmg || r.passiveDmg || r.fear) items[k] = r; }
     run.waves.push({ wave: run.wave, defeatCause:run.defeatCause||null, score: Math.round(fl.score), time: Math.round(fl.time), buildSec: fl.buildSec || 0, crystalLost: fl.crystalLost,
-      heroes: fl.heroes.map(h => ({ type: h.type, lvl: h.lvl, boss: h.boss, rank: h.rank, trait: h.trait, out: h.dead ? 'dead' : h.fleeing ? 'scared' : h.carriedOut || h.crystal ? 'crystal' : 'left', fear: Math.round(h.fear), hp: Math.round(h.hp) })),
+      heroes: fl.heroes.map(h => ({ type: h.type, lvl: h.lvl, boss: h.boss, rank: h.rank, trait: h.trait, out: h.dead ? 'dead' : h.fleeing ? 'scared' : h.carriedOut || h.crystal ? 'crystal' : 'left', fear: Math.round(h.fear), hp: Math.round(h.hp), tormentTime: Math.floor((h.tormentTime || 0) + 1e-8) })),
       hunger: fl.hunger || null, groza: Math.round(fl.base), grozaTotal: Math.round(run.grozaTotal || 0), greedRep: Math.round((run.greedRep || 1) * 100) / 100, guild: run.guild ? run.guild.kind : null,
       autoFF: Math.round(fl.autoFFTime || 0), crystals: run.crystals, greed: Math.round(fl.greed * 100) / 100, rumorRooms: rr, rumorTraps: rt, rooms: run.layout.cells.size,
       essence: Math.round(fl.essence), stats: roundStats(fl.stats), items, partial: !!partial, perf: ps, errors: PERF.errs.length ? PERF.errs.splice(0) : undefined,
@@ -1549,10 +1579,24 @@
     return layoutDist({ entrance: L.entrance, cells: L.cells, edges }).has(L.heartKey);
   }
   function forgetTiles(tiles) { tiles.forEach(t => { run.rumor.tiles.delete(t[1] * WW + t[0]); }); }
+  // The door position along a new passage is random. Reserve only the breached
+  // side of that room, so a cheap tunnel cannot replace the guild entrance.
+  function breachBlocks(m) {
+    const B = run.layout.breach;
+    if (!B) return false;
+    if (m.tool === 'demolish') return m.room === B.cell;
+    if (m.tool !== 'dig' && m.tool !== 'tunnel') return false;
+    const room = run.layout.cells.get(B.cell);
+    const across = cellKey(room.cx + B.ox, room.cy + B.oy);
+    return m.tool === 'dig'
+      ? m.from === B.cell && cellKey(m.tx, m.ty) === across
+      : edgeKey(m.a, m.b) === edgeKey(B.cell, across);
+  }
   function applyTool(m) {
     if (!m || !onbOk(m.tool)) return false;
     const L = run.layout, cost = toolCost(m.tool, m);
     if (fl.phase !== 'build') { note(LL('Tylko między falami', 'Only between waves')); return false; }
+    if (breachBlocks(m)) { openModal({ type: 'breach', blocked: m.tool }); return false; }
     if (fl.essence < cost) { note(LL('Za mało Esencji (' + cost + ')', 'Not enough Essence (' + cost + ')')); return false; }
     pushUndo(ITEMS[m.tool].name.toLowerCase());
     let ok = false, refund = 0, msg = '';
@@ -1808,7 +1852,7 @@
       if (fl.time - h.edgeAt > 1.5) { h.edgeAt = fl.time; floatHero(h, L('Na skraju!', 'On the edge!'), '#ff9a3c', 15, -0.9); }
     }
     if (pts > 0) {
-      const gz = pts; pts = addPts(pts, null, h);
+      const gz = tormentDread(h, pts); pts = addPts(gz, null, h);
       if (attr) { const b = bt(attr); if (kind === 'monster') b.passivePts += pts; else b.pts += pts; }
       if (kind === 'trap' || kind === 'loot') { fl.stats.dmgPts += pts; h.accG = Math.max(0, (h.accG || 0) - gz); floatHero(h, '+' + fmtG(gz) + (h.alone ? L(h.female ? ' sama!' : ' sam!', ' alone!') : ''), h.alone ? '#e6dcff' : '#c3b2ff', 16); }   // 1.01: Groza over the hero; the Esencja comes when the combo ends
       else if (kind === 'burn') { fl.stats.dmgPts += pts; h.acc += pts; }
@@ -1867,7 +1911,7 @@
     const before = h.fear;
     h.fear += amt;
     if (attr && ACTIVE[attr] && amt >= 0.08 * h.courage && h.bond && h.bond.type === 'rival') rivalScare(h);   // 1.24: his rival saw him scared
-    const pts = addPts(amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
+    const pts = addPts(tormentDread(h, amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h)), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
     if (attr) { const b = bt(attr); b.fear += amt; b.fearPts += pts; }
     // Grota: the scream echoes into the rooms and corridors next door (40%, and the echo does not echo again)
     if (src !== 'echo' && isRt(h.room, 'grotto')) { const nb = nbrRooms(h.room); alive().forEach(o => { if (o !== h && nb.includes(o.room)) addFear(o, raw * 0.4, attr, 'echo'); }); }

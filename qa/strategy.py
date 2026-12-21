@@ -1,7 +1,7 @@
 """Starter-only strategy check for the compiled game, using a disposable profile.
 
 Run python build.py then CHROMIUM=/path/to/chromium python qa/strategy.py 6.
-Each seed is played in Auto with both build orders on Easy and Normal. This is
+Each seed is played in Auto with both build orders. This is
 a regression check for reachable victories, not a player win-rate estimate.
 """
 import json
@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
 BOT = r"""
-window.testStrategy = ([strategy,difficulty,initialSeed])=>{
+window.testStrategy = ([strategy,initialSeed])=>{
   const dismiss = () => {
     for(let i=0;i<20 && modalKind;i++) closeModal();
     if (modalKind) throw Error('Modal stuck: '+modalKind);
@@ -25,7 +25,7 @@ window.testStrategy = ([strategy,difficulty,initialSeed])=>{
   let seed=initialSeed;
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   try {
-    Object.assign(window.YD,{mode:'auto',difficulty,demo:false});
+    Object.assign(window.YD,{mode:'auto',demo:false});
     newRun(false);
     const logs=[];
     const types=strategy==='fort' ? ['goblin','spikes','goblin','arrows'] :
@@ -89,7 +89,7 @@ window.testStrategy = ([strategy,difficulty,initialSeed])=>{
       if(fl.time>=599)throw Error('Timeout '+n);
       finishWave();
       if(!Number.isFinite(run.essence) || !Number.isFinite(run.total)) throw Error('Invalid totals');
-      logs.push({wave:run.wave,sec:Math.round(fl.time),kills:fl.stats.kills,
+      logs.push({wave:run.wave,sec:Math.round(fl.time),kills:fl.stats.kills,tormented:fl.stats.tormented||0,
         score:Math.round(fl.score),crystals:run.crystals,stock,hungerLoss:fl.stats.starved||fl.stats.hungerAte||0,
         thefts:fl.stats.crystalTaken,provided:Math.round(fl.fed),needed:fl.needNow});
       if(run.starved || run.crystals<=0 || n===10)break;
@@ -97,7 +97,7 @@ window.testStrategy = ([strategy,difficulty,initialSeed])=>{
       afterSummary();
       particles.length=floats.length=orbs.length=0;
     }
-    return {strategy,difficulty,seed:initialSeed,last:run.wave,oneHeart:!!run.oneHeart,win:!!run.won,logs};
+    return {strategy,seed:initialSeed,last:run.wave,oneHeart:!!run.oneHeart,win:!!run.won,logs};
   } finally { Math.random=prior; }
 };
 """
@@ -115,11 +115,10 @@ def test(seeds=1):
         page.goto(file.as_uri())
         assert not errors, errors
         for seed in range(7110,7110+seeds):
-            for difficulty in ('easy','normal'):
-                for strategy in ('fort','line'):
-                    result=page.evaluate('window.testStrategy',[strategy,difficulty,seed])
-                    assert not errors, errors
-                    print(json.dumps(result), flush=True)
+            for strategy in ('fort','line'):
+                result=page.evaluate('window.testStrategy',[strategy,seed])
+                assert not errors, errors
+                print(json.dumps(result), flush=True)
         browser.close()
 
 if __name__=='__main__':

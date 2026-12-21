@@ -27,9 +27,7 @@
   const ydPrefs='yatd-loadout-'+(ydDemo?'demo':'full');
   function ydRead(){
     let o={};try{o=JSON.parse(localStorage.getItem(ydPrefs))||{}}catch(_){}
-    return {
-      difficulty:ydDifficulties().find(x=>x.id===o.difficulty)?.id||'normal',
-      mode:ydModes.find(x=>x.id===o.mode)?.id||'auto',demo:ydDemo};
+    return ydControls({mode:o.mode,demo:ydDemo});
   }
   function ydButton(parent,id,text,action,cls=''){
     const b=el('button',cls,text);b.type='button'; if(id)b.id=id;
@@ -56,36 +54,27 @@
     return pane;
   }
   function ydSetup(card,guide=false){
-    let choice=ydRead();
+    const choice=ydRead();
     const box=ydPane(card,'setup',guide?L('Samouczek','Tutorial'):L('Nowy loch','New dungeon'));
     const body=el('div','yd-scroll');box.append(body);
-    function group(label,options,k){
-      const title=el('div','yd-label',label);
-      const buttons=el('div','yd-options yd-'+k);
-      const info=el('p','yd-copy');
-      body.append(title,buttons,info);
-      const pick=opt=>{
-        if(opt.locked){info.textContent=L('Przetrwaj falę ','Survive wave ')+opt.need+' · '+opt.desc;return}
-        choice[k]=opt.id;
-        for(const b of buttons.children)b.setAttribute('aria-pressed',String(b.id==='yd-'+opt.id));
-        info.textContent=opt.desc;
-      };
-      for(const opt of options){
-        const b=ydButton(buttons,'yd-'+opt.id,'',()=>pick(opt));
-        if(opt.family){
-          const im=el('img');im.alt='';im.src=ART.rune(opt.family)||ART.tile(opt.kit[0]);b.append(im);
-        }
-        b.append(el('strong','',opt.name));
-        if(opt.locked){
-          b.classList.add('yd-locked');
-          b.setAttribute('aria-label',opt.name+' '+L('po fali ','after wave ')+opt.need);
-          b.append(el('small','',L('po fali ','wave ')+opt.need));
-        }else if(opt.won)b.append(el('small','','✓'));
-      }
-      pick(options.find(x=>x.id===choice[k])||options[0]);
+    const label=L('Sterowanie pułapkami','Trap controls');
+    const buttons=el('div','yd-options yd-mode'),info=el('p','yd-copy');
+    buttons.setAttribute('role','group');
+    buttons.setAttribute('aria-label',label);
+    const goal=el('section','yd-goal');
+    goal.append(ART.cardImg('panic'),el('p','',L('Chroń kryształ i jak najdłużej trzymaj bohaterów przy życiu. Im dłużej cierpią, tym więcej Grozy dają kolejne rany i strach.',
+      'Guard the crystal and keep heroes alive as long as you can. The longer they suffer, the more Dread each new wound or scare earns.')));
+    body.append(goal,el('div','yd-label',label),buttons,info);
+    const select=mode=>{
+      choice.mode=mode.id;
+      for(const b of buttons.children)b.setAttribute('aria-pressed',String(b.id==='yd-'+mode.id));
+      info.textContent=mode.desc;
+    };
+    for(const mode of ydModes){
+      const b=ydButton(buttons,'yd-'+mode.id,'',()=>select(mode));
+      b.append(el('strong','',mode.name));
     }
-    group(L('Sterowanie pułapkami','Trap controls'),ydModes,'mode');
-    if(guide)choice.difficulty='normal';else group(L('Trudność','Difficulty'),ydDifficulties(),'difficulty');
+    select(ydModes.find(m=>m.id===choice.mode));
     ydButton(box,'yd-begin',guide?L('Zacznij naukę','Begin tutorial'):L('Rozpocznij','Begin run'),()=>ydAsk(card,guide,choice),'yd-major');
   }
   function ydBook(card){
@@ -116,6 +105,7 @@
         }
         row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Dotknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
         row(L('Karty','Cards'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów serca nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Heart gifts cannot be sold.'));
+        row(L('Ból i strach','Pain and fear'),tormentRule());
         row(L('Głód i Esencja','Hunger and Essence'),L('Rany i strach dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. To zwiększa zysk Esencji. Od drugiej fali serce je pierwsze. Po fali dobiera brakującą Esencję z sakiewki. ','Wounds and fear earn Dread. Treasure boosts Greed and quick hits build combos. All three earn you more Essence. Starting on wave two, the heart eats first. After each wave it takes any shortfall from your purse. ')+
           (legacy ? L('Jeśli zabraknie Esencji, stracisz kryształ.','Running short costs you a crystal.') : L('Jeśli zabraknie Esencji, przegrasz.','If that is not enough, you lose.')));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
@@ -226,7 +216,7 @@
       renderStart(card);ydGuideOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.1':'PREVIEW   /   1.35.1'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.2':'PREVIEW   /   1.35.2'));
     const img=new Image();
     img.src=getComputedStyle(card.querySelector('.yd-scene')).backgroundImage.slice(5,-2);
     Promise.allSettled([document.fonts.ready,img.decode()]).then(()=>{
@@ -270,7 +260,7 @@
     ['panic',L('Rozsądek zwyciężył','The sensible choice'),L('Przegoń dwóch bohaterów w jednej fali.','Scare away two heroes in one wave.'),()=>fl.stats.scared>=2],
     ['champion',L('Łowca czempionów','Champion hunter'),L('Przetrwaj piątą falę.','Survive the fifth wave.'),()=>run.wave===5],
     ['last',L('Ostatni oddech','Last breath'),L('Odzyskaj kryształ w dziesiątej fali i wygraj.','Recover the crystal in wave ten and win.'),()=>run.wave===10&&run.won&&(run.oneHeart?fl.stats.crystalSaved>0:run.crystals===1)],
-    ['night',L('Pan podziemi','Lord of the deep'),L('Wygraj na wysokim poziomie trudności.','Win a run on Hard.'),()=>run.wave===10&&run.won&&run.yd.difficulty==='hard'],
+    ['night',L('Pan podziemi','Lord of the deep'),L('Obroń loch przez 10 fal.','Defend the dungeon for 10 waves.'),()=>run.wave===10&&run.won],
     ['endless',L('Jeszcze jedna fala','Just one more wave'),L('Obroń piętnastą falę.','Survive wave fifteen.'),()=>run.wave===15]
   ];
   function ydReadMedals(){try{const a=JSON.parse(localStorage.getItem('yatd-medals-v1'));return new Set(Array.isArray(a)?a:[])}catch(_){return new Set()}}

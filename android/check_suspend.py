@@ -8,7 +8,7 @@ script = r"""
     begin(mode, late = false, guide = false) {
       const dismiss = () => { while (modalKind) closeModal(); };
       dismiss(); userStarted = true;
-      Object.assign(window.YD,{mode, origin:"fire", difficulty:"normal"});
+      window.YD.mode=mode;
       newRun(guide); dismiss();
       if (late) {
         while (run.wave < 10) {

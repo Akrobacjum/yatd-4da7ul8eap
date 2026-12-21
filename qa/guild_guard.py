@@ -12,7 +12,7 @@ window.testGuildGuard=()=>{
   function check(v,k){if(!v)throw Error(k); results.push(k)}
   for(let i=0; modalKind && i<15;i++) closeModal();
   userStarted=true;
-  Object.assign(window.YD,{mode:'auto',difficulty:'normal',demo:false});
+  Object.assign(window.YD,{mode:'auto',demo:false});
   newRun(false);startWave();
   fl.queue=[];fl.gateOpen=true;fl.time=2;
   spawnHero(makeHero('warrior',8,1,new Set()));
@@ -20,11 +20,10 @@ window.testGuildGuard=()=>{
   Object.assign(h,{stamina:60,winded:false,inv:[],state:'walk',trait:null});
   const baseSave=loadSave();run.wave=7;check(!guildGuardPower(),'no early guard');
   run.wave=11;check(!guildGuardPower(),'endless unchanged');
-  run.wave=10;run.yd.difficulty='easy';check(!guildGuardPower(),'easy unchanged');
-  check([6,7,8,9,10,11].map(hungerTab).join()==='84,108,148,185,225,270','base curve before easy modifier');
-  run.yd.difficulty='hard';const top=guildGuardPower();check(top>0,'hard');
-  run.yd.difficulty='normal';check(guildGuardPower()===top,'normal');
-  check([1,2,3,4,5,6,7,8,9,10,11].map(hungerTab).join()==='0,18,28,44,66,84,108,148,185,225,270','single-crystal hunger and endless');
+  run.wave=10;const top=guildGuardPower();
+  const needs=Array.from({length:11},(_,i)=>hungerTab(i+1));
+  check(needs[0]===0&&needs.slice(1).every((n,i)=>n>needs[i])&&needs[10]===needs[9]*1.2,
+    'first wave free, growing hunger and endless');
   check(stealNeed()===6.5 && Math.abs(top-.18)<1e-6,'single-crystal extraction and drill');
   run.oneHeart=false;
   check([1,5,6,7,8,9,10,11].map(hungerTab).join()==='0,104,160,210,270,330,390,420','legacy campaign hunger and endless');

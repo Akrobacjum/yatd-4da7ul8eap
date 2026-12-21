@@ -75,6 +75,7 @@
   const ydOfficeKey = demo => 'yatd-office-v1' + (demo ? '-demo' : '');
   const ydProfiles = new Map();
   const ydProfileSource = new WeakMap();
+  const YD_TORMENT_GOAL = 10;
   const ydNat = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
   // The album records discoveries. It gives no extra copies or power to a
   // new run. Only named cards and known families can cross into the profile.
@@ -307,11 +308,14 @@
       owned: YD_KIT.concat(YD_STOCK.filter(o => o.price && owned.includes(o.id)).map(o => o.id)),
       bestWave: ydNat(raw.bestWave), wins: ydNat(raw.wins), runs: ydNat(raw.runs),
       waves: ydNat(raw.waves), kills: ydNat(raw.kills), fled: ydNat(raw.fled),
+      // Preserve unfinished legacy credit once. Future kills remain a separate statistic.
+      tormentProgress: Math.min(YD_TORMENT_GOAL, ydNat(raw.tormentProgress ?? raw.kills)),
       career: ydReadCareer(raw.career,demo),
       claimed: Array.isArray(raw.claimed) ? raw.claimed.filter(q => typeof q === 'string') : [],
       receipts: Array.isArray(raw.receipts) ? raw.receipts.filter(r =>
         typeof r?.id === 'string' && ydNat(r.wave) > 0 && ydNat(r.total) === r.total).slice(-32) : []
     };
+    if (p.claimed.includes('kills')) p.tormentProgress = YD_TORMENT_GOAL;
     p.halls=ydBuiltHalls(raw.halls,p.owned);
     p.goal=typeof raw.goal==='string'&&ydResearchBudget(p,raw.goal)?raw.goal:'';
     ydMergeCollection(p.collection,raw.collection);
@@ -339,10 +343,15 @@
     return {coins, premium, earnedRubies, bestWave, wins, runs, waves, persistent, halls:halls.slice(), owned: owned.slice()};
   }
   function ydOwned(id) { return ydReadProfile().owned.includes(id); }
+  function ydTormentGoal(count) {
+    const heroes = count ? count + ' ' : '';
+    return L('Przetrzymaj ' + heroes + 'bohaterów w lochu. Każdy musi spędzić co najmniej ' + TORMENT_GOAL_SECONDS + ' s w bólu lub strachu.',
+      'Keep ' + heroes + 'heroes in the dungeon. Each must spend at least ' + TORMENT_GOAL_SECONDS + ' seconds wounded or afraid.');
+  }
   function ydQuests(p, demo) {
     const jobs = [
       ['first', L('Pierwsza wypłata', 'First payday'), L('Dokończ pierwszą falę.', 'Finish your first wave.'), p.runs, 1, 3],
-      ['kills', L('Nabór do krypty', 'Crypt recruitment'), L('Pokonaj 10 bohaterów.', 'Kill 10 heroes.'), p.kills, 10, 7],
+      ['kills', L('Przedłużony pobyt', 'Extended stay'), ydTormentGoal(YD_TORMENT_GOAL), p.tormentProgress, YD_TORMENT_GOAL, 7],
       ['champion', L('Do pięciu razy sztuka', 'Fifth time lucky'), L('Przetrwaj falę 5.', 'Survive wave 5.'), p.bestWave, 5, 10],
       ['panic', L('Wyjście awaryjne', 'Emergency exit'), L('Przegoń 5 bohaterów strachem.', 'Scare off 5 heroes.'), p.fled, 5, 9],
       demo
@@ -362,8 +371,8 @@
     // id, name, instructions, daily goal, weekly goal, base reward, wave progress
     ['hold', L('Nocna zmiana','Night shift'), L('Przetrwaj fale najazdów.', 'Survive waves.'), 3, 16, 4,
       () => +(!ydDefeated())],
-    ['hunt', L('Lista gości','Guest list'), L('Pokonaj bohaterów.', 'Kill heroes.'), 7, 36, 4,
-      s => s.kills],
+    ['hunt', L('Lista gości','Guest list'), ydTormentGoal(), 7, 36, 4,
+      s => s.tormented],
     ['clean', L('Spis z natury','Stock check'), L('Przetrwaj fale bez utraty kryształu.', 'Survive waves without losing a crystal.'), 2, 9, 5,
       () => +(!ydDefeated() && !fl.crystalLost && !fl.hunger?.ate)],
     ['fear', L('Gęsia skórka','Goosebumps'), L('Zadaj punkty strachu.', 'Inflict fear points.'), 180, 950, 4,
@@ -554,12 +563,12 @@
       if (won) p.wins++;
     }
     p.kills += ydNat(fl.stats.kills);
+    p.tormentProgress = Math.min(YD_TORMENT_GOAL, p.tormentProgress + ydNat(fl.stats.tormented));
     p.fled += ydNat(fl.stats.scared);
     ydCreditCareer(p);
     // Credit the first attempt even if its first raid fails.
     const first = p.runs === 1 && run.wave === 1;
-    let earned = (held || first) ? 3 : 0;
-    if (held && run.yd.difficulty === 'hard') earned++;
+    let earned = held ? 4 : first ? 3 : 0;
     if (held && run.wave % 5 === 0) earned += won ? 8 : 4;
     // The finale still only requires surviving. Hunger is a separate risk,
     // and the extra five crowns require a final wave without a pickup.

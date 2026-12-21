@@ -2437,7 +2437,8 @@
     if (T < 12) return;
     const b = fl.breach, p = W2S(b.x + 0.5, b.y + 0.5, 0);
     signText(L('WYŁOM', 'BREACH'), p[0], p[1] - T * 0.75, numFont(Math.max(10, T * 0.26), true), '#ff8a8a', 'center', 'bottom');
-    signText(L('stuknij: załataj (', 'tap: patch (') + BREACH_PATCH + ')', p[0], p[1] + T * 0.6, numFont(Math.max(9, T * 0.2), true), fl.essence >= BREACH_PATCH ? '#f2b94b' : '#9a90aa', 'center', 'top');
+    const price = breachPatchCost();
+    signText(L('Załataj · ' + price + ' Esencji', 'Patch · ' + price + ' Essence'), p[0], p[1] + T * 0.6, numFont(Math.max(9, T * 0.2), true), fl.essence >= price ? '#f2b94b' : '#9a90aa', 'center', 'top');
   }
   function drawHoldLabel(T) {
     if (!holdInfo || fl.phase !== 'build') return;
@@ -5514,11 +5515,12 @@
         ctx.restore();
         ctx.textAlign='center';ctx.textBaseline='middle';
       } else {
-        ctx.fillStyle = m.tool === 'demolish' || m.has ? 'rgba(201,55,69,0.85)' : !afford ? 'rgba(120,110,140,0.8)' : RI ? RI.color : 'rgba(242,185,75,0.9)';
+        const blocked = breachBlocks(m);
+        ctx.fillStyle = blocked ? '#ff8a8a' : m.tool === 'demolish' || m.has ? 'rgba(201,55,69,0.85)' : !afford ? 'rgba(120,110,140,0.8)' : RI ? RI.color : 'rgba(242,185,75,0.9)';
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = '#1a1424'; ctx.font = numFont(r * 1.1, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(RI ? (m.has ? '×' : RI.glyph) : m.tool === 'dig' ? '+' : m.tool === 'tunnel' ? '↔' : m.tool === 'secret' ? (m.has && !m.known ? '×' : '?') : '×', x, y + 1);
+        ctx.fillText(blocked ? '!' : RI ? (m.has ? '×' : RI.glyph) : m.tool === 'dig' ? '+' : m.tool === 'tunnel' ? '↔' : m.tool === 'secret' ? (m.has && !m.known ? '×' : '?') : '×', x, y + 1);
       }
       if (RI && m.other && T >= 12) {   // it already has another character: this replaces it
         const on = (rt ? RT_INFO : KIND_INFO)[m.other].name;

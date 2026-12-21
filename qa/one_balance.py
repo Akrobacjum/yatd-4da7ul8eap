@@ -24,7 +24,7 @@ def play(page,seed,count):
     rows=[]
     for n in range(seed,seed+count):
         for kit,strategy,label in CASES:
-            r=page.evaluate('window.testStrategy',[strategy,'normal',n,'auto',10,kit])
+            r=page.evaluate('window.testStrategy',[strategy,n,'auto',10,kit])
             assert len(r['logs'])==r['last'] and 1<=r['last']<=10
             if r.get('oneHeart'):
                 e=r['logs'][-1]
@@ -86,7 +86,7 @@ def main():
             assert all(route(r)==paths[r['seed']] for r in samples),'Opening map differs'
         with opt.out.open('w',encoding='utf-8-sig',newline='') as f:
             writer=csv.writer(f,delimiter=';')
-            writer.writerow(['Wariant','Strategia bota na Normal Auto','Gry','Wejścia w falę 5','Wejścia w falę 8','Wejścia w falę 10','Wygrane','Kradzież w przegranej fali','Głód w przegranej fali','Wszystkie podniesienia kryształu','Wszystkie wyniesienia kryształu',*['Korony po '+str(i)+' grach (mediana, 64 profile, 1 gra dziennie)' if i>1 else 'Korony po 1 grze (mediana, 64 profile)' for i in [1,5,10,20]]])
+            writer.writerow(['Wariant','Strategia bota w trybie Auto','Gry','Wejścia w falę 5','Wejścia w falę 8','Wejścia w falę 10','Wygrane','Kradzież w przegranej fali','Głód w przegranej fali','Wszystkie podniesienia kryształu','Wszystkie wyniesienia kryształu',*['Korony po '+str(i)+' grach (mediana, 64 profile, 1 gra dziennie)' if i>1 else 'Korony po 1 grze (mediana, 64 profile)' for i in [1,5,10,20]]])
             writer.writerows(metrics(page,opt.label,samples))
         assert not errors,errors
         browser.close()

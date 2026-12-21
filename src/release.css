@@ -217,8 +217,7 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card:has(.yd-inspect) .yd-inspect{margin:4px 0}
  #card .yd-inspect canvas{width:85px}
  .yd-vitals{font-size:14px}
- #card .yd-pane:has(.yd-mode){width:min(860px,100%);padding:8px 13px}
- #card .yd-pane:has(.yd-mode) .yd-scroll{display:grid;grid-auto-flow:column;grid-template-rows:auto auto 1fr;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 15px}
+ #card .yd-pane:has(.yd-mode){width:min(660px,100%);padding:8px 13px}
  #card .yd-pane:has(.yd-mode) .yd-label{margin:2px 0 6px}
  #card .yd-pane:has(.yd-mode) .yd-options button{font-size:15px}
  #card .yd-pane:has(.yd-mode) p{font-size:14px;line-height:1.15}
@@ -304,6 +303,12 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #card:has(#sheet-move)>.row .btn{min-width:0;padding:8px 4px;overflow-wrap:anywhere}
 #card:has(#sheet-move)>.row .btn b{font-size:16px}
 #card:has(#sheet-move)>.row .btn span{font-size:13px}
+#card:has(#sheet-patch)>.row .btn{min-width:0;padding:8px 4px}
+#card #sheet-patch:disabled{opacity:.8;filter:grayscale(.8)}
+@media (max-height:470px){
+ #card:has(#sheet-patch){width:min(580px,100%);gap:4px;padding:8px 12px;max-height:58vh}
+ #card:has(#sheet-patch) p{line-height:1.2}
+}
 @media (orientation:landscape) and (max-height:470px){
  #card:has(.choices.branch){width:min(720px,100%);gap:7px;padding:12px}
  #card:has(.choices.branch) h2{font-size:24px}
@@ -407,4 +412,12 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #tip:not(.side){width:min(590px,calc(100% - 24px));padding:6px 9px;gap:3px}
  #tip:not(.side) .fine{margin:0;line-height:1.2}
  #tip:not(.side) p{line-height:1.2}
+}
+#card .yd-goal{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #554565;background:#211e2c}
+#card .yd-goal p{margin:0;color:#e3d8f6;font:400 clamp(15px,2vh,17px)/1.22 var(--font-body)}
+#card .yd-goal img,#card .yd-goal canvas{width:44px;height:44px;image-rendering:pixelated;flex:none}
+@media (max-height:450px){
+ #card .yd-goal{padding:5px 8px;gap:8px}
+ #card .yd-goal p{font-size:14px}
+ #card .yd-goal img,#card .yd-goal canvas{width:32px;height:32px}
 }

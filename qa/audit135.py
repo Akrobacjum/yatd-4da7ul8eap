@@ -1,4 +1,4 @@
-"""Reproducible, offline comparison of escape routes in Normal / Auto.
+"""Reproducible, offline comparison of escape routes in Auto.
 
 Build with python build.py, then (substitute a path to your browser):
   CHROMIUM=/tmp/chromium python qa/audit135.py --game old/index.html --out /tmp/old.json
@@ -131,7 +131,7 @@ def sample(browser, args, folder):
     for seed in range(args.first,args.first+args.seeds):
         for case in args.cases:
             strategy,kit,_=CASES[case]
-            r=page.evaluate('window.testStrategy',[strategy,'normal',seed,'auto',10,kit,args.office])
+            r=page.evaluate('window.testStrategy',[strategy,seed,'auto',10,kit,args.office])
             assert not errors,errors
             assert len(r['logs'])==r['last'] and 1<=r['last']<=10
             assert int(r['win'])+sum(e['lost']+e['hungerLoss'] for e in r['logs'])==1

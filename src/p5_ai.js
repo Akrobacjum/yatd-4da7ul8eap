@@ -3669,6 +3669,7 @@
   function updateHero(h, dt) {
     const P = fl.party;
     if (h.gone) { if (fl.time >= h.fallUntil) landFallen(h); return; }
+    tormentTick(h, dt);
     if (h.flash > 0) h.flash -= dt;
     h.accT += dt;
     if (h.accT >= 0.6) { if ((h.accG || 0) >= 0.1) floatHero(h, '+' + fmtG(h.accG), '#c3b2ff', 13); h.acc = 0; h.accG = 0; h.accT = 0; }   // 1.01: Groza (violet)

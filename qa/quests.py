@@ -79,7 +79,7 @@ CHECK = """
     const runWave = () => {
       run.wave=3;run.crystals=3;fl.crystalLost=false;
       fl.hunger={fedWave:true};fl.score=5000;
-      Object.assign(fl.stats,{kills:80,scared:0,maxCombo:8,upgrades:30,fearDealt:5000});
+      Object.assign(fl.stats,{kills:0,tormented:80,scared:0,maxCombo:8,upgrades:30,fearDealt:5000});
       fl.byType={spikes:{fires:100,hits:100},arrows:{fires:100,hits:100},dig:{placed:10},goblin:{passiveDmg:5000}};
       fl.items.set('guard-test',{type:'goblin',hp:5});
       ydHeldWave();
@@ -90,7 +90,7 @@ CHECK = """
     }
     // The synthetic combo also pays the new career record once.
     assert(ydStore().quests.find(q=>q.id==='c_chain').done,'combo reward');
-    const expected=16*3+3+7+5+active(saturday).reduce((n,t)=>n+t.reward,0);
+    const expected=16*4+3+7+5+active(saturday).reduce((n,t)=>n+t.reward,0);
     assert(complete(ydStore()) && ydStore().coins===expected, 'reward total');
     ydProfiles.clear();
     runWave();
@@ -124,6 +124,48 @@ CHECK = """
       ids(next).forEach(id=>seen.add(id)); previous=next;
     }
     assert(seen.size===YD_JOBS.size,'unreachable objective');
+    // Load both kinds of in-progress guest lists from the former kill contracts.
+    userStarted=true;
+    for(const kind of ['daily','weekly']){
+      const daily=kind==='daily', goal=daily?7:36, reward=daily?4:12;
+      const slot={id:'hunt',progress:goal-4,done:false};
+      const blank=id=>({id,progress:0,done:false});
+      const profile={coins:17,runs:3,waves:4,kills:6,claimed:['first'],
+        daily:{day:Math.floor(window.testDay/YD_DAY),slots:[daily?slot:blank('teeth'),blank('dig'),blank('spikes')]},
+        weekly:{day:ydReadProfile().weekly.day,slots:[daily?blank('teeth'):slot,blank('fear'),blank('arrows')]}};
+      const restore=()=>{
+        localStorage.setItem(ydOfficeKey(false),JSON.stringify(profile));
+        ydProfiles.clear();
+      };
+      const progress=(permanent,rotating,done=false)=>{
+        const store=ydStore(),one=store.quests.find(q=>q.id==='kills'),hunt=store[kind].quests.find(q=>q.id==='hunt');
+        assert(one.goal===10&&one.reward===7&&one.progress===permanent&&one.done===done,'career migration');
+        assert(hunt.goal===goal&&hunt.reward===reward&&hunt.progress===rotating&&hunt.done===done,kind+' migration');
+        assert(one.desc.includes('15')&&hunt.desc.includes('15'),'stay requirement');
+      };
+      restore();progress(6,goal-4);
+      const wave=(n,kills,tormented)=>{
+        run.id='migrate-'+kind;run.wave=n;
+        fl.stats={...newStats(),kills,tormented};fl.byType={};fl.careerScene={};
+        ydHeldWave();ydProfiles.clear();
+      };
+      wave(1,50);progress(6,goal-4);
+      assert(ydReadProfile().kills===56,'actual kills still counted');
+      wave(2,0,3);progress(9,goal-1);
+      wave(2,0,3);progress(9,goal-1);
+      assert(!run.ydWaveCoins,'replay added credit');
+      wave(3,0,1);progress(10,goal,true);
+      assert(run.ydWaveCoins===4+7+reward,'both contracts paid once');
+      wave(4,0,1);progress(10,goal,true);
+      assert(run.ydWaveCoins===4&&ydReadProfile().kills===56,'no repeat or extra kills');
+      // Previously completed contracts retain their paid status on upgrade.
+      profile.claimed.push('kills');profile.kills=42;slot.done=true;
+      restore();progress(10,goal,true);wave(1,0,1);
+      assert(run.ydWaveCoins===4,'legacy claim paid twice');
+      // Zero stored progress must survive reload even if many kills followed.
+      profile.kills=0;profile.claimed.pop();slot.done=false;
+      restore();wave(1,50,0);progress(0,goal-4);
+    }
     return {native,days:180,pool:seen.size,coins:monday.coins};
   };
 """

@@ -20,7 +20,7 @@ window.raidUpgradeTest = (() => {
   function begin(mode) {
     dismiss();
     userStarted = true;
-    Object.assign(window.YD,{mode,difficulty:'normal',demo:false});
+    Object.assign(window.YD,{mode,demo:false});
     const prev=Math.random; let seed=7110;
     Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     try { newRun(false); } finally { Math.random=prev; }
@@ -95,6 +95,8 @@ window.raidUpgradeTest = (() => {
     begin('auto'); raid();
     const t=first('spikes');
     setTrayOpen(true,true);
+    // A new dungeon no longer pays for two upgrades out of pocket.
+    fl.essence=upgCost(t)+upgCost({...t,lvl:2})+2;
     t.cd=1.75;
     cam.manualUntil=realNow+20;
     centerOn(t.x+.5,t.y+.5);

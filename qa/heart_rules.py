@@ -30,9 +30,9 @@ window.heartRules=(legacy)=>{
   }
   const close=(a,b)=>Math.abs(a-b)<1e-5;
   function dismiss(){for(let i=0;i<18&&modalKind;i++)closeModal()}
-  function build(n=2,mode='auto',difficulty='normal'){
+  function build(n=2,mode='auto'){
     dismiss();clearSave();userStarted=true;
-    Object.assign(window.YD,{demo:false,mode,difficulty});
+    Object.assign(window.YD,{demo:false,mode});
     newRun(false);dismiss();
     run.wave=n;run.omens={};startBuild();dismiss();
   }
@@ -94,7 +94,7 @@ window.heartRules=(legacy)=>{
   });
   scenario('card effects',()=>{
     build(10);
-    const slots=run.deckSize,base=hungerParts(10).base;
+    const slots=run.deckSize,base=hungerTab(10)*S.hungerK*mods.hungerK;
     ok(/przegrasz|ends the run/.test(waveHint())&&!/pęknie kryształ|a crystal breaks/.test(waveHint()),'hunger hint');
     applyUpgrade(UPG.crystal);
     ok(run.ravenous&&run.crystals===1&&run.maxCrystals===1&&
@@ -113,7 +113,8 @@ window.heartRules=(legacy)=>{
       'persistent and temporary discounts survive a build checkpoint');
     dismiss();launch();
     ok(hungerNeed(10)===need-15,'bill is frozen at launch');
-    build(2);applyUpgrade(UPG.regrow);applyUpgrade(UPG.regrow);
+    build(2);const discounts=Math.ceil(hungerNeed(2)/15);
+    for(let i=0;i<discounts;i++)applyUpgrade(UPG.regrow);
     ok(hungerNeed(2)===1,'Regrowth cannot skip all hunger');
   });
   scenario('alarm and recovery',()=>{
@@ -203,10 +204,10 @@ window.heartRules=(legacy)=>{
     build(2);applyUpgrade(UPG.stoneheart);launch();settle(4,3);
     ok(fl.hunger.fed&&close(fl.stats.heartTook,3)&&!ydDefeated(),'Stone Heart takes only 75 percent');
   });
-  for(const difficulty of ['easy','normal','hard'])scenario(difficulty,()=>{
-    build(2,'auto',difficulty);launch();settle(2.01,2);
+  scenario('insufficient purse',()=>{
+    build(2);launch();settle(2.01,2);
     ok(run.defeatCause==='hunger'&&close(fl.hunger?.shortfall,.01)&&run.crystals===1,
-      difficulty+' a deficit of 0.01 ends the run');
+      'a deficit of 0.01 ends the run');
   });
   for(const saved of [true,false])scenario('victory '+saved,()=>{
     build(10);launch();const prior={...ydReadProfile(false)};

@@ -38,7 +38,7 @@ window.testPursuit = () => {
   }
   function start() {
     dismiss();userStarted=true;
-    Object.assign(window.YD,{mode:'auto',difficulty:'normal',demo:false});
+    Object.assign(window.YD,{mode:'auto',demo:false});
     const previous=Math.random;
     let seed=8410;
     Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);

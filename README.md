@@ -1,8 +1,10 @@
-# Dungeon Overlord 1.35.1 Preview
+# Dungeon Overlord 1.35.2 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
 ## Pierwsza rozgrywka
+
+Chroń kryształ i karm Serce. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z kryształem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
 Po wczytaniu naciśnij Start. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Biuro jest menu głównym. Wybierz Graj na środku biura, potem Samouczek, Kontynuuj lub Nową grę. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z kryształem.
 
@@ -50,6 +52,9 @@ Po `python build.py` ustaw zmienną CHROMIUM na ścieżkę do Chromium i zainsta
 node --check dist/check.js
 node qa/service.cjs
 python qa/menus.py
+python qa/single_difficulty.py
+python qa/torment.py
+python qa/breach.py
 python qa/rotate.py
 python qa/turn_check.py
 python qa/actors.py
@@ -72,6 +77,15 @@ python qa/strategy.py 6
 Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruchamiają ich zawartość HTML w Chromium. Przed wydaniem sprawdź zachowanie natywnych aplikacji na urządzeniach. Wyniki automatycznych strategii nie są prognozą poziomu trudności dla ludzi.
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracja tytułowa w `assets/plate.webp` powstała z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
+
+## Edycja 1.35.2
+
+- Wspólna kampania zachowuje zdrowie bohaterów, startową sakiewkę i stawkę koron z dawnego poziomu Trudnego. Do wyboru pozostało automatyczne i ręczne sterowanie pułapkami. Przy wczytywaniu starej gry bieżący najazd zachowuje ustalony głód i zdrowie drużyny. Bohaterowie czekający na rozpoczęcie fali dostają nowe zdrowie bez ponownego losowania.
+- Każda sekunda gry, którą bohater spędza ranny lub przestraszony, zwiększa Grozę za kolejne rany i strach o 2%, do 60% po 30 sekundach. Czas liczy się osobno dla każdego bohatera, oba stany razem liczą się tylko raz. Całkowite wyleczenie i uspokojenie zatrzymuje licznik. Śmierć kończy naliczanie. Stuknij bohatera, by zobaczyć jego premię. Po fali otwórz Szczegóły, by sprawdzić, ile z dodatkowej Grozy już trafiło do wyniku.
+- Zlecenia „Przedłużony pobyt” i „Lista gości” zaliczają każdego bohatera raz po 15 sekundach w bólu lub strachu. Poprzedni postęp i odebrane nagrody zostają. Specjalne wyzwania w karierze nadal mogą wymagać konkretnych zabójstw.
+- Bazowa Groza za śmierć spada z 1,2 do 0,4, za spłoszenie z 4 do 3. Pełny pasek strachu daje teraz 1,8 zamiast 1,6. Uczta daje 0,25 Esencji za poziom bohatera. Przelicznik Grozy na Esencję wynosi 1 przed mnożnikami, a stały dochód po fali wynosi 5.
+- Podstawowy głód w pełnej kampanii od fali 2 do 10 wynosi kolejno 24, 37, 58, 86, 113, 146, 199, 252 i 306. Danina zabiera 40% nadwyżki dla sytego Serca, z Dziesięciną 55%. Samouczek zachowuje zniżkę głodu na falach 2 do 4.
+- Naprawa wyłomu kosztuje 50 Esencji w fali 6, potem o 15 więcej w każdej kolejnej. Koszt zależy od aktualnej fali, także po odłożeniu naprawy. Zanim przekopiesz uszkodzoną ścianę albo zasypiesz komnatę z wyłomem, musisz go załatać.
 
 ## Edycja 1.35.1
 
@@ -131,7 +145,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 91 wcześniejszych wydań, od v1 do 1.35.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 92 wcześniejsze wydania, od v1 do 1.35.1. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 
@@ -163,7 +177,7 @@ Pierwsza wizyta otwiera przewodnik po biurze. Pomiń zamyka go na stałe, Samouc
 
 W sklepie przytrzymaj kartę, aby przeczytać opis. Przeciągnij do talii, żeby kupić. Zwykłą kartę możesz upuścić w nieaktywnym schowku. Puszczenie poza celem anuluje ruch. Przekładanie zmienia kolejność i może zmienić efekt Kopisty. Między falami upuść swoją kartę na oferty w sklepie lub na kafelek Sklep w zakładce Talia, aby ją sprzedać. W sklepie z klawiatury użyj spacji, strzałek i Enter. Klawisz S wskazuje sprzedaż, a Enter ją potwierdza. Escape anuluje.
 
-Na falach 8 do 10 w trybach Normalnym i Trudnym gildia uczy się powtarzanych pułapek. Naprzemienne typy obrony, panika i wiązanie przeciwników walką ograniczają jej zdolność reagowania. Na ekranie podsumowania słupki pokazują Esencję, a kreski potrzeby serca.
+Na falach 8 do 10 gildia uczy się powtarzanych pułapek. Naprzemienne typy obrony, panika i wiązanie przeciwników walką ograniczają jej zdolność reagowania. Na ekranie podsumowania słupki pokazują Esencję, a kreski potrzeby serca.
 
 Rozszerzenia raportów webowych są w `src/telemetry.js` oraz `src/playtest.js`. Profil na początku gry trafia do `officeAtStart`, aktualny do `metagame`. Dokument fali zawiera projekcję stanu w `game`, w tym maksymalnie 160 szczegółowych zdarzeń między zrzutami i liczniki. Samo otwarcie biura nie wysyła żądania. Dane z biura trafiają do kolejnych raportów rozgrywki. Test `qa/playtest.py` przechwytuje cały ruch lokalnie.
 

@@ -60,7 +60,7 @@
       const stats=el('div','rf-stats');
       for(const [name,value] of [
         [L('Obronione fale','Waves held'),held>cap?held:held+'/'+cap],
-        [L('Zabici','Killed'),sum('kills')],[L('Spłoszeni','Scared off'),sum('scared')],
+        [L('Groza','Dread'),waves.reduce((n,w)=>n+(w.groza||0),0)],[L('Spłoszeni','Scared off'),sum('scared')],
         run.oneHeart?[L('Odzyskania','Recoveries'),sum('crystalSaved')]:[L('Pożarte','Devoured'),waves.filter(w=>w.hunger?.ate).length]
       ]){
         const d=el('div');d.append(el('b','',value),el('span','',name));stats.append(d);

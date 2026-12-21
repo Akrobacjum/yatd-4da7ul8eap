@@ -48,7 +48,7 @@
     job('eviction',3,5,L('Eksmisja','Eviction'),L('Przegoń strachem 3 bohaterów w jednej fali.','Scare off 3 heroes in one wave.'),'scared','best');
     job('courtesy',1,5,L('Uprzejmie proszę wyjść','Please leave quietly'),L('Obroń falę 3. lub dalszą bez zabójstw, płosząc co najmniej 2 bohaterów.','Hold wave 3 or later with zero kills and at least 2 heroes scared away.'),s=>held()&&run.wave>=3&&!s.kills&&s.scared>=2);
     job('chief',5,9,L('Łowca głów','Headhunter'),L('Zabij 5 bossów.','Kill 5 bosses.'),scene('boss'));
-    job('hard',1,10,L('Bez taryfy ulgowej','No leniency'),L('Wygraj na wysokim poziomie trudności. W finale nie pozwól wyrwać kryształu.','Win on Hard without a crystal pickup in the final wave.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&run.yd.difficulty==='hard'&&!s.crystalTaken,'sum',true);
+    job('hard',1,10,L('Bez taryfy ulgowej','No leniency'),L('Wygraj, nie pozwalając wyrwać kryształu w finale.','Win without a crystal pickup in the final wave.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&!s.crystalTaken,'sum',true);
     job('overtime',1,12,L('Płatne nadgodziny','Paid overtime'),L('Obroń falę 15. w trybie bez końca.','Hold wave 15 in endless mode.'),()=>held()&&run.wave===15,'sum',true);
 
     group='monsters';

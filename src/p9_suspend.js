@@ -124,7 +124,7 @@
           [s.fl.tiles,s.fl.roomAt,s.fl.known,s.fl.danger].some(a => a.length !== n)) throw Error('Invalid simulation');
       run = s.run; fl = s.fl; WW = s.WW; WH = s.WH;
       realNow = s.realNow; payN = s.payN; orbs = s.orbs;
-      Object.assign(window.YD, run.yd);
+      ydRestoreControls();
       Object.assign(run, { afterModals:null, resumed:(run.resumed || 0) + 1,
         sessNew:true, logState:'', best:loadBest() });
       mods = buildMods();
@@ -148,7 +148,7 @@
     } catch (e) {
       console.warn('Returning to pre-wave checkpoint.', e);
       ({run, fl, WW, WH, mods, realNow, payN, orbs} = old);
-      Object.assign(window.YD, run.yd);
+      ydRestoreControls();
       ydClearRaid();
       return false;
     }
