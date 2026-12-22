@@ -47,6 +47,10 @@ final class MobileUpdate {
         byte[] get(String url, int size) throws IOException;
     }
 
+    // The last release of the old numbering. It may still be on the channel (or
+    // in a web cache) when a 0.36.0 app starts, and is no update for it.
+    private static final String RETIRED = "1.36.0";
+
     MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion) throws IOException {
         this(directory, key, packageId, installedVersion, MobileUpdate::fetch);
     }
@@ -109,10 +113,11 @@ final class MobileUpdate {
         verifier.initVerify(signer);
         verifier.update(bytes, 0, bytes.length - line[6].length() - 1);
         if (!verifier.verify(Base64.getDecoder().decode(line[6].substring(10)))) return null;
-        long number = version(line[3].substring(8));
+        String name = line[3].substring(8);
+        long number = RETIRED.equals(name) ? 0 : version(name);
         int size = Integer.parseInt(line[4].substring(5));
         if (size > PAGE_LIMIT) return null;
-        return new Release(line[3].substring(8), number, size, line[5].substring(7));
+        return new Release(name, number, size, line[5].substring(7));
     }
 
     // On a cold start, verify both the cache and its signed release metadata again.

@@ -118,6 +118,16 @@ public final class MobileUpdateTest {
                 first.checkForUpdate();
                 require(net.downloads == 0 && dir.list().length == 0);
             }
+            // The last release of the old numbering is no update for the new series.
+            Mock old = new Mock();
+            old.manifest = header(key, APP, "preview-1", "1.36.0", A.length, A);
+            old.body = A;
+            MobileUpdate fresh = new MobileUpdate(dir, key.getPublic(), APP, "0.36.0", old);
+            require("current".equals(fresh.checkForUpdate().state));
+            require(old.heads == 1 && old.downloads == 0 && dir.list().length == 0);
+            old.manifest = header(key, APP, "preview-1", "0.36.1", A.length, A);
+            require("updated".equals(fresh.checkForUpdate().state));
+            require(old.downloads == 1 && new File(dir, "game-beta.bin").delete());
             net.manifest = header(key, APP, "preview-1", "1.35.9", A.length, A);
             first.checkForUpdate();
             require(net.downloads == 1 && dir.list().length == 1);

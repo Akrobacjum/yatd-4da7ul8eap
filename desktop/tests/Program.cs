@@ -122,6 +122,18 @@ internal static class Program
         var current = new GameUpdate(folder, release.Version).Local();
         Run(folder, release, current, "current");
         Expect(!File.Exists(cache), "current packaged release needs no cache");
+        if (previous?.Version == "1.36.0")
+        {
+            // The last release of the old numbering is no update for the new series.
+            Run(folder, previous, bundled, "older");
+            using (var file = new BinaryWriter(File.Create(cache)))
+            {
+                file.Write(previous.Header.Length); file.Write(previous.Header); file.Write(previous.Page);
+            }
+            Expect(updater.Local().State == "bundled", "ignore a cached release of the old numbering");
+            File.Delete(cache);
+            previous = null;
+        }
         var local = bundled;
         if (previous != null)
         {
