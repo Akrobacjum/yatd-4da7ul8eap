@@ -2514,11 +2514,11 @@
     g.drawImage(icon,12,3,40,56,Math.round(x-width/2),Math.round(foot-height),width,height);
     g.restore();
   }
-  // The same pixel art as on the cards, standing on (x, foot). A thing that
-  // fell from a hero shows what it is: a blade, a mail shirt, boots.
-  function ydLootArt(it, x, foot, s) {
+  // The solid thing on (x, foot). What fell from a hero shows what it is: a
+  // blade, a breastplate, boots. Its rank adds fittings between it and the signs.
+  function ydLootArt(it, x, foot, s, at) {
     const kind = LOOT_KIND[it.type], u = ydUnit(), n = ydGrain(s);
-    ydLootStand(ydLootName(it), x, foot, s);
+    if (at) { YD_SOLIDS[ydLootName(it)](...at); ydTreasureRank(it, ...at, s); } else ydSolidAt(ydLootName(it), x, foot, s);
     ydGlints(it, x, foot, s);
     if ((it.gold || 0) > 1 && s >= 16) signText(String(it.gold), x + s * .3, foot - s * .06, s * .24, '#ffe9a8');
     if (kind === 'cursed' && it.cursedKnown && fl.phase === 'raid') {   // the heroes know: a cross over it
@@ -4282,8 +4282,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
         ctx.drawImage(lr === 3 ? glowSprite('relic', [[0, 'rgba(255,140,60,1)'], [1, 'rgba(0,0,0,0)']]) : glowSprite('gear', [[0, 'rgba(110,180,255,1)'], [1, 'rgba(0,0,0,0)']]), p[0] - R, p[1] - R, R * 2, R * 2);
         ctx.globalAlpha = 1;
       }
-      const at = W2S(bx, by, 0); ydLootArt(it, at[0], at[1] + T * .06, T);
-      ydTreasureRank(it,bx,by,T);
+      const at = W2S(bx, by, 0); ydLootArt(it, at[0], at[1], T, [bx, by]);
     }
   });
   // a tapered block (a standing stone): base wb x db, top wt x dt, h high; and a point on its south face (u across, v up)

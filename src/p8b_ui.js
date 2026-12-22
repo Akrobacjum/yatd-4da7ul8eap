@@ -2542,7 +2542,7 @@
     inv.forEach(it => { const H = HITEMS[it.type]; const cd = live && fl.time < (it.cdUntil || 0) ? L(', odnowienie ', ', cooldown ') + Math.ceil(it.cdUntil - fl.time) + ' s' : '';
       const nm = H.tool ? capFirst(H.name) + (live && it.type === 'lantern' && fl.time < (it.outUntil || 0) ? L(' (zgaszona)', ' (out)') : '') : capFirst(adj(H.g, it.r) + ' ' + H.name) + L(' (moc ', ' (power ') + it.r + (it.charges != null ? L(', użycia: ', ', uses: ') + it.charges : '') + cd + ')';
       const li = el('li', 'yd-carried'), pic = document.createElement('canvas'); pic.width = pic.height = 40; pic.setAttribute('aria-hidden', 'true');
-      pic.getContext('2d').drawImage(ydLootPic(it.type), 0, 0);
+      pic.getContext('2d').drawImage(ydSolidPic(it.type), 0, 0);
       li.append(pic, el('span', null, nm + srcText(it, h) + (it.cursed ? L(', przeklęty', ', cursed') : ''))); il.appendChild(li); });   // 1.20: where it comes from
     if (live && live.gold) il.appendChild(el('li', null, L('Sakwa: ' + live.gold + ' ' + plural(live.gold, 'moneta', 'monety', 'monet') + ' (spowalnia).', 'Pouch: ' + live.gold + (live.gold === 1 ? ' coin' : ' coins') + ' (slows them down).')));
     { const ld = loadOf(h), cy = carryOf(h), f1 = v => dec(v.toFixed(1)); il.appendChild(el('li', null, L('Ciężar: ', 'Load: ') + f1(ld) + ' / ' + f1(cy) + ' kg' + (burden(h) < 1 ? L(' (zwalnia)', ' (slowed)') : '') + '.')); }   // 1.20 Udźwig
