@@ -500,7 +500,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 
 /* Permanent contracts keep their filters above the current page. */
-.of-career-bar{display:grid;grid-template-columns:1.28fr 1fr;gap:6px;flex-shrink:0}
+.of-career-bar{display:grid;grid-template-columns:1.28fr 1fr auto;gap:6px;flex-shrink:0}
 .of-career-bar select{appearance:auto;min-width:0;width:100%;margin:0;padding:4px 6px;min-height:40px;color:#edcf98;border:1px solid #645038;border-radius:4px;font:700 1em var(--font-body);background:#19171c;color-scheme:dark;cursor:pointer}
 .of-contracts article[data-career]{position:relative;padding-left:44px}
 .of-career-icon{position:absolute;left:2px;top:15px;width:34px;height:36px;display:grid;place-items:center;background:linear-gradient(145deg,#241e28,#0c0d15);box-shadow:inset 0 0 0 1px #61503b;border-radius:3px}
@@ -566,19 +566,24 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts .of-quest .of-row+.of-row span:first-child{overflow-wrap:anywhere}
 #card .of-contracts .of-quest .of-strip{width:100%}
 #card .of-contracts .of-quest .of-career-icon{top:50%;transform:translateY(-50%)}
-#card .of-contracts .of-pages{
- display:grid;grid-template-columns:repeat(2,1fr) 5.2em repeat(2,1fr) 2.7em;
- align-items:stretch;align-self:center;gap:5px;width:min(100%,400px);
- flex:none;height:42px;font-variant-numeric:tabular-nums
-}
-#card .of-contracts .of-page-number{align-self:center;justify-self:stretch;text-align:center;white-space:nowrap;color:#f8dfaf;font-weight:700}
-#card .of-contracts .of-pages button{padding:0;font:700 1em/1 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px}
-#card .of-contracts .of-pages :is(#of-page-prev,#of-page-next){font-size:27px}
-#card .of-contracts .of-pages button:disabled{opacity:.42}
-#card .of-contracts #of-page-prev{grid-column:2}
-#card .of-contracts #of-page-help{grid-column:6}
-#card .of-contracts .of-pages button:not(:disabled):is(:hover,:focus-visible){color:#ffe7b6;border-color:#dda861;background:#3b2a21}
-#card .of-contracts .of-rail button{flex:1;justify-content:center;min-width:0;padding-inline:3px}
+#card .of-contracts #of-page-help{flex:none;width:40px;min-height:40px;padding:0;font:700 1em/1 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px}
+#card .of-contracts #of-page-help:is(:hover,:focus-visible){color:#ffe7b6;border-color:#dda861;background:#3b2a21}
+#card .of-contracts .of-renewal>span{margin-right:auto}
+/* The board of three contracts: one page, never a scroll. */
+#card .of-contracts .of-board{overflow:hidden;grid-auto-rows:minmax(max-content,1fr);align-content:stretch;touch-action:manipulation}
+.of-board[data-fit~=two]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+#card .of-contracts .of-board .of-brief{align-content:center;padding-block:4px}
+#card .of-contracts .of-board[data-fit~=tight] .of-quest{padding-block:2px}
+#card .of-contracts .of-board[data-fit~=tight] .of-quest .of-row:has(strong){min-height:32px}
+#card .of-contracts .of-board[data-fit~=tight] :is(.of-swap,.of-claim){min-height:32px;height:32px}
+#card .of-contracts .of-board[data-fit~=tight] .of-quest .of-row+.of-row{margin-block:1px 3px;font-size:.93em;line-height:1.05}
+#card .of-contracts .of-board[data-fit~=tight] .of-run-progress{margin-top:1px;font-size:.8em;line-height:1}
+#card .of-contracts .of-board[data-fit~=least] .of-run-progress{display:none}
+.of-runs-brief{display:none;color:#b1c8cc}
+.of-board[data-fit~=least] .of-runs-brief{display:inline}
+#card .of-contracts .of-quest[data-career]{padding-block:11px 12px}
+#card .of-contracts .of-board[data-fit~=least] .of-quest{border-top-width:0}
+#card .of-contracts .of-rail button{flex:none;justify-content:center}
 #card .of-contracts .of-rail small{text-align:center}
 #card .of-contracts .of-periods button[data-claims]:after{top:-3px;right:1px}
 #card .of-contracts .of-quest strong{line-height:1.12;overflow-wrap:anywhere}
@@ -597,7 +602,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts .vault-week .of-claim{border-color:#f6a289;background:linear-gradient(#953d43,#5a2030);color:#ffe0cc}
 #card .of-contracts .of-claim:disabled{opacity:.6}
 #card .of-contracts .of-claim:active{filter:brightness(1.25)}
-.of-previous{display:block;color:#dbb778;margin-bottom:3px}
+#card .of-contracts .of-quest.of-previous strong{color:#ffd99a}
 .of-paid{font-size:.92em;color:#a8d1b3}
 #card :is(#yd-contracts,#yd-friends)[data-claims]{position:relative;border-color:#efb25f;color:#ffe7a7}
 #card :is(#yd-contracts,#yd-friends)[data-claims]:after,#card .of-periods button[data-claims]:after{content:attr(data-claims);position:absolute;top:-6px;right:-3px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;box-sizing:border-box;font:700 14px/1 var(--font-body);background:#f9c167;border:1px solid #ffda98;box-shadow:0 0 0 2px #1a1116,0 0 9px #cf842483;color:#351920;text-shadow:none;border-radius:12px;pointer-events:none;z-index:2}
@@ -628,7 +633,8 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 /* Browse career tabs independently of the vertical contract list. */
 .of-categories,.of-rail,.of-swap-actions,.of-rank{display:flex;align-items:center;gap:5px}
 .of-categories{flex:none;min-width:0}
-.of-rail{position:relative;flex:1;min-width:0;min-height:49px}
+.of-rail{position:relative;flex:1;min-width:0;min-height:49px;overflow:auto hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none}
+.of-rail::-webkit-scrollbar{display:none}
 #card .of-categories button,#card .of-contracts :is(.of-swap,.of-new-set),#card .of-refresh-note button{
  display:flex;align-items:center;justify-content:center;flex:none;gap:6px;min-height:40px;padding:4px 9px;
  font:700 1em/1.03 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px
@@ -663,7 +669,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-contracts .of-new-set{padding-inline:6px;font-size:14px}
  .of-rail{min-height:41px}
  .of-rail svg.yd-pixel{width:20px;height:20px}
- #card .of-contracts .of-pages{height:36px;font-size:15px;gap:3px}
  #card .of-contracts .of-quest .of-row:has(strong){min-height:39px}
  #card .of-contracts .of-quest{padding-block:5px}
  #card .of-contracts .of-quest .of-row+.of-row{margin-block:3px 4px}
@@ -679,9 +684,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-contracts .of-quest .of-row:has(strong){min-height:34px}
  #card .of-contracts .of-quest{padding-block:3px}
  #card .of-contracts .of-claim{min-height:34px}
- #card .of-contracts .of-pages{height:34px}
  #card .of-contracts .of-run-progress{margin-top:3px}
- #card .of-contracts .of-previous{margin:0}
  #card .of-frame.of-contracts{gap:3px}
  #card .of-contracts .of-new-set{min-height:32px}
  .of-refresh-note p{max-width:62ch;margin:3px auto 8px}
@@ -734,9 +737,8 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 
 @media (max-height:430px) and (min-width:480px){
- #card .of-frame.of-contracts .of-panel:has(.of-rail){display:grid;grid-template-columns:1fr minmax(250px,48%);grid-template-rows:36px 41px minmax(0,1fr) 34px}
- #card .of-contracts .of-panel:has(.of-rail)>:is(.of-periods,.of-scroll,.of-pages){grid-column:1/-1}
- #card .of-contracts .of-panel:has(.of-rail) .of-pages{justify-self:center}
+ #card .of-frame.of-contracts .of-panel:has(.of-rail){display:grid;grid-template-columns:1fr minmax(250px,48%);grid-template-rows:36px 41px minmax(0,1fr)}
+ #card .of-contracts .of-panel:has(.of-rail)>:is(.of-periods,.of-scroll){grid-column:1/-1}
  #card .of-contracts .of-career-bar{align-items:center;gap:3px}
  #card .of-contracts .of-career-bar select{font-size:14px;padding-inline:2px}
 }

@@ -1,70 +1,40 @@
-  // Page controls keep their space even when a filter leaves only one page.
-  function ydPageNav(onChange){
-    const node=el('nav','yd-pages'), label=el('span','');
-    node.setAttribute('aria-label',L('Strony','Pages'));
-    label.setAttribute('aria-live','polite');
-    let index=0;
-    const prev=ydButton(node,'','‹',()=>onChange(index-1));
-    node.append(label);
-    const next=ydButton(node,'','›',()=>onChange(index+1));
-    prev.setAttribute('aria-label',L('Poprzednia strona','Previous page'));
-    next.setAttribute('aria-label',L('Następna strona','Next page'));
-    function update(page,count){
-      count=Math.max(1,count);
-      index=Math.max(0,Math.min(page,count-1));
-      prev.disabled=!index;next.disabled=index>=count-1;
-      label.textContent=(index+1)+' / '+count;
-      return index;
-    }
-    update(0,1);
-    return {node,update};
+  // Playtest update: every list scrolls. A soft edge shows that there is more above or below.
+  function ydScroller(node){
+    node.classList.add('yd-scrolls');
+    if(!node.hasAttribute('tabindex'))node.tabIndex=-1;
+    const mark=()=>{
+      const rest=node.scrollHeight-node.clientHeight-node.scrollTop;
+      node.classList.toggle('yd-more-up',node.scrollTop>2);
+      node.classList.toggle('yd-more-down',rest>2);
+    };
+    node.addEventListener('scroll',mark,{passive:true});
+    const size=new ResizeObserver(()=>node.isConnected?mark():stop());
+    const rows=new MutationObserver(()=>node.isConnected?mark():stop());
+    function stop(){size.disconnect();rows.disconnect()}
+    size.observe(node);rows.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+    document.fonts.ready.then(mark);mark();
+    return mark;
   }
-  function ydPageRanges(list,items){
-    const css=getComputedStyle(list),gap=parseFloat(css.rowGap)||0;
-    const limit=list.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
-    let used=0,group=[];
-    const pages=[group];
-    for(const row of items){
-      const size=Math.ceil(row.getBoundingClientRect().height/(row.currentCSSZoom||1));
-      if(group.length && used+gap+size>limit){group=[];pages.push(group);used=0}
-      used+=size+(group.length?gap:0);
-      group.push(row);
-    }
-    return pages;
-  }
-  // Measure whole entries using the actual game font and available space. The
-  // same paginator serves the book, report history and in-run help sheets.
+  // The book, report history and in-run help sheets: one scrolling list, with an optional search field.
   function ydReadPages(body,navHost,filter=null){
-    let page=0,groups=[],rows=[],dead=false;
-    const nav=ydPageNav(show);
-    navHost.append(nav.node);
-    function show(i){
-      page=nav.update(i,groups.length);
-      const visible=new Set(groups[page]);
-      rows.forEach(r=>r.hidden=!visible.has(r));
-      body.scrollTop=0;
-    }
+    const mark=ydScroller(body);
     function measure(reset=false){
-      if(dead||!body.isConnected||!body.clientHeight)return;
+      if(!body.isConnected)return;
       const q=filter?.value.trim().toLowerCase();
-      rows=[...body.children].flatMap(row=>row.matches('.yd-group')?[...row.children]:[row]);
-      const matching=rows.filter(r=>!q||r.textContent.toLowerCase().includes(q));
-      for(const row of matching)row.hidden=false;
-      groups=ydPageRanges(body,matching);
-      body.classList.toggle('yd-no-matches',!matching.length);
-      show(reset?0:page);
+      const rows=[...body.children].flatMap(row=>row.matches('.yd-group')?[...row.children]:[row]);
+      let found=0;
+      for(const row of rows){
+        const on=!q||row.textContent.toLowerCase().includes(q);
+        if(on)found++;
+        if(row.hidden===on)row.hidden=!on;
+      }
+      body.classList.toggle('yd-no-matches',!found);
+      if(reset)body.scrollTop=0;
+      mark();
     }
-    const size=new ResizeObserver(()=>measure());
-    size.observe(body);
-    const entries=new MutationObserver(()=>measure());
-    entries.observe(body,{childList:true,subtree:true,characterData:true});
-    const owner=new MutationObserver(()=>{if(!body.isConnected)dispose()});
-    owner.observe($('#card'),{childList:true,subtree:true});
-    function dispose(){dead=true;size.disconnect();entries.disconnect();owner.disconnect()}
-    document.fonts.ready.then(()=>measure());
     if(filter)filter.oninput=()=>measure(true);
     measure(true);
-    return {measure,dispose,nav:nav.node};
+    return {measure,dispose(){}};
   }
   function ydDialogPages(card,kind){
     if(!['families','heart','esencja','keys','onb','tests','hungerTip','breach','item','branch','menu','unspent','name'].includes(kind))return;

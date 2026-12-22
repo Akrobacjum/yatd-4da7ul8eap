@@ -228,9 +228,6 @@
 /* A short landscape window uses the space beside the tabs for paging. */
 @media (min-width:500px) and (max-height:520px) {
   #card.ws .ws-detail {position:relative}
-  #card.ws .ws-detail:has(.report-nav:not([hidden])) .seg {margin-right:160px}
-  #card.ws .ws-detail .report-nav {position:absolute;inset:0 0 auto auto;border:0;padding:0;gap:4px;background:none}
-  #card.ws .ws-detail .report-nav button {height:35px}
   #card.ws .segpanel {padding:3px}
   #card.ws .flist {padding:3px;gap:5px}
   #card.ws .flist .wchart {height:56px}

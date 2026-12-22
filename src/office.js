@@ -2725,7 +2725,7 @@
     const levels=['',L('Łatwe','Easy'),L('Średnie','Medium'),L('Trudne','Hard'),L('Mistrzowskie','Master')];
     const sprites={account:'study',torment:'eat',fear:'skit',rooms:'archive',supplies:'vault',expedition:'club'};
     const icon=key=>ydPixelIcon(sprites[key]||key||'jobs');
-    let page=0,layout,level='',airborneCrowns=0,airborneGems=0;
+    let layout,fitted='',level='',airborneCrowns=0,airborneGems=0;
     const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{
       if(frame.isConnected)layout?.();
       else resize.disconnect();
@@ -2740,11 +2740,11 @@
       }
     }
     function refresh(keep=false){
-      if(!keep)page=0;
+      const place=keep?panel.querySelector('.of-scroll')?.scrollTop||0:0;
       const focus=document.activeElement;
       const id=frame.contains(focus)&&focus.id;
       resize?.disconnect();
-      store=ydStore();totals();preview();batch.inert=false;panel.replaceChildren();contracts();
+      store=ydStore();totals();preview();batch.inert=false;panel.replaceChildren();contracts(place);
       if(id)panel.querySelector('#'+id)?.focus({preventScroll:true});
     }
     // A confirmation replaces the view of the board without changing its
@@ -2788,18 +2788,26 @@
         ydClaimBadge(node,n+(key==='weekly'&&store.bonusReady?1:0));
       }
     }
+    function claimOld(list){   // earlier rewards share one row, so the board always fits on one page
+      const sum={ok:true,coins:0,rubies:0};
+      for(const q of list){
+        const one=ydClaimQuest(q.period,q.id);
+        if(!one.ok)return sum.coins||sum.rubies?sum:one;
+        sum.coins+=one.coins;sum.rubies+=one.rubies;
+      }
+      return sum;
+    }
     function claim(b,line,q){
       if(busy||b.disabled||!b.isConnected||batch.inert)return;
       b.disabled=true;
-      const result=q?ydClaimQuest(q.period,q.id):ydClaimAll();
+      const result=q?.old?claimOld(q.old):q?ydClaimQuest(q.period,q.id):ydClaimAll();
       if(!result.ok){
         refresh(true);
         warning(result.reason||L('Nie udało się odebrać nagrody.','Could not claim this reward.'));
         return;
       }
       airborneCrowns+=result.coins;airborneGems+=result.rubies;
-      // Keep existing page order until a filter changes. A page turn or
-      // resize during the animation must never resurrect the claim button.
+      // Keep the existing order until a filter changes, so nothing jumps under the finger.
       if(q){q.ready=false;q.done=true;store=ydStore();totals();badges();preview()}
       else {receipt=result;refresh(true)}
       // Just one flight per currency, even for hundreds of career rewards.
@@ -2869,16 +2877,15 @@
     function careerTabs(groups){
       const nav=el('nav','of-categories'),rail=el('div','of-rail');
       nav.setAttribute('aria-label',L('Kategorie kariery','Career categories'));
-      let start=0,count=1;
       const arrow=dir=>{
-        const b=ydButton(nav,'',dir<0?'‹':'›',()=>show(start+dir*count),'of-shift');
+        const b=ydButton(nav,'',dir<0?'‹':'›',()=>rail.scrollBy({left:dir*rail.clientWidth*.8,behavior:reduceMotion?'auto':'smooth'}),'of-shift');
         b.setAttribute('aria-label',dir<0?L('Poprzednie kategorie','Previous categories'):L('Kolejne kategorie','Next categories'));
         return b;
       };
       const left=arrow(-1);
       nav.append(rail);
       const right=arrow(1);
-      let active=0;
+      let active=null;
       for(const [key,title] of Object.entries({'':L('Całość','All'),...groups})){
         const b=ydButton(rail,'of-group-'+(key||'all'),'',()=>{
           if(section===key)return;
@@ -2889,21 +2896,15 @@
         text.append(el('small'));
         b.append(icon(key),text);b.dataset.group=key;groupCount(b,key);
         b.setAttribute('aria-pressed',String(section===key));
-        if(section===key)active=rail.childElementCount-1;
+        if(section===key)active=b;
       }
       panel.append(nav);
-      rail.setAttribute('aria-live','polite');
-      function show(index){
-        start=index;
-        for(const [i,button] of [...rail.children].entries())button.hidden=i<start||i>=start+count;
-        left.disabled=!start;
-        right.disabled=start+count>=rail.childElementCount;
-        if(document.activeElement?.disabled)rail.querySelector('button:not([hidden])')?.focus({preventScroll:true});
-      }
+      const mark=()=>{left.disabled=rail.scrollLeft<2;right.disabled=rail.scrollLeft+rail.clientWidth>rail.scrollWidth-2};
+      rail.addEventListener('scroll',mark,{passive:true});
+      rail.addEventListener('wheel',e=>{if(!e.deltaX&&e.deltaY){rail.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
       return ()=>{
-        const em=parseFloat(getComputedStyle(rail.firstChild).fontSize);
-        count=Math.max(1,Math.floor((rail.clientWidth+3)/(7.7*em+3)));
-        show(Math.floor(active/count)*count);
+        rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
+        mark();
       };
     }
     // Keep write operations behind provider readiness and an explicit choice.
@@ -2934,7 +2935,7 @@
         }
       }));
     }
-    function contracts(){
+    function contracts(place=0){
       const all=store.quests;
       if(store.daily&&store.weekly){
         const tabs=el('div','of-periods');
@@ -2948,13 +2949,14 @@
         panel.append(tabs);badges();
       }else cycle='quests';
       const interval=cycle==='quests'?null:store[cycle];
+      let helpHost;
       const list=el('div','of-scroll'),options=ydRefreshOptions(),free=!options.rubies&&!options.ad;
       if(interval){
         const strip=el('div','of-row of-renewal');
         const time=el('span','',L('Nowe za ','Renew in '));
         clock=el('strong');time.append(clock);strip.append(time);
         if(free)freeSwap(strip,interval);
-        panel.append(strip);
+        helpHost=strip;panel.append(strip);
         updateClock();
       }
       let showGroups;
@@ -2978,20 +2980,24 @@
         select(state,L('Stan zlecenia','Contract status'),[
           ['',L('Wszystkie','All')],['ready',L('Do odbioru','Ready to claim')],['started',L('W toku','In progress')],
           ['todo',L('Do zdobycia','Incomplete')],['done',L('Zdobyte','Completed')]],filter,v=>filter=v);
-        panel.append(bar);
+        helpHost=bar;panel.append(bar);
         rows=rows.filter(q=>(!section||q.group===section)&&
           (!level||(level==='ruby'?q.ruby:q.difficulty===Number(level)))&&(!filter||
           (filter==='ready'?q.ready:filter==='done'?q.done:!q.done&&(filter!=='started'||q.progress>0))));
       }
       const groups=ydCareerGroups();
       rows.sort((a,b)=>Number(!!b.ready)-Number(!!a.ready)||a.done-b.done||(!interval&&!a.done?b.progress/b.goal-a.progress/a.goal:0));
-      if(interval)rows=[...(store.pending||[]).filter(q=>q.kind===cycle),...rows];
+      if(interval){
+        const old=(store.pending||[]).filter(q=>q.kind===cycle);
+        if(old.length)rows.unshift({id:'old',old,ready:true,period:'old',ruby:old.every(q=>q.ruby),
+          name:L('Zaległe nagrody','Earlier rewards')+' · '+old.length,reward:old.reduce((n,q)=>n+(q.ruby?0:q.reward),0)});
+      }
       if(cycle==='weekly')rows[store.bonusReady?'unshift':'push'](weeklyBonus());
       function article(q){
         const line=el('article','of-quest'+(q.done?' of-done':''));
         const row=el('div','of-row');
-        if(q.bonus){
-          line.classList.add('vault-week');
+        if(q.bonus||q.old){
+          line.classList.add('of-brief',q.bonus?'vault-week':'of-previous');
           row.append(el('strong','',q.name));payment(row,line,q);line.append(row);
           return line;
         }
@@ -3005,10 +3011,9 @@
           if(!section)rank.append(el('small','',groups[q.group]));
           line.append(sign,rank);
         }
-        if(interval&&q.period!==interval.period)
-          line.append(el('small','of-previous',L('Zaległa nagroda','Unclaimed reward')+' · '+q.period.split(':')[1]));
         row.append(el('strong','',q.name));payment(row,line,q);
         const meta=el('div','of-row');meta.append(el('span','',q.desc),el('span','',q.progress+'/'+q.goal));
+        if(q.minRuns)meta.lastChild.prepend(el('small','of-runs-brief',L('gry ','runs ')+q.runs+'/'+q.minRuns+' · '));
         const strip=el('div','of-strip'),progress=el('div');progress.style.width=q.progress/q.goal*100+'%';strip.append(progress);
         if(interval&&free&&!q.ready&&!q.done){
           const actions=el('div','of-swap-actions');actions.append(row.lastChild);
@@ -3027,63 +3032,45 @@
         if(cycle==='weekly')help.push(L(
           'Każda rozgrywka, w której realizujesz cel, liczy się raz. Premię za komplet możesz odebrać raz w tygodniu.',
           'Each run that contributes to a goal counts once. Claim the set bonus once a week.'));
-      }else help.push(L('Zlecenia kariery nie mają terminu. Strzałkami przy kategoriach przejdziesz do kolejnych grup.',
-        'Career contracts have no deadline. Use the arrows beside the categories to browse more groups.'));
-      const pages=el('nav','of-pages'),label=el('span','of-page-number');
-      pages.setAttribute('aria-label',L('Strony zleceń','Contract pages'));
-      label.setAttribute('aria-live','polite');label.setAttribute('aria-atomic','true');
-      let capacity=1,total=1;
-      const turn=(id,text,desc,step)=>{
-        const button=ydButton(pages,'of-page-'+id,text,()=>{
-          page=Math.max(0,Math.min(total-1,page+step));draw();
-        });
-        button.title=desc;button.setAttribute('aria-label',desc);return button;
-      };
-      const rewind=turn('rewind','−10',L('10 stron wstecz','Back 10 pages'),-10);
-      const prev=turn('prev','‹',L('Poprzednia strona','Previous page'),-1);
-      pages.append(label);
-      const next=turn('next','›',L('Następna strona','Next page'),1);
-      const advance=turn('advance','+10',L('10 stron dalej','Forward 10 pages'),10);
-      if(help.length){
-        const title=interval?panel.querySelector('#of-'+cycle).textContent:
-          (groups[section]||L('Cała kariera','All categories'))+' · '+rows.length;
-        const info=ydButton(pages,'of-page-help','?',()=>notice(info,title,help.join('\n\n')));
-        info.title=L('Zasady zleceń','Contract rules');
-        info.setAttribute('aria-label',info.title);
+      }else help.push(L('Zlecenia kariery nie mają terminu. Przesuń pasek kategorii, by zobaczyć kolejne grupy.',
+        'Career contracts have no deadline. Slide the category bar to browse more groups.'));
+      const title=interval?panel.querySelector('#of-'+cycle).textContent:
+        (groups[section]||L('Cała kariera','All categories'))+' · '+rows.length;
+      const info=ydButton(helpHost,'of-page-help','?',()=>notice(info,title,help.join('\n\n')));
+      info.title=L('Zasady zleceń','Contract rules');
+      info.setAttribute('aria-label',info.title);
+      panel.append(list);
+      list.classList.toggle('of-board',!!interval);
+      if(!rows.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
+      if(!interval){
+        // The career list scrolls. Rows are built in portions, because all 461 at once take long on a phone.
+        let built=0;
+        const more=()=>{
+          while(built<rows.length&&(list.scrollHeight<list.scrollTop+list.clientHeight*2.5||built<8)){
+            const part=rows.slice(built,built+12);built+=part.length;list.append(...part.map(article));
+          }
+        };
+        list.addEventListener('scroll',more,{passive:true});
+        ydScroller(list);
+        layout=()=>{showGroups();more()};
+        layout();
+        while(place&&built<rows.length&&list.scrollHeight<place+list.clientHeight)list.append(...rows.slice(built,built+=12).map(article));
+        list.scrollTop=place;
+      }else{
+        // Daily and weekly boards always fit on one page: try the roomy layout first, then two columns, then tighter rows.
+        list.append(...rows.map(article));
+        layout=force=>{
+          const size=[list.clientWidth,list.clientHeight,getComputedStyle(list).fontSize].join('/');
+          if(!force&&size===fitted&&list.dataset.fit)return;
+          fitted=size;
+          const wide=list.clientWidth>=520;
+          for(const fit of ['roomy',...(wide?['two']:[]),'tight',...(wide?['two tight']:[]),(wide?'two ':'')+'tight least']){
+            list.dataset.fit=fit;
+            if(list.scrollHeight<=list.clientHeight+1)break;
+          }
+        };
+        layout(true);
       }
-      panel.append(list,pages);
-      function draw(){
-        total=Math.max(1,Math.ceil(rows.length/capacity));
-        page=Math.min(page,total-1);
-        const shown=rows.slice(page*capacity,(page+1)*capacity);
-        list.replaceChildren(...shown.map(article));
-        if(!shown.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
-        list.style.gridTemplateRows='repeat('+capacity+',minmax(0,1fr))';
-        label.textContent=(page+1)+' / '+total;
-        label.setAttribute('aria-label',L('Strona ','Page ')+label.textContent);
-        prev.disabled=rewind.disabled=!page;
-        next.disabled=advance.disabled=page+1>=total;
-        rewind.hidden=advance.hidden=total<=10;
-      }
-      // Measure real translated cards on size/font changes. Keep the page size
-      // stable while paging and preserve the first visible item on rotation.
-      let geometry='';
-      layout=force=>{
-        const size=[list.clientWidth,list.clientHeight,getComputedStyle(list).fontSize].join('/');
-        if(!force&&size===geometry)return;
-        const first=geometry?page*capacity:null;
-        geometry=size;
-        showGroups?.();
-        const samples=rows.length<=8?rows:[...rows].sort((a,b)=>
-          (b.desc.length+b.name.length)-(a.desc.length+a.name.length)).slice(0,8);
-        list.style.gridTemplateRows='none';
-        list.replaceChildren(...samples.map(article));
-        const height=Math.max(1,...[...list.children].map(node=>node.offsetHeight));
-        capacity=Math.max(1,Math.min(rows.length,Math.floor(list.clientHeight/height)));
-        if(first!==null)page=Math.floor(first/capacity);
-        draw();
-      };
-      layout();
       resize?.observe(list);
     }
     refresh();

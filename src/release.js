@@ -89,7 +89,7 @@
     const footer=el('footer','yd-pagebar');box.append(footer);
     body.classList.add('yd-reading');
     body.dataset.empty=L('Brak pasujących wpisów','No matching entries');
-    const pager=ydReadPages(body,footer,filter);
+    const reader=ydReadPages(body,footer,filter);
     footer.prepend(box.querySelector('#yd-back'));
     const row=(name,text,art,tag)=>{
       const r=el('article','yd-entry');body.append(r);
@@ -178,7 +178,7 @@
         const earned=ydReadMedals();
         for(const [id,title,desc] of ydMilestones)row(title,desc,null,earned.has(id)?L('Zdobyte ✓','Earned ✓'):L('Do zdobycia','Locked'));
       }
-      pager.measure(true);
+      reader.measure(true);
     }
     [0,2,3,1,5,4].forEach(i=>ydButton(tabs,'section-'+i,sections[i],()=>show(i)));show(0);
   }

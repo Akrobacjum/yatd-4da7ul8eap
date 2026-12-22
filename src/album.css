@@ -25,7 +25,8 @@
   background:radial-gradient(ellipse at 42% 28%,#40263266,transparent 68%),repeating-linear-gradient(45deg,#d9ba9005 0 1px,transparent 1px 5px),#12111a;
   box-shadow:inset 0 0 45px #05050bd9
 }
-.al-shelf{display:grid;grid-template-columns:repeat(var(--columns),var(--folio));gap:var(--gutter)}
+.al-scroll{width:100%;height:100%;padding:12px 0;box-sizing:border-box}
+.al-shelf{justify-content:center;display:grid;grid-template-columns:repeat(var(--columns),var(--folio));gap:var(--gutter)}
 #card .album .al-face{
   margin:0;padding:0;width:100%;min-height:0;aspect-ratio:112/156;isolation:isolate;position:relative;
   border:0;outline:1px solid var(--tint,#705044);outline-offset:-1px;border-radius:8px;overflow:hidden;color:#fcefd7;background:#120d14;
