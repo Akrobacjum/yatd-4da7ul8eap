@@ -229,7 +229,7 @@
   }
   function ydNcQuench(m) {
     if (ydNcStill(m)) return;
-    m.ncStop = fl.time + 3; floatTile(m.x, m.y, L('Ostygł!', 'Quenched!'), '#9fd6ff', 14, -0.9);
+    m.ncStop = fl.time + 3; fl.stats.quenched = (fl.stats.quenched || 0) + 1; floatTile(m.x, m.y, L('Ostygł!', 'Quenched!'), '#9fd6ff', 14, -0.9);
     const h = alive().filter(o => o.room === roomOf(m.x, m.y)).sort((a, b) => ydNcCheb(m, a) - ydNcCheb(m, b))[0];
     fxTiles(roomTilesNear(m.x, m.y, 1.5, roomOf(m.x, m.y)), '225,235,240', 0.7);
     if (h && ydNcCheb(m, h) <= 2) steamCloud(h);
@@ -568,7 +568,7 @@
     const rt = rtOf(h.room);
     if (rt === 'heat' && fl.time < (h.wetUntil || -1)) h.wetUntil -= dt;
     if (rt === 'draft') {
-      if (fl.time < h.burnUntil) { clearStatus(h, 'burn'); floatHero(h, L('Zdmuchnięte', 'Blown out'), '#cfe3ea', 12, -0.6); }
+      if (fl.time < h.burnUntil) { clearStatus(h, 'burn'); fl.stats.blownOut = (fl.stats.blownOut || 0) + 1; floatHero(h, L('Zdmuchnięte', 'Blown out'), '#cfe3ea', 12, -0.6); }
       h.inv.forEach(x => { if (x.type === 'lantern') { if (!(x.outUntil > fl.time)) { floatHero(h, L('Lampa zgasła!', 'Lantern out!'), '#ffe08a', 13, -0.8); fl.stats.lanternOut = (fl.stats.lanternOut || 0) + 1; } x.outUntil = Math.max(x.outUntil || 0, fl.time + 0.5); } });
     }
     if (h.type === 'cultist' && inB('falseidol', h.room) && !ydNcBusy(h) && !h.ncLure && h.state !== 'fight' && !(h.ncSeen && h.ncSeen.has('idol'))) {

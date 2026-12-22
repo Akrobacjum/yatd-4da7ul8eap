@@ -378,7 +378,7 @@
   function talkGroup(c) {
     const P = fl.party;
     if (!c || c.lost || caged(c)) return [];
-    return [c].concat(alive().filter(h => h !== c && !h.lost && !panicking(h) && !caged(h) && !h.fleeing && !onScout(h) && !exiting(h) && samePlace(c, h)));
+    return [c].concat(alive().filter(h => h !== c && !h.lost && !panicking(h) && !caged(h) && !h.fleeing && !onScout(h) && !exiting(h) && !ydNcLured(h) && samePlace(c, h)));
   }
   const talking = h => fl.time < (h.talkUntil || -1);
   // 1.13: where a hero may stand still (talking, waiting, resting): not where the party knows of danger, not where a trap
