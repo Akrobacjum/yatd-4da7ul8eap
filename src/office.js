@@ -3430,13 +3430,13 @@
       return left<lastWidth && left+640*k*n.scale>0 && top<lastHeight && top+480*k*n.scale>0;
     }
     function updateRooms(t){
-      const queue=[], eco=GFX.mode==='eco', detail=camera.k>.29;
+      const queue=[], eco=GFX.lvl>1, slow=[1,1,1.6,3][GFX.lvl], detail=camera.k>.29;
       for(const id of roomIds){
         if(!overview&&room===id)continue;
         const n=wings[id];
         if(!n.ready||!visibleRoom(n))continue;
         const residents=!n.unbuilt&&(n.clock||n.wing==='club'||id==='study');
-        const interval=(residents?(detail?.068:.11):detail?.16:.36)*(eco?1.5:1);
+        const interval=(residents?(detail?.068:.11):detail?.16:.36)*slow;
         const due=(t-n.last)/interval;
         if(due>=.95)queue.push({id,due});
       }
@@ -3962,7 +3962,7 @@
       if(camera&&displayDevice!==DPR)drawOffice(time());
       if(!still&&!document.hidden&&camera)paint();
       const cadence=overview?(camera?.k>.29?44:62):(['den','club'].includes(wings[room].wing)||room==='study')?42:65;
-      const delay=still||document.hidden?600:cadence*(GFX.mode==='eco'?1.5:1);
+      const delay=still||document.hidden?600:cadence*[1,1,1.5,2.6][GFX.lvl];
       setTimeout(()=>requestAnimationFrame(frameTick),Math.max(0,delay-12));
     }
     const observer=new ResizeObserver(()=>{

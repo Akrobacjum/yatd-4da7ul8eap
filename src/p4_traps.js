@@ -845,7 +845,7 @@
     if (m.type === 'skeleton' && t3B(m) && by && by.type !== 'mage') dmg *= 0.6;   // 1.26 B: Kościany pancerz (blades and arrows, not the fire)
     if ([...fl.items.values()].some(o => o.type === 'shaman' && t3(o) && o.hp > 0 && roomOf(o.x, o.y) === r)) dmg *= 0.7;   // Tarcza ducha
     dmg = ydDbGuard(m,dmg,by);
-    m.hp -= dmg;
+    m.hp -= dmg; ydMonsterHit(m, dmg, by);
     // Continuous melee ticks must leave enough time to see the attack pose.
     if (m.hitPoseWave !== run.wave || !(m.hitPoseUntil > fl.time) || m.hp <= 0) {
       m.flash = .12;
@@ -1079,6 +1079,7 @@
     const t = fl.time, sh = inB('shackles', h.room) ? 1 : 0;   // Okowy (6.4): a hold lasts 1 s longer here
     if (h.boss === 'final' && (k === 'root' || k === 'seduced')) return false;   // the hero of the prophecy cannot be held
     if (k === 'seduced' && h.type === 'paladin') return false;   // 1.26: the paladin's oath is deaf to the siren
+    const had = statusOn(h, k);
     { const st = typeof src === 'string' ? src : src && src.type; if (st && ITEMS[st] && k !== 'root') dur *= famK(st); }   // 1.26.1: a Runa rodu lengthens its family's statuses (+8% a level; the hold keeps its 5 s cap)
     switch (k) {
       case 'slow': h.slowUntil = Math.max(h.slowUntil, t + dur + sh); break;
@@ -1103,6 +1104,7 @@
       case 'seduced': if (h.type === 'paladin' || (h.seduceImm || -1) > t) return false; h.seduceUntil = t + dur; h.seducer = src || null; h.needPlan = true; break;
     }
     if (h.staminaMax && (k === 'root' || k === 'dazed')) h.stamina = Math.max(0, h.stamina - (k === 'root' ? 6 : 10));
+    if (!had) ydStatusBurst(h, k);
     const by = fl.stats.status || (fl.stats.status = {}); by[k] = (by[k] || 0) + 1;
     if (!fl.statusShown) { fl.statusShown = true; tutPop('status'); }
     // Either order works. Changing stacks directly avoids recursive reactions.

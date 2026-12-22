@@ -586,7 +586,7 @@
     // Scrolling through an inventory doesn't require redrawing that backdrop.
     if (modalOpen) return FP.wake || TRAY.t < 1 || VIEW.t < 1 || fpBusy() ? IV_CALM : IV_STILL;
     if (fl && fl.phase === 'raid' && !paused) {
-      if (GFX.mode === 'eco' && !fl.check && !pointers.size && VIEW.t >= 1 && TRAY.t >= 1) return IV_CALM;
+      if (GFX.lvl > 2 && !fl.check && !pointers.size && VIEW.t >= 1 && TRAY.t >= 1) return IV_CALM;
       return IV_FAST;
     }
     const since = now - FP.input;
@@ -670,7 +670,7 @@
   // 1.28.0 (analysis 26.10: telemetry first): per frame the simulation's and the drawing's own time, the steps, the tile size on
   // screen, how many wall blocks and depth-sorted things were drawn
   const DRAWN = { w: 0, so: 0, T: 0, wh: 0, wb: 0, wl: 0 }, FRAME = { sim: 0, drw: 0, steps: 0 };
-  function perfReset() { PERF.sim = []; PERF.drw = []; PERF.steps = []; PERF.T = []; PERF.walls = []; PERF.so = []; PERF.wc = [0, 0, 0]; PERF.gaps = []; PERF.js = []; PERF.last = 0; PERF.made0 = TC.made || 0; PERF.direct = 0; PERF.split = 0; PERF.fz = 0; PERF.ms = 0; PERF.gl = [0, 0, 0]; PERF.gch = 0; }
+  function perfReset() { PERF.sim = []; PERF.drw = []; PERF.steps = []; PERF.T = []; PERF.walls = []; PERF.so = []; PERF.wc = [0, 0, 0]; PERF.gaps = []; PERF.js = []; PERF.last = 0; PERF.made0 = TC.made || 0; PERF.direct = 0; PERF.split = 0; PERF.fz = 0; PERF.ms = 0; PERF.gl = [0, 0, 0, 0]; PERF.gch = 0; }
   const perfErr = e => {   // the message and where: the function and the line of the built file
     if (PERF.errs.length >= 8) return;
     const at = /at (?:(\S+) \()?.*?:(\d+):\d+\)?/.exec(String((e && e.stack) || '').split('\n')[1] || '');
@@ -679,7 +679,7 @@
   window.addEventListener('error', ev => { if (!(ev.error && ev.error.seen)) perfErr(ev.error || ev.message); });
   function perfNote(now, js) {
     const on = !!(fl && fl.phase === 'raid' && !paused && !modalOpen && document.visibilityState !== 'hidden');
-    if (on && PERF.last) { const g = Math.min(100, now - PERF.last); PERF.ms += g; if (fl.check && !fl.check.result) PERF.fz += g; (PERF.gl || (PERF.gl = [0, 0, 0]))[GFX.lvl] += g; }   // 1.28.0: PERF.gl, time at each graphics level
+    if (on && PERF.last) { const g = Math.min(100, now - PERF.last); PERF.ms += g; if (fl.check && !fl.check.result) PERF.fz += g; (PERF.gl || (PERF.gl = [0, 0, 0, 0]))[GFX.lvl] += g; }   // 1.28.0: PERF.gl, time at each graphics level
     if (on && PERF.last && PERF.gaps.length < 40000) {
       PERF.gaps.push(Math.round((now - PERF.last) * 10) / 10); PERF.js.push(Math.round(js * 10) / 10);
       PERF.sim.push(Math.round(FRAME.sim * 10) / 10); PERF.drw.push(Math.round(FRAME.drw * 10) / 10); PERF.steps.push(FRAME.steps); PERF.T.push(Math.round(DRAWN.T)); PERF.walls.push(DRAWN.w); PERF.so.push(DRAWN.so);
@@ -702,44 +702,60 @@
     return { frames: n, fps: Math.round(n / sum * 10000) / 10, gapMed: q(g, 0.5), gapP90: q(g, 0.9), gapMax: g[n - 1], slow: Math.round(g.filter(x => x > 50).length / n * 1000) / 10,
       jsMed: q(j, 0.5), jsP90: q(j, 0.9), jsMax: j[n - 1], realSec: Math.round(PERF.ms / 100) / 10, frozen: PERF.ms > 0 ? Math.round(PERF.fz / PERF.ms * 1000) / 10 : 0, dpr: DPR, w: Math.round(cw), h: Math.round(ch), direct: Math.round(PERF.direct / n * 100), split: Math.round(PERF.split / n * 100), chunks: (TC.made || 0) - PERF.made0,
       simMed: med(PERF.sim, 0.5), simP90: med(PERF.sim, 0.9), drawMed: med(PERF.drw, 0.5), drawP90: med(PERF.drw, 0.9), stepsMed: med(PERF.steps, 0.5), stepsMax: med(PERF.steps, 1), tileMed: med(PERF.T, 0.5), tileMin: med(PERF.T, 0), wallsMed: med(PERF.walls, 0.5), soMed: med(PERF.so, 0.5), soMax: med(PERF.so, 1), wcHit: PERF.wc ? Math.round(PERF.wc[0] / Math.max(1, PERF.wc[0] + PERF.wc[2]) * 1000) / 10 : null, wcMade: PERF.wc ? PERF.wc[1] : null, wcLive: PERF.wc ? PERF.wc[2] : null, wcMB: Math.round(WC.px * 4 / 1e5) / 10, dev: devInfo(),   // 1.28.0
-      gfxMode: GFX.mode, gfxLvl: GFX.lvl, gfxScale: GFX.scale, gfxSec: (PERF.gl || [0, 0, 0]).map(x => Math.round(x / 100) / 10), gfxCh: PERF.gch || 0 };   // 1.28.0: graphics: the mode, the level and resolution now, seconds at levels 0/1/2, level changes in the wave
+      gfxMode: GFX.mode, gfxLvl: GFX.lvl, gfxScale: GFX.scale, gfxSec: (PERF.gl || [0, 0, 0, 0]).map(x => Math.round(x / 100) / 10), gfxCh: PERF.gch || 0 };   // 1.28.0: graphics: the mode, the level and resolution now, seconds at levels 0/1/2/3, level changes in the wave
   }
   // 1.28.0 (analysis 26.10, proposal 4): automatic graphics quality. Only frames the game really draws are watched: the running raid,
   // and the build while a finger moves the map (the fast pace); idle frames and the 30-a-second build pace say nothing. Every second
   // of such frames is one window: its median JS time and its fps. Two bad windows in a row (JS over GQ_JS_BAD ms or fewer than
-  // GQ_FPS_BAD frames a second) step effect quality down (GFX.lvl 0 -> 1 -> 2); a long run
+  // GQ_FPS_BAD frames a second) step effect quality down (GFX.lvl 0 -> 1 -> 2 -> 3); a long run
   // of good windows (well under budget: GQ.up of them with JS under GQ_JS_GOOD and GQ_FPS_GOOD fps) steps it back up. A level
-  // the device fell from after coming back up to it waits twice as long the next time (no flapping). Settings: 'auto' (this), 'full'
-  // (always 0, full resolution), 'eco' (always 2). Saved per device ('yatd-gfx').
-  const GQ_JS_BAD = 12, GQ_FPS_BAD = 45, GQ_JS_GOOD = 7, GQ_FPS_GOOD = 53, GQ_UP0 = 20, GQ_UPMAX = 160, GQ_BIG = 0.8e6, GQ_SCALE = 0.75;
+  // the device fell from after coming back up to it waits twice as long the next time (no flapping). Settings: 'auto' (this) or
+  // one fixed level: 'ultra' 0, 'high' 1, 'medium' 2, 'low' 3. Saved per device ('yatd-gfx').
+  const GQ_JS_BAD = 12, GQ_FPS_BAD = 45, GQ_JS_GOOD = 7, GQ_FPS_GOOD = 53, GQ_UP0 = 20, GQ_UPMAX = 160, GQ_SCALE = 0.75;
   const GQ = { js: [], t: 0, bad: 0, good: 0, skip: 0, up: GQ_UP0, rose: -1, last: 0, ch: 0, hud: null, hn: 0, hjs: [], ht: 0, pending: null };
-  try { const v = localStorage.getItem('yatd-gfx'); if (v === 'full' || v === 'eco') GFX.mode = v; } catch (e) {}
-  if (GFX.mode === 'eco') GFX.lvl = 2;
-  // Auto may reduce particles and background effects under load. Keep the
-  // bitmap size fixed while panning or zooming. Only an explicit switch
-  // to Eco lowers resolution. Full retains the device's 2x ceiling.
+  // Up to 1.35 there were three modes: auto, full and eco.
+  const gfxMode = v => ({ full: 'ultra', eco: 'low' })[v] || (v === 'auto' || v in GFX_LEVELS ? v : '');
+  // A device that reports little memory starts lower and can still climb.
+  const gfxStart = () => { const m = navigator.deviceMemory || 8, c = navigator.hardwareConcurrency || 8; return m <= 2 || c <= 2 ? 3 : m <= 3 || c <= 4 && m <= 4 ? 2 : 0; };
+  // Pixels per CSS pixel at each level: on phones and dense screens, and on ordinary monitors.
+  const GFX_DENSE = [2, 1.35, 1, .75], GFX_PLAIN = [1, .85, .7, .55], GFX_AUTO = [1.65, 1.65, 1.65, 1];
+  const gfxDetail = () => GFX.mode === 'auto' ? GFX.lvl > 2 ? 2 : 0 : GFX.lvl;
+  function gfxMark() { document.documentElement.dataset.gfx = Object.keys(GFX_LEVELS)[GFX.lvl]; }   // theme.css drops costly page effects by it
+  try { GFX.mode = gfxMode(localStorage.getItem('yatd-gfx')) || 'auto'; } catch (e) {}
+  GFX.lvl = GFX.mode === 'auto' ? gfxStart() : GFX_LEVELS[GFX.mode];
+  GFX.det = gfxDetail(); gfxMark();
+  // Auto reduces particles and layers under load and keeps the bitmap size
+  // while panning or zooming. Only its last step lowers the resolution.
   const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)');
   function gfxScaleFor(base) {
-    if (GFX.mode === 'full') return 1;
-    if (coarsePointer && coarsePointer.matches) {
-      const maxDpr = GFX.mode === 'eco' ? 1.25 : 1.65;
-      return Math.min(1, maxDpr / base);
+    const touch = coarsePointer && coarsePointer.matches;
+    let cap;
+    if (GFX.mode === 'auto') cap = touch ? GFX_AUTO[GFX.lvl] : GFX.lvl > 2 ? base * GQ_SCALE : base;
+    else if (touch || base > 1.25) cap = GFX_DENSE[GFX.lvl];
+    else cap = base * GFX_PLAIN[GFX.lvl];
+    if (GFX.mode === 'low' || GFX.mode === 'medium') {   // a ceiling of pixels, so 4K does not cost four times Full HD
+      const most = GFX.mode === 'low' ? 0.9e6 : 2.1e6;
+      cap = Math.min(cap, Math.sqrt(most / Math.max(1, FW * FH)));
     }
-    return GFX.mode === 'eco' && FW * FH * base * base > GQ_BIG ? GQ_SCALE : 1;
+    return Math.min(1, cap / base);
   }
+  // Layers of the picture that a level leaves out.
+  const gfxHas = { dust: () => GFX.lvl < 1, air: () => GFX.lvl < 1, pools: () => GFX.lvl < 2, light: () => GFX.lvl < 3, decor: () => GFX.lvl < 3 };
   function gfxSet(lvl) {
-    lvl = clamp(lvl, 0, 2); if (lvl === GFX.lvl) return;
+    lvl = clamp(lvl, 0, 3); if (lvl === GFX.lvl) return;
     if (GFX.mode === 'auto') { if (lvl > GFX.lvl && GQ.rose === GFX.lvl) GQ.up = Math.min(GQ_UPMAX, GQ.up * 2); GQ.rose = lvl < GFX.lvl ? lvl : -1; }   // falling again from a level it came back up to: twice as long a wait next time
-    GFX.lvl = lvl; GQ.ch++; PERF.gch = (PERF.gch || 0) + 1; GQ.bad = GQ.good = 0; GQ.skip = 1; GQ.js = []; GQ.t = 0;
+    GFX.lvl = lvl; GFX.det = gfxDetail(); gfxMark(); GQ.ch++; PERF.gch = (PERF.gch || 0) + 1; GQ.bad = GQ.good = 0; GQ.skip = 1; GQ.js = []; GQ.t = 0;
     FP.wake = true;
+    if (fl && gfxScaleFor(gfxBase()) !== GFX.scale) resize();
   }
   function setGfxMode(m) {   // from the Settings
-    if (m !== 'auto' && m !== 'full' && m !== 'eco') return;
+    m = gfxMode(m); if (!m) return;
     GFX.mode = m; try { localStorage.setItem('yatd-gfx', m); } catch (e) {}
     GQ.up = GQ_UP0; GQ.rose = -1; GQ.pending = null;
     GQ.bad = GQ.good = GQ.t = GQ.js.length = GQ.last = 0;
-    const want = m === 'eco' ? 2 : 0;
-    if (want !== GFX.lvl) gfxSet(want);
+    gfxSet(m === 'auto' ? gfxStart() : GFX_LEVELS[m]);
+    GFX.det = gfxDetail();
+    TC.tiles = null; wcClear();
     if (fl) resize();
   }
   function gfxNote(now, js, drew, runs) {
@@ -760,7 +776,7 @@
     // Apply effect changes at the start of the next painted frame.
     if (jm > GQ_JS_BAD || fps < GQ_FPS_BAD) {
       GQ.good = 0;
-      if (++GQ.bad >= 2 && GFX.lvl < 2) GQ.pending = GFX.lvl + 1;
+      if (++GQ.bad >= 2 && GFX.lvl < 3) GQ.pending = GFX.lvl + 1;
     } else {
       GQ.bad = 0;
       if (jm < GQ_JS_GOOD && fps >= GQ_FPS_GOOD) {
@@ -1064,13 +1080,14 @@
     if (m !== document.documentElement.classList.contains('mouse')) document.documentElement.classList.toggle('mouse', m);
   }, { capture: true, passive: true }));
   applyLayout();
+  const gfxBase = () => Math.max(1, Math.min(2, window.devicePixelRatio || 1));
   function resize() {
     applyLayout();
     // Hiding the raid HUD resizes the stage asynchronously. Its new centre
     // must not shift the last frame under the report. Rotation still resizes.
     const holdingShot=fl&&(fl.phase==='summary'||(fl.phase==='raid'&&fl.ending!=null));
     if(holdingShot&&cw>0&&document.documentElement.clientWidth===FW&&document.documentElement.clientHeight===FH)return;
-    const base = Math.max(1, Math.min(2, window.devicePixelRatio || 1));   // 1.03: at most 2x (3x is 2,25 times the pixels for little to see)
+    const base = gfxBase();   // 1.03: at most 2x (3x is 2,25 times the pixels for little to see)
     const rect = stage.getBoundingClientRect();
     const had = cw > 0, cx = had ? (cam.ox + cw / 2) / cam.s : 0, cy = had ? (cam.oy + ch / 2) / cam.s : 0;
     cw = Math.max(60, Math.floor(rect.width)); ch = Math.max(60, Math.floor(rect.height));
@@ -1080,7 +1097,7 @@
     const de = document.documentElement;
     const oldW = FW, oldH = FH;
     FW = Math.max(cw, de.clientWidth || innerWidth); FH = Math.max(ch, de.clientHeight || innerHeight); OX = Math.round(rect.left); OY = Math.round(rect.top);
-    GFX.scale = gfxScaleFor(base); DPR = base * GFX.scale;
+    GFX.scale = gfxScaleFor(base); DPR = base * GFX.scale; WORLD_DENSITY = GFX.det > 1 ? 1 : 1.25;
     const W = Math.round(FW * DPR), H = Math.round(FH * DPR); FP.wake = true; kick();   // 1.24 (C): a new size is drawn at once
     if (cv.width !== W || cv.height !== H) {
       FP.due = 0; // the backing bitmap is now empty, paint on the very next refresh

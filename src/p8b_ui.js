@@ -993,9 +993,11 @@
     }
     lang.append(el('span',null,L('Język','Language')),languages);
     const modes = [
-      ['auto','Auto',L('Przy dużym obciążeniu gra ogranicza efekty i zachowuje ostrość obrazu.', 'Reduces effects under heavy load while keeping the image sharp.')],
-      ['full',L('Pełna','Full'),L('Zawsze wszystkie szczegóły i pełna ostrość.', 'Always every detail at full sharpness.')],
-      ['eco',L('Oszczędna','Saver'),L('Mniej pikseli i cel 30 kl./s poza próbami zręczności.', 'Lower resolution. Targets 30 fps outside skill checks.')]
+      ['auto','Auto',L('Gra sama dobiera poziom do urządzenia i zmienia go, gdy zwalnia.', 'The game picks a level for your device and changes it when it slows down.')],
+      ['ultra','Ultra',L('Pełna ostrość, wszystkie światła, cząsteczki i detale.', 'Full sharpness, every light, particle and detail.')],
+      ['high',L('Wysoki','High'),L('Wszystkie światła i detale. Niższa ostrość, bez kurzu i dymu w powietrzu.', 'Every light and detail. Lower sharpness, no dust or smoke in the air.')],
+      ['medium',L('Średni','Medium'),L('Prostsze światło i mniej cząsteczek. Bez plam światła na podłodze i miękkich cieni.', 'Simpler light and fewer particles. No pools of light on the floor or soft shadows.')],
+      ['low',L('Niski','Low'),L('Najprostszy obraz: 30 kl./s, bez świateł i ozdób. Dla starych telefonów.', 'The simplest picture: 30 fps, no lights or decorations. For old phones.')]
     ];
     const graphics = el('div','langrow'), choices = el('div','seg'), why = el('p','note gfxwhy');
     choices.id = 'gfx-seg';
@@ -2531,7 +2533,9 @@
     if (!inv.length) il.appendChild(el('li', null, L('Nic przy sobie.', 'Carries nothing.')));
     inv.forEach(it => { const H = HITEMS[it.type]; const cd = live && fl.time < (it.cdUntil || 0) ? L(', odnowienie ', ', cooldown ') + Math.ceil(it.cdUntil - fl.time) + ' s' : '';
       const nm = H.tool ? capFirst(H.name) + (live && it.type === 'lantern' && fl.time < (it.outUntil || 0) ? L(' (zgaszona)', ' (out)') : '') : capFirst(adj(H.g, it.r) + ' ' + H.name) + L(' (moc ', ' (power ') + it.r + (it.charges != null ? L(', użycia: ', ', uses: ') + it.charges : '') + cd + ')';
-      il.appendChild(el('li', null, nm + srcText(it, h) + (it.cursed ? L(', przeklęty', ', cursed') : ''))); });   // 1.20: where it comes from
+      const li = el('li', 'yd-carried'), pic = document.createElement('canvas'); pic.width = pic.height = 64; pic.setAttribute('aria-hidden', 'true');
+      pic.getContext('2d').drawImage(ydMiniature(it.type === 'potion' ? 'lpotion' : 'gear_' + it.type), 0, 0);
+      li.append(pic, el('span', null, nm + srcText(it, h) + (it.cursed ? L(', przeklęty', ', cursed') : ''))); il.appendChild(li); });   // 1.20: where it comes from
     if (live && live.gold) il.appendChild(el('li', null, L('Sakwa: ' + live.gold + ' ' + plural(live.gold, 'moneta', 'monety', 'monet') + ' (spowalnia).', 'Pouch: ' + live.gold + (live.gold === 1 ? ' coin' : ' coins') + ' (slows them down).')));
     { const ld = loadOf(h), cy = carryOf(h), f1 = v => dec(v.toFixed(1)); il.appendChild(el('li', null, L('Ciężar: ', 'Load: ') + f1(ld) + ' / ' + f1(cy) + ' kg' + (burden(h) < 1 ? L(' (zwalnia)', ' (slowed)') : '') + '.')); }   // 1.20 Udźwig
     if (live && live.fled && !live.dead && (live.loot || live.gold)) il.appendChild(el('li', null, L((fem ? 'Zabrała' : 'Zabrał') + ' z lochu: ' + (live.loot || 0) + ' łupu, ' + (live.gold || 0) + ' monet.', 'Took from the dungeon: ' + (live.loot || 0) + ' loot, ' + (live.gold || 0) + ' coins.')));

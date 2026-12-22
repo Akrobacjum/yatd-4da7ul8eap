@@ -1646,7 +1646,7 @@
     if (fl.phase === 'raid' || fl.phase === 'summary') signText('+1 ♥', p[0], p[1] - T * 0.55, '700 ' + Math.max(10, Math.round(T * 0.3)) + 'px system-ui, sans-serif', '#ff9aa4', 'center', 'middle');
   }
   // ---------- 1.26 round 2: a reaction also leaves a ring on the floor in its colour (the word and the sparks come from reaction()) ----------
-  { const reaction0 = reaction; reaction = function (h, k) { reaction0(h, k); try { const R = REACTIONS[k], p = heroPos(h); particles.push({ ring: true, x: p.x, y: p.y, r: 0.25, maxR: 1.5, life: 0.45, color: R.color }); } catch (e) { void e; } }; }
+  { const reaction0 = reaction; reaction = function (h, k) { reaction0(h, k); try { const R = REACTIONS[k], p = heroPos(h); if (YD_REACT_FX[k]) ydBurst(p.x, p.y, ...YD_REACT_FX[k]); particles.push({ ring: true, x: p.x, y: p.y, r: 0.25, maxR: 1.5, life: 0.45, color: R.color }); } catch (e) { void e; } }; }
   // ---------- 1.26 round 2: the three new komnaty in the same systems as the old ones ----------
   // Laboratorium: green-stained ashlar, tiles with a drain and spills, a table of glassware, flasks, a green cauldron; bubbles rising.
   // Cmentarz: mossy old stone, trodden earth and grass, a grave mound in the middle, crooked headstones and crosses; mist and wisps.
@@ -1967,7 +1967,7 @@
   }
   // the floor's moving part, in floorT (tile pixels); the others keep inside their room by themselves
   const RFX_CLIP = { fog: 1, crypt: 1 };
-  function rfxLive(R, T, t) {
+  function rfxLive(R, T, t) {if(!gfxHas.decor())return;
     const fn = RFX_LIVE[R.rt]; if (!fn || (detT(T) < 14 && R.rt !== 'fog')) return;   // 1.28.0: detT. Far out the still floor says it (the fog's drift stays: it is the fog)
     ctx.save(); if (RFX_CLIP[R.rt]) { ctx.scale(T, T); ctx.clip(rfxTilePath(R)); ctx.scale(1 / T, 1 / T); }   // a clip is dear on a phone: only what drifts over the room's edge asks for one
     try { fn(ctx, R, T, t, !!R.rk, rfxPlan(R)); } finally { ctx.restore(); }

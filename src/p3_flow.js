@@ -1905,6 +1905,7 @@
       h.flash = 0.12;
       h.hitPoseUntil = fl.time + 0.72;
     }
+    if (kind !== 'burn' && kind !== 'bleed' && kind !== 'poison' && kind !== 'heart') ydHeroHit(h, rest, dtp, src);
     h.hurtAt = fl.time;   // 1.26: a tick of a status does not blink the hero white
     if (h.hp < 0.4 * h.max && kind !== 'heart') sawNear(h, ['blood']);   // 1.17.1: badly hurt: the others see the blood
     fl.heroes.forEach(o => { if (o !== h && !o.dead && !o.fled && !o.gone && Math.abs(o.tx - h.tx) + Math.abs(o.ty - h.ty) <= 5) lookAt(o, h.x, h.y); });   // 1.10: the others turn to him

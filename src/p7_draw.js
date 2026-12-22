@@ -437,7 +437,7 @@
     const K = kindWalls(), rts = fl.rooms.map(R => R.rt || '').join(',');
     // Keep the build and raid views in the same bounded LRU. Intermediate
     // tilt angles draw live and never evict a reusable destination stamp.
-    const g = [WW, WH, INK.top, DPR, GFX.mode==='eco', reduceMotion ? 1 : 0, K.sig, rts].join('|');
+    const g = [WW, WH, INK.top, DPR, GFX.det, GFX.lvl>1, reduceMotion ? 1 : 0, K.sig, rts].join('|');
     if (g !== WC.gsig || WC.tiles !== fl.tiles) { wcClear(); WC.gsig = g; WC.tiles = fl.tiles; }
     const settled=Math.abs(VIEW.p-VIEW.to)<1e-6;
     WC.ok = WC.on && settled;   // while the tilt turns, draw live
@@ -1068,7 +1068,7 @@
   // 1.15 (author: as much as possible in 3D, even the flat things stand out a little; only the figures stay 2D): what is drawn
   // flat on a floor or a face is lifted a little off it and casts a short soft shadow down and to the right (the light comes
   // from the upper left). The canvas shadow is in device pixels, so it does not follow the plane's skew: a raised look for free.
-  function relief(T, k) { const q = (k || 1) * T * DPR; ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.max(1, q * 0.035); ctx.shadowOffsetX = q * 0.025; ctx.shadowOffsetY = q * 0.045; }
+  function relief(T, k) { const q = (k || 1) * T * DPR; if (GFX.lvl > 1) return; ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.max(1, q * 0.035); ctx.shadowOffsetX = q * 0.025; ctx.shadowOffsetY = q * 0.045; }
   function noRelief() { ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
   // things standing out of the faces of a komnata's walls (u along the face 0..1, d out of it, z up; S: the face along x at
   // y + 1, E: the face along y at x + 1), drawn right after their block, so what stands in front still hides them
@@ -1311,7 +1311,7 @@
   // without sacrificing thin outlines at the wider build zoom. Share it
   // across all depth-sorted layers. Never quantize camera scale or position.
   // Leave text, touch targets and split-screen clipping on the display canvas.
-  const WORLD_DENSITY = 1.25;
+  let WORLD_DENSITY = 1.25;
   let ydWorldSurface;
   // Both maps use the same backing grid and a single nearest-neighbour
   // presentation pass. Text and touch targets stay at the display DPI.
@@ -1380,10 +1380,10 @@
     drawTileLayer(x0, y0, x1, y1, T);
     drawRoomKinds(T);   // 1.15: the komnata's floor first, the room's effect over it (mist over the straw), the family's glows on top
     ydRoomFloor(T);
-    ydLivingFloor(T);
+    if (gfxHas.decor()) ydLivingFloor(T);
     drawRoomTypes(T);
-    ydProject(T); drawTorchLight(x0, y0, x1, y1, T);
-    drawKindAuras(T);
+    if (gfxHas.pools()) { ydProject(T); drawTorchLight(x0, y0, x1, y1, T); }
+    if (gfxHas.light()) drawKindAuras(T);
     drawZones(T);
     if (fl.phase === 'raid') drawDanger(x0, y0, x1, y1, T);
     if (fl.phase === 'build') { drawAreas(T, x0, y0, x1, y1); drawRumorTiles(x0, y0, x1, y1, T); }
@@ -1414,9 +1414,9 @@
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid' && !WALL_ITEM[it.type]) { ctx.fillStyle = 'rgba(150,100,255,0.38)'; ctx.fillRect(it.x * T, it.y * T, T, T); } });
     if (run.tut >= 0) drawTutTarget(T);
     drawFx(T);
-    drawParticles(T, true);
-    screenT(); drawKindLife(T);   // 1.15: the life of the komnaty, under the walls in front
-    rfxAir(T);   // 1.27.5: the particles over the room effects (p7c_art.js)
+    ydDrawStains(T); drawParticles(T, true);
+    screenT(); if (gfxHas.air()) drawKindLife(T);   // 1.15: the life of the komnaty, under the walls in front
+    if (gfxHas.air()) rfxAir(T);   // 1.27.5: the particles over the room effects (p7c_art.js)
     // 2. the walls: the lips now; the standing blocks among what stands (1.09: a high wall can hide what is behind it)
     screenT();
     const WL = drawWalls(x0, y0, x1, y1, T, wallItems);
@@ -1427,7 +1427,7 @@
       const px = it.walking ? it.gx : it.x + .5, py = it.walking ? it.gy : it.y + .5;
       SO.push([px + py + (ON_OBJECT[it.type] ? 0.02 : 0), 1, it, px, py, MONSTERS[it.type] ? 1.3 : 1.0]); if (it.type === 'cage') SO.push([it.x + it.y + 1.05, 7, it, it.x + 0.5, it.y + 0.5, 1.0]); });   // 1.27.5: a shut cage's near bars go over the one caught in it
     if(detT(T)>=12 && fl.ent && seen(fl.ent.x,fl.ent.y)) SO.push([fl.ent.x+fl.ent.y+.61,8,fl.ent,fl.ent.x+.5,fl.ent.y+.15,1.88]);
-    ydLooseProps(SO,T);
+    if (gfxHas.decor()) ydLooseProps(SO,T);
     kindPropsSO(SO, T);   // 1.15: the small things standing in the komnaty
     rfxPropsSO(SO, T);   // 1.27.5: and in the effect rooms (p7c_art.js)
     SO.push([fl.heart.x + fl.heart.y + 1, 2, null, fl.heart.x + 0.5, fl.heart.y + 0.5, 1.7]);
@@ -1455,7 +1455,7 @@
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
-    ydDust(T);
+    if (gfxHas.dust()) ydDust(T);
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
     if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do
   }
@@ -1479,7 +1479,7 @@
     drawCostLabels(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
-    drawParticles(T, false);
+    drawParticles(T, false); ydDrawWounds(T);
     // Speech owns the space above its speaker. Health bars and floating
     // numbers are placed afterwards, with the same shake and viewport.
     drawBubbles(T,side);
@@ -2027,7 +2027,7 @@
     let s = TRAP_SPARKS.get(it); if (!s) { s = { p: [], t: realNow, hot: false, edge: false }; TRAP_SPARKS.set(it, s); }
     s.edge = hot && !s.hot; s.hot = hot; return s;
   }
-  function sparkAdd(s, x, y, z, vx, vy, vz, life, col, r, g) { if (reduceMotion || s.p.length >= (GFX.lvl ? 8 : 16) || detT(cam.s) < 12) return; s.p.push({ x, y, z, vx, vy, vz, life, max: life, col, r, g }); }   // 1.28.0: detT, fewer at a lower level
+  function sparkAdd(s, x, y, z, vx, vy, vz, life, col, r, g) { if (reduceMotion || s.p.length >= [16, 9, 4, 0][GFX.lvl] || detT(cam.s) < 12) return; s.p.push({ x, y, z, vx, vy, vz, life, max: life, col, r, g }); }   // 1.28.0: detT, fewer at a lower level
   function sparkRun(s, T) {   // (screen transform)
     const dt = Math.min(0.05, Math.max(0, realNow - s.t)); s.t = realNow;
     if (!s.p.length) return;
@@ -2531,6 +2531,26 @@
     g.drawImage(icon,12,3,40,56,Math.round(x-width/2),Math.round(foot-height),width,height);
     g.restore();
   }
+  // The same pixel art as on the cards, standing on (x, foot). A thing that
+  // fell from a hero shows what it is: a blade, a mail shirt, boots.
+  function ydLootArt(it, x, foot, s) {
+    const kind = LOOT_KIND[it.type], own = it.item && ITEM_COLOR[it.item.type] && it.item.type !== 'potion' && kind !== 'relic';
+    if (kind === 'potion') ydHealthFlask(ctx, x, foot, s * .6);
+    else {
+      const art = own ? 'gear_' + it.item.type : kind === 'cursed' ? 'lcursed' : kind === 'relic' ? 'loot3' : kind === 'gear' ? 'loot2' : 'loot';
+      const side = Math.max(12, Math.round(s * (own ? .8 : kind === 'gold' ? (it.gold || 1) > 1 ? .84 : .68 : .9)));
+      ctx.save();
+      ctx.imageSmoothingEnabled = side * DPR < 56;
+      ctx.drawImage(ydMiniature(art), Math.round(x - side / 2), Math.round(foot + side * .1 - side), side, side);
+      ctx.restore();
+      if ((it.gold || 0) > 1 && s >= 16) signText(String(it.gold), x + side * .36, foot - side * .1, numFont(Math.max(9, s * .24), true), '#ffe9a8');
+    }
+    if (kind === 'cursed' && it.cursedKnown && fl.phase === 'raid') {   // the heroes know: a cross over it
+      const r = s * .28, y = foot - s * .36; ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(2, s * .06);
+      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+    }
+    if (it.item?.cursed && s >= 14) { const q = Math.max(3, s * .12); ctx.fillStyle = '#1a1424'; ctx.fillRect(x + s * .24, foot - s * .8, q + 2, q + 2); ctx.fillStyle = '#b48cff'; ctx.fillRect(x + s * .24 + 1, foot - s * .8 + 1, q, q); }
+  }
   function drawLoot(it, cx, cy, s) {
     const kind = LOOT_KIND[it.type], lr = ITEMS[it.type].rarity;
     if (lr >= 2) {
@@ -2540,32 +2560,7 @@
       ctx.drawImage(lr === 3 ? glowSprite('relic', [[0, 'rgba(255,140,60,1)'], [1, 'rgba(0,0,0,0)']]) : glowSprite('gear', [[0, 'rgba(110,180,255,1)'], [1, 'rgba(0,0,0,0)']]), cx - R, cy - R, R * 2, R * 2);
       ctx.globalAlpha = 1;
     }
-    if (kind === 'gold') {
-      const big = (it.gold || 1) > 1;
-      ctx.fillStyle = '#b07a24'; ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.18, s * (big ? 0.36 : 0.3), s * 0.12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f2b94b';
-      (big ? [[-0.16, 0.08], [0.16, 0.06], [0, -0.06], [-0.06, 0.12], [0.08, -0.16]] : [[-0.12, 0.08], [0.12, 0.06], [0, -0.06]]).forEach(p => { ctx.beginPath(); ctx.arc(cx + p[0] * s, cy + p[1] * s, s * 0.12, 0, Math.PI * 2); ctx.fill(); });
-      if (big && s >= 16) { ctx.fillStyle = '#1a1424'; ctx.font = numFont(Math.max(8, s * 0.24), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(it.gold), cx, cy + s * 0.02); }
-    } else if (kind === 'potion') {
-      ydHealthFlask(ctx,cx,cy+s*.28,s*.68);
-    } else if (kind === 'relic') {   // a golden chalice
-      ctx.fillStyle = '#ffb35c'; ctx.beginPath(); ctx.moveTo(cx - s * 0.22, cy - s * 0.26); ctx.lineTo(cx + s * 0.22, cy - s * 0.26); ctx.quadraticCurveTo(cx + s * 0.2, cy + s * 0.04, cx, cy + s * 0.06); ctx.quadraticCurveTo(cx - s * 0.2, cy + s * 0.04, cx - s * 0.22, cy - s * 0.26); ctx.fill();
-      ctx.fillRect(cx - s * 0.04, cy + s * 0.04, s * 0.08, s * 0.16); ctx.fillRect(cx - s * 0.16, cy + s * 0.2, s * 0.32, s * 0.07);
-      ctx.fillStyle = '#ff5a6a'; ctx.beginPath(); ctx.arc(cx, cy - s * 0.12, s * 0.05, 0, Math.PI * 2); ctx.fill();
-    } else {   // gear (and the cursed one, which looks the same to them): a small chest
-      ctx.fillStyle = '#6a4a26'; ctx.fillRect(cx - s * 0.26, cy - s * 0.08, s * 0.52, s * 0.3);
-      ctx.fillStyle = '#7f5a2e'; ctx.beginPath(); ctx.moveTo(cx - s * 0.26, cy - s * 0.08); ctx.quadraticCurveTo(cx, cy - s * 0.32, cx + s * 0.26, cy - s * 0.08); ctx.fill();
-      ctx.fillStyle = '#9fd0ff'; ctx.fillRect(cx - s * 0.05, cy - s * 0.06, s * 0.1, s * 0.12);
-      ctx.strokeStyle = '#3a2814'; ctx.lineWidth = Math.max(1, s * 0.03); ctx.strokeRect(cx - s * 0.26, cy - s * 0.08, s * 0.52, s * 0.3);
-      if (kind === 'cursed') {
-        ctx.strokeStyle = 'rgba(180,140,255,0.75)'; ctx.setLineDash([s * 0.06, s * 0.05]); ctx.strokeRect(cx - s * 0.36, cy - s * 0.38, s * 0.72, s * 0.72); ctx.setLineDash([]);
-        if (it.cursedKnown && fl.phase === 'raid') { ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(2, s * 0.06); ctx.beginPath(); ctx.moveTo(cx - s * 0.3, cy - s * 0.3); ctx.lineTo(cx + s * 0.3, cy + s * 0.3); ctx.moveTo(cx + s * 0.3, cy - s * 0.3); ctx.lineTo(cx - s * 0.3, cy + s * 0.3); ctx.stroke(); }
-      }
-    }
-    if (it.item && s >= 14) {   // a known item lies here (dropped by a hero): its colour in the corner
-      ctx.fillStyle = it.item.cursed ? '#b48cff' : ITEM_COLOR[it.item.type] || '#fff'; ctx.beginPath(); ctx.arc(cx + s * 0.3, cy - s * 0.3, s * 0.09, 0, Math.PI * 2); ctx.fill();   // 1.20: cursed: violet
-      ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 1; ctx.stroke();
-    }
+    ydLootArt(it, cx, cy + s * .34, s);
     const gl = 0.5 + 0.5 * Math.sin(realNow * 4 + it.x);
     ctx.fillStyle = 'rgba(255,240,180,' + (0.6 * gl).toFixed(2) + ')';
     ctx.fillRect(cx + s * 0.16, cy - s * 0.3, s * 0.05, s * 0.05); ctx.fillRect(cx - s * 0.24, cy - s * 0.18, s * 0.04, s * 0.04);
@@ -4269,36 +4264,8 @@
         ctx.drawImage(lr === 3 ? glowSprite('relic', [[0, 'rgba(255,140,60,1)'], [1, 'rgba(0,0,0,0)']]) : glowSprite('gear', [[0, 'rgba(110,180,255,1)'], [1, 'rgba(0,0,0,0)']]), p[0] - R, p[1] - R, R * 2, R * 2);
         ctx.globalAlpha = 1;
       }
-      if (kind === 'gold') {   // 1.27.5: real coins with an edge, a few stacked in the middle
-        const big = (it.gold || 1) > 1;
-        LOOT_PILE[big ? 1 : 0].forEach((q, k) => { if (detT(T) >= 24 || k % 2 === 0) pCyl(bx + q[0], by + q[1], 0.085, 0.024, '#a87a2a', q[3] ? '#f0cc6c' : '#e2b852', q[2]); });   // (far out, every other coin)
-        if (big && T >= 16) signText(String(it.gold), W2S(bx, by, 0.3)[0], W2S(bx, by, 0.3)[1], numFont(Math.max(8, T * 0.24), true), '#ffe9a8');
-      } else if (kind === 'potion') {
-        const p=W2S(bx,by,0);
-        ydHealthFlask(ctx,p[0],p[1],T*.47);
-      } else if (kind === 'relic') {   // a golden chalice (1.27.5: turned: a foot, a stem with a knot, a deep cup)
-        pCyl(bx, by, 0.13, 0.035, '#9a6a26', '#d99a3c');
-        pCyl(bx, by, 0.032, 0.2, '#a8742c', '#d99a3c', 0.035);
-        pBall(bx, by, 0.11, 0.05, '#d99a3c', 'rgba(80,40,0,0.35)');
-        // 1.27.5: a deep round bowl whose belly swells past its lip, so its outer wall shows from the high camera too; the mouth hollow
-        const m = lathe3D(bx, by, [[0.22, 0.035], [0.26, 0.11], [0.33, 0.162], [0.42, 0.175], [0.5, 0.162], [0.56, 0.148]], '#d99a3c', null, null);
-        ctx.fillStyle = '#7a4e1a'; ctx.beginPath(); ctx.ellipse(m[0], m[1], m[2], m[2] * SP, 0, 0, Math.PI * 2); ctx.fill();   // the inside: its far wall lit,
-        ctx.save(); ctx.clip(); ctx.fillStyle = '#3e2608'; ctx.beginPath(); ctx.ellipse(m[0] + m[2] * 0.06, m[1] + m[2] * SP * 0.38, m[2] * 0.92, m[2] * SP * 0.85, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();   // the near wall's shadow deep in it
-        ctx.strokeStyle = '#a8742c'; ctx.lineWidth = Math.max(1.2, T * 0.03); ctx.beginPath(); ctx.ellipse(m[0], m[1], m[2], m[2] * SP, 0, 0, Math.PI * 2); ctx.stroke();   // the lip's thickness
-        ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = Math.max(1, T * 0.016); ctx.beginPath(); ctx.ellipse(m[0], m[1] - Math.max(0.5, T * 0.006), m[2], m[2] * SP, 0, Math.PI * 0.55, Math.PI * 2.1); ctx.stroke();
-        { const q = W2S(bx - 0.07, by + 0.03, 0.41), rr = T * 0.04; ctx.fillStyle = 'rgba(255,240,200,0.4)'; ctx.beginPath(); ctx.ellipse(q[0], q[1], rr * 0.45, rr * 1.3, 0.12, 0, Math.PI * 2); ctx.fill(); }   // a highlight down the belly
-        pBall(bx, by + 0.17, 0.36, 0.035, '#e04a5a', 'rgba(60,0,10,0.4)');   // the gem on its front
-      } else {   // gear and the cursed treasure (looks the same to them): a small chest
-        isoBox(bx, by, 0.52, 0.38, 0.24, '#7a5530', '#5e4024', '#47301a');
-        isoBox(bx, by, 0.54, 0.4, 0.08, '#8a6236', '#6e4c2a', '#553a20', 0.24);
-        ctx.save(); faceMap(bx - 0.26, by + 0.195, bx + 0.26, by + 0.195, 0, 0.3); ctx.fillStyle = '#c9a44e'; ctx.fillRect(0.06, 0.06, 0.04, 0.9); ctx.fillRect(0.9, 0.06, 0.04, 0.9); ctx.fillStyle = '#8fc0e8'; ctx.fillRect(0.44, 0.22, 0.12, 0.26); ctx.restore();   // iron bands and a lock on its front
-        if (kind === 'cursed') {
-          ctx.save(); floorT(); ctx.strokeStyle = 'rgba(180,140,255,0.7)'; ctx.setLineDash([T * 0.06, T * 0.05]); ctx.lineWidth = Math.max(1, T * 0.03); ctx.strokeRect(it.x * T + T * 0.12, it.y * T + T * 0.12, T * 0.76, T * 0.76); ctx.restore();
-          if (it.cursedKnown && fl.phase === 'raid') { ctx.save(); tileMap(it.x, it.y, 0.33, null); ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(2 / T, 0.06); ctx.beginPath(); ctx.moveTo(0.15, 0.15); ctx.lineTo(0.85, 0.85); ctx.moveTo(0.85, 0.15); ctx.lineTo(0.15, 0.85); ctx.stroke(); ctx.restore(); }   // a big X over the chest, on a plane
-        }
-      }
+      const at = W2S(bx, by, 0); ydLootArt(it, at[0], at[1] + T * .06, T);
       ydTreasureRank(it,bx,by,T);
-      if (it.item && T >= 14) { const p = W2S(bx + 0.25, by - 0.25, 0.45); ctx.fillStyle = it.item.cursed ? '#b48cff' : ITEM_COLOR[it.item.type] || '#fff'; ctx.beginPath(); ctx.arc(p[0], p[1], T * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 1; ctx.stroke(); }
       const gl = 0.5 + 0.5 * Math.sin(realNow * 4 + it.x), sp = W2S(bx + 0.15, by - 0.1, 0.35);
       ctx.fillStyle = 'rgba(255,240,180,' + (0.6 * gl).toFixed(2) + ')'; ctx.fillRect(sp[0], sp[1], T * 0.05, T * 0.05);
     }
@@ -4574,7 +4541,7 @@
   // reactions must not cancel casts, slide the hero or consume gameplay RNG.
   function ydAilment(h,o,x,y,H,face) {
     if(fl.phase!=='raid'||reduceMotion||h.sliding)return;
-    const poisoned=h.poison>0, infected=h.plague>0, bleeding=fl.time<h.bleedUntil;
+    const poisoned=h.poison>0, infected=h.plague>0, bleeding=fl.time<h.bleedUntil||h.burnBy==='spikes'&&fl.time<h.burnUntil;
     if(!poisoned&&!infected&&!bleeding)return;
     const t=fl.time+h.id*.371,px=Math.max(1,H*.035);
     const cough=(t*.57)%1, spasm=Math.max(0,1-Math.abs(cough-.14)*12)+.65*Math.max(0,1-Math.abs(cough-.31)*15);
@@ -4595,19 +4562,24 @@
       }
     }
     if(poisoned){
-      const n=2+Math.min(3,h.poison);
+      const r=H*(.4+.03*Math.sin(t*3)),n=[5,4,3,2][GFX.lvl]+Math.min(4,h.poison);
+      ctx.globalAlpha=.55+.08*Math.min(4,h.poison);
+      ctx.drawImage(glowSprite('venom',[[0,'rgba(120,200,80,.6)'],[.6,'rgba(90,170,70,.22)'],[1,'rgba(80,150,60,0)']]),x-r,y-H*.12-r*.5,r*2,r);
       for(let i=0;i<n;i++){
         const u=(t*1.25+i/n)%1;
         const a=x+(i%2?1:-1)*H*(.2+.034*Math.cos(8*u+i)),b=y-(.25+.46*u)*H;
         ctx.globalAlpha=.85*Math.sin(u*Math.PI);ctx.fillStyle=i%2?'#b8ce76':'#80be83';
-        ctx.fillRect(a,b,px*1.35,px*1.35);
+        ctx.fillRect(a,b,px*(i%3?1.4:2.2),px*(i%3?1.4:2.2));
+        ctx.fillStyle='#efffc4';ctx.fillRect(a,b,px*.6,px*.6);
       }
     }
     if(bleeding){
-      const u=(t*1.65)%1,a=x-face*H*(.195+.09*u),b=y-H*.53*(1-u*u);
+      for(let j=0;j<[3,2,2,1][GFX.lvl];j++){
+      const u=(t*1.65+j*.37)%1,a=x-face*H*(.195+.09*u-.13*j),b=y-H*(.53-.09*j)*(1-u*u);
       ctx.globalAlpha=.94;ctx.fillStyle='#a62f49';
       ctx.fillRect(a,b,px*1.7,px*(1.5+u));ctx.fillStyle='#f68975';ctx.fillRect(a,b,px*.7,px);
       if(u>.78){ctx.globalAlpha=(u-.78)*3;ctx.fillStyle='#952e43';ctx.fillRect(a-px,y,px*3,px);}
+      }
     }
     ctx.restore();
   }
@@ -4776,7 +4748,9 @@
     if(ydGemMoving() && fl.gemFlight.to===h.id) fo.crystal=false;
     ydAilment(h,fo,x,feet,PH,face);
     ydCrystalAction(fo,h,x,feet,PH,face);
+    ydBurning(h,x,feet,PH,false);
     const ph = drawPixelFigure(h.type, x, feet, PH, face, fo);
+    ydBurning(h,x,feet,PH,true);
     if(fo.crystal) {
       // Pulse of warm light in front of the gauntlet.
       // Keep the gleam attached to the art and out of the flight between hands.
@@ -4786,10 +4760,8 @@
         x+face*ph*.16-r,feet-ph*.63-r,r*2,r*2);
       ctx.restore();
     }
-    heroStatusOver(h, x, feet, H, W, face, T);   // 1.26: shackles, drips, sheen (p7c_art.js)
+    ydStatusAir(h, x, feet, PH, face); heroStatusOver(h, x, feet, H, W, face, T);   // 1.26: shackles, drips, sheen (p7c_art.js)
     if (h.boss) { const cy = feet - ph * .98, cs = Math.max(3, H * 0.12); ctx.fillStyle = '#d9b44a'; ctx.beginPath(); ctx.moveTo(x - cs, cy); ctx.lineTo(x - cs, cy - cs * 0.9); ctx.lineTo(x - cs * 0.4, cy - cs * 0.45); ctx.lineTo(x, cy - cs * 1.1); ctx.lineTo(x + cs * 0.4, cy - cs * 0.45); ctx.lineTo(x + cs, cy - cs * 0.9); ctx.lineTo(x + cs, cy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(30,20,10,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
-    if (fl.time < h.burnUntil) { ctx.fillStyle = h.burnBy === 'spikes' ? (Math.sin(realNow * 12) > 0 ? '#d8434f' : '#ff6b6b') : Math.sin(realNow * 20) > 0 ? '#ff9a3c' : '#ffd27a';   // 1.17.1: bleeding is red, not a flame
-      ctx.beginPath(); ctx.arc(x + face * W * 0.5, mid - H * 0.12, Math.max(2.5, H * 0.07), 0, Math.PI * 2); ctx.fill(); }
     if (fl.time < h.wardUntil) {   // talisman ward around the body
       ctx.strokeStyle = 'rgba(127,184,255,' + (0.6 + 0.3 * Math.sin(realNow * 12)).toFixed(2) + ')'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(x, mid, W * 1.45, H * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
@@ -4821,6 +4793,7 @@
   const AFX_DUR = { shield: 0.6, heal: 0.9, ward: 0.8, exorcism: 0.8, fireball: 0.5, jam: 0.9, notes: 1.3, rage: 0.8, smash: 0.5, sparks: 0.5, dodge: 0.45, potion: 0.9, throw: 0.55, charm: 0.7, boots: 0.6, light: 1.1, pry: 0.7,
     spikes: 0.45, arrow: 0.35, fire: 0.6, gate: 0.45, trapdoor: 0.6, cage: 0.5, web: 0.55, powder: 0.6, mimic: 0.45, glare: 0.8, gaze: 0.7, flash: 0.6, mist: 0.9, rattle: 0.55, creak: 0.6 };
   function afx(kind, x, y, o) {
+    ydSkillFx(kind, kind === 'fireball' && o ? o.x2 : x, kind === 'fireball' && o ? o.y2 : y);
     AFXN[kind] = (AFXN[kind] || 0) + 1;
     if (reduceMotion || !fl || fl.phase !== 'raid' || !(x >= -1) || !(y >= -1)) return null;
     const f = AFX[afxI]; afxI = (afxI + 1) % AFX_N;
@@ -4846,7 +4819,7 @@
     linkOrigin.set(fl,{x,y,z,lvl});
   }
   function trapFx(it, area) {
-    markChain(it);
+    markChain(it); ydActFx(it, area);
     const t = it.type, x = it.x + 0.5, y = it.y + 0.5;
     if (t === 'arrows') { wallDirs(it.x, it.y).forEach(d => { let k = 1; while (k < 40 && walkable(it.x + d[0] * k, it.y + d[1] * k)) k++; const e = Math.max(0.6, k - 1); afx('arrow', x, y, { x2: x + d[0] * e, y2: y + d[1] * e, z: 0.6 }); }); return; }   // (a short one into the furniture before the wall)
     const kind = TRAP_FX[t]; if (!kind) return;

@@ -30,3 +30,9 @@ kbd{background:#0e0d14;border-color:var(--ui-rim-soft);color:#f0dcb4}
 input[type=checkbox]{accent-color:#c8873f}
 input[type=text],input[type=search],textarea,.yd-query{background:#0b0c14;border:1px solid #876845;color:#fff4db;border-radius:3px}
 select{border-color:var(--ui-rim-soft)}
+/* graphics level Low: windows open at once */
+[data-gfx=low] :is(#overlay,#app) *{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}
+[data-gfx=low] :is(#overlay,#app) :is(svg,.vault-token,.profile-portrait,.al-volume){filter:none}
+#card .yd-gear .yd-carried{display:flex;align-items:center;gap:8px;list-style:none;padding-left:0}
+#card .yd-gear .yd-carried::before{display:none}
+#card .yd-gear .yd-carried canvas{width:32px;height:32px;flex:none;image-rendering:pixelated}
