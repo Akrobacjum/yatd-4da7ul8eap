@@ -6,7 +6,7 @@
   try { tab = localStorage.getItem('yatd-tab') || 'traps'; } catch (e) {}
   if (!TABS.some(t => t.id === tab)) tab = 'traps';
   // Small preferences of this browser: which panels are open, and the speed button.
-  const UI = (() => { const d = { hintOpen: false, trayBuild: true, listOpen: false, speed: 1 }; try { return Object.assign(d, JSON.parse(localStorage.getItem('yatd12-ui') || '{}')); } catch (e) { return d; } })();
+  const UI = (() => { const d = { hintOpen: false, trayBuild: true, speed: 1 }; try { return Object.assign(d, JSON.parse(localStorage.getItem('yatd12-ui') || '{}')); } catch (e) { return d; } })();
   function saveUI() { try { localStorage.setItem('yatd12-ui', JSON.stringify(UI)); } catch (e) {} }
   // 1.03: every further loot of the same kind already lying in the dungeon makes the next one 25% dearer (author's run: 223
   // Relikwie at 10 each). Loot the heroes dropped does not count; what you paid comes back when you take it off.
@@ -684,7 +684,7 @@
     $('#tray-label').textContent = open ? L('▼ Budowa', '▼ Build') : L('▲ Budowa', '▲ Build');   // 1.06 (author): one button that looks the same both ways, only the arrow turns
     if (byUser && fl && fl.phase === 'build') { UI.trayBuild = open; saveUI(); }
     if (byUser && !open) tutFlags.trayFolded = true;   // 1.08: the tutorial asks you to fold it and unfold it
-    if (was !== open) { if (!open && selected && fl && fl.phase === 'raid') { selected = null; } hideTip(); }   // 1.08: the stage follows the tray frame by frame (trayPaint)
+    if (was !== open) { if (!open && fl && fl.phase === 'raid') { selected = null; movingKey = null; carryCache = null; } hideTip(); }   // 1.08: the stage follows the tray frame by frame (trayPaint)
     if (was !== open && fl && fl.phase === 'raid') {
       if (open) { setPaused(true, true); fl.stats.trayPauses = (fl.stats.trayPauses || 0) + 1; if ((UI.trayPauseHint || 0) < 3 && run && run.tut < 0) { UI.trayPauseHint = (UI.trayPauseHint || 0) + 1; saveUI(); setHint(L('Stuknij pułapkę lub potwora na mapie, żeby ulepszyć. Wybierz Wznów, by grać dalej.', 'Tap a trap or monster on the map to upgrade it. Select Resume to keep playing.')); } }
       else if (!tutPopNow) { setPaused(false, true); ff = false; }
@@ -2129,6 +2129,32 @@
   // Raid upgrades act on the live objects. Never replace references held by
   // a hero or a volley, nor let a stale sheet spend funds after resuming.
   const raidWorkshop = () => fl?.phase === 'raid' && paused && trayIsOpen() && !fl.finishing && fl.ending == null;
+  // 1.36.0 (author): during a wave a room with heroes in it is closed for changes. A doorway counts for both of its sides.
+  const editRooms = (type, x, y) => { const d = fl.doors.get(key(x, y)); return d ? [d.a, d.b] : [slotRoom(type, x, y)]; };
+  function heroesIn(rooms) {
+    const here = rooms.filter(r => r >= 0);
+    return alive().some(h => here.includes(h.room) || here.includes(roomOf(h.tx, h.ty)) || here.includes(roomOf(Math.floor(h.x), Math.floor(h.y))));
+  }
+  const RAID_BUSY = () => L('W tym pokoju są bohaterowie. Poczekaj, aż wyjdą.', 'Heroes are in this room. Wait until they leave.');
+  function raidEditBlock(it) {
+    const rooms = editRooms(it.type, it.x, it.y);
+    if (it.walking) rooms.push(roomOf(Math.floor(it.gx), Math.floor(it.gy)));
+    if (heroesIn(rooms)) return RAID_BUSY();
+    if (alive().some(h => h.foe === it || h.item === it || h.disarmT === it || h.cageIt === it || h.lootIt === it || h.smashIt?.ref === it))
+      return L('Bohater właśnie się tym zajmuje.', 'A hero is busy with it right now.');
+    return '';
+  }
+  // Moving works for everything you can pick up: traps, monsters, buildings and loot, also what the heroes have dropped.
+  function raidMoveBlock(it) {
+    if (!raidWorkshop()) return L('Najpierw wstrzymaj najazd.', 'Pause the raid first.');
+    if (it.temp) return L('To przywołana jednostka.', 'This is a summoned unit.');
+    if (it.down || (MONSTERS[it.type] && !(it.hp > 0))) return L('Potwór poległ.', 'This monster has fallen.');
+    if (it.broken || it.disabled || it.jamUntil > fl.time) return L('Element jest unieruchomiony.', 'This element is disabled.');
+    const check = fl.check;
+    if (check && (check.it === it || check.extra?.includes(it) || check.lock?.has(it)))
+      return L('Najpierw dokończ próbę zręczności.', 'Finish the skill check first.');
+    return raidEditBlock(it);
+  }
   function raidUpgradeBlock(it) {
     if (!raidWorkshop()) return L('Najpierw wstrzymaj najazd.', 'Pause the raid first.');
     if (it.temp || it.dropped) return L('To przywołana jednostka.', 'This is a summoned unit.');
@@ -2137,7 +2163,7 @@
     const check = fl.check;
     if (check && (check.it === it || check.extra?.includes(it) || check.lock?.has(it)))
       return L('Najpierw dokończ próbę zręczności.', 'Finish the skill check first.');
-    return '';
+    return raidEditBlock(it);
   }
   function canUpgradeNow(it) {
     if (!it || !fl || !ACTIVE[it.type] || (it.lvl || 1) >= 3 || fl.items.get(key(it.x, it.y)) !== it) return false;
@@ -2208,20 +2234,38 @@
     let best = null, bd = 1.0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const x = Math.floor(wx) + dx, y = Math.floor(wy) + dy;
-      if ((x === it.x && y === it.y) || !canPlace(it.type, x, y, loads)) continue;
+      if ((x === it.x && y === it.y) || !canMoveTo(it, x, y, loads)) continue;
       const d = Math.hypot(wx - (x + 0.5), wy - (y + 0.5)); if (d < bd) { bd = d; best = [x, y]; }
     }
     fl.items.set(k0, it);
     return best;
   }
   function moveItem(it, x, y) {
-    if (!fl || fl.phase !== 'build') return false;
+    if (!fl) return false;
+    const raid = fl.phase === 'raid', fromX = it.x, fromY = it.y;
+    if (raid ? (raidMoveBlock(it) || !canMoveTo(it, x, y)) : fl.phase !== 'build') return false;
     pushUndo(L('przeniesienie: ', 'move: ') + ITEMS[it.type].name);
     fl.items.delete(key(it.x, it.y)); dustAt(it.x, it.y);
+    if (raid) {
+      if (MONSTERS[it.type]) {   // it starts afresh from the new post, with its wounds
+        if (it.ydMob) ydStopGround(it);
+        if (it.homeX != null) { fl.ydHomes?.delete(key(it.homeX, it.homeY)); it.homeX = it.homeY = null; }
+        it.walking = false; it.hunt = null;
+      }
+      if (TRAPS[it.type]) it.cd = Math.max(it.cd || 0, ARM_TIME);   // re-armed like a trap built during a wave, so moving it is no free extra shot
+      it.detected = it.rumored = false; it.seenWave = 0;   // nobody has seen it here yet
+    }
     it.x = x; it.y = y; it.gx = x + 0.5; it.gy = y + 0.5; it.preview = 1.4; it.popR = realNow; dustAt(x, y);   // 1.09: lifted with a puff, put down with a pop
     fl.items.set(key(x, y), it); fl.threatDirty = true;
     floatTile(x, y, L('Przeniesione', 'Moved'), '#d8d2c4', 13, -0.6); tutFlags.moved = true;
-    updateTray(); saveRunSoon();
+    updateTray();
+    if (raid) {
+      tl('mv', it.type, fromX, fromY, x, y);
+      fl.stats.raidMoves = (fl.stats.raidMoves || 0) + 1;
+      ydObserve('raidMove', { item: it.type, x, y });
+      replanAll();
+      if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
+    } else saveRunSoon();
     return true;
   }
   // the element under (or right next to) a tap, any kind
@@ -2276,7 +2320,7 @@
       return
     }
     const it = fl.items.get(m.k), raid = raidWorkshop();
-    if (!it || (fl.phase !== 'build' && !(raid && ACTIVE[it.type]))) { card.appendChild(el('p', null, L('Tego elementu już tu nie ma.', 'This element is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
+    if (!it || (fl.phase !== 'build' && !raid)) { card.appendChild(el('p', null, L('Tego elementu już tu nie ma.', 'This element is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
     const T = ITEMS[it.type], lvl = it.lvl || 1, up = !!ACTIVE[it.type], tr = TRAITS[it.type], loot = isLoot(it.type);
     card.appendChild(el('div', 'sub', (BUILDINGS[it.type] ? L('Obiekt', 'Object') : MONSTERS[it.type] ? L('Potwór', 'Monster') : TRAPS[it.type] ? L('Pułapka', 'Trap') : loot ? (it.dropped ? L('Łup po bohaterze', 'Dropped by a hero') : L('Łup', 'Loot')) : 'Element') + (up ? L(' · poziom ' + lvl + ' z 3', ' · level ' + lvl + ' of 3') : '')));
     const head=el('div','yd-item-head'),preview=ydLevelPreview(it);
@@ -2285,15 +2329,12 @@
     card.append(head);
     if (tagChips(it.type).length) { const tr0 = tagRow(it.type); tr0.classList.add('sheettags'); card.appendChild(tr0); }   // 1.27.6
     if (raid) {
-      const block = raidUpgradeBlock(it);
+      const block = up ? raidUpgradeBlock(it) : raidMoveBlock(it);
       const status = MONSTERS[it.type] ? Math.ceil(it.hp) + '/' + it.max + L(' PŻ · zachowuje procent życia', ' HP · keeps current HP percentage') :
         it.cd > 0 ? L('Odnowienie · ', 'Cooldown · ') + dec(it.cd.toFixed(1)) + ' s' : L('Gotowa', 'Ready');
-      card.appendChild(el('p', 'lead', (block || status) + ' · ' + Math.floor(fl.essence) + L(' Esencji', ' Essence')));
-      if (block || lvl >= 3) {
-        if (!block) card.appendChild(el('p', 'note', L('Maksymalny poziom', 'Maximum level')));
-        card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal));
-        return;
-      }
+      card.appendChild(el('p', 'lead', up ? (block || status) + ' · ' + Math.floor(fl.essence) + L(' Esencji', ' Essence') : block || T.desc));
+      if (up && !block && lvl >= 3) card.appendChild(el('p', 'note', L('Maksymalny poziom', 'Maximum level')));
+      if (block) { card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
     } else if (up) {   // what it did last wave: the quickest way to see what deserves an upgrade
       const s = (it.lf === undefined ? L('Nowy: jeszcze nie walczył.', 'New: has not fought yet.') : it.lf === 0 ? L('Ostatnia fala: ani razu nie zadziałał.', 'Last wave: never fired.') :
         L('Ostatnia fala: zadziałał ' + it.lf + '×, trafienia: ' + it.lh + ', Esencja: ' + it.lp + (it.lk ? ', zabici: ' + it.lk : '') + '.', 'Last wave: fired ' + it.lf + '×, ' + it.lh + ' hits, ' + it.lp + ' Essence' + (it.lk ? ', kills: ' + it.lk : '') + '.')) + healLine(it);   // 1.24 (C, addendum 2)
@@ -2340,6 +2381,10 @@
       }
     }
     if (raid) {
+      if (!raidMoveBlock(it)) {
+        const mv = btn('', L('Przenieś', 'Move'), TRAPS[it.type] ? L('za darmo, uzbroi się po ', 'free, re-arms in ') + dec(ARM_TIME) + ' s' : L('za darmo, poziom zostaje', 'free, keeps level'), () => { closeModal(); selected = null; pickUp(it); updateTray(); });
+        mv.id = 'sheet-move'; row.appendChild(mv);
+      }
       card.append(row, btn('', L('Zamknij', 'Close'), null, closeModal));
       return;
     }
@@ -3152,7 +3197,16 @@
       return;
     }
     if (fl.phase !== 'raid') return;
-    if (raidWorkshop() && it && ACTIVE[it.type]) {
+    if (raidWorkshop() && movingKey && fl.items.get(movingKey)) {   // 1.36.0: put down what is in hand
+      const cur = fl.items.get(movingKey);
+      if (x === cur.x && y === cur.y) { dropCarry(L('Odłożone.', 'Put back.')); return; }
+      const t = moveTarget(cur, wx, wy);
+      if (t && moveItem(cur, t[0], t[1])) { dropCarry(ITEMS[cur.type].name + L(': przeniesione za darmo.', ': moved for free.')); return; }
+      const loads = roomLoads();
+      note(canPlace(cur.type, x, y, loads, true) ? RAID_BUSY() : L('Tu nie pasuje', 'Does not fit here'));
+      return;
+    }
+    if (raidWorkshop() && it && !(selected && !TOOLS[selected] && !ACTIVE[it.type]) && !(isLoot(it.type) && TAP && heroAtScreen(TAP[0], TAP[1]))) {
       openModal({ type: 'item', k });
       // A touch on the canvas opens this sheet on pointerup. Some browsers
       // then send that same touch's click to a button in its new position.
@@ -3278,6 +3332,7 @@
       if (lb.length || tagChips(it.type).length) box.appendChild(tagRow(it.type));   // 1.27.6: with place, reach, family
       const d = I.desc; box.appendChild(el('div', null, d.charAt(0).toUpperCase() + d.slice(1)));
       if (fl.phase === 'build') box.appendChild(el('div', 'hk', L('Kliknij, aby ulepszyć, przenieść lub usunąć', 'Click to upgrade, move or remove')));
+      else if (raidWorkshop()) box.appendChild(el('div', 'hk', L('Kliknij, aby ulepszyć lub przenieść', 'Click to upgrade or move')));
     } else if (w.o) {
       box.appendChild(el('b', null, objName(w.o)));
       box.appendChild(el('div', 'hk', L('Kliknij, aby przenieść lub usunąć', 'Click to move or remove')));
@@ -3368,12 +3423,6 @@
     if (!gesture) return;
     if (gesture.type === 'pinch') { if (!pointers.size) gesture = null; return; }
     if (!gesture.moved && !gesture.handled && e.type === 'pointerup') {
-      const r = uiRects.list;
-      if (r && gesture.sx >= r.x && gesture.sx <= r.x + r.w && gesture.sy >= r.y && gesture.sy <= r.y + r.h) {
-        const row = UI.listOpen && (uiRects.rows || []).find(q => gesture.sy >= q.y0 && gesture.sy < q.y1);   // v14: a row opens the hero's card
-        if (row) { const pause = fl.phase === 'raid' && !paused; if (pause) setPaused(true); openModal(Object.assign({ type: 'hero', unpause: pause }, row.ref)); gesture = null; return; }
-        UI.listOpen = !UI.listOpen; saveUI(); gesture = null; if (UI.listOpen) notePreview(); return;   // 1.24 (D, P0-6)
-      }
       const w = tapWorld(gesture.sx, gesture.sy); TAP = [gesture.sx, gesture.sy]; try { handleTap(w.x, w.y, e.pointerType==='mouse'); } finally { TAP = null; }
     }
     gesture = null;

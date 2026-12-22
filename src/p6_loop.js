@@ -406,7 +406,12 @@
       else {
         if (routed) regroupAtDoor();
         fl.spawnTimer -= dt;
-        if (fl.spawnTimer <= 0) { spawnHero(fl.queue.shift()); fl.spawnTimer = 0.3; }   // they come in together
+        // 1.36.0: one after another. The next one waits until the last has cleared the doorway (at most 1.1 s, so a
+        // hero held right at the entrance cannot lock the others out).
+        if (fl.spawnTimer <= 0) {
+          const sp = spawnPt(), blocked = alive().some(h => { const p = heroPos(h); return Math.hypot(p.x - sp.x, p.y - sp.y) < 0.85; });
+          if (!blocked || fl.spawnTimer <= -0.4) { spawnHero(fl.queue.shift()); fl.spawnTimer = 0.7; }
+        }
       }
     }
     fl.items.forEach(it => {

@@ -21,7 +21,7 @@
     uiScaled(drawFF);
   }
   // 1.25: the panels drawn on the screen (the party, the next wave, the check, the bubbles, the pause) are UIZ times bigger on a big
-  // screen. fn draws in those bigger pixels: cw and ch are the view in them meanwhile; whatever it leaves in uiRects or the check's
+  // screen. fn draws in those bigger pixels: cw and ch are the view in them meanwhile; whatever it leaves in the check's
   // box is turned back into the view's pixels by the caller.
   function uiScaled(fn) {
     if (UIZ === 1) return fn();
@@ -3872,13 +3872,15 @@
     if (r < 0) return false;
     return (loads || roomLoads())[r] >= roomCap(fl.rooms[r]);
   }
-  function canPlace(type, x, y, loads) {
+  // moving: the thing already stands in the dungeon, so its project needs no unlocking (loot dropped by heroes used to be stuck),
+  // and a building may change its place during a wave too.
+  function canPlace(type, x, y, loads, moving = false) {
     const T = ITEMS[type];
-    if (!T || T.tool || !run.unlocked.has(type)) return false;
+    if (!T || T.tool || (!moving && !run.unlocked.has(type))) return false;
     if (type === 'crate') return crateOk(x, y);
     if (fl.items.has(key(x, y)) || ydFloorBusy(x, y)) return false;
     if (BUILDINGS[type]) {   // counter-buildings: between waves, in a room (not a corridor), one of each kind per room
-      if (fl.phase !== 'build') return false;
+      if (fl.phase !== 'build' && !moving) return false;
       const r = roomOf(x, y);
       if (r < 0 || fl.rooms[r].kind !== 'room') return false;
       for (const o of fl.items.values()) if (o.type === type && roomOf(o.x, o.y) === r) return false;
@@ -3889,6 +3891,7 @@
     if (roomFull(type, x, y, loads)) return false;
     return true;
   }
+  const canMoveTo = (it, x, y, loads) => canPlace(it.type, x, y, loads, true) && (fl.phase !== 'raid' || !heroesIn(editRooms(it.type, x, y)));
   // v15.1: the thing in hand pulses; the spots it can go to are dashed (worked out once per pick-up)
   // 1.07: a frame on a tile. On a floor it lies on the floor; on a full wall it would hide under the wall, so it is kept for
   // after the walls and drawn upright on the wall's face (UPM). ins: how far in from the tile's edge.
@@ -3916,10 +3919,10 @@
   function drawCarry(T) {
     const it = movingKey && fl.items.get(movingKey), o = !it && movingObj && fl.objects.get(movingObj);
     if (!it && !o) { movingKey = null; movingObj = null; return false; }
-    const src = it || o, ck = (it ? 'i' : 'o') + key(src.x, src.y) + '|' + fl.items.size + '|' + fl.objects.size;
+    const src = it || o, ck = (it ? 'i' : 'o') + key(src.x, src.y) + '|' + fl.items.size + '|' + fl.objects.size + '|' + fl.phase;
     if (!carryCache || carryCache.k !== ck) {
       const list = [];
-      if (it) { fl.items.delete(movingKey); const loads = roomLoads(); for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) if (!(x === it.x && y === it.y) && canPlace(it.type, x, y, loads)) list.push([x, y]); fl.items.set(movingKey, it); }
+      if (it) { fl.items.delete(movingKey); const loads = roomLoads(); for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) if (!(x === it.x && y === it.y) && canMoveTo(it, x, y, loads)) list.push([x, y]); fl.items.set(movingKey, it); }
       else fl.rooms.forEach(R => { if (R.kind === 'room') R.tiles.forEach(t => { if (objTargetOk(o, t[0], t[1])) list.push(t); }); });
       carryCache = { k: ck, list };
     }
@@ -3936,7 +3939,7 @@
     ctx.strokeStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
   }
   function drawSlots(x0, y0, x1, y1, T) {
-    if (fl.phase === 'build' && (movingKey || movingObj) && drawCarry(T)) return;
+    if ((movingKey || movingObj) && (fl.phase === 'build' || raidWorkshop()) && drawCarry(T)) return;
     if (!selected || TOOLS[selected] || (fl.phase !== 'build' && fl.phase !== 'raid')) return;
     if (selected === 'upgrade') return;   // 1.07: the costs stand over the things (drawCostLabels)
     if (selected === 'move') {
@@ -3949,7 +3952,7 @@
       markTile(it.x, it.y, T, 0.04, 'rgba(195,178,255,' + pulse.toFixed(2) + ')', Math.max(2, T * 0.08), false);
       fl.items.delete(movingKey);
       const loads = roomLoads();
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!(x === it.x && y === it.y) && canPlace(it.type, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(195,178,255,0.8)', Math.max(1, T * 0.04), true);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!(x === it.x && y === it.y) && canMoveTo(it, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(195,178,255,0.8)', Math.max(1, T * 0.04), true);
       fl.items.set(movingKey, it);
       return;
     }
@@ -4605,10 +4608,11 @@
   function ydDrawCombatTags(T,side){
     if(!ydCombatTags.length)return;
     if(fl.check?.box)ydOccupied.push(fl.check.box);
-    if(side===undefined&&uiRects.list)ydOccupied.push(uiRects.list);
     const busy=ydCombatTags.length>=4,compact=busy&&(cw<330||ch<315);
     ydCombatTags.sort((a,b)=>b.priority-a.priority||(a.actor.id||0)-(b.actor.id||0));
     const bh=Math.max(2,Math.round(T*.07)),fh=Math.max(3,Math.round(T*.08));
+    ydTagBoxes.length=0;
+    if(fl.check?.box)ydTagBoxes.push(fl.check.box);
     ctx.save();
     for(const unit of ydCombatTags){
       const {actor:h,x,top,H,frac,monster}=unit;
@@ -4624,12 +4628,12 @@
       const ruby=h.crystal, shield=h.shield>0?bh+1:0, faith=h.type==='priest'&&h.faithMax?bh+1:0;
       const sign=fl.time<h.panicUntil?'!!':h.lost?'?':h.state==='rest'?'z':h.state==='talk'?'…':'';
       const status=heroStatusLayout(h,H,compact?1:busy?2:4);
-      const above=status.n?Math.ceil(status.s)+5:sign?15:0;
+      const under=status.n?Math.ceil(status.s)+5:sign?15:0;
       const extra=ruby?16:busy?0:h.lvl>9?16:11;
       const width=compact?22:Math.round(clamp(H*(busy?.43:.52),23,44));
       const body=Math.max(ruby?18:0,bh+fh+shield+faith+6);
       const w=Math.max(width+extra+6,Math.ceil(status.w)+(sign?17:0)+6);
-      let slot=ydLabelSlot(unit,w,body+above,side);
+      let slot=ydLabelSlot(unit,w,body+under,side);
       let details=true;
       if(!slot){
         // Keep HP and the tappable fear bar before ancillary signs.
@@ -4641,19 +4645,16 @@
         }
       }
       const inset=details||ruby?extra:0;
-      const left=slot.x, y=slot.y+slot.h-body;
+      const left=slot.x, y=slot.y;
       const bw=slot.w-inset-6,bx=left+inset+3+bw*.5;
       const base=y+Math.floor((body-bh-fh-shield-faith-2)*.5)+shield;
-      // A low tag attaches to the feet, never through the face. Keep
-      // the Heart's tether visible even when another body hides the carrier.
-      const below=y>=unit.feet,anchor=below?unit.feet:top;
-      const end=clamp(x,left+4,left+slot.w-4),start=below?slot.y:y+body;
-      const span=Math.hypot(end-x,start-anchor);
-      if(span>8&&(ruby||span<H*.68)){
-        ctx.beginPath();ctx.moveTo(end,start);ctx.lineTo(x,anchor);
+      // A bar pushed down by a crowd keeps a thin line to its owner's feet.
+      const drop=slot.y-unit.feet;
+      if(drop>9){
+        const end=clamp(x,left+4,left+slot.w-4);
+        ctx.beginPath();ctx.moveTo(end,slot.y);ctx.lineTo(x,unit.feet);
         if(ruby){ctx.strokeStyle='#2d1125';ctx.lineWidth=3;ctx.stroke()}
         ctx.strokeStyle=ruby?'#ff8b89':'#c3b9a09a';ctx.lineWidth=1;ctx.stroke();
-        if(ruby){ctx.fillStyle='#ffcb9c';ctx.fillRect(x-1.5,anchor-1.5,3,3)}
       }
       ctx.fillStyle=ruby?'#390f25':'#0e0d18ed';ctx.fillRect(left,y,slot.w,body);
       if(ruby){
@@ -4667,8 +4668,8 @@
       fearBar(bx,base+bh+2,bw,fh,h.fear/(h.courage*(fl.fearless?1.3:1)),h.id);
       if(shield)hpBar(bx,base-bh-1,bw,h.shield/h.max,'#7fb8ff',T);
       if(faith)hpBar(bx,base+bh+fh+3,bw,h.faith/h.faithMax,'#ffe9a8',T);
-      if(details&&status.n)heroStatusIcons(h,left+slot.w*.5+(sign?7:0),y,H,status);
-      if(details&&sign)signText(sign,left+8,y-above*.5,numFont(13),sign==='!!'?'#ff826e':'#ffe6ad');
+      if(details&&status.n)heroStatusIcons(h,left+slot.w*.5+(sign?7:0),y+body+status.s+5,H,status);
+      if(details&&sign)signText(sign,left+(status.n?8:slot.w*.5),y+body+under*.5,numFont(13),sign==='!!'?'#ff826e':'#ffe6ad');
     }
     ctx.restore();
   }
@@ -5091,7 +5092,6 @@
     if(!floats.length)return;
     const boxes=ydOccupied.slice();
     if(fl.check?.box)boxes.push(fl.check.box);
-    if(side===undefined&&uiRects.list)boxes.push(uiRects.list);
     // Identical ticks in a local burst share a line. Keep the multiplier
     // literal so that score, damage and decimal rounding never get mixed.
     const rows=[];
@@ -5129,70 +5129,7 @@
     }
     ctx.restore();
   }
-  // Party panel in screen space: who is in the dungeon, how hurt, how scared, who carries the Heart.
-  // Folded (default): one row of chips with HP and fear bars. Unfolded: the full list with gear. A tap switches.
-  function heroGlyph(hh) { return hh.dead ? '†' : hh.fled ? (hh.fleeing ? '»' : '↑') : hh.crystal ? '♥' : hh.gone ? '↓' : hh.state === 'caged' ? '#' : hh.state === 'rest' ? 'z' : hh.lost ? '?' : hh.fleeing ? '»' : (hh.panicUntil > fl.time) ? '!' : hh.split ? '›' : hh.alone ? 's' : ''; }
-  function drawChips(list, label) {
-    const cwid = Math.min(25,(cw-36)/list.length), pad = 5, n = list.length, w = Math.min(cw - 12, pad * 2 + n * cwid + 12), h = 30;
-    ctx.fillStyle = 'rgba(10,11,13,0.8)'; rr(6, 6, w, h, 3); ctx.fill();
-    list.forEach((hh, k) => {
-      const x = 6 + pad + k * cwid + 9, y = 6 + 11;
-      ctx.globalAlpha = hh.queued ? 0.5 : (hh.dead || hh.fled ? 0.4 : 1);
-      ctx.fillStyle = hh.T.color; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = hh.boss ? '#ff8a3c' : hh.nemesis ? '#ffd27a' : hh.R.color; ctx.lineWidth = hh.boss || hh.nemesis ? 2.4 : 1.6; ctx.stroke();   // 1.23: a Nemezis has a gold ring
-      drawClassIcon(hh.type || (hh.e && hh.e.type), x, y, 10.5, '#1a1424');
-      if(!hh.crystal){ctx.fillStyle = hh.R.color; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.fillText(String(hh.lvl), x + 7, y - 4);}
-      if (hh.hp !== undefined && fl.phase === 'raid') {
-        const frac = clamp(hh.hp / hh.max, 0, 1), bw = 18, bx = x - 9, by = y + 9;
-        ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(bx, by, bw, 3);
-        ctx.fillStyle = hh.dead ? '#6b5560' : frac > 0.35 ? '#6fd38a' : '#ff6b6b'; ctx.fillRect(bx, by, bw * frac, 3);
-        ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(bx, by + 4, bw, 2);
-        ctx.fillStyle = '#b48cff'; ctx.fillRect(bx, by + 4, bw * clamp(hh.fear / hh.courage, 0, 1), 2);
-      }
-      const g = fl.phase === 'raid' ? heroGlyph(hh) : '';
-      if(hh.crystal&&!hh.dead&&!hh.fled){
-        ctx.fillStyle='#ff998c';ctx.fillRect(x-9,y+16,18,2);
-        ydHeartChip(x+7,y-5,4.5);
-      }else if (g) { ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.fillText(g, x, y - 10); }
-      ctx.globalAlpha = 1;
-    });
-    ctx.fillStyle = '#8e939a'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.fillText('▾', 6 + w - 9, 6 + h / 2);
-    uiRects.list = { x: 6, y: 6, w, h };
-    return h;
-  }
   function fitTxt(s, mw) { if (ctx.measureText(s).width <= mw) return s; while (s.length > 4 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s + '…'; }
-  function drawParty() {
-    const list = fl.heroes.filter(h => !h.dead && !h.fled).concat(fl.queue.map(e => ({ e, T: HEROES[e.type], R: levelStats(e.lvl), lvl: e.lvl, boss: e.boss, nemesis: e.nemesis, queued: true, hp: e.hp, max: e.max, inv: e.inv, fear: 0, courage: 1 })))
-      .concat(fl.heroes.filter(h => h.dead || h.fled));
-    if (!list.length) { uiRects.list = null; return; }
-    if (!UI.listOpen) { drawChips(list); return; }
-    const w = 108, rowH = 19, h = list.length * rowH + 8;
-    uiRects.list = { x: 6, y: 6, w: w + 4, h };
-    uiRects.rows = list.map((hh, k) => ({ y0: 10 + k * rowH - 2, y1: 10 + (k + 1) * rowH - 2, ref: hh.queued ? { entry: hh.e } : { id: hh.id } }));
-    ctx.fillStyle = 'rgba(10,11,13,0.78)'; rr(6, 6, w, h, 3); ctx.fill();
-    list.forEach((hh, k) => {
-      const y = 10 + k * rowH;
-      ctx.globalAlpha = hh.queued ? 0.45 : (hh.dead || hh.fled ? 0.5 : 1);
-      ctx.fillStyle = hh.T.color; ctx.beginPath(); ctx.arc(16, y + 6, 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = hh.R.color; ctx.lineWidth = 1.6; ctx.stroke();
-      drawClassIcon(hh.type || (hh.e && hh.e.type), 16, y + 6, 9.5, '#1a1424');
-      const frac = clamp(hh.hp / hh.max, 0, 1);
-      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(25, y + 2, 48, 5);
-      ctx.fillStyle = hh.dead ? '#6b5560' : frac > 0.35 ? '#6fd38a' : '#ff6b6b'; ctx.fillRect(25, y + 2, 48 * frac, 5);
-      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(25, y + 8, 48, 3);
-      ctx.fillStyle = '#b48cff'; ctx.fillRect(25, y + 8, 48 * clamp(hh.fear / hh.courage, 0, 1), 3);
-      ctx.fillStyle = '#c9c2d8'; ctx.font = numFont(9); ctx.textAlign = 'left';
-      const st = heroGlyph(hh);
-      if (hh.crystal) ydHeartChip(82,y+6,5); else ctx.fillText(st, 78, y+6);
-      ctx.fillStyle = hh.R.color; ctx.font = numFont(9, true); ctx.textAlign = 'right'; ctx.fillText(String(hh.lvl), w + 2, y + 6); ctx.textAlign = 'left';
-      (hh.inv || []).slice(0, 8).forEach((it, j) => { ctx.globalAlpha = (hh.queued ? 0.45 : 1) * (fl.time < (it.cdUntil || 0) || it.charges === 0 ? 0.35 : 1); ctx.fillStyle = ITEM_COLOR[it.type] || rarColor(it.r); ctx.fillRect(25 + j * 6, y + 13, 4, 3); });
-      ctx.globalAlpha = hh.queued ? 0.45 : (hh.dead || hh.fled ? 0.5 : 1);
-      if (hh.gold > 0) { ctx.fillStyle = '#f2b94b'; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.fillText('◉' + hh.gold, 78, y + 14); }
-      if (hh.cursed) { ctx.fillStyle = '#b48cff'; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.fillText('✶', 92, y + 14); }
-      if (hh.type === 'priest' && hh.faithMax && !hh.queued) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(75, y + 10, 20, 2); ctx.fillStyle = '#ffe9a8'; ctx.fillRect(75, y + 10, 20 * clamp(hh.faith / hh.faithMax, 0, 1), 2); }
-      ctx.globalAlpha = 1;
-    });
-  }
   // Prototype 1.0: the souls fly out of the map and land in the big number at the top (on a canvas over the whole page)
   let fxc = null, fxDirty = false;
   // trail, glow, core; each in the colour of the box it flies to (1.10: gold Chciwość, ice-blue Combo)
@@ -5260,7 +5197,7 @@
     uiScaled(() => {   // 1.25: the slab x UIZ on a big screen (the rings above stay on the map)
     const legend = run.checkHints >= 0 && fl.stats.checks <= 3, coach = $('#coach');
     const coachB = coach && !coach.hidden && coach.classList.contains('top') ? (coach.getBoundingClientRect().bottom - stage.getBoundingClientRect().top) / UIZ : 0;   // 1.25: the coach is zoomed too
-    const CHIPS_B = 36;   // the party chips: 6 px from the top, 30 px tall (drawChips)
+    const CHIPS_B = 4;   // 1.36.0: the party chips are gone, only a small margin stays
     const label = L({ crit: 'Krytyk!', ok: 'Draśnięcie', miss: 'Pudło', skip: 'Odpuszczone' }, { crit: 'Crit!', ok: 'Graze', miss: 'Miss', skip: 'Skipped' })[c.result];
     const labelCol = { crit: CK.zone, ok: '#b9b3a6', miss: CK.ash, skip: CK.ash }[c.result];
     const prep = !c.result && realNow < c.t0;
@@ -5375,10 +5312,7 @@
   }
 
   function drawOffscreen(T) {
-    uiRects.list = null;
-    const panel = f => { uiScaled(f); if (UIZ !== 1 && uiRects.list) { uiRects.list = uiBack(uiRects.list); if (uiRects.rows) uiRects.rows = uiRects.rows.map(q => Object.assign({}, q, { y0: q.y0 * UIZ, y1: q.y1 * UIZ })); } };   // 1.25
     if (!fl || fl.phase !== 'raid') return;
-    panel(drawParty);
     alive().forEach(h => {
       const p = heroPos(h), g = W2S(p.x, p.y, 0.6), sx = g[0], sy = g[1];
       if (sx >= 0 && sx <= cw && sy >= 0 && sy <= ch) return;
@@ -5483,10 +5417,6 @@
     }
     if(!speakers.length)return;
     const boxes=ydOccupied.filter(q=>q.legs).map(uiIn),seen=new Set();
-    if(!split){
-      const n=fl.heroes.length+fl.queue.length;
-      if(n)boxes.unshift({x:6,y:6,w:UI.listOpen?112:Math.min(cw-12,22+25*n),h:UI.listOpen?n*19+8:30,hud:true});
-    }
     if(fl.check?.box)boxes.unshift({...uiIn(fl.check.box),hud:true});
     if(paused||ff||autoFFOn()){
       const span=paused?206:96;
