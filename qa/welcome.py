@@ -247,7 +247,7 @@ def test():
             p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
-            newest={'web':26,'android':26,'index':25,'demo':24}[build]
+            newest={'web':27,'android':27,'index':26,'demo':25}[build]
             assert sizes[-1]==newest and sizes==sorted(sizes,reverse=True) and sizes[0]>newest,sizes
             if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[newest]*3,sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.
