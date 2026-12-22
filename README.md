@@ -154,7 +154,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 
 ## Edycja 0.36.0 (Playtest Update)
 
-Poziomy II i III pułapek i potworów odblokowuje się za korony na tym samym kafelku drzewa rozwoju: II za 25%, III za 50% ceny projektu (`YD_RANK_SHARE` w `src/meta_store.js`), razem 1054 korony. W rozgrywce ulepszenie nadal kosztuje Esencję. Kolce, Strzały i Goblin mają wszystkie poziomy od początku, a zapisy sprzed zmiany zachowują poziomy posiadanych elementów. Rozgrywka zapamiętuje odblokowane poziomy na starcie (`run.benefits.levels`), a jej starszy zapis nie ma żadnego limitu. Test: `qa/levels.py`.
+- Poziomy II i III pułapek i potworów odblokowuje się za korony na tym samym kafelku drzewa rozwoju: II za 25%, III za 50% ceny projektu (`YD_RANK_SHARE` w `src/meta_store.js`), razem 1054 korony. W rozgrywce ulepszenie nadal kosztuje Esencję. Kolce, Strzały i Goblin mają wszystkie poziomy od początku, a zapisy sprzed zmiany zachowują poziomy posiadanych elementów. Rozgrywka zapamiętuje odblokowane poziomy na starcie (`run.benefits.levels`), a jej starszy zapis nie ma żadnego limitu. Test: `qa/levels.py`.
 
 - Nowa nazwa gry i serca lochu: Gloomheart. Adresy, klucze zapisu i identyfikatory pakietów pozostają bez zmian.
 - Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” pokazuje zmiany od ostatniej wersji, w którą dany gracz grał. Gdy jej nie zna, pokazuje tylko najnowszą.

@@ -242,8 +242,8 @@ def test():
             p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.36.0'))",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
-            assert sizes[-1]==12 and sizes==sorted(sizes,reverse=True) and sizes[0]>15,sizes
-            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[12]*3,sizes
+            assert sizes[-1]==13 and sizes==sorted(sizes,reverse=True) and sizes[0]>15,sizes
+            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[13]*3,sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')
