@@ -125,7 +125,7 @@ internal static class Program
         if (previous?.Version == "1.36.0")
         {
             // The last release of the old numbering is no update for the new series.
-            Run(folder, previous, bundled, "older");
+            Run(folder, previous, bundled, "current");
             using (var file = new BinaryWriter(File.Create(cache)))
             {
                 file.Write(previous.Header.Length); file.Write(previous.Header); file.Write(previous.Page);
