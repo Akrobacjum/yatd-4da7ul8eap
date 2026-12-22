@@ -5534,14 +5534,16 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       if (run.rumor.tiles.has(i) && (fl.tiles[i] === FLOOR || fl.tiles[i] === DOOR)) ctx.fillRect(x * T, y * T, T + 0.5, T + 0.5);
     }
   }
-  // A small, quiet eye that always faces the screen: open over a trap the guild knows, struck out where that trap is gone.
-  const EYE_KNOWN = ['..###..', '.#...#.', '#..p..#', '.#...#.', '..###..'], EYE_GONE = ['..###.s', '.#..s#.', '#..s..#', '.#s..#.', 's.###..'];
+  // A flat eye that always faces the screen, edged in black so it reads on any wall or floor: open over a trap
+  // the guild knows, struck out where that trap is gone.
+  const EYE_KNOWN = ['...#####...', '.##.....##.', '#...ppp...#', '#...ppp...#', '#...ppp...#', '.##.....##.', '...#####...'];
+  const EYE_GONE = ['...#####.ss', '.##....sss.', '#.....ss..#', '#....ss...#', '#...ss....#', '.##ss...##.', '.sss####...'];
   function eyeIcon(cx, cy, u, known) {
-    const x0 = Math.round(cx - 3.5 * u), y0 = Math.round(cy - 2.5 * u);
-    ctx.fillStyle = 'rgba(16,14,24,0.6)';
-    ctx.fillRect(x0 + u, y0 - u, 5 * u, 7 * u); ctx.fillRect(x0, y0, 7 * u, 5 * u); ctx.fillRect(x0 - u, y0 + u, 9 * u, 3 * u);
-    ctx.fillStyle = known ? '#a79fbd' : '#8a8498';
-    (known ? EYE_KNOWN : EYE_GONE).forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') ctx.fillRect(x0 + i * u, y0 + j * u, u, u); }));
+    const x0 = Math.round(cx - 5.5 * u), y0 = Math.round(cy - 3.5 * u);
+    ctx.fillStyle = 'rgba(14,11,22,0.9)';
+    ctx.fillRect(x0 + 2 * u, y0 - u, 7 * u, 9 * u); ctx.fillRect(x0, y0 + u, 11 * u, 5 * u); ctx.fillRect(x0 - u, y0 + 2 * u, 13 * u, 3 * u);
+    const tint = known ? { '#': '#bcaee0', p: '#e6dcff' } : { '#': '#9d95b4', s: '#c98a8a' };
+    (known ? EYE_KNOWN : EYE_GONE).forEach((row, j) => [...row].forEach((c, i) => { if (tint[c]) { ctx.fillStyle = tint[c]; ctx.fillRect(x0 + i * u, y0 + j * u, u, u); } }));
   }
   // Rumours of traps that are gone from their place. They count only while such a trap would still fit there (see applyRumors),
   // so they show only while the player holds a trap for that kind of place.
@@ -5552,7 +5554,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       .filter(([k, v, x, y]) => !fl.items.has(k) && ITEMS[v.type].slot === ITEMS[held].slot && slotOf(x, y) === ITEMS[v.type].slot);
   }
   function drawRumorEyes(T) {   // 1.07: over the trap, upright
-    const u = Math.max(1, Math.round(T / 40));
+    const u = Math.max(1, Math.round(T / 32));
     run.rumor.traps.forEach((v, k) => {
       const it = fl.items.get(k); if (!it || it.type !== v.type) return;
       const p = itemAnchor(it); eyeIcon(p[0] + T * 0.3, p[1] - T * 0.42, u, true);
