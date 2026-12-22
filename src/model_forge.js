@@ -250,13 +250,13 @@
       if (!pic) {
         if (tick !== realNow) { tick = realNow; spent = 0; }
         if (tile !== lastTile) { lastTile = tile; changed = performance.now(); }
-        if (own.size && !o.now && (spent > 9 || performance.now() - changed < 140)) { for (const q of own.values()) if (!pic || Math.abs(q.tile - tile) < Math.abs(pic.tile - tile)) pic = q; FP.wake = true; }   // zooming: the nearest size will do
+        if (own.size && !o.now && !api.sync && (spent > 9 || performance.now() - changed < 140)) { for (const q of own.values()) if (!pic || Math.abs(q.tile - tile) < Math.abs(pic.tile - tile)) pic = q; FP.wake = true; }   // zooming: the nearest size will do
         else {
           const t0 = performance.now(), m = new Model(); if (o.basis) m.push(o.basis); if (o.rot) m.push(turn('z', o.rot * Math.PI / 2));
           makers[id](m, ...state);
           const B = box(tile, sp, cp, o.basis ? .6 : 0); pic = { c: paint(m, tile, sp, cp, B, o.z || 0), B, tile, faces: m.tri.length };
           if (own.size > 3) own.delete(own.keys().next().value); own.set(tile, pic);
-          if (bank.size > 120) bank.delete(bank.keys().next().value);
+          if (bank.size > 260) bank.delete(bank.keys().next().value);
           spent += performance.now() - t0;
         }
       }
@@ -274,5 +274,6 @@
       const h = Math.round((K.z1 - K.z0) * 20) / 20, m = (K.z0 + K.z1) / 2;
       return { basis: K.S ? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, h, 0] : [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, h, 0], x: it.x + (K.S ? .5 : 1), y: it.y + (K.S ? 1 : .5), z: m, key: (K.S ? 'S' : 'E') + h, mirror: !K.S };
     }
-    return { makers, draw, onWall, move, turn, glow, Model, bank };
+    const api = { makers, draw, onWall, move, turn, glow, Model, bank, sync: false };   // sync: a picture that is kept elsewhere (a tile of the panel) gets its right size at once
+    return api;
   })();
