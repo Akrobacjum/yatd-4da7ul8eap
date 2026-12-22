@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
           check(layout()===original,id+': moved on select');
           const detail=panel.querySelector('.of-detail');
           check(detail.scrollHeight<=detail.clientHeight+1 && detail.scrollWidth<=detail.clientWidth+1,id+': description overflow');
-          check(document.querySelector('.of-description strong').textContent===b.textContent,id);
+          check(document.querySelector('.of-description strong').textContent===(b.querySelector('.of-tab-name')||b).textContent,id);
         }
         if(j+1<n)document.getElementById('of-next').click();
       }

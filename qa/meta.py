@@ -94,6 +94,7 @@ env = '''
       if (i===10) assert(run.next.some(h=>h.boss==='final'), 'wave 10');
       clear();
       if (i===10) {
+        assert(fl.stats.runBonus===10 && run.ydQuests.some(q=>q.endsWith(' +10')), 'run bonus');
         assert(fl.stats.keepBonus===5 && run.ydQuests.some(q=>q.endsWith(' +5')), 'finale bonus');
         const coins=ydProgress().coins;
         ydHeldWave();
@@ -103,7 +104,7 @@ env = '''
       afterSummary();
     }
     const p = ydProgress();
-    assert(!run.over && run.won && run.wave===12 && p.wins===1 && p.bestWave===11 && p.coins===61,'endless');
+    assert(!run.over && run.won && run.wave===12 && p.wins===1 && p.bestWave===11 && p.coins===71,'endless');
     assert(ready().length===4 && p.runs===1,'victory quests');
     start({});
     fl.stats.tormented=6; fl.stats.scared=2; ydHeldWave();
@@ -114,10 +115,10 @@ env = '''
     assert(run.ydWaveCoins===4 && ready().join(',')==='first,kills,champion,panic,win,c_eviction,c_hard', 'cumulative quests');
     start({});
     run.crystals=0; ydHeldWave();
-    assert(run.ydWaveCoins===0 && ydProgress().coins===69,'repeated loss farming');
+    assert(run.ydWaveCoins===0 && ydProgress().coins===79,'repeated loss farming');
     start({});
     run.wave=RUN_WAVES; run.won=true; fl.crystalLost=true; ydHeldWave();
-    assert(run.ydWaveCoins===12 && !fl.stats.keepBonus,'no bonus if the Heart is stolen');
+    assert(run.ydWaveCoins===22 && fl.stats.runBonus===10 && !fl.stats.keepBonus,'no bonus if the Heart is stolen');
     userStarted=false;
     const all=YD_STOCK.length, price=YD_STOCK.reduce((s,o)=>s+o.price,0);
     assert(new Set(YD_STOCK.map(o=>o.id)).size===all && all===ydStore().total, 'catalog duplicates');

@@ -135,8 +135,8 @@
       notes.append(note);
     }
     if(wave === RUN_WAVES && !run.yd?.demo)block(L('Ostatnia obrona','Last stand'),
-      run.oneHeart ? L('Nakarm Gloomheart i obroń go. Jeśli nikt nawet go nie wyrwie, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
-        'Feed and protect the Gloomheart. If nobody even manages to tear it free, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
+      run.oneHeart ? L('Nakarm Gloomheart i obroń go. Za ukończenie ' + RUN_WAVES + ' fal dostaniesz premię ' + YD_RUN_BONUS + ' koron. Jeśli nikt nawet nie wyrwie Gloomhearta, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'Feed and protect the Gloomheart. Holding all ' + RUN_WAVES + ' waves pays a bonus of ' + YD_RUN_BONUS + ' Crowns. If nobody even manages to tear the Gloomheart free, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
       L('Do zwycięstwa wystarczy, że Gloomheart zachowa 1 PŻ. Jeśli wygrasz i udaremnisz wszystkie kradzieże w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
         'Win with at least 1 HP left on the Gloomheart. Prevent all thefts this wave and win for ' + YD_KEEP_BONUS + ' extra Crowns.'));
     if (campaignPressure(wave) && !run.layout.breach?.fresh) block(L('Szyk przy wejściu','Entrance guard'),

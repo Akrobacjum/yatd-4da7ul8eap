@@ -3774,10 +3774,10 @@
     const old = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = size % 32 !== 0; ctx.imageSmoothingQuality = 'medium';
     ctx.drawImage(ydMiniature(type), Math.round(x), Math.round(y), size, size); ctx.imageSmoothingEnabled = old;
   }
-  // A room is signed on the top of its own walls: flat stone tablets lying in the
-  // room's perspective. What the room is goes on one wall, the multiplier and the
-  // places taken on another. The back walls come first: they stand over the room
-  // and nothing in it can cover them. A short back wall gives way to a front one.
+  // A room is signed on the top of its own wall: one flat stone tablet lying in the
+  // room's perspective, with its name over the multiplier and the places taken. The
+  // back walls come first: they stand over the room and nothing in it can cover
+  // them. A short back wall gives way to a front one.
   const ydSignRuns = { tiles: null, runs: null };
   function ydRoomWalls(r) {
     if (ydSignRuns.tiles !== fl.tiles) { ydSignRuns.tiles = fl.tiles; ydSignRuns.runs = new Map(); }
@@ -3802,15 +3802,15 @@
     out = [best(0, 0), best(1, 0), best(0, 1), best(1, 1)].filter(Boolean);
     ydSignRuns.runs.set(r.id, out); return out;
   }
-  const YD_SIGN_PX = .047;   // one square of a letter, in tiles (less when the camera is close)
+  const YD_SIGN_PX = .03;   // one square of a letter, in tiles (less when the camera is close)
   const ydSignFont = '18.6667px "Jersey 10", monospace';
   const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
-  const ydSignLength = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7);
+  const ydSignRow = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7), ydSignLength = rows => Math.max(...rows.map(ydSignRow));
   function drawRoomLabels(T, standing) {
     if (T < 12) return;
     const loads = roomLoads(), used = new Set(), waiting = [];
-    const put = (w, parts) => { for (let v = w.p; v <= w.q; v++) used.add(w.side ? w.k + ',' + v : v + ',' + w.k); ydWallSign(w, parts, T, standing); };
-    const fit = (w, len) => (w.q - w.p + 1 - .3) / (len + 9);
+    const put = (w, rows) => { for (let v = w.p; v <= w.q; v++) used.add(w.side ? w.k + ',' + v : v + ',' + w.k); ydWallSign(w, rows, T, standing); };
+    const fit = (w, len) => (w.q - w.p + 1 - .3) / (len + 13);
     fl.rooms.forEach(r => {
       if (r.kind !== 'room') return;
       const walls = ydRoomWalls(r); if (!walls.length) return;
@@ -3818,43 +3818,44 @@
       if (r.rk) names.push([KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
       if (r.rt) names.push([RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
       const limit = [['×' + dec(depthMult(r.id).toFixed(1)), isEdgeRoom(r.id) ? '#f0a27e' : '#eccb8e'], [cap <= 6 ? { n, cap } : n + '/' + cap, full ? '#cf5f5a' : '#d9b06a']];
-      const signs = (names.length ? [names, limit] : [limit]).map(parts => ({ parts, len: ydSignLength(parts) }));
+      const rows = names.length ? [names, limit] : [limit], q = { rows, len: ydSignLength(rows) };
       const back = walls.filter(w => !w.front), left = walls.filter(w => w.front);
-      signs.forEach(q => {   // the shortest back wall that holds the words at full size, else the longest one
-        const ok = back.filter(w => fit(w, q.len) >= YD_SIGN_PX).sort((a, b) => a.q - a.p - b.q + b.p)[0] || back.slice().sort((a, b) => b.q - b.p - a.q + a.p)[0];
-        if (ok && fit(ok, q.len) >= YD_SIGN_PX * .74) { back.splice(back.indexOf(ok), 1); put(ok, q.parts); } else waiting.push([q, left, ok]);
-      });
+      // the shortest back wall that holds the words at full size, else the longest one
+      const ok = back.filter(w => fit(w, q.len) >= YD_SIGN_PX).sort((a, b) => a.q - a.p - b.q + b.p)[0] || back.slice().sort((a, b) => b.q - b.p - a.q + a.p)[0];
+      if (ok && fit(ok, q.len) >= YD_SIGN_PX * .74) put(ok, rows); else waiting.push([q, left, ok]);
     });
     waiting.forEach(([q, left, ok]) => {
       const free = left.filter(w => { for (let v = w.p; v <= w.q; v++) if (used.has(w.side ? w.k + ',' + v : v + ',' + w.k)) return false; return true; }).sort((a, b) => b.q - b.p - a.q + a.p)[0];
-      if (free && (!ok || fit(free, q.len) > fit(ok, q.len) * 1.15)) { left.splice(left.indexOf(free), 1); put(free, q.parts); } else if (ok) put(ok, q.parts);
+      if (free && (!ok || fit(free, q.len) > fit(ok, q.len) * 1.15)) put(free, q.rows); else if (ok) put(ok, q.rows);
     });
   }
-  function ydWallSign(w, parts, T, standing) {
+  function ydWallSign(w, rows, T, standing) {
     const mid = Math.floor((w.p + w.q + 1) / 2), h = w.side ? wallH(w.k, mid) : wallH(mid, w.k);
     if (wallUp(h) !== standing) return;
-    const len = ydSignLength(parts), run = w.q - w.p + 1, px = Math.min(YD_SIGN_PX, 2 / T, (run - .3) / (len + 9)), L = (len + 9) * px, D = 17 * px, at = (w.p + w.q + 1) / 2;
+    const len = ydSignLength(rows), run = w.q - w.p + 1, px = Math.min(YD_SIGN_PX, 2.2 / T, (run - .3) / (len + 13)), L = (len + 13) * px, D = (rows.length > 1 ? 31 : 18) * px, at = (w.p + w.q + 1) / 2;
     const cx = w.side ? w.k + .5 : at, cy = w.side ? at : w.k + .5, lift = .07;
     if (!onScreen(W2S(cx, cy, h), T * (L + 1))) return;
     const box = (l, d, z, t, a, b, c) => w.side ? isoBox(cx, cy, d, l, t, a, b, c, z) : isoBox(cx, cy, l, d, t, a, b, c, z);
-    box(L + .1, D + .1, h, .045, '#6f573c', '#3d2c21', '#2b1f1a');   // the bronze bed
+    box(L + .08, D + .08, h, .045, '#6f573c', '#3d2c21', '#2b1f1a');   // the bronze bed
     box(L, D, h + .045, lift - .045, '#211e2b', '#14121b', '#0f0d15');   // the slate in it
     ctx.save(); floorT(h + lift); ctx.scale(T, T);
     if (w.side) ctx.transform(0, -1, 1, 0, cx, cy); else ctx.translate(cx, cy);
-    ctx.scale(px, px); ctx.translate(-len / 2, 0);
-    ctx.fillStyle = '#ffffff12'; ctx.fillRect(-4, -8, len + 8, 1);
+    ctx.scale(px, px);
+    ctx.fillStyle = '#ffffff12'; ctx.fillRect(-len / 2 - 5, -D / px / 2 + 1, len + 10, 1);
     ctx.font = ydSignFont; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    let x = 0;
-    for (const q of parts) {
-      // Letters are laid as shapes, so their edges run along the wall and take the scene's own pixels.
-      if (typeof q[0] === 'string') { ctx.fillStyle = '#08070c'; ctx.fillText(q[0], x + .8, 6); ctx.fillStyle = q[1]; ctx.fillText(q[0], x, 5); }
-      else for (let i = 0; i < q[0].cap; i++) {   // places: a filled square is taken
-        const a = x + i * 10, on = i < q[0].n;
-        ctx.fillStyle = on ? q[1] : '#6d6680'; ctx.fillRect(a, -4, 7, 8);
-        ctx.fillStyle = on ? '#ffffff38' : '#15121b'; if (on) ctx.fillRect(a, -4, 7, 1.6); else ctx.fillRect(a + 1.5, -2.5, 4, 5);
+    rows.forEach((parts, k) => {
+      let x = -ydSignRow(parts) / 2; const y = rows.length > 1 ? k * 13.5 - 6.75 : 0;
+      for (const q of parts) {
+        // Letters are laid as shapes, so their edges run along the wall and take the scene's own pixels.
+        if (typeof q[0] === 'string') { ctx.fillStyle = '#08070c'; ctx.fillText(q[0], x + .8, y + 6); ctx.fillStyle = q[1]; ctx.fillText(q[0], x, y + 5); }
+        else for (let i = 0; i < q[0].cap; i++) {   // places: a filled square is taken
+          const a = x + i * 10, on = i < q[0].n;
+          ctx.fillStyle = on ? q[1] : '#6d6680'; ctx.fillRect(a, y - 4, 7, 8);
+          ctx.fillStyle = on ? '#ffffff38' : '#15121b'; if (on) ctx.fillRect(a, y - 4, 7, 1.6); else ctx.fillRect(a + 1.5, y - 2.5, 4, 5);
+        }
+        x += ydSignPart(q) + 7;
       }
-      x += ydSignPart(q) + 7;
-    }
+    });
     ctx.restore();
   }
   // What the heroes have not seen yet is dimmed: you see everything, they do not.

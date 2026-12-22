@@ -167,6 +167,13 @@ Poziomy II i III pułapek i potworów odblokowuje się za korony na tym samym ka
 - Sklep z rubinami pokazuje sześć zestawów. Zakupy są wyłączone, a ceny mogą się zmienić.
 - Program na Windows ma instalator, otwiera się na pełnym ekranie i łączy się z serwerem aktualizacji przez TLS 1.2 lub nowszy.
 
+### Balans
+
+- Bohaterowie od fali 5 mają więcej zdrowia (premia 35-50% zamiast 25%, w fali 10 nadal 25%), a ulga w ich poziomach rośnie wolniej. W fali 10 wynosi 6,4 zamiast 7,2 poziomu. Fale 1-4 pozostają bez zmian.
+- Podstawowy głód w pełnej kampanii od fali 2 do 10 wynosi kolejno 36, 55, 84, 126, 170, 218, 278, 342 i 408. Pierwsza prowadzona gra ma zniżkę do fali 6.
+- Progi Nasycenia dla poziomów 1-7 to 40, 105, 195, 315, 465, 645 i 855. Każdy kolejny poziom wymaga 230 więcej.
+- Za ukończenie 10 fal jest osobna premia 10 koron. Nie dotyczy demo.
+
 ## Edycja 1.35.10
 
 - Lista znajomych. Zaproś gracza po nicku.
