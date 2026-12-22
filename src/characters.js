@@ -2930,7 +2930,7 @@
       tonics:h.tonics, rations:h.rations, simTime:fl.time,
       crystal:!!h.crystal, pose, t:reduceMotion?.28:fl.time,
       progress:pose===cue.pose||(cue.pose==='drink'&&(pose==='tonic'||pose==='eat'))?cue.progress:progress,
-      cueItem:h.cueItem,actionFace:ydActionFace(h,pose,p.x,p.y),
+      cueItem:h.cueItem,cueInk:h.cueInk,actionFace:ydActionFace(h,pose,p.x,p.y),
       light,ground:ydCastGround(p.x,p.y,light)
     });
   }

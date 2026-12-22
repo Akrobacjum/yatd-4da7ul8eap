@@ -368,8 +368,7 @@
       particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.3, color });
     }
   }
-  function fxTiles(tiles, rgb, life) { fl.fx.push({ kind: 'tiles', tiles, rgb, life, max: life }); }
-  function fxLine(x0, y0, x1, y1, life, rgb) { fl.fx.push({ kind: 'line', x0, y0, x1, y1, life, max: life, rgb: rgb || '255,240,200' }); }
+  // fxTiles and fxLine, what covers tiles and what flies: spells.js
   // Speech bubbles: every decision a hero makes is said out loud. Higher priority lines push out lower ones.
   // 1.10 (author: they all talked at once instead of talking to each other): one at a time within earshot (the same room or
   // corridor, or two steps apart). A calm line waits until the line before it has been read, plus a breath, and is dropped

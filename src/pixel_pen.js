@@ -97,7 +97,10 @@
       stroke(p) { if (p) return g.stroke(p); ink(trace(subs, g.lineWidth * size()), g.strokeStyle); },
       fillRect(x, y, w, h) {
         const m = mat();
-        if (Math.abs(m.b) + Math.abs(m.c) < 1e-6) { const a = pt(x, y), b = pt(x + w, y + h), l = Math.round(Math.min(a[0], b[0])), t = Math.round(Math.min(a[1], b[1])); ink([l, t, Math.max(1, Math.round(Math.abs(b[0] - a[0]))), Math.max(1, Math.round(Math.abs(b[1] - a[1])))]); }
+        if (Math.abs(m.b) + Math.abs(m.c) < 1e-6) {   // upright: one plain box, much cheaper than a path
+          const p = m.a * x + m.e, q = m.a * w, r = m.d * y + m.f, s = m.d * h, W = Math.max(1, Math.round(Math.abs(q))), H = Math.max(1, Math.round(Math.abs(s)));
+          g.fillRect((Math.round(q < 0 ? p + q : p) - m.e) / m.a, (Math.round(s < 0 ? r + s : r) - m.f) / m.d, W / m.a, H / m.d);
+        }
         else { const s = [pt(x, y), pt(x + w, y), pt(x + w, y + h), pt(x, y + h)]; ink(cover([s], false)); }
       },
       strokeRect(x, y, w, h) { const s = [pt(x, y), pt(x + w, y), pt(x + w, y + h), pt(x, y + h)]; s.shut = true; ink(trace([s], g.lineWidth * size()), g.strokeStyle); },

@@ -39,10 +39,10 @@
     W.n++; n = Math.max(1, Math.round(n * [1, .7, .45, .25][GFX.lvl]));
     const r = o.r || .5, z = o.z ?? .5;
     // A short flash in the same colour, and a wave along the floor for a ring.
-    if (GFX.lvl < 3 && n > 5) { W.flares.push({ t: fl.time, x, y, z, ink, r, ring: mode === 'ring' || mode === 'pull' ? mode : '' }); if (W.flares.length > 14) W.flares.shift(); }
+    if (GFX.lvl < 3 && n > 5) { W.flares.push({ t: fl.time + (o.wait || 0), x, y, z, ink, r, ring: mode === 'ring' || mode === 'pull' ? mode : '' }); if (W.flares.length > 14) W.flares.shift(); }
     for (let i = 0; i < n; i++) {
       const a = mode === 'ring' || mode === 'pull' ? i / n * 6.283 + W.n : ydWoundRoll(i) * 6.283, q = ydWoundRoll(i + 40);
-      const d = { t: fl.time + (o.stagger || 0) * i / n, x, y, z, vx: 0, vy: 0, vz: 0, ink, k: i % 3, big: i % 4 === 0, mode, a, r, life: (o.life || .9) * (.7 + q * .5), glyph: o.glyph && i % 2 === 0 ? o.glyph : '' };
+      const d = { t: fl.time + (o.wait || 0) + (o.stagger || 0) * i / n, x, y, z, vx: 0, vy: 0, vz: 0, ink, k: i % 3, big: i % 4 === 0, mode, a, r, life: (o.life || .9) * (.7 + q * .5), glyph: o.glyph && i % 2 === 0 ? o.glyph : '' };
       if (mode === 'rise') { d.x += Math.cos(a) * r * q; d.y += Math.sin(a) * r * q; d.z = z * q; d.vz = .5 + q * .9; }
       else if (mode === 'rain') { d.x += Math.cos(a) * r * q; d.y += Math.sin(a) * r * q; d.z = 1.3 + q * .5; d.vz = -1.6; }
       else if (mode === 'spray') { const v = (.4 + q * 1.4) * r * 2; d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v; d.vz = 1 + ydWoundRoll(i + 80) * 1.8; d.g = 6; }
@@ -111,6 +111,7 @@
     const n1 = ydGrain(T);
     W.flares = W.flares.filter(f => fl.time - f.t < .42);
     for (const f of W.flares) {
+      if (fl.time < f.t) continue;
       const u = clamp((fl.time - f.t) / .42, 0, 1), q = W2S(f.x, f.y, f.z), ink = YD_WOUND_INK[f.ink], R = T * f.r * (.55 + u * .5);
       if (!['oil', 'dust', 'blood', 'shade'].includes(f.ink)) {
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - u) ** 2 * .6;
@@ -203,7 +204,7 @@
     heal: ['life', 14, 'rise', { r: .4, glyph: 'plus', life: 1.2 }], ward: ['frost', 22, 'ring', { r: 1.1, z: .5 }], shield: ['steel', 10, 'spray', { r: .4, z: .7 }], rage: ['fire', 18, 'rise', { r: .45 }],
     smash: ['dust', 18, 'ring', { r: .9, z: .05 }], dodge: ['dust', 8, 'ring', { r: .5, z: .05 }], potion: ['life', 12, 'rise', { r: .3, glyph: 'plus' }], charm: ['frost', 14, 'pull', { r: .8, z: .3 }], boots: ['gold', 10, 'ring', { r: .6, z: .05 }],
     light: ['holy', 16, 'rise', { r: .6 }], pry: ['steel', 8, 'spray', { r: .3 }], sparks: ['steel', 12, 'spray', { r: .5 }], notes: ['gold', 10, 'rise', { r: .6, glyph: 'note', life: 1.4 }], exorcism: ['holy', 24, 'rain', { r: .5, glyph: 'star' }],
-    fireball: ['fire', 26, 'spray', { r: .8 }], jam: ['shock', 14, 'spray', { r: .5 }]
+    jam: ['shock', 14, 'spray', { r: .5 }]
   };
   function ydSkillFx(kind, x, y) { const fx = YD_SKILL_FX[kind]; if (fx) ydBurst(x, y, ...fx); }
   // A status taking hold of a hero, and two statuses reacting.

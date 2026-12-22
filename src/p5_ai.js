@@ -3098,7 +3098,7 @@
   function bombTrap(h, it) {
     const bomb = h.inv.find(i => i.type === 'bomb');
     if (!bomb || h.noItemUntil > fl.time || Math.hypot(it.x - h.tx, it.y - h.ty) > 3) return;
-    tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; { const a = heroPos(h); afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c' }); }   // 1.24 (B): thrown
+    tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; { const a = heroPos(h); afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   // 1.24 (B): thrown
     if (it.type === 'powder') fire(it, 0.5);
     else { it.disabled = true; fl.threatDirty = true; bt(it.type).disarmed++; mimicSpill(it, h); }   // 1.20: a mimic spits out its belly
     burst(it.x + 0.5, it.y + 0.5, '#ffb35c', 14); floatTile(it.x, it.y, L('Zniszczone bombą', 'Bombed!'), '#ffb35c', 13, -0.5); say(h, pick(SAY.bomb), 3);
@@ -3191,7 +3191,7 @@
     // Monsters already have a distinct material sound when they fire.
     // Count fresh hero gestures only, not repeated AI ticks during a pose.
     if(HEROES[actor.type]&&ydHeroSounds[cue])sfx(ydHeroSounds[cue]);
-    actor.actionCue = cue; actor.cueItem = null;
+    actor.actionCue = cue; actor.cueItem = null; actor.cueInk = null;
     actor.cueAt = fl.time;
     actor.cueUntil = fl.time + (duration || 0.6);
   }
@@ -3366,10 +3366,10 @@
     if (!spendMana(h, 26)) { h.cast = 1; return; }
     h.cast = 4;
     const tx = target.gx ?? target.x + .5, ty = target.gy ?? target.y + .5;
-    fxLine(p.x, p.y, tx, ty, 0.3, '255,150,60'); afx('fireball', p.x, p.y, { x2: tx, y2: ty });   // 1.24 (B): the fireball flies
+    h.cueInk = 'fire'; const land = fxLine(p.x, p.y, tx, ty, 0.3, '255,150,60');   // the fireball flies
     const area = [];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (tileAt(Math.floor(tx) + dx, Math.floor(ty) + dy) === FLOOR) area.push([Math.floor(tx) + dx, Math.floor(ty) + dy]);
-    fxTiles(area, '255,140,50', 0.45);
+    fxTiles(area, '255,140,50', 0.7, land);
     say(h, pick(SAY.fireball), 1);
     if (DRIFT[target.type]) hurtMonster(target, 30 * h.R.pow * vowK(h) * nemK(h, target), h);   // 1.21: a vow; 1.23: his grudge
     fl.items.forEach(m => {
@@ -3604,7 +3604,7 @@
         let m = null, bd = 4.01; fl.items.forEach(o => { if (!MONSTERS[o.type] || o.hp <= 0 || ydNcUntouch(o, h) || roomOf(o.x, o.y) !== h.room) return; const d = Math.hypot((o.gx || o.x + 0.5) - p.x, (o.gy || o.y + 0.5) - p.y); if (d < bd) { bd = d; m = o; } });
         if ((cl || zn) && spendMana(h, 20)) { h.flaskT = 12; [cl, zn].forEach(z => { if (z && !z.offUntil) { z.offUntil = fl.time + 6; z.keysOff = z.keys; z.tilesOff = z.tiles; z.keys = new Set(); z.tiles = []; } });   // 1.26.1: neutralized for 6 s, then it comes back (if it still lasts)
           floatHero(h, L('Flaszka: zneutralizowane', 'Flask: neutralised'), '#e070b0', 12, -0.8); fl.stats.flasks = (fl.stats.flasks || 0) + 1; }
-        else if (m && spendMana(h, 20)) { h.flaskT = 12; hurtMonster(m, 60 * h.R.pow, h); burst(m.gx || m.x + 0.5, m.gy || m.y + 0.5, '#ff9a3c', 10); floatHero(h, L('Flaszka!', 'Flask!'), '#e070b0', 12, -0.8); fl.stats.flasks = (fl.stats.flasks || 0) + 1; }
+        else if (m && spendMana(h, 20)) { h.flaskT = 12; afx('throw', p.x, p.y, { x2: m.gx || m.x + 0.5, y2: m.gy || m.y + 0.5, d: 'flask' }); hurtMonster(m, 60 * h.R.pow, h); burst(m.gx || m.x + 0.5, m.gy || m.y + 0.5, '#ff9a3c', 10); floatHero(h, L('Flaszka!', 'Flask!'), '#e070b0', 12, -0.8); fl.stats.flasks = (fl.stats.flasks || 0) + 1; }
       }
     }
   }
@@ -3846,7 +3846,7 @@
             }
             if ((h.bombAim.left -= dt) > 1e-8) return;
             h.bombAim = null;
-            tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; say(h, pick(SAY.bomb), 3); burst(g.x + 0.5, g.y + 0.5, '#ffb35c', 16); { const a = heroPos(h); afx('throw', a.x, a.y, { x2: g.x + 0.5, y2: g.y + 0.5, col: '#ffb35c' }); }   /* 1.24 (B): thrown */ hurtMonster(g, 80 * Math.pow(Math.min(4, bomb.r), 1.3) * itemPow(h));
+            tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; say(h, pick(SAY.bomb), 3); burst(g.x + 0.5, g.y + 0.5, '#ffb35c', 16); { const a = heroPos(h); afx('throw', a.x, a.y, { x2: g.x + 0.5, y2: g.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   /* 1.24 (B): thrown */ hurtMonster(g, 80 * Math.pow(Math.min(4, bomb.r), 1.3) * itemPow(h));
             near.forEach(o => damage(o, 20 * S.dmg * Math.sqrt(Math.min(4, bomb.r)), BURN));
             if (near.length) { fl.stats.bombFriendly = (fl.stats.bombFriendly || 0) + near.length; tl('bf2', h.id, near.length); P.queueSay.push({ id: near[0].id, text: pick(SAY.bombFriendly), at: fl.time + 0.4, prio: 3 }); }
           }
