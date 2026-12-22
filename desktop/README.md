@@ -18,9 +18,9 @@ Na ekranie powitalnym pełnej wersji możesz zacząć grę albo wczytać postęp
 
 **Zachowaj pełny tag dla siebie.** W prototypie każdy, kto go zna, może wczytać i zmienić Twój zapis w chmurze.
 
-W testowej wersji Windows raporty z rozgrywki są domyślnie wyłączone. Aby przekazywać je twórcy na Dysk Google, włącz „Raporty dla twórcy” na powitaniu lub „Udostępnianie raportów testowych” w ustawieniach. To osobny wybór, niezależny od zapisu w chmurze. Przy włączonych raportach po pierwszej rozgrywce możesz również przesłać odpowiedzi na pytania w ankiecie. Po wyłączeniu udostępniania gra usuwa kolejkę oczekujących raportów.
+W testowej wersji Windows raporty z rozgrywki są domyślnie włączone, tak samo jak na Androidzie i na stronie. Trafiają na Dysk Google twórcy bez nicku i identyfikatora urządzenia. Wyłączysz je przełącznikiem „Raporty dla twórcy” na powitaniu lub „Udostępnianie raportów testowych” w ustawieniach. To osobny wybór, niezależny od zapisu w chmurze. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Przy włączonych raportach po pierwszej rozgrywce możesz również przesłać odpowiedzi na pytania w ankiecie. Po wyłączeniu udostępniania gra usuwa kolejkę oczekujących raportów.
 
-Pełna wersja korzysta z usługi zapisu oraz, po włączeniu raportów, z pliku `web_config.json` na GitHub Pages i odbiornika Google Apps Script. Okno gry blokuje nawigację do zewnętrznych stron. Demo działa bez dostępu do sieci.
+Pełna wersja korzysta z usługi zapisu oraz, przy włączonych raportach, z pliku `web_config.json` na GitHub Pages i odbiornika Google Apps Script. Okno gry blokuje nawigację do zewnętrznych stron. Demo działa bez dostępu do sieci.
 
 ## Aktualizacje
 
@@ -32,7 +32,7 @@ Jeżeli przy starcie nie ma połączenia, plik jest niepoprawny albo zabrakło m
 
 Aplikacja pobiera `mobile/update.txt` z GitHub Pages. Gdy numer wydania jest wyższy, program pobiera `mobile/game.dat` ze wspólnego kanału Androida i Windows. Sprawdza podpis wydania, rozmiar i sumę SHA-256 pobranego pliku. Zachowuje podpisane dane w `%LOCALAPPDATA%\Akrobacjum\YATD\Updates`. Przy uruchomieniu ponownie sprawdza lokalną kopię. W pamięci przełącza grę na obsługę raportów Windows, z zachowaniem wyboru gracza.
 
-Aktualizacje obejmują zawartość gry, łącznie z archiwum. Zmiany w programie Windows, dołączonych bibliotekach lub osadzonym skrypcie `native/title-update.js` wymagają nowego instalatora lub ZIP. Dotyczy to też programów sprzed 1.36.0, które łączyły się tylko przez TLS 1.0 i mogły zgłaszać brak połączenia. Demo korzysta wyłącznie z pliku lokalnego.
+Aktualizacje obejmują zawartość gry, łącznie z archiwum. Zmiany w programie Windows, dołączonych bibliotekach lub osadzonym skrypcie `native/title-update.js` wymagają nowego instalatora lub ZIP. Dotyczy to też programów sprzed Beta 0.36.0, które łączyły się tylko przez TLS 1.0 i mogły zgłaszać brak połączenia. Demo korzysta wyłącznie z pliku lokalnego.
 
 ## Testy aktualizacji
 

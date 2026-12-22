@@ -55,9 +55,13 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   tap('yd-start');local_welcome(p, tap=True);tap('yd-skip-intro');p.wait_for_timeout(480);shot('main')
   assert not p.locator('#yd-tech,#of-build').count()
   tap('of-gallery');fits('.of-panel');shot('hall')
-  tap('of-halls');assert p.locator('#of-forge').is_visible()
-  tap('of-close-sites');assert p.evaluate("document.activeElement.id")=='of-halls'
-  tap('of-halls');shot('sites');fits('.of-ledger')
+  assert not p.locator('#of-halls').count()
+  tap('of-item-forge');fits('.of-panel');assert p.locator('#of-craft-buy').is_enabled();tap('yd-back')
+  def staff():   # an unbuilt staff room holds the list of every hall
+   tap('yd-back');p.evaluate("document.querySelector('#of-club').click()");p.wait_for_timeout(480)
+  staff();tap('of-sites-list');tap('of-group-gallery');assert p.locator('#of-forge').is_visible()
+  tap('of-close-sites');assert p.evaluate("document.activeElement.id")=='of-sites-list'
+  tap('of-sites-list');shot('sites');fits('.of-ledger')
   ledger=p.locator('.of-ledger').bounding_box()
   for group in ['gallery','vault','den','archive','club']:
    tap('of-group-'+group);fits('.of-ledger');fits('.of-sites')
@@ -75,7 +79,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   fits('.of-panel');tap('of-all-club');tap('of-site-tavern')
   tap('of-buy-hall');p.evaluate('yatdBack()')
   assert p.evaluate('balance()')==155
-  p.reload();tap('yd-start');tap('of-den');tap('of-halls');tap('of-group-club');tap('of-site-kitchen')
+  p.reload();tap('yd-start');tap('of-den');staff();tap('of-all-club' if p.locator('#of-all-club').count() else 'of-sites-list');tap('of-group-club');tap('of-site-kitchen')
   assert p.locator('#of-all-club').count()==1
   p.evaluate('activeCheck()');assert not err,err[:1]
   print('PASS',w,lang,'migration, rollbacks, actual UI and persisted kitchen')

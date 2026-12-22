@@ -239,13 +239,13 @@
     }
     function art(u){
       const im=el('img','al-art');
-      im.src=u.kind==='rune'?ART.runeTall(u.id):ART.cardTall(u.id,u.fused);
+      im.src=u.kind==='rune'?ART.runeTall(u.id,u.level):ART.cardTall(u.id,u.fused);
       im.alt='';im.draggable=false;
       return im;
     }
     function inspectFace(face,u){
       ydInspectCard(face,u.id,()=>({
-        rune:u.kind==='rune',fused:u.fused&&!face.closest('.al-detail')?.querySelector('.al-compare[aria-pressed=false]'),
+        rune:u.kind==='rune',level:u.level,fused:u.fused&&!face.closest('.al-detail')?.querySelector('.al-compare[aria-pressed=false]'),
         badge:u.kind==='rune'?L('Rekord · poz. ','Best · level ')+u.level:RAR_NAME[u.rar]
       }));
     }

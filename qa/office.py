@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
       document.getElementById('of-'+wing).click();
       for(let j=0;j<n;j++){
         const ids=[...document.querySelectorAll('.of-tabs button')].map(e=>e.id);
-        check(document.querySelectorAll('.of-spot').length===ids.length,wing+': hit targets');
+        check(document.querySelectorAll('.of-spot').length===ids.filter(id=>!/-(forge|polish)$/.test(id)).length,wing+': hit targets');
         const layout=()=>['.of-panel','.of-pager','.of-tabs','.of-scene'].map(s=>{
           const el=document.querySelector(s);
           return [el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight];
@@ -70,7 +70,9 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
           check(layout()===original,id+': moved on select');
           const detail=panel.querySelector('.of-detail');
           check(detail.scrollHeight<=detail.clientHeight+1 && detail.scrollWidth<=detail.clientWidth+1,id+': description overflow');
-          check(document.querySelector('.of-description strong').textContent===b.textContent,id);
+          const heading=document.querySelector('.of-description strong').textContent,name=(b.querySelector('.of-tab-name')||b).textContent;
+          // The Forge and the Jeweller add their level to the name.
+          check(/-(forge|polish)$/.test(id)?/ [0-3][/]3$/.test(heading)&&heading.startsWith(name.split(/ *[0-9]/)[0]):heading===name,id+': '+heading+' | '+name);
         }
         if(j+1<n)document.getElementById('of-next').click();
       }
@@ -81,7 +83,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
     }
     return taken.size
   }""")
-  assert count==87
+  assert count==115
   tap('of-study');tap('yd-setup');tap('yd-begin');tap('item-spikes')
   assert not p.locator('#yd-selection,#btn-zoom,#of-plus,#of-minus').count()
   assert not errors,errors

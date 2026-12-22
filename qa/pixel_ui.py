@@ -75,7 +75,7 @@ def run(folder=None):
             buttons=p.evaluate("validateButtons('.of-dock button,#yd-exchange')")
             assert set(buttons)=={'manual','jobs','store','pass','gear','gem','friends'},buttons
             tap('of-gallery')
-            assert set(p.evaluate("validateButtons('#of-research,#of-halls')"))=={'tech','hammer'}
+            assert set(p.evaluate("validateButtons('#of-research')"))=={'tech'}
             tap('yd-back')
             tap('of-study')
             snap('study')

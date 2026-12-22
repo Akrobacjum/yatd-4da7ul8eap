@@ -24,7 +24,7 @@
 .of-surface{width:100%;height:100%;display:block;image-rendering:pixelated}
 .of-labels{inset:0;will-change:transform;-webkit-tap-highlight-color:transparent}
 .of-labels button.of-door{display:flex;align-items:center;gap:6px;justify-content:center;position:absolute;pointer-events:auto;
-  transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:clamp(15px,1.35vw,22px);color:#f4d8a4;background:linear-gradient(#28242bee,#0c101bee);padding:7px 15px;box-shadow:0 4px 12px #020209e3,inset 0 0 0 2px #0e0e16;border:1px solid #9a7a50;min-height:40px}
+  left:0;top:0;will-change:transform;white-space:nowrap;line-height:1;font-size:clamp(15px,1.35vw,22px);color:#f4d8a4;background:linear-gradient(#28242bee,#0c101bee);padding:7px 15px;box-shadow:0 4px 12px #020209e3,inset 0 0 0 2px #0e0e16;border:1px solid #9a7a50;min-height:40px}
 .of-labels button.of-door svg{color:#d7ac6e;width:1em;height:1em}
 .of-labels #of-study{background:linear-gradient(#772f2d,#461d1d);border-color:#e1af70;color:#f8e6bf}
 .of-stage .of-spot{pointer-events:auto}
@@ -35,7 +35,7 @@
 .of-frame .of-tools button:disabled{opacity:.38;cursor:default}
 .of-intro{position:absolute;pointer-events:none;color:#b9a993;bottom:11px;left:6px;font-size:.96em;text-shadow:0 1px 2px #000}
 @media(min-aspect-ratio:1/1){.of-overview .of-panel{display:none}}
-.of-frame button.of-spot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;min-width:34px;min-height:34px;background:none;border:0;padding:0}
+.of-frame button.of-spot{position:absolute;left:0;top:0;will-change:transform;border-radius:50%;min-width:34px;min-height:34px;background:none;border:0;padding:0}
 .of-spot::after{content:'';position:absolute;bottom:2%;left:50%;transform:translateX(-50%) rotate(45deg);width:clamp(7px,1vw,12px);height:clamp(7px,1vw,12px);background:#f9d38c;border:1px solid #ffe6bc;box-shadow:inset 0 0 0 2px #533421,0 0 0 1px #2c1913,0 0 7px 2px #ffba586b}
 .of-spot:focus-visible::after,.of-selected::after,.of-spot:hover::after{background:#fff;box-shadow:inset 0 0 0 2px #875033,0 0 7px 5px #ffbe6388}
 .of-caption{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;pointer-events:none;color:#fce0ac;background:#0e1019f5;border:1px solid #85613d;padding:8px 12px;box-shadow:0 6px 18px #000b}
@@ -410,7 +410,7 @@
 #card .of-panel .of-pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;row-gap:3px}
 #card .of-panel .of-pager button.of-walk{width:100%;min-width:0}
 #card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk{min-height:34px;padding-block:2px}
-#card .of-panel .of-pager .of-walk-name{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+#card .of-panel .of-pager .of-walk-name{flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
 #card .of-panel .of-pager button.of-walk svg.yd-pixel{display:block;width:16px;height:16px;flex:none;margin-inline:2px;pointer-events:none}
 #card .of-panel .of-pager button.of-walk .of-arrow-right{transform:scaleX(-1)}
 #card .of-panel .of-pager:has(> :nth-child(3)) button.of-walk{gap:2px;font-size:clamp(12px,1.3vw,15px)}
@@ -540,6 +540,11 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts #of-page-help{flex:none;width:40px;min-height:40px;padding:0;font:700 1em/1 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px}
 #card .of-contracts #of-page-help:is(:hover,:focus-visible){color:#ffe7b6;border-color:#dda861;background:#3b2a21}
 #card .of-contracts .of-renewal>span{margin-right:auto}
+/* The list, its tabs and the two buttons under it share their edges. */
+#card .of-contracts.of-contracts .of-panel{padding-inline:0}
+#card .of-contracts.of-contracts .yd-bar{padding-inline:0}
+.of-career-bar{display:flex;align-items:center;gap:6px;min-width:0}
+#card .of-career-bar select{flex:1 1 0;min-width:0;height:40px;padding:0 6px;font:700 15px/1 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px}
 /* The board of three contracts: one page, never a scroll. */
 #card .of-contracts .of-board{overflow:hidden;grid-auto-rows:minmax(max-content,1fr);align-content:stretch;touch-action:manipulation}
 #card .of-contracts .of-board[data-fit~=two]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
@@ -583,7 +588,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-reward-orb svg.yd-pixel{width:24px;height:24px}
 @media (max-width:380px),(max-height:430px){
  #card .of-frame.of-contracts{gap:5px;padding:8px;grid-template-rows:34px minmax(0,1fr) 48px}
- #card .of-frame.of-contracts .of-panel{gap:5px;padding:2px}
+ #card .of-frame.of-contracts .of-panel{gap:5px;padding-block:2px}
  #card .of-contracts .yd-bar{padding:0 0 4px}
  #card .of-contracts .yd-bar h2{font-size:24px}
  #card .of-contracts .of-claim{min-height:39px;font-size:15px;padding-inline:6px;gap:5px}
@@ -634,6 +639,8 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 .of-run-progress{display:block;color:#b1c8cc;margin-top:5px;font-weight:700}
 .of-refresh-note{position:absolute;inset:0;z-index:5;display:grid;align-content:center;justify-items:center;text-align:center;padding:8px;background:linear-gradient(145deg,#22222c,#15141c);border:1px solid #785935}
 .of-refresh-note>strong{font-size:1.2em;color:#ffdd97}
+.of-refresh-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;max-width:100%}
+#card .of-refresh-note .of-refresh-actions button{min-width:min(132px,40vw);text-align:center}
 .of-refresh-note p{max-width:42ch;margin:7px auto 16px;line-height:1.18;white-space:pre-line}
 @media(max-width:390px),(max-height:430px){
  #card .of-contracts .of-new-set{padding-inline:6px;font-size:14px}
@@ -735,11 +742,8 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  background:radial-gradient(ellipse at 38% 44%,#0d0f18 0%,#060710 52%,#04050a 78%);
  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:hidden}
 #card>.of-underlay:after{content:'';position:absolute;inset:0;background:#03040a88;pointer-events:none}
+#card>.of-underlay.of-dimming:after{animation:fadein .22s ease-out}
 #card>.of-underlay *{pointer-events:none!important}
-/* On a phone the panel can occupy almost the whole screen. Let the
-   architecture show through while text keeps a dark, steady backdrop. */
-#overlay.home #card:has(>.of-underlay)>.yd-pane:not(.tech,.album){
- background:linear-gradient(150deg,#21212af2,#0e1019dd 70%,#101119f0)}
 @media(orientation:portrait) and (min-height:685px){
  #overlay.home #card:has(>.of-underlay)>.of-contracts{max-height:91%}
 }
@@ -801,8 +805,14 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 #card .of-player .of-panel button,#card .of-sites .of-site{text-align:center}
 #card .of-player .of-panel .of-walk-name{text-align:center}
-#card .of-player .of-panel button.of-walk:has(.of-arrow-left) .of-walk-name{padding-right:17px}
-#card .of-player .of-panel button.of-walk:has(.of-arrow-right) .of-walk-name{padding-left:17px}
+#card .of-player .of-panel button.of-walk:has(.of-arrow-left) .of-walk-name{padding-right:0}
+#card .of-player .of-panel button.of-walk:has(.of-arrow-right) .of-walk-name{padding-left:0}
+@container room (max-height:314px){
+ /* Halls with more than two rows of cases keep the description in view. */
+ #card .of-frame .of-panel .of-tabs:has(button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #card .of-frame .of-panel .of-tabs:has(button:nth-child(7)) button{position:relative;font-size:12px;overflow-wrap:normal;hyphens:auto}
+ #card .of-frame .of-panel .of-tabs:has(button:nth-child(7)) svg{position:absolute;top:2px;right:2px;width:9px;height:9px}
+}
 @container room (max-height:250px){
  #card .of-frame .of-panel .of-pager button.of-walk{min-height:30px}
  #card .of-frame .of-panel .of-tabs button{min-height:31px}
@@ -813,7 +823,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 
 /* Room upgrades: name and pips, the bonus before and after, one button. */
-#card .of-upgrade{flex:none;margin-block:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:2px;padding:5px 7px;border:1px solid #5d4937;background:#15131b}
+#card .of-upgrade{flex:none;margin-block:auto 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:2px;padding:5px 7px;border:1px solid #5d4937;background:#15131b}
 .of-upgrade-head{grid-area:1/1;display:flex;align-items:center;flex-wrap:wrap;column-gap:9px}
 .of-upgrade-head strong{color:#efd4ad;font:700 clamp(15px,4.8cqw,19px)/1.1 var(--font-display)}
 .of-pips{display:inline-flex;gap:4px}
@@ -821,18 +831,43 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 .of-pips i.on{background:#f0b45c;border-color:#ffe2a6}
 .of-upgrade-line{grid-area:2/1;display:flex;flex-wrap:wrap;column-gap:7px;color:#d8cdbd;font-size:clamp(13px,4.2cqw,16px);line-height:1.12}
 .of-upgrade-line b{color:#a7dfbd;font-variant-numeric:tabular-nums;white-space:nowrap}
-#card p.of-upgrade-note{display:none;grid-area:3/1/4/3;margin:0;color:#b9afa6;font-size:15px;line-height:1.15;text-align:center;text-wrap:balance}
+#card p.of-upgrade-note{display:none;grid-area:3/1/4/3;margin:0;color:#b9afa6;font-size:15px;line-height:1.15;text-align:left;text-wrap:balance}
 #card .of-player .of-panel #of-upgrade-room{grid-area:1/2/3/3;display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;font-size:16px;padding:3px 9px;width:auto}
 #card .of-upgrade .of-owned{grid-area:1/2/3/3;font-size:15px}
 #card .of-upgrade #of-upgrade-room svg{width:16px;height:16px}
 @container room (min-height:330px){
- #card p.of-upgrade-note{display:block;padding-top:5px;min-height:2.6em}
+ #card p.of-upgrade-note{display:block;padding-top:3px}
  #card .of-upgrade{padding:10px}
 }
 #card .of-sites .of-site{grid-template-columns:24px minmax(0,1fr) auto auto}
 #card .of-sites .of-site small.of-site-level{color:#d9b77f;font-size:.8em;white-space:nowrap}
 @container room (max-height:290px){
  #card .of-upgrade{gap:3px}
- #card p.of-upgrade-note{min-height:0;font-size:.85em}
+ #card p.of-upgrade-note{font-size:.85em}
  #card .of-player .of-panel #of-upgrade-room{min-height:36px}
+}
+
+/* A tall window: the exhibits become cards with a picture and a description, so
+   the panel is filled by what the room offers and not by empty space. */
+#card .of-panel .of-tabs button :is(canvas,.of-tab-desc){display:none}
+#card .of-panel .of-tabs .of-tab-name{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+@container room (min-height:500px){
+ #card .of-player .of-panel .of-tabs{flex:1 1 0;grid-auto-rows:minmax(44px,92px);align-content:start;gap:7px;min-height:0}
+ #card .of-player .of-panel .of-tabs button{min-height:0}
+ #card .of-player .of-panel :is(.of-upgrade,.of-detail){margin-block:6px 0;padding:10px 12px;box-sizing:border-box;height:108px;flex:none;overflow:hidden}
+ #card .of-player .of-panel :is(.of-orders,.of-footer){margin-top:4px}
+ /* Rooms without exhibits: everything they say stays together in the middle.
+    The upgrade keeps its place at the bottom, as in every other room. */
+ #card .of-player .of-panel:not(:has(.of-tabs))>*,#card .of-player .of-panel:not(:has(.of-tabs))>.of-expedition{flex:none;margin-block:5px}
+ #card .of-player .of-panel:not(:has(.of-tabs))>.of-pager{margin-block:0}
+ #card .of-player .of-panel:not(:has(.of-tabs))>.of-upgrade{margin-block:auto 4px}
+ #card .of-player .of-panel:not(:has(.of-tabs))>.of-pager+*{margin-top:auto}
+ #card .of-player .of-panel:not(:has(.of-tabs))>:is(:last-child,.of-expedition:last-child){margin-bottom:auto}
+ #card .of-player .of-panel:not(:has(.of-tabs))>.of-upgrade~:last-child{margin-bottom:0}
+}
+@container room (min-height:880px){
+ #card .of-player .of-panel .of-tabs{grid-auto-rows:minmax(110px,390px)}
+ #card .of-player .of-panel .of-tabs button{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:8px 10px;overflow:hidden}
+ #card .of-panel .of-tabs button :is(canvas,.of-art){display:block;width:auto;height:min(15cqh,calc(33cqh - 232px),170px);aspect-ratio:1;image-rendering:pixelated;flex:none}
+ #card .of-panel .of-tabs button :is(small,.of-tab-desc){display:block;flex:none;font:400 15px/1.2 var(--font-body);color:#c5bbae;text-wrap:balance;white-space:normal}
 }

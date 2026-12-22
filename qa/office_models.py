@@ -14,7 +14,7 @@ CHECK = r"""
 window.checkCases = () => {
   const ids = ['gallery','vault','archive','den']
     .flatMap(wing => ydExhibitionRooms(wing).flatMap(room => room.items)).concat('plan');
-  if (new Set(ids).size !== 88 || ids.length !== 88) throw Error('Review the model inventory');
+  if (new Set(ids).size !== 114 || ids.length !== 114) throw Error('Review the model inventory');
   const board = document.createElement('canvas');
   board.width = 144;
   board.height = 128;

@@ -6,7 +6,10 @@
     function add(id, projects, daily, weekly, reward, count, name, desc, minWave = 1) {
       const need = projects ? projects.split(' ') : [];
       const eligible = (p, demo) => (!demo || minWave <= 5) &&
-        (p.bestWave || 0) >= minWave - 1 && need.every(t => p.owned.includes(t));
+        (p.bestWave || 0) >= minWave - 1 && need.every(t => {   // 'ogre:3' asks for the element with its level III unlocked
+          const [id, level] = t.split(':');
+          return p.owned.includes(id) && (!level || ydRankOf(p, id) >= +level);
+        });
       const read = typeof count === 'string' ? s => s[count] : count;
       rows.push([id, name, desc, daily, weekly, reward,
         s => Math.max(0, Math.floor((Number(read(s)) || 0) + 1e-8)), eligible]);
@@ -188,14 +191,14 @@
       L('Ostatni dźwięk','Final note'),
       L('Niech dzwon żałobny zabrzmi po śmierci bohatera.',
         'Have a funeral bell toll when a hero dies.'));
-    add('melody', 'musicbox upgrade', 1, 6, 5, 'lullNaps',
+    add('melody', 'musicbox:3 upgrade', 1, 6, 5, 'lullNaps',
       L('Słodkich snów','Sweet dreams'),
       L('Uśpij rannych bohaterów ulepszoną pozytywką.', 'Put wounded heroes to sleep with an upgraded music box.'));
 
     add('intercept', 'ogre goblin', 45, 450, 4, 'ogreGuard',
       L('Żywa tarcza','Living shield'),
       L('Niech ogry przejmują obrażenia za rannych sojuszników.', 'Have ogres intercept damage for wounded allies.'));
-    add('throw', 'ogre upgrade', 1, 10, 5, 'ogreThrows',
+    add('throw', 'ogre:3 upgrade', 1, 10, 5, 'ogreThrows',
       L('Lot bez biletu','No boarding pass'),
       L('Rzucaj bohaterami dzięki ulepszeniu ogra.', 'Hurl heroes with an upgraded ogre.'));
     add('medic', 'shaman goblin', 75, 1850, 4, 'shamanHeal',
@@ -323,5 +326,100 @@
       L('Wszystko się zazębia','Clockwork'),
       L('Obroń fale. Zwab drużynę do pokoju z Zębatkami i osiągnij combo ×3 lub wyższe.',
         'Hold waves with a Gears room visited and a combo of ×3 or higher.'));
+    strike('boulder', 2, 30, L('Uwaga, toczy się','Mind the boulder'),
+      L('Trafiaj bohaterów toczącym się głazem.', 'Hit heroes with rolling boulders.'));
+    strike('frostbreath', 4, 85, L('Zimny wychów','A chilly reception'),
+      L('Trafiaj bohaterów mroźnym oddechem.', 'Catch heroes in frost breath.'));
+    strike('junkheap', 3, 45, L('Wiosenne porządki','Spring cleaning'),
+      L('Przysypuj bohaterów chwiejną stertą.', 'Bury heroes under wobbly heaps.'));
+    add('storm', 'stormjar flood', 1, 12, 4, () => hits('stormjar'),
+      L('Burza w słoiku','Storm in a jar'),
+      L('Raź mokrych bohaterów słojem piorunów. Użyj zalewni.', 'Strike wet heroes with a storm jar. Try a floodgate.'));
+    scare('weepdoll', 40, 950, L('Mamusiu?','Mummy?'),
+      L('Wywołuj strach płaczącą lalką.', 'Inflict fear with weeping dolls.'));
+    scare('mourner', 40, 950, L('Cudze łzy','Borrowed tears'),
+      L('Wywołuj strach płaczką.', 'Inflict fear with mourners.'));
+    scare('mara', 50, 1250, L('Nieproszony sen','Uninvited dream'),
+      L('Wywołuj strach marą.', 'Inflict fear with maras.'));
+    add('lured', 'weepdoll', 2, 28, 4, 'ncLured',
+      L('Chodź tu, kochanie','Come here, dear'),
+      L('Odciągaj bohaterów od drużyny, np. płaczącą lalką.', 'Lure heroes away from the party, for example with a weeping doll.'));
+    add('toll_booth', 'bridgetroll', 1, 14, 4, 'tolls',
+      L('Mostowe','Bridge fee'),
+      L('Pobieraj myto trolem mostowym.', 'Collect tolls with a bridge troll.'));
+    add('gulp', 'jelly', 1, 12, 4, 'swallowed',
+      L('Połknięci w całości','Swallowed whole'),
+      L('Połykaj bohaterów galaretą.', 'Swallow heroes with a jelly.'));
+    add('shove', 'pushfloor spikes', 1, 12, 4, 'ncPushed',
+      L('Pan tu nie stał','Back of the queue'),
+      L('Wepchnij bohaterów cofającą posadzką w zasięg innej pułapki, np. kolców.', 'Shove heroes into another trap, such as spikes, with a pushback floor.'));
+    strike('knobless', 2, 28, L('Wyjście awaryjne','Emergency exit'),
+      L('Zatrzaskuj drzwi bez klamki przed uciekinierami.', 'Slam knobless doors on fleeing heroes.'));
+    strike('jailer', 3, 45, L('Kontrola kluczy','Key inspection'),
+      L('Dosięgaj bohaterów atakiem klucznika.', 'Strike heroes with jailers.'));
+    add('smelter', 'slaggolem', 60, 1500, 3, () => hurt('slaggolem'),
+      L('Praca przy piecu','Furnace duty'),
+      L('Zadaj obrażenia golemami żużlowymi.', 'Deal damage with slag golems.'));
+    add('troll_work', 'bridgetroll', 55, 1400, 3, () => hurt('bridgetroll'),
+      L('Nerwy z kamienia','Nerves of stone'),
+      L('Zadaj obrażenia trolami mostowymi.', 'Deal damage with bridge trolls.'));
+    add('skittles', 'boulder', 1, 9, 4, held(() => hits('boulder') >= 2),
+      L('Kręgle','Skittles'),
+      L('Obroń fale, w których głaz trafi co najmniej 2 razy.', 'Hold waves with at least 2 boulder hits.'));
+    add('joint_effort', 'heavychest', 1, 9, 4, 'chests',
+      L('Wspólny wysiłek','Joint effort'),
+      L('Niech bohaterowie otwierają ciężkie kufry.', 'Have heroes open heavy chests.'));
+    add('relocation', 'hoarder loot', 1, 10, 4, 'hoards',
+      L('Przeprowadzka','Moving day'),
+      L('Niech skarbnicy przenoszą łup do innych pokojów.', 'Have hoarders carry loot to other rooms.'));
+    add('directions', 'signpost', 1, 10, 4, 'signposts',
+      L('Spór o drogę','A matter of direction'),
+      L('Skłócaj drużyny drogowskazem.', 'Start arguments with a signpost.'));
+    add('remembrance', 'gravestone', 1, 7, 4, 'graves',
+      L('Minuta ciszy','A minute of silence'),
+      L('Niech bohaterowie przeczytają nagrobek poległego z wcześniejszej fali.',
+        'Have heroes read the gravestone of someone who fell in an earlier wave.'));
+    add('blank', 'r_oblivion', 1, 12, 4, 'forgot',
+      L('Czarna dziura','A blank page'),
+      L('Niech bohaterowie wejdą do pokoju z Zapomnieniem, wyjdą i go zapomną.',
+        'Have heroes enter an Oblivion room, leave and forget it.'));
+    add('reheat', 'slaggolem fire', 60, 900, 4, 'slagHeal',
+      L('Dorzuć do pieca','Stoke the furnace'),
+      L('Przywracaj PŻ golemom żużlowym pułapkami ogniowymi.', 'Restore slag golem HP with fire traps.'));
+    add('quench', 'slaggolem flood', 1, 9, 4, 'quenched',
+      L('Hartowanie w wodzie','Water quench'),
+      L('Studź golemy żużlowe zalewnią.', 'Quench slag golems with a floodgate.'));
+    add('drafty', 'r_draft weepdoll', 2, 16, 4, held(() => visited('rt','draft') && fear('weepdoll') > 0),
+      L('Wieje grozą','An ill wind'),
+      L('Obroń fale. Zwab drużynę do pokoju z Przeciągiem i przestrasz bohatera płaczącą lalką.',
+        'Hold waves with a Draft room visited and fear inflicted by a weeping doll.'));
+    add('sauna', 'r_heat fire', 2, 16, 4, held(() => visited('rt','heat') && hits('fire') > 0),
+      L('Łaźnia parowa','Steam room'),
+      L('Obroń fale. Zwab drużynę do pokoju ze Skwarem i traf bohatera ogniem.',
+        'Hold waves with a Swelter room visited and a fire trap hit.'));
+    add('blackout', 'r_dark portrait', 2, 16, 4, held(() => visited('rt','dark') && fear('portrait') > 0),
+      L('Awaria świateł','Blackout'),
+      L('Obroń fale. Zwab drużynę do pokoju z Mrokiem i przestrasz bohatera portretem.',
+        'Hold waves with a Gloom room visited and fear inflicted by a portrait.'));
+    add('sentry', 'k_guard jailer', 2, 16, 4, held(() => visited('rk','guard') && hits('jailer') > 0),
+      L('Nocna warta','Night watch'),
+      L('Obroń fale. Zwab drużynę do Wartowni i dosięgnij bohatera klucznikiem.',
+        'Hold waves with a Guardroom visited and a jailer hit.'));
+    add('icebound', 'frostbreath flood', 2, 22, 5, s => hits('frostbreath') > 0 && s.reactions?.frost,
+      L('Lód pod stopami','Ice underfoot'),
+      L('Wywołuj Szron w falach, w których trafi mroźny oddech. Zmocz bohaterów zalewnią.',
+        'Trigger Frost in waves with a frost breath hit. Drench heroes with a floodgate.'));
+    add('ogre_games', 'k_ogre boulder', 2, 14, 4, held(() => visited('rk','ogre') && hits('boulder') > 0),
+      L('Ogrze igrzyska','Ogre games'),
+      L('Obroń fale. Zwab drużynę do Jaskini ogra i traf bohatera głazem.',
+        'Hold waves with an Ogre Cave visited and a boulder hit.'));
+    add('tidy_up', 'k_junk junkheap', 2, 14, 4, held(() => visited('rk','junk') && hits('junkheap') > 0),
+      L('Kiedyś się przyda','It might come in handy'),
+      L('Obroń fale. Zwab drużynę do Graciarni i przysyp bohatera chwiejną stertą.',
+        'Hold waves with a Junk Room visited and a wobbly heap hit.'));
+    add('cell_block', 'jailer cage', 1, 12, 4, held(s => s.cages > 0 && hits('jailer') > 0),
+      L('Oddział zamknięty','Cell block'),
+      L('Obroń fale. Złap bohatera w klatkę i dosięgnij kogoś klucznikiem.',
+        'Hold waves with a caged hero and a jailer hit.'));
     return rows;
   }

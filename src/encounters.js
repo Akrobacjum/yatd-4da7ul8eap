@@ -55,42 +55,47 @@
     }
     f.landed=true;
   }
+  // 0.36.0 (Dawid: every event far more often): what used to happen once a raid may come back a few times.
+  const ydUsed=(s,k,max)=>(+s[k]||0)>=max;
+  const ydUse=(s,k)=>{s[k]=(+s[k]||0)+1};
   function ydProvisions(s,heroes) {
     const now=fl.time;
     // A companion sacrifices their own tonic. The wet survivor is now a
     // better lightning target, so the rescue can backfire.
-    if(!s.splashed)for(const h of heroes) {
+    if(!ydUsed(s,'splashed',3))for(const h of heroes) {
       if(h.gone||!(h.burnUntil>=now+1.05)||h.burnBy==='spikes'||h.room<0)continue;
       const friend=heroes.find(a=>a!==h && a.tonics>0 && a.mana>a.manaMax*.3 &&
         a.room===h.room && ydCanThrow(a) && hdist(a,h)<2.9);
       if(!friend)continue;
       friend.tonics--;
-      s.splashed=true;
+      ydUse(s,'splashed');
       ydThrowTo(s,'tonic',friend,h);
       say(friend,L('To był ostatni tonik!','That was my last tonic!'),3,1.8);
       return;
     }
-    if(!s.mealTried)for(const h of heroes) {
+    if(!s.mealTried&&!s.saved&&!s.share)for(const h of heroes) {
       const m=h.foe;
       if(h.state!=='fight'||!(h.rations>0)||!m||m.hp<=0||
-        !['goblin','ogre','rats','hound'].includes(m.type)||hiddenAmbush(m)||
+        !YD_EATERS.has(m.type)||hiddenAmbush(m)||
         !(m.hp<m.max||h.hp<h.max)||!ydCanThrow(h))continue;
       h.rations--;
-      s.mealTried=true;
+      // up to three bribes in a raid, two while a goblin still has to share
+      s.meals=(s.meals||0)+1;
+      s.mealTried=s.meals>2;
       ydThrowTo(s,'ration',h,m);
       say(h,L('Zjedz to. Mnie potem.','Eat this. Me later.'),3,1.8);
       return;
     }
     // A thief or a wounded adventurer may wedge a real coin in the reset
     // catch. A greedy one would rather risk another volley.
-    if(!s.jammed)for(const h of heroes) {
+    if(!ydUsed(s,'jammed',3)&&now>=(s.nextJam||0))for(const h of heroes) {
       if(!(h.gold>0)||h.trait==='greedy'||h.room<0||!ydCanThrow(h)||
-        !(h.type==='thief'||h.hp<h.max*.8))continue;
+        !(h.type==='thief'||h.hp<h.max*.95))continue;
       for(const it of fl.items.values()) {
         if(!it.detected||it.disabled||it.cd<1||!['spikes','arrows','gate','pendulum'].includes(it.type)||
           slotRoom(it.type,it.x,it.y)!==h.room||Math.hypot(it.x-h.tx,it.y-h.ty)>2.35)continue;
         h.gold--;
-        s.jammed=true;
+        ydUse(s,'jammed');s.nextJam=now+12;
         ydThrowTo(s,'coin',h,it);
         say(h,L('Grosz za święty spokój.','A penny for some peace.'),3,1.8);
         return;
@@ -102,7 +107,7 @@
     let a=s.mark;
     if(a&&t-a.t>=6.5){s.mark=null;a=null}
     if(!a) {
-      if(s.rooms.length>=2 || heroes.length<2 || t<s.nextMark || t<s.nextAct)return;
+      if(s.rooms.length>=3 || heroes.length<2 || t<s.nextMark || t<s.nextAct)return;
       const h=heroes.find(h=>h.room>=0&&!s.rooms.includes(h.room)&&h.stamina>20&&
         h.nx!==null&&h.state==='walk'&&h.cueUntil<=t&&ydWalking(h)&&
         !fl.items.has(key(h.x,h.y))&&roomOf(h.x,h.y)===h.room);
@@ -119,13 +124,14 @@
     if(t-a.t<.46)return;
     // An exposed goblin can alter the chalk trail from the same room. Hidden
     // ambushers are never revealed by an early gesture or by a chalk mark.
-    if(!a.forged && t-a.t<1.6)for(const m of fl.items.values()) {
-      if(!['goblin','sapper','warlord'].includes(m.type)||m.hp<=0||m.disabled||
-        roomOf(m.x,m.y)!==a.room||Math.hypot(m.x+.5-a.x,m.y+.5-a.y)>2.6||
+    if(!a.forged && t-a.t<3)for(const m of fl.items.values()) {
+      if(!['goblin','sapper','warlord','archer','shaman','imp','hoarder'].includes(m.type)||m.hp<=0||m.disabled||
+        roomOf(m.x,m.y)!==a.room||Math.hypot(m.x+.5-a.x,m.y+.5-a.y)>6||
         hiddenAmbush(m)||ydMealPower(m)<1||m.cueUntil>t)continue;
       a.forged=t;
       a.trickster=m;
       tacticalCue(m,'cast',.65);
+      floatTile(m.x,m.y,L('Hi hi! Nie tędy!','Hee hee! Wrong way!'),'#dc8564',13,-.9);
       ydCountEncounter('forgedTrails',{id:a.author});
       break;
     }
@@ -158,14 +164,14 @@
       h.timer>0&&ydOnBoard(it)&&it.detected&&WINDABLE[it.type];
   }
   function ydThrowTool(s,heroes) {
-    if(s.toolThrown)return;
+    if(ydUsed(s,'toolThrown',3)||fl.time<(s.nextTool||0))return;
     for(const h of heroes) {
       const it=h.item;
       if(h.room<0||h.timer<.82||!ydDisarming(h,it))continue;
       for(const m of fl.items.values()) {
-        if((m.type!=='goblin'&&m.type!=='sapper')||roomOf(m.x,m.y)!==h.room||
-          Math.hypot(m.x-it.x,m.y-it.y)>2.6||!ydAlertMonster(m)||m.cueUntil>fl.time)continue;
-        s.toolThrown=true;
+        if(!['goblin','sapper','imp'].includes(m.type)||roomOf(m.x,m.y)!==h.room||
+          Math.hypot(m.x-it.x,m.y-it.y)>6||!ydAlertMonster(m)||m.cueUntil>fl.time)continue;
+        ydUse(s,'toolThrown');s.nextTool=fl.time+10;
         s.flight={kind:'wrench',from:m,to:h,it,x:m.x+.5,y:m.y+.5,t:fl.time,dur:.76,wind:.58*.45,hit:false};
         tacticalCue(m,'throw',.58);m.cueItem='wrench';
         s.nextAct=fl.time+1.85;
@@ -198,9 +204,9 @@
   // cloth per party. A trapped piece of furniture never gives cloth as well.
   function ydSalvage(h,lk) {
     const s=fl.ydEncounters,o=fl.objects.get(key(lk.x,lk.y));
-    if(!s||s.wave!==run.wave||s.cloth||!o||o.kind!==lk.sub||
+    if(!s||s.wave!==run.wave||s.cloth&&(!s.usedCloth||s.patch||s.cloths>=3)||!o||o.kind!==lk.sub||
       fl.items.has(key(lk.x,lk.y))||!ydWalking(h))return;
-    s.cloth=h;
+    s.cloth=h;s.usedCloth=false;ydUse(s,'cloths');
     tacticalCue(h,'help',.55);
     floatHero(h,L('+1 bandaż','+1 bandage'),'#f7e8ba',13,-.94);
     ydCountEncounter('clothFound',h);
@@ -237,21 +243,52 @@
   }
   // A goblin splits a bribe with its most wounded neighbour. The original
   // healing budget is divided, never duplicated. A downed ally cannot revive.
-  function ydShareMeal(s,m,h,heal) {
-    if(m.type!=='goblin')return 0;
+  // 0.36.0: anyone with a mouth who is hurt, anywhere in the room
+  // (it was a goblin, hound, ogre or rats right beside him, badly hurt).
+  const YD_EATERS=new Set(['goblin','hound','ogre','rats','archer','shaman','warlord','sapper','imp','hoarder','bridgetroll','jailer']);
+  function ydHungryBuddy(m) {
     let buddy=null;
     for(const n of fl.items.values()) {
-      if(n===m||!['goblin','hound','ogre','rats'].includes(n.type)||
-          roomOf(n.x,n.y)!==roomOf(m.x,m.y)||cheb(n.x,n.y,m.x,m.y)>1||
-          !ydAlertMonster(n)||n.hp>=n.max*.72)continue;
+      if(n===m||!YD_EATERS.has(n.type)||
+          roomOf(n.x,n.y)!==roomOf(m.x,m.y)||
+          !ydAlertMonster(n)||n.hp>n.max-1)continue;
       if(!buddy||n.hp/n.max<buddy.hp/buddy.max)buddy=n;
     }
-    if(!buddy)return 0;
+    return buddy;
+  }
+  // Nobody hurt beside him yet: he keeps half of it and
+  // tosses it to the first neighbour who gets hurt.
+  function ydShareMeal(s,m,h,heal) {
+    if(m.type!=='goblin')return 0;
+    const buddy=ydHungryBuddy(m);
+    if(!buddy) {
+      if(![...fl.items.values()].some(n=>n!==m&&YD_EATERS.has(n.type)&&n.hp>0&&
+        roomOf(n.x,n.y)===roomOf(m.x,m.y)))return 0;
+      s.saved={from:m,hero:h,heal:heal/2};
+      return heal/2;
+    }
+    ydTossHalf(s,m,buddy,h,heal/2);
+    return heal/2;
+  }
+  function ydSavedTick(s) {
+    const a=s.saved,m=a.from;
+    if(!ydOnBoard(m)||m.hp<=0){s.saved=null;return}
+    if(m.hp<m.max*.4) {   // now he needs it more himself
+      s.saved=null;
+      m.hp=Math.min(m.max,m.hp+a.heal);
+      return;
+    }
+    if(!ydAlertMonster(m)||m.cueUntil>fl.time)return;
+    const buddy=ydHungryBuddy(m);
+    if(!buddy)return;
+    s.saved=null;
+    ydTossHalf(s,m,buddy,a.hero,a.heal);
+  }
+  function ydTossHalf(s,m,buddy,h,heal) {
     s.share={kind:'ration',from:m,to:buddy,hero:h,x:m.x+.5,y:m.y+.5,
-      t:fl.time,dur:.72,wind:.54*.45,heal:heal/2,hit:false};
+      t:fl.time,dur:.72,wind:.54*.45,heal,hit:false};
     tacticalCue(m,'throw',.54);
     m.cueItem='ration';
-    return heal/2;
   }
   function ydShareTick(s,a) {
     const t=fl.time-a.t;
@@ -278,15 +315,15 @@
             : statusOn(to,'marked')&&!statusOn(from,'marked'));
   }
   function ydStartVow(s,heroes) {
-    if(s.vow||s.sang&&s.swore)return;
+    if(s.vow||ydUsed(s,'sang',2)&&ydUsed(s,'swore',2))return;
     for(const from of heroes) {
       const song=from.type==='bard';
-      if(song ? s.sang : from.type!=='paladin'||s.swore)continue;
+      if(song ? ydUsed(s,'sang',2) : from.type!=='paladin'||ydUsed(s,'swore',2))continue;
       if(!ydCanThrow(from)||from.mana<(song?12:8))continue;
       const to=heroes.find(o=>o!==from&&
         (song?o.seduceUntil:o.markUntil)>fl.time+.8&&ydVowRange({from,to:o,song}));
       if(!to||!spendMana(from,song?12:8,song?'rally':'help'))continue;
-      if(song)s.sang=true;else s.swore=true;
+      ydUse(s,song?'sang':'swore');
       s.vow={from,to,song,t:fl.time,dur:.72};
       s.nextAct=fl.time+1.85;
       if(song)heroFx('notes',from,{col:'#85d9c7'});
@@ -395,6 +432,7 @@
       if(t-f.t>f.dur+1.05)s.flight=null;
     }
     if(s.share)ydShareTick(s,s.share);
+    else if(s.saved)ydSavedTick(s);
     if(s.patch)ydPatchTick(s,s.patch);
     if(s.vow)ydVowTick(s);
     if(s.coatings?.length)ydCoatingTick(s);

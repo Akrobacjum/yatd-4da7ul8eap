@@ -1,6 +1,6 @@
 # Gloomheart: Dungeon Roguelike - Beta 0.36.0
 
-Wersja techniczna 1.36.0. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Paczki, podpisy aktualizacji i archiwum używają numeru technicznego, bo aplikacje przyjmują tylko wyższą liczbę.
+Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -8,15 +8,15 @@ Wersja techniczna 1.36.0. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i
 
 Chroń Gloomheart, serce lochu, i karm go Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Gloomheartem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Nowy gracz od razu trafia do lochu i samouczka. Po pierwszej wyprawie otworzy się biuro z powitaniem. Tam wybierz „Nowy gracz” i wpisz nick albo wybierz „Mam już zapis” i wpisz pełny tag. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli pojawiły się nowe informacje, po powitaniu zobaczysz ekran „Co nowego?”. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Nowy gracz zobaczy ekran „Witaj w prototypie”. Wybierz na nim „Nowy gracz” i wpisz nick albo „Mam już zapis” i wpisz pełny tag. Po podaniu nicku zaczyna się samouczek w lochu, a po pierwszej wyprawie otworzy się biuro. Wczytany zapis prowadzi od razu do biura. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Po aktualizacji ekran „Co nowego?” pokazuje zmiany od ostatniej wersji, w którą grano na tym urządzeniu. Na nowej instalacji z wczytanym zapisem obejmuje wydania od 0.28. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Przed falą i w jej trakcie kliknij myszą postawioną pułapkę, potwora lub obiekt. Wybierz „Przenieś” i kliknij podświetlone pole, aby zachować poziom bez dopłaty. Esc anuluje ruch. Przycisk „Usuń” pokazuje zwrot Esencji. Ctrl+Z cofa ostatnią zmianę. Przy sterowaniu dotykowym nadal możesz stuknąć element, aby go przenieść, lub przytrzymać, aby go zdjąć.
 
-Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
+Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 108 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czekają 461 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czeka 598 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
 
-Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 105. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
+Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 136. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
 
 Każde nowe zadanie tygodniowe wymaga postępu w co najmniej czterech różnych rozgrywkach. Po zakupie 10 projektów próg rośnie do pięciu rozgrywek i 125% podstawowego celu. Po zakupie 30 wymaga sześciu i 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
 
@@ -88,7 +88,7 @@ Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzys
 
 Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
 
-Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Raporty z nowych rozgrywek są domyślnie włączone na stronie i w APK. W aplikacji Windows gracz może je włączyć samodzielnie. Wybór jest dostępny również na ekranie powitalnym. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
+Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Raporty z nowych rozgrywek są domyślnie włączone na stronie, w APK i w aplikacji Windows. Zakres danych jest wszędzie ten sam. Wybór jest dostępny również na ekranie powitalnym. Gracz, który przechodzi z aplikacji Windows o numerze 1.x, zobaczy to powitanie jeszcze raz, bo tam raporty były domyślnie wyłączone. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
 
 Aplikacje na Androida i Windows korzystają z istniejącego pliku `web_config.json` na GitHub Pages. Pole `d.platform` ma wartość `android` lub `windows`. Przy błędzie sieci aplikacja ponawia wysyłkę. Przechowuje do 48 dokumentów o łącznym rozmiarze do 2 MiB. Wyłączenie wysyłki lub wyczyszczenie zapisu usuwa oczekujące raporty. Jeśli urządzenie nie udostępnia IndexedDB, kolejka działa tylko do zamknięcia gry.
 
@@ -152,18 +152,48 @@ Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach spra
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
 
-## Edycja 1.36.0 (Beta 0.36.0, Playtest Update)
+## Edycja 0.36.0 (Playtest Update)
 
+- Poziomy II i III pułapek i potworów odblokowuje się za korony na tym samym kafelku drzewa rozwoju: II za 25%, III za 50% ceny projektu (`YD_RANK_SHARE` w `src/meta_store.js`), razem 1466 koron za 58 elementów. W rozgrywce ulepszenie nadal kosztuje Esencję. Kolce, Strzały i Goblin mają wszystkie poziomy od początku, a zapisy sprzed zmiany zachowują poziomy posiadanych elementów. Rozgrywka zapamiętuje odblokowane poziomy na starcie (`run.benefits.levels`), a jej starszy zapis nie ma żadnego limitu. Test: `qa/levels.py`.
+- 26 nowych elementów lochu: pułapki, potwory, obiekty i pokoje, które łączą się z dotychczasowymi rodzinami i komnatami.
+- 105 nowych kart. Pula liczy 457 kart, w tym 86 Darów. Każda runa rodziny ma osobny rysunek na każdy z pięciu poziomów.
 - Nowa nazwa gry i serca lochu: Gloomheart. Adresy, klucze zapisu i identyfikatory pakietów pozostają bez zmian.
 - Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” pokazuje zmiany od ostatniej wersji, w którą dany gracz grał. Gdy jej nie zna, pokazuje tylko najnowszą.
-- Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału.
+- Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału. W zakładce Talia leżą na niej Sklep i Rodziny. Test: `qa/deck_tray.py`.
+- Niska grafika nie przyspiesza już animacji bez końca, tylko je wyłącza. Wcześniej migotały co klatkę, między innymi liczba Esencji. Test: `qa/flashing.py`.
+- Okna (Księga, Zlecenia, Ustawienia, Sklep, Zwiad i inne) są pełne od pierwszej klatki, a tło za nimi przyciemnia się płynnie. Wcześniej tło gasło od razu, zanim okno się pojawiło, i ekran migał. Test: `qa/window_opening.py`.
+- Każde okno ma pełne tło, równe krawędzie i cały tekst. `qa/window_layout.py` otwiera wszystkie okna biura i lochu w sześciu rozmiarach, po polsku i angielsku.
+- Przy wychodzeniu z pokoju biura każda komnata, także Gabinet, jest rysowana w całości przez cały przelot kamery. Test na spowolnionym procesorze: `qa/office_leave.py`.
+- Złodupiec macza pióro w kałamarzu dwa razy na każde przewrócenie strony. Oba gesty nigdy się nie nakładają. Test: `qa/study_cases.py`.
+- Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.
+- Zdarzenia między bohaterami oraz między bohaterami a potworami (kłótnie, zakłady, gubienie się, zemsta) pojawiają się częściej. Test: `qa/encounters.py`.
+- Czary, pociski, ataki i umiejętności bohaterów oraz potworów mają nowe efekty w pixel arcie (`src/spells.js`). Ogień i magia oświetlają pokój i postacie. Liczba cząsteczek zależy od poziomu grafiki. Test: `qa/spells.py`.
+- Kuźnia (moc pułapek) i Jubiler (Chciwość z łupów) są kafelkami w pokojach Ostrza i bełty oraz Łupy i przynęty. Ceny i premie są bez zmian. Stuknięcie otwartej zakładki lub kafelka niczego nie przerysowuje.
+- Małe, płaskie oko podczas budowy oznacza pułapkę, o której wie gildia. Przekreślone oko, widoczne tylko przy stawianiu i przenoszeniu pułapek, znaczy, że pułapki już tam nie ma. Test: `qa/rumor_eyes.py`.
+- Przyciski pokojów i znaczniki eksponatów w biurze płynnie podążają za mapą przy zmianie zbliżenia. Test: `qa/office_zoom.py`.
+- Wahadło na niskiej ścianie ma własną ramę, z której ostrze zwisa nad pokojem, zamiast leżeć na murze.
+- 31 nowych zleceń i 137 zadań kariery związanych z nową zawartością.
+- Anonimowe raporty są domyślnie włączone na Androidzie i Windows. Można je wyłączyć w ustawieniach.
+- Przy wczytywaniu zapisu z chmury pole tagu zmienia kolor na zielony, gdy serwer zna tego gracza.
+- „Lista zmian” w ustawieniach i pod numerem wersji pokazuje zmiany od wersji 0.29.0.
 - Pułapki, potwory i łupy można przenosić i ulepszać w trakcie fali. Pokój z bohaterami jest zablokowany.
-- Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
+- Bohater, któremu potwór zagrodzi drogę albo pułapka nie pozwala iść, oddaje Gloomheart towarzyszowi albo kładzie go na ziemi i walczy. Gloomheart leży tam, aż ktoś go podniesie, a po fali zawsze wraca do komnaty. Test: `qa/hero_flow.py`.
+- Bohaterowie wchodzą pojedynczo, gdy przejście jest wolne, a do wyjścia ustawiają się w kolejce. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
 - Statusy, reakcje, umiejętności, pułapki i potwory mają własne efekty cząsteczkowe. Łupy i ekwipunek mają nowe rysunki.
-- Pięć trybów grafiki: auto, ultra, wysoki, średni i niski. Tryb auto dobiera poziom do płynności gry.
+- Tryby grafiki: Oszczędny (auto, 30 kl./s), Płynny (auto, 60 kl./s) i Ręczny ze stałym poziomem: ultra, wysoki, średni albo niski. Tryby auto dobierają poziom do płynności gry. Wcześniejszy zapis `auto` działa jak Płynny, a na najsłabszych urządzeniach jak Oszczędny. Wybrany stały poziom zostaje jako Ręczny.
 - Pokoje załogi w biurze mają po trzy poziomy drobnych premii. Zlecenia mieszczą się na jednej stronie, a długie listy się przewijają.
 - Sklep z rubinami pokazuje sześć zestawów. Zakupy są wyłączone, a ceny mogą się zmienić.
 - Program na Windows ma instalator, otwiera się na pełnym ekranie i łączy się z serwerem aktualizacji przez TLS 1.2 lub nowszy.
+
+### Balans
+
+- Bohaterowie od fali 5 mają więcej zdrowia (premia 35-50% zamiast 25%, w fali 10 nadal 25%), a ulga w ich poziomach rośnie wolniej. W fali 10 wynosi 6,4 zamiast 7,2 poziomu. Fale 1-4 pozostają bez zmian.
+- Podstawowy głód w pełnej kampanii od fali 2 do 10 wynosi kolejno 36, 55, 84, 126, 170, 218, 278, 342 i 408. Pierwsza prowadzona gra ma zniżkę do fali 6.
+- Progi Nasycenia dla poziomów 1-7 to 40, 105, 195, 315, 465, 645 i 855. Każdy kolejny poziom wymaga 230 więcej.
+- Za ukończenie 10 fal jest osobna premia 10 koron. Nie dotyczy demo.
+- Płyta alarmowa daje 18 strachu (było 10) i Spowolniony na 2,5 s. Plama oleju spowalnia na 2,5 s (było 1,5) i daje 6 strachu.
+- Pełny ładunek Słoja piorunów spowalnia na 2,5 s i daje 10 strachu każdemu w pokoju, także suchym. Obrażenia dostają nadal tylko Mokrzy (na poziomie III wszyscy).
+- Koszt: Golem żużlowy 6, Skarbnik 4, Płaczka 3.
 
 ## Edycja 1.35.10
 
@@ -278,7 +308,7 @@ W nowej wyprawie bronisz jednego Serca. Pierwsza fala daje czas na poznanie loch
 
 Głód rozlicza się po fali. Serce pobiera najpierw Esencję zdobywaną w walce, a brak z sakiewki. Jeśli nadal czegoś brakuje, przegrywasz nawet w finale. Serce umiera wtedy z głodu. Głód w falach 2 do 10 przed modyfikatorami wynosi kolejno 18, 28, 44, 66, 84, 108, 148, 185 i 225. Starsze wyprawy zachowują poprzednie zasady. Żarłoczne serce, Pakt, Odrost, Drugie serce i Kredyt krwi mają w nowych grach zmienione działanie.
 
-W komnatach z eksponatami wybierz „Drzewo rozwoju” lub „Sale i warsztaty”. Odległość zmienisz gestem dwóch palców lub kółkiem myszy. W spisie sal otwórz Pułapki, aby odwiedzić Kuźnię, albo Łupy, aby skorzystać z usług Jubilera. Potwory przenoszą między wybudowanymi salami posiłki, napoje, gry i przedmioty.
+W komnatach z eksponatami wybierz „Drzewo rozwoju”. Spis sal otworzysz w pokojach załogi i w pokojach, których jeszcze nie ma. Odległość zmienisz gestem dwóch palców lub kółkiem myszy. W spisie sal otwórz Pułapki, aby odwiedzić Kuźnię, albo Łupy, aby skorzystać z usług Jubilera. Potwory przenoszą między wybudowanymi salami posiłki, napoje, gry i przedmioty.
 
 | Zakup | Korony | Działanie od kolejnej wyprawy |
 |---|---|---|
@@ -298,6 +328,8 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
 W Ustawieniach wersji testowej Archiwum gry zawiera 103 wcześniejsze wydania, od v1 do 1.35.12. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+
+Lista zmian z każdej wersji otwiera się przyciskiem w Ustawieniach (Zapis) oraz numerem wersji na ekranie startu. Korzysta z tych samych wpisów w `src/welcome.js`, co okno „Co nowego?”.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

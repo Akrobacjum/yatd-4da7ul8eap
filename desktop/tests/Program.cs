@@ -13,7 +13,7 @@ using Game = GameUpdate.Game;
 internal static class Program
 {
     const string Bundled = "0.0.0";
-    const string Cache = "preview-1.bin";
+    const string Cache = "beta.bin";
     const string HeaderUrl = GameUpdate.Site + "update.txt";
     const string PageUrl = GameUpdate.Site + "game.dat";
     static int passed;
@@ -111,12 +111,29 @@ internal static class Program
     static void Offline(string folder, Fixture release, Fixture previous)
     {
         string cache = Path.Combine(folder, Cache);
+        // The 1.x series left a cache that must not win over 0.36.0.
+        string legacy = Path.Combine(folder, "preview-1.bin");
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(legacy, new byte[] {1});
         var updater = new GameUpdate(folder, Bundled);
+        Expect(!File.Exists(legacy), "the old series leaves no cache behind");
         var bundled = updater.Local();
         Expect(bundled.State == "bundled" && bundled.Name == Bundled && bundled.Page == null, "cold launch");
         var current = new GameUpdate(folder, release.Version).Local();
         Run(folder, release, current, "current");
         Expect(!File.Exists(cache), "current packaged release needs no cache");
+        if (previous?.Version == "1.36.0")
+        {
+            // The last release of the old numbering is no update for the new series.
+            Run(folder, previous, bundled, "current");
+            using (var file = new BinaryWriter(File.Create(cache)))
+            {
+                file.Write(previous.Header.Length); file.Write(previous.Header); file.Write(previous.Page);
+            }
+            Expect(updater.Local().State == "bundled", "ignore a cached release of the old numbering");
+            File.Delete(cache);
+            previous = null;
+        }
         var local = bundled;
         if (previous != null)
         {

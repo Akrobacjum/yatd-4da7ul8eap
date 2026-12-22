@@ -12,7 +12,7 @@ window.models=()=>{
  const r=fl.rooms.find(a=>a.kind==='room'&&tileAt(a.x0,a.y0-1)===WALL);
  const x=r.x0,y=r.y0,o={kind:'crate',x,y}, d=88;
  const sheet=document.createElement('canvas'),s=sheet.getContext('2d');
- sheet.width=d*7;sheet.height=d*6;
+ sheet.width=d*7;sheet.height=d*Math.ceil(ids.length/7);
  const c=document.createElement('canvas');c.width=c.height=d;
  ctx=c.getContext('2d',{willReadFrequently:true});DPR=1;OX=0;OY=0;realNow=.36;fl.phase='build';r.lvl=0;
  fl.doors.set(key(x,y),{closedUntil:0});fl.objects.set(key(x,y),o);
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
  p=b.new_page(locale='pl-PL');p.goto(path.as_uri())
  r=p.evaluate('models()'); b.close()
-assert len(set(r['ids']))==42
+assert len(set(r['ids']))==len(r['ids'])>=42
 outliers=[a for a in r['check'] if a[1]<85 or a[2]>0]
 print(len(r['ids']),'models. Empty or clipped:',outliers)
 if '--write' in sys.argv:

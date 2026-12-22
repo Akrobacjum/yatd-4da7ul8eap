@@ -12,31 +12,33 @@
   // purchase check. Each lair follows a tool that actually benefits from it.
   const YD_RESEARCH = [
     {label:L('Pułapki','Traps'), trees:[
-      ['spikes', ['web', 'k_spider', 'snare'], ['trapdoor', ['cage', ['gate', 'returngate'], 'k_prison']], 'pendulum'],
+      ['spikes', ['web', 'k_spider', 'snare'], ['trapdoor', 'pushfloor', ['cage', ['gate', 'returngate', 'knobless'], 'k_prison']], 'pendulum'],
       ['arrows', 'k_armory', ['fire', ['powder', 'k_forge'], ['oilslick', 'tar']],
-        ['flood', 'bolt', ['miasma', 'k_lab']]]
+        ['flood', ['bolt', 'stormjar', 'frostbreath'], ['miasma', 'k_lab']]]
     ]},
     {label:L('Potwory','Monsters'), trees:[
-      ['goblin', ['archer', ['skeleton', ['zombie', 'lich'], 'k_graveyard']],
-        ['shaman', 'warlord', 'sapper'], 'k_goblin', ['ogre', 'k_ogre']],
+      ['goblin', ['archer', ['skeleton', ['zombie', 'lich'], 'mourner', 'k_graveyard']],
+        ['shaman', 'warlord', 'sapper'], 'k_goblin', ['ogre', 'bridgetroll', 'boulder', 'k_ogre']],
       ['rats', ['bats', 'k_bats'], 'spider'],
-      ['imp', ['hound', 'demon'], 'siren', 'k_abyssgate']
+      ['imp', ['hound', 'demon'], 'siren', 'k_abyssgate'],
+      ['jelly', 'slaggolem']
     ]},
     {label:L('Groza','Fear'), trees:[
       ['portrait', ['eyes', ['mirror', 'falsedoor']], 'k_gallery'],
       ['bones', ['coffin', 'bell'], 'k_ossuary'],
-      ['creak', ['musicbox', 'k_nursery']],
-      ['ghost', 'shade', 'k_haunt']
+      ['creak', ['musicbox', 'weepdoll', 'k_nursery']],
+      ['ghost', 'shade', 'mara', 'k_haunt']
     ]},
     {label:L('Skarbiec','Vault'), trees:[
-      ['loot', ['loot2', 'loot3', 'lcursed'], ['lpotion', 'bait']],
+      ['loot', ['loot2', 'loot3', ['heavychest', 'junkheap'], 'hoarder', 'lcursed'], ['lpotion', 'bait']],
       ['crate', ['mimic', 'k_junk'], ['decoy', 'veil'], ['fortify', 'shackles', 'acid'],
-        ['rune', 'altar', 'howl']]
+        ['rune', 'altar', 'howl']],
+      ['signpost', 'gravestone', 'falsetracks', 'brokenbanner', ['stalealembic', 'falseidol']]
     ]},
     {label:L('Loch','Dungeon'), trees:[
-      ['r_fog', ['r_swamp', 'r_ice'], ['r_grotto', 'r_hush', 'r_crypt']],
-      ['secret', ['r_vault', 'r_gears'], 'r_haven'],
-      ['alarmplate', 'bellkeeper', 'tracker']
+      ['r_fog', ['r_swamp', 'r_ice', 'r_heat'], ['r_grotto', 'r_hush', 'r_crypt', 'r_dark']],
+      ['secret', ['r_vault', 'r_gears'], 'r_haven', ['r_draft', 'r_oblivion']],
+      ['alarmplate', ['bellkeeper', 'jailer'], 'tracker', 'k_guard']
     ]}
   ];
   const ydResearch = new Map();
@@ -67,6 +69,32 @@
       const price = Math.ceil(basePrice * (2 + 0.5 * Math.min(depth,3)));
       return {id, kind, basePrice, price, name: item.name, role: item.tag || '', desc: item.desc || ''};
     }));
+  // Traps and monsters have three levels. The project itself brings level I,
+  // levels II and III are bought on the same tile, each for a share of the
+  // project's own price. The starting kit has all of them.
+  const YD_RANK_SHARE = [0, 0, .25, .5], YD_RANK_MAX = 3;
+  const ydRankPrice = (id, level) => ACTIVE[id] && YD_RANK_SHARE[level]
+    ? Math.ceil((YD_STOCK.find(o => o.id === id)?.price || 0) * YD_RANK_SHARE[level]) : 0;
+  function ydReadRanks(raw) {
+    const out = {};
+    if (raw && typeof raw === 'object') for (const {id, price} of YD_STOCK) {
+      const level = Math.min(YD_RANK_MAX, ydNat(raw[id]));
+      if (ACTIVE[id] && price && level > 1) out[id] = level;
+    }
+    return out;
+  }
+  // 0: not owned, or a thing without levels.
+  function ydRankOf(p, id) {
+    if (!ACTIVE[id] || !p.owned.includes(id)) return 0;
+    return YD_KIT.includes(id) ? YD_RANK_MAX : p.workshop?.levels?.[id] || 1;
+  }
+  // The highest level an element can reach in the current run. A run saved
+  // before levels had a price carries no list and keeps all three.
+  function ydLevelCap(id) {
+    const levels = run?.benefits?.levels;
+    return !levels || YD_KIT.includes(id) ? YD_RANK_MAX : levels[id] || 1;
+  }
+  const ydRoman = level => ['', 'I', 'II', 'III'][level];
   const ydOfferable = (id, owned) => {
     const node = ydResearch.get(id);
     // Imported permits stay usable even if their new predecessor is missing.
@@ -336,6 +364,9 @@
     ydMergeCollection(p.collection,raw.collection);
     if(raw.collection?.placements)p.collection.placements=ydAddPlacements({},raw.collection.placements);
     p.workshop=ydReadBenefits(raw.workshop,p.collection);
+    // An office from before levels had a price keeps every level of what it owns.
+    if(data&&!raw.workshop?.levels)
+      p.workshop.levels=ydReadRanks(Object.fromEntries(p.owned.map(id=>[id,YD_RANK_MAX])));
     ydProfileSource.set(p, data);
     ydProfiles.set(key, p);
     return p;
@@ -711,7 +742,10 @@
   function ydStore() {
     const p = ydAlbumOwner(!!window.YD.demo);
     if (ydRotateBoards(p)) ydSaveProfile(p,!!window.YD.demo);
-    const projects = YD_STOCK.map(o => ({...o, owned: p.owned.includes(o.id)}));
+    const projects = YD_STOCK.map(o => {
+      const rank = ydRankOf(p, o.id);
+      return {...o, owned: p.owned.includes(o.id), rank, rankPrice: rank && rank < YD_RANK_MAX ? ydRankPrice(o.id, rank + 1) : 0};
+    });
     const catalog = projects.filter(o => p.halls.includes(ydProjectHall(o.id).theme) && ydOfferable(o.id, p.owned))
       .sort((a,b) => a.price - b.price);
     const quests = ydQuests(p,!!window.YD.demo), daily = ydBoard(p,'daily'), weekly = ydBoard(p,'weekly');
@@ -734,7 +768,27 @@
     ydSaveProfile(p, !!window.YD.demo);
     return {ok:true,reason:''};
   }
+  function ydBuyRank(id, expected) {
+    const fail = (pl, en) => ({ok:false, reason:L(pl, en)});
+    if (userStarted && run && !run.over) return fail('Zakupy dopiero między rozgrywkami.', 'Buy between runs.');
+    const demo = !!window.YD.demo, p = ydAlbumOwner(demo), rank = ydRankOf(p, id), price = ydRankPrice(id, rank + 1);
+    if (!rank || rank >= YD_RANK_MAX || !price || (expected != null && expected !== rank)) return fail('Niedostępne.', 'Unavailable.');
+    if (p.coins < price) return fail('Za mało koron.', 'Not enough Crowns.');
+    const old = p.workshop;
+    p.workshop = {...old, levels:{...old.levels, [id]:rank + 1}};
+    p.coins -= price;
+    ydSaveProfile(p, demo);
+    if (!p.persistent) {
+      p.workshop = old; p.coins += price;
+      return fail('Nie udało się zapisać. Korony zostały w skarbcu.', 'Could not save. No Crowns spent.');
+    }
+    ydObserve('unlock', {item:id, price, balance:p.coins, level:rank + 1});
+    sfx('unlock');
+    return {ok:true, reason:'', level:rank + 1};
+  }
   const YD_KEEP_BONUS = 5;
+  // A separate reward for holding all ten waves, on top of the win itself.
+  const YD_RUN_BONUS = 10;
   function ydRecordWave() {
     run.ydReadyQuests = [];
     const p = ydAlbumOwner(run.yd.demo);
@@ -775,6 +829,11 @@
     const first = p.runs === 1 && run.wave === 1;
     let earned = held ? 4 : first ? 3 : 0;
     if (held && run.wave % 5 === 0) earned += won ? 8 : 4;
+    if (won) {
+      earned += YD_RUN_BONUS;
+      fl.stats.runBonus = YD_RUN_BONUS;
+      run.ydQuests.push(L('Ukończone ' + RUN_WAVES + ' fal', 'All ' + RUN_WAVES + ' waves held') + ' +' + YD_RUN_BONUS);
+    }
     // The finale still only requires surviving. Hunger is a separate risk,
     // and the extra five crowns require a final wave without a pickup.
     if (won && !fl.crystalLost && (!run.oneHeart||!fl.stats.crystalTaken)) {

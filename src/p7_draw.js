@@ -211,18 +211,26 @@
     const p0 = W2S(cx - 0.5, cy + 0.5, 0), p1 = W2S(cx + 0.5, cy + 0.5, 0), p2 = W2S(cx + 0.5, cy + 0.5, h), p3 = W2S(cx - 0.5, cy + 0.5, h);
     ctx.save(); ctx.setLineDash([Math.max(2, T * 0.06), Math.max(2, T * 0.05)]); ctx.strokeStyle = 'rgba(185,150,255,' + (fl.phase === 'build' ? 0.85 : 0.45) + ')'; ctx.lineWidth = Math.max(1, T * 0.03);
     ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.stroke(); ctx.restore();
-    if (T >= 12) { const m = W2S(cx, cy + 0.5, h * 0.5); ctx.fillStyle = 'rgba(205,180,255,' + (fl.phase === 'build' ? 0.95 : 0.55) + ')'; ctx.font = '700 ' + Math.max(9, Math.round(T * 0.38)) + 'px "Alegreya Sans", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', m[0], m[1]); }
+    if (T >= 12) { const m = W2S(cx, cy + 0.5, h * 0.5); ctx.save(); ctx.globalAlpha *= fl.phase === 'build' ? 0.95 : 0.55; ydSay('?', m[0], m[1], '#cdb4ff'); ctx.restore(); }
   }
+  let SKIN_ON = false;   // set by surface.js once it stands
   function isoBox(cx, cy, w, d, h, top, south, east, z0) {
     z0 = z0 || 0;
     const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2, z1 = z0 + h;
+    if (SKIN_ON && ydSkin.on) {   // an item's box: its faces show what they are made of (surface.js)
+      const p = W2S(x0, y1, z0), q = W2S(x1, y1, z0), r = W2S(x1, y0, z0), a = W2S(x0, y1, z1), b = W2S(x1, y1, z1), c = W2S(x1, y0, z1);
+      if (south) ydSkin.face([a, b, q, p], south, true);
+      if (east) ydSkin.face([b, c, r, q], east, true);
+      if (top) ydSkin.face([W2S(x0, y0, z1), c, b, a], top, false);
+      return;
+    }
     if (south) poly([W2S(x0, y1, z0), W2S(x1, y1, z0), W2S(x1, y1, z1), W2S(x0, y1, z1)], south);
     if (east) poly([W2S(x1, y0, z0), W2S(x1, y1, z0), W2S(x1, y1, z1), W2S(x1, y0, z1)], east);
     if (top) poly([W2S(x0, y0, z1), W2S(x1, y0, z1), W2S(x1, y1, z1), W2S(x0, y1, z1)], top);
   }
   function groundShadow(x, y, rx, ry, a) {   // a soft dark ellipse on the floor (screen space)
     const p = W2S(x, y, 0), T = cam.s;
-    ctx.fillStyle = 'rgba(0,0,0,' + (a || 0.45) + ')'; ctx.beginPath(); ctx.ellipse(p[0], p[1], rx * T, ry * T * SP, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,' + (a || 0.45) + ')'; ydPixels(() => { ctx.beginPath(); ctx.ellipse(p[0], p[1], rx * T, ry * T * SP, 0, 0, Math.PI * 2); ctx.fill(); });
   }
   // Walls: the lips are a stone strip in the floor; the standing ones are blocks of stone with a lit south face and a darker east
   // face (the light comes from the left of the screen), courses of mortar, torches and the wall traps on the face towards the room.
@@ -416,7 +424,7 @@
   function wL(fn) {
     if (WC.pass === 1) { WC.brk = true; WC.cur.live = true; return; }
     if (WC.pass === 2) WC.brk = true;
-    fn();
+    ydPixels(fn);
   }
   const wE = (live, fn) => { if (live) wL(fn); else if (wS()) fn(); };
   // a part with still and moving pieces (fn paints the still ones under wSt(), the moving ones under wLv(); the moving ones come
@@ -1246,19 +1254,8 @@
     if (detail >= 18) {
       const r=T*.65*f;
       ctx.drawImage(glowSprite('wick',[[0,'rgba(255,212,117,.96)'],[.25,'rgba(255,139,49,.46)'],[1,'rgba(255,84,11,0)']]),p[0]-r,p[1]-r-T*.09,r*2,r*2);
-      if (!reduceMotion) {
-        const k=(time*1.3+seed*.001)%1;
-        ctx.fillStyle='rgba(255,212,101,0.7)';
-        ctx.fillRect(p[0]+Math.sin(k*5)*T*.09,p[1]-T*(.2+.22*k),1.1,1.5);
-      }
     }
-    const sway=reduceMotion ? 0 : .038*Math.sin(time*11+phase);
-    ctx.save();ctx.translate(p[0],p[1]);ctx.scale(T,T);
-    poly([[-.017,.035],[-.08,-.035],[-.07,-.15],[-.04,-.11],
-      [sway,-.32*f],[.081,-.12],[.073,-.015],[.02,.04]],'#ff872e');
-    poly([[-.01,.018],[-.047,-.045],[sway*.65,-.19*f],[.043,-.043],[.024,.018]],'#ffdc78');
-    ctx.restore();
-    ctx.fillStyle = 'rgba(255,244,183,0.95)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.05, T * 0.044, T * 0.10 * f, 0, 0, Math.PI * 2); ctx.fill();
+    ydFlame(p[0],p[1]+T*.04,T*.47*f,T*.21,phase+seed%97,YD_FIRE,time);
   }
   function drawTorch(t, T) {   // a sconce on the wall's face, a flame (a flame faces you), a warm light on the face around it
     const f = torchFlicker(t.fx, t.fy);   // 1.28.0: the glow and the flame live, the sconce still (the wall cache)
@@ -1348,6 +1345,7 @@
       try{
         screenT();
         ydSceneGeometry(T,seen,x0,y0,x1,y1);
+        drawParticles(T,false);ydDrawWounds(T);
       }finally{ctx=target;rc=oldRC;DPR=device}
     });
   }
@@ -1384,10 +1382,10 @@
     drawRoomTypes(T);
     if (gfxHas.pools()) { ydProject(T); drawTorchLight(x0, y0, x1, y1, T); }
     if (gfxHas.light()) drawKindAuras(T);
-    drawZones(T);
+    ydPixels(() => drawZones(T));
     if (fl.phase === 'raid') drawDanger(x0, y0, x1, y1, T);
     if (fl.phase === 'build') { drawAreas(T, x0, y0, x1, y1); drawRumorTiles(x0, y0, x1, y1, T); }
-    drawHeartGlow(T);
+    ydPixels(() => drawHeartGlow(T));
     // Fog tracks what the invading party has seen. Shade the masonry and
     // floor here, before the player's hardware and status marks.
     if (fl.phase === 'raid' || fl.phase === 'summary' || fl.phase === 'over') drawFog(x0, y0, x1, y1, T);
@@ -1413,15 +1411,16 @@
     if (fl.breach && fl.phase === 'build') drawBreachMark(T);
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid' && !WALL_ITEM[it.type]) { ctx.fillStyle = 'rgba(150,100,255,0.38)'; ctx.fillRect(it.x * T, it.y * T, T, T); } });
     if (run.tut >= 0) drawTutTarget(T);
-    drawFx(T);
-    ydDrawStains(T); drawParticles(T, true);
-    screenT(); if (gfxHas.air()) drawKindLife(T);   // 1.15: the life of the komnaty, under the walls in front
-    if (gfxHas.air()) rfxAir(T);   // 1.27.5: the particles over the room effects (p7c_art.js)
+    ydPixels(() => { ydMagicFloor(T); ydDrawStains(T); drawParticles(T, true); });
+    screenT(); if (gfxHas.air()) ydPixels(() => drawKindLife(T));   // 1.15: the life of the komnaty, under the walls in front
+    if (gfxHas.air()) ydPixels(() => rfxAir(T));   // 1.27.5: the particles over the room effects (p7c_art.js)
     // 2. the walls: the lips now; the standing blocks among what stands (1.09: a high wall can hide what is behind it)
     screenT();
     const WL = drawWalls(x0, y0, x1, y1, T, wallItems);
+    drawRoomLabels(T, false); screenT();
     // 3. what stands, nearest last: [depth, kind, thing, x, y, height]
     const SO = [];
+    wallItems.forEach(it => { if (it.type === 'pendulum' && hangsFree(it)) SO.push([it.x + it.y + 1, 10, it, it.x + 0.5, it.y + 0.5, 1.2]); });
     fl.objects.forEach(o => { if (seen(o.x, o.y)) SO.push([o.x + o.y + 1, 0, o, o.x + 0.5, o.y + 0.5, 0.95]); });
     stand.forEach(it => {
       const px = it.walking ? it.gx : it.x + .5, py = it.walking ? it.gy : it.y + .5;
@@ -1441,6 +1440,8 @@
         const p=heroPos(h); SO.push([p.x+p.y,3,h,p.x,p.y,1.35]);
       }
     });
+    if (fl.gem && fl.phase === 'raid') SO.push([fl.gem.x + fl.gem.y + 1.02, 11, fl.gem, fl.gem.x + 0.5, fl.gem.y + 0.5, 0.6]);
+    ydNcRollsSO(SO,seen);
     fl.fx.forEach(f => { if (f.kind === 'corpse') SO.push([f.x + f.y, 4, f, f.x, f.y, 1.2]); });   // 1.09: a monster falling
     fl.doors.forEach(d => { if (d.secret && seen(d.x, d.y)) SO.push([d.x + d.y + 1, 6, d, d.x + 0.5, d.y + 0.5, 1.1]); });   // 1.26.1 Ukryte przejście
     // The projected bounding box of a rotated map contains large offscreen
@@ -1451,13 +1452,14 @@
       SO[count++]=e;
     }
     SO.length=count;
-    const drawSO = e => { if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else drawHero(e[2], T); };
+    const drawSO = e => { if (e[1] === 11) drawGemFloor(e[2], T); else if (e[1] === 10) drawPendulumStand(e[2], T); else if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
-    if (gfxHas.dust()) ydDust(T);
+    drawRoomLabels(T, true); screenT();
+    if (gfxHas.dust()) ydPixels(() => ydDust(T));
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
-    if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do
+    if (fl.phase === 'raid') ydPixels(() => { ydMagicAir(T); drawAfx(T); drawEncounters(T); });   // 1.24 (B): what the heroes and the traps do
   }
   function drawWorld(T,side) {
     ydOccupied.length=0;ydCombatTags.length=0;
@@ -1469,9 +1471,7 @@
     ydDrawScene(T, seen, x0, y0, x1, y1);
     ctx.save();
     // 4. signs over the world (upright, readable)
-    fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); ctx.fillStyle = '#e6dcff'; ctx.font = numFont(Math.max(10, T * 0.4)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', p[0], p[1]); } });
-    drawRoomLabels(T);
-    drawHeartLabel(T);
+    fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); signText('?', p[0], p[1], T * .4, '#e6dcff'); } });
     if (fl.phase === 'build') drawRumorEyes(T);
     if (fl.phase === 'build' && selected && TOOLS[selected]) drawToolMarkers(T);
     if (fl.breach && fl.phase === 'build') drawBreachLabel(T);
@@ -1479,7 +1479,6 @@
     drawCostLabels(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
-    drawParticles(T, false); ydDrawWounds(T);
     // Speech owns the space above its speaker. Health bars and floating
     // numbers are placed afterwards, with the same shake and viewport.
     drawBubbles(T,side);
@@ -1627,9 +1626,15 @@
   const GLOW = {};
   function glowSprite(name, stops) {
     if (GLOW[name]) return GLOW[name];
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    stops.forEach(st => gr.addColorStop(st[0], st[1])); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    // Light in flat rings, like the shading of the figures, with a broken edge between two rings.
+    const N = 64, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), pic = g.createImageData(N, N), n = 7, s = ydSteps(stops, n), tone = Array.from({ length: n }, (_, i) => ydColour(s[i * 2][1]));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = Math.hypot(x + .5 - N / 2, y + .5 - N / 2) / (N / 2) * n, k = Math.floor(d + ((x + y) % 2 ? .22 : -.22));
+      if (k >= n) continue;
+      const v = tone[Math.max(0, k)], i = (y * N + x) * 4; pic.data[i] = v[0]; pic.data[i + 1] = v[1]; pic.data[i + 2] = v[2]; pic.data[i + 3] = v[3] * 255;
+    }
+    g.putImageData(pic, 0, 0);
     return (GLOW[name] = c);
   }
   // Prototype 1.0: the same stone always looks the same (a cheap hash of the tile)
@@ -1680,7 +1685,7 @@
     const gh = DRIFT[it.type] && it.gx !== undefined;
     const px = (gh ? it.gx - 0.5 : it.x) * T, py = (gh ? it.gy - 0.5 : it.y) * T, cx = px + T / 2, cy = py + T / 2, s = T;
     if (it.broken) { rubble3D(it, T); return; }   // 1.05: smashed by a barbarian: rubble for the rest of the wave (1.27.5: solid stones, p7c_art.js)
-    if (BUILDINGS[it.type]) { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.ellipse(cx, py + s * 0.86, s * 0.38, s * 0.11, 0, 0, Math.PI * 2); ctx.fill(); }   // it stands: a shadow like the furniture
+    if (BUILDINGS[it.type] && !FLAT_ART[it.type]) { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.ellipse(cx, py + s * 0.86, s * 0.38, s * 0.11, 0, 0, Math.PI * 2); ctx.fill(); }   // it stands: a shadow like the furniture
     if (TOP_ART[it.type]) { TOP_ART[it.type](it, T, px, py, s); return; }   // 1.26: the new flat traps (p7c_art.js)
     switch (it.type) {
       // 1.27.5: the trapdoor, the set cage and the web are solid now (TOP_ART, p7c_art.js)
@@ -1966,11 +1971,56 @@
     else if (it.cd > 0) { ctx.strokeStyle = 'rgba(166,155,187,0.85)'; ctx.beginPath(); ctx.arc(0.5, 0.5, 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - it.cd / cdOf(it.type))); ctx.stroke(); }
     else { ctx.strokeStyle = 'rgba(242,185,75,' + (0.5 + 0.35 * Math.sin(realNow * 6)).toFixed(2) + ')'; ctx.strokeRect(0.06, 0.06, 0.88, 0.88); }
   }
+  // On a cut wall there is no face to hang from, so the pendulum brings its own frame: two posts on the wall, a beam
+  // over the room and the blade hanging from its end. It swings along the wall, as on a standing one.
+  const hangsFree = (it, w) => it.type === 'pendulum' && !(w || wallSpot(it)).face;
+  function drawPendulumStand(it, T) {
+    const d = wallSpot(it).d, hot = it.anim > 0, n = Math.min(3, it.lvl || 1), B = n === 3 && it.branch === 'B';
+    const along = [Math.abs(d[1]), Math.abs(d[0])], cx = it.x + 0.5, cy = it.y + 0.5, H = 1.14, reach = 0.64, top = H - 0.05;
+    const at = (a, o) => [cx + along[0] * a + d[0] * o, cy + along[1] * a + d[1] * o], P = (a, o, z) => { const q = at(a, o); return W2S(q[0], q[1], z); };
+    const box = (a0, a1, o0, o1, z0, z1, c) => { const p = at(a0, o0), q = at(a1, o1); isoBox((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1]), z1 - z0, c[0], c[1], c[2], z0); };
+    const plane = (o, fn) => { const p = P(0, o, top), u = P(1, o, top), v = P(0, o, top - 1); ctx.save(); ctx.transform(u[0] - p[0], u[1] - p[1], v[0] - p[0], v[1] - p[1], p[0], p[1]); fn(); ctx.restore(); };
+    const wood = ['#7a5530', '#5e4024', '#46301a'], iron = ['#64646f', '#4a4a56', '#34343e'], trim = n === 1 ? iron : B ? ['#839ebb', '#5d7590', '#424f66'] : n === 3 ? ['#d9ae6d', '#a87f48', '#755733'] : ['#938676', '#6f6559', '#4d463e'];
+    const a = hot ? Math.sin(realNow * 9) * 0.9 : Math.sin(realNow * 1.4 + it.x) * 0.12, L = 0.58, sp = sparkSet(it, hot);
+    const crescent = () => { ctx.beginPath(); ctx.moveTo(-0.3, L - 0.04); ctx.quadraticCurveTo(0, L + 0.29, 0.3, L - 0.04); ctx.lineTo(0.2, L - 0.07); ctx.quadraticCurveTo(0, L + 0.09, -0.2, L - 0.07); ctx.closePath(); };
+    ctx.save(); ctx.globalAlpha = fogged(it.x + d[0], it.y + d[1]) ? 0.91 : 1; screenT();
+    const paint = () => {
+      const f = at(Math.sin(a) * L, reach); groundShadow(f[0], f[1], 0.24, 0.13, 0.3);
+      plane(reach + 0.035, () => { ctx.rotate(-a); ctx.fillStyle = '#4b505b'; crescent(); ctx.fill(); });   // the far side: the blade's thickness
+      plane(reach, () => {
+        if (hot) { ctx.strokeStyle = 'rgba(230,225,214,0.35)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, 0, L + 0.12, Math.PI / 2 - 0.9, Math.PI / 2 + 0.9); ctx.stroke(); }
+        ctx.rotate(-a);
+        ctx.fillStyle = '#767b84'; ctx.fillRect(-0.025, 0, 0.05, L); ctx.fillStyle = '#a4aab4'; ctx.fillRect(-0.025, 0, 0.016, L);
+        if (n === 3 && !B) for (const s of [-1, 1]) {   // Beheading: a pair of small blades above the great one
+          ctx.fillStyle = trim[0]; ctx.beginPath(); ctx.moveTo(0, L * 0.5); ctx.lineTo(s * 0.17, L * 0.42); ctx.quadraticCurveTo(s * 0.13, L * 0.72, 0, L * 0.68); ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#c5ccd8'; crescent(); ctx.fill(); ctx.strokeStyle = '#23232c'; ctx.lineWidth = 0.018; ctx.stroke();
+        ctx.strokeStyle = '#f3efe6'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.28, L - 0.01); ctx.quadraticCurveTo(0, L + 0.265, 0.28, L - 0.01); ctx.stroke();
+        ctx.fillStyle = trim[1]; ctx.fillRect(-0.06, L - 0.08, 0.12, 0.1); ctx.fillStyle = trim[0]; ctx.fillRect(-0.06, L - 0.08, 0.12, 0.03);
+      });
+      const drawn = [   // the far end of the beam first when it points away from the viewer, last when it points at them
+        () => box(-0.065, 0.065, reach - 0.06, reach + 0.06, top - 0.05, top + 0.08, trim),
+        () => box(-0.045, 0.045, 0, reach - 0.05, top - 0.03, top + 0.06, wood),
+        () => { for (const s of [-1, 1]) { box(s * 0.36 - 0.075, s * 0.36 + 0.075, -0.1, 0.1, WALL_LIP, WALL_LIP + 0.09, iron); box(s * 0.36 - 0.042, s * 0.36 + 0.042, -0.042, 0.042, WALL_LIP + 0.09, top, wood); if (n > 1) box(s * 0.36 - 0.058, s * 0.36 + 0.058, -0.058, 0.058, 0.5, 0.57, trim); } },
+        () => box(-0.43, 0.43, -0.055, 0.055, top - 0.03, H + 0.04, wood),
+        () => { for (const s of [-1, 1]) { box(s * 0.36 - 0.065, s * 0.36 + 0.065, -0.068, 0.068, top - 0.05, H + 0.06, trim); if (B) { const p = P(s * 0.36, 0, H + 0.15); crystal3D(p[0], p[1], T * 0.055, '#99bddd', '#424f66'); } } }
+      ];
+      drawn.forEach(f => f());
+      if (sp.edge || hot && Math.random() < 0.3) {   // sparks off the edge
+        const q = at(Math.sin(a) * (L + 0.2), reach), k = sp.edge ? 4 : 1;
+        for (let i = 0; i < k; i++) { const r = (Math.random() - 0.5) * 2; sparkAdd(sp, q[0], q[1], top - Math.cos(a) * (L + 0.2), along[0] * r, along[1] * r, 0.4 + Math.random() * 0.7, 0.35, '#ffe9a8', 0.03, 3); }
+      }
+      sparkRun(sp, T);
+    };
+    ydSkin.wear(cx, cy, paint);
+    ctx.restore();
+  }
   // A wall trap: on a full wall it is painted on the face towards the room; on a cut wall it stands on the lip, facing you.
   function drawWallItem(it, T) {   // on its plane: the face of a full wall, the top of a cut one; its signs on the same plane
     const w = wallSpot(it), d = w.face || w.d, a = fogged(it.x + d[0], it.y + d[1]) ? 0.91 : 1;
     ctx.save(); ctx.globalAlpha = a;
-    if (WALL_3D[it.type]) { screenT(); WALL_3D[it.type](w.face ? wallKit(it, w) : lipKit(it, w), it, it.anim > 0, T); wallPlane(it, 0.04); }   // 1.27.5: a solid body standing out of the face (lying on a cut wall's lip)
+    if (hangsFree(it, w)) wallPlane(it, 0.04);   // its frame stands among the furniture, see drawPendulumStand
+    else if (WALL_3D[it.type]) { screenT(); WALL_3D[it.type](w.face ? wallKit(it, w) : lipKit(it, w), it, it.anim > 0, T); wallPlane(it, 0.04); }   // 1.27.5: a solid body standing out of the face (lying on a cut wall's lip)
     else { wallPlane(it, 0.04); relief(T, 0.8);   // 1.15: it stands out of the wall a little
       wallArt(it, w.face && w.face[0] === 1 ? 0.82 : 1);
       noRelief(); }
@@ -2418,7 +2468,14 @@
     g.drawImage(sprite,x-w*.5,y-h*.5,w,h);g.restore();
   }
   function ydHeartAway() {
-    return fl.party?.carrierId>=0 || !!ydGemMoving() || (run.crystals<=0 && !ydStarved());
+    return fl.party?.carrierId>=0 || !!fl.gem || !!ydGemMoving() || (run.crystals<=0 && !ydStarved());
+  }
+  function drawGemFloor(G, T) {   // 0.36.0: the Gloomheart lies where it was put down
+    const x = G.x + .5, y = G.y + .5, k = reduceMotion ? 1 : clamp((fl.time - G.at) / .3, 0, 1), pulse = reduceMotion ? 0 : ydPulse();
+    groundShadow(x, y, .24, .24, .4);
+    const p = W2S(x, y, .2 + .5 * (1 - k) * (1 - k)), hs = T * .4 * (1 + .08 * pulse);
+    ctx.drawImage(glowSprite('heart', [[0, 'rgba(255,80,95,0.5)'], [1, 'rgba(255,80,95,0)']]), p[0] - T * .6, p[1] - T * .6, T * 1.2, T * 1.2);
+    ydLivingHeart(ctx, p[0], p[1], hs * 1.29, pulse, false);
   }
   function drawHeartIso(T) {
     const hx = fl.heart.x + 0.5, hy = fl.heart.y + 0.5;
@@ -2437,13 +2494,6 @@
     }
     ydLivingHeart(ctx,p[0],p[1],hs*1.29,pulse,!live);
   }
-  function drawHeartLabel(T) {
-    if (T < 14 || ydHeartAway() || (fl.phase==='build' && selected==='expand')) return;
-    const p = W2S(fl.heart.x + 0.5, fl.heart.y + 0.5, 0);
-    ctx.font = numFont(Math.max(9, T * 0.22), true); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.85)'; ctx.strokeText(L('GLOOMHEART', 'HEART'), p[0], p[1] + T * 0.18);
-    ctx.fillStyle = 'rgba(255,214,170,0.9)'; ctx.fillText(L('GLOOMHEART', 'HEART'), p[0], p[1] + T * 0.18);
-  }
   // Standing traps, buildings, loot and monsters. Until each has its own drawing, the old picture stands up on its tile.
   function drawCorpse(f, T) {   // 1.09: a monster's last moment: it tips over and fades
     const k = 1 - clamp(f.life / f.max, 0, 1), t = clamp(k / 0.5, 0, 1), p = W2S(f.x, f.y, 0), H = Math.max(FIG_MIN, T * f.h * 1.15);
@@ -2460,7 +2510,7 @@
     const art = ISO_ART[it.type] || (LOOT_KIND[it.type] ? ISO_ART.loot : null);
     let monsterTop;
     if (art && MONSTERS[it.type]) monsterTop=ydMonsterGroup(art,it,bx,by,T);
-    else if (art) art(it, bx, by, T);
+    else if (art) { if (it.anim > 0) ydPixels(() => art(it, bx, by, T)); else art(it, bx, by, T); }   // while it acts, in whole pixels
     else {
       if (!gh) groundShadow(bx, by, 0.3, 0.3, 0.35);
       const p = W2S(bx, by, gh ? 0.55 : 0), px = (gh ? it.gx - 0.5 : it.x) * T, py = (gh ? it.gy - 0.5 : it.y) * T;
@@ -2481,42 +2531,38 @@
   const monH = (it, T) => T * ({ ogre: 1.25, goblin: 0.8, archer: 0.95, shaman: 0.9, spider: 0.6, ghost: 0.9, shade: 0.95, bats: 0.6 }[it.type] || MON_H2[it.type] || 0.9);   // 1.26: MON_H2 (p7c_art.js)
   const ISO_ART = {};
   // upright signs: a text with a dark rim at a point of the screen
-  function signText(t, x, y, font, color, align, base) {
-    ctx.font = font; ctx.textAlign = align || 'center'; ctx.textBaseline = base || 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.88)'; ctx.strokeText(t, x, y);
-    ctx.fillStyle = color; ctx.fillText(t, x, y);
-  }
+  function signText(t, x, y, size, color, align, base) { ydSay(t, x, y, color, align, base, ydWordScale(size)); }
   function drawBreachLabel(T) {
     if (T < 12) return;
     const b = fl.breach, p = W2S(b.x + 0.5, b.y + 0.5, 0);
-    signText(L('WYŁOM', 'BREACH'), p[0], p[1] - T * 0.75, numFont(Math.max(10, T * 0.26), true), '#ff8a8a', 'center', 'bottom');
+    signText(L('WYŁOM', 'BREACH'), p[0], p[1] - T * 0.75, Math.max(10, T * 0.26), '#ff8a8a', 'center', 'bottom');
     const price = breachPatchCost();
-    signText(L('Załataj · ' + price + ' Esencji', 'Patch · ' + price + ' Essence'), p[0], p[1] + T * 0.6, numFont(Math.max(9, T * 0.2), true), fl.essence >= price ? '#f2b94b' : '#9a90aa', 'center', 'top');
+    signText(L('Załataj · ' + price + ' Esencji', 'Patch · ' + price + ' Essence'), p[0], p[1] + T * 0.6, Math.max(9, T * 0.2), fl.essence >= price ? '#f2b94b' : '#9a90aa', 'center', 'top');
   }
   function drawHoldLabel(T) {
-    if (!holdInfo || fl.phase !== 'build') return;
+    if (!holdInfo || !editing()) return;
     const k = clamp((realNow - holdInfo.t0) / holdInfo.dur, 0, 1); if (k < 0.15) return;
     const p = W2S(holdInfo.x + 0.5, holdInfo.y + 0.5, 0);
-    signText(L('zdejmij', 'remove'), p[0], p[1] - T * 0.75, numFont(Math.max(10, T * 0.3), true), '#ffd0d0', 'center', 'bottom');
+    signText(L('zdejmij', 'remove'), p[0], p[1] - T * 0.75, Math.max(10, T * 0.3), '#ffd0d0', 'center', 'bottom');
   }
   // what an upgrade costs, over each thing that can be upgraded (with Ulepsz picked, or over the thing in hand)
   function costTag(it, T) {
     const c = upgCost(it), ok = fl.essence >= c, p = itemAnchor(it), y = p[1] - T * 0.55;
-    ctx.font = numFont(Math.max(10, T * 0.3), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = ok ? 'rgba(255,85,98,0.95)' : 'rgba(80,84,92,0.92)'; rr(p[0] - T * 0.38, y - T * 0.17, T * 0.76, T * 0.34, 3); ctx.fill();
-    ctx.fillStyle = ok ? '#2a0509' : '#c8ccd2'; ctx.fillText('↑' + c, p[0], y + 1);
+    const text = '↑' + c, w = ydWordWidth(text) + 8;
+    ydSignPlate(p[0] - w / 2, y - 9, w, 18, ok ? '#ff8b89' : '#6d6472', ok ? '#5b1626' : '#23212c');
+    ydSay(text, p[0], y, ok ? '#ffe0c0' : '#a9a3b4');
   }
   function drawCostLabels(T) {
     if (fl.phase !== 'build' && fl.phase !== 'raid') return;
-    if (selected === 'upgrade') { fl.items.forEach(it => { if (ACTIVE[it.type] && (it.lvl || 1) < 3) costTag(it, T); }); return; }
-    const it = fl.phase === 'build' && movingKey && fl.items.get(movingKey);
-    if (it && ACTIVE[it.type] && (it.lvl || 1) < 3) costTag(it, T);
+    if (selected === 'upgrade') { fl.items.forEach(it => { if (ACTIVE[it.type] && (it.lvl || 1) < ydLevelCap(it.type)) costTag(it, T); }); return; }
+    const it = editing() && movingKey && fl.items.get(movingKey);
+    if (it && ACTIVE[it.type] && (it.lvl || 1) < ydLevelCap(it.type)) costTag(it, T);
   }
   function drawDetected(T) {
     fl.items.forEach(it => {
       if (!ACTIVE[it.type] || !it.detected || it.disabled) return;
       const p = itemAnchor(it);
-      signText('!', p[0] - T * 0.3, p[1] - T * 0.3, numFont(Math.max(11, T * 0.32), true), '#ffe066');
+      signText('!', p[0] - T * 0.3, p[1] - T * 0.3, Math.max(11, T * 0.32), '#ffe066');
     });
   }
   // Loot by kind: a coin pile, a potion flask, a gear chest (blue glow), a relic (orange glow). The cursed treasure looks like
@@ -2531,25 +2577,18 @@
     g.drawImage(icon,12,3,40,56,Math.round(x-width/2),Math.round(foot-height),width,height);
     g.restore();
   }
-  // The same pixel art as on the cards, standing on (x, foot). A thing that
-  // fell from a hero shows what it is: a blade, a mail shirt, boots.
-  function ydLootArt(it, x, foot, s) {
-    const kind = LOOT_KIND[it.type], own = it.item && ITEM_COLOR[it.item.type] && it.item.type !== 'potion' && kind !== 'relic';
-    if (kind === 'potion') ydHealthFlask(ctx, x, foot, s * .6);
-    else {
-      const art = own ? 'gear_' + it.item.type : kind === 'cursed' ? 'lcursed' : kind === 'relic' ? 'loot3' : kind === 'gear' ? 'loot2' : 'loot';
-      const side = Math.max(12, Math.round(s * (own ? .8 : kind === 'gold' ? (it.gold || 1) > 1 ? .84 : .68 : .9)));
-      ctx.save();
-      ctx.imageSmoothingEnabled = side * DPR < 56;
-      ctx.drawImage(ydMiniature(art), Math.round(x - side / 2), Math.round(foot + side * .1 - side), side, side);
-      ctx.restore();
-      if ((it.gold || 0) > 1 && s >= 16) signText(String(it.gold), x + side * .36, foot - side * .1, numFont(Math.max(9, s * .24), true), '#ffe9a8');
-    }
+  // The solid thing on (x, foot). What fell from a hero shows what it is: a
+  // blade, a breastplate, boots. Its rank adds fittings between it and the signs.
+  function ydLootArt(it, x, foot, s, at) {
+    const kind = LOOT_KIND[it.type], u = ydUnit(), n = ydGrain(s);
+    ydLootAt(ydLootName(it), x, foot, s, !!at); if (at) ydTreasureRank(it, ...at, s);
+    ydGlints(it, x, foot, s);
+    if ((it.gold || 0) > 1 && s >= 16) signText(String(it.gold), x + s * .3, foot - s * .06, s * .24, '#ffe9a8');
     if (kind === 'cursed' && it.cursedKnown && fl.phase === 'raid') {   // the heroes know: a cross over it
-      const r = s * .28, y = foot - s * .36; ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(2, s * .06);
-      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+      ctx.fillStyle = '#b48cff'; const r = Math.round(s * .26 / u);
+      for (let i = -r; i <= r; i++) { ydDot(x + i * u, foot - s * .24 + i * u, n * 2); ydDot(x + i * u, foot - s * .24 - i * u, n * 2); }
     }
-    if (it.item?.cursed && s >= 14) { const q = Math.max(3, s * .12); ctx.fillStyle = '#1a1424'; ctx.fillRect(x + s * .24, foot - s * .8, q + 2, q + 2); ctx.fillStyle = '#b48cff'; ctx.fillRect(x + s * .24 + 1, foot - s * .8 + 1, q, q); }
+    if (it.item?.cursed && s >= 14) { ctx.fillStyle = '#1a1424'; ydDot(x + s * .26, foot - s * .5, n * 4 + 2); ctx.fillStyle = '#b48cff'; ydDot(x + s * .26, foot - s * .5, n * 4); }
   }
   function drawLoot(it, cx, cy, s) {
     const kind = LOOT_KIND[it.type], lr = ITEMS[it.type].rarity;
@@ -2561,9 +2600,6 @@
       ctx.globalAlpha = 1;
     }
     ydLootArt(it, cx, cy + s * .34, s);
-    const gl = 0.5 + 0.5 * Math.sin(realNow * 4 + it.x);
-    ctx.fillStyle = 'rgba(255,240,180,' + (0.6 * gl).toFixed(2) + ')';
-    ctx.fillRect(cx + s * 0.16, cy - s * 0.3, s * 0.05, s * 0.05); ctx.fillRect(cx - s * 0.24, cy - s * 0.18, s * 0.04, s * 0.04);
   }
   /* ================= 1.15: komnaty (room kinds), their look ================= */
   // Every komnata dresses its room so you know it at a glance: the floor (a tint, things painted or lying flat that never
@@ -2842,10 +2878,8 @@
     ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(b[0] + rx * 0.15, b[1] + ry); ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0] + rx, b[1]); ctx.ellipse(b[0], b[1], rx, ry, 0, 0, Math.PI * 0.45); ctx.fill();
   }
   function pFlame(px, py, s, t, seed, inner, outer, glow) {   // a little flame standing at a screen point (s: its height, px)
-    const f = 0.82 + 0.18 * Math.sin(t * 11 + seed) * Math.sin(t * 6.3 + seed * 2);
     if (glow) { const g = s * 3.2; ctx.drawImage(glowSprite(glow[0], glow[1]), px - g, py - g * 0.8, g * 2, g * 2); }
-    ctx.fillStyle = outer; ctx.beginPath(); ctx.ellipse(px, py - s * 0.45 * f, s * 0.32, s * 0.55 * f, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = inner; ctx.beginPath(); ctx.ellipse(px, py - s * 0.32 * f, s * 0.15, s * 0.3 * f, 0, 0, Math.PI * 2); ctx.fill();
+    ydFlame(px, py, s * 1.05, s * .62, seed, ydInks(outer, inner), t);
   }
   const pLine = (a, b, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
   // 1.27.5 (author: only the figures 2D, the rest solid): the komnaty's props and wall pieces are built of small bodies (world
@@ -3736,7 +3770,7 @@
           break;
         }
         case 'nursery': for (let k = 0; k < 3; k++) { const p = P(k, 0.12), q = W2S(mx + Math.sin(p * 6 + k) * 0.4 + (k - 1) * 0.3, my, 0.3 + p * 1.3);
-          ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85; ctx.fillStyle = ['#f2bcd4', '#bfe8d2', '#f6e2a6'][k]; ctx.font = Math.round(T * 0.38) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k % 2 ? '♫' : '♪', q[0], q[1]); ctx.globalAlpha = 1; } break;
+          ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85; ydBigSign(k % 2 ? '♫' : '♪', q[0], q[1], ['#f2bcd4', '#bfe8d2', '#f6e2a6'][k]); ctx.globalAlpha = 1; } break;
         case 'armory': break;   // its life is the glints on its plates (the floor)
         default: if (KIND_LIFE2[R.rk]) KIND_LIFE2[R.rk](R, T, t, P, dot, glow, mx, my, w, h, seed);   // 1.26: the new komnaty (p7c_art.js)
       }
@@ -3756,7 +3790,7 @@
       if(R.form) { ctx.save(); ctx.scale(T,T); ctx.clip(rfxTilePath(R)); ctx.scale(1/T,1/T); }
       ctx.drawImage(rfxFloorCache(R, T), x, y, w, h);
       rfxSolid(R, T, t);   // 1.27.5: the small things lying on it, solid; the gears' pits (p7c_art.js)
-      rfxLive(R, T, t);
+      ydPixels(() => rfxLive(R, T, t));
       if (R.rt === 'fog' && fl.phase === 'raid') {
         ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
         fl.heroes.forEach(o => {   // 1.20: a lit lantern clears a warm patch of the fog, 1,5 tiles round its bearer
@@ -3774,10 +3808,10 @@
   const FEARR = []; let fearRN = 0;
   function fearBar(cx, y, w, hgt, frac, id) {
     const f = clamp(frac, 0, 1), x0 = cx - w / 2;
-    ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(x0 - 1, y - 1, w + 2, hgt + 2);
-    ctx.fillStyle = 'rgba(79,63,143,0.6)'; ctx.fillRect(x0, y, w, hgt);
-    ctx.fillStyle = f >= 0.75 && !reduceMotion && Math.sin(realNow * 10) > 0 ? '#ece4ff' : '#b48cff'; ctx.fillRect(x0, y, w * f, hgt);
-    ctx.fillStyle = '#ece4ff'; ctx.fillRect(x0 + w - 1.5, y - 1.5, 1.5, hgt + 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.72)'; ydBox(x0 - 1, y - 1, w + 2, hgt + 2);
+    ctx.fillStyle = 'rgba(79,63,143,0.6)'; ydBox(x0, y, w, hgt);
+    ctx.fillStyle = f >= 0.75 && !reduceMotion && Math.sin(realNow * 10) > 0 ? '#ece4ff' : '#b48cff'; if (f > 0) ydBox(x0, y, w * f, hgt);
+    ctx.fillStyle = '#ece4ff'; ydBox(x0 + w - 1.6, y - 1.6, 1.6, hgt + 3.2);
     const r = FEARR[fearRN] || (FEARR[fearRN] = { x: 0, y: 0, w: 0, h: 0, id: -1 }); fearRN++;
     r.x = x0; r.y = y; r.w = w; r.h = hgt; r.id = id;
   }
@@ -3786,8 +3820,9 @@
     return null;
   }
   function hpBar(cx, y, w, frac, color, T) {
-    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(cx - w / 2, y, w, Math.max(2, T * 0.07));
-    ctx.fillStyle = color; ctx.fillRect(cx - w / 2, y, w * clamp(frac, 0, 1), Math.max(2, T * 0.07));
+    const h = Math.max(2, T * 0.07);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ydBox(cx - w / 2, y, w, h);
+    if (frac > 0) { ctx.fillStyle = color; ydBox(cx - w / 2, y, w * clamp(frac, 0, 1), h); }
   }
   // Playtest update: every sign on the map is one kind of plaque: dark plate, stepped corners, a warm rim (the same as the buttons).
   function ydSignPlate(x, y, w, h, rim = '#8a6742', fill = 'rgba(17,15,24,0.93)') {
@@ -3802,35 +3837,86 @@
     const old = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = size % 32 !== 0; ctx.imageSmoothingQuality = 'medium';
     ctx.drawImage(ydMiniature(type), Math.round(x), Math.round(y), size, size); ctx.imageSmoothingEnabled = old;
   }
-  // One plaque per room, under its front corner: what the room is (picture and name), the depth multiplier, places taken and free.
-  function drawRoomLabels(T) {
-    if (T < 14) return;
-    const loads = roomLoads(), fs = clamp(Math.round(T * 0.29), 13, 19), row = fs + 5, font = numFont(fs, false), pip = Math.max(5, Math.round(fs * 0.42));
-    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = font;
+  // A room is signed on the top of its own wall: one flat stone tablet lying in the
+  // room's perspective, with its name over the multiplier and the places taken. The
+  // back walls come first: they stand over the room and nothing in it can cover
+  // them. A short back wall gives way to a front one.
+  const ydSignRuns = { tiles: null, runs: null };
+  function ydRoomWalls(r) {
+    if (ydSignRuns.tiles !== fl.tiles) { ydSignRuns.tiles = fl.tiles; ydSignRuns.runs = new Map(); }
+    let out = ydSignRuns.runs.get(r.id); if (out) return out;
+    const stand = wallSetup().stand, up = (x, y) => tileAt(x, y) === WALL ? stand[y * WW + x] : -1;
+    const best = (side, front) => {   // the longest unbroken stretch of wall, all of one height
+      const lines = new Map(), d = front ? 1 : -1; let top = null;
+      for (const [x, y] of r.tiles) { const k = (side ? x : y) + d, v = side ? y : x; if (tileAt(side ? k : v, side ? v : k) === WALL) (lines.get(k) || lines.set(k, []).get(k)).push(v); }
+      lines.forEach((list, k) => {
+        const at = v => side ? up(k, v) : up(v, k);
+        list.sort((a, b) => a - b);
+        for (let a = 0; a < list.length;) {
+          let b = a; while (list[b + 1] === list[b] + 1 && at(list[b + 1]) === at(list[a])) b++;
+          let p = list[a], q = list[b];
+          if (at(p - 1) === at(p)) p--; if (at(q + 1) === at(q)) q++;
+          if (!top || q - p > top.q - top.p) top = { side, front, k, p, q };
+          a = b + 1;
+        }
+      });
+      return top;
+    };
+    out = [best(0, 0), best(1, 0), best(0, 1), best(1, 1)].filter(Boolean);
+    ydSignRuns.runs.set(r.id, out); return out;
+  }
+  const YD_SIGN_PX = .03;   // one square of a letter, in tiles (less when the camera is close)
+  const ydSignFont = '18.6667px "Jersey 10", monospace';
+  const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
+  const ydSignRow = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7), ydSignLength = rows => Math.max(...rows.map(ydSignRow));
+  function drawRoomLabels(T, standing) {
+    if (T < 12) return;
+    const loads = roomLoads(), used = new Set(), waiting = [];
+    const put = (w, rows) => { for (let v = w.p; v <= w.q; v++) used.add(w.side ? w.k + ',' + v : v + ',' + w.k); ydWallSign(w, rows, T, standing); };
+    const fit = (w, len) => (w.q - w.p + 1 - .3) / (len + 13);
     fl.rooms.forEach(r => {
       if (r.kind !== 'room') return;
-      const p = W2S((r.front?.[0] ?? r.x1) + 0.85, (r.front?.[1] ?? r.y1) + 0.85, 0);
-      if (!onScreen(p, T * 4)) return;
-      const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = n >= cap, dots = cap <= 6, mult = '×' + dec(depthMult(r.id).toFixed(1)), count = n + '/' + cap;
-      const names = [];
-      if (r.rk) names.push([KIND_INFO[r.rk].item, KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
-      if (r.rt) names.push([RT_INFO[r.rt].item, RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
-      const mw = ctx.measureText(mult).width, cw2 = dots ? cap * (pip + 2) - 2 : ctx.measureText(count).width;
-      const inner = Math.max(mw + 9 + cw2, ...names.map(q => row + 3 + ctx.measureText(q[1]).width)), w = Math.ceil(inner) + 14, h = row * (names.length + 1) + 6;
-      const x = Math.round(p[0] - w / 2), y = Math.round(p[1] - h + 4);
-      ydSignPlate(x, y, w, h);
-      names.forEach((q, i) => {
-        const cy = y + 3 + row * (i + 0.5);
-        ydSignIcon(q[0], x + 6, cy - row / 2 + 1, row - 2);
-        ctx.fillStyle = q[2]; ctx.fillText(q[1], x + 7 + row + 1, cy + 1);
-      });
-      const cy = y + h - 3 - row / 2; let cx = Math.round(x + (w - mw - 9 - cw2) / 2);
-      ctx.fillStyle = isEdgeRoom(r.id) ? '#ffb08c' : '#ffd99a'; ctx.fillText(mult, cx, cy + 1); cx = Math.round(cx + mw + 9);
-      if (!dots) { ctx.fillStyle = full ? '#ff8f8a' : '#efe2cf'; ctx.fillText(count, cx, cy + 1); return; }
-      for (let i = 0; i < cap; i++) {
-        const px = cx + i * (pip + 2), py = Math.round(cy - pip / 2);
-        ctx.fillStyle = i < n ? (full ? '#e65258' : '#e6b870') : '#93889a'; ctx.fillRect(px, py, pip, pip);
-        if (i >= n) { ctx.fillStyle = '#15121c'; ctx.fillRect(px + 1, py + 1, pip - 2, pip - 2); }
+      const walls = ydRoomWalls(r); if (!walls.length) return;
+      const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = n >= cap, names = [];
+      if (r.rk) names.push([KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
+      if (r.rt) names.push([RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
+      const limit = [['×' + dec(depthMult(r.id).toFixed(1)), isEdgeRoom(r.id) ? '#f0a27e' : '#eccb8e'], [cap <= 6 ? { n, cap } : n + '/' + cap, full ? '#cf5f5a' : '#d9b06a']];
+      const rows = names.length ? [names, limit] : [limit], q = { rows, len: ydSignLength(rows) };
+      const back = walls.filter(w => !w.front), left = walls.filter(w => w.front);
+      // the shortest back wall that holds the words at full size, else the longest one
+      const ok = back.filter(w => fit(w, q.len) >= YD_SIGN_PX).sort((a, b) => a.q - a.p - b.q + b.p)[0] || back.slice().sort((a, b) => b.q - b.p - a.q + a.p)[0];
+      if (ok && fit(ok, q.len) >= YD_SIGN_PX * .74) put(ok, rows); else waiting.push([q, left, ok]);
+    });
+    waiting.forEach(([q, left, ok]) => {
+      const free = left.filter(w => { for (let v = w.p; v <= w.q; v++) if (used.has(w.side ? w.k + ',' + v : v + ',' + w.k)) return false; return true; }).sort((a, b) => b.q - b.p - a.q + a.p)[0];
+      if (free && (!ok || fit(free, q.len) > fit(ok, q.len) * 1.15)) put(free, q.rows); else if (ok) put(ok, q.rows);
+    });
+  }
+  function ydWallSign(w, rows, T, standing) {
+    const mid = Math.floor((w.p + w.q + 1) / 2), h = w.side ? wallH(w.k, mid) : wallH(mid, w.k);
+    if (wallUp(h) !== standing) return;
+    const len = ydSignLength(rows), run = w.q - w.p + 1, px = Math.min(YD_SIGN_PX, 2.2 / T, (run - .3) / (len + 13)), L = (len + 13) * px, D = (rows.length > 1 ? 31 : 18) * px, at = (w.p + w.q + 1) / 2;
+    const cx = w.side ? w.k + .5 : at, cy = w.side ? at : w.k + .5, lift = .07;
+    if (!onScreen(W2S(cx, cy, h), T * (L + 1))) return;
+    const box = (l, d, z, t, a, b, c) => w.side ? isoBox(cx, cy, d, l, t, a, b, c, z) : isoBox(cx, cy, l, d, t, a, b, c, z);
+    box(L + .08, D + .08, h, .045, '#6f573c', '#3d2c21', '#2b1f1a');   // the bronze bed
+    box(L, D, h + .045, lift - .045, '#211e2b', '#14121b', '#0f0d15');   // the slate in it
+    ctx.save(); floorT(h + lift); ctx.scale(T, T);
+    if (w.side) ctx.transform(0, -1, 1, 0, cx, cy); else ctx.translate(cx, cy);
+    ctx.scale(px, px);
+    ctx.fillStyle = '#ffffff12'; ctx.fillRect(-len / 2 - 5, -D / px / 2 + 1, len + 10, 1);
+    ctx.font = ydSignFont; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    rows.forEach((parts, k) => {
+      let x = -ydSignRow(parts) / 2; const y = rows.length > 1 ? k * 13.5 - 6.75 : 0;
+      for (const q of parts) {
+        // Letters are laid as shapes, so their edges run along the wall and take the scene's own pixels.
+        if (typeof q[0] === 'string') { ctx.fillStyle = '#08070c'; ctx.fillText(q[0], x + .8, y + 6); ctx.fillStyle = q[1]; ctx.fillText(q[0], x, y + 5); }
+        else for (let i = 0; i < q[0].cap; i++) {   // places: a filled square is taken
+          const a = x + i * 10, on = i < q[0].n;
+          ctx.fillStyle = on ? q[1] : '#6d6680'; ctx.fillRect(a, y - 4, 7, 8);
+          ctx.fillStyle = on ? '#ffffff38' : '#15121b'; if (on) ctx.fillRect(a, y - 4, 7, 1.6); else ctx.fillRect(a + 1.5, y - 2.5, 4, 5);
+        }
+        x += ydSignPart(q) + 7;
       }
     });
     ctx.restore();
@@ -3856,8 +3942,8 @@
   }
   const roomCap = R => (R.kind === 'hall' ? 1 : 2 + ((R.plotArea || R.tiles.length) >= 20 ? 1 : 0)) + (R.lvl || 0) + (mods && mods.heartRoom && fl && R.id === fl.heart.room ? mods.heartRoom : 0);   // 1.26 Komora serca
   // A crate: only on a room floor, never next to a door or the heart, and the room must stay one connected space.
-  function crateOk(x, y) {
-    if (fl.phase !== 'build' || slotOf(x, y) !== 'floor' || fl.items.has(key(x, y))) return false;
+  function crateOk(x, y, moving) {
+    if ((fl.phase !== 'build' && !moving) || slotOf(x, y) !== 'floor' || fl.items.has(key(x, y))) return false;
     const r = roomOf(x, y), R = fl.rooms[r];
     if (!R || R.kind !== 'room' || !run.layout.cells.get(R.key)) return false;
     if (R.doors.some(d => Math.abs(d.x - x) + Math.abs(d.y - y) <= 1) || Math.abs(fl.heart.x - x) + Math.abs(fl.heart.y - y) <= 1) return false;
@@ -3903,7 +3989,7 @@
       const r = roomOf(x, y);
       if (r < 0 || fl.rooms[r].kind !== 'room') return false;
       for (const o of fl.items.values()) if (o.type === type && roomOf(o.x, o.y) === r) return false;
-      if (!blockerOk(x, y)) return false;
+      if (!SOFT_BUILD[type] && !blockerOk(x, y)) return false;
     }
     if (slotOf(x, y) !== T.slot) return false;
     if (MONSTERS[type] && fl.phase === 'raid' && alive().some(h => h.tx === x && h.ty === y)) return false;
@@ -3951,14 +4037,14 @@
     return true;   // (what a double tap would cost stands over the thing in hand: drawCostLabels)
   }
   function drawHold(T) {   // a ring fills while the finger stays on a thing; full = taken down (on the floor; the word over it: drawHoldLabel)
-    if (!holdInfo || fl.phase !== 'build') return;
+    if (!holdInfo || !editing()) return;
     const k = clamp((realNow - holdInfo.t0) / holdInfo.dur, 0, 1); if (k < 0.15) return;
     const cx = (holdInfo.x + 0.5) * T, cy = (holdInfo.y + 0.5) * T, r = T * 0.62;
     ctx.lineWidth = Math.max(3, T * 0.12); ctx.strokeStyle = 'rgba(16,17,20,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
   }
   function drawSlots(x0, y0, x1, y1, T) {
-    if ((movingKey || movingObj) && (fl.phase === 'build' || raidWorkshop()) && drawCarry(T)) return;
+    if ((movingKey || movingObj) && editing() && drawCarry(T)) return;
     if (!selected || TOOLS[selected] || (fl.phase !== 'build' && fl.phase !== 'raid')) return;
     if (selected === 'upgrade') return;   // 1.07: the costs stand over the things (drawCostLabels)
     if (selected === 'move') {
@@ -3980,18 +4066,6 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if (canPlace(selected, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(242,185,75,0.75)', Math.max(1, T * 0.04), true);
     }
-  }
-  function drawFx(T) {
-    fl.fx.forEach(f => {
-      const a = clamp(f.life / f.max, 0, 1);
-      if (f.kind === 'tiles') {
-        ctx.fillStyle = 'rgba(' + f.rgb + ',' + (0.55 * a * (0.8 + 0.2 * Math.sin(realNow * 40))).toFixed(3) + ')';
-        f.tiles.forEach(t => ctx.fillRect(t[0] * T, t[1] * T, T, T));
-      } else if (f.kind === 'line') {
-        ctx.strokeStyle = 'rgba(' + f.rgb + ',' + a.toFixed(2) + ')'; ctx.lineWidth = Math.max(2, T * 0.09);
-        ctx.beginPath(); ctx.moveTo(f.x0 * T, f.y0 * T); ctx.lineTo(f.x1 * T, f.y1 * T); ctx.stroke();
-      }
-    });
   }
   // 1.05 (testers could not tell the heroes apart): a class icon on every hero disc instead of a letter
   function drawClassIcon(type, cx, cy, size, color) {
@@ -4032,6 +4106,7 @@
       group.headY=Math.min(group.headY,feet-H*(rel[type]||1.1));
       if(type==='rat'||type==='bat')o.seed+=(opt.frame||0)*4;
     }
+    if(group)group.side=(o.actionFace||face)<0?-1:1;
     const height=ydActor(ctx,type,x,feet,H,face,o);
     if(!reduceMotion && fl?.phase==='raid' && o?.team && ydVfxGestures.has(o.pose)){
       // Continuous auras and teleportation sometimes have no explicit cue.
@@ -4043,8 +4118,12 @@
   }
 
   // 1.07: monsters are pixel figures like the heroes; they look towards the nearest hero and lunge a frame when they strike
+  // The side a figure was last drawn facing: the effects of its blows go there.
+  const ydSides = new WeakMap(), ydSide = o => ydSides.get(o) || (o && o.face < 0 ? -1 : 1);
+  // Those that sway from side to side turn to the hero while they strike or cast.
+  const ydSway = (it, bx, by, idle) => it.anim > 0 || it.cueUntil > fl.time ? monFace(it, bx, by) : idle;
   function monFace(it, bx, by) {
-    if (it.walking && it.face) return it.face;
+    if (it.walking && it.face && !(it.anim > 0)) return it.face;
     let best = null, bd = 1e9;
     alive().forEach(h => { const p = heroPos(h), d = (p.x - bx) ** 2 + (p.y - by) ** 2; if (d < bd) { bd = d; best = p; } });
     if (!best || bd > 64) return it.face || 1;
@@ -4063,14 +4142,14 @@
     const bob = Math.sin(realNow * 3 + it.x) * 0.06, p = W2S(bx, by, 0.35 + bob);
     groundShadow(bx, by, 0.25, 0.2, 0.2);
     ctx.globalAlpha *= it.anim > 0 ? 0.95 : 0.72;
-    drawPixelFigure('ghost', p[0], p[1], Math.max(FIG_MIN, monH(it, T) * 1.15), Math.sin(realNow * 0.7 + it.x) > 0 ? 1 : -1, { frame: Math.floor(realNow * 4) % 4, flash: it.flash > 0 });
+    drawPixelFigure('ghost', p[0], p[1], Math.max(FIG_MIN, monH(it, T) * 1.15), ydSway(it, bx, by, Math.sin(realNow * 0.7 + it.x) > 0 ? 1 : -1), { frame: Math.floor(realNow * 4) % 4, flash: it.flash > 0 });
   };
   ISO_ART.shade = (it, bx, by, T) => {
     const bob = Math.sin(realNow * 2 + it.x) * 0.05, p = W2S(bx, by, 0.2 + bob);
     const g = ctx.createRadialGradient(p[0], p[1] - T * 0.4, 0, p[0], p[1] - T * 0.4, T * 0.8); g.addColorStop(0, 'rgba(18,12,28,0.55)'); g.addColorStop(1, 'rgba(18,12,28,0)');
     ctx.fillStyle = g; ctx.fillRect(p[0] - T, p[1] - T * 1.2, T * 2, T * 1.6);
     ctx.globalAlpha *= it.anim > 0 ? 0.95 : 0.8;
-    drawPixelFigure('shade', p[0], p[1], Math.max(FIG_MIN, monH(it, T) * 1.15), 1, { frame: Math.floor(realNow * 3) % 4, flash: it.flash > 0 });
+    drawPixelFigure('shade', p[0], p[1], Math.max(FIG_MIN, monH(it, T) * 1.15), monFace(it, bx, by), { frame: Math.floor(realNow * 3) % 4, flash: it.flash > 0 });
   };
   ISO_ART.bats = (it, bx, by, T) => {
     for (let k = 0; k < 3; k++) {
@@ -4083,9 +4162,7 @@
   const objTopZ = o => o ? (OBJ_TOP[o.kind] !== undefined ? OBJ_TOP[o.kind] : 1.0) : 0.5;
   function line2(a, b, col, w) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
   function flame(p, T, k, hot) {   // a small candle or torch flame at p
-    const f = 0.8 + 0.2 * Math.sin(realNow * 9 + p[0] * 0.1);
-    ctx.fillStyle = hot ? 'rgba(255,90,60,0.95)' : 'rgba(255,150,60,0.92)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.05 * k, T * 0.035 * k, T * 0.07 * k * f, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,230,160,0.95)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.04 * k, T * 0.016 * k, T * 0.035 * k * f, 0, 0, Math.PI * 2); ctx.fill();
+    ydFlame(p[0], p[1], T * .13 * k, T * .075 * k, k + (hot ? 2 : 0), hot ? ydInks('#d83a3c', '#ffc27a') : YD_FIRE);
   }
   // the wall a door tile sits in runs along x (true) or along y
   const doorAlongX = (x, y) => tileAt(x - 1, y) === WALL || tileAt(x + 1, y) === WALL;
@@ -4242,8 +4319,7 @@
       isoBox(bx - 0.1, by - 0.1, 0.26, 0.2, 0.15, '#c9a44e', '#6a3550', '#52283e', z);
       const p = W2S(bx - 0.1, by - 0.1, z + 0.18);
       if (it.playUntil > fl.time && fl.phase === 'raid') {
-        ctx.fillStyle = '#e6d2ff'; ctx.font = numFont(Math.max(9, T * 0.3), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globalAlpha = 1 - u; ctx.fillText('♪', p[0] + T * (0.05 + 0.2 * k), p[1] - T * (0.05 + 0.45 * u)); }
+for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globalAlpha = 1 - u; ydBigSign('♪', p[0] + T * (0.05 + 0.2 * k), p[1] - T * (0.05 + 0.45 * u), '#e6d2ff'); }
         ctx.globalAlpha = 1;
       }
     },
@@ -4263,10 +4339,7 @@
         ctx.drawImage(lr === 3 ? glowSprite('relic', [[0, 'rgba(255,140,60,1)'], [1, 'rgba(0,0,0,0)']]) : glowSprite('gear', [[0, 'rgba(110,180,255,1)'], [1, 'rgba(0,0,0,0)']]), p[0] - R, p[1] - R, R * 2, R * 2);
         ctx.globalAlpha = 1;
       }
-      const at = W2S(bx, by, 0); ydLootArt(it, at[0], at[1] + T * .06, T);
-      ydTreasureRank(it,bx,by,T);
-      const gl = 0.5 + 0.5 * Math.sin(realNow * 4 + it.x), sp = W2S(bx + 0.15, by - 0.1, 0.35);
-      ctx.fillStyle = 'rgba(255,240,180,' + (0.6 * gl).toFixed(2) + ')'; ctx.fillRect(sp[0], sp[1], T * 0.05, T * 0.05);
+      const at = W2S(bx, by, 0); ydLootArt(it, at[0], at[1], T, [bx, by]);
     }
   });
   // a tapered block (a standing stone): base wb x db, top wt x dt, h high; and a point on its south face (u across, v up)
@@ -4499,7 +4572,7 @@
       const q=W2S(p.x,p.y,0), h=1.15*figH(T,boss);
       return [q[0]+(face||1)*.15*h,q[1]-.67*h];
     };
-    const a=palm(f,f.face,f.boss),b=target?palm(heroPos(target),target.face,target.boss):ydHeartAnchor();
+    const a=f.floor?W2S(f.x,f.y,.2):palm(f,f.face,f.boss),b=target?palm(heroPos(target),target.face,target.boss):ydHeartAnchor();
     const k=clamp(f.age/f.duration,0,1),height=T*(target ? .58:1.04);
     const point=u=>{
       const t=target?u:u*u*(3-2*u);
@@ -4542,7 +4615,7 @@
     if(fl.phase!=='raid'||reduceMotion||h.sliding)return;
     const poisoned=h.poison>0, infected=h.plague>0, bleeding=fl.time<h.bleedUntil||h.burnBy==='spikes'&&fl.time<h.burnUntil;
     if(!poisoned&&!infected&&!bleeding)return;
-    const t=fl.time+h.id*.371,px=Math.max(1,H*.035);
+    const t=fl.time+h.id*.371,n1=ydGrain(H*YD_FIGURE_TILE/66);
     const cough=(t*.57)%1, spasm=Math.max(0,1-Math.abs(cough-.14)*12)+.65*Math.max(0,1-Math.abs(cough-.31)*15);
     const nausea=Math.max(0,Math.sin(t*4.8))**5, wound=Math.max(0,Math.sin(t*6))**9;
     if(!o.pose && !o.crystal && !o.flash && !o.panic) {
@@ -4557,7 +4630,7 @@
       ctx.fillStyle='#c2b9a2';ctx.globalAlpha=(1-u)*.65;
       for(let i=0;i<5;i++){
         const a=x+face*(.15+.36*u+i*.024)*H,b=y-(.75+.16*u+.08*u*Math.sin(i*2))*H;
-        ctx.fillRect(a,b,px*(1+u),px*(1+u));
+        ydDot(a,b,n1*(u>.5?3:2));
       }
     }
     if(poisoned){
@@ -4568,16 +4641,16 @@
         const u=(t*1.25+i/n)%1;
         const a=x+(i%2?1:-1)*H*(.2+.034*Math.cos(8*u+i)),b=y-(.25+.46*u)*H;
         ctx.globalAlpha=.85*Math.sin(u*Math.PI);ctx.fillStyle=i%2?'#b8ce76':'#80be83';
-        ctx.fillRect(a,b,px*(i%3?1.4:2.2),px*(i%3?1.4:2.2));
-        ctx.fillStyle='#efffc4';ctx.fillRect(a,b,px*.6,px*.6);
+        ydDot(a,b,n1*(i%3?2:3));
+        ctx.fillStyle='#efffc4';ydDot(a,b,n1);
       }
     }
     if(bleeding){
       for(let j=0;j<[3,2,2,1][GFX.lvl];j++){
       const u=(t*1.65+j*.37)%1,a=x-face*H*(.195+.09*u-.13*j),b=y-H*(.53-.09*j)*(1-u*u);
       ctx.globalAlpha=.94;ctx.fillStyle='#a62f49';
-      ctx.fillRect(a,b,px*1.7,px*(1.5+u));ctx.fillStyle='#f68975';ctx.fillRect(a,b,px*.7,px);
-      if(u>.78){ctx.globalAlpha=(u-.78)*3;ctx.fillStyle='#952e43';ctx.fillRect(a-px,y,px*3,px);}
+      ydDot(a,b,n1*2,n1*3);ctx.fillStyle='#f68975';ydDot(a,b,n1);
+      if(u>.78){ctx.globalAlpha=(u-.78)*3;ctx.fillStyle='#952e43';ydDot(a,y,n1*4,n1);}
       }
     }
     ctx.restore();
@@ -4616,7 +4689,7 @@
         const w=Math.round(Math.max(15,T*.5));
         const slot=ydLabelSlot(unit,w+4,bh+4,side);
         if(!slot)continue;
-        ctx.fillStyle='#141322';ctx.fillRect(slot.x,slot.y,w+4,bh+4);
+        ctx.fillStyle='#141322';ydBox(slot.x,slot.y,w+4,bh+4);
         hpBar(slot.x+2+w*.5,slot.y+2,w,frac,frac<.28?'#f4a365':'#a9cf72',T);
         continue;
       }
@@ -4651,20 +4724,20 @@
         if(ruby){ctx.strokeStyle='#2d1125';ctx.lineWidth=3;ctx.stroke()}
         ctx.strokeStyle=ruby?'#ff8b89':'#c3b9a09a';ctx.lineWidth=1;ctx.stroke();
       }
-      ctx.fillStyle=ruby?'#390f25':'#0e0d18ed';ctx.fillRect(left,y,slot.w,body);
+      ctx.fillStyle=ruby?'#390f25':'#0e0d18ed';ydBox(left,y,slot.w,body);
       if(ruby){
         ctx.strokeStyle='#ff9684';ctx.lineWidth=1;
         ctx.strokeRect(left+.5,y+.5,slot.w-1,body-1);
         ydHeartChip(left+9,y+body*.5,6);
       }else if(inset){
-        signText(String(h.lvl),left+3+inset*.5,y+body*.5,numFont(12),h.R.color);
+        signText(String(h.lvl),left+3+inset*.5,y+body*.5,12,h.R.color);
       }
       hpBar(bx,base,bw,frac,frac>.35?'#6fd38a':'#ff7167',T);
       fearBar(bx,base+bh+2,bw,fh,h.fear/(h.courage*(fl.fearless?1.3:1)),h.id);
       if(shield)hpBar(bx,base-bh-1,bw,h.shield/h.max,'#7fb8ff',T);
       if(faith)hpBar(bx,base+bh+fh+3,bw,h.faith/h.faithMax,'#ffe9a8',T);
       if(details&&status.n)heroStatusIcons(h,left+slot.w*.5+(sign?7:0),y+body+status.s+5,H,status);
-      if(details&&sign)signText(sign,left+(status.n?8:slot.w*.5),y+body+under*.5,numFont(13),sign==='!!'?'#ff826e':'#ffe6ad');
+      if(details&&sign)signText(sign,left+(status.n?8:slot.w*.5),y+body+under*.5,13,sign==='!!'?'#ff826e':'#ffe6ad');
     }
     ctx.restore();
   }
@@ -4741,7 +4814,7 @@
         ctx.moveTo(u+face*2,v+2);ctx.lineTo(u-face,v-3);ctx.lineTo(u-face*2,v);ctx.fill();ctx.restore();
       }
     }
-    heroStatusUnder(h, x, feet, W, T);   // 1.26: puddles under the feet (wet, oiled), the siren's thread (p7c_art.js)
+    ydPixels(() => heroStatusUnder(h, x, feet, W, T));   // 1.26: puddles under the feet (wet, oiled), the siren's thread (p7c_art.js)
     if(fl.phase==='raid'&&(h.look||h.state==='disarm'))ydDrawHandling(h,T);
     ydHeroArt(h,p,fo);
     if(ydGemMoving() && fl.gemFlight.to===h.id) fo.crystal=false;
@@ -4759,7 +4832,7 @@
         x+face*ph*.16-r,feet-ph*.63-r,r*2,r*2);
       ctx.restore();
     }
-    ydStatusAir(h, x, feet, PH, face); heroStatusOver(h, x, feet, H, W, face, T);   // 1.26: shackles, drips, sheen (p7c_art.js)
+    ydStatusAir(h, x, feet, PH, face); ydPixels(() => heroStatusOver(h, x, feet, H, W, face, T));   // 1.26: shackles, drips, sheen (p7c_art.js)
     if (h.boss) { const cy = feet - ph * .98, cs = Math.max(3, H * 0.12); ctx.fillStyle = '#d9b44a'; ctx.beginPath(); ctx.moveTo(x - cs, cy); ctx.lineTo(x - cs, cy - cs * 0.9); ctx.lineTo(x - cs * 0.4, cy - cs * 0.45); ctx.lineTo(x, cy - cs * 1.1); ctx.lineTo(x + cs * 0.4, cy - cs * 0.45); ctx.lineTo(x + cs, cy - cs * 0.9); ctx.lineTo(x + cs, cy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(30,20,10,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
     if (fl.time < h.wardUntil) {   // talisman ward around the body
       ctx.strokeStyle = 'rgba(127,184,255,' + (0.6 + 0.3 * Math.sin(realNow * 12)).toFixed(2) + ')'; ctx.lineWidth = 2;
@@ -4776,11 +4849,10 @@
     if (h.gold > 0) {   // a purse at the belt
       const gx = x - face * W * 0.95, gy = feet - H * 0.3;
       ctx.fillStyle = '#f2b94b'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(gx, gy, Math.max(2.5, H * 0.07), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      if (h.gold > 1) { ctx.fillStyle = '#ffe9a8'; ctx.font = numFont(Math.max(9, H * 0.26), true); ctx.textAlign = face > 0 ? 'right' : 'left'; ctx.fillText(String(h.gold), gx - face * 4, gy); }
+      if (h.gold > 1) { ydSay(String(h.gold), gx - face * 4, gy, '#ffe9a8', face > 0 ? 'right' : 'left'); }
     }
     if (h.fleeing) {
-      ctx.fillStyle = '#c3b2ff'; ctx.font = numFont(Math.max(11, H * 0.4), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(face > 0 ? '»' : '«', x + face * W * 1.5, mid + Math.sin(realNow * 10) * 2);
+      ydSay(face > 0 ? '»' : '«', x + face * W * 1.5, mid + Math.sin(realNow * 10) * 2, '#c3b2ff');
     }
   }
   /* ================= 1.24 (B): animations of what the heroes and the traps do ================= */
@@ -4789,16 +4861,16 @@
   const AFX_N = 64, AFX = [], AFXN = {};
   for (let i = 0; i < AFX_N; i++) AFX.push({ on: false, kind: '', x: 0, y: 0, z: 0, x2: 0, y2: 0, hid: -1, col: '', t0: 0, dur: 1, n: 0, d: null });
   let afxI = 0;
-  const AFX_DUR = { shield: 0.6, heal: 0.9, ward: 0.8, exorcism: 0.8, fireball: 0.5, jam: 0.9, notes: 1.3, rage: 0.8, smash: 0.5, sparks: 0.5, dodge: 0.45, potion: 0.9, throw: 0.55, charm: 0.7, boots: 0.6, light: 1.1, pry: 0.7,
+  const AFX_DUR = { shield: 0.6, heal: 0.9, ward: 0.8, exorcism: 0.8, jam: 0.9, notes: 1.3, rage: 0.8, smash: 0.5, sparks: 0.5, dodge: 0.45, potion: 0.9, throw: 0.55, charm: 0.7, boots: 0.6, light: 1.1, pry: 0.7,
     spikes: 0.45, arrow: 0.35, fire: 0.6, gate: 0.45, trapdoor: 0.6, cage: 0.5, web: 0.55, powder: 0.6, mimic: 0.45, glare: 0.8, gaze: 0.7, flash: 0.6, mist: 0.9, rattle: 0.55, creak: 0.6 };
   function afx(kind, x, y, o) {
-    ydSkillFx(kind, kind === 'fireball' && o ? o.x2 : x, kind === 'fireball' && o ? o.y2 : y);
+    ydSkillFx(kind, x, y);
     AFXN[kind] = (AFXN[kind] || 0) + 1;
     if (reduceMotion || !fl || fl.phase !== 'raid' || !(x >= -1) || !(y >= -1)) return null;
     const f = AFX[afxI]; afxI = (afxI + 1) % AFX_N;
     o = o || {};
     f.on = true; f.kind = kind; f.x = x; f.y = y; f.z = o.z || 0; f.x2 = o.x2 !== undefined ? o.x2 : x; f.y2 = o.y2 !== undefined ? o.y2 : y;
-    f.hid = o.h ? o.h.id : -1; f.col = o.col || '#ffffff'; f.t0 = realNow; f.dur = o.dur || AFX_DUR[kind] || 0.6; f.n = (o.n || 0) + afxI * 0.37; f.d = o.d || null;
+    f.hid = o.h ? o.h.id : -1; f.col = o.col || '#ffffff'; f.t0 = realNow; f.sim = fl.time; f.dur = o.dur || AFX_DUR[kind] || 0.6; f.n = (o.n || 0) + afxI * 0.37; f.d = o.d || null; f.m = o.m || null;
     return f;
   }
   function heroFx(kind, h, o) { if (!h || h.dead || h.fled) return null; const p = heroPos(h); return afx(kind, p.x, p.y, Object.assign({ h }, o || {})); }
@@ -4819,7 +4891,7 @@
   }
   function trapFx(it, area) {
     markChain(it); ydActFx(it, area);
-    const t = it.type, x = it.x + 0.5, y = it.y + 0.5;
+    const t = it.type, x = it.gx ?? it.x + 0.5, y = it.gy ?? it.y + 0.5;
     if (t === 'arrows') { wallDirs(it.x, it.y).forEach(d => { let k = 1; while (k < 40 && walkable(it.x + d[0] * k, it.y + d[1] * k)) k++; const e = Math.max(0.6, k - 1); afx('arrow', x, y, { x2: x + d[0] * e, y2: y + d[1] * e, z: 0.6 }); }); return; }   // (a short one into the furniture before the wall)
     const kind = TRAP_FX[t]; if (!kind) return;
     if (WALL_ITEM[t]) {
@@ -4831,7 +4903,7 @@
     }
     const z = ON_OBJECT[t] ? 0.5 : t === 'gate' || t === 'creak' ? 0.7 : 0;
     const d = t === 'gate' || t === 'creak' ? fl.doors.get(key(it.x, it.y)) : null;
-    afx(kind, x, y, { z, d: t === 'web' || t === 'fire' ? area : null, n: d && d.horiz ? 1 : 0, col: t === 'musicbox' ? '#e6d2ff' : undefined });
+    afx(kind, x, y, { m: MONSTERS[t] ? it : null, z, d: t === 'web' || t === 'fire' ? area : null, n: d && d.horiz ? 1 : 0, col: t === 'musicbox' ? '#e6d2ff' : t === 'slaggolem' ? 'fire' : t === 'tracker' ? 'steel' : undefined });
   }
   const AFX_DRAW = {
     resonance(f,k,p,T) {
@@ -4869,20 +4941,13 @@
       g.addColorStop(0, 'rgba(255,242,192,0)'); g.addColorStop(1, 'rgba(255,242,192,' + (0.7 * (1 - k)).toFixed(2) + ')');
       ctx.fillStyle = g; ctx.fillRect(P[0] - w / 2, P[1] - h, w, h);
     },
-    fireball(f, k, P, T) {
-      const A = W2S(f.x, f.y, 0.9), B = W2S(f.x2, f.y2, 0.5);
-      if (k < 0.75) {
-        const q = k / 0.75, r = Math.max(3, T * 0.13);
-        for (let j = 3; j >= 0; j--) { const u = Math.max(0, q - j * 0.07), x = A[0] + (B[0] - A[0]) * u, y = A[1] + (B[1] - A[1]) * u - Math.sin(Math.PI * u) * T * 0.6; ctx.globalAlpha = j ? 0.35 / j : 1; ctx.fillStyle = j ? '#ff7a2c' : '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, r * (j ? 1.2 : 1), 0, Math.PI * 2); ctx.fill(); }
-      } else { const q = (k - 0.75) / 0.25; ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#ff9a3c'; ctx.lineWidth = Math.max(2, T * 0.08); ctx.beginPath(); ctx.arc(B[0], B[1], T * (0.2 + 0.8 * q), 0, Math.PI * 2); ctx.stroke(); }
-    },
     jam(f, k, P, T) {
       ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(1.5, T * 0.05);
       for (let i = 0; i < 2; i++) { const q = (k * 2 + i * 0.5) % 1; ctx.globalAlpha = (1 - q) * (1 - k * 0.5); ctx.beginPath(); ctx.ellipse(P[0], P[1], T * (0.15 + 0.5 * q), T * (0.15 + 0.5 * q) * SP, 0, 0, Math.PI * 2); ctx.stroke(); }
     },
     notes(f, k, P, T, H) {
-      ctx.fillStyle = f.col; ctx.font = numFont(Math.max(11, T * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let i = 0; i < 3; i++) { const q = k - i * 0.16; if (q < 0) continue; ctx.globalAlpha = Math.min(1, (1 - q) * 1.4); ctx.fillText(i % 2 ? '♫' : '♪', P[0] + (i - 1) * T * 0.25 + Math.sin(q * 7 + i * 2 + f.n) * T * 0.15, P[1] - H * (0.9 + q * 1.1)); }
+      
+      for (let i = 0; i < 3; i++) { const q = k - i * 0.16; if (q < 0) continue; ctx.globalAlpha = Math.min(1, (1 - q) * 1.4); ydBigSign(i % 2 ? '♫' : '♪', P[0] + (i - 1) * T * 0.25 + Math.sin(q * 7 + i * 2 + f.n) * T * 0.15, P[1] - H * (0.9 + q * 1.1), f.col); }
     },
     rage(f, k, P, T, H) {
       const cy = P[1] - H * 0.5, r = H * 0.65 * (1 + 0.15 * Math.sin(k * 25)), g = ctx.createRadialGradient(P[0], cy, r * 0.2, P[0], cy, r);
@@ -5033,9 +5098,11 @@
     ydDrawGem(T);
     for (let i = 0; i < AFX_N; i++) {
       const f = AFX[i]; if (!f.on) continue;
-      const k = (realNow - f.t0) / f.dur; if (k >= 1 || k < -0.01) { if (k >= 1) f.on = false; continue; }
+      const k = (fl.time - f.sim) / f.dur;   // the raid's clock: a pause holds the picture
+      if (k >= 1 || k < -0.01) { if (k >= 1) f.on = false; continue; }
       let x = f.x, y = f.y, face = 1, h = null;
-      if (f.hid >= 0) { h = fl.heroes[f.hid]; if (h && !h.dead && !h.gone) { const p = heroPos(h); x = p.x; y = p.y; face = h.face || 1; } }
+      if (f.hid >= 0) { h = fl.heroes[f.hid]; if (h && !h.dead && !h.gone) { const p = heroPos(h); x = p.x; y = p.y; face = ydSide(h); } }
+      else if (f.m) { [x, y] = ydAfxSpot(f); face = ydSide(f.m); }
       const P = W2S(x, y, f.z); if (!onScreen(P, T * 4)) continue;
       const fn = AFX_DRAW[f.kind]; if (!fn) { f.on = false; continue; }
       ctx.save(); fn(f, Math.max(0, k), P, T, figH(T, h && h.boss), face); ctx.restore();
@@ -5048,7 +5115,7 @@
       if (!!p.ring !== !!flat || (half && !p.ring && i % 2)) return;
       ctx.globalAlpha = clamp(p.life * 2.2, 0, 1);
       if (p.ring) { ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(2, T * 0.08); ctx.beginPath(); ctx.arc(p.x * T, p.y * T, p.r * T, 0, Math.PI * 2); ctx.stroke(); }
-      else { const q = W2S(p.x, p.y, 0.35); ctx.fillStyle = p.color; ctx.fillRect(q[0] - T * 0.04, q[1] - T * 0.04, T * 0.08, T * 0.08); }
+      else { const q = W2S(p.x, p.y, 0.35); ctx.fillStyle = p.color; ydDot(q[0], q[1], ydGrain(T) * (p.life > .25 ? 2 : 1)); }
     });
     ctx.globalAlpha = 1;
   }
@@ -5110,17 +5177,16 @@
       const text=n>1?f.text+' ×'+n:f.text,combo=f.tag==='combo';
       const pop=combo&&!reduceMotion?.12*Math.sin(Math.PI*clamp((1.2-f.life)*4,0,1)):0;
       const size=clamp(f.size*T/52,combo?14:12,combo?23:18);
-      ctx.font=numFont(size*(combo?1.12:1),true);
-      const w=ctx.measureText(text).width+6,h=Math.ceil(size*(combo?1.12:1))+4;
+      const scale=ydWordScale(size*(combo?1.12:1));
+      const w=ydWordWidth(text,scale)+6,h=Math.ceil(ydUnit()*scale*15)+4;
       if(w>cw-8)continue;
       let slot=ydCaptionSlot(boxes,f,px,py-h*.5,w,h,Math.max(14,.56*T),combo||n>1?11:7,side);
       if(!slot&&(n>1||combo))slot=ydCaptionSlot(boxes,f,px,py-h*.5,w,h,Math.max(20,cw*.35),17,side);
       if(!slot)continue;
       const x=slot.x+w*.5,y=slot.y+h*.5;
       ctx.globalAlpha=clamp(f.life/.5,0,1);
-      if(combo)ctx.font=numFont(size*(1+pop),true);
-      ctx.lineWidth=3;ctx.strokeStyle='rgba(10,11,13,0.9)';ctx.strokeText(text,x,y);
-      ctx.fillStyle=combo&&fl.combo>=5?'#ffdb91':f.color;ctx.fillText(text,x,y);
+      // A combo hops by whole pixels; letters never stretch.
+      ydSay(text,x,y-Math.round(pop*34)*ydUnit(),combo&&fl.combo>=5?'#ffdb91':f.color,'center','middle',scale);
       drawn++;
     }
     ctx.restore();
@@ -5461,10 +5527,11 @@
     });
     ctx.restore();
   }
-  function drawPause() {   // 1.07: the open build tray is the pause: a small plate at the top says how to play on
+  function drawPause() {   // 1.07: the open build tray is the pause: only a pause without the tray needs a plate
     if (!paused || !fl || fl.phase !== 'raid') return;
     if (tutPopNow) return;   // 1.04: a tutorial card says it (and the check under it stays clear)
-    const t = trayIsOpen() ? L('Pauza · ▼ Budowa: gramy dalej', 'Paused · ▼ Build: play on') : L('Pauza', 'Paused');
+    if (trayIsOpen()) return;   // the open build tray shows its own pause
+    const t = L('Pauza', 'Paused');
     ctx.font = '600 12px "Alegreya Sans", system-ui, sans-serif';
     const w = ctx.measureText(t).width + 22, x0 = (cw - w) / 2, y0 = 8;
     ctx.fillStyle = 'rgba(16,17,20,0.88)'; rr(x0, y0, w, 24, 3); ctx.fill();
@@ -5481,18 +5548,32 @@
       if (run.rumor.tiles.has(i) && (fl.tiles[i] === FLOOR || fl.tiles[i] === DOOR)) ctx.fillRect(x * T, y * T, T + 0.5, T + 0.5);
     }
   }
-  function eyeIcon(cx, cy, r, filled) {
-    ctx.strokeStyle = '#d6c8ff'; ctx.lineWidth = Math.max(1, r * 0.25);
-    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.quadraticCurveTo(cx, cy - r * 0.9, cx + r, cy); ctx.quadraticCurveTo(cx, cy + r * 0.9, cx - r, cy); ctx.closePath();
-    ctx.fillStyle = filled ? 'rgba(40,24,70,0.85)' : 'rgba(40,24,70,0.35)'; ctx.fill(); ctx.stroke();
-    if (filled) { ctx.fillStyle = '#d6c8ff'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.35, 0, Math.PI * 2); ctx.fill(); }
+  // A flat eye that always faces the screen, edged in black so it reads on any wall or floor: open over a trap
+  // the guild knows, struck out where that trap is gone.
+  const EYE_KNOWN = ['...#####...', '.##.....##.', '#...ppp...#', '#...ppp...#', '#...ppp...#', '.##.....##.', '...#####...'];
+  const EYE_GONE = ['...#####.ss', '.##....sss.', '#.....ss..#', '#....ss...#', '#...ss....#', '.##ss...##.', '.sss####...'];
+  function eyeIcon(cx, cy, u, known) {
+    const x0 = Math.round(cx - 5.5 * u), y0 = Math.round(cy - 3.5 * u);
+    ctx.fillStyle = 'rgba(14,11,22,0.9)';
+    ctx.fillRect(x0 + 2 * u, y0 - u, 7 * u, 9 * u); ctx.fillRect(x0, y0 + u, 11 * u, 5 * u); ctx.fillRect(x0 - u, y0 + 2 * u, 13 * u, 3 * u);
+    const tint = known ? { '#': '#bcaee0', p: '#e6dcff' } : { '#': '#9d95b4', s: '#c98a8a' };
+    (known ? EYE_KNOWN : EYE_GONE).forEach((row, j) => [...row].forEach((c, i) => { if (tint[c]) { ctx.fillStyle = tint[c]; ctx.fillRect(x0 + i * u, y0 + j * u, u, u); } }));
+  }
+  // Rumours of traps that are gone from their place. They count only while such a trap would still fit there (see applyRumors),
+  // so they show only while the player holds a trap for that kind of place.
+  function staleRumors() {
+    const held = movingKey ? fl.items.get(movingKey)?.type : selected;
+    if (!held || !ITEMS[held] || !LOOKS_TRAP(held)) return [];
+    return [...run.rumor.traps].map(([k, v]) => [k, v, ...k.split(',').map(Number)])
+      .filter(([k, v, x, y]) => !fl.items.has(k) && ITEMS[v.type].slot === ITEMS[held].slot && slotOf(x, y) === ITEMS[v.type].slot);
   }
   function drawRumorEyes(T) {   // 1.07: over the trap, upright
+    const u = Math.max(1, Math.round(T / 32));
     run.rumor.traps.forEach((v, k) => {
-      const [x, y] = k.split(',').map(Number), it = fl.items.get(k);
-      const p = it ? itemAnchor(it) : W2S(x + 0.5, y + 0.5, 0.4);
-      eyeIcon(p[0] + T * 0.3, p[1] - T * 0.42, Math.max(4, T * 0.16), !!(it && it.type === v.type));
+      const it = fl.items.get(k); if (!it || it.type !== v.type) return;
+      const p = itemAnchor(it); eyeIcon(p[0] + T * 0.3, p[1] - T * 0.42, u, true);
     });
+    for (const [, v, x, y] of staleRumors()) { const p = itemAnchor({ type: v.type, x, y }); eyeIcon(p[0], p[1], u, false); }
   }
   // The button over a room or a passage: the same picture as on the tool's card, in the frame of the game's buttons.
   function drawToolMarkers(T) {

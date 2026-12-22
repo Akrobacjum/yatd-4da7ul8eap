@@ -20,6 +20,8 @@ window.fittingTest=()=>{
  run.id='art-sample';fl.phase='build';fl.heart={x,y,room:R.id};fl.party.carrierId=-1;
  run.crystals=3;run.maxCrystals=3;run.famLv={};realNow=.36;DPR=1;OX=OY=0;setPitchNow(32);
  wallSetup();ydPrepareLights(90);
+ // Finished models at once, not the coarse ones that stand in on the map.
+ const cast=ydCast;ydCast=(name,tile,pitch)=>cast(name,tile,pitch);
  const src=document.createElement('canvas');src.width=188;src.height=168;
  ctx=src.getContext('2d',{willReadFrequently:true});
  function draw(i,n,f=0){
@@ -42,9 +44,13 @@ window.fittingTest=()=>{
    const pic=draw(i,n);
    if(prior.some(q=>!q.some((v,k)=>v!==pic[k])))throw Error(type+' repeated level '+n);
    if(type==='lpotion'&&n===0){
-     const idx=(x,y)=>(y*src.width+x)*4;
-     const red=idx(87,97),cross=idx(94,98);
-     if(!(pic[red]>pic[red+1]*1.6 && pic[cross]>210 && pic[cross+1]>190 && pic[cross+2]>150))
+     let red=0,cross=0;
+     for(let y=60;y<130;y++)for(let x=60;x<128;x++){
+       const [r,g,b]=pic.slice((y*src.width+x)*4);
+       if(r>110&&r>g*2&&r>b*2)red++;
+       if(r>200&&g>180&&b>140)cross++;
+     }
+     if(red<120||cross<12)
        throw Error('Potion must show the red flask with an ivory cross');
    }
    prior.push(pic);g.drawImage(src,219+j*200,162+i*row);checked++;

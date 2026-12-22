@@ -71,6 +71,15 @@ window.studyQA = {
     const gaps=starts.slice(1).map((v,i)=>v-starts[i]);
     if(starts.length<6||new Set(gaps).size<2||gaps.some(g=>g<8||g>16))
       throw Error('Turn timing '+starts);
+    // Two dips of the quill for every leaf turned, never at the same time.
+    const count={turn:0,dip:0};
+    for(let i=0,was='';i<8*12*10;i++){
+      const {turn,dip}=ydLedger(i/8),now=turn?'turn':dip?'dip':'';
+      if(turn&&dip)throw Error('The quill dips during a page turn');
+      if(now&&now!==was)count[now]++;
+      was=now;
+    }
+    if(count.turn!==10||count.dip!==20)throw Error('Dips and page turns '+JSON.stringify(count));
     const first=starts[0]+.125;
     if(ydLedger(first).ink!==1||ydLedger(first+1.25).ink!==0||ydLedger(first+3).ink<=0)
       throw Error('The quill should start writing on a fresh page');

@@ -72,7 +72,7 @@ MEASURE = r"""
   for(const tab of tabs){
     tab.click();fixed();fit(box);
     const unchanged=stable(controls(box));
-    for(const n of box.querySelectorAll('section:not([hidden]) :is([data-gfx],.yd-opt-actions .btn:not(#yd-full),input,#yd-share-tests)')){
+    for(const n of box.querySelectorAll('section:not([hidden]) :is([data-rate],[data-gfx],.yd-opt-actions .btn:not(#yd-full),input,#yd-share-tests)')){
       if(n.type==='range'){
         const original=n.value;
         for(const v of [n.min,n.max,original]){
@@ -80,7 +80,7 @@ MEASURE = r"""
         }
       } else {
         n.click();unchanged();fit(box);
-        if(!n.dataset.gfx){n.click();unchanged();fit(box)}
+        if(!n.dataset.gfx&&!n.dataset.rate){n.click();unchanged();fit(box)}
       }
     }
   }
@@ -133,6 +133,9 @@ def exercise(browser, name, url, touch, sizes):
             page.evaluate('office=>openOptionsQA(office)', office)
             page.evaluate('document.fonts.ready')
             page.wait_for_timeout(350)
+            # A busy machine can still be playing the card's entrance.
+            page.evaluate("""()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity)
+                .map(a=>a.finished.catch(()=>0)))""")
             for w, h in sizes:
                 page.set_viewport_size(dict(width=w, height=h))
                 page.wait_for_selector('#yd-reset-cancel', state='detached')

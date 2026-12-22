@@ -73,7 +73,7 @@ window.visibilityCamera=()=>{
     return saved(F,h,m,T,fine,shallow);
   };
   const observations=[];
-  GFX.mode='auto';WC.on=false;cam.s=38;
+  GFX.mode='auto60';GFX.auto=60;WC.on=false;cam.s=38;
   for(const [pitch,to,lvl] of [[32,32,0],[32,55,0],[32,55,1],[32,55,2]]){
     arches=0;setPitchNow(pitch);VIEW.to=to;GFX.lvl=lvl;draw();
     observations.push(arches);
@@ -97,7 +97,7 @@ window.visibilityCamera=()=>{
     return geometry(...args);
   };
   drawRoomLabels=function(...args){
-    if(ctx!==target||DPR!==pixels)throw Error('scaled HUD');
+    if(ctx!==rc||DPR!==Math.min(WORLD_DENSITY,pixels))throw Error('room signs off the world grid');
     signs++;
     return labels(...args);
   };
@@ -111,7 +111,7 @@ window.visibilityCamera=()=>{
     }
   }
   ydSceneGeometry=geometry;drawRoomLabels=labels;
-  if(!frames||frames!==signs)throw Error('missing world or HUD');
+  if(!frames||frames*2!==signs)throw Error('missing world or room signs '+[frames,signs]);
   return {detailedArches:observations,wallHits,frames};
 };
 window.visibilityScene=([seed,seconds,scale])=>{

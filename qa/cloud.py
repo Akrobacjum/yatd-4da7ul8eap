@@ -77,6 +77,9 @@ class Cloud:
                      **result)
 
 
+SHOTS = os.environ.get('YATD_SCREENSHOTS')
+
+
 def device(browser, cloud, name):
     mobile = name == 'phone'
     context = browser.new_context(
@@ -164,6 +167,16 @@ def enter(page):
 
 def preview_first(page, tag=TAG, keyboard=False):
     local = state(page)
+    # The tag turns green once the cloud knows it, and any edit takes that back.
+    colour = "getComputedStyle(document.querySelector('#yd-welcome-tag')).color"
+    page.fill('#yd-welcome-tag', tag[:-1])
+    plain = page.evaluate(colour)
+    page.fill('#yd-welcome-tag', tag)
+    page.locator('#yd-welcome-tag.yd-tag-found').wait_for()
+    if SHOTS: page.screenshot(path=f'{SHOTS}/tag-{page.viewport_size["width"]}.png')
+    assert page.evaluate(colour) != plain and not page.locator('#yd-cloud-window').count()
+    page.fill('#yd-welcome-tag', tag[:-1])
+    assert page.evaluate(colour) == plain
     page.fill('#yd-welcome-tag', tag)
     if keyboard:
         page.press('#yd-welcome-tag', 'Enter')
@@ -185,15 +198,9 @@ def back_first(page, tag=TAG):
 
 
 def restore_new(page):
-    # A new visitor starts in the dungeon, so the title offers to load a save first.
-    load = page.locator('#yd-title-load')
+    # A new visitor can load a save on the welcome screen, before the tutorial.
     page.locator('#yd-start:not([disabled])').wait_for()
-    if load.is_visible():
-        load.click()
-        if page.locator('#yd-welcome-cloud').is_visible():
-            click(page, 'yd-welcome-cloud')
-    else:
-        click(page, 'yd-start', 'yd-welcome-cloud')
+    click(page, 'yd-start', 'yd-welcome-cloud')
     before = state(page)
     preview_first(page, keyboard=True)
     assert state(page) == before
@@ -221,11 +228,15 @@ def first_visit(browser):
     malformed = error.inner_text().strip()
     assert malformed and not cloud.calls and state(phone) == before
     phone.fill('#yd-welcome-tag', NICK+'#9000')
+    phone.wait_for_timeout(900)
+    # Looked up once while typing. Unknown, so it does not turn green.
+    assert cloud.calls == [('phone','head')] and not phone.locator('.yd-tag-found').count()
+    assert not phone.locator('#yd-welcome-error').inner_text()
     with phone.expect_response(lambda r: r.url.endswith('/sync/v1') and r.status == 404):
         click(phone, 'yd-welcome-load')
     error.wait_for()
     assert error.inner_text().strip() not in ('', malformed)
-    assert cloud.calls == [('phone','load')] and state(phone) == before
+    assert cloud.calls == [('phone','head'),('phone','load')] and state(phone) == before
     assert not phone.locator('#yc-accept').count()
     click(phone, 'yd-welcome-new')
     assert phone.input_value('#yd-welcome-nick') == NICK

@@ -33,8 +33,13 @@ internal sealed class GameUpdate
         internal Game As(string state) => new Game(Name, Page, state);
     }
 
+    // The last release of the old numbering. It may still be on the channel (or
+    // in a web cache) when a 0.36.0 program starts, and is no update for it.
+    const string Retired = "1.36.0";
+
     sealed class Release
     {
+        internal Version Number => Name == Retired ? new Version(0, 0, 0) : new Version(Name);
         internal string Name, Digest;
         internal int Size;
     }
@@ -47,7 +52,10 @@ internal sealed class GameUpdate
     internal GameUpdate(string directory, string bundledVersion, Transport transport)
     {
         folder = directory;
-        cache = Path.Combine(folder, "preview-1.bin");
+        // Releases up to 1.36.0 used higher numbers than 0.36.0. A game they
+        // downloaded would always win, so the new series keeps its own file.
+        cache = Path.Combine(folder, "beta.bin");
+        try { File.Delete(Path.Combine(folder, "preview-1.bin")); } catch (Exception e) when (Expected(e)) { }
         bundled = bundledVersion;
         download = transport;
     }
@@ -104,7 +112,7 @@ internal sealed class GameUpdate
                 int n = r.ReadInt32();
                 if (n <= 0 || n > HeaderLimit) throw new InvalidDataException();
                 var release = Verify(r.ReadBytes(n));
-                if (new Version(release.Name) > new Version(bundled) &&
+                if (release.Number > new Version(bundled) &&
                     r.BaseStream.Length == 4L + n + release.Size)
                     return new Game(release.Name, DesktopPage(release, r.ReadBytes(release.Size)), "cached");
             }
@@ -145,7 +153,7 @@ internal sealed class GameUpdate
             byte[] header = download(Site + "update.txt", 0, null, token);
             stage = "invalid";
             var release = Verify(header);
-            int cmp = new Version(release.Name).CompareTo(new Version(local.Name));
+            int cmp = release.Number.CompareTo(new Version(local.Name));
             if (cmp <= 0) return local.As(cmp == 0 ? "current" : "older");
             token.ThrowIfCancellationRequested();
             progress("downloading", release.Name, 0, release.Size);

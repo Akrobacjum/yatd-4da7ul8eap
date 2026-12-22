@@ -17,7 +17,8 @@ window.inspectPool = () => {
   const check = (v, label) => { if (!v) throw Error(label); };
   const demo = window.YD.demo;
   const fresh = {...ydReadProfile(demo), owned:[...YD_KIT], bestWave:0, daily:null, weekly:null};
-  const full = {...fresh, owned:[...YD_KIT,...YD_STOCK.filter(o=>o.price).map(o=>o.id)], bestWave:10};
+  const full = {...fresh, owned:[...YD_KIT,...YD_STOCK.filter(o=>o.price).map(o=>o.id)], bestWave:10,
+    workshop:{levels:Object.fromEntries(Object.keys(ACTIVE).map(t=>[t,3]))}};
   const eligible = (id,p) => ydJobAvailable(YD_JOBS.get(id),p,demo);
   const rows = ydExtraContracts();
   check(rows.length >= 90 && YD_JOBS.size === rows.length + 15, 'ID collision or missing definition');
@@ -50,7 +51,7 @@ window.inspectPool = () => {
   const starter = ids.filter(id=>eligible(id,fresh));
   check(starter.length >= 35, 'starter pool too small');
   for (let n=YD_KIT.length;n<=full.owned.length;n++) {
-    const p={...fresh,bestWave:Math.min(demo?5:10,n-YD_KIT.length), owned:full.owned.slice(0,n)};
+    const p={...fresh,bestWave:Math.min(demo?5:10,n-YD_KIT.length), owned:full.owned.slice(0,n),workshop:full.workshop};
     ydRotateBoards(p, Date.now(), demo);
     const drawn = YD_PERIODS.flatMap(k=>p[k].slots.map(q=>q.id));
     check(new Set(drawn).size===6 && drawn.every(id=>eligible(id,p)), 'bad initial draw '+n);
@@ -95,12 +96,12 @@ window.inspectPool = () => {
     const fields='tormentG panics scared loneTime crystalSaved roomsVisited loot goblinAssists '+
       'maxCombo fearDealt falls cages gateSplits baits cursed caltrops bellTolls lullNaps '+
       'ogreGuard ogreThrows shamanHeal skelUp lichRaise impStole batScatter alarmPlates '+
-      'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned';
+      'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned ncLured tolls swallowed ncPushed chests hoards signposts graves forgot slagHeal quenched';
     for (const field of fields.split(' ')) fl.stats[field]=125;
     Object.assign(fl.stats,{tormented:3,kills:0,monstersLost:0,
       reactions:{shock:2,blaze:3,steam:1,frost:1,seep:1,detonate:1,outbreak:1}});
     fl.hunger.fedWave=true;
-    for(const t of Object.keys(ACTIVE)) fl.byType[t]={hits:1,passiveDmg:50,fear:20.9};
+    for(const t of Object.keys(ACTIVE)) fl.byType[t]={hits:2,dmg:9,passiveDmg:50,fear:20.9};
     for(const type of ['warlord','goblin']) fl.items.set(type,{type,hp:3});
     for(const rt of Object.values(ROOMTYPES)) fl.rooms.push({rt,visited:true});
     for(const rk of Object.values(KINDS)) fl.rooms.push({rk,visited:true});
@@ -118,7 +119,7 @@ window.inspectPool = () => {
     // Exhaust the quantity on the first wave. Repeat receipts and reloads
     // must not let two runs complete a new weekly in any office tier.
     for(const [permits,required] of [[0,4],[10,5],[30,6]]) {
-      const p={...fresh,owned:full.owned.slice(0,YD_KIT.length+permits)};
+      const p={...fresh,owned:full.owned.slice(0,YD_KIT.length+permits),workshop:full.workshop};
       ydRotateBoards(p, Date.now(),demo);
       p.weekly.slots=['hours','twins','scar'].map(id=>ydNewSlot(p,'weekly',id));
       p.daily.slots=['panic','crossfire','flight'].map(id=>ydNewSlot(p,'daily',id));

@@ -72,9 +72,18 @@ def scenario(browser, fixture, width, height, lang, out):
     assert sheet.evaluate('d=>d.matches(":modal") && d.scrollWidth<=d.clientWidth+1')
     office()
     shot('settings')
-    for mode in ('low','ultra','auto'):
+    # The levels stay locked until the player takes over from the automatic modes.
+    assert page.evaluate('[...document.querySelectorAll("#gfx-seg button")].every(b=>b.disabled)')
+    before = page.evaluate('document.documentElement.dataset.gfx')
+    click('#gfx-rate [data-rate="manual"]')
+    page.wait_for_function('m=>document.querySelector("#gfx-seg .on")?.dataset.gfx===m', arg=before)
+    for mode in ('low','ultra'):
         click(f'#gfx-seg [data-gfx="{mode}"]')
         page.wait_for_function('m=>document.querySelector("#gfx-seg .on")?.dataset.gfx===m', arg=mode)
+        office()
+    for mode in ('auto30','auto60'):
+        click(f'#gfx-rate [data-rate="{mode}"]')
+        assert page.evaluate('[localStorage.getItem("yatd-gfx"),document.querySelectorAll("#gfx-rate .on").length,document.querySelectorAll("#gfx-seg .on,#gfx-seg :enabled").length]') == [mode,1,0]
         office()
     click('#yd-opt-data')
     click('#yd-reset-save')

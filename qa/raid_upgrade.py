@@ -86,7 +86,7 @@ window.raidUpgradeTest = (() => {
     expect(upgradeAll(t)===2 && a.cd===2.3,'upgrade room');
     expect(!upgradeAll(t) && !upgradeItem(t),'branch required');
     const cost=upgradeAllCost([a,t]), money=fl.essence;
-    handleTap(t.x+.5,t.y+.5);
+    handleTap(t.x+.5,t.y+.5,true);
     $('#sheet-upgrade-all').click();
     expect(modalKind==='branch','group branch');
     $('#card .branch .btn').click();
@@ -118,7 +118,60 @@ window.raidUpgradeTest = (() => {
     const start=fl.time; step(.05);
     expect(!paused && fl.time>start && t.cd<1.75,'continued simulation');
   }
-  return {manual,group,startUI,point,restoreUI};
+  // 0.36.0: the same gestures between waves and in a paused one.
+  function parity() {
+    const done=[];
+    for(const wave of [false,true]){
+      begin('auto');
+      let far=fl.rooms.findLast(r=>r.kind==='room'&&r.tiles.filter(([x,y])=>canPlace('spikes',x,y)).length>=4&&
+        ![...fl.items.values()].some(t=>slotRoom(t.type,t.x,t.y)===r.id));
+      expect(far,'a far room');
+      const free=()=>far.tiles.filter(([x,y])=>canPlace('spikes',x,y));
+      expect(tryPlace('spikes',...free()[0]),'far spikes');
+      run.unlocked.add('crate'); fl.essence=200;
+      const seat=far.tiles.find(([x,y])=>crateOk(x,y)&&far.tiles.filter(([a,b])=>canPlace('spikes',a,b)).length>4);
+      expect(seat&&tryPlace('crate',...seat),'a crate'); far=fl.rooms[far.id];
+      if(wave)raid();
+      setTrayOpen(true,true); fl.essence=200; clearUndo();
+      const live=[...fl.items.values()].find(i=>i.type==='spikes'&&slotRoom(i.type,i.x,i.y)===far.id),at=()=>[...fl.items.values()].find(i=>i.type==='spikes'&&slotRoom(i.type,i.x,i.y)===far.id);
+      const tap=(x,y,mouse)=>{lastTap=null;handleTap(x+.5,y+.5,mouse)},log=[],say=(k,v)=>log.push(k+'='+v);
+      const from=[live.x,live.y],to=free()[1];
+      tap(...from); say('picked',movingKey===key(...from));
+      tap(...from); say('put back',movingKey===null);
+      tap(...from); tap(...to); const m=at(); say('moved',m.x===to[0]&&m.y===to[1]&&!movingKey);
+      say('undo shown',!$('#btn-undo').hidden&&!$('#btn-undo').disabled);
+      $('#btn-undo').click(); say('undone',at().x===from[0]&&at().y===from[1]);
+      if(wave)expect(at()===live,'undo keeps the live trap');
+      lastTap=null; handleTap(from[0]+.5,from[1]+.5); handleTap(from[0]+.5,from[1]+.5); say('double tap',at().lvl===2&&!movingKey);
+      const money=fl.essence,back=at().spent;
+      holdRemove(holdTarget(from[0]+.5,from[1]+.5)); say('removed',!at()&&fl.essence===money+back);
+      undo(); say('back again',at().lvl===2&&fl.essence===money);
+      tap(...from,true); say('click opens',modalKind==='item'&&['upgrade','move','remove'].every(k=>$('#sheet-'+k)));
+      $('#sheet-remove').click(); say('sheet removes',!at()); undo(); closeModal();
+      const box=objOn(...seat);
+      {
+        const a=[box.x,box.y],b=fl.rooms[roomOf(...a)].tiles.find(t=>objTargetOk(box,...t));
+        tap(...a); say('furniture picked',movingObj===key(...a));
+        tap(...b); say('furniture moved',!objOn(...a)&&!!objOn(...b)&&!walkable(...b));
+        undo(); say('furniture back',!!objOn(...a)&&!objOn(...b));
+      }
+      done.push(log.join(' '));
+      if(wave){
+        // Same trap taken down and built again must still recover.
+        const t=at(); t.cd=9; holdRemove({it:t,x:t.x,y:t.y}); fl.essence=200;
+        expect(tryPlace('spikes',...from)&&at().cd===9,'no free recharge');
+        // A room with heroes stays closed.
+        const h=alive()[0],keep=[h.room,h.x,h.y,h.tx,h.ty]; [h.x,h.y]=[h.tx,h.ty]=from; h.room=far.id;
+        tap(...from); expect(!movingKey,'closed room'); holdRemove({it:at(),x:from[0],y:from[1]}); expect(at(),'nothing removed next to heroes');
+        [h.room,h.x,h.y,h.tx,h.ty]=keep;
+        setTrayOpen(false,true); expect(!undoStack.length&&$('#btn-undo').hidden,'playing on ends the undo steps');
+        const was=fl.time; for(let i=0;i<20;i++)step(.05); expect(fl.time>was,'plays on');
+      }
+    }
+    expect(done[0]===done[1]&&!done[0].includes('false'),done.join('\n'));
+    return done[0];
+  }
+  return {parity,manual,group,startUI,point,restoreUI};
 })();
 """
 
@@ -140,15 +193,23 @@ def test():
             p.evaluate('raidUpgradeTest.group()')
             money=p.evaluate('raidUpgradeTest.startUI()')
             p.wait_for_timeout(650)
-            p.touchscreen.tap(*p.evaluate('raidUpgradeTest.point()'))
-            p.locator('#sheet-upgrade').wait_for()
-            assert p.locator('#sheet-upgrade b').inner_text().endswith('2')
-            assert p.locator('#sheet-move').is_enabled()   # 1.36.0: also movable while the raid is paused
-            for locator in ('#sheet-remove','#card details'):
-                assert not p.locator(locator).count(),locator
-            p.locator('#sheet-upgrade').tap()
-            p.locator('#sheet-upgrade').tap()
-            p.locator('#card .branch .gold').tap()
+            print(p.evaluate('raidUpgradeTest.parity()')) if lang=='pl-PL' and w==320 else None
+            if w==320:
+                money=p.evaluate('raidUpgradeTest.startUI()')
+                p.wait_for_timeout(650)
+            spot=p.evaluate('raidUpgradeTest.point()')
+            if w<1000:   # a finger: two quick taps, as between waves
+                p.touchscreen.tap(*spot); p.touchscreen.tap(*spot)
+                p.wait_for_timeout(500)
+                p.touchscreen.tap(*spot); p.touchscreen.tap(*spot)
+            else:   # a mouse: the sheet with the same three actions as between waves
+                p.mouse.click(*spot)
+                p.locator('#sheet-upgrade').wait_for()
+                for locator in ('#sheet-move','#sheet-remove'):
+                    assert p.locator(locator).is_enabled(),locator
+                p.locator('#sheet-upgrade').click()
+                p.locator('#sheet-upgrade').click()
+            p.locator('#card .branch .gold').click()
             p.reload()
             p.evaluate('raidUpgradeTest.restoreUI',money)
             assert not errors, errors

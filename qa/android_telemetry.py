@@ -207,8 +207,9 @@ with sync_playwright() as pw:
         click('yd-reset-confirm')
     pending(0)
     page.evaluate("localStorage.removeItem('mock-offline')")
-    # A cleared save starts in the dungeon again, so the title shows the choice.
-    assert page.locator('#yd-title-share').get_attribute('aria-checked') == 'true'
+    # A cleared save meets the welcome screen again, with the choice on it.
+    click('yd-start')
+    assert page.locator('#yd-welcome-share').get_attribute('aria-checked') == 'true'
     assert page.evaluate("localStorage.getItem('yatd-share-test-1')") not in (epoch, 'off', None)
     assert len(sent) == 2 and len(attempts) == 3 and not errors, (attempts, errors)
     browser.close()

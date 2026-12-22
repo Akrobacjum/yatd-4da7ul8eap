@@ -74,6 +74,7 @@
     }
     // Use the very same joints the body painter used. Galloping, gathering
     // the legs and celebrating must never leave the armour floating behind.
+    if(YD_NEW_MON[t]){ydNewFigureLevel(t,v,level,branch,pose,phase,q,a,{thorn,plate,skull,coin,flame,flask});return;}
     if(t==='bellkeeper'){
       at(x,y);
       const trim=b?U:first?M:G;

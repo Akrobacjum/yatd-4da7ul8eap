@@ -4,30 +4,30 @@
     const hall=(theme,pl,en,ids)=>({theme,name:L(pl,en),items:ids.split(' ')});
     switch(wing) {
       case 'gallery': return [
-        hall('steel','Ostrza i bełty','Blades & bolts','spikes arrows pendulum bolt trapdoor alarmplate'),
-        hall('iron','Łapacze','Catchers','web cage gate snare mimic returngate'),
-        hall('alchemy','Laboratorium','Laboratory','fire powder oilslick tar miasma flood'),
+        hall('steel','Ostrza i bełty','Blades & bolts','spikes arrows pendulum bolt trapdoor alarmplate boulder'),
+        hall('iron','Łapacze','Catchers','web cage gate snare mimic returngate knobless pushfloor junkheap'),
+        hall('alchemy','Laboratorium','Laboratory','fire powder oilslick tar miasma flood frostbreath stormjar'),
         hall('mirrors','Sala luster','Hall of mirrors','portrait eyes mirror musicbox falsedoor'),
-        hall('relics','Relikwie','Relics','coffin bones creak bell')
+        hall('relics','Relikwie','Relics','coffin bones creak bell weepdoll')
       ];
       case 'den': return [
-        hall('green','Koszary goblinów','Goblin barracks','goblin archer shaman sapper ogre warlord'),
-        hall('beast','Gniazdo bestii','Beast nest','bats spider rats'),
-        hall('undead','Krypta nieumarłych','Undead crypt','skeleton zombie ghost shade lich'),
+        hall('green','Koszary goblinów','Goblin barracks','goblin archer shaman sapper ogre warlord bridgetroll'),
+        hall('beast','Gniazdo bestii','Beast nest','bats spider rats jelly hoarder'),
+        hall('undead','Krypta nieumarłych','Undead crypt','skeleton zombie ghost shade lich mourner mara'),
         hall('demons','Łaźnie demonów','Demon baths','imp hound siren demon'),
-        hall('watch','Izba alarmowa','Alarm post','bellkeeper tracker')
+        hall('watch','Izba alarmowa','Alarm post','bellkeeper tracker jailer slaggolem')
       ];
       case 'vault': return [
-        hall('hoard','Łupy i przynęty','Loot & bait','loot lpotion loot2 loot3 lcursed bait'),
-        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify'),
-        hall('ritual','Sanktuarium','Sanctuary','rune altar acid howl veil')
+        hall('hoard','Łupy i przynęty','Loot & bait','loot lpotion loot2 loot3 lcursed bait heavychest'),
+        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify signpost falsetracks brokenbanner'),
+        hall('ritual','Sanktuarium','Sanctuary','rune altar acid howl veil gravestone stalealembic falseidol')
       ];
       case 'archive': return [
-        hall('lairs','Legowiska','Lairs','k_goblin k_ogre k_spider k_bats k_nursery'),
+        hall('lairs','Legowiska','Lairs','k_goblin k_ogre k_spider k_bats k_nursery k_guard'),
         hall('workshop','Warsztaty','Workshops','k_armory k_forge k_prison k_junk k_lab'),
         hall('tombs','Katakumby','Catacombs','k_haunt k_gallery k_ossuary k_graveyard k_abyssgate'),
-        hall('grotto','Żywioły','Elements','r_fog r_swamp r_ice r_grotto r_crypt'),
-        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush')
+        hall('grotto','Żywioły','Elements','r_fog r_swamp r_ice r_grotto r_crypt r_heat r_dark'),
+        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush r_draft r_oblivion')
       ];
       default: return [];
     }
@@ -105,15 +105,16 @@
   // Tie a leaf turn to one of the pauses in the four-second writing loop.
   // Compute it from office time so a camera crop, redraw or zoom cannot restart
   // the gesture. Intervals vary between 8, 12 and 16 s without consuming RNG.
+  // The other two pauses of each block dip the quill: twice for every leaf.
   function ydLedger(t){
-    if(reduceMotion||UI.calmTitle)return {turn:false,u:0,ink:1};
+    if(reduceMotion||UI.calmTitle)return {turn:false,dip:false,u:0,ink:1};
     const cycle=Math.floor(t/4),beat=t*8%32,block=Math.floor(cycle/3);
     const page=j=>3*j+1+tileHash(j,22)%2;
     const index=cycle>page(block)?block+1:block,prev=page(index-1),next=page(index);
-    const turn=cycle===next&&beat>=16&&beat<30;
+    const pause=beat>=16&&beat<30,turn=pause&&cycle===next,dip=pause&&cycle!==next;
     const u=turn?clamp((beat-17)/10,0,1):0;
     const ink=cycle===next&&beat>=27?0:(cycle-prev-1+Math.min(1,beat/16))/(next-prev);
-    return {turn,u,ink};
+    return {turn,dip,u,ink};
   }
 
   // The office is a scene of its own. Only the cutaway is cached. The residents,
@@ -1106,9 +1107,9 @@
     const lordFrames=new Map();
     function lord(t,skin='sovereign'){
       const page=ydLedger(t);
-      const phase=Math.floor(t*4)%16,id=skin+'-'+phase+(page.turn?'-leaf':'');
-      const up=phase>=9&&phase<=13,breath=R(2*sin(phase*Math.PI/8));
-      const headX=up?-2:0,headY=breath-(up?4:0);
+      const phase=Math.floor(t*4)%16,id=skin+'-'+phase+(page.turn?'-leaf':page.dip?'-dip':'');
+      const look=phase>=9&&phase<=13,up=look&&!page.dip,breath=R(2*sin(phase*Math.PI/8));
+      const headX=up?-2:look?2:0,headY=breath-(up?4:0);
       if(!lordFrames.has(id)){
         const layer=document.createElement('canvas');layer.width=180;layer.height=136;
         const old=c;c=layer.getContext('2d');c.translate(90,8);
@@ -1263,8 +1264,10 @@
           const angle=page.turn?Math.PI*ease((beat-17)/10):0;
           const raise=R(24*sin(angle)),reach=R(26*(1-cos(angle))*ease((29-beat)/7));
           const aside=page.turn?R(10*ease((beat-16)/4)*ease((29-beat)/3)):0;
-          const x=[6,8,10,12,14,16,14,12,8,10,12,14,16,18,20,18,20,20,18,16,14,12,12,12,12,12,10,8,6,4,4,6][beat]+aside;
-          const y=108-R(x*.29)-2*(beat%2)-lift;
+          // To the inkwell, in twice, and back to the margin.
+          const dip=page.dip&&[[22,97,.2],[27,88,.6],[30,83,1],[32,84,1],[32,90,1],[32,92,1],[32,85,1],[32,92,1],[32,85,1],[31,82,1],[26,88,.6],[16,96,.2],[8,104,0]][beat-17];
+          const x=dip?dip[0]:[6,8,10,12,14,16,14,12,8,10,12,14,16,18,20,18,20,20,18,16,14,12,12,12,12,12,10,8,6,4,4,6][beat]+aside;
+          const y=dip?dip[1]:108-R(x*.29)-2*(beat%2)-lift,out=dip?dip[2]:0;
           function sleeve(ex,ey,wx,wy){
             const dx=wx-ex,dy=wy-ey;
             const mag=Math.hypot(dx,dy),nx=-dy/mag,ny=dx/mag;
@@ -1294,7 +1297,7 @@
           // Splayed hand holding the ledger flat, with an enamel signet.
           c.save();c.translate(reach,0);c.globalAlpha*=1-raise/30;
           fill(shadow,-42,100,-28,96,-14,102,-16,110,-32,110,-40,106);c.restore();
-          fill(shadow,x+2,104,x+18,98,x+30,98,x+26,104,x+8,110);
+          if(out<.5)fill(shadow,x+2,104,x+18,98,x+30,98,x+26,104,x+8,110);
           sleeve(-36+R(reach*.23),84+breath-R(raise*.23),-30+reach,98-raise);
           c.save();c.translate(reach,-raise);
           fill(black,-38,98,-30,93,-22,96,-16,102,-22,104,-24,110,-36,108);
@@ -1309,13 +1312,16 @@
           }
           rect(-32,96,5,2,g[2]);rect(-31,95,3,3,j[0]);rect(-30,96,2,1,j[2]);rect(-30,95,1,1,j[3]);
           c.restore();
-          sleeve(40,84+breath,x+14,y-10);
-          c.save();c.translate(x,y);
+          sleeve(40+R(14*out),84+breath-R(4*out),x+14,y-10);
+          c.save();
+          // The nib goes behind the front rim of the well.
+          if(out===1){c.beginPath();c.rect(-60,46,120,72);c.rect(26,91,14,12);c.clip('evenodd')}
+          c.translate(x,y);
           fill(black,0,-12,6,-16,14,-16,16,-8,12,-2,4,-2,2,-6);
           fill(p[2],4,-12,10,-14,14,-10,12,-6,6,-6);
           // Feather barbs lie on either side of the curved shaft. The nib,
           // index finger and thumb use the same origin through the upstroke.
-          const end=lift>6?18:26;
+          const end=lift>6||out?18:26;
           fill(black,8,-14,8,-25,end-12,-34,end+2,-42,end-1,-31,end+1,-32,end-4,-26,15,-18);
           fill('#91656b',10,-16,10,-26,end-10,-33,end,-40,end-3,-29,end-1,-30,end-6,-24,15,-19);
           fill('#e4bd91',10,-18,10,-26,end-9,-33,end,-40,end-6,-27,14,-21);
@@ -1326,6 +1332,7 @@
           }
           line(end-7,-30,end-2,-33,p[0]);rect(10,-24,3,1,m[1]);
           line(0,0,12,-20,black,3);line(1,-2,12,-20,g[2]);line(2,-2,13,-20,g[4]);
+          if(dip&&beat>21)line(0,0,2,-4,black,2);
           line(12,-20,end,-40,'#fff4d8');
           rect(10,-18,5,2,g[2]);rect(10,-18,2,1,g[4]);
           line(2,-10,6,-14,black,4);line(4,-12,8,-12,p[3],3);
@@ -1623,7 +1630,7 @@
       samples=[];
       function exhibitCard(id,isRune=false){
         if(!id)return;
-        const image=isRune?ART.runeCanvas(id,true):ART.cardCanvas(id,true);
+        const image=isRune?ART.runeCanvas(id,true,known.runes[id]):ART.cardCanvas(id,true);
         if(image)samples.push(image);
       }
       exhibitCard(card);exhibitCard(rune,true);
@@ -1844,15 +1851,15 @@
     // The inn, nest, reliquary and bathhouse each have a service point and
     // permanent beds. An unclaimed bed is usable scenery, not a closed vitrine.
     const quarters={
-      watch:[[190,287],[452,287]],
-      green:[[252,233],[388,233],[173,282],[467,282],[264,350],[376,350]],
-      beast:[[320,228],[233,321],[407,321]],
-      undead:[[249,230],[391,230],[170,284],[470,284],[320,367]],
+      watch:[[190,287],[452,287],[320,232],[320,352]],
+      green:[[252,233],[388,233],[173,282],[467,282],[244,352],[396,352],[320,294]],
+      beast:[[320,228],[196,276],[444,276],[250,345],[390,345]],
+      undead:[[249,230],[391,230],[170,284],[470,284],[320,292],[238,352],[402,352]],
       demons:[[320,221],[188,295],[452,295],[320,370]]
     };
     function bunk(x,y,d,i){
       const dead=theme==='undead',m=ydOfficeMesh(c,x,y,1,d);
-      const cloth=['#933844','#456883','#986638','#536039','#823244','#514e69'][i];
+      const cloth=['#933844','#456883','#986638','#536039','#823244','#514e69','#7a5b2f'][i%7];
       oval(x,y+3,36,13,'#080914b5');
       if(dead){
         const stone=['#736d7a','#484357','#292438'];
@@ -1942,13 +1949,13 @@
         bedding(x-d*25,y+8,d,i);
         const a=x+d*45;
         if(theme==='beast'){
-          prop(i===0?'eggs':i===1?'silk':'meat',a+17*d,y+8,.86);
+          prop(['eggs','silk','meat','silk','meat'][i],a+17*d,y+8,.86);
           continue;
         }
         const high=theme==='demons';
         const copper=theme==='undead'?'#537676':high?'#934231':'#89603c';
         if(theme==='green' && (i<2||i>3)){
-          if(i%2===0) {
+          if(i%2===0&&i<6) {
             oakTable(320,y+8,49,49,19);
             wax(320,y-14,10);
           }
@@ -2373,7 +2380,10 @@
           [[320,228],[233,323],[407,323]],
           [[320,221],[188,295],[452,295],[320,370]],
           [[257,231],[383,231],[167,289],[473,289],[320,367]],
-          [[257,227],[383,227],[161,287],[479,287],[257,343],[383,343]]];
+          [[257,227],[383,227],[161,287],[479,287],[257,343],[383,343]],
+          [[250,222],[390,222],[166,270],[474,270],[320,280],[245,338],[395,338]],
+          [[250,221],[390,221],[320,253],[160,273],[480,273],[243,317],[397,317],[320,354]],
+          [[320,212],[238,247],[402,247],[156,283],[320,284],[484,283],[238,320],[402,320],[320,357]]];
         const positions=mode==='den'&&quarters[theme]?.length===items.length?quarters[theme]:points[items.length];
         if(!items.length){
           // An empty collection gets a surveyor's table and folded plans.
@@ -2751,7 +2761,7 @@
     // geometry or removing any in-flight reward targets.
     function notice(origin,title,body,actions,error=false){
       if(panel.querySelector('.of-refresh-note'))return;
-      const note=el('section','of-refresh-note'),buttons=el('div','of-care');
+      const note=el('section','of-refresh-note'),buttons=el('div','of-refresh-actions');
       note.setAttribute('role',error?'alert':'group');note.setAttribute('aria-label',title);
       note.append(el('strong','',title),el('p',error?'of-warning':'',body),buttons);
       const cancel=()=>{
@@ -2941,7 +2951,8 @@
         const tabs=el('div','of-periods');
         for(const [id,name] of [['daily',L('Dzienne','Daily')],['weekly',L('Tygodniowe','Weekly')],['quests',L('Kariera','Career')]]){
           const b=ydButton(tabs,'of-'+id,name,()=>{
-            if(cycle!==id&&typeof ydObserve==='function')ydObserve('quest',{board:id});
+            if(cycle===id)return;
+            if(typeof ydObserve==='function')ydObserve('quest',{board:id});
             cycle=id;refresh();
           });
           b.setAttribute('aria-pressed',String(cycle===id));
@@ -3346,13 +3357,15 @@
     function prepareRoom(id,t,density){
       const n=wings[id],k=camera.k*n.scale,scale=k*density;
       n.under=false;
-      if(scale<=previewGrid.scale){if(!flying)releaseDetail(n)}
+      const x0=-(camera.x+camera.k*n.left)/k,y0=-(camera.y+camera.k*n.top)/k;
+      const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(480,y0+lastHeight/k);
+      const old=n.detail,g=old?.grid;
+      const partial=!g||g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
+        g.x+g.width<x1*g.scale-1||g.y+g.height<y1*g.scale-1;
+      // The small picture is sharp enough here. In flight a crop may stay,
+      // but only one that holds the whole view: any other shows a cut room.
+      if(scale<=previewGrid.scale){if(!flying||partial)releaseDetail(n)}
       else{
-        const x0=-(camera.x+camera.k*n.left)/k,y0=-(camera.y+camera.k*n.top)/k;
-        const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(480,y0+lastHeight/k);
-        const old=n.detail,g=old?.grid;
-        const partial=!g||g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
-          g.x+g.width<x1*g.scale-1||g.y+g.height<y1*g.scale-1;
         if(flying||landing){
           const stale=partial||g.scale<scale||g.scale>scale*1.55;
           if(landing&&stale&&!landed){landed=true}
@@ -3453,9 +3466,10 @@
     const time=()=>still?1:performance.now()/1000-ydOfficeStart;
     let camera=null,pendingCamera=null,travelStep=null,flight=0,lastWidth=0,lastHeight=0,scaleMin=1,scaleMax=2;
     const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-    let labelScale=0,labelPlan=null,atlas=false;
+    let labelScale=0,labelPlan=null,atlas=false,resting=0;
     function setCamera(v) {
       camera=v;drawOffice(time());
+      clearTimeout(resting);resting=setTimeout(sharpenLabels,160);
       const {x,y,k}=v;
       const pan='translate3d('+x+'px,'+y+'px,0)';
       world.style.transform=pan+' scale('+k+')';
@@ -3476,16 +3490,41 @@
           const px=k*(node.x+320),py=k*(node.y+291-41*node.scale);
           const sx=Math.sign(node.x-600),sy=Math.sign(node.y-300);
           // Keep the five principal actions clear of one another at minimum zoom.
-          const yNudge=k>.48?k*154*node.scale:main?(atlas?0:k*145):outer?0:sy*(k*120+10);
+          // Far out a label sits by its room, close up below it. It slides
+          // between the two places instead of jumping at one zoom step.
+          const near=clamp((k-.42)/.1,0,1),slide=near*near*(3-2*near);
+          const far=main?(atlas?0:k*145):outer?0:sy*(k*120+10);
+          const yNudge=far+(k*154*node.scale-far)*slide;
           const hide=outer?k<.34:atlas&&!main;
           if(node.label.hidden!==hide)node.label.hidden=hide;
-          node.label.style.left=(px+(outer?0:sx*Math.max(0,58-k*467)))+'px';
-          node.label.style.top=(py+yNudge)+'px';
+          node.at=[px+(outer?0:sx*Math.max(0,58-k*467)),py+yNudge];
+          placeLabel(node);
         }
       } else {
         const node=wings[room];
-        stage.style.left=x+k*node.left+'px';stage.style.top=y+k*node.top+'px';
+        stage.style.transform='translate3d('+(x+k*node.left)+'px,'+(y+k*node.top)+'px,0)';
         stage.style.width=640*k*node.scale+'px';stage.style.height=480*k*node.scale+'px';
+        for(const m of markers.values())placeMarker(m);
+      }
+    }
+    // left and top snap to whole pixels, each button on its own, so buttons
+    // placed with them shake while the map zooms. A transform does not snap.
+    function placeLabel(node){
+      node.label.style.transform='translate3d('+node.at[0]+'px,'+node.at[1]+'px,0) translate(-50%,-50%)';
+    }
+    function placeMarker(m){
+      const [x,y]=m.dataset.xy.split('/'),q=camera.k*wings[room].scale;
+      m.style.transform='translate3d('+x*q+'px,'+y*q+'px,0) translate(-50%,-50%)';
+    }
+    // Text is sharp only on whole pixels. Move the labels there, by less than
+    // one pixel, once the camera rests.
+    function sharpenLabels(){
+      if(!frame.isConnected||!overview||pointers.size||flying)return;
+      const spots=Object.values(wings).filter(n=>n.at&&!n.label.hidden).map(n=>[n,n.label.getBoundingClientRect()]);
+      const d=devicePixelRatio||1,off=v=>(Math.round(v*d)-v*d)/d;
+      for(const [n,box] of spots)if(box.width){
+        const dx=off(box.x),dy=off(box.y);
+        if(Math.abs(dx)>.01||Math.abs(dy)>.01){n.at=[n.at[0]+dx,n.at[1]+dy];placeLabel(n)}
       }
     }
     function fly(v,animated,travel) {
@@ -3620,7 +3659,10 @@
       const r=scene.getBoundingClientRect();
       magnify(b.d/a.d,a.x-r.left,a.y-r.top,dx,dy);
     });
-    for(const event of ['pointercancel','pointerup','lostpointercapture'])scene.addEventListener(event,e=>pointers.delete(e.pointerId));
+    for(const event of ['pointercancel','pointerup','lostpointercapture'])scene.addEventListener(event,e=>{
+      if(!pointers.delete(e.pointerId)||pointers.size)return;
+      clearTimeout(resting);resting=setTimeout(sharpenLabels,160);
+    });
     scene.addEventListener('wheel',e=>{
       e.preventDefault();const r=scene.getBoundingClientRect();
       magnify(Math.exp(clamp(-e.deltaY*.0025,-.4,.4)),e.clientX-r.left,e.clientY-r.top);
@@ -3668,6 +3710,12 @@
       tools.hidden=stage.hidden=panel.hidden=overview;
       dock.hidden=!!guest||!overview;labels.hidden=!overview;
       drawPanel();focusCamera(animated&&!!previous,from);setMarkers();
+      // A window may lead straight into a room. Draw the study ahead of the
+      // way out, or its first picture would be made in the middle of the flight.
+      if(!overview)setTimeout(()=>{
+        const n=wings.study;
+        if(frame.isConnected&&!flying&&!n.art&&stonework)n.art=roomArt('study',n.preview,previewGrid);
+      },700);
     }
     const roomIds=Object.keys(wings).sort((a,b)=>wings[a].page-wings[b].page);
     function paint(){
@@ -3681,7 +3729,7 @@
       for(const h of hits) {
         const m=markers.get(h.id);if(!m||m.dataset.xy===h.x+'/'+h.y)continue;
         m.dataset.xy=h.x+'/'+h.y;
-        m.style.left=(h.x/6.4)+'%';m.style.top=(h.y/4.8)+'%';
+        placeMarker(m);
       }
       if(visitor<t&&!caption.hidden)caption.hidden=true;
     }
@@ -3715,7 +3763,7 @@
         b.title=label;b.setAttribute('aria-label',label);
         if(h.model)b.dataset.exhibit=h.model;
         b.style.width=h.r/3.2+'%';b.style.height=h.r/2.4+'%';
-        b.style.left=h.x/6.4+'%';b.style.top=h.y/4.8+'%';
+        b.dataset.xy=h.x+'/'+h.y;placeMarker(b);
         b.classList.toggle('of-selected',h.id===chosen);
         markers.set(h.id,b);
       }
@@ -3825,12 +3873,27 @@
       const tabs=el('nav','of-tabs');
       for(const id of hall.items){
         const item=items.get(id);
-        const b=ydButton(tabs,'of-item-'+id,item.name,()=>inspect(id));
+        const b=ydButton(tabs,'of-item-'+id,item.name,()=>{if(id!==chosen)inspect(id)});
         if(!item.owned)b.prepend(glyph('lock'));
         b.setAttribute('aria-pressed',String(id===chosen));
+        if(innerHeight>=800){   // a tall panel has room to show what each one is
+          const name=el('span','of-tab-name');name.append(...b.childNodes);
+          const art=ydProjectIcon(id);art.setAttribute('aria-hidden','true');
+          b.append(art,name,el('small','of-tab-desc',item.desc));b.setAttribute('aria-label',item.name);
+        }
+      }
+      const craft=workshops[hall.theme];
+      if(craft){   // the Forge and the Jeweller stand among the exhibits of their first room
+        const b=ydButton(tabs,'of-item-'+craft.id,'',()=>{if(chosen!==craft.id)inspect(craft.id)});
+        const name=el('span','of-tab-name'),art=ydProjectIcon(craft.id);
+        name.append(glyph(craft.id==='forge'?'hammer':'gem'),craft.name);art.setAttribute('aria-hidden','true');
+        b.append(name);
+        if(innerHeight>=800){b.prepend(art);b.append(el('small','of-tab-desc',craft.desc))}
+        b.setAttribute('aria-label',craft.name);b.setAttribute('aria-pressed',String(chosen===craft.id));
       }
       panel.append(tabs);
-      if(chosen)project(items.get(chosen));
+      if(craft&&chosen===craft.id)workshop(craft);
+      else if(chosen)project(items.get(chosen));
       else {
         const n=node.items.filter(i=>owned.has(i)).length;
         const found=L('Odkryto ','Discovered ')+n+'/'+node.items.length;
@@ -3838,7 +3901,6 @@
         const start=hall.items.find(i=>!owned.has(i))||hall.items[0];
         const actions=el('div','of-orders of-projects');panel.append(actions);
         ydButton(actions,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,start,()=>ydOffice(card,{room,page:node.page})),'yd-minor').prepend(glyph('tech'));
-        directoryButton(actions,'of-halls',L('Sale i warsztaty','Halls & workshops'),'hammer',node.wing);
       }
     }
     // Three small permanent upgrades per room, bought like album volumes.
@@ -3879,6 +3941,35 @@
       }
       return true;
     }
+    // Permanent upgrades for the whole dungeon: every trap, or all the loot.
+    const workshops={
+      steel:{id:'forge',rate:.0075,name:L('Kuźnia','Forge'),desc:L('Wzmacnia wszystkie pułapki.','Strengthens every trap.'),target:L('Moc wszystkich pułapek','Power of every trap')},
+      hoard:{id:'polish',rate:.01,name:L('Jubiler','Jeweller'),desc:L('Łupy budzą większą chciwość.','Loot stirs more greed.'),target:L('Chciwość ze wszystkich łupów','Greed from all loot')}
+    };
+    function workshop({id,rate,name,target}){
+      const level=ydReadProfile().workshop[id]||0,cost=ydWorkshopPrices[id][level],pct=n=>n?ydBindingPercent(n*rate):'0%';
+      const box=el('div','of-detail'),body=el('div','of-description'),info=el('div','of-row'),footer=el('div','of-footer');
+      const line=el('div','',target+': '+pct(level)+(cost?' → '+pct(level+1)+'. '+L('Na stałe od kolejnej wyprawy.','Permanent from your next run.'):'.'));
+      body.append(el('strong','',name+'  '+level+'/3'),line);
+      info.append(ydProjectIcon(id),body);box.append(info);panel.append(box,footer);
+      if(!cost){footer.append(el('div','of-owned',L('✓ Pełny poziom','✓ Fully upgraded')));return}
+      let confirm=false;
+      const buy=ydButton(footer,'of-craft-buy','',()=>{
+        if(!confirm){
+          confirm=true;label(L('Potwierdź','Confirm'));
+          line.textContent=L('Pozostanie ','Balance after ')+'♛ '+(store.coins-cost);ydCrownText(line);
+          return;
+        }
+        const result=ydBuyWorkshop(id,level);
+        if(!result.ok){line.textContent=result.reason;buy.disabled=true;return}
+        store.coins=ydReadProfile().coins;
+        refreshMoney();drawPanel();
+        panel.querySelector('#of-craft-buy')?.focus({preventScroll:true});
+      },'of-buy');
+      function label(text){buy.replaceChildren(glyph('hammer'),el('span','',text),money(cost))}
+      label(L('Ulepsz','Upgrade'));
+      if(store.coins<cost){buy.disabled=true;buy.title=L('Brakuje','Missing')+' ♛ '+(cost-store.coins)}
+    }
     function project(item) {
       const box=el('div','of-detail');
       const body=el('div','of-description');
@@ -3887,7 +3978,12 @@
       // Inspection changes only the content below the exhibit buttons.
       const footer=el('div','of-footer');panel.append(box,footer);
       if(item.owned) {
-        footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
+        if(item.rankPrice){
+          const next=ydButton(footer,'of-research',L('Poziom ','Level ')+ydRoman(item.rank+1)+L(' w drzewie',' in the tree'),()=>{
+            ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));
+          },'of-buy');
+          next.prepend(glyph('tech'));next.append(money(item.rankPrice));
+        }else footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
       } else {
         const b=ydButton(footer,'of-research',L('Pokaż w drzewie','Find in tree'),()=>{
           ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));

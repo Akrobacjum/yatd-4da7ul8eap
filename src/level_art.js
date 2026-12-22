@@ -122,42 +122,24 @@
     if(it.dropped||it.type==='bait')return;
     const n=ydDecorLevel(it.x,it.y,it.type), family=famLv(it.type);
     if(!n&&!family)return;
-    const high=n>=2,metal=high?ydGiltTrim:ydIronTrim;
-    const kind=LOOT_KIND[it.type],h=kind==='relic'?.38:.216;
+    const high=n>=2,kind=LOOT_KIND[it.type],h=kind==='relic'?.38:.216;
+    const put=(name,a,b,z=0)=>{const p=W2S(a,b,z);ydSculpt(name,p[0],p[1],T,true)};
+    // Posts with hoops, then a spike or a stone on them: behind the thing first.
+    if(n>=3)for(const s of [-1,1]){
+      const a=x+s*.29,b=y-s*.14;
+      put('bollard',a,b);
+      if(n===4)put('spike2',a,b,.2);
+      if(n>=5)put('gem'+(2+n%3),a,b,.2);
+    }
     for(const s of [-1,1]){
-      if(kind==='gold'){
-        const count=1+Math.min(3,n)+Math.floor(family/2);
-        for(let i=0;i<count;i++)pCyl(x+.184*s,y-.17,.078,.043,'#996238','#efca73',i*.047);
-        if(high)ydFinial(x+.23*s,y+.041,0,.082,.172,s===1);
-      }else if(kind==='gear'||kind==='cursed'){
-        isoBox(x+s*.175,y,.06,.432,.042,...metal,.321);
-        isoBox(x+s*.175,y+.204,.06,.033,.316,...metal,.023);
-        if(high)ydFinial(x+.219*s,y-.118,.33,.06,.176,true);
-      }else{
-        const r=kind==='relic'?.165:.128;
-        const p=W2S(x+s*r,y,h);
-        ctx.save();ctx.translate(...p);ctx.strokeStyle=metal[1];ctx.lineWidth=T*.032;
-        ctx.beginPath();ctx.ellipse(0,0,T*.061,T*.089,s*.46,0,Math.PI*2);ctx.stroke();ctx.restore();
-        if(high)ydFinial(x+s*r,y-.01,h+.042,.04,.142,true);
-      }
+      if(kind==='gold')put('stack'+Math.min(6,1+Math.min(3,n)+Math.floor(family/2)),x+.2*s,y-.19);
+      else if(kind==='gear'||kind==='cursed')put(high?'spike2':'stud',x+s*.19,y,.4);   // a high rank also gilds the bands (ydLootName)
+      else if(n)put(high?'handle2':'handle',x+s*(kind==='relic'?.125:.1),y-s*(kind==='relic'?.125:.1),h);
     }
-    if(kind==='cursed'&&n>0)pBall(x,y+.164,.153,.045,'#c69edc','#3d293d');
-    if(n>=3){
-      const z=kind==='gold'?.048:h*.43;
-      for(const s of [-1,1]){
-        const a=x+s*.28,b=y-s*.14;
-        pCyl(a,b,.055,.128+z,metal[2],metal[0],0);
-        if(n>=4)ydFinial(a,b,z+.114,.065,.132+.036*(n%4),n%3!==0);
-        if(n>=5)pBall(a,b,z+.235+.035*(n%4),.042,n===5?'#bc5166':'#91c7c9','#453550');
-      }
-    }
-    if(family>0){
-      const offset=kind==='gold'?.23:kind==='potion'?.134:kind==='relic'?.18:.245;
-      for(let i=0;i<family;i++){
-        const a=.785+(i-(family-1)*.5)*.51;
-        pBall(x+offset*Math.cos(a),y+offset*Math.sin(a),h*.6,.034,
-          ['#cf9b66','#8cb4c9','#ad93d4','#cc6e76','#efcc7b'][family-1],'#221829aa');
-      }
+    if(kind==='gold'&&high)for(const s of [-1,1])put('spike2',x+.25*s,y+.06);
+    for(let i=0;i<family;i++){   // the family's stones along the front
+      const a=.785+(i-(family-1)*.5)*.44,r=kind==='gear'||kind==='cursed'?.36:.3;
+      put('gem'+family,x+r*Math.cos(a),y+r*Math.sin(a));
     }
   }
   // Painted in tile coordinates, below the object so seals never cover units.

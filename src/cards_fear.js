@@ -58,7 +58,7 @@
   ydAddon('dfAudience','c','fear','steel web+chains cage scream',.22,
     'Widownia','Captive Audience','niewola','captivity',
     'W klatce lub pod wpływem spowolnienia bohater boi się o 22% mocniej.',
-    'Caged or slowed heroes gain 22% more fear.',{theme:'control',stage:2,needs:['cage','web','spider','oilslick','flood','tar','lich','sapper']});
+    'Caged or slowed heroes gain 22% more fear.',{theme:'control',stage:2,needs:['cage','web','spider','oilslick','flood','tar','lich','sapper','jailer','frostbreath']});
   ydAddon('dfIntermission','l','hero','gold vitrail mask hourglass',.12,
     'Antrakt','Intermission','oddech przy 60%','pause at 60%',
     'Raz na bohatera po osiągnięciu 60% strachu przywraca 12% maks. PŻ i odejmuje 20% odwagi ze strachu. Pomija uciekających i nosiciela.',
@@ -130,7 +130,7 @@
   ydAddon('dfGaoler','r','hero','steel catacomb cage key',.17,
     'Na przepustce','On Parole','po uwolnieniu','after release',
     'Po wyjściu z klatki lub ustąpieniu unieruchomienia bohater idzie o 17% wolniej przez 5 s.',
-    'When a hero escapes a cage or regains movement after being immobilised, they walk 17% slower for 5 s.',{theme:'control',stage:3,needs:['cage','snare','bait','oilslick','bolt','coffin','spider']});
+    'When a hero escapes a cage or regains movement after being immobilised, they walk 17% slower for 5 s.',{theme:'control',stage:3,needs:['cage','jailer','frostbreath','snare','bait','oilslick','bolt','coffin','spider']});
   ydAddon('dfBleak','l','fear','violet thorns wanderer lantern',.10,
     'Ostatnia latarnia','Last Lantern','6 s w samotności','6 s alone',
     'Po 6 s nieprzerwanej samotności ranny lub przestraszony bohater odzyskuje 10% maks. PŻ i zyskuje strach równy 10% odwagi. Raz na bohatera.',

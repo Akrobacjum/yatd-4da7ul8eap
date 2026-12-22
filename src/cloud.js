@@ -3,8 +3,9 @@
   const ydCloudEnabled=!window.YD.demo, ydCloudKey='yatd-cloud-v1';
   let ydCloudTimer,ydCloudWork,ydCloudReady=false,ydCloudState='',ydCloudPrompted=0;
   // The pending value is the id of one consented create operation. It
-  // survives an offline first launch and a lost reply. No tag is looked up
-  // automatically, and a local-only choice never enables network sync.
+  // survives an offline first launch and a lost reply. A tag is looked up only
+  // where the player types one in to load a save (ydDetectTag), and a
+  // local-only choice never enables network sync.
   const ydCloudChoiceKey='yatd-cloud-choice-v1';
   function ydCloudChoice(){
     try{return localStorage.getItem(ydCloudChoiceKey)}catch(_){return 'off'}
@@ -272,6 +273,28 @@
     const r=await ydCloudRequest({action:'load',tag,revision});
     return {before,r,revision};
   }
+  // A typed tag turns green once the cloud knows it. Reads no save and changes
+  // nothing. The returned function sets the mark and drops a pending check.
+  function ydDetectTag(input,tell=()=>{}){
+    let timer,turn=0;
+    const mark=on=>{
+      clearTimeout(timer);turn++;
+      input.classList.toggle('yd-tag-found',on);tell(on);
+    };
+    input.addEventListener('input',()=>{
+      mark(false);
+      const tag=input.value.trim().normalize('NFC');
+      if(!ydValidTag(tag))return;
+      timer=setTimeout(async()=>{
+        const mine=turn;
+        try{
+          await ydCloudRequest({action:'head',tag});
+          if(mine===turn&&input.isConnected)mark(true);
+        }catch(_){}   // unknown or offline: it stays as it was, the button explains why
+      },450);
+    });
+    return mark;
+  }
   function ydOpenCloud(card,initialNick='',preview=null){
     if(!ydCloudEnabled||$('#yd-cloud-window'))return;
     const dialog=el('dialog'),title=el('h2'),panel=el('div','yc-panel'),error=el('p'),closebar=el('div','yc-header');
@@ -499,6 +522,7 @@
         }
         const restore=el('section','yc-box'),start=el('section','yc-box');details.append(restore,start);
         const input=field(restore,'yc-code',L('Mam już tag','I have a tag'),code,'Nick#0000');
+        ydDetectTag(input);
         const name=field(start,'yc-nick',L('Pierwszy zapis w chmurze','First cloud save'),draft,'Overlord');
         const number=el('b','profile-digits',ydPlayerSuffix());
         const entry=el('div','profile-tag-entry');

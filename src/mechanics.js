@@ -88,8 +88,8 @@
       'If anyone escapes alive, later parties can learn the layout and loot locations. Each survivor can report up to three traps that caused them the most pain or fear.'
     ),ydPixelIcon('map'));
     row(L('Nieaktualne plotki','Outdated rumours'),L(
-      'Wieści o pułapkach mogą przetrwać przez dwie kolejne fale. Przenieś zapamiętane kolce za następne drzwi. Drużyna może rozpoznać zasadzkę, jeśli zostawisz ją w tym samym miejscu.',
-      'Reports of traps can last for the next two waves. Move those familiar Spikes to the next doorway. The party may spot the ambush if you leave it where it was.'
+      'Wieści o pułapkach mogą przetrwać przez dwie kolejne fale. Przenieś zapamiętane kolce za następne drzwi. Drużyna może rozpoznać zasadzkę, jeśli zostawisz ją w tym samym miejscu. Podczas budowy małe oko nad pułapką znaczy, że gildia o niej wie. Gdy stawiasz lub przenosisz pułapkę, przekreślone oko pokazuje miejsce, gdzie bohaterowie spodziewają się pułapki, której już tam nie ma.',
+      'Reports of traps can last for the next two waves. Move those familiar Spikes to the next doorway. The party may spot the ambush if you leave it where it was. While you build, a small eye over a trap means the guild knows about it. While you place or move a trap, a struck out eye marks a spot where heroes expect one that is no longer there.'
     ),ydPixelIcon('traps'));
     if(!ydDemo){
       row(L('Powrót po łupy','Returning heroes'),L(

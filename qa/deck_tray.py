@@ -45,10 +45,16 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   assert p.evaluate(geometry)==base,(w,base,p.evaluate(geometry))
   p.locator('#tab-deck').click()
   p.wait_for_timeout(150)
+  # The shop and the families sit side by side on the rail between the tabs and the cards.
+  rail=p.evaluate('''()=>['#subs','#tile-shop','#tile-families','#tabs','#tray'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
+  bar,sh,fam,tabs,strip=rail
+  for k in (sh,fam):assert k[0]>=bar[0] and k[1]>=bar[1] and k[2]<=bar[2] and k[3]<=bar[3],(w,rail)
+  assert sh[2]<=fam[0] and abs((sh[2]-sh[0])-(fam[2]-fam[0]))<2 and tabs[3]<=bar[1] and bar[3]<=strip[1]+1,(w,rail)
+  if os.environ.get('SHOTS'):p.screenshot(path=os.environ['SHOTS']+'/deck'+str(w)+'.png')
   test="""()=>{
      const r=(x)=>x.getBoundingClientRect();
      const errs=[];
-     for(const b of document.querySelectorAll('#tray .dslot,#tray-toggle,#tabs button:not(.off)')){
+     for(const b of document.querySelectorAll('#tray .dslot,#subs .yd-key,#tray-toggle,#tabs button:not(.off)')){
        const box=r(b);
        const e=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
        if(!(b===e||b.contains(e))||box.width<5||box.height<5||box.bottom>innerHeight||box.top<0||box.left<0||box.right>innerWidth)
@@ -72,7 +78,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   assert p.locator('.yd-lifted:visible').count()
   p.mouse.up()
   assert state()[0][0]==initial[1][1] and state()[1][1]==initial[0][0]
-  p.locator('#tab-traps').click();assert not p.locator('.yd-rack').count()
+  p.locator('#tab-traps').click();assert not p.locator('.yd-rack,.yd-key').count()
   p.locator('#tab-deck').click();p.evaluate('cardsQA.arrange(12,12)');p.wait_for_timeout(220)
   assert p.evaluate(test)==[],('large',w,p.evaluate(test))
   assert p.evaluate(geometry)==base,(w,base,p.evaluate(geometry))

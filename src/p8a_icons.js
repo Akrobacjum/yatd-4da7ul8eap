@@ -410,62 +410,6 @@
             if(type==='lpotion'){rect(30,35,5,14,cream);rect(26,39,13,5,cream);}
             else {oval(35,42,3,3,cream);oval(39,36,1.5,1.5,cream);}
           }break;
-        // A hero's own things, one silhouette for each kind of gear.
-        case 'gear_weapon':
-          g.translate(33,31);g.rotate(.72);
-          poly([-6,10,-6,-20,0,-30,6,-20,6,10],ink);
-          poly([-4,10,-4,-19,0,-27,4,-19,4,10],steel).poly([-4,10,-4,-19,0,-27,0,10],edge);
-          line(0,-20,0,8,iron,1.4);
-          plate(-13,9,26,5,gold,brass);rivet(-12,11.5,2.2);rivet(12,11.5,2.2);
-          plate(-3,15,6,12,wood,oak);line(-3,19,3,17,gold,1.4).line(-3,24,3,22,gold,1.4);gem(0,30,4,red);break;
-        case 'gear_armor':
-          poly([8,17,20,8,27,13,37,13,44,8,56,17,52,29,47,28,48,52,32,59,16,52,17,28,12,29],ink);
-          poly([10,18,20,10,27,16,32,17,32,56,18,50,19,26,13,27],steel);
-          poly([54,18,44,10,37,16,32,17,32,56,46,50,45,26,51,27],iron);
-          poly([12,18,20,11,24,14,18,22],edge).line(32,18,32,55,slate,2);
-          path([20,36,26,40,32,41,38,40,44,36],slate,2).path([20,44,26,48,32,49,38,48,44,44],slate,2);
-          path([22,28,28,32,32,32],edge,1.6);
-          rect(17,49,30,4,brass).rect(17,49,30,1,gold);gem(32,26,4.5,blue);
-          rivet(16,20,2);rivet(48,20,2);break;
-        case 'gear_boots':
-          for(const [x,y] of [[24,-4],[0,3]]){
-            g.save();g.translate(x,y);
-            poly([8,8,23,8,23,38,36,45,37,54,7,54],ink);
-            poly([10,12,21,12,21,40,33,46,34,49,10,49],wood).poly([10,12,14,12,14,49,10,49],'#d19562');
-            poly([18,12,21,12,21,40,27,43,18,42],oak);
-            plate(8,9,15,6,cream,gold);rect(9,50,27,3,slate);
-            line(15,27,21,29,gold,2).line(15,34,21,36,gold,2);rivet(13,42,1.7);
-            g.restore();
-          }break;
-        case 'gear_bomb':
-          oval(30,39,20,20,ink).oval(30,39,18,18,slate).oval(27,36,13,13,iron).oval(31,41,14,14,slate);
-          oval(22,30,4,5,edge).oval(28,27,1.6,1.6,cream);
-          g.save();g.translate(41,24);g.rotate(.75);plate(-6,-6,12,8,steel,iron);g.restore();
-          path([44,20,47,14,53,15],ink,5).path([44,20,47,14,53,15],gold,2.4);
-          flame(54,16,.4);spark(57,7,3,cream);break;
-        case 'gear_charm':
-          poly([32,4,52,12,50,36,32,58,14,36,12,12],ink);
-          poly([32,7,49,14,47,35,32,54,17,35,15,14],gold);
-          poly([32,12,45,17,43,33,32,48,21,33,19,17],'#3b5487').poly([32,12,32,48,21,33,19,17],'#5580bb');
-          path([32,17,32,37],cream,3).path([25,24,39,24],cream,3);
-          rivet(32,7,2.4);path([17,17,16,30],cream,1.4);break;
-        case 'gear_amulet':
-          path([12,6,16,24,32,35,48,24,52,6],ink,6).path([12,6,16,24,32,35,48,24,52,6],gold,3);
-          for(const [x,y] of [[14,15],[21,28],[43,28],[50,15]])rivet(x,y,2.3);
-          oval(32,44,15,15,ink).oval(32,44,13,13,brass).ring(32,44,11,11,gold,2);
-          gem(32,44,8.5,lilac);spark(47,34,4,cream);break;
-        case 'gear_lantern':
-          ring(32,10,8,7,ink,5).ring(32,10,8,7,gold,2.5);
-          poly([18,22,32,12,46,22],ink).poly([21,21,32,14,43,21],brass);
-          rect(18,22,28,29,ink).rect(20,24,24,25,'#7b3b22');flame(31,47,.72);
-          for(const x of [19,31,43])rect(x,22,2,28,steel);
-          plate(15,20,34,5,gold,brass);plate(14,49,36,7,gold,brass);rivet(20,52,1.7);rivet(44,52,1.7);break;
-        case 'gear_crowbar':
-          g.translate(32,33);g.rotate(.62);
-          path([0,25,0,-15,4,-24,13,-25,17,-18],ink,10).path([0,25,0,-15,4,-24,13,-25,17,-18],iron,6);
-          path([-1.5,25,-1.5,-15,3,-25,12,-26],edge,2);
-          poly([13,-18,17,-10,21,-18],ink).poly([-5,22,5,22,7,31,0,28,-7,31],ink).poly([-3,23,3,23,4,28,0,26,-4,28],steel);
-          rect(-4,2,8,13,red).rect(-4,5,8,2,gold).rect(-4,11,8,2,gold);break;
         case 'loot2': case 'loot3': case 'lcursed':
           {
             const c=type==='loot2'?blue:type==='loot3'?gold:lilac;
@@ -627,9 +571,32 @@
             g.restore();
           }
           break;
+        case 'forge':   // the Blacksmith: an anvil on its block, a glowing blade and a hammer
+          plate(20,45,24,14,wood,oak);rect(20,50,24,2,ink);rivet(24,55,1.4);rivet(40,55,1.4);
+          poly([5,25,16,22,58,22,58,31,46,34,41,39,46,46,18,46,23,39,20,34,12,31],ink);
+          poly([8,26,17,24,56,24,56,29,45,32,39,38,43,44,21,44,25,38,22,32,14,30],slate);
+          poly([8,26,17,24,56,24,56,26,17,27],edge).poly([17,27,56,26,56,29,45,32,22,32],iron);
+          poly([25,38,31,33,29,44,21,44],steel);
+          poly([19,20,48,17,55,19,48,22,19,24],red).poly([24,20,48,18,52,19,48,21,24,22],orange).poly([32,20,48,18,48,20,32,21],cream);
+          g.save();g.translate(36,12);g.rotate(-.5);rect(-2,-1,5,-14,ink);plate(3,-3,21,4,wood,oak);plate(-9,-7,13,12,edge,iron);g.restore();
+          for(const [x,y,r] of [[13,15,3],[21,8,2],[56,12,3],[50,6,2]])spark(x,y,r,gold);
+          break;
+        case 'polish':   // the Jeweller: a cut ruby in a gold ring on a velvet cushion
+          poly([6,49,15,42,49,42,58,49,53,60,11,60],ink);
+          poly([8,49,16,44,48,44,56,49,51,58,13,58],red).poly([8,49,16,44,48,44,56,49,48,51,16,51],'#d4644c');
+          for(const x of [9,55])rivet(x,54,2.4);
+          ring(32,37,14,13,ink,7).ring(32,37,14,13,brass,5).ring(32,36,14,13,gold,2);
+          plate(25,21,14,5,gold,brass);
+          poly([14,12,21,4,43,4,50,12,32,29],ink);
+          poly([16,12,22,6,42,6,48,12,32,27],red).poly([22,6,42,6,37,12,27,12],orange);
+          poly([16,12,22,6,27,12],cream).poly([27,12,37,12,32,27],'#d4644c').poly([37,12,48,12,32,27],'#7d2230');
+          spark(51,7,5,cream);spark(12,22,3,gold);spark(55,28,3,gold);
+          break;
         default: {
           // Existing prop art is shared with the cards. Recompose only its subject.
-          if (MONSTERS[type] && typeof ydActor==='function') {
+          if (ydNewIcon(type,{P,g,rect,poly,line,oval,path,ring,rivet,gem,plate,tooth,flame,skull,eye,masonry,hatch,spark,coin,C:{ink,slate,iron,steel,edge,oak,wood,brass,gold,cream,red,orange,mint,lilac,blue}})) {
+            // 0.36.0: new_icons.js
+          } else if (MONSTERS[type] && typeof ydActor==='function') {
             ydActor(g,type,32,58,48,1,{seed:ART.hash(type),pose:'idle',t:.32,light:.97});
           } else {
             const draw=ART.EL[type]; if(!draw)return null;

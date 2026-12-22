@@ -36,6 +36,30 @@ def check_notes(p,groups):
     assert geometry(p)==initial
     return p.locator('.yd-news-list li').all_text_contents()
 
+def check_changelog(p,build,lang):
+    """The version number opens every release's notes, also on a first visit."""
+    before=p.evaluate("JSON.stringify(localStorage)")
+    for close in ('button','back','key'):
+        p.locator('#yd-version').tap()
+        p.wait_for_selector('#yd-changes[open]')
+        assert p.inner_text('#yd-changes-title')==('Lista zmian' if lang=='pl' else 'Changelog')
+        if close=='button':
+            names=p.locator('#yd-changes .yd-news-series').all_text_contents()
+            assert names[0]=='Beta 0.36.0' and names[-1]=='Alpha 0.28.0' and len(set(names))==len(names)>=19,names
+            assert {'Beta 0.35.12','Beta 0.35.0','Beta 0.31.0'}<=set(names),names
+            assert not re.search('dawniej|formerly|was ',p.inner_text('#yd-changes'))
+            assert p.evaluate("""()=>{const c=document.querySelector('#yd-changes .yd-news'),b=c.querySelector('.yd-news-body');
+                b.scrollTop=b.scrollHeight;
+                const last=[...b.querySelectorAll('li')].at(-1).getBoundingClientRect(),r=c.getBoundingClientRect();
+                return c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&b.scrollWidth<=b.clientWidth+1&&
+                  last.bottom<=b.getBoundingClientRect().bottom+1&&r.top>=0&&r.bottom<=innerHeight}""")
+            p.tap('#yd-changes-close')
+        elif close=='back':assert p.evaluate('window.yatdBack()')
+        else:p.keyboard.press('Escape')
+        p.wait_for_selector('#yd-changes',state='detached')
+        assert p.locator('#yd-start').is_visible()
+    assert p.evaluate("JSON.stringify(localStorage)")==before
+
 def test():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
@@ -73,6 +97,7 @@ def test():
             p.wait_for_timeout(200)
             shot('title')
             assert '0.36.0' in p.inner_text('.yd-version')
+            check_changelog(p,build,lang)
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
             p.evaluate("key=>localStorage.setItem(key,'1.36.0')",other)
@@ -177,8 +202,8 @@ def test():
             p.wait_for_selector('#yd-skip-intro')
             assert not p.locator('#yd-news-go').count()
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.36.0'
-            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.36.0'
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='0.36.0'
+            assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.0'
             digits=p.evaluate("key=>localStorage.getItem(key)",suffix)
             assert digits and re.fullmatch(r'#[0-9]{4}',digits)
             tag=value+digits
@@ -187,10 +212,10 @@ def test():
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
             assert p.locator('#yd-profile .profile-name').text_content()==tag
             # The list covers what is new since the last played version. Without a
-            # record of it (or with a broken one) only the newest release is shown.
+            # record of it (or with a broken one) it covers everything since 0.28.
             sizes=[]
-            history=(('1.28.0',4),('1.33.0',3),('1.35.8',2),('1.35.12',1),(None,1),('v12',1))
-            if (w,h) not in ((390,844),(568,320)):history=history[:1]+history[4:5]   # the longest and the shortest list
+            history=(('1.28.0',5),('1.33.0',3),('1.35.8',2),('1.35.12',1),(None,5),('v12',5))
+            if (w,h) not in ((390,844),(568,320)):history=history[3:5]   # the shortest and the longest list
             for old,groups in history:
                 p.evaluate("([key,news,old])=>[key,news].forEach(k=>old?localStorage.setItem(k,old):localStorage.removeItem(k))",[key,news,old])
                 p.reload();p.tap('#yd-start')
@@ -202,7 +227,7 @@ def test():
                 assert not p.locator('#yd-welcome-go,#yd-intro,#yd-news-cloud').count()
                 assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
                 version=p.text_content('.yd-news-version')
-                assert version.endswith('Beta 0.36.0') and ('→' in version)==(old not in (None,'v12')),version
+                assert version.endswith('Beta 0.36.0') and version.startswith('Alpha 0.28.0 →' if old in (None,'v12') else 'Beta 0.' if old!='1.28.0' else 'Alpha 0.28.0 →'),version
                 shown=check_notes(p,groups)
                 sizes.append(len(shown))
                 assert 'Gloomheart' in shown[0]
@@ -213,9 +238,25 @@ def test():
                 print('News',lang,w,h,build,old,len(shown),errors,flush=True)
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
-                assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.36.0'
-            assert sizes[-1]==8 and sizes==sorted(sizes,reverse=True) and sizes[0]>15,sizes
-            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[8]*3,sizes
+                assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.0'
+            newest={'web':29,'android':29,'index':28,'demo':27}[build]
+            # Loading a cloud save on a new installation leaves only this marker.
+            p.evaluate("([key,news])=>{localStorage.setItem(key,'0.36.0');localStorage.removeItem(news)}",[key,news])
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
+            assert p.text_content('.yd-news-version')=='Alpha 0.28.0 → Beta 0.36.0' and len(check_notes(p,5))==max(sizes)
+            shot('news-loaded')
+            p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
+            # 1.36.0 was the first build of Beta 0.36.0 and held only a part of it.
+            # Its players see the notes of the whole release, once.
+            p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.36.0'))",[key,news])
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
+            assert p.text_content('.yd-news-version')=='Beta 0.36.0' and len(check_notes(p,1))==newest
+            p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
+            assert not p.locator('#yd-welcome-go,#yd-news-go').count()
+            assert min(sizes)==newest,sizes
+            if len(sizes)==6:assert sizes[0]>sizes[1]>sizes[2]>sizes[3]==newest and sizes[4]==sizes[5]==sizes[0]+1,sizes
+            else:assert sizes[0]==newest<sizes[1],sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')

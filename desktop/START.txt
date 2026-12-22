@@ -14,8 +14,8 @@ Gra otwiera się na pełnym ekranie. F11 lub Alt+Enter wraca do okna. Alt+F4 ko�
 Wybierz język w ustawieniach gry. Domyślnie postęp jest zapisany na tym komputerze.
 Pełna wersja pozwala włączyć chmurę.
 Każdy, kto zna Twój identyfikator, może wczytać i zmienić zapis w chmurze.
-Raporty dla twórcy są domyślnie wyłączone w Windows.
-W pełnej wersji testowej możesz je włączyć na powitaniu lub w ustawieniach.
+Raporty dla twórcy są domyślnie włączone, bez nicku i identyfikatora urządzenia.
+W pełnej wersji testowej możesz je wyłączyć na powitaniu lub w ustawieniach.
 Wymagany system Windows 10 lub 11 x64, .NET Framework 4.8
 oraz Microsoft Edge WebView2 Runtime x64.
 Do gry nie jest wymagane połączenie z internetem ani konto Steam.

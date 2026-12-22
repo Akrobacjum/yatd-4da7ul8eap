@@ -40,6 +40,8 @@
       lich:['iris','wine','sceptre'],siren:['mist','pine','harp'],
       demon:['wine','coal','trident'],imp:['rust','iris',''],
       shade:['smoke','iris','sickle'],ghost:['mist','bone',''],
+      jailer:['iron','wine','key'],mourner:['coal','wine','kerchief'],slaggolem:['coal','rust','slag'],
+      hoarder:['wine','brass','pick'],bridgetroll:['hide','copper','barrier'],mara:['iris','coal','sheep'],
       tracker:['hide','tide',''],bellkeeper:['tide','brass',''],
       spider:['smoke','wine',''],hound:['coal','wine',''],
       bats:['iris','coal',''],rats:['coal','hide','']
@@ -693,6 +695,7 @@
       const rare=rankLight(upgrade);
       const haft=upgrade?G:S;
       if(!kind)return;
+      if(YD_NEW_TOOL[kind]){const g=R(max(0,min(11,(angle-.35)*13)));YD_NEW_TOOL[kind]({rod:(col,a,b,d,e,w)=>rod(col,a,b+g,d,e+g,w),shape:(col,...p)=>shape(col,...p.map((n,i)=>i%2?n+g:n)),at:(a,b)=>[R(c*a-s*(b+g)),R(s*a+c*(b+g))],poly,line,oval,ring,gem,gleam,box,colors,ink,ember,mint,garnet,steel,phase,wave:R(sin(phase)*2)});return;}
       if(hero){
         const edge=upgrade?rare:magic, rank=upgrade?1:0;
         const tip=(a,b,r=2)=>gem(edge,c*a-s*b,s*a+c*b,r);
@@ -1430,6 +1433,7 @@
     const rarityLight=[S[4],0xe9f3ff,0xa7ddc7,0xb9a4ff,0xff796d,0xffdf83];
     const rankLight=r=>rarityLight[min(5,r||0)];
     const orderIndex=Object.fromEntries(Object.keys(order).map((t,i)=>[t,i]));
+    const ornament={at,poly,box,line,oval,gem,gleam,ring,plume,link,potion,colors,ink,ember,mint,steel,garnet,opal,amber,plum,jade,vellum,midnight};
     const heroInk={at,poly,box,line,oval,gem,gleam,ring,plume,ink,colors,notch};
     // Cuirasses are fitted separately to the shoulder and belt, so the
     // decorated front stays attached during a lunge, dodge or Heart lift.
@@ -1841,17 +1845,19 @@
       const low=inspect||chalk||rummage||fuse||search, occupied=low||toss||wrap||social||fallen;
       const crouch=low||wrap?min(1,beat*.5,(12-beat)*.5):0;
       const [outfit,trim,base]=dress[t]||dress.warrior;
-      const giant=t==='ogre'||t==='demon', elf=/^(goblin|shaman|sapper|warlord|archer|ogre)$/.test(t);
+      const troll=t==='bridgetroll', slag=t==='slaggolem', warden=t==='jailer', fresh=!!YD_NEW_MON[t];
+      const hulk=t==='ogre'||troll||slag;
+      const giant=hulk||t==='demon', elf=/^(goblin|shaman|sapper|warlord|archer|ogre|hoarder|bridgetroll)$/.test(t);
       const dead=t==='skeleton'||t==='lich', fiend=t==='imp'||t==='demon';
-      const airy=t==='ghost'||t==='shade', tail=t==='siren', float=airy||tail||t==='lich';
-      const human=!elf&&!dead&&!fiend&&!float&&t!=='zombie';
+      const airy=t==='ghost'||t==='shade'||t==='mourner', tail=t==='siren', float=airy||tail||t==='lich'||t==='mara';
+      const human=!elf&&!dead&&!fiend&&!float&&!fresh&&t!=='zombie';
       const helm=/^(paladin|warrior|warlord)$/.test(t);
       const hood=/^(ranger|cultist|thief|lich|shade|ghost)$/.test(t);
       const robe=/^(priest|mage|shaman|lich|cultist|alchemist)$/.test(t);
-      const plate=gear.armor?(temper[t]||S):helm?t==='paladin'?G:S:null;
+      const plate=gear.armor?(temper[t]||S):helm?t==='paladin'?G:S:warden?steel:null;
       const design=order[t]?livery(t,v):null;
       const cloth=design?design[1]:colors[outfit], accent=design?design[0]:colors[v===0?trim:altTrim[(t.charCodeAt(1)+v*2)%altTrim.length]];
-      const skin=dead?B:airy?D:tail?colors.mist:t==='zombie'?colors.rot:t==='ogre'?(v%2?colors.moss:colors.olive):
+      const skin=fresh?ydNewSkin(t,v,colors):dead?B:airy?D:tail?colors.mist:t==='zombie'?colors.rot:t==='ogre'?(v%2?colors.moss:colors.olive):
         fiend?[colors.rust,garnet,colors.rust,colors.rust][v]:
         elf?[colors.moss,colors.olive,colors.olive,colors.ash][v]:[colors.pale,colors.umber,colors.pale,colors.pale][v];
       const hair=tail?[colors.pine,colors.iris,colors.mist,V][v]:[K,colors.wheat,colors.copper,S][v];
@@ -1869,7 +1875,7 @@
       const walk=running||pose==='walk'||pose==='haul';
       // A plate wearer takes the blow in the knees. A lighter fighter
       // recoils through the shoulders and throws from a lower stance.
-      const heavy=t==='warrior'||t==='paladin'||giant||t==='warlord';
+      const heavy=t==='warrior'||t==='paladin'||giant||warden||t==='warlord';
       const quick=t==='thief'||t==='ranger'||t==='goblin'||t==='imp';
       const impact=guard||hurt?[0,.16,.51,.89,1,.95,.66,.28,.05,-.07,-.04,0][beat]:0;
       const windup=toss?max(0,1-abs(beat-3)/2):0;
@@ -1882,7 +1888,7 @@
       // Class build lives in joint positions, not in a stretch of the final
       // sprite. Hand-held items, actions and floor anchors retain their size.
       const rogue=t==='thief', berserker=t==='barbarian';
-      const width=giant?(t==='ogre'?14:12):rogue?4:berserker?11:t==='warrior'?9:t==='paladin'||t==='warlord'?8:
+      const width=giant?(hulk?slag?13:14:12):warden?10:rogue?4:berserker?11:t==='warrior'?9:t==='paladin'||t==='warlord'?8:
         t==='bard'||t==='mage'?5:f?5:6;
       const poised=rogue?9:t==='ranger'?4:berserker?3:t==='mage'||t==='priest'||t==='bard'?-2:t==='alchemist'?4:0;
       const gesture=!design&&monsterGesture(t,pose,beat,phase);
@@ -1915,12 +1921,13 @@
           for(let i=0;i<4;i++)line(skin[3],-7-i,42+3*i,1-i,44+3*i);
         }
       }
-      if(!design)retinue(t,true,lean,chest,phase,pose,skin);
+      if(fresh)ydNewDress(t,true,v,lean,chest,phase,pose,blink,beat,q,ornament);
+      else if(!design)retinue(t,true,lean,chest,phase,pose,skin);
       const honours=design&&ydHeroLevel(heroInk,t,level,boss,pose,phase,wave,design);
       if(design){
         if(honours.rank)train(t,lean,chest,head,waist,running?2:walk,wave,v,phase);
       }
-      else if((!fiend&&t!=='ogre'&&t!=='sapper'&&t!=='zombie'&&t!=='skeleton')||t==='demon') {
+      else if((!fiend&&!hulk&&t!=='hoarder'&&t!=='sapper'&&t!=='zombie'&&t!=='skeleton')||t==='demon') {
         at();const end=-width-(walk?18:7)-wave,yy=min(62,waist+(robe||float?24:14)+wave);
         const fabric=airy?cloth:tail?hair:accent;
         poly(fabric[0],lean-width,chest-1,lean+4,chest+1,7,yy-3,-5,yy,end+4,yy-1,end,yy-7);
@@ -1958,8 +1965,8 @@
           work?(d<0?61:46):R((waist+y)*.5)-max(0,d*step)*4;
         const knee=fallen?R((hip+ankle)*.5+(d>0?10:-3)*down):prowl?(d>0?13:-4):running?key[2]:sit?13+d*4:R((hip+ankle)*.5)+2+
           (rest?7:low||wrap?R((d>0?7:-3)*crouch):work?(d>0?7:-3):R(max(0,d*step)*5));
-        const trousers=dead?B:(t==='ogre'||fiend?skin:D), boot=gear.boots?(temper[t]||G):plate||L;
-        const a=giant?(t==='ogre'?6:5):dead||rogue?2:berserker||t==='warrior'?4:3;
+        const trousers=dead?B:(hulk||fiend?skin:D), boot=gear.boots?(temper[t]||G):plate||L;
+        const a=giant?(hulk?6:5):dead||rogue?2:berserker||t==='warrior'?4:3;
         link(trousers,hip,waist,knee,kneeY,a+1,a,d<0?0:1);
         link(dead?B:boot,knee,kneeY,ankle,y,a,a-1,d<0?0:1);
         if(dead){oval(B[2],knee,kneeY,2,2);line(B[3],ankle-1,y,knee-2,kneeY);}
@@ -1981,7 +1988,11 @@
           line(ember,ankle-3,y+3,ankle+8,y+3);
           line(ink,ankle+3,y+3,ankle+1,y);
         }
-        if(t==='ogre'){
+        if(slag){
+          poly(K[0],ankle-7,y-5,ankle+4,y-6,ankle+9,y+4,ankle-8,y+4);poly(K[2],ankle-6,y-5,ankle+3,y-5,ankle+5,y-1,ankle-6,y);
+          line(ember,ankle-5,y+2,ankle,y+1);line(ember,ankle,y+1,ankle+5,y+3);line(garnet[4],knee-3,kneeY,knee+3,kneeY-1,2);
+        }
+        if(t==='ogre'||troll){
           oval(skin[1],ankle+1,y,8,4);
           for(let i=0;i<3;i++){oval(skin[2],ankle+i*4-1,y+1,2,3);box(B[2],ankle+i*4-2,y+2,2);}
         }
@@ -2107,7 +2118,7 @@
         if(airy){x=shoulder+13;y=chest+6+wave;}
         if(t==='zombie'){x=shoulder+(far?21:8)+d*wave;y=chest+(far?-3:20)+d*wave;}
         if(far&&base==='bow')x+=2;
-        if(far&&!design&&/^(shaman|lich|siren|warlord|archer|demon)$/.test(t))x+=5;
+        if(far&&!design&&/^(shaman|lich|siren|warlord|archer|demon|jailer|mara|hoarder|bridgetroll)$/.test(t))x+=t==='mara'?9:t==='hoarder'?8:5;
         if(t==='ghost')y=chest+3+d*wave*2;
         if(design){
           if(far)x+=t==='bard'?-3:t==='mage'||t==='priest'?10:3;
@@ -2187,8 +2198,8 @@
         }
         const elbow=R((shoulder+x)*.5)+(running?-7:far?2:toss&&beat<5?-6:-4)-R((x-shoulder)*.13);
         const mid=R((upper+y)*.5)+((panic||(eating&&far)||cast||shoot||strike||carry||steal)?5:3);
-        const a=giant?(t==='ogre'?6:5):dead||rogue?2:berserker?5:t==='warrior'?4:3;
-        const armSkin=dead||fiend||elf||t==='barbarian'||t==='zombie'||tail;
+        const a=giant?(hulk?6:5):dead||rogue?2:berserker?5:t==='warrior'?4:3;
+        const armSkin=dead||fiend||elf&&t!=='hoarder'||t==='barbarian'||t==='zombie'||tail||slag||t==='mara';
         const sleeve=armSkin?skin:cloth, bracer=plate||(!armSkin&&robe?cloth:dead||tail||airy?skin:L);
         at();
         link(sleeve,shoulder,upper,elbow,mid,a+1,a,far?0:1);
@@ -2385,7 +2396,7 @@
         at();
       }
       arm(1);
-      const shell=plate||((elf||fiend)&&t!=='shaman'&&t!=='sapper'||t==='barbarian'||tail?skin:cloth);
+      const shell=plate||((elf||fiend)&&t!=='hoarder'&&t!=='shaman'&&t!=='sapper'||t==='barbarian'||tail||slag?skin:cloth);
       at();
       if(robe||helm||t==='barbarian'||elf||t==='zombie'){
         const hem=min(63,waist+(robe?21:10)-(rest?8:0)),e=robe?12:9;
@@ -2438,7 +2449,7 @@
         if(power>5)notch(power,j,k+4,shine);
       }
       at(lean,chest);
-      const scarf=t==='barbarian'||t==='ogre'?B:accent;
+      const scarf=t==='barbarian'||t==='ogre'?B:slag?skin:accent;
       poly(scarf[1],-width-1,-1,-3,-5,6,-3,width+1,1,3,5,-4,3);
       poly(scarf[2],-width,-2,1,-1,width,0,3,3,-2,2);
       line(scarf[3],-width,-2,2,1);
@@ -2566,6 +2577,7 @@
         if(honours.rank&&!rogue)regalia(t,hx,head,phase,v,hair,blink||sleep||hurt);
         honours.head(hx,head,blink||sleep||hurt);
       }
+      else if(fresh)ydNewDress(t,false,v,hx,head,phase,pose,blink,beat,q,{...ornament,lean,chest,waist,width,skin});
       else retinue(t,false,hx,head,phase,pose,skin);
       if(carry){
         // A small pulsing Heart between the hands, tucked behind the gauntlet.
@@ -2751,7 +2763,8 @@
         pix.fill(0); at();
         const anchors=t==='imp'?drawImp(v,pose,phase,q,blink,!!o.weak,beat):
           t==='siren'?drawTemptress(v,pose,phase,q,blink,!!o.weak,beat):
-          t==='bellkeeper'?drawBellkeeper(v,pose,phase,q,blink,beat):/^(bats|rats|hound|tracker|spider)$/.test(t)
+          t==='bellkeeper'?drawBellkeeper(v,pose,phase,q,blink,beat):
+          t==='jelly'?ydNewFigure(t,v,pose,phase,q,blink,beat,{at,poly,box,line,oval,gem,gleam,ring,link,potion,colors,ink,ember,mint,crouchArc,springArc,sweepArc}):/^(bats|rats|hound|tracker|spider)$/.test(t)
           ? drawBeast(t,v,pose,phase,q,beat)
           : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,beat,boss);
         if(!order[t]&&typeof ydMonsterLevel==='function'){
@@ -2814,7 +2827,7 @@
     const c=el('canvas');
     c.width=hero?(wide?122:106):YD_PORTRAIT_SIDE;
     c.height=hero?Math.round(c.width*1.1):c.width;
-    const shift=type==='demon'?4:type==='tracker'?-5:0;
+    const shift=type==='demon'?4:type==='tracker'?-5:type==='bridgetroll'?3:0;
     const x=hero?(wide?59:57):c.width/2+shift;
     const y=hero?(wide?115:107):c.height-2;
     ydActor(c.getContext('2d'),type,x,y,ydDolls().sole,1,options);
@@ -2912,12 +2925,14 @@
     }
     else if(!pose)pose=({fight:'attack',smash:'attack',free:'work',disarm:'work',loot:'work',drink:'drink',rest:'rest',talk:'talk',fallen:'hurt'})[h.state];
     pose=ydGait(h,o,pose);
+    const turn=ydActionFace(h,pose,p.x,p.y);
+    ydSides.set(h,(turn||h.face)<0?-1:1);
     return Object.assign(o,{
       team:1,seed:h.id??h.lvl, level:h.lvl||1, boss:h.boss, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
       tonics:h.tonics, rations:h.rations, simTime:fl.time,
       crystal:!!h.crystal, pose, t:reduceMotion?.28:fl.time,
       progress:pose===cue.pose||(cue.pose==='drink'&&(pose==='tonic'||pose==='eat'))?cue.progress:progress,
-      cueItem:h.cueItem,actionFace:ydActionFace(h,pose,p.x,p.y),
+      cueItem:h.cueItem,cueInk:h.cueInk,actionFace:turn,
       light,ground:ydCastGround(p.x,p.y,light)
     });
   }
@@ -2959,11 +2974,11 @@
     }
     ydMonsterGroup.current={
       team:2,seed:ydMonsterSeed(it),level:it.lvl||1,branch:it.branch||'',light,ground:ydCastGround(bx,by,light),
-      pose,actionFace:ydActionFace(it,pose,bx,by)||(it.walking?it.face:0),
+      pose,actionFace:ydActionFace(it,pose,bx,by)||(it.walking&&!(it.anim>0)?it.face:0),
       t:reduceMotion?.28:fl.phase==='raid'?fl.time:realNow,progress:cue.progress,cueItem:it.cueItem,weak:it.hp<it.max*.3,
       flash:it.flash>0,headY:Infinity
     };
-    try {art(it,bx,by,T);return ydMonsterGroup.current.headY;} finally {ydMonsterGroup.current=before;}
+    try {art(it,bx,by,T);if(ydMonsterGroup.current.side)ydSides.set(it,ydMonsterGroup.current.side);return ydMonsterGroup.current.headY;} finally {ydMonsterGroup.current=before;}
   }
   function ydCrystalAction(o,h,x,y,H,face) {
     if(o.pose!=='steal'&&!o.crystal)return;

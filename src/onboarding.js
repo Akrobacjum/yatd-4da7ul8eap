@@ -1,6 +1,7 @@
   // Capture this before a nickname or cloud save can create an office ledger.
-  // The first launch opens the dungeon tutorial. The office tour follows the
-  // first time the player leaves that run. States of the marker:
+  // The first launch asks for a nickname or a save, then opens the dungeon
+  // tutorial. The office tour follows the first time the player leaves that
+  // run. States of the marker:
   // 'pending' - the first dungeon is under way, 'office' - the office waits,
   // then 'started', 'done', 'skip' or 'imported'.
   const ydTourKey='yatd-office-tour-v1'+(window.YD.demo?'-demo':'');
@@ -22,10 +23,20 @@
   function ydMarkTour(stage){try{localStorage.setItem(ydTourKey,stage)}catch(_){}}
   function ydEnterOffice(card){
     if(!ydFirstDungeon)return ydArriveOffice(card);
-    ydFirstDungeon=false;
     const save=loadSave();
-    if(!save&&ydTourStage()==='pending'&&loadRecords().runs)return ydArriveOffice(card);
+    if(!save&&ydTourStage()==='pending'&&loadRecords().runs){ydFirstDungeon=false;return ydArriveOffice(card)}
     ydMarkTour('pending');
+    if(save||ydGreeted())return ydOpenDungeon(save);
+    ydWelcome(card,()=>{ydMet=true;ydOpenDungeon(null)});
+  }
+  // The welcome form is shown once: before the tutorial, or on the first
+  // arrival in the office for players who started before it moved there.
+  let ydMet=false;
+  function ydGreeted(){
+    try{return ydMet||localStorage.getItem(ydNoticeKey)!==null}catch(_){return ydMet}
+  }
+  function ydOpenDungeon(save){
+    ydFirstDungeon=false;
     Object.assign(window.YD,ydRead());
     if(save){
       closeModal();userStarted=true;
@@ -35,11 +46,12 @@
     ydPlay(true);
   }
   // Every way back from the dungeon leads here. Only the first arrival
-  // asks for a nickname and shows the office.
+  // shows the office.
   function ydArriveOffice(card){
     if(ydNewVisitor&&!ydTourOffered&&['pending','office',null].includes(ydTourStage())){
       ydMarkTour('office');
-      return ydWelcome(card,()=>{ydOffice(card);ydGuideOffice(card)});
+      const tour=()=>{ydMet=true;ydOffice(card);ydGuideOffice(card)};
+      return ydGreeted()?tour():ydWelcome(card,tour);
     }
     if(!ydNewVisitor&&!ydNoticeShown){
       ydNoticeShown=true;
@@ -82,8 +94,8 @@
          'A lock means you need a hall or an earlier project. Go back to the hall to see where to start building.'),
        L('Wróć do sali','Back to the hall')],
       ['yd-back',L('Pora się rozejrzeć','Take a look around'),
-       L('Obok drzewa znajdziesz „Sale i warsztaty”. Tam zbudujesz pokoje załogi, rozbudujesz wystawy i ulepszysz warsztaty.',
-         'Open “Halls & workshops” next to the tree to build staff rooms, expand exhibits and upgrade workshops.'),
+       L('Pokój z kłódką zbudujesz, wchodząc do niego z mapy biura. W pokojach załogi znajdziesz też spis wszystkich sal.',
+         'Enter a locked room from the office map to build it. Staff rooms also hold a list of all halls.'),
        L('Wróć do biura','Back to office')],
       ['yd-contracts',L('Skąd brać korony?','How to earn Crowns'),
        L('Odpieraj najazdy i realizuj zlecenia. Korony zostają z Tobą także po porażce.',

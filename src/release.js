@@ -46,11 +46,14 @@
     ydButton(box,'yd-cancel',L('Anuluj','Cancel'),()=>renderStart(card),'yd-minor');
   }
   function ydPane(card,page,title){
-    const behind=card.querySelector(':scope > .of-underlay')||
-      card.querySelector(':scope > .of-frame')?.coverOffice?.();
+    const covered=card.querySelector(':scope > .of-underlay');
+    const behind=covered||card.querySelector(':scope > .of-frame')?.coverOffice?.();
     const pane=el('section','yd-pane'),bar=el('header','yd-bar');
-    card.dataset.page=page;card.scrollTop=0;card.replaceChildren(pane);
-    if(behind)card.append(behind);
+    card.dataset.page=page;card.scrollTop=0;
+    // The office behind the window dims once and then stays in place.
+    behind?.classList.toggle('of-dimming',!covered);
+    if(covered){for(const n of [...card.children])if(n!==covered)n.remove();card.prepend(pane)}
+    else card.replaceChildren(...[pane,behind].filter(Boolean));
     pane.append(bar);
     const back=ydButton(pane,'yd-back','‹ '+L('Wróć','Back'),()=>renderStart(card),'yd-back');
     bar.append(el('h2','',title));
@@ -130,7 +133,7 @@
           (legacy ? L('Jeśli zabraknie Esencji, Gloomheart straci 1 PŻ.','Running short costs the Gloomheart 1 HP.') : L('Jeśli nadal zabraknie Esencji, Gloomheart umrze z głodu.','If that is not enough, the Gloomheart will starve to death.')));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
         row(L('Biuro Złodupca','Overlord’s office'),L('Korony za obronę dostajesz po fali. Nagrody za zlecenia czekają w biurze, aż wybierzesz „Odbierz”. W biurze wydajesz je na stałe projekty. Zmiany zobaczysz w nowej grze. Esencja i karty zostają w bieżącym lochu.', 'Earn Crowns for defending waves. Tap “Claim” on completed contracts in the office. Spend them at the office. Purchases apply from your next run. Essence and cards last one run.'));
-        row(L('Ulepszenia','Upgrades'),L('Pułapki i potwory zmieniają wygląd z każdym ulepszeniem. Na III poziomie wybierasz A lub B. Budowle, meble i skarby zmieniają się wraz z pomieszczeniem. Kamienie na posadzce oznaczają poziom rodziny.', 'Traps and monsters change with each upgrade. Choose A or B at level III. Buildings, furniture and treasure change with the room. Floor gems show the family level.'));
+        row(L('Ulepszenia','Upgrades'),L('Pułapki i potwory zmieniają wygląd z każdym ulepszeniem. Na III poziomie wybierasz A lub B. Poziomy II i III kupionych elementów odblokujesz za korony w drzewie rozwoju. Budowle, meble i skarby zmieniają się wraz z pomieszczeniem. Kamienie na posadzce oznaczają poziom rodziny.', 'Traps and monsters change with each upgrade. Choose A or B at level III. Unlock levels II and III of purchased elements with Crowns in the research tree. Buildings, furniture and treasure change with the room. Floor gems show the family level.'));
         row(L('Zmęczenie','Fatigue'),L('Stuknij bohatera podczas najazdu. Sprawdź jego siły, zapasy i ciężar plecaka. Obciążony łupem bohater wolniej wraca do wyjścia.', 'Inspect a hero during a raid to see stamina, supplies and pack weight. Loot slows their return to the exit.'));
         ydModes.forEach(m=>row(m.name,m.desc));
         if(PC())row(L('Klawiatura','Keyboard'),L('WASD: mapa · Q/E: kategorie · 1–9: wybór · Enter: fala · P: pauza · F: przyspiesz · Esc: wróć','WASD: pan · Q/E: tabs · 1–9: select · Enter: wave · P: pause · F: speed up · Esc: back'));
@@ -231,34 +234,11 @@
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    if(ydNewVisitor&&ydFirstDungeon){
-      // A returning player on a new device can load a save before the tutorial.
-      if(ydCloudEnabled&&!ydBoundTag()&&!loadSave())
-        ydButton(home,'yd-title-load',L('Mam już zapis','Load a save'),
-          ()=>enter(()=>ydWelcome(card,()=>ydEnterOffice(card),true)),'yd-minor');
-      ydTitleReports(home);
-    }
-    card.append(el('div','yd-version',ydVersionName(ydDemo?'DEMO   /   1.36.0':'PREVIEW   /   1.36.0')));
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.36.0':'PREVIEW   /   0.36.0'),()=>ydChangelog(version),'yd-version');
+    version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
-  }
-  // The first dungeon starts before the welcome form, so the reporting
-  // choice has to be visible (and reversible) on the title screen.
-  function ydTitleReports(home){
-    if(typeof ydPublicTests!=='function'||!ydPublicTests())return;
-    const toggle=ydButton(home,'yd-title-share','',()=>{
-      try{ydSetSharing(!sharingSession())}catch(_){}
-      show();
-    });
-    toggle.setAttribute('role','switch');
-    function show(){
-      const on=!!sharingSession();
-      toggle.setAttribute('aria-checked',String(on));
-      toggle.replaceChildren(el('span','',L('Anonimowe raporty dla twórcy','Anonymous reports for the creator')),
-        el('b','',on?L('Włączone','On'):L('Wyłączone','Off')));
-    }
-    show();
   }
   window.yatdBack=()=>{
     if($('#yf-office-window')?.open){
@@ -284,6 +264,7 @@
     if($('#yd-news-go')){$('#yd-news-go').click();return true}
     if($('#of-cancel-refresh')){$('#of-cancel-refresh').click();return true}
     if($('#yd-archive-back')){$('#yd-archive-back').click();return true}
+    if($('#yd-changes')?.open){$('#yd-changes').close();return true}
     if($('#yd-settings-window')?.open){$('#yd-settings-window').close();return true}
     if(ydLift){ydCancelLift();return true}
     if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}

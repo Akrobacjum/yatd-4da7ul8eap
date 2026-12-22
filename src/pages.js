@@ -37,7 +37,7 @@
     return {measure,dispose(){}};
   }
   function ydDialogPages(card,kind){
-    if(!['families','heart','esencja','keys','onb','tests','hungerTip','breach','item','branch','menu','unspent','name'].includes(kind))return;
+    if(!['families','heart','esencja','keys','onb','tests','breach','item','branch','menu','unspent','name'].includes(kind))return;
     card.dataset.dialog=kind;
     if(['menu','branch','name','unspent'].includes(kind))return;
     if(kind==='item'&&card.querySelector('.yd-item-head')){ydItemPages(card);return}

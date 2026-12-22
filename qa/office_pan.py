@@ -51,6 +51,7 @@ def frame(page):
 
 
 def drag(page, session):
+    page.wait_for_timeout(280)   # the labels settle on whole pixels first
     box = page.locator('#of-study').bounding_box()
     x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
     page.evaluate(WATCH)
