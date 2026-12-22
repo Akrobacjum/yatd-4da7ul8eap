@@ -67,18 +67,18 @@ public final class MobileUpdateTest {
         Mock mock = new Mock();
         mock.manifest = Files.readAllBytes(Paths.get(args[1], "update.txt"));
         mock.body = Files.readAllBytes(Paths.get(args[1], "game.dat"));
-        MobileUpdate first = new MobileUpdate(dir, publicKey, APP, "0.35.7", mock);
+        MobileUpdate first = new MobileUpdate(dir, publicKey, APP, "0.35.7", mock, null);
         require(first.openCached() == null && !legacy.exists());
         String[] progress = {null};
         MobileUpdate.Result ready = first.checkForUpdate(version -> progress[0] = version);
         require("updated".equals(ready.state) && ready.version.equals(progress[0]));
         require(Arrays.equals(ready.page, mock.body));
         require(mock.heads == 1 && mock.downloads == 1);
-        MobileUpdate next = new MobileUpdate(dir, publicKey, APP, "0.35.7", mock);
+        MobileUpdate next = new MobileUpdate(dir, publicKey, APP, "0.35.7", mock, null);
         require(Arrays.equals(next.openCached(), mock.body));
         require("current".equals(next.checkForUpdate().state));
         require(mock.heads == 2 && mock.downloads == 1);
-        MobileUpdate installed = new MobileUpdate(dir, publicKey, APP, ready.version, mock);
+        MobileUpdate installed = new MobileUpdate(dir, publicKey, APP, ready.version, mock, null);
         require(installed.openCached() == null);
         for (int i = 0; i < 3; i++) {
             MobileUpdate.Result same = installed.checkForUpdate();
@@ -100,7 +100,7 @@ public final class MobileUpdateTest {
             gen.initialize(2048);
             KeyPair key = gen.generateKeyPair();
             Mock net = new Mock();
-            MobileUpdate first = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net);
+            MobileUpdate first = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net, null);
             require(first.openCached() == null);
             first.checkForUpdate();
             require(net.downloads == 0);
@@ -122,7 +122,7 @@ public final class MobileUpdateTest {
             Mock old = new Mock();
             old.manifest = header(key, APP, "preview-1", "1.36.0", A.length, A);
             old.body = A;
-            MobileUpdate fresh = new MobileUpdate(dir, key.getPublic(), APP, "0.36.0", old);
+            MobileUpdate fresh = new MobileUpdate(dir, key.getPublic(), APP, "0.36.0", old, null);
             require("current".equals(fresh.checkForUpdate().state));
             require(old.heads == 1 && old.downloads == 0 && dir.list().length == 0);
             old.manifest = header(key, APP, "preview-1", "0.36.1", A.length, A);
@@ -131,7 +131,7 @@ public final class MobileUpdateTest {
             net.manifest = header(key, APP, "preview-1", "1.35.9", A.length, A);
             first.checkForUpdate();
             require(net.downloads == 1 && dir.list().length == 1);
-            MobileUpdate second = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net);
+            MobileUpdate second = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net, null);
             byte[] selected = second.openCached();
             require(Arrays.equals(A, selected));
             second.checkForUpdate();
@@ -142,28 +142,48 @@ public final class MobileUpdateTest {
             for (byte[] bad : new byte[][]{null, A, corrupt, Arrays.copyOf(B, B.length + 1)}) {
                 net.body = bad;
                 second.checkForUpdate();
-                require(Arrays.equals(A, new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net).openCached()));
+                require(Arrays.equals(A, new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net, null).openCached()));
             }
             net.body = B;
             second.checkForUpdate();
             require(Arrays.equals(A, selected)); // Original session stays pinned.
-            MobileUpdate third = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net);
+            MobileUpdate third = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net, null);
             require(Arrays.equals(B, third.openCached()));
             int before = net.downloads;
             net.manifest = header(key, APP, "preview-1", "1.35.9", A.length, A);
             third.checkForUpdate();
             require(net.downloads == before);
-            require(new MobileUpdate(dir, key.getPublic(), APP, "1.35.10", net).openCached() == null);
+            require(new MobileUpdate(dir, key.getPublic(), APP, "1.35.10", net, null).openCached() == null);
             Path cache = dir.listFiles()[0].toPath();
             byte[] complete = Files.readAllBytes(cache);
             for (int index : new int[]{0, 7, complete.length-1}) {
                 byte[] broken = complete.clone();
                 broken[index] ^= 1;
                 Files.write(cache, broken);
-                require(new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net).openCached() == null);
+                require(new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net, null).openCached() == null);
             }
             Files.write(cache, Arrays.copyOf(complete, complete.length + 1));
-            require(new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net).openCached() == null);
+            require(new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net, null).openCached() == null);
+            // A test package with the number of the final release still gets the
+            // final content, once, and the final package needs no download.
+            Files.delete(cache);
+            net.manifest = header(key, APP, "preview-1", "1.35.8", A.length, A);
+            net.body = A;
+            before = net.downloads;
+            MobileUpdate exact = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net,
+                    () -> new java.io.ByteArrayInputStream(A));
+            require("current".equals(exact.checkForUpdate().state) && net.downloads == before);
+            MobileUpdate.Packaged early = () -> new java.io.ByteArrayInputStream(B);
+            MobileUpdate test = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net, early);
+            require(test.openCached() == null);
+            MobileUpdate.Result ready = test.checkForUpdate();
+            require("updated".equals(ready.state) && Arrays.equals(A, ready.page));
+            require("current".equals(test.checkForUpdate().state) && net.downloads == before + 1);
+            test = new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net, early);
+            require(Arrays.equals(A, test.openCached()));
+            require("current".equals(test.checkForUpdate().state) && net.downloads == before + 1);
+            require(new MobileUpdate(dir, key.getPublic(), APP, "1.35.8", net,
+                    () -> new java.io.ByteArrayInputStream(A)).openCached() == null);
             System.out.println("OK Android signed updates, offline, rollback, corruption, atomic replacement and next launch");
         } finally {
             for (File file : dir.listFiles()) Files.delete(file.toPath());

@@ -32,7 +32,7 @@ Przy pełnym uruchomieniu aplikacja otwiera najnowszą zweryfikowaną grę z pry
 
 Na ekranie startowym gotowa aktualizacja uruchamia się automatycznie. Jeśli gracz jest już w biurze lub w lochu, gra czeka na wybranie przycisku „Uruchom aktualizację” na głównym widoku biura albo na ponowne otwarcie aplikacji. Zmiana języka zachowuje działającą wersję. Aplikacja dołącza `native/title-update.js` do dokumentu gry w pamięci, za regułami CSP. Plik podpisanej gry pozostaje bez zmian.
 
-Aplikacja sprawdza pakiet, kanał `preview-1`, numer wydania, podpis RSA SHA-256 z certyfikatu zainstalowanego APK, rozmiar i skrót SHA-256. Po pełnej weryfikacji zapisuje plik atomowo i sprawdza go ponownie przy odczycie. Niepełne pobranie pozostawia poprzednią kopię. Zapis znajduje się pod stałym lokalnym adresem WebView. Aktualizacje obejmują stronę gry, grafikę i archiwum. Zmiany kodu Androida, uprawnień lub adresów dozwolonych w WebView wymagają kolejnego APK.
+Aplikacja sprawdza pakiet, kanał `preview-1`, numer wydania, podpis RSA SHA-256 z certyfikatu zainstalowanego APK, rozmiar i skrót SHA-256. Przy równym numerze pobiera wydanie tylko wtedy, gdy jego zawartość różni się od zainstalowanej, np. po wcześniejszej paczce testowej. Po pełnej weryfikacji zapisuje plik atomowo i sprawdza go ponownie przy odczycie. Niepełne pobranie pozostawia poprzednią kopię. Zapis znajduje się pod stałym lokalnym adresem WebView. Aktualizacje obejmują stronę gry, grafikę i archiwum. Zmiany kodu Androida, uprawnień lub adresów dozwolonych w WebView wymagają kolejnego APK.
 
 ### Przygotowanie publikacji
 

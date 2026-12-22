@@ -28,9 +28,10 @@ internal sealed class GameUpdate
     {
         internal readonly string Name, State;
         internal readonly byte[] Page; // null selects the packaged Windows file
-        internal Game(string name, byte[] page, string state)
-        { Name = name; Page = page; State = state; }
-        internal Game As(string state) => new Game(Name, Page, state);
+        internal readonly string Digest; // of the signed page; null if unknown
+        internal Game(string name, byte[] page, string state, string digest = null)
+        { Name = name; Page = page; State = state; Digest = digest; }
+        internal Game As(string state) => new Game(Name, Page, state, Digest);
     }
 
     // The last release of the old numbering. It may still be on the channel (or
@@ -47,10 +48,13 @@ internal sealed class GameUpdate
     readonly string folder, cache, bundled;
     internal delegate byte[] Transport(string url, int size, Action<int> progress, CancellationToken token);
     readonly Transport download;
+    readonly Lazy<string> bundledDigest;
 
-    internal GameUpdate(string directory, string bundledVersion) : this(directory, bundledVersion, Fetch) {}
-    internal GameUpdate(string directory, string bundledVersion, Transport transport)
+    internal GameUpdate(string directory, string bundledVersion, string packagedPage = null)
+        : this(directory, bundledVersion, Fetch, packagedPage) {}
+    internal GameUpdate(string directory, string bundledVersion, Transport transport, string packagedPage = null)
     {
+        bundledDigest = new Lazy<string>(() => PackagedDigest(packagedPage));
         folder = directory;
         // Releases up to 1.36.0 used higher numbers than 0.36.0. A game they
         // downloaded would always win, so the new series keeps its own file.
@@ -82,16 +86,44 @@ internal sealed class GameUpdate
         return new Release { Name=m.Groups[1].Value, Digest=m.Groups[3].Value, Size=size };
     }
 
+    static string Hash(byte[] page)
+    {
+        using (var sha = SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(page)).Replace("-", "").ToLowerInvariant();
+    }
+
+    // The packaged page differs from the signed one only by the platform
+    // switch, so undo it to compare the two. Null means "cannot tell".
+    static string PackagedDigest(string file)
+    {
+        if (file == null) return null;
+        try
+        {
+            var utf8 = new UTF8Encoding(false, true);
+            string html = utf8.GetString(File.ReadAllBytes(file));
+            int start = html.IndexOf(Windows, StringComparison.Ordinal);
+            if (start < 0 || html.LastIndexOf(Windows, StringComparison.Ordinal) != start) return null;
+            return Hash(utf8.GetBytes(html.Replace(Windows, Android)));
+        }
+        catch (Exception e) when (Expected(e)) { return null; }
+    }
+
+    // Test packages carry the number of the release they lead to. With equal
+    // numbers the signed release wins whenever its content is different.
+    static bool Replaces(Release release, string name, Func<string> digest)
+    {
+        int cmp = release.Number.CompareTo(new Version(name));
+        if (cmp != 0) return cmp > 0;
+        string known = digest();
+        return known != null && known != release.Digest;
+    }
+
     // Hash the original file before changing the one platform switch. Leave the
     // stored bytes untouched so every offline launch can verify the signature.
     static byte[] DesktopPage(Release release, byte[] page)
     {
         if (page.Length != release.Size) throw new InvalidDataException();
-        using (var sha = SHA256.Create())
-        {
-            string digest = BitConverter.ToString(sha.ComputeHash(page)).Replace("-", "").ToLowerInvariant();
-            if (digest != release.Digest) throw new InvalidDataException();
-        }
+        if (Hash(page) != release.Digest) throw new InvalidDataException();
         var utf8 = new UTF8Encoding(false, true);
         string html = utf8.GetString(page);
         int start = html.IndexOf(Android, StringComparison.Ordinal);
@@ -112,9 +144,9 @@ internal sealed class GameUpdate
                 int n = r.ReadInt32();
                 if (n <= 0 || n > HeaderLimit) throw new InvalidDataException();
                 var release = Verify(r.ReadBytes(n));
-                if (release.Number > new Version(bundled) &&
+                if (Replaces(release, bundled, () => bundledDigest.Value) &&
                     r.BaseStream.Length == 4L + n + release.Size)
-                    return new Game(release.Name, DesktopPage(release, r.ReadBytes(release.Size)), "cached");
+                    return new Game(release.Name, DesktopPage(release, r.ReadBytes(release.Size)), "cached", release.Digest);
             }
         }
         catch (Exception e) when (Expected(e)) { }
@@ -153,8 +185,8 @@ internal sealed class GameUpdate
             byte[] header = download(Site + "update.txt", 0, null, token);
             stage = "invalid";
             var release = Verify(header);
-            int cmp = release.Number.CompareTo(new Version(local.Name));
-            if (cmp <= 0) return local.As(cmp == 0 ? "current" : "older");
+            if (!Replaces(release, local.Name, () => local.Page == null ? bundledDigest.Value : local.Digest))
+                return local.As(release.Number == new Version(local.Name) ? "current" : "older");
             token.ThrowIfCancellationRequested();
             progress("downloading", release.Name, 0, release.Size);
             stage = "offline";
@@ -167,7 +199,7 @@ internal sealed class GameUpdate
             token.ThrowIfCancellationRequested();
             stage = "storage";
             Save(header, page, token);
-            return new Game(release.Name, windows, "updated");
+            return new Game(release.Name, windows, "updated", release.Digest);
         }
         catch (OperationCanceledException e) { Note("timeout", e); return local.As("timeout"); }
         catch (WebException e) { Note(e.Status.ToString(), e); return local.As(e.Status == WebExceptionStatus.Timeout || token.IsCancellationRequested ? "timeout" : "offline"); }

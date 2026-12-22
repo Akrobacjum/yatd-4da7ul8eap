@@ -277,7 +277,7 @@ internal sealed class DungeonWindow : Form
 #if DESKTOP_REPORTS
             string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                        "Akrobacjum", AppKey, "Updates");
-            updater = new GameUpdate(data, EmbeddedGame.Version);
+            updater = new GameUpdate(data, EmbeddedGame.Version, Path.Combine(content, "index.html"));
             onLoader = true;
             pulse.Tick += (s,a) => { if (ready && !closing) _ = session?.Tick(); };
             Activated += (s,a) => {

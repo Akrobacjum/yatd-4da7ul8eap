@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,6 +32,7 @@ final class MobileUpdate {
     private final Download download;
     private long active;
     private String current;
+    private String digest; // of the active page; null if unknown
     String current() { return current; }
 
     static final class Result {
@@ -43,6 +45,10 @@ final class MobileUpdate {
         }
     }
 
+    interface Packaged {
+        InputStream open() throws IOException;
+    }
+
     interface Download {
         byte[] get(String url, int size) throws IOException;
     }
@@ -51,12 +57,13 @@ final class MobileUpdate {
     // in a web cache) when a 0.36.0 app starts, and is no update for it.
     private static final String RETIRED = "1.36.0";
 
-    MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion) throws IOException {
-        this(directory, key, packageId, installedVersion, MobileUpdate::fetch);
+    MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion,
+                 Packaged page) throws IOException {
+        this(directory, key, packageId, installedVersion, MobileUpdate::fetch, page);
     }
 
     MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion,
-                 Download download) throws IOException {
+                 Download download, Packaged page) throws IOException {
         // Releases up to 1.36.0 used higher numbers than 0.36.0. A game they
         // downloaded would always win, so the new series keeps its own file.
         this.cache = new File(directory, "game-beta.bin");
@@ -66,6 +73,32 @@ final class MobileUpdate {
         this.download = download;
         this.active = version(installedVersion);
         this.current = installedVersion;
+        this.digest = digest(page);
+    }
+
+    private static String hex(byte[] hash) {
+        StringBuilder text = new StringBuilder(64);
+        for (byte b : hash) text.append(String.format(Locale.ROOT, "%02x", b & 255));
+        return text.toString();
+    }
+
+    private static String digest(Packaged page) {
+        if (page == null) return null;
+        try (InputStream in = page.open()) {
+            MessageDigest sha = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[65536];
+            for (int n; (n = in.read(buffer)) > 0;) sha.update(buffer, 0, n);
+            return hex(sha.digest());
+        } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    // Test packages carry the number of the release they lead to. With equal
+    // numbers the signed release wins whenever its content is different.
+    private boolean replaces(Release release) {
+        return release.number > active
+                || release.number == active && digest != null && !digest.equals(release.digest);
     }
 
     private static long version(String name) throws IOException {
@@ -91,10 +124,7 @@ final class MobileUpdate {
 
         boolean matches(byte[] page) throws GeneralSecurityException {
             if (page.length != size) return false;
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(page);
-            StringBuilder hex = new StringBuilder(64);
-            for (byte b : hash) hex.append(String.format(Locale.ROOT, "%02x", b & 255));
-            return digest.equals(hex.toString());
+            return digest.equals(hex(MessageDigest.getInstance("SHA-256").digest(page)));
         }
     }
 
@@ -129,11 +159,12 @@ final class MobileUpdate {
             byte[] header = new byte[length];
             in.readFully(header);
             Release release = verify(header);
-            if (release == null || release.number <= active) return null;
+            if (release == null || !replaces(release)) return null;
             byte[] page = readPage(in, release.size);
             if (!release.matches(page)) return null;
             active = release.number;
             current = release.name;
+            digest = release.digest;
             return page;
         } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
             return null;
@@ -151,7 +182,7 @@ final class MobileUpdate {
             header = download.get(SITE + "update.txt", 0);
             release = verify(header);
             if (release == null) return new Result("invalid", current, null);
-            if (release.number <= active) return new Result("current", current, null);
+            if (!replaces(release)) return new Result("current", current, null);
             onDownload.accept(release.name);
             page = download.get(SITE + "game.dat", release.size);
             if (!release.matches(page)) return new Result("invalid", current, null);
@@ -175,6 +206,7 @@ final class MobileUpdate {
                         StandardCopyOption.REPLACE_EXISTING);
                 active = release.number;
                 current = release.name;
+                digest = release.digest;
                 return new Result("updated", current, page);
             } finally {
                 next.delete();

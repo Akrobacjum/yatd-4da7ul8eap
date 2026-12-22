@@ -111,8 +111,9 @@ internal sealed class SessionUpdates
 
             if (closed) return;
             next = clock() + IntervalMs;
+            // Equal numbers: the signed release replaces a test package of itself.
             if (result.State == "updated" && result.Page != null &&
-                new Version(result.Name) > new Version(current.Name))
+                new Version(result.Name) >= new Version(current.Name))
             {
                 pending = result;
                 await ApplyIfSafe(document);

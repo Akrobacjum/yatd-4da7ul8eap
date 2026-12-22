@@ -147,7 +147,8 @@ public final class GameActivity extends Activity implements TitleUpdates.Host {
             PublicKey key = CertificateFactory.getInstance("X.509")
                     .generateCertificate(new ByteArrayInputStream(signatures[0].toByteArray())).getPublicKey();
             String version = app.versionName.substring(0, app.versionName.length() - "-preview".length());
-            return new MobileUpdate(context.getNoBackupFilesDir(), key, id, version);
+            return new MobileUpdate(context.getNoBackupFilesDir(), key, id, version,
+                    () -> context.getAssets().open("index.html"));
         } catch (PackageManager.NameNotFoundException | GeneralSecurityException | IOException | RuntimeException ignored) {
             return null;
         }
