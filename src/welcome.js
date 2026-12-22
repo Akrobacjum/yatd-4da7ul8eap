@@ -27,7 +27,7 @@
   // Raise this only when a release adds notes, so a patch stays silent.
   const ydNotesVersion='0.36.0';
   function ydNotesSeen(){
-    try{return [ydNoticeVersion,ydNotesVersion].includes(ydModernVersion(localStorage.getItem(ydNewsKey)||''))}catch(_){return false}
+    try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
   const ydNewerVersion=(a,b)=>{
     const x=a.split('.').map(Number),y=b.split('.').map(Number);
@@ -40,8 +40,10 @@
     let last='';
     try{
       for(const key of [ydNewsKey,'yatd-notice-v1'+(window.YD.demo?'-demo':'')]){
-        const v=ydModernVersion(localStorage.getItem(key)||'');
-        if(/^\d+\.\d+\.\d+$/.test(v)&&(!last||ydNewerVersion(v,last)))last=v;
+        const mark=localStorage.getItem(key)||'',v=ydModernVersion(mark);
+        // 1.36.0 was the first build of Beta 0.36.0 and held only a part of
+        // it, so its players see the notes of the whole release.
+        if(mark!=='1.36.0'&&/^\d+\.\d+\.\d+$/.test(v)&&(!last||ydNewerVersion(v,last)))last=v;
       }
     }catch(_){}
     return last;
@@ -56,16 +58,25 @@
         ['0.36.0','heart',L('Nowa nazwa: Gloomheart','A new name: Gloomheart'),L('Tak nazywa się teraz gra i serce, którego bronisz. Zapisy i postępy zostają.','It is the name of the game and of the heart you guard. Saves and progress stay.')],
         ['0.36.0','gallery',L('Nowi mieszkańcy lochu','New dungeon dwellers'),L('26 nowych pułapek, potworów, obiektów i pokojów. Odblokujesz je w drzewie rozwoju.','26 new traps, monsters, objects and rooms. Unlock them in the research tree.')],
         ['0.36.0','deck',L('105 nowych kart','105 new cards'),L('Współgrają z nową zawartością. Runy rodzin mają teraz własny rysunek na każdy poziom.','They work with the new content. Every level of a family rune has its own picture now.')],
+        ['0.36.0','jobs',L('Więcej zleceń','More contracts'),L('31 nowych zleceń i 137 zadań kariery związanych z nową zawartością.','31 new contracts and 137 career tasks for the new content.')],
         ['0.36.0','hammer',L('Budowa w trakcie fali','Building during a raid'),L('Zapauzuj najazd, żeby przenosić, ulepszać i usuwać rzeczy w pokojach bez bohaterów. Sterujesz tak samo jak między falami i możesz cofnąć ruch.','Pause a raid to move, upgrade and remove things in rooms without heroes. The controls are the same as between waves, undo included.')],
-        ['0.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są zawsze pod nimi.','Heroes enter one by one. Health and fear bars always sit under them.')],
+        ['0.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są zawsze pod nimi, a panel drużyny w rogu zniknął.','Heroes enter one by one. Health and fear bars always sit under them, and the party panel in the corner is gone.')],
+        ['0.36.0','defense',L('Sprawniejsi bohaterowie','Heroes on the move'),L('Nie stoją już bezczynnie i nie krążą między dwoma polami. Stojąc przy Gloomhearcie, od razu zaczynają go wyrywać.','They no longer stand about or pace between two tiles. Next to the Gloomheart they start tearing it free at once.')],
         ['0.36.0','combos',L('Nowe efekty','New effects'),L('Ogień, trucizna, krew, lód i każdy inny status mają własne cząsteczki. Wszystkie efekty, także pochodnie, są teraz w pixel arcie.','Fire, poison, blood, ice and every other status have particles of their own. Every effect is pixel art now, torches included.')],
         ['0.36.0','eat',L('Trudniejsze najazdy','Harder raids'),L('Od fali 5 bohaterowie są wytrzymalsi, a Gloomheart trudniej nakarmić. Za ukończenie 10 fal dostajesz dodatkowe 10 koron.','From wave 5 heroes are tougher and the Gloomheart is harder to feed. Holding all 10 waves pays 10 extra Crowns.')],
         ['0.36.0','vault',L('Skarby i ekwipunek w 3D','Treasure and gear in 3D'),L('Leżą w lochu jako bryły w stylu mebli. Monety i relikwie błyszczą.','They lie in the dungeon as solid models, like the furniture. Coins and relics glint.')],
+        ['0.36.0','gallery',L('Faktury i zabrudzenia','Grain and dirt'),L('Pułapki, obiekty i meble mają słoje, rdzę i ślady używania.','Traps, objects and furniture show grain, rust and wear.')],
         ['0.36.0','trophy',L('Poziomy za korony','Levels for Crowns'),L('Poziomy II i III pułapek i potworów odblokujesz w drzewie rozwoju. Zachowujesz poziomy wszystkiego, co już masz.','Unlock levels II and III of traps and monsters in the research tree. You keep the levels of everything you already own.')],
+        ['0.36.0','traps',L('Porządek w menu budowy','A tidier build menu'),L('Pod zakładkami jest stała belka: na niej leżą podkategorie, a w talii Sklep i Rodziny.','A bar stays under the tabs. It holds the subcategories, and the Shop and Families in the Deck tab.')],
         ['0.36.0','map',L('Nazwy na ścianach','Names on the walls'),L('Nazwa, mnożnik i miejsca pokoju leżą w jednej ramce na szczycie jego ściany.','A room’s name, multiplier and places share one frame on top of its wall.')],
         ['0.36.0','study',L('Ulepszenia pokojów biura','Office room upgrades'),L('Pokoje załogi mają po trzy poziomy drobnych premii.','Staff rooms have three levels of small bonuses.')],
         ['0.36.0','jobs',L('Zlecenia bez stron','Contracts without pages'),L('Dzienne i tygodniowe mieszczą się na jednym ekranie. Długie listy przewijasz.','Daily and weekly contracts fit on one screen. Long lists scroll.')],
         ['0.36.0','gear',L('Pięć trybów grafiki','Five graphics modes'),L('Od niskiego dla starszych telefonów po ultra. Znajdziesz je w ustawieniach.','From low for older phones up to ultra. Find them in Settings.')],
+        ['0.36.0','sleep',L('Spokojny ekran','A calmer screen'),L('Na niskiej grafice liczba Esencji już nie migocze, a krótkie napisy nie znikają od razu.','On low graphics the Essence number no longer flickers and short messages stay long enough to read.')],
+        ['0.36.0','play',L('Gra na komputerze','Playing on a PC'),L('Program na Windows ma instalator i od razu otwiera się na pełnym ekranie.','The Windows app has an installer and opens in full screen.')],
+        ...(reports?[['0.36.0','jobs',L('Anonimowe raporty','Anonymous reports'),L('Pomagają poprawiać grę. Są domyślnie włączone na telefonie i komputerze. Wyłączysz je w ustawieniach.','They help improve the game. They are on by default on phones and PCs. Turn them off in Settings.')]]:[]),
+        ['0.36.0','exchange',L('Podgląd sklepu z rubinami','Ruby shop preview'),L('Obejrzysz sześć zestawów. Zakupy są na razie wyłączone.','Have a look at six packs. Purchases are off for now.')],
+        ...(ydCloudEnabled?[['0.36.0','lock',L('Zielony tag','A green tag'),L('Przy wczytywaniu zapisu z chmury tag zmienia kolor na zielony, gdy gra znajdzie gracza.','When you load a cloud save, the tag turns green once the game finds the player.')]]:[]),
         ['0.36.0','archive',L('Lista zmian','Changelog'),L('Otworzysz ją w ustawieniach albo numerem wersji na ekranie startu.','Open it in Settings or with the version number on the title screen.')],
         ['0.36.0','manual',L('Samouczek w nowej kolejności','Tutorial in a new order'),L('Nowi gracze zaczynają w lochu, a biuro poznają po pierwszej wyprawie.','New players start in the dungeon and meet the office after their first run.')]
       ]],
@@ -91,9 +102,41 @@
         ['0.29.0','traps',L('Automatyczne pułapki','Automatic traps'),L('Wybierz auto albo ręczne trafianie w złote pole.','Choose auto or time your own hits on the gold.')]
       ]]
     ];
+    // Smaller changes of earlier releases. The changelog lists them, the
+    // "What's new?" window keeps to the highlights above.
+    const smaller=()=>[
+      ['0.35.12','hammer',L('Budowa myszą','Building with a mouse'),L('Kliknij postawioną rzecz, żeby ją przenieść lub usunąć. Ctrl+Z cofa zmianę.','Click a placed thing to move or remove it. Ctrl+Z takes a change back.')],
+      ['0.35.12','manual',L('Spokojniejsze okna','Steadier windows'),L('Okna zachowują rozmiar, a karty proporcje.','Windows keep their size and cards their proportions.')],
+      ['0.35.11','play',L('Aktualizacje bez wychodzenia','Updates without leaving'),L('Aplikacje sprawdzają nowe wydanie przed startem i po powrocie do gry.','The apps look for a new release before the start and when you come back.')],
+      ['0.35.8','map',L('Nowy układ biura','A new office layout'),L('30 przejść działa w obie strony, a strzałki zgadzają się z mapą.','30 passages work both ways and the arrows match the map.')],
+      ['0.35.8','archive',L('Okno „Co nowego?”','The “What’s new?” window'),L('Po aktualizacji zobaczysz najważniejsze zmiany.','See the main changes after an update.')],
+      ['0.35.7','trophy',L('Nagrody do poziomu 50','Rewards up to level 50'),L('Co 5 poziomów konta odblokujesz awatar i ramkę.','Every 5 account levels unlock an avatar and a frame.')],
+      ['0.35.7','defense',L('Szyk w głębi lochu','Formations deep down'),L('Osłona drużyny słabnie z każdą odwiedzoną głębiej komnatą.','A party’s cover fades with every deeper room it visits.')],
+      ['0.35.4','manual',L('Księga lochu','The dungeon codex'),L('Lore i mechaniki gry w jednym miejscu.','Lore and mechanics in one place.')],
+      ['0.35.4','jobs',L('Większa kariera','A bigger career'),L('94 nowe serie zleceń po cztery stopnie, zakładki i filtry.','94 new contract series of four steps each, with tabs and filters.')],
+      ['0.35.4','gallery',L('Nowe wyglądy postaci','New character designs'),L('Między innymi Złodziej, Chochlik, Kusicielka, Ogr i Demon otchłani.','The Thief, Imp, Siren, Ogre and Abyss Demon among others.')],
+      ['0.35.3','chase',L('Pościg za Gloomheartem','Chasing the Gloomheart'),L('Wystrasz nosiciela, zanim dotrze do wyjścia. Odzyskany Gloomheart wraca do komnaty.','Scare the carrier before the exit. A recovered Gloomheart returns to its chamber.')],
+      ['0.35.3','defense',L('Drużyna w szyku','Parties in formation'),L('Przy wejściu bohaterowie osłaniają się nawzajem i uczą się powtarzanych ataków.','Heroes cover each other near the entrance and learn repeated attacks.')],
+      ['0.35.3','trophy',L('Jeden raport końcowy','One final report'),L('Ilustracja pokazuje, jak skończyła się rozgrywka.','A picture shows how the run ended.')],
+      ['0.35.2','heart',L('Jedna kampania','One campaign'),L('Zamiast poziomów trudności wybierasz tylko automatyczne albo ręczne pułapki.','Instead of difficulty levels you only choose automatic or manual traps.')],
+      ['0.35.2','combos',L('Przedłużona udręka','Lasting torment'),L('Im dłużej bohater jest ranny lub przestraszony, tym więcej Grozy daje.','The longer a hero stays hurt or scared, the more Dread it gives.')],
+      ['0.35.1','gallery',L('Stroje bohaterów','Hero outfits'),L('Wygląd zależy od klasy, ekwipunku i poziomu.','Looks depend on class, gear and level.')],
+      ['0.35.1','map',L('Biuro w rzucie lochu','The office in dungeon view'),L('25 komnat z meblami, drzwiami i eksponatami w bryłach.','25 rooms with solid furniture, doors and exhibits.')],
+      ['0.35.0','chase',L('Ciała zostają w lochu','Bodies stay in the dungeon'),L('Odkrycie ciała wywołuje strach u bohaterów.','Finding a body frightens the heroes.')],
+      ['0.35.0','deck',L('Karty na przeciąganie','Drag your cards'),L('Przeciągasz karty między talią i schowkiem albo na sprzedaż.','Drag cards between the deck and the stash, or to sell them.')],
+      ['0.34.1','play',L('Dłuższa muzyka','Longer music'),L('Każda ścieżka trwa około czterech minut.','Every track lasts about four minutes.')],
+      ['0.34.0','heart',L('Jedno serce do obrony','One heart to guard'),L('Bronisz jednego serca, a jego głód rozlicza się po każdej fali.','You guard a single heart. Its hunger is settled after every wave.')],
+      ['0.33.0','traps',L('Alarmy i pościgi','Alarms and hunts'),L('Płyta alarmowa, Dzwonnik, Ogar tropiący i Krata powrotna.','The Alarm Plate, Bellkeeper, Tracker Hound and Return Gate.')],
+      ['0.33.0','deck',L('Kolekcja kart','Card collection'),L('Album zapamiętuje odkryte karty i runy.','The album remembers the cards and runes you discover.')],
+      ['0.32.0','map',L('Plan biura','Office map'),L('17 sal połączonych przejściami, po których chodzą potwory.','17 connected halls with monsters walking around.')],
+      ['0.32.0','exchange',L('Rubiny','Rubies'),L('Za trzy zlecenia tygodniowe dostajesz rubin, który wymienisz na korony.','Three weekly contracts earn a ruby you can trade for Crowns.')],
+      ['0.31.0','study',L('Drzewo rozwoju','Research tree'),L('Odblokowujesz projekty na nowe rozgrywki.','Unlock projects for your next runs.')],
+      ['0.31.0','deck',L('Karty w dłoni','Cards in hand'),L('Kupujesz, układasz i sprzedajesz przeciąganiem.','Buy, arrange and sell by dragging.')],
+      ['0.31.0','defense',L('Gildia uczy się pułapek','The guild learns traps'),L('Na falach 8-10 powtarzane pułapki działają słabiej.','On waves 8-10 repeated traps lose strength.')]
+    ];
     if(all){
       const releases=new Map();
-      for(const [version,...note] of groups.flatMap(([,rows])=>rows)){
+      for(const [version,...note] of [...groups.flatMap(([,rows])=>rows),...smaller()]){
         if(!releases.has(version))releases.set(version,[]);
         releases.get(version).push(note);
       }
@@ -292,7 +335,10 @@
       tagLabel.append(el('span','',L('Pełny tag','Full tag')),tag);
       const tip=el('p','welcome-help',L('Przepisz nick, # i cztery cyfry z profilu na poprzednim urządzeniu.',
         'Enter your nickname, # and four digits from your profile on the other device.'));
-      tip.id='yd-welcome-tip';
+      tip.id='yd-welcome-tip';tip.setAttribute('role','status');
+      const tipText=tip.textContent;
+      const found=ydDetectTag(tag,on=>{tip.textContent=on?L('Znaleziono zapis tego gracza. Możesz go obejrzeć i wczytać.',
+        'Found this player’s save. You can preview and load it.'):tipText});
       const error=el('p','welcome-error');error.id='yd-welcome-error';error.setAttribute('role','alert');
       tag.setAttribute('aria-describedby',tip.id+' '+error.id);
       tag.oninput=()=>{error.textContent='';tag.removeAttribute('aria-invalid')};
@@ -322,7 +368,7 @@
         if(e.isComposing)return;
         const raw=nick.value.normalize('NFC').trim();
         if(!raw.includes('#'))return;
-        nick.value=original;tag.value=raw;tag.oninput();select(true);tag.focus();
+        nick.value=original;tag.value=raw;tag.oninput();found(false);select(true);tag.focus();
       },true);
       tag.onkeydown=e=>{
         if(e.key==='Enter'&&!e.isComposing){e.preventDefault();load.click()}
@@ -335,12 +381,15 @@
           tag.setAttribute('aria-invalid','true');tag.focus();return;
         }
         tag.blur();error.textContent='';checking=true;
+        if(!tag.classList.contains('yd-tag-found'))found(false);   // this read replaces a waiting check
         fresh.disabled=saved.disabled=load.disabled=tag.disabled=true;
         load.textContent=L('Szukam zapisu…','Finding save…');
         try{
           const data=await ydReadCloudPreview(code);
+          found(true);
           if(box.isConnected)ydOpenCloud(card,'',data);
         }catch(e){
+          if(e.message==='not_found')found(false);
           error.textContent=e.message==='not_found'?L('Brak zapisu. Sprawdź tag i chmurę na poprzednim urządzeniu.',
             'Save not found. Check your tag and cloud saves on the other device.'):
             e.message==='limited'?L('Za dużo prób. Spróbuj ponownie za kilka minut.','Too many attempts. Try again in a few minutes.'):

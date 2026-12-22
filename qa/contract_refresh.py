@@ -120,6 +120,11 @@ def test():
             assert board()['weekly']==initial['weekly']
             p.tap('#of-refresh')
             shot('confirm')
+            # Two equal buttons side by side, apart and in the middle of the window.
+            assert p.evaluate("""()=>{const box=s=>document.querySelector(s).getBoundingClientRect(),
+                a=box('#of-accept-refresh'),b=box('#of-cancel-refresh'),n=box('.of-refresh-note');
+                return Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1&&Math.abs(a.top-b.top)<1&&b.left-a.right>=6&&
+                  Math.abs(a.left+b.right-n.left-n.right)<=2&&a.left>=n.left&&b.right<=n.right}""")
             assert p.locator('#of-accept-refresh').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight+1')
             p.tap('#of-accept-refresh')
             fresh=board()

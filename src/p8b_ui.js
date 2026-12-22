@@ -239,6 +239,7 @@
     if (tray.dataset.deck === k) return;
     tray.dataset.deck = k;
     tray.querySelector('.yd-rack')?.remove();
+    $('#subs .yd-hand-actions')?.remove();
     tray.classList.toggle('yd-hand',show);
     if (!show) return;
     const rack=el('div','yd-rack'),buttons=el('div','yd-hand-actions');
@@ -246,14 +247,14 @@
     const raidNow = !!(fl && fl.phase === 'raid');   // v14: during a wave the shop and the stash are out of reach and out of sight
     if (!raidNow) { const b = document.createElement('button'), build = fl && fl.phase === 'build';   // the shop tile: back to the shop screen while building
       const hp = (run.heartPicks || []).length;
-      b.type = 'button'; b.className = 'item dslot shoptile' + ((run.freePicks > 0 || hp) && build ? ' gift' : '') + (hp && build ? ' heartgift' : ''); b.id = 'tile-shop';
+      b.type = 'button'; b.className = 'yd-key shoptile' + ((run.freePicks > 0 || hp) && build ? ' gift' : '') + (hp && build ? ' heartgift' : ''); b.id = 'tile-shop';
       b.innerHTML = '<span class="dtag"></span><span class="dnm">' + L('Sklep', 'Shop') + '</span>';
       b.querySelector('.dtag').textContent = !build ? L('między falami', 'between waves') : hp ? L('♥ Dar Gloomhearta', "♥ Gloomheart's Gift") + (run.freePicks > 0 ? ' + ' + run.freePicks : '') : run.freePicks > 0 ? L('gratis: ', 'free: ') + run.freePicks : L('wróć do sklepu', 'back to shop');
       b.disabled = !build; b.addEventListener('click', () => { if (!modalOpen && build) openModal({ type: 'shop' }); });
       buttons.appendChild(b); }
     { // 1.27.1 (author): the families' levels (what the Family Runes do) are one tap away in the Deck tab
       const lv = run.famLv || {}, tot = Object.keys(FAMILIES).reduce((s, f) => s + Math.min(RUNE_MAX, lv[f] || 0), 0), b = document.createElement('button');
-      b.type = 'button'; b.className = 'item dslot famtile'; b.id = 'tile-families';
+      b.type = 'button'; b.className = 'yd-key famtile'; b.id = 'tile-families';
       b.innerHTML = '<span class="dtag"></span><span class="dnm">' + L('Rodziny', 'Families') + '</span>';
       b.querySelector('.dtag').textContent = tot ? L('runy: ', 'runes: ') + tot : L('bez run', 'no runes');
       b.addEventListener('click', () => { if (!modalOpen && run) { const un = fl && fl.phase === 'raid' && !paused; if (un) setPaused(true); openModal({ type: 'families', unpause: un }); } });
@@ -284,7 +285,9 @@
     }
     slots.append(hand);
     if(!raidNow)slots.append(stash);
-    rack.append(buttons,slots);tray.append(rack);
+    // The shop and the families sit on the rail that carries the subcategories in the other tabs.
+    $('#subs').append(buttons);
+    rack.append(slots);tray.append(rack);
     ydArrangeHand(tray,hand,stash,slots,raidNow);
   }
   // The slot order also determines which card Copyist sees.

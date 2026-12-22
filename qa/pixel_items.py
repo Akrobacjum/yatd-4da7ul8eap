@@ -138,7 +138,7 @@ def run(dest=None):
         p.locator('#yd-begin').click()
         assert p.evaluate('dungeonGemStates()')==['crystal','carried','lost','lost','crystal,carried,lost']
         p.locator('#tab-deck').click()
-        for sel in ('#btn-settings','#btn-undo','#h-heart','#tab-deck','#tray .shoptile','#tray .famtile'):
+        for sel in ('#btn-settings','#btn-undo','#h-heart','#tab-deck','#subs .shoptile','#subs .famtile'):
             assert p.locator(sel+' svg[shape-rendering=crispEdges]').count()==1,sel
         assert not errors,errors
         if dest:Path(dest).write_bytes(base64.b64decode(sheet.split(',')[1]))

@@ -10,8 +10,7 @@
 .yd-lifted img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
 .yd-lifted b{position:absolute;bottom:0;left:0;right:0;color:#ffefcf;padding:12px 3px 4px;text-align:center;font:700 13px/1.05 var(--font-body);background:linear-gradient(transparent,#070911e8 28%);overflow-wrap:anywhere}
 @media (max-height:420px){.yd-pop{font-size:14px;width:min(322px,57vw)}.yd-pop b{font-size:20px}}
-/* Dungeon hand. The same foil backs and slots as the shop, plus two keyed
-   actions and a compact card counter over each pack. */
+/* Dungeon hand. The same foil backs and slots as the shop, plus a compact card counter over each pack. */
 #app #tab-deck svg{display:inline-block;width:1.55em;height:1.32em;vertical-align:-.31em;margin-right:.21em;color:#e3ba76}
 #app #tab-deck[aria-selected=true] svg{color:#ffdc91;filter:drop-shadow(0 0 3px #efa84a55)}
 #app #tray.yd-hand{
@@ -19,18 +18,23 @@
   background:#080b13aa;border-radius:4px;
 }
 html.wide #app #tray.yd-hand{height:auto;flex:1}
-#tray .yd-rack{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:3px}
-#tray .yd-hand-actions{display:flex;gap:6px;min-width:0}
-#tray .yd-hand-actions .dslot{
-  display:flex;align-items:center;justify-content:center;flex:1;gap:6px;
-  min-height:36px;border:1px solid #6e5940;border-radius:3px;padding:2px 6px;
-  background:linear-gradient(180deg,#342929,#1b171e);color:#ffe0a6;
+#tray .yd-rack{height:100%;display:grid;grid-template-rows:minmax(0,1fr)}
+/* The two shortcuts sit on the rail under the tabs, like the subcategories elsewhere. */
+#app #subs .yd-hand-actions{display:flex;gap:inherit;flex:1;min-width:0}
+#app #subs.none:has(.yd-hand-actions)::before,#app #subs.none:has(.yd-hand-actions)::after{display:none}
+#subs .yd-key{
+  display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;height:100%;gap:6px;padding:0 6px;
+  position:relative;border:1px solid #6e5940;border-radius:3px;cursor:pointer;
+  background:linear-gradient(180deg,#342929,#1b171e);color:#ffe0a6;font:600 13px/1 var(--font-body);
 }
-#tray .yd-hand-actions .famtile{color:#d8d1ff;border-color:#534c73;background:linear-gradient(180deg,#262334,#141321)}
-#tray .yd-hand-actions .dtag{order:1;font-size:12px;letter-spacing:0;color:inherit}
-#tray .yd-hand-actions .dnm{font-size:14px;font-weight:700;white-space:nowrap;flex-shrink:0}
-#tray .yd-hand-actions svg{width:20px;height:20px;flex-shrink:0}
-#tray .yd-hand-actions .gift{outline-offset:-2px}
+#subs .famtile{color:#d8d1ff;border-color:#534c73;background:linear-gradient(180deg,#262334,#141321)}
+#subs .yd-key:is(:hover,:focus-visible):not(:disabled){filter:brightness(1.2)}
+#subs .yd-key:disabled{opacity:.5;cursor:default}
+#subs .yd-key .dnm{font-weight:700;white-space:nowrap;flex-shrink:0}
+#subs .yd-key .dtag{order:1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#subs .yd-key .dtag::before{content:'· '}
+#subs .yd-key svg{width:18px;height:18px;flex-shrink:0}
+#subs .yd-key.gift{outline:2px solid #c4a052b3;outline-offset:-2px;animation:tutpulse 1.4s ease-in-out infinite}
 #tray .yd-rack .slots{display:grid;gap:5px;min-width:0;min-height:0}
 #tray .yd-rack [data-zone]{margin-top:19px;isolation:isolate}
 #tray .yd-rack [data-zone]::after{
@@ -64,57 +68,33 @@ html.wide #app #tray.yd-hand{height:auto;flex:1}
 #tip.yd-compact p{line-height:1.23}
 .yd-inspect-card{user-select:none;-webkit-touch-callout:none;cursor:help}
 @media (hover:hover){#tray .yd-rack .slot:not(.empty):hover{z-index:1;transform:translateY(-2px);border-color:#ffdc92}}
-/* Keep the same strip height as every other tab. The two shortcuts
-   flank the fold handle, leaving the full tray height to the cards. */
-html:not(.wide) #app .drawer:has(.yd-hand){--fold:clamp(90px,32vw,132px);position:relative}
-html:not(.wide) #app:not(.trayclosed) .drawer:has(.yd-hand) #tray-label{
-  min-width:var(--fold);padding-inline:6px
-}
+/* Keep the same strip height as every other tab: the cards take all of it. */
 html:not(.wide) #app #tray.yd-hand{position:static;overflow:visible}
-html:not(.wide) #tray .yd-rack{grid-template-rows:minmax(0,1fr)}
 html:not(.wide) #tray .yd-rack [data-zone]{margin-top:14px}
 html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px var(--font-body)}
-html:not(.wide) #tray .yd-hand-actions{
-  position:absolute;inset:0 0 auto;z-index:2;pointer-events:none;justify-content:space-between
-}
-html:not(.wide) #app.trayclosed #tray .yd-hand-actions{display:none}
-html:not(.wide) #tray .yd-hand-actions:has(>:only-child){justify-content:end}
-html:not(.wide) #tray .yd-hand-actions .dslot{
-  min-height:30px;pointer-events:auto;flex:none;width:min(174px,calc((100% - var(--fold))/2 - 11px));gap:3px;padding:1px
-}
-html:not(.wide) #tray .yd-hand-actions .dnm{font-size:13px}
-html:not(.wide) #tray .yd-hand-actions svg{width:16px;height:16px}
-html:not(.wide) #tray .yd-hand-actions .dtag{display:none}
-@media(min-height:660px) and (max-width:560px){
-  html:not(.wide) #tray .yd-hand-actions .dslot{min-height:35px}
-}
-@media(orientation:landscape) and (max-height:560px){
-  html:not(.wide) #app .drawer:has(.yd-hand){--fold:90px}
-  html:not(.wide) #tray .yd-hand-actions .dslot{min-height:26px}
-}
 @media(max-height:355px) and (orientation:landscape){
   #app #tab-deck svg{width:1.18em;margin-right:1px}
 }
 
 /* Only a held, sellable card exposes these targets. Neither moves the layout. */
 #card.market .offers.yd-selling{position:relative;isolation:isolate}
-#card.market .offers.yd-selling::after,#tray .shoptile.yd-selling::after{
+#card.market .offers.yd-selling::after,#subs .shoptile.yd-selling::after{
   content:attr(data-price);pointer-events:none;position:absolute;inset:1px;z-index:20;
   display:grid;place-items:center;border:2px dashed #dba36a;box-shadow:inset 0 0 0 3px #21131d;
   border-radius:6px;color:#ffe0ac;background:#0d0a11bf;font:700 clamp(18px,4.2vmin,30px)/1.1 var(--font-body);
   text-align:center;text-shadow:0 2px 3px #000;white-space:nowrap;
 }
 #card.market .offers.yd-selling::after{align-items:end;padding-bottom:clamp(7px,3vmin,26px)}
-#tray .shoptile.yd-selling::after{background:#28171df5;font-size:18px}
+#subs .shoptile.yd-selling::after{background:#28171df5;font-size:18px}
 .yd-lifted[data-sale]::after{
   content:attr(data-sale);position:absolute;top:3px;left:2px;right:2px;
   color:#fff1b7;background:#401d20f5;border-bottom:1px solid #d59d57;
   font:700 18px/1.2 var(--font-body);text-shadow:0 1px 2px #000;text-align:center
 }
-#card.market .offers.yd-selling.is-target::after,#tray .shoptile.yd-selling.droptarget::after{
+#card.market .offers.yd-selling.is-target::after,#subs .shoptile.yd-selling.droptarget::after{
   background:#451e1ceb;color:#fff4ce;border-style:solid;border-color:#ffc376;box-shadow:inset 0 0 18px #c4642438
 }
 
-#tray .shoptile.yd-selling.droptarget::after{
+#subs .shoptile.yd-selling.droptarget::after{
   content:attr(data-verb);font-size:clamp(13px,3.8vmin,16px);background:#451e1c
 }

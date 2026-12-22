@@ -78,7 +78,7 @@
     }
     zone(hand,'d',L('Talia ','Deck ')+n+'/'+run.deckSize+(g?'  ♥ '+g:''));
     if(!raid)zone(stash,'s',L('Schowek ','Stash ')+run.stash.length+'/'+stashCap());
-    const shop=tray.querySelector('.shoptile'),fam=tray.querySelector('.famtile');
+    const shop=$('#tile-shop'),fam=$('#tile-families');
     for(const btn of [shop,fam])if(btn){
       btn.prepend(ydPixelIcon(btn===shop?'store':'rune'));
       if(btn===shop&&!shop.classList.contains('gift'))shop.querySelector('.dtag').hidden=true;
