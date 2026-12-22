@@ -44,7 +44,6 @@ def scenario(browser, fixture, width, height, lang, out):
     click = page.tap if mobile else page.click
     click('#yd-start')
     local_welcome(page, tap=mobile)
-    click('#yd-news-go')
     click('#yd-skip-intro')
     page.wait_for_timeout(500)
 
@@ -73,7 +72,7 @@ def scenario(browser, fixture, width, height, lang, out):
     assert sheet.evaluate('d=>d.matches(":modal") && d.scrollWidth<=d.clientWidth+1')
     office()
     shot('settings')
-    for mode in ('eco','full','auto'):
+    for mode in ('low','ultra','auto'):
         click(f'#gfx-seg [data-gfx="{mode}"]')
         page.wait_for_function('m=>document.querySelector("#gfx-seg .on")?.dataset.gfx===m', arg=mode)
         office()

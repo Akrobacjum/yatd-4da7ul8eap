@@ -263,7 +263,7 @@ Finał runu pokazuje przyczynę wyniku, zdobyte korony, rangę, statystyki i naj
 - Wypowiedzi pojawiają się nad postaciami. W pościgu przycisk fali pokazuje stan Serca, nosiciela i odległość do dostępnego wyjścia.
 - Ogary przejmują trop po przekazaniu Serca. Alarm może sprowadzić ogara z powrotem do walki raz na falę. Powrotna krata premiuje rozdzielenie eskorty, a zamknięta krata blokuje podanie.
 - W Karierze dochodzi 70 zleceń. Nowe liczniki zbierają zdarzenia od instalacji tej wersji. Biuro pokazuje koszt przypiętego celu rozwoju razem z brakującymi pokojami i technologiami. Przypięcie nie wydaje koron.
-- Testy odnajdywania ciał i pracy kamery są w `qa/fallen.py` i `qa/last_fall.py`. Testy gestów znajdują się w `qa/shop.py`, `qa/card_drag.py` i `qa/deck_tray.py`. Testy mechanik i oprawy obejmują `qa/career.py`, `qa/chase_rescue.py`, `qa/chase_ui.py`, `qa/research_goals.py`, `qa/pixel_ui.py`, `qa/pixel_items.py` oraz `qa/fusion_art.py`. Symulacje strategii korzystają z `qa/audit135.py` i `qa/garrison.py`.
+- Testy odnajdywania ciał i pracy kamery są w `qa/fallen.py` i `qa/last_fall.py`. Testy gestów znajdują się w `qa/shop.py`, `qa/card_drag.py` i `qa/deck_tray.py`. Testy mechanik i oprawy obejmują `qa/career.py`, `qa/chase_rescue.py`, `qa/chase_ui.py`, `qa/pixel_ui.py`, `qa/pixel_items.py` oraz `qa/fusion_art.py`. Symulacje strategii korzystają z `qa/audit135.py` i `qa/garrison.py`.
 
 ## Edycja 1.34.1
 

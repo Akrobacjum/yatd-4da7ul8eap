@@ -208,7 +208,7 @@
   #card.ws:not(.ws-report) .ws-stat { padding-right:0 }
 }
 @media (orientation:landscape) and (max-width:680px) {
-  #card.ws:not(.ws-report) .ws-head h2 { font-size:clamp(18px,3.3vw,22px) }
+  #card.ws:not(.ws-report) .ws-head h2 { font-size:clamp(16px,2.8vw,21px);line-height:1 }
   #card.ws .ws-history { padding-inline:7px }
   #card.ws .ws-chart-label b { font-size:13px }
   #card.ws .ws-legend { font-size:11.5px }

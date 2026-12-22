@@ -65,7 +65,7 @@ CHECK=r"""details=>{
    // Tight display fonts can paint beyond their own line boxes. Check the
    // panels that actually contain them, plus all horizontal text bounds.
    const panel=e.matches('#card,.rf-banner,.rf-summary,.rf-metrics,.rf-stats,.rf-box,.rf-bars,.rf-rows,.rf-foot,.rf-grid,.rf-scroll,button');
-   if(e.scrollWidth>e.clientWidth+2||(panel&&e.scrollHeight>e.clientHeight+2))
+   if(e.scrollWidth>e.clientWidth+2||(panel&&!e.matches('.yd-scrolls')&&e.scrollHeight>e.clientHeight+2))
      bad.push([e.id||e.className||e.tagName,'overflow',e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight]);
    if(e.matches('#card,.rf-summary,.rf-metrics,.rf-stats,.rf-rows,.rf-foot,.rf-grid')){
      const boxes=[...e.children].map(c=>c.getBoundingClientRect());
@@ -74,7 +74,8 @@ CHECK=r"""details=>{
          bad.push([e.id||e.className,'overlapping cells']);
      }));
    }
-   if((box.top < -1||box.bottom > innerHeight+1||box.left < -1||box.right > innerWidth+1))
+   const list=e.closest('.yd-scrolls'),inList=list&&list!==e;   // rows may wait below the edge of a scrolling list
+   if((!inList&&(box.top < -1||box.bottom > innerHeight+1)||box.left < -1||box.right > innerWidth+1))
      bad.push([e.id||e.className,'outside viewport']);
    if(e.matches('button')){
      if(!e.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))bad.push([e.id,'covered']);
@@ -114,7 +115,6 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
                     p.screenshot(path=str(Path(OUT)/f'{stage}-{lang}-{w}.png'))
         click('#yd-start')
         local_welcome(p)
-        click('#yd-news-go')
         if p.locator('#yd-skip-intro').is_visible():click('#yd-skip-intro')
         click('#of-study');click('#yd-setup');click('#yd-begin')
         for outcome in ['hunger','theft','demo','quit','win','endless','starved','empty']:
@@ -155,10 +155,10 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
             assert p.locator('.rf-scroll .rf-box:last-child .rf-line').count()==len(waves)
             verify(outcome+'-details',True)
             p.locator('.rf-details .report-book').evaluate('''book=>{
-                const next=book.querySelector('.report-nav button:last-child');
-                for(let i=0;!next.disabled&&i<150;i++)next.click();
-                if(!book.querySelector('.rf-scroll>.rf-box:last-child').offsetHeight)
-                    throw Error('Run history missing on last page');
+                const list=book.firstElementChild;list.scrollTop=1e6;
+                const last=book.querySelector('.rf-scroll>.rf-box:last-child').getBoundingClientRect(),view=list.getBoundingClientRect();
+                if(!last.height||last.bottom>view.bottom+2||last.bottom<view.top)
+                    throw Error('Run history missing at the end of the list');
             }''')
             if lang=='pl':click('#end-back')
             else:p.keyboard.press('Escape')

@@ -153,7 +153,6 @@ def main():
             click = p.tap if w<900 else p.click
             click('#yd-start')
             local_welcome(p, tap=w<900)
-            click('#yd-news-go')
             click('#yd-skip-intro')
             click('#of-study')
             p.wait_for_selector('#yd-setup')

@@ -164,7 +164,9 @@ def check():
                 assert not after['count'] and after['album']=={'cards':[],'fused':[],'runes':{}}
                 assert not any(v is not None for v in after['wipe'].values()),after['wipe']
                 p.reload()
-            tap('yd-start')
+            # The wiped device counts as new and would start in the dungeon.
+            p.evaluate("for(const k of ['','-demo'])localStorage.setItem('yatd-office-tour-v1'+k,'office')")
+            p.reload();tap('yd-start')
             p.locator('#yd-welcome-nick').wait_for()
             assert p.input_value('#yd-welcome-nick')==''
             local_welcome(p, tap=True)

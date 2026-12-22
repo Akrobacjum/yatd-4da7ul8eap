@@ -37,7 +37,6 @@ with sync_playwright() as pw:
  assert not settings and not sent
  p.fill('#yd-welcome-nick','SilentGargoyle')
  local_welcome(p)
- click('yd-news-go')
  if p.locator('#yd-skip-intro').count():click('yd-skip-intro')
  assert p.locator('.profile-name').text_content()=='SilentGargoyle'+p.evaluate("localStorage.getItem('yatd-player-suffix-v1')")
  click('yd-settings');click('yd-opt-reports')

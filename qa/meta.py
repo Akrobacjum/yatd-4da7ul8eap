@@ -4,6 +4,7 @@ Run after python build.py. Treasury and wave fixtures never enter player data.
 from pathlib import Path
 import tempfile, os
 from playwright.sync_api import sync_playwright
+import local_play  # keeps the storage of a file:// page over a reload
 ROOT = Path(__file__).resolve().parents[1]
 env = '''
   window.metaCheck = () => {

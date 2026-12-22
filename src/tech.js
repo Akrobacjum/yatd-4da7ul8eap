@@ -301,8 +301,7 @@
       action.dataset.hall=status.dataset.hall=String(!!hall);
       action.disabled=got||(!hall&&!gate&&coins<item.price);
       if(got) {
-        action.disabled=!budget;
-        action.textContent=budget?L('Kolejny krok','Next step'):'✓ '+L('Odblokowano','Unlocked');
+        action.textContent='✓ '+L('Odblokowano','Unlocked');
         status.textContent=item.price?L('Dostępne od początku nowej gry.','Available from the start of a new run.')
           :L('Wyposażenie początkowe.','Starting equipment.');
       } else if(hall) {

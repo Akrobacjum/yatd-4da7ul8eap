@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
    p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(120)
   both('title','#yd-start')
   p.evaluate('inspector.grant()')
-  click('#yd-start');local_welcome(p, tap=True);click('#yd-news-go');click('#yd-skip-intro');both('office','#yd-store','#yd-contracts','#yd-settings','#yd-pass','#yd-exchange','#of-gallery','#of-den','#of-archive','#of-vault','#of-study')
+  click('#yd-start');local_welcome(p, tap=True);click('#yd-skip-intro');both('office','#yd-store','#yd-contracts','#yd-settings','#yd-pass','#yd-exchange','#of-gallery','#of-den','#of-archive','#of-vault','#of-study')
   click('#of-den');both('den','#yd-back','#of-next','#of-item-goblin','#of-research','#of-halls')
   click('#of-next');click('#of-item-spider');both('spider','#of-item-spider','#of-research','#yd-back')
   click('#of-research');both('research','#yd-back','#tech-tab-1')
@@ -67,6 +67,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
    }""")
    p.wait_for_timeout(500)  # longer than a normal return to the overview
    click('#yd-back')
+   p.wait_for_timeout(1000)  # the paused trip glides to its end
    issues=p.evaluate(check,['#of-study'])
    assert not issues,(w,h,'interrupted flight',issues)
   else:

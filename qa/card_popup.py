@@ -77,7 +77,6 @@ def exercise(browser, url, w, h):
     p.evaluate('document.fonts.ready')
     p.click('#yd-start')
     local_welcome(p)
-    p.click('#yd-news-go')
     if p.locator('#yd-skip-intro').count():
         p.click('#yd-skip-intro')
     session = p.context.new_cdp_session(p) if mobile else None
@@ -163,11 +162,7 @@ def exercise(browser, url, w, h):
     assert p.evaluate('popupQA.state()')==before
     p.evaluate('popupQA.end()')
     p.click('#end-details')
-    p.wait_for_function("document.querySelector('.rf-root .report-nav span')?.textContent.length > 0")
-    for _ in range(50):
-        if p.locator('.rf-card').first.is_visible():
-            break
-        p.locator('.rf-root .report-nav button:last-child').click()
+    p.locator('.rf-card').first.scroll_into_view_if_needed()
     hold('.rf-card','cooldown',False,'Raport')
     p.close()
     print('PASS',w,h,lang,'codex, album, shop, rune, heart gift, deck, stash, cancelled drags, final report',flush=True)

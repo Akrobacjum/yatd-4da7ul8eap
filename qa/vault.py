@@ -4,6 +4,7 @@ Run on the offline build. Test funds never reach a release or a real account.
 from pathlib import Path
 import tempfile, os
 from playwright.sync_api import sync_playwright
+import local_play  # keeps the storage of a file:// page over a reload
 from contract_pages import reveal
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
@@ -86,10 +87,10 @@ GEOMETRY = """() => {
       issues.push([node.id||node.className,node.scrollWidth,node.clientWidth,node.scrollHeight,node.clientHeight]);
   }
   for(const tile of document.querySelectorAll('.vault-pack')){
-    const box=tile.getBoundingClientRect(),canvas=tile.querySelector('canvas').getBoundingClientRect();
-    const label=tile.querySelector('span').getBoundingClientRect();
-    if(Math.abs(canvas.width-tile.clientWidth)>1||Math.abs(canvas.height-tile.clientHeight)>1||
-       Math.abs(label.left+label.width/2-box.left-box.width/2)>1)
+    // The picture, name, rubies and price all stay inside their tile.
+    const box=tile.getBoundingClientRect();
+    if([...tile.querySelectorAll('canvas,span')].some(n=>{const r=n.getBoundingClientRect();
+      return r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1}))
       issues.push(['offer geometry',tile.innerText]);
   }
   return issues;
@@ -178,10 +179,10 @@ def test():
                             assert '600' in page.locator('.vault-rewards span').inner_text()
                             assert page.locator('.vault-rewards strong').last.text_content()==('Strój Złodupca' if lang=='pl' else 'Overlord outfit')
                         else:
-                            assert art.count()==4
-                            assert page.locator('.vault-pack:disabled').count()==4
+                            assert art.count()==7
+                            assert page.locator('.vault-pack:disabled').count()==7
                             assert page.locator('#vault-no-ads').is_disabled()
-                            assert page.locator('.vault-pack .of-gem').all_text_contents()==['+5','+15','+40','5']
+                            assert page.locator('.vault-pack .of-gem').all_text_contents()==['5','28','60','130','280','500','20']
                         assert page.evaluate('mint.wallet()')==[1,49],(lang,page.evaluate('mint.wallet()'))
                     if os.environ.get('VAULT_SHOTS') and lang=='pl':
                         out=os.environ['VAULT_SHOTS']

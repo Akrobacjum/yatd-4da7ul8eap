@@ -21,7 +21,7 @@ with sync_playwright() as pw:
    p.screenshot(path=str(OUT/f'{w}-{k}.png'))
    if err:print(err)
    assert not err
-  snap('home');click('yd-start');local_welcome(p);click('yd-news-go');click('yd-skip-intro');snap('office')
+  snap('home');click('yd-start');local_welcome(p);click('yd-skip-intro');snap('office')
   click('yd-book')
   for i in [1,2,3,4,0]:
    click('section-'+str(i))

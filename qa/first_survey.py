@@ -54,7 +54,7 @@ def play(browser,build,action):
     if (action=='off') != (build=='desktop'):toggle.click()
     p.fill('#yd-welcome-nick','AnonymousTester')
     local_welcome(p)
-    click(p,'yd-news-go','yd-skip-intro')
+    click(p,'yd-skip-intro')
     def run():
         click(p,'of-study','yd-setup','yd-begin')
         if p.locator('#yd-confirm').is_visible():click(p,'yd-confirm')

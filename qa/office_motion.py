@@ -75,7 +75,7 @@ def exercise(browser,w,h,dpr,touch):
     act=page.tap if touch else page.click
     act('#yd-start')
     local_welcome(page,tap=touch)
-    for button in ['#yd-news-go','#yd-skip-intro']:
+    for button in ['#yd-skip-intro']:
         act(button)
     page.wait_for_function('()=>window.officeRead&&officeRead().surface.width>0')
     page.evaluate("""()=>{

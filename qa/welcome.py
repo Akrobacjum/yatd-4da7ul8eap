@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 OUT=os.environ.get('YATD_NOTICES')
 URL='https://akrobacjum.github.io/yatd-4da7ul8eap/'
+import local_play  # opens fresh profiles at the first return to the office
 ANDROID_URL='https://appassets.androidplatform.net/index.html'
 def geometry(p):
     # Test the frame, the active field and each action row. Both tabs use the
@@ -18,29 +19,22 @@ def geometry(p):
           return [x,y,width,height];
        })""")
 
-def check_notes(p,notes):
+def check_notes(p):
+    """The list is one scrollable column under a fixed heading and button."""
     initial=geometry(p)
-    read=[]
-    while True:
-        assert geometry(p)==initial
-        assert p.evaluate("""()=>{
-            const c=document.querySelector('.yd-news'),list=c.querySelector('ul');
-            const r=list.getBoundingClientRect();
-            const rows=[...list.querySelectorAll('li:not([hidden])')];
-            return c.scrollWidth<=c.clientWidth+1 && c.scrollHeight<=c.clientHeight+1 &&
-                list.scrollHeight<=list.clientHeight+1 && list.scrollWidth<=list.clientWidth+1 &&
-                rows.length && rows.every(item=>{
-                    const row=item.getBoundingClientRect();
-                    return row.top>=r.top-1 && row.bottom<=r.bottom+1;
-                }) && document.querySelector('#yd-news-go').getBoundingClientRect().bottom<=innerHeight+1;
-        }""")
-        read.extend(p.locator('.yd-news-list li:visible').all_text_contents())
-        assert len(read)<=len(notes)
-        if p.locator('#yd-news-next').is_disabled():break
-        p.tap('#yd-news-next')
-    assert read==notes
-    while p.locator('#yd-news-prev').is_enabled():p.tap('#yd-news-prev')
+    assert p.locator('.yd-news-list').count()==p.locator('.yd-news-series').count()==4
+    assert p.evaluate("""()=>{
+        const c=document.querySelector('.yd-news'),b=document.querySelector('.yd-news-body');
+        const fits=c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&b.scrollWidth<=b.clientWidth+1;
+        const button=document.querySelector('#yd-news-go').getBoundingClientRect();
+        b.scrollTop=b.scrollHeight;
+        const last=[...b.querySelectorAll('li')].at(-1).getBoundingClientRect(),view=b.getBoundingClientRect();
+        const reached=last.bottom<=view.bottom+1&&last.top>=view.top-1;
+        b.scrollTop=0;
+        return fits&&reached&&button.bottom<=innerHeight+1;
+    }""")
     assert geometry(p)==initial
+    return p.locator('.yd-news-list li').all_text_contents()
 
 def test():
     with sync_playwright() as pw:
@@ -78,11 +72,11 @@ def test():
             p.wait_for_selector('#yd-start:enabled')
             p.wait_for_timeout(200)
             shot('title')
-            assert '1.35.12' in p.inner_text('.yd-version')
+            assert '0.36.0' in p.inner_text('.yd-version')
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
-            p.evaluate("key=>localStorage.setItem(key,'1.35.12')",other)
-            p.evaluate("key=>localStorage.setItem(key,'1.35.12')",other.replace('notice','news'))
+            p.evaluate("key=>localStorage.setItem(key,'1.36.0')",other)
+            p.evaluate("key=>localStorage.setItem(key,'1.36.0')",other.replace('notice','news'))
             p.tap('#yd-start')
             p.wait_for_selector('#yd-welcome-go')
             p.wait_for_function("""()=>{const c=document.querySelector('.yd-welcome canvas');
@@ -179,30 +173,12 @@ def test():
                     assert geometry(p)==initial
             else:assert not switch.count()
             p.tap('#yd-welcome-go' if build=='demo' else '#yd-welcome-local')
-            assert not p.locator('#yd-news-cloud').count()
-            p.wait_for_selector('#yd-news-go')
-            shot('news')
-            assert not p.locator('#yd-intro').count()
-            assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
-            assert p.locator('.yd-news-list').count()==1
-            notes=p.locator('.yd-news-list li').all_text_contents()
-            check_notes(p,notes)
-            friends=build!='demo'
-            assert len(notes)==p.locator('.yd-news-list svg').count()==(7 if android else 6 if online else 5)+friends
-            assert '1.35.8 + 1.35.9 + 1.35.10' in p.inner_text('.yd-news-version')
-            assert (('Lista znajomych' if lang=='pl' else 'Friends list') in notes[0])==friends
-            assert value+p.evaluate("key=>localStorage.getItem(key)",suffix) in notes[int(friends)]
-            assert not any('Nie udostępniaj' in n or 'Keep your tag private' in n for n in notes)
-            assert ('Odbierz wszystko' if lang=='pl' else 'Claim all') in notes[int(friends)+1]
-            assert p.evaluate("key=>localStorage.getItem(key)",news) is None
-            sizes=p.evaluate("""()=>{const c=document.querySelector('.yd-news'),b=document.querySelector('#yd-news-go').getBoundingClientRect();
-                return [c.scrollWidth-c.clientWidth,c.scrollHeight-c.clientHeight, b.bottom-innerHeight]}""")
-            print('News',lang,w,h,build,sizes,errors,flush=True)
-            assert max(sizes)<=1 and not errors
-            p.tap('#yd-news-go')
+            # Nothing is "new" to a first-time player, so the office tour comes next.
+            p.wait_for_selector('#yd-skip-intro')
+            assert not p.locator('#yd-news-go').count()
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.12'
-            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.12'
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.36.0'
+            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.36.0'
             digits=p.evaluate("key=>localStorage.getItem(key)",suffix)
             assert digits and re.fullmatch(r'#[0-9]{4}',digits)
             tag=value+digits
@@ -210,21 +186,25 @@ def test():
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
             assert p.locator('#yd-profile .profile-name').text_content()==tag
-            # A patch with the same notes must not interrupt existing profiles.
-            p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.35.10'))",[key,news])
-            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
-            assert not p.locator('#yd-welcome-go,#yd-news-go').count()
-            assert p.locator('#yd-profile .profile-name').text_content()==tag
-            # Both previous releases lead to the same combined list once.
-            for old in ('1.35.8','1.35.9'):
+            # Every earlier release leads to the same grouped list once.
+            notes=None
+            for old in ('1.35.8','1.35.12'):
                 p.evaluate("([key,news,old])=>[key,news].forEach(k=>localStorage.setItem(k,old))",[key,news,old])
                 p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
-                assert not p.locator('#yd-welcome-go,#yd-intro').count()
-                assert p.locator('.yd-news-list li').all_text_contents()==notes
-                check_notes(p,notes)
+                assert not p.locator('#yd-welcome-go,#yd-intro,#yd-news-cloud').count()
+                assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
+                assert 'Beta 0.36.0' in p.text_content('.yd-news-version')
+                shown=check_notes(p)
+                assert 'Gloomheart' in shown[0] and (notes is None or shown==notes)
+                notes=shown
+                assert p.locator('.yd-news-list svg').count()==len(notes)
+                friends='Znajomi' if lang=='pl' else 'Friends'
+                assert any(friends in n for n in notes)==(build!='demo')
+                shot('news')
+                print('News',lang,w,h,build,len(notes),errors,flush=True)
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
-                assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.12'
+                assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.36.0'
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')

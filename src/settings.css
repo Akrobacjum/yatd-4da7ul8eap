@@ -34,7 +34,7 @@
 .yd-settings .langrow{display:flex;align-items:center;justify-content:space-between;gap:5px;height:var(--tap)}
 .yd-settings .langrow .seg{flex:0 0 73%;gap:3px;height:100%;border:0}
 .yd-settings .langrow button::after{display:none}
-.yd-settings .langrow:has(#gfx-seg){flex-wrap:wrap;gap:5px}.yd-settings .langrow #gfx-seg{flex:1 0 100%;width:100%;max-width:none}.yd-settings #gfx-seg button{padding-inline:2px}
+.yd-settings .langrow:has(#gfx-seg){flex-wrap:wrap;gap:5px}.yd-settings .langrow #gfx-seg{flex:1 0 100%;width:100%;max-width:none}.yd-settings #gfx-seg button{padding-inline:1px;font-size:min(1em,4.1vw)}
 .yd-settings .note{font:400 .95em/1.16 var(--font-body);color:#d1bfa8}
 .yd-settings .gfxwhy{height:2.4em}
 .yd-opt-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;height:max(var(--tap),3.1em)}

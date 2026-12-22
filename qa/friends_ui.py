@@ -51,12 +51,16 @@ window.testFriends=(mode='normal')=>{
 CHECK=r"""()=>{
  const dialog=document.querySelector('#yd-friends-window');
  const bad=[];
+ // The list of people scrolls. Rows outside its window need no check of their place.
+ const list=dialog.querySelector('.yf-list'),view=list?.getBoundingClientRect();
+ const away=n=>list?.contains(n)&&n!==list&&(n.getBoundingClientRect().bottom>view.bottom+1||n.getBoundingClientRect().top<view.top-1);
+ if(list&&!/auto|scroll/.test(getComputedStyle(list).overflowY)&&list.scrollHeight>list.clientHeight+1)bad.push(['list cannot scroll']);
  for(const node of dialog.querySelectorAll('button,input,.yf-body,.yf-list,.yf-person,.yf-search,.yf-tabs,.yf-panel,.yf-empty,.yd-pages')){
    const r=node.getBoundingClientRect();
    if(!r.width)continue;
    if(node.scrollWidth>node.clientWidth+2&&node.tagName!=='INPUT')bad.push([node.id||node.className,'overflow',node.scrollWidth,node.clientWidth]);
-   if(node.scrollHeight>node.clientHeight+1&&node.tagName!=='INPUT')bad.push([node.id||node.className,'vertical overflow',node.scrollHeight,node.clientHeight]);
-   if(node.tagName==='BUTTON'&&(r.height<40||r.width<40||r.x<0||r.right>innerWidth||r.y<0||r.bottom>innerHeight))bad.push([node.textContent,r.x,r.y,r.width,r.height]);
+   if(node!==list&&node.scrollHeight>node.clientHeight+1&&node.tagName!=='INPUT')bad.push([node.id||node.className,'vertical overflow',node.scrollHeight,node.clientHeight]);
+   if(node.tagName==='BUTTON'&&!away(node)&&(r.height<40||r.width<40||r.x<0||r.right>innerWidth||r.y<0||r.bottom>innerHeight))bad.push([node.textContent,r.x,r.y,r.width,r.height]);
  }
  if(dialog.scrollWidth>dialog.clientWidth||dialog.scrollHeight>dialog.clientHeight+1)bad.push(['dialog overflow']);
  if(dialog.innerText.includes('#')||dialog.innerText.includes('ABCDE'))bad.push(['tag or relationship leak']);
@@ -142,21 +146,21 @@ def main():
             close()
             p.evaluate("testFriends('lots')");click('#yf-incoming');check('lots')
             assert p.locator('.yf-person').count()==101
-            pager=p.locator('#yd-friends-window .yd-pages')
-            assert pager.locator('button').first.is_disabled() and pager.locator('button').last.is_enabled()
-            click('.yd-pages button:last-child');check('page-two')
-            click('.yd-pages button:first-child');check('page-one')
+            assert not p.locator('#yd-friends-window .yd-pages').count()
             shown=p.evaluate('''()=>{
-              const list=document.querySelector('#yf-list'), next=document.querySelector('#yd-friends-window .yd-pages button:last-child');
-              const found=[];
-              do {
-                if(list.scrollHeight>list.clientHeight+1 || list.scrollWidth>list.clientWidth+1) throw Error('List overflow');
-                for(const row of list.children)if(row.clientHeight)found.push(row.querySelector('strong').textContent);
-                if(next.disabled)break;
-                next.click();
-              }while(found.length<102);
-              document.querySelector('#yf-friends').click();
-              document.querySelector('#yf-incoming').click();
+              const list=document.querySelector('#yf-list'),found=[];
+              if(list.scrollWidth>list.clientWidth+1)throw Error('List overflow');
+              const names=new Set();
+              for(list.scrollTop=0;;){
+                const view=list.getBoundingClientRect();
+                for(const row of list.children){
+                  const r=row.getBoundingClientRect();
+                  if(r.top>=view.top-1&&r.bottom<=view.bottom+1)names.add(row.querySelector('strong').textContent);
+                }
+                const before=list.scrollTop;list.scrollTop+=60;
+                if(list.scrollTop===before)break;
+              }
+              found.push(...names);list.scrollTop=0;
               return found;
             }''')
             assert shown==['W'*16]+['Łowca '+str(i) for i in range(12,112)],(lang,w,shown)

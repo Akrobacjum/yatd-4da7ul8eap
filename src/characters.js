@@ -2999,8 +2999,9 @@
     const {actor,x,feet,monster}=unit, prior=ydTagLanes.get(actor)||0;
     const nx=Math.cos(SPLIT.ang),ny=Math.sin(SPLIT.ang);
     const a=Math.round(clamp(x-w/2,4,cw-w-4));
-    const place=(row,force)=>{
-      const b=Math.floor(clamp(feet+3+row*(h+2),4,ch-h-4));
+    const place=(row,force,up=0)=>{
+      const b=Math.floor(clamp(feet+3+row*(h+2),4,ch-h-4))-up*(h+2);
+      if(b<4)return;
       if(side!==undefined){
         const d=((a+w*.5-cw*.5)*nx+(b+h*.5-ch*.5)*ny)*(side?1:-1);
         if(d<6+(Math.abs(nx)*w+Math.abs(ny)*h)*.5)return;
@@ -3017,5 +3018,11 @@
       const box=place(row);
       if(box)return box;
     }
-    return monster?undefined:place(0,true);
+    if(monster)return;
+    // At the bottom edge of the view the rows run out: stack upwards from there.
+    for(let up=1;up<6;up++){
+      const box=place(5,false,up);
+      if(box)return box;
+    }
+    return place(0,true);
   }

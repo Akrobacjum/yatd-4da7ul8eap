@@ -29,7 +29,7 @@
   font:650 .45em/1.1 var(--font-display);letter-spacing:.025em;color:#e3b46f
 }
 .yd-mark span:before,.yd-mark span:after{
-  content:'';width:1.04em;height:.18em;background:linear-gradient(to right,#765640,#efbc70);
+  content:'';width:.55em;height:.18em;background:linear-gradient(to right,#765640,#efbc70);
   clip-path:polygon(0 46%,56% 28%,68% 0,77% 31%,89% 31%,100% 50%,89% 69%,77% 69%,68% 100%,56% 72%,0 54%)
 }
 .yd-mark span:after{transform:scaleX(-1)}
@@ -668,3 +668,9 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #yd-title-share b:after{content:'';box-sizing:border-box;width:32px;height:17px;border-radius:12px;border:2px solid #685e59;background:radial-gradient(circle at 6px 50%,#cec3b9 5px,transparent 6px) #25232a}
 #yd-title-share[aria-checked=true] b{color:#a7e6bd}
 #yd-title-share[aria-checked=true] b:after{border-color:#6eae8b;background:radial-gradient(circle at 22px 50%,#ccf9d5 5px,transparent 6px) #225444}
+
+/* The longer title of the gift row stays on one line, so the gifts are as big as the shop cards. */
+@media (max-height:360px) and (orientation:landscape){
+ #card.screen:has(.shopstage) #heart-head h2{font-size:18px;white-space:nowrap}
+ #card.screen:has(.shopstage) #heart-head .sub{display:none}
+}

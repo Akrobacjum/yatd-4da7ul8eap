@@ -4,6 +4,7 @@ YATD_ALL_ARCHIVES=1 tests every version. A packed index.html activates offline c
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import local_play  # opens fresh profiles at the first return to the office
 ROOT=Path(__file__).resolve().parents[1]
 ORIGIN='https://yatd.test/game/'
 ARCHIVE=ROOT/'archiwum'
@@ -17,9 +18,6 @@ def open_archive(p):
     p.tap('#yd-start')
     p.fill('#yd-welcome-nick','Archiwista')
     p.tap('#yd-welcome-local')
-    p.wait_for_selector('#yd-news-go')
-    assert not p.locator('#yd-news-cloud').count()
-    p.tap('#yd-news-go')
     p.tap('#yd-skip-intro')
     p.tap('#yd-settings')
     p.tap('#yd-opt-data')
@@ -27,11 +25,9 @@ def open_archive(p):
 
 def choose(p, version):
     button = p.locator(f'#yd-archive-list button[data-version="{version}"]')
-    group, page = button.evaluate("b=>[+b.dataset.series,+b.dataset.page]")
+    group = button.evaluate("b=>+b.dataset.series")
     if not button.is_visible():
         p.locator('#yd-archive-window nav button').nth(group).tap()
-        for _ in range(page):
-            p.tap('#yd-archive-next')
     button.tap()
 
 

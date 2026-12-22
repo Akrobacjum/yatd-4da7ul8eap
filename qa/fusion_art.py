@@ -170,7 +170,6 @@ def run(out=None):
             (out/'Fuzje-kart-1.35.png').write_bytes(base64.b64decode(data.split(',')[1]))
         p.tap('#yd-start')
         local_welcome(p, tap=True)
-        p.tap('#yd-news-go')
         if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
         p.evaluate('fusionQA.album()')
         p.locator('.al-face:has(.al-badge)').first.tap()

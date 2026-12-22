@@ -22,16 +22,16 @@ window.checkHeartTerms=()=>{
   const card=el('div');
   ydSetup(card);inspect(card);
   ydBook(card);inspect(card);
-  check(card.textContent.includes(L('Serce umrze z głodu','Heart will starve to death')),'missing hunger rule');
-  check(card.textContent.includes(L('Serce wróci do komnaty','return the Heart to its chamber')),'missing recovery rule');
+  check(card.textContent.includes(L('Gloomheart umrze z głodu','Gloomheart will starve to death')),'missing hunger rule');
+  check(card.textContent.includes(L('Gloomheart wróci do komnaty','return the Gloomheart to its chamber')),'missing recovery rule');
   for(const tab of card.querySelectorAll('.yd-booktabs button')){tab.click();inspect(card)}
   collect([SAY,SOLO,CONVO,LINE_NEEDS,Object.keys(CHAT_REPLY),CHAT_REPLY,TUT_POP,FEAR_SRC,STATE_TEXT]);
   collect(Object.keys(DLG_EN));collect(DLG_EN);
   for(const u of UPGRADES)collect([u.name,u.tag,u.text]);
   for(const item of Object.values(ITEMS))collect([item.name,item.tag,item.desc,item.more]);
-  const question=L('Ile płacą za takie Serce? Tak tylko pytam.', 'How much is a Heart like that worth? Just asking.');
+  const question=L('Ile płacą za taki Gloomheart? Tak tylko pytam.', 'How much is a Gloomheart like that worth? Just asking.');
   check(SAY.rookie.includes(question)&&CHAT_REPLY[question]?.length,'broken dialogue and reply lookup');
-  check(SAY.steal.some(v=>v.includes(L('Mam Serce','the Heart'))),'missing carrier dialogue');
+  check(SAY.steal.some(v=>v.includes(L('Mam Gloomheart','the Gloomheart'))),'missing carrier dialogue');
   check(UPG.well.text.includes(L('do swojej komnaty','to its chamber')),'trapdoor return');
   check(UPG.crystal.text.includes('8%')&&!/PŻ|\bHP\b/.test(UPG.crystal.text),'legacy effect on new card');
   for (const [title,female] of [['the Crystal Thief',false],['Złodziejka Kryształu',true]]) {

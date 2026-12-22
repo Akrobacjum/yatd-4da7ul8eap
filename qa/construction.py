@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
     p.screenshot(path=str(Path(os.environ['YATD_SCREENSHOTS'])/f'{s}-{w}.png'))
   def fits(s):
    assert p.locator(s).evaluate('(n)=>n.scrollWidth<=n.clientWidth+2&&n.scrollHeight<=n.clientHeight+2'),(w,s)
-  tap('yd-start');local_welcome(p, tap=True);tap('yd-news-go');tap('yd-skip-intro');p.wait_for_timeout(480);shot('main')
+  tap('yd-start');local_welcome(p, tap=True);tap('yd-skip-intro');p.wait_for_timeout(480);shot('main')
   assert not p.locator('#yd-tech,#of-build').count()
   tap('of-gallery');fits('.of-panel');shot('hall')
   tap('of-halls');assert p.locator('#of-forge').is_visible()

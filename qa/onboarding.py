@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright
+import local_play
 from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 TARGETS=['of-den','of-item-goblin','of-eat','yd-back','of-research','yd-back','yd-back','yd-contracts','yd-back','of-study','yd-setup']
@@ -20,6 +21,31 @@ def main():
     path=Path(work)/'index.html'
     path.write_bytes((ROOT/'index.html').read_bytes())
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
+    # A brand new player goes straight to the dungeon lesson. The office, the
+    # nickname and the tour wait for the first return.
+    for lang,w,h in [('pl-PL',390,844),('en-US',1280,768)]:
+        errors=[]
+        local_play.DUNGEON_FIRST=True
+        page=browser.new_page(locale=lang,viewport=dict(width=w,height=h),has_touch=True,is_mobile=w<960)
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.set_default_timeout(6000)
+        page.goto(path.as_uri());page.tap('#yd-start')
+        page.wait_for_function('!!window.__yatd.run?.tutorial')
+        assert not page.locator('#yd-welcome-go,#yd-news-go,#yd-intro').count()
+        page.evaluate('window.yatdSuspend()')
+        page.reload();page.tap('#yd-start')
+        page.wait_for_function('!!window.__yatd.run?.tutorial')
+        page.tap('#btn-settings')
+        page.get_by_text('Zapisz i wyjdź' if lang=='pl-PL' else 'Save & exit').click()
+        page.wait_for_selector('#yd-welcome-go')
+        local_welcome(page,tap=True)
+        page.wait_for_selector('#yd-intro[data-step="1"]')
+        page.tap('#yd-skip-intro');page.tap('#of-study')
+        assert page.locator('#start-continue').is_enabled()
+        assert not errors,errors
+        print('Dungeon first',lang,w,h,'OK',flush=True)
+        page.close()
+    local_play.DUNGEON_FIRST=False
     for lang,w,h in [('pl-PL',390,844),('en-US',568,320),('pl-PL',320,568),('en-US',844,390),('pl-PL',1280,768)]:
         errors=[]
         page=browser.new_page(locale=lang,viewport=dict(width=w,height=h),has_touch=True,is_mobile=w<960)
@@ -30,7 +56,7 @@ def main():
         assert not page.locator('#yd-intro').count()
         page.fill('#yd-welcome-nick','Kruk')
         local_welcome(page, tap=True)
-        page.tap('#yd-news-go')
+        assert not page.locator('#yd-news-go').count()
         assert page.locator('#yd-guide-heading').inner_text()==('Samouczek biura' if lang.startswith('pl') else 'Office tutorial')
         assert page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1')).identity.nick")=='Kruk'
         def note_size():
@@ -63,13 +89,14 @@ def main():
         print('Tour + tutorial',lang,w,h,'OK',flush=True)
         page.close()
     for key in [None,'yatd-office-v1','yatd-preview-v3','yatd-coach','yatd-onb']:
+        local_play.DUNGEON_FIRST=bool(key)
         page=browser.new_page(locale='pl-PL')
         if key:page.add_init_script(f"localStorage.setItem('{key}','1')")
         page.goto(path.as_uri())
         page.click('#yd-start')
         assert not page.locator('#yd-intro').count()
         local_welcome(page)
-        page.click('#yd-news-go')
+        if key:page.click('#yd-news-go')
         if key is None:
             page.click('#yd-skip-intro')
             page.reload();page.click('#yd-start')
@@ -82,6 +109,7 @@ def main():
     print('Skip, replay, back and returning players OK')
     # Creating a new cloud tag can reload the game before the first visit.
     # Loading a remote campaign, including a blank office, is a return visit.
+    local_play.DUNGEON_FIRST=False
     for imported in (False,True):
         page=browser.new_page(locale='en-US')
         page.set_default_timeout(6000)
@@ -92,7 +120,7 @@ def main():
         }""",imported)
         page.reload();page.click('#yd-start')
         local_welcome(page)
-        page.click('#yd-news-go')
+        if imported:page.click('#yd-news-go')
         if not imported:
             page.wait_for_selector('#yd-intro[data-step="1"]')
             page.click('#yd-intro-next')

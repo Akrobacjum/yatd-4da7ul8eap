@@ -255,7 +255,7 @@ def test():
             p.evaluate('document.fonts.ready')
             p.click('#yd-start')
             local_welcome(p)
-            for key in ['yd-news-go','yd-skip-intro','yd-book','section-5']:
+            for key in ['yd-skip-intro','yd-book','section-5']:
                 p.locator('#'+key).click()
             assert p.locator('.yd-entry').count()==22
             assert p.locator('.yd-index').evaluate('e=>e.scrollWidth<=e.clientWidth')

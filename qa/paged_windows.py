@@ -1,4 +1,4 @@
-"""Check actual rendered bounds and reachability on every page of the help sheets."""
+"""Check actual rendered bounds and reachability of every row in the scrolling help sheets."""
 import os,tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -20,19 +20,23 @@ window.pageChecks=(()=>{
  function fit(label){
    const root=card.querySelector(':scope>.yd-pane')||card;
    const frame=root.getBoundingClientRect();
-   const body=root.querySelector('.yd-reading');
-   const seen=new Set(),nav=root.querySelector('.yd-pages');
+   const seen=new Set(),body=root.querySelector('.yd-reading');
    for(let i=0;i<90;i++){
+     if(body)body.scrollTop=i*body.clientHeight*.7;
      const now=root.getBoundingClientRect();
      if(['x','y','width','height'].some(k=>Math.abs(now[k]-frame[k])>1))throw Error(label+' frame changed');
-     for(const e of [root,...root.querySelectorAll('.yd-reading,.yd-pagebar,.yd-item-actions,.yd-scroll,.choices,.btn,.row,.yd-booktabs,.yd-options')]){
+     for(const e of [root,...root.querySelectorAll('.yd-reading,.yd-item-actions,.yd-scroll,.choices,.btn,.row,.yd-booktabs,.yd-options')]){
        if(!e.clientWidth||!e.clientHeight)continue;
-       if(e.scrollHeight-e.clientHeight>2||e.scrollWidth-e.clientWidth>2)
-         throw Error(label+' page '+i+' '+(e.id||e.className)+' overflow '+(e.scrollWidth-e.clientWidth)+'x'+(e.scrollHeight-e.clientHeight)+' '+e.innerText.slice(0,45))
+       if(!e.matches('.yd-scrolls')&&e.scrollHeight-e.clientHeight>2||e.scrollWidth-e.clientWidth>2)
+         throw Error(label+' step '+i+' '+(e.id||e.className)+' overflow '+(e.scrollWidth-e.clientWidth)+'x'+(e.scrollHeight-e.clientHeight)+' '+e.innerText.slice(0,45))
      }
-     if(body)for(const e of body.children)if(!e.hidden)seen.add(e);
-     if(!nav||nav.lastElementChild.disabled)break;
-     nav.lastElementChild.click()
+     if(!body)break;
+     const view=body.getBoundingClientRect();
+     for(const e of body.children){
+       const r=e.getBoundingClientRect(),shown=Math.min(r.bottom,view.bottom)-Math.max(r.top,view.top);
+       if(e.hidden||!r.height||shown>=Math.min(r.height,view.height*.25)-2)seen.add(e);
+     }
+     if(body.scrollTop+body.clientHeight>=body.scrollHeight-1)break;
    }
    if(body&&seen.size!==body.childElementCount)throw Error(label+' skipped an entry');
    return [frame.width,frame.height].join('x')

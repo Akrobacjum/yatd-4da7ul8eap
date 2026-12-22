@@ -36,7 +36,7 @@ window.batchLayout=()=>{
   const broken=[];
   for(const e of [button,...document.querySelectorAll('.of-board-wallet,.of-periods,.of-panel,.of-scroll,#yd-back')]){
     const b=e.getBoundingClientRect();
-    if(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1||b.left<-.5||b.right>innerWidth+.5||b.top<0||b.bottom>innerHeight+1||
+    if(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1&&!e.matches('.of-scroll:not(.of-board)')||b.left<-.5||b.right>innerWidth+.5||b.top<0||b.bottom>innerHeight+1||
       e!==button && r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)broken.push(e.id||e.className);
   }
   if(r.height<38||document.querySelector('.of-scroll').clientHeight<65||button.scrollHeight>button.clientHeight+1)
@@ -109,7 +109,7 @@ def check():
             p.evaluate('document.fonts.ready')
             p.tap('#yd-start')
             local_welcome(p, tap=True)
-            for key in ['yd-news-go','yd-skip-intro']:p.tap('#'+key)
+            for key in ['yd-skip-intro']:p.tap('#'+key)
             total=p.evaluate('allRewardsFixture()')
             assert total['count']>450 and total['rubies']>2,total
             expected=[total['coins']+128,total['rubies']+7]
@@ -136,7 +136,7 @@ def check():
                 p.tap('#of-cancel-refresh')
             individual=w==1280
             clicked=p.evaluate('batchClick',individual)
-            assert clicked['writes']==1+int(individual),clicked
+            assert clicked['writes']==1+2*int(individual),clicked  # an earlier-rewards row pays two at once
             assert clicked['orbs']==((7 if individual else 4) if motion else 0),clicked
             assert clicked['visible']==([128,7] if motion else expected)
             assert button.is_disabled()

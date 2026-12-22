@@ -68,13 +68,12 @@ def run(folder=None):
                     p.screenshot(path=str(folder/f'{item}-{lang}-{w}.png'))
             tap('yd-start')
             local_welcome(p, tap=True)
-            tap('yd-news-go')
             if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
             p.wait_for_selector('#yd-contracts')
             p.wait_for_timeout(250)
             snap('office')
             buttons=p.evaluate("validateButtons('.of-dock button,#yd-exchange')")
-            assert set(buttons)=={'manual','jobs','store','pass','gear','study','friends'},buttons
+            assert set(buttons)=={'manual','jobs','store','pass','gear','gem','friends'},buttons
             tap('of-gallery')
             assert set(p.evaluate("validateButtons('#of-research,#of-halls')"))=={'tech','hammer'}
             tap('yd-back')

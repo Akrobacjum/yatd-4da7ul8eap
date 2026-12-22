@@ -57,6 +57,7 @@ def exercise(browser, html, version, script, android, lang, width, height, scena
     url = ANDROID if android else WINDOWS
     package, patch = version.rsplit('.', 1)
     newer = f'{package}.{int(patch) + 1}'
+    shown = newer.replace('1.', '0.', 1)  # players see Beta 0.36.1 for 1.36.1
     page = browser.new_page(viewport=dict(width=width, height=height), locale=lang,
                             has_touch=android, is_mobile=android, offline=True, bypass_csp=False,
                             reduced_motion='reduce', service_workers='block')
@@ -121,7 +122,7 @@ def exercise(browser, html, version, script, android, lang, width, height, scena
         text = status.inner_text().strip()
         assert text.startswith(expected), (label, stage, text)
         if stage == 'downloading':
-            assert newer in text, (label, text)
+            assert shown in text, (label, text)
         assert status.evaluate("""el => {
             const r = el.getBoundingClientRect();
             return r.x >= -1 && r.y >= -1 && r.right <= innerWidth+1 && r.bottom <= innerHeight+1;
@@ -172,7 +173,6 @@ def exercise(browser, html, version, script, android, lang, width, height, scena
     if share.count() and share.get_attribute('aria-checked') == 'true':
         click('yd-welcome-share')
     local_welcome(page, tap=android)
-    click('yd-news-go')
     page.wait_for_selector('#yd-skip-intro')
     probe('away')
     if scenario == 'office':
@@ -192,7 +192,7 @@ def exercise(browser, html, version, script, android, lang, width, height, scena
         assert send('updated') == 'away', label
         page.wait_for_function(ACTIONABLE, arg='#yd-update-ready')
         text = page.locator('#yd-update-ready').inner_text()
-        assert newer in text and ('Uruchom' if lang == 'pl' else 'Apply') in text, (label, text)
+        assert shown in text and ('Uruchom' if lang == 'pl' else 'Apply') in text, (label, text)
         probe('away')
         assert send('updated') == 'away', 'must wait for explicit acceptance'
         click('yd-update-ready')

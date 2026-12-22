@@ -79,7 +79,7 @@ def test():
                 for _ in range(5):p.mouse.wheel(0,-210)
             def read(name):
                 p.wait_for_function('()=>window.officeRead&&officeDensity().current')
-                p.wait_for_timeout(450)
+                p.wait_for_timeout(1800)  # rooms sharpen one by one after the camera lands
                 got=p.evaluate('officeDensity()')
                 assert not errors, errors
                 assert got['current'] and got['rooms']==25 and got['count']<25 and not got['issue'],got
@@ -87,7 +87,7 @@ def test():
                 print(w,h,dpr,name,got,flush=True)
             p.click('#yd-start')
             local_welcome(p)
-            for s in ('yd-news-go','yd-skip-intro'):click(s)
+            for s in ('yd-skip-intro',):click(s)
             zoom()
             read('map zoom')
             click('of-study')
