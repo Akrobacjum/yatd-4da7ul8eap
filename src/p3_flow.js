@@ -839,7 +839,7 @@
     const hpK = atW(comboHp, earlyW(n)) * (n === 1 ? opening.hp : 1);
     const max = partyHeroHp(type, R.hp, n, boss);
     let trait = null;
-    if (!boss && type !== 'cultist' && Math.random() < 0.6) trait = pick(Object.keys(HERO_TRAITS));   // about half of them have a personality (1.26: 60%, 8 traits)
+    if (!boss && type !== 'cultist' && Math.random() < 0.8) trait = pick(Object.keys(HERO_TRAITS));   // about half of them have a personality (1.26: 60%, 8 traits)
     if (pre.trait !== undefined) trait = pre.trait;
     const ck = (trait === 'coward' ? 0.8 : trait === 'brave' ? 1.2 : 1) * (type === 'paladin' ? 1.4 : type === 'ranger' ? 0.9 : 1) * (omenK(n, 'courage') || 1);   // 1.26: Noc strachu   // 1.26: the paladin's oath, the ranger's nerves
     // v14: a body (a weakness or a toughness) and a phobia; the tavern knows some of it (shown before the wave), the rest shows in the dungeon
@@ -1043,7 +1043,7 @@
     if (tutW1(n) || list.length < 2) return;
     const tough = e => e.trait === 'greedy' || e.trait === 'brave' || e.hunter;
     for (let k = 0; k < 2; k++) {
-      if (Math.random() >= (k ? 0.45 : 0.75)) break;   // 1.24: more pairs (was 55% and 30%): grief, rivals' jabs and bets were seldom seen
+      if (Math.random() >= (k ? 0.65 : 0.95)) break;   // 1.24: more pairs (was 55% and 30%): grief, rivals' jabs and bets were seldom seen
       const f = list.map((e, i) => i).filter(i => !list[i].bond && !list[i].returning);
       if (f.length < 2) break;
       const ment = [], riv = [];
@@ -1052,7 +1052,7 @@
       const r = Math.random();
       let type = 'friend', pr = null;
       if (r < 0.15) type = 'sibling';
-      else if (r < 0.35) { if (ment.length) { type = 'mentor'; pr = pick(ment); } }   // 1.24: a mentor 20% (was 25%)
+      else if (r < 0.4) { if (ment.length) { type = 'mentor'; pr = pick(ment); } }   // 1.24: a mentor 20% (was 25%)
       else if (r < 0.8) { type = 'rival'; if (riv.length) pr = pick(riv); }   // 1.24: rivals 45% (was 25%: a rival's jab came in 1 wave of 5)
       if (!pr) { const a = pick(f); pr = [a, pick(f.filter(i => i !== a))]; }
       list[pr[0]].bond = { type, with: pr[1], role: type === 'mentor' ? 'mentor' : null };
@@ -2183,7 +2183,7 @@
       }
       if (avenge(o, h, d)) { addFear(o, base * 0.3, null, 'death'); return; }   // after 0.36.0
       // a brave one (and now and then a warrior) turns grief into fury instead of fear
-      if (!o.fleeing && (o.trait === 'brave' || o.type === 'barbarian' || (o.type === 'warrior' && Math.random() < 0.3)) && startRage(o, 'death', h)) {
+      if (!o.fleeing && (o.trait === 'brave' || o.type === 'barbarian' || (o.type === 'warrior' && Math.random() < 0.6)) && startRage(o, 'death', h)) {
         fl.stats.revenge = (fl.stats.revenge || 0) + 1;
         addFear(o, base * 0.3, null, 'death');
         return;

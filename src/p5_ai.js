@@ -292,7 +292,7 @@
     if (P.mutinyDone || P.council || P.g2 || goingOut() || fl.fearless || !L || grp.length < 3 || fl.time < 20 || (P.morale > 0.85 && fearR < 0.25 && avgHp > 0.8) || grp.some(talking) || fl.time - P.lastTalkAt < 6) return;
     const dead = (fl.deaths || []).some(d => d.knows.has(L.id));
     if (!dead && avgHp > 0.8 && fearR < 0.25 && P.morale > 0.75) return;
-    if (Math.random() > dt * 0.25) return;
+    if (Math.random() > dt * 0.4) return;
     const restless = o => o.trait === 'brave' || o.trait === 'greedy' || o.hunter || o.type === 'barbarian' || (bondType(o, 'rival') && bondOf(o) === L);
     const C = grp.filter(o => o !== L && !o.lost && !o.crystal && o.hp > 0.5 * o.max && o.fear < 0.5 * o.courage && (o.rank > L.rank || (restless(o) && o.rank >= L.rank) || (L.rank === 0 && o.rank >= 1) || (o.rank >= L.rank && o.hp / o.max > L.hp / L.max + 0.25) || (restless(o) && o.rank >= L.rank - 1 && (L.hp < 0.6 * L.max || L.fear > 0.4 * L.courage))))   // 1.24: a restless one one rank lower against a hurt or shaken leader
       .sort((a, b) => (b.rank - a.rank) || ((b.trait === 'brave') - (a.trait === 'brave')))[0];
@@ -331,7 +331,7 @@
     const rv = bondType(L, 'rival') ? bondOf(L) : null;   // 1.21: the leader's rival is a likelier dissenter (x1,5), restless or not
     const restless = o => o.trait === 'greedy' || o.trait === 'brave' || o.hunter || o.type === 'barbarian' || o === rv;
     const cands = grp.filter(o => o !== L && restless(o) && (o.rank >= 1 || o.hunter || o.trait === 'greedy') && !o.crystal && !o.lost && o.hp > 0.5 * o.max && o.fear < 0.5 * o.courage);   // 1.24: a greedy rookie too
-    if (Math.random() > dt * 0.06 * (P.morale < 0.6 ? 1.5 : 1) * (cands.includes(rv) ? 1.5 : 1)) return;   // 1.24: 6%/s (was 2,5%/s: about one restless rift in 25 waves)
+    if (Math.random() > dt * 0.15 * (P.morale < 0.6 ? 1.5 : 1) * (cands.includes(rv) ? 1.5 : 1)) return;   // 1.24: 6%/s (was 2,5%/s: about one restless rift in 25 waves)
     const D = cands.includes(rv) ? rv : cands.sort(() => Math.random() - 0.5)[0];
     if (!D) return;
     const t = g2Target(D, L); if (t < 0 || (P.target >= 0 && Math.hypot(t % WW - P.target % WW, ((t / WW) | 0) - ((P.target / WW) | 0)) < 4)) return;   // 1.24: 4 tiles from the leader's goal (was 6: small dungeons had no such way)
@@ -675,7 +675,7 @@
         if (risk > 2) fl.stats.lootRisked++;
         say(h, kind === 'potion' ? pick(hurt ? SAY.lootPotionNeed : SAY.lootPotion) : pick(h.trait === 'greedy' ? SAY.lootGreedy : r === 3 ? SAY.lootLegend : h.rank === 0 ? SAY.lootRookie : risk > 2 ? SAY.lootGo : SAY['loot' + r]), 2);   // 1.17: a potion is not 'gold'
         const L = leader();   // the leader does not always like it
-        if (L && L !== h && L.rank >= 1 && risk > 1.5 && Math.random() < 0.4 && earshot(L, h)) {
+        if (L && L !== h && L.rank >= 1 && risk > 1 && Math.random() < 0.65 && earshot(L, h)) {
           // 1.17 (it was words only, 6.8 #11): a greedy one, a treasure hunter, a rookie or one going for a potion he needs answers
           // back and goes anyway; the rest give in and leave it (for 15 s)
           const defy = h.trait === 'greedy' || h.hunter || h.rank === 0 || (kind === 'potion' && hurt) || Math.random() < 0.25;
@@ -719,8 +719,14 @@
     }
     if ((h.trait === 'greedy' || h.hunter) && (cl.trait === 'greedy' || cl.hunter)) onLootRival(h, cl, it, k);
     // 1.21: one who wants it (greedy, a treasure hunter, or the claimant's rival) quarrels over it; the winner has the claim
-    if ((h.trait === 'greedy' || h.hunter || (bondOf(h) === cl && h.bond.type === 'rival')) && !lootBanned(h, it)) return quarrel(h, cl, it, k);
+    if ((h.trait === 'greedy' || h.hunter || (bondOf(h) === cl && h.bond.type === 'rival') || quarrelsome(h, cl)) && !lootBanned(h, it)) return quarrel(h, cl, it, k);
     return false;
+  }
+  // after 0.36.0: any two may fall out over loot, one roll a pair a wave
+  function quarrelsome(h, cl) {
+    const P = fl.party, R = P.touchy || (P.touchy = {}), k = pairKey(h, cl);
+    if (R[k] === undefined) R[k] = h.trait !== 'loyal' && Math.random() < 0.4;
+    return R[k] && (P.quarrels ? P.quarrels.size : 0) < 2;   // the greedy and the rivals still quarrel as often as they like
   }
   // 1.20 (hook for 1.21: a quarrel over the loot): two greedy ones after the same thing, once a pair and a pile
   function onLootRival(a, b, it, k) {
@@ -758,8 +764,8 @@
     const d = wave === run.wave ? (fl.deaths || []).find(x => x.id === deadId) : null;
     const w = x => x !== h && !x.dead && !x.fled && !x.gone && canSee(x, h) && !panicking(x) && !caged(x) && !exiting(x) && !x.lost;
     const dead = d ? byId(deadId) : null, mate = dead && bondOf(dead) && w(bondOf(dead)) ? bondOf(dead) : null;   // ids are this wave's: only a death of this wave has a pair here
-    const o = mate || (d && alive().find(x => w(x) && d.knows.has(x.id) && (x.type === 'priest' || x.trait === 'careful') && x.trait !== 'greedy' && !x.hunter));
-    if (o && (o === mate || Math.random() < 0.5)) {
+    const o = mate || (d && alive().find(x => w(x) && d.knows.has(x.id) && (x.type === 'priest' || x.trait === 'careful' || x.trait === 'loyal' || x.type === 'paladin') && x.trait !== 'greedy' && !x.hunter));
+    if (o && (o === mate || Math.random() < 0.8)) {
       P.queueSay.push({ id: o.id, text: nameFill(pick(SAY.lootDeadObject), h), at: fl.time + 1.2, prio: 2 }, { id: h.id, text: pick(SAY.lootDeadReply), at: fl.time + 2.4, prio: 2 });
       fl.stats.lootDeadObject = (fl.stats.lootDeadObject || 0) + 1; P.morale = Math.max(0.15, P.morale - 0.05); tl('ob', o.id, h.id);
     }
@@ -810,7 +816,7 @@
     st.griefs = (st.griefs || 0) + 1; tl('gf', o.id, dead.id); floatHero(o, b.type === 'rival' ? L('Szok', 'Shock') : L('Żałoba', 'Grief'), '#c9b6e8', 14, -0.9);   // 1.24: a float
     const line = () => { const t = bondText(o, k, dead); if (q) P.queueSay.push({ id: o.id, text: t, at: fl.time + q, prio: 3, late: 4 }); else say(o, t, 4, 2.2); };
     const fear = m => { const f0 = o.fear; addFear(o, base * m * (o.trait === 'coward' ? 1.5 : 1), null, 'death'); st.deathFear += Math.max(0, o.fear - f0); };
-    if (b.type === 'rival') { line(); fear(0.5); return; }
+    if (b.type === 'rival') { if (avenge(o, dead, d || {})) { fear(0.3); return; } line(); fear(0.5); return; }   // after 0.36.0: nobody else may take his rival from him
     if (b.role === 'apprentice') { line(); fear(1.5); o.growAt = fl.time + 20; return; }
     if (!o.fleeing && (o.trait === 'brave' || o.trait === 'loyal' || o.type === 'barbarian' || (o.type === 'warrior' && Math.random() < 0.5) || (o.trait !== 'coward' && d && d.killer && d.killer.hp > 0 && MONSTERS[d.killer.type] && !DRIFT[d.killer.type])) && startRage(o, 'vow', dead)) {   // 1.26: a loyal one always vows
       o.vowUntil = fl.time + 30; o.vowOn = d && d.killer && MONSTERS[d.killer.type] && d.killer.hp > 0 ? d.killer : null; o.needPlan = true;
@@ -838,8 +844,8 @@
   // from a trap or a monster, rivalScare); 80%, once in 12 s; busy: right after; a float over the one who mocks
   function rivalJab(h, o, scare) {
     const P = fl.party;
-    if (!o || fl.time < (o.mockT || 0) || Math.random() >= 0.8) return false;
-    o.mockT = fl.time + 12;
+    if (!o || fl.time < (o.mockT || 0) || Math.random() >= 0.9) return false;
+    o.mockT = fl.time + 9;
     P.convoNot = { key: 'rivalMock', ids: new Set([h.id]) };
     const t = nameFill(pick(scare ? SAY.rivalMock.filter(x => !/Ała|Boli|Uważaj/.test(x)) : SAY.rivalMock), h), now = say(o, t, 2);
     if (!now) P.queueSay.push({ id: o.id, text: t, at: fl.time + 0.3, prio: 2, late: 3 });
@@ -856,8 +862,9 @@
   function mentorWatch(m, a) {
     const P = fl.party;
     if (fl.time < (m.watchT || 0) || !calmFor(m) || exiting(m) || !canSee(m, a)) return false;
-    m.watchT = fl.time + 25;
-    if (!say(m, nameFill(pick(SAY.mentorWatch), a), 2)) return false;
+    m.watchT = fl.time + 18;
+    const w = nameFill(pick(SAY.mentorWatch), a);
+    if (!say(m, w, 2)) P.queueSay.push({ id: m.id, text: w, at: fl.time + 0.3, prio: 2, late: 3 });   // it was lost whenever he had just said something
     fl.stats.mentorWatch = (fl.stats.mentorWatch || 0) + 1; tl('mw', m.id, a.id);
     if (Math.random() < 0.6) P.queueSay.push({ id: a.id, text: pick(SAY.apprenticeReply), at: fl.time + 0.2, prio: 2, late: 4 });
     return true;
@@ -906,7 +913,7 @@
     Lo.lootMemo.set(k, { go: false, t: fl.time + 2 }); Lo.needPlan = true; if (Lo.lootKey === k) Lo.lootKey = null;
     P.queueSay.push({ id: Lo.id, text: pick(SAY.quarrelLose), at: tEnd, prio: 2, late: 6 });
     tl('qq', h.id, cl.id, W.id);
-    if ((Lo.trait === 'greedy' || Lo.hunter || bondType(Lo, 'rival')) && Lo.id !== P.leaderId && !P.g2 && !P.sulkAfter && !Lo.crystal && Math.random() < 0.3) {
+    if ((Lo.trait === 'greedy' || Lo.hunter || bondType(Lo, 'rival')) && Lo.id !== P.leaderId && !P.g2 && !P.sulkAfter && !Lo.crystal && Math.random() < 0.45) {
       P.queueSay.push({ id: Lo.id, text: pick(SAY.sulkOff), at: tEnd + 1.5, prio: 2, late: 4 }); P.sulkAfter = { id: Lo.id, at: tEnd + 2.2 }; st.quarrelSulks = (st.quarrelSulks || 0) + 1;
     }
     return W === h;
@@ -969,11 +976,11 @@
   function betThink(crew, L) {
     const P = fl.party, st = fl.stats;
     crew.forEach(h => { if (h.bet && !h.bet.done && fl.time > h.bet.until + 4) betEnd(h, false); });
-    if (P.betDone || fl.fearless || goingOut() || !L || P.plan === 'retreat' || fl.time < 8 || P.convoT > fl.time + 3) return;
+    if ((P.betN || 0) >= 2 || fl.time < (P.betCd || 0) || fl.fearless || goingOut() || !L || P.plan === 'retreat' || fl.time < 8 || P.convoT > fl.time + 3) return;
     for (const h of crew) {
       const rv = bondType(h, 'rival') && calmFor(bondOf(h)) && canSee(bondOf(h), h) ? bondOf(h) : null;   // 1.24: looked at first (a rival may bet as a rookie)
       if (h === L || (h.rank < 1 && !rv && !h.hunter) || h.hp <= 0.5 * h.max || !calmFor(h) || exiting(h) || inG2(h) || onScout(h) || h.split || talking(h) || h.state !== 'walk' || h.room < 0 || h.crystal) continue;
-      if ((h.trait !== 'brave' && h.trait !== 'greedy' && !h.hunter && h.type !== 'barbarian' && !rv) || fl.time < (h.betLookT || 0)) continue;   // 1.24: also the greedy, a treasure hunter, a barbarian (was: brave or a rival; a bet came about once in 25 waves)
+      if ((h.trait !== 'brave' && h.trait !== 'greedy' && !h.hunter && h.type !== 'barbarian' && h.trait !== 'curious' && !rv) || fl.time < (h.betLookT || 0)) continue;   // 1.24: also the greedy, a treasure hunter, a barbarian (was: brave or a rival; a bet came about once in 25 waves)
       h.betLookT = fl.time + 1;   // a look once a second (the party's way is a path search)
       const tried = P.betTried || (P.betTried = new Set());
       const ts = [...fl.items.values()].filter(x => TRAPS[x.type] && x.detected && !x.disabled && x.cd <= 0 && slotRoom(x.type, x.x, x.y) === h.room && !tried.has(h.id + ':' + key(x.x, x.y)));
@@ -982,7 +989,7 @@
       const t = ts.find(x => areaOf(x).some(q => way.has(q[1] * WW + q[0]))) || ts.find(x => areaOf(x).some(q => walkable(q[0], q[1])));   // 1.24: or any known one in the room he can walk across
       if (!t) continue;
       tried.add(h.id + ':' + key(t.x, t.y));   // one roll for each bettor and trap
-      if (Math.random() >= 0.85) continue;   // 1.24: 85% (was 70%)
+      if (Math.random() >= 0.9) continue;   // 1.24: 85% (was 70%)
       const tk2 = rv || crew.find(o => o !== h && calmFor(o) && canSee(o, h) && !talking(o));
       if (!tk2 || !betStart(h, tk2, t)) continue;
       return;
@@ -992,7 +999,7 @@
     const P = fl.party, area = areaOf(t).filter(q => walkable(q[0], q[1]));
     if (!area.length) return false;
     const far = area.slice().sort((a, b) => Math.hypot(b[0] - h.tx, b[1] - h.ty) - Math.hypot(a[0] - h.tx, a[1] - h.ty))[0];
-    P.betDone = true; fl.stats.bets = (fl.stats.bets || 0) + 1; tl('bt', h.id, tk2.id, t.type);
+    P.betN = (P.betN || 0) + 1; P.betCd = fl.time + 25; fl.stats.bets = (fl.stats.bets || 0) + 1; tl('bt', h.id, tk2.id, t.type);
     h.bet = { trap: t, taker: tk2.id, until: fl.time + 8, goal: far[1] * WW + far[0], keys: new Set(area.map(q => q[1] * WW + q[0])), inside: false, done: false };
     P.convoNot = { key: 'betStart', ids: new Set([tk2.id]) };
     say(h, pick(SAY.betStart), 3);
@@ -1058,10 +1065,10 @@
     if (fl.fearless || goingOut() || P.plan === 'retreat' || fl.time < (P.shareCd || 0)) return;
     const monRooms = new Set(); fl.items.forEach(m => { if (MONSTERS[m.type] && !DRIFT[m.type] && m.hp > 0 && fl.known[m.y * WW + m.x]) monRooms.add(roomOf(m.x, m.y)); });
     const calm = x => !panicking(x) && !caged(x) && !x.lost && !exiting(x) && x.state !== 'fight' && x.state !== 'loot' && !fl.danger[tIdx(x)] && x.room >= 0 && !monRooms.has(x.room);
-    const chance = P.prep || crew.some(x => x.state === 'talk' || x.state === 'rest' || x.huddle) ? 1 : 0.35;
+    const chance = P.prep || crew.some(x => x.state === 'talk' || x.state === 'rest' || x.huddle) ? 1 : 0.7;
     if (Math.random() >= chance) return;
     const gain = (g, o, x) => itemValue(o, x) - itemValue(g, x);
-    const gives = (g, o) => g.inv.filter(x => x.type !== 'potion' && !x.cursed && !(x.gaveBy && x.gaveBy.includes(o.id)) && gain(g, o, x) >= 1.0 && canTake(o, x));
+    const gives = (g, o) => g.inv.filter(x => x.type !== 'potion' && !x.cursed && !(x.gaveBy && x.gaveBy.includes(o.id)) && gain(g, o, x) >= 0.6 && canTake(o, x));
     let best = null;
     for (const g of crew) for (const o of crew) {
       if (g === o || inG2(g) !== inG2(o) || hdist(g, o) > 2 || !canSee(g, o) || !calm(g) || !calm(o) || fl.time < (g.shareCd || 0) || fl.time < (o.shareCd || 0)) continue;
@@ -1094,7 +1101,7 @@
   function sacrificing(h) { return !!h.sac && !h.sac.done; }
   const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
   const FLOOR_TAP = { spikes: 1, trapdoor: 1, cage: 1, web: 1, alarmplate: 1 };   // what a stick on the floor can find
-  const lsBrave = o => o.trait === 'brave' || o.rank >= 2 || ((o.type === 'warrior' || o.type === 'barbarian') && (o.lsRoll === undefined ? (o.lsRoll = Math.random() < 0.5) : o.lsRoll));   // rolled once a wave; 1.24: an elite too
+  const lsBrave = o => o.trait === 'brave' || o.trait === 'loyal' || o.type === 'paladin' || o.rank >= 2 || ((o.type === 'warrior' || o.type === 'barbarian') && (o.lsRoll === undefined ? (o.lsRoll = Math.random() < 0.8) : o.lsRoll));   // rolled once a wave; 1.24: an elite too
   function finalThink(crew, L, dt) {
     const P = fl.party, F = finOf(P), c = carrierOf();
     if (c && P.plan === 'escape') {
@@ -1325,11 +1332,11 @@
     const P = fl.party;
     if ((h.trait !== 'coward' && h.trait !== 'careful') || P.plan !== 'explore' || fl.fearless || exiting(h) || panicking(h) || h.lost || inG2(h) || onScout(h) || caged(h)) return false;
     const r = roomOf(n[0], n[1]); if (r < 0 || r === roomOf(h.x, h.y) || fl.rooms[r].kind !== 'room') return false;
-    const F = finOf(P); if (F.yfN >= 2 || fl.time < F.yfT || F.yfRooms.has(r)) return false;
+    const F = finOf(P); if (F.yfN >= 3 || fl.time < F.yfT || F.yfRooms.has(r)) return false;
     let tr = false; fl.items.forEach(it => { if (!tr && LOOKS_TRAP(it.type) && it.detected && !it.disabled && slotRoom(it.type, it.x, it.y) === r) tr = true; });
     if (!tr) return false;
     F.yfRooms.add(r);
-    if (Math.random() >= 0.6) return false;
+    if (Math.random() >= 0.85) return false;
     const pool = alive().filter(o => o !== h && calmFor(o) && !exiting(o) && !inG2(o) && !onScout(o) && !o.firstInto && o.state !== 'fight' && canSee(h, o) && hdist(o, h) <= 4);
     if (!pool.length) return false;
     const pr = o => (bondType(h, 'rival') && bondOf(h) === o ? 2 : 0) + (o.rank === 0 ? 1 : 0);
@@ -1337,9 +1344,9 @@
     const k = h.path.findIndex(p => roomOf(p[0], p[1]) === r), q = k >= 0 ? h.path[Math.min(h.path.length - 1, k + 1)] : n;
     o.firstInto = { room: r, goal: roomOf(q[0], q[1]) === r ? q[1] * WW + q[0] : n[1] * WW + n[0], until: fl.time + 6 }; o.needPlan = true;
     if (o.state === 'wait') o.timer = 0;
-    F.yfT = fl.time + 40; F.yfN++;
+    F.yfT = fl.time + 20; F.yfN++;
     h.state = 'wait'; h.timer = 1.5;
-    fl.stats.youFirst = (fl.stats.youFirst || 0) + 1; tl('yf', h.id, o.id);
+    fl.stats.youFirst = (fl.stats.youFirst || 0) + 1; floatHero(h, L('Ty pierwszy!', 'You first!'), '#ffd27a', 13, -0.8); tl('yf', h.id, o.id);
     const n0 = P.convoN || 0, text = nameFill(pick(SAY.youFirst), o), rep = pick(SAY.youFirstReply);
     if (say(h, text, 2, 2.2, 'q')) { if ((P.convoN || 0) === n0) P.queueSay.push({ id: o.id, text: rep, at: fl.time + 0.3, prio: 2, late: 4 }); }
     else P.queueSay.push({ id: h.id, text, at: fl.time, prio: 2, late: 3 }, { id: o.id, text: rep, at: fl.time + 0.2, prio: 2, late: 5 });
@@ -1352,7 +1359,7 @@
   function tapRoom(h, r, fresh) {
     if (h.tap && h.tap.room !== r) { if (!h.tap.found && !exiting(h) && Math.random() < 0.4) say(h, pick(SAY.tapNothing), 2); h.tap = null; }
     if (h.tap || !fresh || fl.rooms[r].kind !== 'room' || (h.taps || 0) >= 3 || exiting(h) || fl.fearless || panicking(h) || caged(h) || h.lost) return;
-    if (!(h.trait === 'careful' || (h.type === 'thief' && h.rank === 0)) || Math.random() >= 0.6) return;
+    if (!(h.trait === 'careful' || h.type === 'thief') || Math.random() >= 0.85) return;
     h.taps = (h.taps || 0) + 1; h.tap = { room: r, found: 0, rolled: h.tapRolled || (h.tapRolled = new Set()) };   // one roll a trap a wave (walking in again is no new chance)
     fl.stats.taps = (fl.stats.taps || 0) + 1; tl('tp', h.id, r);
     say(h, pick(SAY.tapFloor), 2);
@@ -1362,7 +1369,7 @@
     let hit = null;
     fl.items.forEach(it => {
       if (hit || !FLOOR_TAP[it.type] || it.detected || it.disabled || T.rolled.has(it) || cheb(it.x, it.y, n[0], n[1]) > 1) return;
-      T.rolled.add(it); if (Math.random() < 0.35) hit = it;
+      T.rolled.add(it); if (Math.random() < 0.3) hit = it;
     });
     if (!hit) return false;
     T.found++; fl.stats.tapFound = (fl.stats.tapFound || 0) + 1; fl.stats.detected++; tl('tf', h.id, hit.type, hit.x, hit.y);
@@ -1746,17 +1753,17 @@
       if (brave) lines.push([brave, pick(SAY.argueBrave)]);
       if (lines.length < 2 && crewT.length) lines.push([null, pick(SAY.deliberate2)]);   // 1.13: alone he does not argue with himself (1.17: a second voice of its own)
       if (greedy) {
-        const sway = L.trait === 'greedy' || L.hunter || L.rank === 0 || Math.random() < 0.35;
+        const sway = L.trait === 'greedy' || L.hunter || L.rank === 0 || Math.random() < 0.45;
         if (sway) { P.target = alt.f; P.targetRoom = alt.room; }
         lines.push([L, pick(sway ? SAY.decideYes : SAY.decideNo)]); fl.stats.disputes = (fl.stats.disputes || 0) + 1; tl('dp', greedy.id, sway ? 1 : 0);
       }
       // 1.19 Rozłam: one who will not go the leader's way (a greedy one he did not listen to, or a brave or greedy veteran) takes
       // the other way, and 1-2 like him go too; the leader lets them go. Two groups explore apart until they meet again.
-      if (!P.g2 && P.plan === 'explore' && !fl.fearless && fl.time > 15 && P.scoutId < 0 && crewT.length >= 3 && (fl.stats.rift_fork || 0) < 2) {
+      if (!P.g2 && P.plan === 'explore' && !fl.fearless && fl.time > 15 && P.scoutId < 0 && crewT.length >= 2 && (fl.stats.rift_fork || 0) < 2) {
         const swayed = P.target === alt.f;
         const rv = bondType(L, 'rival') && crewT.includes(bondOf(L)) ? bondOf(L) : null;   // 1.21: the leader's rival is a likelier dissenter (x1,5)
         const D = greedy && !swayed ? greedy : rv && rv.rank >= 1 && !rv.crystal && rv.hp > 0.5 * rv.max ? rv : crewT.find(o => (o.trait === 'brave' || o.trait === 'greedy' || o.hunter) && o.rank >= 1 && !o.crystal && o.hp > 0.5 * o.max);
-        if (D && Math.random() < (D === greedy ? 0.5 : 0.2) * (P.morale < 0.6 ? 1.3 : 1) * (D === rv ? 1.5 : 1)) {
+        if (D && Math.random() < (D === greedy ? 0.7 : 0.45) * (P.morale < 0.6 ? 1.3 : 1) * (D === rv ? 1.5 : 1)) {
           const like = o => o.trait === 'greedy' || o.trait === 'brave' || o.hunter || o.type === 'barbarian' || o.rank === 0;
           const joiners = crewT.filter(o => o !== D && !o.crystal && !caged(o) && like(o)).sort(() => Math.random() - 0.5).slice(0, Math.min(2, crewT.length - 2));
           if (g2Start(D, joiners, 'explore', swayed ? best.f : alt.f, 'fork')) {
@@ -1768,7 +1775,7 @@
       const thief = crewT.find(h => h.type === 'thief');
       // 1.16: with no (healthy) thief a brave one may offer, less often; in a party of 4+ somebody may go with the scout
       const vol = thief && thief.hp > 0.5 * thief.max ? thief : crewT.find(o => o.trait === 'brave' && o.type !== 'priest' && o.hp > 0.6 * o.max && !o.crystal);
-      const volP = vol && vol === thief ? (lureAlt ? 0.9 : 0.55) : (lureAlt ? 0.5 : 0.3);
+      const volP = vol && vol === thief ? (lureAlt ? 0.95 : 0.8) : (lureAlt ? 0.75 : 0.6);
       if (!greedy && vol && alive().length >= 3 && P.scoutId < 0 && !P.g2 && Math.random() < volP) {
         P.scoutId = vol.id; vol.scoutTarget = alt.f; vol.scoutUntil = fl.time + 16; vol.needPlan = true; fl.stats.scouts++; startSplit(vol, 'scout');
         lines.push([vol, pick(SAY.scout)]);   // 1.05: the thief himself offers (it used to be anyone)
@@ -1996,7 +2003,7 @@
     if (P.plan === 'explore' && !fl.fearless && !goingOut() && P.scoutId < 0 && !P.detour && P.searchId < 0 && L.room >= 0 && L.room !== P.aheadRoom) {
       P.aheadRoom = L.room;
       const R = fl.rooms[L.room];
-      if (R && R.kind === 'room' && L.rank >= 1 && fl.time > (P.aheadCd || 15) && crew.length >= 3 && P.target >= 0 && Math.random() < 0.4) {
+      if (R && R.kind === 'room' && L.rank >= 1 && fl.time > (P.aheadCd || 15) && crew.length >= 3 && P.target >= 0 && Math.random() < 0.7) {
         const th = crew.find(o => o.type === 'thief' && o !== L && o.hp > 0.6 * o.max && !o.crystal && !caged(o) && !o.lost && !panicking(o) && hdist(o, L) <= 8);
         if (th && Math.hypot(P.target % WW - L.tx, ((P.target / WW) | 0) - L.ty) >= 3) {
           P.scoutId = th.id; th.scoutTarget = P.target; th.scoutUntil = fl.time + 12; th.needPlan = true; fl.stats.scouts++; fl.stats.aheadScouts = (fl.stats.aheadScouts || 0) + 1;
@@ -2022,7 +2029,7 @@
         crew.find(o => o.type === 'thief' && o !== L && o.hp > 0.7 * o.max && !o.crystal && !caged(o) && !o.lost && !panicking(o)) : null;
       if (th) {
         P.restScouted = true;
-        if (Math.random() < 0.5) {
+        if (Math.random() < 0.8) {
           const b = bfs(th.x, th.y, { known: true }), f = nearestOf(b, frontier());
           if (f >= 0 && pathFrom(b, f).length <= 18) {
             P.scoutId = th.id; th.scoutTarget = f; th.scoutUntil = fl.time + 14; th.state = 'walk'; th.restAt = -1; th.needPlan = true; fl.stats.scouts++; fl.stats.restScouts++;
@@ -2372,7 +2379,7 @@
     const R = fl.rooms[r]; if (!R || R.kind !== 'room') return;
     const doors = R.doors.filter(d => !d.entrance), fog = isRt(r, 'fog');
     if (doors.length < (force ? 2 : 3) && !(fog && doors.length >= 2)) return;
-    let p = 0.05 + 0.02 * Math.max(0, roomCount() - 6) + (fog ? 0.25 : 0) - 0.004 * L.lvl - (L.type === 'thief' ? 0.03 : 0);
+    let p = 0.14 + 0.02 * Math.max(0, roomCount() - 6) + (fog ? 0.25 : 0) - 0.004 * L.lvl - (L.type === 'thief' ? 0.03 : 0);
     if (heartP() && P.plan === 'assault' && L.rank >= 2) p *= 0.5;
     if (!force && Math.random() >= clamp(p, 0, 0.4)) return;
     const next = new Set(L.path.slice(0, 10).map(t => key(t[0], t[1])));
@@ -2435,7 +2442,7 @@
     if ([...fl.items.values()].some(m => MONSTERS[m.type] && m.hp > 0 && roomOf(m.x, m.y) === r && !hiddenAmbush(m))) return;   // 1.18: not one hiding in ambush
     const grpL = groupOf(L), avgHp = grpL.reduce((a, o) => a + o.hp / o.max, 0) / grpL.length;
     const spots = lookSpots(r, L), objs = spots.filter(s => s.kind !== 'wall').length;
-    const p = ({ careful: 0.5, greedy: 0.55, brave: 0.35, coward: 0.15, curious: 0.7 }[L.trait] || 0.4) + (L.rank === 0 ? 0.15 : 0) + (objs >= 2 ? 0.2 : objs ? 0.1 : -0.2) + (R.rk ? 0.15 : 0) - (avgHp < 0.5 ? 0.25 : 0) - (fl.patT > 0.6 * S.waveTime ? 0.15 : 0) + (R.rk === 'junk' ? 0.3 * mods.drawers : 0);   // 1.18: Zastawione szuflady
+    const p = ({ careful: 0.5, greedy: 0.55, brave: 0.35, coward: 0.15, curious: 0.7 }[L.trait] || 0.4) + 0.2 + (L.rank === 0 ? 0.15 : 0) + (objs >= 2 ? 0.2 : objs ? 0.1 : -0.2) + (R.rk ? 0.15 : 0) - (avgHp < 0.5 ? 0.25 : 0) - (fl.patT > 0.6 * S.waveTime ? 0.15 : 0) + (R.rk === 'junk' ? 0.3 * mods.drawers : 0);   // 1.18: Zastawione szuflady
     const g = talkGroup(L);
     if (Math.random() >= p) {   // no time for sightseeing: a greedy one or a rookie may still ask, and hear no
       const w = spots.some(s => s.kind === 'obj') && Math.random() < 0.3 ? g.find(o => o !== L && (o.trait === 'greedy' || o.rank === 0) && !talking(o)) : null;   // asks about the furniture
@@ -2475,7 +2482,7 @@
       near.some(o => panicking(o) || o.hurtAt > lk.t0 || o.state === 'fight');
     const done = ids.every(o => !o.look || o.look.done || o.lost || caged(o));
     if (stop || done || fl.time > lk.until) {
-      P.look = null; P.lookCd = fl.time + 18; ids.forEach(o => { o.look = null; o.needPlan = true; });
+      P.look = null; P.lookCd = fl.time + 12; ids.forEach(o => { o.look = null; o.needPlan = true; });
       P.waitUntil = Math.min(P.waitUntil, fl.time);
       if (L) { L.needPlan = true; if (!stop) P.queueSay.push({ id: L.id, text: pick(SAY.lookEnd), at: fl.time + 0.4, prio: 2, late: 3 }); }
       return;
@@ -2512,7 +2519,7 @@
     }
     if (!SEARCH_GOLD[lk.sub]) return;
     ydSalvage(h, lk);
-    if (Math.random() < (h.trait === 'greedy' || h.trait === 'curious' || h.type === 'thief' ? 0.3 : 0.18) * (1 + mods.coins)) {   // 1.18: Podrzucone grosze x2
+    if (Math.random() < (h.trait === 'greedy' || h.trait === 'curious' || h.type === 'thief' ? 0.45 : 0.3) * (1 + mods.coins)) {   // 1.18: Podrzucone grosze x2
       h.gold = (h.gold || 0) + 1; sawAdd(h, ['gold']); fl.stats.goldFound = (fl.stats.goldFound || 0) + 1; floatHero(h, L('+1 złota', '+1 gold'), '#f2c94c', 12, -0.7);
       if (mods.coins) {   // 1.18 Podrzucone grosze: the coin pulls like Monety seen (noticeLoot's formula, fading the same way)
         const g = LOOT_GREED.gold[0] * mods.greedMult * (1 + mods.goldDust) / (1 + 0.15 * fl.stats.lootSeen);

@@ -3,7 +3,7 @@
   // the original key stays occupied, so neither the trap nor its save is lost.
   const YD_PATROL = { goblin: 1.35, spider: 1.65, rats: 1.8, zombie: .95 };
   const YD_HUNTER = { hound: 2.65, tracker: 3.05 };
-  const YD_NERVE = { tracker: .58, goblin: .36, rats: .28, spider: .23 };
+  const YD_NERVE = { tracker: .58, goblin: .45, rats: .38, spider: .33 };
   const ydCountHunt = k => { fl.stats[k] = (fl.stats[k] || 0) + 1; };
   const ydFloorBusy = (x, y) => !!(fl.ydHomes?.has(key(x, y)) || fl.ydTransit?.has(key(x, y)));
   const ydOnDuty = m => MONSTERS[m.type] && !DRIFT[m.type] && m.hp > 0 && !m.disabled && !m.down && !hiddenAmbush(m);
@@ -305,7 +305,7 @@
   }
   function ydDisengage(m, s, enemies, occupied) {
     const limit = YD_NERVE[m.type];
-    if (!limit || s.ran || m.hp > m.max * limit || (m.type !== 'tracker' && s.quirk > .72) ||
+    if (!limit || s.ran || m.hp > m.max * limit || (m.type !== 'tracker' && s.quirk > .88) ||
         enemies.some(h => h.crystal) || ydAlarmPower(m) > 1) return false;
     const path = ydRoute(m, enemies[0], true, occupied, true);
     if (!ydBeginStep(m, s, path, 'flee', enemies[0])) return false;
@@ -437,6 +437,10 @@
           if (m.type === 'hound' && statusOn(h, 'bleed')) ydCountHunt('houndTrack');
           if (YD_HUNTER[m.type]) floatTile(m.x, m.y, h.crystal ? L('Gloomheart!', 'Gloomheart!') :
             target.wet ? L('Mokry ślad!', 'Wet trail!') : L('Na tropie!', 'On the trail!'), '#dbb288', 12, -.85);
+          else if (!(fl.ydShoutAt > fl.time)) {   // after 0.36.0: the others give a sign too, one at a time
+            fl.ydShoutAt = fl.time + 4;
+            floatTile(m.x, m.y, m.type === 'goblin' ? L('Intruz!', 'Intruder!') : L('Pościg!', 'Chase!'), '#dbb288', 12, -.85);
+          }
         }
         continue;
       }
