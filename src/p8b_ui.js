@@ -3676,7 +3676,7 @@
     pay: L('Przetrzymaj rannych i przestraszonych. Kolejne rany i strach dadzą więcej Grozy. Chciwość i Combo mnożą ją przy wypłacie. Czerwone kule to Esencja.', 'Keep wounded or frightened heroes inside. Further wounds and scares earn more Dread. Greed and Combo multiply it at payout. Red orbs are Essence.'),
     pursuit: L('Pierwsze wyrwanie Gloomhearta w fali wywołuje alarm na 6 s i skraca o połowę pozostały czas odnowienia pułapek podłogowych. Powstrzymaj nosiciela, zanim dotrze do wyjścia.', 'The first theft each wave sounds a 6-second alarm and halves the remaining cooldown of floor traps. Stop the carrier before they reach the exit.'),
     theft: L('Wyrwali Gloomheart! Wystrasz lub zabij nosiciela, zanim dotrze do wyjścia. Gloomheart wróci do komnaty.', "They have the Gloomheart! Scare or kill the carrier before they escape. The Gloomheart will return to its chamber."),
-    flee: L('Bohater ucieka ze strachu (pełny fioletowy pasek). Dostaniesz za to Esencję, ale opowie innym o Twoich pułapkach.', "A hero flees in fear (full purple bar). You get Essence for it, but they will tell others about your traps."),
+    flee: L('Bohater ucieka ze strachu (pełny fioletowy pierścień). Dostaniesz za to Esencję, ale opowie innym o Twoich pułapkach.', "A hero flees in fear (full purple ring). You get Essence for it, but they will tell others about your traps."),
     // 1.12: the full game (run 4 of the first ones): the first time each of these shows up
     body: L('Słabość albo odporność! Ten bohater obrywa mocniej albo słabiej od jednego typu obrażeń. Stuknij go, żeby sprawdzić.', "Weakness or resistance! This hero takes more or less damage from one damage type. Tap them to check."),
     phobia: L('Fobia! Ten bohater właśnie zobaczył to, czego boi się najbardziej. Stuknij go, żeby sprawdzić, co to.', "Phobia! This hero just saw the thing they fear most. Tap them to see what it is."),
@@ -3753,7 +3753,7 @@
     card.appendChild(el('div', 'sub', (perWave ? L('Fala ', 'Wave ') + run.wave : 'Run ' + s + L(' z 4', ' of 4')) + L(' · nauka', ' · learning')));
     card.appendChild(el('h2', null, L('Nowe: ', 'New: ') + list.map(k => ONB_STAGES[k].name.toLowerCase()).join(', ')));
     const lesson = [null, null,
-      L('Pełny fioletowy pasek strachu wypędza bohatera z lochu.', 'Fill a hero’s purple fear bar to drive them out.'),
+      L('Pełny fioletowy pierścień strachu wypędza bohatera z lochu.', 'Fill a hero’s purple ring of fear to drive them out.'),
       L('Gildia wysyła specjalistów. Sprawdź skład fali u góry ekranu i sprawdź ich słabości.', 'The guild sends specialists. Check the incoming party at the top and look for weaknesses.'),
       L('Szukaj słabości i fobii na kartach bohaterów. Uważaj na wyłomy, przez które ominą Twój plan.', 'Look for weaknesses and phobias on hero cards. Watch for breaches that bypass your traps.')];
     if (lesson[s]) card.appendChild(el('p','lead',lesson[s]));

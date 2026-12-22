@@ -38,6 +38,18 @@ window.giveGem=()=>{
   fl.heroes[1].crystal=false;fl.heroes[4].crystal=true;
   fl.party.carrierId=4;
 };
+// What a ring says: its bands follow the numbers, it is painted again only when a step changes, and nobody but its owner moves it.
+window.ringCheck=()=>{
+  const h=fl.heroes[0],T=cam.s,bad=(c,m)=>{if(!c)throw Error('ring: '+m)},count=c=>{const v=ydRingInk(c);return ydRingPicture(h,T,false).ink.reduce((n,x)=>n+(x===v),0)};
+  Object.assign(h,{state:'wait',sip:null,bombAim:null,inv:[],shield:0,crystal:false,manaMax:80});
+  const seen=(kind,set)=>{const row=[.2,.5,.9].map(f=>{set(f);return count(YD_RING[kind][1])});bad(row[0]<row[1]&&row[1]<row[2],kind+' does not grow '+row)};
+  h.fear=0;h.mana=80;seen('hp',f=>{h.hp=h.max*(.36+f*.6)});h.hp=h.max;seen('mana',f=>{h.mana=80*f});seen('fear',f=>{h.fear=h.courage*f*.8});
+  bad(!count(YD_RING.wait[1]),'white without a cooldown');h.inv=[{type:'charm',cdUntil:fl.time+HITEMS.charm.cd*.4}];bad(count(YD_RING.wait[1])>10,'no white band for a cooldown');
+  h.manaMax=0;bad(!count(YD_RING.mana[1])&&!count(YD_RING_VOID.mana),'mana shown for a hero without it');
+  const o=ydRingPicture(h,T,false),put=CanvasRenderingContext2D.prototype.putImageData;let paints=0;CanvasRenderingContext2D.prototype.putImageData=function(){paints++;return put.apply(this,arguments)};
+  try{for(let i=0;i<20;i++)ydRingPicture(h,T,false);bad(!paints&&ydRingPicture(h,T,false)===o,'painted again without a change');h.hp=h.max*.5;ydRingPicture(h,T,false);bad(paints===1,'not painted after a change')}finally{CanvasRenderingContext2D.prototype.putImageData=put}
+  for(const id of ST_PRIO)bad(ydRingSign(id),'no sign for '+id);
+};
 window.crowdCheck=([scale,image])=>{
   cam.s=scale;centerOn(19.5,6.5);
   // A maximally zoomed manual crop can put the speaker's head offscreen.
@@ -57,10 +69,11 @@ window.crowdCheck=([scale,image])=>{
     throw Error('bubble must be overhead '+JSON.stringify([bubble,unit.x,unit.top]));
   const active=FEARR.slice(0,fearRN);
   const hits=active.filter(r=>fearBarAt(r.x+r.w/2,r.y+r.h/2)?.id!==r.id);
-  const overlaps=active.filter((a,i)=>active.some((b,j)=>j>i&&a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y));
+  // Every ring lies at its own hero's feet, whole and in one piece, however close the others stand.
+  const astray=active.filter(r=>{const p=heroPos(fl.heroes[r.id]),q=W2S(p.x,p.y,0);return Math.hypot(r.x+r.w/2-q[0],r.y+r.h/2-q[1])>1.5});
   if(depth.some((z,i)=>i&&z<depth[i-1]))throw Error('foreground occluded');
   if(floats.length!==8)throw Error('renderer changed the score events');
-  return {text,ids:active.map(r=>r.id),hits:hits.length,overlaps:overlaps.length,
+  return {text,ids:active.map(r=>r.id),hits:hits.length,astray:astray.length,
     rects:active.map(r=>[r.id,r.x,r.y,r.w]),cam:[cw,ch,cam.s],image:image?cv.toDataURL():null};
 };
 """
@@ -78,8 +91,8 @@ def run(folder=None):
             for scale in [59,59.15,34,72]:
                 result=p.evaluate('v=>crowdCheck(v)',[scale,bool(folder) and scale==59])
                 image=result.pop('image')
-                assert result['ids'][0]==1 and len(set(result['ids']))==5, result
-                assert not result['hits'] and not result['overlaps'], result
+                assert result['ids'][-1]==1 and len(set(result['ids']))==5, result
+                assert not result['hits'] and not result['astray'], result
                 assert 'Osłaniajcie mnie!' in result['text'],result
                 if scale==59:
                     assert '+2,5 ×6' in result['text'] and '+2,5' not in result['text'],result
@@ -87,8 +100,9 @@ def run(folder=None):
                     Path(folder).mkdir(exist_ok=True,parents=True)
                     (Path(folder)/f'crowd-{w}.png').write_bytes(base64.b64decode(image.split(',')[1]))
             p.evaluate('giveGem()')
-            assert p.evaluate('crowdCheck([59,false]).ids[0]')==4
-            print(w,h,'four zooms, handoff and taps OK',flush=True)
+            assert p.evaluate('crowdCheck([59,false]).ids.at(-1)')==4
+            p.evaluate('ringCheck()')
+            print(w,h,'four zooms, handoff, taps and ring values OK',flush=True)
             assert not errors,errors
             p.close()
         browser.close()

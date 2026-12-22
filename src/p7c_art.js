@@ -1449,34 +1449,15 @@
     const e = W2S(cx - 0.35, cy + 0.35, 0.6), f = W2S(cx + 0.35, cy + 0.35, 0.6); ctx.strokeStyle = 'rgba(255,225,180,0.18)'; ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); ctx.stroke();
   }
   // ---------- 1.26 round 2: statuses on the heroes ----------
-  // A row of up to 4 status signs over the bars (ART.status, whole device pixels), by priority; poison and plague show their stacks.
+  // Up to 5 status signs around the ring (unit_rings.js), by priority; poison and plague show their stacks.
   // On the figure: rooted = an iron shackle at the feet, wet = a puddle and drips, oiled = a black glossy puddle and a sheen,
   // seduced = a thin pink thread to the temptress. No objects are made per frame.
   const ST_PRIO = ['root', 'burn', 'poison', 'oiled', 'wet', 'marked', 'seduced', 'bleed', 'slow', 'infected', 'dazed'];
-  const ST_SHOW = ['', '', '', ''];
-  function heroStatusLayout(h, H, limit=4) {
-    if (!fl || fl.phase !== 'raid' || typeof statusOn !== 'function') return {n:0,w:0};
-    let n = 0;
-    for (let i = 0; i < ST_PRIO.length && n < limit; i++) if (statusOn(h, ST_PRIO[i])) ST_SHOW[n++] = ST_PRIO[i];
-    if (!n) return {n:0,w:0};
-    const kd = Math.max(1, Math.round(DPR * clamp(H * 0.42, 11, 15) / 9)), s = 9 * kd / DPR, gap = Math.max(1, s * 0.15), w = n * s + (n - 1) * gap;
-    return {n,s,w,gap};
-  }
-  function heroStatusIcons(h, x, yBars, H, layout=heroStatusLayout(h,H)) {
-    const {n,s,w,gap}=layout;
-    if(!n)return 0;
-    const y = Math.round((yBars - s - 3) * DPR) / DPR;
-    let x0 = Math.round((x - w / 2) * DPR) / DPR;
-    ctx.imageSmoothingEnabled = false;
-    for (let i = 0; i < n; i++) {
-      const id = ST_SHOW[i], c = ART.status(id);
-      if (c) ctx.drawImage(c, x0, y, s, s);
-      const st = id === 'poison' ? h.poison : id === 'infected' ? h.plague : 0;
-      if (st > 1) { ydSay(String(st), x0 + s + 3, y + s + 3, '#f2f0e6', 'right', 'bottom'); }
-      x0 += s + gap;
-    }
-    ctx.imageSmoothingEnabled = true;
-    return s + 3;
+  const ST_SHOW = [];
+  function heroStatuses(h, limit) {
+    ST_SHOW.length = 0; if (!fl || fl.phase !== 'raid') return ST_SHOW;
+    for (const id of ST_PRIO) if (ST_SHOW.length < limit && statusOn(h, id)) ST_SHOW.push(id);
+    return ST_SHOW;
   }
   function heroStatusUnder(h, x, feet, W, T) {
     if (!fl || fl.phase !== 'raid' || typeof statusOn !== 'function') return;
