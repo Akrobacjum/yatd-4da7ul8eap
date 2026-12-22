@@ -611,7 +611,7 @@ e7677e77100e56`
 544389bc900000
 4389aabbbccbaa`
     },{
-      pl:'Serce lochu',en:'Dungeon Heart',
+      pl:'Gloomheart',en:'Gloomheart',
       palette:'150c22 370f28 681436 931c36 c7243d f44341 ff7556 ffb66c ffefaa 54364a 874837 c76a2a f7a636 fff385 ffffff db74a5',
       rows:`
 ..............

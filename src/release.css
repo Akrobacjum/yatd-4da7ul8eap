@@ -20,16 +20,16 @@
 .yd-home{display:flex;flex-direction:column;align-items:stretch;width:min(34vw,55vh,530px);margin:auto 0 auto clamp(35px,8vw,180px);gap:clamp(7px,1.3vh,17px);text-align:center;animation:rise .35s ease-out;padding:22px 0}
 #card .yd-mark{
   display:grid;text-align:center;gap:0;white-space:nowrap;
-  font:700 min(9vw,14.4vh,145px)/.93 var(--font-display);
+  justify-content:center;font:700 min(7.2vw,14vh,124px)/.93 var(--font-display);
   margin:0 0 min(4vh,50px);color:#f5e1b8;
   text-shadow:0 .032em #6b3f26,0 .063em #190f18,0 .075em .13em #05040a,0 0 .22em #090710
 }
 .yd-mark span{
   display:flex;align-items:center;justify-content:center;gap:.22em;
-  font:650 .59em/.98 var(--font-display);letter-spacing:.025em;color:#e3b46f
+  font:650 .45em/1.1 var(--font-display);letter-spacing:.025em;color:#e3b46f
 }
 .yd-mark span:before,.yd-mark span:after{
-  content:'';width:1.04em;height:.18em;background:linear-gradient(to right,#765640,#efbc70);
+  content:'';width:.55em;height:.18em;background:linear-gradient(to right,#765640,#efbc70);
   clip-path:polygon(0 46%,56% 28%,68% 0,77% 31%,89% 31%,100% 50%,89% 69%,77% 69%,68% 100%,56% 72%,0 54%)
 }
 .yd-mark span:after{transform:scaleX(-1)}
@@ -74,7 +74,7 @@ button:focus-visible,input:focus-visible,#h-wave:focus-visible{outline:2px solid
   .yd-scene{right:min(53%,calc(var(--plate-width) / 4))}
   .yd-scene:after{background:linear-gradient(transparent 48%,#07080de8 100%)}
   .yd-home{z-index:1}
-  #card .yd-mark{font-size:min(19vw,10.8vh,123px);margin-bottom:2vh}
+  #card .yd-mark{font-size:min(16.4vw,10.4vh,106px);margin-bottom:2vh}
   .yd-home{width:min(82vw,470px);margin:auto auto 0;padding:12px 0 max(4.5vh,calc(15px + env(safe-area-inset-bottom)));gap:1vh}
   #card .yd-home button:not(#yd-language){font-size:clamp(16px,2.4vh,21px)}
   #card .yd-major,#card .yd-minor{min-height:clamp(43px,6.6vh,66px)}
@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,#h-wave:focus-visible{outline:2px solid
 }
 @media(max-height:530px) and (orientation:landscape){
  .yd-home{width:42vw;margin-left:6vw;padding:9px 0;gap:4px}
- #card .yd-mark{font-size:min(10.5vw,16vh);margin-bottom:3vh}
+ #card .yd-mark{font-size:min(8.6vw,15vh);margin-bottom:3vh}
  #card .yd-home button{min-height:35px;font-size:15px;padding:5px}
  .yd-extras{margin-top:1px}.yd-pane{gap:4px;padding:6px 14px}
  .yd-pane .yd-bar button{min-height:32px!important}.yd-pane .yd-bar h2{font-size:24px}
@@ -102,7 +102,6 @@ html,body{overflow:hidden;overflow:clip}html #app{position:fixed;inset:0;margin-
 #app .tab[aria-selected="true"]{color:#ffe1a8;background:linear-gradient(0deg,#a4824830,transparent 90%)}
 #app .tab[aria-selected="true"]::after{background:#d9af66;height:2px}
 #app .tabs .tab.off,#app .subtabs .sub.off{display:none}
-#app .subtabs.none{display:none}
 #app .handle #tray-label{background:linear-gradient(#25252a,#151419);padding:6px 20px;color:#dec99c;border-color:#69583e;font-size:15px}
 #app.yd-raiding .handle #tray-label{color:#f4e3bf;border-color:#998360}
 #app.yd-raiding:not(.trayclosed) #tray-label{background:linear-gradient(#854535,#542519);border-color:#d6a266}
@@ -114,7 +113,6 @@ html,body{overflow:hidden;overflow:clip}html #app{position:fixed;inset:0;margin-
 #app .hud-row #h-cry{letter-spacing:3px}
 @media(min-height:660px) and (max-width:560px){
  #app .tabs .tab{min-height:36px;font-size:clamp(11px,3.2vw,14px)}
- #app .subtabs{height:33px}
  #app .subtabs .sub{font-size:13px}
  #app .tray>.item{flex-basis:80px}
  #app .tray>.item.dslot{flex-basis:102px}
@@ -162,8 +160,6 @@ html.wide #app .tray:not(.yd-hand){grid-auto-rows:minmax(62px,auto)}
  html.wide #app #tray:not(.yd-hand){grid-template-columns:repeat(3,minmax(0,1fr))}
  html.wide #app #tray-toggle{height:36px;width:100%;padding:0}
  html.wide #app #tray-label{width:100%;font-size:15px;padding-block:6px}
- html.wide #app #subs{height:29px;gap:4px}
- html.wide #app #subs.none{display:none}
  html.wide #app #subs .sub{padding-inline:3px;flex:1;min-width:0;font-size:13px}
 }
 #app .item[aria-pressed=true]{border-color:#f6cb84;box-shadow:inset 0 0 0 1px #e6ba73;background:#442f1c}
@@ -606,16 +602,16 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 .yd-news-version:before,.yd-news-version:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#a37948)}
 .yd-news-version:after{transform:scaleX(-1)}
 #card .yd-news h2{margin-top:5px;font:700 2.15em/1.05 var(--font-display);color:#fff0cd;text-shadow:0 2px #643c25}
-.yd-news-body{display:flex;flex-direction:column;min-height:0;gap:6px}
-#card .yd-news-list{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:center;
+.yd-news-body{min-height:0;padding-right:5px}
+#card .yd-news-series{margin:14px 0 2px;color:#e3b46f;font:700 1.18em/1.1 var(--font-display);text-align:left}
+#card .yd-news-series:first-child{margin-top:0}
+#card .yd-news-list{display:flex;flex-direction:column;
  margin:0;padding:0;list-style:none;text-align:left}
 #card .yd-news-list li{display:flex;flex:none;align-items:center;gap:14px;padding-block:clamp(6px,1.05vh,15px);
  border-top:1px solid #554637}
 #card .yd-news-list strong{font-size:1.13em;color:#ffdaa4}
 #card .yd-news-list p{margin:3px 0 0;line-height:1.15}
 .yd-news-list svg{width:40px;height:40px;flex:none;filter:drop-shadow(0 2px 3px #0008)}
-#card .yd-news .yd-pages button{border:1px solid #7d6247;background:linear-gradient(#2c2a33,#191923)}
-#card .yd-news .yd-pages button:disabled{opacity:.42}
 #card #yd-news-go{display:flex;justify-content:center;align-items:center;gap:8px;
  min-height:46px;color:#ffe9be;font:700 1.2em var(--font-body)}
 #yd-news-go svg{width:24px;height:24px}
@@ -660,3 +656,18 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 }
 
 
+
+/* First visit: a quiet way to load a save and the reporting choice. */
+#card .yd-home #yd-title-load{min-height:44px;font-size:clamp(16px,2.2vh,20px)}
+#card .yd-home #yd-title-share{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;
+ font:400 clamp(14px,1.9vh,17px)/1.1 var(--font-body);color:#d9cdbd;text-shadow:0 1px 3px #000,0 0 6px #000}
+#yd-title-share b{display:flex;align-items:center;gap:6px;font-weight:700;color:#c5bcbc}
+#yd-title-share b:after{content:'';box-sizing:border-box;width:32px;height:17px;border-radius:12px;border:2px solid #685e59;background:radial-gradient(circle at 6px 50%,#cec3b9 5px,transparent 6px) #25232a}
+#yd-title-share[aria-checked=true] b{color:#a7e6bd}
+#yd-title-share[aria-checked=true] b:after{border-color:#6eae8b;background:radial-gradient(circle at 22px 50%,#ccf9d5 5px,transparent 6px) #225444}
+
+/* The longer title of the gift row stays on one line, so the gifts are as big as the shop cards. */
+@media (max-height:360px) and (orientation:landscape){
+ #card.screen:has(.shopstage) #heart-head h2{font-size:18px;white-space:nowrap}
+ #card.screen:has(.shopstage) #heart-head .sub{display:none}
+}

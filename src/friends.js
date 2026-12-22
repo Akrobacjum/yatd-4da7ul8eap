@@ -27,13 +27,8 @@
     nick.setAttribute('aria-describedby',hint.id+' '+status.id);
     search.append(label,fields,hint,status);
     const panel=el('section','yf-panel'),tabs=el('div','yf-tabs'),list=el('ul','yf-list');
-    let page=0,groups=[];
-    const pager=ydPageNav(next=>{
-      if(confirming){confirming='';page=next;render(true)}
-      else showPage(next);
-    });
-    pager.node.hidden=true;
-    list.id='yf-list';panel.append(tabs,list,pager.node);
+    ydScroller(list);
+    list.id='yf-list';panel.append(tabs,list);
     const sections={
       friends:[L('Znajomi','Friends'),L('Nie masz jeszcze znajomych','No friends yet'),L('Wpisz nick gracza i wyślij pierwsze zaproszenie.','Enter a player’s name to send your first request.')],
       incoming:[L('Otrzymane','Received'),L('Brak nowych zaproszeń','No new requests'),L('Tutaj przyjmiesz lub odrzucisz zaproszenia.','You can accept or decline requests here.')],
@@ -205,26 +200,8 @@
         }else hint.textContent=L('Wystarczy sam nick gracza.','You only need the player’s nickname.');
       }
     }
-    function showPage(index){
-      page=pager.update(index,groups.length);
-      for(const [i,group] of groups.entries())for(const row of group)row.hidden=i!==page;
-    }
-    function paginate(){
-      if(!list.clientHeight||!list.querySelector('.yf-person'))return;
-      // Measure the actual rows, including long names and expanded confirmations.
-      // Keep the focused contact visible when rotating the device.
-      const anchor=list.querySelector('.yf-confirm,:focus')?.closest('li');
-      const rows=Array.from(list.children);
-      for(const row of rows)row.hidden=false;
-      groups=ydPageRanges(list,rows);
-      showPage(anchor?groups.findIndex(group=>group.includes(anchor)):page);
-    }
-    const observer=new ResizeObserver(paginate);
-    observer.observe(list);
     function render(keep=false){
-      if(!keep)page=0;
-      groups=[];
-      pager.node.hidden=true;
+      const place=keep?list.scrollTop:0;
       const link=ydCloudLink(),pending=!!ydCloudStarting();
       list.replaceChildren();tabs.hidden=search.hidden=!link;
       body.classList.toggle('yf-local',!link);
@@ -254,9 +231,8 @@
           'Save your nickname to send your first request.'));
       }else if(!data[current].length)empty(current==='friends'?'den':'jobs',...sections[current].slice(1));
       else{
-        pager.node.hidden=false;
         for(const user of data[current])person(user);
-        paginate();
+        list.scrollTop=place;
         if(confirming)list.querySelector('[data-action=keep]')?.focus({preventScroll:true});
       }
     }
@@ -335,7 +311,6 @@
     dialog.addEventListener('close',()=>{
       document.removeEventListener('yd-cloud-change',linkChanged);
       window.removeEventListener('storage',linkChanged);
-      observer.disconnect();
       dialog.remove();
     },{once:true});
     document.body.append(dialog);dialog.showModal();

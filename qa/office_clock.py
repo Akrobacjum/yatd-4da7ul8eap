@@ -39,23 +39,21 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
   p.on('pageerror',lambda e: errors.append(e.stack));p.set_default_timeout(10000)
   p.goto(path.as_uri());p.evaluate('inspectOffice()')
-  p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-news-go');p.tap('#yd-skip-intro');zoom_out(p)
+  p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-skip-intro');zoom_out(p)
   p.wait_for_timeout(1200)
   p.evaluate('startCounter()')
   p.wait_for_function('()=>Object.keys(roomFrames).length===25&&Object.values(roomFrames).every(v=>v.length>=2&&v.at(-1)[0]>v[0][0])')
   assert p.locator('.of-frame').get_attribute('data-room')=='map'
   p.evaluate("document.getElementById('of-den').click()")
-  p.tap('#of-item-goblin');p.tap('#of-eat')
+  p.tap('#of-item-goblin')
+  assert not p.locator('#of-eat,#of-sleep,#of-skit').count()   # 1.36.0: residents live on their own
   clock=p.evaluate('goblinClock()')
-  assert clock[0] is not None
   p.tap('#yd-back');p.tap('#yd-back');zoom_out(p);p.set_viewport_size(dict(width=h,height=w))
   p.wait_for_timeout(900)
   assert p.evaluate('goblinClock()')==clock
   p.evaluate("document.getElementById('of-den').click()")
   assert p.evaluate('goblinClock()')==clock
-  p.tap('#of-skit')
-  assert p.evaluate('goblinClock()[2]')!=clock[2]
   assert not errors,errors
-  print('PASS',w,h,'all 25 rooms move before entry, feeding across rotation, cue')
+  print('PASS',w,h,'all 25 rooms move before entry, clock kept across rotation')
   p.close()
  b.close()

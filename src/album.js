@@ -150,8 +150,8 @@
     return canvas;
   }
 
-  // Album data lives outside the run. Only render the open page, particularly
-  // on phones where drawing every unique illustration at once is expensive.
+  // Album data lives outside the run. All cards stand on one scrolling shelf; a picture is drawn only when its card comes
+  // close to the visible part, because drawing every unique illustration at once is expensive on phones.
   function ydAlbum(card,back=()=>ydOffice(card),restore=null) {
     const data=ydCardCollection(), seen=new Set(data.cards), fused=new Set(data.fused);
     const groups=[
@@ -161,9 +161,9 @@
       {key:'runes',label:L('Runy','Runes'),title:L('Album run','Rune album'),list:[],
        effect:L('Każdy poziom wzmacnia działanie wszystkich run rodów o 0,5%.',
                 'Each level boosts all family rune effects by 0.5%.')},
-      {key:'gifts',label:L('Dary','Gifts'),title:L('Album darów serca','Heart gift album'),list:[],
-       effect:L('Każdy poziom wzmacnia dary serca o 0,5%. Za dar o stałym efekcie dostajesz o 0,2 Esencji więcej.',
-                'Each level boosts heart gifts by 0.5%. Gifts with fixed effects grant 0.2 extra Essence on pickup.')},
+      {key:'gifts',label:L('Dary','Gifts'),title:L('Album darów Gloomhearta','Gloomheart gift album'),list:[],
+       effect:L('Każdy poziom wzmacnia dary Gloomhearta o 0,5%. Za dar o stałym efekcie dostajesz o 0,2 Esencji więcej.',
+                'Each level boosts Gloomheart gifts by 0.5%. Gifts with fixed effects grant 0.2 extra Essence on pickup.')},
       {key:'instant',label:L('Jednorazowe','Instant'),title:L('Karty jednorazowe','Instant card album'),list:[],
        effect:L('Każdy poziom dodaje 0,2 Esencji przy zdobyciu karty jednorazowej z tego albumu.',
                 'Each level grants 0.2 extra Essence when you obtain an instant card from this album.')}
@@ -206,7 +206,8 @@
     bindery.append(book,progress);
     tabs.setAttribute('aria-label',L('Rodzaje kart','Card types'));
     pane.append(head,tabs,field,footer);
-    let group=restore?.group||0,index=restore?.index||0,detail=false,size=1,cols=1;
+    let group=restore?.group||0,index=restore?.index||0,detail=false,cols=1,lazy=null;
+    const places=restore?.places||{};
     if(restore?.id){
       index=groups[group].list.findIndex(u=>u.id===restore.id&&u.owned);
       detail=index>=0;
@@ -214,6 +215,7 @@
     }
     const buttons=groups.map((g,i)=>{
       const b=ydButton(tabs,'album-tab-'+i,g.label,()=>{
+        if(group===i&&!detail)places[i]=0;
         group=i;index=0;detail=false;draw();
       });
       b.append(el('span','',g.owned+' / '+g.list.length));
@@ -221,7 +223,7 @@
     });
     function leave(){
       if(workshop){workshop=false;draw();bindery.focus({preventScroll:true});return}
-      if(!detail){observer.disconnect();back();return}
+      if(!detail){observer.disconnect();lazy?.disconnect();back();return}
       detail=false;draw();
       field.querySelector('[data-index="'+index+'"]')?.focus({preventScroll:true});
     }
@@ -230,10 +232,9 @@
     footer.append(pager);pager.setAttribute('role','status');
     const next=ydButton(footer,'album-next','›',()=>turn(1));
     function turn(dir){
-      const disabled=dir<0?prev.disabled:next.disabled;
-      if(disabled)return;
+      if(!detail||(dir<0?prev:next).disabled)return;
       const known=groups[group].known;
-      index=detail?known[known.indexOf(index)+dir]:(Math.floor(index/size)+dir)*size;
+      index=known[known.indexOf(index)+dir];
       draw();
     }
     function art(u){
@@ -266,7 +267,7 @@
       stage.dataset.album=category;
       if(u){
         const kind=u.kind==='rune'?L('Runa rodu','Family rune'):u.kind==='instant'?L('Jednorazowa','Instant'):
-          u.group==='heart'?L('Dar serca',"Heart’s Gift"):L('Karta','Card');
+          u.group==='heart'?L('Dar Gloomhearta',"Gloomheart’s Gift"):L('Karta','Card');
         const sub=u.kind==='rune'?L('Rekord','Best level')+' '+u.level+' / '+RUNE_MAX:RAR_NAME[u.rar];
         const description=u.kind==='rune'?ydRuneBindingText(u.id):u.text;
         const motif=u.kind==='rune'?'':ydCardMotif(u);
@@ -345,19 +346,18 @@
       field.append(stage);
     }
     function draw(message=''){
-      const g=groups[group],n=detail?g.owned:g.list.length;
+      const g=groups[group];
       const state=ydBindery(g.key);
       bindery.setAttribute('aria-pressed',String(workshop));
       progress.textContent=workshop?L('Karty','Cards'):'Album '+state.level+'/3';
       bindery.setAttribute('aria-label',workshop?L('Wróć do kart','Back to cards'):g.title+' · '+state.level+'/3');
-      const step=detail?1:size,start=detail?g.known.indexOf(index):Math.floor(index/step)*step;
       buttons.forEach((b,i)=>{
         const current=groups[i];
         b.setAttribute('aria-pressed',String(i===group));
         b.lastChild.textContent=workshop?L('Poz. ','Lv. ')+state.albums[current.key]+'/3':current.owned+' / '+current.list.length;
       });
-      field.replaceChildren();
-      prev.hidden=next.hidden=workshop;
+      lazy?.disconnect();field.replaceChildren();
+      prev.hidden=next.hidden=workshop||!detail;
       if(workshop){
         prev.disabled=next.disabled=true;
         const owned=state.frames.filter(id=>ydBindingCategory(id)===g.key).length;
@@ -365,14 +365,23 @@
         inspect(null,state,message);
         return;
       }
-      prev.disabled=start===0;next.disabled=start+step>=n;
-      prev.setAttribute('aria-label',detail?L('Poprzednia karta','Previous card'):L('Poprzednia strona','Previous page'));
-      next.setAttribute('aria-label',detail?L('Następna karta','Next card'):L('Następna strona','Next page'));
-      pager.textContent=(detail?L('Karta ','Card '):L('Strona ','Page '))+(start/step+1)+' / '+Math.ceil(n/step);
-      if(detail){inspect(g.list[index],state,message);return}
-      const shelf=el('div','al-shelf');
-      shelf.style.setProperty('--columns',Math.min(cols,n-start));
-      for(let i=start;i<Math.min(n,start+size);i++){
+      if(detail){
+        const at=g.known.indexOf(index);
+        prev.disabled=at<=0;next.disabled=at+1>=g.owned;
+        prev.setAttribute('aria-label',L('Poprzednia karta','Previous card'));
+        next.setAttribute('aria-label',L('Następna karta','Next card'));
+        pager.textContent=L('Karta ','Card ')+(at+1)+' / '+g.owned;
+        inspect(g.list[index],state,message);return;
+      }
+      pager.textContent=L('Odkryte ','Found ')+g.owned+' / '+g.list.length;
+      const shelf=el('div','al-shelf'),view=el('div','al-scroll'),here=group;
+      view.append(shelf);
+      shelf.style.setProperty('--columns',Math.min(cols,g.list.length));
+      const paint=face=>face.prepend(art(g.list[face.dataset.index]));
+      lazy=new IntersectionObserver(entries=>{
+        for(const e of entries)if(e.isIntersecting){lazy.unobserve(e.target);paint(e.target)}
+      },{root:view,rootMargin:'320px 0px'});
+      for(let i=0;i<g.list.length;i++){
         const u=g.list[i];
         if(!u.owned){
           const cover=el('div','al-face al-locked');
@@ -385,7 +394,7 @@
         }
         const b=ydButton(shelf,'','',()=>{index=i;detail=true;draw();exit.focus({preventScroll:true})},'al-face');
         b.dataset.index=i;b.dataset.rarity=u.rar||'rune';b.style.setProperty('--tint',u.color);
-        b.append(art(u),el('span','al-name',u.name));inspectFace(b,u);
+        b.append(el('span','al-name',u.name));inspectFace(b,u);lazy.observe(b);
         const key=u.kind==='rune'?'rune:'+u.id:u.id;
         if(state.frames.includes(key)){
           ydFoil(b,key,true);
@@ -393,11 +402,13 @@
         }
         if(u.fused||u.level)b.append(el('b','al-badge',u.fused?'★':L('Poz. ','Lv. ')+u.level));
       }
-      field.append(shelf);
+      field.append(view);ydScroller(view);
+      view.scrollTop=places[here]||0;
+      view.addEventListener('scroll',()=>{places[here]=view.scrollTop},{passive:true});
       if(!g.owned)field.append(el('div','al-empty',[
         L('Kup kartę w sklepie podczas wyprawy.','Buy a card in the shop during a run.'),
         L('Kup runę rodu podczas wyprawy.','Buy a family rune during a run.'),
-        L('Nakarm serce i wybierz dar.','Feed the heart and choose a gift.'),
+        L('Nakarm Gloomheart i wybierz dar.','Feed the Gloomheart and choose a gift.'),
         L('Kup jednorazowe ulepszenie w sklepie.','Buy an instant upgrade in the shop.')
       ][group]));
     }
@@ -406,6 +417,7 @@
         e.preventDefault();e.stopPropagation();field.querySelector('#album-bind-no').click();return;
       }
       if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+        if(!detail)return;
         e.preventDefault();e.stopPropagation();turn(e.key==='ArrowRight'?1:-1);
       }
     });
@@ -422,9 +434,7 @@
       const w=field.clientWidth-16,h=field.clientHeight-12,gap=w<480?9:14;
       if(w<=0||h<=0)return;
       cols=Math.max(1,Math.min(9,Math.floor((w+gap)/116)));
-      const rows=Math.max(1,Math.min(5,Math.floor((h+gap)/161)));
-      const width=Math.floor(Math.min(165,(w-gap*(cols-1))/cols,(h-gap*(rows-1))/rows*112/156));
-      size=cols*rows;
+      const width=Math.floor(Math.min(165,(w-6-gap*(cols-1))/cols));
       field.style.setProperty('--folio',width+'px');
       field.style.setProperty('--gutter',gap+'px');
       draw();
@@ -436,6 +446,6 @@
     ydCardCollectionReady.then(()=>{
       if(!pane.isConnected||JSON.stringify(data)===JSON.stringify(ydCardCollection()))return;
       observer.disconnect();
-      ydAlbum(card,back,{group,index,workshop,id:detail?groups[group].list[index].id:null});
+      ydAlbum(card,back,{group,index,workshop,places,id:detail?groups[group].list[index].id:null});
     });
   }

@@ -120,7 +120,7 @@ def run():
             p.add_init_script("Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined")
             p.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
             p.goto(file.as_uri());p.evaluate('document.fonts.ready')
-            p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-news-go');p.tap('#yd-skip-intro')
+            p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-skip-intro')
             jobs=p.evaluate('testCareer()')
             p.tap('#yd-contracts');p.tap('#of-quests')
             assert len(jobs)>=300 and len(set(q[0] for q in jobs))==len(jobs)
@@ -145,9 +145,6 @@ def run():
             groups=sorted(set(q[1] for q in jobs))
             assert len(groups)>=12
             assert p.locator('[data-career]').count()<len(jobs)
-            first=ids()
-            p.tap('#of-page-next')
-            assert p.locator('[data-career]').first.get_attribute('data-career')!=first[0]
             assert set(ids())=={q[0] for q in jobs}
             for k in groups:
                 group(k)
@@ -226,12 +223,12 @@ def run():
                 assert act('restore')[0]=='carry'
                 s=act('near');assert s[0]=='danger' and s[4]==3,s
                 s=act('rescue')
-                assert s[0]=='saved' and ('Serce wróciło' if lang=='pl' else 'Heart returned') in s[1],s
+                assert s[0]=='saved' and ('Gloomheart wrócił' if lang=='pl' else 'Gloomheart returned') in s[1],s
                 check('rescue',w,'#btn-action,#btn-action small,#tray-toggle')
                 assert act('idle')[0] is None
                 assert act('again')[0]=='carry'
                 s=act('exit')
-                assert s[0]=='danger' and s[2] is None and ('Serce skradzione' if lang=='pl' else 'Heart stolen') in s[1],s
+                assert s[0]=='danger' and s[2] is None and ('Gloomheart skradziony' if lang=='pl' else 'Gloomheart stolen') in s[1],s
                 check('exit',w,'#btn-action,#btn-action small,#tray-toggle')
                 s=act('summary')
                 assert s==[2,8.7],s

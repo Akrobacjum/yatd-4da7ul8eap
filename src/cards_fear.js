@@ -41,8 +41,8 @@
     'Each hero’s first scare adds an extra 6.5% of their courage as fear.',{theme:'dread',stage:2});
   ydAddon('dfWhisper','r','fear','ice thorns shade mask',.28,
     'Półgłosem','Hushed Voices','pod progiem','keep them here',
-    'Poniżej 30% strachu bohater boi się o 28% mocniej. Od 70% boi się o 28% słabiej (maks. redukcja 65%). Nie działa na nosiciela Serca.',
-    'Fear gains rise by 28% below 30% fear and fall by 28% at 70% or more (max reduction 65%). Excludes the Heart carrier.',{theme:'dread',stage:2});
+    'Poniżej 30% strachu bohater boi się o 28% mocniej. Od 70% boi się o 28% słabiej (maks. redukcja 65%). Nie działa na nosiciela Gloomhearta.',
+    'Fear gains rise by 28% below 30% fear and fall by 28% at 70% or more (max reduction 65%). Excludes the Gloomheart carrier.',{theme:'dread',stage:2});
   ydAddon('dfRefrain','r','fear','violet nave bard bell',.09,
     'Trzeci dzwonek','Third Bell','co trzeci lęk','third scare',
     'Co trzeci skok strachu o przynajmniej 4% odwagi dodaje jeszcze 9% odwagi jako strach. Każdy bohater ma własny licznik.',
@@ -165,8 +165,8 @@
   // Pursuit. Avoid permanent roots and keep the Heart’s passive burden capped.
   ydAddon('dfChain','r','hero','rose catacomb thief chains',.12,
     'Kula u nogi','Ball and Chain','nosiciel w strachu','scared carrier',
-    'Nosiciel Serca idzie o 12% wolniej przy co najmniej 60% strachu.',
-    'The Heart carrier walks 12% slower at 60% fear or more.',{theme:'hunt',stage:3});
+    'Nosiciel Gloomhearta idzie o 12% wolniej przy co najmniej 60% strachu.',
+    'The Gloomheart carrier walks 12% slower at 60% fear or more.',{theme:'hunt',stage:3});
   ydAddon('dfThorns','c','hero','steel thorns panic arrows',.11,
     'Ciernista droga','Thorny Path','ucieczka','flight',
     'Uciekający ze strachu bohater idzie o 11% wolniej, dopóki jest ranny.',
@@ -177,8 +177,8 @@
     'When a hero heads for the exit, their wounds and fear in corridors yield 25% more Dread.',{theme:'hunt',stage:2});
   ydAddon('dfHounds','r','fear','fire eclipse hound gaze',.32,
     'Zapach krwi','Scent of Blood','znamię nosiciela','carrier mark',
-    'Po ciosie potwora w nosiciela Serca przez 4 s pułapki i potwory straszą go o 32% mocniej.',
-    'After a monster hits the Heart carrier, their fear from traps and monsters increases by 32% for 4 s.',{theme:'hunt',stage:3});
+    'Po ciosie potwora w nosiciela Gloomhearta przez 4 s pułapki i potwory straszą go o 32% mocniej.',
+    'After a monster hits the Gloomheart carrier, their fear from traps and monsters increases by 32% for 4 s.',{theme:'hunt',stage:3});
   ydAddon('dfGold','c','hero','gold thorns thief bag',.025,
     'Ciężar łupu','Weight of Loot','złoto spowalnia','gold slows',
     'Każda sztuka złota przy bohaterze dodatkowo spowalnia go o 2,5%. Liczą się najwyżej 4 sztuki.',

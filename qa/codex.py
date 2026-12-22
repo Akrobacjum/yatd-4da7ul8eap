@@ -18,7 +18,7 @@ def test():
             p.goto((ROOT/'index.html').as_uri())
             p.tap('#yd-start')
             local_welcome(p, tap=True)
-            for key in ['yd-news-go','yd-skip-intro','yd-book']:p.tap('#'+key)
+            for key in ['yd-skip-intro','yd-book']:p.tap('#'+key)
             tabs=p.locator('.yd-booktabs button')
             pl=lang=='pl'
             assert [x.lower() for x in tabs.all_text_contents()]==(['zasady','mechaniki','lore','bohaterowie','statusy','kronika'] if pl else ['rules','mechanics','lore','heroes','statuses','records'])
@@ -38,21 +38,16 @@ def test():
                 # Read every reachable page, including the last one, then go back.
                 return p.evaluate("""frame=>{
                   const box=document.querySelector('.yd-pane'), body=box.querySelector('.yd-index');
-                  const [prev,next]=box.querySelectorAll('.yd-pages button');
                   const parts=[];
-                  do{
                     const r=box.getBoundingClientRect();
                     if(['x','y','width','height'].some(k=>Math.abs(r[k]-frame[k])>1)||
-                       body.scrollHeight>body.clientHeight+1||box.scrollHeight>box.clientHeight+1)
+                       body.scrollWidth>body.clientWidth+1||box.scrollHeight>box.clientHeight+1)
                       throw Error('book overflow or moving frame: '+body.innerText.slice(0,30));
-                    parts.push(body.innerText);if(next.disabled)break;
-                    next.click();
-                  }while(parts.length<100);
-                  while(!prev.disabled)prev.click();
+                    parts.push(body.innerText);
                   return parts.join(' ').toLowerCase()
                 }""",frame)
-            assert ('nakarm serce' if pl else 'feed the heart') in text()
-            for part in (['obrona serca','szyk bohaterów','cofanie się'] if pl else ['heart defence','hero guard','backtracking']):
+            assert ('nakarm gloomheart' if pl else 'feed the gloomheart') in text()
+            for part in (['obrona gloomhearta','szyk bohaterów','cofanie się'] if pl else ['gloomheart defence','hero guard','backtracking']):
                 assert part in text(),part
             for n in [3,2,1,5,4,0]:
                 p.tap('#section-'+str(n))

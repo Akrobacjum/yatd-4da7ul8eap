@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = os.environ.get('YATD_SCREENSHOTS')
 LAYOUT = """()=>{
   const mark=document.querySelector('.yd-mark');
-  if(document.title!=='Dungeon Overlord'||mark.textContent!==document.title||mark.getAttribute('aria-label')!==document.title)return false;
+  if(document.title!=='Gloomheart: Dungeon Roguelike'||mark.getAttribute('aria-label')!==document.title||!mark.textContent.startsWith('Gloomheart'))return false;
   const start=document.querySelector('#yd-start').getBoundingClientRect();
   const logo=mark.getBoundingClientRect();
   if(logo.left<0||logo.top<0||logo.right>innerWidth||logo.bottom>start.top||start.bottom>innerHeight)return false;
@@ -111,7 +111,6 @@ def check():
                 playing()
                 p.locator('#yd-start').tap()
                 local_welcome(p, tap=True)
-                p.locator('#yd-news-go').tap()
                 assert not button.count()
                 assert p.evaluate(settings+'.music')==volume
                 p.close()

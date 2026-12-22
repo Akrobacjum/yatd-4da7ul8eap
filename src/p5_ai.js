@@ -37,7 +37,7 @@
   const goingOutH = h => { const p = planOf(h); return p === 'flee' || p === 'leave' || p === 'escape'; };
   const exiting = h => h.fleeing || h.crystal || h.goHome || goingOutH(h);   // 1.17: goHome = outvoted at the council, goes home alone
   // 1.17: what a hero can perceive. He SEES what happens in his own place (samePlace), HEARS a voice in earshot, and a SHOUT (a
-  // death cry, a cage, "Serce!", "Odwrót!") carries 14 steps; nothing is heard into or out of a Głusza, and a Kamień wyjec
+  // death cry, a cage, "Gloomheart!", "Odwrót!") carries 14 steps; nothing is heard into or out of a Głusza, and a Kamień wyjec
   // swallows shouts (as for the lost call, answerLost).
   const hushAt = h => h.room >= 0 && isRt(h.room, 'hush');
   const canSee = (o, v) => !o.gone && !v.gone && samePlace(o, v);
@@ -99,8 +99,8 @@
     return pickT.flatMap(t => SAY.saw[t]);
   }
   // the hero card: what he has seen this wave, in the order he saw it
-  const SAW_NAME = L({ blast: 'wybuch prochu', gold: 'monety', potion: 'mikstura', gear: 'ekwipunek', relic: 'relikwia', cursed: 'przeklęty łup', heartSeen: 'serce lochu', blood: 'krew' },
-    { blast: 'gunpowder blast', gold: 'coins', potion: 'potion', gear: 'gear', relic: 'relic', cursed: 'cursed loot', heartSeen: 'the heart', blood: 'blood' });
+  const SAW_NAME = L({ blast: 'wybuch prochu', gold: 'monety', potion: 'mikstura', gear: 'ekwipunek', relic: 'relikwia', cursed: 'przeklęty łup', heartSeen: 'Gloomheart', blood: 'krew' },
+    { blast: 'gunpowder blast', gold: 'coins', potion: 'potion', gear: 'gear', relic: 'relic', cursed: 'cursed loot', heartSeen: 'the Gloomheart', blood: 'blood' });
   function sawName(t) {
     if (SAW_NAME[t]) return SAW_NAME[t];
     if (t.startsWith('k_')) { const K = KIND_INFO[t.slice(2)]; return K ? K.name.toLowerCase() : ''; }
@@ -479,7 +479,7 @@
     } else if (C.res === 'storm') {
       fl.fearless = true; fl.storm = true; P.plan = 'assault'; P.detour = null; tl('ip', 1);
       crew.forEach(h => { if (h.state === 'rest' || h.state === 'talk') h.state = 'walk'; h.needPlan = true; });
-      setHint(LL('Narada: szturm. Bohaterowie idą po Serce i mniej uważają na pułapki.', 'Council: storm. The heroes go for the Heart and watch less for traps.'));
+      setHint(LL('Narada: szturm. Bohaterowie idą po Gloomheart i mniej uważają na pułapki.', 'Council: storm. The heroes go for the Gloomheart and watch less for traps.'));
     } else {
       goHome(null); setHint(LL('Narada: wracają do domu.', 'Council: they head home.'));
       if (C.rift) { const m = C.rift.ids.map(byId).filter(o => o && !o.dead && !o.fled && !o.gone && !caged(o)); if (m.length >= 2 && g2Start(m[0], m.slice(1), C.rift.plan, -1, 'council')) setHint(LL('Narada: wracają do domu, ale ' + m.length + ' zostaje i szuka dalej.', 'Council: they head home, but ' + m.length + ' stay to keep searching.')); }   // 1.19
@@ -1195,7 +1195,7 @@
     ydPassScent(c, r);
     [c, r].forEach(o => { o.needPlan = true; if (o.state === 'fight' || o.state === 'wait' || o.state === 'talk' || o.state === 'rest') { o.state = 'walk'; o.foe = null; } });
     fl.stats.handOvers = (fl.stats.handOvers || 0) + 1; tl('ho', c.id, r.id);
-    floatHero(c, L('Przekazuje Serce', 'Passes the Heart'), '#ff9ab0', 14, -0.9); floatHero(r, L('Niesie Serce', 'Has the Heart'), '#ff9ab0', 13, -0.4);   // 1.24: the giver's float
+    floatHero(c, L('Przekazuje Gloomheart', 'Passes the Gloomheart'), '#ff9ab0', 14, -0.9); floatHero(r, L('Niesie Gloomheart', 'Has the Gloomheart'), '#ff9ab0', 13, -0.4);   // 1.24: the giver's float
     const n0 = P.convoN || 0, text = pick(okLines(c, SAY.handOver.filter(x => hurt || !/krucho|Ledwo|przewróc|Krwawię|nie mnie/.test(x)).map(x => nameFill(x, r)))), take = pick(SAY.handTake);   // the bleeding line only if he knows he bleeds (every line names him: say() could not swap it); 1.24: a carrier who is not hurt does not say he is
     if (say(c, text, 3, 2.2, 'q')) { if ((P.convoN || 0) === n0) P.queueSay.push({ id: r.id, text: take, at: fl.time + 0.3, prio: 3, late: 4 }); }   // a talk that starts from it is the answer
     else P.queueSay.push({ id: c.id, text, at: fl.time, prio: 3, late: 3 }, { id: r.id, text: take, at: fl.time + 0.2, prio: 3, late: 5 });
@@ -1441,8 +1441,8 @@
   // HP (nemHold, p3), and the guild's bounty on his head (10 + 5 a return) is paid to you when he dies (kill: nemesisKilled). At most
   // two in run.returners at a time. run.fallen (up to 12): the heroes who died in the dungeon; a later wave's hero who walks into
   // the room where one of them died may say so (fallenRoom). The wave's state is P.nem (nemOf).
-  const NEM_TITLE = L({ thief: ['Złodziej Serca', 'Złodziejka Serca'], avenger: ['Mściciel', 'Mścicielka'], scar: ['Blizna', 'Blizna'], survivor: ['Ocalały', 'Ocalała'], steady: ['Niezłomny', 'Niezłomna'] },
-    { thief: ['the Heart Thief', 'the Heart Thief'], avenger: ['the Avenger', 'the Avenger'], scar: ['the Scarred', 'the Scarred'], survivor: ['the Survivor', 'the Survivor'], steady: ['the Unbroken', 'the Unbroken'] });
+  const NEM_TITLE = L({ thief: ['Złodziej Gloomhearta', 'Złodziejka Gloomhearta'], avenger: ['Mściciel', 'Mścicielka'], scar: ['Blizna', 'Blizna'], survivor: ['Ocalały', 'Ocalała'], steady: ['Niezłomny', 'Niezłomna'] },
+    { thief: ['the Gloomheart Thief', 'the Gloomheart Thief'], avenger: ['the Avenger', 'the Avenger'], scar: ['the Scarred', 'the Scarred'], survivor: ['the Survivor', 'the Survivor'], steady: ['the Unbroken', 'the Unbroken'] });
   const nemName = heroName;
   const bountyOf = e => e && e.nemesis ? 10 + 5 * Math.max(1, e.times || 1) : 0;   // the guild's bounty on his head (Esencja)
   const nemK = (h, m) => !!h.grudgeOn && h.grudgeOn === m ? 1.25 : 1;   // +25% damage to the monster he holds the grudge against
@@ -3467,7 +3467,7 @@
       }
     }
     if (P.plan === 'retreat' && !h.lost && r === P.retreatRoom && !panicking(h) && !exiting(h) && (!h.path.length || standOk(h, h.x, h.y))) { h.state = 'rest'; h.path = []; return; }   // 1.13: on his way to a safe spot he walks on
-    if (h.type === 'cultist' && !exiting(h) && Math.abs(h.x - fl.heart.x) + Math.abs(h.y - fl.heart.y) === 1 && !panicking(h)) { h.state = 'drink'; h.path = []; if (!fl.cultShown) { fl.cultShown = true; tutPop('cultist'); floatTile(fl.heart.x, fl.heart.y, L('Kultysta pije z serca!', 'Cultist drinks the heart!'), '#ff9aa4', 15, -1.4); } return; }   // 1.26
+    if (h.type === 'cultist' && !exiting(h) && Math.abs(h.x - fl.heart.x) + Math.abs(h.y - fl.heart.y) === 1 && !panicking(h)) { h.state = 'drink'; h.path = []; if (!fl.cultShown) { fl.cultShown = true; tutPop('cultist'); floatTile(fl.heart.x, fl.heart.y, L('Kultysta pije z Gloomhearta!', 'Cultist drinks the Gloomheart!'), '#ff9aa4', 15, -1.4); } return; }   // 1.26
     if (P.plan === 'assault' && h.type !== 'cultist' && !exiting(h) && Math.abs(h.x - fl.heart.x) + Math.abs(h.y - fl.heart.y) === 1 && !panicking(h)) { h.state = 'boss'; h.path = []; return; }
     // veterans time their run through a known trap while it reloads
     if (h.rank >= 1) fl.items.forEach(t => {

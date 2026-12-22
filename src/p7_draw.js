@@ -21,7 +21,7 @@
     uiScaled(drawFF);
   }
   // 1.25: the panels drawn on the screen (the party, the next wave, the check, the bubbles, the pause) are UIZ times bigger on a big
-  // screen. fn draws in those bigger pixels: cw and ch are the view in them meanwhile; whatever it leaves in uiRects or the check's
+  // screen. fn draws in those bigger pixels: cw and ch are the view in them meanwhile; whatever it leaves in the check's
   // box is turned back into the view's pixels by the caller.
   function uiScaled(fn) {
     if (UIZ === 1) return fn();
@@ -437,7 +437,7 @@
     const K = kindWalls(), rts = fl.rooms.map(R => R.rt || '').join(',');
     // Keep the build and raid views in the same bounded LRU. Intermediate
     // tilt angles draw live and never evict a reusable destination stamp.
-    const g = [WW, WH, INK.top, DPR, GFX.mode==='eco', reduceMotion ? 1 : 0, K.sig, rts].join('|');
+    const g = [WW, WH, INK.top, DPR, GFX.det, GFX.lvl>1, reduceMotion ? 1 : 0, K.sig, rts].join('|');
     if (g !== WC.gsig || WC.tiles !== fl.tiles) { wcClear(); WC.gsig = g; WC.tiles = fl.tiles; }
     const settled=Math.abs(VIEW.p-VIEW.to)<1e-6;
     WC.ok = WC.on && settled;   // while the tilt turns, draw live
@@ -1068,7 +1068,7 @@
   // 1.15 (author: as much as possible in 3D, even the flat things stand out a little; only the figures stay 2D): what is drawn
   // flat on a floor or a face is lifted a little off it and casts a short soft shadow down and to the right (the light comes
   // from the upper left). The canvas shadow is in device pixels, so it does not follow the plane's skew: a raised look for free.
-  function relief(T, k) { const q = (k || 1) * T * DPR; ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.max(1, q * 0.035); ctx.shadowOffsetX = q * 0.025; ctx.shadowOffsetY = q * 0.045; }
+  function relief(T, k) { const q = (k || 1) * T * DPR; if (GFX.lvl > 1) return; ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.max(1, q * 0.035); ctx.shadowOffsetX = q * 0.025; ctx.shadowOffsetY = q * 0.045; }
   function noRelief() { ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
   // things standing out of the faces of a komnata's walls (u along the face 0..1, d out of it, z up; S: the face along x at
   // y + 1, E: the face along y at x + 1), drawn right after their block, so what stands in front still hides them
@@ -1311,7 +1311,7 @@
   // without sacrificing thin outlines at the wider build zoom. Share it
   // across all depth-sorted layers. Never quantize camera scale or position.
   // Leave text, touch targets and split-screen clipping on the display canvas.
-  const WORLD_DENSITY = 1.25;
+  let WORLD_DENSITY = 1.25;
   let ydWorldSurface;
   // Both maps use the same backing grid and a single nearest-neighbour
   // presentation pass. Text and touch targets stay at the display DPI.
@@ -1380,10 +1380,10 @@
     drawTileLayer(x0, y0, x1, y1, T);
     drawRoomKinds(T);   // 1.15: the komnata's floor first, the room's effect over it (mist over the straw), the family's glows on top
     ydRoomFloor(T);
-    ydLivingFloor(T);
+    if (gfxHas.decor()) ydLivingFloor(T);
     drawRoomTypes(T);
-    ydProject(T); drawTorchLight(x0, y0, x1, y1, T);
-    drawKindAuras(T);
+    if (gfxHas.pools()) { ydProject(T); drawTorchLight(x0, y0, x1, y1, T); }
+    if (gfxHas.light()) drawKindAuras(T);
     drawZones(T);
     if (fl.phase === 'raid') drawDanger(x0, y0, x1, y1, T);
     if (fl.phase === 'build') { drawAreas(T, x0, y0, x1, y1); drawRumorTiles(x0, y0, x1, y1, T); }
@@ -1414,9 +1414,9 @@
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid' && !WALL_ITEM[it.type]) { ctx.fillStyle = 'rgba(150,100,255,0.38)'; ctx.fillRect(it.x * T, it.y * T, T, T); } });
     if (run.tut >= 0) drawTutTarget(T);
     drawFx(T);
-    drawParticles(T, true);
-    screenT(); drawKindLife(T);   // 1.15: the life of the komnaty, under the walls in front
-    rfxAir(T);   // 1.27.5: the particles over the room effects (p7c_art.js)
+    ydDrawStains(T); drawParticles(T, true);
+    screenT(); if (gfxHas.air()) drawKindLife(T);   // 1.15: the life of the komnaty, under the walls in front
+    if (gfxHas.air()) rfxAir(T);   // 1.27.5: the particles over the room effects (p7c_art.js)
     // 2. the walls: the lips now; the standing blocks among what stands (1.09: a high wall can hide what is behind it)
     screenT();
     const WL = drawWalls(x0, y0, x1, y1, T, wallItems);
@@ -1427,7 +1427,7 @@
       const px = it.walking ? it.gx : it.x + .5, py = it.walking ? it.gy : it.y + .5;
       SO.push([px + py + (ON_OBJECT[it.type] ? 0.02 : 0), 1, it, px, py, MONSTERS[it.type] ? 1.3 : 1.0]); if (it.type === 'cage') SO.push([it.x + it.y + 1.05, 7, it, it.x + 0.5, it.y + 0.5, 1.0]); });   // 1.27.5: a shut cage's near bars go over the one caught in it
     if(detT(T)>=12 && fl.ent && seen(fl.ent.x,fl.ent.y)) SO.push([fl.ent.x+fl.ent.y+.61,8,fl.ent,fl.ent.x+.5,fl.ent.y+.15,1.88]);
-    ydLooseProps(SO,T);
+    if (gfxHas.decor()) ydLooseProps(SO,T);
     kindPropsSO(SO, T);   // 1.15: the small things standing in the komnaty
     rfxPropsSO(SO, T);   // 1.27.5: and in the effect rooms (p7c_art.js)
     SO.push([fl.heart.x + fl.heart.y + 1, 2, null, fl.heart.x + 0.5, fl.heart.y + 0.5, 1.7]);
@@ -1455,7 +1455,7 @@
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
-    ydDust(T);
+    if (gfxHas.dust()) ydDust(T);
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
     if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do
   }
@@ -1470,7 +1470,6 @@
     ctx.save();
     // 4. signs over the world (upright, readable)
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); ctx.fillStyle = '#e6dcff'; ctx.font = numFont(Math.max(10, T * 0.4)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', p[0], p[1]); } });
-    drawRoomTypeNames(T);
     drawRoomLabels(T);
     drawHeartLabel(T);
     if (fl.phase === 'build') drawRumorEyes(T);
@@ -1480,7 +1479,7 @@
     drawCostLabels(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
-    drawParticles(T, false);
+    drawParticles(T, false); ydDrawWounds(T);
     // Speech owns the space above its speaker. Health bars and floating
     // numbers are placed afterwards, with the same shake and viewport.
     drawBubbles(T,side);
@@ -2028,7 +2027,7 @@
     let s = TRAP_SPARKS.get(it); if (!s) { s = { p: [], t: realNow, hot: false, edge: false }; TRAP_SPARKS.set(it, s); }
     s.edge = hot && !s.hot; s.hot = hot; return s;
   }
-  function sparkAdd(s, x, y, z, vx, vy, vz, life, col, r, g) { if (reduceMotion || s.p.length >= (GFX.lvl ? 8 : 16) || detT(cam.s) < 12) return; s.p.push({ x, y, z, vx, vy, vz, life, max: life, col, r, g }); }   // 1.28.0: detT, fewer at a lower level
+  function sparkAdd(s, x, y, z, vx, vy, vz, life, col, r, g) { if (reduceMotion || s.p.length >= [16, 9, 4, 0][GFX.lvl] || detT(cam.s) < 12) return; s.p.push({ x, y, z, vx, vy, vz, life, max: life, col, r, g }); }   // 1.28.0: detT, fewer at a lower level
   function sparkRun(s, T) {   // (screen transform)
     const dt = Math.min(0.05, Math.max(0, realNow - s.t)); s.t = realNow;
     if (!s.p.length) return;
@@ -2442,8 +2441,8 @@
     if (T < 14 || ydHeartAway() || (fl.phase==='build' && selected==='expand')) return;
     const p = W2S(fl.heart.x + 0.5, fl.heart.y + 0.5, 0);
     ctx.font = numFont(Math.max(9, T * 0.22), true); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.85)'; ctx.strokeText(L('SERCE', 'HEART'), p[0], p[1] + T * 0.18);
-    ctx.fillStyle = 'rgba(255,214,170,0.9)'; ctx.fillText(L('SERCE', 'HEART'), p[0], p[1] + T * 0.18);
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.85)'; ctx.strokeText(L('GLOOMHEART', 'HEART'), p[0], p[1] + T * 0.18);
+    ctx.fillStyle = 'rgba(255,214,170,0.9)'; ctx.fillText(L('GLOOMHEART', 'HEART'), p[0], p[1] + T * 0.18);
   }
   // Standing traps, buildings, loot and monsters. Until each has its own drawing, the old picture stands up on its tile.
   function drawCorpse(f, T) {   // 1.09: a monster's last moment: it tips over and fades
@@ -2486,16 +2485,6 @@
     ctx.font = font; ctx.textAlign = align || 'center'; ctx.textBaseline = base || 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.88)'; ctx.strokeText(t, x, y);
     ctx.fillStyle = color; ctx.fillText(t, x, y);
-  }
-  function drawRoomTypeNames(T) {
-    if (T < 14) return;
-    fl.rooms.forEach(R => {
-      if (R.kind !== 'room' || (!R.rt && !R.rk)) return;
-      const p = W2S((R.left?.[0]??R.x0) + 0.15, (R.left?.[1]??R.y1) + 0.85, 0), fs = Math.max(9, T * 0.22), font = numFont(fs, true);
-      let dy = 0;
-      if (R.rt) { const I = RT_INFO[R.rt]; signText(I.glyph + ' ' + I.name, p[0], p[1], font, I.color, 'left', 'bottom'); dy = fs * 1.15; }
-      if (R.rk) { const K = KIND_INFO[R.rk]; signText(K.glyph + ' ' + K.name, p[0], p[1] - dy, font, K.color, 'left', 'bottom'); }   // 1.15: the komnata above the effect
-    });
   }
   function drawBreachLabel(T) {
     if (T < 12) return;
@@ -2542,6 +2531,26 @@
     g.drawImage(icon,12,3,40,56,Math.round(x-width/2),Math.round(foot-height),width,height);
     g.restore();
   }
+  // The same pixel art as on the cards, standing on (x, foot). A thing that
+  // fell from a hero shows what it is: a blade, a mail shirt, boots.
+  function ydLootArt(it, x, foot, s) {
+    const kind = LOOT_KIND[it.type], own = it.item && ITEM_COLOR[it.item.type] && it.item.type !== 'potion' && kind !== 'relic';
+    if (kind === 'potion') ydHealthFlask(ctx, x, foot, s * .6);
+    else {
+      const art = own ? 'gear_' + it.item.type : kind === 'cursed' ? 'lcursed' : kind === 'relic' ? 'loot3' : kind === 'gear' ? 'loot2' : 'loot';
+      const side = Math.max(12, Math.round(s * (own ? .8 : kind === 'gold' ? (it.gold || 1) > 1 ? .84 : .68 : .9)));
+      ctx.save();
+      ctx.imageSmoothingEnabled = side * DPR < 56;
+      ctx.drawImage(ydMiniature(art), Math.round(x - side / 2), Math.round(foot + side * .1 - side), side, side);
+      ctx.restore();
+      if ((it.gold || 0) > 1 && s >= 16) signText(String(it.gold), x + side * .36, foot - side * .1, numFont(Math.max(9, s * .24), true), '#ffe9a8');
+    }
+    if (kind === 'cursed' && it.cursedKnown && fl.phase === 'raid') {   // the heroes know: a cross over it
+      const r = s * .28, y = foot - s * .36; ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(2, s * .06);
+      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+    }
+    if (it.item?.cursed && s >= 14) { const q = Math.max(3, s * .12); ctx.fillStyle = '#1a1424'; ctx.fillRect(x + s * .24, foot - s * .8, q + 2, q + 2); ctx.fillStyle = '#b48cff'; ctx.fillRect(x + s * .24 + 1, foot - s * .8 + 1, q, q); }
+  }
   function drawLoot(it, cx, cy, s) {
     const kind = LOOT_KIND[it.type], lr = ITEMS[it.type].rarity;
     if (lr >= 2) {
@@ -2551,32 +2560,7 @@
       ctx.drawImage(lr === 3 ? glowSprite('relic', [[0, 'rgba(255,140,60,1)'], [1, 'rgba(0,0,0,0)']]) : glowSprite('gear', [[0, 'rgba(110,180,255,1)'], [1, 'rgba(0,0,0,0)']]), cx - R, cy - R, R * 2, R * 2);
       ctx.globalAlpha = 1;
     }
-    if (kind === 'gold') {
-      const big = (it.gold || 1) > 1;
-      ctx.fillStyle = '#b07a24'; ctx.beginPath(); ctx.ellipse(cx, cy + s * 0.18, s * (big ? 0.36 : 0.3), s * 0.12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f2b94b';
-      (big ? [[-0.16, 0.08], [0.16, 0.06], [0, -0.06], [-0.06, 0.12], [0.08, -0.16]] : [[-0.12, 0.08], [0.12, 0.06], [0, -0.06]]).forEach(p => { ctx.beginPath(); ctx.arc(cx + p[0] * s, cy + p[1] * s, s * 0.12, 0, Math.PI * 2); ctx.fill(); });
-      if (big && s >= 16) { ctx.fillStyle = '#1a1424'; ctx.font = numFont(Math.max(8, s * 0.24), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(it.gold), cx, cy + s * 0.02); }
-    } else if (kind === 'potion') {
-      ydHealthFlask(ctx,cx,cy+s*.28,s*.68);
-    } else if (kind === 'relic') {   // a golden chalice
-      ctx.fillStyle = '#ffb35c'; ctx.beginPath(); ctx.moveTo(cx - s * 0.22, cy - s * 0.26); ctx.lineTo(cx + s * 0.22, cy - s * 0.26); ctx.quadraticCurveTo(cx + s * 0.2, cy + s * 0.04, cx, cy + s * 0.06); ctx.quadraticCurveTo(cx - s * 0.2, cy + s * 0.04, cx - s * 0.22, cy - s * 0.26); ctx.fill();
-      ctx.fillRect(cx - s * 0.04, cy + s * 0.04, s * 0.08, s * 0.16); ctx.fillRect(cx - s * 0.16, cy + s * 0.2, s * 0.32, s * 0.07);
-      ctx.fillStyle = '#ff5a6a'; ctx.beginPath(); ctx.arc(cx, cy - s * 0.12, s * 0.05, 0, Math.PI * 2); ctx.fill();
-    } else {   // gear (and the cursed one, which looks the same to them): a small chest
-      ctx.fillStyle = '#6a4a26'; ctx.fillRect(cx - s * 0.26, cy - s * 0.08, s * 0.52, s * 0.3);
-      ctx.fillStyle = '#7f5a2e'; ctx.beginPath(); ctx.moveTo(cx - s * 0.26, cy - s * 0.08); ctx.quadraticCurveTo(cx, cy - s * 0.32, cx + s * 0.26, cy - s * 0.08); ctx.fill();
-      ctx.fillStyle = '#9fd0ff'; ctx.fillRect(cx - s * 0.05, cy - s * 0.06, s * 0.1, s * 0.12);
-      ctx.strokeStyle = '#3a2814'; ctx.lineWidth = Math.max(1, s * 0.03); ctx.strokeRect(cx - s * 0.26, cy - s * 0.08, s * 0.52, s * 0.3);
-      if (kind === 'cursed') {
-        ctx.strokeStyle = 'rgba(180,140,255,0.75)'; ctx.setLineDash([s * 0.06, s * 0.05]); ctx.strokeRect(cx - s * 0.36, cy - s * 0.38, s * 0.72, s * 0.72); ctx.setLineDash([]);
-        if (it.cursedKnown && fl.phase === 'raid') { ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(2, s * 0.06); ctx.beginPath(); ctx.moveTo(cx - s * 0.3, cy - s * 0.3); ctx.lineTo(cx + s * 0.3, cy + s * 0.3); ctx.moveTo(cx + s * 0.3, cy - s * 0.3); ctx.lineTo(cx - s * 0.3, cy + s * 0.3); ctx.stroke(); }
-      }
-    }
-    if (it.item && s >= 14) {   // a known item lies here (dropped by a hero): its colour in the corner
-      ctx.fillStyle = it.item.cursed ? '#b48cff' : ITEM_COLOR[it.item.type] || '#fff'; ctx.beginPath(); ctx.arc(cx + s * 0.3, cy - s * 0.3, s * 0.09, 0, Math.PI * 2); ctx.fill();   // 1.20: cursed: violet
-      ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 1; ctx.stroke();
-    }
+    ydLootArt(it, cx, cy + s * .34, s);
     const gl = 0.5 + 0.5 * Math.sin(realNow * 4 + it.x);
     ctx.fillStyle = 'rgba(255,240,180,' + (0.6 * gl).toFixed(2) + ')';
     ctx.fillRect(cx + s * 0.16, cy - s * 0.3, s * 0.05, s * 0.05); ctx.fillRect(cx - s * 0.24, cy - s * 0.18, s * 0.04, s * 0.04);
@@ -3805,16 +3789,51 @@
     ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(cx - w / 2, y, w, Math.max(2, T * 0.07));
     ctx.fillStyle = color; ctx.fillRect(cx - w / 2, y, w * clamp(frac, 0, 1), Math.max(2, T * 0.07));
   }
-  function drawRoomLabels(T) {   // 1.07: the depth multiplier (and in building, the room's load) by the room's front corner, upright
+  // Playtest update: every sign on the map is one kind of plaque: dark plate, stepped corners, a warm rim (the same as the buttons).
+  function ydSignPlate(x, y, w, h, rim = '#8a6742', fill = 'rgba(17,15,24,0.93)') {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    ctx.fillStyle = '#07060b'; ctx.fillRect(x + 2, y, w - 4, h); ctx.fillRect(x, y + 2, w, h - 4);
+    ctx.fillStyle = rim; ctx.fillRect(x + 3, y + 1, w - 6, h - 2); ctx.fillRect(x + 1, y + 3, w - 2, h - 6);
+    ctx.fillStyle = '#0d0b13'; ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+    ctx.fillStyle = fill; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+    ctx.fillStyle = 'rgba(255,240,200,0.16)'; ctx.fillRect(x + 3, y + 2, w - 6, 1);
+  }
+  function ydSignIcon(type, x, y, size) {
+    const old = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = size % 32 !== 0; ctx.imageSmoothingQuality = 'medium';
+    ctx.drawImage(ydMiniature(type), Math.round(x), Math.round(y), size, size); ctx.imageSmoothingEnabled = old;
+  }
+  // One plaque per room, under its front corner: what the room is (picture and name), the depth multiplier, places taken and free.
+  function drawRoomLabels(T) {
     if (T < 14) return;
-    const loads = fl.phase === 'build' ? roomLoads() : null, font = numFont(Math.max(10, T * 0.24), true);
+    const loads = roomLoads(), fs = clamp(Math.round(T * 0.29), 13, 19), row = fs + 5, font = numFont(fs, false), pip = Math.max(5, Math.round(fs * 0.42));
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = font;
     fl.rooms.forEach(r => {
       if (r.kind !== 'room') return;
-      const m = depthMult(r.id), p = W2S((r.front?.[0]??r.x1) + 0.85, (r.front?.[1]??r.y1) + 0.85, 0);
-      let t = '×' + dec(m.toFixed(1)), col = isEdgeRoom(r.id) ? 'rgba(255,170,140,0.95)' : 'rgba(255,214,170,0.85)';
-      if (loads) { const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = loads[r.id] >= cap; t += '  ' + (cap <= 6 ? '●'.repeat(n) + '○'.repeat(cap - n) : n + '/' + cap); if (full) col = '#ff9a9a'; }   // 1.27: free places as dots
-      signText(t, p[0], p[1], font, col, 'right', 'bottom');
+      const p = W2S((r.front?.[0] ?? r.x1) + 0.85, (r.front?.[1] ?? r.y1) + 0.85, 0);
+      if (!onScreen(p, T * 4)) return;
+      const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = n >= cap, dots = cap <= 6, mult = '×' + dec(depthMult(r.id).toFixed(1)), count = n + '/' + cap;
+      const names = [];
+      if (r.rk) names.push([KIND_INFO[r.rk].item, KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
+      if (r.rt) names.push([RT_INFO[r.rt].item, RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
+      const mw = ctx.measureText(mult).width, cw2 = dots ? cap * (pip + 2) - 2 : ctx.measureText(count).width;
+      const inner = Math.max(mw + 9 + cw2, ...names.map(q => row + 3 + ctx.measureText(q[1]).width)), w = Math.ceil(inner) + 14, h = row * (names.length + 1) + 6;
+      const x = Math.round(p[0] - w / 2), y = Math.round(p[1] - h + 4);
+      ydSignPlate(x, y, w, h);
+      names.forEach((q, i) => {
+        const cy = y + 3 + row * (i + 0.5);
+        ydSignIcon(q[0], x + 6, cy - row / 2 + 1, row - 2);
+        ctx.fillStyle = q[2]; ctx.fillText(q[1], x + 7 + row + 1, cy + 1);
+      });
+      const cy = y + h - 3 - row / 2; let cx = Math.round(x + (w - mw - 9 - cw2) / 2);
+      ctx.fillStyle = isEdgeRoom(r.id) ? '#ffb08c' : '#ffd99a'; ctx.fillText(mult, cx, cy + 1); cx = Math.round(cx + mw + 9);
+      if (!dots) { ctx.fillStyle = full ? '#ff8f8a' : '#efe2cf'; ctx.fillText(count, cx, cy + 1); return; }
+      for (let i = 0; i < cap; i++) {
+        const px = cx + i * (pip + 2), py = Math.round(cy - pip / 2);
+        ctx.fillStyle = i < n ? (full ? '#e65258' : '#e6b870') : '#93889a'; ctx.fillRect(px, py, pip, pip);
+        if (i >= n) { ctx.fillStyle = '#15121c'; ctx.fillRect(px + 1, py + 1, pip - 2, pip - 2); }
+      }
     });
+    ctx.restore();
   }
   // What the heroes have not seen yet is dimmed: you see everything, they do not.
   function drawFog(x0, y0, x1, y1, T) {   // 1.03: one rectangle per run of unknown tiles in a row, not one per tile
@@ -3872,13 +3891,15 @@
     if (r < 0) return false;
     return (loads || roomLoads())[r] >= roomCap(fl.rooms[r]);
   }
-  function canPlace(type, x, y, loads) {
+  // moving: the thing already stands in the dungeon, so its project needs no unlocking (loot dropped by heroes used to be stuck),
+  // and a building may change its place during a wave too.
+  function canPlace(type, x, y, loads, moving = false) {
     const T = ITEMS[type];
-    if (!T || T.tool || !run.unlocked.has(type)) return false;
+    if (!T || T.tool || (!moving && !run.unlocked.has(type))) return false;
     if (type === 'crate') return crateOk(x, y);
     if (fl.items.has(key(x, y)) || ydFloorBusy(x, y)) return false;
     if (BUILDINGS[type]) {   // counter-buildings: between waves, in a room (not a corridor), one of each kind per room
-      if (fl.phase !== 'build') return false;
+      if (fl.phase !== 'build' && !moving) return false;
       const r = roomOf(x, y);
       if (r < 0 || fl.rooms[r].kind !== 'room') return false;
       for (const o of fl.items.values()) if (o.type === type && roomOf(o.x, o.y) === r) return false;
@@ -3889,6 +3910,7 @@
     if (roomFull(type, x, y, loads)) return false;
     return true;
   }
+  const canMoveTo = (it, x, y, loads) => canPlace(it.type, x, y, loads, true) && (fl.phase !== 'raid' || !heroesIn(editRooms(it.type, x, y)));
   // v15.1: the thing in hand pulses; the spots it can go to are dashed (worked out once per pick-up)
   // 1.07: a frame on a tile. On a floor it lies on the floor; on a full wall it would hide under the wall, so it is kept for
   // after the walls and drawn upright on the wall's face (UPM). ins: how far in from the tile's edge.
@@ -3916,10 +3938,10 @@
   function drawCarry(T) {
     const it = movingKey && fl.items.get(movingKey), o = !it && movingObj && fl.objects.get(movingObj);
     if (!it && !o) { movingKey = null; movingObj = null; return false; }
-    const src = it || o, ck = (it ? 'i' : 'o') + key(src.x, src.y) + '|' + fl.items.size + '|' + fl.objects.size;
+    const src = it || o, ck = (it ? 'i' : 'o') + key(src.x, src.y) + '|' + fl.items.size + '|' + fl.objects.size + '|' + fl.phase;
     if (!carryCache || carryCache.k !== ck) {
       const list = [];
-      if (it) { fl.items.delete(movingKey); const loads = roomLoads(); for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) if (!(x === it.x && y === it.y) && canPlace(it.type, x, y, loads)) list.push([x, y]); fl.items.set(movingKey, it); }
+      if (it) { fl.items.delete(movingKey); const loads = roomLoads(); for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) if (!(x === it.x && y === it.y) && canMoveTo(it, x, y, loads)) list.push([x, y]); fl.items.set(movingKey, it); }
       else fl.rooms.forEach(R => { if (R.kind === 'room') R.tiles.forEach(t => { if (objTargetOk(o, t[0], t[1])) list.push(t); }); });
       carryCache = { k: ck, list };
     }
@@ -3936,7 +3958,7 @@
     ctx.strokeStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
   }
   function drawSlots(x0, y0, x1, y1, T) {
-    if (fl.phase === 'build' && (movingKey || movingObj) && drawCarry(T)) return;
+    if ((movingKey || movingObj) && (fl.phase === 'build' || raidWorkshop()) && drawCarry(T)) return;
     if (!selected || TOOLS[selected] || (fl.phase !== 'build' && fl.phase !== 'raid')) return;
     if (selected === 'upgrade') return;   // 1.07: the costs stand over the things (drawCostLabels)
     if (selected === 'move') {
@@ -3949,7 +3971,7 @@
       markTile(it.x, it.y, T, 0.04, 'rgba(195,178,255,' + pulse.toFixed(2) + ')', Math.max(2, T * 0.08), false);
       fl.items.delete(movingKey);
       const loads = roomLoads();
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!(x === it.x && y === it.y) && canPlace(it.type, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(195,178,255,0.8)', Math.max(1, T * 0.04), true);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!(x === it.x && y === it.y) && canMoveTo(it, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(195,178,255,0.8)', Math.max(1, T * 0.04), true);
       fl.items.set(movingKey, it);
       return;
     }
@@ -4103,7 +4125,6 @@
     poly([J(-0.22, h, 0), J(0.22, h, 0), J(0.22, h, d), J(-0.22, h, d)], st[0]);   // its top edge
   }
   // 1.27.5: coins in a pile, far ones first: [dx, dy, z, bright] (4 for a small pile, 7 for a big one)
-  const LOOT_PILE = [4, 7].map(n => { const out = []; for (let k = 0; k < n; k++) { const a = k * 2.4, r0 = k ? 0.12 + 0.05 * (k % 3) : 0; out.push([Math.cos(a) * r0, Math.sin(a) * r0, 0, k % 2]); } out.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1])); out.push([0.01, -0.01, 0.024, 1], [0, 0, 0.048, 0]); return out; });
   Object.assign(ISO_ART, {
     coffin(it, bx, by, T) {
       groundShadow(bx, by, 0.32, 0.45, 0.4);
@@ -4242,36 +4263,8 @@
         ctx.drawImage(lr === 3 ? glowSprite('relic', [[0, 'rgba(255,140,60,1)'], [1, 'rgba(0,0,0,0)']]) : glowSprite('gear', [[0, 'rgba(110,180,255,1)'], [1, 'rgba(0,0,0,0)']]), p[0] - R, p[1] - R, R * 2, R * 2);
         ctx.globalAlpha = 1;
       }
-      if (kind === 'gold') {   // 1.27.5: real coins with an edge, a few stacked in the middle
-        const big = (it.gold || 1) > 1;
-        LOOT_PILE[big ? 1 : 0].forEach((q, k) => { if (detT(T) >= 24 || k % 2 === 0) pCyl(bx + q[0], by + q[1], 0.085, 0.024, '#a87a2a', q[3] ? '#f0cc6c' : '#e2b852', q[2]); });   // (far out, every other coin)
-        if (big && T >= 16) signText(String(it.gold), W2S(bx, by, 0.3)[0], W2S(bx, by, 0.3)[1], numFont(Math.max(8, T * 0.24), true), '#ffe9a8');
-      } else if (kind === 'potion') {
-        const p=W2S(bx,by,0);
-        ydHealthFlask(ctx,p[0],p[1],T*.47);
-      } else if (kind === 'relic') {   // a golden chalice (1.27.5: turned: a foot, a stem with a knot, a deep cup)
-        pCyl(bx, by, 0.13, 0.035, '#9a6a26', '#d99a3c');
-        pCyl(bx, by, 0.032, 0.2, '#a8742c', '#d99a3c', 0.035);
-        pBall(bx, by, 0.11, 0.05, '#d99a3c', 'rgba(80,40,0,0.35)');
-        // 1.27.5: a deep round bowl whose belly swells past its lip, so its outer wall shows from the high camera too; the mouth hollow
-        const m = lathe3D(bx, by, [[0.22, 0.035], [0.26, 0.11], [0.33, 0.162], [0.42, 0.175], [0.5, 0.162], [0.56, 0.148]], '#d99a3c', null, null);
-        ctx.fillStyle = '#7a4e1a'; ctx.beginPath(); ctx.ellipse(m[0], m[1], m[2], m[2] * SP, 0, 0, Math.PI * 2); ctx.fill();   // the inside: its far wall lit,
-        ctx.save(); ctx.clip(); ctx.fillStyle = '#3e2608'; ctx.beginPath(); ctx.ellipse(m[0] + m[2] * 0.06, m[1] + m[2] * SP * 0.38, m[2] * 0.92, m[2] * SP * 0.85, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();   // the near wall's shadow deep in it
-        ctx.strokeStyle = '#a8742c'; ctx.lineWidth = Math.max(1.2, T * 0.03); ctx.beginPath(); ctx.ellipse(m[0], m[1], m[2], m[2] * SP, 0, 0, Math.PI * 2); ctx.stroke();   // the lip's thickness
-        ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = Math.max(1, T * 0.016); ctx.beginPath(); ctx.ellipse(m[0], m[1] - Math.max(0.5, T * 0.006), m[2], m[2] * SP, 0, Math.PI * 0.55, Math.PI * 2.1); ctx.stroke();
-        { const q = W2S(bx - 0.07, by + 0.03, 0.41), rr = T * 0.04; ctx.fillStyle = 'rgba(255,240,200,0.4)'; ctx.beginPath(); ctx.ellipse(q[0], q[1], rr * 0.45, rr * 1.3, 0.12, 0, Math.PI * 2); ctx.fill(); }   // a highlight down the belly
-        pBall(bx, by + 0.17, 0.36, 0.035, '#e04a5a', 'rgba(60,0,10,0.4)');   // the gem on its front
-      } else {   // gear and the cursed treasure (looks the same to them): a small chest
-        isoBox(bx, by, 0.52, 0.38, 0.24, '#7a5530', '#5e4024', '#47301a');
-        isoBox(bx, by, 0.54, 0.4, 0.08, '#8a6236', '#6e4c2a', '#553a20', 0.24);
-        ctx.save(); faceMap(bx - 0.26, by + 0.195, bx + 0.26, by + 0.195, 0, 0.3); ctx.fillStyle = '#c9a44e'; ctx.fillRect(0.06, 0.06, 0.04, 0.9); ctx.fillRect(0.9, 0.06, 0.04, 0.9); ctx.fillStyle = '#8fc0e8'; ctx.fillRect(0.44, 0.22, 0.12, 0.26); ctx.restore();   // iron bands and a lock on its front
-        if (kind === 'cursed') {
-          ctx.save(); floorT(); ctx.strokeStyle = 'rgba(180,140,255,0.7)'; ctx.setLineDash([T * 0.06, T * 0.05]); ctx.lineWidth = Math.max(1, T * 0.03); ctx.strokeRect(it.x * T + T * 0.12, it.y * T + T * 0.12, T * 0.76, T * 0.76); ctx.restore();
-          if (it.cursedKnown && fl.phase === 'raid') { ctx.save(); tileMap(it.x, it.y, 0.33, null); ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(2 / T, 0.06); ctx.beginPath(); ctx.moveTo(0.15, 0.15); ctx.lineTo(0.85, 0.85); ctx.moveTo(0.85, 0.15); ctx.lineTo(0.15, 0.85); ctx.stroke(); ctx.restore(); }   // a big X over the chest, on a plane
-        }
-      }
+      const at = W2S(bx, by, 0); ydLootArt(it, at[0], at[1] + T * .06, T);
       ydTreasureRank(it,bx,by,T);
-      if (it.item && T >= 14) { const p = W2S(bx + 0.25, by - 0.25, 0.45); ctx.fillStyle = it.item.cursed ? '#b48cff' : ITEM_COLOR[it.item.type] || '#fff'; ctx.beginPath(); ctx.arc(p[0], p[1], T * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 1; ctx.stroke(); }
       const gl = 0.5 + 0.5 * Math.sin(realNow * 4 + it.x), sp = W2S(bx + 0.15, by - 0.1, 0.35);
       ctx.fillStyle = 'rgba(255,240,180,' + (0.6 * gl).toFixed(2) + ')'; ctx.fillRect(sp[0], sp[1], T * 0.05, T * 0.05);
     }
@@ -4547,7 +4540,7 @@
   // reactions must not cancel casts, slide the hero or consume gameplay RNG.
   function ydAilment(h,o,x,y,H,face) {
     if(fl.phase!=='raid'||reduceMotion||h.sliding)return;
-    const poisoned=h.poison>0, infected=h.plague>0, bleeding=fl.time<h.bleedUntil;
+    const poisoned=h.poison>0, infected=h.plague>0, bleeding=fl.time<h.bleedUntil||h.burnBy==='spikes'&&fl.time<h.burnUntil;
     if(!poisoned&&!infected&&!bleeding)return;
     const t=fl.time+h.id*.371,px=Math.max(1,H*.035);
     const cough=(t*.57)%1, spasm=Math.max(0,1-Math.abs(cough-.14)*12)+.65*Math.max(0,1-Math.abs(cough-.31)*15);
@@ -4568,19 +4561,24 @@
       }
     }
     if(poisoned){
-      const n=2+Math.min(3,h.poison);
+      const r=H*(.4+.03*Math.sin(t*3)),n=[5,4,3,2][GFX.lvl]+Math.min(4,h.poison);
+      ctx.globalAlpha=.55+.08*Math.min(4,h.poison);
+      ctx.drawImage(glowSprite('venom',[[0,'rgba(120,200,80,.6)'],[.6,'rgba(90,170,70,.22)'],[1,'rgba(80,150,60,0)']]),x-r,y-H*.12-r*.5,r*2,r);
       for(let i=0;i<n;i++){
         const u=(t*1.25+i/n)%1;
         const a=x+(i%2?1:-1)*H*(.2+.034*Math.cos(8*u+i)),b=y-(.25+.46*u)*H;
         ctx.globalAlpha=.85*Math.sin(u*Math.PI);ctx.fillStyle=i%2?'#b8ce76':'#80be83';
-        ctx.fillRect(a,b,px*1.35,px*1.35);
+        ctx.fillRect(a,b,px*(i%3?1.4:2.2),px*(i%3?1.4:2.2));
+        ctx.fillStyle='#efffc4';ctx.fillRect(a,b,px*.6,px*.6);
       }
     }
     if(bleeding){
-      const u=(t*1.65)%1,a=x-face*H*(.195+.09*u),b=y-H*.53*(1-u*u);
+      for(let j=0;j<[3,2,2,1][GFX.lvl];j++){
+      const u=(t*1.65+j*.37)%1,a=x-face*H*(.195+.09*u-.13*j),b=y-H*(.53-.09*j)*(1-u*u);
       ctx.globalAlpha=.94;ctx.fillStyle='#a62f49';
       ctx.fillRect(a,b,px*1.7,px*(1.5+u));ctx.fillStyle='#f68975';ctx.fillRect(a,b,px*.7,px);
       if(u>.78){ctx.globalAlpha=(u-.78)*3;ctx.fillStyle='#952e43';ctx.fillRect(a-px,y,px*3,px);}
+      }
     }
     ctx.restore();
   }
@@ -4605,10 +4603,11 @@
   function ydDrawCombatTags(T,side){
     if(!ydCombatTags.length)return;
     if(fl.check?.box)ydOccupied.push(fl.check.box);
-    if(side===undefined&&uiRects.list)ydOccupied.push(uiRects.list);
     const busy=ydCombatTags.length>=4,compact=busy&&(cw<330||ch<315);
     ydCombatTags.sort((a,b)=>b.priority-a.priority||(a.actor.id||0)-(b.actor.id||0));
     const bh=Math.max(2,Math.round(T*.07)),fh=Math.max(3,Math.round(T*.08));
+    ydTagBoxes.length=0;
+    if(fl.check?.box)ydTagBoxes.push(fl.check.box);
     ctx.save();
     for(const unit of ydCombatTags){
       const {actor:h,x,top,H,frac,monster}=unit;
@@ -4624,12 +4623,12 @@
       const ruby=h.crystal, shield=h.shield>0?bh+1:0, faith=h.type==='priest'&&h.faithMax?bh+1:0;
       const sign=fl.time<h.panicUntil?'!!':h.lost?'?':h.state==='rest'?'z':h.state==='talk'?'…':'';
       const status=heroStatusLayout(h,H,compact?1:busy?2:4);
-      const above=status.n?Math.ceil(status.s)+5:sign?15:0;
+      const under=status.n?Math.ceil(status.s)+5:sign?15:0;
       const extra=ruby?16:busy?0:h.lvl>9?16:11;
       const width=compact?22:Math.round(clamp(H*(busy?.43:.52),23,44));
       const body=Math.max(ruby?18:0,bh+fh+shield+faith+6);
       const w=Math.max(width+extra+6,Math.ceil(status.w)+(sign?17:0)+6);
-      let slot=ydLabelSlot(unit,w,body+above,side);
+      let slot=ydLabelSlot(unit,w,body+under,side);
       let details=true;
       if(!slot){
         // Keep HP and the tappable fear bar before ancillary signs.
@@ -4641,19 +4640,16 @@
         }
       }
       const inset=details||ruby?extra:0;
-      const left=slot.x, y=slot.y+slot.h-body;
+      const left=slot.x, y=slot.y;
       const bw=slot.w-inset-6,bx=left+inset+3+bw*.5;
       const base=y+Math.floor((body-bh-fh-shield-faith-2)*.5)+shield;
-      // A low tag attaches to the feet, never through the face. Keep
-      // the Heart's tether visible even when another body hides the carrier.
-      const below=y>=unit.feet,anchor=below?unit.feet:top;
-      const end=clamp(x,left+4,left+slot.w-4),start=below?slot.y:y+body;
-      const span=Math.hypot(end-x,start-anchor);
-      if(span>8&&(ruby||span<H*.68)){
-        ctx.beginPath();ctx.moveTo(end,start);ctx.lineTo(x,anchor);
+      // A bar pushed down by a crowd keeps a thin line to its owner's feet.
+      const drop=slot.y-unit.feet;
+      if(drop>9){
+        const end=clamp(x,left+4,left+slot.w-4);
+        ctx.beginPath();ctx.moveTo(end,slot.y);ctx.lineTo(x,unit.feet);
         if(ruby){ctx.strokeStyle='#2d1125';ctx.lineWidth=3;ctx.stroke()}
         ctx.strokeStyle=ruby?'#ff8b89':'#c3b9a09a';ctx.lineWidth=1;ctx.stroke();
-        if(ruby){ctx.fillStyle='#ffcb9c';ctx.fillRect(x-1.5,anchor-1.5,3,3)}
       }
       ctx.fillStyle=ruby?'#390f25':'#0e0d18ed';ctx.fillRect(left,y,slot.w,body);
       if(ruby){
@@ -4667,8 +4663,8 @@
       fearBar(bx,base+bh+2,bw,fh,h.fear/(h.courage*(fl.fearless?1.3:1)),h.id);
       if(shield)hpBar(bx,base-bh-1,bw,h.shield/h.max,'#7fb8ff',T);
       if(faith)hpBar(bx,base+bh+fh+3,bw,h.faith/h.faithMax,'#ffe9a8',T);
-      if(details&&status.n)heroStatusIcons(h,left+slot.w*.5+(sign?7:0),y,H,status);
-      if(details&&sign)signText(sign,left+8,y-above*.5,numFont(13),sign==='!!'?'#ff826e':'#ffe6ad');
+      if(details&&status.n)heroStatusIcons(h,left+slot.w*.5+(sign?7:0),y+body+status.s+5,H,status);
+      if(details&&sign)signText(sign,left+(status.n?8:slot.w*.5),y+body+under*.5,numFont(13),sign==='!!'?'#ff826e':'#ffe6ad');
     }
     ctx.restore();
   }
@@ -4751,7 +4747,9 @@
     if(ydGemMoving() && fl.gemFlight.to===h.id) fo.crystal=false;
     ydAilment(h,fo,x,feet,PH,face);
     ydCrystalAction(fo,h,x,feet,PH,face);
+    ydBurning(h,x,feet,PH,false);
     const ph = drawPixelFigure(h.type, x, feet, PH, face, fo);
+    ydBurning(h,x,feet,PH,true);
     if(fo.crystal) {
       // Pulse of warm light in front of the gauntlet.
       // Keep the gleam attached to the art and out of the flight between hands.
@@ -4761,10 +4759,8 @@
         x+face*ph*.16-r,feet-ph*.63-r,r*2,r*2);
       ctx.restore();
     }
-    heroStatusOver(h, x, feet, H, W, face, T);   // 1.26: shackles, drips, sheen (p7c_art.js)
+    ydStatusAir(h, x, feet, PH, face); heroStatusOver(h, x, feet, H, W, face, T);   // 1.26: shackles, drips, sheen (p7c_art.js)
     if (h.boss) { const cy = feet - ph * .98, cs = Math.max(3, H * 0.12); ctx.fillStyle = '#d9b44a'; ctx.beginPath(); ctx.moveTo(x - cs, cy); ctx.lineTo(x - cs, cy - cs * 0.9); ctx.lineTo(x - cs * 0.4, cy - cs * 0.45); ctx.lineTo(x, cy - cs * 1.1); ctx.lineTo(x + cs * 0.4, cy - cs * 0.45); ctx.lineTo(x + cs, cy - cs * 0.9); ctx.lineTo(x + cs, cy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(30,20,10,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
-    if (fl.time < h.burnUntil) { ctx.fillStyle = h.burnBy === 'spikes' ? (Math.sin(realNow * 12) > 0 ? '#d8434f' : '#ff6b6b') : Math.sin(realNow * 20) > 0 ? '#ff9a3c' : '#ffd27a';   // 1.17.1: bleeding is red, not a flame
-      ctx.beginPath(); ctx.arc(x + face * W * 0.5, mid - H * 0.12, Math.max(2.5, H * 0.07), 0, Math.PI * 2); ctx.fill(); }
     if (fl.time < h.wardUntil) {   // talisman ward around the body
       ctx.strokeStyle = 'rgba(127,184,255,' + (0.6 + 0.3 * Math.sin(realNow * 12)).toFixed(2) + ')'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(x, mid, W * 1.45, H * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
@@ -4796,6 +4792,7 @@
   const AFX_DUR = { shield: 0.6, heal: 0.9, ward: 0.8, exorcism: 0.8, fireball: 0.5, jam: 0.9, notes: 1.3, rage: 0.8, smash: 0.5, sparks: 0.5, dodge: 0.45, potion: 0.9, throw: 0.55, charm: 0.7, boots: 0.6, light: 1.1, pry: 0.7,
     spikes: 0.45, arrow: 0.35, fire: 0.6, gate: 0.45, trapdoor: 0.6, cage: 0.5, web: 0.55, powder: 0.6, mimic: 0.45, glare: 0.8, gaze: 0.7, flash: 0.6, mist: 0.9, rattle: 0.55, creak: 0.6 };
   function afx(kind, x, y, o) {
+    ydSkillFx(kind, kind === 'fireball' && o ? o.x2 : x, kind === 'fireball' && o ? o.y2 : y);
     AFXN[kind] = (AFXN[kind] || 0) + 1;
     if (reduceMotion || !fl || fl.phase !== 'raid' || !(x >= -1) || !(y >= -1)) return null;
     const f = AFX[afxI]; afxI = (afxI + 1) % AFX_N;
@@ -4821,7 +4818,7 @@
     linkOrigin.set(fl,{x,y,z,lvl});
   }
   function trapFx(it, area) {
-    markChain(it);
+    markChain(it); ydActFx(it, area);
     const t = it.type, x = it.x + 0.5, y = it.y + 0.5;
     if (t === 'arrows') { wallDirs(it.x, it.y).forEach(d => { let k = 1; while (k < 40 && walkable(it.x + d[0] * k, it.y + d[1] * k)) k++; const e = Math.max(0.6, k - 1); afx('arrow', x, y, { x2: x + d[0] * e, y2: y + d[1] * e, z: 0.6 }); }); return; }   // (a short one into the furniture before the wall)
     const kind = TRAP_FX[t]; if (!kind) return;
@@ -5091,7 +5088,6 @@
     if(!floats.length)return;
     const boxes=ydOccupied.slice();
     if(fl.check?.box)boxes.push(fl.check.box);
-    if(side===undefined&&uiRects.list)boxes.push(uiRects.list);
     // Identical ticks in a local burst share a line. Keep the multiplier
     // literal so that score, damage and decimal rounding never get mixed.
     const rows=[];
@@ -5129,70 +5125,7 @@
     }
     ctx.restore();
   }
-  // Party panel in screen space: who is in the dungeon, how hurt, how scared, who carries the Heart.
-  // Folded (default): one row of chips with HP and fear bars. Unfolded: the full list with gear. A tap switches.
-  function heroGlyph(hh) { return hh.dead ? '†' : hh.fled ? (hh.fleeing ? '»' : '↑') : hh.crystal ? '♥' : hh.gone ? '↓' : hh.state === 'caged' ? '#' : hh.state === 'rest' ? 'z' : hh.lost ? '?' : hh.fleeing ? '»' : (hh.panicUntil > fl.time) ? '!' : hh.split ? '›' : hh.alone ? 's' : ''; }
-  function drawChips(list, label) {
-    const cwid = Math.min(25,(cw-36)/list.length), pad = 5, n = list.length, w = Math.min(cw - 12, pad * 2 + n * cwid + 12), h = 30;
-    ctx.fillStyle = 'rgba(10,11,13,0.8)'; rr(6, 6, w, h, 3); ctx.fill();
-    list.forEach((hh, k) => {
-      const x = 6 + pad + k * cwid + 9, y = 6 + 11;
-      ctx.globalAlpha = hh.queued ? 0.5 : (hh.dead || hh.fled ? 0.4 : 1);
-      ctx.fillStyle = hh.T.color; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = hh.boss ? '#ff8a3c' : hh.nemesis ? '#ffd27a' : hh.R.color; ctx.lineWidth = hh.boss || hh.nemesis ? 2.4 : 1.6; ctx.stroke();   // 1.23: a Nemezis has a gold ring
-      drawClassIcon(hh.type || (hh.e && hh.e.type), x, y, 10.5, '#1a1424');
-      if(!hh.crystal){ctx.fillStyle = hh.R.color; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.fillText(String(hh.lvl), x + 7, y - 4);}
-      if (hh.hp !== undefined && fl.phase === 'raid') {
-        const frac = clamp(hh.hp / hh.max, 0, 1), bw = 18, bx = x - 9, by = y + 9;
-        ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(bx, by, bw, 3);
-        ctx.fillStyle = hh.dead ? '#6b5560' : frac > 0.35 ? '#6fd38a' : '#ff6b6b'; ctx.fillRect(bx, by, bw * frac, 3);
-        ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(bx, by + 4, bw, 2);
-        ctx.fillStyle = '#b48cff'; ctx.fillRect(bx, by + 4, bw * clamp(hh.fear / hh.courage, 0, 1), 2);
-      }
-      const g = fl.phase === 'raid' ? heroGlyph(hh) : '';
-      if(hh.crystal&&!hh.dead&&!hh.fled){
-        ctx.fillStyle='#ff998c';ctx.fillRect(x-9,y+16,18,2);
-        ydHeartChip(x+7,y-5,4.5);
-      }else if (g) { ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.fillText(g, x, y - 10); }
-      ctx.globalAlpha = 1;
-    });
-    ctx.fillStyle = '#8e939a'; ctx.font = numFont(10, true); ctx.textAlign = 'center'; ctx.fillText('▾', 6 + w - 9, 6 + h / 2);
-    uiRects.list = { x: 6, y: 6, w, h };
-    return h;
-  }
   function fitTxt(s, mw) { if (ctx.measureText(s).width <= mw) return s; while (s.length > 4 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s + '…'; }
-  function drawParty() {
-    const list = fl.heroes.filter(h => !h.dead && !h.fled).concat(fl.queue.map(e => ({ e, T: HEROES[e.type], R: levelStats(e.lvl), lvl: e.lvl, boss: e.boss, nemesis: e.nemesis, queued: true, hp: e.hp, max: e.max, inv: e.inv, fear: 0, courage: 1 })))
-      .concat(fl.heroes.filter(h => h.dead || h.fled));
-    if (!list.length) { uiRects.list = null; return; }
-    if (!UI.listOpen) { drawChips(list); return; }
-    const w = 108, rowH = 19, h = list.length * rowH + 8;
-    uiRects.list = { x: 6, y: 6, w: w + 4, h };
-    uiRects.rows = list.map((hh, k) => ({ y0: 10 + k * rowH - 2, y1: 10 + (k + 1) * rowH - 2, ref: hh.queued ? { entry: hh.e } : { id: hh.id } }));
-    ctx.fillStyle = 'rgba(10,11,13,0.78)'; rr(6, 6, w, h, 3); ctx.fill();
-    list.forEach((hh, k) => {
-      const y = 10 + k * rowH;
-      ctx.globalAlpha = hh.queued ? 0.45 : (hh.dead || hh.fled ? 0.5 : 1);
-      ctx.fillStyle = hh.T.color; ctx.beginPath(); ctx.arc(16, y + 6, 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = hh.R.color; ctx.lineWidth = 1.6; ctx.stroke();
-      drawClassIcon(hh.type || (hh.e && hh.e.type), 16, y + 6, 9.5, '#1a1424');
-      const frac = clamp(hh.hp / hh.max, 0, 1);
-      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(25, y + 2, 48, 5);
-      ctx.fillStyle = hh.dead ? '#6b5560' : frac > 0.35 ? '#6fd38a' : '#ff6b6b'; ctx.fillRect(25, y + 2, 48 * frac, 5);
-      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(25, y + 8, 48, 3);
-      ctx.fillStyle = '#b48cff'; ctx.fillRect(25, y + 8, 48 * clamp(hh.fear / hh.courage, 0, 1), 3);
-      ctx.fillStyle = '#c9c2d8'; ctx.font = numFont(9); ctx.textAlign = 'left';
-      const st = heroGlyph(hh);
-      if (hh.crystal) ydHeartChip(82,y+6,5); else ctx.fillText(st, 78, y+6);
-      ctx.fillStyle = hh.R.color; ctx.font = numFont(9, true); ctx.textAlign = 'right'; ctx.fillText(String(hh.lvl), w + 2, y + 6); ctx.textAlign = 'left';
-      (hh.inv || []).slice(0, 8).forEach((it, j) => { ctx.globalAlpha = (hh.queued ? 0.45 : 1) * (fl.time < (it.cdUntil || 0) || it.charges === 0 ? 0.35 : 1); ctx.fillStyle = ITEM_COLOR[it.type] || rarColor(it.r); ctx.fillRect(25 + j * 6, y + 13, 4, 3); });
-      ctx.globalAlpha = hh.queued ? 0.45 : (hh.dead || hh.fled ? 0.5 : 1);
-      if (hh.gold > 0) { ctx.fillStyle = '#f2b94b'; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.fillText('◉' + hh.gold, 78, y + 14); }
-      if (hh.cursed) { ctx.fillStyle = '#b48cff'; ctx.font = numFont(8, true); ctx.textAlign = 'left'; ctx.fillText('✶', 92, y + 14); }
-      if (hh.type === 'priest' && hh.faithMax && !hh.queued) { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(75, y + 10, 20, 2); ctx.fillStyle = '#ffe9a8'; ctx.fillRect(75, y + 10, 20 * clamp(hh.faith / hh.faithMax, 0, 1), 2); }
-      ctx.globalAlpha = 1;
-    });
-  }
   // Prototype 1.0: the souls fly out of the map and land in the big number at the top (on a canvas over the whole page)
   let fxc = null, fxDirty = false;
   // trail, glow, core; each in the colour of the box it flies to (1.10: gold Chciwość, ice-blue Combo)
@@ -5260,7 +5193,7 @@
     uiScaled(() => {   // 1.25: the slab x UIZ on a big screen (the rings above stay on the map)
     const legend = run.checkHints >= 0 && fl.stats.checks <= 3, coach = $('#coach');
     const coachB = coach && !coach.hidden && coach.classList.contains('top') ? (coach.getBoundingClientRect().bottom - stage.getBoundingClientRect().top) / UIZ : 0;   // 1.25: the coach is zoomed too
-    const CHIPS_B = 36;   // the party chips: 6 px from the top, 30 px tall (drawChips)
+    const CHIPS_B = 4;   // 1.36.0: the party chips are gone, only a small margin stays
     const label = L({ crit: 'Krytyk!', ok: 'Draśnięcie', miss: 'Pudło', skip: 'Odpuszczone' }, { crit: 'Crit!', ok: 'Graze', miss: 'Miss', skip: 'Skipped' })[c.result];
     const labelCol = { crit: CK.zone, ok: '#b9b3a6', miss: CK.ash, skip: CK.ash }[c.result];
     const prep = !c.result && realNow < c.t0;
@@ -5375,10 +5308,7 @@
   }
 
   function drawOffscreen(T) {
-    uiRects.list = null;
-    const panel = f => { uiScaled(f); if (UIZ !== 1 && uiRects.list) { uiRects.list = uiBack(uiRects.list); if (uiRects.rows) uiRects.rows = uiRects.rows.map(q => Object.assign({}, q, { y0: q.y0 * UIZ, y1: q.y1 * UIZ })); } };   // 1.25
     if (!fl || fl.phase !== 'raid') return;
-    panel(drawParty);
     alive().forEach(h => {
       const p = heroPos(h), g = W2S(p.x, p.y, 0.6), sx = g[0], sy = g[1];
       if (sx >= 0 && sx <= cw && sy >= 0 && sy <= ch) return;
@@ -5483,10 +5413,6 @@
     }
     if(!speakers.length)return;
     const boxes=ydOccupied.filter(q=>q.legs).map(uiIn),seen=new Set();
-    if(!split){
-      const n=fl.heroes.length+fl.queue.length;
-      if(n)boxes.unshift({x:6,y:6,w:UI.listOpen?112:Math.min(cw-12,22+25*n),h:UI.listOpen?n*19+8:30,hud:true});
-    }
     if(fl.check?.box)boxes.unshift({...uiIn(fl.check.box),hud:true});
     if(paused||ff||autoFFOn()){
       const span=paused?206:96;
@@ -5568,35 +5494,35 @@
       eyeIcon(p[0] + T * 0.3, p[1] - T * 0.42, Math.max(4, T * 0.16), !!(it && it.type === v.type));
     });
   }
+  // The button over a room or a passage: the same picture as on the tool's card, in the frame of the game's buttons.
   function drawToolMarkers(T) {
-    const ms = toolMarkers(selected);
-    ms.forEach(m => {
-      const cost = toolCost(selected, m), afford = fl.essence >= cost, rk = KINDS[m.tool], rt = ROOMTYPES[m.tool], RI = rt ? RT_INFO[rt] : rk ? KIND_INFO[rk] : null;   // 1.15: a komnata too
-      const q = W2S(m.x, m.y, 0), x = q[0], y = q[1], r = Math.max(10, T * 0.42);   // 1.07: upright over its spot
-      if (m.tool === 'expand') {
-        const size=Math.round(r*2);
-        ctx.save();ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(ydExpansionIcon(afford),Math.round(x-size/2),Math.round(y-size/2),size,size);
-        ctx.restore();
-        ctx.textAlign='center';ctx.textBaseline='middle';
-      } else {
-        const blocked = breachBlocks(m);
-        ctx.fillStyle = blocked ? '#ff8a8a' : m.tool === 'demolish' || m.has ? 'rgba(201,55,69,0.85)' : !afford ? 'rgba(120,110,140,0.8)' : RI ? RI.color : 'rgba(242,185,75,0.9)';
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#1a1424'; ctx.font = numFont(r * 1.1, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(blocked ? '!' : RI ? (m.has ? '×' : RI.glyph) : m.tool === 'dig' ? '+' : m.tool === 'tunnel' ? '↔' : m.tool === 'secret' ? (m.has && !m.known ? '×' : '?') : '×', x, y + 1);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    toolMarkers(selected).forEach(m => {
+      const cost = toolCost(selected, m), afford = fl.essence >= cost, rk = KINDS[m.tool], rt = ROOMTYPES[m.tool], RI = rt || rk;
+      const q = W2S(m.x, m.y, 0), side = T >= 30 ? 46 : T >= 20 ? 38 : 30, x = Math.round(q[0] - side / 2), y = Math.round(q[1] - side / 2);
+      if (!onScreen(q, side)) return;
+      const blocked = breachBlocks(m), off = m.has && !m.known, bad = blocked || off || m.tool === 'demolish';
+      ydSignPlate(x, y, side, side, bad ? '#e65258' : afford ? '#ffd27b' : '#6d6472', bad ? 'rgba(58,16,26,0.95)' : afford ? 'rgba(38,29,35,0.95)' : 'rgba(22,21,29,0.95)');
+      ctx.save(); if (!afford && !off) ctx.globalAlpha = 0.45;
+      if (m.tool === 'expand') { ctx.imageSmoothingEnabled = side < 36; const k = side - 10; ctx.drawImage(ydExpansionIcon(afford), x + 5, y + 5, k, k); }
+      else ydSignIcon(m.tool, x + 5, y + 5, side - 10);
+      ctx.restore();
+      if (blocked || off) {   // a red corner badge: taking it off, or not possible here
+        const b = 15, bx = x + side - b + 4, by = y - 4;
+        ydSignPlate(bx, by, b, b, '#ffb0a0', '#a3263a');
+        if (blocked) { ctx.fillStyle = '#fff2c2'; ctx.fillRect(bx + 7, by + 4, 2, 4); ctx.fillRect(bx + 7, by + 9, 2, 2); }
+        else { ctx.fillStyle = '#fff2c2'; for (let i = 0; i < 6; i++) { ctx.fillRect(bx + 4 + i, by + 4 + i, 2, 2); ctx.fillRect(bx + 9 - i, by + 4 + i, 2, 2); } }
       }
-      if (RI && m.other && T >= 12) {   // it already has another character: this replaces it
-        const on = (rt ? RT_INFO : KIND_INFO)[m.other].name;
-        ctx.font = numFont(Math.max(9, r * 0.55), true); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.9)';
-        ctx.strokeText(L('zamiast: ', 'replaces: ') + on, x, y + r + Math.max(7, r * 0.55)); ctx.fillStyle = '#c9c2d8'; ctx.fillText(L('zamiast: ', 'replaces: ') + on, x, y + r + Math.max(7, r * 0.55));
-      }
-      if (m.tool === 'expand') {
-        ctx.font = numFont(Math.max(10, r * 0.75), true); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.9)';
-        ctx.strokeText(String(cost), x, y + r + Math.max(7, r * 0.55)); ctx.fillStyle = afford ? '#f2b94b' : '#9a90aa'; ctx.fillText(String(cost), x, y + r + Math.max(7, r * 0.55));
+      const other = RI && m.other && T >= 12 ? L('zamiast: ', 'replaces: ') + (rt ? RT_INFO : KIND_INFO)[m.other].name : null;
+      const text = other || (m.tool === 'expand' ? String(cost) : null);
+      if (text) {
+        ctx.font = numFont(15, false);
+        const w = Math.ceil(ctx.measureText(text).width) + 14;
+        ydSignPlate(q[0] - w / 2, y + side + 1, w, 20);
+        ctx.fillStyle = other ? '#efe2cf' : afford ? '#ffd27b' : '#9a90aa'; ctx.fillText(text, Math.round(q[0]), y + side + 12);
       }
     });
+    ctx.restore();
   }
   // Build phase: where the next wave will tunnel in.
   function drawBreachMark(T) {   // Build phase: where the next wave will tunnel in (rings on the floor; the words: drawBreachLabel)
@@ -5613,14 +5539,12 @@
     markRing(t[0], t[1], T, 0.6 + 0.1 * pulse, 'rgba(242,185,75,' + pulse.toFixed(2) + ')', Math.max(2, T * 0.08));
   }
   function drawFF() {
-    if (fl && fl.phase === 'raid' && !paused && !ff && !modalOpen && autoFFOn()) {   // auto fast-forward while nothing happens
-      ctx.fillStyle = 'rgba(16,17,20,0.7)'; rr(cw / 2 - 46, 8, 92, 22, 3); ctx.fill();
-      ctx.fillStyle = '#b9a4ff'; ctx.font = numFont(12, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('▶▶ ×' + dec(S.autoFF) + L(' spokój', ' calm'), cw / 2, 19);
-      return;
-    }
-    if (!ff || !fl || fl.phase !== 'raid' || paused) return;
-    ctx.fillStyle = 'rgba(16,17,20,0.85)'; rr(cw / 2 - 38, 8, 76, 24, 3); ctx.fill();
-    ctx.fillStyle = '#f2b94b'; ctx.font = numFont(14, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('▶▶ ×' + dec(S.ffSpeed), cw / 2, 20);
+    if (!fl || fl.phase !== 'raid' || paused) return;
+    const calm = !ff && !modalOpen && autoFFOn();   // auto fast-forward while nothing happens
+    if (!ff && !calm) return;
+    const text = '▶▶ ×' + dec(calm ? S.autoFF : S.ffSpeed) + (calm ? L(' spokój', ' calm') : '');
+    ctx.font = numFont(14, false); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = Math.ceil(ctx.measureText(text).width) + 20;
+    ydSignPlate(cw / 2 - w / 2, 8, w, 24, calm ? '#8a6742' : '#ffd27b');
+    ctx.fillStyle = calm ? '#e8cf9f' : '#ffd27b'; ctx.fillText(text, cw / 2, 21);
   }

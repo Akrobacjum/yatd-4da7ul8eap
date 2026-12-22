@@ -3,12 +3,13 @@ Build with python build.py, python build.py --demo and python build.py --web.
 The public test URL is fulfilled locally. No report can leave the browser.
 """
 from pathlib import Path
-import os, tempfile
+import os
 from playwright.sync_api import sync_playwright
 from local_play import local_welcome
 
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
+LOCAL='https://dungeon.test/'
 SITE='https://akrobacjum.github.io/yatd-4da7ul8eap/'
 FIXTURE=r"""
   const alternate=ydDemo?'yatd-preview-v3':'yatd-demo-v3';
@@ -76,7 +77,7 @@ FIXTURE=r"""
 """
 
 def check():
-    with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
+    with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
         for name,lang,w,h,live in [('web','pl',390,844,False),('demo','en',568,320,False),('index','en',844,390,True)]:
             html=(ROOT/(name+'.html')).read_text(encoding='utf8')
@@ -90,13 +91,13 @@ def check():
             def intercept(route):
                 url=route.request.url
                 if url==SITE:return route.fulfill(body=html,content_type='text/html;charset=utf-8')
-                if url.startswith(SITE) and url.endswith(('.webmanifest','.png')):return route.fulfill(status=204)
+                if url==LOCAL:return route.fulfill(body=html,content_type='text/html;charset=utf-8')
+                if url.startswith((SITE,LOCAL)) and url.endswith(('.webmanifest','.png')):return route.fulfill(status=204)
                 errors.append(url);route.abort()
             p.route('https://**',intercept)
-            if name=='web':p.goto(SITE)
-            else:
-                file=Path(work)/(name+'.html')
-                file.write_text(html,encoding='utf8');p.goto(file.as_uri())
+            # The game reloads itself after a reset, and Chromium sometimes drops
+            # the latest localStorage writes of a large file:// page then.
+            p.goto(SITE if name=='web' else LOCAL)
             p.evaluate('resetSeed()')
             p.reload()
             def tap(selector):p.locator('#'+selector).tap()
@@ -164,7 +165,9 @@ def check():
                 assert not after['count'] and after['album']=={'cards':[],'fused':[],'runes':{}}
                 assert not any(v is not None for v in after['wipe'].values()),after['wipe']
                 p.reload()
-            tap('yd-start')
+            # The wiped device counts as new and would start in the dungeon.
+            p.evaluate("for(const k of ['','-demo'])localStorage.setItem('yatd-office-tour-v1'+k,'office')")
+            p.reload();tap('yd-start')
             p.locator('#yd-welcome-nick').wait_for()
             assert p.input_value('#yd-welcome-nick')==''
             local_welcome(p, tap=True)

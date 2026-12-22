@@ -109,7 +109,7 @@ window.heartRules=(legacy)=>{
   scenario('card effects',()=>{
     build(10);
     const slots=run.deckSize,base=hungerTab(10)*S.hungerK*mods.hungerK;
-    ok(/Serce umrze z głodu|Heart will starve to death/.test(waveHint())&&!/kryształ|crystal/i.test(waveHint()),'hunger hint');
+    ok(/Gloomheart umrze z głodu|Gloomheart will starve to death/.test(waveHint())&&!/kryształ|crystal/i.test(waveHint()),'hunger hint');
     applyUpgrade(UPG.crystal);
     ok(run.ravenous&&run.crystals===1&&run.maxCrystals===1&&
        hungerParts(10).base===Math.round(base*.92),'Ravenous Heart reduces hunger permanently');

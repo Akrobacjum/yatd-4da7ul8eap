@@ -1,16 +1,18 @@
-# Dungeon Overlord 1.35.12 Preview
+# Gloomheart: Dungeon Roguelike - Beta 0.36.0
+
+Wersja techniczna 1.36.0. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Paczki, podpisy aktualizacji i archiwum używają numeru technicznego, bo aplikacje przyjmują tylko wyższą liczbę.
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
 ## Pierwsza rozgrywka
 
-Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
+Chroń Gloomheart, serce lochu, i karm go Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Gloomheartem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Na powitaniu wybierz „Nowy gracz” i wpisz nick albo wybierz „Mam już zapis” i wpisz pełny tag. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli pojawiły się nowe informacje, po powitaniu zobaczysz ekran „Co nowego?”. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Nowy gracz od razu trafia do lochu i samouczka. Po pierwszej wyprawie otworzy się biuro z powitaniem. Tam wybierz „Nowy gracz” i wpisz nick albo wybierz „Mam już zapis” i wpisz pełny tag. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli pojawiły się nowe informacje, po powitaniu zobaczysz ekran „Co nowego?”. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
-W fazie budowy kliknij myszą postawioną pułapkę, potwora lub obiekt. Wybierz „Przenieś” i kliknij podświetlone pole, aby zachować poziom bez dopłaty. Esc anuluje ruch. Przycisk „Usuń” pokazuje zwrot Esencji. Ctrl+Z cofa ostatnią zmianę. Przy sterowaniu dotykowym nadal możesz stuknąć element, aby go przenieść, lub przytrzymać, aby go zdjąć.
+Przed falą i w jej trakcie kliknij myszą postawioną pułapkę, potwora lub obiekt. Wybierz „Przenieś” i kliknij podświetlone pole, aby zachować poziom bez dopłaty. Esc anuluje ruch. Przycisk „Usuń” pokazuje zwrot Esencji. Ctrl+Z cofa ostatnią zmianę. Przy sterowaniu dotykowym nadal możesz stuknąć element, aby go przenieść, lub przytrzymać, aby go zdjąć.
 
-Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
+Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
 W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czekają 461 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
 
@@ -66,7 +68,7 @@ Portret i ramkę możesz założyć od razu po awansie. Po korony i rubiny zajrz
 
 Wersje testowe [na Androida](android/README.md) i [na Windows](desktop/README.md) sprawdzają podpisane wydanie gry przy uruchomieniu, po powrocie z tła i co minutę na ekranie Start. Na tym ekranie nowsza gra uruchamia się od razu. Jeśli aktualizacja pobrała się w trakcie gry, możesz ją uruchomić przyciskiem w głównym widoku biura. Gdy zabraknie internetu, nadal zagrasz w ostatnią poprawną wersję.
 
-W starszych aplikacjach sam program uruchamiający wymaga jednorazowej wymiany. Zainstaluj nowe APK na dotychczasowym bez odinstalowywania. Na Windows rozpakuj cały ZIP w osobnym folderze i uruchom `Dungeon Overlord.exe` na tym samym koncie użytkownika. Kolejne aktualizacje zawartości gry trafią do obu aplikacji wspólnym kanałem.
+W starszych aplikacjach sam program uruchamiający wymaga jednorazowej wymiany. Zainstaluj nowe APK na dotychczasowym bez odinstalowywania. Na Windows uruchom `Gloomheart-Setup.exe` na tym samym koncie użytkownika. Postępy zostają. Kolejne aktualizacje zawartości gry trafią do obu aplikacji wspólnym kanałem.
 
 ## Zapis i wersje
 
@@ -144,11 +146,24 @@ Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruch
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracje w `assets/plate.webp` i `assets/welcome.webp` powstały z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
 
-Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/platform_parity.py web.html mobile/game.dat "desktop/build/Dungeon Overlord.zip"`. Scenariusze `qa/auto_cloud.py` i `qa/first_survey.py` używają wyłącznie przechwyconych lokalnie żądań.
+Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/platform_parity.py web.html mobile/game.dat "desktop/build/Gloomheart.zip"`. Scenariusze `qa/auto_cloud.py` i `qa/first_survey.py` używają wyłącznie przechwyconych lokalnie żądań.
 
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 1.36.0 (Beta 0.36.0, Playtest Update)
+
+- Nowa nazwa gry i serca lochu: Gloomheart. Adresy, klucze zapisu i identyfikatory pakietów pozostają bez zmian.
+- Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” pokazuje zmiany od ostatniej wersji, w którą dany gracz grał. Gdy jej nie zna, pokazuje tylko najnowszą.
+- Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału.
+- Pułapki, potwory i łupy można przenosić i ulepszać w trakcie fali. Pokój z bohaterami jest zablokowany.
+- Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
+- Statusy, reakcje, umiejętności, pułapki i potwory mają własne efekty cząsteczkowe. Łupy i ekwipunek mają nowe rysunki.
+- Pięć trybów grafiki: auto, ultra, wysoki, średni i niski. Tryb auto dobiera poziom do płynności gry.
+- Pokoje załogi w biurze mają po trzy poziomy drobnych premii. Zlecenia mieszczą się na jednej stronie, a długie listy się przewijają.
+- Sklep z rubinami pokazuje sześć zestawów. Zakupy są wyłączone, a ceny mogą się zmienić.
+- Program na Windows ma instalator, otwiera się na pełnym ekranie i łączy się z serwerem aktualizacji przez TLS 1.2 lub nowszy.
 
 ## Edycja 1.35.10
 
@@ -226,7 +241,7 @@ Testy tej wersji obejmują m.in. `qa/career.py`, `qa/contract_pool.py`, `qa/cont
 
 ## Edycja 1.35.1
 
-Gra nosi teraz nazwę Dungeon Overlord. Adres strony, identyfikatory instalacji i klucze zapisu zostały zachowane. Nazwy techniczne pakietów oraz starsze wydania w archiwum zachowują poprzednie oznaczenia.
+Gra nosiła od tego wydania nazwę Dungeon Overlord. Adres strony, identyfikatory instalacji i klucze zapisu zostały zachowane. Nazwy techniczne pakietów oraz starsze wydania w archiwum zachowują poprzednie oznaczenia.
 
 - Biuro ma 25 komnat w rzucie lochu. Podłogi, mury, drzwi, wyposażenie, postumenty i modele eksponatów korzystają z geometrii izometrycznej. Na Canvasie bryły są składane z animowanymi postaciami pixel art. Łuki i bliższe skrzydła drzwi przesłaniają przechodniów. Przy progu bok posadzki kończy się zgodnie z kątem mostu. Podczas przejścia kamera pokazuje przyciemnione sąsiednie pokoje z nieprzezroczystymi drzwiami. Trasy omijają gablotę z kolcami. W gablotach są miniatury renderowane z modeli gry, a nie z atlasu ikon.
 - Po przytrzymaniu kafelka potwora zobaczysz wśród tagów w opisie jego sposób poruszania się. Posterunek broni pola, Patrol porusza się po komnacie, a Pościg może podążyć za tropem przez przejście. Stałe etykiety kafelków zachowują poprzednią treść.
@@ -249,7 +264,7 @@ Finał runu pokazuje przyczynę wyniku, zdobyte korony, rangę, statystyki i naj
 - Wypowiedzi pojawiają się nad postaciami. W pościgu przycisk fali pokazuje stan Serca, nosiciela i odległość do dostępnego wyjścia.
 - Ogary przejmują trop po przekazaniu Serca. Alarm może sprowadzić ogara z powrotem do walki raz na falę. Powrotna krata premiuje rozdzielenie eskorty, a zamknięta krata blokuje podanie.
 - W Karierze dochodzi 70 zleceń. Nowe liczniki zbierają zdarzenia od instalacji tej wersji. Biuro pokazuje koszt przypiętego celu rozwoju razem z brakującymi pokojami i technologiami. Przypięcie nie wydaje koron.
-- Testy odnajdywania ciał i pracy kamery są w `qa/fallen.py` i `qa/last_fall.py`. Testy gestów znajdują się w `qa/shop.py`, `qa/card_drag.py` i `qa/deck_tray.py`. Testy mechanik i oprawy obejmują `qa/career.py`, `qa/chase_rescue.py`, `qa/chase_ui.py`, `qa/research_goals.py`, `qa/pixel_ui.py`, `qa/pixel_items.py` oraz `qa/fusion_art.py`. Symulacje strategii korzystają z `qa/audit135.py` i `qa/garrison.py`.
+- Testy odnajdywania ciał i pracy kamery są w `qa/fallen.py` i `qa/last_fall.py`. Testy gestów znajdują się w `qa/shop.py`, `qa/card_drag.py` i `qa/deck_tray.py`. Testy mechanik i oprawy obejmują `qa/career.py`, `qa/chase_rescue.py`, `qa/chase_ui.py`, `qa/pixel_ui.py`, `qa/pixel_items.py` oraz `qa/fusion_art.py`. Symulacje strategii korzystają z `qa/audit135.py` i `qa/garrison.py`.
 
 ## Edycja 1.34.1
 
@@ -282,7 +297,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 102 wcześniejszych wydań, od v1 do 1.35.11. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 103 wcześniejsze wydania, od v1 do 1.35.12. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

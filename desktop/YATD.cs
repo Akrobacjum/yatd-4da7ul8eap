@@ -9,10 +9,14 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("Dungeon Overlord")]
-[assembly: AssemblyProduct("Dungeon Overlord")]
-[assembly: AssemblyVersion("1.35.12.0")]
-[assembly: AssemblyInformationalVersion("1.35.12-preview")]
+[assembly: AssemblyTitle("Gloomheart: Dungeon Roguelike")]
+[assembly: AssemblyProduct("Gloomheart: Dungeon Roguelike")]
+[assembly: AssemblyVersion("1.36.0.0")]
+[assembly: AssemblyInformationalVersion("1.36.0-preview")]
+// Without this the runtime applies .NET 4.0 rules to a program built with the
+// bare compiler: HTTPS then offers only TLS 1.0, which GitHub Pages refuses,
+// and every update check ends with "Cannot reach the server".
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 #if !DEMO
 internal static class GameRequests
@@ -46,10 +50,10 @@ internal static class GameRequests
 internal sealed class DungeonWindow : Form
 {
 #if DEMO
-    const string GameTitle = "Dungeon Overlord · Demo";
+    const string GameTitle = "Gloomheart · Demo";
     const string AppKey = "YATD-Demo";
 #else
-    const string GameTitle = "Dungeon Overlord";
+    const string GameTitle = "Gloomheart: Dungeon Roguelike";
     const string AppKey = "YATD";
 #endif
     const string Host = "yatd.example";
@@ -95,6 +99,9 @@ internal sealed class DungeonWindow : Form
         web.Dock = DockStyle.Fill;
         web.DefaultBackgroundColor = BackColor;
         Controls.Add(web);
+        // The game opens on the whole screen. F11, Alt+Enter and the button in
+        // the game's menu bring back the window.
+        Load += (s, e) => SetFull(true);
         Shown += Start;
         Deactivate += async (s, e) => { shortcutHeld = false; if (!closing) await SuspendGame(); };
         FormClosing += SaveBeforeClosing;
@@ -152,7 +159,7 @@ internal sealed class DungeonWindow : Form
         var token = cancel.Token;
         token.Register(() => stop.TrySetResult(true));
         // Include DNS and proxy discovery. Extend only while actually downloading.
-        cancel.CancelAfter(7500);
+        cancel.CancelAfter(12000);
         Action<string,string,int,int> progress = (state, version, count, size) =>
         {
             if (token.IsCancellationRequested || IsDisposed) return;
@@ -354,7 +361,7 @@ internal sealed class DungeonWindow : Form
 #endif
                 if (a.IsSuccess)
                 {
-                    ready = true; web.Focus();
+                    ready = true; web.Focus(); TellFull();
 #if DESKTOP_REPORTS
                     _ = session?.Loaded();
 #endif
@@ -362,7 +369,7 @@ internal sealed class DungeonWindow : Form
                 else if (a.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
                     BeginInvoke(new Action(() => Error(L("Błąd wczytywania gry. ", "Error loading game. ") + a.WebErrorStatus)));
             };
-            string init = "window.YATD_DESKTOP=true;";
+            string init = "window.YATD_DESKTOP=true;window.ydNativeFull=" + (full ? "true;" : "false;");
 #if DESKTOP_REPORTS
             using (var stream = typeof(DungeonWindow).Assembly.GetManifestResourceStream("title-update.js"))
             using (var script = new StreamReader(stream))
@@ -436,6 +443,19 @@ internal sealed class DungeonWindow : Form
             WindowState = beforeState;
         }
         web.Focus();
+        TellFull();
+    }
+
+    // The page cannot see a borderless window, so its full screen button asks this flag.
+    async void TellFull()
+    {
+        if (!ready || closing || IsDisposed) return;
+        try
+        {
+            await web.ExecuteScriptAsync("window.ydNativeFull=" + (full ? "true" : "false") +
+                ";document.dispatchEvent(new Event('fullscreenchange'))");
+        }
+        catch (Exception) { /* The page is being replaced and will be told again. */ }
     }
 
     async Task SuspendGame()

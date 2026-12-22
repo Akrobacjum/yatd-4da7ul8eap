@@ -12,8 +12,8 @@
       'Alternate traps or monster abilities before the timer runs out. Each step adds 0.25 to the multiplier for the whole chain, up to ×2.5. In a Gears room, repeats count too.'
     ),ydPixelIcon('combos'));
     row(L('Esencja','Essence'),L(
-      'Pomnóż Grozę przez Chciwość i Combo, żeby oszacować zysk z serii. Esencję wydajesz na budowę, ulepszenia i zakupy. Zachowaj zapas na wypadek, gdyby Serce wciąż było głodne po fali.',
-      'Multiply Dread by Greed and Combo to estimate what a chain earns. Spend Essence on building, upgrades and shopping. Keep some in reserve in case the Heart is still hungry after the wave.'
+      'Pomnóż Grozę przez Chciwość i Combo, żeby oszacować zysk z serii. Esencję wydajesz na budowę, ulepszenia i zakupy. Zachowaj zapas na wypadek, gdyby Gloomheart wciąż był głodny po fali.',
+      'Multiply Dread by Greed and Combo to estimate what a chain earns. Spend Essence on building, upgrades and shopping. Keep some in reserve in case the Gloomheart is still hungry after the wave.'
     ),ydPixelIcon('heart'));
     row(L('Pułapki','Traps'),L(
       'Pułapki ranią, trzymają, osłabiają lub straszą. Spowolnij drużynę Siecią w zasięgu Portretu, żeby wycisnąć więcej strachu bez dobijania rannych.',
@@ -40,12 +40,12 @@
       'A matching lair grants trait A even before you upgrade. In an Armory, choose branch B for level III Spikes to get both traits and 25% more power.'
     ),ydPixelIcon('archive'));
     row(L('Karty','Cards'),L(
-      'Karty w talii działają stale, jednorazowe od razu po zdobyciu. Drugi egzemplarz zwykłej karty wzmacnia ją przez fuzję. Za każdy poziom Serca wybierasz w sklepie darmowy Dar, który nie zajmuje miejsca w talii.',
-      'Deck cards stay active, while instant cards take effect on pickup. A second copy of a regular card fuses with the first. Each Heart level gives you a free Gift at the shop that takes no deck slot.'
+      'Karty w talii działają stale, jednorazowe od razu po zdobyciu. Drugi egzemplarz zwykłej karty wzmacnia ją przez fuzję. Za każdy poziom Gloomhearta wybierasz w sklepie darmowy Dar, który nie zajmuje miejsca w talii.',
+      'Deck cards stay active, while instant cards take effect on pickup. A second copy of a regular card fuses with the first. Each Gloomheart level gives you a free Gift at the shop that takes no deck slot.'
     ),ydPixelIcon('deck'));
     row(L('Motywy kart','Card themes'),L(
-      'Przytrzymaj kartę, żeby sprawdzić jej motyw. W kampanii wśród ofert częściej trafisz na pasującą kartę lub fuzję. Wypróbuj Czułą ranę i Wahadło głodu. Po 10 s udręki bohater odzyska część PŻ, a jeśli wytrzyma 15 s, nakarmi Serce.',
-      'Hold a card to see its theme. Campaign offers favour matching themes and fusions. Pair Tender Wound with Hunger Pendulum. A hero heals after 10 s of torment and feeds the Heart if they last 15 s.'
+      'Przytrzymaj kartę, żeby sprawdzić jej motyw. W kampanii wśród ofert częściej trafisz na pasującą kartę lub fuzję. Wypróbuj Czułą ranę i Wahadło głodu. Po 10 s udręki bohater odzyska część PŻ, a jeśli wytrzyma 15 s, nakarmi Gloomheart.',
+      'Hold a card to see its theme. Campaign offers favour matching themes and fusions. Pair Tender Wound with Hunger Pendulum. A hero heals after 10 s of torment and feeds the Gloomheart if they last 15 s.'
     ),ydPixelIcon('deck'));
     row(L('Runy rodów','Family runes'),L(
       'Runa ze sklepu wzmacnia całą rodzinę od razu, aż do V poziomu. Runa Bestii przyda się zarówno pająkom, jak i Sieciom.',
@@ -57,29 +57,29 @@
     ),ydPixelIcon('manual'));
   }
   function ydCodexLore(row){
-    row(L('Dzikie Serca','Wild Hearts'),L(
-      'Serca pojawiają się w ziemi samoistnie. Gdy jedno zaczyna bić pod wioską, w piwnicach rodzą się potwory, a na schodach wyrastają kolce.',
-      'Hearts grow naturally underground. When one starts beating beneath a village, monsters hatch in cellars and spikes sprout from the stairs.'
+    row(L('Dzikie Gloomhearty','Wild Gloomhearts'),L(
+      'Gloomhearty pojawiają się w ziemi samoistnie. Gdy jeden zaczyna bić pod wioską, w piwnicach rodzą się potwory, a na schodach wyrastają kolce.',
+      'Gloomhearts grow naturally underground. When one starts beating beneath a village, monsters hatch in cellars and spikes sprout from the stairs.'
     ),ydPixelIcon('heart'));
     row(L('Overlordzi','Overlords'),L(
-      'Overlordzi organizują wyprawy po dzikie Serca. Wokół każdego budują loch, żeby utrzymać Serce przy życiu i uchronić je przed sprzedażą i przerobieniem na surowiec.',
-      'Overlords send expeditions to retrieve wild Hearts. They build a dungeon around each one to keep it alive and out of the hands of merchants who would sell it for parts.'
+      'Overlordzi organizują wyprawy po dzikie Gloomhearty. Wokół każdego budują loch, żeby utrzymać Gloomheart przy życiu i uchronić go przed sprzedażą i przerobieniem na surowiec.',
+      'Overlords send expeditions to retrieve wild Gloomhearts. They build a dungeon around each one to keep it alive and out of the hands of merchants who would sell it for parts.'
     ),ydPixelIcon('study'));
     row(L('Gildia','The Guild'),L(
-      'Gildia chce usunąć Serca z okolicy. Zbiera zgłoszenia, wyznacza nagrody i wysyła bohaterów nawet do strzeżonych lochów. Tam, gdzie Overlord widzi życie do ocalenia, Gildia widzi zagrożenie i cenny towar.',
-      'The Guild wants Hearts removed. It collects reports, posts bounties and sends heroes even into guarded dungeons. Where an Overlord sees a life worth saving, the Guild sees a threat and a valuable commodity.'
+      'Gildia chce usunąć Gloomhearty z okolicy. Zbiera zgłoszenia, wyznacza nagrody i wysyła bohaterów nawet do strzeżonych lochów. Tam, gdzie Overlord widzi życie do ocalenia, Gildia widzi zagrożenie i cenny towar.',
+      'The Guild wants Gloomhearts removed. It collects reports, posts bounties and sends heroes even into guarded dungeons. Where an Overlord sees a life worth saving, the Guild sees a threat and a valuable commodity.'
     ),ydPixelIcon('defense'));
     row(L('Bohaterowie','Heroes'),L(
-      'Jedni schodzą pod ziemię, żeby ich dzieci mogły bezpiecznie zejść do piwnicy. Inni już liczą złoto za wyniesione Serce. W drodze do wyjścia jedni i drudzy mają pełne ręce roboty.',
-      'Some venture underground so their children can go safely into the cellar. Others are already counting the bounty. Both still have to carry the Heart back out.'
+      'Jedni schodzą pod ziemię, żeby ich dzieci mogły bezpiecznie zejść do piwnicy. Inni już liczą złoto za wyniesiony Gloomheart. W drodze do wyjścia jedni i drudzy mają pełne ręce roboty.',
+      'Some venture underground so their children can go safely into the cellar. Others are already counting the bounty. Both still have to carry the Gloomheart back out.'
     ),ydPortrait({type:'thief'}));
     row(L('Pamięć uciekinierów','Survivors remember'),L(
       'Bohater, który raz nadepnął na kolce za drzwiami, potrafi ostrzec kolejną drużynę. A gdy sam wraca, bywa, że niesie Twoje własne łupy i ma z Tobą osobiste porachunki.',
       'Step on spikes behind a door and you remember to warn the next party. Some survivors come back in person, carrying your own treasure and a grudge.'
     ),ydPixelIcon('map'));
-    row(L('Twoje Serce','Your Heart'),L(
-      'Jako Overlord musisz karmić Serce. Przetrzymaj bohaterów w lochu jak najdłużej. Im więcej bólu i strachu zaznają za życia, tym więcej Esencji zdobędziesz dla Serca.',
-      'As an Overlord you must feed the Heart. Keep heroes alive in your dungeon for as long as possible. The more pain and fear they experience, the more Essence you can earn for the Heart.'
+    row(L('Twój Gloomheart','Your Gloomheart'),L(
+      'Jako Overlord musisz karmić Gloomheart. Przetrzymaj bohaterów w lochu jak najdłużej. Im więcej bólu i strachu zaznają za życia, tym więcej Esencji zdobędziesz dla Gloomhearta.',
+      'As an Overlord you must feed the Gloomheart. Keep heroes alive in your dungeon for as long as possible. The more pain and fear they experience, the more Essence you can earn for the Gloomheart.'
     ),ydPixelIcon('eat'));
   }
   function ydCodexSurvivors(row){

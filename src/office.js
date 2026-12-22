@@ -2725,7 +2725,7 @@
     const levels=['',L('Łatwe','Easy'),L('Średnie','Medium'),L('Trudne','Hard'),L('Mistrzowskie','Master')];
     const sprites={account:'study',torment:'eat',fear:'skit',rooms:'archive',supplies:'vault',expedition:'club'};
     const icon=key=>ydPixelIcon(sprites[key]||key||'jobs');
-    let page=0,layout,level='',airborneCrowns=0,airborneGems=0;
+    let layout,fitted='',level='',airborneCrowns=0,airborneGems=0;
     const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{
       if(frame.isConnected)layout?.();
       else resize.disconnect();
@@ -2740,11 +2740,11 @@
       }
     }
     function refresh(keep=false){
-      if(!keep)page=0;
+      const place=keep?panel.querySelector('.of-scroll')?.scrollTop||0:0;
       const focus=document.activeElement;
       const id=frame.contains(focus)&&focus.id;
       resize?.disconnect();
-      store=ydStore();totals();preview();batch.inert=false;panel.replaceChildren();contracts();
+      store=ydStore();totals();preview();batch.inert=false;panel.replaceChildren();contracts(place);
       if(id)panel.querySelector('#'+id)?.focus({preventScroll:true});
     }
     // A confirmation replaces the view of the board without changing its
@@ -2788,18 +2788,26 @@
         ydClaimBadge(node,n+(key==='weekly'&&store.bonusReady?1:0));
       }
     }
+    function claimOld(list){   // earlier rewards share one row, so the board always fits on one page
+      const sum={ok:true,coins:0,rubies:0};
+      for(const q of list){
+        const one=ydClaimQuest(q.period,q.id);
+        if(!one.ok)return sum.coins||sum.rubies?sum:one;
+        sum.coins+=one.coins;sum.rubies+=one.rubies;
+      }
+      return sum;
+    }
     function claim(b,line,q){
       if(busy||b.disabled||!b.isConnected||batch.inert)return;
       b.disabled=true;
-      const result=q?ydClaimQuest(q.period,q.id):ydClaimAll();
+      const result=q?.old?claimOld(q.old):q?ydClaimQuest(q.period,q.id):ydClaimAll();
       if(!result.ok){
         refresh(true);
         warning(result.reason||L('Nie udało się odebrać nagrody.','Could not claim this reward.'));
         return;
       }
       airborneCrowns+=result.coins;airborneGems+=result.rubies;
-      // Keep existing page order until a filter changes. A page turn or
-      // resize during the animation must never resurrect the claim button.
+      // Keep the existing order until a filter changes, so nothing jumps under the finger.
       if(q){q.ready=false;q.done=true;store=ydStore();totals();badges();preview()}
       else {receipt=result;refresh(true)}
       // Just one flight per currency, even for hundreds of career rewards.
@@ -2869,16 +2877,15 @@
     function careerTabs(groups){
       const nav=el('nav','of-categories'),rail=el('div','of-rail');
       nav.setAttribute('aria-label',L('Kategorie kariery','Career categories'));
-      let start=0,count=1;
       const arrow=dir=>{
-        const b=ydButton(nav,'',dir<0?'‹':'›',()=>show(start+dir*count),'of-shift');
+        const b=ydButton(nav,'',dir<0?'‹':'›',()=>rail.scrollBy({left:dir*rail.clientWidth*.8,behavior:reduceMotion?'auto':'smooth'}),'of-shift');
         b.setAttribute('aria-label',dir<0?L('Poprzednie kategorie','Previous categories'):L('Kolejne kategorie','Next categories'));
         return b;
       };
       const left=arrow(-1);
       nav.append(rail);
       const right=arrow(1);
-      let active=0;
+      let active=null;
       for(const [key,title] of Object.entries({'':L('Całość','All'),...groups})){
         const b=ydButton(rail,'of-group-'+(key||'all'),'',()=>{
           if(section===key)return;
@@ -2889,21 +2896,15 @@
         text.append(el('small'));
         b.append(icon(key),text);b.dataset.group=key;groupCount(b,key);
         b.setAttribute('aria-pressed',String(section===key));
-        if(section===key)active=rail.childElementCount-1;
+        if(section===key)active=b;
       }
       panel.append(nav);
-      rail.setAttribute('aria-live','polite');
-      function show(index){
-        start=index;
-        for(const [i,button] of [...rail.children].entries())button.hidden=i<start||i>=start+count;
-        left.disabled=!start;
-        right.disabled=start+count>=rail.childElementCount;
-        if(document.activeElement?.disabled)rail.querySelector('button:not([hidden])')?.focus({preventScroll:true});
-      }
+      const mark=()=>{left.disabled=rail.scrollLeft<2;right.disabled=rail.scrollLeft+rail.clientWidth>rail.scrollWidth-2};
+      rail.addEventListener('scroll',mark,{passive:true});
+      rail.addEventListener('wheel',e=>{if(!e.deltaX&&e.deltaY){rail.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
       return ()=>{
-        const em=parseFloat(getComputedStyle(rail.firstChild).fontSize);
-        count=Math.max(1,Math.floor((rail.clientWidth+3)/(7.7*em+3)));
-        show(Math.floor(active/count)*count);
+        rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
+        mark();
       };
     }
     // Keep write operations behind provider readiness and an explicit choice.
@@ -2934,7 +2935,7 @@
         }
       }));
     }
-    function contracts(){
+    function contracts(place=0){
       const all=store.quests;
       if(store.daily&&store.weekly){
         const tabs=el('div','of-periods');
@@ -2948,13 +2949,14 @@
         panel.append(tabs);badges();
       }else cycle='quests';
       const interval=cycle==='quests'?null:store[cycle];
+      let helpHost;
       const list=el('div','of-scroll'),options=ydRefreshOptions(),free=!options.rubies&&!options.ad;
       if(interval){
         const strip=el('div','of-row of-renewal');
         const time=el('span','',L('Nowe za ','Renew in '));
         clock=el('strong');time.append(clock);strip.append(time);
         if(free)freeSwap(strip,interval);
-        panel.append(strip);
+        helpHost=strip;panel.append(strip);
         updateClock();
       }
       let showGroups;
@@ -2978,20 +2980,24 @@
         select(state,L('Stan zlecenia','Contract status'),[
           ['',L('Wszystkie','All')],['ready',L('Do odbioru','Ready to claim')],['started',L('W toku','In progress')],
           ['todo',L('Do zdobycia','Incomplete')],['done',L('Zdobyte','Completed')]],filter,v=>filter=v);
-        panel.append(bar);
+        helpHost=bar;panel.append(bar);
         rows=rows.filter(q=>(!section||q.group===section)&&
           (!level||(level==='ruby'?q.ruby:q.difficulty===Number(level)))&&(!filter||
           (filter==='ready'?q.ready:filter==='done'?q.done:!q.done&&(filter!=='started'||q.progress>0))));
       }
       const groups=ydCareerGroups();
       rows.sort((a,b)=>Number(!!b.ready)-Number(!!a.ready)||a.done-b.done||(!interval&&!a.done?b.progress/b.goal-a.progress/a.goal:0));
-      if(interval)rows=[...(store.pending||[]).filter(q=>q.kind===cycle),...rows];
+      if(interval){
+        const old=(store.pending||[]).filter(q=>q.kind===cycle);
+        if(old.length)rows.unshift({id:'old',old,ready:true,period:'old',ruby:old.every(q=>q.ruby),
+          name:L('Zaległe nagrody','Earlier rewards')+' · '+old.length,reward:old.reduce((n,q)=>n+(q.ruby?0:q.reward),0)});
+      }
       if(cycle==='weekly')rows[store.bonusReady?'unshift':'push'](weeklyBonus());
       function article(q){
         const line=el('article','of-quest'+(q.done?' of-done':''));
         const row=el('div','of-row');
-        if(q.bonus){
-          line.classList.add('vault-week');
+        if(q.bonus||q.old){
+          line.classList.add('of-brief',q.bonus?'vault-week':'of-previous');
           row.append(el('strong','',q.name));payment(row,line,q);line.append(row);
           return line;
         }
@@ -3005,10 +3011,9 @@
           if(!section)rank.append(el('small','',groups[q.group]));
           line.append(sign,rank);
         }
-        if(interval&&q.period!==interval.period)
-          line.append(el('small','of-previous',L('Zaległa nagroda','Unclaimed reward')+' · '+q.period.split(':')[1]));
         row.append(el('strong','',q.name));payment(row,line,q);
         const meta=el('div','of-row');meta.append(el('span','',q.desc),el('span','',q.progress+'/'+q.goal));
+        if(q.minRuns)meta.lastChild.prepend(el('small','of-runs-brief',L('gry ','runs ')+q.runs+'/'+q.minRuns+' · '));
         const strip=el('div','of-strip'),progress=el('div');progress.style.width=q.progress/q.goal*100+'%';strip.append(progress);
         if(interval&&free&&!q.ready&&!q.done){
           const actions=el('div','of-swap-actions');actions.append(row.lastChild);
@@ -3027,63 +3032,45 @@
         if(cycle==='weekly')help.push(L(
           'Każda rozgrywka, w której realizujesz cel, liczy się raz. Premię za komplet możesz odebrać raz w tygodniu.',
           'Each run that contributes to a goal counts once. Claim the set bonus once a week.'));
-      }else help.push(L('Zlecenia kariery nie mają terminu. Strzałkami przy kategoriach przejdziesz do kolejnych grup.',
-        'Career contracts have no deadline. Use the arrows beside the categories to browse more groups.'));
-      const pages=el('nav','of-pages'),label=el('span','of-page-number');
-      pages.setAttribute('aria-label',L('Strony zleceń','Contract pages'));
-      label.setAttribute('aria-live','polite');label.setAttribute('aria-atomic','true');
-      let capacity=1,total=1;
-      const turn=(id,text,desc,step)=>{
-        const button=ydButton(pages,'of-page-'+id,text,()=>{
-          page=Math.max(0,Math.min(total-1,page+step));draw();
-        });
-        button.title=desc;button.setAttribute('aria-label',desc);return button;
-      };
-      const rewind=turn('rewind','−10',L('10 stron wstecz','Back 10 pages'),-10);
-      const prev=turn('prev','‹',L('Poprzednia strona','Previous page'),-1);
-      pages.append(label);
-      const next=turn('next','›',L('Następna strona','Next page'),1);
-      const advance=turn('advance','+10',L('10 stron dalej','Forward 10 pages'),10);
-      if(help.length){
-        const title=interval?panel.querySelector('#of-'+cycle).textContent:
-          (groups[section]||L('Cała kariera','All categories'))+' · '+rows.length;
-        const info=ydButton(pages,'of-page-help','?',()=>notice(info,title,help.join('\n\n')));
-        info.title=L('Zasady zleceń','Contract rules');
-        info.setAttribute('aria-label',info.title);
+      }else help.push(L('Zlecenia kariery nie mają terminu. Przesuń pasek kategorii, by zobaczyć kolejne grupy.',
+        'Career contracts have no deadline. Slide the category bar to browse more groups.'));
+      const title=interval?panel.querySelector('#of-'+cycle).textContent:
+        (groups[section]||L('Cała kariera','All categories'))+' · '+rows.length;
+      const info=ydButton(helpHost,'of-page-help','?',()=>notice(info,title,help.join('\n\n')));
+      info.title=L('Zasady zleceń','Contract rules');
+      info.setAttribute('aria-label',info.title);
+      panel.append(list);
+      list.classList.toggle('of-board',!!interval);
+      if(!rows.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
+      if(!interval){
+        // The career list scrolls. Rows are built in portions, because all 461 at once take long on a phone.
+        let built=0;
+        const more=()=>{
+          while(built<rows.length&&(list.scrollHeight<list.scrollTop+list.clientHeight*2.5||built<8)){
+            const part=rows.slice(built,built+12);built+=part.length;list.append(...part.map(article));
+          }
+        };
+        list.addEventListener('scroll',more,{passive:true});
+        ydScroller(list);
+        layout=()=>{showGroups();more()};
+        layout();
+        while(place&&built<rows.length&&list.scrollHeight<place+list.clientHeight)list.append(...rows.slice(built,built+=12).map(article));
+        list.scrollTop=place;
+      }else{
+        // Daily and weekly boards always fit on one page: try the roomy layout first, then two columns, then tighter rows.
+        list.append(...rows.map(article));
+        layout=force=>{
+          const size=[list.clientWidth,list.clientHeight,getComputedStyle(list).fontSize].join('/');
+          if(!force&&size===fitted&&list.dataset.fit)return;
+          fitted=size;
+          const wide=list.clientWidth>=520;
+          for(const fit of ['roomy',...(wide?['two']:[]),'tight',...(wide?['two tight']:[]),(wide?'two ':'')+'tight least']){
+            list.dataset.fit=fit;
+            if(list.scrollHeight<=list.clientHeight+1)break;
+          }
+        };
+        layout(true);
       }
-      panel.append(list,pages);
-      function draw(){
-        total=Math.max(1,Math.ceil(rows.length/capacity));
-        page=Math.min(page,total-1);
-        const shown=rows.slice(page*capacity,(page+1)*capacity);
-        list.replaceChildren(...shown.map(article));
-        if(!shown.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
-        list.style.gridTemplateRows='repeat('+capacity+',minmax(0,1fr))';
-        label.textContent=(page+1)+' / '+total;
-        label.setAttribute('aria-label',L('Strona ','Page ')+label.textContent);
-        prev.disabled=rewind.disabled=!page;
-        next.disabled=advance.disabled=page+1>=total;
-        rewind.hidden=advance.hidden=total<=10;
-      }
-      // Measure real translated cards on size/font changes. Keep the page size
-      // stable while paging and preserve the first visible item on rotation.
-      let geometry='';
-      layout=force=>{
-        const size=[list.clientWidth,list.clientHeight,getComputedStyle(list).fontSize].join('/');
-        if(!force&&size===geometry)return;
-        const first=geometry?page*capacity:null;
-        geometry=size;
-        showGroups?.();
-        const samples=rows.length<=8?rows:[...rows].sort((a,b)=>
-          (b.desc.length+b.name.length)-(a.desc.length+a.name.length)).slice(0,8);
-        list.style.gridTemplateRows='none';
-        list.replaceChildren(...samples.map(article));
-        const height=Math.max(1,...[...list.children].map(node=>node.offsetHeight));
-        capacity=Math.max(1,Math.min(rows.length,Math.floor(list.clientHeight/height)));
-        if(first!==null)page=Math.floor(first/capacity);
-        draw();
-      };
-      layout();
       resize?.observe(list);
     }
     refresh();
@@ -3207,19 +3194,6 @@
     }
     let plan=ydOfficePlan(2), courier=()=>{};
     const labels=el('nav','of-labels'),tools=el('footer','of-return');
-    const goalProgress=el('small','of-goal');
-    goalProgress.setAttribute('role','status');
-    function showResearchBalance(){
-      const p=ydReadProfile(),goal=ydResearchBudget(p);
-      if(!goal){goalProgress.remove();return}
-      const name=ydGoalName(goal.id);
-      const progress=goal.missing?L('Brakuje ','Need ')+goal.missing:'✓ '+goal.cost;
-      goalProgress.replaceChildren(glyph('tech'),el('span','',name),el('b','',progress),glyph('crown'));
-      goalProgress.dataset.ready=String(!goal.missing);
-      goalProgress.title=L('Cel badań','Research goal')+' · '+name+' · '+progress+' '+L('koron','crowns');
-      goalProgress.setAttribute('aria-label',goalProgress.title);
-      bar.insertBefore(goalProgress,wallet);
-    }
     function directoryButton(parent,id,text,symbol,group){
       const b=ydButton(parent,id,text,()=>directory(group,b),'yd-minor');
       b.prepend(glyph(symbol));
@@ -3284,7 +3258,11 @@
           const built=store.halls.includes(hall.theme);
           const b=ydButton(list,'of-site-'+hall.theme,'',()=>{close();enter(hall.room)},'of-site');
           b.append(glyph(built?hall.wing:'hammer'),el('span','',hall.name));
-          if(built)b.append(el('b','of-complete',L('Odwiedź','Visit')));
+          if(built){
+            const level=ydReadProfile().workshop.rooms?.[hall.theme]||0;
+            if(ydRoomWing(hall.theme))b.append(el('small','of-site-level',L('poz. ','lv. ')+level+'/3'));
+            b.append(el('b','of-complete',L('Odwiedź','Visit')));
+          }
           else b.append(money(hall.price));
         }
       }
@@ -3340,13 +3318,26 @@
       n.selected=!!focus;n.ready=true;n.last=t;
       const targets=art.paint(t,n.items,focus,vis,owned);
       n.dim=!overview&&id!==room;
-      if(n.dim){
-        // Darken the existing pixels, preserving opacity at doorways.
-        const layer=n.detail?.layer||n.preview,g=layer.getContext('2d');
-        g.save();g.resetTransform();g.globalCompositeOperation='source-atop';
-        g.fillStyle='rgba(0,0,0,.38)';g.fillRect(0,0,layer.width,layer.height);g.restore();
-      }
+      if(n.dim)dimLayer(n.detail?.layer||n.preview);
       return targets;
+    }
+    function dimLayer(layer){
+      // Darken the existing pixels, preserving opacity at doorways.
+      const g=layer.getContext('2d');
+      g.save();g.resetTransform();g.globalCompositeOperation='source-atop';
+      g.fillStyle='rgba(0,0,0,.38)';g.fillRect(0,0,layer.width,layer.height);g.restore();
+    }
+    // Rebuilding a sharp crop costs several frames. While the camera flies,
+    // keep the crops that exist and put a coarse view under their edges.
+    // The destination is prepared before the first step, the rest on landing.
+    let flying=false,landing=false,landed=false,unsettled=false,flights=0;
+    function coarseRoom(id,t){
+      const n=wings[id];
+      if(n.coarse===flights)return;
+      n.coarse=flights;
+      n.art=n.art||roomArt(id,n.preview,previewGrid);
+      n.art.paint(t,n.items,'',-1,owned);
+      if(!overview&&id!==room)dimLayer(n.preview);
     }
     function releaseDetail(n){
       if(!n.detail)return;
@@ -3354,11 +3345,25 @@
     }
     function prepareRoom(id,t,density){
       const n=wings[id],k=camera.k*n.scale,scale=k*density;
-      if(scale<=previewGrid.scale)releaseDetail(n);
+      n.under=false;
+      if(scale<=previewGrid.scale){if(!flying)releaseDetail(n)}
       else{
         const x0=-(camera.x+camera.k*n.left)/k,y0=-(camera.y+camera.k*n.top)/k;
         const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(480,y0+lastHeight/k);
         const old=n.detail,g=old?.grid;
+        const partial=!g||g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
+          g.x+g.width<x1*g.scale-1||g.y+g.height<y1*g.scale-1;
+        if(flying||landing){
+          const stale=partial||g.scale<scale||g.scale>scale*1.55;
+          if(landing&&stale&&!landed){landed=true}
+          else if(stale){
+            if(partial){coarseRoom(id,t);n.under=true}
+            if(!n.detail){n.ready=true;n.dim=!overview&&id!==room}
+            else if(n.dim!==(!overview&&id!==room))renderRoom(id,t);
+            if(landing)unsettled=true;
+            return;
+          }
+        }
         // A partial neighbour needs the very same sampling as the active
         // room. Replace its crop as soon as the next frame leaves the margin.
         if(!g||g.scale<scale||g.scale>scale*1.55||
@@ -3384,6 +3389,10 @@
     function drawRoom(g,n){
       const grid=n.detail?.grid||previewGrid,layer=n.detail?.layer||n.preview,px=n.scale/grid.scale;
       g.save();g.imageSmoothingEnabled=false;
+      if(n.under&&n.detail){
+        const q=n.scale/previewGrid.scale;
+        g.drawImage(n.preview,n.left,n.top,previewGrid.width*q,previewGrid.height*q);
+      }
       g.drawImage(layer,n.left+grid.x*px,n.top+grid.y*px,grid.width*px,grid.height*px);
       g.restore();
     }
@@ -3391,6 +3400,7 @@
       // ResizeObserver may report a zero-sized scene during a view change.
       // Leave the shared world surface intact until both dimensions are valid.
       if(!lastWidth||!lastHeight||!frame.isConnected||!stonework)return;
+      landed=unsettled=false;
       const device=displayDevice=DPR,w=Math.ceil(lastWidth*device),h=Math.ceil(lastHeight*device);
       if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h}
       else target.clearRect(0,0,w,h);
@@ -3420,13 +3430,13 @@
       return left<lastWidth && left+640*k*n.scale>0 && top<lastHeight && top+480*k*n.scale>0;
     }
     function updateRooms(t){
-      const queue=[], eco=GFX.mode==='eco', detail=camera.k>.29;
+      const queue=[], eco=GFX.lvl>1, slow=[1,1,1.6,3][GFX.lvl], detail=camera.k>.29;
       for(const id of roomIds){
         if(!overview&&room===id)continue;
         const n=wings[id];
         if(!n.ready||!visibleRoom(n))continue;
         const residents=!n.unbuilt&&(n.clock||n.wing==='club'||id==='study');
-        const interval=(residents?(detail?.068:.11):detail?.16:.36)*(eco?1.5:1);
+        const interval=(residents?(detail?.068:.11):detail?.16:.36)*slow;
         const due=(t-n.last)/interval;
         if(due>=.95)queue.push({id,due});
       }
@@ -3479,24 +3489,44 @@
       }
     }
     function fly(v,animated,travel) {
-      cancelAnimationFrame(flight);pendingCamera=null;travelStep=null;
+      cancelAnimationFrame(flight);pendingCamera=null;travelStep=null;flying=landing=false;
       if(!camera || !animated || still){setCamera(v);return}
-      const from=camera,begin=performance.now();
+      const from=camera,start=time();
+      // One straight glide between the two views. The world point under the
+      // centre and the zoom share a single curve, so the picture never turns
+      // at a doorway or pulls back half way.
+      const middle=c=>({x:(lastWidth*.5-c.x)/c.k,y:(lastHeight*.5-c.y)/c.k});
+      const a0=middle(from),a1=middle(v),ratio=Math.log(v.k/from.k);
+      const length=travel?520:420;
+      flying=true;landing=false;flights++;
+      if(!overview&&stonework){
+        camera=v;flying=false;
+        prepareRoom(room,start,DPR);
+        camera=from;flying=true;
+      }
+      let u=0,last=0;
       function step(now) {
         if(!frame.isConnected)return;
-        const u=Math.min(1,(now-begin)/(travel?640:395)),a=u*u*(3-2*u);
-        const k=from.k+(v.k-from.k)*a;
-        if(travel) {
-          const f=room===travel.from?1-a:a;
-          const [px,py]=travel.at(travel.span*f-travel.start);
-          const z=k*(1-.15*Math.sin(Math.PI*a));
-          const sx=(lastWidth*.5-from.x)/from.k,sy=(lastHeight*.5-from.y)/from.k;
-          const [ox,oy]=travel.at(room===travel.from?travel.span-travel.start:-travel.start);
-          const x=px+(sx-ox)*(1-a),y=py+(sy-oy)*(1-a)-41*a*wings[room].scale;
-          setCamera({x:lastWidth*.5-x*z,y:lastHeight*.5-y*z,k:z});
-        } else setCamera({x:from.x+(v.x-from.x)*a,y:from.y+(v.y-from.y)*a,k});
-        if(u<1)flight=requestAnimationFrame(step);
-        else travelStep=null;
+        // A slow frame makes the glide a little longer instead of a jump.
+        if(last)u=Math.min(1,u+Math.min(34,now-last)/length);
+        last=now;
+        const a=u*u*u*(u*(6*u-15)+10),k=from.k*Math.exp(ratio*a);
+        // Moving in proportion to the zoom keeps the speed on screen even.
+        const s=Math.abs(ratio)>.02?(1-Math.exp(-ratio*a))/(1-Math.exp(-ratio)):a;
+        const x=a0.x+(a1.x-a0.x)*s,y=a0.y+(a1.y-a0.y)*s;
+        if(u<1){
+          setCamera({x:lastWidth*.5-x*k,y:lastHeight*.5-y*k,k});
+          flight=requestAnimationFrame(step);
+        }else{
+          travelStep=null;flying=false;landing=true;setCamera(v);
+          flight=requestAnimationFrame(settle);
+        }
+      }
+      // Sharpen the neighbours one at a time once the camera stands still.
+      function settle(){
+        if(!frame.isConnected||!landing)return;
+        drawOffice(time());
+        if(unsettled)flight=requestAnimationFrame(settle);else landing=false;
       }
       travelStep=step;
       flight=requestAnimationFrame(step);
@@ -3550,7 +3580,7 @@
       // A pinch emits separate events for its two fingers. Compose all
       // motion first and prepare only the view that will actually be shown.
       if(!pendingCamera){
-        cancelAnimationFrame(flight);travelStep=null;
+        cancelAnimationFrame(flight);travelStep=null;flying=landing=false;
         flight=requestAnimationFrame(()=>{
           const target=pendingCamera;pendingCamera=null;
           if(frame.isConnected && target)setCamera(target);
@@ -3627,7 +3657,6 @@
       overview=!id;room=id||'study';chosen=focus;visitor=-1;caption.hidden=true;
       if(id&&!guest&&typeof ydObserve==='function')ydObserve('room',{room:wings[id].wing,page:wings[id].page});
       frame.classList.toggle('of-overview',overview);
-      if(overview&&!guest)showResearchBalance();else goalProgress.remove();
       frame.dataset.room=id||'map';
       for(const [key,node] of Object.entries(wings))node.canvas.classList.toggle('of-dim',!overview&&key!==room);
       title.textContent=overview?L('Biuro Złodupca','Overlord’s office'):rooms[wings[room].wing][1];
@@ -3647,7 +3676,7 @@
         hits=[];
         if(!wings.study.ready)renderRoom('study',t);
       }else hits=renderRoom(room,t,chosen,visitor);
-      if(camera&&!still)updateRooms(t);
+      if(camera&&!still&&!flying)updateRooms(t);
       if(camera)drawOffice(t);
       for(const h of hits) {
         const m=markers.get(h.id);if(!m||m.dataset.xy===h.x+'/'+h.y)continue;
@@ -3738,11 +3767,9 @@
         go.prepend(glyph('resume'));
         go.disabled=!sv;
         go.append(el('small','',sv?(ready?L('Najazd','Raid'):sv.stage==='summary'?L('Po fali','After wave'):L('Fala','Wave'))+' '+sv.run.wave:L('Brak zapisu','No saved run')));
-        const lesson=!!$('#yd-intro');
-        const fresh=ydButton(play,'yd-setup',lesson?L('Przejdź do nauki','Learn to play'):L('Nowa gra','New game'),()=>ydSetup(card,lesson),sv?'yd-minor':'yd-major');
+        const fresh=ydButton(play,'yd-setup',L('Nowa gra','New game'),()=>ydSetup(card),sv?'yd-minor':'yd-major');
         fresh.prepend(glyph('play'));
         if(!sv)play.prepend(fresh);
-        if(lesson)return;
         const tutor=ydButton(play,'start-tut',L('Powtórz samouczek','Replay tutorial'),()=>{
           enter(null,false);ydGuideOffice(card,true);
         },'yd-minor');
@@ -3784,7 +3811,7 @@
         return;
       }
       if(node.wing==='club'){
-        panel.append(el('div','of-roomname',L('Moc potworów ','Monster power ')+ydBindingPercent(ydSocialRooms.filter(id=>store.halls.includes(id)).length*.006)),el('div','of-note of-count',hall.desc));
+        hallUpgrade(hall,'club',hall.desc);
         directoryButton(panel,'of-all-club',L('Pokoje załogi','Staff rooms'),'club','club');
         return;
       }
@@ -3806,21 +3833,51 @@
       if(chosen)project(items.get(chosen));
       else {
         const n=node.items.filter(i=>owned.has(i)).length;
-        if(node.wing==='den'&&n&&!still){
-          const name={green:L('Bitwa o udko','Drumstick duel'),undead:L('Rzut czaszką','Skull toss'),beast:L('Polowanie na świetlika','Firefly hunt'),demons:L('Kaczka w lawie','Lava duck'),watch:L('Próba alarmu','Alarm drill')}[hall.theme];
-          ydButton(panel,'of-skit',name,()=>{
-            buildRoom(room).play(time());paint();
-            if(typeof ydObserve==='function')ydObserve('skit',{room:'den',page:node.page});
-          },'of-note of-count').prepend(glyph('skit'));
-        }else if(room==='vault'){
-          ydButton(panel,'of-visit-album',L('Kolekcja kart','Card collection'),()=>enter('vault-3'),'of-note of-count').prepend(glyph('deck'));
-        }else panel.append(el('div','of-note of-count',L('Odkryto ','Discovered ')+n+'/'+node.items.length+' · '+L('Wybierz eksponat','Select an exhibit')));
-        const p=ydReadProfile(),next=p.goal&&ydResearchRoute(p,p.goal)[0]?.project;
-        const start=next||hall.items.find(i=>!owned.has(i))||hall.items[0];
+        const found=L('Odkryto ','Discovered ')+n+'/'+node.items.length;
+        if(!hallUpgrade(hall,node.wing,found))panel.append(el('div','of-note of-count',found));
+        const start=hall.items.find(i=>!owned.has(i))||hall.items[0];
         const actions=el('div','of-orders of-projects');panel.append(actions);
         ydButton(actions,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,start,()=>ydOffice(card,{room,page:node.page})),'yd-minor').prepend(glyph('tech'));
         directoryButton(actions,'of-halls',L('Sale i warsztaty','Halls & workshops'),'hammer',node.wing);
       }
+    }
+    // Three small permanent upgrades per room, bought like album volumes.
+    function hallUpgrade(hall,wing,about){
+      const prices=ydRoomPrices[wing];
+      if(!prices||!store.halls.includes(hall.theme))return false;
+      const level=ydReadProfile().workshop.rooms?.[hall.theme]||0,cost=prices[level];
+      const base=wing==='club'?.006:0,rate=ydRoomRates[wing],pct=n=>ydBindingPercent(base+n*rate);
+      const box=el('section','of-upgrade'),head=el('div','of-upgrade-head'),pips=el('span','of-pips'),line=el('div','of-upgrade-line');
+      box.setAttribute('aria-label',L('Ulepszenie pokoju','Room upgrade'));
+      for(let i=0;i<3;i++)pips.append(el('i',i<level?'on':''));
+      pips.setAttribute('role','img');pips.setAttribute('aria-label',L('Poziom ','Level ')+level+'/3');
+      head.append(el('strong','',L('Ulepszenie pokoju','Room upgrade')),pips);
+      line.append(el('span','',ydRoomEffect(wing)),el('b','',(level||base?pct(level):'0%')+(cost?' → '+pct(level+1):'')));
+      const note=el('p','of-upgrade-note',about);
+      box.append(head,line,note);panel.append(box);
+      if(!cost){box.append(el('div','of-owned',L('✓ Pełny poziom','✓ Fully upgraded')));return true}
+      let confirm=false;
+      const buy=ydButton(box,'of-upgrade-room','',()=>{
+        if(!confirm){
+          confirm=true;label(L('Potwierdź','Confirm'));
+          line.textContent=note.textContent=L('Pozostanie ','Balance after ')+'♛ '+(store.coins-cost);
+          note.textContent=L('Na stałe od kolejnej wyprawy.','Permanent from your next run.');
+          ydCrownText(line);
+          return;
+        }
+        const result=ydBuyRoom(hall.theme,level);
+        if(!result.ok){line.textContent=result.reason;buy.disabled=true;return}
+        store.coins=ydReadProfile().coins;
+        refreshMoney();drawPanel();
+        panel.querySelector('#of-upgrade-room')?.focus({preventScroll:true});
+      },'yd-major');
+      function label(text){buy.replaceChildren(glyph('hammer'),el('span','',text),money(cost))}
+      label(L('Ulepsz','Upgrade'));
+      if(store.coins<cost){
+        buy.disabled=true;
+        buy.title=L('Brakuje','Missing')+' ♛ '+(cost-store.coins);
+      }
+      return true;
     }
     function project(item) {
       const box=el('div','of-detail');
@@ -3830,18 +3887,6 @@
       // Inspection changes only the content below the exhibit buttons.
       const footer=el('div','of-footer');panel.append(box,footer);
       if(item.owned) {
-        if(item.kind==='monster'){
-          const care=el('div','of-care');
-          for(const [order,label] of [['eat',L('Nakarm','Feed')],['sleep',L('Ułóż do snu','Tuck in')]]){
-            ydButton(care,'of-'+order,label,()=>{
-              if(typeof ydObserve==='function')ydObserve('food',{item:item.id,action:order});
-              buildRoom(room).call(item.id,time(),wings[room].items.indexOf(item.id),order);
-              caption.textContent=order==='eat'?L('„Dziś gulasz z drużyny dnia.”','“Today’s special. Adventurer stew.”'):L('„Śpij. Bohaterowie sami się złapią.”','“Sleep tight. The traps have this covered.”');
-              caption.hidden=false;visitor=time()+3;paint();
-            }).prepend(glyph(order));
-          }
-          footer.append(care);
-        }
         footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
       } else {
         const b=ydButton(footer,'of-research',L('Pokaż w drzewie','Find in tree'),()=>{
@@ -3885,8 +3930,7 @@
         }
         if(destination?.room&&destination.room!==room)enter(destination.room,false,destination.id||'');
         else{
-          if(overview)showResearchBalance();
-          else{if(destination?.id)chosen=destination.id;drawPanel()}
+          if(!overview){if(destination?.id)chosen=destination.id;drawPanel()}
           if(lastWidth!==scene.clientWidth||lastHeight!==scene.clientHeight)focusCamera(false);
           // Keep the frame while covered. Resume an interrupted room flight
           // at elapsed time, never snap a hand-positioned camera to centre.
@@ -3918,7 +3962,7 @@
       if(camera&&displayDevice!==DPR)drawOffice(time());
       if(!still&&!document.hidden&&camera)paint();
       const cadence=overview?(camera?.k>.29?44:62):(['den','club'].includes(wings[room].wing)||room==='study')?42:65;
-      const delay=still||document.hidden?600:cadence*(GFX.mode==='eco'?1.5:1);
+      const delay=still||document.hidden?600:cadence*[1,1,1.5,2.6][GFX.lvl];
       setTimeout(()=>requestAnimationFrame(frameTick),Math.max(0,delay-12));
     }
     const observer=new ResizeObserver(()=>{

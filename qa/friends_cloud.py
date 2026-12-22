@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright
+import local_play  # keeps the storage of a file:// page over a reload
 from auto_cloud import Sync, device, click, wait_link, state
 from cloud import preview_first, back_first
 
@@ -199,8 +200,7 @@ def test(b, s):
     click(fresh, 'yd-start')
     fresh.fill('#yd-welcome-nick', 'DAWID')
     click(fresh, 'yd-welcome-go')
-    assert not fresh.locator('#yd-news-cloud').count()
-    click(fresh, 'yd-news-go')
+    assert not fresh.locator('#yd-news-cloud,#yd-news-go').count()
     fresh.locator('#yc-local').wait_for()
     assert s.rejections[-1] == 'nickname_taken'
     assert not state(fresh)['link'] and state(fresh)['wallet'][0] != 237

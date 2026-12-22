@@ -132,7 +132,6 @@ def run(dest=None):
         assert not errors,errors
         p.locator('#yd-start').click()
         local_welcome(p)
-        p.locator('#yd-news-go').click()
         if p.locator('#yd-skip-intro').count():p.locator('#yd-skip-intro').click()
         p.locator('#of-study').click()
         p.locator('#yd-setup').click()

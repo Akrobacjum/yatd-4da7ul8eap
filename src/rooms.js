@@ -195,6 +195,7 @@
     // Flame animation affects the light pool, never the angle of the cast.
     // Blend nearby directions with distance-weighted irradiance. Opposing
     // lamps shorten and soften the umbra instead of swapping it each frame.
+    if(!gfxHas.light())return {strength:.62,shade:0,color:'#acbada',dx:0,dy:0};
     let strength=0, color='#acbada', dx=0, dy=0, weight=0, key=0, moment=0;
     if(fl && fl.tiles===ydArchitecture.tiles) {
       const room=roomOf(Math.floor(wx),Math.floor(wy));
@@ -296,7 +297,7 @@
       }
     });
   }
-  function ydLipDetails(lips,T) {
+  function ydLipDetails(lips,T) {if(!gfxHas.decor())return;
     if(detT(T)<13) return;
     ctx.save();floorT(WALL_LIP);
     for(const i of lips) {
@@ -796,7 +797,7 @@
       g.fillStyle=fade;g.fillRect(0,0,1,1);
     });
   }
-  function ydFoundations(T) {
+  function ydFoundations(T) {if(!gfxHas.decor())return;
     if(detT(T)<12) return;
     const A=ydArchitecture;
     if(A.edgeTiles!==fl.tiles) {

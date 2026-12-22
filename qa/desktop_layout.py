@@ -58,7 +58,7 @@ def exercise(browser, desktop):
         assert rect('#yd-title-music')['y'] >= rect('#yd-start')['y'] + rect('#yd-start')['height']
     click('yd-start')
     local_welcome(page)
-    click('yd-news-go','yd-skip-intro')
+    click('yd-skip-intro')
     for size in WINDOWS + WIDE:
         check(size, '#of-study','#yd-contracts','#yd-store','#yd-pass','#yd-book','#yd-friends','#yd-settings')
         assert rect('.of-scene')['width'] >= size[0] * .95

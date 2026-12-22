@@ -94,7 +94,7 @@ def test():
             activate=p.tap if touch else p.click
             activate('#yd-start')
             local_welcome(p, tap=touch)
-            for key in ['yd-news-go','yd-skip-intro']:
+            for key in ['yd-skip-intro']:
                 activate('#'+key)
             p.wait_for_selector('.of-overview #of-study')
             p.evaluate('()=>document.fonts.ready.then(()=>true)')

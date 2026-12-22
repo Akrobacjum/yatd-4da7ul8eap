@@ -2,6 +2,45 @@
   const ydWorkshopPrices = {forge:[50,95,150],polish:[40,80,130]};
   const ydAlbumPrices={deck:[60,100,160],runes:[30,50,80],gifts:[40,65,95],instant:[15,25,40]};
   const ydFramePrice=20;
+  // Every office room can be improved three times, like an album. The bonus
+  // is small on purpose: rate per level, by the kind of the room.
+  const ydRoomRates={gallery:.003,den:.002,vault:.005,archive:.003,club:.004};
+  const ydRoomPrices={gallery:[30,55,90],den:[30,55,90],vault:[30,55,90],archive:[30,55,90],club:[40,70,110]};
+  const ydRoomWing=theme=>ydHallPlans.find(h=>h.theme===theme&&h.theme!=='album')?.wing||'';
+  function ydRoomLevels(raw){
+    const out={};
+    if(raw&&typeof raw==='object')for(const {theme} of ydHallPlans){
+      const level=Math.min(3,ydNat(raw[theme]));
+      if(level&&ydRoomWing(theme))out[theme]=level;
+    }
+    return out;
+  }
+  function ydRoomBonus(rooms,wing){
+    return Object.entries(rooms||{}).reduce((n,[theme,level])=>n+(ydRoomWing(theme)===wing?level:0),0)*ydRoomRates[wing];
+  }
+  // What the room gives, as shown on its card.
+  function ydRoomEffect(wing){
+    return wing==='gallery'?L('Moc pułapek','Trap power'):wing==='vault'?L('Chciwość z łupów','Loot Greed'):
+      wing==='archive'?L('Groza bohaterów','Heroes’ Dread'):L('Moc potworów','Monster power');
+  }
+  function ydBuyRoom(theme,expected){
+    const fail=(pl,en)=>({ok:false,reason:L(pl,en)});
+    if(ydInExpedition())return fail('Kupuj między wyprawami.','Buy between runs.');
+    const demo=!!window.YD.demo,p=ydAlbumOwner(demo),wing=ydRoomWing(theme),old=p.workshop;
+    const level=old.rooms?.[theme]||0,cost=ydRoomPrices[wing]?.[level];
+    if(!cost||level!==expected||!p.halls.includes(theme))return fail('Zakup niedostępny.','Purchase unavailable.');
+    if(p.coins<cost)return fail('Za mało koron.','Not enough Crowns.');
+    p.workshop={...old,rooms:{...old.rooms,[theme]:level+1}};
+    p.coins-=cost;
+    ydSaveProfile(p,demo);
+    if(!p.persistent){
+      p.workshop=old;p.coins+=cost;
+      return fail('Nie udało się zapisać. Korony zostały w skarbcu.','Could not save. No Crowns spent.');
+    }
+    sfx('improve');sfx('unlock');
+    ydObserve('workshop',{action:'room',price:cost,balance:p.coins,level:level+1});
+    return {ok:true,reason:'',level:level+1};
+  }
   // 1.34.0 used a single numeric level. A saved expedition may still contain
   // that number even after the office profile has acquired four volumes.
   function ydAlbumLevel(value,category){
@@ -31,6 +70,7 @@
   function ydReadBenefits(data,c){
     const w={frames:[...new Set(Array.isArray(data?.frames)?data.frames:[])].filter(id=>ydDiscovered(c,id))};
     w.albums=ydAlbumLevels(data?.albums);
+    w.rooms=ydRoomLevels(data?.rooms);
     for(const k of Object.keys(ydWorkshopPrices))w[k]=Math.min(ydWorkshopPrices[k].length,ydNat(data?.[k]));
     return w;
   }
@@ -92,7 +132,8 @@
   function ydOfficePower(t){
     const b=run?.benefits;
     if(!b)return 1;
-    return 1+(MONSTERS[t]?b.social*.006:LOOT_KIND[t]?b.polish*.01:TRAPS[t]?b.forge*.0075:0);
+    return 1+(MONSTERS[t]?b.social*.006+ydRoomBonus(b.rooms,'club')+ydRoomBonus(b.rooms,'den'):
+      LOOT_KIND[t]?b.polish*.01+ydRoomBonus(b.rooms,'vault'):TRAPS[t]?b.forge*.0075+ydRoomBonus(b.rooms,'gallery'):0);
   }
   function ydRunePower(t){
     const n=famLv(t);
@@ -147,9 +188,9 @@
       }});
     }
   }
-  ydHeartCopy('crystal','Głód Serca spada o 8% do końca wyprawy.','Heart hunger falls by 8% for the rest of the run.');
-  ydHeartCopy('pact','Zyskujesz miejsce w talii. Głód Serca rośnie o 5% do końca wyprawy.','Gain one deck slot. Heart hunger rises by 5% for the rest of the run.');
-  ydHeartCopy('regrow','Głód Serca w tej fali spada o 15, do minimum 1.','Reduce hunger by 15 this wave, to a minimum of 1.');
+  ydHeartCopy('crystal','Głód Gloomhearta spada o 8% do końca wyprawy.','Gloomheart hunger falls by 8% for the rest of the run.');
+  ydHeartCopy('pact','Zyskujesz miejsce w talii. Głód Gloomhearta rośnie o 5% do końca wyprawy.','Gain one deck slot. Gloomheart hunger rises by 5% for the rest of the run.');
+  ydHeartCopy('regrow','Głód Gloomhearta w tej fali spada o 15, do minimum 1.','Reduce hunger by 15 this wave, to a minimum of 1.');
   ydHeartCopy('bloodcredit','Każdy zabity bohater daje dodatkowo 1 Esencję do sakiewki.','Gain 1 extra Essence in your purse for each hero killed.','+1 za zabójstwo','+1 per kill');
-  ydHeartCopy('secondheart','Pierwszy nosiciel Serca w każdej fali stoi w miejscu przez 2,5 s. Odporny nosiciel zostaje spowolniony.','Root the first carrier each wave for 2.5 s. Slow them if immune.','więzy na 2,5 s','root for 2.5 s');
+  ydHeartCopy('secondheart','Pierwszy nosiciel Gloomhearta w każdej fali stoi w miejscu przez 2,5 s. Odporny nosiciel zostaje spowolniony.','Root the first carrier each wave for 2.5 s. Slow them if immune.','więzy na 2,5 s','root for 2.5 s');
   ydHeartCopy('infamous','Na początku fali zyskujesz 0,15 chciwości.','Gain 0.15 Greed at the start of each wave.','+0,15 chciwości','+0.15 Greed');

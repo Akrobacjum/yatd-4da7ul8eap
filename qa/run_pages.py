@@ -48,12 +48,13 @@ CHECK = """()=>{
  function check(name){
    if(card.scrollWidth>card.clientWidth+2||card.scrollHeight>card.clientHeight+2)bad.push([name,'window overflows',card.scrollWidth-card.clientWidth,card.scrollHeight-card.clientHeight]);
    if(frame()!==expected)bad.push([name,'window changed',expected,frame()]);
-   for(const node of card.querySelectorAll('.report-book,.report-nav,.report-book>:first-child,.report-options>*,.scout-unit,.flist>*:not(.report-off),.rf-scroll>.rf-box,button,.offer.ccard,.hero-report .sub')){
+   for(const node of card.querySelectorAll('.report-book,.report-book>:first-child,.report-options>*,.scout-unit,.flist>*:not(.report-off),.rf-scroll>.rf-box,button,.offer.ccard,.hero-report .sub')){
      if(!node.clientWidth||!node.clientHeight)continue;
      const r=node.getBoundingClientRect();
-     if(node.scrollWidth>node.clientWidth+2||node.scrollHeight>node.clientHeight+2)
+     if(node.scrollWidth>node.clientWidth+2||!node.matches('.yd-scrolls')&&node.scrollHeight>node.clientHeight+2)
        bad.push([name,node.id||node.className,node.scrollWidth-node.clientWidth,node.scrollHeight-node.clientHeight,node.textContent.slice(0,40)]);
-     if(r.left< -2||r.top< -2||r.bottom>innerHeight+2||r.right>innerWidth+2)bad.push([name,node.id||node.className,'offscreen']);
+     const lists=node.closest('.yd-scrolls');   // rows inside a list may wait below its edge
+     if(r.left< -2||r.right>innerWidth+2||(!lists||lists===node)&&(r.top< -2||r.bottom>innerHeight+2))bad.push([name,node.id||node.className,'offscreen']);
      if(node.matches('.offer.ccard')&&(Math.abs(r.width*156/112-r.height)>2||r.height>273.5))
         bad.push([name,'offer dimensions',node.offsetWidth,node.offsetHeight]);
    }
@@ -81,19 +82,23 @@ CHECK = """()=>{
  const reports=[];
  for(const book of card.querySelectorAll('.report-book')){
    if(!book.offsetWidth)continue;
-   const nav=book.querySelector('.report-nav'),[prev,next]=nav.querySelectorAll('button');
-   const seen=new Set(),rows=book.firstElementChild.querySelectorAll('.scout-unit,.scout-note,li,.rf-card,.rf-line,.cell,.frow,.irow,.hrow,.ws-unclaimed>div,.cardpick');
+   // The report is one scrolling list: walk it and see every row inside the view.
+   const list=book.firstElementChild,start=list.scrollTop;
+   const seen=new Set(),rows=[...list.querySelectorAll('.scout-unit,.scout-note,li,.rf-card,.rf-line,.cell,.frow,.irow,.hrow,.ws-unclaimed>div,.cardpick')].filter(row=>row.offsetWidth);
    let count=0;
-   while(!prev.disabled&&count++<200)prev.click();
-   count=0;
-   do {
-     if(count)next.click();
-     for(const row of rows)if(row.offsetWidth)seen.add(row);
-     check(book.dataset.book+':'+(++count));
-   }while(!next.disabled&&count<200);
+   for(let top=0;count<200;top+=list.clientHeight*.6){
+     list.scrollTop=top;count++;
+     const view=list.getBoundingClientRect();
+     for(const row of rows){
+       const r=row.getBoundingClientRect(),shown=Math.min(r.bottom,view.bottom)-Math.max(r.top,view.top);
+       if(shown>=Math.min(r.height,view.height*.35)-2)seen.add(row);
+     }
+     check(book.dataset.book+':'+count);
+     if(list.scrollTop+list.clientHeight>=list.scrollHeight-1)break;
+   }
    if(count===200||seen.size!==rows.length)bad.push([book.dataset.book,'missing',seen.size,rows.length]);
    reports.push([book.dataset.book,count,rows.length]);
-   while(!prev.disabled&&--count>=0)prev.click();
+   list.scrollTop=start;
  }
  check('base');
  return {bad:bad.slice(0,8),reports,expected};

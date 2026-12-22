@@ -54,7 +54,9 @@ CHECK = r"""()=>{
     const parent=n===dialog?frame:n.parentElement.getBoundingClientRect();
     // Text inputs pan with the caret. Display type can have glyph descenders
     // below its CSS line box. Check their boxes, and all content containers.
-    const extra=n.matches('input,h2,h3,h4')?0:n.scrollHeight-n.clientHeight;
+    // Long lists scroll: only the list itself has to stay in the frame.
+    if(n.parentElement.closest('.yf-list')&&dialog.contains(n))continue;
+    const extra=n.matches('input,h2,h3,h4,.yf-list')?0:n.scrollHeight-n.clientHeight;
     const wide=n.matches('input')?0:n.scrollWidth-n.clientWidth;
     if(extra>1||wide>1||r.top<parent.top-1||r.bottom>parent.bottom+1||
         r.left<frame.left-1||r.right>frame.right+1){

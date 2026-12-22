@@ -1,68 +1,16 @@
-  // Preserve the actual rows (including listeners, canvases and inspection
-  // targets). Only split at a complete record. Group headings repeat when
-  // their records span pages. Layout is measured after fonts/rotation too.
+  // The actual rows (with listeners, canvases and inspection targets) stay in one scrolling list. The place is kept
+  // when the report is drawn again, so opening a hero and coming back does not lose it.
   function ydReportPages(list,key,label,state) {
-    const book=el('div','report-book'),pager=ydPageNav(show),nav=pager.node;
+    const book=el('div','report-book');
     book.dataset.book=key;
-    nav.classList.add('report-nav');
-    nav.setAttribute('aria-label',label);
+    list.setAttribute('aria-label',label);
     list.replaceWith(book);
-    book.append(list,nav);
-    const rows=[],groups=[];
-    for(const node of list.children) {
-      if(!node.matches('.rf-box,.ws-unclaimed,.fun,.report-section')){rows.push(node);continue}
-      const content=node.querySelector('.rf-grid,ul')||node;
-      const start=rows.length;
-      for(const row of content.children)if(!row.matches('h2,h3,b'))rows.push(row);
-      groups.push({node,start,end:rows.length});
-    }
-    const ranges=[];
-    let from=0,to=rows.length;
-    function display(a,b) {
-      for(let i=from;i<to;i++)if(i<a||i>=b)rows[i].classList.add('report-off');
-      for(let i=a;i<b;i++)if(i<from||i>=to)rows[i].classList.remove('report-off');
-      for(const group of groups)group.node.classList.toggle('report-off',group.start>=b||group.end<=a);
-      from=a;to=b;
-    }
-    function show(i) {
-      if(i<0||i>=ranges.length)return;
-      pager.update(i,ranges.length);
-      display(...ranges[i]);
-      state[key]=from;
-    }
-    function measure(){
-      if(!book.isConnected||!book.clientHeight)return;
-      ranges.length=0;
-      nav.hidden=true;
-      display(0,rows.length);
-      const fits=()=>list.scrollHeight<=list.clientHeight+1;
-      if(fits()){ranges.push([0,rows.length]);show(0);return}
-      nav.hidden=false;
-      // Find each page end by doubling and narrowing. No assumptions about
-      // how many columns fit, word wrapping or the height of a portrait.
-      let selected=0;
-      for(let a=0;a<rows.length;){
-        if(a<=(state[key]||0))selected=ranges.length;
-        let low=a+1,high=low;
-        while(high<rows.length){
-          high=Math.min(rows.length,a+2*(low-a));
-          display(a,high);
-          if(!fits())break;
-          low=high;
-        }
-        while(high-low>1){
-          const mid=(low+high)>>1;
-          display(a,mid);
-          if(fits())low=mid;else high=mid;
-        }
-        ranges.push([a,low]);a=low;
-      }
-      show(selected);
-    }
-    const observer=new ResizeObserver(()=>book.isConnected?measure():observer.disconnect());
-    observer.observe(book);
-    document.fonts.ready.then(measure);
-    return measure;
+    book.append(list);
+    ydScroller(list);
+    const place=()=>{if(state[key])list.scrollTop=state[key]};
+    place();document.fonts.ready.then(place);
+    list.addEventListener('scroll',()=>{state[key]=list.scrollTop},{passive:true});
+    return place;
   }
 
   function ydShopCta(){return L('Do sklepu  ›','Shop  ›')}
@@ -120,7 +68,7 @@
     const levels=party.map(e=>e.lvl);
     const low=Math.min(...levels), high=Math.max(...levels);
     stat(fog||!levels.length?'?':low===high?low:low+'–'+high,L('Poziom','Level'));
-    stat(need,L('Głód serca','Hunger'));
+    stat(need,L('Głód Gloomhearta','Hunger'));
     header.append(intro,stats);
     const tabs=el('nav','scout-tabs'),body=el('div','scout-body');
     const list=el('section','scout-list guide-list'), notes=el('aside','scout-notes');
@@ -187,10 +135,10 @@
       notes.append(note);
     }
     if(wave === RUN_WAVES && !run.yd?.demo)block(L('Ostatnia obrona','Last stand'),
-      run.oneHeart ? L('Nakarm Serce i obroń je. Jeśli nikt nawet go nie wyrwie, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
-        'Feed and protect the Heart. If nobody even manages to tear it free, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
-      L('Do zwycięstwa wystarczy, że Serce zachowa 1 PŻ. Jeśli wygrasz i udaremnisz wszystkie kradzieże w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
-        'Win with at least 1 HP left on the Heart. Prevent all thefts this wave and win for ' + YD_KEEP_BONUS + ' extra Crowns.'));
+      run.oneHeart ? L('Nakarm Gloomheart i obroń go. Jeśli nikt nawet go nie wyrwie, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'Feed and protect the Gloomheart. If nobody even manages to tear it free, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
+      L('Do zwycięstwa wystarczy, że Gloomheart zachowa 1 PŻ. Jeśli wygrasz i udaremnisz wszystkie kradzieże w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'Win with at least 1 HP left on the Gloomheart. Prevent all thefts this wave and win for ' + YD_KEEP_BONUS + ' extra Crowns.'));
     if (campaignPressure(wave) && !run.layout.breach?.fresh) block(L('Szyk przy wejściu','Entrance guard'),
       L('Osłona słabnie w kolejnych komnatach i korytarzach. Zmieniaj rodzaj ataku i podnieś strach do 60%, żeby rozbić szyk.',
         'Guard weakens with each deeper room or hall. Vary your attacks and raise fear to 60% to break the guard.'));
@@ -224,18 +172,18 @@
     if(!fog) {
       const classes=new Set(party.map(e=>e.type));
       let advice;
-      if(classes.has('cultist'))advice=L('Kultysta kradnie Esencję sercu. Zatrzymaj go przed ostatnią komnatą.','Cultists drain the heart. Stop them before the last room.');
+      if(classes.has('cultist'))advice=L('Kultysta kradnie Esencję Gloomheartowi. Zatrzymaj go przed ostatnią komnatą.','Cultists drain the Gloomheart. Stop them before the last room.');
       else if(classes.has('priest'))advice=L('Kapłan leczy rannych. Zatrzymaj go z tyłu, żeby reszta wyszła poza zasięg leczenia.','Priests heal the wounded. Hold them back so the front line moves out of range.');
       else if(classes.has('ranger'))advice=L('Tropiciel wypatruje pułapek podłogowych. Uzupełnij je ostrzałem ze ścian.','Rangers spot floor traps. Add fire from the walls.');
       else if(classes.has('thief'))advice=L('Złodziej potrafi rozbroić pułapkę. Osłoń ją potworem lub drugą pułapką.','Thieves disarm traps. Cover one with a monster or a second trap.');
-      else advice=L('Skup obronę na wspólnej trasie do serca. Łącz pułapki z potworami, które zatrzymają drużynę.','Focus your defence on the shared route to the heart. Pair traps with monsters to hold the party in place.');
+      else advice=L('Skup obronę na wspólnej trasie do Gloomhearta. Łącz pułapki z potworami, które zatrzymają drużynę.','Focus your defence on the shared route to the Gloomheart. Pair traps with monsters to hold the party in place.');
       block(L('Plan obrony','Defence plan'),advice);
     }
-    if(need)block(L('Żądanie serca','Heart’s demand'),
-      run.oneHeart ? L('Serce potrzebuje '+need+' Esencji. Brak pobierze z sakiewki po fali. Jeśli i to nie wystarczy, Serce umrze z głodu.',
-        'The heart needs '+need+' Essence. It takes any shortfall from your purse after the wave. If that is not enough, the Heart will starve to death.') :
-      L('Zdobądź '+need+' Esencji. Brakującą część serce pobierze z rezerwy. Jeśli jej zabraknie, Serce straci 1 PŻ.',
-        'Earn '+need+' Essence. The heart takes any shortfall from your reserve. If it runs out, the Heart loses 1 HP.'));
+    if(need)block(L('Żądanie Gloomhearta','Gloomheart’s demand'),
+      run.oneHeart ? L('Gloomheart potrzebuje '+need+' Esencji. Brak pobierze z sakiewki po fali. Jeśli i to nie wystarczy, Gloomheart umrze z głodu.',
+        'The Gloomheart needs '+need+' Essence. It takes any shortfall from your purse after the wave. If that is not enough, the Gloomheart will starve to death.') :
+      L('Zdobądź '+need+' Esencji. Brakującą część Gloomheart pobierze z rezerwy. Jeśli jej zabraknie, Gloomheart straci 1 PŻ.',
+        'Earn '+need+' Essence. The Gloomheart takes any shortfall from your reserve. If it runs out, the Gloomheart loses 1 HP.'));
     const rt=rumorView();
     if(run.guild?.text)block(L('Gildia','Guild'),run.guild.text);
     block(L('Co wiedzą o lochu?','What do they know?'),rt.rooms||rt.traps?
@@ -270,6 +218,6 @@
       if(!page.isConnected || modalKind!=='news')return;
       measureRoster();
       const last=document.getElementById('scout-hero-'+m.focusIndex);
-      (last?.offsetHeight?last:list.querySelector('button:not(.report-off)')||$('#news-close')).focus({preventScroll:true});
+      (last?.offsetHeight?last:list.querySelector('button')||$('#news-close')).focus({preventScroll:true});
     });
   }

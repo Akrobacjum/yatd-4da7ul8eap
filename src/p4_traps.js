@@ -154,7 +154,7 @@
       fl.trapFires = (fl.trapFires || 0) + 1;
       if (fl.trapFires % Math.max(2, 6 - mods.echoFire) === 0 && it.type !== 'powder') (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw });
     }
-    if (mods.heartEcho && TRAPS[it.type] && !opt.echo && !opt.choir && it.type !== 'powder' && it.type !== 'returngate' && fl.heartEchoW !== run.wave && heartFedNow()) { fl.heartEchoW = run.wave; (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw }); floatTile(it.x, it.y, L('Echo serca!', "Heart's Echo!"), '#ff9aa4', 14, -1.3); }   // 1.26
+    if (mods.heartEcho && TRAPS[it.type] && !opt.echo && !opt.choir && it.type !== 'powder' && it.type !== 'returngate' && fl.heartEchoW !== run.wave && heartFedNow()) { fl.heartEchoW = run.wave; (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw }); floatTile(it.x, it.y, L('Echo Gloomhearta!', "Gloomheart's Echo!"), '#ff9aa4', 14, -1.3); }   // 1.26
     const chorus = [];
     // combo: a different trap within the window (on the combo clock, which waits while the party walks through empty rooms)
     if (fl.cclock - fl.lastTrapC < (fl.comboWinNow || S.comboWin)) { if ((fl.lastTrapType !== it.type || isRt(slotRoom(it.type, it.x, it.y), 'gears') || mods.sharedMech) && fl.combo < 7) { fl.combo++; comboOrbs(it.x, it.y); } }   // 1.10: in Zębatki the same trap again counts too   // only a different type builds combo (1.10: its orbs fly to the Combo box)
@@ -678,7 +678,7 @@
     h.gone = true; h.state = 'fallen'; h.fallUntil = fl.time + mods.fallTime * Math.max(1, pw); h.outR = realNow; h.outKind = 'fall';   // 1.09: sinks into the floor
     h.path = []; h.nx = null; h.ny = null; h.prog = 0; h.foe = null; h.item = null;
     fl.stats.falls++; say(h, pick(SAY.fall), 4); tl('tr', h.id);
-    if (h.crystal && mods.bottomless) { floatHero(h, L('Serce w studni!', 'Heart down the well!'), '#ff9ab0', 15, -1); crystalReturns(h); }
+    if (h.crystal && mods.bottomless) { floatHero(h, L('Gloomheart w studni!', 'Gloomheart down the well!'), '#ff9ab0', 15, -1); crystalReturns(h); }
     const p = heroPos(h); burst(p.x, p.y, '#3a2e4a', 12);
     addFear(h, 25, 'trapdoor');
     if (fl.party.leaderId === h.id) fl.party.leaderId = -1;
@@ -845,7 +845,7 @@
     if (m.type === 'skeleton' && t3B(m) && by && by.type !== 'mage') dmg *= 0.6;   // 1.26 B: Kościany pancerz (blades and arrows, not the fire)
     if ([...fl.items.values()].some(o => o.type === 'shaman' && t3(o) && o.hp > 0 && roomOf(o.x, o.y) === r)) dmg *= 0.7;   // Tarcza ducha
     dmg = ydDbGuard(m,dmg,by);
-    m.hp -= dmg;
+    m.hp -= dmg; ydMonsterHit(m, dmg, by);
     // Continuous melee ticks must leave enough time to see the attack pose.
     if (m.hitPoseWave !== run.wave || !(m.hitPoseUntil > fl.time) || m.hp <= 0) {
       m.flash = .12;
@@ -1079,6 +1079,7 @@
     const t = fl.time, sh = inB('shackles', h.room) ? 1 : 0;   // Okowy (6.4): a hold lasts 1 s longer here
     if (h.boss === 'final' && (k === 'root' || k === 'seduced')) return false;   // the hero of the prophecy cannot be held
     if (k === 'seduced' && h.type === 'paladin') return false;   // 1.26: the paladin's oath is deaf to the siren
+    const had = statusOn(h, k);
     { const st = typeof src === 'string' ? src : src && src.type; if (st && ITEMS[st] && k !== 'root') dur *= famK(st); }   // 1.26.1: a Runa rodu lengthens its family's statuses (+8% a level; the hold keeps its 5 s cap)
     switch (k) {
       case 'slow': h.slowUntil = Math.max(h.slowUntil, t + dur + sh); break;
@@ -1103,6 +1104,7 @@
       case 'seduced': if (h.type === 'paladin' || (h.seduceImm || -1) > t) return false; h.seduceUntil = t + dur; h.seducer = src || null; h.needPlan = true; break;
     }
     if (h.staminaMax && (k === 'root' || k === 'dazed')) h.stamina = Math.max(0, h.stamina - (k === 'root' ? 6 : 10));
+    if (!had) ydStatusBurst(h, k);
     const by = fl.stats.status || (fl.stats.status = {}); by[k] = (by[k] || 0) + 1;
     if (!fl.statusShown) { fl.statusShown = true; tutPop('status'); }
     // Either order works. Changing stacks directly avoids recursive reactions.

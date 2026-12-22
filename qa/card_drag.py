@@ -33,7 +33,6 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.goto(path.as_uri())
   p.locator('#yd-start').click()
   local_welcome(p)
-  p.locator('#yd-news-go').click()
   if p.locator('#yd-skip-intro').count():p.locator('#yd-skip-intro').click()
   p.locator('#of-study').click();p.locator('#yd-setup').click();p.locator('#yd-begin').click()
   def fixture(full=False,poor=False):

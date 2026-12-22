@@ -76,8 +76,6 @@
 #yd-friends-window .yf-person{flex:none;padding:8px 12px;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
 #yd-friends-window .yf-person:nth-child(even){background:#37303944}
 #yd-friends-window .yf-person{box-shadow:inset 0 -1px #51423d}
-#yd-friends-window .yd-pages{margin-top:5px}
-#yd-friends-window .yd-pages button{padding:0 0 2px;min-width:42px;font-size:26px}
 #yd-friends-window .yf-person strong{color:#fff1d2;overflow-wrap:anywhere;line-height:1.04}
 #yd-friends-window .yf-actions{display:flex;gap:7px}
 #yd-friends-window .yf-confirm{color:#ffbca5}

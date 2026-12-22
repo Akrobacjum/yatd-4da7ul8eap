@@ -38,7 +38,7 @@ LAYOUT = """()=>{
  const bad=[];
  for(const node of document.querySelectorAll('#card,#wave-next,.rf-banner,.rf-foot,.rf-foot button,.rf-reason,.ws-event,.ws-head h2,#wave-history,.ws-tale span,.ws-heart')) {
    const r=node.getBoundingClientRect();
-   if(node.scrollWidth>node.clientWidth+2||(node.scrollHeight>node.clientHeight+2&&getComputedStyle(node).overflowY!=="visible")||r.top<0||r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1)
+   if(node.scrollWidth>node.clientWidth+2||(node.scrollHeight>node.clientHeight+2&&!['visible','auto'].includes(getComputedStyle(node).overflowY))||r.top<0||r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1)
      bad.push([node.id||node.className||node.tagName, r.top,r.bottom,node.scrollWidth-node.clientWidth,node.scrollHeight-node.clientHeight]);
    if(node.matches('button')&&!node.contains(document.elementFromPoint(r.left+r.width*.5,r.top+r.height*.5)))bad.push([node.id,'covered']);
  }
@@ -92,10 +92,6 @@ def test():
                 if hungry:
                     # The exact deficit is in the history section of the report.
                     p.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))')
-                    for _ in range(50):
-                        if deficit in p.locator('.rf-scroll').inner_text():
-                            break
-                        p.locator('.rf-root .report-nav button:last-child').click()
                     assert deficit in p.locator('.rf-scroll').inner_text()
                 p.locator('#end-back').click()
                 assert not p.evaluate('heartTest.resume()')

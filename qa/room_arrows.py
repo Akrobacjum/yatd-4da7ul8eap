@@ -16,7 +16,7 @@ def main():
             p.goto((ROOT/'index.html').as_uri())
             p.tap('#yd-start')
             local_welcome(p, tap=True)
-            for key in ('yd-news-go','yd-skip-intro','of-den'):
+            for key in ('yd-skip-intro','of-den'):
                 p.tap('#'+key)
             p.wait_for_selector('#of-next')
             if os.environ.get('YATD_ARROW_SHOTS'):

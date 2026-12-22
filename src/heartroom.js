@@ -142,7 +142,7 @@
     }
     ctx.restore();
   }
-  function ydLivingWall(i,x,y,h,T){
+  function ydLivingWall(i,x,y,h,T){if(!gfxHas.decor())return;
     if(!fl.heart||h<WALL_H*.6||wdT(T)<14)return;
     const r=fl.rooms[fl.heart.room];if(!r || !(x===r.x0-1||y===r.y0-1))return;
     for(const face of ['E','S']){

@@ -152,7 +152,7 @@ internal static class Program
         string blocked = Path.Combine(folder, "blocked");
         Directory.CreateDirectory(Path.Combine(blocked, Cache));
         Run(blocked, release, local, "storage");
-        Expect(!Directory.EnumerateFiles(blocked).Any(), "storage failure cleans up partial download");
+        Expect(Directory.EnumerateFiles(blocked).All(f => Path.GetFileName(f) == "last-error.txt"), "storage failure cleans up partial download");
 
         var updated = Run(folder, release, local, "updated");
         var cached = new GameUpdate(folder, Bundled).Local();

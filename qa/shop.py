@@ -161,7 +161,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         def enter():
             if p.locator('#yd-start').count():
                 click('#yd-start')
-                if p.locator('#yd-welcome-go').is_visible():local_welcome(p);click('#yd-news-go')
+                if p.locator('#yd-welcome-go').is_visible():local_welcome(p)
                 if p.locator('#yd-skip-intro').is_visible():
                     p.locator('#yd-skip-intro').click()
 

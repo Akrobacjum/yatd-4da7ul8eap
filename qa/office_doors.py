@@ -159,7 +159,6 @@ def test():
             p.goto(path.as_uri())
             p.tap('#yd-start')
             local_welcome(p, tap=True)
-            p.tap('#yd-news-go')
             p.tap('#yd-skip-intro')
             p.tap('#of-study')
             p.tap('#of-gate-gallery')

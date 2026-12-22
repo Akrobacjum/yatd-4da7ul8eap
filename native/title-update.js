@@ -6,6 +6,8 @@
 
   const q = s => document.querySelector(s);
   const local = (pl, en) => document.documentElement.lang === 'pl' ? pl : en;
+  // The same numbering as in the game: technical 1.36.0 is shown as 0.36.0.
+  const shown = v => v.replace(/^\d+/, n => Math.max(0, n - 1));
   const title = () => q('#card[data-page="title"] #yd-start');
   const office = () => q('#overlay.home #card[data-page="office"] .of-frame.of-overview');
   const clearOffice = () => !document.hidden && !q('dialog[open],#yd-intro') && office()?.getClientRects().length;
@@ -87,7 +89,7 @@
         start.after(status);
       }
       const text = state === 'updated' ? local('Uruchamianie…','Launching…') :
-        state === 'downloading' ? local('Pobieranie','Downloading') + (version ? ' '+version : '…') :
+        state === 'downloading' ? local('Pobieranie','Downloading') + (version ? ' '+shown(version) : '…') :
         local('Sprawdzanie wersji…','Checking version…');
       label(status, text);
     } else status?.remove();
@@ -106,7 +108,7 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.id = 'yd-update-ready';
-    label(button,local('Uruchom aktualizację','Apply update')+(version?' '+version:''));
+    label(button,local('Uruchom aktualizację','Apply update')+(version?' '+shown(version):''));
     button.addEventListener('click', () => {
       if (state !== 'updated' || !clearOffice() || !button.isConnected) return;
       blocker = document.createElement('dialog');

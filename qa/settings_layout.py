@@ -40,13 +40,16 @@ MEASURE = r"""
       problems.push(['viewport',id(host),bounds(host)]);
     for(const n of [host,...host.querySelectorAll('*')]){
       if(!n.getClientRects().length)continue;
-      const b=rect(n);
-      if(b.left<r.left-1||b.right>r.right+1||b.top<r.top-1||b.bottom>r.bottom+1)
+      const b=rect(n),list=n.closest('.yd-scrolls'),row=list&&list!==n;   // rows may wait below the edge of a list
+      if(b.left<r.left-1||b.right>r.right+1||!row&&(b.top<r.top-1||b.bottom>r.bottom+1))
         problems.push(['outside',id(host),id(n)]);
-      if((n.clientWidth && n.scrollWidth>n.clientWidth+1)||(n.clientHeight && n.scrollHeight>n.clientHeight+1))
+      if((n.clientWidth && n.scrollWidth>n.clientWidth+1)||(n.clientHeight && !n.matches('.yd-scrolls') && n.scrollHeight>n.clientHeight+1))
         problems.push(['overflow',id(n),n.scrollWidth-n.clientWidth,n.scrollHeight-n.clientHeight]);
     }
-    const items=controls(host).slice(1);
+    const items=controls(host).slice(1).filter(n=>{
+      const list=n.closest('.yd-scrolls');   // clipped rows of a list do not cover anything
+      return !list||rect(n).top>=rect(list).top-1&&rect(n).bottom<=rect(list).bottom+1;
+    });
     items.forEach((n,i)=>{
       const a=rect(n);
       for(const other of items.slice(i+1)){
@@ -93,17 +96,16 @@ MEASURE = r"""
   const archive=document.querySelector('#yd-archive-window');
   const versions=archive.querySelectorAll('[data-version]'),seen=new Set();
   const archiveStable=stable([archive,...archive.querySelectorAll('nav button,footer button')]);
+  const list=archive.querySelector('#yd-archive-list');
   for(const group of archive.querySelectorAll('nav button')){
     group.click();
-    const next=archive.querySelector('#yd-archive-next');
-    do {
-      archiveStable();fit(archive);
-      const visible=[...versions].filter(b=>b.getClientRects().length);
-      if(!visible.length||seen.has(visible[0]))throw Error('Unreachable archive page');
-      visible.forEach(v=>seen.add(v));
-      if(next.disabled)break;
-      next.click();
-    } while(true);
+    // Each range is one scrolling list: walk it to the end.
+    for(let top=0;;top+=list.clientHeight*.7){
+      list.scrollTop=top;archiveStable();fit(archive);
+      const view=rect(list);
+      for(const v of versions){const r=rect(v);if(r.height&&r.top>=view.top-1&&r.bottom<=view.bottom+1)seen.add(v)}
+      if(list.scrollTop+list.clientHeight>=list.scrollHeight-1)break;
+    }
   }
   if(seen.size!==versions.length)throw Error('Some archived releases cannot be reached');
   archive.querySelector('#yd-archive-back').click();

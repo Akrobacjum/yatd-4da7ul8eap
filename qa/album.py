@@ -46,6 +46,9 @@ window.albumTest=(empty=false)=>{
 """
 CHECK = """()=>[...document.querySelectorAll('.al-face,.al-footer button,.al-tabs button,.al-head h2,.al-name,.al-detail,.al-deal,.al-craft,.al-copy,.al-compare,.al-description,.al-deal button,#album-workshop')]
 .filter(e=>{
+  // The shelf scrolls. Cards beyond its edge are checked when they come into view.
+  const v=e.closest('.al-shelf')?.closest('.yd-scrolls')?.getBoundingClientRect(),q=e.getBoundingClientRect();
+  if(v&&(q.top<v.top||q.bottom>v.bottom+1))return false;
   const r=e.getBoundingClientRect();
   return r.left<0||r.top<0||r.bottom>innerHeight+1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1
 }).map(e=>[e.className,e.textContent,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight])"""
@@ -80,10 +83,9 @@ def test():
             p.evaluate('albumTest(null)')
             p.tap('#yd-start')
             local_welcome(p, tap=True)
-            p.tap('#yd-news-go')
             p.tap('#yd-skip-intro')
             p.tap('#of-vault')
-            p.tap('#of-visit-album')
+            p.tap('#of-side-2')
             p.locator('#of-open-album').wait_for()
             p.wait_for_timeout(1200)
             if lang=='pl' and os.getenv('YATD_SCREENSHOTS'):
@@ -98,15 +100,13 @@ def test():
             # Traverse every back as well as the fronts. Discovery must never move a card.
             actual=p.evaluate('''() => {
               const rows=[];
-              for(let i=0;i<200;i++){
+              for(const tab of [...document.querySelectorAll('.al-tabs button')].reverse()){
+                tab.click();rows.length=0;
                 for(const card of document.querySelectorAll('.al-face')){
                   rows.push([card.dataset.rarity,card.querySelector('.al-name')?.textContent||'']);
                   if(card.classList.contains('al-locked')&&card.querySelector('img,button,.yd-foil'))
                     throw Error('revealed unopened card');
                 }
-                const next=document.querySelector('#album-next');
-                if(next.disabled)break;
-                next.click();
               }
               return rows;
             }''')
@@ -131,9 +131,6 @@ def test():
                     assert not p.evaluate(CHECK),(lang,w,i,p.evaluate(CHECK))
                     geometry(p)
                     assert not p.locator('.al-locked img').count()
-                    while not p.locator('button.al-face').count():
-                        assert p.locator('#album-next').is_enabled(),(lang,w,i)
-                        p.tap('#album-next')
                     p.locator('button.al-face').first.tap()
                     assert not p.evaluate(CHECK),(lang,w,i,p.evaluate(CHECK))
                     if i==0:
@@ -231,8 +228,6 @@ def test():
             assert p.locator('#album-bind').is_disabled()
             p.tap('#yd-back')
             p.locator('#album-tab-0').tap()
-            p.locator('#album-next').tap()
-            assert p.locator('#album-prev').is_enabled()
             p.locator('#yd-back').tap()
             assert p.evaluate('window.albumBack')
             p.evaluate('alShop()')

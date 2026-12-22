@@ -161,10 +161,26 @@ internal sealed class GameUpdate
             Save(header, page, token);
             return new Game(release.Name, windows, "updated");
         }
-        catch (OperationCanceledException) { return local.As("timeout"); }
-        catch (WebException e) { return local.As(e.Status == WebExceptionStatus.Timeout || token.IsCancellationRequested ? "timeout" : "offline"); }
-        catch (InvalidDataException) { return local.As("invalid"); }
-        catch (Exception e) when (Expected(e)) { return local.As(stage); }
+        catch (OperationCanceledException e) { Note("timeout", e); return local.As("timeout"); }
+        catch (WebException e) { Note(e.Status.ToString(), e); return local.As(e.Status == WebExceptionStatus.Timeout || token.IsCancellationRequested ? "timeout" : "offline"); }
+        catch (InvalidDataException e) { Note("invalid", e); return local.As("invalid"); }
+        catch (Exception e) when (Expected(e)) { Note(stage, e); return local.As(stage); }
+    }
+
+    // Only on this computer: the reason of the last failed check, so that a
+    // tester can send one small file instead of guessing.
+    void Note(string kind, Exception error)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var text = new StringBuilder();
+            text.AppendLine(DateTime.UtcNow.ToString("u", CultureInfo.InvariantCulture)).AppendLine(kind);
+            for (var e = error; e != null; e = e.InnerException)
+                text.AppendLine(e.GetType().Name + ": " + e.Message);
+            File.WriteAllText(Path.Combine(folder, "last-error.txt"), text.ToString());
+        }
+        catch (Exception e) when (Expected(e)) { }
     }
 
     // Fixed HTTPS endpoints, no cookies, credentials, redirects or URLs supplied
@@ -173,12 +189,16 @@ internal sealed class GameUpdate
     {
         if (size < 0 || size > PageLimit || url != Site + (size == 0 ? "update.txt" : "game.dat"))
             throw new InvalidDataException();
+        // Zero means that Windows picks the protocol. Any explicit list must hold TLS 1.2.
+        if (ServicePointManager.SecurityProtocol != 0)
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         var request = (HttpWebRequest)WebRequest.Create(url);
+        request.UserAgent = "Gloomheart-Windows";
         request.AllowAutoRedirect = false;
         request.AutomaticDecompression = DecompressionMethods.None;
         request.Headers[HttpRequestHeader.AcceptEncoding] = "identity";
         request.Headers[HttpRequestHeader.CacheControl] = "no-cache";
-        request.Timeout = size == 0 ? 6000 : 15000;
+        request.Timeout = size == 0 ? 10000 : 15000;
         request.ReadWriteTimeout = request.Timeout;
         using (token.Register(request.Abort))
         using (var response = (HttpWebResponse)request.GetResponse())

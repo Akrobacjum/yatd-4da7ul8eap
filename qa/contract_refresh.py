@@ -103,7 +103,7 @@ def test():
             def shot(stage):
                 if out:p.screenshot(path=str(Path(out)/f'{stage}-{lang}-{w}.png'))
             print(p.evaluate('checkSwaps()'),flush=True)
-            p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-news-go')
+            p.tap('#yd-start');local_welcome(p, tap=True)
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             p.evaluate('withProgress()')
             p.tap('#yd-contracts')

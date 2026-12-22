@@ -55,7 +55,7 @@ window.framesQA = {
      FP.due=0; lastT=t;
      frame(t+17);
      const after=DPR,level=GFX.lvl;
-     setGfxMode('eco');
+     setGfxMode('low');
      const calm=frameIv(t+18);
      fl.check={};
      const skill=frameIv(t+18);
@@ -69,7 +69,7 @@ window.framesQA = {
      ff=fast;
      trayTick(1); viewTick(1);
      const t0 = performance.now(), before = FP.drawn, start=fl.time;
-     const iv=mode==='eco'?1000/30:1000/60;
+     const iv=mode==='low'?1000/30:1000/60;
      FP.runs=true;FP.due=t0+iv;FP.iv=iv;
      lastT=t0;
      const frames=[], dt=1000/hz;
@@ -156,7 +156,7 @@ def lifecycle(browser, fixture, baseline=False):
     assert ready['paused'] and ready['clock'] == off['clock'], ready
     run('resume()')
     advanced('clock', off)
-    run("gfx('full')")
+    run("gfx('ultra')")
     assert run('status()')['dpr'] == 2
     run("gfx('auto')")
     p.set_viewport_size({'width':780,'height':360})
@@ -181,16 +181,16 @@ def pacing(browser, fixture, baseline):
             assert levels['level'] == 1 and levels['after'] == levels['before'], levels
             assert levels['calm'] > 30 and levels['skill'] < 17 and not errors, [levels,errors]
             context.close()
-    for hz,mode,fast in [(60,'auto',False),(90,'full',False),(120,'full',False),
-                         (120,'eco',False),(120,'eco',True)]:
+    for hz,mode,fast in [(60,'auto',False),(90,'ultra',False),(120,'ultra',False),
+                         (120,'low',False),(120,'low',True)]:
         context, p, errors = page(browser,fixture)
         result = p.evaluate('o=>framesQA.stepTest(o)', dict(hz=hz,mode=mode,fast=fast))
         print(json.dumps(result), flush=True)
         if not baseline:
-            assert result['count'] == (30 if mode=='eco' else 60), result
+            assert result['count'] == (30 if mode=='low' else 60), result
             assert abs(result['elapsed'] - result['expected']) < .005, result
             assert result['cache'] == 0 and not result['errors'] and not errors, [result,errors]
-            assert result['dpr'] == {'auto':1.65,'full':2,'eco':1.25}[mode]
+            assert result['dpr'] == {'auto':1.65,'ultra':2,'low':.75}[mode]
         context.close()
 
 

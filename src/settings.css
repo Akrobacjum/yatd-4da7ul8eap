@@ -24,7 +24,7 @@
 }
 .yd-opt-nav button:is(:hover,:focus-visible),.yd-settings .langrow button:is(:hover,:focus-visible){color:#fff3d4;border-color:#c0945c}
 .yd-settings button[aria-pressed=true]:is(.yd-opt-nav button,.langrow button){
-  color:#ffe7b9;background:linear-gradient(#573029,#392025);border-color:#b78151;box-shadow:inset 0 -3px #e6ad58
+  color:#ffe5ad;background:var(--ui-picked);border-color:#dda861;box-shadow:inset 0 -2px #c39154
 }
 .yd-settings>.row{grid-area:done}
 .yd-settings>.row .btn.primary{min-width:0;padding:1px 4px;place-items:center}
@@ -34,7 +34,7 @@
 .yd-settings .langrow{display:flex;align-items:center;justify-content:space-between;gap:5px;height:var(--tap)}
 .yd-settings .langrow .seg{flex:0 0 73%;gap:3px;height:100%;border:0}
 .yd-settings .langrow button::after{display:none}
-.yd-settings #gfx-seg button:last-child{flex:1.55}
+.yd-settings .langrow:has(#gfx-seg){flex-wrap:wrap;gap:5px}.yd-settings .langrow #gfx-seg{flex:1 0 100%;width:100%;max-width:none}.yd-settings #gfx-seg button{padding-inline:1px;font-size:min(1em,4.1vw)}
 .yd-settings .note{font:400 .95em/1.16 var(--font-body);color:#d1bfa8}
 .yd-settings .gfxwhy{height:2.4em}
 .yd-opt-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;height:max(var(--tap),3.1em)}
@@ -100,3 +100,5 @@
 @media(max-height:420px){
   #yd-reset-window[open]{width:660px}
 }
+.yd-settings .langrow:has(#gfx-seg){height:auto}
+.yd-settings .langrow:has(#gfx-seg)>#gfx-seg{height:var(--tap)}

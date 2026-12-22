@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+import local_play  # opens fresh profiles at the first return to the office
+
 ROOT = Path(__file__).resolve().parents[1]
 SITE = 'https://akrobacjum.github.io/yatd-4da7ul8eap/'
 NICK = 'Żar'
@@ -130,6 +132,7 @@ def returning_player(phone):
         put('yatd-office-v1', {xp:6750, coins:237, earnedRubies:8, identity:{nick,avatar:7,frame:2},
           collectionImported:true, collection:{cards:['cooldown'],fused:['cooldown'],runes:{fire:3}},
           claimed:['first'], runs:15, waves:42, bestWave:12, wins:3});
+        localStorage.setItem('yatd-office-tour-v1','done');
         put('yatd-medals-v1',['defense']);
         put('yatd15-records',{best:9000,wave:12,wins:3,runs:15});
         put('yatd15-best',9000);
@@ -182,7 +185,15 @@ def back_first(page, tag=TAG):
 
 
 def restore_new(page):
-    click(page, 'yd-start', 'yd-welcome-cloud')
+    # A new visitor starts in the dungeon, so the title offers to load a save first.
+    load = page.locator('#yd-title-load')
+    page.locator('#yd-start:not([disabled])').wait_for()
+    if load.is_visible():
+        load.click()
+        if page.locator('#yd-welcome-cloud').is_visible():
+            click(page, 'yd-welcome-cloud')
+    else:
+        click(page, 'yd-start', 'yd-welcome-cloud')
     before = state(page)
     preview_first(page, keyboard=True)
     assert state(page) == before
@@ -219,9 +230,7 @@ def first_visit(browser):
     click(phone, 'yd-welcome-new')
     assert phone.input_value('#yd-welcome-nick') == NICK
     click(phone, 'yd-welcome-go')
-    assert not phone.locator('#yd-news-cloud').count()
-    assert phone.inner_text('#yd-news-go').strip() == 'Do biura'
-    click(phone, 'yd-news-go')
+    assert not phone.locator('#yd-news-cloud,#yd-news-go').count()
     wait_link(phone, tag=TAG)
     assert [action for _,action in cloud.calls if action in ('create','save')] == ['create']
     phone.locator('#yd-intro[data-step="1"]').wait_for()

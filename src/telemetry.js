@@ -67,7 +67,7 @@
     }
     const bindings=new Set([...cards,...Array.from(families,f=>'rune:'+f)]);
     function workshop(w) {
-      return w?{...values(w,'forge polish social'),albums:ydAlbumLevels(w.albums),frames:known(w.frames,bindings,bindings.size)}:null;
+      return w?{...values(w,'forge polish social'),albums:ydAlbumLevels(w.albums),rooms:ydRoomLevels(w.rooms),frames:known(w.frames,bindings,bindings.size)}:null;
     }
     function amounts(o,allowed) {
       const out={};
@@ -148,7 +148,7 @@
         workshop:workshop(p.workshop),
         collection:{cards:known(p.collection.cards,cards,cards.size),fused:known(p.collection.fused,cards,cards.size),
           runes:amounts(p.collection.runes,families)},
-        office,research,researchGoal:ydResearchBudget(p),quests,medals,lastVisited:{...visits},
+        office,research,quests,medals,lastVisited:{...visits},
         records:values(loadRecords(),'best wave wins runs')};
     }
     const heroKeys = {

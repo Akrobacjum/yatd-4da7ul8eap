@@ -1,4 +1,4 @@
-"""Contract page navigation helpers, plus a no-overflow regression check."""
+"""Helpers for the contract board, plus a check that daily and weekly boards fit on one page and the career list scrolls."""
 from pathlib import Path
 import os
 import tempfile
@@ -10,56 +10,36 @@ HOOK='  // An example dungeon sits behind'
 
 
 def group(page,key):
-    """Use the visible category controls, even on a one-category-wide screen."""
+    """Choose a category the way a player does. The rail slides sideways."""
     button=page.locator('#of-group-'+key)
-    for _ in range(page.locator('.of-rail button').count()):
-        if button.is_visible():
-            button.tap()
-            assert button.get_attribute('aria-pressed')=='true'
-            return
-        before=button.evaluate("""b=>[...b.parentNode.children].indexOf(b)<
-            [...b.parentNode.children].findIndex(x=>!x.hidden)""")
-        (page.locator('.of-shift').first if before else page.locator('.of-shift').last).tap()
-    raise AssertionError('unreachable category '+key)
+    button.scroll_into_view_if_needed()
+    button.tap()
+    assert button.get_attribute('aria-pressed')=='true'
 
 
-PAGES=r"""selector=>{
-    const board=document.querySelector('.of-contracts');
-    const prev=board.querySelector('#of-page-prev'),next=board.querySelector('#of-page-next');
-    const number=()=>board.querySelector('.of-page-number').innerText.split('/').map(Number);
-    const [initial,total]=number(),ids=[];
-    if(!Number.isInteger(total)||total>2000||total<1)throw Error('wrong page count '+total);
-    for(let i=initial;i>1;i--)prev.click();
-    for(let i=1;i<=total;i++){
-        const [current,count]=number();
-        if(current!==i||count!==total||prev.disabled!==(i===1)||next.disabled!==(i===total))
-          throw Error('bad navigation on page '+i+' of '+total);
-        for(const e of board.querySelectorAll(selector)){
-            if(!e.getClientRects().length)throw Error('hidden result '+e.outerHTML.slice(0,200));
-            ids.push(e.dataset.career||e.dataset.period+'/'+e.dataset.task);
-        }
-        if(i!==total)next.click();
+CARDS=r"""selector=>{
+    const board=document.querySelector('.of-contracts'),list=board.querySelector('.of-scroll');
+    const from=list.scrollTop;
+    // The career list adds rows while it scrolls.
+    for(let last=-1;last!==list.scrollHeight;){
+        last=list.scrollHeight;list.scrollTop=last;list.dispatchEvent(new Event('scroll'));
     }
-    for(let i=total;i>initial;i--)prev.click();
-    if(number()[0]!==initial)throw Error('cannot navigate back to page '+initial);
+    const ids=[...board.querySelectorAll(selector)].map(e=>{
+        if(!e.getClientRects().length)throw Error('hidden result '+e.outerHTML.slice(0,200));
+        return e.dataset.career||e.dataset.period+'/'+e.dataset.task;
+    });
+    list.scrollTop=from;
     if(new Set(ids).size!==ids.length)throw Error('duplicate cards '+selector);
     return ids;
 }"""
 
 
 def all_cards(page,selector='[data-career]'):
-    return page.evaluate(PAGES,selector)
+    return page.evaluate(CARDS,selector)
 
 
 def reveal(page,selector):
-    for _ in range(int(page.locator('.of-page-number').inner_text().split('/')[1])):
-        if page.locator(selector).first.is_visible():
-            return
-        if page.locator('#of-page-next').is_enabled():
-            page.tap('#of-page-next')
-        else:
-            break
-    raise AssertionError('unreachable contract '+selector)
+    page.locator(selector).first.scroll_into_view_if_needed()
 
 
 FIXTURE=r"""
@@ -81,12 +61,12 @@ window.openContracts=()=>{
     ydOffice(document.getElementById('card'));
     document.querySelector('#yd-contracts').click();
     const board=ydStore();
-    return [board.daily.quests.length+board.pending.filter(q=>q.kind==='daily').length,
-        1+board.weekly.quests.length+board.pending.filter(q=>q.kind==='weekly').length,board.quests.length];
+    // Earlier unclaimed rewards share one row, so a board never outgrows its page.
+    return [board.daily.quests.length+1,board.weekly.quests.length+2,board.quests.length];
 };
 window.boardGeometry=()=>{
     const board=document.querySelector('.of-contracts');
-    return [board,...board.querySelectorAll('.of-periods button,#yd-back,#of-claim-all,#of-page-next,#of-page-prev,.of-page-number')].map(e=>{
+    return [board,...board.querySelectorAll('.of-periods button,#yd-back,#of-claim-all,.of-scroll')].map(e=>{
         const {left,top,width,height}=e.getBoundingClientRect();
         return [left,top,width,height].map(n=>Math.round(n*10));
     });
@@ -98,24 +78,25 @@ window.boardFit=()=>{
     for(const el of [board,...board.querySelectorAll('button,select,.of-rail,.of-panel,.of-pages,.of-periods,.of-quest,.of-scroll,.of-row,.of-refresh-note,.yd-bar')]){
         if(!el.getClientRects().length)continue;
         const b=el.getBoundingClientRect();
+        // Rows and categories outside their scrolling window are fine.
+        const pane=el.parentElement?.closest('.of-scroll:not(.of-board),.of-rail');
+        if(pane){const v=pane.getBoundingClientRect();if(b.top<v.top||b.bottom>v.bottom||b.left<v.left||b.right>v.right)continue}
         if(b.left<r.left-.5||b.top<r.top-.5||b.right>r.right+.5||b.bottom>r.bottom+.5||
-            el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)
+            el.scrollHeight>el.clientHeight+1&&!el.matches('.of-scroll:not(.of-board)')||
+            el.scrollWidth>el.clientWidth+1&&!el.matches('.of-rail'))
             issues.push([el.id||el.className||el.tagName,el.clientWidth,el.clientHeight,el.scrollWidth,el.scrollHeight,el.innerText.slice(0,90)]);
     }
     return issues;
 };
 window.checkContractPages=()=>{
-    const next=document.querySelector('#of-page-next'),prev=document.querySelector('#of-page-prev');
-    let cards=0;
-    for(let i=0;i<1000;i++){
-        const issues=boardFit();
-        if(issues.length)return {issues,i};
-        cards+=document.querySelectorAll('.of-quest').length;
-        if(next.disabled)break;
-        next.click();
-    }
-    for(let i=0;i<1000&&!prev.disabled;i++)prev.click();
-    return {cards};
+    const list=document.querySelector('.of-contracts .of-scroll');
+    let issues=boardFit();
+    if(issues.length)return {issues,at:'top'};
+    for(let last=-1;last!==list.scrollHeight;){last=list.scrollHeight;list.scrollTop=last;list.dispatchEvent(new Event('scroll'))}
+    issues=boardFit();
+    if(issues.length)return {issues,at:'end'};
+    list.scrollTop=0;
+    return {cards:document.querySelectorAll('.of-quest').length};
 };
 """
 
@@ -135,10 +116,9 @@ def check():
             p.evaluate('document.fonts.ready')
             p.tap('#yd-start')
             local_welcome(p,tap=True)
-            p.tap('#yd-news-go')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             counts=p.evaluate('openContracts()')
-            assert counts[0]>50 and counts[1]>50 and counts[2]>400,counts
+            assert counts[:2]==[4,5] and counts[2]>400,counts
             for w,h,large in [(320,568,False),(568,320,False),(390,844,True),(844,390,True),(1366,768,True)]:
                 p.set_viewport_size(dict(width=w,height=h))
                 p.evaluate("""large=>{document.querySelector('.of-contracts').style.fontSize=large?'20px':''}""",large)
@@ -154,10 +134,6 @@ def check():
                         assert before==p.evaluate('boardGeometry()'),(w,h,large,lang,tab,before,p.evaluate('boardGeometry()'))
                         p.tap('#of-cancel-refresh')
                         assert before==p.evaluate('boardGeometry()'),(w,h,large,lang,tab,before,p.evaluate('boardGeometry()'))
-                    p.tap('#of-page-advance')
-                    assert int(p.locator('.of-page-number').inner_text().split('/')[0])==11
-                    p.tap('#of-page-rewind')
-                    assert before==p.evaluate('boardGeometry()'),(w,h,large,lang,tab,before,p.evaluate('boardGeometry()'))
                 p.locator('.of-career-bar select').last.select_option('done')
                 assert p.locator('.of-scroll .of-note').is_visible()
                 assert before==p.evaluate('boardGeometry()'),(w,h,large,lang,tab,before,p.evaluate('boardGeometry()'))

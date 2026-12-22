@@ -92,7 +92,7 @@ window.focusQA = {
   },
   modes(){
     const values=[];
-    for(const mode of ['eco','full','auto']){
+    for(const mode of ['low','ultra','auto']){
       setGfxMode(mode);draw();values.push(DPR);
     }
     return values;
@@ -174,7 +174,7 @@ def scenario(browser, fixture, w, h, raid):
     assert zoom['pointers'] == (2 if mobile else 0)
     assert zoom['s'] > pan['s'] * 1.1
     assert start['size'][-1] == 'none'
-    assert modes == ([1.25, 2, 1.65] if mobile else [.75, 1, 1])
+    assert modes == ([.75, 2, 1.65] if mobile else [.55, 1, 1])
     samples = [*levels, pan, after_pan, zoom, after_zoom]
     if raid:
         assert abs(tracking['s'] - tracking['start']) > 1, tracking

@@ -105,7 +105,7 @@
     const frame=ms=>{
       if(!scene.isConnected||!$('#overlay').classList.contains('home'))return;
       if(!still)requestAnimationFrame(frame);
-      if(prev>=0&&ms-prev<(GFX.mode==='eco'?78:39))return;
+      if(prev>=0&&ms-prev<[39,39,78,250][GFX.lvl])return;
       const t=still?.39:ms*.001;
       acc+=prev<0?.3:min(.1,(ms-prev)*.001);prev=ms;
       while(acc>=1/40){wind(t-acc);acc-=1/40}

@@ -2992,38 +2992,37 @@
     }
     ctx.restore();
   }
-  // Plan the bars only once every visible body is known. A lane follows
-  // its owner through a crowd and clears when neighbours have moved apart.
-  const ydTagLanes=new WeakMap();
+  // Bars always hang under the actor's feet, centred on the body. In a crowd
+  // a bar only drops a row lower, so its place never jumps around the hero.
+  const ydTagLanes=new WeakMap(),ydTagBoxes=[];
   function ydLabelSlot(unit,w,h,side){
-    const {actor,x,top,feet,H}=unit, prior=ydTagLanes.get(actor);
-    const gap=3, dx=Math.round(w*.5+H*.41+4), dy=h+gap;
+    const {actor,x,feet,monster}=unit, prior=ydTagLanes.get(actor)||0;
     const nx=Math.cos(SPLIT.ang),ny=Math.sin(SPLIT.ang);
-    const test=(col,row,pad)=>{
-      const a=Math.round(clamp(x-w/2+col*dx,4,cw-w-4));
-      const b=Math.floor(clamp(row===3?feet+6:top-h-gap+row*dy,4,ch-h-4));
+    const a=Math.round(clamp(x-w/2,4,cw-w-4));
+    const place=(row,force,up=0)=>{
+      const b=Math.floor(clamp(feet+3+row*(h+2),4,ch-h-4))-up*(h+2);
+      if(b<4)return;
       if(side!==undefined){
         const d=((a+w*.5-cw*.5)*nx+(b+h*.5-ch*.5)*ny)*(side?1:-1);
         if(d<6+(Math.abs(nx)*w+Math.abs(ny)*h)*.5)return;
       }
-      for(const q of ydOccupied){
-        if(a<q.x+q.w+pad&&a+w+pad>q.x&&b<q.y+q.h+pad&&b+h+pad>q.y)return;
-      }
-      if(!prior||prior.col!==col||prior.row!==row)ydTagLanes.set(actor,{col,row});
+      if(!force)for(const q of ydTagBoxes)
+        if(a<q.x+q.w+1&&a+w+1>q.x&&b<q.y+q.h+1&&b+h+1>q.y)return;
+      ydTagLanes.set(actor,row);
       const box={x:a,y:b,w,h};
-      ydOccupied.push(box);
+      ydTagBoxes.push(box);ydOccupied.push(box);
       return box;
     };
-    const kept=prior&&(prior.col||prior.row)&&test(0,0,3);
-    if(kept)return kept;
-    if(prior){
-      const same=test(prior.col,prior.row,2);
-      if(same)return same;
+    // Step back up as soon as there is room. Otherwise keep the same row.
+    for(const row of [0,prior,1,2,3,4,5]){
+      const box=place(row);
+      if(box)return box;
     }
-    const flank=x<cw*.5?1:-1;
-    return test(0,0,2)||(actor.crystal&&test(0,3,2))||test(0,-1,2)||
-      test(flank,0,2)||test(-flank,0,2)||test(0,3,2)||
-      test(flank,1,2)||test(-flank,1,2)||test(flank,-1,2)||test(-flank,-1,2)||
-      test(0,-2,2)||test(flank,-2,2)||test(-flank,-2,2)||
-      test(flank,3,2)||test(-flank,3,2)||test(2*flank,0,2)||test(-2*flank,0,2);
+    if(monster)return;
+    // At the bottom edge of the view the rows run out: stack upwards from there.
+    for(let up=1;up<6;up++){
+      const box=place(5,false,up);
+      if(box)return box;
+    }
+    return place(0,true);
   }

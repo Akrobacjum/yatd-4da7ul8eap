@@ -57,7 +57,6 @@ def check():
             p.evaluate('document.fonts.ready')
             p.tap('#yd-start')
             local_welcome(p, tap=True)
-            p.tap('#yd-news-go')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             count=p.evaluate('claimFixture()')
             def shot(stage):
@@ -89,8 +88,7 @@ def check():
             assert p.locator('#of-weekly').get_attribute('data-claims')=='5'
             assert len(all_cards(p,'.of-claim'))==5
             mid=p.evaluate("""()=>{const b=document.querySelector('.vault-week .of-claim');b.click();b.click();
-                const selector='.of-claim:not([disabled]):not([data-task=ruby])',next=document.querySelector('#of-page-next');
-                for(let i=0;i<5&&!document.querySelector(selector)&&!next.disabled;i++)next.click();
+                const selector='.of-claim:not([disabled]):not([data-task=ruby]):not([data-task=old])';
                 document.querySelector(selector).click();return claimState()}""")
             if motion:
                 assert mid['flights']>=2 and mid['shown'][1]==before['actual'][1]
@@ -107,7 +105,8 @@ def check():
             p.tap('#yd-back')
             assert int(p.locator('#yd-contracts').get_attribute('data-claims'))==count-4
             assert state()['actual']==[mid['actual'][0]+3,mid['actual'][1]]
-            p.reload();assert state()['ready']==count-4
+            p.reload();after=state()
+            assert after['ready']==count-4,(count,after)
             assert not errors,errors
             print('PASS',lang,w,h,'motion' if motion else 'reduced',flush=True)
             p.close()

@@ -5,6 +5,7 @@ import re
 import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import local_play  # keeps the storage of a file:// page over a reload
 from cloud import Cloud, ROOT, NICK, TAG, SITE, click, state, wait_link, restore_new, outfit
 
 BUILDS = {'web': SITE, 'android': 'https://appassets.androidplatform.net/index.html',
@@ -80,9 +81,8 @@ def local(browser):
     p.fill('#yd-welcome-nick','akrobacjum')
     assert p.inner_text('#yd-welcome-local').strip() == 'Tylko lokalnie'
     click(p,'yd-welcome-local')
-    assert not p.locator('#yd-news-cloud').count()
-    assert p.inner_text('#yd-news-go').strip() == 'Do biura'
-    click(p,'yd-news-go','yd-skip-intro')
+    assert not p.locator('#yd-news-cloud,#yd-news-go').count()
+    click(p,'yd-skip-intro')
     p.reload()
     click(p,'yd-start')
     assert p.locator('.profile-name').text_content() == 'akrobacjum'+digits
@@ -114,9 +114,8 @@ def new_player(browser):
     assert p.input_value('#yd-welcome-nick') == NICK
     assert not server.calls and not server.created and not state(p)['link']
     click(p,'yd-welcome-go')
-    assert not p.locator('#yd-news-cloud').count()
-    assert p.inner_text('#yd-news-go').strip() == 'Do biura'
-    click(p,'yd-news-go','yd-skip-intro')
+    assert not p.locator('#yd-news-cloud,#yd-news-go').count()
+    click(p,'yd-skip-intro')
     wait_link(p,tag=TAG)
     assert [c['preferredSuffix'] for c in server.created] == ['#0042']
     assert server.created[0]['data']['office']['identity']['nick'] == NICK
@@ -143,8 +142,7 @@ def demo(browser):
     click(p,'yd-start')
     assert not p.locator('#yd-welcome-local,#yd-welcome-cloud').count()
     click(p,'yd-welcome-go')
-    assert not p.locator('#yd-news-cloud').count()
-    click(p,'yd-news-go')
+    assert not p.locator('#yd-news-cloud,#yd-news-go').count()
     assert not server.created and not server.calls and not state(p)['link'] and not server.errors
     p.context.close()
     print('PASS demo welcome, local progress only')

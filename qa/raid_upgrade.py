@@ -6,6 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import local_play  # keeps the storage of a file:// page over a reload
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
@@ -71,7 +72,8 @@ window.raidUpgradeTest = (() => {
   }
   function group() {
     begin('auto');
-    const room=fl.rooms.find(r=>r.kind==='room' && r.tiles.filter(([x,y])=>canPlace('spikes',x,y)).length>=2 &&
+    // Far from the gate: a room with heroes in it is closed for changes.
+    const room=fl.rooms.findLast(r=>r.kind==='room' && r.tiles.filter(([x,y])=>canPlace('spikes',x,y)).length>=2 &&
       ![...fl.items.values()].some(t=>slotRoom(t.type,t.x,t.y)===r.id));
     expect(room,'room for two traps');
     const slots=room.tiles.filter(([x,y])=>canPlace('spikes',x,y)).slice(0,2);
@@ -141,7 +143,8 @@ def test():
             p.touchscreen.tap(*p.evaluate('raidUpgradeTest.point()'))
             p.locator('#sheet-upgrade').wait_for()
             assert p.locator('#sheet-upgrade b').inner_text().endswith('2')
-            for locator in ('#sheet-move','#sheet-remove','#card details'):
+            assert p.locator('#sheet-move').is_enabled()   # 1.36.0: also movable while the raid is paused
+            for locator in ('#sheet-remove','#card details'):
                 assert not p.locator(locator).count(),locator
             p.locator('#sheet-upgrade').tap()
             p.locator('#sheet-upgrade').tap()

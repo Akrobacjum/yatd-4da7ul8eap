@@ -1,15 +1,15 @@
-#card .yd-pages,.yd-pages{display:flex;flex:none;align-items:center;justify-content:center;gap:6px;min-width:0;color:#edd0a3;font:700 15px var(--font-body);font-variant-numeric:tabular-nums}
-#card .yd-pages[hidden],.yd-pages[hidden]{display:none}
-.yd-pages>span{min-width:3.3em;text-align:center;white-space:nowrap}
-#card .yd-pages>button,.yd-pages>button{display:grid;place-items:center;flex:none;min-width:40px;width:44px;height:38px;min-height:0;padding:0 0 3px;margin:0;font:700 27px/1 var(--font-body);text-align:center}
-@media(max-height:440px),(max-width:360px){#card .yd-pages>button,.yd-pages>button{width:37px;min-width:34px;height:32px}.yd-pages{gap:3px}}
+/* One look for every scrolling list. */
+.yd-scrolls{overflow:hidden auto!important;overscroll-behavior:contain;touch-action:pan-y!important;scrollbar-width:thin;scrollbar-color:#8a6742 #15131b;outline:none;--up:0px;--down:0px;
+ mask-image:linear-gradient(transparent,#000 var(--up),#000 calc(100% - var(--down)),transparent)}
+.yd-scrolls.yd-more-up{--up:18px}
+.yd-scrolls.yd-more-down{--down:26px}
 /* A tab label has the same centre as its hit area, including in the PC tray. */
 #app #tabs .tab,#app #subs .sub,#app #tray .item .iname,#card :is(.yd-options,.vault-tabs,.al-tabs) button{text-align:center;justify-content:center;align-items:center}
 #app #subs .sub{padding-inline:3px;flex:1 1 0;min-width:0;line-height:1.04;letter-spacing:0}
 #app #subs .sub:active{transform:none}
 #app #subs .sub[hidden]{display:none}
 #app #tray .item .iname{width:100%;padding-inline:2px}
-#card .yd-reading{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;flex:1 1 0;min-height:0;min-width:0;overflow:hidden;padding:0;touch-action:manipulation}
+#card .yd-reading{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;flex:1 1 0;min-height:0;min-width:0;overflow:hidden auto;padding:0 6px 0 0}
 #card .yd-reading>*{flex:none;min-width:0;margin:0}
 #card .yd-reading .yd-group{display:contents}
 #card .yd-reading [hidden]{display:none!important}
@@ -26,7 +26,7 @@
 #card[data-page=book] .yd-pagebar{grid-area:5/1}
 #card[data-page=book] .yd-booktabs button{padding-inline:1px;min-width:0}
 #card[data-page=setup] .yd-pane{height:min(492px,100%);overflow:hidden}
-#card[data-page=setup] .yd-scroll{flex:1;overflow:hidden}
+#card[data-page=setup] .yd-scroll{flex:1}
 #card[data-page=setup] .yd-options button{height:50px}
 @media(max-height:680px){
  #card[data-page=book] .yd-entry{padding:7px 2px;gap:7px;font-size:14px}
@@ -41,8 +41,6 @@
  #card[data-page=book] .yd-booktabs button{min-height:32px;font-size:13px}
  #card[data-page=book] .yd-pagebar{grid-area:4/1}
  #card[data-page=book] .yd-pagebar #yd-back{min-height:34px;padding-inline:5px;font-size:14px}
- #card[data-page=book] .yd-pagebar .yd-pages{gap:2px;font-size:13px}
- #card[data-page=book] .yd-pages>button{width:32px;min-width:30px}
  #card[data-page=book] .yd-query{align-self:start}
  #card[data-page=book] .yd-bar h2{font-size:21px}
  #card[data-page=setup] .yd-pane{padding:6px 12px;gap:4px}
@@ -114,7 +112,6 @@
 #card[data-dialog] .yd-reading .conseq>li{margin:0}
 #card[data-dialog] .yd-reading .pay-sample{padding-block:5px}
 #card[data-dialog] .yd-reading .pay-sample :is(td,th){padding-block:2px}
-#card[data-dialog] .yd-pages:has(button:first-child:disabled):has(button:last-child:disabled){visibility:hidden}
 @media(max-height:440px) and (max-width:525px) and (orientation:landscape){
  #overlay #card[data-dialog=item]{grid-template-columns:minmax(0,1fr) 154px;gap:4px 8px}
  #card[data-dialog=item]>.yd-pagebar .btn{min-width:76px}

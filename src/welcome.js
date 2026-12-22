@@ -1,70 +1,118 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='1.35.12', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  const ydNoticeVersion='1.36.0';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
-  // This patch adds no release notes. Do not show the same notes twice.
-  const ydNotesVersion=ydNoticeVersion==='1.35.12'?'1.35.10':ydNoticeVersion;
+  const ydGameName='Gloomheart: Dungeon Roguelike';
+  // Players see one tidy series: Pre-Alpha 0.0.x, Alpha 0.1 to 0.28 and Beta
+  // from 0.29. Signed updates, saves and archive files keep the technical
+  // number, because installed apps accept only a higher X.Y.Z.
+  function ydVersionName(technical){
+    const text=String(technical).trim(),id=text.split(/\s+/).pop();
+    if(/^v/i.test(id)){
+      const order=ydFirstVersions.indexOf(id.toLowerCase());
+      return order<0?id:'Pre-Alpha 0.0.'+(order+1);
+    }
+    const [major,minor='0',patch='0']=id.split('.');
+    if(+major>1)return [major-1,+minor,+patch].join('.');
+    const stage=+minor<29?'Alpha':'Beta';
+    // 1.0 and 1.01 open the Alpha series as 0.1.0 and 0.1.1.
+    const number=minor==='0'?'0.1.0':minor==='01'?'0.1.1':'0.'+(+minor)+'.'+(+patch);
+    return (/^demo/i.test(text)?'Demo   /   ':'')+stage+' '+number;
+  }
+  const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
+  // Raise this only when a release adds notes, so a patch stays silent.
+  const ydNotesVersion='1.36.0';
   function ydNotesSeen(){
-    try{return [ydNoticeVersion,ydNotesVersion,'1.35.11'].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
+    try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
+  }
+  const ydNewerVersion=(a,b)=>{
+    const x=a.split('.').map(Number),y=b.split('.').map(Number);
+    for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];
+    return false;
+  };
+  // The last version this device is known to have played, read before the
+  // welcome screen can raise its own marker. Empty when there is no record.
+  const ydPlayedVersion=(()=>{
+    let last='';
+    try{
+      for(const key of [ydNewsKey,'yatd-notice-v1'+(window.YD.demo?'-demo':'')]){
+        const v=localStorage.getItem(key)||'';
+        if(/^\d+\.\d+\.\d+$/.test(v)&&(!last||ydNewerVersion(v,last)))last=v;
+      }
+    }catch(_){}
+    return last;
+  })();
+  // Every note starts with the version that brought it. A player sees what came
+  // after their last version, or only the newest release if it is unknown.
+  function ydReleaseNotes(android,since=ydPlayedVersion){
+    const reports=typeof ydPublicTests==='function'&&ydPublicTests();
+    const groups=[
+      ['Beta 0.36',[
+        ['1.36.0','heart',L('Nowa nazwa: Gloomheart','A new name: Gloomheart'),L('Tak nazywa się teraz gra i serce, którego bronisz. Zapisy i postępy zostają.','It is the name of the game and of the heart you guard. Saves and progress stay.')],
+        ['1.36.0','hammer',L('Budowa w trakcie fali','Building during a raid'),L('Przenoś i ulepszaj pułapki, potwory i łupy, jeśli w ich pokoju nie ma bohaterów.','Move and upgrade traps, monsters and loot while no hero stands in their room.')],
+        ['1.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są zawsze pod nimi.','Heroes enter one by one. Health and fear bars always sit under them.')],
+        ['1.36.0','combos',L('Nowe efekty','New effects'),L('Ogień, trucizna, krew, lód i każdy inny status mają własne cząsteczki. Umiejętności i pułapki też.','Fire, poison, blood, ice and every other status have particles of their own. So do skills and traps.')],
+        ['1.36.0','study',L('Ulepszenia pokojów biura','Office room upgrades'),L('Pokoje załogi mają po trzy poziomy drobnych premii.','Staff rooms have three levels of small bonuses.')],
+        ['1.36.0','jobs',L('Zlecenia bez stron','Contracts without pages'),L('Dzienne i tygodniowe mieszczą się na jednym ekranie. Długie listy przewijasz.','Daily and weekly contracts fit on one screen. Long lists scroll.')],
+        ['1.36.0','gear',L('Pięć trybów grafiki','Five graphics modes'),L('Od niskiego dla starszych telefonów po ultra. Znajdziesz je w ustawieniach.','From low for older phones up to ultra. Find them in Settings.')],
+        ['1.36.0','manual',L('Samouczek w nowej kolejności','Tutorial in a new order'),L('Nowi gracze zaczynają w lochu, a biuro poznają po pierwszej wyprawie.','New players start in the dungeon and meet the office after their first run.')]
+      ]],
+      ['Beta 0.35',[
+        ...(ydCloudEnabled?[
+          ['1.35.10','friends',L('Znajomi i zapis w chmurze','Friends and cloud saves'),L('Zaproś gracza po nicku. Tag przeniesie postępy na inne urządzenie.','Invite a player by nickname. A tag moves your progress to another device.')]
+        ]:[]),
+        ['1.35.7','heart',L('Kradzież Gloomhearta','The Gloomheart can be stolen'),L('Bohaterowie wynoszą bijący Gloomheart. Dopadnij nosiciela przed wyjściem.','Heroes carry off the living Gloomheart. Catch the carrier before the exit.')],
+        ['1.35.7','deck',L('352 karty','352 cards'),L('Nowe rodziny kart, dary Gloomhearta i fuzje z własnymi ilustracjami.','New card families, Gloomheart gifts and fusions with their own art.')],
+        ['1.35.5','study',L('Profil gracza','Player profile'),L('Poziom konta, portrety i ramki do odblokowania.','Account levels, portraits and frames to unlock.')],
+        ['1.35.9','trophy',L('461 zleceń kariery','461 career contracts'),L('Gotowe nagrody odbierzesz jednym przyciskiem.','Claim finished rewards with one button.')],
+        ...(android?[['1.35.8','gear',L('Automatyczne aktualizacje','Automatic updates'),L('Aplikacja sama pobiera nowe wersje gry.','The app downloads new versions of the game by itself.')]]:[]),
+        ...(reports?[['1.35.9','jobs',L('Raporty i ankieta','Reports and survey'),L('Po pierwszej grze możesz ją ocenić. Raporty wyłączysz w ustawieniach.','You can rate your first run. Turn reports off in Settings.')]]:[])
+      ]],
+      ['Beta 0.32 - 0.34',[
+        ['1.33.0','map',L('25 pomieszczeń biura','25 office rooms'),L('Kupuj sale i oglądaj potwory przy pracy, posiłkach i odpoczynku.','Buy halls and watch monsters work, eat and rest.')],
+        ['1.34.1','vault',L('Album i warsztaty','Album and workshops'),L('Odkryte karty i runy trafiają do kolekcji. Korony dają małe, stałe premie.','Discovered cards and runes join your collection. Crowns buy small lasting bonuses.')],
+        ['1.34.0','archive',L('Archiwum gry','Game archive'),L('Dawne wersje uruchomisz z ustawień.','Play earlier versions from Settings.')]
+      ]],
+      ['Beta 0.29 - 0.31',[
+        ['1.30.0','study',L('Biuro Złodupca','The Overlord’s office'),L('Między wyprawami wydajesz korony na nowe pułapki, potwory i łupy.','Spend Crowns between runs on new traps, monsters and loot.')],
+        ['1.30.0','jobs',L('Zlecenia','Contracts'),L('Cele dzienne, tygodniowe i kariery.','Daily, weekly and career goals.')],
+        ['1.29.0','traps',L('Automatyczne pułapki','Automatic traps'),L('Wybierz auto albo ręczne trafianie w złote pole.','Choose auto or time your own hits on the gold.')]
+      ]]
+    ];
+    if(!since)return groups.slice(0,1).map(([name,rows])=>[name,rows.map(row=>row.slice(1))]);
+    return groups.map(([name,rows])=>[name,rows.filter(row=>ydNewerVersion(row[0],since)).map(row=>row.slice(1))])
+      .filter(([,rows])=>rows.length);
   }
   function ydNews(card,enter,android){
-    if(ydNotesSeen())return enter();
+    const seen=()=>{try{localStorage.setItem(ydNewsKey,ydNoticeVersion)}catch(_){}};
+    // Notes are for people who played an earlier version. Everything is new
+    // to a first-time player anyway.
+    if(ydNewVisitor){seen();return enter()}
+    if(ydNotesSeen()){seen();return enter()}
     card.replaceChildren();card.dataset.page='news';card.scrollTop=0;
     const box=el('section','yd-welcome yd-news'),head=el('header','yd-news-heading');
     const title=el('h2','',L('Co nowego?','What’s new?'));
     title.id='yd-news-title';
     box.setAttribute('aria-labelledby',title.id);
-    // One combined catch-up for players updating from the first mobile release.
-    const combined=ydNotesVersion==='1.35.10';
-    const version=combined?L('Wersje ','Versions ')+'1.35.8 + 1.35.9 + '+ydNotesVersion:L('Wersja ','Version ')+ydNoticeVersion;
-    head.append(el('div','yd-news-version',version),title);
-    const list=el('ul','yd-news-list');
-    function row(icon,label,detail){
-      const item=el('li'),copy=el('div');
-      copy.append(el('strong','',label),el('p','',detail));
-      item.append(ydPixelIcon(icon),copy);list.append(item);
-      return copy.firstElementChild;
-    }
-    if(ydCloudEnabled){
-      row('heart',L('Lista znajomych','Friends list'),
-        L('Zaproś gracza po nicku.','Invite a player by nickname.'));
-    }
-    if(combined){
-      const tag=ydPlayerTag(ydAlbumOwner(!!window.YD.demo).identity.nick);
-      const name=row('lock',L('Twój tag · ','Your tag · ')+tag,
-        L('Gra losuje cztery cyfry.','Your name gets four random digits.'));
-      Object.assign(name.style,{overflowWrap:'anywhere',unicodeBidi:'isolate'});
-      row('trophy',L('Odbierz wszystko','Claim all'),
-        L('Zbierz nagrody ze wszystkich zakładek zleceń.',
-          'Collect rewards from all contract tabs in one tap.'));
-      row('study',L('Nowe kształty komnat','New room shapes'),
-        L('Różne kształty w biurze i lochu. Gabinet jest największy.',
-          'Rooms across the office and dungeon have distinct shapes. Your study is the largest office room.'));
-      row('eat',L('Kuchnia przy koszarach','Kitchen by the barracks'),
-        L('Gobliny mają już tylko krok do obiadu.','Goblins are just a step away from lunch.'));
-      row('roomArrow',L('Strzałki zgodne z mapą','Arrows follow the map'),
-        L('Prowadzą do sąsiednich sal.',
-          'Each arrow points toward the next room.'));
-      if(android){
-        row('gear',L('Automatyczne aktualizacje','Automatic updates'),
-          L('Gra pobiera zmiany w tle. Zobaczysz je przy kolejnym starcie.',
-            'Updates download in the background at launch. Restart the game to play the new version.'));
+    head.append(el('div','yd-news-version',(ydPlayedVersion?ydVersionName(ydPlayedVersion)+' → ':'')+ydVersionName(ydNotesVersion)),title);
+    const body=el('div','yd-news-body');
+    ydReleaseNotes(android).forEach(([name,rows])=>{
+      const list=el('ul','yd-news-list');
+      for(const [icon,label,detail] of rows){
+        const item=el('li'),copy=el('div');
+        copy.append(el('strong','',label),el('p','',detail));
+        item.append(ydPixelIcon(icon),copy);list.append(item);
       }
-      if(typeof ydPublicTests==='function'&&ydPublicTests()){
-        row('jobs',L('Raporty i ankieta','Reports and survey'),
-          sharingSession()?L('Po pierwszej grze możesz ją ocenić.','You can rate your first run when it ends.')
-            :L('Włącz raporty, by ocenić pierwszą grę.','Enable reports to rate your first run.'));
-      }
-    }
+      body.append(el('h3','yd-news-series',name),list);
+    });
     box.append(head);
     const offer=ydOfferAutoCloud();
     const foot=el('footer','yd-news-actions');
     function start(useCloud){
       if(!box.isConnected)return;
-      observer.disconnect();
       if(offer)ydChooseCloud(useCloud);
-      try{localStorage.setItem(ydNewsKey,ydNoticeVersion)}catch(_){}
+      seen();
       enter();
     }
     if(offer){
@@ -81,45 +129,18 @@
       const go=ydButton(foot,'yd-news-go',L('Do biura','Enter office'),()=>start(false),'yd-major');
       go.prepend(ydPixelIcon('study'));
     }
-    const rows=[...list.children],pages=ydPageNav(showPage);
-    pages.node.firstElementChild.id='yd-news-prev';
-    pages.node.lastElementChild.id='yd-news-next';
-    const body=el('div','yd-news-body');
-    body.append(list,pages.node);
     box.append(body,foot);
     card.append(box);
-
-    // Measure real translated entries, including the player's tag. Keep the
-    // current entry in view on rotation. The exit buttons never move.
-    let groups=[],page=0;
-    function showPage(index){
-      page=pages.update(index,groups.length);
-      for(const row of rows)row.hidden=!groups[page].includes(row);
-    }
-    function layout(){
-      if(!box.isConnected)return;
-      const anchor=groups[page]?.[0];
-      pages.node.hidden=true;
-      for(const row of rows)row.hidden=false;
-      groups=ydPageRanges(list,rows);
-      if(groups.length>1){
-        pages.node.hidden=false;
-        groups=ydPageRanges(list,rows);
-      }
-      showPage(Math.max(0,groups.findIndex(group=>group.includes(anchor))));
-    }
-    const observer=new ResizeObserver(layout);
-    observer.observe(body);
-    document.fonts.ready.then(layout);
-    layout();
+    body.tabIndex=0;
+    ydScroller(body);
   }
-  function ydWelcome(card,enter){
+  function ydWelcome(card,enter,existing=false){
     const android=typeof ydAndroidReports!=='undefined'&&ydAndroidReports;
     let previous='';
     try{previous=localStorage.getItem(ydNoticeKey)}catch(_){}
     // Android builds through 1.35.7 had no sharing switch. Show it once
     // on upgrade, including when a nickname is already saved.
-    if(previous&&!(android&&/^1\.35\.[0-7]$/.test(previous)))return ydNews(card,enter,android);
+    if(!existing&&previous&&!(android&&/^1\.35\.[0-7]$/.test(previous)))return ydNews(card,enter,android);
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
     const box=el('section','yd-welcome'),art=el('canvas'),copy=el('div','welcome-copy');
     box.setAttribute('aria-labelledby','welcome-title');
@@ -129,10 +150,10 @@
     picture.src='WELCOME_ART_URL';
     const title=el('h2','',L('Witaj w prototypie','Welcome to the'));
     title.id='welcome-title';
-    title.append(' ',el('strong','',L('Dungeon Overlord','Dungeon Overlord prototype')));
+    title.append(' ',el('strong','',L('Gloomheart','Gloomheart prototype')));
     const prompt=el('p','welcome-prompt');
-    const feedback=el('span','',L('Pomóż mi przetestować loch. Jak długo zdołasz karmić Serce bólem i strachem bohaterów?',
-        'Help me test the dungeon. How long can you feed the Heart on the heroes’ pain and fear?'));
+    const feedback=el('span','',L('Pomóż mi przetestować loch. Jak długo zdołasz karmić Gloomheart bólem i strachem bohaterów?',
+        'Help me test the dungeon. How long can you feed the Gloomheart on the heroes’ pain and fear?'));
     feedback.id='yd-welcome-guide';
     prompt.append(el('strong','',L('Dziękuję za zainteresowanie grą!', 'Thanks for your interest in the game!')),' ',feedback);
     const link=ydBoundTag();
@@ -150,7 +171,7 @@
     label.htmlFor=nick.id;
     label.append(el('span','',link?L('Tag zapisu','Save tag'):L('Twój nick','Nickname')),ydNickWithNumber(nick,link));
     const note=el('div','welcome-report'),online=typeof ydPublicTests==='function' && ydPublicTests();
-    copy.append(el('div','welcome-version',L('Wersja ','Version ')+ydNoticeVersion),title,prompt);
+    copy.append(el('div','welcome-version',ydVersionName(ydNoticeVersion)),title,prompt);
     if(online){
       const toggle=ydButton(note,'yd-welcome-share','',()=>{
         try{ydSetSharing(!sharingSession());show()}
@@ -243,7 +264,7 @@
         label.hidden=hint.hidden=actions.hidden=existing;
         tagLabel.hidden=tip.hidden=restore.hidden=error.hidden=!existing;
       }
-      select(false);
+      select(existing);
       // A pasted save tag belongs in the restore field. Never create an
       // account from a pasted tag or make a request until explicitly asked.
       nick.addEventListener('input',e=>{
