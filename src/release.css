@@ -50,7 +50,9 @@
   text-decoration:underline dotted #b5aba199;text-underline-offset:4px}
 .yd-version:is(:hover,:focus-visible){color:#ffe5ad}
 #overlay.home #card:not([data-page="title"]){background:#06080c99;justify-content:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
-.yd-pane{display:flex;flex-direction:column;gap:12px;width:min(670px,100%);max-height:100%;border:1px solid #897151;padding:clamp(12px,2.6vh,28px);background:linear-gradient(150deg,#222329,#101217 70%);box-shadow:inset 0 0 0 4px #0e1014,0 15px 50px #0008;overflow:auto;animation:rise .22s}
+.yd-pane{display:flex;flex-direction:column;gap:12px;width:min(670px,100%);max-height:100%;border:1px solid #897151;padding:clamp(12px,2.6vh,28px);background:linear-gradient(150deg,#222329,#101217 70%);box-shadow:inset 0 0 0 4px #0e1014,0 15px 50px #0008;overflow:auto;animation:yd-open .22s ease-out}
+/* A window is solid from its first frame. Fading it in over a scene that has just gone dark reads as a blink. */
+@keyframes yd-open{from{transform:translateY(10px)}}
 .yd-bar{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .yd-bar h2{flex:1;text-align:right;font-size:clamp(23px,3.8vh,38px);color:var(--ink);line-height:1}
 .yd-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#87745d #141416;scrollbar-width:thin;padding-right:3px}

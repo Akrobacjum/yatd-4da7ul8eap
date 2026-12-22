@@ -46,11 +46,14 @@
     ydButton(box,'yd-cancel',L('Anuluj','Cancel'),()=>renderStart(card),'yd-minor');
   }
   function ydPane(card,page,title){
-    const behind=card.querySelector(':scope > .of-underlay')||
-      card.querySelector(':scope > .of-frame')?.coverOffice?.();
+    const covered=card.querySelector(':scope > .of-underlay');
+    const behind=covered||card.querySelector(':scope > .of-frame')?.coverOffice?.();
     const pane=el('section','yd-pane'),bar=el('header','yd-bar');
-    card.dataset.page=page;card.scrollTop=0;card.replaceChildren(pane);
-    if(behind)card.append(behind);
+    card.dataset.page=page;card.scrollTop=0;
+    // The office behind the window dims once and then stays in place.
+    behind?.classList.toggle('of-dimming',!covered);
+    if(covered){for(const n of [...card.children])if(n!==covered)n.remove();card.prepend(pane)}
+    else card.replaceChildren(...[pane,behind].filter(Boolean));
     pane.append(bar);
     const back=ydButton(pane,'yd-back','‹ '+L('Wróć','Back'),()=>renderStart(card),'yd-back');
     bar.append(el('h2','',title));

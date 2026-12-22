@@ -50,7 +50,8 @@ input[type=text],input[type=search],textarea,.yd-query{background:#0b0c14;border
 select{border-color:var(--ui-rim-soft)}
 /* graphics level Low: windows open at once */
 [data-gfx=low] :is(#overlay,#app) *{transition-duration:.01s!important}
-[data-gfx=low] #overlay :not(.shopmsg){animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}
+/* No time at all: even a few milliseconds would show the first, empty frame. */
+[data-gfx=low] #overlay :not(.shopmsg),[data-gfx=low] #overlay :not(.shopmsg)::after,[data-gfx=low] #overlay :not(.shopmsg)::before{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important}
 /* An endless animation must stop here, never run faster: shortened, it would flash on every frame. */
 [data-gfx=low] :is(#h-score.afford,.hungerrow:not(.take) .heart:not(.hit),.hungerrow.waiting .hbar em,.hungerrow.waiting.fed .hbar i,.pips i.cur,.yd-key.gift,.item.suggest,#btn-action.ready,.tut-hl),
 [data-gfx=low] :is(#stage,.hbar i)::before,[data-gfx=low] .hbar i::after{animation:none!important}

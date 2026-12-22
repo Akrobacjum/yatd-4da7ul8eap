@@ -737,6 +737,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  background:radial-gradient(ellipse at 38% 44%,#0d0f18 0%,#060710 52%,#04050a 78%);
  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:hidden}
 #card>.of-underlay:after{content:'';position:absolute;inset:0;background:#03040a88;pointer-events:none}
+#card>.of-underlay.of-dimming:after{animation:fadein .22s ease-out}
 #card>.of-underlay *{pointer-events:none!important}
 /* On a phone the panel can occupy almost the whole screen. Let the
    architecture show through while text keeps a dark, steady backdrop. */

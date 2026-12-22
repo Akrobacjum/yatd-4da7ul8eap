@@ -161,6 +161,8 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” pokazuje zmiany od ostatniej wersji, w którą dany gracz grał. Gdy jej nie zna, pokazuje tylko najnowszą.
 - Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału. W zakładce Talia leżą na niej Sklep i Rodziny. Test: `qa/deck_tray.py`.
 - Niska grafika nie przyspiesza już animacji bez końca, tylko je wyłącza. Wcześniej migotały co klatkę, między innymi liczba Esencji. Test: `qa/flashing.py`.
+- Okna (Księga, Zlecenia, Ustawienia, Sklep, Zwiad i inne) są pełne od pierwszej klatki, a tło za nimi przyciemnia się płynnie. Wcześniej tło gasło od razu, zanim okno się pojawiło, i ekran migał. Test: `qa/window_opening.py`.
+- Złodupiec macza pióro w kałamarzu dwa razy na każde przewrócenie strony. Oba gesty nigdy się nie nakładają. Test: `qa/study_cases.py`.
 - Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.
 - Zdarzenia między bohaterami oraz między bohaterami a potworami (kłótnie, zakłady, gubienie się, zemsta) pojawiają się częściej. Test: `qa/encounters.py`.
 - Czary, pociski, ataki i umiejętności bohaterów oraz potworów mają nowe efekty w pixel arcie (`src/spells.js`). Ogień i magia oświetlają pokój i postacie. Liczba cząsteczek zależy od poziomu grafiki. Test: `qa/spells.py`.

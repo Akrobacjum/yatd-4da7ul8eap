@@ -105,15 +105,16 @@
   // Tie a leaf turn to one of the pauses in the four-second writing loop.
   // Compute it from office time so a camera crop, redraw or zoom cannot restart
   // the gesture. Intervals vary between 8, 12 and 16 s without consuming RNG.
+  // The other two pauses of each block dip the quill: twice for every leaf.
   function ydLedger(t){
-    if(reduceMotion||UI.calmTitle)return {turn:false,u:0,ink:1};
+    if(reduceMotion||UI.calmTitle)return {turn:false,dip:false,u:0,ink:1};
     const cycle=Math.floor(t/4),beat=t*8%32,block=Math.floor(cycle/3);
     const page=j=>3*j+1+tileHash(j,22)%2;
     const index=cycle>page(block)?block+1:block,prev=page(index-1),next=page(index);
-    const turn=cycle===next&&beat>=16&&beat<30;
+    const pause=beat>=16&&beat<30,turn=pause&&cycle===next,dip=pause&&cycle!==next;
     const u=turn?clamp((beat-17)/10,0,1):0;
     const ink=cycle===next&&beat>=27?0:(cycle-prev-1+Math.min(1,beat/16))/(next-prev);
-    return {turn,u,ink};
+    return {turn,dip,u,ink};
   }
 
   // The office is a scene of its own. Only the cutaway is cached. The residents,
@@ -1106,9 +1107,9 @@
     const lordFrames=new Map();
     function lord(t,skin='sovereign'){
       const page=ydLedger(t);
-      const phase=Math.floor(t*4)%16,id=skin+'-'+phase+(page.turn?'-leaf':'');
-      const up=phase>=9&&phase<=13,breath=R(2*sin(phase*Math.PI/8));
-      const headX=up?-2:0,headY=breath-(up?4:0);
+      const phase=Math.floor(t*4)%16,id=skin+'-'+phase+(page.turn?'-leaf':page.dip?'-dip':'');
+      const look=phase>=9&&phase<=13,up=look&&!page.dip,breath=R(2*sin(phase*Math.PI/8));
+      const headX=up?-2:look?2:0,headY=breath-(up?4:0);
       if(!lordFrames.has(id)){
         const layer=document.createElement('canvas');layer.width=180;layer.height=136;
         const old=c;c=layer.getContext('2d');c.translate(90,8);
@@ -1263,8 +1264,10 @@
           const angle=page.turn?Math.PI*ease((beat-17)/10):0;
           const raise=R(24*sin(angle)),reach=R(26*(1-cos(angle))*ease((29-beat)/7));
           const aside=page.turn?R(10*ease((beat-16)/4)*ease((29-beat)/3)):0;
-          const x=[6,8,10,12,14,16,14,12,8,10,12,14,16,18,20,18,20,20,18,16,14,12,12,12,12,12,10,8,6,4,4,6][beat]+aside;
-          const y=108-R(x*.29)-2*(beat%2)-lift;
+          // To the inkwell, in twice, and back to the margin.
+          const dip=page.dip&&[[22,97,.2],[27,88,.6],[30,83,1],[32,84,1],[32,90,1],[32,92,1],[32,85,1],[32,92,1],[32,85,1],[31,82,1],[26,88,.6],[16,96,.2],[8,104,0]][beat-17];
+          const x=dip?dip[0]:[6,8,10,12,14,16,14,12,8,10,12,14,16,18,20,18,20,20,18,16,14,12,12,12,12,12,10,8,6,4,4,6][beat]+aside;
+          const y=dip?dip[1]:108-R(x*.29)-2*(beat%2)-lift,out=dip?dip[2]:0;
           function sleeve(ex,ey,wx,wy){
             const dx=wx-ex,dy=wy-ey;
             const mag=Math.hypot(dx,dy),nx=-dy/mag,ny=dx/mag;
@@ -1294,7 +1297,7 @@
           // Splayed hand holding the ledger flat, with an enamel signet.
           c.save();c.translate(reach,0);c.globalAlpha*=1-raise/30;
           fill(shadow,-42,100,-28,96,-14,102,-16,110,-32,110,-40,106);c.restore();
-          fill(shadow,x+2,104,x+18,98,x+30,98,x+26,104,x+8,110);
+          if(out<.5)fill(shadow,x+2,104,x+18,98,x+30,98,x+26,104,x+8,110);
           sleeve(-36+R(reach*.23),84+breath-R(raise*.23),-30+reach,98-raise);
           c.save();c.translate(reach,-raise);
           fill(black,-38,98,-30,93,-22,96,-16,102,-22,104,-24,110,-36,108);
@@ -1309,13 +1312,16 @@
           }
           rect(-32,96,5,2,g[2]);rect(-31,95,3,3,j[0]);rect(-30,96,2,1,j[2]);rect(-30,95,1,1,j[3]);
           c.restore();
-          sleeve(40,84+breath,x+14,y-10);
-          c.save();c.translate(x,y);
+          sleeve(40+R(14*out),84+breath-R(4*out),x+14,y-10);
+          c.save();
+          // The nib goes behind the front rim of the well.
+          if(out===1){c.beginPath();c.rect(-60,46,120,72);c.rect(26,91,14,12);c.clip('evenodd')}
+          c.translate(x,y);
           fill(black,0,-12,6,-16,14,-16,16,-8,12,-2,4,-2,2,-6);
           fill(p[2],4,-12,10,-14,14,-10,12,-6,6,-6);
           // Feather barbs lie on either side of the curved shaft. The nib,
           // index finger and thumb use the same origin through the upstroke.
-          const end=lift>6?18:26;
+          const end=lift>6||out?18:26;
           fill(black,8,-14,8,-25,end-12,-34,end+2,-42,end-1,-31,end+1,-32,end-4,-26,15,-18);
           fill('#91656b',10,-16,10,-26,end-10,-33,end,-40,end-3,-29,end-1,-30,end-6,-24,15,-19);
           fill('#e4bd91',10,-18,10,-26,end-9,-33,end,-40,end-6,-27,14,-21);
@@ -1326,6 +1332,7 @@
           }
           line(end-7,-30,end-2,-33,p[0]);rect(10,-24,3,1,m[1]);
           line(0,0,12,-20,black,3);line(1,-2,12,-20,g[2]);line(2,-2,13,-20,g[4]);
+          if(dip&&beat>21)line(0,0,2,-4,black,2);
           line(12,-20,end,-40,'#fff4d8');
           rect(10,-18,5,2,g[2]);rect(10,-18,2,1,g[4]);
           line(2,-10,6,-14,black,4);line(4,-12,8,-12,p[3],3);
