@@ -839,11 +839,11 @@
         else {for(const u of [.31,.5,.69])gem(u,top-.067,.062,'#dc8060');}
       } else if(t==='pendulum'){
         if(B){
-          const q=K.P(.5,.749,.162);
-          poly([[q[0]-.21*T,q[1]],[q[0]+.21*T,q[1]],[q[0],q[1]+.239*T]],'#98bacc');
+          const q=K.P(.5,.655,.45);   // on the blade, which hangs out in the room
+          crystal3D(q[0],q[1],T*.1,'#99bddd','#424f66');
         }else for(const i of [-1,1]){
-          const a=K.P(.5,.13,.138),b=K.P(.5+i*.257,.673,.133);
-          line2(a,b,metal,T*.049);line2([b[0]-.092*T,b[1]],[b[0]+.092*T,b[1]],pearl,T*.074);
+          const a=K.P(.5,.1,.45),b=K.P(.5+i*.17,.24,.45),c=K.P(.5,.36,.45);
+          poly([a,b,c],metal);line2(b,c,pearl,T*.02);
         }
       } else if(t==='fire'){
         for(const u of B?[.31,.69]:[.5]) {

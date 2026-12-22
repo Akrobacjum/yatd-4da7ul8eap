@@ -590,11 +590,13 @@
     // Scrolling through an inventory doesn't require redrawing that backdrop.
     if (modalOpen) return FP.wake || TRAY.t < 1 || VIEW.t < 1 || fpBusy() ? IV_CALM : IV_STILL;
     if (fl && fl.phase === 'raid' && !paused) {
-      if (GFX.lvl > 2 && !fl.check && !pointers.size && VIEW.t >= 1 && TRAY.t >= 1) return IV_CALM;
+      // A skill check keeps 60 frames in every mode: its zone is a few of them wide.
+      if (GFX.auto === 30 && !fl.check) return IV_CALM;
+      if (!GFX.auto && GFX.lvl > 2 && !fl.check && !pointers.size && VIEW.t >= 1 && TRAY.t >= 1) return IV_CALM;
       return IV_FAST;
     }
     const since = now - FP.input;
-    if (pointers.size > 0 || now - FP.touch < 250 || TRAY.t < 1 || VIEW.t < 1 || movingKey || holdInfo) return IV_FAST;
+    if (pointers.size > 0 || now - FP.touch < 250 || TRAY.t < 1 || VIEW.t < 1 || movingKey || holdInfo) return GFX.auto === 30 ? IV_CALM : IV_FAST;
     if (since < 2000 || FP.wake || fpBusy()) return IV_CALM;
     return IV_STILL;
   }
@@ -656,7 +658,7 @@
     if (GQ.pending != null) {
       const level = GQ.pending;
       GQ.pending = null;
-      if (GFX.mode === 'auto' && !FP.still) gfxSet(level);
+      if (GFX.auto && !FP.still) gfxSet(level);
     }
     const t0 = performance.now();
     try { frameBody(now); } catch (e) { perfErr(e); try { e.seen = 1; } catch (_) { } setTimeout(() => { throw e; }); }   // thrown again outside the loop: the console (and the tests) still see it
@@ -710,23 +712,29 @@
   }
   // 1.28.0 (analysis 26.10, proposal 4): automatic graphics quality. Only frames the game really draws are watched: the running raid,
   // and the build while a finger moves the map (the fast pace); idle frames and the 30-a-second build pace say nothing. Every second
-  // of such frames is one window: its median JS time and its fps. Two bad windows in a row (JS over GQ_JS_BAD ms or fewer than
-  // GQ_FPS_BAD frames a second) step effect quality down (GFX.lvl 0 -> 1 -> 2 -> 3); a long run
-  // of good windows (well under budget: GQ.up of them with JS under GQ_JS_GOOD and GQ_FPS_GOOD fps) steps it back up. A level
-  // the device fell from after coming back up to it waits twice as long the next time (no flapping). Settings: 'auto' (this) or
-  // one fixed level: 'ultra' 0, 'high' 1, 'medium' 2, 'low' 3. Saved per device ('yatd-gfx').
-  const GQ_JS_BAD = 12, GQ_FPS_BAD = 45, GQ_JS_GOOD = 7, GQ_FPS_GOOD = 53, GQ_UP0 = 20, GQ_UPMAX = 160, GQ_SCALE = 0.75;
+  // of such frames is one window: its median JS time and its fps. Two bad windows in a row (JS too long or too few
+  // frames a second, see GQ_LIMITS) step effect quality down (GFX.lvl 0 -> 1 -> 2 -> 3); a long run
+  // of good windows (well under budget: GQ.up of them) steps it back up. A level
+  // the device fell from after coming back up to it waits twice as long the next time (no flapping). Settings: 'auto60' or 'auto30'
+  // (this, with the frame rate it aims for) or one fixed level: 'ultra' 0, 'high' 1, 'medium' 2, 'low' 3. Saved per device ('yatd-gfx').
+  // By frame rate: [JS ms too long, fps too low, JS ms with room to spare, fps good enough].
+  const GQ_LIMITS = { 60: [12, 45, 7, 53], 30: [24, 25, 14, 28] };
+  const GQ_UP0 = 20, GQ_UPMAX = 160, GQ_SCALE = 0.75;
   const GQ = { js: [], t: 0, bad: 0, good: 0, skip: 0, up: GQ_UP0, rose: -1, last: 0, ch: 0, hud: null, hn: 0, hjs: [], ht: 0, pending: null };
-  // Up to 1.35 there were three modes: auto, full and eco.
-  const gfxMode = v => ({ full: 'ultra', eco: 'low' })[v] || (v === 'auto' || v in GFX_LEVELS ? v : '');
   // A device that reports little memory starts lower and can still climb.
   const gfxStart = () => { const m = navigator.deviceMemory || 8, c = navigator.hardwareConcurrency || 8; return m <= 2 || c <= 2 ? 3 : m <= 3 || c <= 4 && m <= 4 ? 2 : 0; };
+  // The weakest devices ran at 30 frames in the single auto mode of earlier versions, the others at up to 60.
+  const gfxAutoMode = () => gfxStart() > 2 ? 'auto30' : 'auto60';
+  const gfxAutoRate = m => m === 'auto30' ? 30 : m === 'auto60' ? 60 : 0;
+  const gfxMode = v => ({ full: 'ultra', eco: 'low', auto: gfxAutoMode() })[v] || (gfxAutoRate(v) || v in GFX_LEVELS ? v : '');
   // Pixels per CSS pixel at each level: on phones and dense screens, and on ordinary monitors.
   const GFX_DENSE = [2, 1.35, 1, .75], GFX_PLAIN = [1, .85, .7, .55], GFX_AUTO = [1.65, 1.65, 1.65, 1];
-  const gfxDetail = () => GFX.mode === 'auto' ? GFX.lvl > 2 ? 2 : 0 : GFX.lvl;
+  const gfxDetail = () => GFX.auto ? GFX.lvl > 2 ? 2 : 0 : GFX.lvl;
   function gfxMark() { document.documentElement.dataset.gfx = Object.keys(GFX_LEVELS)[GFX.lvl]; }   // theme.css drops costly page effects by it
-  try { GFX.mode = gfxMode(localStorage.getItem('yatd-gfx')) || 'auto'; } catch (e) {}
-  GFX.lvl = GFX.mode === 'auto' ? gfxStart() : GFX_LEVELS[GFX.mode];
+  GFX.mode = gfxAutoMode();
+  try { GFX.mode = gfxMode(localStorage.getItem('yatd-gfx')) || GFX.mode; } catch (e) {}
+  GFX.auto = gfxAutoRate(GFX.mode);
+  GFX.lvl = GFX.auto ? gfxStart() : GFX_LEVELS[GFX.mode];
   GFX.det = gfxDetail(); gfxMark();
   // Auto reduces particles and layers under load and keeps the bitmap size
   // while panning or zooming. Only its last step lowers the resolution.
@@ -734,7 +742,7 @@
   function gfxScaleFor(base) {
     const touch = coarsePointer && coarsePointer.matches;
     let cap;
-    if (GFX.mode === 'auto') cap = touch ? GFX_AUTO[GFX.lvl] : GFX.lvl > 2 ? base * GQ_SCALE : base;
+    if (GFX.auto) cap = touch ? GFX_AUTO[GFX.lvl] : GFX.lvl > 2 ? base * GQ_SCALE : base;
     else if (touch || base > 1.25) cap = GFX_DENSE[GFX.lvl];
     else cap = base * GFX_PLAIN[GFX.lvl];
     if (GFX.mode === 'low' || GFX.mode === 'medium') {   // a ceiling of pixels, so 4K does not cost four times Full HD
@@ -747,17 +755,17 @@
   const gfxHas = { dust: () => GFX.lvl < 1, air: () => GFX.lvl < 1, pools: () => GFX.lvl < 2, light: () => GFX.lvl < 3, decor: () => GFX.lvl < 3 };
   function gfxSet(lvl) {
     lvl = clamp(lvl, 0, 3); if (lvl === GFX.lvl) return;
-    if (GFX.mode === 'auto') { if (lvl > GFX.lvl && GQ.rose === GFX.lvl) GQ.up = Math.min(GQ_UPMAX, GQ.up * 2); GQ.rose = lvl < GFX.lvl ? lvl : -1; }   // falling again from a level it came back up to: twice as long a wait next time
+    if (GFX.auto) { if (lvl > GFX.lvl && GQ.rose === GFX.lvl) GQ.up = Math.min(GQ_UPMAX, GQ.up * 2); GQ.rose = lvl < GFX.lvl ? lvl : -1; }   // falling again from a level it came back up to: twice as long a wait next time
     GFX.lvl = lvl; GFX.det = gfxDetail(); gfxMark(); GQ.ch++; PERF.gch = (PERF.gch || 0) + 1; GQ.bad = GQ.good = 0; GQ.skip = 1; GQ.js = []; GQ.t = 0;
     FP.wake = true;
     if (fl && gfxScaleFor(gfxBase()) !== GFX.scale) resize();
   }
   function setGfxMode(m) {   // from the Settings
     m = gfxMode(m); if (!m) return;
-    GFX.mode = m; try { localStorage.setItem('yatd-gfx', m); } catch (e) {}
+    GFX.mode = m; GFX.auto = gfxAutoRate(m); try { localStorage.setItem('yatd-gfx', m); } catch (e) {}
     GQ.up = GQ_UP0; GQ.rose = -1; GQ.pending = null;
     GQ.bad = GQ.good = GQ.t = GQ.js.length = GQ.last = 0;
-    gfxSet(m === 'auto' ? gfxStart() : GFX_LEVELS[m]);
+    gfxSet(GFX.auto ? gfxStart() : GFX_LEVELS[m]);
     GFX.det = gfxDetail();
     TC.tiles = null; wcClear();
     if (fl) resize();
@@ -769,21 +777,22 @@
       if (GQ.ht) GQ.hud.textContent = Math.round(GQ.hn / dt) + ' fps  ' + j.toFixed(1) + ' ms  L' + GFX.lvl + (GFX.scale < 1 ? ' x' + GFX.scale : '');
       GQ.ht = now; GQ.hn = 0; GQ.hjs = [];
     }
-    const on = drew && (runs || FP.iv === IV_FAST) && document.visibilityState !== 'hidden';
+    const on = drew && (runs || FP.iv === IV_FAST || GFX.auto === 30 && pointers.size > 0) && document.visibilityState !== 'hidden';
     const g = now - GQ.last; GQ.last = on ? now : 0;
-    if (!on || GFX.mode !== 'auto' || g > 250 || g <= 0) return;   // (the first frame after a gap has no gap of its own)
+    if (!on || !GFX.auto || g > 250 || g <= 0) return;   // (the first frame after a gap has no gap of its own)
     GQ.js.push(js); GQ.t += g;
     if (GQ.t < 1000) return;
     const n = GQ.js.length, jm = GQ.js.sort((a, b) => a - b)[n >> 1], fps = n / (GQ.t / 1000);
     GQ.js = []; GQ.t = 0; GQ.w = [Math.round(jm * 10) / 10, Math.round(fps)];   // (the last window, for the tests)
     if (GQ.skip) { GQ.skip--; return; }   // allow one window to settle after a change
     // Apply effect changes at the start of the next painted frame.
-    if (jm > GQ_JS_BAD || fps < GQ_FPS_BAD) {
+    const [jsBad, fpsBad, jsGood, fpsGood] = GQ_LIMITS[GFX.auto];
+    if (jm > jsBad || fps < fpsBad) {
       GQ.good = 0;
       if (++GQ.bad >= 2 && GFX.lvl < 3) GQ.pending = GFX.lvl + 1;
     } else {
       GQ.bad = 0;
-      if (jm < GQ_JS_GOOD && fps >= GQ_FPS_GOOD) {
+      if (jm < jsGood && fps >= fpsGood) {
         if (++GQ.good >= GQ.up && GFX.lvl > 0) GQ.pending = GFX.lvl - 1;
       } else GQ.good = Math.max(0, GQ.good - 2);
     }

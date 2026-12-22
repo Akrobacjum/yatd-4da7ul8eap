@@ -73,7 +73,7 @@ window.visibilityCamera=()=>{
     return saved(F,h,m,T,fine,shallow);
   };
   const observations=[];
-  GFX.mode='auto';WC.on=false;cam.s=38;
+  GFX.mode='auto60';GFX.auto=60;WC.on=false;cam.s=38;
   for(const [pitch,to,lvl] of [[32,32,0],[32,55,0],[32,55,1],[32,55,2]]){
     arches=0;setPitchNow(pitch);VIEW.to=to;GFX.lvl=lvl;draw();
     observations.push(arches);
