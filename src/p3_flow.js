@@ -1997,6 +1997,18 @@
     floatHero(h, L('Furia!', 'Fury!'), '#ff9a9a', 13, -0.8); heroFx('rage', h);   // 1.24 (B): a red aura
     return true;
   }
+  // After 0.36.0 (Dawid: revenge for a friend much more often): a monster killed him and it still stands. One of those who saw it,
+  // were told or found the body may go and settle it (vowOn, planHero), his pair or not, a coward aside; one avenger a death.
+  function avenge(o, dead, d) {
+    const m = d.killer;
+    if (!m || d.avenger != null || !(m.hp > 0) || !MONSTERS[m.type] || DRIFT[m.type] || fl.items.get(key(m.x, m.y)) !== m || fl.fearless) return false;
+    if (o.fleeing || o.crystal || o.lost || exiting(o) || panicking(o) || caged(o) || o.trait === 'coward' || o.hp <= 0.25 * o.max) return false;
+    const eager = o.trait === 'brave' || o.trait === 'loyal' || o.type === 'barbarian' || o.type === 'paladin' || o.type === 'warrior';
+    if (Math.random() >= (eager ? 0.9 : 0.5) || !startRage(o, 'death', dead)) return false;
+    d.avenger = o.id; o.vowUntil = fl.time + 30; o.vowOn = m; o.vowFought = false; o.needPlan = true;
+    fl.stats.revenge = (fl.stats.revenge || 0) + 1; floatHero(o, L('Zemsta!', 'Revenge!'), '#ff7a6b', 15, -1.3);
+    return true;
+  }
   const raging = h => fl.time < h.rageUntil && !inB('shackles', h.room);
   function addFear(h, amt, attr, src, dtp) {
     if (h.dead || h.fled || amt <= 0) return;
@@ -2169,6 +2181,7 @@
         const f1 = o.fear; addFear(o, base * (o.trait === 'coward' ? 1.5 : 1), null, 'death'); fl.stats.deathFear += Math.max(0, o.fear - f1);
         return;
       }
+      if (avenge(o, h, d)) { addFear(o, base * 0.3, null, 'death'); return; }   // after 0.36.0
       // a brave one (and now and then a warrior) turns grief into fury instead of fear
       if (!o.fleeing && (o.trait === 'brave' || o.type === 'barbarian' || (o.type === 'warrior' && Math.random() < 0.3)) && startRage(o, 'death', h)) {
         fl.stats.revenge = (fl.stats.revenge || 0) + 1;

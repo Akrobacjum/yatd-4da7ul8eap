@@ -70,13 +70,15 @@
       say(friend,L('To był ostatni tonik!','That was my last tonic!'),3,1.8);
       return;
     }
-    if(!s.mealTried)for(const h of heroes) {
+    if(!s.mealTried&&!s.saved&&!s.share)for(const h of heroes) {
       const m=h.foe;
       if(h.state!=='fight'||!(h.rations>0)||!m||m.hp<=0||
         !['goblin','ogre','rats','hound'].includes(m.type)||hiddenAmbush(m)||
         !(m.hp<m.max||h.hp<h.max)||!ydCanThrow(h))continue;
       h.rations--;
-      s.mealTried=true;
+      // a second bribe in a raid while no goblin has shared yet
+      s.meals=(s.meals||0)+1;
+      s.mealTried=s.meals>1||!!fl.stats.sharedMeals||!!s.saved;
       ydThrowTo(s,'ration',h,m);
       say(h,L('Zjedz to. Mnie potem.','Eat this. Me later.'),3,1.8);
       return;
@@ -237,21 +239,52 @@
   }
   // A goblin splits a bribe with its most wounded neighbour. The original
   // healing budget is divided, never duplicated. A downed ally cannot revive.
-  function ydShareMeal(s,m,h,heal) {
-    if(m.type!=='goblin')return 0;
+  // After 0.36.0 anyone with a mouth who is hurt, anywhere in the room
+  // (it was a goblin, hound, ogre or rats right beside him, badly hurt).
+  const YD_EATERS=new Set(['goblin','hound','ogre','rats','archer','shaman','warlord','sapper','imp','hoarder','bridgetroll','jailer']);
+  function ydHungryBuddy(m) {
     let buddy=null;
     for(const n of fl.items.values()) {
-      if(n===m||!['goblin','hound','ogre','rats'].includes(n.type)||
-          roomOf(n.x,n.y)!==roomOf(m.x,m.y)||cheb(n.x,n.y,m.x,m.y)>1||
-          !ydAlertMonster(n)||n.hp>=n.max*.72)continue;
+      if(n===m||!YD_EATERS.has(n.type)||
+          roomOf(n.x,n.y)!==roomOf(m.x,m.y)||
+          !ydAlertMonster(n)||n.hp>n.max-1)continue;
       if(!buddy||n.hp/n.max<buddy.hp/buddy.max)buddy=n;
     }
-    if(!buddy)return 0;
+    return buddy;
+  }
+  // Nobody hurt beside him yet: he keeps half of it and
+  // tosses it to the first neighbour who gets hurt.
+  function ydShareMeal(s,m,h,heal) {
+    if(m.type!=='goblin')return 0;
+    const buddy=ydHungryBuddy(m);
+    if(!buddy) {
+      if(![...fl.items.values()].some(n=>n!==m&&YD_EATERS.has(n.type)&&n.hp>0&&
+        roomOf(n.x,n.y)===roomOf(m.x,m.y)))return 0;
+      s.saved={from:m,hero:h,heal:heal/2};
+      return heal/2;
+    }
+    ydTossHalf(s,m,buddy,h,heal/2);
+    return heal/2;
+  }
+  function ydSavedTick(s) {
+    const a=s.saved,m=a.from;
+    if(!ydOnBoard(m)||m.hp<=0){s.saved=null;return}
+    if(m.hp<m.max*.4) {   // now he needs it more himself
+      s.saved=null;
+      m.hp=Math.min(m.max,m.hp+a.heal);
+      return;
+    }
+    if(!ydAlertMonster(m)||m.cueUntil>fl.time)return;
+    const buddy=ydHungryBuddy(m);
+    if(!buddy)return;
+    s.saved=null;
+    ydTossHalf(s,m,buddy,a.hero,a.heal);
+  }
+  function ydTossHalf(s,m,buddy,h,heal) {
     s.share={kind:'ration',from:m,to:buddy,hero:h,x:m.x+.5,y:m.y+.5,
-      t:fl.time,dur:.72,wind:.54*.45,heal:heal/2,hit:false};
+      t:fl.time,dur:.72,wind:.54*.45,heal,hit:false};
     tacticalCue(m,'throw',.54);
     m.cueItem='ration';
-    return heal/2;
   }
   function ydShareTick(s,a) {
     const t=fl.time-a.t;
@@ -395,6 +428,7 @@
       if(t-f.t>f.dur+1.05)s.flight=null;
     }
     if(s.share)ydShareTick(s,s.share);
+    else if(s.saved)ydSavedTick(s);
     if(s.patch)ydPatchTick(s,s.patch);
     if(s.vow)ydVowTick(s);
     if(s.coatings?.length)ydCoatingTick(s);

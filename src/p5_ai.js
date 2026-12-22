@@ -812,7 +812,7 @@
     const fear = m => { const f0 = o.fear; addFear(o, base * m * (o.trait === 'coward' ? 1.5 : 1), null, 'death'); st.deathFear += Math.max(0, o.fear - f0); };
     if (b.type === 'rival') { line(); fear(0.5); return; }
     if (b.role === 'apprentice') { line(); fear(1.5); o.growAt = fl.time + 20; return; }
-    if (!o.fleeing && (o.trait === 'brave' || o.trait === 'loyal' || o.type === 'barbarian' || (o.type === 'warrior' && Math.random() < 0.5)) && startRage(o, 'vow', dead)) {   // 1.26: a loyal one always vows
+    if (!o.fleeing && (o.trait === 'brave' || o.trait === 'loyal' || o.type === 'barbarian' || (o.type === 'warrior' && Math.random() < 0.5) || (o.trait !== 'coward' && d && d.killer && d.killer.hp > 0 && MONSTERS[d.killer.type] && !DRIFT[d.killer.type])) && startRage(o, 'vow', dead)) {   // 1.26: a loyal one always vows
       o.vowUntil = fl.time + 30; o.vowOn = d && d.killer && MONSTERS[d.killer.type] && d.killer.hp > 0 ? d.killer : null; o.needPlan = true;
       st.revengeVows = (st.revengeVows || 0) + 1; st.revenge = (st.revenge || 0) + 1; tl('vw', o.id, dead.id); floatHero(o, L('Zemsta!', 'Revenge!'), '#ff7a6b', 15, -1.3);   // 1.24: a float
       fear(0.3); return;
@@ -1930,8 +1930,11 @@
         const apart = !!L && d > 7 && h.room !== L.room;
         h.sepT = apart ? h.sepT + dt : 0;
         if (!apart) h.sepRolled = false;
+        // he ran off in a panic, blindly: when it passes and the others are nowhere near, he may not know where he is
+        const ran = h.ranBlind && !panicking(h); h.ranBlind = panicking(h);
         if (h.noPathT > 3 && d > 6) getLost(h, 'nopath');
-        else if (h.sepT > 3 && !h.sepRolled) { h.sepRolled = true; if (Math.random() < lostChance(h)) getLost(h, 'sep'); }
+        else if (ran && L && d > 4 && h.room !== L.room && !canSee(h, L) && Math.random() < 1.5 * lostChance(h)) getLost(h, 'panic');
+        else if (h.sepT > 2 && !h.sepRolled) { h.sepRolled = true; if (Math.random() < lostChance(h)) getLost(h, 'sep'); }
         else if (h.room >= 0 && (isRt(h.room, 'fog') || (omenK(run.wave, 'lostAdd') && Math.random() < omenK(run.wave, 'lostAdd'))) && d > 1.5 && fogRoll(h, dt)) getLost(h, 'fog');   // 1.26 Mgła wojny: every room a little foggy; 1.01: in the fog anyone a step away from the leader can lose the party
       }
       if (h.lost) {
@@ -2236,8 +2239,9 @@
   /* ----- getting lost, wrong turns ----- */
   // The chance to lose the way once cut off from the leader: bigger dungeon and fog = more, experience and a thief's sense = less.
   function lostChance(h) {
-    const p = 0.12 + 0.03 * Math.max(0, roomCount() - 6) + (inB('veil', h.room) ? 0.15 : 0) + (isRt(h.room, 'fog') ? (lanternNear(h) ? 0.15 : 0.45) : 0) - 0.01 * h.lvl - (h.type === 'thief' ? 0.1 : 0);   // 1.20: a lantern close by
-    return clamp(p * ydRouteRisk(h) * (mentorNear(h) ? 0.7 : 1), 0.02, 0.6);   // 1.21: his mentor close by
+    // after 0.36.0 (Dawid: rare events much more often; heroes got lost in 2% of the waves): 0,22 instead of 0,12
+    const p = 0.22 + 0.03 * Math.max(0, roomCount() - 6) + (inB('veil', h.room) ? 0.15 : 0) + (isRt(h.room, 'fog') ? (lanternNear(h) ? 0.15 : 0.45) : 0) - 0.01 * h.lvl - (h.type === 'thief' ? 0.1 : 0);   // 1.20: a lantern close by
+    return clamp(p * ydRouteRisk(h) * (mentorNear(h) ? 0.7 : 1), 0.02, 0.75);   // 1.21: his mentor close by
   }
   // 1.20 Latarnia: the fog's roll on one a step away from the leader; a lit lantern within 2 tiles cuts it to 30% (lanternSaves)
   function fogRoll(h, dt) {
@@ -2306,7 +2310,7 @@
         const base=Math.max(15*o.R.panic,.12*o.courage+4)*factor*(d.crypt?2:1)*(news?.5:1);
         o.shakenUntil=Math.max(o.shakenUntil||0,fl.time+(mods.body?9:4));
         if(mate)griefOf(o,dead,base,d,.2);
-        else{
+        else if(!avenge(o,dead,d)){
           const before=o.fear;
           addFear(o,base*(o.trait==='coward'?1.5:1),null,'death');
           s.deathFear+=Math.max(0,o.fear-before);
@@ -2354,7 +2358,7 @@
         P.queueSay.push({ id: k.id, text: nameFill(pick(SAY.tellDeath), dead), at: fl.time + 0.2, prio: 3, late: 3 });
         o.shakenUntil = fl.time + 5;
         if (mate) griefOf(o, dead, nb, d, 0.4);
-        else { P.queueSay.push({ id: o.id, text: pick(SAY.newsDeath), at: fl.time + 0.4, prio: 3, late: 4 }); const f0 = o.fear; addFear(o, nb, null, 'death'); fl.stats.deathFear += Math.max(0, o.fear - f0); }   // 1.18: Złe wieści
+        else if (!avenge(o, dead, d)) { P.queueSay.push({ id: o.id, text: pick(SAY.newsDeath), at: fl.time + 0.4, prio: 3, late: 4 }); const f0 = o.fear; addFear(o, nb, null, 'death'); fl.stats.deathFear += Math.max(0, o.fear - f0); }   // 1.18: Złe wieści
         if (o === L && !d.morale) { d.morale = true; P.morale = Math.max(0.15, P.morale - 0.25); }
         fl.stats.newsDeaths = (fl.stats.newsDeaths || 0) + 1;
         break;   // one at a time
@@ -2839,10 +2843,10 @@
       // 1.22: sent first into a room they fear ("ty pierwszy"): a step or two into it
       if (!job && h.firstInto) { const fi = h.firstInto; if (fl.time > fi.until || h.room === fi.room) h.firstInto = null; else if (B().dist[fi.goal] >= 0) job = { intent: 'first', goal: fi.goal }; }
       if (!job && L && L !== h && !backing && !(fm && fm === L.foe) && L.state === 'fight' && L.foe && L.foe.hp > 0 && !DRIFT[L.foe.type] && !onScout(h) && canHear(h, L)) job = { intent: 'fight', goal: L.foe.y * WW + L.foe.x };   // 1.17: a fight he can hear (1.22: not while stepping back, nor the back line in a fight the warrior holds)
-      // 1.21: a vow of revenge: the monster that killed his friend, when it is in his room (30 s)
+      // 1.21: a vow of revenge: the monster that killed his friend, when it is in his room or close by (30 s)
       if (!job && !backing && h.vowOn && fl.time < (h.vowUntil || 0)) {   // 1.22: not while stepping back
         const m = h.vowOn, i = m.y * WW + m.x;
-        if (m.hp > 0 && fl.items.get(key(m.x, m.y)) === m && !DRIFT[m.type] && roomOf(m.x, m.y) === h.room && B().dist[i] > 0) { job = { intent: 'fight', goal: i }; if (!h.vowFought) { h.vowFought = true; fl.stats.revengeFights = (fl.stats.revengeFights || 0) + 1; } }
+        if (m.hp > 0 && fl.items.get(key(m.x, m.y)) === m && !DRIFT[m.type] && B().dist[i] > 0 && (roomOf(m.x, m.y) === h.room || B().dist[i] <= 25)) { job = { intent: 'fight', goal: i }; if (!h.vowFought) { h.vowFought = true; fl.stats.revengeFights = (fl.stats.revengeFights || 0) + 1; } }
       }
       if (!job && !backing && h.grudgeOn) job = grudgeJob(h, B());   // 1.23: a Nemezis goes for his grudge (25 s from when he sees it)
       if (!job && h.type === 'priest' && h.faith >= 1 && (h.mana >= 12 || h.tonics)) {
