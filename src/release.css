@@ -670,15 +670,6 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 
 
 
-/* First visit: a quiet way to load a save and the reporting choice. */
-#card .yd-home #yd-title-load{min-height:44px;font-size:clamp(16px,2.2vh,20px)}
-#card .yd-home #yd-title-share{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;
- font:400 clamp(14px,1.9vh,17px)/1.1 var(--font-body);color:#d9cdbd;text-shadow:0 1px 3px #000,0 0 6px #000}
-#yd-title-share b{display:flex;align-items:center;gap:6px;font-weight:700;color:#c5bcbc}
-#yd-title-share b:after{content:'';box-sizing:border-box;width:32px;height:17px;border-radius:12px;border:2px solid #685e59;background:radial-gradient(circle at 6px 50%,#cec3b9 5px,transparent 6px) #25232a}
-#yd-title-share[aria-checked=true] b{color:#a7e6bd}
-#yd-title-share[aria-checked=true] b:after{border-color:#6eae8b;background:radial-gradient(circle at 22px 50%,#ccf9d5 5px,transparent 6px) #225444}
-
 /* The longer title of the gift row stays on one line, so the gifts are as big as the shop cards. */
 @media (max-height:360px) and (orientation:landscape){
  #card.screen:has(.shopstage) #heart-head h2{font-size:18px;white-space:nowrap}

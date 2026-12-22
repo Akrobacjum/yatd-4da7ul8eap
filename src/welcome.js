@@ -35,7 +35,10 @@
     return false;
   };
   // The last version this device is known to have played, read before the
-  // welcome screen can raise its own marker. Empty when there is no record.
+  // welcome screen can raise its own marker. Empty when there is no record:
+  // a new installation, also one that has just loaded a cloud save. Loading
+  // leaves the current version in the notice marker, so that proves nothing.
+  let ydPlayedPreview=false;
   const ydPlayedVersion=(()=>{
     let last='';
     try{
@@ -43,14 +46,15 @@
         const mark=localStorage.getItem(key)||'',v=ydModernVersion(mark);
         // 1.36.0 was the first build of Beta 0.36.0 and held only a part of
         // it, so its players see the notes of the whole release.
-        if(mark!=='1.36.0'&&/^\d+\.\d+\.\d+$/.test(v)&&(!last||ydNewerVersion(v,last)))last=v;
+        if(mark==='1.36.0')ydPlayedPreview=true;
+        else if(mark!==ydNoticeVersion&&/^\d+\.\d+\.\d+$/.test(v)&&(!last||ydNewerVersion(v,last)))last=v;
       }
     }catch(_){}
     return last;
   })();
   // Every note starts with the version that brought it. A player sees what came
-  // after their last version, or only the newest release if it is unknown. The
-  // changelog lists everything, one heading for each release.
+  // after their last version, or everything since 0.28 if it is unknown. The
+  // changelog lists everything too, one heading for each release.
   function ydReleaseNotes(android,since=ydPlayedVersion,all=false){
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
@@ -66,6 +70,7 @@
         ['0.36.0','gallery',L('Nowe efekty','New effects'),L('Ogień, trucizna, krew, lód i każdy inny status mają własne cząsteczki. Wszystkie efekty, także pochodnie, są teraz w pixel arcie.','Fire, poison, blood, ice and every other status have particles of their own. Every effect is pixel art now, torches included.')],
         ['0.36.0','combos',L('Magia, która świeci','Magic that glows'),L('Czary, ataki i umiejętności bohaterów oraz potworów mają nowe efekty: kule magii, pioruny, płomienie, lód i kręgi na podłodze. Ogień i magia oświetlają pokój i postacie.','Spells, attacks and the abilities of heroes and monsters have new effects: orbs of magic, lightning, flames, ice and circles on the floor. Fire and magic light the room and the figures.')],
         ['0.36.0','eat',L('Trudniejsze najazdy','Harder raids'),L('Od fali 5 bohaterowie są wytrzymalsi, a Gloomheart trudniej nakarmić. Za ukończenie 10 fal dostajesz dodatkowe 10 koron.','From wave 5 heroes are tougher and the Gloomheart is harder to feed. Holding all 10 waves pays 10 extra Crowns.')],
+        ['0.36.0','traps',L('Mocniejsze pułapki','Stronger traps'),L('Płyta alarmowa bardziej straszy i spowalnia bohatera. Plama oleju spowalnia dłużej i też straszy.','The Alarm Plate scares heroes more and slows them down. The Oil Slick slows them for longer and scares them too.')],
         ['0.36.0','vault',L('Skarby i ekwipunek w 3D','Treasure and gear in 3D'),L('Leżą w lochu jako bryły w stylu mebli. Monety i relikwie błyszczą.','They lie in the dungeon as solid models, like the furniture. Coins and relics glint.')],
         ['0.36.0','gallery',L('Faktury i zabrudzenia','Grain and dirt'),L('Pułapki, obiekty i meble mają słoje, rdzę i ślady używania.','Traps, objects and furniture show grain, rust and wear.')],
         ['0.36.0','trophy',L('Poziomy za korony','Levels for Crowns'),L('Poziomy II i III pułapek i potworów odblokujesz w drzewie rozwoju. Zachowujesz poziomy wszystkiego, co już masz.','Unlock levels II and III of traps and monsters in the research tree. You keep the levels of everything you already own.')],
@@ -81,7 +86,7 @@
         ['0.36.0','exchange',L('Podgląd sklepu z rubinami','Ruby shop preview'),L('Obejrzysz sześć zestawów. Zakupy są na razie wyłączone.','Have a look at six packs. Purchases are off for now.')],
         ...(ydCloudEnabled?[['0.36.0','lock',L('Zielony tag','A green tag'),L('Przy wczytywaniu zapisu z chmury tag zmienia kolor na zielony, gdy gra znajdzie gracza.','When you load a cloud save, the tag turns green once the game finds the player.')]]:[]),
         ['0.36.0','archive',L('Lista zmian','Changelog'),L('Otworzysz ją w ustawieniach albo numerem wersji na ekranie startu.','Open it in Settings or with the version number on the title screen.')],
-        ['0.36.0','manual',L('Samouczek w nowej kolejności','Tutorial in a new order'),L('Nowi gracze zaczynają w lochu, a biuro poznają po pierwszej wyprawie.','New players start in the dungeon and meet the office after their first run.')]
+        ['0.36.0','manual',L('Samouczek w nowej kolejności','Tutorial in a new order'),L('Po starcie wybierasz nick albo wczytujesz zapis. Nowi gracze zaczynają w lochu, a biuro poznają po pierwszej wyprawie.','After Start you pick a nickname or load a save. New players begin in the dungeon and meet the office after their first run.')]
       ]],
       ['Beta 0.35',[
         ...(ydCloudEnabled?[
@@ -103,6 +108,11 @@
         ['0.30.0','study',L('Biuro Złodupca','The Overlord’s office'),L('Między wyprawami wydajesz korony na nowe pułapki, potwory i łupy.','Spend Crowns between runs on new traps, monsters and loot.')],
         ['0.30.0','jobs',L('Zlecenia','Contracts'),L('Cele dzienne, tygodniowe i kariery.','Daily, weekly and career goals.')],
         ['0.29.0','traps',L('Automatyczne pułapki','Automatic traps'),L('Wybierz auto albo ręczne trafianie w złote pole.','Choose auto or time your own hits on the gold.')]
+      ]],
+      ['Alpha 0.28',[
+        ['0.28.0','gear',L('Płynniejsza gra','Smoother play'),L('Loch rysuje się szybciej, a w ustawieniach można wybrać jakość grafiki.','The dungeon draws faster, and Settings let you choose the graphics quality.')],
+        ['0.28.1','chase',L('Wolniejszy złodziej','A slower thief'),L('Bohater z łupem z komnaty serca idzie wolniej, więc łatwiej go dogonić.','A hero carrying the prize from the heart chamber walks slower and is easier to catch.')],
+        ['0.28.2','deck',L('Droższe nowe oferty','Pricier rerolls'),L('Odświeżenie sklepu kosztuje mniej więcej tyle co zwykła karta, a każde kolejne o 2 więcej.','Rerolling the shop costs about as much as a common card, and 2 more each time.')]
       ]]
     ];
     // Smaller changes of earlier releases. The changelog lists them, the
@@ -145,9 +155,10 @@
       }
       return [...releases].sort(([a],[b])=>ydNewerVersion(a,b)?-1:1).map(([version,rows])=>[ydVersionName(version),rows]);
     }
-    if(!since)return groups.slice(0,1).map(([name,rows])=>[name,rows.map(row=>row.slice(1))]);
-    return groups.map(([name,rows])=>[name,rows.filter(row=>ydNewerVersion(row[0],since)).map(row=>row.slice(1))])
+    const list=groups.map(([name,rows],i)=>[name,rows.filter(row=>since?ydNewerVersion(row[0],since):!i||!ydPlayedPreview).map(row=>row.slice(1))])
       .filter(([,rows])=>rows.length);
+    // Whatever the markers say, the window is never empty.
+    return list.length?list:groups.slice(0,1).map(([name,rows])=>[name,rows.map(row=>row.slice(1))]);
   }
   function ydNotesList(groups){
     const body=el('div','yd-news-body');
@@ -197,7 +208,7 @@
     const title=el('h2','',L('Co nowego?','What’s new?'));
     title.id='yd-news-title';
     box.setAttribute('aria-labelledby',title.id);
-    head.append(el('div','yd-news-version',(ydPlayedVersion?ydVersionName(ydPlayedVersion)+' → ':'')+ydVersionName(ydNotesVersion)),title);
+    head.append(el('div','yd-news-version',(ydPlayedPreview&&!ydPlayedVersion?'':ydVersionName(ydPlayedVersion||'0.28.0')+' → ')+ydVersionName(ydNotesVersion)),title);
     const body=ydNotesList(ydReleaseNotes(android));
     box.append(head);
     const offer=ydOfferAutoCloud();
@@ -227,7 +238,7 @@
     body.tabIndex=0;
     ydScroller(body);
   }
-  function ydWelcome(card,enter,existing=false){
+  function ydWelcome(card,enter){
     const android=typeof ydAndroidReports!=='undefined'&&ydAndroidReports;
     let previous='';
     try{previous=localStorage.getItem(ydNoticeKey)}catch(_){}
@@ -237,7 +248,7 @@
     // looks the same as one left off there, so show it before the first report.
     const windows=typeof ydDesktopReports!=='undefined'&&ydDesktopReports;
     const told=android?!/^1\.35\.[0-7]$/.test(previous):!windows||ydModernVersion(previous||'')===previous||!sharingSession();
-    if(!existing&&previous&&told)return ydNews(card,enter,android);
+    if(previous&&told)return ydNews(card,enter,android);
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
     const box=el('section','yd-welcome'),art=el('canvas'),copy=el('div','welcome-copy');
     box.setAttribute('aria-labelledby','welcome-title');
@@ -319,7 +330,7 @@
           ()=>ydOpenCloud(card,ydAlbumOwner(false).identity.nick),'yd-minor');
         manage.setAttribute('aria-haspopup','dialog');
       }
-      const go=ydButton(actions,'yd-welcome-go',ydNotesSeen()?L('Do biura','Enter office'):L('Dalej','Continue'),
+      const go=ydButton(actions,'yd-welcome-go',ydNewVisitor&&ydFirstDungeon?L('Do lochu','Enter dungeon'):ydNotesSeen()?L('Do biura','Enter office'):L('Dalej','Continue'),
         ()=>next(false),'yd-major');
       go.prepend(ydPixelIcon('study'));
     }else{
@@ -364,7 +375,7 @@
         label.hidden=hint.hidden=actions.hidden=existing;
         tagLabel.hidden=tip.hidden=restore.hidden=error.hidden=!existing;
       }
-      select(existing);
+      select(false);
       // A pasted save tag belongs in the restore field. Never create an
       // account from a pasted tag or make a request until explicitly asked.
       nick.addEventListener('input',e=>{

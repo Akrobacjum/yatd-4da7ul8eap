@@ -198,15 +198,9 @@ def back_first(page, tag=TAG):
 
 
 def restore_new(page):
-    # A new visitor starts in the dungeon, so the title offers to load a save first.
-    load = page.locator('#yd-title-load')
+    # A new visitor can load a save on the welcome screen, before the tutorial.
     page.locator('#yd-start:not([disabled])').wait_for()
-    if load.is_visible():
-        load.click()
-        if page.locator('#yd-welcome-cloud').is_visible():
-            click(page, 'yd-welcome-cloud')
-    else:
-        click(page, 'yd-start', 'yd-welcome-cloud')
+    click(page, 'yd-start', 'yd-welcome-cloud')
     before = state(page)
     preview_first(page, keyboard=True)
     assert state(page) == before

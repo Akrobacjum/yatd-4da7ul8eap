@@ -672,7 +672,7 @@
   ISO_ART.imp = (it, bx, by, T) => {
     const bob = Math.sin(realNow * 5 + it.x) * 0.06, p = W2S(bx, by, 0.45 + bob);
     groundShadow(bx, by, 0.2, 0.16, 0.25);
-    drawPixelFigure('imp', p[0], p[1], Math.max(FIG_MIN * 0.7, monH(it, T) * 1.4), Math.sin(realNow * 0.9 + it.x) > 0 ? 1 : -1, { frame: Math.floor(realNow * 8) % 2, flash: it.flash > 0 || it.anim > 0 });
+    drawPixelFigure('imp', p[0], p[1], Math.max(FIG_MIN * 0.7, monH(it, T) * 1.4), ydSway(it, bx, by, Math.sin(realNow * 0.9 + it.x) > 0 ? 1 : -1), { frame: Math.floor(realNow * 8) % 2, flash: it.flash > 0 || it.anim > 0 });
   };
   ISO_ART.siren = (it, bx, by, T) => {
     const bob = Math.sin(realNow * 2.2 + it.x) * 0.06, p = W2S(bx, by, 0.3 + bob);

@@ -307,7 +307,7 @@
         if (h) {
           if (t3B(it)) setStatus(h, 'marked', 6, 'alarmplate');
           ydSignalIntruder(it, h, roomOf(it.x, it.y), t3(it) ? 2 : 1);
-          addFear(h, 10 * pw * cpow, 'alarmplate'); hit++;
+          addFear(h, 18 * pw * cpow, 'alarmplate'); setStatus(h, 'slow', 2.5, 'alarmplate'); hit++;
         }
         break;
       }
@@ -464,7 +464,7 @@
             h.oilA = t3(it); h.oilSlipK = t3B(it) ? 0.5 : 0.25;
             floatHero(h, L(h.female ? 'Oblana' : 'Oblany', 'Oiled'), '#d6b25a', 12, -0.6);
           } else if (statusOn(h, 'wet')) floatHero(h, L('Olej spływa', 'Oil washed off'), '#9fd6ff', 12, -0.6);
-          setStatus(h, 'slow', 1.5, 'oilslick'); hit++;
+          setStatus(h, 'slow', 2.5, 'oilslick'); addFear(h, 6 * pw * cpow, 'oilslick'); hit++;
         });
         break;
       case 'bolt': {

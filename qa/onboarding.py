@@ -21,25 +21,33 @@ def main():
     path=Path(work)/'index.html'
     path.write_bytes((ROOT/'index.html').read_bytes())
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
-    # A brand new player goes straight to the dungeon lesson. The office, the
-    # nickname and the tour wait for the first return.
+    # A brand new player picks a nickname (or loads a save), then goes to the
+    # dungeon lesson. The office and its tour wait for the first return.
     for lang,w,h in [('pl-PL',390,844),('en-US',1280,768)]:
         errors=[]
         local_play.DUNGEON_FIRST=True
         page=browser.new_page(locale=lang,viewport=dict(width=w,height=h),has_touch=True,is_mobile=w<960)
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.set_default_timeout(6000)
-        page.goto(path.as_uri());page.tap('#yd-start')
+        page.goto(path.as_uri());page.wait_for_selector('#yd-start:enabled')
+        assert not page.locator('.yd-home button:not(#yd-start)').count()
+        # Leaving on the welcome form brings it back at the next start.
+        for _ in range(2):
+            page.reload();page.tap('#yd-start')
+            page.wait_for_selector('#yd-welcome-go')
+            assert not page.evaluate('!!window.__yatd.run?.tutorial')
+        page.fill('#yd-welcome-nick','Kruk')
+        local_welcome(page,tap=True)
         page.wait_for_function('!!window.__yatd.run?.tutorial')
-        assert not page.locator('#yd-welcome-go,#yd-news-go,#yd-intro').count()
+        assert not page.locator('#yd-welcome-go:visible,#yd-news-go:visible,#yd-intro').count()
         page.evaluate('window.yatdSuspend()')
         page.reload();page.tap('#yd-start')
         page.wait_for_function('!!window.__yatd.run?.tutorial')
         page.tap('#btn-settings')
         page.get_by_text('Zapisz i wyjdź' if lang=='pl-PL' else 'Save & exit').click()
-        page.wait_for_selector('#yd-welcome-go')
-        local_welcome(page,tap=True)
         page.wait_for_selector('#yd-intro[data-step="1"]')
+        assert not page.locator('#yd-welcome-go,#yd-news-go').count()
+        assert page.locator('.profile-name').first.text_content().startswith('Kruk#')
         page.tap('#yd-skip-intro');page.tap('#of-study')
         assert page.locator('#start-continue').is_enabled()
         assert not errors,errors

@@ -3357,13 +3357,15 @@
     function prepareRoom(id,t,density){
       const n=wings[id],k=camera.k*n.scale,scale=k*density;
       n.under=false;
-      if(scale<=previewGrid.scale){if(!flying)releaseDetail(n)}
+      const x0=-(camera.x+camera.k*n.left)/k,y0=-(camera.y+camera.k*n.top)/k;
+      const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(480,y0+lastHeight/k);
+      const old=n.detail,g=old?.grid;
+      const partial=!g||g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
+        g.x+g.width<x1*g.scale-1||g.y+g.height<y1*g.scale-1;
+      // The small picture is sharp enough here. In flight a crop may stay,
+      // but only one that holds the whole view: any other shows a cut room.
+      if(scale<=previewGrid.scale){if(!flying||partial)releaseDetail(n)}
       else{
-        const x0=-(camera.x+camera.k*n.left)/k,y0=-(camera.y+camera.k*n.top)/k;
-        const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(480,y0+lastHeight/k);
-        const old=n.detail,g=old?.grid;
-        const partial=!g||g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
-          g.x+g.width<x1*g.scale-1||g.y+g.height<y1*g.scale-1;
         if(flying||landing){
           const stale=partial||g.scale<scale||g.scale>scale*1.55;
           if(landing&&stale&&!landed){landed=true}
@@ -3708,6 +3710,12 @@
       tools.hidden=stage.hidden=panel.hidden=overview;
       dock.hidden=!!guest||!overview;labels.hidden=!overview;
       drawPanel();focusCamera(animated&&!!previous,from);setMarkers();
+      // A window may lead straight into a room. Draw the study ahead of the
+      // way out, or its first picture would be made in the middle of the flight.
+      if(!overview)setTimeout(()=>{
+        const n=wings.study;
+        if(frame.isConnected&&!flying&&!n.art&&stonework)n.art=roomArt('study',n.preview,previewGrid);
+      },700);
     }
     const roomIds=Object.keys(wings).sort((a,b)=>wings[a].page-wings[b].page);
     function paint(){

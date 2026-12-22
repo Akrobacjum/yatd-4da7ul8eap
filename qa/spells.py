@@ -46,6 +46,16 @@ window.spellsQA={
    for(let t=0;t<1.3;t+=.034){fl.time+=.034;realNow+=.034;draw();const v=this.light();let up=0,down=0;for(let i=0;i<v.length;i++){const c=cells[i],d=v[i]-base[i];if(d>c[1])c[1]=d;if(c[2]===0){if(d-c[0]>25.5){c[2]=1;c[1]=d;up++}else c[0]=Math.min(c[0],d)}else if(c[1]-d>25.5){c[2]=0;c[0]=d;down++}}
     if(up/v.length>.25)flips.push('up');if(down/v.length>.25)flips.push('down');worst=Math.max(worst,up/v.length)}
    out.push([name,flips.length,+worst.toFixed(3)])}return out},
+ // Every figure strikes to the side it is drawn facing: towards the hero, also when it was walking the other way.
+ sides(){this.level(0);const bad=[],h=this.h,flock=['bats','rats'];let n=0;
+  for(const type of Object.keys(MONSTERS))for(const s of [-1,1])for(const walking of [false,true]){
+   this.clear();h.x=h.tx=this.x+s;h.y=h.ty=this.y-s;const it={x:this.x,y:this.y,type,lvl:2,branch:'A',anim:.5,cd:9,uses:0,hp:100,max:100,power:1,flash:0,face:-s,walking};if(DRIFT[type]||walking){it.gx=this.x+.5;it.gy=this.y+.5}
+   fl.items.set(key(it.x,it.y),it);trapFx(it,[]);const f=AFX.find(f=>f.on&&f.m===it),kind=f&&f.kind,was=kind&&AFX_DRAW[kind];let got=null;if(was)AFX_DRAW[kind]=function(...a){if(a[0]===f)got=a[5];return was.apply(this,a)};
+   try{fl.time+=.1;realNow+=.1;draw()}finally{if(was)AFX_DRAW[kind]=was}
+   if(!flock.includes(type)&&ydSide(it)!==s)bad.push([type,s,walking,'figure']);if(f&&got!==ydSide(it))bad.push([type,s,walking,'effect',kind]);n++}
+  h.x=h.tx=this.x-1;h.y=h.ty=this.y;const weigh=(kind,k,face)=>{const c=document.createElement('canvas');c.width=c.height=400;const keep=ctx,P=[200-OX,200-OY];ctx=c.getContext('2d',{willReadFrequently:true});ctx.setTransform(1,0,0,1,OX,OY);let sum=0;try{AFX_DRAW[kind]({kind,n:.4,x:this.x,y:this.y,x2:this.x,y2:this.y,col:'steel',d:null},k,P,cam.s,cam.s*1.2,face);const d=ctx.getImageData(0,0,400,400).data;for(let i=3;i<d.length;i+=4)if(d[i]>60)sum+=((i>>2)%400)-200}finally{ctx=keep}return Math.sign(sum)};
+  for(const kind of ['slash','bite','lunge','shield'])for(const k of [.15,.35,.55])for(const s of [-1,1])if(weigh(kind,k,s)!==s)bad.push([kind,k,s,'picture']);
+  return [n,bad]},
  // Many at once, for the time of one frame.
  crowd(l){this.level(l);this.clear();const time=()=>{const t=[];for(let i=0;i<40;i++){fl.time+=.012;realNow+=.012;const s=performance.now();draw();ctx.getImageData(0,0,1,1);t.push(performance.now()-s)}t.sort((a,b)=>a-b);return +t[20].toFixed(2)};
   time();const quiet=time();const L=this.list();for(let i=0;i<6;i++){L[i*3][1]();L[Object.keys(YD_SHOTS).length+1+i*4][1]()}['ward','heal','rage','light'].forEach(k=>heroFx(k,this.h));return [quiet,time()]}
@@ -79,6 +89,9 @@ def test():
             print('level', level, p.evaluate('l=>spellsQA.all(l)', level), 'effects drawn', flush=True)
         moving = p.evaluate('spellsQA.still()')
         assert not moving, ('moves in a paused raid', moving)
+        n, bad = p.evaluate('spellsQA.sides()')
+        assert not bad, ('on the wrong side', bad)
+        print(n, 'blows on the side their figure faces', flush=True)
         rows = p.evaluate('spellsQA.flashes()')
         print('largest brightening in one frame:', sorted(rows, key=lambda r: -r[2])[:4], flush=True)
         assert not [r for r in rows if r[1] > 2], ('flashes', [r for r in rows if r[1] > 2])
