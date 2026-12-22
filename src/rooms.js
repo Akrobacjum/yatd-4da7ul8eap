@@ -190,6 +190,7 @@
       A.active.push(l);
       if(A.byRoom[l.room]) A.byRoom[l.room].lamps.push(l);
     }
+    ydSpellLamps(T);
   }
   // Sample the same uncovered lights used to project pools and window bars.
   // Never send light through the wall that separates two rooms.

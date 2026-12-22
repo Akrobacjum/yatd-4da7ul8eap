@@ -28,6 +28,7 @@
     else if(pose==='tonic'||pose==='dodge')key='frost';
     else if(metal||pose==='eat'||pose==='throw')key=pose==='fuse'||item==='bomb'?'fire':item==='tonic'?'frost':'holy';
     else if(!magic && !ydSpellInk[type])key='iron';
+    if(magic&&o.cueInk)key=o.cueInk;
     const ink=ydActionColors[key],p=progress,tau=2*Math.PI;
     const burst=pose==='throw'||hit||pose==='archery';
     // A thrown item leaves the hand at 45%. Don't play the release twice.
@@ -81,6 +82,29 @@
         if(!aura&&quality<2)dot(xx-sin(theta)*3,yy+4,ink[0],2);
         dot(xx,yy,ink[i%3?1:2],s>.7?1:2);
       }
+      // The spell gathers in the raised hand: light runs in, the ball swells
+      // until it is let go. The glow is drawn first, so the ball stays crisp.
+      if(!aura&&!tiny&&!orbit&&quality<3){
+        const hx=20,hy=center-10,grow=Math.min(1,u*1.7)*(u>.8?(1-u)*5:1),r=Math.max(1,6*grow);
+        if(quality<2){
+          const R=h*.42*grow,op=g.globalCompositeOperation;
+          g.globalCompositeOperation='lighter';
+          g.drawImage(ydHalo(ink[1]),originX+dir*hx*unit*px-R,originY+hy*unit*px-R,R*2,R*2);
+          g.globalCompositeOperation=op;
+          for(let i=0;i<budget;i++){
+            const v=(u*2.2+i*.382)%1,a=i*2.4+seed+v*2,d=24*(1-v);
+            dot(hx+cos(a)*d,hy+sin(a)*d,ink[v>.6?2:1],v>.5?1:2);
+          }
+        }
+        for(let y=-6;y<=6;y++){
+          const half=Math.floor(Math.sqrt(Math.max(0,r*r-y*y)));
+          if(Math.abs(y)>r)continue;
+          for(let xx=-half;xx<=half;xx++){
+            const d=Math.hypot(xx+1.2,y+1.2)/r+.22*sin(xx*1.7+y*2.3+u*22);
+            dot(hx+xx/unit,hy+y/unit,ink[d<.55?2:d<1.02?1:0]);
+          }
+        }
+      }
       if(!tiny && u>.18 && (!aura||type==='siren')){
         glyph(31+u*9+4*sin(6*u),center-3-u*20,symbol);
         if(quality===0&&!aura&&u>.44)glyph(-24+4*cos(9*u),center+16-u*26,symbol);
@@ -120,6 +144,18 @@
         const dx=ax+age*vx,dy=ay+age*vy+29*age*age;
         if(quality===0&&!hit)dot(dx-vx*.09,dy-(vy+58*age)*.09,ink[0]);
         dot(dx,dy,ink[1+i%2],i%3?1:2);
+      }
+      if(hit&&!tiny&&quality<2){
+        // The blow leaves a crescent that thins out from its tail.
+        const v=u/.72,head=Math.min(1,v*2.2),tail=Math.max(0,v*1.6-.6),wide=type==='ogre'||type==='bridgetroll'||type==='demon'?27:22;
+        for(let i=0;i<=34;i++){
+          const s=i/34;if(s<tail||s>head)continue;
+          const a=-1.9+s*2.7,w=Math.max(1,Math.round(5*sin(Math.PI*Math.min(1,(s-tail)/(head-tail+.01)*.8+.12))));
+          for(let j=0;j<w;j++){
+            if((head-s)>.5&&(i+j)%2)continue;
+            dot(8+cos(a)*(wide-j),-31+sin(a)*(wide-j)*.95,ink[j===0?2:j<3?1:0]);
+          }
+        }
       }
       if(!tiny&&u<.55)glyph(ax,ay,'star');
     }

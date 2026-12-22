@@ -1411,7 +1411,7 @@
     if (fl.breach && fl.phase === 'build') drawBreachMark(T);
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid' && !WALL_ITEM[it.type]) { ctx.fillStyle = 'rgba(150,100,255,0.38)'; ctx.fillRect(it.x * T, it.y * T, T, T); } });
     if (run.tut >= 0) drawTutTarget(T);
-    ydPixels(() => { drawFx(T); ydDrawStains(T); drawParticles(T, true); });
+    ydPixels(() => { ydMagicFloor(T); ydDrawStains(T); drawParticles(T, true); });
     screenT(); if (gfxHas.air()) ydPixels(() => drawKindLife(T));   // 1.15: the life of the komnaty, under the walls in front
     if (gfxHas.air()) ydPixels(() => rfxAir(T));   // 1.27.5: the particles over the room effects (p7c_art.js)
     // 2. the walls: the lips now; the standing blocks among what stands (1.09: a high wall can hide what is behind it)
@@ -1458,7 +1458,7 @@
     drawRoomLabels(T, true); screenT();
     if (gfxHas.dust()) ydPixels(() => ydDust(T));
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
-    if (fl.phase === 'raid') ydPixels(() => { drawAfx(T); drawEncounters(T); });   // 1.24 (B): what the heroes and the traps do
+    if (fl.phase === 'raid') ydPixels(() => { ydMagicAir(T); drawAfx(T); drawEncounters(T); });   // 1.24 (B): what the heroes and the traps do
   }
   function drawWorld(T,side) {
     ydOccupied.length=0;ydCombatTags.length=0;
@@ -4059,18 +4059,6 @@
       if (canPlace(selected, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(242,185,75,0.75)', Math.max(1, T * 0.04), true);
     }
   }
-  function drawFx(T) {
-    fl.fx.forEach(f => {
-      const a = clamp(f.life / f.max, 0, 1);
-      if (f.kind === 'tiles') {
-        ctx.fillStyle = 'rgba(' + f.rgb + ',' + (0.55 * a * (0.8 + 0.2 * Math.sin(realNow * 40))).toFixed(3) + ')';
-        f.tiles.forEach(t => ctx.fillRect(t[0] * T, t[1] * T, T, T));
-      } else if (f.kind === 'line') {
-        ctx.strokeStyle = 'rgba(' + f.rgb + ',' + a.toFixed(2) + ')'; ctx.lineWidth = Math.max(2, T * 0.09);
-        ctx.beginPath(); ctx.moveTo(f.x0 * T, f.y0 * T); ctx.lineTo(f.x1 * T, f.y1 * T); ctx.stroke();
-      }
-    });
-  }
   // 1.05 (testers could not tell the heroes apart): a class icon on every hero disc instead of a letter
   function drawClassIcon(type, cx, cy, size, color) {
     const rows = CLASS_ICON[type];
@@ -4860,16 +4848,16 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   const AFX_N = 64, AFX = [], AFXN = {};
   for (let i = 0; i < AFX_N; i++) AFX.push({ on: false, kind: '', x: 0, y: 0, z: 0, x2: 0, y2: 0, hid: -1, col: '', t0: 0, dur: 1, n: 0, d: null });
   let afxI = 0;
-  const AFX_DUR = { shield: 0.6, heal: 0.9, ward: 0.8, exorcism: 0.8, fireball: 0.5, jam: 0.9, notes: 1.3, rage: 0.8, smash: 0.5, sparks: 0.5, dodge: 0.45, potion: 0.9, throw: 0.55, charm: 0.7, boots: 0.6, light: 1.1, pry: 0.7,
+  const AFX_DUR = { shield: 0.6, heal: 0.9, ward: 0.8, exorcism: 0.8, jam: 0.9, notes: 1.3, rage: 0.8, smash: 0.5, sparks: 0.5, dodge: 0.45, potion: 0.9, throw: 0.55, charm: 0.7, boots: 0.6, light: 1.1, pry: 0.7,
     spikes: 0.45, arrow: 0.35, fire: 0.6, gate: 0.45, trapdoor: 0.6, cage: 0.5, web: 0.55, powder: 0.6, mimic: 0.45, glare: 0.8, gaze: 0.7, flash: 0.6, mist: 0.9, rattle: 0.55, creak: 0.6 };
   function afx(kind, x, y, o) {
-    ydSkillFx(kind, kind === 'fireball' && o ? o.x2 : x, kind === 'fireball' && o ? o.y2 : y);
+    ydSkillFx(kind, x, y);
     AFXN[kind] = (AFXN[kind] || 0) + 1;
     if (reduceMotion || !fl || fl.phase !== 'raid' || !(x >= -1) || !(y >= -1)) return null;
     const f = AFX[afxI]; afxI = (afxI + 1) % AFX_N;
     o = o || {};
     f.on = true; f.kind = kind; f.x = x; f.y = y; f.z = o.z || 0; f.x2 = o.x2 !== undefined ? o.x2 : x; f.y2 = o.y2 !== undefined ? o.y2 : y;
-    f.hid = o.h ? o.h.id : -1; f.col = o.col || '#ffffff'; f.t0 = realNow; f.dur = o.dur || AFX_DUR[kind] || 0.6; f.n = (o.n || 0) + afxI * 0.37; f.d = o.d || null;
+    f.hid = o.h ? o.h.id : -1; f.col = o.col || '#ffffff'; f.t0 = realNow; f.sim = fl.time; f.dur = o.dur || AFX_DUR[kind] || 0.6; f.n = (o.n || 0) + afxI * 0.37; f.d = o.d || null;
     return f;
   }
   function heroFx(kind, h, o) { if (!h || h.dead || h.fled) return null; const p = heroPos(h); return afx(kind, p.x, p.y, Object.assign({ h }, o || {})); }
@@ -4890,7 +4878,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   }
   function trapFx(it, area) {
     markChain(it); ydActFx(it, area);
-    const t = it.type, x = it.x + 0.5, y = it.y + 0.5;
+    const t = it.type, x = it.gx ?? it.x + 0.5, y = it.gy ?? it.y + 0.5;
     if (t === 'arrows') { wallDirs(it.x, it.y).forEach(d => { let k = 1; while (k < 40 && walkable(it.x + d[0] * k, it.y + d[1] * k)) k++; const e = Math.max(0.6, k - 1); afx('arrow', x, y, { x2: x + d[0] * e, y2: y + d[1] * e, z: 0.6 }); }); return; }   // (a short one into the furniture before the wall)
     const kind = TRAP_FX[t]; if (!kind) return;
     if (WALL_ITEM[t]) {
@@ -4902,7 +4890,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     }
     const z = ON_OBJECT[t] ? 0.5 : t === 'gate' || t === 'creak' ? 0.7 : 0;
     const d = t === 'gate' || t === 'creak' ? fl.doors.get(key(it.x, it.y)) : null;
-    afx(kind, x, y, { z, d: t === 'web' || t === 'fire' ? area : null, n: d && d.horiz ? 1 : 0, col: t === 'musicbox' ? '#e6d2ff' : undefined });
+    afx(kind, x, y, { z, d: t === 'web' || t === 'fire' ? area : null, n: d && d.horiz ? 1 : 0, col: t === 'musicbox' ? '#e6d2ff' : t === 'slaggolem' ? 'fire' : t === 'tracker' ? 'steel' : undefined });
   }
   const AFX_DRAW = {
     resonance(f,k,p,T) {
@@ -4939,13 +4927,6 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const w = T * 0.5 * (1 - 0.5 * k), h = H * 2.2, g = ctx.createLinearGradient(0, P[1] - h, 0, P[1]);
       g.addColorStop(0, 'rgba(255,242,192,0)'); g.addColorStop(1, 'rgba(255,242,192,' + (0.7 * (1 - k)).toFixed(2) + ')');
       ctx.fillStyle = g; ctx.fillRect(P[0] - w / 2, P[1] - h, w, h);
-    },
-    fireball(f, k, P, T) {
-      const A = W2S(f.x, f.y, 0.9), B = W2S(f.x2, f.y2, 0.5);
-      if (k < 0.75) {
-        const q = k / 0.75, r = Math.max(3, T * 0.13);
-        for (let j = 3; j >= 0; j--) { const u = Math.max(0, q - j * 0.07), x = A[0] + (B[0] - A[0]) * u, y = A[1] + (B[1] - A[1]) * u - Math.sin(Math.PI * u) * T * 0.6; ctx.globalAlpha = j ? 0.35 / j : 1; ctx.fillStyle = j ? '#ff7a2c' : '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, r * (j ? 1.2 : 1), 0, Math.PI * 2); ctx.fill(); }
-      } else { const q = (k - 0.75) / 0.25; ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#ff9a3c'; ctx.lineWidth = Math.max(2, T * 0.08); ctx.beginPath(); ctx.arc(B[0], B[1], T * (0.2 + 0.8 * q), 0, Math.PI * 2); ctx.stroke(); }
     },
     jam(f, k, P, T) {
       ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(1.5, T * 0.05);
@@ -5104,7 +5085,8 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     ydDrawGem(T);
     for (let i = 0; i < AFX_N; i++) {
       const f = AFX[i]; if (!f.on) continue;
-      const k = (realNow - f.t0) / f.dur; if (k >= 1 || k < -0.01) { if (k >= 1) f.on = false; continue; }
+      const k = (fl.time - f.sim) / f.dur;   // the raid's clock: a pause holds the picture
+      if (k >= 1 || k < -0.01) { if (k >= 1) f.on = false; continue; }
       let x = f.x, y = f.y, face = 1, h = null;
       if (f.hid >= 0) { h = fl.heroes[f.hid]; if (h && !h.dead && !h.gone) { const p = heroPos(h); x = p.x; y = p.y; face = h.face || 1; } }
       const P = W2S(x, y, f.z); if (!onScreen(P, T * 4)) continue;

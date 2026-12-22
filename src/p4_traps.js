@@ -238,7 +238,7 @@
         it.cd = cdBase;
         wallDirs(it.x, it.y).forEach(d => {
           let k = 1; while (walkable(it.x + d[0] * k, it.y + d[1] * k)) k++;
-          if (k > 1) fxLine(it.x + 0.5, it.y + 0.5, it.x + d[0] * (k - 1) + 0.5, it.y + d[1] * (k - 1) + 0.5, 0.28);
+          if (k > 1) fxLine(it.x + 0.5, it.y + 0.5, it.x + d[0] * (k - 1) + 0.5, it.y + d[1] * (k - 1) + 0.5, 0.28, '235,225,200');
         });
         list.forEach(h => { damage(h, 25 * D * pw, it, cpow); if (mods.arrowBurn && !h.dead) ignite(h, 'arrows'); if (t3B(it) && !h.dead) setStatus(h, 'poison', 1, 'arrows'); stripGear(h, it); hit++; });   // 1.26 B: Zatrute groty   // level 3: piercing (trapMult, talismans); 1.18: Zdarte pancerze
         break;
