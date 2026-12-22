@@ -1,30 +1,61 @@
   // Capture this before a nickname or cloud save can create an office ledger.
-  // A new tag can reload the welcome page before the player's first visit.
+  // The first launch opens the dungeon tutorial. The office tour follows the
+  // first time the player leaves that run. States of the marker:
+  // 'pending' - the first dungeon is under way, 'office' - the office waits,
+  // then 'started', 'done', 'skip' or 'imported'.
   const ydTourKey='yatd-office-tour-v1'+(window.YD.demo?'-demo':'');
+  const ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   let ydTourOffered=false;
+  function ydTourStage(){try{return localStorage.getItem(ydTourKey)}catch(_){return null}}
   const ydNewVisitor=(()=>{
     try {
-      const visit=localStorage.getItem(ydTourKey);
-      if(visit!==null&&visit!=='pending')return false;
-      if(visit===null&&localStorage.getItem(ydOfficeKey(!!window.YD.demo))!==null)return false;
-      return ![SAVE_KEY,COACH_KEY,ONB_KEY,...(!window.YD.demo?['yatd-origins-v1']:[])]
+      const visit=ydTourStage();
+      if(visit==='pending'||visit==='office')return true;
+      if(visit!==null)return false;
+      if(localStorage.getItem(ydOfficeKey(!!window.YD.demo))!==null)return false;
+      return ![SAVE_KEY,COACH_KEY,ONB_KEY,ydNoticeKey,...(!window.YD.demo?['yatd-origins-v1']:[])]
         .some(key=>localStorage.getItem(key)!=null) && !loadRecords().runs;
     } catch(_) { return true; }
   })();
+  // Without storage the first visit still starts with the dungeon once.
+  let ydFirstDungeon=ydNewVisitor&&ydTourStage()!=='office';
+  function ydMarkTour(stage){try{localStorage.setItem(ydTourKey,stage)}catch(_){}}
   function ydEnterOffice(card){
-    if(ydNewVisitor)try{
-      if(localStorage.getItem(ydTourKey)===null)localStorage.setItem(ydTourKey,'pending');
-    }catch(_){}
-    ydWelcome(card,()=>{renderStart(card);ydGuideOffice(card)});
+    if(!ydFirstDungeon)return ydArriveOffice(card);
+    ydFirstDungeon=false;
+    const save=loadSave();
+    if(!save&&ydTourStage()==='pending'&&loadRecords().runs)return ydArriveOffice(card);
+    ydMarkTour('pending');
+    Object.assign(window.YD,ydRead());
+    if(save){
+      closeModal();userStarted=true;
+      if(resumeRun())return;
+      openModal({type:'start'});return;
+    }
+    ydPlay(true);
   }
+  // Every way back from the dungeon leads here. Only the first arrival
+  // asks for a nickname and shows the office.
+  function ydArriveOffice(card){
+    if(ydNewVisitor&&!ydTourOffered&&['pending','office',null].includes(ydTourStage())){
+      ydMarkTour('office');
+      return ydWelcome(card,()=>{ydOffice(card);ydGuideOffice(card)});
+    }
+    if(!ydNewVisitor&&!ydNoticeShown){
+      ydNoticeShown=true;
+      return ydWelcome(card,()=>ydOffice(card));
+    }
+    ydOffice(card);
+  }
+  let ydNoticeShown=false;
   function ydGuideOffice(card,replay=false){
     if(document.getElementById('yd-intro')||card.dataset.page!=='office')return;
     if(!replay){
-      if(!ydNewVisitor||ydTourOffered||loadSave())return;
+      if(!ydNewVisitor||ydTourOffered)return;
       try{
         // A second tab may have started the lesson or imported a campaign.
         const visit=localStorage.getItem(ydTourKey);
-        if(visit!==null&&visit!=='pending')return;
+        if(visit!==null&&visit!=='pending'&&visit!=='office')return;
         localStorage.setItem(ydTourKey,'started');
       }catch(_){}
     }
@@ -38,17 +69,13 @@
        L('Goblin broni lochu już od pierwszej gry. Stuknij kafelek goblina, by zobaczyć, co potrafi.',
          'The goblin guards your dungeon from your very first run. Select the goblin tile to see what it can do.'),
        L('Wybierz goblina','Select goblin')],
-      ['of-eat',L('Przerwa na gulasz','Stew break'),
-       L('Nakarm goblina. To gest dobrej woli. Nie wydasz ani jednej korony.',
-         'Feed the goblin. A little kindness costs you zero Crowns.'),
-       L('Nakarm','Feed')],
       ['yd-back',L('Wydatki służbowe','Business expenses'),
        L('W każdej sali z eksponatami kupisz za korony stałe ulepszenia. Skorzystasz z nich od następnej wyprawy.',
          'Spend Crowns in any exhibit hall to unlock permanent upgrades. They take effect on your next run.'),
        L('Wróć do sali','Back to the hall')],
       ['of-research',L('Kogo zatrudnimy?','Who should we hire?'),
-       L('W drzewie znajdziesz nowych pracowników, pułapki, łupy i plany komnat. Możesz też przypiąć cel badań.',
-         'Find new minions, traps, loot and room plans in the tree. You can also pin a research goal.'),
+       L('W drzewie znajdziesz nowych pracowników, pułapki, łupy i plany komnat.',
+         'Find new minions, traps, loot and room plans in the tree.'),
        L('Otwórz drzewo','Open the tree')],
       ['yd-back',L('Od góry do dołu','From top to bottom'),
        L('Kłódka oznacza brak sali lub wcześniejszego projektu. Wróć do sali, by zobaczyć, gdzie można rozpocząć budowę.',
@@ -66,14 +93,10 @@
        L('Przy gotowym zleceniu stuknij „Odbierz”. Za komplet trzech tygodniowych zleceń odbierz też rubin.',
          'Tap “Claim” on completed contracts. Finish the three weekly contracts to claim a ruby too.'),
        L('Wróć do biura','Back to office')],
-      ['of-study',L('Serce biura','Heart of the office'),
-       L('Stuknij „Graj” w centrum biura. Tam rozpoczniesz grę, wczytasz zapis lub powtórzysz samouczek.',
-         'Tap Play in the centre of the office to start a run, load your save or replay the tutorial.'),
-       L('Otwórz gabinet','Visit the study')],
-      ['yd-setup',L('Pierwszy najazd','Your first raid'),
-       L('Pokażę Ci, jak zastawiać pułapki i chronić Serce lochu. Najpierw wybierz automatyczne albo ręczne sterowanie.',
-         'Learn to set traps and defend the Heart of your dungeon. Start by choosing automatic or manual controls.'),
-       L('Przejdź do nauki','Learn to play')]
+      ['of-study',L('Środek biura','Middle of the office'),
+       L('Stuknij „Graj”, aby wrócić do zapisanej wyprawy albo zacząć nową. Tu też powtórzysz samouczek.',
+         'Tap Play to continue your saved run or start a new one. You can replay the tutorial here too.'),
+       L('Otwórz gabinet','Visit the study')]
     ];
     const tour=el('div','yd-tour'),ring=el('div','yd-tour-ring'),note=el('section','yd-tour-note');
     tour.id='yd-intro';ring.setAttribute('aria-hidden','true');
@@ -90,19 +113,19 @@
     const direct=ydButton(actions,'yd-guide-dungeon',L('Tylko loch','Dungeon only'),()=>finish(true));
     const next=ydButton(actions,'yd-intro-next','',()=>target.click());
     let index=0,target,frame,transition;
-    function finish(guide){
-      ydObserve('intro',{action:guide?'guide':'skip',page:index+1});
+    function finish(guide,stage){
+      ydObserve('intro',{action:stage||(guide?'guide':'skip'),page:index+1});
       cancelAnimationFrame(frame);cancelAnimationFrame(transition);
       document.removeEventListener('click',guard,true);
       document.removeEventListener('pointerdown',guard,true);
       document.removeEventListener('keydown',cycle,true);
       target?.removeEventListener('click',advance,true);
       tour.remove();
-      try{localStorage.setItem(ydTourKey,guide?'done':'skip')}catch(_){}
+      ydMarkTour(stage||(guide?'done':'skip'));
       if(guide)ydSetup(card,true);
       else {
         if(!card.querySelector('.of-overview'))ydOffice(card);
-        card.querySelector('#of-study')?.focus({preventScroll:true});
+        if(!stage)card.querySelector('#of-study')?.focus({preventScroll:true});
       }
     }
     function guard(e){
@@ -121,9 +144,8 @@
     function advance(e){
       target.removeEventListener('click',advance,true);
       if(index===steps.length-1){
-        // Close the overlay before entering the guided setup.
-        // ydAsk still owns the original confirmation for an existing save.
-        e.preventDefault();e.stopImmediatePropagation();finish(true);
+        // Close the overlay first. The click then opens the study as usual.
+        finish(false,'done');
       }else {
         index++;
         // Keep the office's actual click handlers and native room animations.

@@ -215,25 +215,50 @@
   let ydLaunched=false;
   function renderStart(card){
     userStarted=false;clearTimeout(saveTimer);ff=false;
-    if(ydLaunched)return ydOffice(card);
+    if(ydLaunched)return ydArriveOffice(card);
     card.replaceChildren();card.dataset.page='title';card.scrollTop=0;
     const plateReady=ydStageTitle(card);
     const home=el('main','yd-home'),mark=el('h1','yd-mark');
-    mark.setAttribute('aria-label','Dungeon Overlord');
-    mark.append(el('span','','Dungeon'),' ',el('strong','','Overlord'));
+    mark.setAttribute('aria-label',ydGameName);
+    mark.append(el('strong','','Gloomheart'),' ',el('span','','Dungeon Roguelike'));
     home.append(mark);card.append(home);
     ydTitleMusic(card);
-    const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>{
+    const enter=go=>{
       if(start.disabled||ydLaunched)return;
       goFullscreen();
       ydLaunched=true;
-      ydEnterOffice(card);
-    },'yd-major');
+      go();
+    };
+    const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.12':'PREVIEW   /   1.35.12'));
+    if(ydNewVisitor&&ydFirstDungeon){
+      // A returning player on a new device can load a save before the tutorial.
+      if(ydCloudEnabled&&!ydBoundTag()&&!loadSave())
+        ydButton(home,'yd-title-load',L('Mam już zapis','Load a save'),
+          ()=>enter(()=>ydWelcome(card,()=>ydEnterOffice(card),true)),'yd-minor');
+      ydTitleReports(home);
+    }
+    card.append(el('div','yd-version',ydVersionName(ydDemo?'DEMO   /   1.36.0':'PREVIEW   /   1.36.0')));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
+  }
+  // The first dungeon starts before the welcome form, so the reporting
+  // choice has to be visible (and reversible) on the title screen.
+  function ydTitleReports(home){
+    if(typeof ydPublicTests!=='function'||!ydPublicTests())return;
+    const toggle=ydButton(home,'yd-title-share','',()=>{
+      try{ydSetSharing(!sharingSession())}catch(_){}
+      show();
+    });
+    toggle.setAttribute('role','switch');
+    function show(){
+      const on=!!sharingSession();
+      toggle.setAttribute('aria-checked',String(on));
+      toggle.replaceChildren(el('span','',L('Anonimowe raporty dla twórcy','Anonymous reports for the creator')),
+        el('b','',on?L('Włączone','On'):L('Wyłączone','Off')));
+    }
+    show();
   }
   window.yatdBack=()=>{
     if($('#yf-office-window')?.open){

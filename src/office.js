@@ -3725,11 +3725,9 @@
         go.prepend(glyph('resume'));
         go.disabled=!sv;
         go.append(el('small','',sv?(ready?L('Najazd','Raid'):sv.stage==='summary'?L('Po fali','After wave'):L('Fala','Wave'))+' '+sv.run.wave:L('Brak zapisu','No saved run')));
-        const lesson=!!$('#yd-intro');
-        const fresh=ydButton(play,'yd-setup',lesson?L('Przejdź do nauki','Learn to play'):L('Nowa gra','New game'),()=>ydSetup(card,lesson),sv?'yd-minor':'yd-major');
+        const fresh=ydButton(play,'yd-setup',L('Nowa gra','New game'),()=>ydSetup(card),sv?'yd-minor':'yd-major');
         fresh.prepend(glyph('play'));
         if(!sv)play.prepend(fresh);
-        if(lesson)return;
         const tutor=ydButton(play,'start-tut',L('Powtórz samouczek','Replay tutorial'),()=>{
           enter(null,false);ydGuideOffice(card,true);
         },'yd-minor');
