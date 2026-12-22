@@ -89,6 +89,27 @@ window.heroFlow=()=>{
   T('rest apart',()=>{const hs=fresh(['warrior','ranger']);const r=fl.rooms.findIndex((R,i)=>R.kind==='room'&&i!==fl.heart.room&&free(i).length>=8),q=free(r)[3];
     hs.forEach(h=>{put(h,q);h.hp=h.max*.5;h.plan='retreat';h.state='rest';h.needPlan=false;});fl.party.plan='retreat';fl.party.retreatRoom=r;fl.party.restSince=fl.time;
     const t=run1(4,()=>!stacked());ok('two resting on one tile move apart',t>=0&&fl.party.plan==='retreat',t+' s');});
+  // 0.36.0: the carrier cannot fight, so he hands the Gloomheart over or puts it down when he is stopped
+  const steal=h=>{fl.heartKnown=true;fl.party.heartSaid=true;fl.party.plan='escape';h.plan='escape';h.crystal=true;h.crystalAt=fl.time-9;h.crystalSource='heart';fl.party.carrierId=h.id;fl.stats.crystalTaken=1;fl.chaseAt=fl.time;h.needPlan=true;};
+  const mob=(t,hp)=>{const g={x:t[0],y:t[1],type:'goblin',max:hp,hp,power:1,cd:0,anim:0,lvl:1,shot:0,flash:0};fl.items.set(key(...t),g);return g;};
+  // a carrier with his way out blocked: he stands on the way, the monster in the door he has to go through
+  const corked=(types,hp)=>{const hs=fresh(types),h=hs[0],r=fl.heart.room,D=fl.rooms[r].doors;put(h,free(r)[0]);steal(h);planHero(h);
+    const i=h.path.findIndex(p=>D.some(d=>d.x===p[0]&&d.y===p[1])),c=h.path[i],b=h.path[i-1]||[h.x,h.y];
+    D.forEach(d=>{if(d.x!==c[0]||d.y!==c[1])d.closedUntil=1e9;});const g=mob(c,hp);put(h,b);steal(h);return{hs,h,g,b,c};};
+  T('put down',()=>{const{h,g,b}=corked(['warrior'],60);g.power=.01;let fought=0,down=null;
+    const t=run1(4,()=>{if(fl.gem&&!down)down=[fl.gem.x,fl.gem.y];if(h.foe===g&&h.state==='fight')fought++;return !!down&&fought>3;});
+    ok('a carrier stopped by a monster puts the Gloomheart down and fights',t>=0&&!h.crystal&&fl.party.carrierId===-1&&down+''===b+'',t+' s');
+    ok('it is not back in its chamber',!!fl.gem&&!fl.stats.crystalSaved);
+    const u=run1(40,()=>h.crystal);ok('with the monster dead he picks it up again',u>=0&&!(g.hp>0)&&!fl.gem&&fl.party.carrierId===h.id&&fl.party.plan==='escape',u+' s');});
+  T('hand over',()=>{const{hs,h,g,b}=corked(['warrior','ranger'],900);g.power=.01;const o=hs[1];put(o,DIRS.map(d=>[b[0]+d[0],b[1]+d[1]]).find(t=>walkable(t[0],t[1])&&!fl.items.has(key(t[0],t[1]))));o.plan='escape';
+    const t=run1(3,()=>o.crystal);ok('with a friend beside him he hands it over and fights',t>=0&&!fl.gem&&h.state==='fight'&&h.foe===g&&fl.stats.gemPasses===1,t+' s');
+    const n=run1(3,()=>h.state!=='fight'||fl.stats.gemPasses>1);ok('and goes on fighting while the other one waits behind him',n<0&&o.crystal,n);});
+  T('caged carrier',()=>{const hs=fresh(['warrior']),h=hs[0],r=fl.heart.room,q=free(r)[2];put(h,q);steal(h);const it={x:q[0],y:q[1],type:'cage',power:1,cd:0,anim:0,lvl:1,shot:0,flash:0};fl.items.set(key(...q),it);cageHero(h,it,8);
+    const t=run1(3,()=>!!fl.gem);ok('a caged carrier puts it down beside the cage',t>=0&&caged(h)&&(fl.gem.x!==h.x||fl.gem.y!==h.y),t+' s');});
+  T('rooted alone',()=>{const hs=fresh(['warrior']),h=hs[0];put(h,free(fl.heart.room)[2]);steal(h);h.rootUntil=fl.time+3;run1(2.5);ok('held for a moment with nobody near, he keeps it',h.crystal&&!fl.gem);});
+  T('left behind',()=>{const hs=fresh(['warrior']),h=hs[0],f=free(roomOf(spawnPt().ix,spawnPt().iy));put(h,f[f.length-1]);steal(h);gemDown(h,'foe',null);const g=fl.gem;h.fleeing=true;h.plan='flee';fl.party.plan='flee';h.needPlan=true;
+    const t=run1(20,()=>fl.ending!==null);ok('left on the floor, it is back in its chamber when the wave ends, and nothing is lost',t>=0&&!!g&&!fl.gem&&fl.stats.crystalSaved===1&&!fl.crystalLost&&run.crystals>0,t+' s');});
+  T('checkpoint',()=>{const{h}=corked(['warrior'],900);run1(4,()=>!!fl.gem);const c=ydUnpackGraph(ydPackGraph({fl}));ok('a saved raid keeps it on the floor',!!c.fl.gem&&c.fl.gem.x===fl.gem.x&&c.fl.gem.y===fl.gem.y);});
   return out;
 };
 """

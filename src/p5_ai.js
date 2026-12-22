@@ -188,7 +188,8 @@
     return t;
   }
   const okLines = (h, a) => a.filter(x => lineOk(h, x));
-  const heartGoals = () => fl.heartAdj.map(t => t[1] * WW + t[0]);
+  // 0.36.0: a Gloomheart lying on the floor is what they go for (the cultist wants the chamber all the same)
+  const heartGoals = h => fl.gem && h?.type !== 'cultist' ? [fl.gem.y * WW + fl.gem.x] : fl.heartAdj.map(t => t[1] * WW + t[0]);
   const exitGoals = () => fl.breach ? [fl.ent.y * WW + fl.ent.x, fl.breach.y * WW + fl.breach.x] : [fl.ent.y * WW + fl.ent.x];
   const exitGoal = () => { const g = exitGoals(); return g.length > 1 && planB ? (nearestOf(planB, g) >= 0 ? nearestOf(planB, g) : g[0]) : g[0]; };
   let planB = null;   // the current hero's path search, so the nearest way out can be picked
@@ -1193,7 +1194,12 @@
       passable(c.tx, c.ty) && stepsWithin(c, o, 3))
       .sort((a, b) => b.hp / b.max - a.hp / a.max)[0];
     if (!r) return;
-    F.hand++; F.handT = fl.time; F.handTo = r.id;
+    F.hand++;
+    passGem(c, r, F, hurt);
+  }
+  function passGem(c, r, F, hurt) {
+    const P = fl.party;
+    F.handT = fl.time; F.handTo = r.id;
     ydSendCrystal(c, r);
     r.crystalAt = fl.time; r.crystalSource = 'handoff'; r.crystalFrom = c.id;
     tacticalCue(c, 'help', .6); tacticalCue(r, 'help', .6);
@@ -1206,6 +1212,98 @@
     const n0 = P.convoN || 0, text = pick(okLines(c, SAY.handOver.filter(x => hurt || !/krucho|Ledwo|przewróc|Krwawię|nie mnie/.test(x)).map(x => nameFill(x, r)))), take = pick(SAY.handTake);   // the bleeding line only if he knows he bleeds (every line names him: say() could not swap it); 1.24: a carrier who is not hurt does not say he is
     if (say(c, text, 3, 2.2, 'q')) { if ((P.convoN || 0) === n0) P.queueSay.push({ id: r.id, text: take, at: fl.time + 0.3, prio: 3, late: 4 }); }   // a talk that starts from it is the answer
     else P.queueSay.push({ id: c.id, text, at: fl.time, prio: 3, late: 3 }, { id: r.id, text: take, at: fl.time + 0.2, prio: 3, late: 5 });
+  }
+  // 0.36.0 (Dawid): a carrier cannot fight. When a monster stands in his only way, or a trap holds him, he hands the Gloomheart
+  // to a friend next to him or puts it down and defends himself. It lies there till somebody picks it up; after the wave it is
+  // back in its chamber (gemHome).
+  const GEM_LIFT = 0.7;   // s to pick it up
+  const gemFoe = (h, x, y) => { const m = fl.items.get(key(x, y)); return m && MONSTERS[m.type] && !DRIFT[m.type] && m.hp > 0 && !m.down && !hiddenAmbush(m) && !(m.type === 'bridgetroll' && ydNcPaid(h, m)) ? m : null; };
+  function gemThreat(h) {   // a monster on the floor that reaches him
+    for (const d of DIRS8) { const m = gemFoe(h, h.x + d[0], h.y + d[1]); if (m && !m.walking && passable(h.x + d[0], h.y + d[1])) return m; }
+    return null;
+  }
+  const defending = h => { const m = h.wayFoe; return !!m && m.hp > 0 && !panicking(h) && h.hp > 0.15 * h.max && fl.items.get(key(m.x, m.y)) === m && cheb(h.x, h.y, m.x, m.y) <= 1; };
+  function gemTaker(c, F) {   // a friend at hand who can carry it
+    if ((F.wayHand || 0) >= 4 || fl.time - F.handT < 1.5) return null;
+    return alive().filter(o => o !== c && o.type !== 'cultist' && calmFor(o) && !o.goHome && !rooted(o) && !standing(o) && !sacrificing(o) && o.state !== 'fight' && o.hp >= 0.35 * o.max &&
+      hdist(o, c) <= 2.5 && canSee(o, c) && passable(c.tx, c.ty) && stepsWithin(c, o, 3)).sort((a, b) => b.hp / b.max - a.hp / a.max)[0] || null;
+  }
+  // foe: the monster he turns to; floor: he may put it down (else only hand it over)
+  function letGo(h, foe, floor) {
+    const F = finOf(fl.party), r = gemTaker(h, F);
+    if (r) { F.wayHand = (F.wayHand || 0) + 1; fl.stats.gemPasses = (fl.stats.gemPasses || 0) + 1; passGem(h, r, F, false); }
+    else if (floor) gemDown(h, foe ? 'foe' : 'trap', foe);
+    else return false;
+    if (foe) { h.wayFoe = foe; h.state = 'fight'; h.foe = foe; }
+    return true;
+  }
+  // a monster on the next tile of his way out: true = handled
+  function carrierBlocked(h, g) {
+    if (!h.crystal) return false;
+    if (alive().some(o => o !== h && o.state === 'fight' && o.foe === g)) { h.state = 'wait'; h.timer = 0.3; return true; }   // a friend is on it
+    if (!(h.wayRound > fl.time)) { h.wayRound = fl.time + 4; if (detourAround(h)) return true; }   // there is a way round it
+    return letGo(h, g, true);
+  }
+  function carrierTick(h, dt) {   // held where he stands
+    const i = h.y * WW + h.x;
+    if (h.nx !== null || h.gemTile !== i) { h.gemTile = i; h.gemStuck = 0; return; }
+    h.gemStuck = (h.gemStuck || 0) + dt;
+    if (caged(h)) { if (h.gemStuck > 0.5) letGo(h, null, true); return; }
+    if (h.exitT > 0 || isExitTile(h.x, h.y)) return;   // in the queue at the door
+    if (h.gemStuck > (rooted(h) ? 0.8 : 1.2)) { const m = gemThreat(h); if (m && !rooted(h) && alive().some(o => o !== h && o.state === 'fight' && o.foe === m)) return; if (m) letGo(h, m, true); else if (rooted(h) && fl.time - h.crystalAt > 3) letGo(h, null, false); }
+  }
+  function gemSpot(h) {   // his own tile, or the nearest free floor
+    const t = heroTile(h), s = t[1] * WW + t[0], q = [s], seen = new Set(q);
+    for (let k = 0; k < q.length && k < 60; k++) {
+      const x = q[k] % WW, y = (q[k] / WW) | 0, o = heroBlock(h, x, y);
+      if (walkable(x, y) && !isExitTile(x, y) && !fl.items.has(key(x, y)) && !isHeart(x, y) && !o && !(caged(h) && q[k] === s)) return [x, y];
+      for (const d of DIRS) { const a = x + d[0], b = y + d[1], j = b * WW + a; if (!seen.has(j) && passable(a, b)) { seen.add(j); q.push(j); } }
+    }
+    return t;
+  }
+  function gemDown(h, why, foe) {
+    const P = fl.party, t = gemSpot(h);
+    ydFinishChase(false);
+    h.crystal = false; h.escort = false; h.needPlan = true; h.gemStuck = 0; P.carrierId = -1; P.steal = 0;
+    fl.gem = { x: t[0], y: t[1], at: fl.time, why, fx: foe ? foe.x : -1, fy: foe ? foe.y : -1, by: -1, since: -9, last: -9 };
+    fl.stats.gemDrops = (fl.stats.gemDrops || 0) + 1; tl('gd', h.id, t[0], t[1], why);
+    sfx('relay'); say(h, pick(why === 'foe' ? SAY.gemDown : SAY.gemHeld), 4, 2.2, 'loud');
+    floatTile(t[0], t[1], L('Gloomheart na ziemi!', 'Gloomheart on the floor!'), '#ff9ab0', 15, -1);
+    // those who see or hear it stay for it, unless they are too scared or worn out
+    const crew = alive().filter(o => !o.fleeing && !o.lost && (o === h || perceives(o, h, true))), brave = crew.filter(o => o.type !== 'cultist' && !panicking(o) && o.hp > 0.25 * o.max);
+    if (!fl.exhausted && brave.length && crew.reduce((a, o) => a + o.fear / o.courage, 0) / crew.length < 0.7) {
+      P.plan = 'assault'; P.detour = null; crew.forEach(o => { o.plan = 'assault'; o.goHome = false; o.needPlan = true; });
+    } else if (fl.exhausted) { P.plan = 'leave'; alive().forEach(o => { o.needPlan = true; }); }
+    else { P.plan = 'explore'; partyFlee(); }
+  }
+  // on its tile: he picks it up, once the monster that made them drop it no longer stands by
+  function gemGrasp(h) {
+    const G = fl.gem;
+    if (h.x !== G.x || h.y !== G.y || h.nx !== null || h.type === 'cultist' || exiting(h) || panicking(h) || rooted(h) || caged(h) || fl.party.plan !== 'assault') return false;
+    const m = G.fx >= 0 && cheb(h.x, h.y, G.fx, G.fy) <= 1 && gemFoe(h, G.fx, G.fy);
+    if (m) { h.wayFoe = m; h.state = 'fight'; h.foe = m; h.path = []; return true; }
+    if (G.by !== h.id || fl.time - G.last > 0.5) { G.by = h.id; G.since = fl.time; tacticalCue(h, 'work', GEM_LIFT); }
+    G.last = fl.time; h.path = [];
+    if (fl.time - G.since < GEM_LIFT) { h.state = 'wait'; h.timer = 0.1; return true; }
+    gemUp(h); return true;
+  }
+  function gemUp(h) {
+    const P = fl.party;
+    fl.gem = null; fl.gemFlight = null; fl.chaseAt = fl.time;
+    h.crystalAt = fl.time; h.crystalSource = 'ground'; h.crystal = true; h.escort = false; h.fleeing = false; h.state = 'walk'; h.wayFoe = null; h.gemStuck = 0;
+    P.carrierId = h.id; P.plan = 'escape'; P.steal = 0;
+    fl.stats.gemLifts = (fl.stats.gemLifts || 0) + 1; tl('gl', h.id); sfx('relay');
+    say(h, pick(SAY.gemLift), 4, 2.2); floatHero(h, L('Podnosi Gloomheart!', 'Picks up the Gloomheart!'), '#ff9ab0', 15, -1);
+    alive().forEach(o => { if (o !== h && !perceives(o, h, true)) return; o.plan = 'escape'; if (o.state === 'boss' || o.state === 'rest' || o.state === 'talk') o.state = 'walk'; o.needPlan = true; });
+  }
+  // the wave is over: whatever lies on the floor goes back to its chamber
+  function gemHome() {
+    const G = fl.gem; if (!G) return;
+    fl.gem = null;
+    if (!reduceMotion) fl.gemFlight = { x: G.x + .5, y: G.y + .5, face: 1, boss: null, from: -1, to: -1, floor: true, age: 0, duration: clamp(.49 + .035 * Math.hypot(G.x - fl.heart.x, G.y - fl.heart.y), .52, .88) };
+    fl.lastRescue = fl.time; fl.stats.crystalSaved++; tl('gh2', G.x, G.y); crystalEv(0, 'saved', 'floor'); sfx('saved');
+    const cp = addPts(GZ.crystal, 'crystalPts');
+    floatTile(fl.heart.x, fl.heart.y, LL('Gloomheart wraca! +', 'Gloomheart recovered! +') + fmtE(cp), '#ff7a86', 17, -1);
   }
   // 3. the last stand: a drifting monster (ghost, shade, bats), or a melee one somebody fights, within 3 tiles of the carrier
   function threatNear(c) {
@@ -2066,6 +2164,7 @@
     const detourG = P.gateDetourUntil > fl.time;   // 1.01: sent round by a closed gate, they search what they have not seen
     const wasSearch = P.wantSearch; P.wantSearch = (seenShare < need && fl.patT < tLimit) || detourG;   // 1.12.1: patience time (slower during scenes)   // still searching the rooms they know of (for treasure)
     if (wasSearch !== P.wantSearch) fl.knowDirty = true;
+    if (fl.gem && P.plan === 'explore' && !detourG && heartP()) { P.plan = 'assault'; P.detour = null; replanAll(); }   // 0.36.0: it lies on the floor, nothing to search for
     if (P.plan === 'explore' && !detourG && heartP() && avgHp >= 0.5 && (seenShare >= need || fl.patT > tLimit)) {
       P.plan = 'assault'; P.detour = null; partySay('assault', 3, L); replanAll();
       const gr = crew.find(o => o !== L && (o.trait === 'greedy' || o.hunter) && !o.lost && !panicking(o) && canHear(o, L));   // 1.05: the greedy are not done yet (1.17: who hears him)
@@ -2735,7 +2834,7 @@
     const exitG = () => { planB = B(); return exitGoal(); };
     // the heart, or (when rumours told them where it is but not how to get there) the opening that looks closest to it
     const heartGoal = () => {
-      const g = nearestOf(B(), heartGoals()); if (g >= 0) return g;
+      const g = nearestOf(B(), heartGoals(h)); if (g >= 0) return g;
       let best = -1, bs = 1e9;
       frontier().forEach(f => { const d = B().dist[f]; if (d < 0) return; const sc = d + 0.6 * (Math.abs(f % WW - fl.heart.x) + Math.abs(((f / WW) | 0) - fl.heart.y)); if (sc < bs) { bs = sc; best = f; } });
       return best;
@@ -3468,7 +3567,7 @@
   }
   // two standing on one tile (a fall, a slide, a squeeze): the later one steps to a free tile next to it
   function stepAside(h) {
-    if (isExitTile(h.x, h.y)) return false;
+    if (isExitTile(h.x, h.y) || ((exiting(h) || h.homeRun) && h.path.length)) return false;   // 0.36.0: one running out past a held friend runs on (he stepped back and squeezed past him again, over and over)
     const o = fl.heroes.find(o => o !== h && !o.dead && !o.fled && !o.gone && o.nx === null && o.x === h.x && o.y === h.y && o.id < h.id);
     if (!o) return false;
     const free = DIRS.map(d => [h.x + d[0], h.y + d[1]]).filter(t => passable(t[0], t[1]) && !heroBlock(h, t[0], t[1]) && !(Math.abs(t[0] - fl.heart.x) + Math.abs(t[1] - fl.heart.y) === 0) &&
@@ -3533,6 +3632,7 @@
   const RT_SAY = { fog: 'rtFog', swamp: 'rtSwamp', grotto: 'rtGrotto', crypt: 'rtCrypt', vault: 'rtVault', haven: 'rtHaven', gears: 'rtGears', hush: 'rtHush', ice: 'rtIce', draft: 'rtDraft', oblivion: 'rtOblivion', heat: 'rtHeat', dark: 'rtDark' };
   // Next to the heart: a cultist drinks from it (whatever the plan), the others pry the crystal loose in an assault.
   function graspHeart(h) {
+    if (fl.gem && h.type !== 'cultist') return gemGrasp(h);
     if (exiting(h) || panicking(h) || Math.abs(h.x - fl.heart.x) + Math.abs(h.y - fl.heart.y) !== 1) return false;
     if (h.type === 'cultist') {
       if (fl.exhausted) return false;
@@ -3754,7 +3854,7 @@
     const g = fl.items.get(key(n[0], n[1]));
     if (g?.walking || fl.ydTransit?.has(key(n[0], n[1]))) return true;
     if (ydNcDoor(h, n)) return true;
-    if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0 && !(g.type === 'bridgetroll' && ydNcPaid(h, g))) { h.state = 'fight'; h.foe = g; return true; }
+    if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0 && !(g.type === 'bridgetroll' && ydNcPaid(h, g))) { if (carrierBlocked(h, g)) return true; h.state = 'fight'; h.foe = g; return true; }
     const o = heroBlock(h, n[0], n[1]);
     if (o) { if (exitQueue(h, n, o, dt) === 'wait') return true; h.passing = o.id; }   // past his friends (a step to the side, drawn)
     h.exitT = 0;
@@ -3799,6 +3899,7 @@
     heroResourceTick(h, dt);
     heroAI126(h, dt);   // 1.26 (14.4): Odwrót z łupem, Wezwanie po krzyk
     ydNcHero(h, dt);
+    if (h.crystal) carrierTick(h, dt);
     if (fl.time < h.burnUntil) {
       damage(h, 6 * S.dmg * dt, BURN); if (h.dead) return;
       // 1.20: burning with bombs in the pack: one may go off (15% a second a bomb, at most 45%)
@@ -3898,7 +3999,7 @@
     }
     if (h.state === 'fight') {
       const g = h.foe;
-      if (!g || g.hp <= 0 || fl.items.get(key(g.x, g.y)) !== g || (exiting(h) && !standing(h) && !h.homeRun)) { h.state = 'walk'; h.foe = null; h.needPlan = true; }   // 1.22: a last stand fights on the way out
+      if (!g || g.hp <= 0 || fl.items.get(key(g.x, g.y)) !== g || (exiting(h) && !standing(h) && !h.homeRun && !defending(h))) { h.state = 'walk'; h.foe = null; h.wayFoe = null; h.needPlan = true; }   // 1.22: a last stand fights on the way out
       else {
         const bomb = h.inv.find(x => x.type === 'bomb');
         if (bomb && !h.sip && g.hp > 60 && !(h.noItemUntil > fl.time)) {
@@ -3945,7 +4046,7 @@
       const n = h.path[0], g = fl.items.get(key(n[0], n[1]));
       if (g?.walking || fl.ydTransit?.has(key(n[0], n[1]))) return;
       if (ydNcDoor(h, n)) return;
-      if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0) { const q = ydNcToll(h, g); if (q === 1) return; if (!q) { h.state = 'fight'; h.foe = g; return; } }
+      if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0) { const q = ydNcToll(h, g); if (q === 1) return; if (!q) { if (carrierBlocked(h, g)) return; h.state = 'fight'; h.foe = g; return; } }
       if (sacHold(h)) { h.state = 'wait'; h.timer = 0.3; return; }   // 1.22: the trap one of them sets off on purpose has not gone off yet
       if (youFirst(h, n) || tapStep(h, n)) return;   // 1.22: "ty pierwszy", a stick on the floor
       if (h.R.coord && h.type !== 'thief' && !fl.fearless && !exiting(h) && fl.disarmKeys && fl.disarmKeys.has(key(n[0], n[1])) && !fl.disarmKeys.has(key(h.x, h.y))) { h.state = 'wait'; h.timer = 0.4; return; }

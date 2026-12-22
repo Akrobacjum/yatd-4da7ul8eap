@@ -504,6 +504,7 @@
     if (fl.ending === null && fl.queue.length === 0 && fl.heroes.length && fl.heroes.every(h => h.dead || h.fled)) {
       // The final pose gets a beat on the floor, even when fast-forwarding.
       // Keep the existing length for a party walking out without a last kill.
+      gemHome();
       const lastDeath=fl.heroes.reduce((last,h)=>h.dead&&h.outR>last?h.outR:last,-Infinity);
       fl.ending=Math.max(1.2, HERO_OUT + .95 - (realNow-lastDeath));
       fl.check=null;

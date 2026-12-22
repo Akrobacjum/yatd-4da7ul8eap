@@ -1440,6 +1440,7 @@
         const p=heroPos(h); SO.push([p.x+p.y,3,h,p.x,p.y,1.35]);
       }
     });
+    if (fl.gem && fl.phase === 'raid') SO.push([fl.gem.x + fl.gem.y + 1.02, 11, fl.gem, fl.gem.x + 0.5, fl.gem.y + 0.5, 0.6]);
     ydNcRollsSO(SO,seen);
     fl.fx.forEach(f => { if (f.kind === 'corpse') SO.push([f.x + f.y, 4, f, f.x, f.y, 1.2]); });   // 1.09: a monster falling
     fl.doors.forEach(d => { if (d.secret && seen(d.x, d.y)) SO.push([d.x + d.y + 1, 6, d, d.x + 0.5, d.y + 0.5, 1.1]); });   // 1.26.1 Ukryte przejście
@@ -1451,7 +1452,7 @@
       SO[count++]=e;
     }
     SO.length=count;
-    const drawSO = e => { if (e[1] === 10) drawPendulumStand(e[2], T); else if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
+    const drawSO = e => { if (e[1] === 11) drawGemFloor(e[2], T); else if (e[1] === 10) drawPendulumStand(e[2], T); else if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
@@ -2467,7 +2468,14 @@
     g.drawImage(sprite,x-w*.5,y-h*.5,w,h);g.restore();
   }
   function ydHeartAway() {
-    return fl.party?.carrierId>=0 || !!ydGemMoving() || (run.crystals<=0 && !ydStarved());
+    return fl.party?.carrierId>=0 || !!fl.gem || !!ydGemMoving() || (run.crystals<=0 && !ydStarved());
+  }
+  function drawGemFloor(G, T) {   // 0.36.0: the Gloomheart lies where it was put down
+    const x = G.x + .5, y = G.y + .5, k = reduceMotion ? 1 : clamp((fl.time - G.at) / .3, 0, 1), pulse = reduceMotion ? 0 : ydPulse();
+    groundShadow(x, y, .24, .24, .4);
+    const p = W2S(x, y, .2 + .5 * (1 - k) * (1 - k)), hs = T * .4 * (1 + .08 * pulse);
+    ctx.drawImage(glowSprite('heart', [[0, 'rgba(255,80,95,0.5)'], [1, 'rgba(255,80,95,0)']]), p[0] - T * .6, p[1] - T * .6, T * 1.2, T * 1.2);
+    ydLivingHeart(ctx, p[0], p[1], hs * 1.29, pulse, false);
   }
   function drawHeartIso(T) {
     const hx = fl.heart.x + 0.5, hy = fl.heart.y + 0.5;
@@ -4564,7 +4572,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const q=W2S(p.x,p.y,0), h=1.15*figH(T,boss);
       return [q[0]+(face||1)*.15*h,q[1]-.67*h];
     };
-    const a=palm(f,f.face,f.boss),b=target?palm(heroPos(target),target.face,target.boss):ydHeartAnchor();
+    const a=f.floor?W2S(f.x,f.y,.2):palm(f,f.face,f.boss),b=target?palm(heroPos(target),target.face,target.boss):ydHeartAnchor();
     const k=clamp(f.age/f.duration,0,1),height=T*(target ? .58:1.04);
     const point=u=>{
       const t=target?u:u*u*(3-2*u);

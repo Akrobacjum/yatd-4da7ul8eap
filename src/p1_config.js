@@ -2311,6 +2311,10 @@
     handOver: ['{v}, łap! Ze mną już krucho.', 'Bierz Gloomheart, {v}. Ledwo stoję.', 'Niech je niesie ktoś cały. Ty, {v}.',
       'Masz, {v}. Ja się zaraz przewrócę.', 'Ręce mi drżą... {v}, przejmij je.', '{v}! Ratuj Gloomheart, nie mnie!',
       'Dalej ty, {v}. Krwawię jak prosię.', 'Twoja kolej, {v}. Nie upuść go.', 'Bierz, {v}. Przeze mnie tylko zwalniamy.'],
+    // 0.36.0: the carrier puts the Gloomheart down (a monster in his way; a trap holds him), and somebody picks it up
+    gemDown: ['Kładę Gloomheart! Najpierw potwór!', 'Muszę mieć wolne ręce! Gloomheart na ziemię!', 'Z Gloomheartem w rękach nie powalczę!', 'Złaź mi z drogi, maszkaro!'],
+    gemHeld: ['Trzyma mnie! Bierzcie Gloomheart!', 'Nie ruszę się stąd! Zabierzcie Gloomheart!', 'Ta pułapka nie puszcza! Gloomheart leży obok!'],
+    gemLift: ['Mam Gloomheart! Do wyjścia!', 'Gloomheart znowu w rękach. Ruszamy!', 'No chodź tu, Gloomhearcie. Wychodzimy.', 'Leżał i czekał. Biorę!'],
     handTake: ['Mam je. Trzymaj się, słyszysz?', 'Dawaj! Uniosę.', 'Ciężkie, cholera... Ale idzie.', 'Przejmuję. Nie martw się.',
       'Dobra, teraz ja je niosę.', 'Nie puszczę, choćby mi ręce urwało.', 'Masz moje słowo. Doniosę.', 'Ostrożnie... Jest. Mam.',
       'Złapane! Zostań przy nas!', 'Ależ ono bije... Dobra, nie teraz.'],
