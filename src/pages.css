@@ -77,8 +77,9 @@
 #card[data-dialog=menu]>.note{min-height:2.4em}
 #card[data-dialog=menu] .choices .btn b{font-size:18px}
 #card[data-dialog=branch] .choices.branch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;min-height:0;gap:7px}
-#card[data-dialog=branch] .choices.branch .btn{display:flex;flex-direction:column;gap:5px}
-#card[data-dialog=branch] .choices.branch .btn b{font-size:18px}
+#card[data-dialog=branch] .choices.branch .btn{display:flex;flex-direction:column;justify-content:flex-start;gap:7px;padding-block:clamp(8px,2.4vh,20px)}
+#card[data-dialog=branch] .choices.branch .btn :is(b,span,.yd-level-art){align-self:center;margin:0}
+#card[data-dialog=branch] .choices.branch .btn b{font-size:18px;min-height:2.2em;display:grid;place-items:center}
 @media(max-height:600px),(max-width:380px){
  #overlay #card[data-dialog]{padding:9px;gap:6px}
  #card[data-dialog] h2,#card[data-dialog] .yd-item-head h2{font-size:23px;line-height:1.1}
@@ -101,7 +102,8 @@
  #card[data-dialog=item]>.yd-reading{grid-area:3/1}
  #card[data-dialog=item]>.yd-pagebar{grid-area:4/1}
  #card[data-dialog=item] .yd-item-head{grid-area:2/1}
- #card[data-dialog=branch] .choices.branch .btn{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:4px}
+ #card[data-dialog=branch] .choices.branch .btn{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:4px;align-content:center;padding-inline:10px}
+ #card[data-dialog=branch] .choices.branch .btn b{min-height:0}
  #card[data-dialog=menu] .choices{grid-template-columns:repeat(3,minmax(0,1fr))}
  #card[data-dialog=menu] .choices>:last-child:nth-child(odd){grid-column:auto}
  #card[data-dialog=menu]>.note{min-height:1.2em}

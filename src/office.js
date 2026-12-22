@@ -3828,6 +3828,11 @@
         const b=ydButton(tabs,'of-item-'+id,item.name,()=>inspect(id));
         if(!item.owned)b.prepend(glyph('lock'));
         b.setAttribute('aria-pressed',String(id===chosen));
+        if(innerHeight>=800){   // a tall panel has room to show what each one is
+          const name=el('span','of-tab-name');name.append(...b.childNodes);
+          const art=ydProjectIcon(id);art.setAttribute('aria-hidden','true');
+          b.append(art,name,el('small','of-tab-desc',item.desc));b.setAttribute('aria-label',item.name);
+        }
       }
       panel.append(tabs);
       if(chosen)project(items.get(chosen));
