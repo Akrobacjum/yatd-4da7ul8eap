@@ -476,7 +476,9 @@
     ART.traySubjects=subjects;
     const STAGE_OF = { alarmplate: 'floor', returngate: 'door', tracker:'cave', bellkeeper:'dark', spikes: 'floor', web: 'floor', trapdoor: 'floor', cage: 'floor', bones: 'floor', coffin: 'floor', arrows: 'wall', fire: 'wall', portrait: 'wall', eyes: 'wall', mirror: 'wall',
       gate: 'door', creak: 'door', ogre: 'cave', k_ogre: 'cave', k_bats: 'dark', dig: 'cave', r_hush: 'dark', r_grotto: 'cave', k_spider: 'dark', shade: 'dark', tunnel: 'floor',
-      pendulum: 'wall', bolt: 'wall', falsedoor: 'door', tar: 'door', snare: 'floor', miasma: 'floor', oilslick: 'floor', flood: 'floor', bell: 'floor', bait: 'floor', demon: 'cave', hound: 'cave', lich: 'dark', siren: 'dark', imp: 'cave', rats: 'floor' };
+      pendulum: 'wall', bolt: 'wall', falsedoor: 'door', tar: 'door', snare: 'floor', miasma: 'floor', oilslick: 'floor', flood: 'floor', bell: 'floor', bait: 'floor', demon: 'cave', hound: 'cave', lich: 'dark', siren: 'dark', imp: 'cave', rats: 'floor',
+      knobless: 'door', frostbreath: 'wall', boulder: 'wall', jailer: 'dark', mourner: 'dark', mara: 'dark', jelly: 'floor', slaggolem: 'cave', hoarder: 'floor', bridgetroll: 'cave',
+      r_heat: 'cave', r_dark: 'dark', r_oblivion: 'dark', k_guard: 'floor' };
     // 1.27.1: a backdrop colour per family (dark base, glow), and for the objects; dungeon tools and rooms keep their stone
     const FAM_TINT = { mech: ['#33475a', '#a9d4da'], fire: ['#4d3220', '#ffb35c'], alch: ['#2e4420', '#9cc27e'], haunt: ['#2c2048', '#a08ce8'], undead: ['#16171c', '#9cc27e'],
       beast: ['#2a1b12', '#b08850'], green: ['#2e4420', '#5c8c3a'], demons: ['#460a10', '#cc3640'], treasure: ['#4d3220', '#f0d890'] };
