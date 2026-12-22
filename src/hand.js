@@ -238,7 +238,7 @@
     if(inDeck&&['copyist','soulmirror'].includes(id)){
       const t=copyTarget(id);tx.append(el('em','',t?L('Kopiuje · ','Copies · ')+cardName(t):L('Nic nie kopiuje','No copy target')));
     }
-    if(inDeck&&isGift(id))tx.append(el('em','',L('Dar serca pozostaje w talii.','Heart gifts stay in the deck.')));
+    if(inDeck&&isGift(id))tx.append(el('em','',L('Dar Gloomhearta pozostaje w talii.','Gloomheart gifts stay in the deck.')));
     if(extra)extra(tx);
     ydBindingTip(tx,key);
     tip.append(mount,el('small','',badge),el('b','',name),tx);

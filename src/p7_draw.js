@@ -2441,8 +2441,8 @@
     if (T < 14 || ydHeartAway() || (fl.phase==='build' && selected==='expand')) return;
     const p = W2S(fl.heart.x + 0.5, fl.heart.y + 0.5, 0);
     ctx.font = numFont(Math.max(9, T * 0.22), true); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.85)'; ctx.strokeText(L('SERCE', 'HEART'), p[0], p[1] + T * 0.18);
-    ctx.fillStyle = 'rgba(255,214,170,0.9)'; ctx.fillText(L('SERCE', 'HEART'), p[0], p[1] + T * 0.18);
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.85)'; ctx.strokeText(L('GLOOMHEART', 'HEART'), p[0], p[1] + T * 0.18);
+    ctx.fillStyle = 'rgba(255,214,170,0.9)'; ctx.fillText(L('GLOOMHEART', 'HEART'), p[0], p[1] + T * 0.18);
   }
   // Standing traps, buildings, loot and monsters. Until each has its own drawing, the old picture stands up on its tile.
   function drawCorpse(f, T) {   // 1.09: a monster's last moment: it tips over and fades

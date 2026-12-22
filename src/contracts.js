@@ -62,11 +62,11 @@
         'Hold waves with no kills and at least one hero scared away.'));
     add('refill', '', 1, 18, 5, held(s => fl.hunger?.fedWave && s.tormented >= 2),
       L('Wolne gotowanie','Slow cooking'),
-      L('Nakarm Serce bez rezerwy i obroń falę. Niech dwóch bohaterów cierpi po 15 s.',
-        'Feed the Heart without reserves and hold the wave with 2 heroes suffering for 15 s each.'));
+      L('Nakarm Gloomheart bez rezerwy i obroń falę. Niech dwóch bohaterów cierpi po 15 s.',
+        'Feed the Gloomheart without reserves and hold the wave with 2 heroes suffering for 15 s each.'));
     add('reclaim', '', 1, 6, 5, 'crystalSaved',
       L('Wróć do mnie','Come back to me'),
-      L('Odzyskaj Serce z rąk bohaterów.', 'Recover the Heart from the heroes.'));
+      L('Odzyskaj Gloomheart z rąk bohaterów.', 'Recover the Gloomheart from the heroes.'));
     add('depth', '', 2, 21, 4, held(s => s.roomsVisited >= 3),
       L('Oprowadzanie','Guided tour'),
       L('Obroń fale, w których bohaterowie odwiedzili co najmniej 3 pokoje.',
@@ -242,9 +242,9 @@
       L('Niech ogary tropiące podejmą mokry trop. Użyj zalewni.',
         'Have tracker hounds pick up wet trails. Try a floodgate.'));
     add('pursuit', 'tracker', 1, 6, 5, 'carrierHunts',
-      L('Po zapachu Serca','Scent of the Heart'),
-      L('Wyślij ogara tropiącego w pościg za nosicielem Serca.',
-        'Get a tracker hound to pursue the Heart carrier.'));
+      L('Po zapachu Gloomhearta','Scent of the Gloomheart'),
+      L('Wyślij ogara tropiącego w pościg za nosicielem Gloomhearta.',
+        'Get a tracker hound to pursue the Gloomheart carrier.'));
     add('lockdown', 'returngate', 1, 6, 4, 'returnGates',
       L('Koniec przepustki','Pass revoked'),
       L('Zatrzaśnij kraty powrotne.', 'Close return gates.'));

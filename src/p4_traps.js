@@ -154,7 +154,7 @@
       fl.trapFires = (fl.trapFires || 0) + 1;
       if (fl.trapFires % Math.max(2, 6 - mods.echoFire) === 0 && it.type !== 'powder') (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw });
     }
-    if (mods.heartEcho && TRAPS[it.type] && !opt.echo && !opt.choir && it.type !== 'powder' && it.type !== 'returngate' && fl.heartEchoW !== run.wave && heartFedNow()) { fl.heartEchoW = run.wave; (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw }); floatTile(it.x, it.y, L('Echo serca!', "Heart's Echo!"), '#ff9aa4', 14, -1.3); }   // 1.26
+    if (mods.heartEcho && TRAPS[it.type] && !opt.echo && !opt.choir && it.type !== 'powder' && it.type !== 'returngate' && fl.heartEchoW !== run.wave && heartFedNow()) { fl.heartEchoW = run.wave; (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.4, pw: basePw }); floatTile(it.x, it.y, L('Echo Gloomhearta!', "Gloomheart's Echo!"), '#ff9aa4', 14, -1.3); }   // 1.26
     const chorus = [];
     // combo: a different trap within the window (on the combo clock, which waits while the party walks through empty rooms)
     if (fl.cclock - fl.lastTrapC < (fl.comboWinNow || S.comboWin)) { if ((fl.lastTrapType !== it.type || isRt(slotRoom(it.type, it.x, it.y), 'gears') || mods.sharedMech) && fl.combo < 7) { fl.combo++; comboOrbs(it.x, it.y); } }   // 1.10: in Zębatki the same trap again counts too   // only a different type builds combo (1.10: its orbs fly to the Combo box)
@@ -678,7 +678,7 @@
     h.gone = true; h.state = 'fallen'; h.fallUntil = fl.time + mods.fallTime * Math.max(1, pw); h.outR = realNow; h.outKind = 'fall';   // 1.09: sinks into the floor
     h.path = []; h.nx = null; h.ny = null; h.prog = 0; h.foe = null; h.item = null;
     fl.stats.falls++; say(h, pick(SAY.fall), 4); tl('tr', h.id);
-    if (h.crystal && mods.bottomless) { floatHero(h, L('Serce w studni!', 'Heart down the well!'), '#ff9ab0', 15, -1); crystalReturns(h); }
+    if (h.crystal && mods.bottomless) { floatHero(h, L('Gloomheart w studni!', 'Gloomheart down the well!'), '#ff9ab0', 15, -1); crystalReturns(h); }
     const p = heroPos(h); burst(p.x, p.y, '#3a2e4a', 12);
     addFear(h, 25, 'trapdoor');
     if (fl.party.leaderId === h.id) fl.party.leaderId = -1;

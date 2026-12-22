@@ -238,7 +238,7 @@
       fl.stats.checks++; all.forEach(o => { bt(o.type).checks++; });
       if (extra.length) { fl.stats.volleys = (fl.stats.volleys || 0) + 1; fl.stats.volleyTraps = (fl.stats.volleyTraps || 0) + extra.length; }
       fl.check.note = [inA.some(h => h.state === 'disarm' && h.item === it) ? L('rozbraja ją!', 'disarming it!') : '',
-        inA.some(h => h.crystal) ? L('niesie Serce!', 'has the Heart!') : '',
+        inA.some(h => h.crystal) ? L('niesie Gloomheart!', 'has the Gloomheart!') : '',
         it.type === 'spikes' && inA.some(held) ? L('stoi: ×', 'standing: ×') + dec(1.5) : '',
         inA.some(caged) ? L('w klatce +50%', 'caged +50%') : '',
         inA.some(webbed) && it.type !== 'web' ? L('w sieci +30%', 'webbed +30%') : '',
@@ -369,16 +369,16 @@
       fl.stats.secondHeart=1;
       const held=setStatus(carrier,'root',2.5,'secondheart');
       if(!held)setStatus(carrier,'slow',2.5,'secondheart');
-      floatHero(carrier,held?L('Serce trzyma!','Heart snare!'):L('Spowolnienie','Slowed'),'#ffad94',14,-1.3);
+      floatHero(carrier,held?L('Gloomheart trzyma!','Gloomheart snare!'):L('Spowolnienie','Slowed'),'#ffad94',14,-1.3);
       tl('cx2',carrier.id,held?'hold':'slow');
     }
-    floatTile(fl.heart.x, fl.heart.y, L('Wyrwali Serce!', 'Heart taken!'), '#ff6b6b', 18, -1.2); shake = Math.max(shake, 0.2);
+    floatTile(fl.heart.x, fl.heart.y, L('Wyrwali Gloomheart!', 'Gloomheart taken!'), '#ff6b6b', 18, -1.2); shake = Math.max(shake, 0.2);
     say(carrier, pick(SAY.steal), 4, 2.2);
     alive().forEach(h => {   // 1.17: those who see it or hear it head out (h.plan); the rest learn when they rejoin
       if (h !== carrier && !perceives(h, carrier, true)) return;
       h.plan = 'escape'; if (h.state === 'boss' || h.state === 'rest' || h.state === 'talk') h.state = 'walk'; h.needPlan = true; if (h !== carrier && Math.random() < 0.4) say(h, pick(SAY.escape), 2);
     });
-    if (!tutPop('theft')) setHint(L('Niosą Serce! Wystrasz lub zabij nosiciela przed wyjściem, a Serce wróci do komnaty.', 'They have the Heart! Scare or kill the carrier before they escape to return the Heart to its chamber.'));
+    if (!tutPop('theft')) setHint(L('Niosą Gloomheart! Wystrasz lub zabij nosiciela przed wyjściem, a Gloomheart wróci do komnaty.', 'They have the Gloomheart! Scare or kill the carrier before they escape to return the Gloomheart to its chamber.'));
   }
   const stealNeed = () => ((singleCampaign() ? 6.5 : 5) + 1.5 * (mods.heavyCrystal || 0)) / Math.pow(2, mods.glass);
   function step(dt) {
@@ -471,13 +471,13 @@
       if (run.wave >= 2) {
         const cry = ((campaign ? .04 : .06) + (mods.heartCry || 0)) * (omenK(run.wave, 'heartCry') || 1);
         for (const h of atHeart) if (!h.boss) addFear(h, cry * h.courage * dt, null, 'heartcry');
-        if (!fl.cryShown) { fl.cryShown = true; floatTile(fl.heart.x, fl.heart.y, L('Serce krzyczy!', 'Heart screams!'), '#ff9ab0', 15, -1.6); tutPop('heartCry'); }
+        if (!fl.cryShown) { fl.cryShown = true; floatTile(fl.heart.x, fl.heart.y, L('Gloomheart krzyczy!', 'Gloomheart screams!'), '#ff9ab0', 15, -1.6); tutPop('heartCry'); }
       } else if (run.wave === 1) {
         // Only the guided opening, demo and legacy runs guarantee first-wave safety.
         for (const h of atHeart) addFear(h, (campaign ? .15 : .30) * h.courage * dt, null, 'heart');
         if (!campaign && P.steal >= 0.85 * stealNeed()) {
           P.steal = 0.85 * stealNeed(); fl.stats.repelled = 1;
-          say(atHeart[0], pick(SAY.heartRepel), 4, 2.2); floatTile(fl.heart.x, fl.heart.y, LL('Serce ich odpycha!', 'Heart repels them!'), '#ff9ab0', 15, -1);
+          say(atHeart[0], pick(SAY.heartRepel), 4, 2.2); floatTile(fl.heart.x, fl.heart.y, LL('Gloomheart ich odpycha!', 'Gloomheart repels them!'), '#ff9ab0', 15, -1);
           atHeart.forEach(h => { addFear(h, 0.4 * h.courage, null, 'heart'); if (!h.fleeing && !h.dead) startFlee(h); });
           P.plan = 'leave'; alive().forEach(h => { h.needPlan = true; if (h.state === 'rest' || h.state === 'talk' || h.state === 'boss') h.state = 'walk'; });
           const L = atHeart.find(h => !h.fleeing && !h.dead) || alive().find(h => !h.fleeing && atHeart.some(a => canHear(h, a))); if (L) say(L, pick(SAY.leave), 3);   // 1.17: one who was there

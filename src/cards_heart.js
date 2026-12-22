@@ -9,8 +9,8 @@
     'At 10 s of torment each hero recovers 12% of max HP once.');
   ydGift('Pendulum','r','power','gold eclipse hourglass',2,'control',
     'Wahadło głodu','Hunger Pendulum','sytość po 15 s','satiety at 15 s',
-    'Po 15 s udręki każdy bohater daje Sercu 2 Nasycenia.',
-    'Each hero grants the Heart 2 Satiety at 15 s of torment.');
+    'Po 15 s udręki każdy bohater daje Gloomheartowi 2 Nasycenia.',
+    'Each hero grants the Gloomheart 2 Satiety at 15 s of torment.');
   ydGift('Winding','r','power','steel thorns clock',3,'combo',
     'Nakręć mnie','Wind Me Up','odnowienie po 20 s','recharge at 20 s',
     'Po 20 s udręki bohater skraca odnowienie pułapek w swojej komnacie o 3 s.',
@@ -21,8 +21,8 @@
     'At 25 s of torment each hero moves 35% slower for 4 s.');
   ydGift('Lull','r','power','ice moon wingheart',.2,'pain',
     'Kołysanka głodu','Hungry Lullaby','łagodne ciosy','softer blows',
-    'Dopóki Serce jest głodne, ciosy pułapek i potworów zabierają o 20% mniej PŻ, a ból daje o 20% więcej Grozy.',
-    'While the Heart is hungry, trap and monster hits deal 20% less damage and pain earns 20% more Dread.',{unique:true});
+    'Dopóki Gloomheart jest głodny, ciosy pułapek i potworów zabierają o 20% mniej PŻ, a ból daje o 20% więcej Grozy.',
+    'While the Gloomheart is hungry, trap and monster hits deal 20% less damage and pain earns 20% more Dread.',{unique:true});
   ydGift('Veil','r','power','soul thorns mask',.18,'dread',
     'Maska opieki','Mask of Care','ochrona rannych','protect the wounded',
     'Poniżej 35% PŻ bohater otrzymuje o 18% mniej obrażeń od pułapek i potworów, a jego strach daje o 18% więcej Grozy.',
@@ -68,7 +68,7 @@
     'Bohater z co najwyżej połową PŻ i strachem równym co najmniej połowie odwagi daje o 22% więcej Grozy z bólu i strachu.',
     'Heroes at half HP or less with fear at least half their Courage grant 22% more Dread from pain and fear.');
   ydGift('Crucible','r','power','fire forge reliquary',3,'fire',
-    'Tygiel Serca','Heart Crucible','pierwsza reakcja','first reaction',
+    'Tygiel Gloomhearta','Gloomheart Crucible','pierwsza reakcja','first reaction',
     'Pierwsza reakcja statusów na każdym bohaterze daje 3 Nasycenia.',
     'The first status reaction on each hero grants 3 Satiety.',{stage:3});
   ydGift('Spiral','l','power','toxic storm whirlpool',3,'fire',
@@ -92,7 +92,7 @@
     'Wypłata combo ×1,25 lub wyższego z ucieczką ze strachu daje 2,5 Nasycenia.',
     'Cashing a combo of ×1.25 or higher that includes a flight from fear grants 2.5 Satiety.');
   ydGift('Conduct','l','power','steel gears pulse',2,'combo',
-    'Batuta Serca','Heart Baton','odnowienie po combo','combo recharge',
+    'Batuta Gloomhearta','Gloomheart Baton','odnowienie po combo','combo recharge',
     'Pierwsze 2 wypłaty combo ×1,75 lub wyższego w fali skracają odnowienie wszystkich pułapek o 2 s.',
     'The first 2 combo payouts of ×1.75 or higher each wave cut all trap cooldowns by 2 s.');
   ydGift('Artery','r','power','rose thorns pulse',.18,'pack',
@@ -105,36 +105,36 @@
     'The first chain worth at least 10 Essence before Hunger and Tithe each wave grants 4 Satiety.');
   ydGift('Frost','r','hero','ice vitrail thornheart',4,'control',
     'Zimna krew','Cold Blood','sytość i mróz','satiety and frost',
-    'Gdy Serce zaspokoi Głód, bohaterowie idą o 25% wolniej przez 4 s. Raz na falę.',
+    'Gdy Gloomheart zaspokoi Głód, bohaterowie idą o 25% wolniej przez 4 s. Raz na falę.',
     'Once per wave when Hunger is met, heroes move 25% slower for 4 s.');
   ydGift('Relay','r','power','fire gears heart',2.5,'combo',
-    'Przekaźnik','Heart Relay','sytość i pułapki','satiety recharge',
-    'Gdy Serce zaspokoi Głód, odnowienie każdej pułapki skraca się o 2,5 s. Raz na falę.',
+    'Przekaźnik','Gloomheart Relay','sytość i pułapki','satiety recharge',
+    'Gdy Gloomheart zaspokoi Głód, odnowienie każdej pułapki skraca się o 2,5 s. Raz na falę.',
     'Once per wave when Hunger is met, all trap cooldowns drop by 2.5 s.');
   ydGift('Resonance','r','fear','violet vitrail pulse',.18,'dread',
     'Głos sytości','Voice of Plenty','sytość i strach','fed fear',
-    'Gdy Serce jest syte, bohaterowie odczuwają o 18% więcej strachu.',
+    'Gdy Gloomheart jest syty, bohaterowie odczuwają o 18% więcej strachu.',
     'Once Hunger is met, heroes suffer 18% more fear.');
   ydGift('Feast','l','power','rose nave reliquary',.23,'pack',
     'Mięsopust','Carnival','głodne stado','hungry pack',
-    'Dopóki Serce jest głodne, zdolności potworów są o 23% silniejsze.',
-    'While the Heart is hungry, monster abilities gain 23% power.');
+    'Dopóki Gloomheart jest głodny, zdolności potworów są o 23% silniejsze.',
+    'While the Gloomheart is hungry, monster abilities gain 23% power.');
   ydGift('Chain','r','hero','steel chains thornheart',3,'hunt',
     'Kajdany złodzieja','Thief’s Shackles','powolny złodziej','slow thief',
-    'Po pierwszym wyrwaniu Serca w fali jego nosiciel idzie o 35% wolniej przez 3 s. Zmiana nosiciela nie odnawia czasu.',
-    'For 3 s after the first theft each wave, the carrier moves 35% slower. Passing the Heart does not restart the timer.');
+    'Po pierwszym wyrwaniu Gloomhearta w fali jego nosiciel idzie o 35% wolniej przez 3 s. Zmiana nosiciela nie odnawia czasu.',
+    'For 3 s after the first theft each wave, the carrier moves 35% slower. Passing the Gloomheart does not restart the timer.');
   ydGift('Beacon','r','power','fire tower lantern',3,'hunt',
     'Latarnia powrotu','Homeward Beacon','zasadzka przy wejściu','entrance ambush',
-    'Pierwsze wyrwanie Serca w fali skraca o 3 s odnowienie pułapek na głębokości do 1.',
+    'Pierwsze wyrwanie Gloomhearta w fali skraca o 3 s odnowienie pułapek na głębokości do 1.',
     'The first theft each wave cuts trap cooldowns at depth 1 or less by 3 s.');
   ydGift('Scream','l','fear','ash thorns scream',.3,'hunt',
     'Krzyk spod żeber','Scream Within','strach nosiciela','carrier fear',
-    'Nosiciel Serca odczuwa o 30% więcej strachu.',
-    'The hero carrying the Heart suffers 30% more fear.');
+    'Nosiciel Gloomhearta odczuwa o 30% więcej strachu.',
+    'The hero carrying the Gloomheart suffers 30% more fear.');
   ydGift('Ambush','r','power','steel catacomb spikes',.2,'hunt',
     'Odwrócony labirynt','Reversed Maze','pułapki w pościgu','pursuit traps',
-    'Dopóki bohater niesie Serce, pułapki poza jego pierwotną komnatą działają o 20% mocniej.',
-    'While a hero carries the Heart, traps outside its home room gain 20% power.');
+    'Dopóki bohater niesie Gloomheart, pułapki poza jego pierwotną komnatą działają o 20% mocniej.',
+    'While a hero carries the Gloomheart, traps outside its home room gain 20% power.');
   ydGift('Gems','r','greed','gold vitrail crown',.08,'runes',
     'Korona rodów','Dynasty Crown','chciwość za runy','greed per rune',
     'Każdy inny ród z kupioną runą zwiększa początkową Chciwość o 0,08. Liczy się do 5 rodów.',
@@ -204,12 +204,12 @@
     {instant:()=>satietyAdd(10+4*Math.min(5,(run.next||[]).filter(h=>h.returning).length),'dhToast')});
   ydGift('Cache','r','power','gold catacomb+frost chest',0,'craft',
     'Zapas na zimę','Winter Stores','sytość za schowek','satiety from storage',
-    'Serce dostaje 8 Nasycenia za każdą kartę w schowku. Liczą się do 4 kart. Pusty schowek daje 8.',
+    'Gloomheart dostaje 8 Nasycenia za każdą kartę w schowku. Liczą się do 4 kart. Pusty schowek daje 8.',
     'Gain 8 Satiety per stored card, counting up to 4 cards. An empty stash grants 8.',
     {stage:2,req:()=>run.stash?.length>0,instant:()=>satietyAdd(8*Math.max(1,Math.min(4,run.stash?.length||0)),'dhCache')});
   ydGift('Tuning','r','power','violet thorns fate',0,'combo',
     'Struna przeznaczenia','Fate String','sytość za motywy','satiety per theme',
-    'Serce dostaje 5 Nasycenia za każdy inny motyw w aktywnej talii, w tym w Darach. Minimum 5, maksimum 30.',
+    'Gloomheart dostaje 5 Nasycenia za każdy inny motyw w aktywnej talii, w tym w Darach. Minimum 5, maksimum 30.',
     'Gain 5 Satiety per distinct theme in the active deck, including Gifts. Minimum 5, maximum 30.',
     {instant:()=>satietyAdd(5*Math.max(1,Math.min(6,new Set(run.deck.map(id=>ydCardTheme(UPG[id])).filter(Boolean)).size)),'dhTuning')});
 

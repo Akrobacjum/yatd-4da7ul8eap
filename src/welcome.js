@@ -43,8 +43,8 @@
         ...(ydCloudEnabled?[
           ['friends',L('Znajomi i zapis w chmurze','Friends and cloud saves'),L('Zaproś gracza po nicku. Tag przeniesie postępy na inne urządzenie.','Invite a player by nickname. A tag moves your progress to another device.')]
         ]:[]),
-        ['heart',L('Kradzież serca','The heart can be stolen'),L('Bohaterowie wynoszą bijące serce. Dopadnij nosiciela przed wyjściem.','Heroes carry off the living heart. Catch the carrier before the exit.')],
-        ['deck',L('352 karty','352 cards'),L('Nowe rodziny kart, dary serca i fuzje z własnymi ilustracjami.','New card families, heart gifts and fusions with their own art.')],
+        ['heart',L('Kradzież Gloomhearta','The Gloomheart can be stolen'),L('Bohaterowie wynoszą bijący Gloomheart. Dopadnij nosiciela przed wyjściem.','Heroes carry off the living Gloomheart. Catch the carrier before the exit.')],
+        ['deck',L('352 karty','352 cards'),L('Nowe rodziny kart, dary Gloomhearta i fuzje z własnymi ilustracjami.','New card families, Gloomheart gifts and fusions with their own art.')],
         ['study',L('Profil gracza','Player profile'),L('Poziom konta, portrety i ramki do odblokowania.','Account levels, portraits and frames to unlock.')],
         ['trophy',L('461 zleceń kariery','461 career contracts'),L('Gotowe nagrody odbierzesz jednym przyciskiem.','Claim finished rewards with one button.')],
         ...(android?[['gear',L('Automatyczne aktualizacje','Automatic updates'),L('Aplikacja sama pobiera nowe wersje gry.','The app downloads new versions of the game by itself.')]]:[]),

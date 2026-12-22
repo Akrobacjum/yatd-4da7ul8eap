@@ -65,8 +65,8 @@
     buttons.setAttribute('role','group');
     buttons.setAttribute('aria-label',label);
     const goal=el('section','yd-goal');
-    goal.append(ART.cardImg('panic'),el('p','',L('Chroń Serce i jak najdłużej trzymaj bohaterów przy życiu. Im dłużej cierpią, tym więcej Grozy dają kolejne rany i strach.',
-      'Guard the Heart and keep heroes alive as long as you can. The longer they suffer, the more Dread each new wound or scare earns.')));
+    goal.append(ART.cardImg('panic'),el('p','',L('Chroń Gloomheart i jak najdłużej trzymaj bohaterów przy życiu. Im dłużej cierpią, tym więcej Grozy dają kolejne rany i strach.',
+      'Guard the Gloomheart and keep heroes alive as long as you can. The longer they suffer, the more Dread each new wound or scare earns.')));
     body.append(goal,el('div','yd-label',label),buttons,info);
     const select=mode=>{
       choice.mode=mode.id;
@@ -102,32 +102,32 @@
       for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.id==='section-'+i));
       if(i===0){
         const legacy=ydInExpedition() && !run.oneHeart;
-        row(L('Nakarm Serce','Feed the Heart'),L(
-          'Zatrzymaj bohaterów w lochu jak najdłużej. Zadawaj im jak najwięcej bólu i strachu, póki żyją. Każda kolejna rana i każdy przestrach dają Grozę, z której powstaje Esencja dla Serca.',
-          'Keep heroes alive in your dungeon for as long as you can. Inflict as much pain and fear as possible. Each new wound or scare earns Dread that becomes Essence for the Heart.'
+        row(L('Nakarm Gloomheart','Feed the Gloomheart'),L(
+          'Zatrzymaj bohaterów w lochu jak najdłużej. Zadawaj im jak najwięcej bólu i strachu, póki żyją. Każda kolejna rana i każdy przestrach dają Grozę, z której powstaje Esencja dla Gloomhearta.',
+          'Keep heroes alive in your dungeon for as long as you can. Inflict as much pain and fear as possible. Each new wound or scare earns Dread that becomes Essence for the Gloomheart.'
         ),ydPixelIcon('heart'));
         row(L('Ból i strach','Pain and fear'),tormentRule());
-        if(!legacy) row(L('Chroń Serce','Guard the Heart'),L('Przegrasz, jeśli bohater wyniesie Serce z lochu. Wystrasz lub zabij nosiciela przed wyjściem, a Serce wróci do komnaty. Przetrwaj ','You lose if a hero escapes with the Heart. Scare or kill the carrier before they escape to return the Heart to its chamber. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
-        else row(L('Chroń Serce','Guard the Heart'),L('Każda udana kradzież kosztuje Serce 1 PŻ. Zastawiaj pułapki także na powrocie. Przetrwaj ','Each successful theft costs the Heart 1 HP. Trap their way back, too. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
+        if(!legacy) row(L('Chroń Gloomheart','Guard the Gloomheart'),L('Przegrasz, jeśli bohater wyniesie Gloomheart z lochu. Wystrasz lub zabij nosiciela przed wyjściem, a Gloomheart wróci do komnaty. Przetrwaj ','You lose if a hero escapes with the Gloomheart. Scare or kill the carrier before they escape to return the Gloomheart to its chamber. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
+        else row(L('Chroń Gloomheart','Guard the Gloomheart'),L('Każda udana kradzież kosztuje Gloomheart 1 PŻ. Zastawiaj pułapki także na powrocie. Przetrwaj ','Each successful theft costs the Gloomheart 1 HP. Trap their way back, too. Survive ')+(ydDemo?5:10)+L(' fal.',' waves.'));
         if(!legacy && !ydDemo) {
-          row(L('Obrona Serca','Heart defence'),L(
-            'Podczas kradzieży Serce zadaje pierwszemu napastnikowi 5 obrażeń na sekundę. Strach zwykłych bohaterów rośnie o 15% odwagi na sekundę w pierwszej fali i o 4% w kolejnych. W samouczku Serce broni się mocniej przez cztery fale i zawsze odpiera pierwszą.',
-            'During theft the Heart deals 5 damage per second to the first attacker. Ordinary heroes gain fear equal to 15% of their courage per second on wave one and 4% from wave two. In the tutorial the Heart is stronger for four waves and always repels the first wave.'
+          row(L('Obrona Gloomhearta','Gloomheart defence'),L(
+            'Podczas kradzieży Gloomheart zadaje pierwszemu napastnikowi 5 obrażeń na sekundę. Strach zwykłych bohaterów rośnie o 15% odwagi na sekundę w pierwszej fali i o 4% w kolejnych. W samouczku Gloomheart broni się mocniej przez cztery fale i zawsze odpiera pierwszą.',
+            'During theft the Gloomheart deals 5 damage per second to the first attacker. Ordinary heroes gain fear equal to 15% of their courage per second on wave one and 4% from wave two. In the tutorial the Gloomheart is stronger for four waves and always repels the first wave.'
           ));
-          row(L('Pościg za nosicielem','Chasing the carrier'), L('Już pierwsza drużyna może wyrwać Serce. Samotny bohater potrzebuje zwykle 6,5 s. Drużyna potrafi je wyrwać szybciej. Nosiciel porusza się z 55% zwykłej prędkości i stopniowo traci odwagę. Eskorta może przejąć Serce.',
-            'The first party can already take the Heart. A lone hero normally needs 6.5 seconds. A group can do it faster. The carrier moves at 55% speed and gradually loses courage. An escort can take over.'));
-          row(L('Alarm Serca','Heart alarm'), L('Pierwsze wyrwanie Serca w fali alarmuje pobliskie potwory na 6 s. Czas pozostały do odnowienia pułapek podłogowych skraca się o połowę. Rozbrojone pułapki pozostają rozbrojone. Przekazanie Serca nie powtarza alarmu.',
-            'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the Heart does not repeat the alarm.'));
+          row(L('Pościg za nosicielem','Chasing the carrier'), L('Już pierwsza drużyna może wyrwać Gloomheart. Samotny bohater potrzebuje zwykle 6,5 s. Drużyna potrafi go wyrwać szybciej. Nosiciel porusza się z 55% zwykłej prędkości i stopniowo traci odwagę. Eskorta może przejąć Gloomheart.',
+            'The first party can already take the Gloomheart. A lone hero normally needs 6.5 seconds. A group can do it faster. The carrier moves at 55% speed and gradually loses courage. An escort can take over.'));
+          row(L('Alarm Gloomhearta','Gloomheart alarm'), L('Pierwsze wyrwanie Gloomhearta w fali alarmuje pobliskie potwory na 6 s. Czas pozostały do odnowienia pułapek podłogowych skraca się o połowę. Rozbrojone pułapki pozostają rozbrojone. Przekazanie Gloomhearta nie powtarza alarmu.',
+            'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the Gloomheart does not repeat the alarm.'));
         }
         row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Myszą kliknij element, żeby go przenieść, usunąć lub ulepszyć. Palcem stuknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Click to move, remove or upgrade. On touchscreens tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
-        row(L('Zarządzanie talią','Managing your deck'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów serca nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Heart gifts cannot be sold.'));
+        row(L('Zarządzanie talią','Managing your deck'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów Gloomhearta nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Gloomheart gifts cannot be sold.'));
         if (!legacy && !ydDemo) {
           row(L('Szyk bohaterów','Hero guard'),vanguardRule() + ' ' + vanguardStats() +
             L(' W samouczku szyk działa od piątej fali.', ' In the tutorial, guard begins on wave five.'));
-          row(L('Udział Serca','The Heart’s share'),surplusRule());
+          row(L('Udział Gloomhearta','The Gloomheart’s share'),surplusRule());
         }
-        row(L('Głód i Esencja','Hunger and Essence'),L('Rany i strach dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. To zwiększa zysk Esencji. Od drugiej fali serce je pierwsze. Po fali dobiera brakującą Esencję z sakiewki. ','Wounds and fear earn Dread. Treasure boosts Greed and quick hits build combos. All three earn you more Essence. Starting on wave two, the heart eats first. After each wave it takes any shortfall from your purse. ')+
-          (legacy ? L('Jeśli zabraknie Esencji, Serce straci 1 PŻ.','Running short costs the Heart 1 HP.') : L('Jeśli nadal zabraknie Esencji, Serce umrze z głodu.','If that is not enough, the Heart will starve to death.')));
+        row(L('Głód i Esencja','Hunger and Essence'),L('Rany i strach dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. To zwiększa zysk Esencji. Od drugiej fali Gloomheart je pierwszy. Po fali dobiera brakującą Esencję z sakiewki. ','Wounds and fear earn Dread. Treasure boosts Greed and quick hits build combos. All three earn you more Essence. Starting on wave two, the Gloomheart eats first. After each wave it takes any shortfall from your purse. ')+
+          (legacy ? L('Jeśli zabraknie Esencji, Gloomheart straci 1 PŻ.','Running short costs the Gloomheart 1 HP.') : L('Jeśli nadal zabraknie Esencji, Gloomheart umrze z głodu.','If that is not enough, the Gloomheart will starve to death.')));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
         row(L('Biuro Złodupca','Overlord’s office'),L('Korony za obronę dostajesz po fali. Nagrody za zlecenia czekają w biurze, aż wybierzesz „Odbierz”. W biurze wydajesz je na stałe projekty. Zmiany zobaczysz w nowej grze. Esencja i karty zostają w bieżącym lochu.', 'Earn Crowns for defending waves. Tap “Claim” on completed contracts in the office. Spend them at the office. Purchases apply from your next run. Essence and cards last one run.'));
         row(L('Ulepszenia','Upgrades'),L('Pułapki i potwory zmieniają wygląd z każdym ulepszeniem. Na III poziomie wybierasz A lub B. Budowle, meble i skarby zmieniają się wraz z pomieszczeniem. Kamienie na posadzce oznaczają poziom rodziny.', 'Traps and monsters change with each upgrade. Choose A or B at level III. Buildings, furniture and treasure change with the room. Floor gems show the family level.'));
@@ -316,10 +316,10 @@
   }
   // Local milestones survive restart and never require a network profile.
   const ydMilestones=[
-    ['defense',L('Ani jednego','None shall pass'),L('Obroń Serce i nakarm je do końca fali.','Defend and feed the Heart for a wave.'),()=>!fl.crystalLost&&!fl.hunger?.ate&&!ydStarved()],
+    ['defense',L('Ani jednego','None shall pass'),L('Obroń Gloomheart i nakarm go do końca fali.','Defend and feed the Gloomheart for a wave.'),()=>!fl.crystalLost&&!fl.hunger?.ate&&!ydStarved()],
     ['panic',L('Rozsądek zwyciężył','The sensible choice'),L('Przegoń dwóch bohaterów w jednej fali.','Scare away two heroes in one wave.'),()=>fl.stats.scared>=2],
     ['champion',L('Łowca czempionów','Champion hunter'),L('Przetrwaj piątą falę.','Survive the fifth wave.'),()=>run.wave===5],
-    ['last',L('Ostatni oddech','Last breath'),L('Odzyskaj Serce w dziesiątej fali i wygraj.','Recover the Heart in wave ten and win.'),()=>run.wave===10&&run.won&&(run.oneHeart?fl.stats.crystalSaved>0:run.crystals===1)],
+    ['last',L('Ostatni oddech','Last breath'),L('Odzyskaj Gloomheart w dziesiątej fali i wygraj.','Recover the Gloomheart in wave ten and win.'),()=>run.wave===10&&run.won&&(run.oneHeart?fl.stats.crystalSaved>0:run.crystals===1)],
     ['night',L('Pan podziemi','Lord of the deep'),L('Obroń loch przez 10 fal.','Defend the dungeon for 10 waves.'),()=>run.wave===10&&run.won],
     ['endless',L('Jeszcze jedna fala','Just one more wave'),L('Obroń piętnastą falę.','Survive wave fifteen.'),()=>run.wave===15]
   ];

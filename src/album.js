@@ -161,9 +161,9 @@
       {key:'runes',label:L('Runy','Runes'),title:L('Album run','Rune album'),list:[],
        effect:L('Każdy poziom wzmacnia działanie wszystkich run rodów o 0,5%.',
                 'Each level boosts all family rune effects by 0.5%.')},
-      {key:'gifts',label:L('Dary','Gifts'),title:L('Album darów serca','Heart gift album'),list:[],
-       effect:L('Każdy poziom wzmacnia dary serca o 0,5%. Za dar o stałym efekcie dostajesz o 0,2 Esencji więcej.',
-                'Each level boosts heart gifts by 0.5%. Gifts with fixed effects grant 0.2 extra Essence on pickup.')},
+      {key:'gifts',label:L('Dary','Gifts'),title:L('Album darów Gloomhearta','Gloomheart gift album'),list:[],
+       effect:L('Każdy poziom wzmacnia dary Gloomhearta o 0,5%. Za dar o stałym efekcie dostajesz o 0,2 Esencji więcej.',
+                'Each level boosts Gloomheart gifts by 0.5%. Gifts with fixed effects grant 0.2 extra Essence on pickup.')},
       {key:'instant',label:L('Jednorazowe','Instant'),title:L('Karty jednorazowe','Instant card album'),list:[],
        effect:L('Każdy poziom dodaje 0,2 Esencji przy zdobyciu karty jednorazowej z tego albumu.',
                 'Each level grants 0.2 extra Essence when you obtain an instant card from this album.')}
@@ -267,7 +267,7 @@
       stage.dataset.album=category;
       if(u){
         const kind=u.kind==='rune'?L('Runa rodu','Family rune'):u.kind==='instant'?L('Jednorazowa','Instant'):
-          u.group==='heart'?L('Dar serca',"Heart’s Gift"):L('Karta','Card');
+          u.group==='heart'?L('Dar Gloomhearta',"Gloomheart’s Gift"):L('Karta','Card');
         const sub=u.kind==='rune'?L('Rekord','Best level')+' '+u.level+' / '+RUNE_MAX:RAR_NAME[u.rar];
         const description=u.kind==='rune'?ydRuneBindingText(u.id):u.text;
         const motif=u.kind==='rune'?'':ydCardMotif(u);
@@ -408,7 +408,7 @@
       if(!g.owned)field.append(el('div','al-empty',[
         L('Kup kartę w sklepie podczas wyprawy.','Buy a card in the shop during a run.'),
         L('Kup runę rodu podczas wyprawy.','Buy a family rune during a run.'),
-        L('Nakarm serce i wybierz dar.','Feed the heart and choose a gift.'),
+        L('Nakarm Gloomheart i wybierz dar.','Feed the Gloomheart and choose a gift.'),
         L('Kup jednorazowe ulepszenie w sklepie.','Buy an instant upgrade in the shop.')
       ][group]));
     }

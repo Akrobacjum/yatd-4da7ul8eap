@@ -68,7 +68,7 @@
     const levels=party.map(e=>e.lvl);
     const low=Math.min(...levels), high=Math.max(...levels);
     stat(fog||!levels.length?'?':low===high?low:low+'–'+high,L('Poziom','Level'));
-    stat(need,L('Głód serca','Hunger'));
+    stat(need,L('Głód Gloomhearta','Hunger'));
     header.append(intro,stats);
     const tabs=el('nav','scout-tabs'),body=el('div','scout-body');
     const list=el('section','scout-list guide-list'), notes=el('aside','scout-notes');
@@ -135,10 +135,10 @@
       notes.append(note);
     }
     if(wave === RUN_WAVES && !run.yd?.demo)block(L('Ostatnia obrona','Last stand'),
-      run.oneHeart ? L('Nakarm Serce i obroń je. Jeśli nikt nawet go nie wyrwie, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
-        'Feed and protect the Heart. If nobody even manages to tear it free, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
-      L('Do zwycięstwa wystarczy, że Serce zachowa 1 PŻ. Jeśli wygrasz i udaremnisz wszystkie kradzieże w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
-        'Win with at least 1 HP left on the Heart. Prevent all thefts this wave and win for ' + YD_KEEP_BONUS + ' extra Crowns.'));
+      run.oneHeart ? L('Nakarm Gloomheart i obroń go. Jeśli nikt nawet go nie wyrwie, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'Feed and protect the Gloomheart. If nobody even manages to tear it free, earn ' + YD_KEEP_BONUS + ' extra Crowns.') :
+      L('Do zwycięstwa wystarczy, że Gloomheart zachowa 1 PŻ. Jeśli wygrasz i udaremnisz wszystkie kradzieże w tej fali, dostaniesz dodatkowe ' + YD_KEEP_BONUS + ' koron.',
+        'Win with at least 1 HP left on the Gloomheart. Prevent all thefts this wave and win for ' + YD_KEEP_BONUS + ' extra Crowns.'));
     if (campaignPressure(wave) && !run.layout.breach?.fresh) block(L('Szyk przy wejściu','Entrance guard'),
       L('Osłona słabnie w kolejnych komnatach i korytarzach. Zmieniaj rodzaj ataku i podnieś strach do 60%, żeby rozbić szyk.',
         'Guard weakens with each deeper room or hall. Vary your attacks and raise fear to 60% to break the guard.'));
@@ -172,18 +172,18 @@
     if(!fog) {
       const classes=new Set(party.map(e=>e.type));
       let advice;
-      if(classes.has('cultist'))advice=L('Kultysta kradnie Esencję sercu. Zatrzymaj go przed ostatnią komnatą.','Cultists drain the heart. Stop them before the last room.');
+      if(classes.has('cultist'))advice=L('Kultysta kradnie Esencję Gloomheartowi. Zatrzymaj go przed ostatnią komnatą.','Cultists drain the Gloomheart. Stop them before the last room.');
       else if(classes.has('priest'))advice=L('Kapłan leczy rannych. Zatrzymaj go z tyłu, żeby reszta wyszła poza zasięg leczenia.','Priests heal the wounded. Hold them back so the front line moves out of range.');
       else if(classes.has('ranger'))advice=L('Tropiciel wypatruje pułapek podłogowych. Uzupełnij je ostrzałem ze ścian.','Rangers spot floor traps. Add fire from the walls.');
       else if(classes.has('thief'))advice=L('Złodziej potrafi rozbroić pułapkę. Osłoń ją potworem lub drugą pułapką.','Thieves disarm traps. Cover one with a monster or a second trap.');
-      else advice=L('Skup obronę na wspólnej trasie do serca. Łącz pułapki z potworami, które zatrzymają drużynę.','Focus your defence on the shared route to the heart. Pair traps with monsters to hold the party in place.');
+      else advice=L('Skup obronę na wspólnej trasie do Gloomhearta. Łącz pułapki z potworami, które zatrzymają drużynę.','Focus your defence on the shared route to the Gloomheart. Pair traps with monsters to hold the party in place.');
       block(L('Plan obrony','Defence plan'),advice);
     }
-    if(need)block(L('Żądanie serca','Heart’s demand'),
-      run.oneHeart ? L('Serce potrzebuje '+need+' Esencji. Brak pobierze z sakiewki po fali. Jeśli i to nie wystarczy, Serce umrze z głodu.',
-        'The heart needs '+need+' Essence. It takes any shortfall from your purse after the wave. If that is not enough, the Heart will starve to death.') :
-      L('Zdobądź '+need+' Esencji. Brakującą część serce pobierze z rezerwy. Jeśli jej zabraknie, Serce straci 1 PŻ.',
-        'Earn '+need+' Essence. The heart takes any shortfall from your reserve. If it runs out, the Heart loses 1 HP.'));
+    if(need)block(L('Żądanie Gloomhearta','Gloomheart’s demand'),
+      run.oneHeart ? L('Gloomheart potrzebuje '+need+' Esencji. Brak pobierze z sakiewki po fali. Jeśli i to nie wystarczy, Gloomheart umrze z głodu.',
+        'The Gloomheart needs '+need+' Essence. It takes any shortfall from your purse after the wave. If that is not enough, the Gloomheart will starve to death.') :
+      L('Zdobądź '+need+' Esencji. Brakującą część Gloomheart pobierze z rezerwy. Jeśli jej zabraknie, Gloomheart straci 1 PŻ.',
+        'Earn '+need+' Essence. The Gloomheart takes any shortfall from your reserve. If it runs out, the Gloomheart loses 1 HP.'));
     const rt=rumorView();
     if(run.guild?.text)block(L('Gildia','Guild'),run.guild.text);
     block(L('Co wiedzą o lochu?','What do they know?'),rt.rooms||rt.traps?

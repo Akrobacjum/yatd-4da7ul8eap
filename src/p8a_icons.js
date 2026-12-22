@@ -5,9 +5,9 @@
   try {
     const STATIC_TXT = [
       ['#h-wave', 'textContent', 'Fala 1', 'Wave 1'], ['#h-time', 'textContent', 'budowa', 'build'], ['#h-hlabel', 'textContent', 'serce', 'heart'],
-      ['#h-cry', 'title', 'Serce lochu', 'Dungeon Heart'], ['#h-pips', 'aria-label', 'Postęp runu', 'Run progress'],
-      ['#h-hrow', 'aria-label', 'Serce: głód, Danina, poziom i Ofiara', 'Heart: Hunger, Tithe, level and Offering'],
-      ['#h-hrow', 'title', 'Serce: stuknij, żeby zobaczyć głód, Nasycenie i Ofiarę', 'Heart: tap to see Hunger, Satiety and Offering'],
+      ['#h-cry', 'title', 'Gloomheart', 'Gloomheart'], ['#h-pips', 'aria-label', 'Postęp runu', 'Run progress'],
+      ['#h-hrow', 'aria-label', 'Gloomheart: głód, Danina, poziom i Ofiara', 'Gloomheart: Hunger, Tithe, level and Offering'],
+      ['#h-hrow', 'title', 'Gloomheart: stuknij, żeby zobaczyć głód, Nasycenie i Ofiarę', 'Gloomheart: tap to see Hunger, Satiety and Offering'],
       ['#h-eq', 'aria-label', 'Skąd się bierze Esencja: Groza razy Chciwość razy Combo', 'Where Essence comes from: Dread times Greed times Combo'],
       ['#eq-g i', 'textContent', 'Groza', 'Dread'], ['#eq-c i', 'textContent', 'Chciwość', 'Greed'], ['#eq-k i', 'textContent', 'Combo', 'Combo'],
       ['#eq-r i', 'textContent', 'Żyła', 'Vein'], ['#eq-e i', 'textContent', 'Esencja', 'Essence'],

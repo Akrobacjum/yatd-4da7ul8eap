@@ -425,7 +425,7 @@
       ['panic', L('Wyjście awaryjne', 'Emergency exit'), L('Przegoń 5 bohaterów strachem.', 'Scare off 5 heroes.'), p.fled, 5, 9],
       demo
         ? ['ten', L('Praca na dwie zmiany', 'Double shift'), L('Przetrwaj łącznie 10 fal.', 'Survive 10 waves in total.'), p.waves, 10, 12]
-        : ['win', L('Złodupiec roku', 'Villain of the year'), L('Obroń Serce w 10. fali.', 'Defend the Heart in wave 10.'), p.wins, 1, 20]
+        : ['win', L('Złodupiec roku', 'Villain of the year'), L('Obroń Gloomheart w 10. fali.', 'Defend the Gloomheart in wave 10.'), p.wins, 1, 20]
     ];
     return jobs.map(([id,name,desc,value,goal,reward]) => ({
       id, group:id==='kills'?'torment':id==='panic'?'fear':'defense', name, desc, goal, reward, ruby:false,
@@ -446,7 +446,7 @@
       () => +(!ydDefeated())],
     ['hunt', L('Lista gości','Guest list'), ydTormentGoal(), 7, 100, 4,
       s => s.tormented],
-    ['clean', L('Spis z natury','Stock check'), L('Obroń fale, nie pozwalając wyrwać Serca.', 'Hold waves without letting anyone take the Heart.'), 2, 28, 5,
+    ['clean', L('Spis z natury','Stock check'), L('Obroń fale, nie pozwalając wyrwać Gloomhearta.', 'Hold waves without letting anyone take the Gloomheart.'), 2, 28, 5,
       s => +(!ydDefeated() && !s.crystalTaken && !fl.crystalLost && !fl.hunger?.ate)],
     ['fear', L('Gęsia skórka','Goosebumps'), L('Zadaj punkty strachu.', 'Inflict fear points.'), 180, 10000, 4,
       s => Math.round(s.fearDealt)],
@@ -460,7 +460,7 @@
       () => fl.byType.arrows?.hits],
     ['upgrades', L('Awans służbowy','Promotion day'), L('Ulepszaj pułapki lub potwory.', 'Upgrade traps or monsters.'), 3, 48, 5,
       s => s.upgrades],
-    ['meal', L('Pełna miska','A square meal'), L('Nakarm serce w czasie fali bez dopłaty z rezerwy.', 'Feed the heart during a wave without drawing from reserves.'), 2, 24, 6,
+    ['meal', L('Pełna miska','A square meal'), L('Nakarm Gloomheart w czasie fali bez dopłaty z rezerwy.', 'Feed the Gloomheart during a wave without drawing from reserves.'), 2, 24, 6,
       () => +!!fl.hunger?.fedWave],
     ['essence', L('Utarg','Cash flow'), L('Zdobywaj Esencję w walce.', 'Earn Essence in combat.'), 180, 4200, 5,
       () => Math.round(fl.score)],

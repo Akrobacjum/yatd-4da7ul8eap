@@ -49,17 +49,17 @@
     }
     const record=total>m.wasBest;
     const title={
-      hunger:L('Serce umarło z głodu','The Heart starved'),theft:L('Serce skradzione','Heart stolen'),
+      hunger:L('Gloomheart umarł z głodu','The Gloomheart starved'),theft:L('Gloomheart skradziony','Gloomheart stolen'),
       quit:L('Run przerwany','Run ended'),win:L('Zwycięstwo','Victory'),demo:L('Demo ukończone','Demo complete')
     }[outcome];
     const reason=endless ?
       (outcome==='hunger'?hungerDeficit(last?.hunger||fl?.hunger)+' ':L('Tryb bez końca. ','Endless mode. '))+
         L('Wygrana zostaje.','You keep the win.') : {
       hunger:hungerDeficit(last?.hunger||fl?.hunger),
-      theft:L('Bohaterowie uciekli z Sercem.','The heroes escaped with the Heart.'),
+      theft:L('Bohaterowie uciekli z Gloomheartem.','The heroes escaped with the Gloomheart.'),
       quit:L('Zdobyte korony zostają w biurze.','You keep the crowns you earned.'),
       win:run.reason,
-      demo:L('Serce przetrwało 5 fal. W pełnej grze czeka 10.','The Heart survived 5 waves. The full game has 10.')
+      demo:L('Gloomheart przetrwał 5 fal. W pełnej grze czeka 10.','The Gloomheart survived 5 waves. The full game has 10.')
     }[outcome];
     const scores=new Map();
     for(const wave of waves)for(const [id,b] of Object.entries(wave.items||{})){

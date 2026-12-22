@@ -57,7 +57,7 @@
   }
   const hungerNeed = n => { if (fl && fl.needFor === n && fl.phase !== 'build') return fl.needNow; const p = hungerParts(n); return p ? p.need : 0; };
   // 1.26 Danina (4.3): a fed heart keeps taking 40% of every payout into Nasycenie (cards add, 60% at most); Nasycenie raises the
-  // heart's level (4.5): every level a free card from the "Dar serca" row in the shop, levels 2, 4 and 6 a slot in the deck, levels
+  // heart's level (4.5): every level a free card from the "Dar Gloomhearta" row in the shop, levels 2, 4 and 6 a slot in the deck, levels
   // 3, 5, 7 (and every second after) an Odrost card in that row when a crystal is missing
   const titheNow = () => Math.min(0.6, Math.max(0, (S.tithe != null ? S.tithe : 0.4) + (mods.titheAdd || 0) + (omenK(run.wave, 'tithe') || 0)));
   const HEART_LV = [0, 30, 75, 135, 210, 300, 410, 540];
@@ -91,7 +91,7 @@
     run.heartLvMax = Math.max(run.heartLvMax || 0, L);
     (run.heartPicks || (run.heartPicks = [])).push({ lv: L });
     if (fl && fl.stats) fl.stats.heartUp = (fl.stats.heartUp || 0) + 1;
-    if (fl && fl.phase === 'raid') { tl('hl', L); floatTile(fl.heart.x, fl.heart.y, LL('Serce: poziom ' + L + '!', 'Heart level ' + L + '!'), '#ffd27a', 17, -1.9); burst(fl.heart.x + 0.5, fl.heart.y + 0.5, '#ffd27a', 18); heartHit(); tutPop('heartLv'); }
+    if (fl && fl.phase === 'raid') { tl('hl', L); floatTile(fl.heart.x, fl.heart.y, LL('Gloomheart: poziom ' + L + '!', 'Gloomheart level ' + L + '!'), '#ffd27a', 17, -1.9); burst(fl.heart.x + 0.5, fl.heart.y + 0.5, '#ffd27a', 18); heartHit(); tutPop('heartLv'); }
     else if (fl && fl.phase === 'build' && src !== 'build') queueModal({ type: 'shop', heartNow: true });   // Ofiara crossed a level: pick at once (1.27.5: not the level waiting from the wave, the build's shop shows it)
     updateTray();
   }
@@ -200,7 +200,7 @@
     fl.threatDirty = true; fl.knowDirty = true; alive().forEach(o => { o.needPlan = true; });
     return true;
   }
-  function heartFull(need) { fl.fed = need; fl.fedAt = fl.time; tl('hg', 'full', need); ydDhFull(); floatTile(fl.heart.x, fl.heart.y, L('Serce syte!', 'Heart full!'), '#ff9aa4', 16, -1.4); }
+  function heartFull(need) { fl.fed = need; fl.fedAt = fl.time; tl('hg', 'full', need); ydDhFull(); floatTile(fl.heart.x, fl.heart.y, L('Gloomheart syty!', 'Gloomheart full!'), '#ff9aa4', 16, -1.4); }
   // the chain ends: a trap chain when the combo clock runs out, a chain without a trap after 1,2 s without Groza (at most 4 s)
   function chainTick() {
     const C = fl.chain; if (!C) return;
@@ -236,8 +236,8 @@
   const SURPLUS_START = 50, SURPLUS_SHARE = .9;
   function surplusRule() {
     const pct = Math.round(SURPLUS_SHARE * 100);
-    return L('Po rozliczeniu głodu i Daniny zatrzymujesz pierwsze ' + SURPLUS_START + ' Esencji z fali. Serce pochłania ' + pct + '% nadwyżki bez zwiększania Nasycenia. Oszczędności i stały dochód są bezpieczne.',
-      'After Hunger and Tithe, keep the first ' + SURPLUS_START + ' Essence you earn each wave. The Heart consumes ' + pct + '% of the excess without gaining Satiety. Savings and fixed income are safe.');
+    return L('Po rozliczeniu głodu i Daniny zatrzymujesz pierwsze ' + SURPLUS_START + ' Esencji z fali. Gloomheart pochłania ' + pct + '% nadwyżki bez zwiększania Nasycenia. Oszczędności i stały dochód są bezpieczne.',
+      'After Hunger and Tithe, keep the first ' + SURPLUS_START + ' Essence you earn each wave. The Gloomheart consumes ' + pct + '% of the excess without gaining Satiety. Savings and fixed income are safe.');
   }
   function essIn(e, who, tithed) {
     if (!(e > 0)) return;
@@ -530,7 +530,7 @@
   function greedBonusParts() {
     let n = 0; const types = new Set();
     if (fl) fl.items.forEach(it => { if (ACTIVE[it.type] && !it.temp && !(MONSTERS[it.type] && it.hp <= 0)) { types.add(it.type); n++; } });   // 1.18: not a risen ghost (temp)
-    const parts = [[L('rozległość lochu', 'dungeon size'), SIZE_BONUS * Math.max(0, (fl ? roomCount() : 0) - 5)], [L('Szklane serce', 'Glass Heart'), mods.glass], [L('Kolekcjoner', 'Collector'), mods.collector * types.size],
+    const parts = [[L('rozległość lochu', 'dungeon size'), SIZE_BONUS * Math.max(0, (fl ? roomCount() : 0) - 5)], [L('Szklany Gloomheart', 'Glass Gloomheart'), mods.glass], [L('Kolekcjoner', 'Collector'), mods.collector * types.size],
       [L('Skąpiec', 'Miser'), mods.miser * Math.max(0, 15 - n)], [L('Zła sława', 'Infamy'), mods.crystalPts * Math.max(0, run.crystals)], [L('karty', 'cards'), mods.greedFlat],
       [L('Pozłacane pułapki', 'Gilded Traps'), mods.gilded * (fl ? [...fl.items.values()].filter(it => ACTIVE[it.type] && !it.temp && (it.lvl || 1) >= 2).length : 0)],
       [L('schowek', 'stash'), mods.stashGreed * ((run.stash || []).length)], [L('powracający', 'returning heroes'), mods.returnGreed * ((run.next || []).filter(e => e.returning).length)],
@@ -624,7 +624,7 @@
       bt(type).placed++; n++;
     });
     run.essence = fl.essence; updateTray(); updateAction();
-    if (n && run.tut < 0) setHint(waveHint() + (PC()?L(' Kliknij postawiony element, żeby go przenieść, ulepszyć lub usunąć.', ' Click a placed element to move, upgrade or remove it.'):L(' Masz już obronę przy sercu. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' Your heart has a first line of defense. Add more. Tap an element to move it, hold to remove it.')));
+    if (n && run.tut < 0) setHint(waveHint() + (PC()?L(' Kliknij postawiony element, żeby go przenieść, ulepszyć lub usunąć.', ' Click a placed element to move, upgrade or remove it.'):L(' Masz już obronę przy Gloomhearcie. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' The Gloomheart has a first line of defense. Add more. Tap an element to move it, hold to remove it.')));
     saveRun('build');
   }
   function freshParty() {
@@ -708,12 +708,12 @@
     const list = run.next, lv = list.map(e => e.lvl), lo = Math.min(...lv), hi = Math.max(...lv), boss = list.find(e => e.boss);
     const rt = rumorView();
     const need = hungerNeed(run.wave);
-    if (list.some(e => e.fog)) return waveName() + L(': ' + list.length + ' bohaterów we mgle wojny. Nie wiesz, kto przyjdzie ani jak są silni. ', ': ' + list.length + ' heroes in the Fog of War. You cannot see who is coming or how strong they are. ') + (need ? L('Serce chce ' + need + ' Esencji z tej fali.', 'The heart wants ' + need + ' Essence from this wave.') : '');   // 1.26
+    if (list.some(e => e.fog)) return waveName() + L(': ' + list.length + ' bohaterów we mgle wojny. Nie wiesz, kto przyjdzie ani jak są silni. ', ': ' + list.length + ' heroes in the Fog of War. You cannot see who is coming or how strong they are. ') + (need ? L('Gloomheart chce ' + need + ' Esencji z tej fali.', 'The Gloomheart wants ' + need + ' Essence from this wave.') : '');   // 1.26
     return waveName() + L(': ' + list.length + ' bohaterów, poziom ', ': ' + list.length + ' heroes, level ') + (lo === hi ? lo : lo + '-' + hi) + '. ' +   // 1.27: the champion and the omen have their own cards above
       (need ? run.oneHeart
-        ? L('Serce potrzebuje ' + need + ' Esencji. Po fali dobierze brak z sakiewki. Jeśli to nie wystarczy, Serce umrze z głodu. ',
-            'The heart needs ' + need + ' Essence. After the wave it takes the rest from your purse. If that is not enough, the Heart will starve to death. ')
-        : L('Serce chce ' + need + ' Esencji z tej fali. Gdy fala da mniej, brak weźmie z sakiewki, a gdy i tego zabraknie, Serce straci 1 PŻ. ', 'The heart wants ' + need + ' Essence from this wave. If the wave brings less, it takes the rest from your purse, and if that runs out, the Heart loses 1 HP. ') : '') +
+        ? L('Gloomheart potrzebuje ' + need + ' Esencji. Po fali dobierze brak z sakiewki. Jeśli to nie wystarczy, Gloomheart umrze z głodu. ',
+            'The Gloomheart needs ' + need + ' Essence. After the wave it takes the rest from your purse. If that is not enough, the Gloomheart will starve to death. ')
+        : L('Gloomheart chce ' + need + ' Esencji z tej fali. Gdy fala da mniej, brak weźmie z sakiewki, a gdy i tego zabraknie, Gloomheart straci 1 PŻ. ', 'The Gloomheart wants ' + need + ' Essence from this wave. If the wave brings less, it takes the rest from your purse, and if that runs out, the Gloomheart loses 1 HP. ') : '') +
       (fl.breach ? (run.layout.breach && run.layout.breach.fresh ? L('Wyłom: gildia przekopała się do Twojego pokoju (czerwony znak) i tędy wpuści tę falę. ', 'Breach: the guild has dug into one of your rooms (red mark) and sends this wave through it. ') : L('Wyłom wciąż jest otwarty: bohaterowie wejdą nim albo drzwiami. ', 'The breach is still open: the heroes pick it or the door. ')) + L('Stuknij wyłom, żeby go załatać (' + breachPatchCost() + ' Esencji). ', 'Tap the breach to patch it (' + breachPatchCost() + ' Essence). ') : '') +
       (run.guild ? L('Gildia ', 'The guild ') + run.guild.text + ' ' : '') +
       (rt.traps || rt.rooms ? L('Z plotek znają: ', 'From rumours they know ') + [rt.rooms ? nWord(rt.rooms, 'pokój', 'pokoje', 'pokoi', 'room', 'rooms') : '', rt.traps ? nWord(rt.traps, 'pułapkę', 'pułapki', 'pułapek', 'trap', 'traps') : ''].filter(Boolean).join(L(' i ', ' and ')) + L(' (oczy na mapie).', ' (eye icons on the map).') : L('Nic o Tobie nie wiedzą.', 'They know nothing about you.')) +
@@ -1223,7 +1223,7 @@
     tl('ip', fl.heartKnown ? 1 : 0);
     if (fl.heartKnown) { P.plan = 'assault'; alive().forEach(h => { if (h.state === 'rest' || h.state === 'talk') h.state = 'walk'; h.needPlan = true; }); if (L) say(L, pick(SAY.impatient), 3); }
     else { P.plan = 'leave'; alive().forEach(h => { h.needPlan = true; if (h.state === 'rest' || h.state === 'talk') h.state = 'walk'; }); if (L) say(L, pick(SAY.leave), 3); }
-    setHint(fl.heartKnown ? LL('Bohaterom skończyła się cierpliwość. Szturmują serce i mniej uważają na pułapki.', 'The heroes are out of patience. They storm the heart and care less about traps.') : LL('Bohaterom skończyła się cierpliwość. Nie znaleźli serca i wracają do domu.', 'The heroes are out of patience. They never found the heart and go home.'));
+    setHint(fl.heartKnown ? LL('Bohaterom skończyła się cierpliwość. Szturmują Gloomheart i mniej uważają na pułapki.', 'The heroes are out of patience. They storm the Gloomheart and care less about traps.') : LL('Bohaterom skończyła się cierpliwość. Nie znaleźli Gloomhearta i wracają do domu.', 'The heroes are out of patience. They never found the Gloomheart and go home.'));
   }
   // the old end of patience: everyone goes home
   function goHome(L) {
@@ -1267,7 +1267,7 @@
     fl.heroes.forEach(h => {
       if (h.dead || h.fled) return;
       if (h.homeRun && (h.homeStuckT || 0) < 10 && fl.patT < S.waveTime + 240) return;   // 1.27.3: walking home (homeRun): no vanishing while he still has a way out
-      if (h.crystal) { ydFinishChase(true); h.crystal = false; if (P.carrierId === h.id) P.carrierId = -1; fl.stats.crystalSaved++; floatTile(fl.heart.x, fl.heart.y, L('Serce wraca!', 'Heart recovered!'), '#ff7a86', 15, -1); crystalEv(0, 'saved', 'forcedOut'); }   // 1.24 (D): logged
+      if (h.crystal) { ydFinishChase(true); h.crystal = false; if (P.carrierId === h.id) P.carrierId = -1; fl.stats.crystalSaved++; floatTile(fl.heart.x, fl.heart.y, L('Gloomheart wraca!', 'Gloomheart recovered!'), '#ff7a86', 15, -1); crystalEv(0, 'saved', 'forcedOut'); }   // 1.24 (D): logged
       h.gone = false; floatHero(h, L('Ucieka', 'Flees'), '#c9c2d8', 13, -0.9);
       fl.stats.forcedOut = (fl.stats.forcedOut || 0) + 1; tl('fo', h.id, h.tx, h.ty, h.state);   // 1.24
       heroExit(h);
@@ -1284,7 +1284,7 @@
       if (!run.oneHeart && mods.secondHeart && !run.secondHeartUsed) {   // 1.26.1 Drugie serce: once a run the crystal comes back
         ydFinishChase(true);
         run.secondHeartUsed = true; h.crystal = false; h.carriedOut = false; if (P.carrierId === h.id) P.carrierId = -1; fl.stats.secondHeart = 1;
-        floatTile(fl.heart.x, fl.heart.y, L('Serce wraca do komnaty!', 'The Heart returns!'), '#ffd27a', 16, -1.4); burst(fl.heart.x + 0.5, fl.heart.y + 0.5, '#ffd27a', 16); tl('cx2', h.id);
+        floatTile(fl.heart.x, fl.heart.y, L('Gloomheart wraca do komnaty!', 'The Gloomheart returns!'), '#ffd27a', 16, -1.4); burst(fl.heart.x + 0.5, fl.heart.y + 0.5, '#ffd27a', 16); tl('cx2', h.id);
       } else {
       ydFinishChase(false);
       const c0 = run.crystals; h.crystal = false; h.carriedOut = true; fl.crystalLost = true; run.crystals = Math.max(0, run.crystals - 1); fl.stats.crystalLost++;
@@ -1293,7 +1293,7 @@
         fl.check=null;fl.ending=.75;
       }
       crystalEv(run.crystals - c0, 'stolen', h.type + ' ' + h.lvl);   // 1.24 (D, P0-2)
-      floatTile(fl.ent.x, fl.ent.y, L('Wynieśli Serce!', 'Heart stolen!'), '#ff6b6b', 18, -0.6); shake = Math.max(shake, 0.3); tl('cx', h.id); buzz([90, 60, 90]);
+      floatTile(fl.ent.x, fl.ent.y, L('Wynieśli Gloomheart!', 'Gloomheart stolen!'), '#ff6b6b', 18, -0.6); shake = Math.max(shake, 0.3); tl('cx', h.id); buzz([90, 60, 90]);
       if (P.carrierId === h.id) P.carrierId = -1;
       }
     } else if (h.fleeing) {
@@ -1437,7 +1437,7 @@
     fl.essence -= pay; h.tookPurse = Math.round(pay * 10) / 10; fl.stats.heartTook = pay;
     if (pay >= want - 1e-6) {
       h.fed = true; tl('hg', 'took', Math.round(pay));
-      floatTile(fl.heart.x, fl.heart.y, L('Serce zabrało ' + fmtE(pay) + ' z sakiewki', 'Heart took ' + fmtE(pay) + ' from purse'), '#ff9aa4', 16, -1.2);
+      floatTile(fl.heart.x, fl.heart.y, L('Gloomheart zabrał ' + fmtE(pay) + ' z sakiewki', 'Gloomheart took ' + fmtE(pay) + ' from purse'), '#ff9aa4', 16, -1.2);
       return;
     }
     if (!run.oneHeart && mods.bloodCredit && !run.creditUsed) {   // Kredyt krwi
@@ -1453,13 +1453,13 @@
       run.defeatCause='hunger';
       fl.stats.starved=1;
       tl('hg','starved',h.shortfall);
-      floatTile(fl.heart.x,fl.heart.y,L('Serce umarło z głodu','The Heart starved'),'#ff6b6b',18,-1.2);
+      floatTile(fl.heart.x,fl.heart.y,L('Gloomheart umarł z głodu','The Gloomheart starved'),'#ff6b6b',18,-1.2);
       buzz([90,60,90]);return;
     }
     const c0 = run.crystals; run.crystals = Math.max(0, run.crystals - 1); h.ate = true; h.bankrupt = true; h.lostPurse = Math.round(fl.essence); fl.essence = 0;
     fl.stats.hungerAte = 1; tl('hg', 'ate', Math.round(want - pay));
     crystalEv(run.crystals - c0, 'hunger', Math.round(fl.fed) + '+' + Math.round(pay) + '/' + need);   // 1.24 (D, P0-2)
-    floatTile(fl.heart.x, fl.heart.y, L('Głód! Serce traci 1 PŻ', 'Hunger! The Heart loses 1 HP'), '#ff6b6b', 18, -1.2); shake = Math.max(shake, 0.25); buzz([90, 60, 90]);
+    floatTile(fl.heart.x, fl.heart.y, L('Głód! Gloomheart traci 1 PŻ', 'Hunger! The Gloomheart loses 1 HP'), '#ff6b6b', 18, -1.2); shake = Math.max(shake, 0.25); buzz([90, 60, 90]);
   }
   // 1.26 Ofiara (4.10): in the build, Esencja from the purse straight into Nasycenie, 1:1, at most 40 a break between waves
   const OFIARA_MAX = 40;
@@ -1523,13 +1523,13 @@
     if (ydDefeated()) {
       if (!fl.hunger) fl.hunger = run.waves.at(-1)?.hunger || null;
       const reason = ydStarved() || fl.hunger?.ate
-        ? L('Serce umarło z głodu. ', 'The Heart starved to death. ') + hungerDeficit(fl.hunger)
-        : L('Bohaterowie uciekli z Sercem.', 'The heroes escaped with the Heart.');
+        ? L('Gloomheart umarł z głodu. ', 'The Gloomheart starved to death. ') + hungerDeficit(fl.hunger)
+        : L('Bohaterowie uciekli z Gloomheartem.', 'The heroes escaped with the Gloomheart.');
       return endRun(reason, 'end');
     }
     if (ydDemoEnd()) return;
     if (run.wave === RUN_WAVES && run.won && !run.victoryDone) {
-      run.reason = L('Serce przetrwało wszystkie ' + RUN_WAVES + ' fal.', 'The Heart survived all ' + RUN_WAVES + ' waves.');
+      run.reason = L('Gloomheart przetrwał wszystkie ' + RUN_WAVES + ' fal.', 'The Gloomheart survived all ' + RUN_WAVES + ' waves.');
       queueModal({ type: 'end', canContinue: true });
       return;
     }
@@ -1658,7 +1658,7 @@
       const e = L.edges.get(m.edge), H = fl.rooms.find(r => r.key === m.edge);
       if (e && m.has && !m.known) { e.secret = false; e.secretKnown = false; ok = true; msg = LL('Przejście znów jest zwykłe.', 'The passage is ordinary again.'); }
       else if (e && (m.has || secretOk(L, m.edge))) { e.secret = true; e.secretKnown = false; ok = true; if (H) forgetTiles(H.tiles); msg = LL('Ukryte przejście: bohaterowie widzą tu ścianę, dopóki go nie odkryją.', 'Secret Passage: the heroes see a wall here until they find it.'); fl.stats.secretMade = (fl.stats.secretMade || 0) + 1; }
-      else msg = LL('Do serca musi prowadzić jawna droga.', 'An open way to the heart must remain.');
+      else msg = LL('Do Gloomhearta musi prowadzić jawna droga.', 'An open way to the Gloomheart must remain.');
       if (ok) refund = rebuildDungeon(true);
     } else if (m.tool === 'tunnel') {
       ok = addPassage(L, m.a, m.b);
@@ -1831,8 +1831,8 @@
     return GUARD_STRENGTH[Math.round(2 * depth)] || 0;
   }
   function vanguardRule() {
-    return L('Szyk słabnie z głębokością. Wejście ma głębokość 0, kolejna komnata 1, a korytarz między nimi 0,5. Na głębokościach 0, 1, 2, 3 i 4 siła szyku wynosi kolejno 100%, 90%, 60%, 30% i 0%. Cofanie się go nie odnawia. Wyłom, strach od 60%, odwrót i kradzież Serca wyłączają osłonę.',
-      'Guard weakens with depth. The entrance is at depth 0, the next room at 1 and the hall between them at 0.5. At depths 0, 1, 2, 3 and 4, guard strength is 100%, 90%, 60%, 30% and 0% respectively. Backtracking never restores it. A breach, 60% fear, retreat or Heart theft disables it.');
+    return L('Szyk słabnie z głębokością. Wejście ma głębokość 0, kolejna komnata 1, a korytarz między nimi 0,5. Na głębokościach 0, 1, 2, 3 i 4 siła szyku wynosi kolejno 100%, 90%, 60%, 30% i 0%. Cofanie się go nie odnawia. Wyłom, strach od 60%, odwrót i kradzież Gloomhearta wyłączają osłonę.',
+      'Guard weakens with depth. The entrance is at depth 0, the next room at 1 and the hall between them at 0.5. At depths 0, 1, 2, 3 and 4, guard strength is 100%, 90%, 60%, 30% and 0% respectively. Backtracking never restores it. A breach, 60% fear, retreat or Gloomheart theft disables it.');
   }
   function vanguardStats(strength = 1) {
     if (!strength) return L('Szyk · brak osłony. Rany dają 80% bazowej Grozy.', 'Guard · inactive. Wounds earn 80% of base Dread.');
@@ -2026,7 +2026,7 @@
   const nemHold = h => !!h.nemesis && h.hp > 0.15 * h.max;   // 1.23: a Nemezis does not panic or flee by fear while above 15% HP
   function dropCrystal(h) {
     fl.stats.crystalDropped = (fl.stats.crystalDropped || 0) + 1; tl('cd', h.id);
-    say(h, pick(SAY.crystalFear), 4, 2.2); floatHero(h, L('Rzuca Serce!', 'Drops the Heart!'), '#ff9ab0', 15, -1);
+    say(h, pick(SAY.crystalFear), 4, 2.2); floatHero(h, L('Rzuca Gloomheart!', 'Drops the Gloomheart!'), '#ff9ab0', 15, -1);
     crystalReturns(h);
     if (!h.fleeing) startFlee(h);
   }
@@ -2079,7 +2079,7 @@
     const P = fl.party;
     h.crystal = false; P.carrierId = -1; fl.stats.crystalSaved++; tl('cs', h.id); crystalEv(0, 'saved', h.type);   // 1.24 (D, P0-2)
     const cp = addPts(GZ.crystal, 'crystalPts');
-    floatTile(fl.heart.x, fl.heart.y, LL('Serce wraca! +', 'Heart recovered! +') + fmtE(cp), '#ff7a86', 17, -1);
+    floatTile(fl.heart.x, fl.heart.y, LL('Gloomheart wraca! +', 'Gloomheart recovered! +') + fmtE(cp), '#ff7a86', 17, -1);
     // 1.17: only those who see it or hear the cry shout and turn back; the decision is the leader's group's, and the others learn
     // of it when they rejoin (h.plan; meanwhile they walk on towards the exit, thinking the crystal is ahead of them)
     const L = leader(), crew = L ? groupOf(L) : alive();
@@ -2103,7 +2103,7 @@
     burst(p.x, p.y, '#d8434f', 16);
     const crypt = isRt(h.room, 'crypt');
     const pts = addPts(GZ.kill * (h.boss ? 2 : 1) * (h.type === 'cultist' ? 1.5 : 1) * (omenK(run.wave, 'killK') || 1) * mods.soulMult * (crypt ? 1.5 : 1), 'killPts', h); tl('k', h.id, attr || kind);   // v15: a death is Groza like everything else (Żniwiarz x2, Krypta x1,5)
-    if (h.type === 'cultist' && h.drank > 0) { const back = 0.5 * h.drank, need = hungerNeed(run.wave); fl.fed = Math.min(need, fl.fed + back); fl.stats.drainBack = (fl.stats.drainBack || 0) + back; floatTile(fl.heart.x, fl.heart.y, L('Serce odzyskuje ', 'Heart regains ') + fmtE(back), '#ff9aa4', 14, -1.2); if (fl.fed >= need - 1e-6) heartFull(need); }   // 1.26: half of what he drank comes back tl('k', h.id, attr || kind);   // v15: a death is Groza like everything else (Żniwiarz x2, Krypta x1,5)
+    if (h.type === 'cultist' && h.drank > 0) { const back = 0.5 * h.drank, need = hungerNeed(run.wave); fl.fed = Math.min(need, fl.fed + back); fl.stats.drainBack = (fl.stats.drainBack || 0) + back; floatTile(fl.heart.x, fl.heart.y, L('Gloomheart odzyskuje ', 'Gloomheart regains ') + fmtE(back), '#ff9aa4', 14, -1.2); if (fl.fed >= need - 1e-6) heartFull(need); }   // 1.26: half of what he drank comes back tl('k', h.id, attr || kind);   // v15: a death is Groza like everything else (Żniwiarz x2, Krypta x1,5)
     fl.stats.souls++;
     if (mods.bloodbath && h.room === fl.heart.room) { fl.bathK = Math.min(2, (fl.bathK || 1) * Math.pow(1.1, mods.bloodbath)); floatTile(fl.heart.x, fl.heart.y, L('Krwawa łaźnia ×', 'Bloodbath ×') + fmt2(fl.bathK), '#ff7a86', 13, -1.7); }   // 1.26
     if (mods.skulls) run.stacks.skulls = Math.min(20, (run.stacks.skulls || 0) + 1);   // 1.26 Kolekcja czaszek

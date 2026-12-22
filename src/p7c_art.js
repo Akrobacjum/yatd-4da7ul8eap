@@ -560,7 +560,7 @@
   // an <img> of a card's picture (big: the card's own window, twice the size); null when there is none
   ART.cardImg = (id, big, tall, fused=false) => {
     const u = tall && ART.cardTall ? ART.cardTall(id,fused) : ART.card ? ART.card(id,fused) : ''; if (!u) return null;
-    const im = document.createElement('img'); if(fused)im.dataset.fused='1'; im.className = 'cardart' + (big ? ' cardbig' : '') + (tall ? ' tall' : '') + (ART.isHeart && ART.isHeart(id) ? ' heart' : ''); im.alt = ''; im.draggable = false; im.src = u; return im;
+    const im = document.createElement('img'); if(fused)im.dataset.fused='1'; im.className = 'cardart' + (big ? ' cardbig' : '') + (tall ? ' tall' : '') + (ART.isHeart && ART.isHeart(id) ? ' Gloomheart' : ''); im.alt = ''; im.draggable = false; im.src = u; return im;
   };
   // ---------- 1.26: the new monsters as pixel figures (20 x 28, feet on the bottom row, facing right), painted like the old
   // ones (paintFigure calls FIG_ART[type] for a type it does not know) ----------

@@ -3,7 +3,7 @@
   function ydCareerGroups() {
     return {
       account:L('Overlord','Overlord'), defense:L('Obrona','Defense'), torment:L('Udręka','Torment'), fear:L('Strach','Fear'),
-      heart:L('Serce','Heart'), rooms:L('Labirynt','Labyrinth'), traps:L('Pułapki','Traps'),
+      heart:L('Gloomheart','Gloomheart'), rooms:L('Labirynt','Labyrinth'), traps:L('Pułapki','Traps'),
       monsters:L('Potwory','Monsters'), combos:L('Synergie','Synergies'), chase:L('Pościg','Pursuit'),
       supplies:L('Łupy','Loot'), expedition:L('Drużyna','Party'), oddities:L('Osobliwości','Oddities')
     };
@@ -58,11 +58,11 @@
 
     group='defense';
     job('shift',40,7,L('Pełny etat','Full time'),L('Obroń 40 fal.','Hold 40 waves.'),held);
-    job('appetite',20,6,L('Bez dokładki','No seconds'),L('Nakarm Serce w 20 falach bez dopłaty z rezerwy.','Feed the Heart in 20 waves without a top-up.'),()=>fl.hunger?.fedWave);
+    job('appetite',20,6,L('Bez dokładki','No seconds'),L('Nakarm Gloomheart w 20 falach bez dopłaty z rezerwy.','Feed the Gloomheart in 20 waves without a top-up.'),()=>fl.hunger?.fedWave);
     job('eviction',3,5,L('Eksmisja','Eviction'),L('Przegoń strachem 3 bohaterów w jednej fali.','Scare off 3 heroes in one wave.'),'scared','best');
     job('courtesy',1,5,L('Uprzejmie proszę wyjść','Please leave quietly'),L('Obroń falę 3. lub dalszą bez zabójstw, płosząc co najmniej 2 bohaterów.','Hold wave 3 or later with zero kills and at least 2 heroes scared away.'),s=>held()&&run.wave>=3&&!s.kills&&s.scared>=2);
     job('chief',5,9,L('Łowca głów','Headhunter'),L('Zabij 5 bossów.','Kill 5 bosses.'),scene('boss'));
-    job('hard',1,10,L('Bez taryfy ulgowej','No leniency'),L('Wygraj, nie pozwalając wyrwać Serca w finale.','Win without letting the heroes take the Heart in the final wave.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&!s.crystalTaken,'sum',true);
+    job('hard',1,10,L('Bez taryfy ulgowej','No leniency'),L('Wygraj, nie pozwalając wyrwać Gloomhearta w finale.','Win without letting the heroes take the Gloomheart in the final wave.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&!s.crystalTaken,'sum',true);
     job('overtime',1,12,L('Płatne nadgodziny','Paid overtime'),L('Obroń falę 15. w trybie bez końca.','Hold wave 15 in endless mode.'),()=>held()&&run.wave===15,'sum',true);
 
     group='monsters';
@@ -118,18 +118,18 @@
     job('ring',5,5,L('Podaj dalej','Pass it on'),L('Niech dzwonnicy przekażą alarm 5 razy.','Have bell keepers relay alarms 5 times.'),'bellRelays');
     job('scent',3,5,L('Mokry nos','Wet nose'),L('Niech ogary tropiące 3 razy podejmą mokry trop.','Have tracker hounds pick up a wet trail 3 times.'),'wetTracks');
     job('gate',5,5,L('Drzwi się zamykają','Doors closing'),L('Zatrzaśnij kratę powrotną 5 razy.','Close return gates 5 times.'),'returnGates');
-    job('save',6,7,L('Biuro zwrotów','Returns desk'),L('Odzyskaj wyrwane Serce 6 razy.','Recover the stolen Heart 6 times.'),'crystalSaved');
-    job('fetch',1,7,L('Aport!','Fetch!'),L('Dobij nosiciela Serca ogarem tropiącym.','Have a tracker hound finish the Heart carrier.'),scene('fetch'));
+    job('save',6,7,L('Biuro zwrotów','Returns desk'),L('Odzyskaj wyrwany Gloomheart 6 razy.','Recover the stolen Gloomheart 6 times.'),'crystalSaved');
+    job('fetch',1,7,L('Aport!','Fetch!'),L('Dobij nosiciela Gloomhearta ogarem tropiącym.','Have a tracker hound finish the Gloomheart carrier.'),scene('fetch'));
     job('bars',1,7,L('Przytrzaśnięty','Mind the gap'),L('Zabij nosiciela uderzeniem kraty powrotnej.','Kill the carrier with a return gate strike.'),scene('bars'));
-    job('relay',1,7,L('Koniec sztafety','End of the relay'),L('Zabij bohatera, gdy niesie Serce przekazane przez kompana.','Kill the carrier after a teammate hands them the Heart.'),scene('relay'));
+    job('relay',1,7,L('Koniec sztafety','End of the relay'),L('Zabij bohatera, gdy niesie Gloomheart przekazany przez kompana.','Kill the carrier after a teammate hands them the Gloomheart.'),scene('relay'));
     job('cut',1,7,L('Tylko dla personelu','Staff only'),L('Zabij nosiciela odciętego od eskorty, zanim krata powrotna się otworzy.','Kill an isolated carrier before the return gate reopens.'),scene('cut'));
     job('doorstep',1,8,L('Już witał się z gąską','So close'),L('Zabij nosiciela najwyżej 3 pola od wyjścia.','Kill the carrier within 3 tiles of an exit.'),scene('doorstep'));
-    job('last',1,10,L('Zwrot w finale','Final recall'),L('Odzyskaj Serce w 10. fali i wygraj.','Recover the Heart in wave 10 and win.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&s.crystalSaved>0,'sum',true);
+    job('last',1,10,L('Zwrot w finale','Final recall'),L('Odzyskaj Gloomheart w 10. fali i wygraj.','Recover the Gloomheart in wave 10 and win.'),s=>held()&&run.won&&run.wave===RUN_WAVES&&s.crystalSaved>0,'sum',true);
 
     group='oddities';
     job('promotion',1,9,L('Awans ponad stan','Punching above your weight'),L('Zabij bossa goblinem.','Finish a boss with a goblin.'),scene('promotion'));
     job('purse',4,5,L('Podatek od chciwości','Greed tax'),L('Zabij 4 bohaterów niosących po co najmniej 3 monety.','Kill 4 heroes carrying at least 3 coins each.'),scene('purse'));
-    job('refund',1,7,L('Reklamacja','Chargeback'),L('Zabij kultystę, który zdążył napić się z Serca.','Kill a cultist after they drink from the Heart.'),scene('refund'),'sum',true);
+    job('refund',1,7,L('Reklamacja','Chargeback'),L('Zabij kultystę, który zdążył napić się z Gloomhearta.','Kill a cultist after they drink from the Gloomheart.'),scene('refund'),'sum',true);
     job('nemesis',3,8,L('Do trzech razy zemsta','Stay gone this time'),L('Zabij 3 Nemezis.','Kill 3 Nemeses.'),scene('nemesis'),'sum',true);
     job('lunch',1,6,L('Po połowie','Half each'),L('Niech goblin podzieli się racją bohatera z rannym sąsiadem.','Have a goblin share a hero’s ration with a wounded neighbour.'),'sharedMeals');
     job('chalk',3,5,L('Objazd','Detour'),L('Nabierz bohaterów 3 razy na podrobione znaki z kredy.','Trick heroes with forged chalk marks 3 times.'),'misreadTrails');
@@ -198,7 +198,7 @@
     series('holdout',[3,10,30,90],s=>held()&&s.tormented>=2,L('Wolny wieczór','A long evening'),
       L('Obroń {waves}, przetrzymując w każdej co najmniej dwie osoby przez 15 s w bólu lub strachu.','Hold {waves} with at least two heroes per wave wounded or afraid for 15 s each.'));
     series('untouched',[4,18,55,120],s=>held()&&!s.crystalTaken,L('Za zamkniętymi drzwiami','Behind closed doors'),
-      L('Obroń {waves}, w których nikt nie wyrwie Serca.','Hold {waves} without letting anyone take the Heart.'));
+      L('Obroń {waves}, w których nikt nie wyrwie Gloomhearta.','Hold {waves} without letting anyone take the Gloomheart.'));
     series('oath',[1,5,14,30],()=>held()&&run.wave%5===0,L('Goście honorowi','Guests of honour'),
       L('Obroń {waves} z bossem.','Hold {waves} against a boss.'));
     series('mixed',[2,8,24,65],()=>held()&&sources(TRAPS,active)>0&&sources(MONSTERS,active)>0,L('Wspólny front','United front'),
@@ -216,11 +216,11 @@
     series('dread',[5,40,200,800],'tormentG',L('Procent składany','Compound interest'),
       L('Zdobądź {n} pkt Grozy z premii za przetrzymywanie rannych lub przestraszonych bohaterów.','Earn {n} bonus Dread by keeping heroes wounded or afraid.'));
     series('release',[2,12,45,130],howMany(h=>survived(h)&&reached(h,15)),L('Żywy dowód','Living proof'),
-      L('Wypuść z lochu {heroes} bez Serca po co najmniej 15 s bólu lub strachu na osobę.','Let {heroes} escape alive without the Heart after at least 15 s of pain or fear each.'),gem);
+      L('Wypuść z lochu {heroes} bez Gloomhearta po co najmniej 15 s bólu lub strachu na osobę.','Let {heroes} escape alive without the Gloomheart after at least 15 s of pain or fear each.'),gem);
     series('ceiling',[1,8,36,100],howMany(h=>reached(h,30)),L('Pełna premia','Maximum bonus'),
       L('Zdobądź maksymalną premię za {heroes}. Każdy ma spędzić 30 s w bólu lub strachu.','Bring {heroes} to the maximum bonus for 30 s of pain or fear.'));
     series('rough_exit',[1,6,20,50],howMany(h=>survived(h)&&h.hp<h.max/2),L('Ledwo uszli','By a thread'),
-      L('Wypuść {heroes} bez Serca, z mniej niż połową PŻ.','Let {heroes} leave without the Heart and below half HP.'));
+      L('Wypuść {heroes} bez Gloomhearta, z mniej niż połową PŻ.','Let {heroes} leave without the Gloomheart and below half HP.'));
     series('many_wounds',[2,6,25,70],howMany(h=>reached(h,15)&&varied(h.dmgBy)>=2),L('Katalog ran','A catalogue of wounds'),
       L('Zrań {heroes} na co najmniej dwa różne sposoby. Każdy ma spędzić 15 s w bólu lub strachu.','Deal at least two types of damage to each of {heroes}. Keep each wounded or afraid for 15 s.'));
     series('patient_boss',[1,4,12,25],howMany(h=>h.boss&&reached(h,15)),L('Audiencja','An audience'),
@@ -252,19 +252,19 @@
 
     group='heart';
     series('levels',[1,6,24,70],'heartUp',L('Mocniejsze bicie','A stronger beat'),
-      L('Podnieś poziom Serca {times}.','Level up the Heart {times} across all runs.'));
+      L('Podnieś poziom Gloomhearta {times}.','Level up the Gloomheart {times} across all runs.'));
     series('satiety',[30,240,1100,4500],'satietyGain',L('Do syta','A full meal'),
       L('Zdobądź łącznie {n} pkt Nasycenia.','Gain {n} Satiety in total.'));
     series('offering',[10,60,240,750],'ofiara',L('Na tacy','On a platter'),
-      L('Przekaż Sercu {n} Esencji w formie Ofiary.','Give the Heart {n} Essence through offerings.'));
+      L('Przekaż Gloomheartowi {n} Esencji w formie Ofiary.','Give the Gloomheart {n} Essence through offerings.'));
     series('feast',[25,60,125,225],'essTithe',L('Uczta','Feast'),
-      L('W jednej fali oddaj Sercu {n} Esencji w ramach Daniny po zaspokojeniu głodu.','Pay the Heart {n} Essence in tribute after feeding it in a single wave.'),best);
+      L('W jednej fali oddaj Gloomheartowi {n} Esencji w ramach Daniny po zaspokojeniu głodu.','Pay the Gloomheart {n} Essence in tribute after feeding it in a single wave.'),best);
     series('vegetarian',[1,4,12,25],s=>fl.hunger?.fedWave&&!s.kills,L('Post','A meatless supper'),
-      L('Nakarm Serce bez zabijania i bez dopłaty z rezerwy {times}.','Feed the Heart {times} with no kills and no top-up from the reserve.'),gem);
+      L('Nakarm Gloomheart bez zabijania i bez dopłaty z rezerwy {times}.','Feed the Gloomheart {times} with no kills and no top-up from the reserve.'),gem);
     series('seconds_helping',[1,5,15,40],s=>fl.hunger?.fedWave&&s.tormented>=3,L('Powolne gotowanie','Slow cooking'),
-      L('Nakarm Serce bez dopłaty {times}. Za każdym razem przetrzymaj 3 bohaterów przez 15 s bólu lub strachu.','Feed the Heart {times} without a top-up. Each time, keep 3 heroes wounded or afraid for 15 s.'));
+      L('Nakarm Gloomheart bez dopłaty {times}. Za każdym razem przetrzymaj 3 bohaterów przez 15 s bólu lub strachu.','Feed the Gloomheart {times} without a top-up. Each time, keep 3 heroes wounded or afraid for 15 s.'));
     series('chef',[1,3,8,18],()=>fl.hunger?.fedWave&&run.wave%5===0,L('Danie główne','Main course'),
-      L('Nakarm Serce bez dopłaty z rezerwy {times} podczas fal z bossem.','Feed the Heart {times} during boss waves without using the reserve.'));
+      L('Nakarm Gloomheart bez dopłaty z rezerwy {times} podczas fal z bossem.','Feed the Gloomheart {times} during boss waves without using the reserve.'));
 
     group='rooms';
     const visited=()=>(fl.rooms||[]).filter(r=>r.kind==='room'&&r.visited);
@@ -337,19 +337,19 @@
 
     group='chase';
     series('drop',[1,3,8,20],'crystalDropped',L('Drżące ręce','Shaking hands'),
-      L('Przestrasz nosiciela tak, by upuścił Serce. Osiągnij to {times}.','Frighten the carrier into dropping the Heart {times}.'),gem);
+      L('Przestrasz nosiciela tak, by upuścił Gloomheart. Osiągnij to {times}.','Frighten the carrier into dropping the Gloomheart {times}.'),gem);
     series('safe_return',[5,30,120,400],s=>held()&&s.crystalSaved>0&&s.chaseSeconds,L('Wyścig z czasem','A race against time'),
-      L('Ścigaj złodziei Serca przez łącznie {n} s. Liczą się obronione fale, w których je odzyskasz.','Accumulate {n} s chasing the stolen Heart. Only count waves where you recover it and hold.'),fraction);
+      L('Ścigaj złodziei Gloomhearta przez łącznie {n} s. Liczą się obronione fale, w których go odzyskasz.','Accumulate {n} s chasing the stolen Gloomheart. Only count waves where you recover it and hold.'),fraction);
     series('pounce',[2,10,40,120],'carrierStrikes',L('Na piętach','Hot on their heels'),
-      L('Niech ścigające potwory zaatakują nosiciela Serca {times}.','Have pursuing monsters strike the Heart carrier {times}.'));
+      L('Niech ścigające potwory zaatakują nosiciela Gloomhearta {times}.','Have pursuing monsters strike the Gloomheart carrier {times}.'));
     series('ankles',[1,5,20,60],'ankleSnaps',L('Podcięcie','Hamstrung'),
-      L('Spowolnij nosiciela Serca ugryzieniem ogara tropiącego {times}.','Slow the Heart carrier with tracker hound bites {times}.'));
+      L('Spowolnij nosiciela Gloomhearta ugryzieniem ogara tropiącego {times}.','Slow the Gloomheart carrier with tracker hound bites {times}.'));
     series('gate_mark',[1,3,9,24],'gateBrands',L('Cel na plecach','A target on their back'),
-      L('Odetnij nosiciela od eskorty kratą powrotną i naznacz go w ten sposób {times}.','Use a return gate to cut off and mark the Heart carrier {times}.'));
+      L('Odetnij nosiciela od eskorty kratą powrotną i naznacz go w ten sposób {times}.','Use a return gate to cut off and mark the Gloomheart carrier {times}.'));
     series('backup',[3,20,75,240],'calledMonsters',L('Posiłki w drodze','Reinforcements'),
       L('Wezwij alarmem łącznie {monsters}.','Call in {monsters} with alarms.'));
     series('intercept',[1,4,12,35],'trackerPins',L('Przechwycenie','Interception'),
-      L('Unieruchom nosiciela Serca ogarem tropiącym {times}. Pomogą znamię lub alarm.','Pin the carrier with tracker hounds {times}. Use a mark or an alarm.'));
+      L('Unieruchom nosiciela Gloomhearta ogarem tropiącym {times}. Pomogą znamię lub alarm.','Pin the carrier with tracker hounds {times}. Use a mark or an alarm.'));
 
     group='supplies';
     series('gold',[5,30,125,450],'goldPicked',L('Gorączka złota','Gold fever'),
@@ -403,7 +403,7 @@
     series('panic_exit',[1,4,12,36],'panicExits',L('Ostatni dzwonek','Just in time'),
       L('Niech bohater opuści loch w trakcie ataku paniki {times}.','Drive a hero out during a panic attack {times}.'));
     series('return_ticket',[1,4,15,40],howMany(h=>survived(h)&&h.entry?.times>=1&&reached(h,15)),L('Bilet powrotny','Return ticket'),
-      L('Przetrzymaj powracającego bohatera przez 15 s w bólu lub strachu i wypuść go bez Serca. Zrób to {times}.','Keep a returning hero wounded or afraid for 15 s and let them leave without the Heart. Do this {times}.'),{ruby:true,full:true});
+      L('Przetrzymaj powracającego bohatera przez 15 s w bólu lub strachu i wypuść go bez Gloomhearta. Zrób to {times}.','Keep a returning hero wounded or afraid for 15 s and let them leave without the Gloomheart. Do this {times}.'),{ruby:true,full:true});
     return jobs;
   })();
 
@@ -458,7 +458,7 @@
       [35,L('Pośród cierni','Among thorns'),14,3],
       [40,L('Żar otchłani','Infernal embers'),0,4],
       [45,L('Rycerz świtu','Knight of dawn'),17,3],
-      [50,L('Rubinowe Serce','Ruby Heart'),0,4]
+      [50,L('Rubinowy Gloomheart','Ruby Gloomheart'),0,4]
     ].map(([goal,name,reward,difficulty])=>{
       const id='account_'+goal;
       const avatar=ydAvatarName(ydAvatarLevels.indexOf(goal)),frame=ydFrameName(ydFrameLevels.indexOf(goal));
