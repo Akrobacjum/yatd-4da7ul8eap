@@ -24,7 +24,7 @@
 .of-surface{width:100%;height:100%;display:block;image-rendering:pixelated}
 .of-labels{inset:0;will-change:transform;-webkit-tap-highlight-color:transparent}
 .of-labels button.of-door{display:flex;align-items:center;gap:6px;justify-content:center;position:absolute;pointer-events:auto;
-  transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-size:clamp(15px,1.35vw,22px);color:#f4d8a4;background:linear-gradient(#28242bee,#0c101bee);padding:7px 15px;box-shadow:0 4px 12px #020209e3,inset 0 0 0 2px #0e0e16;border:1px solid #9a7a50;min-height:40px}
+  left:0;top:0;will-change:transform;white-space:nowrap;line-height:1;font-size:clamp(15px,1.35vw,22px);color:#f4d8a4;background:linear-gradient(#28242bee,#0c101bee);padding:7px 15px;box-shadow:0 4px 12px #020209e3,inset 0 0 0 2px #0e0e16;border:1px solid #9a7a50;min-height:40px}
 .of-labels button.of-door svg{color:#d7ac6e;width:1em;height:1em}
 .of-labels #of-study{background:linear-gradient(#772f2d,#461d1d);border-color:#e1af70;color:#f8e6bf}
 .of-stage .of-spot{pointer-events:auto}
@@ -35,7 +35,7 @@
 .of-frame .of-tools button:disabled{opacity:.38;cursor:default}
 .of-intro{position:absolute;pointer-events:none;color:#b9a993;bottom:11px;left:6px;font-size:.96em;text-shadow:0 1px 2px #000}
 @media(min-aspect-ratio:1/1){.of-overview .of-panel{display:none}}
-.of-frame button.of-spot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;min-width:34px;min-height:34px;background:none;border:0;padding:0}
+.of-frame button.of-spot{position:absolute;left:0;top:0;will-change:transform;border-radius:50%;min-width:34px;min-height:34px;background:none;border:0;padding:0}
 .of-spot::after{content:'';position:absolute;bottom:2%;left:50%;transform:translateX(-50%) rotate(45deg);width:clamp(7px,1vw,12px);height:clamp(7px,1vw,12px);background:#f9d38c;border:1px solid #ffe6bc;box-shadow:inset 0 0 0 2px #533421,0 0 0 1px #2c1913,0 0 7px 2px #ffba586b}
 .of-spot:focus-visible::after,.of-selected::after,.of-spot:hover::after{background:#fff;box-shadow:inset 0 0 0 2px #875033,0 0 7px 5px #ffbe6388}
 .of-caption{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;pointer-events:none;color:#fce0ac;background:#0e1019f5;border:1px solid #85613d;padding:8px 12px;box-shadow:0 6px 18px #000b}

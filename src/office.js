@@ -3456,9 +3456,10 @@
     const time=()=>still?1:performance.now()/1000-ydOfficeStart;
     let camera=null,pendingCamera=null,travelStep=null,flight=0,lastWidth=0,lastHeight=0,scaleMin=1,scaleMax=2;
     const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-    let labelScale=0,labelPlan=null,atlas=false;
+    let labelScale=0,labelPlan=null,atlas=false,resting=0;
     function setCamera(v) {
       camera=v;drawOffice(time());
+      clearTimeout(resting);resting=setTimeout(sharpenLabels,160);
       const {x,y,k}=v;
       const pan='translate3d('+x+'px,'+y+'px,0)';
       world.style.transform=pan+' scale('+k+')';
@@ -3479,16 +3480,41 @@
           const px=k*(node.x+320),py=k*(node.y+291-41*node.scale);
           const sx=Math.sign(node.x-600),sy=Math.sign(node.y-300);
           // Keep the five principal actions clear of one another at minimum zoom.
-          const yNudge=k>.48?k*154*node.scale:main?(atlas?0:k*145):outer?0:sy*(k*120+10);
+          // Far out a label sits by its room, close up below it. It slides
+          // between the two places instead of jumping at one zoom step.
+          const near=clamp((k-.42)/.1,0,1),slide=near*near*(3-2*near);
+          const far=main?(atlas?0:k*145):outer?0:sy*(k*120+10);
+          const yNudge=far+(k*154*node.scale-far)*slide;
           const hide=outer?k<.34:atlas&&!main;
           if(node.label.hidden!==hide)node.label.hidden=hide;
-          node.label.style.left=(px+(outer?0:sx*Math.max(0,58-k*467)))+'px';
-          node.label.style.top=(py+yNudge)+'px';
+          node.at=[px+(outer?0:sx*Math.max(0,58-k*467)),py+yNudge];
+          placeLabel(node);
         }
       } else {
         const node=wings[room];
-        stage.style.left=x+k*node.left+'px';stage.style.top=y+k*node.top+'px';
+        stage.style.transform='translate3d('+(x+k*node.left)+'px,'+(y+k*node.top)+'px,0)';
         stage.style.width=640*k*node.scale+'px';stage.style.height=480*k*node.scale+'px';
+        for(const m of markers.values())placeMarker(m);
+      }
+    }
+    // left and top snap to whole pixels, each button on its own, so buttons
+    // placed with them shake while the map zooms. A transform does not snap.
+    function placeLabel(node){
+      node.label.style.transform='translate3d('+node.at[0]+'px,'+node.at[1]+'px,0) translate(-50%,-50%)';
+    }
+    function placeMarker(m){
+      const [x,y]=m.dataset.xy.split('/'),q=camera.k*wings[room].scale;
+      m.style.transform='translate3d('+x*q+'px,'+y*q+'px,0) translate(-50%,-50%)';
+    }
+    // Text is sharp only on whole pixels. Move the labels there, by less than
+    // one pixel, once the camera rests.
+    function sharpenLabels(){
+      if(!frame.isConnected||!overview||pointers.size||flying)return;
+      const spots=Object.values(wings).filter(n=>n.at&&!n.label.hidden).map(n=>[n,n.label.getBoundingClientRect()]);
+      const d=devicePixelRatio||1,off=v=>(Math.round(v*d)-v*d)/d;
+      for(const [n,box] of spots)if(box.width){
+        const dx=off(box.x),dy=off(box.y);
+        if(Math.abs(dx)>.01||Math.abs(dy)>.01){n.at=[n.at[0]+dx,n.at[1]+dy];placeLabel(n)}
       }
     }
     function fly(v,animated,travel) {
@@ -3684,7 +3710,7 @@
       for(const h of hits) {
         const m=markers.get(h.id);if(!m||m.dataset.xy===h.x+'/'+h.y)continue;
         m.dataset.xy=h.x+'/'+h.y;
-        m.style.left=(h.x/6.4)+'%';m.style.top=(h.y/4.8)+'%';
+        placeMarker(m);
       }
       if(visitor<t&&!caption.hidden)caption.hidden=true;
     }
@@ -3718,7 +3744,7 @@
         b.title=label;b.setAttribute('aria-label',label);
         if(h.model)b.dataset.exhibit=h.model;
         b.style.width=h.r/3.2+'%';b.style.height=h.r/2.4+'%';
-        b.style.left=h.x/6.4+'%';b.style.top=h.y/4.8+'%';
+        b.dataset.xy=h.x+'/'+h.y;placeMarker(b);
         b.classList.toggle('of-selected',h.id===chosen);
         markers.set(h.id,b);
       }
