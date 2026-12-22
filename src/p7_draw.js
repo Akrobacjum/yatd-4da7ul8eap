@@ -5567,14 +5567,12 @@
     markRing(t[0], t[1], T, 0.6 + 0.1 * pulse, 'rgba(242,185,75,' + pulse.toFixed(2) + ')', Math.max(2, T * 0.08));
   }
   function drawFF() {
-    if (fl && fl.phase === 'raid' && !paused && !ff && !modalOpen && autoFFOn()) {   // auto fast-forward while nothing happens
-      ctx.fillStyle = 'rgba(16,17,20,0.7)'; rr(cw / 2 - 46, 8, 92, 22, 3); ctx.fill();
-      ctx.fillStyle = '#b9a4ff'; ctx.font = numFont(12, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('▶▶ ×' + dec(S.autoFF) + L(' spokój', ' calm'), cw / 2, 19);
-      return;
-    }
-    if (!ff || !fl || fl.phase !== 'raid' || paused) return;
-    ctx.fillStyle = 'rgba(16,17,20,0.85)'; rr(cw / 2 - 38, 8, 76, 24, 3); ctx.fill();
-    ctx.fillStyle = '#f2b94b'; ctx.font = numFont(14, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('▶▶ ×' + dec(S.ffSpeed), cw / 2, 20);
+    if (!fl || fl.phase !== 'raid' || paused) return;
+    const calm = !ff && !modalOpen && autoFFOn();   // auto fast-forward while nothing happens
+    if (!ff && !calm) return;
+    const text = '▶▶ ×' + dec(calm ? S.autoFF : S.ffSpeed) + (calm ? L(' spokój', ' calm') : '');
+    ctx.font = numFont(14, false); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = Math.ceil(ctx.measureText(text).width) + 20;
+    ydSignPlate(cw / 2 - w / 2, 8, w, 24, calm ? '#8a6742' : '#ffd27b');
+    ctx.fillStyle = calm ? '#e8cf9f' : '#ffd27b'; ctx.fillText(text, cw / 2, 21);
   }

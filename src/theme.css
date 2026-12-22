@@ -1,0 +1,32 @@
+/* Playtest update: one look for every window, panel and button. Loaded last, so older screens follow it too.
+   Panel: dark plum, warm rim. Main action: red. Other actions: dark with a bronze rim. Chosen tab: bronze. */
+:root{--ui-rim:#897151;--ui-rim-soft:#6b523b;--ui-panel:linear-gradient(150deg,#211e27,#12111a 70%);--ui-button:linear-gradient(#25212a,#17151d);--ui-main:linear-gradient(#933933,#621d1e);--ui-picked:linear-gradient(#4a3324,#2f221d)}
+*{scrollbar-color:#8a6742 #15131b}
+#overlay:not(.home) #card.card:not([data-page=scout]),#card .yd-pane,.yd-opt-window{background:var(--ui-panel);border-color:var(--ui-rim)}
+#overlay:not(.home) #card.card:not(.screen):not([data-page=scout]){box-shadow:inset 0 0 0 4px #0e0d13,0 15px 50px #0009}
+.card:not(.screen)::before{display:none}
+#overlay.home #card .yd-pane{background:var(--ui-panel)}
+/* small line above a title */
+#card.card:not(.screen)>.sub{background:none;border:0;box-shadow:none;padding:0;min-height:0;height:auto;color:#d8b782;text-align:left;letter-spacing:.1em}
+#card.card[data-page=hero]>.sub{text-align:center}
+#card .btn:not(.primary),#card .mini,#card .scr-foot .btn:not(.primary){background:var(--ui-button);border:1px solid var(--ui-rim-soft);box-shadow:inset 0 0 0 2px #100e15,0 2px 3px #0006;color:#f0e2c8;border-radius:4px}
+#card .btn:not(.primary):is(:hover,:focus-visible):not(:disabled),#card .mini:is(:hover,:focus-visible):not(:disabled){border-color:#dda861;color:#ffe7b6}
+#card .btn.gold:not(.primary){border-color:#d3a25c}
+#card .btn.unlock:not(.primary){border-color:var(--violet)}
+#card .btn.primary,#card.ws .scr-foot .btn.primary,#card .scout-footer #news-close,#card .yd-major{
+ background:var(--ui-main);border:1px solid #c8966c;color:#fff4db;border-radius:4px;box-shadow:inset 0 0 0 2px #4e1b19,0 2px 5px #0007;text-shadow:0 2px #4c100e}
+#card.ws .scr-foot .btn.primary span{color:#ffd9b8}
+#card :is(.btn.primary,.scout-footer #news-close,.yd-major):is(:hover,:focus-visible):not(:disabled){filter:brightness(1.14)}
+/* tabs and switches */
+#app #subs .sub{background:#13121a;border-color:#4b4038;color:#cfc4b4;box-shadow:none;border-radius:3px}
+#app #subs .sub[aria-pressed=true],#card .seg button.on,.yd-options button[aria-pressed=true]{background:var(--ui-picked);border-color:#dda861;color:#ffe5ad;box-shadow:inset 0 -2px #c39154}
+/* controls outside of windows */
+#app .iconbtn,#app .handle #tray-label{background:var(--ui-button);border-color:var(--ui-rim-soft);color:#e8cf9f}
+#app #btn-action:disabled:not([data-chase]){background:linear-gradient(#1c1a22,#131219);border:1px solid #4b4038;color:#b9ab98;box-shadow:inset 0 0 0 2px #0e0d13}
+#yd-profile-window :is(#yd-profile-cloud,#yd-profile-copy){color:#e8cf9f;border-color:var(--ui-rim-soft);background:var(--ui-button)}
+/* small parts of dialogs */
+#card :is(.famrow,.pay-sample,.stat,.yd-gear,.tipnote){background:#0e0d1499;border:1px solid #4b4038;border-radius:3px}
+kbd{background:#0e0d14;border-color:var(--ui-rim-soft);color:#f0dcb4}
+input[type=checkbox]{accent-color:#c8873f}
+input[type=text],input[type=search],textarea,.yd-query{background:#0b0c14;border:1px solid #876845;color:#fff4db;border-radius:3px}
+select{border-color:var(--ui-rim-soft)}
