@@ -51,6 +51,8 @@ def verify(apk):
                     issues.append(r.request.url)
                     r.abort()
             context.route('**/*',route)
+            # A new player starts in the dungeon. Continue from the first return to the office.
+            context.add_init_script("try{localStorage.getItem('yatd-office-tour-v1')||localStorage.setItem('yatd-office-tour-v1','office')}catch(e){}")
             page = context.new_page()
             page.set_default_timeout(18000)
             page.on('pageerror',lambda e: issues.append(e.stack))
@@ -88,12 +90,13 @@ def verify(apk):
                     assert share.get_attribute('aria-checked') == 'false'
                 if new_flow:
                     local.tap()
-                    page.wait_for_selector('#yd-news-go')
+                    page.wait_for_selector('#yd-news-go,#yd-skip-intro')
                     assert not page.locator('#yd-news-cloud').count()
                     assert page.evaluate('localStorage.getItem("yatd-cloud-v1")') is None
                 else:
                     page.locator('#yd-welcome-go').tap()
-                page.locator('#yd-news-go').tap()
+                # A new player has no earlier version, so there is no news to read.
+                if page.locator('#yd-news-go').count():page.locator('#yd-news-go').tap()
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
             if not demo:
                 assert status('checking')=='away'
