@@ -4,14 +4,7 @@
   // room's own stone. It is worked out once per size and tilt, kept as a picture and then only drawn.
   const ydForge = (() => {
     const TEXEL = 64, TAU = Math.PI * 2;
-    const hash = (x, y, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647 ^ 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-    const fade = t => t * t * (3 - 2 * t);
-    function noise(x, y, z) {
-      const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = fade(x - i), v = fade(y - j), w = fade(z - k);
-      const m = (a, b, t) => a + (b - a) * t;
-      return m(m(m(hash(i, j, k), hash(i + 1, j, k), u), m(hash(i, j + 1, k), hash(i + 1, j + 1, k), u), v),
-        m(m(hash(i, j, k + 1), hash(i + 1, j, k + 1), u), m(hash(i, j + 1, k + 1), hash(i + 1, j + 1, k + 1), u), v), w);
-    }
+    const hash = (x, y, z) => ydCell(x | 0, y | 0, z | 0), noise = ydGrit;   // the sculptures' own noise (sculpt.js)
     const rgb = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
     // grain(p, n, s, o): [brightness, dirt 0..1, second colour 0..1] of a texel at the part's own place p
     const GRAIN = {
@@ -23,7 +16,7 @@
       stone(p, s) {   // speckle, broad stains, thin cracks, lichen
         const [x, y, z] = p, big = noise(x * 5 + s, y * 5, z * 5), sp = hash(x * TEXEL, y * TEXEL, z * TEXEL + s), mid = noise(x * 17, y * 17 + s, z * 17);
         const crack = Math.abs(noise(x * 4.4 + s, y * 4.4 + 7, z * 4.4) - .5) + .02 * mid;
-        return [(.83 + .24 * (big - .3) + .2 * (mid - .5)) * (sp > .93 ? 1.17 : sp < .09 ? .75 : 1) * (crack < .021 ? .58 : crack < .032 ? 1.13 : 1), Math.max(0, big - .61) * 1.4, Math.max(0, noise(x * 8, y * 8, z * 8 + s + 31) - .66) * 2.4];
+        return [(.83 + .24 * (big - .3) + .2 * (mid - .5)) * (sp > .93 ? 1.17 : sp < .09 ? .75 : 1) * (crack < .018 ? .7 : crack < .03 ? 1.12 : 1), Math.max(0, big - .61) * 1.4, Math.max(0, noise(x * 8, y * 8, z * 8 + s + 31) - .66) * 2.4];
       },
       iron(p, s) {   // hammer marks, scratches, rust in the hollows
         const [x, y, z] = p, dent = noise(x * 20 + s, y * 20, z * 20), sc = noise(x * 9 + y * 60, z * 60 + s, y * 7) > .8 ? 1.2 : 1, sp = hash(x * TEXEL, y * TEXEL, z * TEXEL + s);
@@ -53,13 +46,13 @@
     };
     // name: [colour, grain, gloss, second colour (rust, moss)]
     const MAT = {
-      oak: ['#8f6239', 'wood', 0], dark: ['#5d3d2c', 'wood', 0], pale: ['#b0875a', 'wood', 0], rot: ['#6a5747', 'wood', 0, '#58643f'], red: ['#7d3a33', 'wood', 0],
-      iron: ['#737b8a', 'iron', .55, '#8a4c2c'], black: ['#474655', 'iron', .42, '#7c4229'], steel: ['#b4bfca', 'iron', .8, '#96603c'], cobalt: ['#7f9dbd', 'iron', .72, '#55688c'],
+      oak: ['#8c5e36', 'wood', 0], dark: ['#654430', 'wood', 0], pale: ['#b0875a', 'wood', 0], rot: ['#6a5747', 'wood', 0, '#58643f'], red: ['#7d3a33', 'wood', 0],
+      iron: ['#737b8a', 'iron', .55, '#8a4c2c'], black: ['#4b4d60', 'iron', .42, '#7c4229'], steel: ['#a3b0bf', 'iron', .8, '#96603c'], cobalt: ['#7f9dbd', 'iron', .72, '#55688c'],
       brass: ['#d2a35f', 'brass', .75], gold: ['#eabd62', 'brass', .95], copper: ['#b9744b', 'brass', .7, '#5a9384'],
       stone: ['#767482', 'stone', 0, '#5f7153'], slate: ['#575a6e', 'stone', 0, '#566a58'], basalt: ['#474857', 'stone', 0, '#4d5e55'], sand: ['#988876', 'stone', 0, '#6b7650'],
       cloth: ['#8b3440', 'cloth', 0], linen: ['#b5a68c', 'cloth', 0], violet: ['#5f4680', 'cloth', 0], blue: ['#44608c', 'cloth', 0], rope: ['#a1855a', 'cloth', 0],
       bone: ['#d8caa9', 'bone', .1], wax: ['#dccfae', 'bone', .2], skin: ['#dcbf9f', 'bone', .15], hair: ['#5a3428', 'cloth', .1],
-      glass: ['#8fc0cf', 'glass', 1.1], soil: ['#5a4639', 'soil', 0, '#5d7043'], ice: ['#a4d3e6', 'ice', .9], coal: ['#2d2831', 'stone', .2]
+      glass: ['#7d9fb2', 'glass', 1.1], soil: ['#5a4639', 'soil', 0, '#5d7043'], ice: ['#a4d3e6', 'ice', .9], coal: ['#2d2831', 'stone', .2]
     };
     const mats = new Map();
     function mat(m) {
@@ -163,7 +156,7 @@
         return this.group([move(x, y, z), ...(o.turn || [])], () => this.tube(pts, r, m, { seg: 6, ...o }));
       }
       chain(a, b, n, r, m, sag = 0) {
-        for (let i = 0; i < n; i++) { const t = (i + .5) / n, p = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t); p[2] -= Math.sin(t * Math.PI) * sag; const d = unit(sub(b, a)), yaw = Math.atan2(d[1], d[0]), pitch = -Math.asin(d[2]) - Math.cos(t * Math.PI) * -sag * 1.6; this.ring(...p, r * .72, r * .27, m, { flat: 1.6, seg: 10, turn: [turn('z', yaw), turn('y', pitch), turn('x', i % 2 ? 1.35 : .3)] }); }
+        for (let i = 0; i < n; i++) { const t = (i + .5) / n, p = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t); p[2] -= Math.sin(t * Math.PI) * sag; const d = unit(sub(b, a)), yaw = Math.atan2(d[1], d[0]), pitch = -Math.atan(d[2] / Math.hypot(d[0], d[1], .01) - Math.cos(t * Math.PI) * Math.PI * sag / Math.hypot(...sub(b, a))); this.ring(...p, r * .72, r * .27, m, { flat: 1.6, seg: 10, turn: [turn('z', yaw), turn('y', pitch), turn('x', i % 2 ? 1.35 : .3)] }); }
         return this;
       }
       // a cut-out board: outline in (u, v), thick along the third axis (its middle at 0)
@@ -202,7 +195,7 @@
 
     // Rasterise with a depth buffer, then shade every pixel from its own place on its part.
     const LIGHT = [-.36, .36, .861], HALF = unit([-.36 + .52, .36 + .52, .861 + .68]);
-    function paint(model, R, sp, cp, B) {
+    function paint(model, R, sp, cp, B, lift) {
       const W = B.w, H = B.h, N = W * H, zb = new Float32Array(N).fill(-1e9), id = new Int32Array(N).fill(-1), T = model.tri, ks = Math.SQRT1_2 * R, cp2 = cp;
       const scr = p => [(p[0] - p[1]) * ks - B.x, (p[0] + p[1]) * ks * sp - p[2] * R * cp - B.y, (p[0] + p[1]) * Math.SQRT1_2 * cp2 + p[2] * sp];
       for (let i = 0; i < T.length; i++) {
@@ -221,11 +214,11 @@
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const q = y * W + x, i = id[q]; if (i < 0) continue;
         const t = T[i], a = t.a, b = t.b, c = t.c, px = x + .5, py = y + .5, v = ((px - a[0]) * (c[1] - a[1]) - (py - a[1]) * (c[0] - a[0])) / t.d, w = ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / t.d, u = 1 - v - w;
-        const L = t.l, l0 = u * L[0][0] + v * L[1][0] + w * L[2][0], l1 = u * L[0][1] + v * L[1][1] + w * L[2][1], l2 = u * L[0][2] + v * L[1][2] + w * L[2][2], wz = u * t.p[0][2] + v * t.p[1][2] + w * t.p[2][2];
+        const L = t.l, l0 = u * L[0][0] + v * L[1][0] + w * L[2][0], l1 = u * L[0][1] + v * L[1][1] + w * L[2][1], l2 = u * L[0][2] + v * L[1][2] + w * L[2][2], wz = lift + u * t.p[0][2] + v * t.p[1][2] + w * t.p[2][2];
         P[0] = fl0(l0); P[1] = fl0(l1); P[2] = fl0(l2); P[3] = P[t.ax]; P[4] = P[(t.ax + 1) % 3]; P[5] = P[(t.ax + 2) % 3];
         const n = t.n, nx = u * n[0][0] + v * n[1][0] + w * n[2][0], ny = u * n[0][1] + v * n[1][1] + w * n[2][1], nz = u * n[0][2] + v * n[1][2] + w * n[2][2], nl = Math.hypot(nx, ny, nz) || 1, back = t.d < 0 ? -1 : 1;
         const m = t.mt, k = m.grain(P, t.seed * 7.31 % 97), dl = back * (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / nl;
-        let sh = .63 + .39 * dl; if (dl < 0) sh += dl * .16;
+        let sh = .83 + .42 * dl; if (dl < 0) sh += dl * .16;
         let e = 1;
         if (t.wear) {   // edges rubbed bare, a chip here and there
           const Hh = t.wear.H, ex = Hh[0] - Math.abs(l0), ey = Hh[1] - Math.abs(l1), ez = Hh[2] - Math.abs(l2), s1 = Math.min(ex + ey, ey + ez, ex + ez), r = noise(l0 * 22 + t.seed, l1 * 22, l2 * 22);
@@ -234,7 +227,7 @@
         let ao = 0;   // hollows and joints gather shadow
         for (let s = 0; s < 8; s++) { const X = x + ((s % 3) - 1) * near * (s > 3 ? 2 : 1) | 0, Y = y + ((s * 5 % 3) - 1) * near * (s & 1 ? 2 : 1) | 0; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const dz = zb[Y * W + X] - zb[q]; if (dz > .02 && dz < .3) ao += 1 - dz / .3; }
         sh *= 1 - Math.min(.42, ao * .085);
-        const soot = Math.max(0, 1 - wz / .16) * (.3 + .5 * noise(l0 * 11 + 3, l1 * 11, t.seed)) * .62, dirt = Math.min(.72, k[1] + soot), two = Math.min(.8, k[2] * (1 + soot));
+        const soot = Math.max(0, 1 - Math.max(0, wz) / .13) * (.25 + .5 * noise(l0 * 11 + 3, l1 * 11, t.seed)) * .62, dirt = Math.min(.72, k[1] + soot), two = Math.min(.8, k[2] * (1 + soot));
         let r0 = m.c[0], g0 = m.c[1], b0 = m.c[2];
         r0 += (m.c2[0] - r0) * two; g0 += (m.c2[1] - g0) * two; b0 += (m.c2[2] - b0) * two;
         const br = k[0] * e, hi = m.gloss ? m.gloss * Math.pow(Math.max(0, back * (nx * HALF[0] + ny * HALF[1] + nz * HALF[2]) / nl), m.metal ? 15 : 26) * (1 - dirt) * 92 : 0, gl = m.glow, cool = 1 - sh;
@@ -245,29 +238,31 @@
       return canvas;
     }
 
-    const makers = {}, bank = new Map(), SIZES = [40, 64, 96, 144, 200], REACH = 1.15, TOP = 1.75;
-    let frame = -1, spent = 0;
-    const box = (R, sp, cp) => { const w = Math.ceil(REACH * 2 * Math.SQRT1_2 * R) + 4, up = Math.ceil(TOP * cp * R + REACH * Math.SQRT1_2 * sp * R * .9), dn = Math.ceil(REACH * Math.SQRT1_2 * sp * R + 2); return { w, h: up + dn, x: -w / 2, y: -up }; };
-    // Draw the model `id` (state: any small integers) with its foot at x, y; rot turns it by quarters. basis sets it on a wall.
+    const makers = {}, bank = new Map(), REACH = 1.15, TOP = 1.75;
+    let tick = -1, spent = 0, lastTile = 0, changed = 0;
+    const box = (R, sp, cp, z) => { const w = Math.ceil(REACH * 2 * Math.SQRT1_2 * R) + 4, up = Math.ceil((TOP - z) * cp * R + REACH * Math.SQRT1_2 * sp * R * .9), dn = Math.ceil(REACH * Math.SQRT1_2 * sp * R + z * cp * R + 2); return { w, h: up + dn, x: -(w >> 1), y: -up }; };
+    // Draw the model `id` (state: any small whole numbers) with its foot at x, y. rot turns it by quarters, basis sets it on
+    // a wall. One pixel of the picture is one pixel of the scene, as with every other thing in it; a picture is kept.
     function draw(id, x, y, state = [], o = {}) {
-      const T = cam.s, want = T * DPR * (o.scale || 1) * 1.35, size = SIZES.find(q => q >= want) || SIZES[SIZES.length - 1], flat = SP > .665, sp = flat ? .819152 : .5, cp = flat ? .573576 : .866025;
-      const stem = id + '|' + state.join(',') + '|' + (o.rot || 0) + '|' + (o.key || '') + '|' + (flat ? 1 : 0) + '|', key = stem + size;
-      let pic = bank.get(key);
+      const u = ydUnit(), T = cam.s, tile = clamp(Math.round(T * (o.scale || 1) / u), 6, 320), flat = SP > .665, sp = flat ? .819152 : .5, cp = flat ? .573576 : .866025;
+      const stem = id + '|' + state.join(',') + '|' + (o.rot || 0) + '|' + (o.key || '') + '|' + (flat ? 1 : 0); let own = bank.get(stem), pic = own && own.get(tile);
+      if (own) { bank.delete(stem); bank.set(stem, own); } else bank.set(stem, own = new Map());
       if (!pic) {
-        if (frame !== realNow) { frame = realNow; spent = 0; }
-        if (spent > 14) for (const q of SIZES) if ((pic = bank.get(stem + q))) break;   // enough new ones for this frame: a neighbouring size will do
-        if (!pic) {
+        if (tick !== realNow) { tick = realNow; spent = 0; }
+        if (tile !== lastTile) { lastTile = tile; changed = performance.now(); }
+        if (own.size && !o.now && (spent > 9 || performance.now() - changed < 140)) { for (const q of own.values()) if (!pic || Math.abs(q.tile - tile) < Math.abs(pic.tile - tile)) pic = q; FP.wake = true; }   // zooming: the nearest size will do
+        else {
           const t0 = performance.now(), m = new Model(); if (o.basis) m.push(o.basis); if (o.rot) m.push(turn('z', o.rot * Math.PI / 2));
           makers[id](m, ...state);
-          const B = box(size, sp, cp); pic = { c: paint(m, size, sp, cp, B), B, size, faces: m.tri.length };
-          if (bank.size > 260) for (const k of [...bank.keys()].slice(0, 90)) bank.delete(k);
-          bank.set(key, pic); spent += performance.now() - t0;
+          const B = box(tile, sp, cp, o.basis ? .6 : 0); pic = { c: paint(m, tile, sp, cp, B, o.z || 0), B, tile, faces: m.tri.length };
+          if (own.size > 3) own.delete(own.keys().next().value); own.set(tile, pic);
+          if (bank.size > 120) bank.delete(bank.keys().next().value);
+          spent += performance.now() - t0;
         }
-      } else { bank.delete(key); bank.set(key, pic); }
-      const p = W2S(x, y, o.z || 0), k = T * (o.scale || 1) / pic.size, was = ctx.imageSmoothingEnabled, q = ctx.imageSmoothingQuality;
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(pic.c, p[0] + pic.B.x * k, p[1] + pic.B.y * k, pic.B.w * k, pic.B.h * k);
-      ctx.imageSmoothingEnabled = was; ctx.imageSmoothingQuality = q;
+      }
+      const p = W2S(x, y, o.z || 0), k = T * (o.scale || 1) / pic.tile, was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(pic.c, ydSnapX(p[0] + pic.B.x * k, u), ydSnapY(p[1] + pic.B.y * k, u), pic.B.w * k, pic.B.h * k);
+      ctx.imageSmoothingEnabled = was;
       return pic;
     }
     // Where the wall kit K holds a picture: (u - .5, out of the wall, .5 - v) of the model, as a basis for draw.
