@@ -102,7 +102,7 @@ html,body{overflow:hidden;overflow:clip}html #app{position:fixed;inset:0;margin-
 #app .tab[aria-selected="true"]{color:#ffe1a8;background:linear-gradient(0deg,#a4824830,transparent 90%)}
 #app .tab[aria-selected="true"]::after{background:#d9af66;height:2px}
 #app .tabs .tab.off,#app .subtabs .sub.off{display:none}
-#app .subtabs.none{display:none}
+#app .subtabs.none{visibility:hidden}
 #app .handle #tray-label{background:linear-gradient(#25252a,#151419);padding:6px 20px;color:#dec99c;border-color:#69583e;font-size:15px}
 #app.yd-raiding .handle #tray-label{color:#f4e3bf;border-color:#998360}
 #app.yd-raiding:not(.trayclosed) #tray-label{background:linear-gradient(#854535,#542519);border-color:#d6a266}
@@ -163,7 +163,6 @@ html.wide #app .tray:not(.yd-hand){grid-auto-rows:minmax(62px,auto)}
  html.wide #app #tray-toggle{height:36px;width:100%;padding:0}
  html.wide #app #tray-label{width:100%;font-size:15px;padding-block:6px}
  html.wide #app #subs{height:29px;gap:4px}
- html.wide #app #subs.none{display:none}
  html.wide #app #subs .sub{padding-inline:3px;flex:1;min-width:0;font-size:13px}
 }
 #app .item[aria-pressed=true]{border-color:#f6cb84;box-shadow:inset 0 0 0 1px #e6ba73;background:#442f1c}

@@ -13,7 +13,7 @@ window.hearts=(time,film=false)=>{
   const g=plate.getContext('2d');g.fillStyle='#050810';g.fillRect(0,0,plate.width,plate.height);
   const label=(txt,x,y,size,color,align='left')=>{g.fillStyle=color;g.textAlign=align;g.font='bold '+size+'px "Alegreya Sans",sans-serif';g.fillText(txt,x,y);};
   if(!film){label('Komnata serca',40,55,39,'#eddeca');label('DUNGEON OVERLORD   /   N',plate.width-43,53,22,'#bea17d','right')}
-  drawRoomTypeNames=drawRoomLabels=drawHeartLabel=()=>{};
+  drawRoomLabels=drawHeartLabel=()=>{};
   fl.items.clear();fl.objects.clear();fl.doors.clear();run.tut=-1;fl.breach=null;fl.phase='build';selected=null;
   fl.heart={x:10,y:10,room:0};fl.ent={x:-90,y:-90};
   const R=fl.rooms[0];fl.rooms=[R];R.doors=[];R.tiles=[];R.x0=8;R.y0=8;R.x1=12;R.y1=12;

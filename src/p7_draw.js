@@ -1470,7 +1470,6 @@
     ctx.save();
     // 4. signs over the world (upright, readable)
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); ctx.fillStyle = '#e6dcff'; ctx.font = numFont(Math.max(10, T * 0.4)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', p[0], p[1]); } });
-    drawRoomTypeNames(T);
     drawRoomLabels(T);
     drawHeartLabel(T);
     if (fl.phase === 'build') drawRumorEyes(T);
@@ -2486,16 +2485,6 @@
     ctx.font = font; ctx.textAlign = align || 'center'; ctx.textBaseline = base || 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.88)'; ctx.strokeText(t, x, y);
     ctx.fillStyle = color; ctx.fillText(t, x, y);
-  }
-  function drawRoomTypeNames(T) {
-    if (T < 14) return;
-    fl.rooms.forEach(R => {
-      if (R.kind !== 'room' || (!R.rt && !R.rk)) return;
-      const p = W2S((R.left?.[0]??R.x0) + 0.15, (R.left?.[1]??R.y1) + 0.85, 0), fs = Math.max(9, T * 0.22), font = numFont(fs, true);
-      let dy = 0;
-      if (R.rt) { const I = RT_INFO[R.rt]; signText(I.glyph + ' ' + I.name, p[0], p[1], font, I.color, 'left', 'bottom'); dy = fs * 1.15; }
-      if (R.rk) { const K = KIND_INFO[R.rk]; signText(K.glyph + ' ' + K.name, p[0], p[1] - dy, font, K.color, 'left', 'bottom'); }   // 1.15: the komnata above the effect
-    });
   }
   function drawBreachLabel(T) {
     if (T < 12) return;
@@ -3805,16 +3794,51 @@
     ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(cx - w / 2, y, w, Math.max(2, T * 0.07));
     ctx.fillStyle = color; ctx.fillRect(cx - w / 2, y, w * clamp(frac, 0, 1), Math.max(2, T * 0.07));
   }
-  function drawRoomLabels(T) {   // 1.07: the depth multiplier (and in building, the room's load) by the room's front corner, upright
+  // Playtest update: every sign on the map is one kind of plaque: dark plate, stepped corners, a warm rim (the same as the buttons).
+  function ydSignPlate(x, y, w, h, rim = '#8a6742', fill = 'rgba(17,15,24,0.93)') {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    ctx.fillStyle = '#07060b'; ctx.fillRect(x + 2, y, w - 4, h); ctx.fillRect(x, y + 2, w, h - 4);
+    ctx.fillStyle = rim; ctx.fillRect(x + 3, y + 1, w - 6, h - 2); ctx.fillRect(x + 1, y + 3, w - 2, h - 6);
+    ctx.fillStyle = '#0d0b13'; ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+    ctx.fillStyle = fill; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+    ctx.fillStyle = 'rgba(255,240,200,0.16)'; ctx.fillRect(x + 3, y + 2, w - 6, 1);
+  }
+  function ydSignIcon(type, x, y, size) {
+    const old = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = size % 32 !== 0; ctx.imageSmoothingQuality = 'medium';
+    ctx.drawImage(ydMiniature(type), Math.round(x), Math.round(y), size, size); ctx.imageSmoothingEnabled = old;
+  }
+  // One plaque per room, under its front corner: what the room is (picture and name), the depth multiplier, places taken and free.
+  function drawRoomLabels(T) {
     if (T < 14) return;
-    const loads = fl.phase === 'build' ? roomLoads() : null, font = numFont(Math.max(10, T * 0.24), true);
+    const loads = roomLoads(), fs = clamp(Math.round(T * 0.29), 13, 19), row = fs + 5, font = numFont(fs, false), pip = Math.max(5, Math.round(fs * 0.42));
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = font;
     fl.rooms.forEach(r => {
       if (r.kind !== 'room') return;
-      const m = depthMult(r.id), p = W2S((r.front?.[0]??r.x1) + 0.85, (r.front?.[1]??r.y1) + 0.85, 0);
-      let t = '×' + dec(m.toFixed(1)), col = isEdgeRoom(r.id) ? 'rgba(255,170,140,0.95)' : 'rgba(255,214,170,0.85)';
-      if (loads) { const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = loads[r.id] >= cap; t += '  ' + (cap <= 6 ? '●'.repeat(n) + '○'.repeat(cap - n) : n + '/' + cap); if (full) col = '#ff9a9a'; }   // 1.27: free places as dots
-      signText(t, p[0], p[1], font, col, 'right', 'bottom');
+      const p = W2S((r.front?.[0] ?? r.x1) + 0.85, (r.front?.[1] ?? r.y1) + 0.85, 0);
+      if (!onScreen(p, T * 4)) return;
+      const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = n >= cap, dots = cap <= 6, mult = '×' + dec(depthMult(r.id).toFixed(1)), count = n + '/' + cap;
+      const names = [];
+      if (r.rk) names.push([KIND_INFO[r.rk].item, KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
+      if (r.rt) names.push([RT_INFO[r.rt].item, RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
+      const mw = ctx.measureText(mult).width, cw2 = dots ? cap * (pip + 2) - 2 : ctx.measureText(count).width;
+      const inner = Math.max(mw + 9 + cw2, ...names.map(q => row + 3 + ctx.measureText(q[1]).width)), w = Math.ceil(inner) + 14, h = row * (names.length + 1) + 6;
+      const x = Math.round(p[0] - w / 2), y = Math.round(p[1] - h + 4);
+      ydSignPlate(x, y, w, h);
+      names.forEach((q, i) => {
+        const cy = y + 3 + row * (i + 0.5);
+        ydSignIcon(q[0], x + 6, cy - row / 2 + 1, row - 2);
+        ctx.fillStyle = q[2]; ctx.fillText(q[1], x + 7 + row + 1, cy + 1);
+      });
+      const cy = y + h - 3 - row / 2; let cx = Math.round(x + (w - mw - 9 - cw2) / 2);
+      ctx.fillStyle = isEdgeRoom(r.id) ? '#ffb08c' : '#ffd99a'; ctx.fillText(mult, cx, cy + 1); cx = Math.round(cx + mw + 9);
+      if (!dots) { ctx.fillStyle = full ? '#ff8f8a' : '#efe2cf'; ctx.fillText(count, cx, cy + 1); return; }
+      for (let i = 0; i < cap; i++) {
+        const px = cx + i * (pip + 2), py = Math.round(cy - pip / 2);
+        ctx.fillStyle = i < n ? (full ? '#e65258' : '#e6b870') : '#93889a'; ctx.fillRect(px, py, pip, pip);
+        if (i >= n) { ctx.fillStyle = '#15121c'; ctx.fillRect(px + 1, py + 1, pip - 2, pip - 2); }
+      }
     });
+    ctx.restore();
   }
   // What the heroes have not seen yet is dimmed: you see everything, they do not.
   function drawFog(x0, y0, x1, y1, T) {   // 1.03: one rectangle per run of unknown tiles in a row, not one per tile
@@ -5498,35 +5522,35 @@
       eyeIcon(p[0] + T * 0.3, p[1] - T * 0.42, Math.max(4, T * 0.16), !!(it && it.type === v.type));
     });
   }
+  // The button over a room or a passage: the same picture as on the tool's card, in the frame of the game's buttons.
   function drawToolMarkers(T) {
-    const ms = toolMarkers(selected);
-    ms.forEach(m => {
-      const cost = toolCost(selected, m), afford = fl.essence >= cost, rk = KINDS[m.tool], rt = ROOMTYPES[m.tool], RI = rt ? RT_INFO[rt] : rk ? KIND_INFO[rk] : null;   // 1.15: a komnata too
-      const q = W2S(m.x, m.y, 0), x = q[0], y = q[1], r = Math.max(10, T * 0.42);   // 1.07: upright over its spot
-      if (m.tool === 'expand') {
-        const size=Math.round(r*2);
-        ctx.save();ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(ydExpansionIcon(afford),Math.round(x-size/2),Math.round(y-size/2),size,size);
-        ctx.restore();
-        ctx.textAlign='center';ctx.textBaseline='middle';
-      } else {
-        const blocked = breachBlocks(m);
-        ctx.fillStyle = blocked ? '#ff8a8a' : m.tool === 'demolish' || m.has ? 'rgba(201,55,69,0.85)' : !afford ? 'rgba(120,110,140,0.8)' : RI ? RI.color : 'rgba(242,185,75,0.9)';
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#1a1424'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#1a1424'; ctx.font = numFont(r * 1.1, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(blocked ? '!' : RI ? (m.has ? '×' : RI.glyph) : m.tool === 'dig' ? '+' : m.tool === 'tunnel' ? '↔' : m.tool === 'secret' ? (m.has && !m.known ? '×' : '?') : '×', x, y + 1);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    toolMarkers(selected).forEach(m => {
+      const cost = toolCost(selected, m), afford = fl.essence >= cost, rk = KINDS[m.tool], rt = ROOMTYPES[m.tool], RI = rt || rk;
+      const q = W2S(m.x, m.y, 0), side = T >= 30 ? 46 : T >= 20 ? 38 : 30, x = Math.round(q[0] - side / 2), y = Math.round(q[1] - side / 2);
+      if (!onScreen(q, side)) return;
+      const blocked = breachBlocks(m), off = m.has && !m.known, bad = blocked || off || m.tool === 'demolish';
+      ydSignPlate(x, y, side, side, bad ? '#e65258' : afford ? '#ffd27b' : '#6d6472', bad ? 'rgba(58,16,26,0.95)' : afford ? 'rgba(38,29,35,0.95)' : 'rgba(22,21,29,0.95)');
+      ctx.save(); if (!afford && !off) ctx.globalAlpha = 0.45;
+      if (m.tool === 'expand') { ctx.imageSmoothingEnabled = side < 36; const k = side - 10; ctx.drawImage(ydExpansionIcon(afford), x + 5, y + 5, k, k); }
+      else ydSignIcon(m.tool, x + 5, y + 5, side - 10);
+      ctx.restore();
+      if (blocked || off) {   // a red corner badge: taking it off, or not possible here
+        const b = 15, bx = x + side - b + 4, by = y - 4;
+        ydSignPlate(bx, by, b, b, '#ffb0a0', '#a3263a');
+        if (blocked) { ctx.fillStyle = '#fff2c2'; ctx.fillRect(bx + 7, by + 4, 2, 4); ctx.fillRect(bx + 7, by + 9, 2, 2); }
+        else { ctx.fillStyle = '#fff2c2'; for (let i = 0; i < 6; i++) { ctx.fillRect(bx + 4 + i, by + 4 + i, 2, 2); ctx.fillRect(bx + 9 - i, by + 4 + i, 2, 2); } }
       }
-      if (RI && m.other && T >= 12) {   // it already has another character: this replaces it
-        const on = (rt ? RT_INFO : KIND_INFO)[m.other].name;
-        ctx.font = numFont(Math.max(9, r * 0.55), true); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.9)';
-        ctx.strokeText(L('zamiast: ', 'replaces: ') + on, x, y + r + Math.max(7, r * 0.55)); ctx.fillStyle = '#c9c2d8'; ctx.fillText(L('zamiast: ', 'replaces: ') + on, x, y + r + Math.max(7, r * 0.55));
-      }
-      if (m.tool === 'expand') {
-        ctx.font = numFont(Math.max(10, r * 0.75), true); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.9)';
-        ctx.strokeText(String(cost), x, y + r + Math.max(7, r * 0.55)); ctx.fillStyle = afford ? '#f2b94b' : '#9a90aa'; ctx.fillText(String(cost), x, y + r + Math.max(7, r * 0.55));
+      const other = RI && m.other && T >= 12 ? L('zamiast: ', 'replaces: ') + (rt ? RT_INFO : KIND_INFO)[m.other].name : null;
+      const text = other || (m.tool === 'expand' ? String(cost) : null);
+      if (text) {
+        ctx.font = numFont(15, false);
+        const w = Math.ceil(ctx.measureText(text).width) + 14;
+        ydSignPlate(q[0] - w / 2, y + side + 1, w, 20);
+        ctx.fillStyle = other ? '#efe2cf' : afford ? '#ffd27b' : '#9a90aa'; ctx.fillText(text, Math.round(q[0]), y + side + 12);
       }
     });
+    ctx.restore();
   }
   // Build phase: where the next wave will tunnel in.
   function drawBreachMark(T) {   // Build phase: where the next wave will tunnel in (rings on the floor; the words: drawBreachLabel)
