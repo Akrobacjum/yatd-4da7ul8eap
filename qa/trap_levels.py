@@ -50,8 +50,8 @@ window.tierSheet=async buildings=>{
     for(const [j,label] of versions.entries()){
       const rank=Math.min(3,j+1),B=j===3;
       r.lvl=rank-1;
-      const T=buildings?({brokenbanner:86,signpost:98}[t]||106):ITEMS[t].slot==='door'||WALL_3D[t]?75:88;
-      const ox=left+202+w*(j+.5),oy=top+(buildings?134:104);
+      const T=t==='cage'?47:buildings?({brokenbanner:86,signpost:98}[t]||106):ITEMS[t].slot==='door'||WALL_3D[t]?75:88;
+      const ox=left+202+w*(j+.5),oy=top+(buildings?134:t==='cage'?142:104);
       const it={x,y:WALL_3D[t]?y-1:y,type:t,lvl:buildings?1:rank,branch:B?'B':'A',anim:0,cd:0,uses:0};
       const o={kind:'crate',x,y};
       fl.doors.set(key(x,y),{closedUntil:0});
@@ -64,6 +64,7 @@ window.tierSheet=async buildings=>{
       isoBox(x+.5,y+.5,.98,.98,.048,'#333846','#222630','#1d202a',-.048);
       if(TOP_ART[t]) {
         floorT(0);TOP_ART[t](it,T,x*T,y*T,T);
+        if(t==='cage'){screenT();ISO_ART.cage(it,x+.5,y+.5,T);cageFront(it,T);}
       }else if(WALL_3D[t]) {
         wallHeights()[it.y*WW+it.x]=1.01;
         const K=wallKit(it,{face:[0,1]});

@@ -235,11 +235,11 @@
   const ONB_STAGES = [null,
     { name: 'Podstawy', news: [], en: { name: 'Basics', news: [] } },
     { name: 'Strach', news: [
-      'Pełny fioletowy pasek strachu wypędza bohatera z lochu. Przerażony uciekinier daje Ci Esencję, ale ostrzeże kolejną drużynę przed pułapkami.',
+      'Pełny fioletowy pierścień strachu wypędza bohatera z lochu. Przerażony uciekinier daje Ci Esencję, ale ostrzeże kolejną drużynę przed pułapkami.',
       'Chcesz budować loch nastawiony na strach? Po rozgrywce wydaj korony w biurze. Kupione tam projekty zostają na stałe.',
       'Od fali 4 możesz spotkać paladyna i tropiciela, a od fali 6 także alchemika. Stuknij bohatera, żeby sprawdzić, co potrafi.'],
       en: { name: 'Fear', news: [
-      'A full purple fear bar drives a hero out of the dungeon. Frightened runaways give you Essence but warn the next party about your traps.',
+      'A full purple ring of fear drives a hero out of the dungeon. Frightened runaways give you Essence but warn the next party about your traps.',
       'Want to build a dungeon that scares people away? Spend Crowns at the office after the run. You keep the blueprints you buy there.',
       'Paladins and rangers can appear from wave 4, and alchemists from wave 6. Tap a hero to inspect their abilities.'] } },
     { name: 'Gildia i loch', news: [

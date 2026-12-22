@@ -153,16 +153,34 @@
     }), m = Math.max(1, Math.round(h * grow)), old = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false; ctx.drawImage(pic, 0, 0, w, m, ydSnapX(x - w * u / 2), ydSnapY(feet + 2 * u) - m * u, w * u, m * u); ctx.imageSmoothingEnabled = old;
   }
-  // An iron cuff on each ankle and a slack chain between them.
-  const YD_CUFF = ['.#######...........#######.', '#+++oo--#.........#+++oo--#', '#+ooooo-#.........#+ooooo-#', '#oo---oo###.....###oo---oo#', '.#######+-#.###.#+-#######.', '........#o##+-##o#.........', '.........###o#o###.........', '...........#####...........'];
-  function ydCuffs(x, feet, H, T) {
-    const n = ydGrain(T), u = ydUnit() * n, pic = ydPainted('cuffs', 27, 8, (x0, y) => ({ '#': YD_IRON[0], '+': YD_IRON[4], o: YD_IRON[3], '-': YD_IRON[1] })[YD_CUFF[y][x0]] || null);
-    ydStamp(pic, x - 13.5 * u, feet - H * .1 - 3 * u, n);
+  // Held fast: two chains thrown across the figure, pulled tight to pegs in the floor. The
+  // far halves are left out, so they lie round the body. They loosen as the time runs out.
+  const YD_LINK = [['.######.', '#++++oo#', '#+o##o-#', '#oo##--#', '#oo----#', '.######.'], ['######', '#++oo#', '#o---#', '######']];
+  const ydLink = i => ydPainted('link' + i, YD_LINK[i][0].length, YD_LINK[i].length, (x, y) => ({ '#': YD_IRON[0], '+': YD_IRON[4], o: '#bcc8d8', '-': '#7f8ca2' })[YD_LINK[i][y][x]] || null);
+  function ydCuffs(x, feet, H, T, left = 9, seed = 0) {
+    const n = ydGrain(T), u = ydUnit() * n, w = H * .27, slack = Math.max(0, 1 - left * 2.5), pull = reduceMotion ? 0 : Math.round(Math.sin(fl.time * 5 + seed)) * u, was = ctx.globalAlpha;
+    ydGlow('steel', x, feet - H * .3, H * .5, .5); ctx.globalAlpha = was * (1 - slack * .5);
+    const run = (A, B, sag) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), m = Math.max(2, Math.round(L / (u * 5.4))); for (const odd of [1, 0]) for (let i = odd; i <= m; i += 2) { const t = i / m, pic = ydLink(odd); ydStamp(pic, A[0] + (B[0] - A[0]) * t - pic.width * u / 2, A[1] + (B[1] - A[1]) * t + Math.sin(Math.PI * t) * (sag + slack * H * .12) - pic.height * u / 2, n); } };
+    const ground = [[-1.75, .02], [1.75, .02]].map(q => [x + q[0] * w, feet + H * q[1]]);
+    for (const [i, s] of [[0, -1], [1, 1]]) {   // the pegs, a chain from each to the hip and on across the body
+      const G = ground[i], hip = [x + s * w * .95 + pull, feet - H * .33]; run(G, hip, H * .02); run(hip, [x - s * w * .9 + pull, feet - H * (i ? .5 : .56)], H * .07);
+      ctx.fillStyle = YD_IRON[0]; ydDot(G[0], G[1] - u * 2, n * 5, n * 9); ctx.fillStyle = YD_IRON[2]; ydDot(G[0], G[1] - u * 2, n * 3, n * 7); ctx.fillStyle = YD_IRON[4]; ydDot(G[0] - u, G[1] - u * 2, n, n * 7); ydDot(G[0], G[1] - u * 6, n * 5, n * 2);
+    }
+    run([x - w * .8, feet - H * .08], [x + w * .8, feet - H * .08], H * .035); ctx.globalAlpha = was;
   }
-  // Speed: streaks that run back from the heels and thin out.
-  function ydStreaks(x, feet, H, face, T) {
-    const n = ydGrain(T), u = ydUnit() * n, ink = YD_MAGIC.holy, was = ctx.globalAlpha;
-    for (let i = 0; i < 4; i++) { const v = reduceMotion ? .3 : (fl.time * 1.9 + i * .27) % 1, y = feet - H * (.05 + .1 * i), l = Math.round(H * (.3 - .2 * v) / u), at = x - face * H * (.2 + .4 * v); for (let j = 0; j < 3; j++) { const d = Math.round(l * (1 - j * .3)); ctx.globalAlpha = was * (1 - v) * [.35, .6, .95][j]; ctx.fillStyle = ink[j + 1]; ydBox(face > 0 ? at - d * u : at, y, d * u, u); } } ctx.globalAlpha = was;
+  // Speed: long streaks of light torn off the body, and dust kicked up by the heels.
+  function ydStreaks(x, feet, H, face, T, seed = 0) {
+    const n = ydGrain(T), u = ydUnit() * n, ink = YD_MAGIC.holy, was = ctx.globalAlpha, t = reduceMotion ? .3 : fl.time, m = GFX.lvl > 1 ? 5 : 9;
+    ydGlow('holy', x - face * H * .3, feet - H * .4, H * .55, .4);
+    for (let i = 0; i < m; i++) {
+      const v = (t * (1.5 + ydChance(i, seed) * .8) + i * .37) % 1, y = feet - H * (.06 + .9 * ((i * 4 % m) / m)), l = H * (.75 - .3 * v) * (.6 + .5 * ydChance(i, seed, 1)), at = x - face * H * (.12 + .5 * v), big = i % 3 === 0 ? 2 : 1;
+      for (let j = 0; j < 3; j++) { const d = l * (1 - j * .3); ctx.globalAlpha = was * Math.min(1, (1 - v) * 1.8) * [.45, .8, 1][j]; ctx.fillStyle = ink[j + 2]; ydBox(face > 0 ? at - d : at, y + (j ? 0 : u), d, u * (j < 2 ? big + 1 : big)); }
+    }
+    for (let i = 0; i < (GFX.lvl > 1 ? 5 : 10); i++) {   // dust, rising and spreading behind
+      const v = (t * 1.7 + i * .1) % 1, r = ydChance(i, seed, 2), px = x - face * H * (.08 + .7 * v * (.6 + .5 * r)), py = feet - H * .22 * Math.sin(v * 1.9) * r, w = Math.round(3 + 5 * v); ctx.globalAlpha = was * (1 - v) * .9;
+      ctx.fillStyle = YD_MAGIC.dust[1]; ydDot(px, py + u, n * w); ctx.fillStyle = YD_MAGIC.dust[3]; ydDot(px, py, n * (w - 1)); ctx.fillStyle = YD_MAGIC.dust[4]; ydDot(px - u, py - u, n * Math.max(1, w - 4));
+    }
+    ctx.globalAlpha = was;
   }
   // Bad air on the floor: two drifting layers of whole squares over a soft base.
   function ydMiasma(tiles, a, T) {
@@ -170,7 +188,7 @@
     for (let i = 0; i < (GFX.lvl > 1 ? 1 : 2); i++) { ctx.globalAlpha = was * a * [.34, .26][i]; const sx = Math.floor(t * (i ? -3 : 4)), sy = Math.floor(t * (i ? 2.5 : 1.5)); for (const q of tiles) ctx.drawImage(pic(i), (q[0] * N + sx) & 63, (q[1] * N + sy) & 63, N, N, q[0] * T, q[1] * T, T, T); }
     ctx.globalAlpha = was; ctx.imageSmoothingEnabled = old;
   }
-  Object.assign(AFX_DUR, { web: .8, trapdoor: .7, rattle: .65 });
+  Object.assign(AFX_DUR, { web: .8, trapdoor: .7, cage: .8, rattle: .65 });
   Object.assign(AFX_DRAW, {
     resonance(f, k, p, T) {   // sparks that jump from the trap before to this one
       const q = W2S(f.x2, f.y2, f.d), el = f.col === '#ffcd72' ? 'holy' : 'hex', ink = YD_MAGIC[el], n = ydGrain(T), at = t => [q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t - Math.sin(Math.PI * t) * T * .75], head = 1 - (1 - k) ** 2, m = GFX.lvl > 1 ? 14 : 30;
@@ -197,13 +215,9 @@
       ctx.globalAlpha = 1; if (k > .45) ydLand(W2S(f.x, f.y, 0), T, f, (k - .45) / .55, YD_MAGIC.dust);
     },
     trapdoor(f, k, P, T) { ydFling(P, T, 22, f, k, YD_MAGIC.dust, .9, .7); ydFling(P, T, 10, { n: f.n + 5 }, k, YD_WOOD, .7, .9); },
-    cage(f, k, P, T) {
-      const e = Math.min(1, k / .55), zb = 1.6 * (1 - e * e), tall = .95, n = ydGrain(T), c = .43, ring = z => [[-c, -c], [c, -c], [c, c], [-c, c], [-c, -c]].map(p => W2S(f.x + p[0], f.y + p[1], z)), low = ring(zb), top = ring(zb + tall);
-      ctx.globalAlpha = Math.min(1, (1 - k) * 4); const posts = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const v = j / 3, x = low[i][0] + (low[i + 1][0] - low[i][0]) * v; posts.push([x, top[i][1] + (top[i + 1][1] - top[i][1]) * v, low[i][1] + (low[i + 1][1] - low[i][1]) * v, j ? 1 : 2]); }
-      posts.sort((a, b) => a[2] - b[2]); const mid = posts.length / 2;
-      posts.slice(0, mid).forEach(p => ydIronBar(p[0], p[1], p[2], n, p[3])); ydIronRail(low, n); posts.slice(mid).forEach(p => ydIronBar(p[0], p[1], p[2], n, p[3])); ydIronRail(top, n);
-      const peak = W2S(f.x, f.y, zb + tall + .22); if (e < 1) ydIronBar(peak[0], peak[1] - T * .7, peak[1], n, 1); for (let i = 0; i < 4; i++) ydIronRail([top[i], peak], n);
-      ctx.globalAlpha = 1; if (k > .55) ydLand(P, T, f, (k - .55) / .45, YD_MAGIC.dust, .9);
+    cage(f, k, P, T) {   // the cage itself falls (trap_models.js); this is its landing
+      const v = (k - .33) / .67; if (v <= 0) return;
+      ydLand(P, T, f, v, YD_MAGIC.dust, 1.15); for (let i = 0; i < 4; i++) { const q = W2S(f.x + (i & 1 ? .42 : -.42), f.y + (i & 2 ? .42 : -.42), 0); ydFling(q, T, 6, { n: f.n + i }, v, YD_MAGIC.holy, .5, .35); }
     },
     web(f, k, P, T) { ydMotes(18, f.n, k, .1, YD_MAGIC.web, (i, v, r) => { const q = r(0) * 6.283, d = 1.5 * ydOut(v) * (.5 + .5 * r(1)); return [P[0] + Math.cos(q) * T * d, P[1] + Math.sin(q) * T * d * SP - T * .5 * v * (1 - v), v < .5 ? 4 : 2]; }); },
     mimic(f, k, P, T) { const Q = W2S(f.x, f.y, f.z), shut = Math.sin(Math.PI * Math.min(1, k * 1.5)); ctx.globalAlpha = Math.min(1, (1 - k) * 2.5); ydJaws(Q[0], Q[1], T * .85, T * .26 * (1 - shut), ydGrain(T), 'mimic', ['#2a0c18', '#6e1c32', '#b8344a', '#ee7a78', '#ffc0a8'], YD_BONE); ctx.globalAlpha = 1; if (k > .3) ydFling(Q, T, 16, f, (k - .3) / .7, YD_WOOD, .7, .5); },

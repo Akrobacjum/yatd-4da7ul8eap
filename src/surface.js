@@ -156,7 +156,6 @@
     for (const t of Object.keys(TOP_ART)) { const f = TOP_ART[t]; TOP_ART[t] = (it, T, px, py, s) => api.wear(it.x, it.y, () => f(it, T, px, py, s)); }
     for (const t of Object.keys(ISO_ART)) if (!bare(t)) { const f = ISO_ART[t]; ISO_ART[t] = (it, x, y, T) => api.wear(x, y, () => f(it, x, y, T)); }
     { const f = drawObjectIso; drawObjectIso = (o, T) => api.wear(o.x + .5, o.y + .5, () => f(o, T)); }
-    { const f = cageFront; cageFront = (it, T) => api.wear(it.x + .5, it.y + .5, () => f(it, T)); }
     return api;
   })();
   SKIN_ON = true;

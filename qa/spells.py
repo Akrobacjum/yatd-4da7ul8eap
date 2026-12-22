@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
 PROBE = r"""
 window.spellsQA={
+ // a cage hangs, falls on whoever it catches and is wound up again
+ cage(){fl.items.clear();const h=fl.heroes[0],it={x:h.tx,y:h.ty,type:'cage',lvl:1,branch:'A',anim:0,cd:0,uses:0};fl.items.set(key(it.x,it.y),it);const z=()=>+ydCageLift(it).toFixed(2),was=[h.state,h.cageIt,h.gone,fl.time],out=[z()];
+  h.gone=false;h.state='caged';h.cageIt=it;for(let i=0;i<10;i++){fl.time+=.05;z()}out.push(z());h.state='wait';h.cageIt=null;for(let i=0;i<60;i++){fl.time+=.05;z()}out.push(z());fl.items.clear();[h.state,h.cageIt,h.gone,fl.time]=was;return out},
  init(){
   while(modalKind)closeModal();userStarted=true;S.volume=0;S.music=0;let seed=7110;
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -104,6 +107,8 @@ def test():
         assert not [r for r in rows if r[1] > 2], ('flashes', [r for r in rows if r[1] > 2])
         for level in range(4):
             print('level', level, 'ms a frame, quiet and with 16 effects:', p.evaluate('l=>spellsQA.crowd(l)', level), flush=True)
+        hung = p.evaluate('spellsQA.cage()')
+        assert hung[0] > 1 and hung[1] == 0 and hung[2] == hung[0], ('the cage', hung)
         assert not errors, errors
         b.close()
     print('spells PASS')

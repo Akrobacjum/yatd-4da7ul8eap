@@ -31,7 +31,7 @@ assert js.count(marker)==1
 js=js.replace(marker,catalogue+'\n'+marker)
 modules='\n'.join(read(x) for x in [
     'p9_meta.js','p9_combat.js','effects.js','p9_suspend.js','rooms.js','heartroom.js',
-    'level_art.js','trap_thumbs.js','monster_levels.js','hero_levels.js','action_art.js','new_monsters.js','characters.js','model_forge.js','new_models.js','traps_art.js','surface.js','spells.js','effect_style.js','unit_rings.js','new_play.js','new_items.js','new_rooms.js','new_icons.js','office_mesh.js','office_models.js','office_door.js','office.js','profile_art.js','profile.js','career.js','contracts.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
+    'level_art.js','trap_thumbs.js','monster_levels.js','hero_levels.js','action_art.js','new_monsters.js','characters.js','model_forge.js','new_models.js','traps_art.js','surface.js','spells.js','effect_style.js','unit_rings.js','new_play.js','new_items.js','trap_models.js','new_rooms.js','new_icons.js','office_mesh.js','office_models.js','office_door.js','office.js','profile_art.js','profile.js','career.js','contracts.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
     'title.js','reports.js','tech.js','card_art.js','hand.js','drag.js','encounters.js','alarms.js','pursuit.js','wave_preview.js','telemetry.js','onboarding.js','survey.js','welcome.js','mechanics.js','cloud_snapshot.js','cloud.js','friends.js','reset.js','release.js'])
 if not demo and '--no-archive' not in sys.argv:
     modules+='\n'+read('archive.js')

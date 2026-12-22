@@ -3226,6 +3226,7 @@
         if (it && !DRIFT[it.type] && !it.walking && !flatItem(it)) {
           if (WALL_ITEM[it.type]) { const w = wallSpot(it); hit(x, y, W2S(w.x, w.y, w.z), T * 0.42, T * 0.42, x + y + 1.2); }
           else hit(x, y, W2S(x + 0.5, y + 0.5, 0.42), T * 0.4, T * 0.55, x + y + 1);
+          if (it.type === 'cage') hit(x, y, W2S(x + 0.5, y + 0.5, 0.47 + ydCageLift(it)), T * 0.5, T * 0.6, x + y + 0.8);   // the cage itself, up on its chain
         }
         if (o) hit(x, y, W2S(x + 0.5, y + 0.5, 0.4), T * 0.42, T * 0.5, x + y + 0.9);
         if (wallType && fl.tiles[y * WW + x] === WALL && !it && canPlace(wallType, x, y, loads)) { const w = wallSpot({ x, y }); hit(x, y, W2S(w.x, w.y, w.z), T * 0.5, T * 0.5, -1000); }   // 1.24: free wall spots lose to anything standing there and, among themselves, the nearest wins (by depth a neighbouring low wall stole the tap: 15-30% of near-wall spots could not be tapped)
@@ -3675,7 +3676,7 @@
     pay: L('Przetrzymaj rannych i przestraszonych. Kolejne rany i strach dadzą więcej Grozy. Chciwość i Combo mnożą ją przy wypłacie. Czerwone kule to Esencja.', 'Keep wounded or frightened heroes inside. Further wounds and scares earn more Dread. Greed and Combo multiply it at payout. Red orbs are Essence.'),
     pursuit: L('Pierwsze wyrwanie Gloomhearta w fali wywołuje alarm na 6 s i skraca o połowę pozostały czas odnowienia pułapek podłogowych. Powstrzymaj nosiciela, zanim dotrze do wyjścia.', 'The first theft each wave sounds a 6-second alarm and halves the remaining cooldown of floor traps. Stop the carrier before they reach the exit.'),
     theft: L('Wyrwali Gloomheart! Wystrasz lub zabij nosiciela, zanim dotrze do wyjścia. Gloomheart wróci do komnaty.', "They have the Gloomheart! Scare or kill the carrier before they escape. The Gloomheart will return to its chamber."),
-    flee: L('Bohater ucieka ze strachu (pełny fioletowy pasek). Dostaniesz za to Esencję, ale opowie innym o Twoich pułapkach.', "A hero flees in fear (full purple bar). You get Essence for it, but they will tell others about your traps."),
+    flee: L('Bohater ucieka ze strachu (pełny fioletowy pierścień). Dostaniesz za to Esencję, ale opowie innym o Twoich pułapkach.', "A hero flees in fear (full purple ring). You get Essence for it, but they will tell others about your traps."),
     // 1.12: the full game (run 4 of the first ones): the first time each of these shows up
     body: L('Słabość albo odporność! Ten bohater obrywa mocniej albo słabiej od jednego typu obrażeń. Stuknij go, żeby sprawdzić.', "Weakness or resistance! This hero takes more or less damage from one damage type. Tap them to check."),
     phobia: L('Fobia! Ten bohater właśnie zobaczył to, czego boi się najbardziej. Stuknij go, żeby sprawdzić, co to.', "Phobia! This hero just saw the thing they fear most. Tap them to see what it is."),
@@ -3752,7 +3753,7 @@
     card.appendChild(el('div', 'sub', (perWave ? L('Fala ', 'Wave ') + run.wave : 'Run ' + s + L(' z 4', ' of 4')) + L(' · nauka', ' · learning')));
     card.appendChild(el('h2', null, L('Nowe: ', 'New: ') + list.map(k => ONB_STAGES[k].name.toLowerCase()).join(', ')));
     const lesson = [null, null,
-      L('Pełny fioletowy pasek strachu wypędza bohatera z lochu.', 'Fill a hero’s purple fear bar to drive them out.'),
+      L('Pełny fioletowy pierścień strachu wypędza bohatera z lochu.', 'Fill a hero’s purple ring of fear to drive them out.'),
       L('Gildia wysyła specjalistów. Sprawdź skład fali u góry ekranu i sprawdź ich słabości.', 'The guild sends specialists. Check the incoming party at the top and look for weaknesses.'),
       L('Szukaj słabości i fobii na kartach bohaterów. Uważaj na wyłomy, przez które ominą Twój plan.', 'Look for weaknesses and phobias on hero cards. Watch for breaches that bypass your traps.')];
     if (lesson[s]) card.appendChild(el('p','lead',lesson[s]));
