@@ -2699,6 +2699,7 @@
   function saveRun(stage) {
     if (!userStarted || !run || run.over || fl?.phase==='raid' || fl?.phase!==stage) return false;   // Prototype 1.0: the tutorial run is saved too (it goes on as a full run)
     try {
+      ydNcCarryHome();
       if (fl && fl.phase === 'build' && stage === 'build') run.essence = fl.essence;
       const prim = o => { const c = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function') c[k] = v; } if (o.item) c.item = Object.assign({}, o.item); if (o.fromNm) c.fromNm = o.fromNm.slice(); if (o.belly) c.belly = o.belly.map(x => Object.assign({}, x)); return c; };   // loot left by a hero keeps its exact item (1.20: and whose it was; a mimic its belly)
       const data = JSON.stringify({ v: SAVE_VER, gv: LOG_VERSION, entryGuard: true, stage, at: Date.now(), run }, function (k, v) {

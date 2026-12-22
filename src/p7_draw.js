@@ -3934,7 +3934,7 @@
       const r = roomOf(x, y);
       if (r < 0 || fl.rooms[r].kind !== 'room') return false;
       for (const o of fl.items.values()) if (o.type === type && roomOf(o.x, o.y) === r) return false;
-      if (!blockerOk(x, y)) return false;
+      if (!SOFT_BUILD[type] && !blockerOk(x, y)) return false;
     }
     if (slotOf(x, y) !== T.slot) return false;
     if (MONSTERS[type] && fl.phase === 'raid' && alive().some(h => h.tx === x && h.ty === y)) return false;

@@ -304,7 +304,7 @@
         }
       } else {
         keep|=bit(x,y);
-        if(BUILDINGS[it.type]) blocked|=bit(x,y);
+        if(BUILDINGS[it.type] && !SOFT_BUILD[it.type]) blocked|=bit(x,y);
       }
     }
     keep|=blocked;
@@ -465,7 +465,7 @@
     if (t === WALL) return wallDirs(x, y).length ? 'wall' : null;
     return null;
   }
-  const blockerAt = (x, y) => { const it = fl.items.get(key(x, y)); return !!(it && BUILDINGS[it.type] && !it.broken); };   // 1.05: a building smashed by a barbarian is rubble you can walk over   // Prototype 1.0: a building stands in the way like a crate
+  const blockerAt = (x, y) => { const it = fl.items.get(key(x, y)); return !!(it && BUILDINGS[it.type] && !SOFT_BUILD[it.type] && !it.broken); };   // 1.05: a building smashed by a barbarian is rubble you can walk over   // Prototype 1.0: a building stands in the way like a crate
   const doorAlong = (x, y) => tileAt(x - 1, y) === WALL || tileAt(x + 1, y) === WALL;   // 1.26: a door in a wall that runs along x (heroes cross it along y)
   const walkable = (x, y) => tileAt(x, y) === FLOOR && !isHeart(x, y) && !fl.objects.has(key(x, y)) && !blockerAt(x, y);
   // room types (Pokoje tab): fog, swamp, grotto, crypt, vault
@@ -508,7 +508,7 @@
   // quarter of every frame here). Arrows, eyes and fire stop at whatever stands in the way: those are always worked out.
   const AREA_MEMO = new WeakMap();
   function areaOf(it) {
-    if (it.type === 'arrows' || it.type === 'eyes' || it.type === 'fire') return areaOfRaw(it);   // these stop at anything standing in the way
+    if (it.type === 'arrows' || it.type === 'eyes' || it.type === 'fire' || it.type === 'frostbreath' || it.type === 'boulder') return areaOfRaw(it);   // these stop at anything standing in the way
     const k = it.type + '|' + it.x + '|' + it.y + '|' + (it.lvl || 1) + (t3(it) ? 't' : '') + '|' + mods.portraitR + '|' + mods.powderR + (DRIFT[it.type] ? '|' + Math.floor(it.gx) + '|' + Math.floor(it.gy) : '');
     const m = AREA_MEMO.get(it);
     if (m && m.tiles === fl.tiles && m.k === k) return m.out;
@@ -574,6 +574,7 @@
       case 'skeleton': case 'zombie': case 'tracker': case 'hound': case 'sapper': case 'warlord': case 'rats': case 'demon': for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) addIf(x + dx, y + dy, true); break;
       case 'lich': roomTilesNear(x, y, 2, roomOf(x, y)).forEach(t => out.push(t)); break;
       case 'imp': case 'siren': { const gx = it.gx !== undefined ? it.gx : x + 0.5, gy = it.gy !== undefined ? it.gy : y + 0.5; roomTilesNear(Math.floor(gx), Math.floor(gy), it.type === 'siren' ? 4 : 2, roomOf(x, y)).forEach(t => out.push(t)); break; }
+      default: ydNcArea(it, out, addIf);
     }
     return out;
   }
@@ -588,6 +589,7 @@
   function bfs(sx, sy, opt) {
     opt = opt || {};
     const N = WW * WH, dist = new Float32Array(N).fill(-1), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+    const ncB = opt.block >= 0 ? opt.block : -1;   // a door without a knob that holds him: only if there is no other way
     const useKnown = opt.known && fl.known, avoidK = opt.noDanger || !fl.danger || fl.fearless ? 0 : (opt.avoid === undefined ? 1 : opt.avoid);
     const cR = opt.costRoom >= 0 ? opt.costRoom : -1;   // 1.22: a room they will not cross if there is another way (notThisWay)
     const heap = [];
@@ -613,7 +615,7 @@
         if (nx < 0 || ny < 0 || nx >= WW || ny >= WH || !passable(nx, ny)) continue;
         const ni = ny * WW + nx;
         if (useKnown && !fl.known[ni]) continue;
-        const nc = c + 1 + (avoidK ? Math.min(12, fl.danger[ni] * 3 * avoidK) : 0) + (cR >= 0 && fl.roomAt[ni] === cR ? 20 : 0);
+        const nc = c + 1 + (avoidK ? Math.min(12, fl.danger[ni] * 3 * avoidK) : 0) + (cR >= 0 && fl.roomAt[ni] === cR ? 20 : 0) + (ni === ncB ? 60 : 0);
         if (dist[ni] < 0 || nc < dist[ni]) { dist[ni] = nc; prev[ni] = i; push(nc, ni); }
       }
     }

@@ -1669,7 +1669,7 @@
     const b = from ? bfs(from.x, from.y, { known: true }) : null;
     let best = -1, bestSc = 1e9;
     fl.rooms.forEach(r => {
-      if (r.kind !== 'room' || !r.seen || r.id === fl.heart.room || r.rt === 'swamp' || r.rt === 'ice') return;   // nobody rests knee-deep in a swamp (1.10: or on ice)
+      if (r.kind !== 'room' || !r.seen || r.id === fl.heart.room || r.rt === 'swamp' || r.rt === 'ice' || r.rt === 'heat') return;   // nobody rests knee-deep in a swamp (1.10: or on ice)
       let danger = 0, near = 1e9;
       r.tiles.forEach(t => { const i = t[1] * WW + t[0]; danger += fl.danger[i]; if (b && b.dist[i] >= 0 && b.dist[i] < near) near = b.dist[i]; });
       if (b && near >= 1e9) return;
@@ -2356,15 +2356,15 @@
     });
   }
   // A wrong turn at a junction (a room with 3+ ways out): more likely in a big dungeon and in the fog, rarer for veterans who know the way.
-  function maybeDetour(L, r) {
+  function maybeDetour(L, r, force) {
     const P = fl.party;
-    if (P.detour || fl.fearless || goingOut() || L.lost || P.plan === 'retreat' || fl.time < (P.detourCd || 0)) return;
+    if (P.detour || fl.fearless || goingOut() || L.lost || P.plan === 'retreat' || !force && fl.time < (P.detourCd || 0)) return;
     const R = fl.rooms[r]; if (!R || R.kind !== 'room') return;
     const doors = R.doors.filter(d => !d.entrance), fog = isRt(r, 'fog');
-    if (doors.length < 3 && !(fog && doors.length >= 2)) return;
+    if (doors.length < (force ? 2 : 3) && !(fog && doors.length >= 2)) return;
     let p = 0.05 + 0.02 * Math.max(0, roomCount() - 6) + (fog ? 0.25 : 0) - 0.004 * L.lvl - (L.type === 'thief' ? 0.03 : 0);
     if (heartP() && P.plan === 'assault' && L.rank >= 2) p *= 0.5;
-    if (Math.random() >= clamp(p, 0, 0.4)) return;
+    if (!force && Math.random() >= clamp(p, 0, 0.4)) return;
     const next = new Set(L.path.slice(0, 10).map(t => key(t[0], t[1])));
     const cand = doors.filter(d => !next.has(key(d.x, d.y)) && !(d.x === L.x && d.y === L.y) && fl.known[d.y * WW + d.x]);
     if (!cand.length) return;
@@ -2372,7 +2372,7 @@
     let goal = d.y * WW + d.x;
     if (H && H.kind === 'hall') { const far = H.doors.find(o => o !== d); if (far && fl.known[far.y * WW + far.x]) goal = far.y * WW + far.x; }   // down that corridor to its far end
     P.detour = { goal, until: fl.time + 10 }; P.detourCd = fl.time + 15; fl.stats.detours++; tl('dt', d.x, d.y);
-    say(L, pick(SAY.detour), 3); L.needPlan = true;
+    say(L, pick(SAY.detour), 3); L.needPlan = true; return true;
   }
   /* ----- 1.17: curiosity ----- */
   // Author (21.10): "more realistic, more natural exploring, curiosity, let them look around". A leader walking into a room
@@ -2543,10 +2543,10 @@
   // 1.18 Zepsute mikstury: a potion from your loot (pickup marks it) heals half and scares the one who drinks it (10% of his courage a copy)
   function taintedSip(h, pot) {
     tacticalCue(h, 'drink', .85); h.cueItem = 'potion';
-    if (!pot || !pot.tainted) return 1;
+    if (!pot || !pot.tainted) return ydNcSip(h);
     addFear(h, 0.1 * Math.max(1, mods.tainted) * h.courage, null, 'potion'); fl.stats.tainted = (fl.stats.tainted || 0) + 1; tl('ta', h.id);
     floatHero(h, L('Zepsuta!', 'Spoiled!'), '#9fbf6a', 12, -1.1);
-    return 0.5;
+    return 0.5 * ydNcSip(h);
   }
   /* ----- powers with a cooldown (talisman, amulet, boots): the hero decides when ----- */
   const powerReady = (h, t) => h.inv.find(x => x.type === t && fl.time >= (x.cdUntil || 0) && (x.charges === undefined || x.charges > 0));
@@ -2712,7 +2712,7 @@
     if (h.gone || caged(h)) { h.path = []; return; }
     const P = fl.party, L = groupLeaderOf(h), G2 = inG2(h) ? P.g2 : null;   // 1.19: one of the second group follows its own leader
     let goal = -1, intent = 'follow', noDanger = false, b = null;
-    const B = () => b || (b = bfs(h.x, h.y, { known: true, noDanger, avoid: h.R.avoid * (h.fleeing ? 0.6 : 1) * (h.trait === 'careful' ? 1.3 : h.trait === 'greedy' ? 0.85 : h.trait === 'hothead' ? 0.7 : 1) * (h.callFor ? 0.3 : 1) }));   // 1.26: a hothead, a rescuer on a call
+    const B = () => b || (b = bfs(h.x, h.y, { known: true, noDanger, block: ydNcHeld(h) ? h.ncHold.y * WW + h.ncHold.x : -1, avoid: h.R.avoid * (h.fleeing ? 0.6 : 1) * (h.trait === 'careful' ? 1.3 : h.trait === 'greedy' ? 0.85 : h.trait === 'hothead' ? 0.7 : 1) * (h.callFor ? 0.3 : 1) }));   // 1.26: a hothead, a rescuer on a call
     planB = null;
     const exitG = () => { planB = B(); return exitGoal(); };
     // the heart, or (when rumours told them where it is but not how to get there) the opening that looks closest to it
@@ -2736,6 +2736,10 @@
       noDanger = true;
       if (tIdx(h) === h.sac.goal || B().dist[h.sac.goal] < 0) { h.intent = 'sacrifice'; h.lootKey = null; h.path = []; h.state = 'wait'; h.timer = 0.4; return; }
       intent = 'sacrifice'; goal = h.sac.goal;
+    } else if (ydNcLured(h)) {   // new_play.js: someone cries, something shines
+      intent = 'lured'; noDanger = true; const q = ydNcLureGoal(h); b = q.b; goal = q.goal;
+      if (goal < 0) h.ncLure = null;
+      else if (goal === tIdx(h)) { h.intent = intent; h.path = []; h.lootKey = null; h.state = 'wait'; h.timer = 0.2; return; }
     } else if (h.checkAt && !exiting(h) && !panicking(h) && fl.time < h.checkAt.until && h.room !== h.checkAt.room && fl.rooms[h.checkAt.room]) {   // 1.26.1 Ciekawski: to the sound
       intent = 'curious'; goal = nearestOf(B(), fl.rooms[h.checkAt.room].tiles.filter(t => walkable(t[0], t[1])).map(t => t[1] * WW + t[0]));
     } else if (h.callFor != null && !exiting(h) && byId(h.callFor) && callNeeds(byId(h.callFor))) {   // 1.26 Wezwanie po krzyk: he runs to the one calling, through the traps
@@ -2982,7 +2986,7 @@
   }
   function rescueTime(h) {
     const thief = h.type === 'thief';
-    return hasCrowbar(h) ? (thief ? .75 : .9) : thief ? 1.1 : 1.8;
+    return (hasCrowbar(h) ? (thief ? .75 : .9) : thief ? 1.1 : 1.8) * (ydNcJailed(h) ? 2 : 1);
   }
   function disarmJob(h, b) {
     if (fl.fearless || panicking(h)) return null;
@@ -3024,7 +3028,7 @@
       if (roomOf(x, y) !== r || Math.hypot(x - h.tx, y - h.ty) > (kind === 'b' ? 8 : rage ? 5 : 2.5)) return;
       DIRS.forEach(d => { const nx = x + d[0], ny = y + d[1]; if (!walkable(nx, ny)) return; const i = ny * WW + nx, dd = b.dist[i]; if (dd >= 0 && dd - (kind === 'b' ? 3 : 0) < bd) { bd = dd - (kind === 'b' ? 3 : 0); best = { kind, ref, x, y }; spot = i; } });
     };
-    fl.items.forEach(it => { if (BUILDINGS[it.type] && !it.broken) consider(it.x, it.y, 'b', it); });
+    fl.items.forEach(it => { if (BUILDINGS[it.type] && !SOFT_BUILD[it.type] && !it.broken) consider(it.x, it.y, 'b', it); });
     fl.objects.forEach(o => { if (SMASHABLE_OBJ[o.kind]) consider(o.x, o.y, 'o', o); });
     if (!best) return null;
     if (b.dist[spot] === 0) {
@@ -3236,6 +3240,7 @@
     if (fighting) rate = h.winded ? 1.8 : -(8 + heavy * 4);
     else if (moving) rate = h.winded ? 4 : -((rush ? 4 : 1.4) + heavy * 2 + (h.slowUntil > fl.time ? 2 : 0));
     else if (h.state === 'smash' || h.state === 'free' || h.state === 'boss' || h.state === 'disarm') rate = h.winded ? 2 : -5;
+    if (rate < 0 && isRt(h.room, 'heat')) rate *= 2;   // Skwar
     h.stamina = clamp(h.stamina + dt * rate, 0, h.staminaMax);
     if (h.manaMax) {
       // An amulet helps concentration. A curse and a fight both slow recovery.
@@ -3430,7 +3435,7 @@
     o.state = 'walk'; o.path = []; o.nx = t[0]; o.ny = t[1]; o.prog = 0; o.needPlan = true; o.blockT = 0; fl.stats.makeWay = (fl.stats.makeWay || 0) + 1;
     return true;
   }
-  const RT_SAY = { fog: 'rtFog', swamp: 'rtSwamp', grotto: 'rtGrotto', crypt: 'rtCrypt', vault: 'rtVault', haven: 'rtHaven', gears: 'rtGears', hush: 'rtHush', ice: 'rtIce' };
+  const RT_SAY = { fog: 'rtFog', swamp: 'rtSwamp', grotto: 'rtGrotto', crypt: 'rtCrypt', vault: 'rtVault', haven: 'rtHaven', gears: 'rtGears', hush: 'rtHush', ice: 'rtIce', draft: 'rtDraft', oblivion: 'rtOblivion', heat: 'rtHeat', dark: 'rtDark' };
   function onEnter(h) {
     if(h.crystal)sfx('boots');
     const P = fl.party;
@@ -3439,6 +3444,7 @@
     if (h.crystal) ydLeaveGate(h);
     reveal(h);
     if (changed) sawRoom(h, r);   // 1.17.1: what he sees as he walks in
+    ydNcEnter(h, r, changed); if (h.dead || h.gone) return;
     if (r >= 0 && fl.rooms[r].kind === 'room') {
       const fresh = !fl.rooms[r].visited || fl.time - (fl.rooms[r].visitT || -99) < 4;   // 1.22: nobody has walked through it yet (or he is right behind the first one in)
       if (!fl.rooms[r].visited) { fl.rooms[r].visited = true; fl.rooms[r].visitT = fl.time; fl.stats.roomsVisited++; }
@@ -3501,8 +3507,8 @@
     const p = heroPos(h);
     if (h.type === 'paladin') {
       let active = null;
-      fl.items.forEach(m => {
-        if (!DRIFT[m.type] || m.hp <= 0 || Math.hypot((m.gx || m.x + .5) - p.x, (m.gy || m.y + .5) - p.y) > 1.5) return;
+      if (ydNcOath(h.room)) fl.items.forEach(m => {
+        if (!DRIFT[m.type] || ydNcUntouch(m, h) || m.hp <= 0 || Math.hypot((m.gx || m.x + .5) - p.x, (m.gy || m.y + .5) - p.y) > 1.5) return;
         if (active == null) active = spendMana(h, 6 * dt);
         if (active) hurtMonster(m, 10 * h.R.pow * dt, h);
       });   // holy aura burns what flies close
@@ -3517,7 +3523,7 @@
         if (h.shotT || h.fleeing || (escort && h.coverWave === run.wave)) return;
         let t = null, bd = 4.01, cover = false;
         for (const m of fl.items.values()) {
-          if (!MONSTERS[m.type] || m.hp <= 0 || m.down || m.disabled || hiddenAmbush(m) ||
+          if (!MONSTERS[m.type] || m.hp <= 0 || m.down || m.disabled || hiddenAmbush(m) || ydNcUntouch(m, h) ||
               (m.type === 'sapper' && sapperCovered(m))) continue;
           const x = m.gx ?? m.x + .5, y = m.gy ?? m.y + .5;
           if (roomOf(Math.floor(x),Math.floor(y)) !== h.room) continue;
@@ -3548,11 +3554,11 @@
         // Save scarce mana when all that happened was a dip in the mud.
         // A known lightning rune or an injured ally changes the decision.
         if (near.length && !near.some(needsAntidote)) h.antT = .25;
-        else if (near.length && spendMana(h, 18, 'help')) { h.antT = 10; near.forEach(o => { ANTIDOTE_STATUSES.forEach(k => clearStatus(o, k)); o.hp = Math.min(o.max, o.hp + 0.08 * o.max); heroFx('heal', o, { col: '#e070b0' }); }); say(h, pick(SAY.antidote), 3); fl.stats.antidotes = (fl.stats.antidotes || 0) + 1; floatHero(h, L('Antidotum', 'Antidote'), '#e070b0', 13, -0.8); }
+        else if (near.length && spendMana(h, 18, 'help')) { h.antT = 10; near.forEach(o => { ydNcAntidote(o); o.hp = Math.min(o.max, o.hp + 0.08 * o.max); heroFx('heal', o, { col: '#e070b0' }); }); say(h, pick(SAY.antidote), 3); fl.stats.antidotes = (fl.stats.antidotes || 0) + 1; floatHero(h, L('Antidotum', 'Antidote'), '#e070b0', 13, -0.8); }
       }
       if (h.flaskT <= 0) {
-        const cl = (fl.clouds || []).find(c => !c.offUntil && c.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3)), zn = fl.zones.find(z => z.src && !z.offUntil && z.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3));
-        let m = null, bd = 4.01; fl.items.forEach(o => { if (!MONSTERS[o.type] || o.hp <= 0 || roomOf(o.x, o.y) !== h.room) return; const d = Math.hypot((o.gx || o.x + 0.5) - p.x, (o.gy || o.y + 0.5) - p.y); if (d < bd) { bd = d; m = o; } });
+        const stale = inB('stalealembic', h.room), cl = !stale && (fl.clouds || []).find(c => !c.offUntil && c.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3)), zn = !stale && fl.zones.find(z => z.src && !z.offUntil && z.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3));
+        let m = null, bd = 4.01; fl.items.forEach(o => { if (!MONSTERS[o.type] || o.hp <= 0 || ydNcUntouch(o, h) || roomOf(o.x, o.y) !== h.room) return; const d = Math.hypot((o.gx || o.x + 0.5) - p.x, (o.gy || o.y + 0.5) - p.y); if (d < bd) { bd = d; m = o; } });
         if ((cl || zn) && spendMana(h, 20)) { h.flaskT = 12; [cl, zn].forEach(z => { if (z && !z.offUntil) { z.offUntil = fl.time + 6; z.keysOff = z.keys; z.tilesOff = z.tiles; z.keys = new Set(); z.tiles = []; } });   // 1.26.1: neutralized for 6 s, then it comes back (if it still lasts)
           floatHero(h, L('Flaszka: zneutralizowane', 'Flask: neutralised'), '#e070b0', 12, -0.8); fl.stats.flasks = (fl.stats.flasks || 0) + 1; }
         else if (m && spendMana(h, 20)) { h.flaskT = 12; hurtMonster(m, 60 * h.R.pow, h); burst(m.gx || m.x + 0.5, m.gy || m.y + 0.5, '#ff9a3c', 10); floatHero(h, L('Flaszka!', 'Flask!'), '#e070b0', 12, -0.8); fl.stats.flasks = (fl.stats.flasks || 0) + 1; }
@@ -3571,7 +3577,7 @@
       if (r) { h.called = true; r.callFor = h.id; r.needPlan = true; say(h, pick(SAY.help || SAY.snare), 3, null, 'loud'); floatHero(r, L('Biegnę!', 'Coming!'), '#ffe9a8', 12, -0.8); fl.stats.calls = (fl.stats.calls || 0) + 1; tl('cl', h.id, r.id); }
     }
     if (!callNeeds(h)) h.called = false;
-    if (h.callFor != null) { const t = byId(h.callFor); if (t && !caged(h) && !rooted(h) && hdist(h, t) <= 1.2) {
+    if (h.callFor != null) { const t = byId(h.callFor); if (t && !caged(h) && !rooted(h) && hdist(h, t) <= 1.2 && !ydNcSlowFree(h, t)) {
       tacticalCue(h, 'help', .75);
       const a = heroPos(h), b = heroPos(t);
       fxLine(a.x, a.y, b.x, b.y, .35, '255,214,140');
@@ -3596,6 +3602,7 @@
     if (R <= 0 && !lit) return;
     fl.items.forEach(it => {
       if (!LOOKS_TRAP(it.type) || it.detected || it.disabled) return;
+      if (h.type === 'ranger' && inB('falsetracks', slotRoom(it.type, it.x, it.y))) return;   // Fałszywe ślady
       if (h.type === 'ranger' && h.R.detect + Math.round(am) <= 0 && ITEMS[it.type].slot !== 'floor') return;   // the ranger: floor traps only
       const dd = Math.max(Math.abs(it.x - h.tx), Math.abs(it.y - h.ty));
       if (isRt(slotRoom(it.type, it.x, it.y), 'fog')) { if (!(lit && dd <= 1)) return; }   // Mgła: nothing to see in there (1.20: but the tiles next to his lantern)
@@ -3640,7 +3647,8 @@
     if (!n || !passable(n[0], n[1])) { h.homeStuckT = (h.homeStuckT || 0) + dt; return true; }   // a closed gate: he waits for it
     const g = fl.items.get(key(n[0], n[1]));
     if (g?.walking || fl.ydTransit?.has(key(n[0], n[1]))) return true;
-    if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0) { h.state = 'fight'; h.foe = g; return true; }
+    if (ydNcDoor(h, n)) return true;
+    if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0 && !(g.type === 'bridgetroll' && ydNcPaid(h, g))) { h.state = 'fight'; h.foe = g; return true; }
     const o = heroBlock(h, n[0], n[1]); if (o) h.passing = o.id;   // past his friends (a step to the side, drawn)
     h.path.shift(); h.nx = n[0]; h.ny = n[1]; h.prog = 0; h.homeStuckT = 0;
     return false;
@@ -3668,6 +3676,7 @@
   }
   function updateHero(h, dt) {
     const P = fl.party;
+    if (ydNcInside(h)) return;
     if (h.gone) { if (fl.time >= h.fallUntil) landFallen(h); return; }
     tormentTick(h, dt);
     ydDfTick(h,dt);
@@ -3681,6 +3690,7 @@
     statusTick(h, dt); if (h.dead) return;   // 1.26: bleeding, poison, plague, burning fear, oil, the end of a seduction
     heroResourceTick(h, dt);
     heroAI126(h, dt);   // 1.26 (14.4): Odwrót z łupem, Wezwanie po krzyk
+    ydNcHero(h, dt);
     if (fl.time < h.burnUntil) {
       damage(h, 6 * S.dmg * dt, BURN); if (h.dead) return;
       // 1.20: burning with bombs in the pack: one may go off (15% a second a bomb, at most 45%)
@@ -3696,7 +3706,7 @@
     if (mods.mire && h.slowUntil > fl.time && h.room >= 0 && isRt(h.room, 'swamp')) h.slowUntil += dt * (1 - 1 / (1 + mods.mire));   // 1.18 Grzęzawisko: a slow runs out half as fast in a Bagno (a third as fast with 2 copies)
     // v14: fear always fades by a steady amount (level-based), half as fast alone, lost or caged, slower right after a wound,
     // after a death (shaken) and under a curse
-    if (!h.fleeing && h.fear > 0) h.fear = Math.max(0, h.fear - h.R.calm * mods.calmK * (omenK(run.wave, 'calm') || 1) * dt * (fl.time < (h.hexUntil || -1) ? 0.5 : 1) * (fl.time < (h.icyUntil || -1) ? 0.5 : 1) * (h.alone || h.lost || caged(h) ? 0.5 : 1) * (fl.time - h.hurtAt < 1.5 ? 0.5 : 1) * (fl.time < h.shakenUntil ? 0.35 : 1) * (h.cursed ? 0.5 : 1));
+    if (!h.fleeing && h.fear > 0) h.fear = Math.max(0, h.fear - h.R.calm * mods.calmK * ydNcCalm(h) * (omenK(run.wave, 'calm') || 1) * dt * (fl.time < (h.hexUntil || -1) ? 0.5 : 1) * (fl.time < (h.icyUntil || -1) ? 0.5 : 1) * (h.alone || h.lost || caged(h) ? 0.5 : 1) * (fl.time - h.hurtAt < 1.5 ? 0.5 : 1) * (fl.time < h.shakenUntil ? 0.35 : 1) * (h.cursed ? 0.5 : 1));
     h.scan -= dt;
     if (h.scan <= 0) { h.scan = 0.5; scanTraps(h); }
     h.thinkT -= dt;
@@ -3767,12 +3777,12 @@
       if (exiting(h) || panicking(h) || h.fleeing) { h.state = 'walk'; h.lootIt = null; h.needPlan = true; return; }
       const it = h.lootIt;
       const present = it && fl.items.get(key(it.x,it.y)) === it && h.x === it.x && h.y === it.y;
-      if (!rooted(h)) h.timer -= dt;
+      if (!rooted(h)) h.timer -= dt * ydNcLootK(h);
       if (!present || h.timer <= 0) {
         h.state = 'walk'; h.lootIt = null; h.needPlan = true;
         if (present) {
           if (it.body != null) bodyLoot(h, it);
-          else pickup(h, it);
+          else { const o = it.type === 'heavychest' && !it.item && ydNcHelper0(h, it); if (pickup(h, it) && it.type === 'heavychest') ydNcChestDone(h, o); }
         }
       }
       return;
@@ -3825,7 +3835,8 @@
       }
       const n = h.path[0], g = fl.items.get(key(n[0], n[1]));
       if (g?.walking || fl.ydTransit?.has(key(n[0], n[1]))) return;
-      if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0) { h.state = 'fight'; h.foe = g; return; }
+      if (ydNcDoor(h, n)) return;
+      if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0) { const q = ydNcToll(h, g); if (q === 1) return; if (!q) { h.state = 'fight'; h.foe = g; return; } }
       if (sacHold(h)) { h.state = 'wait'; h.timer = 0.3; return; }   // 1.22: the trap one of them sets off on purpose has not gone off yet
       if (youFirst(h, n) || tapStep(h, n)) return;   // 1.22: "ty pierwszy", a stick on the floor
       if (h.R.coord && h.type !== 'thief' && !fl.fearless && !exiting(h) && fl.disarmKeys && fl.disarmKeys.has(key(n[0], n[1])) && !fl.disarmKeys.has(key(h.x, h.y))) { h.state = 'wait'; h.timer = 0.4; return; }
@@ -3888,6 +3899,6 @@
     const spd = h.T.speed * h.R.speed * (h.winded ? .88 : 1) * (S.heroSpeed / 100) * slow * (fl.fearless ? 1.3 : 1) * dash * careful * sprint * bog * purse * load *
       (panicking(h) ? 1.2 : 1) * (h.fleeing ? 1.15 : 1) * (h.crystal ? (singleCampaign() ? .55 : .72) * mods.carrierSlow : 1) * (fl.time < P.rushUntil && !exiting(h) ? 1.25 : 1) * (fl.time < h.rageUntil ? 1.25 : 1) *
       (h.tap && !exiting(h) && roomOf(h.nx, h.ny) === h.tap.room ? 0.7 : 1) * escortPace(h);   // 1.28.1 (author): a crystal carrier x0,72 (was x0,9: 0,8 of it); 1.22: tapping the floor; a guard keeps the carrier's pace
-    h.prog += spd * dt * ydDfPace(h) * ydDhPace(h);
+    h.prog += spd * dt * ydDfPace(h) * ydDhPace(h) * ydNcPace(h);
     if (h.prog >= 1) { h.ldx = h.nx - h.x; h.ldy = h.ny - h.y; h.slid = !!h.sliding; h.sliding = false; h.passing = null; h.x = h.nx; h.y = h.ny; h.nx = null; h.ny = null; h.prog = 0; onEnter(h); }
   }

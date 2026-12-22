@@ -84,12 +84,12 @@
   function disarmSpots(it) {
     const x = it.x, y = it.y;
     if (it.type === 'alarmplate' || it.type === 'returngate') return [[x, y]];
-    if (it.type === 'spikes' || it.type === 'web' || it.type === 'gate' || it.type === 'trapdoor' || it.type === 'cage' || it.type === 'bones' || it.type === 'creak' || it.type === 'snare' || it.type === 'falsedoor' || it.type === 'tar') return [[x, y]];
+    if (it.type === 'spikes' || it.type === 'web' || it.type === 'gate' || it.type === 'trapdoor' || it.type === 'cage' || it.type === 'bones' || it.type === 'creak' || it.type === 'snare' || it.type === 'falsedoor' || it.type === 'tar' || it.type === 'knobless' || it.type === 'pushfloor') return [[x, y]];
     if (WALL_TRAP[it.type]) return wallDirs(x, y).map(d => [x + d[0], y + d[1]]);
     return DIRS.map(d => [x + d[0], y + d[1]]).filter(t => walkable(t[0], t[1]));
   }
   function heroesOn(keys) { return alive().filter(h => keys.has(key(h.tx, h.ty))); }
-  const WALL_TRAP = { arrows: 1, fire: 1, portrait: 1, eyes: 1, mirror: 1, pendulum: 1, bolt: 1 };   // 1.26
+  const WALL_TRAP = { arrows: 1, fire: 1, portrait: 1, eyes: 1, mirror: 1, pendulum: 1, bolt: 1, frostbreath: 1, boulder: 1 };   // 1.26
   // Nawiedzona galeria: a ghost haunting a room that has a portrait scares (1 + copies) times harder
   const galleryK = g => mods.hauntedGallery && fl.portraitRooms && fl.portraitRooms.has(roomOf(g.x, g.y)) ? 1 + mods.hauntedGallery : 1;
   const cdOf = type => ITEMS[type].cd * mods.cooldown * (WALL_TRAP[type] ? mods.wallCd : 1) * (1 - 0.04 * ydRunePower(type));   // 1.26: a Runa rodu -4% a level
@@ -103,6 +103,7 @@
   const lvlPow = it => { const f = (mods.fuseLv && mods.fuseLv[it.type]) || 0, L = it.lvl || 1; return TRAPS[it.type] ? lvlAt(LVL_POW, L + f) : f ? lvlAt(LVL_MON, L + f) / LVL_MON[L] : 1; };   // monsters grow through HP and power instead; 1.24: a fused ★ card for it: one level more
   // Setting a hero on fire; with Pożoga the flames jump to the heroes right next to him (one hop).
   function ignite(h, by, dur) {
+    if (isRt(h.room, 'heat')) dur = (dur || 3) + 1;   // Skwar
     if (statusOn(h, 'wet')) return false;
     h.burnUntil = Math.max(h.burnUntil, fl.time + (dur || 3)); h.burnBy = by;
     if (!mods.wildfire) return true;
@@ -199,7 +200,7 @@
       const Lh = leader();   // 1.17: only traps on the leader's group make an ambush
       if (list.some(h => Lh && (h === Lh || canSee(h, Lh) || canHear(h, Lh)))) { if (fl.time - P.ambushT < 3) P.ambushN++; else P.ambushN = 1; P.ambushT = fl.time; }
     }
-    const cdBase = cdOf(it.type) * (isRt(slotRoom(it.type, it.x, it.y), 'gears') ? 0.75 : 1) * (inB('rune', slotRoom(it.type, it.x, it.y)) ? 0.9 : 1);   // 1.10: Zębatki; 1.26: Runa -10%
+    const cdBase = cdOf(it.type) * (isRt(slotRoom(it.type, it.x, it.y), 'gears') ? 0.75 : 1) * (inB('rune', slotRoom(it.type, it.x, it.y)) ? 0.9 : 1) * ydNcCd(it);   // 1.10: Zębatki; 1.26: Runa -10%
     let hit = 0;
     switch (it.type) {
       case 'spikes':
@@ -594,8 +595,8 @@
         it.cd = cdBase; it.anim = 0.6;
         // Clergy still ward the room. A bard must actually sing in range
         // and can be interrupted or lured away before the song lands.
-        const guard = alive().some(o => (o.type === 'priest' || o.type === 'paladin') && o.room === roomOf(it.x, it.y));
-        const tgt = list.filter(h => h.type !== 'paladin' && !h.boss).sort((a, b) => a.courage - b.courage)[0];
+        const guard = alive().some(o => (o.type === 'priest' || o.type === 'paladin' && ydNcOath(o.room)) && o.room === roomOf(it.x, it.y));
+        const tgt = list.filter(h => (h.type !== 'paladin' || !ydNcOath(h.room)) && !h.boss).sort((a, b) => a.courage - b.courage)[0];
         if (tgt && !guard) { if (setStatus(tgt, 'seduced', 4, it)) { hit++; floatHero(tgt, L('Zew...', 'The call...'), '#ff8ac8', 13, -0.7); say(tgt, pick(SAY.seduced), 3); if (t3(it)) tgt.courage *= 0.8; if (t3B(it)) { fl.party.morale = Math.max(0.15, fl.party.morale - 0.1); fl.stats.sirenQuarrel = (fl.stats.sirenQuarrel || 0) + 1; } } }
         else if (tgt && guard) floatTile(it.x, it.y, L('Zew przerwany', 'Call broken'), '#ff8ac8', 12, -0.7);
         break;
@@ -626,7 +627,9 @@
         fxTiles(roomTilesNear(it.x, it.y, 99, roomOf(it.x, it.y)), '120,100,80', 0.3);
         alive().forEach(h => { if (h.room !== roomOf(it.x, it.y)) return; damage(h, 8 * D * it.power * pw * ratsK(it), actSrc(it.type), cpow); if (t3(it) && !h.dead) setStatus(h, 'infected', 1, 'rats'); hit++; });
         break;
+      default: hit += ydNcFire(it, { list, pw, cpow, basePw, D, area, opt, cd: cdBase });   // new_play.js
     }
+    ydNcAfterFire(it, area);
     fl.surprise = false;
     if (MONSTERS[it.type]) {
       const cue = it.type === 'archer' ? 'archery' : it.type === 'warlord' ? 'rally' :
@@ -844,7 +847,7 @@
     dmg = guardMonster(m, dmg, by);
     if (m.type === 'skeleton' && t3B(m) && by && by.type !== 'mage') dmg *= 0.6;   // 1.26 B: Kościany pancerz (blades and arrows, not the fire)
     if ([...fl.items.values()].some(o => o.type === 'shaman' && t3(o) && o.hp > 0 && roomOf(o.x, o.y) === r)) dmg *= 0.7;   // Tarcza ducha
-    dmg = ydDbGuard(m,dmg,by);
+    dmg = ydNcHurt(m, ydDbGuard(m,dmg,by), by); if (!(dmg > 0)) return;
     m.hp -= dmg; ydMonsterHit(m, dmg, by);
     // Continuous melee ticks must leave enough time to see the attack pose.
     if (m.hitPoseWave !== run.wave || !(m.hitPoseUntil > fl.time) || m.hp <= 0) {
@@ -871,8 +874,9 @@
     (mods.pack && [...fl.items.values()].some(o => o !== m && MONSTERS[o.type] && o.hp > 0 && roomOf(o.x, o.y) === roomOf(m.x, m.y)) ? 1 + mods.pack : 1);   // Stado
   // v15.1: the floating monsters. The ghost follows the nearest hero, the shade the lonely one or the last in line,
   // the bats flit from one hero to another. They never block the way and nobody fights them hand to hand.
-  const DRIFT_SPEED = { ghost: 0.9, shade: 1.1, bats: 2.2, imp: 1.8, siren: 0.8 };   // 1.26
+  const DRIFT_SPEED = { ghost: 0.9, shade: 1.1, bats: 2.2, imp: 1.8, siren: 0.8, mourner: 0.85, mara: 1 };   // 1.26
   function driftTarget(m, room) {
+    if (m.type === 'mourner' || m.type === 'mara') return ydNcDriftTarget(m, alive().filter(h => h.room === room), h => { const p = heroPos(h); return Math.hypot(p.x - m.gx, p.y - m.gy); });
     const crew = alive().filter(h => h.room === room || (m.type === 'ghost' && t3B(m) && !h.gone && Math.hypot(h.tx - m.x, h.ty - m.y) <= 7));   // 1.26 Duch B: Nawiedzenie (follows into the next room)
     const mk = crew.find(h => fl.time < (h.markUntil || -1) && DRIFT[m.type]); if (mk) return mk;   // 1.26: the flying ones take the Naznaczony
     if (!crew.length) return null;
@@ -912,7 +916,8 @@
     slide();
     alive().forEach(h => {
       const q = heroPos(h), dd = Math.hypot(q.x - m.gx, q.y - m.gy);
-      if (m.type === 'ghost') {   // chills everyone close
+      if (m.type === 'mourner' || m.type === 'mara') ydNcDriftNear(m, h, dd, dt);
+      else if (m.type === 'ghost') {   // chills everyone close
         if (dd <= (t3(m) ? 2.6 : 1.6)) { sawAdd(h, itemTags(m)); addFear(h, 12 * dt * mods.ghostAura * galleryK(m), 'ghost'); if (!h.ghostSaid) { h.ghostSaid = true; say(h, pick(SAY.ghost), 3, null, 'loud'); if (h.type === 'warrior') say(h, pick(SAY.ghostOnly), 2); } }
         if (dd <= 0.8) damage(h, 5 * monDmg(m) * dt, m);
       } else if (m.type === 'shade') {   // a cold breath on the neck, twice as bad for the lonely
@@ -1019,12 +1024,12 @@
       const ambK = fl.time < (m.ambushUntil || 0) ? 2 : 1;
       // 1.22: the warrior holding the front takes the blows first; a guard next to the carrier steps into half of a blow meant for
       // him (a warrior 70%)
-      (m.type === 'ogre' || m.type === 'demon' || m.type === 'rats' ? fighters : [fighters.find(h => h.type === 'warrior' && h.front === m) || fighters[0]]).forEach(h => {   // 1.26: the demon and a swarm hit everyone fighting them
+      (ydNcStill(m) ? [] : m.type === 'ogre' || m.type === 'demon' || m.type === 'rats' ? fighters : [fighters.find(h => h.type === 'warrior' && h.front === m) || fighters[0]]).forEach(h => {   // 1.26: the demon and a swarm hit everyone fighting them
         let d = ITEMS[m.type].melee * ydMealPower(m) * monDmg(m) * ambK * dt * houndK(m, h) * ratsK(m) * (m.type === 'demon' ? demonK(m) : 1);   // 1.26: Polowanie, a grown swarm, Pan otchłani
         const gd = h.crystal ? guardOf(h, m) : null;
         if (gd) { const k = gd.type === 'warrior' ? 0.7 : 0.5; damage(gd, d * k, m); d *= 1 - k; fl.stats.guardSoakDmg = (fl.stats.guardSoakDmg || 0) + d * k / (1 - k); }
         if (m.type === 'tracker') ydCarrierContact(m, h);
-        damage(h, d, m); if (m.type === 'tracker') ydTrackerBite(m, h); if (m.type === 'ogre' && t3(m)) addFear(h, 4 * dt, 'ogre'); if (m.type === 'hound' && t3B(m) && Math.random() < dt / 2) setStatus(h, 'burn', 3, 'hound'); if (m.type === 'rats' && t3(m) && Math.random() < dt / 2) setStatus(h, 'infected', 1, 'rats');
+        damage(h, d, m); ydNcMelee(m, h, dt); if (m.type === 'tracker') ydTrackerBite(m, h); if (m.type === 'ogre' && t3(m)) addFear(h, 4 * dt, 'ogre'); if (m.type === 'hound' && t3B(m) && Math.random() < dt / 2) setStatus(h, 'burn', 3, 'hound'); if (m.type === 'rats' && t3(m) && Math.random() < dt / 2) setStatus(h, 'infected', 1, 'rats');
       });
       if (m.type === 'spider') {
         m.webT = (m.webT || 0) - dt;
@@ -1078,7 +1083,7 @@
     if (!h || h.dead || h.fled || h.gone || !(dur > 0) || !fl) return false;
     const t = fl.time, sh = inB('shackles', h.room) ? 1 : 0;   // Okowy (6.4): a hold lasts 1 s longer here
     if (h.boss === 'final' && (k === 'root' || k === 'seduced')) return false;   // the hero of the prophecy cannot be held
-    if (k === 'seduced' && h.type === 'paladin') return false;   // 1.26: the paladin's oath is deaf to the siren
+    if (k === 'seduced' && h.type === 'paladin' && ydNcOath(h.room)) return false;   // 1.26: the paladin's oath is deaf to the siren
     const had = statusOn(h, k);
     { const st = typeof src === 'string' ? src : src && src.type; if (st && ITEMS[st] && k !== 'root') dur *= famK(st); }   // 1.26.1: a Runa rodu lengthens its family's statuses (+8% a level; the hold keeps its 5 s cap)
     switch (k) {
@@ -1101,7 +1106,7 @@
       }
       case 'infected': h.plague = Math.min(POISON_CAP(), (h.plague || 0) + Math.round(dur)); break;
       case 'marked': h.markUntil = Math.max(h.markUntil || -1, t + dur); break;
-      case 'seduced': if (h.type === 'paladin' || (h.seduceImm || -1) > t) return false; h.seduceUntil = t + dur; h.seducer = src || null; h.needPlan = true; break;
+      case 'seduced': if ((h.seduceImm || -1) > t) return false; h.seduceUntil = t + dur; h.seducer = src || null; h.needPlan = true; break;
     }
     if (h.staminaMax && (k === 'root' || k === 'dazed')) h.stamina = Math.max(0, h.stamina - (k === 'root' ? 6 : 10));
     if (!had) ydStatusBurst(h, k);
@@ -1342,6 +1347,7 @@
   }
   // Wyziewy clouds, Kolczatki and the false door's lost time, every step (from step)
   function hazardsTick(dt) {
+    ydNcTick(dt);
     [fl.zones, fl.clouds || []].forEach(L => L.forEach(z => { if (z.offUntil && fl.time >= z.offUntil) { z.offUntil = 0; z.keys = z.keysOff; z.tiles = z.tilesOff; } }));   // 1.26.1: a neutralized zone comes back
     if (fl.clouds && fl.clouds.length) {
       fl.clouds = fl.clouds.filter(c => c.until > fl.time);
