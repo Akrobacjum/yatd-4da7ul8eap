@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.36.0
+# Gloomheart: Dungeon Roguelike - Beta 0.36.1
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -151,6 +151,13 @@ Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/pl
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 0.36.1
+
+- Pod postaciami leżą pierścienie zamiast ramek i pasków (`src/unit_rings.js`). Od zewnątrz: biały pas odnowienia potwora albo pracy bohatera, zdrowie, strach i mana. Biały pas znika, gdy bohater nic nie robi. Testy: `qa/combat_readability.py` i `qa/raid_camera.py`.
+- Ściany podczas zmiany zbliżenia korzystają z gotowych rysunków, a każda połowa podzielonego ekranu rysuje tylko swoją część. Automatyczna grafika zmienia poziom w spokojnej chwili i pamięta go między uruchomieniami. Test: `qa/smoothness.py`.
+- Blok tarczą, efekty pułapek i stany bohaterów mają gęstość pikseli postaci (`src/effect_style.js`, `src/trap_models.js`). Test: `qa/spells.py`.
+- Aplikacje pobierają wydanie o tym samym numerze, gdy ma inną zawartość niż zainstalowana paczka. Wymaga to paczki 0.36.1 lub nowszej.
 
 ## Edycja 0.36.0 (Playtest Update)
 
@@ -327,7 +334,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 103 wcześniejsze wydania, od v1 do 1.35.12. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 104 wcześniejsze wydania, od v1 do 0.36.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Lista zmian z każdej wersji otwiera się przyciskiem w Ustawieniach (Zapis) oraz numerem wersji na ekranie startu. Korzysta z tych samych wpisów w `src/welcome.js`, co okno „Co nowego?”.
 

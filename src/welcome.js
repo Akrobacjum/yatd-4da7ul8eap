@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.36.0';
+  const ydNoticeVersion='0.36.1';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -25,7 +25,7 @@
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.36.0';
+  const ydNotesVersion='0.36.1';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -59,12 +59,15 @@
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.36',[
+        ['0.36.1','defense',L('Pierścienie pod postaciami','Rings under the figures'),L('Zastępują ramki i paski. Biały pokazuje odnowienie potwora albo pracę bohatera, dalej są zdrowie, strach i mana. Poziom jest na tabliczce z przodu, a statusy wokół pierścienia.','They replace the frames and bars. White shows a monster’s cooldown or a hero’s work, then come health, fear and mana. The level sits on a plate in front, with the statuses around the ring.')],
+        ['0.36.1','play',L('Płynniejszy obraz','A smoother picture'),L('Najazd z ruchomą kamerą, podzielony ekran i biuro wymagają mniej pracy od urządzenia. Automatyczna grafika zmienia poziom w spokojnej chwili i pamięta go na następny raz.','Raids with a moving camera, the split screen and the office ask less of your device. Automatic graphics changes level at a calm moment and remembers it for next time.')],
+        ['0.36.1','traps',L('Równy styl efektów','Effects in one style'),L('Blok tarczą, pułapki i stany bohaterów mają tę samą gęstość pikseli co postacie. Klatka wisi na łańcuchu i spada na bohatera, a sieć, olej i ostrze wahadła mają nowe modele.','Shield blocks, traps and hero states share the pixel size of the figures. The cage hangs on a chain and falls on the hero, and the web, the oil and the pendulum blade have new models.')],
         ['0.36.0','heart',L('Nowa nazwa: Gloomheart','A new name: Gloomheart'),L('Tak nazywa się teraz gra i serce, którego bronisz. Zapisy i postępy zostają.','It is the name of the game and of the heart you guard. Saves and progress stay.')],
         ['0.36.0','gallery',L('Nowi mieszkańcy lochu','New dungeon dwellers'),L('26 nowych pułapek, potworów, obiektów i pokojów. Odblokujesz je w drzewie rozwoju.','26 new traps, monsters, objects and rooms. Unlock them in the research tree.')],
         ['0.36.0','deck',L('105 nowych kart','105 new cards'),L('Współgrają z nową zawartością. Runy rodzin mają teraz własny rysunek na każdy poziom.','They work with the new content. Every level of a family rune has its own picture now.')],
         ['0.36.0','jobs',L('Więcej zleceń','More contracts'),L('31 nowych zleceń i 137 zadań kariery związanych z nową zawartością.','31 new contracts and 137 career tasks for the new content.')],
         ['0.36.0','hammer',L('Budowa w trakcie fali','Building during a raid'),L('Zapauzuj najazd, żeby przenosić, ulepszać i usuwać rzeczy w pokojach bez bohaterów. Sterujesz tak samo jak między falami i możesz cofnąć ruch.','Pause a raid to move, upgrade and remove things in rooms without heroes. The controls are the same as between waves, undo included.')],
-        ['0.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo, gdy przejście jest wolne, a do wyjścia ustawiają się w kolejce. Paski zdrowia i strachu są zawsze pod nimi, a panel drużyny w rogu zniknął.','Heroes enter one by one once the way is clear, and queue at the exit. Health and fear bars always sit under them, and the party panel in the corner is gone.')],
+        ['0.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo, gdy przejście jest wolne, a do wyjścia ustawiają się w kolejce. Zdrowie i strach zawsze widać pod nimi, a panel drużyny w rogu zniknął.','Heroes enter one by one once the way is clear, and queue at the exit. Health and fear always show under them, and the party panel in the corner is gone.')],
         ['0.36.0','defense',L('Sprawniejsi bohaterowie','Heroes on the move'),L('Nie stoją już bezczynnie i nie krążą między dwoma polami. Stojąc przy Gloomhearcie, od razu zaczynają go wyrywać.','They no longer stand about or pace between two tiles. Next to the Gloomheart they start tearing it free at once.')],
         ['0.36.0','heart',L('Gloomheart na ziemi','The Gloomheart on the floor'),L('Gdy ktoś zagrodzi drogę bohaterowi z Gloomheartem, ten oddaje go towarzyszowi albo kładzie na ziemi i walczy. Po fali Gloomheart wraca do komnaty.','A blocked carrier hands the Gloomheart to a friend or puts it down and fights. After the wave it returns to its chamber.')],
         ['0.36.0','skit',L('Więcej się dzieje','More going on'),L('Bohaterowie częściej się kłócą, zakładają, gubią i mszczą, a potwory częściej im przeszkadzają.','Heroes quarrel, bet, get lost and seek revenge more often, and monsters meddle with them more.')],

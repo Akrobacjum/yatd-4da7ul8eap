@@ -10,7 +10,7 @@ ORIGIN='https://yatd.test/game/'
 ARCHIVE=ROOT/'archiwum'
 WEB=ROOT/'web.html'
 if not WEB.is_file(): WEB=ROOT/'index.html'
-RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10','1.35.11','1.35.12')
+RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10','1.35.11','1.35.12','0.36.0')
 SAMPLES=['v1','1.28.2','1.33.0',*RECENT]
 
 def open_archive(p):
@@ -31,9 +31,17 @@ def choose(p, version):
     button.tap()
 
 
-def check_settings(f):
+def check_settings(f, version):
     # The first build with an archive must not offer nested browsing.
     f.tap('#yd-start')
+    if not version.startswith('1.'):
+        # From 0.36.0 a new player goes from the nickname to the dungeon.
+        f.wait_for_selector('#yd-welcome-go,#yd-welcome-local')
+        f.locator('#yd-welcome-go,#yd-welcome-local').locator('visible=true').last.tap()
+        f.wait_for_function('!document.querySelector("#card[data-page=welcome]")')
+        assert f.evaluate('typeof window.ydArchiveHTML')=='undefined'
+        assert not f.child_frames
+        return
     if f.locator('#yd-welcome-go').is_visible():f.tap('#yd-welcome-go')
     if f.locator('#yd-news-go').is_visible():f.tap('#yd-news-go')
     f.tap('#yd-skip-intro')
@@ -64,7 +72,7 @@ def main():
     p.goto(ORIGIN)
     open_archive(p)
     ids=p.locator('#yd-archive-list button').evaluate_all('els=>els.map(e=>e.dataset.version)')
-    assert len(set(ids))==len(ids)==103,len(ids)
+    assert len(set(ids))==len(ids)==104,len(ids)
     assert ids[:len(RECENT)]==list(reversed(RECENT))
     assert set(ids)=={e.stem for e in ARCHIVE.glob('*.html')}
     assert p.locator('#yd-archive-heading').inner_text()=='Archiwum gry'
@@ -94,7 +102,7 @@ def main():
         if v in SAMPLES:
             p.wait_for_timeout(200)
             assert f.locator('body').inner_text().strip()
-        if v in RECENT:check_settings(f)
+        if v in RECENT:check_settings(f,v)
         if v=='v1':
             f.locator('body').press('Escape')
         elif v=='1.28.2':assert p.evaluate('window.yatdBack()')
@@ -132,7 +140,7 @@ def main():
             f.wait_for_selector('canvas',state='attached')
             f.wait_for_function('document.readyState==="complete"')
             assert f.evaluate('origin')=='null'
-            if v in RECENT:check_settings(f)
+            if v in RECENT:check_settings(f,v)
             p.tap('#yd-archive-back')
             print('PASS offline',v,flush=True)
         p.tap('#yd-archive-back')

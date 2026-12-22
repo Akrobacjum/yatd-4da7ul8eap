@@ -157,7 +157,7 @@ def main():
             page.route('https://**', lambda route: route.abort())
             page.set_default_timeout(5000)
             page.goto(file.as_uri())
-            page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.36.0');localStorage.setItem('yatd-news-v1','0.36.0');localStorage.setItem('yatd-office-tour-v1','imported')}")
+            page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.36.1');localStorage.setItem('yatd-news-v1','0.36.1');localStorage.setItem('yatd-office-tour-v1','imported')}")
             page.reload()
             page.wait_for_selector('#yd-start:enabled')
             page.evaluate('document.fonts.ready')

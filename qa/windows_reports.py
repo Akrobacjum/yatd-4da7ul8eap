@@ -23,7 +23,7 @@ def start(browser, stored):
     p.route('**/*', serve)
     p.goto(URL)
     p.evaluate("rows=>{localStorage.clear();for(const k in rows)localStorage.setItem(k,rows[k])}",
-               {'yatd-office-tour-v1': 'office', **stored})
+               {'yatd-office-tour-v1': 'started' if stored else 'office', **stored})
     p.reload()
     p.click('#yd-start')
     p.wait_for_selector('#yd-welcome-share,#yd-news-go,#yd-contracts')
@@ -37,7 +37,8 @@ with sync_playwright() as pw:
         ('1.35.12, never chosen', old, 'true', True),
         ('first 0.36.0 build, never chosen', {k: '1.36.0' for k in old}, 'true', True),
         ('1.35.12, turned off', {**old, KEY: 'off'}, None, 'off'),
-        ('already told', {k: '0.36.0' for k in old}, None, True)]:
+        ('told in 0.36.0', {**{k: '0.36.0' for k in old}, KEY: 'chosen'}, None, True),
+        ('already told', {k: '0.36.1' for k in old}, None, True)]:
         p, sent, errors = start(browser, stored)
         toggle = p.locator('#yd-welcome-share')
         assert (toggle.get_attribute('aria-checked') if toggle.count() else None) == switch, name
@@ -49,7 +50,7 @@ with sync_playwright() as pw:
             if p.locator('#yd-welcome-nick').is_visible() and not p.input_value('#yd-welcome-nick'):
                 p.fill('#yd-welcome-nick', 'Tester')
             go.click()
-            p.wait_for_function("()=>localStorage.getItem('yatd-notice-v1')==='0.36.0'")
+            p.wait_for_function("()=>localStorage.getItem('yatd-notice-v1')==='0.36.1'")
             p.reload(); p.click('#yd-start')
             p.wait_for_selector('#yd-news-go,#yd-contracts')
             assert not toggle.count() and p.evaluate('k=>localStorage.getItem(k)', KEY) == 'off', name
