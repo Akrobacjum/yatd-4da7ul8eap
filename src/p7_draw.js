@@ -4098,6 +4098,7 @@
       group.headY=Math.min(group.headY,feet-H*(rel[type]||1.1));
       if(type==='rat'||type==='bat')o.seed+=(opt.frame||0)*4;
     }
+    if(group)group.side=(o.actionFace||face)<0?-1:1;
     const height=ydActor(ctx,type,x,feet,H,face,o);
     if(!reduceMotion && fl?.phase==='raid' && o?.team && ydVfxGestures.has(o.pose)){
       // Continuous auras and teleportation sometimes have no explicit cue.
@@ -4109,8 +4110,12 @@
   }
 
   // 1.07: monsters are pixel figures like the heroes; they look towards the nearest hero and lunge a frame when they strike
+  // The side a figure was last drawn facing: the effects of its blows go there.
+  const ydSides = new WeakMap(), ydSide = o => ydSides.get(o) || (o && o.face < 0 ? -1 : 1);
+  // Those that sway from side to side turn to the hero while they strike or cast.
+  const ydSway = (it, bx, by, idle) => it.anim > 0 || it.cueUntil > fl.time ? monFace(it, bx, by) : idle;
   function monFace(it, bx, by) {
-    if (it.walking && it.face) return it.face;
+    if (it.walking && it.face && !(it.anim > 0)) return it.face;
     let best = null, bd = 1e9;
     alive().forEach(h => { const p = heroPos(h), d = (p.x - bx) ** 2 + (p.y - by) ** 2; if (d < bd) { bd = d; best = p; } });
     if (!best || bd > 64) return it.face || 1;
@@ -4129,14 +4134,14 @@
     const bob = Math.sin(realNow * 3 + it.x) * 0.06, p = W2S(bx, by, 0.35 + bob);
     groundShadow(bx, by, 0.25, 0.2, 0.2);
     ctx.globalAlpha *= it.anim > 0 ? 0.95 : 0.72;
-    drawPixelFigure('ghost', p[0], p[1], Math.max(FIG_MIN, monH(it, T) * 1.15), Math.sin(realNow * 0.7 + it.x) > 0 ? 1 : -1, { frame: Math.floor(realNow * 4) % 4, flash: it.flash > 0 });
+    drawPixelFigure('ghost', p[0], p[1], Math.max(FIG_MIN, monH(it, T) * 1.15), ydSway(it, bx, by, Math.sin(realNow * 0.7 + it.x) > 0 ? 1 : -1), { frame: Math.floor(realNow * 4) % 4, flash: it.flash > 0 });
   };
   ISO_ART.shade = (it, bx, by, T) => {
     const bob = Math.sin(realNow * 2 + it.x) * 0.05, p = W2S(bx, by, 0.2 + bob);
     const g = ctx.createRadialGradient(p[0], p[1] - T * 0.4, 0, p[0], p[1] - T * 0.4, T * 0.8); g.addColorStop(0, 'rgba(18,12,28,0.55)'); g.addColorStop(1, 'rgba(18,12,28,0)');
     ctx.fillStyle = g; ctx.fillRect(p[0] - T, p[1] - T * 1.2, T * 2, T * 1.6);
     ctx.globalAlpha *= it.anim > 0 ? 0.95 : 0.8;
-    drawPixelFigure('shade', p[0], p[1], Math.max(FIG_MIN, monH(it, T) * 1.15), 1, { frame: Math.floor(realNow * 3) % 4, flash: it.flash > 0 });
+    drawPixelFigure('shade', p[0], p[1], Math.max(FIG_MIN, monH(it, T) * 1.15), monFace(it, bx, by), { frame: Math.floor(realNow * 3) % 4, flash: it.flash > 0 });
   };
   ISO_ART.bats = (it, bx, by, T) => {
     for (let k = 0; k < 3; k++) {
@@ -4857,7 +4862,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     const f = AFX[afxI]; afxI = (afxI + 1) % AFX_N;
     o = o || {};
     f.on = true; f.kind = kind; f.x = x; f.y = y; f.z = o.z || 0; f.x2 = o.x2 !== undefined ? o.x2 : x; f.y2 = o.y2 !== undefined ? o.y2 : y;
-    f.hid = o.h ? o.h.id : -1; f.col = o.col || '#ffffff'; f.t0 = realNow; f.sim = fl.time; f.dur = o.dur || AFX_DUR[kind] || 0.6; f.n = (o.n || 0) + afxI * 0.37; f.d = o.d || null;
+    f.hid = o.h ? o.h.id : -1; f.col = o.col || '#ffffff'; f.t0 = realNow; f.sim = fl.time; f.dur = o.dur || AFX_DUR[kind] || 0.6; f.n = (o.n || 0) + afxI * 0.37; f.d = o.d || null; f.m = o.m || null;
     return f;
   }
   function heroFx(kind, h, o) { if (!h || h.dead || h.fled) return null; const p = heroPos(h); return afx(kind, p.x, p.y, Object.assign({ h }, o || {})); }
@@ -4890,7 +4895,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     }
     const z = ON_OBJECT[t] ? 0.5 : t === 'gate' || t === 'creak' ? 0.7 : 0;
     const d = t === 'gate' || t === 'creak' ? fl.doors.get(key(it.x, it.y)) : null;
-    afx(kind, x, y, { z, d: t === 'web' || t === 'fire' ? area : null, n: d && d.horiz ? 1 : 0, col: t === 'musicbox' ? '#e6d2ff' : t === 'slaggolem' ? 'fire' : t === 'tracker' ? 'steel' : undefined });
+    afx(kind, x, y, { m: MONSTERS[t] ? it : null, z, d: t === 'web' || t === 'fire' ? area : null, n: d && d.horiz ? 1 : 0, col: t === 'musicbox' ? '#e6d2ff' : t === 'slaggolem' ? 'fire' : t === 'tracker' ? 'steel' : undefined });
   }
   const AFX_DRAW = {
     resonance(f,k,p,T) {
@@ -5088,7 +5093,8 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const k = (fl.time - f.sim) / f.dur;   // the raid's clock: a pause holds the picture
       if (k >= 1 || k < -0.01) { if (k >= 1) f.on = false; continue; }
       let x = f.x, y = f.y, face = 1, h = null;
-      if (f.hid >= 0) { h = fl.heroes[f.hid]; if (h && !h.dead && !h.gone) { const p = heroPos(h); x = p.x; y = p.y; face = h.face || 1; } }
+      if (f.hid >= 0) { h = fl.heroes[f.hid]; if (h && !h.dead && !h.gone) { const p = heroPos(h); x = p.x; y = p.y; face = ydSide(h); } }
+      else if (f.m) { [x, y] = ydAfxSpot(f); face = ydSide(f.m); }
       const P = W2S(x, y, f.z); if (!onScreen(P, T * 4)) continue;
       const fn = AFX_DRAW[f.kind]; if (!fn) { f.on = false; continue; }
       ctx.save(); fn(f, Math.max(0, k), P, T, figH(T, h && h.boss), face); ctx.restore();
