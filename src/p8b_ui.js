@@ -1024,30 +1024,53 @@
       b.setAttribute('aria-pressed',String(code===LANG));
     }
     lang.append(el('span',null,L('Język','Language')),languages);
+    const rates = [
+      ['auto30',L('Oszczędny','Saver'),L('auto, 30 FPS','auto, 30 FPS'),L('Gra sama dobiera poziom i trzyma 30 klatek. Mniej grzeje telefon i oszczędza baterię.', 'The game picks the level and aims for 30 frames. Cooler phone, longer battery life.')],
+      ['auto60',L('Płynny','Smooth'),L('auto, 60 FPS','auto, 60 FPS'),L('Gra sama dobiera poziom, żeby utrzymać 60 klatek. Zużywa więcej baterii.', 'The game picks the level to keep 60 frames. Uses more battery.')],
+      ['manual',L('Ręczny','Manual'),L('stały poziom','fixed level')]
+    ];
     const modes = [
-      ['auto','Auto',L('Gra sama dobiera poziom do urządzenia i zmienia go, gdy zwalnia.', 'The game picks a level for your device and changes it when it slows down.')],
       ['ultra','Ultra',L('Pełna ostrość, wszystkie światła, cząsteczki i detale.', 'Full sharpness, every light, particle and detail.')],
       ['high',L('Wysoki','High'),L('Wszystkie światła i detale. Niższa ostrość, bez kurzu i dymu w powietrzu.', 'Every light and detail. Lower sharpness, no dust or smoke in the air.')],
       ['medium',L('Średni','Medium'),L('Prostsze światło i mniej cząsteczek. Bez plam światła na podłodze i miękkich cieni.', 'Simpler light and fewer particles. No pools of light on the floor or soft shadows.')],
       ['low',L('Niski','Low'),L('Najprostszy obraz: 30 kl./s, bez świateł i ozdób. Dla starych telefonów.', 'The simplest picture: 30 fps, no lights or decorations. For old phones.')]
     ];
     const graphics = el('div','langrow'), choices = el('div','seg'), why = el('p','note gfxwhy');
-    choices.id = 'gfx-seg';
+    const rate = el('div','seg');
+    choices.id = 'gfx-seg';rate.id = 'gfx-rate';
+    choices.setAttribute('role','group');choices.setAttribute('aria-label',L('Poziom grafiki','Graphics level'));
     why.setAttribute('aria-live','polite');
     function showMode() {
       for(const b of choices.children) {
         const on = b.dataset.gfx === GFX.mode;
         b.classList.toggle('on',on);
         b.setAttribute('aria-pressed',String(on));
+        b.disabled = !!GFX.auto;
+        b.title = GFX.auto ? L('Najpierw wybierz tryb Ręczny.','Choose Manual first.') : '';
       }
-      why.textContent = modes.find(([v])=>v===GFX.mode)?.[2] || '';
+      for(const b of rate.children) {
+        const on = b.dataset.rate === (GFX.auto ? GFX.mode : 'manual');
+        b.classList.toggle('on',on);
+        b.setAttribute('aria-pressed',String(on));
+      }
+      why.textContent = GFX.auto ? rates.find(([v])=>v===GFX.mode)[3] : modes.find(([v])=>v===GFX.mode)[2];
+    }
+    for(const [v,label,sub] of rates) {
+      // Manual starts from the level on screen, so nothing changes until the player picks another.
+      const b = ydButton(rate,'','',()=>{
+        if(v!=='manual')setGfxMode(v);
+        else if(GFX.auto)setGfxMode(Object.keys(GFX_LEVELS)[GFX.lvl]);
+        showMode();
+      });
+      b.append(el('b',null,label),el('small',null,sub));
+      b.dataset.rate = v;
     }
     for(const [v,label] of modes) {
       const b = ydButton(choices,'',label,()=>{ setGfxMode(v); showMode(); });
       b.dataset.gfx = v;
     }
     showMode();
-    graphics.append(el('span',null,L('Grafika','Graphics')),choices);
+    graphics.append(el('span',null,L('Grafika','Graphics')),rate,choices);
     const actions = el('div','yd-opt-actions');
     const anim = btn('','','',()=>{ UI.calmTitle=!UI.calmTitle; saveUI(); motion(); });
     function motion() {

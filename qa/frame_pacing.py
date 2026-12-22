@@ -60,7 +60,23 @@ window.framesQA = {
      fl.check={};
      const skill=frameIv(t+18);
      fl.check=null;
-     return {before,queued,after,level,calm,skill};
+     // The frame rate each mode aims for, in a raid, in a skill check and while a finger moves the map.
+     const pace={};
+     for(const mode of ['auto30','auto60','low','high']){
+       setGfxMode(mode);const row=[frameIv(t+18)];
+       fl.check={};row.push(frameIv(t+18));fl.check=null;
+       pointers.set(9,{});row.push(frameIv(t+18));pointers.delete(9);
+       pace[mode]=row.map(x=>Math.round(1000/x));
+     }
+     // A steady 30 frames is good news for one automatic mode and bad news for the other.
+     const steady={};
+     for(const mode of ['auto30','auto60']){
+       setGfxMode(mode);GQ.skip=0;GQ.last=t=1e6;
+       for(let i=0;i<140;i++)gfxNote(t+=33.2,10,true,true);
+       steady[mode]=[GQ.good>0,GQ.pending!=null];GQ.pending=null;
+     }
+     const alias=[gfxMode('auto'),gfxMode('full'),gfxMode('eco'),gfxMode('medium'),gfxMode('x')];
+     return {before,queued,after,level,calm,skill,pace,steady,alias};
    },
    stepTest({hz, mode, fast}) {
      this.begin();
@@ -69,7 +85,7 @@ window.framesQA = {
      ff=fast;
      trayTick(1); viewTick(1);
      const t0 = performance.now(), before = FP.drawn, start=fl.time;
-     const iv=mode==='low'?1000/30:1000/60;
+     const iv=['low','auto30'].includes(mode)?1000/30:1000/60;
      FP.runs=true;FP.due=t0+iv;FP.iv=iv;
      lastT=t0;
      const frames=[], dt=1000/hz;
@@ -180,14 +196,17 @@ def pacing(browser, fixture, baseline):
             assert levels['before'] == levels['queued'] == (1.65 if mobile else 2), levels
             assert levels['level'] == 1 and levels['after'] == levels['before'], levels
             assert levels['calm'] > 30 and levels['skill'] < 17 and not errors, [levels,errors]
+            assert levels['pace'] == dict(auto30=[30,60,30],auto60=[60,60,60],low=[30,60,60],high=[60,60,60]), levels
+            assert levels['steady'] == dict(auto30=[True,False],auto60=[False,True]), levels
+            assert levels['alias'][0] in ('auto30','auto60') and levels['alias'][1:] == ['ultra','low','medium',''], levels
             context.close()
     for hz,mode,fast in [(60,'auto',False),(90,'ultra',False),(120,'ultra',False),
-                         (120,'low',False),(120,'low',True)]:
+                         (120,'low',False),(120,'low',True),(120,'auto30',False)]:
         context, p, errors = page(browser,fixture)
         result = p.evaluate('o=>framesQA.stepTest(o)', dict(hz=hz,mode=mode,fast=fast))
         print(json.dumps(result), flush=True)
         if not baseline:
-            assert result['count'] == (30 if mode=='low' else 60), result
+            assert result['count'] == (30 if mode in ('low','auto30') else 60), result
             assert abs(result['elapsed'] - result['expected']) < .005, result
             assert result['cache'] == 0 and not result['errors'] and not errors, [result,errors]
             assert result['dpr'] == {'auto':1.65,'ultra':2,'low':.75}[mode]
