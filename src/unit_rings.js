@@ -77,7 +77,8 @@
     if (front) ctx.drawImage(o.cv, 0, mid, S.w, S.h - mid, x0, y0 + mid * u, S.w * u, (S.h - mid) * u); else ctx.drawImage(o.cv, 0, 0, S.w, mid, x0, y0, S.w * u, mid * u);
     ctx.imageSmoothingEnabled = old; return o;
   }
-  const ydRingBack = (a, x, feet, T, monster) => { if (fl.phase === 'raid' || a.hp < a.max) ydRingHalf(a, x, feet, T, monster, false); };
+  const ydRingShown = a => reduceMotion ? 1 : clamp((realNow - (a.inR || -9)) / .15, 0, 1);   // it comes with its figure
+  const ydRingBack = (a, x, feet, T, monster) => { if (fl.phase !== 'raid' && a.hp >= a.max) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * ydRingShown(a); ydRingHalf(a, x, feet, T, monster, false); ctx.globalAlpha = was; };
   // The square with the level: a dark plate with a rim in the colour of the hero's rarity.
   const ydRingPlates = new Map();
   function ydRingPlate(text, colour) {
@@ -117,6 +118,7 @@
     ctx.save(); ydCombatTags.sort((a, b) => a.feet - b.feet);
     for (const t of ydCombatTags) {
       const a = t.actor, mob = t.monster; if (side !== undefined && !mob && (SPLIT.gid.get(a.id) || 0) !== side) continue;
+      ctx.globalAlpha = ydRingShown(a);
       const o = ydRingHalf(a, t.x, t.feet, T, mob, true), S = o.S, u = ydUnit() * o.n, w = (S.rx + 3) * u, h = (S.ry + 3) * u;
       if (mob) { if (a.lvl > 1) { const p = ydRingPlate(String(a.lvl), a.lvl > 2 ? '#ff9a3c' : '#f2b94b'); ydStamp(p, t.x - p.width * u / 2, t.feet + (S.ry - 5) * u, o.n); } continue; }
       ydOccupied.push({ x: t.x - w, y: t.feet - h * .2, w: 2 * w, h: h * 1.2 + 6 * u });
