@@ -95,7 +95,10 @@ def main():
                 assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
                 switch = page.locator('#yd-welcome-share')
                 if reports:
-                    assert switch.is_visible() and switch.get_attribute('aria-checked') == 'false'
+                    assert switch.is_visible() and switch.get_attribute('aria-checked') == 'true'
+                    # Declined here, so nothing may leave the computer below.
+                    switch.click(timeout=5000)
+                    assert switch.get_attribute('aria-checked') == 'false'
                 else:
                     assert not switch.count()
                 nick = page.locator('#yd-welcome-nick')
