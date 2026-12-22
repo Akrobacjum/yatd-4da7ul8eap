@@ -22,10 +22,10 @@
       let best;
       for(let rows=1;rows<=Math.min(3,n);rows++){
         const cols=Math.ceil(n/rows);
-        const w=Math.min(116,W/(1.17+.66*(cols-1)),compact?(H/rows-1)/1.5:(H/rows-3)/1.62);
+        const w=Math.min(112,W/(1.17+.66*(cols-1)),compact?(H/rows-1)/1.5:(H/rows-3)/1.62);
         if(!best||w>best.w*1.08)best={rows,cols,w};
       }
-      const {rows,cols,w}=best,h=1.4*w,rowH=Math.min(H/rows,h*1.16+4);
+      const {rows,cols,w}=best,h=w*156/112,rowH=Math.min(H/rows,h*1.16+4);
       cards.forEach((card,i)=>{
         const big=n%rows||rows;
         const row=i<big*cols?Math.floor(i/cols):big+Math.floor((i-big*cols)/(cols-1));

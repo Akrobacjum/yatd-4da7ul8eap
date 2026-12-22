@@ -624,7 +624,7 @@
       bt(type).placed++; n++;
     });
     run.essence = fl.essence; updateTray(); updateAction();
-    if (n && run.tut < 0) setHint(waveHint() + L(' Masz już obronę przy sercu. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' Your heart has a first line of defense. Add more. Tap an element to move it, hold to remove it.'));
+    if (n && run.tut < 0) setHint(waveHint() + (PC()?L(' Kliknij postawiony element, żeby go przenieść, ulepszyć lub usunąć.', ' Click a placed element to move, upgrade or remove it.'):L(' Masz już obronę przy sercu. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' Your heart has a first line of defense. Add more. Tap an element to move it, hold to remove it.')));
     saveRun('build');
   }
   function freshParty() {

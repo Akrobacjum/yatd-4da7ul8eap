@@ -7,7 +7,8 @@
   box-shadow:0 0 0 100vmax #04071094,0 0 21px 5px #eda74b80,inset 0 0 0 1px #572e1f;
 }
 #yd-intro .yd-tour-note {
-  position:absolute;left:0;top:0;width:min(385px,100% - 18px);padding:11px 15px 13px;
+  position:absolute;left:0;top:0;width:min(385px,100% - 18px);height:212px;
+  display:grid;grid-template-rows:51px minmax(0,1fr) 44px;align-items:center;padding:11px 15px 13px;
   pointer-events:auto;border:1px solid #b78a54;border-radius:4px;
   background:radial-gradient(ellipse at 9% -10%,#42322c,#1c1c25 55%,#11121d);
   box-shadow:0 10px 24px #000b,inset 0 0 0 3px #100f17,inset 0 0 0 4px #62472d;
@@ -31,7 +32,7 @@
 #yd-intro button:focus-visible {outline:2px solid #fff2ca;outline-offset:1px}
 @media (max-width:355px),(max-height:470px) {
   #yd-intro {font-size:15px}
-  #yd-intro .yd-tour-note {padding:8px 11px 10px}
+  #yd-intro .yd-tour-note {height:182px;grid-template-rows:39px minmax(0,1fr) 39px;padding:8px 11px 10px}
   #yd-intro header canvas {width:34px;height:34px}
   #yd-intro strong {font-size:21px}
   #yd-intro p {margin:6px 0}
@@ -39,7 +40,35 @@
   #yd-intro button {font-size:15px;padding:4px 7px;min-height:39px}
 }
 @media (orientation:landscape) and (max-height:470px){
-  #yd-intro .yd-tour-note {width:min(355px,53%);font-size:15px}
-  /* In the barracks the first tile sits midway down the right-hand panel. */
-  #yd-intro[data-target="of-item-goblin"] .yd-tour-note {width:min(355px,48%)}
+  #yd-intro .yd-tour-note {width:clamp(219px,50% - 65px,355px);font-size:15px}
+}
+
+/* A fixed note can sit alongside either column on a short phone. */
+@media (orientation:landscape) and (max-height:380px){
+  #yd-intro .yd-tour-note{height:166px;grid-template-rows:31px minmax(0,1fr) 35px;padding:6px 8px 8px;font-size:14px}
+  #yd-intro header{gap:4px;padding-bottom:3px}
+  #yd-intro header canvas{width:26px;height:26px}
+  #yd-intro header span{font-size:18px}
+  #yd-intro strong{font-size:18px}
+  #yd-intro p{line-height:1.12;margin:3px 0}
+  #yd-intro button{padding:3px 4px;min-height:35px;font-size:14px}
+}
+
+/* Only the anchor changes between the build instructions and the raid.
+   A reserved footer keeps Skip/Next away from the copy and the target. */
+#app #coach{
+  height:126px;width:min(460px,100% - 12px);left:6px;right:auto;bottom:6px;margin:0;
+  display:grid;grid-template-rows:minmax(0,1fr) 30px;align-items:center;gap:4px;
+  padding:7px 10px;font-size:15px;line-height:1.16
+}
+#app #coach.top{bottom:auto}
+#app #coach.guide-live{grid-template-rows:1fr}
+#app #coach:has(.guide-payout){grid-template-rows:minmax(0,1fr) auto 30px}
+#app #coach .guide-payout{line-height:1.12;gap:2px}
+#app #coach .crow button{padding-block:5px}
+@media (max-width:359px),(max-height:500px){
+  #app #coach{height:112px;padding:5px 7px;font-size:13px;line-height:1.14;gap:3px;grid-template-rows:minmax(0,1fr) 28px}
+  #app #coach:has(.guide-payout){grid-template-rows:minmax(0,1fr) auto 28px}
+  #app #coach .guide-payout{gap:1px}
+  #app #coach .crow button{padding-block:4px}
 }

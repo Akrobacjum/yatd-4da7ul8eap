@@ -9,7 +9,7 @@ ORIGIN='https://yatd.test/game/'
 ARCHIVE=ROOT/'archiwum'
 WEB=ROOT/'web.html'
 if not WEB.is_file(): WEB=ROOT/'index.html'
-RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10')
+RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10','1.35.11')
 SAMPLES=['v1','1.28.2','1.33.0',*RECENT]
 
 def open_archive(p):
@@ -22,7 +22,18 @@ def open_archive(p):
     p.tap('#yd-news-go')
     p.tap('#yd-skip-intro')
     p.tap('#yd-settings')
+    p.tap('#yd-opt-data')
     p.tap('#yd-archive')
+
+def choose(p, version):
+    button = p.locator(f'#yd-archive-list button[data-version="{version}"]')
+    group, page = button.evaluate("b=>[+b.dataset.series,+b.dataset.page]")
+    if not button.is_visible():
+        p.locator('#yd-archive-window nav button').nth(group).tap()
+        for _ in range(page):
+            p.tap('#yd-archive-next')
+    button.tap()
+
 
 def check_settings(f):
     # The first build with an archive must not offer nested browsing.
@@ -57,7 +68,7 @@ def main():
     p.goto(ORIGIN)
     open_archive(p)
     ids=p.locator('#yd-archive-list button').evaluate_all('els=>els.map(e=>e.dataset.version)')
-    assert len(set(ids))==len(ids)==101,len(ids)
+    assert len(set(ids))==len(ids)==102,len(ids)
     assert ids[:len(RECENT)]==list(reversed(RECENT))
     assert set(ids)=={e.stem for e in ARCHIVE.glob('*.html')}
     assert p.locator('#yd-archive-heading').inner_text()=='Archiwum gry'
@@ -68,7 +79,7 @@ def main():
     broken=[]
     for v in order:
         e=len(errors)
-        p.locator('#yd-archive-list button[data-version="'+v+'"]').evaluate('b=>b.click()')
+        choose(p, v)
         node=p.wait_for_selector('#yd-archive-player')
         assert node.get_attribute('sandbox')=='allow-scripts'
         f=node.content_frame()
@@ -101,7 +112,7 @@ def main():
             broken.append(v);print('ERROR',v,errors[e][:320],flush=True)
         else:print('PASS',v,flush=True)
     p.context.set_offline(True)
-    p.tap('#yd-archive-list button[data-version="1.33.0"]')
+    choose(p, '1.33.0')
     p.wait_for_function('document.querySelector("#yd-archive-window p").innerText.includes("internetu")')
     p.context.set_offline(False)
     p.go_back()
@@ -118,7 +129,7 @@ def main():
         open_archive(p)
         assert p.locator('#yd-archive-heading').inner_text()=='Game archive'
         for v in SAMPLES:
-            p.tap('#yd-archive-list button[data-version="'+v+'"]')
+            choose(p, v)
             node=p.wait_for_selector('#yd-archive-player')
             f=node.content_frame()
             node.dispose()

@@ -1,6 +1,7 @@
 /* Between-wave shop. The header, actions and collection reserve their own
    tracks. The offers use the remaining space without a swipe carousel. */
 #card.screen.market {
+  zoom:1;
   --inset: clamp(6px,1.7vmin,16px);
   --space: clamp(5px,1.35vmin,13px);
   --trim: #786347;
@@ -8,7 +9,7 @@
   --cream: #ffeed0;
   display:grid;
   grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);
-  width:min(760px,100%);height:100%;max-height:1050px;
+  width:min(760px,100%);height:100%;max-height:960px;
   padding:var(--inset);gap:var(--space);
   color:#ede5d6;
   background:radial-gradient(ellipse at 42% 0%, #43333766,transparent 58%),linear-gradient(115deg,#16191ff0,#0a0c12e8),var(--grain);
@@ -46,7 +47,7 @@
 }
 #card.market .offers.cards .offer.ccard {
   --rim:#928575;grid-column:span 2;position:relative;
-  aspect-ratio:.716;width:min(100%,calc((100cqh - var(--space)) * .39));height:auto;
+  aspect-ratio:112/156;width:min(196px,100%,calc((100cqh - var(--space)) * 56 / 156));height:auto;
   min-height:0;max-height:100%;min-width:0;touch-action:none;user-select:none;-webkit-touch-callout:none;
   border:1px solid var(--rim);border-radius:4px;padding:0;cursor:grab;opacity:1;
   background:radial-gradient(ellipse at top,#372629,#101017 75%);box-shadow:0 1px #211410,0 2px var(--rim),0 3px #090912,0 6px 9px #000b;
@@ -217,7 +218,7 @@
 @media (min-width:500px) and (orientation:landscape) {
   #card.screen.market {
     grid-template:auto minmax(0,1fr) / minmax(0,1fr) minmax(0,45%);
-    max-height:940px;width:min(1320px,100%);
+    max-height:705px;width:min(1320px,100%);
   }
   #card.market.screen .scr-head { padding-right:var(--inset) }
   #card.market .scr-foot { grid-area:1/2 }
@@ -226,8 +227,8 @@
     display:flex;align-items:center;justify-content:center;flex-flow:row nowrap;
   }
   #card.market.screen .shopstage .offers.cards .offer.ccard {
-    width:min(71cqh,calc((100cqw + var(--space)) / var(--offer-count) - var(--space)));
-    height:100%;flex:0 1 auto;max-width:none;min-width:0;
+    width:min(196px,calc(100cqh * 112 / 156),calc((100cqw + var(--space)) / var(--offer-count) - var(--space)));
+    height:auto;flex:none;max-width:none;min-width:0;
   }
 }
 @media (max-height:370px) and (orientation:landscape) {
@@ -246,3 +247,16 @@
     grid-template-rows:minmax(0,1fr) clamp(145px,31vh,300px);
   }
 }
+
+/* Saved card choices and their replacement screen share a fixed frame. */
+#overlay #card.card[data-page=pick] {
+  width:min(745px,100%);height:min(820px,100%);max-height:100%;zoom:1;
+  display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:6px;overflow:hidden;padding:clamp(7px,2vmin,16px)
+}
+#card.card[data-page=pick]>h2 {font-size:clamp(22px,5vmin,34px);line-height:1.04;margin:0;text-align:center}
+#card.card[data-page=pick]>.link {min-height:36px;margin:0;padding:4px;justify-self:center;text-align:center}
+#card .report-options {display:grid;grid-auto-rows:max-content;align-content:start;min-height:0;overflow:hidden;gap:6px}
+#card .report-options>* {margin:0;justify-content:center;text-align:center;overflow-wrap:anywhere;white-space:normal;height:auto}
+#card .report-options .btn {padding:6px 10px;display:grid;justify-items:center}
+#card .report-options .btn span {font-size:15px;line-height:1.2}
+#card .report-options .btn span.ck {font-size:12px}

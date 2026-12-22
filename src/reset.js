@@ -68,7 +68,7 @@
         confirm.disabled=cancel.disabled=true;error.hidden=true;
         try{await ydEraseProgress()}
         catch(_){
-          error.hidden=false;error.textContent=L('Nie udało się wyczyścić zapisu. Sprawdź dostęp do pamięci w przeglądarce.',
+          error.hidden=false;error.textContent=L('Błąd usuwania. Sprawdź dostęp do pamięci przeglądarki.',
             'Could not clear the save. Check the browser’s storage permissions.');
           confirm.disabled=cancel.disabled=false;
         }
@@ -76,6 +76,6 @@
       dialog.oncancel=e=>{if(confirm.disabled)e.preventDefault()};
       dialog.onclose=()=>{dialog.remove();link.focus({preventScroll:true})};
       dialog.append(title,note,keep,warning,error,controls);
-      card.append(dialog);dialog.showModal();cancel.focus({preventScroll:true});
+      document.body.append(dialog);dialog.showModal();cancel.focus({preventScroll:true});
     }
   }

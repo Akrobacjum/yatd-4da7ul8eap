@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from local_play import local_welcome
+from contract_pages import all_cards,group as show_group
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = os.environ.get('YATD_SCREENSHOTS')
@@ -136,26 +137,17 @@ def run():
                 assert not errors,errors
 
             def ids():
-                cards=p.locator('[data-career]')
-                more=p.locator('.of-show-more')
-                while more.count():
-                    before=cards.count()
-                    assert before<len(jobs)
-                    more.evaluate('node=>node.click()')
-                    assert cards.count()>before
-                result=cards.evaluate_all('nodes=>nodes.map(q=>q.dataset.career)')
-                assert len(result)==len(set(result))
-                return result
+                return all_cards(p)
 
             def group(k):
-                selector='#of-group-'+k
-                p.tap(selector)
-                assert p.locator(selector).get_attribute('aria-pressed')=='true'
+                show_group(p,k)
 
             groups=sorted(set(q[1] for q in jobs))
             assert len(groups)>=12
             assert p.locator('[data-career]').count()<len(jobs)
-            p.tap('.of-show-more')
+            first=ids()
+            p.tap('#of-page-next')
+            assert p.locator('[data-career]').first.get_attribute('data-career')!=first[0]
             assert set(ids())=={q[0] for q in jobs}
             for k in groups:
                 group(k)

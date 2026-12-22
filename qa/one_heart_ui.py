@@ -90,6 +90,12 @@ def test():
                 verify('loss-'+cause)
                 p.locator('#end-details').click()
                 if hungry:
+                    # The exact deficit is in the history section of the report.
+                    p.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))')
+                    for _ in range(50):
+                        if deficit in p.locator('.rf-scroll').inner_text():
+                            break
+                        p.locator('.rf-root .report-nav button:last-child').click()
                     assert deficit in p.locator('.rf-scroll').inner_text()
                 p.locator('#end-back').click()
                 assert not p.evaluate('heartTest.resume()')

@@ -86,8 +86,11 @@
     const sections=[L('Zasady','Rules'),L('Bohaterowie','Heroes'),L('Mechaniki','Mechanics'),L('Lore','Lore'),L('Kronika','Records'),L('Statusy','Statuses')];
     const filter=el('input','yd-query');filter.placeholder=L('Wyszukaj…','Search…');filter.setAttribute('aria-label',filter.placeholder);
     box.append(tabs,filter,body);
-    const search=()=>{const q=filter.value.trim().toLowerCase();for(const line of body.children)line.hidden=!!q&&!line.textContent.toLowerCase().includes(q)};
-    filter.oninput=search;
+    const footer=el('footer','yd-pagebar');box.append(footer);
+    body.classList.add('yd-reading');
+    body.dataset.empty=L('Brak pasujących wpisów','No matching entries');
+    const pager=ydReadPages(body,footer,filter);
+    footer.prepend(box.querySelector('#yd-back'));
     const row=(name,text,art,tag)=>{
       const r=el('article','yd-entry');body.append(r);
       if(art){const a=el('div','yd-preview');a.append(art);r.append(a)}
@@ -116,7 +119,7 @@
           row(L('Alarm Serca','Heart alarm'), L('Pierwsze wyrwanie Serca w fali alarmuje pobliskie potwory na 6 s. Czas pozostały do odnowienia pułapek podłogowych skraca się o połowę. Rozbrojone pułapki pozostają rozbrojone. Przekazanie Serca nie powtarza alarmu.',
             'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the Heart does not repeat the alarm.'));
         }
-        row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Dotknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
+        row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Myszą kliknij element, żeby go przenieść, usunąć lub ulepszyć. Palcem stuknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. W pauzie budowy stuknij pułapkę lub potwora, by ulepszyć je w trakcie najazdu.', 'Choose an item and a highlighted tile. Click to move, remove or upgrade. On touchscreens tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. During a raid, pause to build and tap a trap or monster to upgrade it.'));
         row(L('Zarządzanie talią','Managing your deck'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów serca nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Heart gifts cannot be sold.'));
         if (!legacy && !ydDemo) {
           row(L('Szyk bohaterów','Hero guard'),vanguardRule() + ' ' + vanguardStats() +
@@ -171,10 +174,11 @@
         const r=loadRecords(),p=ydProgress();
         row(L('Najlepszy wynik','High score'), Math.round(r.best)+L(' Esencji · ukończone fale: ',' Essence · best wave cleared: ')+p.bestWave);
         row(L('Zakończone gry','Finished runs'),r.runs+L(' · zwycięstwa: ',' · wins: ')+r.wins);
-        const reports=el('section');body.append(reports);reportList(reports);
+        const reports=el('section','yd-group');body.append(reports);reportList(reports);
         const earned=ydReadMedals();
         for(const [id,title,desc] of ydMilestones)row(title,desc,null,earned.has(id)?L('Zdobyte ✓','Earned ✓'):L('Do zdobycia','Locked'));
       }
+      pager.measure(true);
     }
     [0,2,3,1,5,4].forEach(i=>ydButton(tabs,'section-'+i,sections[i],()=>show(i)));show(0);
   }
@@ -226,7 +230,7 @@
       ydEnterOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.11':'PREVIEW   /   1.35.11'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.12':'PREVIEW   /   1.35.12'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });

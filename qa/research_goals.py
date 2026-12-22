@@ -108,8 +108,14 @@ def check():
             for w,h in [(390,844),(844,390),(320,568),(568,320),(360,640),(768,1024),(1024,546),(1280,720)]:
                 p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(60)
                 assert p.locator('.goal-steps li').count()==8
-                issues=p.evaluate('planner.geometry()')
-                assert not issues,(lang,w,'chase',issues)
+                def boxes():
+                    return [p.locator(s).bounding_box() for s in ('.goal-sheet','.goal-cost','.goal-steps','#goal-save')]
+                before=boxes()
+                for goal in ['elements','fort','chase']:
+                    tap('goal-kit-'+goal)
+                    assert boxes()==before,(lang,w,goal,'moved on select')
+                    issues=p.evaluate('planner.geometry()')
+                    assert not issues,(lang,w,goal,issues)
                 if w in (390,844):shot(w)
             p.evaluate('window.yatdBack()')
             assert not p.locator('.goal-sheet').count() and p.locator('.tech-map').count()

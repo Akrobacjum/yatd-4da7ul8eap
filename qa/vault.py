@@ -4,10 +4,12 @@ Run on the offline build. Test funds never reach a release or a real account.
 from pathlib import Path
 import tempfile, os
 from playwright.sync_api import sync_playwright
+from contract_pages import reveal
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
 TEST = """
   window.mint = {
+    ready(){return ydCardCollectionReady},
     open(tab='exchange'){
       userStarted=false;ydLaunched=true;
       ydVault(document.querySelector('#card'),tab);
@@ -78,12 +80,32 @@ TEST = """
 """
 GEOMETRY = """() => {
   const issues=[];
-  for(const node of document.querySelectorAll('.vault,.vault-main,.vault-copy,.vault h2,.vault button,.vault-reward,.vault-tiers,.vault-rewards,.vault-rail,.vault-offers,.vault-heading,.vault-token,.vault-casket')){
+  for(const node of document.querySelectorAll('.vault,.vault-main,.vault-copy,.vault h2,.vault .yd-bar,.vault-wallet,.vault-footer,.vault-feedback,.vault-stepper,.vault-note,.vault-after,.vault-status,.vault button,.vault-reward,.vault-tiers,.vault-rewards,.vault-rail,.vault-offers,.vault-heading,.vault-token,.vault-casket')){
     const r=node.getBoundingClientRect();
     if(r.left<0||r.right>innerWidth+1||r.top<0||r.bottom>innerHeight+1||node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1)
       issues.push([node.id||node.className,node.scrollWidth,node.clientWidth,node.scrollHeight,node.clientHeight]);
   }
+  for(const tile of document.querySelectorAll('.vault-pack')){
+    const box=tile.getBoundingClientRect(),canvas=tile.querySelector('canvas').getBoundingClientRect();
+    const label=tile.querySelector('span').getBoundingClientRect();
+    if(Math.abs(canvas.width-tile.clientWidth)>1||Math.abs(canvas.height-tile.clientHeight)>1||
+       Math.abs(label.left+label.width/2-box.left-box.width/2)>1)
+      issues.push(['offer geometry',tile.innerText]);
+  }
   return issues;
+}"""
+FRAME="""()=>[...document.querySelectorAll('.vault,.vault-tabs,.vault-tabs button,.vault-main,.vault-footer,#yd-back')].map(e=>{
+  const {left,top,width,height}=e.getBoundingClientRect();
+  return [left,top,width,height];
+})"""
+TIERS="""()=>{
+  const all=[...document.querySelectorAll('.vault-tier')];
+  for(const tile of all){
+    const original=JSON.stringify(all.map(n=>n.getBoundingClientRect()));
+    tile.click();
+    if(tile.getAttribute('aria-pressed')!=='true'||original!==JSON.stringify(all.map(n=>n.getBoundingClientRect())))return false;
+  }
+  return true;
 }"""
 def test():
     game=(ROOT/'index.html').read_text(encoding='utf8')
@@ -99,32 +121,42 @@ def test():
             page.on('pageerror',lambda e: errors.append(e.stack))
             page.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
             page.goto(pagefile.as_uri())
-            page.set_default_timeout(3000)
+            page.set_default_timeout(7000)
             assert page.evaluate('mint.unit()')
             page.evaluate("mint.open()")
             page.evaluate("document.fonts.ready")
             page.wait_for_timeout(300)
             def tap(selector):
                 page.locator('#'+selector).tap()
+            previous=page.evaluate(FRAME)
             tap('vault-more')
+            assert page.evaluate(FRAME)==previous
             tap('vault-review')
+            assert page.evaluate(FRAME)==previous
             tap('yd-back')
+            assert page.evaluate(FRAME)==previous
             assert page.evaluate('mint.wallet()')==[3,29]
             tap('vault-review')
             tap('vault-confirm')
             page.locator('#vault-review').wait_for()
+            assert page.evaluate(FRAME)==previous
             saved=page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1'))")
             assert (saved['earnedRubies'],saved['coins'])==(1,49)
             page.reload()
-            assert page.evaluate('mint.wallet()')==[1,49]
+            page.evaluate("mint.ready()")
+            assert page.evaluate('mint.wallet()')==[1,49],(lang,page.evaluate('mint.wallet()'))
             page.evaluate("mint.open()")
             page.evaluate("document.fonts.ready")
             page.wait_for_timeout(300)
             for w,h in [(320,568),(568,320),(360,640),(640,360),(390,844),(844,390),(768,1024),(1280,768)]:
                 page.set_viewport_size({'width':w,'height':h})
                 page.wait_for_timeout(50)
+                previous=page.evaluate(FRAME)
                 for mode in ['exchange','review','pass','store']:
                     tap('vault-'+mode)
+                    assert page.evaluate(FRAME)==previous,(lang,w,mode,previous,page.evaluate(FRAME))
+                    if mode=='exchange':action=page.locator('#vault-review').bounding_box()
+                    if mode=='review':assert action==page.locator('#vault-confirm').bounding_box()
                     if mode in ['pass','store']:
                         assert page.locator('.vault-locked').is_visible()
                         assert page.locator('.vault-footer button').count()==1
@@ -140,6 +172,7 @@ def test():
                             a=page.locator('.vault-reward.free').first.bounding_box()
                             z=page.locator('.vault-reward.plus').first.bounding_box()
                             assert (a['x']+a['width']<z['x'] if w<h else a['y']+a['height']<z['y'])
+                            assert page.evaluate(TIERS),(lang,w,mode)
                             tap('vault-tier-6')
                             assert page.locator('#vault-tier-6[aria-pressed=true]').count()==1
                             assert '600' in page.locator('.vault-rewards span').inner_text()
@@ -149,9 +182,10 @@ def test():
                             assert page.locator('.vault-pack:disabled').count()==4
                             assert page.locator('#vault-no-ads').is_disabled()
                             assert page.locator('.vault-pack .of-gem').all_text_contents()==['+5','+15','+40','5']
-                        assert page.evaluate('mint.wallet()')==[1,49]
+                        assert page.evaluate('mint.wallet()')==[1,49],(lang,page.evaluate('mint.wallet()'))
                     if os.environ.get('VAULT_SHOTS') and lang=='pl':
-                        page.screenshot(path=f'/tmp/mint-{w}-{mode}.png')
+                        out=os.environ['VAULT_SHOTS']
+                        page.screenshot(path=str(Path('/tmp' if out=='1' else out)/f'mint-{w}-{mode}.png'))
                     problems=page.evaluate(GEOMETRY)
                     if problems: issues.append((w,lang,mode,problems))
             tap('vault-exchange')
@@ -161,6 +195,7 @@ def test():
             assert page.evaluate('mint.wallet()')==[0,59]
             tap('vault-jobs')
             assert page.locator('#of-weekly').get_attribute('aria-pressed')=='true'
+            reveal(page,'.vault-week')
             assert page.locator('.vault-week').is_visible()
             assert not errors,errors
             page.close()

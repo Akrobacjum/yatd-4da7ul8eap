@@ -26,8 +26,7 @@
 }
 .tech-tabs span {font-size:14px;opacity:.84;font-weight:500}
 .tech-copy {
-  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;
-  scrollbar-color:#826f57 #0c1118;
+  min-width:0;min-height:0;
 }
 .tech-field {
   position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:manipulation;
@@ -289,7 +288,7 @@
 .goal-progress{height:5px;flex:none;background:#070810}
 .goal-progress>div{height:100%;background:#dfad67}
 .goal-progress[data-ready=true]>div{background:#88c2ac}
-#card .goal-steps{margin:0;padding:0 3px 0 0;gap:0;align-content:start;line-height:1.05}
+#card .goal-steps{display:grid;grid-template-rows:repeat(8,minmax(0,1fr));margin:0;padding:0;gap:0;min-height:0;line-height:1.05}
 .goal-steps li{gap:10px;min-height:36px;border-bottom:1px solid #39333a;padding:1px 6px}
 .goal-steps li[data-key=true]{font-weight:700;color:#f5e1c0}
 .goal-steps li:first-child{background:linear-gradient(90deg,#29433f,#172327);color:#aff0d8;border-left:2px solid #8ccfbd;padding-left:4px}
@@ -350,3 +349,34 @@
  .goal-choices canvas{width:27px;height:27px}
 }
 #card #goal-save svg.yd-pixel{width:1em;height:1em;margin-right:.22em}
+
+/* The longest current route has eight purchases. A fixed row for each of
+   them keeps the wallet, progress and action bar still while switching goals. */
+.goal-body{display:grid;grid-template-rows:112px auto 5px minmax(0,1fr)}
+.goal-note{align-content:start}
+.goal-progress[hidden]{display:block;visibility:hidden}
+#card .goal-sheet h2,.goal-note strong{line-height:1.43}
+#card .goal-sheet h2{font-size:clamp(23px,6.6vw,27px)}
+.goal-note strong{font-size:22px}
+#card .goal-steps li{min-height:0}
+.goal-steps canvas,.goal-steps li>svg{max-height:100%;object-fit:contain}
+@media(min-width:1000px) and (min-height:521px){
+ .tech-copy strong{line-height:1.4;margin-block:0 .2em}
+ #card .tech-node[data-shape=wide] .tech-name,#card .tech-node[data-shape=wide] .tech-cost{justify-self:center}
+}
+#card .goal-sheet button,#card .tech button{text-align:center}
+#card .tech-tabs button{align-self:stretch}
+#card .tech-footer button{min-width:0;white-space:normal;text-wrap:balance}
+@media(min-width:520px) and (max-height:650px){
+ .goal-body{display:contents}
+}
+@media(max-width:519px), (min-width:520px) and (min-height:521px) and (max-width:999px){
+ #card .tech-footer button{height:46px;padding-block:2px;min-height:0}
+ #card .tech-footer #tech-goal{width:clamp(78px,25%,120px)}
+ #card .tech-footer #tech-action{height:46px}
+ #card .yd-pane.tech{grid-template-rows:auto auto minmax(0,1fr) 80px auto}
+}
+@media(max-width:359px){
+ #card .tech-footer button{font-size:14px;padding-inline:4px}
+ .tech-detail{padding-top:4px}
+}

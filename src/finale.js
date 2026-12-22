@@ -134,7 +134,7 @@
       return body;
     }
     function details(){
-      const scroll=el('div','rf-scroll');scroll.tabIndex=0;
+      const scroll=el('div','rf-scroll');
       const records=block(L('Kronika lochu','Dungeon records'));
       records.append(recordRow(L('Najlepszy wynik','Best score'),rec.best+L(' Esencji',' Essence')),
         recordRow(L('Najwięcej obronionych fal','Most waves held'),rec.wave),
@@ -226,6 +226,7 @@
         go.title=L('Graj dalej. Wygrana zostaje.','Keep playing. Your victory is safe.');
       }
       card.replaceChildren(header,detail?details():overview(),foot);
+      if(detail)ydReportPages(card.querySelector('.rf-scroll'),'final-report',L('Szczegóły runu','Run details'),m);
     }
     page();
   }

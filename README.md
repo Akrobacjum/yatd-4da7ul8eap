@@ -1,4 +1,4 @@
-# Dungeon Overlord 1.35.11 Preview
+# Dungeon Overlord 1.35.12 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -7,6 +7,8 @@
 Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
 Po wczytaniu naciśnij Start. Na powitaniu wybierz „Nowy gracz” i wpisz nick albo wybierz „Mam już zapis” i wpisz pełny tag. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli pojawiły się nowe informacje, po powitaniu zobaczysz ekran „Co nowego?”. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+
+W fazie budowy kliknij myszą postawioną pułapkę, potwora lub obiekt. Wybierz „Przenieś” i kliknij podświetlone pole, aby zachować poziom bez dopłaty. Esc anuluje ruch. Przycisk „Usuń” pokazuje zwrot Esencji. Ctrl+Z cofa ostatnią zmianę. Przy sterowaniu dotykowym nadal możesz stuknąć element, aby go przenieść, lub przytrzymać, aby go zdjąć.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
@@ -280,7 +282,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 101 wcześniejszych wydań, od v1 do 1.35.10. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 102 wcześniejszych wydań, od v1 do 1.35.11. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

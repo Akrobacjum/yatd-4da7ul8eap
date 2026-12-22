@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Dungeon Overlord")]
 [assembly: AssemblyProduct("Dungeon Overlord")]
-[assembly: AssemblyVersion("1.35.11.0")]
-[assembly: AssemblyInformationalVersion("1.35.11-preview")]
+[assembly: AssemblyVersion("1.35.12.0")]
+[assembly: AssemblyInformationalVersion("1.35.12-preview")]
 
 #if !DEMO
 internal static class GameRequests

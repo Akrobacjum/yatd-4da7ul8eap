@@ -168,6 +168,7 @@
     const total=el('div','profile-total',L('Łącznie ','Total ')+progress.total+' EXP');
     meter.title=xpHelp;
     function showGuide(){
+      guide.classList.remove('profile-save-note');
       if(!link){
         guide.classList.remove('nick-warning');
         guide.textContent=ydCloudEnabled?L('Tylko na tym urządzeniu. Włącz zapis w chmurze, aby przenieść grę.',
@@ -260,8 +261,7 @@
       renderedAvatar=draft.avatar;
     }
     preview();
-    const actions=el('footer','profile-actions'),hint=el('p','profile-save-note');
-    hint.hidden=true;hint.setAttribute('role','status');
+    const actions=el('footer','profile-actions');
     const cancel=ydButton(actions,'yd-profile-cancel',L('Anuluj','Cancel'),()=>dialog.close());
     if(ydCloudEnabled){
       actions.classList.add('with-cloud');
@@ -280,15 +280,14 @@
       const next={...draft,nick:link?draftStart.nick:ydNickname(name.value)};
       for(const key of ['nick','avatar','frame'])if(next[key]!==draftStart[key])changes[key]=next[key];
       if(!Object.keys(changes).length||ydUpdateIdentity(changes)){dialog.close();return}
-      draw();hint.hidden=false;
-      hint.textContent=L('Brak miejsca na zapis. Zmiany zostaną tylko do zamknięcia gry.',
+      draw();guide.classList.add('profile-save-note');
+      guide.textContent=L('Brak miejsca na zapis. Zmiany zostaną tylko do zamknięcia gry.',
         'Could not save. Changes will last for this session only.');
       cancel.textContent=L('Zamknij','Close');
       save.textContent=L('Ponów','Retry');
-      hint.scrollIntoView({block:'nearest'});
     });
     grid.append(bio,look);
-    dialog.append(heading,grid,hint,actions);
+    dialog.append(heading,grid,actions);
     dialog.onclose=()=>{
       document.removeEventListener('yd-cloud-change',showGuide);
       name.onblur();
@@ -296,5 +295,4 @@
     };
     card.append(dialog);dialog.showModal();
     avatars.children[draft.avatar].focus({preventScroll:true});
-    dialog.scrollTop=0;
   }

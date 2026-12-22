@@ -21,17 +21,17 @@
 #card .al-tabs button[aria-pressed=true]{color:#ffe3ad;background:linear-gradient(#35232a,#4e3127);box-shadow:inset 0 -3px #e4ad55}
 .al-tabs button[aria-pressed=true] span{color:#fbd489}
 .al-field{
-  position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;min-height:0;overflow:hidden;touch-action:pan-y;
+  position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;min-height:0;container-type:size;overflow:clip;touch-action:manipulation;
   background:radial-gradient(ellipse at 42% 28%,#40263266,transparent 68%),repeating-linear-gradient(45deg,#d9ba9005 0 1px,transparent 1px 5px),#12111a;
   box-shadow:inset 0 0 45px #05050bd9
 }
 .al-shelf{display:grid;grid-template-columns:repeat(var(--columns),var(--folio));gap:var(--gutter)}
 #card .album .al-face{
-  margin:0;padding:0;width:100%;min-height:0;height:calc(1.4 * var(--folio));isolation:isolate;position:relative;
-  border:1px solid var(--tint,#705044);border-radius:8px;overflow:hidden;color:#fcefd7;background:#120d14;
-  box-shadow:0 2px 0 #120c14,0 6px 12px #07040da6;display:grid;place-items:center;touch-action:pan-y
+  margin:0;padding:0;width:100%;min-height:0;aspect-ratio:112/156;isolation:isolate;position:relative;
+  border:0;outline:1px solid var(--tint,#705044);outline-offset:-1px;border-radius:8px;overflow:hidden;color:#fcefd7;background:#120d14;
+  box-shadow:0 2px 0 #120c14,0 6px 12px #07040da6;display:grid;place-items:center;touch-action:manipulation;text-align:center
 }
-.al-art{display:block;width:100%;height:100%;image-rendering:pixelated;object-fit:fill}
+.al-art{display:block;width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
 .al-face .al-art{position:absolute;inset:0;z-index:-1}
 .al-name{position:absolute;inset:auto 0 0;padding:12px 4px 6px;background:linear-gradient(transparent,#070911e8 26%,#090811 90%);overflow-wrap:anywhere;font:700 clamp(13px,calc(.14 * var(--folio)),19px)/1.03 var(--font-body);color:#fff1d1;text-shadow:0 1px 2px #000}
 .al-badge{position:absolute;top:3px;left:3px;padding:2px 5px;font:18px/1 var(--font-num);border:1px solid #a47746;color:#ffdd85;background:#170f19;border-radius:4px}
@@ -47,38 +47,51 @@
 #card .al-footer button.yd-back{margin-right:auto;font-size:18px;padding:0 12px}
 #card .al-footer button:disabled{opacity:.42}
 .al-pager{min-width:90px;font-size:16px;text-align:center}
-.al-detail{width:min(780px,94%);height:94%;display:flex;align-items:center;justify-content:center;gap:5%}
-.al-frame{height:min(92%,41vw,435px);position:relative;aspect-ratio:112/156;flex:none;box-shadow:0 12px 20px #0008}
-.al-story{width:min(435px,60%);max-height:100%;display:flex;flex-direction:column;min-height:0;gap:12px}
-.al-craft{flex:none;padding-top:10px;border-top:1px solid #6f563e}
-.al-deal{display:flex;align-items:center;justify-content:space-between;gap:7px;line-height:1.04}
-.al-deal .al-purse{font-size:clamp(15px,2.1vh,18px);color:#e6c690}
-.al-mark{color:#ffd47c;line-height:1.25}
+/* The image, text and checkout occupy independent slots. Reserve the
+   confirmation and feedback lines even when a purchase isn't available. */
+.al-detail{
+  --art:min(32cqw,310px,(100cqh - 72px)*112/156);
+  --control:44px;--checkout:108px;--space:10px;
+  width:min(820px,96%);height:min(520px,100% - 20px);
+  display:grid;grid-template-columns:max(155px,var(--art)) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) var(--checkout);column-gap:min(4cqw,36px);
+  align-items:center;text-align:left
+}
+.al-frame{
+  grid-area:1/1/3/2;position:relative;justify-self:center;align-self:center;
+  width:var(--art);aspect-ratio:112/156;box-shadow:0 12px 20px #0008
+}
+.al-detail:has(.al-compare) .al-frame{margin-bottom:calc(var(--control) + 10px)}
+#card .al-detail .al-compare{
+  grid-area:1/1/3/2;align-self:end;justify-self:center;display:block;
+  color:#ffdea0;background:#271c1d;border:1px solid #986d42;padding:2px 6px;
+  width:100%;max-width:235px;height:var(--control);font:700 16px/1.03 var(--font-body)
+}
+.al-story{display:contents}
+.al-copy{grid-area:1/2;display:grid;align-content:center;gap:var(--space);min-width:0;height:100%}
+.al-kind{font-size:15px;text-transform:uppercase;color:var(--tint);letter-spacing:.07em}
+#card .al-copy h3{margin:0;font:650 clamp(25px,6cqh,38px)/1.16 var(--font-display)}
+#card .al-copy p{font-size:clamp(17px,3.8cqh,22px);margin:0;line-height:1.16}
+#card .al-copy .al-fused{margin-top:var(--space);color:#f3d9a8;font-size:clamp(16px,3.5cqh,19px)}
+#card .al-copy .al-fused[hidden]{display:block;visibility:hidden}
+.al-craft{
+  grid-area:2/2;align-self:stretch;display:grid;grid-template-rows:var(--control) minmax(0,1fr);
+  padding-top:var(--space);border-top:1px solid #6f563e
+}
+.al-deal{display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;gap:7px;line-height:1.04}
+.al-deal .al-purse{font-size:clamp(15px,3.2cqh,18px);color:#e6c690;font-variant-numeric:tabular-nums}
+.al-mark{color:#ffd47c;line-height:1.12;text-align:center}
 #card .al-deal button{
-  font:700 clamp(16px,2.2vh,20px)/1.08 var(--font-body);border-radius:3px;min-height:43px;padding:5px 13px;
+  font:700 clamp(16px,3.2cqh,20px)/1.08 var(--font-body);border-radius:3px;height:100%;padding:2px 5px;
   color:#fff0d6;background:linear-gradient(#8d3c30,#5b191c);border:1px solid #be9060;
   box-shadow:inset 0 0 0 2px #4e201d;cursor:pointer
 }
 #card .al-deal #album-bind-no{border-color:#80613d;background:#211e25;box-shadow:none;color:#edca91}
-#card .al-deal :is(#album-bind-no,#album-bind-yes){flex:1}
-#card .al-deal #album-bind-yes{flex:.75}
 #card .al-deal button:disabled{color:#bbb2ad;background:#25232c;border-color:#55483c;box-shadow:none;cursor:default}
-.al-notice,.al-prompt{font-size:clamp(15px,2vh,17px);color:#d0c3b4;line-height:1.1;margin-top:8px}
-.al-prompt{color:#ffdc91;margin:0 0 7px;font-weight:700}
+.al-notice{display:block;text-align:center;align-self:center;font-size:clamp(15px,3cqh,17px);color:#d0c3b4;line-height:1.1}
+.al-prompt{color:#ffdc91;font-weight:700}
 .al-badge{z-index:3}
-
-.al-copy{max-height:100%;overflow:auto;touch-action:pan-y;text-align:left;max-width:435px;overscroll-behavior:contain}
-.al-kind{font-size:15px;text-transform:uppercase;color:var(--tint);letter-spacing:.07em}
-#card .al-copy h3{margin:8px 0;font-size:clamp(25px,4vh,40px)}
-#card .al-copy p{font-size:clamp(18px,2.7vh,24px);margin:8px 0;line-height:1.18}
-.al-fused{color:#fad275;font-size:16px}
-@media (orientation:portrait){
-  .al-detail{flex-direction:column;gap:18px}
-  .al-frame{height:min(49%,66vw,455px)}
-  .al-story{width:min(100%,435px);text-align:center;flex:0 1 auto}
-  .al-deal{justify-content:space-evenly}
-  #card .al-copy h3,.al-copy{text-align:center}
-}
+.al-feedback{display:block;color:#dfc7c1}
 @media(max-height:500px){
   .al-head{padding-block:4px}.al-book{width:32px}
   #card .al-tabs button{min-height:42px}
@@ -88,36 +101,70 @@
 @media(max-width:360px){
   .al-footer{gap:3px;padding-inline:5px}.al-tally{min-width:55px}.al-book{width:26px}
 }
-
-@media(max-height:500px),(max-width:380px){
-  .al-story,.al-detail{gap:7px}
-  .al-craft{padding-top:6px}
-  .al-mark{font-size:16px}
-  .al-notice,.al-prompt{margin-top:5px;font-size:14px}
-  #card .al-deal button{min-height:38px;padding:4px 8px}
-  #card .al-copy h3{margin:3px 0;font-size:22px;line-height:1.1}
-  #card .al-copy p{font-size:16px;margin:5px 0}
+@container (max-height:420px) or (max-width:680px){
+  .al-detail{--space:5px;--control:40px;--checkout:88px;height:calc(100% - 12px);column-gap:12px}
   .al-kind{font-size:13px}
+  .al-mark{font-size:16px}
+  #card .al-copy h3{font-size:23px}
+  #card .al-copy p,#card .al-copy .al-fused{font-size:16px}
+  .al-notice{font-size:15px}
 }
-@media (orientation:portrait) and (max-height:670px){.al-frame{height:39%}}
-@media (orientation:portrait) and (max-height:590px){
-  .al-detail:has(.al-prompt,.al-feedback) .al-frame{height:34%}
+/* Compact landscape. Use the full text column for longer card descriptions. */
+@container (max-height:295px){
+  .al-detail{
+    --space:4px;--control:38px;--checkout:77px;--art:min(28cqw,(100cqh - 60px)*112/156);
+    width:min(820px,100% - 16px);grid-template-columns:max(118px,var(--art)) minmax(0,1fr);column-gap:10px
+  }
+  #card .al-detail .al-compare{font-size:15px}
+  .al-heading{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:5px}
+  .al-kind{text-align:right;font-size:12px;line-height:1.1}
+  #card .al-copy h3{font-size:21px;line-height:1.07}
+  #card .al-copy p,#card .al-copy .al-fused{font-size:15px;line-height:1.1}
+  .al-notice{font-size:14px}
 }
-@media(max-height:355px){
-  .al-detail{height:98%}
-  .al-story{width:min(72%,435px);gap:4px}
-  .al-craft{padding-top:4px}
-  .al-craft:has(.al-prompt){display:grid;grid-template-columns:1fr auto}
-  .al-prompt ~ .al-notice{margin:0}
-  .al-prompt + .al-deal{grid-row:2;grid-column:span 2}
-  .al-fused{font-size:14px}
-  #card .al-copy p{margin:2px 0 0}
-  #card .al-copy h3{margin:2px 0}
-
-  .al-notice,.al-prompt{font-size:13px}
-  .al-prompt{margin:0 0 3px}
-  .al-notice{margin:4px 0 0}
-  #card .al-deal button{min-height:35px}
+@container (max-height:220px){
+  .al-detail{--control:36px;--checkout:64px;--space:3px;height:calc(100% - 6px)}
+  .al-notice{font-size:13px}
+  .al-prompt,.al-feedback{display:inline;margin-right:8px}
+  .al-feedback{margin:0 0 0 6px}
+  .al-benefit{display:inline}
+  #card .al-copy p,#card .al-copy .al-fused{display:inline;font-size:14px;line-height:1.09}
+  #card .al-copy .al-fused{margin:0 0 0 5px}
+  .al-description{line-height:.96}
+}
+/* Tall phones stack the art and the text. Shorter phones pair the title
+   with the art and use the whole width for the two effect descriptions. */
+@container (max-width:549px) and (min-height:296px){
+  .al-detail{
+    --art:min(52cqw,38cqh * 112/156);--space:6px;--control:40px;--checkout:94px;
+    width:calc(100% - 18px);height:calc(100% - 16px);align-items:center;text-align:center;
+    grid-template-columns:1fr;grid-template-rows:calc(var(--art)*156/112) var(--control) minmax(0,1fr) var(--checkout);
+    row-gap:6px
+  }
+  .al-frame,.al-detail:has(.al-compare) .al-frame{grid-area:1/1;margin:0}
+  #card .al-detail .al-compare{grid-area:2/1}
+  .al-copy{grid-area:3/1}
+  .al-detail:not(:has(.al-compare)) .al-copy{grid-area:2/1/4/2}
+  .al-craft{grid-area:4/1}
+  #card .al-copy h3{text-align:center}
+  #card .al-copy p{font-size:17px}
+  #card .al-deal button{font-size:clamp(15px,4.4cqw,18px)}
+}
+@container (max-width:549px) and (min-height:296px) and (max-height:589px){
+  .al-detail{
+    --art:min(34cqw,37cqh * 112/156);--space:4px;--control:40px;--checkout:88px;
+    grid-template-columns:var(--art) minmax(0,1fr);
+    grid-template-rows:calc(var(--art)*156/112 - var(--control) - 5px) var(--control) minmax(0,1fr) var(--checkout);
+    gap:5px 10px;height:calc(100% - 12px)
+  }
+  .al-frame,.al-detail:has(.al-compare) .al-frame{grid-area:1/1/3/2}
+  .al-copy{display:contents}
+  .al-heading{grid-area:1/2}
+  .al-detail:not(:has(.al-compare)) .al-heading{grid-area:1/2/3/3}
+  #card .al-detail .al-compare{grid-area:2/2}
+  .al-description{grid-area:3/1/4/3}
+  .al-craft{grid-area:4/1/5/3}
+  #card .al-copy p,#card .al-copy .al-fused{font-size:16px;line-height:1.1}
 }
 
 /* One transparent relief above the illustration, below badges and prices.
@@ -141,17 +188,12 @@
 }
 #card #album-workshop[aria-pressed=true]{border-color:#efb45e;background:#723a2b}
 #album-workshop .al-book{width:32px}
-#card .album .al-locked:not([data-rarity=rune]){border-color:var(--tint)}
+#card .album .al-locked:not([data-rarity=rune]){outline-color:var(--tint)}
 .al-locked:not([data-rarity=rune]) .al-seal{border-color:var(--tint)}
 .al-locked:not([data-rarity=rune]) .al-seal:after{color:var(--tint)}
 .al-pager{color:#e2c296}
 .al-frame.al-volume{box-shadow:none;filter:drop-shadow(0 10px 12px #080305bd)}
 .al-benefit{color:#fed598}
-.al-feedback{display:block;color:#dfc7c1;margin-top:3px}
-#card .al-deal #album-bind{margin-left:auto}
-#card .al-deal .al-purse{font-variant-numeric:tabular-nums}
-#card .al-deal .al-mark{margin-left:auto}
-#card .al-deal{justify-content:space-between}
 #card .al-footer [hidden]{display:none}
 @media(max-width:520px) {
   #card .al-head h2{font-size:clamp(20px,6.7vw,32px)}
@@ -168,8 +210,4 @@
   .al-head{padding-block:2px}
   #card #album-workshop{min-height:37px}
   #album-workshop .al-book{width:25px}
-  .al-feedback{display:inline;margin-left:4px}
 }
-#card .al-copy .al-compare{display:block;color:#ffdea0;background:#271c1d;border:1px solid #986d42;padding:5px 10px;min-height:36px;font:700 16px var(--font-body);margin:0 0 6px}
-#card .al-copy .al-fused{color:#f3d9a8;font-size:16px}
-@media (orientation:portrait){#card .al-copy .al-compare{margin-inline:auto}}

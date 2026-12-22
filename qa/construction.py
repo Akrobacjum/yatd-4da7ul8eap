@@ -58,11 +58,18 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   tap('of-halls');assert p.locator('#of-forge').is_visible()
   tap('of-close-sites');assert p.evaluate("document.activeElement.id")=='of-halls'
   tap('of-halls');shot('sites');fits('.of-ledger')
+  ledger=p.locator('.of-ledger').bounding_box()
   for group in ['gallery','vault','den','archive','club']:
    tap('of-group-'+group);fits('.of-ledger');fits('.of-sites')
+   assert p.locator('.of-ledger').bounding_box()==ledger
   tap('of-site-kitchen');p.wait_for_timeout(700);shot('site')
+  def build_rects():
+   return [p.locator(s).bounding_box() for s in ('.of-panel','.of-pager','#of-buy-hall')]
+  initial=build_rects()
   tap('of-buy-hall');fits('.of-panel')
+  assert build_rects()==initial
   tap('of-cancel-hall');assert p.evaluate('balance()')==200
+  assert build_rects()==initial
   tap('of-buy-hall');tap('of-buy-hall');p.wait_for_timeout(340);shot('kitchen')
   assert p.evaluate('balance()')==155
   fits('.of-panel');tap('of-all-club');tap('of-site-tavern')

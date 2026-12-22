@@ -51,11 +51,12 @@ window.testFriends=(mode='normal')=>{
 CHECK=r"""()=>{
  const dialog=document.querySelector('#yd-friends-window');
  const bad=[];
- for(const node of dialog.querySelectorAll('button, input, .yf-body,.yf-list,.yf-person,.yf-search,.yf-tabs')){
+ for(const node of dialog.querySelectorAll('button,input,.yf-body,.yf-list,.yf-person,.yf-search,.yf-tabs,.yf-panel,.yf-empty,.yd-pages')){
    const r=node.getBoundingClientRect();
    if(!r.width)continue;
    if(node.scrollWidth>node.clientWidth+2&&node.tagName!=='INPUT')bad.push([node.id||node.className,'overflow',node.scrollWidth,node.clientWidth]);
-   if(node.tagName==='BUTTON'&&(r.height<40||r.width<40||r.x<0||r.right>innerWidth))bad.push([node.textContent,r.x,r.y,r.width,r.height]);
+   if(node.scrollHeight>node.clientHeight+1&&node.tagName!=='INPUT')bad.push([node.id||node.className,'vertical overflow',node.scrollHeight,node.clientHeight]);
+   if(node.tagName==='BUTTON'&&(r.height<40||r.width<40||r.x<0||r.right>innerWidth||r.y<0||r.bottom>innerHeight))bad.push([node.textContent,r.x,r.y,r.width,r.height]);
  }
  if(dialog.scrollWidth>dialog.clientWidth||dialog.scrollHeight>dialog.clientHeight+1)bad.push(['dialog overflow']);
  if(dialog.innerText.includes('#')||dialog.innerText.includes('ABCDE'))bad.push(['tag or relationship leak']);
@@ -81,7 +82,12 @@ def main():
                 control=p.locator(selector).first
                 if w<1000:control.tap()
                 else:control.click()
+            bounds=None
             def check(view):
+                nonlocal bounds
+                rect=p.locator('#yd-friends-window').bounding_box()
+                if bounds is None:bounds=rect
+                assert rect==bounds,(lang,w,view,'friends dialog resized')
                 assert not errors,errors[:1]
                 issues=p.evaluate(CHECK)
                 assert not issues,(lang,w,view,issues)
@@ -136,6 +142,24 @@ def main():
             close()
             p.evaluate("testFriends('lots')");click('#yf-incoming');check('lots')
             assert p.locator('.yf-person').count()==101
+            pager=p.locator('#yd-friends-window .yd-pages')
+            assert pager.locator('button').first.is_disabled() and pager.locator('button').last.is_enabled()
+            click('.yd-pages button:last-child');check('page-two')
+            click('.yd-pages button:first-child');check('page-one')
+            shown=p.evaluate('''()=>{
+              const list=document.querySelector('#yf-list'), next=document.querySelector('#yd-friends-window .yd-pages button:last-child');
+              const found=[];
+              do {
+                if(list.scrollHeight>list.clientHeight+1 || list.scrollWidth>list.clientWidth+1) throw Error('List overflow');
+                for(const row of list.children)if(row.clientHeight)found.push(row.querySelector('strong').textContent);
+                if(next.disabled)break;
+                next.click();
+              }while(found.length<102);
+              document.querySelector('#yf-friends').click();
+              document.querySelector('#yf-incoming').click();
+              return found;
+            }''')
+            assert shown==['W'*16]+['Łowca '+str(i) for i in range(12,112)],(lang,w,shown)
             action('decline');assert p.locator('.yf-person').count()==100
             p.evaluate("stubDisconnect();document.dispatchEvent(new Event('yd-cloud-change'))")
             assert not p.locator('.yf-person').count() and p.locator('#yf-connect').is_visible()

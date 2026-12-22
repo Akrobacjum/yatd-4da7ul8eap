@@ -1,7 +1,13 @@
 /* Coinage and locked previews share the navigation and footer of the office. */
-#card .yd-pane.vault{width:min(870px,100%);overflow:hidden;gap:clamp(8px,2vh,20px);color:#e3ddcf;font:400 clamp(17px,2.4vh,20px)/1.18 var(--font-body);text-align:left;background:linear-gradient(145deg,#24232a,#151621 60%,#12141b)}
+#card .yd-pane.vault{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+  width:min(980px,100%);height:min(740px,100%);min-height:0;overflow:hidden;
+  gap:clamp(7px,1.6vh,15px);padding:clamp(10px,2.2vh,22px);
+  color:#e3ddcf;font:400 clamp(17px,2.4vh,20px)/1.18 var(--font-body);text-align:center;
+  background:radial-gradient(ellipse at 28% 0,#292734,#171924 50%,#101119)
+}
 .vault-wallet,.vault-tabs,.vault-amounts,.vault-after,.vault-stepper,.vault-footer,.vault-locked,.vault-tabs button{display:flex;align-items:center;justify-content:center;gap:10px}
-.vault-wallet{margin-left:auto;gap:16px;flex-wrap:wrap}
+.vault-wallet{margin-left:auto;gap:16px;font-variant-numeric:tabular-nums}
 .vault-wallet>span{font-size:1.12em}
 .vault svg{width:1.18em;height:1.18em;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .vault-tabs{border:1px solid #625344;gap:0;flex:none}
@@ -9,9 +15,17 @@
 #card .vault-tabs button+button{border-left:1px solid #474246}
 #card .vault-tabs button[aria-pressed=true]{color:#ffe2ae;background:linear-gradient(#2c2522,#3a2a21);box-shadow:inset 0 -2px #e6b869}
 .vault-tabs svg{width:.9em}
-.vault-main{display:grid;grid-template-columns:45% minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,26px);min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
-.vault-art{width:100%;height:auto;max-height:34vh;image-rendering:pixelated;object-fit:contain;pointer-events:none}
-.vault-copy{min-width:0;display:grid;justify-items:start;gap:10px;margin-block:auto}
+.vault-main{display:grid;grid-template-columns:45% minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,26px);min-height:0;min-width:0;grid-template-rows:minmax(0,1fr);overflow:hidden}
+.vault-art{width:100%;height:100%;min-height:0;max-height:34vh;image-rendering:pixelated;object-fit:contain;pointer-events:none}
+.vault-copy{
+  min-width:0;display:grid;justify-items:center;align-items:center;text-align:center;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:1em auto 44px 4.7em;gap:10px
+}
+.vault-feedback{display:grid;align-self:start;justify-items:center;gap:5px}
+.vault-feedback>*{margin:0}
+.vault-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;width:min(100%,345px)}
+.vault-amounts,.vault-after{font-variant-numeric:tabular-nums}
+.vault :is(button,.vault-reward,.vault-pack){text-align:center}
 .vault-kicker{font-weight:700;color:#d9b477;letter-spacing:.08em;text-transform:uppercase;font-size:.8em}
 #card .vault h3{margin:0;color:#fae3bf;line-height:1.04;font:700 clamp(25px,3.8vh,37px)/1.03 var(--font-display)}
 .vault-amounts{font-size:1.24em;gap:12px;min-height:42px}
@@ -22,52 +36,55 @@
 .vault-note{color:#c8c0bb;font-size:.94em;line-height:1.14}
 .vault-status{color:#c3dcab;font-weight:700}
 .vault-status.warn{color:#f7b19d}
-.vault-footer{justify-content:space-between;border-top:1px solid #574838;padding-top:12px;flex:none}
-#card .vault-footer #yd-back{min-height:44px;min-width:100px;border:1px solid #6f563c;background:#13141c;font-size:1em}
-#card .vault-footer :is(.yd-major,.yd-minor){width:50%;min-height:48px;font-size:1.04em}
+.vault-footer{height:61px;justify-content:space-between;border-top:1px solid #574838;padding-top:12px}
+#card .vault-footer #yd-back{height:100%;min-height:0;width:100px;justify-content:center;border:1px solid #6f563c;background:#13141c;font-size:1em}
+#card .vault-footer :is(.yd-major,.yd-minor){width:50%;min-height:0;height:100%;padding-block:3px;font-size:1.04em}
 .vault-locked{color:#d9c2a8;gap:6px;padding-right:8px}
 .of-contracts .vault-week{padding:6px 10px 6px 0;color:#e3cb9c}
-@media (max-aspect-ratio:1/1),(max-width:510px) {
-  #card .yd-pane.vault{max-width:560px;gap:clamp(9px,1.9vh,18px)}
-  .vault-main{grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vh,23px)}
-  .vault-copy{justify-items:center;text-align:center;padding:0 6px;gap:9px}
-  .vault-art{max-height:25vh}
+@media (orientation:portrait){
+  #card .yd-pane.vault{width:min(680px,100%);height:min(880px,100%)}
+  .vault-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) max-content;gap:clamp(12px,2vh,23px)}
+  .vault-copy{gap:9px}
+  .vault-art{max-height:28vh}
   #card .vault-tabs button{font-size:clamp(14px,4.2vw,18px);gap:3px}
-  #card .vault-footer :is(.yd-major,.yd-minor){width:60%;padding-inline:6px}
+  #card .vault-footer :is(.yd-major,.yd-minor){width:60%;padding-inline:6px;max-width:330px}
 }
-@media(max-height:520px) and (orientation:landscape) {
-  #card .yd-pane.vault{gap:6px;font-size:16px;padding:8px 12px}
+@media(max-height:540px) and (orientation:landscape) {
+  #card .yd-pane.vault{gap:5px;padding:6px 10px;font-size:16px}
   #card .vault-tabs button{min-height:38px}
   .vault-main{gap:12px;grid-template-columns:40% minmax(0,1fr)}
-  .vault-copy{gap:5px;padding:0}
+  .vault-copy{gap:5px}
   .vault-art{max-height:39vh}
-  .vault-footer{padding-top:6px}
-  #card .vault-footer :is(.yd-major,.yd-minor,#yd-back){min-height:40px;padding-block:4px}
+  .vault-footer{height:47px;padding-top:6px}
   .vault-amounts{min-height:34px}
 }
-@media(max-width:365px) {
-  #card .yd-pane.vault{font-size:16px;gap:8px;padding:11px}
+@media(max-height:360px) and (orientation:landscape) {
+  #card .vault .vault-copy{font-size:15px;grid-template-rows:14px auto 36px 64px;gap:3px}
+  #card .vault .vault-copy h3{font-size:23px}
+  #card .vault-stepper button{height:36px}
+  .vault-feedback{gap:2px}
+  .vault-after{padding-top:2px;gap:6px}
+}
+@media(max-width:370px) {
+  #card .yd-pane.vault{font-size:16px;gap:6px;padding:7px}
   #card .vault-tabs button{font-size:14px;gap:2px}
   .vault-wallet{gap:6px}
   .vault-art{max-height:22vh}
-  .vault-footer{padding-top:8px}
-  #card .vault-footer #yd-back{min-width:85px}
+  .vault-footer{padding-top:8px;height:57px}
+  #card .vault-footer #yd-back{width:85px}
+  .vault-amounts{font-size:18px;gap:6px}
 }
-#card .vault .yd-bar h2{line-height:1.45;margin:-.1em 0}
+#card .vault .yd-bar h2{line-height:1.45;margin:0}
 /* The crown rail runs vertically on phones and horizontally in landscape.
    The six tier buttons keep the same DOM order and focus when rotating. */
-#card .vault:is([data-catalogue=pass],[data-catalogue=store]){
-  height:min(740px,100%);width:min(980px,100%);gap:clamp(7px,1.6vh,15px);
-  padding:clamp(10px,2.2vh,22px);background:radial-gradient(ellipse at 28% 0,#292734,#171924 50%,#101119);
-}
 .vault:is([data-catalogue=pass],[data-catalogue=store]) .vault-main{
   flex:1;align-items:stretch;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(6px,1.3vh,12px)
 }
 .vault-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#card .vault-heading h3{line-height:1.45;font-size:clamp(24px,3.8vh,34px)}
+#card .vault-heading h3{white-space:nowrap;line-height:1.45;font-size:clamp(24px,3.8vh,34px)}
 .vault-heading .vault-kicker{letter-spacing:.04em;text-align:right}
 .vault-tier,.vault-tiers,.vault-rail,.vault-rewards{display:grid;min-height:0;min-width:0}
-.vault-tiers{grid-template-columns:1fr repeat(6,minmax(0,1.32fr));gap:clamp(3px,.6vw,8px)}
+.vault-tiers{grid-template-columns:minmax(68px,1fr) repeat(6,minmax(0,1.32fr));gap:clamp(3px,.6vw,8px)}
 .vault-tier,.vault-rail{grid-template-rows:minmax(0,1fr) clamp(30px,5vh,48px) minmax(0,1fr);align-content:stretch;justify-items:stretch;padding:0}
 .vault-tier{align-items:stretch}
 .vault-rail{align-items:center;text-align:center;font-size:clamp(14px,1.8vw,20px)}
@@ -83,7 +100,7 @@
   box-shadow:inset 0 0 0 2px #0f1018,0 0 0 2px #0e1018;border-radius:4px}
 .vault-tier[aria-pressed=true] .vault-rank b{background:#e5b975;color:#281a14;border-color:#ffe8b1;box-shadow:inset 0 0 0 1px #6b4324,0 0 0 2px #0e1018,0 0 8px #fbc66f88}
 .vault-reward,.vault-pack{display:grid;align-items:center;justify-items:center;position:relative;min-height:0;min-width:0;
-  grid-template-rows:minmax(0,1fr) auto;padding:clamp(4px,.9vw,10px);gap:3px;
+  grid-template-rows:minmax(0,1fr) 2.06em;padding:clamp(4px,.9vw,10px);gap:3px;
   color:var(--v-text);background:radial-gradient(ellipse at 50% 45%,var(--v-pool),transparent 79%),linear-gradient(150deg,var(--v-top),#0b0c14);
   border:1px solid var(--v-border);box-shadow:inset 0 0 0 2px #08080d99,inset 0 1px #efcfaf69;
   font:700 clamp(14px,1.65vw,19px)/1.02 var(--font-body);
@@ -111,13 +128,12 @@
 #card .vault-pack .of-gem{font:400 clamp(24px,3.6vw,34px)/1 var(--font-num);color:#ffb1a3;gap:5px}
 .vault-pack .of-gem svg{width:.9em;height:.9em}
 #card #vault-no-ads{--v-border:#767579;--v-shine:#a5c4d2;--v-top:#222d3b;--v-pool:#35526a52;
-  grid-column:1/-1;grid-template-columns:min(24%,130px) 1fr minmax(24%,auto);grid-template-rows:minmax(0,1fr);padding:4px;text-align:left}
-#card #vault-no-ads>span:first-of-type{justify-self:start}
+  grid-column:1/-1;grid-template-columns:24% 1fr 24%;grid-template-rows:minmax(0,1fr);padding:4px;text-align:center}
+#card #vault-no-ads>span:first-of-type{justify-self:center}
 #card #vault-no-ads small{display:block;color:#c5d5e0;font:400 .78em/1.2 var(--font-body)}
 #card #vault-no-ads .of-gem{justify-content:center;min-height:42px;width:86%;background:#13151f88;border:1px solid #73504a}
 .vault[data-catalogue=store] .vault-note{font-size:clamp(14px,2vh,19px);text-align:center}
-@media(min-aspect-ratio:1/1) and (max-height:540px){
-  #card .vault:is([data-catalogue=pass],[data-catalogue=store]){gap:5px;padding:6px 10px}
+@media(orientation:landscape) and (max-height:540px){
   .vault:is([data-catalogue=pass],[data-catalogue=store]) .vault-main{gap:5px}
   .vault-heading{display:none}
   .vault[data-catalogue=pass] .vault-main,.vault[data-catalogue=store] .vault-main{grid-template-rows:minmax(0,1fr) auto}
@@ -127,6 +143,7 @@
   .vault-rank b{font-size:17px;width:20px;height:20px}
   .vault-tiers{grid-template-columns:76px repeat(6,minmax(0,1fr))}
   .vault-rail{font-size:14px}
+  .vault-rewards{height:2.1em}
   .vault-rewards span{padding:2px 8px}
   .vault-offers{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
   #card .vault-pack,#card #vault-no-ads{grid-column:auto;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto 24px;gap:3px;padding:4px 4px 6px;font-size:17px;text-align:center}
@@ -140,7 +157,6 @@
   .vault-rewards strong{display:none}
 }
 @media (max-aspect-ratio:1/1){
-  #card .vault:is([data-catalogue=pass],[data-catalogue=store]){height:min(880px,100%);width:min(680px,100%)}
   .vault-tiers{grid-template-columns:100%;grid-template-rows:24px repeat(6,minmax(0,1fr));gap:clamp(3px,.75vh,8px)}
   .vault-rail,.vault-tier{grid-template-columns:1fr clamp(42px,12vw,76px) 1fr;grid-template-rows:minmax(0,1fr)}
   .vault-rail{font-size:clamp(15px,4.2vw,20px)}
@@ -149,8 +165,8 @@
   .vault-tier:first-of-type .vault-rank:before{top:50%;left:auto}
   .vault-tier:last-of-type .vault-rank:before{bottom:50%;right:auto}
   .vault-rank b{width:clamp(24px,7vw,34px);height:clamp(24px,7vw,34px)}
-  .vault-reward{grid-template-rows:100%;grid-template-columns:41% 1fr;padding:4px;gap:3px;font-size:clamp(14px,3.95vw,20px);text-align:left}
-  .vault-reward.plus{grid-template-columns:1fr 41%;text-align:right}
+  .vault-reward{grid-template-rows:100%;grid-template-columns:41% 1fr;padding:4px;gap:3px;font-size:clamp(14px,3.95vw,20px);text-align:center}
+  .vault-reward.plus{grid-template-columns:1fr 41%;text-align:center}
   .vault-reward.plus .vault-token{order:1}
   .vault-reward>span{justify-self:stretch}
   .vault-rewards{gap:5px}
@@ -159,18 +175,21 @@
   #card .vault-heading h3{font-size:clamp(20px,5.9vw,32px)}
   #card .vault-pack{font-size:clamp(17px,4.9vw,28px)}
 }
+@media (orientation:portrait) and (max-height:670px){
+  .vault-reward{font-size:clamp(14px,2.4vh,16px);padding:3px}
+  #card .vault-heading h3{font-size:clamp(20px,4vh,24px)}
+}
 @media (orientation:portrait) and (max-width:570px){
   .vault-offers{grid-template-columns:100%;grid-template-rows:repeat(4,minmax(0,1fr))}
-  #card .vault-pack,#card #vault-no-ads{grid-template-columns:42% 1fr minmax(24%,auto);grid-template-rows:minmax(0,1fr);gap:3px;padding:3px 6px;font-size:clamp(17px,5.5vw,25px);text-align:left}
-  #card .vault-pack>span:first-of-type{justify-self:start}
+  #card .vault-pack,#card #vault-no-ads{grid-template-columns:32% 1fr 32%;grid-template-rows:minmax(0,1fr);gap:3px;padding:3px 6px;font-size:clamp(17px,5.5vw,25px);text-align:center}
+  #card .vault-pack>span:first-of-type{justify-self:center}
   #card .vault-pack .of-gem{font-size:clamp(25px,7vw,34px)}
 }
 @media(max-width:370px) and (orientation:portrait){
-  #card .vault:is([data-catalogue=pass],[data-catalogue=store]){gap:6px;padding:7px}
   .vault-heading .vault-kicker{font-size:12px}
   .vault-reward{grid-template-columns:36% 1fr;padding:3px}
   .vault-reward.plus{grid-template-columns:1fr 36%}
-  #card .vault-pack,#card #vault-no-ads{font-size:17px;padding-inline:3px;grid-template-columns:36% 1fr minmax(24%,auto)}
+  #card .vault-pack,#card #vault-no-ads{font-size:17px;padding-inline:3px;grid-template-columns:31% 1fr 31%}
 }
 @media(max-height:540px) and (orientation:landscape) and (max-width:760px) {
   #card .vault-pack,#card #vault-no-ads{grid-template-rows:minmax(0,1fr) 34px 22px}

@@ -55,6 +55,11 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
       for(let j=0;j<n;j++){
         const ids=[...document.querySelectorAll('.of-tabs button')].map(e=>e.id);
         check(document.querySelectorAll('.of-spot').length===ids.length,wing+': hit targets');
+        const layout=()=>['.of-panel','.of-pager','.of-tabs','.of-scene'].map(s=>{
+          const el=document.querySelector(s);
+          return [el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight];
+        }).join();
+        const original=layout();
         for(const id of ids){
           const b=document.getElementById(id);
           check(!taken.has(id)&&b.textContent.trim(),id+': label');
@@ -63,6 +68,9 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
           const overflow=panel.scrollHeight-panel.clientHeight;
           check(overflow<=2,id+': panel overflow '+overflow);
           check(panel.scrollWidth-panel.clientWidth<=2,id+': panel width');
+          check(layout()===original,id+': moved on select');
+          const detail=panel.querySelector('.of-detail');
+          check(detail.scrollHeight<=detail.clientHeight+1 && detail.scrollWidth<=detail.clientWidth+1,id+': description overflow');
           check(document.querySelector('.of-description strong').textContent===b.textContent,id);
         }
         if(j+1<n)document.getElementById('of-next').click();

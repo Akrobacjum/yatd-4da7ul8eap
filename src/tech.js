@@ -23,9 +23,8 @@
     bar.append(el('div'));
     bar.setAttribute('role','progressbar');
     bar.setAttribute('aria-label',L('Odblokowane kroki i zebrane korony','Unlocked steps and available crowns'));
-    const list=el('ol','goal-steps yd-scroll'), footer=el('footer'), message=el('div','goal-help');
+    const list=el('ol','goal-steps'), footer=el('footer'), message=el('div','goal-help');
     body.append(note,cost,bar,list);
-    list.tabIndex=0;
     list.setAttribute('aria-label',L('Pozostałe zakupy','Remaining purchases'));
     cost.setAttribute('aria-live','polite');
     const controls=el('div','goal-buttons');
@@ -94,7 +93,6 @@
           list.append(item);
         }
       }else cost.append(el('span','',L('✓ Wszystko odblokowane','✓ All unlocked')));
-      list.scrollTop=0;
       save.disabled=!budget;
       save.dataset.pinned=String(current);
       save.textContent=current?L('Odepnij cel','Unpin goal'):!budget?L('Gotowe','Complete'):
@@ -428,7 +426,6 @@
       }
       name.textContent=item.name;
 
-      info.scrollTop=0;
       const got=have(selected), hall=missingHall(selected), gate=!ydOfferable(selected,owned);
       action.dataset.jump=String(!hall&&gate);
       action.dataset.hall=status.dataset.hall=String(!!hall);

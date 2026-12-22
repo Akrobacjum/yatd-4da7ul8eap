@@ -34,6 +34,13 @@ with sync_playwright() as pw:
  assert not p.locator('#yd-export,button:has-text("Pobierz raport JSON")').count()
  p.reload();click('#yd-start');click('#yd-book');click('#section-4')
  report='.yd-index section .mini'
+ def show_report():
+  p.locator(report).first.wait_for(state='attached')
+  for i in range(10):
+   if p.locator(report).first.is_visible():return
+   click('.yd-pages button:last-child')
+  raise AssertionError('Report unreachable')
+ show_report()
  out=export(report)
  assert out['run']['runId']==uid and out['run']['status']=='quit'
  assert all(k not in out['run'] for k in ['player','playerId','device'])
@@ -44,6 +51,7 @@ with sync_playwright() as pw:
      dict(width=568,height=320,mobile=True,deviceScaleFactor=1))
  assert not p.evaluate("document.querySelector('.yd-index').scrollWidth>document.querySelector('.yd-index').clientWidth+2")
  p.screenshot(path=os.environ.get('YATD_HISTORY_SHOT','/tmp/yatd-reports.png'))
+ p.wait_for_timeout(200);show_report()
  click(report+':last-child');click(report+':last-child')
  p.locator(report).first.wait_for(state='detached')
  assert not errors,errors

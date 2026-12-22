@@ -104,7 +104,7 @@
       const reduced=reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
       let ghost,zone,target,dragging=false,raf=0,ended=false;
       let x=sx,y=sy,gx=sx,gy=sy,tilt=0,prev=0;
-      const w=clamp(Math.min(innerHeight*.241,innerWidth*.24),56,130),h=w*1.4;
+      const w=clamp(Math.min(innerHeight*.241,innerWidth*.24),56,130),h=w*156/112;
       function follow(ms){
         if(ended||!ghost)return;
         const dt=prev?Math.min(48,ms-prev):16;prev=ms;

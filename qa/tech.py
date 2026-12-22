@@ -153,7 +153,7 @@ def test():
             assert page.locator('#tech-k_spider').get_attribute('aria-pressed')=='true'
             page.keyboard.press('ArrowUp')
             assert page.locator('#tech-web').get_attribute('aria-pressed')=='true'
-            page.wait_for_timeout(150)
+            page.wait_for_function("() => JSON.parse(localStorage.getItem('yatd-office-v1')||'{}').owned?.includes('web')")
             page.reload()
             assert page.evaluate("researchCheck.inventory().owned.includes('web')")
             page.evaluate("researchCheck.open('spider')")
@@ -163,10 +163,13 @@ def test():
                 page.wait_for_timeout(80)
                 total=0
                 sizes=set()
+                layout=lambda: [page.locator(s).bounding_box() for s in ('.yd-pane.tech','.tech-field','.tech-detail','#tech-action')]
+                bounds=layout()
                 for tab in page.locator('.tech-tabs button').all():
                     tab.tap()
                     total+=page.locator('.tech-node').count()
                     sizes.add(page.locator('.tech-node').first.evaluate('n=>n.offsetWidth+"x"+n.offsetHeight'))
+                    assert layout()==bounds,(lang,width,'panel changed size')
                     issues=page.evaluate(GEOMETRY)
                     assert not issues,(lang,width,issues)
                 assert total==count

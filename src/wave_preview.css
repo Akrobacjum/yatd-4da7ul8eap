@@ -38,8 +38,7 @@
 .scout-body {display:grid;grid-template-columns:minmax(0,1fr) min(32%,335px);min-height:0}
 .scout-tabs {display:none}
 .scout-list,.scout-notes {
-  overflow:auto;min-width:0;min-height:0;overscroll-behavior:contain;touch-action:pan-y;
-  scrollbar-color:#83715b #0d1117;scrollbar-width:thin;padding:12px;
+  overflow:hidden;min-width:0;min-height:0;padding:12px;
 }
 .scout-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));align-content:start;gap:10px}
 #card .scout-unit.np {
@@ -73,8 +72,7 @@
 .scout-notes {background:#15181f;border-left:1px solid #524738}
 .scout-note {font-size:17px;line-height:1.25;color:#d6d6d6;padding:10px 5px}
 .scout-note+.scout-note {border-top:1px solid #80736466}
-#card .scout-note h3,.scout-note summary {font-size:19px;color:#f1ce95;margin:0 0 4px}
-.scout-note summary {cursor:pointer}
+#card .scout-note h3 {font-size:19px;color:#f1ce95;margin:0 0 4px}
 #card .scout-notes .omenbox {align-items:start;gap:8px;margin-bottom:8px;padding:8px}
 #card .scout-notes .omentx {font-size:15px;line-height:1.2}
 #card .scout-notes .omenimg,#card .scout-notes .bossimg {width:50px;height:50px}
@@ -83,13 +81,13 @@
 .scout-unknown strong {font-size:22px}
 .scout-footer {border-top:1px solid #695842;background:#16181e;padding:9px 14px}
 .scout-footer button {padding:8px 18px;min-height:44px;background:linear-gradient(#382e25,#201e22);border:1px solid #b98d5c;color:#ffe1ad;border-radius:4px}
-@media (max-width:699px) {
+@media (max-width:699px), (max-height:510px) {
   .scout {grid-template-rows:auto auto minmax(0,1fr) auto}
   .scout-tabs {display:flex;border-bottom:1px solid #604f40}
   .scout-tabs button {flex:1;min-height:42px}
   .scout-tabs [aria-pressed=true] {color:#ffe0aa;background:#322821;box-shadow:inset 0 -2px #cea86d}
   .scout-body {grid-template-columns:minmax(0,1fr)}
-  .scout-body:not(.show-notes) .scout-notes,.scout-body.show-notes .scout-list {display:none}
+  #card .scout-body:not(.show-notes) [data-book=intel],#card .scout-body.show-notes [data-book=roster] {display:none}
   .scout-head {padding:10px;gap:6px}
   .scout-head>div:first-child>span {font-size:11px;letter-spacing:.09em}
   .scout-summary div {padding-inline:6px}
@@ -132,4 +130,54 @@
 }
 @media(max-height:400px) {
  #card .scout-footer #news-close {min-height:36px}
+}
+
+/* These are pages of complete rows, with a separate and stationary footer. */
+#card .report-book {display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);min-width:0;min-height:0}
+#card .report-book>.report-nav {display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:3px;background:#11141c;border-top:1px solid #62523f}
+#card .report-book .report-nav[hidden],#card .report-book .report-off {display:none!important}
+#card .report-book>.report-nav button {
+  width:clamp(44px,12vmin,78px);height:clamp(34px,7vmin,44px);color:#ffe0ac;background:linear-gradient(#332e2b,#1a1a21);
+  border:1px solid #8e765a;border-radius:4px;padding:0;cursor:pointer;touch-action:manipulation;
+  font:700 25px/1 var(--font-body)
+}
+#card .report-book>.report-nav button:disabled {opacity:.45;cursor:default}
+#card .report-book>.report-nav span {min-width:3.5em;text-align:center;color:#edd9b7;font:700 16px/1 var(--font-body)}
+
+#overlay:has(#card[data-page=hero]) {
+  padding:max(5px,var(--safe-top)) max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+}
+#overlay #card.card[data-page=hero] {
+  width:min(745px,100%);height:min(820px,100%);max-height:100%;display:grid;
+  grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:8px;
+  padding:clamp(7px,2vmin,16px);zoom:1;overflow:hidden;
+}
+#card.card[data-page=hero]::after {display:none}
+#overlay #card.card[data-page=hero]>h2 {min-height:40px;display:grid;align-content:center;margin:0;padding:0 40px;line-height:1.04;font-size:clamp(22px,5vmin,34px);text-align:center;overflow-wrap:anywhere}
+#card.card[data-page=hero]>.btn {margin:0;padding:6px;min-height:40px;text-align:center;justify-content:center}
+#card .hero-report {min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:8px;overflow:hidden;overflow-wrap:anywhere}
+#card .hero-report :is(.sub,.statrow,.yd-inspect,.note,.conseq,.h2small) {margin:0}
+#card .hero-report .sub {white-space:normal;height:auto;line-height:1.16;font-size:14px;letter-spacing:.03em;text-align:center;justify-content:center;cursor:default}
+#card .hero-report .conseq {display:grid;gap:6px;font-size:clamp(15px,2.4vmin,18px);line-height:1.23}
+#card .hero-report .h2small {padding-bottom:6px;font-size:20px}
+@media (max-height:460px){
+  #overlay #card.card[data-page=hero] {gap:4px;padding-block:4px}
+  #card.card[data-page=hero]>.btn {min-height:35px}
+  #card .scout-unit.np {padding:5px;grid-template-columns:70px minmax(0,1fr) 12px}
+  .scout-unknown {display:flex;align-items:center;text-align:left;padding:6px}
+  .scout-unknown b {font-size:52px}
+  .scout-note {padding:5px}
+}
+@media (min-width:500px) and (max-height:510px){
+  .scout-body {position:relative}
+  .scout-tabs {padding-right:180px}
+  #card .scout-body .report-nav {position:absolute;inset:auto 4px 100% auto;height:36px;padding:0;border:0;background:none}
+  #card .scout-body .report-nav button {height:34px}
+  .scout-title strong {font-size:21px}
+  .scout-copy {gap:2px}
+  .scout-list {padding-block:4px}
+  #card .hero-report {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #card .hero-report>* {grid-column:1/-1}
+  #card .hero-report .sub,#card .hero-report .statrow {grid-column:1;align-self:center}
+  #card .hero-report .yd-inspect {grid-area:1/2/3/3}
 }

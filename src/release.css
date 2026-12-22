@@ -299,22 +299,6 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card:has(.yd-inspect) .yd-inspect{padding-block:3px;margin:2px 0}
  #card:has(.yd-inspect) .conseq{gap:5px}
 }
-#card:has(.yd-inspect),#card .scr-body,#card .of-scroll,#card .of-detail,#card .yd-scroll{scrollbar-color:#b18d5c #13151b;scrollbar-width:thin;overscroll-behavior:contain}
-@supports(animation-timeline:scroll()){
- /* Scroll-driven hint is inert when everything fits, and disappears at the end. */
- @keyframes yd-more-below{0%,95%{opacity:1}100%{opacity:0}}
- #card:has(.yd-inspect,#sheet-move,.choices.branch)::after,#card :is(.famlist,.of-scroll,.of-detail,.scr-body:not(:has(.shopstage)))::after{
-  content:'';position:sticky;pointer-events:none;bottom:0;justify-self:center;align-self:center;grid-column:1/-1;
-  width:11px;height:21px;display:block;margin:-21px -13px 0 auto;flex:none;z-index:4;
-  background:linear-gradient(35deg,transparent 35%,#f6d29a 40% 60%,transparent 65%) 0 0/6px 8px repeat-y,
-             linear-gradient(-35deg,transparent 35%,#f6d29a 40% 60%,transparent 65%) 5px 0/6px 8px repeat-y;
-  filter:drop-shadow(0 1px 2px #100f19);opacity:0;
-  animation:yd-more-below linear both;animation-timeline:scroll(nearest block)
- }
- #card:has(.yd-inspect){padding-right:17px}
- #card:has(.yd-inspect)::after{margin-top:-30px}
- #card .of-scroll,#card .of-detail,#card .scr-body:not(:has(.shopstage)){padding-right:14px}
-}
 #card .yd-item-head{display:flex;align-items:center;gap:12px;min-width:0}
 #card .yd-item-head h2{margin:0;overflow-wrap:anywhere;line-height:1.04}
 .yd-level-art{display:block;width:clamp(60px,10svh,85px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;background:#101420;box-shadow:0 0 0 1px #665642;flex-shrink:0;border-radius:4px}
@@ -463,60 +447,127 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 }
 
 /* A versioned notice between the title and the office. */
-#overlay.home #card:is([data-page=welcome],[data-page=news]){background:radial-gradient(ellipse at 50% 30%,#272337,#080911 75%);padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-.yd-welcome{width:min(476px,100%);max-height:100%;margin:auto;display:flex;flex-direction:column;min-height:0;
+#overlay.home #card:is([data-page=welcome],[data-page=news]){
+ background:radial-gradient(ellipse at 50% 30%,#272337,#080911 75%);overflow:clip;
+ padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.yd-welcome{
+ --welcome-pad:clamp(12px,2vh,21px);--welcome-gap:clamp(7px,1.3vh,14px);--welcome-control:46px;
+ display:flex;flex-direction:column;min-height:0;width:min(476px,100%);max-height:100%;margin:auto;
  background:linear-gradient(180deg,#211f2a,#11121b 80%);box-shadow:0 12px 70px #000b,inset 0 0 0 3px #100f17;
- border:1px solid #bb884c;overflow:auto;touch-action:pan-y;scrollbar-color:#82684a #12131b;scrollbar-width:thin}
-.yd-welcome canvas{display:block;flex:none;width:100%;height:auto;max-height:30vh;object-fit:cover;image-rendering:pixelated;border-bottom:1px solid #bc8447}
-.welcome-copy{font:400 clamp(16px,2.2vh,20px)/1.16 var(--font-body);color:#e8dfd3;text-align:center;padding:clamp(12px,2.2vh,24px);display:flex;flex-direction:column;gap:clamp(9px,1.8vh,18px)}
+ border:1px solid #bb884c;color:#e8dfd3;font:400 clamp(16px,min(2.2vh,4.8vw),20px)/1.16 var(--font-body);text-align:center}
+.yd-welcome canvas{display:block;width:100%;height:auto;min-height:0;max-height:25vh;object-fit:cover;image-rendering:pixelated;border-bottom:1px solid #bc8447}
+.welcome-copy{display:flex;flex-direction:column;justify-content:center;flex:none;gap:var(--welcome-gap);padding:var(--welcome-pad);min-width:0}
 .welcome-version{color:#d2aa70;letter-spacing:.15em;font-size:.73em;text-transform:uppercase;font-weight:700}
 #card .yd-welcome h2{color:#eac18a;margin:0;font:700 1.25em/1.05 var(--font-body);text-shadow:0 2px 2px #0e0d14}
 #card .yd-welcome h2 strong{display:block;font:700 1.73em/1.02 var(--font-display);color:#fff0cd;text-shadow:0 2px #643c25}
-#card .yd-welcome p{margin:0;text-wrap:pretty;line-height:1.26}
+#card .yd-welcome p{margin:0;text-wrap:pretty;line-height:1.2}
 .welcome-prompt strong{color:#f8deb4}
-.welcome-nick{display:flex;align-items:center;text-align:left;border:1px solid #917147;background:linear-gradient(90deg,#2c2223,#1b1721);color:#f3d09e;font-weight:700}
+#card .yd-welcome:not(.welcome-choice) .welcome-prompt{height:3.6em}
+.welcome-nick{display:flex;align-items:center;height:var(--welcome-control);text-align:left;border:1px solid #917147;background:linear-gradient(90deg,#2c2223,#1b1721);color:#f3d09e;font-weight:700}
 .welcome-nick span{padding:0 13px;flex:none}
-#yd-welcome-nick{flex:1;min-width:0;min-height:44px;background:#0b0c14;color:#fff4db;caret-color:#f8c784;box-shadow:inset 0 2px 6px #0006;
- border:0;border-left:1px solid #614d3c;border-radius:0;font:700 max(16px,1em)/1.15 var(--font-body);padding:6px 12px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
-#yd-welcome-nick::placeholder{color:#a7a1a1;font-weight:400}
+.welcome-nick .profile-tag-entry{align-self:stretch}
+#yd-welcome-nick,#yd-welcome-tag{flex:1;min-width:0;width:0;min-height:0;height:calc(var(--welcome-control) - 2px);
+ background:#0b0c14;color:#fff4db;caret-color:#f8c784;box-shadow:inset 0 2px 6px #0006;
+ border:0;border-left:1px solid #614d3c;border-radius:0;font:700 max(16px,1em)/1.15 var(--font-body);
+ padding:6px 12px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#card .welcome-nick textarea[readonly]{font-size:15px;line-height:1.04}
+#yd-welcome-nick::placeholder,#yd-welcome-tag::placeholder{color:#aaa4a1;font-weight:400}
 .welcome-nick:focus-within{border-color:#f4c27e;box-shadow:0 0 0 2px #ad743832}
-.welcome-report{padding:10px 12px;border:1px solid #514438;background:#0d0e16;color:#c9c4c4;text-align:left;font-size:.9em;line-height:1.16}
-#card #yd-welcome-share{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;width:100%;color:#fbdbab;padding:0 0 6px;font-size:1.13em}
-#yd-welcome-share b{display:flex;align-items:center;gap:6px;color:#c5bcbc}
+.welcome-report{padding:8px 12px;border:1px solid #514438;background:#0d0e16;color:#c9c4c4;text-align:left;font-size:.9em}
+.welcome-report p{display:grid}
+.welcome-report p>span{grid-area:1/1}
+.welcome-report p>[aria-hidden=true],.welcome-report p.failed>[aria-hidden]{visibility:hidden}
+#card #yd-welcome-share{display:grid;grid-template-columns:1fr calc(4.5em + 38px);align-items:center;gap:4px;min-height:40px;width:100%;color:#fbdbab;padding:0 0 4px;font-size:1.13em;line-height:1.04;text-align:left}
+#yd-welcome-share b{display:flex;align-items:center;justify-content:flex-end;gap:6px;color:#c5bcbc}
 #yd-welcome-share b:after{content:'';box-sizing:border-box;width:32px;height:17px;border-radius:12px;border:2px solid #685e59;background:radial-gradient(circle at 6px 50%,#cec3b9 5px,transparent 6px) #312d34}
 #yd-welcome-share[aria-checked=true] b{color:#a7e6bd}
 #yd-welcome-share[aria-checked=true] b:after{border-color:#6eae8b;background:radial-gradient(circle at 22px 50%,#ccf9d5 5px,transparent 6px) #225444}
-.welcome-actions{display:flex;gap:8px}
-#card .welcome-actions button{flex:1;min-width:0;padding:6px;min-height:46px;letter-spacing:normal}
+.welcome-actions,.welcome-modes{display:flex;gap:7px;height:var(--welcome-control)}
+#card .welcome-actions button{flex:1;min-width:0;padding:4px;min-height:0;letter-spacing:normal}
 #card #yd-welcome-cloud{font-size:1.04em;color:#a6e8df;border-color:#527975}
 #card #yd-welcome-go{display:flex;align-items:center;justify-content:center;gap:8px;color:#ffe9be;font:700 1.23em var(--font-body)}
 #yd-welcome-go svg{width:24px;height:24px}
+#card .yd-welcome [hidden],#card .welcome-error:empty{display:none!important}
+#card .welcome-modes button,#card .welcome-modes #yd-welcome-cloud{
+ display:flex;flex:1;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:0;
+ padding:5px 3px;color:#ead6b8;background:linear-gradient(#252330,#151520);border:1px solid #816749;
+ font:700 1.03em/1.05 var(--font-body);letter-spacing:normal}
+#card .welcome-modes button[aria-pressed=true],#card .welcome-modes #yd-welcome-cloud[aria-pressed=true]{
+ color:#fff1cf;background:linear-gradient(#563927,#312427);border-color:#edb76b;box-shadow:inset 0 -3px #d69347,inset 0 0 10px #cc80371f}
+#card .welcome-modes button:not(:disabled):hover{filter:brightness(1.18)}
+#card .welcome-modes svg{width:24px;height:24px;flex:none}
+/* Hints and validation share two lines above the action row on either tab. */
+.welcome-guidance{display:grid;align-items:center;font-size:.94em;height:2.32em;color:#d9d2c9}
+#card .welcome-guidance p{line-height:1.16}
+#card .welcome-guidance:has(.welcome-error:not(:empty)) .welcome-help{display:none}
+#card .welcome-choice :is(.welcome-error,.welcome-help.nick-warning){color:#ffb5a0}
+#card .welcome-choice .welcome-actions button{font:700 1.04em/1.05 var(--font-body)}
+#card .welcome-choice .welcome-actions .yd-major{flex:1.25;color:#ffe9be}
+@media(min-width:740px) and (orientation:landscape){
+ .yd-welcome{width:min(980px,100%);flex-direction:row;align-items:stretch}
+ .yd-welcome canvas{width:43%;min-width:0;max-height:none;object-fit:cover;border:0;border-right:1px solid #a87c48}
+ .welcome-copy{flex:1}
+}
 @media(max-height:710px),(max-width:350px){
- .welcome-copy{gap:7px;padding:11px 13px;font-size:16px}
- .welcome-report{padding:7px}
- #yd-welcome-nick{min-height:40px;padding-inline:9px}
+ .yd-welcome{--welcome-pad:10px;--welcome-gap:6px;--welcome-control:42px;font-size:16px}
+ .welcome-report{padding:5px 7px;font-size:14px}
+ #card #yd-welcome-share{font-size:1.07em;min-height:36px}
+ #yd-welcome-nick,#yd-welcome-tag{padding-inline:9px}
  .welcome-nick span{padding-inline:10px}
  #card .yd-welcome h2{font-size:1.09em}
- #card #yd-welcome-share{font-size:1.07em;min-height:35px}
- #card .welcome-actions button{min-height:40px}
  #card #yd-welcome-go{gap:4px;font-size:1.1em}
+ #card .welcome-modes button,#card .welcome-modes #yd-welcome-cloud{gap:4px}
+ #card .welcome-modes svg{width:20px;height:20px}
 }
-@media(orientation:landscape) and (max-height:730px){
- .yd-welcome{width:min(840px,100%);flex-direction:row;align-items:stretch}
- .yd-welcome canvas{width:40%;height:auto;min-height:100%;max-height:none;object-fit:cover;border:0;border-right:1px solid #a87c48;min-width:0}
- .welcome-copy{flex:1;min-width:0;align-self:flex-start;margin-block:auto}
+@media(max-width:405px){
+ #card .yd-welcome:not(.welcome-choice) .welcome-prompt{height:4.8em}
+ .welcome-guidance{font-size:14px}
 }
-@media(orientation:landscape) and (max-height:400px){
- .yd-welcome canvas{width:31%}
- .welcome-copy{padding:6px 10px;gap:5px;font-size:15px}
- #card .yd-welcome h2{font-size:1.05em}
- #card .yd-welcome h2 strong{display:inline;font-size:1.25em}
+@media(max-width:350px){
+ #card .yd-welcome h2 strong{font-size:1.52em}
+}
+/* Short screens keep the reporting choice alongside the account fields. */
+@media(min-width:530px) and (max-height:530px){
+ .yd-welcome{display:grid;grid-template-columns:37% minmax(0,1fr);width:min(910px,100%);row-gap:7px}
+ .yd-welcome canvas{grid-area:1/1/5/2;width:100%;height:100%;min-height:0;max-height:none;object-fit:cover;border:0}
+ .welcome-copy{display:contents}
  .welcome-version{display:none}
+ .welcome-report{grid-area:5/1/7/2;padding:7px;font-size:14px}
+ .welcome-copy>:not(.welcome-report,.welcome-version){grid-column:2;margin-inline:12px}
+ #card .yd-welcome h2{padding-top:10px;font-size:1.1em}
+ #card .yd-welcome h2 strong{display:block;font-size:1.53em}
+ .welcome-actions{margin-bottom:10px}
+ #card .welcome-report p{line-height:1.11}
+ #card .welcome-prompt{font-size:.95em;line-height:1.08}
+ #card .yd-welcome:not(.welcome-choice) .welcome-prompt{height:4.32em}
+ .yd-welcome:not(.welcome-choice) .welcome-actions{grid-row:5/7;align-self:center}
 }
-@media(max-height:290px){
- .yd-welcome canvas{display:none}
- .yd-welcome{max-width:540px}
+@media(min-width:530px) and (max-height:360px){
+ .yd-welcome{row-gap:5px;height:100%;font-size:15px;--welcome-control:40px}
+ #card .yd-welcome h2{padding-top:6px}
+ .welcome-actions{margin-bottom:6px}
+ .welcome-copy>:not(.welcome-report,.welcome-version){margin-inline:7px}
+ #card #yd-welcome-share{font-size:14px;min-height:34px;padding:0 0 3px}
+ #card .welcome-report{font-size:13px;padding:4px}
+ #card .yd-welcome h2 strong{display:inline;font-size:1.2em}
 }
+/* Compact keyboard layouts. A real viewport resize may rearrange the
+   form, while focus, typing and toggling never change its footprint. */
+@media(max-width:529px) and (max-height:442px),(max-height:295px){
+ #card .yd-welcome:not(.yd-news){display:flex;flex-direction:column;width:min(490px,100%)}
+ .yd-welcome canvas,.welcome-version,#card .welcome-copy h2,#card .welcome-prompt{display:none}
+ .welcome-copy{display:flex;flex:none;padding:6px;gap:5px}
+ .welcome-copy>:not(.welcome-report,.welcome-version){margin:0}
+}
+@media(max-height:320px) and (max-width:529px),(max-height:295px){
+ .welcome-report{display:none}
+}
+@media(max-height:215px){
+ .yd-welcome{--welcome-control:32px}
+ .welcome-guidance{font-size:13px}
+ .welcome-copy{gap:3px;padding:3px}
+}
+@media(max-height:155px){.welcome-modes{display:none}}
 .yd-index .yd-preview>svg.yd-pixel{width:38px;height:38px;image-rendering:pixelated}
 .yd-index:is([data-section="2"],[data-section="3"]) .yd-preview{width:48px}
 .yd-index[data-section="3"] .yd-entry{font-size:17px;color:#ded2bf;background:linear-gradient(100deg,#b4742e0d,transparent)}
@@ -545,25 +596,35 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 }
 
 /* Release notes share the welcome frame and the office sprite atlas. */
-#card .yd-news{width:min(500px,100%);flex-direction:column;align-items:stretch;
-  padding:clamp(14px,2.4vh,24px);gap:clamp(12px,2vh,20px);color:#e8dfd3;
-  font:400 clamp(16px,2.1vh,19px)/1.2 var(--font-body)}
+#card .yd-news{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch;
+ width:min(520px,100%);height:min(820px,100%);padding:clamp(12px,2vh,20px);
+ gap:clamp(10px,1.8vh,16px);font:400 clamp(16px,2.1vh,19px)/1.2 var(--font-body)}
 .yd-news-heading{text-align:center}
 .yd-news-version{display:flex;align-items:center;gap:12px;color:#dfb06e;
-  letter-spacing:.14em;text-transform:uppercase;font-size:.78em;font-weight:700}
+ letter-spacing:.14em;text-transform:uppercase;font-size:.78em;font-weight:700}
 .yd-news-version:before,.yd-news-version:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#a37948)}
 .yd-news-version:after{transform:scaleX(-1)}
 #card .yd-news h2{margin-top:5px;font:700 2.15em/1.05 var(--font-display);color:#fff0cd;text-shadow:0 2px #643c25}
-#card .yd-news-list{margin:0;padding:0;list-style:none;text-align:left}
-#card .yd-news-list li{display:flex;align-items:center;gap:14px;padding-block:clamp(6px,1.05vh,15px);
-  border-top:1px solid #554637}
-#card .yd-news-list li:last-child{padding-bottom:0}
+.yd-news-body{display:flex;flex-direction:column;min-height:0;gap:6px}
+#card .yd-news-list{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:center;
+ margin:0;padding:0;list-style:none;text-align:left}
+#card .yd-news-list li{display:flex;flex:none;align-items:center;gap:14px;padding-block:clamp(6px,1.05vh,15px);
+ border-top:1px solid #554637}
 #card .yd-news-list strong{font-size:1.13em;color:#ffdaa4}
 #card .yd-news-list p{margin:3px 0 0;line-height:1.15}
 .yd-news-list svg{width:40px;height:40px;flex:none;filter:drop-shadow(0 2px 3px #0008)}
+#card .yd-news .yd-pages button{border:1px solid #7d6247;background:linear-gradient(#2c2a33,#191923)}
+#card .yd-news .yd-pages button:disabled{opacity:.42}
 #card #yd-news-go{display:flex;justify-content:center;align-items:center;gap:8px;
-  min-height:46px;color:#ffe9be;font:700 1.2em var(--font-body)}
+ min-height:46px;color:#ffe9be;font:700 1.2em var(--font-body)}
 #yd-news-go svg{width:24px;height:24px}
+.yd-news-actions{display:grid;align-content:start;min-width:0;gap:8px}
+#card .yd-news-actions .yd-cloud-info{font-size:.93em;line-height:1.13;color:#cfccca}
+#card .yd-news-actions .yd-save-mode{display:grid;grid-template-columns:1.2fr 1fr;gap:7px}
+#card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:44px;font:700 1.08em/1.05 var(--font-body);padding:4px 7px;min-width:0}
+#card .yd-save-mode #yd-news-go{color:#dcd3c4;border-color:#857159;background:#1a1921}
+#card .yd-offer-cloud .yd-news-actions{padding-top:8px;border-top:1px solid #544330}
 @media(max-height:760px),(max-width:350px){
  #card .yd-news{padding:10px 12px;gap:9px;font-size:15px}
  #card .yd-news-list li{padding-block:7px;gap:9px}
@@ -571,118 +632,31 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card .yd-news-list p{margin-top:1px}
  #card #yd-news-go{min-height:40px}
 }
-@media(orientation:landscape) and (max-height:560px){
- #card .yd-news{width:min(850px,100%);display:grid;grid-template-columns:30% 1fr;grid-template-rows:1fr 1fr;column-gap:18px}
- .yd-news-heading{align-self:end}
- #card .yd-news-list{grid-area:1/2/3/3;align-self:safe center}
- #card .yd-news-list li:first-child{border-top:0;padding-top:0}
- #card #yd-news-go{align-self:start}
-}
-@media(orientation:portrait) and (max-height:650px){
- #card .yd-news{font-size:14px;padding:8px 10px;gap:7px}
- #card .yd-news-list li{padding-block:4px;gap:7px}
- .yd-news-list svg{width:28px;height:28px}
-}
-@media(orientation:landscape) and (max-height:470px){
- #card .yd-news{grid-template-columns:26% 1fr;column-gap:12px;font-size:14px}
- #card .yd-news-list li{padding-block:4px}
- #card .yd-news h2{font-size:1.8em}
- .yd-news-version{gap:4px}
- .yd-news-list svg{width:28px;height:28px}
-}
-@media(orientation:landscape) and (max-height:380px),(orientation:landscape) and (max-width:685px){
- #card .yd-news{padding:6px 9px;column-gap:9px}
- #card .yd-news-list li{padding-block:2px;gap:7px}
- #card .yd-news-list p{margin-top:0;line-height:1.04}
- #card .yd-news-list strong{font-size:1.07em}
- #card .yd-news-version{letter-spacing:.08em}
- #card #yd-news-go{font-size:1.13em;padding-inline:4px;gap:4px}
-}
-/* Keep the sync choice visible even on short landscape screens. */
-#card .yd-news-list li:first-child strong{overflow-wrap:anywhere;unicode-bidi:isolate}
-.yd-news-actions{display:grid;align-content:start;min-width:0;gap:8px}
-#card .yd-news-actions .yd-cloud-info{font-size:.93em;line-height:1.13;color:#cfccca}
-#card .yd-news-actions .yd-save-mode{display:grid;grid-template-columns:1.2fr 1fr;gap:7px}
-#card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:44px;font:700 1.08em/1.05 var(--font-body);padding:4px 7px;min-width:0}
-#card .yd-save-mode #yd-news-go{color:#dcd3c4;border-color:#857159;background:#1a1921}
-#card .yd-offer-cloud .yd-news-list{min-height:0;overflow:auto;touch-action:pan-y;scrollbar-color:#97704a #191720;scrollbar-width:thin}
-#card .yd-offer-cloud .yd-news-actions{flex:none;padding-top:8px;border-top:1px solid #544330}
-@media(orientation:landscape) and (max-height:560px){
- #card .yd-offer-cloud{grid-template-columns:31% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
- #card .yd-offer-cloud .yd-news-heading{align-self:end}
- #card .yd-offer-cloud .yd-news-actions{align-self:center;gap:7px;padding-top:5px}
- #card .yd-offer-cloud .yd-save-mode{grid-template-columns:1fr;gap:5px}
- #card .yd-offer-cloud .yd-news-list{max-height:100%}
- #card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:37px}
-}
 @media(max-height:650px){
  .yd-news-actions{gap:5px}
  #card .yd-offer-cloud .yd-news-actions{padding-top:5px}
- #card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:36px}
+ #card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:40px}
+ #card .yd-news-list li{padding-block:5px;gap:7px}
+ .yd-news-list svg{width:30px;height:30px}
+}
+/* Put the heading and actions beside the notes in short landscape layouts. */
+@media(min-width:520px) and (max-height:560px){
+ #card .yd-news{width:min(850px,100%);grid-template-columns:32% minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:16px}
+ .yd-news-heading{align-self:end}
+ .yd-news-body{grid-area:1/2/3/3}
+ #card .yd-news .yd-news-actions{align-self:start}
+ #card .yd-offer-cloud{grid-template-rows:auto minmax(0,1fr)}
+ #card .yd-offer-cloud .yd-news-actions{align-self:center}
+ #card .yd-offer-cloud .yd-save-mode{grid-template-columns:1fr;gap:5px}
+ #card .yd-news-version{gap:4px;letter-spacing:.08em}
+}
+@media(min-width:520px) and (max-height:390px){
+ #card .yd-news{padding:6px 9px;column-gap:10px;row-gap:5px;font-size:14px}
+ #card .yd-news h2{font-size:1.8em}
+ #card .yd-news-list li{padding-block:4px;gap:7px}
+ #card .yd-news-list p{margin-top:0;line-height:1.1}
+ #card .yd-news-list strong{font-size:1.07em}
+ #card #yd-news-go{font-size:1.13em;padding-inline:4px;gap:4px}
 }
 
-/* First play and cloud restore share one welcome panel. */
-#card .welcome-choice [hidden],#card .welcome-error:empty{display:none!important}
-.welcome-choice .welcome-copy{gap:clamp(7px,1.3vh,14px);padding:clamp(12px,2vh,22px)}
-.welcome-choice canvas{max-height:min(24vh,43vw)}
-.welcome-modes{display:flex;gap:6px}
-#card .welcome-modes button,#card .welcome-modes #yd-welcome-cloud{
- display:flex;flex:1;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:46px;
- padding:5px 3px;color:#ead6b8;background:linear-gradient(#252330,#151520);border:1px solid #816749;
- font:700 1.03em/1.05 var(--font-body);letter-spacing:normal}
-#card .welcome-modes button[aria-pressed=true],#card .welcome-modes #yd-welcome-cloud[aria-pressed=true]{
- color:#fff1cf;background:linear-gradient(#563927,#312427);border-color:#edb76b;box-shadow:inset 0 -3px #d69347,inset 0 0 10px #cc80371f}
-#card .welcome-modes button:not(:disabled):hover{filter:brightness(1.18)}
-#card .welcome-modes svg{width:24px;height:24px;flex:none}
-#yd-welcome-tag{min-width:0;width:0;flex:1;min-height:44px;background:#0b0c14;color:#fff4db;caret-color:#f8c784;
- box-shadow:inset 0 2px 6px #0006;border:0;border-left:1px solid #614d3c;border-radius:0;font:700 max(16px,1em)/1.15 var(--font-body);
- padding:6px 12px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
-#yd-welcome-tag::placeholder{color:#aaa4a1;font-weight:400}
-#card .welcome-choice .welcome-help,#card .welcome-choice .welcome-error{font-size:.94em;color:#d9d2c9;line-height:1.16}
-#card .welcome-choice :is(.welcome-error,.welcome-help.nick-warning){color:#ffb5a0}
-#card .welcome-choice .welcome-actions button{font:700 1.04em/1.05 var(--font-body)}
-#card .welcome-choice .welcome-actions .yd-major{flex:1.25;color:#ffe9be}
-.welcome-choice .welcome-report{margin-top:3px}
-@media(min-width:930px) and (orientation:landscape){
- .welcome-choice{width:min(980px,100%);flex-direction:row;align-items:stretch}
- .welcome-choice canvas{width:46%;min-width:0;height:auto;max-height:none;object-fit:cover;border:0;border-right:1px solid #a87c48}
- .welcome-choice .welcome-copy{flex:1;min-width:0;margin-block:auto;padding:clamp(16px,3vh,32px);gap:clamp(9px,1.8vh,19px)}
-}
-@media(max-height:710px),(max-width:350px){
- .welcome-choice .welcome-copy{gap:6px;padding:10px}
- .welcome-choice canvas{max-height:19vh}
- #card .welcome-choice .welcome-report{margin-top:0;font-size:14px}
- #card .welcome-modes button,#card .welcome-modes #yd-welcome-cloud{min-height:40px;gap:4px}
- #card .welcome-modes svg{width:20px;height:20px}
- #yd-welcome-tag{min-height:40px}
-}
-@media(orientation:landscape) and (min-height:291px) and (max-height:535px){
- .welcome-choice{display:grid;grid-template-columns:37% minmax(0,1fr);width:min(910px,100%);align-items:stretch}
- .welcome-choice canvas{grid-column:1;width:100%;height:100%;min-height:0;max-height:none;object-fit:cover;border:0}
- .welcome-choice .welcome-copy{display:contents}
- .welcome-choice .welcome-version{display:none}
- .welcome-choice .welcome-report{grid-column:1;margin:0;padding:7px;font:400 14px/1.12 var(--font-body)}
- .welcome-choice .welcome-copy>:not(.welcome-report,.welcome-version){grid-column:2;margin-inline:12px}
- .welcome-choice{grid-template-rows:auto auto auto auto auto auto;align-content:center;row-gap:7px}
- .welcome-choice canvas{grid-row:1/5}
- .welcome-choice .welcome-report{grid-row:5/7;align-self:stretch}
- #card .welcome-choice h2{padding-top:10px;font-size:1.1em}
- #card .welcome-choice h2 strong{display:block;font-size:1.53em}
- .welcome-choice .welcome-actions{padding-bottom:10px}
- #card .welcome-choice .welcome-report p{line-height:1.11}
- #card .welcome-choice .welcome-prompt{font-size:.95em;line-height:1.08}
- .welcome-choice[data-mode=restore]:has(.welcome-error:not(:empty)) .welcome-report{grid-row:5/8}
-}
-@media(orientation:landscape) and (min-height:291px) and (max-height:355px){
- .welcome-choice{row-gap:4px}
- #card .welcome-choice h2{padding-top:6px}
- .welcome-choice .welcome-actions{padding-bottom:6px}
- .welcome-choice .welcome-copy>:not(.welcome-report,.welcome-version){margin-inline:7px}
- #card .welcome-choice #yd-welcome-share{font-size:14px;min-height:30px;padding:0 0 3px}
- #card .welcome-choice .welcome-report{font-size:13px;padding:4px}
- #card .welcome-choice h2 strong{display:inline;font-size:1.2em}
-}
 
-@media(orientation:portrait) and (max-height:600px){
- .welcome-choice:has(.welcome-error:not(:empty)) canvas{max-height:14vh}
-}

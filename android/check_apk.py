@@ -26,7 +26,7 @@ def verify(apk):
             assert 'pl.akrobacjum.yatd.preview.qa1354'.encode('utf-16le') in manifest
             assert 'Dungeon Overlord'.encode('utf-16le') in manifest
             assert b'title-update.js' in dex and b'ydNativeUpdate' in dex
-            future = '1.35.12' if b"release:'1.35.11'" in html else '1.35.11'
+            future = '1.35.13' if b"release:'1.35.12'" in html else '1.35.12'
             controls=z.read('assets/title-update.js')
             assert b'window.ydNativeUpdate' in controls and b'</script' not in controls.lower()
             policy=html.index(b'<meta http-equiv="Content-Security-Policy"')

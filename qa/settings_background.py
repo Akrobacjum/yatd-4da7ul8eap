@@ -77,6 +77,7 @@ def scenario(browser, fixture, width, height, lang, out):
         click(f'#gfx-seg [data-gfx="{mode}"]')
         page.wait_for_function('m=>document.querySelector("#gfx-seg .on")?.dataset.gfx===m', arg=mode)
         office()
+    click('#yd-opt-data')
     click('#yd-reset-save')
     page.keyboard.press('Escape')
     page.locator('#yd-reset-cancel').wait_for(state='detached')

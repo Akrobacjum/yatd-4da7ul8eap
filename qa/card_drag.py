@@ -49,6 +49,9 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
    p.mouse.move(*(center(end) if isinstance(end,str) else end),steps=7)
    if cancel:p.keyboard.press('Escape')
    p.mouse.up()
+   # Move away before waiting for the drop animation. Resting on the new
+   # card intentionally triggers a second, independent hover tooltip.
+   p.mouse.move(3,3)
    p.locator('.yd-lifted').first.wait_for(state='detached',timeout=1500)
    assert not p.locator('.yd-pop,.yd-lifted,#shop-sheet').count()
   d='.hand-zone .slot';s='.stash-zone .slot'
@@ -95,7 +98,10 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
    assert ('+'+str(gain)+' ') in price and state()==prev,(price,gain)
    if key:p.keyboard.press('Enter')
    else:p.mouse.up()
-   p.wait_for_timeout(260)
+   # Move away before waiting for the drop animation. Resting on the new
+   # card intentionally triggers a second, independent hover tooltip.
+   p.mouse.move(3,3)
+   p.locator('.yd-lifted').first.wait_for(state='detached',timeout=1500)
    sold.append(prev[source].pop(index));prev[2]+=gain
    assert state()==prev,(state(),prev)
    assert p.evaluate('cardsQA.saved()')==prev[:3]+[[],sold]

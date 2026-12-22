@@ -3,6 +3,7 @@ import os,tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from local_play import local_welcome
+from contract_pages import group,reveal
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
 CHECK=r"""
@@ -113,6 +114,7 @@ def test():
             assert initial['daily']!=board()['daily'] and initial['weekly']==board()['weekly']
             p.tap('#of-weekly')
             shot('new-week')
+            reveal(p,'.of-swap')
             p.locator('.of-swap').first.tap()
             p.tap('#of-cancel-refresh')
             assert board()['weekly']==initial['weekly']
@@ -124,7 +126,7 @@ def test():
             assert fresh['weekly']['period']!=initial['weekly']['period'] and fresh['quests']==initial['quests']
             p.tap('#of-quests')
             shot('new-career')
-            p.tap('#of-group-torment')
+            group(p,'torment')
             shot('torment')
             p.locator('.of-career-bar select').first.select_option('ruby')
             shot('rubies')

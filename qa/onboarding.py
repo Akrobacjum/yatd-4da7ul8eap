@@ -11,7 +11,9 @@ GEOMETRY="""id=>{
  const overlap=r.x<d.right&&r.right>d.x&&r.y<d.bottom&&r.bottom>d.y;
  const fits=d.left>=0&&d.right<=innerWidth+1&&d.top>=0&&d.bottom<=innerHeight+1;
  const visible=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.id==='yd-skip-intro';
- return [!overlap,fits,visible,r.width>0,r.height>0];
+ const [head,copy,buttons]=[...document.querySelector('.yd-tour-note').children].map(e=>e.getBoundingClientRect());
+ const readable=copy.top>=head.bottom && copy.bottom<=buttons.top;
+ return [!overlap,fits,visible,readable,r.width>0,r.height>0];
 }"""
 def main():
  with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
@@ -31,8 +33,12 @@ def main():
         page.tap('#yd-news-go')
         assert page.locator('#yd-guide-heading').inner_text()==('Samouczek biura' if lang.startswith('pl') else 'Office tutorial')
         assert page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1')).identity.nick")=='Kruk'
+        def note_size():
+            return page.locator('.yd-tour-note').evaluate('e=>[e.offsetWidth,e.offsetHeight]')
+        size = note_size()
         for i,id in enumerate(TARGETS,1):
             page.wait_for_selector(f'#yd-intro[data-step="{i}"]')
+            assert size == note_size(), (w,i,size,note_size())
             checks=page.evaluate(GEOMETRY,id)
             assert all(checks),(lang,w,i,checks)
             if id=='yd-setup':
@@ -48,7 +54,9 @@ def main():
             assert not page.locator('#yd-welcome-go').count()
             page.tap('#of-study');assert page.locator('#start-continue').is_enabled() and not page.locator('#yd-intro').count()
             assert page.locator('#start-tut').inner_text()=='Powtórz samouczek'
-            page.tap('#start-tut');page.tap('#yd-guide-dungeon')
+            page.tap('#start-tut')
+            assert size == note_size() and all(page.evaluate(GEOMETRY,'of-den'))
+            page.tap('#yd-guide-dungeon')
             page.tap('#yd-begin');page.tap('#yd-cancel')
             page.tap('#of-study');assert page.locator('#start-continue').is_enabled()
         assert not errors,errors

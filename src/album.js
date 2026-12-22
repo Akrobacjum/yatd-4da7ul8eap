@@ -259,6 +259,8 @@
       const label=u?(u.kind==='rune'?L('Opraw runę','Add frame'):L('Opraw kartę','Add frame')):L('Ulepsz album','Upgrade album');
       const balance=L('Saldo ','Balance ')+'♛ '+coins;
       stage.style.setProperty('--tint',u?.color||'#e4bb77');
+      const heading=el('div','al-heading'),details=el('div','al-description');
+      info.append(heading,details);
       body.append(info,craft);stage.append(mount,body);
       const benefit=el('div','al-benefit');
       stage.dataset.album=category;
@@ -268,7 +270,8 @@
         const sub=u.kind==='rune'?L('Rekord','Best level')+' '+u.level+' / '+RUNE_MAX:RAR_NAME[u.rar];
         const description=u.kind==='rune'?ydRuneBindingText(u.id):u.text;
         const motif=u.kind==='rune'?'':ydCardMotif(u);
-        info.append(el('b','al-kind',kind+' · '+sub+(motif?' · '+motif:'')),el('h3','',u.name),el('p','',description));
+        heading.append(el('b','al-kind',kind+' · '+sub+(motif?' · '+motif:'')),el('h3','',u.name));
+        details.append(el('p','',description));
         if(u.fused){
           const toggle=el('button','al-compare'),effect=el('p','al-fused',fuseText(u));
           toggle.type='button';
@@ -280,7 +283,7 @@
             if(pic)pic.src=ART.cardTall(u.id,fused);
           };
           toggle.onclick=()=>show(toggle.getAttribute('aria-pressed')!=='true');
-          show(true);info.prepend(toggle);info.append(effect);
+          show(true);stage.append(toggle);details.append(effect);
         }
         const essence=ydBindingEssence(key,true);
         const ratio=ydBindingPercent(level*.005+.02);
@@ -290,8 +293,8 @@
         mount.append(art(u));ydFoil(mount,key,done);inspectFace(mount,u);
       }else{
         mount.classList.add('al-volume');mount.append(ydAlbumCover(level,category));
-        info.append(el('b','al-kind',L('Album · poziom ','Album · level ')+level+' / 3'),
-          el('h3','',volume.title),el('p','',volume.effect));
+        heading.append(el('b','al-kind',L('Album · poziom ','Album · level ')+level+' / 3'),el('h3','',volume.title));
+        details.append(el('p','',volume.effect));
         const bonus=n=>!n?'0':category==='instant'?'+'+ydBindingNumber(.2*n):ydBindingPercent(n*.005);
         benefit.textContent=L('Premia albumu · ','Album bonus · ')+bonus(level)+(done?'':' → '+bonus(level+1))+
           (category==='instant'?L(' Esencji',' Essence'):'');
@@ -321,7 +324,9 @@
         });
         status.textContent=balance+' → ♛ '+(coins-price);
         ydCrownText(status);
-        craft.replaceChildren(prompt,buttons,status);
+        buttons.prepend(cancel);
+        status.prepend(prompt);
+        craft.replaceChildren(buttons,status);
         cancel.focus({preventScroll:true});
       }
       line.append(ydCrownText(el('span','al-purse',balance)));
@@ -418,7 +423,7 @@
       if(w<=0||h<=0)return;
       cols=Math.max(1,Math.min(9,Math.floor((w+gap)/116)));
       const rows=Math.max(1,Math.min(5,Math.floor((h+gap)/161)));
-      const width=Math.floor(Math.min(165,(w-gap*(cols-1))/cols,(h-gap*(rows-1))/rows/1.4));
+      const width=Math.floor(Math.min(165,(w-gap*(cols-1))/cols,(h-gap*(rows-1))/rows*112/156));
       size=cols*rows;
       field.style.setProperty('--folio',width+'px');
       field.style.setProperty('--gutter',gap+'px');

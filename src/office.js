@@ -2725,8 +2725,12 @@
     const levels=['',L('Łatwe','Easy'),L('Średnie','Medium'),L('Trudne','Hard'),L('Mistrzowskie','Master')];
     const sprites={account:'study',torment:'eat',fear:'skit',rooms:'archive',supplies:'vault',expedition:'club'};
     const icon=key=>ydPixelIcon(sprites[key]||key||'jobs');
-    const pageSize=36;
-    let limit=pageSize,level='',airborneCrowns=0,airborneGems=0;
+    let page=0,layout,level='',airborneCrowns=0,airborneGems=0;
+    const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{
+      if(frame.isConnected)layout?.();
+      else resize.disconnect();
+    });
+    document.fonts?.ready.then(()=>{if(frame.isConnected)layout?.(true)});
     function totals(){
       for(const [node,n,ruby] of [[coins,store.coins-airborneCrowns,false],[gems,store.premium-airborneGems,true]]){
         const amount=String(Math.max(0,n));
@@ -2736,9 +2740,37 @@
       }
     }
     function refresh(keep=false){
-      const y=keep?panel.querySelector('.of-scroll')?.scrollTop:0;
-      store=ydStore();totals();preview();panel.replaceChildren();contracts();
-      if(y)panel.querySelector('.of-scroll').scrollTop=y;
+      if(!keep)page=0;
+      const focus=document.activeElement;
+      const id=frame.contains(focus)&&focus.id;
+      resize?.disconnect();
+      store=ydStore();totals();preview();batch.inert=false;panel.replaceChildren();contracts();
+      if(id)panel.querySelector('#'+id)?.focus({preventScroll:true});
+    }
+    // A confirmation replaces the view of the board without changing its
+    // geometry or removing any in-flight reward targets.
+    function notice(origin,title,body,actions,error=false){
+      if(panel.querySelector('.of-refresh-note'))return;
+      const note=el('section','of-refresh-note'),buttons=el('div','of-care');
+      note.setAttribute('role',error?'alert':'group');note.setAttribute('aria-label',title);
+      note.append(el('strong','',title),el('p',error?'of-warning':'',body),buttons);
+      const cancel=()=>{
+        if(busy)return;
+        note.remove();
+        for(const child of panel.children)child.inert=false;
+        batch.inert=false;
+        if(origin?.isConnected)origin.focus({preventScroll:true});
+      };
+      actions?.(buttons);
+      ydButton(buttons,'of-cancel-refresh',actions?L('Anuluj','Cancel'):L('Zamknij','Close'),cancel);
+      note.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();cancel()}};
+      for(const child of panel.children)child.inert=true;
+      batch.inert=true;
+      panel.append(note);
+      buttons.querySelector('button:not(:disabled)').focus({preventScroll:true});
+    }
+    function warning(reason){
+      notice(frame.querySelector('#of-'+cycle),L('Uwaga','Notice'),reason,null,true);
     }
     function groupCount(node,key){
       const sub=key?store.quests.filter(q=>q.group===key):store.quests;
@@ -2757,16 +2789,18 @@
       }
     }
     function claim(b,line,q){
-      if(busy||b.disabled||!b.isConnected)return;
+      if(busy||b.disabled||!b.isConnected||batch.inert)return;
       b.disabled=true;
       const result=q?ydClaimQuest(q.period,q.id):ydClaimAll();
       if(!result.ok){
         refresh(true);
-        panel.prepend(el('div','of-warning',result.reason||L('Nie udało się odebrać nagrody.','Could not claim this reward.')));
+        warning(result.reason||L('Nie udało się odebrać nagrody.','Could not claim this reward.'));
         return;
       }
       airborneCrowns+=result.coins;airborneGems+=result.rubies;
-      if(q){store=ydStore();totals();badges();preview()}
+      // Keep existing page order until a filter changes. A page turn or
+      // resize during the animation must never resurrect the claim button.
+      if(q){q.ready=false;q.done=true;store=ydStore();totals();badges();preview()}
       else {receipt=result;refresh(true)}
       // Just one flight per currency, even for hundreds of career rewards.
       for(const [amount,ruby,target] of [[result.coins,false,coins],[result.rubies,true,gems]]){
@@ -2784,7 +2818,7 @@
           line.classList.remove('of-ready');line.classList.add('of-done');
           const paid=el('span','of-paid',L('Odebrano','Claimed'));
           paid.append(money('✓',ruby));b.replaceWith(paid);
-          if(cycle==='quests' && ['ready','started','todo'].includes(filter) && !airborneGems && !airborneCrowns)
+          if(cycle==='quests' && ['ready','started','todo'].includes(filter) && !panel.querySelector('.of-refresh-note'))
             refresh(true);
         });
       }
@@ -2798,13 +2832,10 @@
       b.append(money('+'+(q.ruby?1:q.reward),q.ruby));
       b.setAttribute('aria-label',L('Odbierz','Claim')+' · '+q.name+' · '+b.lastChild.getAttribute('aria-label'));
     }
-    function weeklyBonus(list){
+    function weeklyBonus(){
       const completed=store.bonusReady||store.bonusClaimed?3:store.weekly.quests.filter(q=>q.done||q.ready).length;
-      const q={id:'ruby',name:L('Premia tygodniowa','Weekly bonus'),reward:1,ruby:true,
-        period:store.weekly.period,ready:store.bonusReady,done:store.bonusClaimed};
-      const line=el('article','of-quest vault-week'+(q.done?' of-done':''));
-      const row=el('div','of-row');row.append(el('strong','',q.name+' · '+completed+'/3'));
-      payment(row,line,q);line.append(row);list.append(line);
+      return {id:'ruby',name:L('Premia tygodniowa','Weekly bonus')+' · '+completed+'/3',reward:1,ruby:true,
+        period:store.weekly.period,ready:store.bonusReady,done:store.bonusClaimed,bonus:true,desc:''};
     }
     function updateClock(){
       if(!clock?.isConnected || cycle==='quests')return;
@@ -2821,27 +2852,16 @@
         const apply=()=>{
           if(busy||!frame.isConnected)return;
           const result=ydFreeRefresh(interval.period,q?.id);
-          refresh();
-          if(!result.ok)panel.prepend(el('div','of-warning',result.reason));
+          refresh(!!q);
+          if(!result.ok)warning(result.reason);
         };
         if(q&&!q.progress&&!q.runs)return apply();
-        const note=el('div','of-refresh-note'),buttons=el('div','of-care');
         const text=q?L('Wymiana wyzeruje postęp tego zlecenia.','Swapping clears this contract’s progress.'):
           L('Wylosujesz trzy nowe zlecenia. Postęp niezakończonych zadań przepadnie. Gotowe nagrody zostaną.',
             'Draw three new contracts. Unfinished progress will be lost. Unclaimed rewards stay available.');
-        note.setAttribute('role','group');note.setAttribute('aria-label',label);
-        note.append(el('strong','',q?q.name:label),el('p','',text),buttons);
-        const confirm=ydButton(buttons,'of-accept-refresh',L('Odśwież za darmo','Refresh for free'),apply);
-        const old=panel.querySelector('.of-scroll');
-        const cancel=()=>{
-          note.replaceWith(old);b.focus({preventScroll:true});
-        };
-        ydButton(buttons,'of-cancel-refresh',L('Anuluj','Cancel'),cancel);
-        note.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();cancel()}};
-        old.replaceWith(note);
-        // Keep the detached list for cancellation without invalidating the
-        // live board. Claims and rewards are reconciled on the next draw.
-        confirm.focus({preventScroll:true});
+        notice(b,q?q.name:label,text,buttons=>{
+          ydButton(buttons,'of-accept-refresh',L('Odśwież za darmo','Refresh for free'),apply);
+        });
       },q?'of-swap':'of-new-set');
       b.title=label+(q?' · '+q.name:'');
       b.setAttribute('aria-label',b.title);b.prepend(ydPixelIcon('exchange'));
@@ -2849,41 +2869,42 @@
     function careerTabs(groups){
       const nav=el('nav','of-categories'),rail=el('div','of-rail');
       nav.setAttribute('aria-label',L('Kategorie kariery','Career categories'));
+      let start=0,count=1;
       const arrow=dir=>{
-        const b=ydButton(nav,'',dir<0?'‹':'›',()=>{
-          rail.scrollBy({left:dir*Math.max(95,rail.clientWidth*.79),behavior:reduceMotion?'instant':'smooth'});
-        },'of-shift');
+        const b=ydButton(nav,'',dir<0?'‹':'›',()=>show(start+dir*count),'of-shift');
         b.setAttribute('aria-label',dir<0?L('Poprzednie kategorie','Previous categories'):L('Kolejne kategorie','Next categories'));
         return b;
       };
       const left=arrow(-1);
       nav.append(rail);
       const right=arrow(1);
-      let active;
+      let active=0;
       for(const [key,title] of Object.entries({'':L('Całość','All'),...groups})){
         const b=ydButton(rail,'of-group-'+(key||'all'),'',()=>{
           if(section===key)return;
-          section=key;limit=pageSize;refresh();
+          section=key;refresh();
           panel.querySelector('.of-rail [aria-pressed=true]').focus({preventScroll:true});
         });
         const text=el('span','',title);
         text.append(el('small'));
         b.append(icon(key),text);b.dataset.group=key;groupCount(b,key);
         b.setAttribute('aria-pressed',String(section===key));
-        if(section===key)active=b;
+        if(section===key)active=rail.childElementCount-1;
       }
       panel.append(nav);
-      const edges=()=>{
-        left.disabled=rail.scrollLeft<1;
-        right.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1;
-      };
-      rail.onscroll=edges;
-      const center=()=>{rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;edges()};
-      center();
-      if(typeof ResizeObserver!=='undefined'){
-        const ro=new ResizeObserver(()=>{if(!rail.isConnected)ro.disconnect();else center()});
-        ro.observe(rail);
+      rail.setAttribute('aria-live','polite');
+      function show(index){
+        start=index;
+        for(const [i,button] of [...rail.children].entries())button.hidden=i<start||i>=start+count;
+        left.disabled=!start;
+        right.disabled=start+count>=rail.childElementCount;
+        if(document.activeElement?.disabled)rail.querySelector('button:not([hidden])')?.focus({preventScroll:true});
       }
+      return ()=>{
+        const em=parseFloat(getComputedStyle(rail.firstChild).fontSize);
+        count=Math.max(1,Math.floor((rail.clientWidth+3)/(7.7*em+3)));
+        show(Math.floor(active/count)*count);
+      };
     }
     // Keep write operations behind provider readiness and an explicit choice.
     // An ordinary reset is local, automatic and always free.
@@ -2891,11 +2912,9 @@
       if(!interval||q.done||q.ready||q.rerolled||typeof ydRefreshOptions!=='function')return;
       const options=ydRefreshOptions();
       if(!options.ad&&!options.rubies)return;
-      const box=el('div','of-actions');line.append(box);
-      const again=ydButton(box,'',L('Zmień zlecenie','Swap contract'),()=>{
-        again.hidden=true;
-        const row=el('div','of-care');
-        box.append(el('div','of-note',L('Zamiana zeruje postęp tego zlecenia.','Swapping clears this contract’s progress.')),row);
+      const box=el('div','of-actions');line.querySelector('.of-row').append(box);
+      const again=ydButton(box,'',L('Zmień zlecenie','Swap contract'),()=>notice(again,q.name,
+        L('Zamiana zeruje postęp tego zlecenia.','Swapping clears this contract’s progress.'),row=>{
         const doSwap=async method=>{
           if(busy)return;
           busy=true;
@@ -2905,17 +2924,15 @@
           catch(_){result={ok:false,reason:L('Nie udało się zmienić zlecenia.','Could not swap contract.')}}
           finally{busy=false}
           if(!frame.isConnected)return;
-          refresh();
-          if(!result.ok)panel.prepend(el('div','of-warning',result.reason));
+          refresh(!!q);
+          if(!result.ok)warning(result.reason);
         };
         if(options.ad)ydButton(row,'of-ad-'+q.id,L('Obejrzyj reklamę','Watch ad'),()=>doSwap('ad'));
         if(options.rubies){
           const b=ydButton(row,'of-rubies-'+q.id,'',()=>doSwap('rubies'));b.append(money(options.cost,true));
           b.disabled=store.premium<options.cost;
         }
-        ydButton(row,'',L('Anuluj','Cancel'),()=>{again.hidden=false;box.replaceChildren(again)});
-        box.scrollIntoView({block:'nearest'});
-      });
+      }));
     }
     function contracts(){
       const all=store.quests;
@@ -2924,7 +2941,7 @@
         for(const [id,name] of [['daily',L('Dzienne','Daily')],['weekly',L('Tygodniowe','Weekly')],['quests',L('Kariera','Career')]]){
           const b=ydButton(tabs,'of-'+id,name,()=>{
             if(cycle!==id&&typeof ydObserve==='function')ydObserve('quest',{board:id});
-            cycle=id;limit=pageSize;refresh();
+            cycle=id;refresh();
           });
           b.setAttribute('aria-pressed',String(cycle===id));
         }
@@ -2940,19 +2957,19 @@
         panel.append(strip);
         updateClock();
       }
-      if(cycle==='weekly')weeklyBonus(list);
+      let showGroups;
       let rows=interval?interval.quests.slice():all.slice();
       if(!interval){
-        const groups=ydCareerGroups(),bar=el('div','of-career-bar');
-        careerTabs(groups);
+        const bar=el('div','of-career-bar');
+        showGroups=careerTabs(ydCareerGroups());
         const by=el('select'),state=el('select');
         const select=(element,label,choices,current,apply)=>{
-          element.setAttribute('aria-label',label);
+          element.id=element===by?'of-level':'of-state';element.setAttribute('aria-label',label);
           for(const [id,text] of choices){
             const opt=el('option','',text);opt.value=id;element.append(opt);
           }
           element.value=current;
-          element.onchange=()=>{apply(element.value);limit=pageSize;refresh()};
+          element.onchange=()=>{apply(element.value);refresh()};
           bar.append(element);
         };
         select(by,L('Trudność lub nagroda','Difficulty or reward'),[
@@ -2965,16 +2982,19 @@
         rows=rows.filter(q=>(!section||q.group===section)&&
           (!level||(level==='ruby'?q.ruby:q.difficulty===Number(level)))&&(!filter||
           (filter==='ready'?q.ready:filter==='done'?q.done:!q.done&&(filter!=='started'||q.progress>0))));
-        if(!rows.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
-        if(rows.length)list.append(el('div','of-career-note',
-          (groups[section]||L('Cała kariera','All categories'))+L(' · bez terminu · ',' · no deadline · ')+rows.length));
       }
       const groups=ydCareerGroups();
       rows.sort((a,b)=>Number(!!b.ready)-Number(!!a.ready)||a.done-b.done||(!interval&&!a.done?b.progress/b.goal-a.progress/a.goal:0));
       if(interval)rows=[...(store.pending||[]).filter(q=>q.kind===cycle),...rows];
-      for(const q of interval?rows:rows.slice(0,limit)) {
+      if(cycle==='weekly')rows[store.bonusReady?'unshift':'push'](weeklyBonus());
+      function article(q){
         const line=el('article','of-quest'+(q.done?' of-done':''));
         const row=el('div','of-row');
+        if(q.bonus){
+          line.classList.add('vault-week');
+          row.append(el('strong','',q.name));payment(row,line,q);line.append(row);
+          return line;
+        }
         if(!interval){
           line.dataset.career=q.id;
           const sign=el('span','of-career-icon');
@@ -2996,24 +3016,79 @@
         }
         line.append(row,meta,strip);
         if(q.minRuns)line.append(el('small','of-run-progress',L('Rozgrywki z postępem','Runs with progress')+' · '+q.runs+'/'+q.minRuns));
-        list.append(line);
         if(!free)reroll(line,q,interval);
+        return line;
       }
-      if(!interval&&rows.length>limit)ydButton(list,'',L('Pokaż kolejne','Show more')+' · '+limit+'/'+rows.length,
-        ()=>{limit+=pageSize;refresh(true)},'of-show-more');
+      const help=[];
       if(interval){
-        if(free)list.append(el('div','of-note',L(
+        if(free)help.push(L(
           'W prototypie wymiana jest darmowa. Gotowe nagrody czekają na odbiór także po odświeżeniu.',
-          'Swaps are free in the prototype. Unclaimed rewards stay here after a refresh.')));
-        if(cycle==='weekly')list.append(el('div','of-note',L(
+          'Swaps are free in the prototype. Unclaimed rewards stay here after a refresh.'));
+        if(cycle==='weekly')help.push(L(
           'Każda rozgrywka, w której realizujesz cel, liczy się raz. Premię za komplet możesz odebrać raz w tygodniu.',
-          'Each run that contributes to a goal counts once. Claim the set bonus once a week.')));
+          'Each run that contributes to a goal counts once. Claim the set bonus once a week.'));
+      }else help.push(L('Zlecenia kariery nie mają terminu. Strzałkami przy kategoriach przejdziesz do kolejnych grup.',
+        'Career contracts have no deadline. Use the arrows beside the categories to browse more groups.'));
+      const pages=el('nav','of-pages'),label=el('span','of-page-number');
+      pages.setAttribute('aria-label',L('Strony zleceń','Contract pages'));
+      label.setAttribute('aria-live','polite');label.setAttribute('aria-atomic','true');
+      let capacity=1,total=1;
+      const turn=(id,text,desc,step)=>{
+        const button=ydButton(pages,'of-page-'+id,text,()=>{
+          page=Math.max(0,Math.min(total-1,page+step));draw();
+        });
+        button.title=desc;button.setAttribute('aria-label',desc);return button;
+      };
+      const rewind=turn('rewind','−10',L('10 stron wstecz','Back 10 pages'),-10);
+      const prev=turn('prev','‹',L('Poprzednia strona','Previous page'),-1);
+      pages.append(label);
+      const next=turn('next','›',L('Następna strona','Next page'),1);
+      const advance=turn('advance','+10',L('10 stron dalej','Forward 10 pages'),10);
+      if(help.length){
+        const title=interval?panel.querySelector('#of-'+cycle).textContent:
+          (groups[section]||L('Cała kariera','All categories'))+' · '+rows.length;
+        const info=ydButton(pages,'of-page-help','?',()=>notice(info,title,help.join('\n\n')));
+        info.title=L('Zasady zleceń','Contract rules');
+        info.setAttribute('aria-label',info.title);
       }
-      panel.append(list);
+      panel.append(list,pages);
+      function draw(){
+        total=Math.max(1,Math.ceil(rows.length/capacity));
+        page=Math.min(page,total-1);
+        const shown=rows.slice(page*capacity,(page+1)*capacity);
+        list.replaceChildren(...shown.map(article));
+        if(!shown.length)list.append(el('p','of-note',L('Brak zleceń z tym filtrem.','No contracts match this filter.')));
+        list.style.gridTemplateRows='repeat('+capacity+',minmax(0,1fr))';
+        label.textContent=(page+1)+' / '+total;
+        label.setAttribute('aria-label',L('Strona ','Page ')+label.textContent);
+        prev.disabled=rewind.disabled=!page;
+        next.disabled=advance.disabled=page+1>=total;
+        rewind.hidden=advance.hidden=total<=10;
+      }
+      // Measure real translated cards on size/font changes. Keep the page size
+      // stable while paging and preserve the first visible item on rotation.
+      let geometry='';
+      layout=force=>{
+        const size=[list.clientWidth,list.clientHeight,getComputedStyle(list).fontSize].join('/');
+        if(!force&&size===geometry)return;
+        const first=geometry?page*capacity:null;
+        geometry=size;
+        showGroups?.();
+        const samples=rows.length<=8?rows:[...rows].sort((a,b)=>
+          (b.desc.length+b.name.length)-(a.desc.length+a.name.length)).slice(0,8);
+        list.style.gridTemplateRows='none';
+        list.replaceChildren(...samples.map(article));
+        const height=Math.max(1,...[...list.children].map(node=>node.offsetHeight));
+        capacity=Math.max(1,Math.min(rows.length,Math.floor(list.clientHeight/height)));
+        if(first!==null)page=Math.floor(first/capacity);
+        draw();
+      };
+      layout();
+      resize?.observe(list);
     }
     refresh();
     const timer=setInterval(()=>{
-      if(!frame.isConnected||modalKind!=='start'){clearInterval(timer);return}
+      if(!frame.isConnected||modalKind!=='start'){resize?.disconnect();clearInterval(timer);return}
       if(!busy && store.daily && (store.daily.resetAt<=Date.now() || store.weekly.resetAt<=Date.now()))refresh();
       else updateClock();
     },1000);
@@ -3059,6 +3134,7 @@
     card.replaceChildren();card.dataset.page='office';card.scrollTop=0;
     const frame=el('section','of-frame'),bar=el('header','of-bar'),wallet=el('div','of-wallet');
     const world=el('div','of-world'),scene=el('div','of-scene'),stage=el('div','of-stage');
+    if(!guest)frame.classList.add('of-player');
     const panel=el('div','of-panel'),pager=el('div','of-pager');
     const content=el('div','of-content'),caption=el('div','of-caption');
     const rooms={
@@ -3683,6 +3759,7 @@
         const help=el('div','of-note of-balance');
         const actions=el('div','of-orders');
         panel.append(info,line,help,actions);
+        directoryButton(actions,'of-sites-list',L('Sale','Halls'),'hammer',node.wing);
         let confirm=false;
         const build=ydButton(actions,'of-buy-hall','',()=>{
           if(!confirm){
@@ -3691,7 +3768,7 @@
             build.textContent=L('Potwierdź','Confirm')+'  ·  ♛ '+cost;
             ydCrownText(help);ydCrownText(build);
             const cancel=ydButton(actions,'of-cancel-hall',L('Anuluj','Cancel'),drawPanel,'yd-minor');
-            actions.prepend(cancel);
+            actions.firstElementChild.replaceWith(cancel);
             return;
           }
           const result=ydBuyHall(hall.theme);
@@ -3750,7 +3827,7 @@
       const body=el('div','of-description');
       body.append(el('strong','',item.name),el('div','',item.desc));
       const info=el('div','of-row');info.append(ydProjectIcon(item.id),body);box.append(info);
-      // The action stays in the ledger's footer while long descriptions scroll.
+      // Inspection changes only the content below the exhibit buttons.
       const footer=el('div','of-footer');panel.append(box,footer);
       if(item.owned) {
         if(item.kind==='monster'){

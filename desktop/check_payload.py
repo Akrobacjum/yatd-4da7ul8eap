@@ -115,7 +115,7 @@ def main():
                 choice = '#yd-welcome-go' if demo else '#yd-welcome-local'
                 page.locator(choice).click(timeout=5000)
                 assert not page.locator('#yd-news-cloud').count()
-                if reports and version == '1.35.11':
+                if reports and version == '1.35.12':
                     assert '1.35.8 + 1.35.9 + 1.35.10' in page.locator('.yd-news-version').inner_text()
                 page.locator('#yd-news-go').click(timeout=5000)
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()

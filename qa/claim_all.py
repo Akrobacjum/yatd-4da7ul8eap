@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 from playwright.sync_api import sync_playwright
 from local_play import local_welcome
+from contract_pages import all_cards,group
 
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
@@ -35,9 +36,7 @@ window.batchLayout=()=>{
   const broken=[];
   for(const e of [button,...document.querySelectorAll('.of-board-wallet,.of-periods,.of-panel,.of-scroll,#yd-back')]){
     const b=e.getBoundingClientRect();
-    // The existing scroll arrow extends 2px into the right gutter.
-    const extra=e.classList.contains('of-scroll')?2:1;
-    if(e.scrollWidth>e.clientWidth+extra||b.left<-.5||b.right>innerWidth+.5||b.top<0||b.bottom>innerHeight+1||
+    if(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1||b.left<-.5||b.right>innerWidth+.5||b.top<0||b.bottom>innerHeight+1||
       e!==button && r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)broken.push(e.id||e.className);
   }
   if(r.height<38||document.querySelector('.of-scroll').clientHeight<65||button.scrollHeight>button.clientHeight+1)
@@ -117,9 +116,9 @@ def check():
             p.tap('#yd-contracts')
             p.tap('#of-'+tab)
             if tab=='quests':
-                p.tap('#of-group-account')
+                group(p,'account')
                 p.locator('.of-career-bar select').first.select_option('ruby')
-                assert p.locator('.of-claim').count()==5
+                assert len(all_cards(p,'.of-claim'))==5
             p.wait_for_timeout(240)
             button=p.locator('#of-claim-all')
             def inspect(stage):
@@ -132,7 +131,9 @@ def check():
             assert str(total['count']) in button.inner_text()
             assert button.locator('.of-cost').text_content()=='+'+str(total['coins'])
             assert button.locator('.of-gem').text_content()=='+'+str(total['rubies'])
-            if w==390:assert p.evaluate('batchFailure()')
+            if w==390:
+                assert p.evaluate('batchFailure()')
+                p.tap('#of-cancel-refresh')
             individual=w==1280
             clicked=p.evaluate('batchClick',individual)
             assert clicked['writes']==1+int(individual),clicked

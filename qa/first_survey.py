@@ -10,6 +10,20 @@ SCRIPT='https://script.google.com/macros/s/test/exec'
 TOKEN='local-only'
 RATINGS={'fun':4,'understanding':2,'difficulty':3,'recommend':5,'returnIntent':1}
 
+def survey_geometry(p):
+    rects=p.evaluate("""()=>{
+        const dialog=document.querySelector('#yd-survey');
+        const overflow=[dialog,...dialog.querySelectorAll('.sv-body,.sv-stage,.sv-ratings,.sv-comments,footer')].filter(
+            node=>node.scrollHeight>node.clientHeight+1||node.scrollWidth>node.clientWidth+1);
+        return [overflow.map(el=>el.className||el.id),[dialog,dialog.querySelector('footer'),
+            dialog.querySelector('#survey-skip')].map(el=>{
+                const {x,y,width,height}=el.getBoundingClientRect();
+                return [x,y,width,height];
+            })];
+    }""")
+    assert not rects[0],rects
+    return rects[1]
+
 def play(browser,build,action):
     sent=[];errors=[]
     mobile=build=='android'
@@ -61,12 +75,22 @@ def play(browser,build,action):
         if action=='skip':
             p.keyboard.press('Escape')
         else:
+            frame=survey_geometry(p)
             for k,v in RATINGS.items():
-                p.locator(f'[data-question="{k}"] [data-value="{v}"]').click()
-            assert p.locator('#survey-send').is_enabled()
+                answer=p.locator(f'[data-question="{k}"] [data-value="{v}"]')
+                if not answer.is_visible():click(p,'survey-next')
+                answer.click()
+                assert survey_geometry(p)==frame
+            if not p.locator('#survey-liked').is_visible():click(p,'survey-next')
+            assert p.locator('#survey-send').is_visible() and p.locator('#survey-send').is_enabled()
             p.fill('#survey-liked','  Bohaterowie! 🦇  ')
             p.fill('#survey-disliked','Losowość #0042')
-            if mobile:p.context.set_offline(True)
+            assert survey_geometry(p)==frame
+            if mobile:
+                click(p,'survey-prev','survey-next')
+                assert p.input_value('#survey-disliked')=='Losowość #0042'
+                assert survey_geometry(p)==frame
+                p.context.set_offline(True)
             click(p,'survey-send')
             p.locator('#of-study').wait_for()
             if mobile:

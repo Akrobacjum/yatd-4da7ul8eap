@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from local_play import local_welcome
+from contract_pages import all_cards,group,reveal
 
 ROOT=Path(__file__).resolve().parents[1]
 def test():
@@ -27,8 +28,14 @@ def test():
             def owner():return p.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1'))")
             def close():
                 p.locator('#yd-profile-window').wait_for(state='detached')
+            editor_bounds=None
             def fits():
-                bad=p.evaluate("""()=>[...document.querySelectorAll('.of-bar,#yd-profile,#yd-exchange,#yd-profile-window,.profile-tabs,.profile-frames,.profile-avatars,.profile-actions,.profile-bio,.profile-choice,.profile-lock,[role=tabpanel] button')]
+                nonlocal editor_bounds
+                editor=p.locator('#yd-profile-window')
+                if editor.count():
+                    if editor_bounds is None:editor_bounds=editor.bounding_box()
+                    assert editor.bounding_box()==editor_bounds,(w,lang,'profile resized')
+                bad=p.evaluate("""()=>[...document.querySelectorAll('.of-bar,#yd-profile,#yd-exchange,#yd-profile-window,.profile-grid,.profile-look,.profile-details,.profile-tabs,.profile-frames,.profile-avatars,.profile-actions,.profile-bio,.profile-choice,.profile-lock,[role=tabpanel] button')]
                  .filter(e=>e.clientHeight)
                  .filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1||e.getBoundingClientRect().bottom>innerHeight+1)
                  .map(e=>[e.id||e.className,e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight])""")
@@ -62,10 +69,11 @@ def test():
             tap('yd-avatar-7')
             tap('yd-profile-cloud')
             assert ('zapisz' if lang=='pl' else 'Save') in p.inner_text('#yd-profile-guide')
-            p.fill('#yd-profile-nick','Ż#mi#j')
+            fits()
+            p.fill('#yd-profile-nick','Ż#mi#j');fits()
             assert p.input_value('#yd-profile-nick')=='Żmij'
             assert '#' in p.inner_text('#yd-profile-guide')
-            p.fill('#yd-profile-nick','New name')
+            p.fill('#yd-profile-nick','New name');fits()
             assert '#' not in p.inner_text('#yd-profile-guide')
             if lang=='pl':p.keyboard.press('Escape')
             else:assert p.evaluate('window.yatdBack()')
@@ -87,14 +95,16 @@ def test():
             assert p.locator('#yd-frame-'+str(n-1)).get_attribute('aria-pressed')=='true'
             assert p.locator('#yd-avatar-'+str(n+8)).get_attribute('aria-pressed')=='true'
             tap('yd-profile-cancel');close()
-            tap('yd-contracts');tap('of-quests');tap('of-group-account')
-            assert p.locator('[data-career]').count()==10
-            assert p.locator('.of-claim').count()==n-1
+            tap('yd-contracts');tap('of-quests');group(p,'account')
+            assert len(all_cards(p))==10
+            assert len(all_cards(p,'.of-claim'))==n-1
             assert owner()['coins']==763 and owner()['earnedRubies']==6
             for i in range(5,5*n,5):
-                p.tap('[data-career="account_'+str(i)+'"] .of-claim')
+                selector='[data-career="account_'+str(i)+'"] .of-claim'
+                reveal(p,selector)
+                p.tap(selector)
                 p.locator('.of-reward-flight').wait_for(state='detached')
-            assert not p.locator('.of-claim').count()
+            assert not all_cards(p,'.of-claim')
             assert owner()['coins']==763+sum([5,8,11,14,17][:n//2]) and owner()['earnedRubies']==6+(n-1)//2
             assert owner()['identity']['frame']==n-1 and owner()['xp']==xp
             assert not errors,errors[:1]

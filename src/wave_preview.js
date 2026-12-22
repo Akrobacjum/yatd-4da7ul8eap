@@ -1,3 +1,70 @@
+  // Preserve the actual rows (including listeners, canvases and inspection
+  // targets). Only split at a complete record. Group headings repeat when
+  // their records span pages. Layout is measured after fonts/rotation too.
+  function ydReportPages(list,key,label,state) {
+    const book=el('div','report-book'),pager=ydPageNav(show),nav=pager.node;
+    book.dataset.book=key;
+    nav.classList.add('report-nav');
+    nav.setAttribute('aria-label',label);
+    list.replaceWith(book);
+    book.append(list,nav);
+    const rows=[],groups=[];
+    for(const node of list.children) {
+      if(!node.matches('.rf-box,.ws-unclaimed,.fun,.report-section')){rows.push(node);continue}
+      const content=node.querySelector('.rf-grid,ul')||node;
+      const start=rows.length;
+      for(const row of content.children)if(!row.matches('h2,h3,b'))rows.push(row);
+      groups.push({node,start,end:rows.length});
+    }
+    const ranges=[];
+    let from=0,to=rows.length;
+    function display(a,b) {
+      for(let i=from;i<to;i++)if(i<a||i>=b)rows[i].classList.add('report-off');
+      for(let i=a;i<b;i++)if(i<from||i>=to)rows[i].classList.remove('report-off');
+      for(const group of groups)group.node.classList.toggle('report-off',group.start>=b||group.end<=a);
+      from=a;to=b;
+    }
+    function show(i) {
+      if(i<0||i>=ranges.length)return;
+      pager.update(i,ranges.length);
+      display(...ranges[i]);
+      state[key]=from;
+    }
+    function measure(){
+      if(!book.isConnected||!book.clientHeight)return;
+      ranges.length=0;
+      nav.hidden=true;
+      display(0,rows.length);
+      const fits=()=>list.scrollHeight<=list.clientHeight+1;
+      if(fits()){ranges.push([0,rows.length]);show(0);return}
+      nav.hidden=false;
+      // Find each page end by doubling and narrowing. No assumptions about
+      // how many columns fit, word wrapping or the height of a portrait.
+      let selected=0;
+      for(let a=0;a<rows.length;){
+        if(a<=(state[key]||0))selected=ranges.length;
+        let low=a+1,high=low;
+        while(high<rows.length){
+          high=Math.min(rows.length,a+2*(low-a));
+          display(a,high);
+          if(!fits())break;
+          low=high;
+        }
+        while(high-low>1){
+          const mid=(low+high)>>1;
+          display(a,mid);
+          if(fits())low=mid;else high=mid;
+        }
+        ranges.push([a,low]);a=low;
+      }
+      show(selected);
+    }
+    const observer=new ResizeObserver(()=>book.isConnected?measure():observer.disconnect());
+    observer.observe(book);
+    document.fonts.ready.then(measure);
+    return measure;
+  }
+
   function ydShopCta(){return L('Do sklepu  ›','Shop  ›')}
   // The number in the HUD is the single scouting control. During the raid
   // the existing live health and fear display takes over on the map.
@@ -60,7 +127,6 @@
     const footer=el('footer','scout-footer');
     list.setAttribute('aria-label',L('Drużyna','Party'));
     notes.setAttribute('aria-label',L('Sytuacja w lochu','Dungeon intel'));
-    notes.tabIndex=0;
     body.append(list,notes);
     page.append(header,tabs,body,footer);
     const rosterTab=ydButton(tabs,'scout-roster',L('Bohaterowie','Heroes'),()=>switchTab(false));
@@ -73,7 +139,7 @@
     switchTab(false);
     const capitals=s=>s.charAt(0).toUpperCase()+s.slice(1);
     function detail(e,index){
-      openModal({type:'hero',entry:e,back:{...m,focusIndex:index,partyScroll:list.scrollTop,infoScroll:notes.scrollTop}});
+      openModal({type:'hero',entry:e,back:{...m,focusIndex:index}});
     }
     if(fog) {
       const blank=el('div','scout-unknown');
@@ -175,12 +241,7 @@
     block(L('Co wiedzą o lochu?','What do they know?'),rt.rooms||rt.traps?
       L('Rozpoznane pokoje · '+rt.rooms+'   /   Pułapki · '+rt.traps,'Known rooms · '+rt.rooms+'   /   Traps · '+rt.traps):
       L('Nie znają jeszcze Twoich pokoi ani pułapek.','They have no intel on your rooms or traps.'));
-    if(run.guideNotes?.length) {
-      const extra=el('details','scout-note');
-      extra.append(el('summary','',L('Wydarzenia w lochu','Dungeon events')));
-      for(const id of run.guideNotes)if(TUT_POP[id])extra.append(el('p','',TUT_POP[id]));
-      notes.append(extra);
-    }
+    for(const id of run.guideNotes||[])if(TUT_POP[id])block(L('Wydarzenia w lochu','Dungeon events'),TUT_POP[id]);
     // Automatic scouting between waves already has a shop in the modal
     // queue. Manual scouting can visit the shop or return to the dungeon.
     if(!m.omen&&!run.tutorial){
@@ -195,6 +256,8 @@
       if(!run.tutorial&&!modalOpen&&fl.phase==='build')openModal({type:'shop'});
     });
     next.id='news-close';footer.append(next);
+    const measureRoster=ydReportPages(list,'roster',list.getAttribute('aria-label'),m);
+    ydReportPages(notes,'intel',notes.getAttribute('aria-label'),m);
     // Keep Tab inside this dialog. Escape follows the normal game back stack.
     page.addEventListener('keydown',e=>{
       if(e.key!=='Tab')return;
@@ -205,8 +268,8 @@
     });
     requestAnimationFrame(()=>{
       if(!page.isConnected || modalKind!=='news')return;
-      list.scrollTop=m.partyScroll||0;
-      notes.scrollTop=m.infoScroll||0;
-      (document.getElementById('scout-hero-'+m.focusIndex)||list.querySelector('button')||$('#news-close')).focus({preventScroll:true});
+      measureRoster();
+      const last=document.getElementById('scout-hero-'+m.focusIndex);
+      (last?.offsetHeight?last:list.querySelector('button:not(.report-off)')||$('#news-close')).focus({preventScroll:true});
     });
   }

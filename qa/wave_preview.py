@@ -33,8 +33,7 @@ CHECK="""() => {
   const issues=[];
   for(const node of document.querySelectorAll('#card,.scout,.scout-head,.scout-footer,.scout-list,.scout-notes,.scout-unit,.scout-tabs button,#news-close')){
     if(!node.clientWidth) continue;
-    if(node.scrollWidth>node.clientWidth+2) issues.push([node.className,node.scrollWidth,node.clientWidth]);
-    if(node.matches('.scout-unit'))continue;
+    if(node.scrollWidth>node.clientWidth+2||node.scrollHeight>node.clientHeight+2) issues.push([node.className,node.scrollWidth-node.clientWidth,node.scrollHeight-node.clientHeight]);
     const r=node.getBoundingClientRect();
     if(r.left<0||r.top<0||r.bottom>innerHeight+1||r.right>innerWidth+1) issues.push([node.className,r]);
   }

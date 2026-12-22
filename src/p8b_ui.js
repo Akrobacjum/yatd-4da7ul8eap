@@ -763,11 +763,12 @@
     if (fl && run && fl.phase === 'build' && (m.type === 'news' || (m.type === 'hero' && m.entry))) notePreview();   // 1.24 (D, P0-6): the next wave looked at
     if (fl && run && fl.phase === 'raid' && m.type === 'hero') noteFearUi('card');   // 1.24 (D, P0-6): a hero card in the wave (it shows his fear)
     modalOpen = true; modalKind = m.type; curModal = m; ff = false; updateAction(); hideToast(); hideTip();
-    const card = $('#card'); delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
+    const card = $('#card'); delete card.dataset.dialog; delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
     ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
     $('#overlay').hidden = false;
+    ydDialogPages(card,m.type);
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
   }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -880,7 +881,7 @@
   function renderKeys(card, m) {
     card.appendChild(el('div', 'sub', 'Menu')); card.appendChild(el('h2', null, L('Sterowanie', 'Controls')));
     const t = el('table', 'keys');
-    L([['Lewy przycisk', 'jak stuknięcie: wybór, stawianie, przenoszenie, skill check; dwuklik ulepsza'],
+    L([['Lewy przycisk', 'wybór, budowa, skill check. Kliknij postawiony element, aby go ulepszyć, przenieść lub usunąć'],
      ['Przeciągnij', 'przesuwa mapę (lewym albo środkowym przyciskiem)'],
      ['Prawy przycisk', 'na kafelku: opis; na postawionym elemencie: zdejmij (kliknij drugi raz, żeby potwierdzić)'],
      ['Najechanie', 'opis kafelka, elementu na mapie albo bohatera'],
@@ -889,7 +890,7 @@
      ['1-9, 0', 'kafelki w pasku (numer w rogu kafelka)'], ['Q / E', 'poprzednia i następna zakładka'],
      ['Enter', 'wypuść falę'], ['Spacja', 'skill check'], ['F (przytrzymaj)', 'przyspieszenie w fali'],
      ['B, P', 'pasek budowy (w fali: pauza)'], ['Ctrl+Z', 'cofnij (między falami)'], ['Esc', 'odłóż to, co masz w ręce']],
-     [['Left button', 'like a tap: select, place, move, skill check; double-click to upgrade'],
+     [['Left button', 'select, build, skill check. Click a placed element to upgrade, move or remove it'],
      ['Drag', 'moves the map (left or middle button)'],
      ['Right button', 'on a tile: its description; on a placed item: remove it (click again to confirm)'],
      ['Hover', 'describes a tile, an item on the map or a hero'],
@@ -950,38 +951,92 @@
   // 1.02: settings that change the page itself (the extra gap at the top of the screen)
   function applyLook() { try { document.documentElement.style.setProperty('--top-extra', Math.max(0, S.topPad || 0) + 'px'); } catch (e) {} }
   applyLook();
-  // Player settings: what a player of the finished game would see.
+  // Keep the live settings mounted while switching groups. Only the visible
+  // group can receive focus, and every group shares the same fixed frame.
   function renderSettings(card, m) {
-    card.appendChild(el('h2', null, L('Ustawienia', 'Settings')));
-    { // 1.27: the language, first; a change reloads the game (a run in the build is saved first)
-      const lw = el('div', 'langrow'); lw.appendChild(el('span', null, 'Język / Language'));
-      const sg = el('div', 'seg'); sg.id = 'lang-seg';
-      [['en', 'English'], ['pl', 'Polski']].forEach(([v, nm]) => { const b = el('button', LANG === v ? 'on' : '', nm); b.type = 'button'; b.dataset.lang = v;
-        b.addEventListener('click', () => { if(v===LANG)return; if(userStarted&&!ydCheckpoint()){b.textContent=L('Błąd zapisu','Save failed');return} try{localStorage.setItem('yatd-lang',v);location.reload()}catch(_){} });
-        sg.appendChild(b); });
-      lw.appendChild(sg); card.appendChild(lw); }
-    { // 1.28.0: graphics: Auto / Full / Saver (saved on this device; p6_loop.js setGfxMode)
-      const GM = [['auto', L('Auto', 'Auto'), L('Przy dużym obciążeniu gra ogranicza efekty i zachowuje ostrość obrazu.', 'Reduces effects under heavy load while keeping the image sharp.')],
-        ['full', L('Pełna', 'Full'), L('Zawsze wszystkie szczegóły i pełna ostrość.', 'Always every detail at full sharpness.')],
-        ['eco', L('Oszczędna', 'Saver'), L('Mniej pikseli i cel 30 kl./s poza próbami zręczności.', 'Lower resolution. Targets 30 fps outside skill checks.')]];
-      const gw = el('div', 'langrow'); gw.appendChild(el('span', null, L('Grafika', 'Graphics')));
-      const sg = el('div', 'seg'); sg.id = 'gfx-seg'; const why = el('p', 'note gfxwhy');
-      const show = () => { sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.gfx === GFX.mode)); const g = GM.find(q => q[0] === GFX.mode); why.textContent = g ? g[2] : ''; };
-      GM.forEach(([v, nm]) => { const b = el('button', '', nm); b.type = 'button'; b.dataset.gfx = v; b.addEventListener('click', () => { setGfxMode(v); show(); }); sg.appendChild(b); });
-      gw.appendChild(sg); card.appendChild(gw); card.appendChild(why); show(); }
-    GAME_SETTINGS.filter(sd => (combatMode()==="classic" || !["series","checkDiff"].includes(sd.k)) && (!PC() || !["haptics","topPad"].includes(sd.k))).forEach(sd => card.appendChild(sliderRow(sd)));
-    const anim=btn('',L('Animacje w menu','Title animation'),'',()=>{UI.calmTitle=!UI.calmTitle;saveUI();status()});
-    const status=()=>{anim.querySelector('b').textContent=L('Ruch w menu','Title motion')+' · '+(UI.calmTitle?L('wyłączony','off'):L('włączony','on'));anim.setAttribute('aria-pressed',String(!UI.calmTitle))};
-    status();card.appendChild(anim);
-    ydFullControl(card);
-    if(typeof reportSettings==='function')reportSettings(card);
-    if(typeof ydArchiveSettings==='function')ydArchiveSettings(card);
-    ydResetSettings(card);
-    if (/perf/.test(location.hash + location.search)) card.appendChild(btn('', L('Test wydajności', 'Performance test'), L('loch z fali 17 i licznik klatek; zastępuje obecny run', 'the wave-17 dungeon and a frame counter; replaces the current run'), () => { m.sheet?.close(); closeModal(); perfTest(); }));   // 1.28.0: the author's phone test (#perf)
-    card.appendChild(el('p', 'note', L('Ustawienia zapisują się na tym urządzeniu.', 'Settings are saved on this device.')));
-    const row = el('div', 'row');
-    row.appendChild(btn('primary', L('Gotowe', 'Done'), null, settingsBack(m)));
-    card.appendChild(row);
+    card.classList.add('yd-settings');
+    const title = el('h2', null, L('Ustawienia','Settings'));
+    const nav = el('nav','yd-opt-nav'), body = el('div','yd-opt-body'), row = el('div','row');
+    nav.setAttribute('aria-label',L('Kategorie ustawień','Settings categories'));
+    card.append(title,nav,body,row);
+    const groups = [];
+    function group(key,label) {
+      const panel = el('section','yd-opt-'+key);
+      const button = ydButton(nav,'yd-opt-'+key,label,() => {
+        for(const [tab,part] of groups) {
+          part.hidden = tab !== button;
+          tab.setAttribute('aria-pressed',String(!part.hidden));
+        }
+      });
+      panel.id = 'yd-options-'+key;
+      panel.setAttribute('aria-labelledby',button.id);
+      panel.hidden = !!groups.length;
+      button.setAttribute('aria-controls',panel.id);
+      button.setAttribute('aria-pressed',String(!panel.hidden));
+      body.append(panel);
+      groups.push([button,panel]);
+      return panel;
+    }
+    const display = group('display',L('Obraz','Display'));
+    const audio = group('audio',L('Dźwięk','Sound'));
+    const game = group('game',L('Gra','Play'));
+    const lang = el('div','langrow'), languages = el('div','seg');
+    languages.id = 'lang-seg';
+    for(const [code,label] of [['en','English'],['pl','Polski']]) {
+      const b = ydButton(languages,'',label,() => {
+        if(code===LANG)return;
+        if(userStarted && !ydCheckpoint()) { b.textContent=L('Błąd zapisu','Save failed'); return; }
+        try { localStorage.setItem('yatd-lang',code); location.reload(); } catch(_){}
+      },code===LANG?'on':'');
+      b.dataset.lang = code;
+      b.setAttribute('aria-pressed',String(code===LANG));
+    }
+    lang.append(el('span',null,L('Język','Language')),languages);
+    const modes = [
+      ['auto','Auto',L('Przy dużym obciążeniu gra ogranicza efekty i zachowuje ostrość obrazu.', 'Reduces effects under heavy load while keeping the image sharp.')],
+      ['full',L('Pełna','Full'),L('Zawsze wszystkie szczegóły i pełna ostrość.', 'Always every detail at full sharpness.')],
+      ['eco',L('Oszczędna','Saver'),L('Mniej pikseli i cel 30 kl./s poza próbami zręczności.', 'Lower resolution. Targets 30 fps outside skill checks.')]
+    ];
+    const graphics = el('div','langrow'), choices = el('div','seg'), why = el('p','note gfxwhy');
+    choices.id = 'gfx-seg';
+    why.setAttribute('aria-live','polite');
+    function showMode() {
+      for(const b of choices.children) {
+        const on = b.dataset.gfx === GFX.mode;
+        b.classList.toggle('on',on);
+        b.setAttribute('aria-pressed',String(on));
+      }
+      why.textContent = modes.find(([v])=>v===GFX.mode)?.[2] || '';
+    }
+    for(const [v,label] of modes) {
+      const b = ydButton(choices,'',label,()=>{ setGfxMode(v); showMode(); });
+      b.dataset.gfx = v;
+    }
+    showMode();
+    graphics.append(el('span',null,L('Grafika','Graphics')),choices);
+    const actions = el('div','yd-opt-actions');
+    const anim = btn('','','',()=>{ UI.calmTitle=!UI.calmTitle; saveUI(); motion(); });
+    function motion() {
+      anim.querySelector('b').textContent=L('Ruch w menu','Title motion')+' · '+(UI.calmTitle?L('wyłączony','off'):L('włączony','on'));
+      anim.setAttribute('aria-pressed',String(!UI.calmTitle));
+    }
+    motion();
+    actions.append(anim);
+    display.append(lang,graphics,why,actions);
+    ydFullControl(actions);
+    for(const sd of GAME_SETTINGS) {
+      if(combatMode()!=='classic' && ['series','checkDiff'].includes(sd.k))continue;
+      if(PC() && ['haptics','topPad'].includes(sd.k))continue;
+      const panel = sd.k==='topPad'?display:['volume','music','haptics'].includes(sd.k)?audio:game;
+      panel.append(sliderRow(sd));
+    }
+    if(typeof reportSettings==='function' && ydPublicTests())reportSettings(group('reports',L('Raporty','Reports')));
+    const data = group('data',L('Zapis','Save'));
+    if(typeof ydArchiveSettings==='function')ydArchiveSettings(data);
+    ydResetSettings(data);
+    if(/perf/.test(location.hash + location.search))data.append(btn('',L('Test wydajności','Performance test'),L('Loch z fali 17 i licznik klatek. Zastępuje obecny run.','Wave 17 and a frame counter. Replaces the current run.'),()=>{ m.sheet?.close(); closeModal(); perfTest(); }));
+    data.append(el('p','note',L('Ustawienia zapisują się na tym urządzeniu.', 'Settings are saved on this device.')));
+    row.append(btn('primary',L('Gotowe','Done'),null,settingsBack(m)));
   }
   // 1.28.0: the author's phone test. With #perf in the address the Settings show "Test wydajności": it loads the wave-17 dungeon of
   // the analysis (26.10: 18 rooms, 107 elements; the same loader as the frame-time benchmark) in the build, its wave ready to go,
@@ -1199,6 +1254,22 @@
         if (k === curWave) col.appendChild(el('em', null, String(w.score)));   // 1.05: at the foot of the bar (CSS), readable on any height
       }
       c.appendChild(col); c.appendChild(el('span', null, String(k))); ch.appendChild(c);
+    }
+    // Keep the most recent scores visible and page backwards in endless mode.
+    if(n>RUN_WAVES){
+      const columns=[...ch.children],stride=6;
+      let end=n;
+      const prev=ydButton(ch,'','‹',()=>move(-stride));
+      ch.prepend(prev);
+      const next=ydButton(ch,'','›',()=>move(stride));
+      prev.setAttribute('aria-label',L('Wcześniejsze fale','Earlier waves'));
+      next.setAttribute('aria-label',L('Późniejsze fale','Later waves'));
+      function move(by){
+        end+=by;
+        columns.forEach((column,i)=>column.hidden=i<end-stride||i>=end);
+        prev.disabled=end<=stride;next.disabled=end>=n;
+      }
+      move(0);
     }
     parent.appendChild(ch); return ch;
   }
@@ -1442,8 +1513,9 @@
     history.append(label);
     const chart = waveChart(history,run.waves,run.wave);
     chart.id = 'wave-history';
+    const columns=chart.querySelectorAll('.wc');
     for (const w of run.waves) {
-      const col = chart.children[w.wave - 1];
+      const col = columns[w.wave - 1];
       if (!col) continue;
       const hint = L('Fala ','Wave ') + w.wave + ' · ' + w.score + L(' Esencji',' Essence') +
         (w.hunger?.need ? L(' · Głód ',' · Hunger ') + w.hunger.need : '') +
@@ -1452,12 +1524,6 @@
       col.querySelector('i')?.removeAttribute('title');
       col.setAttribute('role','img');
       col.setAttribute('aria-label',hint);
-    }
-    // Endless runs can outgrow a phone's width. Open the history at the
-    // current wave and let players swipe back to inspect earlier scores.
-    if (chart.children.length > RUN_WAVES) {
-      chart.classList.add('long-run');
-      requestAnimationFrame(()=>{chart.scrollLeft=chart.scrollWidth});
     }
     body.append(ledger,history,story);
   }
@@ -1507,10 +1573,11 @@
     }
     foot.appendChild(mr);
     dn.textContent = m.logNote || L('Zapisuję falę...', 'Saving the wave...'); if (m.details && m.tab === 'ledger') body.querySelector('.flist').appendChild(dn);   // 1.27: the save note is for testers: only under Szczegóły
-    if (!m.logNote) Promise.resolve(run.lastLog).then(() => { m.logNote = (logText(run.logState) || '') + L(' Run zapisany na tym urządzeniu.', ' Run saved locally.'); if (dn.isConnected) dn.textContent = m.logNote; });
+    const resizeReport=m.details&&ydReportPages(body.querySelector('.flist'),'wave-'+m.tab,body.querySelector('.seg .on').textContent,m);
+    if (!m.logNote) Promise.resolve(run.lastLog).then(() => { m.logNote = (logText(run.logState) || '') + L(' Run zapisany na tym urządzeniu.', ' Run saved locally.'); if (dn.isConnected) {dn.textContent = m.logNote;resizeReport();} });
   }
 
-  // The detailed report uses one scrolling list. No hidden tail rows.
+  // Each detailed report can span several pages of complete rows.
   function waveLedger(body, m) {
     const s = fl.stats, H = fl.hunger, ate = !!(H?.ate || H?.starved);
     const {heart:heartTotal, tithe, mine} = waveAmounts();
@@ -1556,8 +1623,8 @@
       }
       body.append(jobs);
     }
-    if(run.ydQuests?.length)body.appendChild(el('div','yd-unlock',run.ydQuests.join(' · ')));
-    if(run.ydAwards?.length) body.appendChild(el('div','yd-unlock','✦ '+run.ydAwards.join(' · ')));
+    for(const q of run.ydQuests||[])body.appendChild(el('div','yd-unlock',q));
+    for(const award of run.ydAwards||[])body.appendChild(el('div','yd-unlock','✦ '+award));
     waveChart(panel(body, L('Esencja z fal', 'Essence per wave'), L('kreska oznacza głód','tick marks hunger')), run.waves, run.wave);
     m.fun = m.fun || waveFun();
     if (m.fun.length) {
@@ -1996,11 +2063,25 @@
     box.appendChild(ch);
     if (!fl.rerolled && !(src && src.rerolled)) {
       const rb = el('button', 'link', L('Losuj ponownie (raz na falę)', 'Reroll (once per wave)')); rb.type = 'button';
-      rb.addEventListener('click', () => { fl.rerolled = true; if (src) { src.rerolled = true; src.picks = null; } m.picks = null; box.innerHTML = ''; renderPickSection(box, card, m); });
+      rb.addEventListener('click', () => { fl.rerolled = true; if (src) { src.rerolled = true; src.picks = null; } m.picks = null; card.replaceChildren(); renderUpgrade(card, m); });
       box.appendChild(rb);
     }
   }
   const pickSub = src => src.src === 'thr' ? L('Próg ' + src.thr + ' pkt: rzadkie karty', src.thr + ' pts reached: rare cards') : src.src === 'boss' ? (src.wave === RUN_WAVES ? L('Finał przetrwany', 'Finale survived') : L('Fala z bossem przetrwana', 'Boss wave survived')) + L(': legendarna karta', ': legendary card') : L('Fala ' + (src.wave || run.wave) + ' odparta', 'Wave ' + (src.wave || run.wave) + ' held');
+  function ydPickBook(card,m,key) {
+    const title=card.querySelector('h2'),choices=card.querySelector('.choices');
+    const link=card.querySelector('.link'),list=el('div','report-options');
+    const box=choices.parentNode===card?choices:choices.parentNode;
+    for(const node of [...card.children]) {
+      if(node===title||node===link)continue;
+      if(node===box)list.append(...choices.children);
+      else list.append(node);
+    }
+    card.dataset.page='pick';
+    card.replaceChildren(title,list);
+    if(link)card.append(link);
+    ydReportPages(list,key,title.textContent,m);
+  }
   function renderUpgrade(card, m) {
     const src = (m && m.src) || {};
     card.appendChild(el('div', 'sub', pickSub(src)));
@@ -2009,6 +2090,7 @@
     card.appendChild(el('p', 'note', L('Talia: ' + run.deck.length + ' z ' + run.deckSize + '. Druga kopia karty łączy się z pierwszą w ★ (jedno miejsce, moc ×2,5 i cecha).', 'Deck: ' + run.deck.length + ' of ' + run.deckSize + '. A second copy fuses with the first into ★ (one slot, ×2.5 power and a trait).')));   // 1.24
     const box = el('div'); renderPickSection(box, card, m); card.appendChild(box);
     card.appendChild(el('p', 'note', L('Kartę dostajesz za każdą przetrwaną falę. Im dalej, tym częściej trafiają się rzadkie i legendarne.', 'You get a card for every wave you hold. The further you go, the more often rare and legendary ones show up.')));
+    ydPickBook(card,m,'pick-cards');
   }
   function finishPick(m) { closeModal(); if (m && m.onDone) m.onDone(); }
   function takeCard(card, m, u) {
@@ -2038,6 +2120,7 @@
     const back = el('button', 'link', L('Wróć do wyboru', 'Back to the cards')); back.type = 'button';
     back.addEventListener('click', () => { card.innerHTML = ''; card.scrollTop = 0; if (m.back) m.back(card); else renderUpgrade(card, m); });
     card.appendChild(back);
+    ydPickBook(card,m,'sell-card');
   }
   // A placed element, tapped between waves: what it does, its level, upgrade it or take it down (full refund).
   // 1.26: going to level 3 takes a branch, A or B (tapUpgrade and the item card ask first; a call without one takes A)
@@ -2177,6 +2260,21 @@
     setHint(ITEMS[cur.type].name + L(' przeniesione za darmo. Plotki o starym miejscu są już nieaktualne.', ' moved for free. Rumours about its old spot are now out of date.'));
   }
   function renderItem(card, m) {
+    if(m.furniture){
+      const o=fl.objects.get(m.k);
+      if(!o||fl.phase!=='build'){card.append(btn('',L('Zamknij','Close'),null,closeModal));return}
+      const loot=fl.items.get(m.k),cost=objBack(o)+(loot?itemBack(loot):0);
+      const head=el('div','yd-item-head'),row=el('div','row');
+      head.append(el('h2','',objName(o)));
+      card.append(el('div','sub',L('Obiekt','Object')),head,el('p','lead',L('Wybierz wolne pole w pokoju, z dala od drzwi.','Pick a free spot in a room, away from doors.')));
+      if(loot)card.append(el('p','note',L('Razem z obiektem przeniesiesz lub usuniesz też jego zawartość.','Contents move with the object and are removed with it.')));
+      const move=btn('',L('Przenieś','Move'),L('Za darmo','Free'),()=>{closeModal();pickUpObj(o)});
+      move.id='sheet-move';
+      const remove=btn('',L('Usuń','Remove'),cost?'+'+cost+L(' Esencji',' Essence'):L('Bez zwrotu','No refund'),()=>{closeModal();holdRemove({o,x:o.x,y:o.y})});
+      remove.id='sheet-remove';row.append(move,remove);
+      card.append(row,btn('',L('Zamknij','Close'),null,closeModal));
+      return
+    }
     const it = fl.items.get(m.k), raid = raidWorkshop();
     if (!it || (fl.phase !== 'build' && !(raid && ACTIVE[it.type]))) { card.appendChild(el('p', null, L('Tego elementu już tu nie ma.', 'This element is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
     const T = ITEMS[it.type], lvl = it.lvl || 1, up = !!ACTIVE[it.type], tr = TRAITS[it.type], loot = isLoot(it.type);
@@ -2225,7 +2323,7 @@
       const c = upgCost(it), next = lvl + 1;
       const ub = btn('primary', L('Ulepsz → ', 'Upgrade → ') + next, c + L(' Esencji · ', ' Essence · ') + (next === 3 && tr ? (TRAITS_B[it.type] ? L('cecha A albo B', 'trait A or B') : L('cecha: ', 'trait: ') + tr[0]) : L('moc ×', 'power ×') + fmt2(TRAPS[it.type] ? LVL_POW[next] : LVL_MON[next])), () => {
         if (lvl === 2 && TRAITS_B[it.type]) { closeModal(); openModal({ type: 'branch', k: m.k, back: m }); return; }   // 1.26
-        if (upgradeItem(it)) { card.innerHTML = ''; renderItem(card, m); setHint(T.name + L(': poziom ', ': level ') + it.lvl + '.'); }
+        if (upgradeItem(it)) { card.innerHTML = ''; renderItem(card, m); ydDialogPages(card,'item'); setHint(T.name + L(': poziom ', ': level ') + it.lvl + '.'); }
       });
       ub.id = 'sheet-upgrade';
       if (fl.essence < c) { ub.disabled = true; ub.querySelector('span').textContent = c + L(' Esencji (masz ' + Math.floor(fl.essence) + ')', ' Essence (you have ' + Math.floor(fl.essence) + ')'); }
@@ -2235,7 +2333,7 @@
         const ca = upgradeAllCost(all), arow = el('div', 'row');
         const ab = btn('', L('Ulepsz wszystkie w pokoju', 'Upgrade all in this room'), all.length + ' × → ' + next + ' · ' + ca + L(' Esencji', ' Essence'), () => {
           if (lvl === 2 && TRAITS_B[it.type]) { closeModal(); openModal({ type: 'branch', k: m.k, back: m, all: true }); return; }
-          const n = upgradeAll(it); if (n) { card.innerHTML = ''; renderItem(card, m); setHint(T.name + L(': ulepszone ' + n + ', poziom ', ': ' + n + ' upgraded, level ') + next + '.'); }
+          const n = upgradeAll(it); if (n) { card.innerHTML = ''; renderItem(card, m); ydDialogPages(card,'item'); setHint(T.name + L(': ulepszone ' + n + ', poziom ', ': ' + n + ' upgraded, level ') + next + '.'); }
         });
         ab.id = 'sheet-upgrade-all'; if (fl.essence < ca) { ab.disabled = true; ab.querySelector('span').textContent = all.length + ' × · ' + ca + L(' Esencji (masz ' + Math.floor(fl.essence) + ')', ' Essence (you have ' + Math.floor(fl.essence) + ')'); }
         arow.appendChild(ab); card.appendChild(arow);
@@ -2248,7 +2346,7 @@
     const mb = btn('', L('Przenieś', 'Move'), L('za darmo, poziom zostaje', 'free, keeps level'), () => { closeModal(); pickUp(it); });
     mb.id = 'sheet-move'; row.appendChild(mb);
     const back = it.spent != null ? it.spent : T.cost;
-    const rb = btn('', L('Zdejmij', 'Remove'), back ? '+' + back + L(' Esencji', ' Essence') : L('bez zwrotu', 'no refund'), () => { const got = removeItem(it); closeModal(); setHint(T.name + L(' zdjęte', ' removed') + (got ? ' (+' + got + L(' Esencji).', ' Essence).') : '.')); });
+    const rb = btn('', L('Usuń', 'Remove'), back ? '+' + back + L(' Esencji', ' Essence') : L('bez zwrotu', 'no refund'), () => { const got = removeItem(it); closeModal(); setHint(T.name + L(' zdjęte', ' removed') + (got ? ' (+' + got + L(' Esencji).', ' Essence).') : '.')); });
     rb.id = 'sheet-remove'; row.appendChild(rb);
     card.appendChild(row);
     card.appendChild(btn('', L('Zamknij', 'Close'), null, closeModal));
@@ -2400,7 +2498,22 @@
       if (db || fb || sw) { const dl = el('ul', 'conseq'); if (db) dl.appendChild(el('li', null, L('Rany w tej fali: ', 'Wounds this wave: ') + db + '.')); if (fb) dl.appendChild(el('li', null, L('Strach w tej fali: ', 'Fear this wave: ') + fb + '.')); if (sw) dl.appendChild(el('li', null, L((fem ? 'Widziała' : 'Widział') + ' w tej fali: ', 'Saw this wave: ') + sw + '.')); card.appendChild(el('h2', 'h2small', L('Ta fala', 'This wave'))); card.appendChild(dl); }
     }
     card.appendChild(el('p', 'note', L('Ciało i fobię poznajesz, gdy się zdradzą (dymek), z plotek z karczmy albo gdy bohater wraca z blizną.', 'You learn body and phobia when they show (speech bubble), from tavern rumours, or when a hero comes back with a scar.')));
+    card.dataset.page='hero';
+    const list=el('div','hero-report');
+    let section;
+    for(const node of [...card.children]){
+      if(node===hh||node===exit)continue;
+      if(node.matches('h2')){
+        section=el('section','report-section');
+        section.append(node);list.append(section);
+      }else if(node.matches('ul')){
+        if(!section){section=el('section','report-section');list.append(section)}
+        section.append(node);section=null;
+      }else list.append(node);
+    }
+    card.append(list);
     card.appendChild(btn('primary', m.back ? L('Wróć', 'Back') : L('Zamknij', 'Close'), null, () => { closeModal(); if (m.back) { openModal(m.back); $('#card').classList.remove('enter'); } else if (m.unpause) setPaused(false); }));
+    ydReportPages(list,'hero-report',hh.textContent,m);
   }
   // v14: the first hungry wave explains itself once
   function renderHungerTip(card) {
@@ -2606,7 +2719,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.11', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.12', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -2837,8 +2950,11 @@
   }
   const objName = o => o.built ? L('Skrzynia', 'Crate') : L('Mebel', 'Furniture');
   const objBack = o => o.built ? ITEMS.crate.cost : 0;
-  function objInfo(o) { return objName(o) + L(' w ręce: stuknij wolne pole w pokoju (nie przy drzwiach). Stuknij ' + (o.built ? 'ją' : 'go') + ' jeszcze raz, żeby odłożyć.', ' in hand: tap a free spot in a room (not by a door), or tap it again to put it back.') + L(' Przytrzymaj, żeby ' + (o.built ? 'zdjąć (+' + ITEMS.crate.cost + ' Esencji).' : 'usunąć (bez zwrotu, to mebel lochu).'), ' Hold to remove it' + (o.built ? ' (+' + ITEMS.crate.cost + ' Essence).' : ' (no refund, it came with the dungeon).')) + (fl.items.get(key(o.x, o.y)) ? L(' To, co na ' + (o.built ? 'niej' : 'nim') + ' stoi, przeniesiesz razem z ' + (o.built ? 'nią' : 'nim') + '.', ' What stands on it moves with it.') : ''); }
-  function pickUp(it) { movingObj = null; movingKey = key(it.x, it.y); carryCache = null; setHint(itemInfo(it)); }
+  function objInfo(o) { if(PC())return objName(o)+L(' · Wskaż wolne pole w pokoju. Esc anuluje ruch.', ' · Click a free tile in a room. Esc cancels the move.');return objName(o) + L(' w ręce: stuknij wolne pole w pokoju (nie przy drzwiach). Stuknij ' + (o.built ? 'ją' : 'go') + ' jeszcze raz, żeby odłożyć.', ' in hand: tap a free spot in a room (not by a door), or tap it again to put it back.') + L(' Przytrzymaj, żeby ' + (o.built ? 'zdjąć (+' + ITEMS.crate.cost + ' Esencji).' : 'usunąć (bez zwrotu, to mebel lochu).'), ' Hold to remove it' + (o.built ? ' (+' + ITEMS.crate.cost + ' Essence).' : ' (no refund, it came with the dungeon).')) + (fl.items.get(key(o.x, o.y)) ? L(' To, co na ' + (o.built ? 'niej' : 'nim') + ' stoi, przeniesiesz razem z ' + (o.built ? 'nią' : 'nim') + '.', ' What stands on it moves with it.') : ''); }
+  function pickUp(it) {
+    movingObj = null; movingKey = key(it.x, it.y); carryCache = null;
+    setHint(PC()?ITEMS[it.type].name+L(' · Wskaż podświetlone pole. Esc anuluje ruch.',' · Click a highlighted tile. Esc cancels the move.'):itemInfo(it));
+  }
   function pickUpObj(o) { movingKey = null; movingObj = key(o.x, o.y); carryCache = null; setHint(objInfo(o)); }
   function dropCarry(msg) { movingKey = null; movingObj = null; carryCache = null; if (msg) setHint(msg); }
   // furniture goes where a crate could stand: free floor of a room, not by a door or the heart, the room stays in one piece
@@ -2956,7 +3072,9 @@
         const d = dx + dy;
         if (dep > bdep + 0.01 || (Math.abs(dep - bdep) <= 0.01 && d < bd)) { best = { x: x + 0.5, y: y + 0.5 }; bd = d; bdep = dep; }
       };
-      const wallType = selected && ITEMS[selected] && ITEMS[selected].slot === 'wall' ? selected : null, loads = wallType ? roomLoads() : null;
+      const carried=movingKey && fl.items.get(movingKey);
+      const wallChoice=carried?.type||selected;
+      const wallType=ITEMS[wallChoice]?.slot==='wall'?wallChoice:null, loads=wallType?roomLoads():null;
       for (let y = gy - 1; y <= gy + 3; y++) for (let x = gx - 1; x <= gx + 3; x++) {
         if (x < 0 || y < 0 || x >= WW || y >= WH) continue;
         const it = fl.items.get(key(x, y)), o = fl.objects.get(key(x, y));
@@ -2968,7 +3086,7 @@
         if (wallType && fl.tiles[y * WW + x] === WALL && !it && canPlace(wallType, x, y, loads)) { const w = wallSpot({ x, y }); hit(x, y, W2S(w.x, w.y, w.z), T * 0.5, T * 0.5, -1000); }   // 1.24: free wall spots lose to anything standing there and, among themselves, the nearest wins (by depth a neighbouring low wall stole the tap: 15-30% of near-wall spots could not be tapped)
       }
       // A flying creature or a pursuing hound can stand far from its den.
-      if (!selected && raidWorkshop()) fl.items.forEach(it => {
+      if (!selected && (raidWorkshop()||fl.phase==='build'&&!movingKey&&!movingObj)) fl.items.forEach(it => {
         if ((DRIFT[it.type] || it.walking) && it.gx != null && !it.down && !it.temp)
           hit(it.x, it.y, W2S(it.gx, it.gy, it.walking ? .55 : .75), T * .38, T * .5, it.gx + it.gy + 1);
       });
@@ -2988,9 +3106,19 @@
     return best;
   }
   const DOUBLE_TAP_MS = 380; let lastTap = null, lastEmptyTap = null, lastPlaced = null;
-  function handleTap(wx, wy) {
+  function handleTap(wx, wy, mouse=false) {
     if (!fl || !run) return;
     const x = Math.floor(wx), y = Math.floor(wy); lastTapT = { x, y };
+    // A placed object is its own mouse target. A pending move, a tool marker
+    // and placing treasure on furniture take precedence over opening its sheet.
+    if(mouse && fl.phase==='build' && !movingKey && !movingObj){
+      const k=key(x,y),it=fl.items.get(k),o=objOn(x,y);
+      const marker=selected&&TOOLS[selected]&&toolMarkers(selected).some(m=>Math.hypot(wx-m.x,wy-m.y)<.7);
+      if(!marker&&(it||(o&&ITEMS[selected]?.slot!=='object'))){
+        lastTap=lastEmptyTap=rcMark=null; selected=null;updateTray();
+        openModal({type:'item',k,furniture:!it});return;
+      }
+    }
     if (fl.phase === 'build') {   // Prototype 1.0: two quick taps on a placed element upgrade it (the first tap picked it up: put it back)
       const tx = Math.floor(wx), ty = Math.floor(wy), now = performance.now(), it2 = fl.items.get(key(tx, ty)) || (!selected || MODES[selected] ? itemAt(wx, wy) : null);
       if (it2 && lastTap && lastTap.it === it2 && now - lastTap.t < DOUBLE_TAP_MS) { lastTap = null; if (movingKey === key(it2.x, it2.y)) dropCarry(); tapUpgrade(it2); return; }
@@ -3020,7 +3148,7 @@
       if (fl.breach && !selected && Math.hypot(wx - (fl.breach.x + 0.5), wy - (fl.breach.y + 0.5)) <= 1.1) { openModal({ type: 'breach' }); return; }   // patch it?
       if (selected) { const t = snapTile(selected, wx, wy) || [x, y]; tryPlace(selected, t[0], t[1]); return; }
       const s = slotOf(x, y);
-      setHint((s ? L('To miejsce: ' + SLOT_LABEL[s] + '. Wybierz na pasku budowy coś, co tu pasuje.', 'This spot: ' + SLOT_LABEL[s] + '. Pick something from the build bar that fits here.') : L('Wybierz element na pasku budowy, a pasujące miejsca się podświetlą.', 'Pick an element from the build bar and the spots that fit will light up.')) + L(' Postawiony element: stuknij, żeby przenieść, przytrzymaj, żeby zdjąć.', ' Placed ones: tap to move, hold to remove.'));
+      setHint((s ? L('To miejsce: ' + SLOT_LABEL[s] + '. Wybierz na pasku budowy coś, co tu pasuje.', 'This spot: ' + SLOT_LABEL[s] + '. Pick something from the build bar that fits here.') : L('Wybierz element na pasku budowy, a pasujące miejsca się podświetlą.', 'Pick an element from the build bar and the spots that fit will light up.')) + (PC()?L(' Kliknij element, żeby otworzyć jego opcje.', ' Click a placed element to open its actions.'):L(' Postawiony element: stuknij, żeby przenieść, przytrzymaj, żeby zdjąć.', ' Placed ones: tap to move, hold to remove.')));
       return;
     }
     if (fl.phase !== 'raid') return;
@@ -3149,10 +3277,10 @@
       if (I.tag) box.appendChild(el('div', 'hs', I.tag));
       if (lb.length || tagChips(it.type).length) box.appendChild(tagRow(it.type));   // 1.27.6: with place, reach, family
       const d = I.desc; box.appendChild(el('div', null, d.charAt(0).toUpperCase() + d.slice(1)));
-      if (fl.phase === 'build') box.appendChild(el('div', 'hk', L('Kliknij: przenieś · dwa razy: ulepsz · prawy: zdejmij', 'Click: move · double: upgrade · right: remove')));
+      if (fl.phase === 'build') box.appendChild(el('div', 'hk', L('Kliknij, aby ulepszyć, przenieść lub usunąć', 'Click to upgrade, move or remove')));
     } else if (w.o) {
       box.appendChild(el('b', null, objName(w.o)));
-      box.appendChild(el('div', 'hk', L('Kliknij: przenieś · prawy: ' + (w.o.built ? 'zdejmij' : 'usuń'), 'Click: move · right: remove')));
+      box.appendChild(el('div', 'hk', L('Kliknij, aby przenieść lub usunąć', 'Click to move or remove')));
     }
     box.hidden = false; placeHov(box, cx, cy);
   }
@@ -3198,7 +3326,7 @@
       }
       gesture = { type: 'pan', sx: p.x, sy: p.y, ox: cam.ox, oy: cam.oy, moved: false, handled: false };
       clearTimeout(holdTimer); holdInfo = null;
-      if (fl.phase === 'build') {   // v15.1: a finger held on something takes it down
+      if (fl.phase === 'build' && e.pointerType!=='mouse') {   // v15.1: a finger held on something takes it down
         const w = tapWorld(p.x, p.y), t = holdTarget(w.x, w.y);
         if (t) {
           holdInfo = { x: t.x, y: t.y, t0: realNow, dur: HOLD_DEL };
@@ -3246,7 +3374,7 @@
         if (row) { const pause = fl.phase === 'raid' && !paused; if (pause) setPaused(true); openModal(Object.assign({ type: 'hero', unpause: pause }, row.ref)); gesture = null; return; }
         UI.listOpen = !UI.listOpen; saveUI(); gesture = null; if (UI.listOpen) notePreview(); return;   // 1.24 (D, P0-6)
       }
-      const w = tapWorld(gesture.sx, gesture.sy); TAP = [gesture.sx, gesture.sy]; try { handleTap(w.x, w.y); } finally { TAP = null; }
+      const w = tapWorld(gesture.sx, gesture.sy); TAP = [gesture.sx, gesture.sy]; try { handleTap(w.x, w.y, e.pointerType==='mouse'); } finally { TAP = null; }
     }
     gesture = null;
   }
@@ -3358,9 +3486,9 @@
   function guidePayout() {
     const list=el('div','guide-payout');
     for(const [term,rule] of [
-      [L('Groza','Dread'), L(' rośnie od ran i strachu.', ' builds as you wound or scare heroes.')],
-      [L('Chciwość','Greed'), L(' mnoży Grozę. Rośnie na widok łupu.', ' multiplies Dread. It rises when heroes spot loot.')],
-      [L('Esencja','Essence'), L(' to wypłata za serię. Combo ją zwiększa.', ' is your payout per streak. Combo boosts it.')]
+      [L('Groza','Dread'), L(' rośnie od ran i strachu.', ' rises with pain and fear.')],
+      [L('Chciwość','Greed'), L(' rośnie przy łupie i mnoży Grozę.', ' multiplies Dread. Loot raises Greed.')],
+      [L('Esencja','Essence'), L(' za serię rośnie z Combo.', ' pays per streak. Combo boosts it.')]
     ]){
       const row=el('div');row.append(el('b','',term),rule);list.append(row);
     }
@@ -3383,7 +3511,7 @@
     { id: 'place', text: L('Postaw kolce w złotym kręgu. Tędy przejdą bohaterowie.', 'Place the spikes in the gold ring. Heroes will walk right over them.'),
       prep: () => { selected = 'spikes'; movingKey = null; movingObj = null; pickTab('traps', 'spikes'); setTrayOpen(true); },
       tile: () => tutPathTile(0.25, 'spikes'), done: () => countType('spikes') > tutFlags.sp0 },
-    { id: 'go', text: L('Wypuść falę. W trakcie walki stuknij wzór u góry.', 'Start the wave. Tap the formula at the top during combat.'),
+    { id: 'go', text: L('Wypuść falę i stuknij wzór u góry.', 'Start the wave, then tap the formula.'),
       hl: ['#btn-action'], prep: () => { selected = null; movingKey = null; movingObj = null; updateTray(); },
       done: () => fl.phase === 'raid' },
     { id: 'novice', text: guidePowerTip, raid: true, live: true, hideAfter: 6 },
@@ -3398,7 +3526,7 @@
       'Place loot past the spikes. Just seeing it raises Greed. From this wave, you feed the heart first.'), hl: ['#tab-loot'],
       prep: () => { pickTab('loot'); setTrayOpen(true); }, next: true },
     { id: 'monster', wave: 3, build: true, text: () => PC() ?
-      L('Postaw goblina przy kolcach. Najedź na jego kafelek, by poznać zdolności. Kliknij pułapkę dwa razy, by ją ulepszyć.', 'Put a goblin near spikes. Hover over its tile to see its skills. Double-click a trap to upgrade it.') :
+      L('Postaw goblina przy kolcach. Najedź na jego kafelek, by poznać zdolności. Kliknij pułapkę i wybierz „Ulepsz”.', 'Put a goblin near spikes. Hover over its tile to see its skills. Click a trap and choose Upgrade.') :
       L('Postaw goblina przy kolcach. Przytrzymaj jego kafelek, by poznać zdolności. Stuknij pułapkę dwa razy, by ją ulepszyć.', 'Put a goblin near spikes. Hold its tile to see its skills. Double-tap a trap to upgrade it.'),
       hl: ['#tab-monster'], prep: () => { pickTab('monster'); setTrayOpen(true); }, next: true }
   ];

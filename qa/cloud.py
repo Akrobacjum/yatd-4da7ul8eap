@@ -345,7 +345,7 @@ def test():
         run, phase, seconds = desktop.evaluate('[__yatd.run.id, __yatd.fl.phase, __yatd.fl.time]')
         assert (run, phase) == (original['run'], 'raid') and seconds >= 0.99
         desktop.reload()
-        click(desktop, 'yd-start', 'yd-settings', 'yd-reset-save', 'yd-reset-confirm')
+        click(desktop, 'yd-start', 'yd-settings', 'yd-opt-data', 'yd-reset-save', 'yd-reset-confirm')
         desktop.locator('#yd-start').wait_for()
         cleared = state(desktop)
         assert not cleared['link'] and not cleared['wallet'] and not cleared.get('run') and not cleared.get('raid')

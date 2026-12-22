@@ -1,12 +1,12 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='1.35.11', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  const ydNoticeVersion='1.35.12', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   // This patch adds no release notes. Do not show the same notes twice.
-  const ydNotesVersion=ydNoticeVersion==='1.35.11'?'1.35.10':ydNoticeVersion;
+  const ydNotesVersion=ydNoticeVersion==='1.35.12'?'1.35.10':ydNoticeVersion;
   function ydNotesSeen(){
-    try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
+    try{return [ydNoticeVersion,ydNotesVersion,'1.35.11'].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
   function ydNews(card,enter,android){
     if(ydNotesSeen())return enter();
@@ -57,11 +57,12 @@
             :L('Włącz raporty, by ocenić pierwszą grę.','Enable reports to rate your first run.'));
       }
     }
-    box.append(head,list);
+    box.append(head);
     const offer=ydOfferAutoCloud();
     const foot=el('footer','yd-news-actions');
     function start(useCloud){
       if(!box.isConnected)return;
+      observer.disconnect();
       if(offer)ydChooseCloud(useCloud);
       try{localStorage.setItem(ydNewsKey,ydNoticeVersion)}catch(_){}
       enter();
@@ -77,14 +78,40 @@
       ydButton(buttons,'yd-news-go',L('Tylko lokalnie','Local only'),()=>start(false),'yd-minor');
       foot.append(info,buttons);
     }else{
-      // Returning players skip the sync choice. The combined notes can
-      // still be taller than a phone in landscape, so scroll only the list.
-      Object.assign(list.style,{minHeight:'0',maxHeight:'100%',overflowY:'auto',touchAction:'pan-y',scrollbarWidth:'thin'});
       const go=ydButton(foot,'yd-news-go',L('Do biura','Enter office'),()=>start(false),'yd-major');
       go.prepend(ydPixelIcon('study'));
     }
-    box.append(foot);
+    const rows=[...list.children],pages=ydPageNav(showPage);
+    pages.node.firstElementChild.id='yd-news-prev';
+    pages.node.lastElementChild.id='yd-news-next';
+    const body=el('div','yd-news-body');
+    body.append(list,pages.node);
+    box.append(body,foot);
     card.append(box);
+
+    // Measure real translated entries, including the player's tag. Keep the
+    // current entry in view on rotation. The exit buttons never move.
+    let groups=[],page=0;
+    function showPage(index){
+      page=pages.update(index,groups.length);
+      for(const row of rows)row.hidden=!groups[page].includes(row);
+    }
+    function layout(){
+      if(!box.isConnected)return;
+      const anchor=groups[page]?.[0];
+      pages.node.hidden=true;
+      for(const row of rows)row.hidden=false;
+      groups=ydPageRanges(list,rows);
+      if(groups.length>1){
+        pages.node.hidden=false;
+        groups=ydPageRanges(list,rows);
+      }
+      showPage(Math.max(0,groups.findIndex(group=>group.includes(anchor))));
+    }
+    const observer=new ResizeObserver(layout);
+    observer.observe(body);
+    document.fonts.ready.then(layout);
+    layout();
   }
   function ydWelcome(card,enter){
     const android=typeof ydAndroidReports!=='undefined'&&ydAndroidReports;
@@ -127,19 +154,26 @@
     if(online){
       const toggle=ydButton(note,'yd-welcome-share','',()=>{
         try{ydSetSharing(!sharingSession());show()}
-        catch(_){status.textContent=L('Nie udało się zmienić ustawienia.','Could not save your preference.')}
+        catch(_){failure.textContent=L('Nie udało się zmienić ustawienia.','Could not save your preference.');status.classList.add('failed')}
       });
       toggle.setAttribute('role','switch');
-      const status=el('p');note.append(status);
+      // The on/off explanations share a grid cell. Reserve the longer
+      // translation even when the shorter one is currently shown.
+      const status=el('p');
+      const enabled=el('span','',L('Wyniki, układ lochu, postępy i wydajność trafiają na Dysk Google twórcy bez nicku i ID urządzenia.',
+        'Results, layouts, progress and performance go to the creator’s Google Drive without your nickname or device ID.'));
+      const disabled=el('span','',L('Gra nie wysyła raportów. Włączysz je też w ustawieniach.',
+        'Reports are off. You can also enable them in Settings.'));
+      const failure=el('span','');failure.setAttribute('role','alert');
+      status.append(enabled,disabled,failure);note.append(status);
       function show(){
         const on=!!sharingSession();
         toggle.setAttribute('aria-checked',String(on));
         toggle.replaceChildren(el('span','',L('Raporty dla twórcy','Playtest reports')),
           el('b','',on?L('Włączone','On'):L('Wyłączone','Off')));
-        status.textContent=on?L('Wyniki, układ lochu, postępy i wydajność trafiają na Dysk Google twórcy bez nicku i ID urządzenia.',
-          'Results, layouts, progress and performance go to the creator’s Google Drive without your nickname or device ID.'):
-          L('Gra nie wysyła raportów. Włączysz je też w ustawieniach.',
-            'Reports are off. You can also enable them in Settings.');
+        status.classList.remove('failed');failure.textContent='';
+        enabled.setAttribute('aria-hidden',String(!on));
+        disabled.setAttribute('aria-hidden',String(on));
       }
       show();
     }else note.append(el('p','',L('W tej wersji raporty zostają na urządzeniu. Gra nie wysyła ich do twórcy.',
@@ -184,8 +218,8 @@
       tag.type='text';tag.autocomplete='off';tag.autocapitalize='none';tag.spellcheck=false;
       tag.enterKeyHint='go';tag.maxLength=520;tag.dir='ltr';tag.placeholder='Nick#1234';
       tagLabel.append(el('span','',L('Pełny tag','Full tag')),tag);
-      const tip=el('p','welcome-help',L('Skopiuj tag z profilu w biurze na poprzednim urządzeniu. Potrzebujesz nicku, # i czterech cyfr.',
-        'Copy the tag from your office profile on the other device. Include the nickname, # and four digits.'));
+      const tip=el('p','welcome-help',L('Przepisz nick, # i cztery cyfry z profilu na poprzednim urządzeniu.',
+        'Enter your nickname, # and four digits from your profile on the other device.'));
       tip.id='yd-welcome-tip';
       const error=el('p','welcome-error');error.id='yd-welcome-error';error.setAttribute('role','alert');
       tag.setAttribute('aria-describedby',tip.id+' '+error.id);
@@ -194,10 +228,12 @@
       const inspect=L('Pokaż zapis','Preview save');
       const load=ydButton(restore,'yd-welcome-load',inspect,preview,'yd-major');
       load.setAttribute('aria-haspopup','dialog');
-      const play=ydButton(actions,'yd-welcome-go',L('Graj z chmurą','Play with cloud saves'),()=>next(true),'yd-major');
+      const play=ydButton(actions,'yd-welcome-go',L('Graj z chmurą','Use cloud saves'),()=>next(true),'yd-major');
       play.setAttribute('aria-describedby',hint.id);
       ydButton(actions,'yd-welcome-local',L('Tylko lokalnie','Local only'),()=>next(false),'yd-minor');
-      copy.append(modes,label,tagLabel,hint,tip,error,actions,restore,note);
+      const help=el('div','welcome-guidance');
+      help.append(hint,tip,error);
+      copy.append(modes,label,tagLabel,help,actions,restore,note);
       let checking=false;
       function select(existing){
         if(checking)return;
@@ -219,9 +255,6 @@
       tag.onkeydown=e=>{
         if(e.key==='Enter'&&!e.isComposing){e.preventDefault();load.click()}
       };
-      const keyboard=()=>tag.scrollIntoView({block:'center',inline:'nearest'});
-      tag.onfocus=()=>window.visualViewport?.addEventListener('resize',keyboard);
-      tag.onblur=()=>window.visualViewport?.removeEventListener('resize',keyboard);
       async function preview(){
         if(checking||box.dataset.mode!=='restore'||!box.isConnected)return;
         const code=tag.value.trim().normalize('NFC');
@@ -236,13 +269,12 @@
           const data=await ydReadCloudPreview(code);
           if(box.isConnected)ydOpenCloud(card,'',data);
         }catch(e){
-          error.textContent=e.message==='not_found'?L('Nie znaleziono zapisu. Sprawdź tag i czy na poprzednim urządzeniu włączono chmurę.',
-            'Save not found. Check the tag and make sure cloud saves were enabled on the other device.'):
+          error.textContent=e.message==='not_found'?L('Brak zapisu. Sprawdź tag i chmurę na poprzednim urządzeniu.',
+            'Save not found. Check your tag and cloud saves on the other device.'):
             e.message==='limited'?L('Za dużo prób. Spróbuj ponownie za kilka minut.','Too many attempts. Try again in a few minutes.'):
             e.message==='invalid'?L('Nie udało się odczytać tego zapisu.','Could not read this save.'):
             L('Nie można połączyć się z chmurą. Sprawdź internet i spróbuj ponownie.',
               'Could not reach cloud saves. Check your connection and try again.');
-          error.scrollIntoView({block:'nearest'});
         }finally{
           fresh.disabled=saved.disabled=load.disabled=tag.disabled=checking=false;
           load.textContent=inspect;
@@ -250,4 +282,32 @@
       }
     }
     box.append(art,copy);card.append(box);
+    // Some mobile browsers shrink only the visual viewport for the keyboard.
+    // In that case shift the form as one piece, keeping its dimensions and
+    // the focused field (plus the tabs and action row, when possible) visible.
+    const viewport=window.visualViewport;
+    if(viewport)for(const input of box.querySelectorAll('input')){
+      const fit=()=>{
+        box.style.translate='';
+        if(viewport.height>=innerHeight-1)return;
+        const top=viewport.offsetTop+6,bottom=top+viewport.height-12;
+        const field=input.getBoundingClientRect();
+        const tabs=box.querySelector('.welcome-modes')?.getBoundingClientRect();
+        const buttons=box.querySelector('.welcome-actions:not([hidden])').getBoundingClientRect();
+        const first=tabs?.height?tabs.top:field.top;
+        const full=buttons.bottom-first<=bottom-top;
+        const dy=Math.max(top-(full?first:field.top),Math.min(0,bottom-(full?buttons.bottom:field.bottom)));
+        box.style.translate='0 '+dy+'px';
+      };
+      input.onfocus=()=>{
+        viewport.addEventListener('resize',fit);
+        viewport.addEventListener('scroll',fit);
+        fit();
+      };
+      input.onblur=()=>{
+        viewport.removeEventListener('resize',fit);
+        viewport.removeEventListener('scroll',fit);
+        box.style.translate='';
+      };
+    }
   }

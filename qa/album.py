@@ -44,11 +44,22 @@ window.albumTest=(empty=false)=>{
     order:catalog.map(u=>[u.rar,ids.includes(u.id)?u.name:''])};
 };
 """
-CHECK = """()=>[...document.querySelectorAll('.al-face,.al-footer button,.al-tabs button,.al-head h2,.al-name,.al-detail,.al-deal,.al-craft,#album-workshop')]
+CHECK = """()=>[...document.querySelectorAll('.al-face,.al-footer button,.al-tabs button,.al-head h2,.al-name,.al-detail,.al-deal,.al-craft,.al-copy,.al-compare,.al-description,.al-deal button,#album-workshop')]
 .filter(e=>{
   const r=e.getBoundingClientRect();
   return r.left<0||r.top<0||r.bottom>innerHeight+1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1
 }).map(e=>[e.className,e.textContent,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight])"""
+
+def geometry(p):
+    # The art, checkout and navigation each own their space even when a
+    # confirmation, different art or a two-line purchase result replaces it.
+    assert not p.evaluate(CHECK),p.evaluate(CHECK)
+    return p.evaluate('''()=>[...document.querySelectorAll('.album,.al-field,.al-detail,.al-frame,.al-art,.al-craft,.al-deal,.al-compare,.al-footer')].map(e=>{
+        const {x,y,width,height}=e.getBoundingClientRect();
+        if(e.matches('.al-frame,.al-art')&&Math.abs(width-height*112/156)>.1)
+          throw Error('Card aspect ratio '+width+' x '+height);
+        return [x,y,width,height];
+    })''')
 
 def test():
     game=(ROOT/'index.html').read_text(encoding='utf-8')
@@ -104,10 +115,13 @@ def test():
                 p.set_viewport_size(dict(width=w,height=h))
                 p.wait_for_timeout(80)
                 p.tap('#album-workshop')
+                frame=geometry(p)
                 assert not p.evaluate(CHECK),(lang,w,p.evaluate(CHECK))
                 p.tap('#album-bind')
+                assert geometry(p)==frame
                 assert not p.evaluate(CHECK),(lang,w,p.evaluate(CHECK))
                 p.tap('#album-bind-no')
+                assert geometry(p)==frame
                 p.tap('#yd-back')
                 for i in range(4):
                     p.locator(f'#album-tab-{i}').tap()
@@ -115,6 +129,7 @@ def test():
                     if lang=='pl' and os.getenv('YATD_SCREENSHOTS') and ((w==390 and i==0) or (w==844 and i==1)):
                         p.screenshot(path=str(Path(os.environ['YATD_SCREENSHOTS'])/f'album{w}.png'))
                     assert not p.evaluate(CHECK),(lang,w,i,p.evaluate(CHECK))
+                    geometry(p)
                     assert not p.locator('.al-locked img').count()
                     while not p.locator('button.al-face').count():
                         assert p.locator('#album-next').is_enabled(),(lang,w,i)
@@ -124,6 +139,15 @@ def test():
                     if i==0:
                         assert p.locator('.al-copy h3').inner_text()==info['first']
                         assert p.locator('.al-fused').count()==1
+                        frame=geometry(p)
+                        for fused in (False,True):
+                            p.tap('.al-compare')
+                            assert p.locator('.al-fused').is_visible()==fused
+                            assert geometry(p)==frame
+                        p.tap('#album-bind')
+                        assert geometry(p)==frame
+                        p.tap('#album-bind-no')
+                        assert geometry(p)==frame
                         p.locator('#album-next').tap()
                         assert p.locator('.al-copy h3').inner_text()!=info['first']
                     if i==1:assert '3 / 5' in p.locator('.al-kind').inner_text()
@@ -139,7 +163,9 @@ def test():
                 p.tap(f'#album-tab-{i}')
                 p.locator('button.al-face').first.tap()
                 before=p.evaluate('alWallet().coins')
+                frame=geometry(p)
                 p.tap('#album-bind')
+                assert geometry(p)==frame
                 assert p.evaluate('alWallet().coins')==before
                 assert '20' in p.locator('#album-bind-yes').inner_text()
                 if not i:snap('frame-confirm')
@@ -149,6 +175,7 @@ def test():
                 p.tap('#album-bind')
                 p.tap('#album-bind-yes')
                 assert p.evaluate('alWallet().coins')==before-20
+                assert geometry(p)==frame
                 assert p.evaluate('key=>alFrames(key)',key)
                 assert p.locator('.al-frame.yd-framed .yd-foil').count()==1
                 assert not p.locator('#album-bind').count()
@@ -174,6 +201,7 @@ def test():
                 snap('album-'+key+'-start')
                 for n,price in enumerate(steps):
                     before=p.evaluate('alWallet().coins')
+                    frame=geometry(p)
                     assert str(price) in p.locator('#album-bind').inner_text()
                     p.tap('#album-bind')
                     if not n:snap('album-'+key+'-confirm')
@@ -182,6 +210,7 @@ def test():
                     p.tap('#album-bind-no')
                     assert p.evaluate('alWallet().coins')==before
                     p.tap('#album-bind');p.tap('#album-bind-yes')
+                    assert geometry(p)==frame
                     levels[key]=n+1
                     state=p.evaluate('k=>alWallet(k)',key)
                     assert state['coins']==before-price and state['albums']==levels and state['level']==n+1

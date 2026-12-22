@@ -104,6 +104,7 @@ with sync_playwright() as pw:
         restart()
         click('yd-start')
         click('yd-settings')
+        click('yd-opt-reports')
         toggle = page.locator('#yd-share-tests')
         assert toggle.get_attribute('aria-pressed') == str(enabled).lower()
 
@@ -200,6 +201,7 @@ with sync_playwright() as pw:
     wave()
     epoch = pending(2)[0]['session']
     settings(True)
+    click('yd-opt-data')
     click('yd-reset-save')
     with page.expect_navigation():
         click('yd-reset-confirm')

@@ -1,7 +1,7 @@
   // Optional 1.34 preview module. Exclude with --no-archive.
   // This is a fixed list of published builds, never a user-supplied URL.
   const ydArchiveVersions=[
-    ['1.29 – 1.35','1.35.10 1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
+    ['1.29 – 1.35','1.35.11 1.35.10 1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
     ['1.20 – 1.28','1.28.2 1.28.1 1.28.0 1.27.8 1.27.7 1.27.6 1.27.5 1.27.4 1.27.3 1.27.2 1.27.1 1.27 1.26.1 1.26 1.25.1 1.25 1.24 1.23 1.22 1.21 1.20'],
     ['1.0 – 1.19','1.19 1.18 1.17.1 1.17 1.16.1 1.16 1.15.1 1.15 1.14 1.13.4 1.13.3 1.13.2 1.13.1 1.13 1.12.1 1.12 1.11.1 1.11 1.10 1.09.1 1.09 1.08 1.07 1.06 1.05 1.04 1.03 1.02 1.01 1.0'],
     ['v1 – v15','v15.2 v15.1 v15 v14.1 v14 v13 v12.1 v12 v11 v10 v9 v8 v7 v6.1 v6 v5.5 v5.4 v5.3 v5.2 v5.1a v5.1 v5 v4.4 v4.3 v4.2 v4.1 v4 v3 v2.2 v2.1 v2 v1']
@@ -57,7 +57,7 @@
     card.append(link);
     function open(){
       if(document.getElementById('yd-archive-window'))return;
-      const shell=el('dialog'),head=el('header'),title=el('h2'),list=el('section'),status=el('p');
+      const shell=el('dialog'),head=el('header'),title=el('h2'),list=el('div'),status=el('p');
       shell.id='yd-archive-window';title.id='yd-archive-heading';list.id='yd-archive-list';
       shell.setAttribute('aria-labelledby',title.id);status.setAttribute('role','status');
       const style=el('style','',`
@@ -65,40 +65,72 @@
         #yd-archive-window[open]{display:flex;flex-direction:column}
         #yd-archive-window::backdrop{background:#06070c}
         #yd-archive-window header{display:flex;align-items:center;gap:12px;padding:5px 12px;border-bottom:1px solid #73573d;background:#13121b}
-        #yd-archive-window h2{color:#f6ddad;font:700 clamp(19px,5.8vw,28px)/1 var(--font-display);margin:0}
+        #yd-archive-window h2{color:#f6ddad;font:700 clamp(19px,5.8vw,28px)/1.4 var(--font-display);margin:0}
         #yd-archive-window button{min-width:0;cursor:pointer;min-height:44px;background:linear-gradient(#2c2730,#131521);border:1px solid #75593c;box-shadow:inset 0 0 0 2px #12111b;color:#f5dcad;padding:4px 7px;font:700 17px/1.05 var(--font-body)}
         #yd-archive-window button:is(:hover,:focus-visible,[aria-pressed=true]){background:linear-gradient(#74322e,#431c23);border-color:#e1b273;color:#fff4d8}
         #yd-archive-window #yd-archive-back{padding:4px 14px;min-height:40px}
         #yd-archive-window p{margin:0 auto;width:min(760px,100%);box-sizing:border-box;padding:9px 14px;line-height:1.13}
         #yd-archive-window p:empty{display:none}
-        #yd-archive-window section{min-height:0;width:min(760px,100%);margin:0 auto;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 12px 18px;box-sizing:border-box}
-        #yd-archive-window h3{display:flex;align-items:center;gap:12px;font:700 17px/1 var(--font-body);color:#e1b376;margin:16px 2px 9px}
-        #yd-archive-window h3:after{content:'';height:1px;background:linear-gradient(90deg,#946738,transparent);flex:1}
-        #yd-archive-window section div{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:7px}
-        #yd-archive-window section div:first-of-type{grid-template-columns:repeat(6,minmax(0,1fr))}
-        @media(max-width:470px){#yd-archive-window section div:first-of-type{grid-template-columns:repeat(3,minmax(0,1fr))}}
+        #yd-archive-window section{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(7px,2vh,18px);
+          align-self:center;margin:auto;width:min(760px,100%);height:min(440px,100%);min-height:0;padding:10px}
+        #yd-archive-window nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+        #yd-archive-window nav button{padding-inline:1px;font-size:clamp(14px,4.2vw,18px);color:#e1b376}
+        #yd-archive-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(5px,1.4vh,10px)}
+        #yd-archive-list button{min-height:0;padding:3px;font-size:clamp(16px,4.6vw,22px)}
+        #yd-archive-window footer{display:grid;grid-template-columns:1fr 5em 1fr;align-items:center;text-align:center}
+        #yd-archive-window button:disabled{opacity:.42;cursor:default}
+        #yd-archive-window p:has(+ section:not([hidden])){min-height:4.55em}
+        @media(min-width:430px){#yd-archive-window p:has(+ section:not([hidden])){min-height:3.45em}}
+        @media(min-width:640px){#yd-archive-window p:has(+ section:not([hidden])){min-height:2.35em}}
+        @media(min-width:470px) and (max-height:460px){
+          #yd-archive-window p{font-size:15px}
+          #yd-archive-list{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+          #yd-archive-list button{font-size:18px}
+        }
         #yd-archive-window iframe{border:0;width:100%;min-height:0;flex:1;background:#05070d}
         @media(max-height:460px){#yd-archive-window header{padding:1px 5px}#yd-archive-window h2{font-size:19px}#yd-archive-window #yd-archive-back{min-height:36px;font-size:15px}}
       `);
       const back=ydButton(head,'yd-archive-back','',goBack);
-      head.append(title);shell.append(style,head,status,list);document.body.append(shell);
+      const pickerBody=el('section'),series=el('nav'),pages=el('footer');
+      series.setAttribute('aria-label',L('Zakres wersji','Version range'));
+      pickerBody.append(series,list,pages);
+      head.append(title);shell.append(style,head,status,pickerBody);document.body.append(shell);
       const note=L('Wybierz wersję. Jej zapis zniknie po powrocie. Bieżąca gra pozostanie bez zmian.',
         'Choose a version. Its save disappears on return. Your current game stays intact.');
       let frame=null,active=null,controller=null;
-      for(const [label,versions] of ydArchiveVersions){
-        const grid=el('div');list.append(el('h3','',label),grid);
-        for(const v of versions){
-          const b=ydButton(grid,'',v,()=>play(v,b));
+      // The same 12 builds fit on each page in both orientations. Rotating
+      // or leaving an iframe keeps the selected release in its original slot.
+      const perPage=12;
+      let group=0,page=0;
+      const prev=ydButton(pages,'yd-archive-prev',L('‹ Poprzednia','‹ Previous'),()=>select(group,page-1));
+      const counter=el('span');counter.setAttribute('aria-live','polite');pages.append(counter);
+      const next=ydButton(pages,'yd-archive-next',L('Następna ›','Next ›'),()=>select(group,page+1));
+      ydArchiveVersions.forEach(([label,versions],index)=>{
+        ydButton(series,'',label,()=>select(index,0));
+        versions.forEach((v,i)=>{
+          const b=ydButton(list,'',v,()=>play(v,b));
           b.dataset.version=v;
-        }
+          b.dataset.series=index;
+          b.dataset.page=Math.floor(i/perPage);
+        });
+      });
+      function select(index,number){
+        group=index;
+        const count=Math.ceil(ydArchiveVersions[group][1].length/perPage);
+        page=Math.max(0,Math.min(number,count-1));
+        Array.from(series.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));
+        for(const b of list.children)b.hidden=Number(b.dataset.series)!==group||Number(b.dataset.page)!==page;
+        prev.disabled=page===0;next.disabled=page===count-1;
+        counter.textContent=(page+1)+' / '+count;
       }
+      select(0,0);
       function picker(message=note){
         controller?.abort();controller=null;
         frame?.remove();frame=null;
         back.textContent=L('‹ Wróć','‹ Back');
         title.textContent=L('Archiwum gry','Game archive');
         status.textContent=message;
-        list.hidden=false;
+        pickerBody.hidden=false;
         if(active)active.focus({preventScroll:true});
       }
       // One same-document history entry covers the picker. Browser Back in
@@ -130,7 +162,7 @@
         if(controller)return;
         active?.removeAttribute('aria-pressed');
         active=b;b.setAttribute('aria-pressed','true');
-        list.hidden=true;
+        pickerBody.hidden=true;
         back.textContent=L('‹ Wersje','‹ Versions');
         title.textContent='Dungeon Overlord · '+version;
         status.textContent=L('Wczytywanie…','Loading…');back.focus();

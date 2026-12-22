@@ -110,6 +110,7 @@ def check():
                 p.get_by_text('Settings',exact=True).tap()
             else:
                 p.reload();tap('yd-start');tap('yd-settings')
+            tap('yd-opt-data')
             before=state()
             assert before['saved'] and all(before['wipe'].values()),before['wipe'].keys()
             assert before['count']==1 and before['alternate']=='alternate' and before['album']['runes']['fire']==3

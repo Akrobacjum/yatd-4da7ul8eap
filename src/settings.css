@@ -1,0 +1,102 @@
+/* One frame for the live office dialog and the dungeon's pause overlay.
+   The HUD's optional top margin must not move this window or its slider. */
+#yd-settings-window,#card.card.yd-settings,#yd-reset-window{
+  --st:max(8px,env(safe-area-inset-top,0px));--sb:max(8px,env(safe-area-inset-bottom,0px));
+  --sl:max(8px,env(safe-area-inset-left,0px));--sr:max(8px,env(safe-area-inset-right,0px));
+  position:fixed;inset:var(--st) var(--sr) var(--sb) var(--sl);margin:auto;
+  max-width:calc(100% - var(--sl) - var(--sr));max-height:calc(100% - var(--st) - var(--sb));
+  overflow:clip;overscroll-behavior:contain;touch-action:manipulation;zoom:1
+}
+#yd-settings-window:not([open]){display:none}
+#yd-settings-window::backdrop{background:#03050c9e}
+#yd-settings-window,#card.card.yd-settings{
+  --tap:clamp(36px,8vh,50px);--gap:clamp(5px,1.8vh,14px);
+  width:750px;height:540px;padding:clamp(10px,min(3.2vw,3vh),24px);gap:var(--gap);
+  grid-template:"title" auto "nav" var(--tap) "controls" minmax(0,1fr) "done" var(--tap) / minmax(0,1fr);
+  border-color:#85694c;color:#f0dfc4;background-color:#171822;
+  font:400 clamp(14px,min(4.9vw,4.6vh),19px)/1.16 var(--font-body)
+}
+.yd-settings>h2{grid-area:title;text-align:center;line-height:1.45;color:#ffdea6;font-size:clamp(23px,min(8.7vw,6.6vh),36px)}
+.yd-opt-nav{grid-area:nav;display:flex;gap:2px}
+.yd-opt-nav button,.yd-settings .langrow button{
+  flex:1;min-width:0;font:700 1em/1.1 var(--font-body);color:#ccbaa4;cursor:pointer;
+  background:linear-gradient(#25252f,#12131e);border:1px solid #554637;border-radius:var(--r);padding:3px
+}
+.yd-opt-nav button:is(:hover,:focus-visible),.yd-settings .langrow button:is(:hover,:focus-visible){color:#fff3d4;border-color:#c0945c}
+.yd-settings button[aria-pressed=true]:is(.yd-opt-nav button,.langrow button){
+  color:#ffe7b9;background:linear-gradient(#573029,#392025);border-color:#b78151;box-shadow:inset 0 -3px #e6ad58
+}
+.yd-settings>.row{grid-area:done}
+.yd-settings>.row .btn.primary{min-width:0;padding:1px 4px;place-items:center}
+.yd-settings>.row .btn.primary b{font-size:clamp(19px,5vh,24px);line-height:1.4}
+.yd-opt-body{grid-area:controls;display:grid;align-items:center;min-height:0;min-width:0;container:opt / size}
+.yd-opt-body>section{min-width:0;display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.yd-settings .langrow{display:flex;align-items:center;justify-content:space-between;gap:5px;height:var(--tap)}
+.yd-settings .langrow .seg{flex:0 0 73%;gap:3px;height:100%;border:0}
+.yd-settings .langrow button::after{display:none}
+.yd-settings #gfx-seg button:last-child{flex:1.55}
+.yd-settings .note{font:400 .95em/1.16 var(--font-body);color:#d1bfa8}
+.yd-settings .gfxwhy{height:2.4em}
+.yd-opt-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;height:max(var(--tap),3.1em)}
+.yd-opt-body .btn{min-width:0;align-content:center;text-align:center;gap:5px;padding:.66em;border-color:#67543e}
+.yd-opt-body .btn b{font-size:1em}
+.yd-opt-body .btn span{font-size:.96em;color:#d9cdbf}
+.yd-opt-actions .btn{padding:3px}
+.yd-opt-data .note{text-align:center}
+.yd-opt-body .slider label,.yd-opt-body .toggle{font-size:1em;color:inherit;align-items:center}
+.yd-opt-body .toggle{min-height:var(--tap);cursor:pointer}
+.yd-opt-body .toggle input{height:23px;width:23px;cursor:pointer}
+.yd-opt-body .slider{gap:0}
+.yd-opt-body .slider b{flex:none;min-width:4.6em;text-align:right;font:700 1em/1.16 var(--font-body);white-space:nowrap;color:#f5c070}
+.yd-opt-body .slider input{margin:0;height:clamp(26px,5.6vh,42px);cursor:pointer;touch-action:none}
+.yd-opt-body .yd-opt-reports{grid-template-rows:auto 2.5em}
+.yd-opt-reports .btn{gap:.7em;text-align:left}
+.yd-opt-reports .btn b{min-height:2.4em;display:flex;align-items:center;justify-content:center;text-align:center;color:#f5c070}
+
+@media (min-width:640px),(min-width:460px) and (max-height:480px){
+  #yd-settings-window,#card.card.yd-settings{
+    grid-template:"title controls" auto "nav controls" minmax(0,1fr) "done controls" var(--tap) / 24% minmax(0,1fr);
+    column-gap:clamp(10px,min(2.4vw,4vh),24px)
+  }
+  .yd-settings>h2{font-size:clamp(21px,min(4.65vw,6.6vh),32px)}
+  .yd-opt-nav{flex-direction:column;gap:clamp(3px,1vh,8px)}
+  .yd-opt-body{height:100%;border-left:1px solid #695238;padding-left:clamp(10px,min(2.4vw,4vh),24px)}
+}
+@media (max-width:359px){
+  .yd-opt-nav button{font-size:.93em;padding-inline:0}
+}
+@container opt (max-width:335px){
+  .yd-settings .gfxwhy{height:3.55em}
+  .yd-opt-body .langrow button{padding-inline:1px}
+}
+@container opt (max-height:410px){
+  .yd-opt-body>section{gap:7px;font-size:min(1em,16px);--tap:40px}
+  .yd-opt-body .slider input{height:28px}
+}
+@container opt (max-height:305px){
+  .yd-opt-body>section{gap:5px;font-size:14px;--tap:36px}
+  .yd-opt-body section>.btn{padding:.44em}
+  .yd-opt-body .slider input{height:26px}
+}
+@container opt (max-height:250px){
+  .yd-opt-body>section{gap:3px;--tap:32px}
+  .yd-opt-body .slider input{height:22px}
+  .yd-opt-body .yd-opt-game .slider{display:flex;align-items:center;gap:5px;min-height:40px}
+  .yd-opt-game .slider label{flex:1}
+  .yd-opt-game .slider input{width:37%}
+}
+
+/* Reserve space for the error before the user presses Erase. */
+#yd-reset-window[open]{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto 2.4em auto;
+  gap:clamp(5px,1.8vh,12px);padding:clamp(10px,min(3.8vw,3vh),24px);
+  width:510px;font:400 clamp(15px,min(5vw,4.5vh),19px)/1.18 var(--font-body)
+}
+#yd-reset-window h2{font-size:1.55em;line-height:1.4}
+#yd-reset-window p,#yd-reset-window .row{margin:0}
+#yd-reset-window .row{grid-row:6;flex-wrap:nowrap}
+#yd-reset-window .btn{min-width:0;padding:5px;font-size:1em}
+#yd-reset-window [role=alert]{grid-row:5}
+@media(max-height:420px){
+  #yd-reset-window[open]{width:660px}
+}

@@ -3,6 +3,7 @@ from pathlib import Path
 import tempfile, os
 from playwright.sync_api import sync_playwright
 from local_play import local_welcome
+from contract_pages import all_cards
 
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
@@ -72,7 +73,7 @@ def check():
             shot('daily')
             fit()
             assert p.locator('#of-daily').get_attribute('data-claims')=='4'
-            assert p.locator('.of-claim').count()==4
+            assert len(all_cards(p,'.of-claim'))==4
             assert p.locator('.of-ready .of-actions').count()==0
             before=state()
             assert p.locator('.of-board-wallet>.of-gem:first-child+.of-cost').count()==1
@@ -86,8 +87,11 @@ def check():
             shot('weekly')
             fit()
             assert p.locator('#of-weekly').get_attribute('data-claims')=='5'
+            assert len(all_cards(p,'.of-claim'))==5
             mid=p.evaluate("""()=>{const b=document.querySelector('.vault-week .of-claim');b.click();b.click();
-                document.querySelector('.of-claim:not([disabled]):not([data-task=ruby])').click();return claimState()}""")
+                const selector='.of-claim:not([disabled]):not([data-task=ruby])',next=document.querySelector('#of-page-next');
+                for(let i=0;i<5&&!document.querySelector(selector)&&!next.disabled;i++)next.click();
+                document.querySelector(selector).click();return claimState()}""")
             if motion:
                 assert mid['flights']>=2 and mid['shown'][1]==before['actual'][1]
                 p.wait_for_timeout(210);shot('flight')

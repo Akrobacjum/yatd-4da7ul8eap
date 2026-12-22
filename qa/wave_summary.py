@@ -76,7 +76,7 @@ layout = """()=>{
  }
  for(const node of document.querySelectorAll('#card,.ws-brief,.ws-history,.ws-chart-label,#wave-history,.ws-head,.ws-ledger,.ws-tale,.ws-event,.ws-story,.ws-book,.ws-heart,.ws-total,.ws-counts,.ws-forecast,.scr-foot,.minirow,.ws-detail,.flist,button')) {
    if(!node.closest('#card')||!node.clientWidth) continue;
-   if(node.scrollWidth>node.clientWidth+2||(!node.matches('.flist')&&node.scrollHeight>node.clientHeight+2))
+   if(node.scrollWidth>node.clientWidth+2||node.scrollHeight>node.clientHeight+2)
      bad.push([node.id||node.className,node.scrollWidth-node.clientWidth,node.scrollHeight-node.clientHeight]);
    if(!node.matches('button')||node.closest('.flist'))continue;
    const r=node.getBoundingClientRect();

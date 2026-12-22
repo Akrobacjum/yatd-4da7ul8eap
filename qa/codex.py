@@ -33,7 +33,24 @@ def test():
                 }).map(e=>[e.className,e.textContent.slice(0,20),e.scrollWidth,e.clientWidth])""")
                 assert not bad,(w,lang,bad)
                 assert p.locator('.yd-index').evaluate('e=>e.clientHeight>=120')
-            def text():return p.locator('.yd-index').inner_text().lower()
+            frame=p.locator('.yd-pane').bounding_box()
+            def text():
+                # Read every reachable page, including the last one, then go back.
+                return p.evaluate("""frame=>{
+                  const box=document.querySelector('.yd-pane'), body=box.querySelector('.yd-index');
+                  const [prev,next]=box.querySelectorAll('.yd-pages button');
+                  const parts=[];
+                  do{
+                    const r=box.getBoundingClientRect();
+                    if(['x','y','width','height'].some(k=>Math.abs(r[k]-frame[k])>1)||
+                       body.scrollHeight>body.clientHeight+1||box.scrollHeight>box.clientHeight+1)
+                      throw Error('book overflow or moving frame: '+body.innerText.slice(0,30));
+                    parts.push(body.innerText);if(next.disabled)break;
+                    next.click();
+                  }while(parts.length<100);
+                  while(!prev.disabled)prev.click();
+                  return parts.join(' ').toLowerCase()
+                }""",frame)
             assert ('nakarm serce' if pl else 'feed the heart') in text()
             for part in (['obrona serca','szyk bohaterów','cofanie się'] if pl else ['heart defence','hero guard','backtracking']):
                 assert part in text(),part
@@ -42,6 +59,7 @@ def test():
                 assert p.locator('#section-'+str(n)).get_attribute('aria-pressed')=='true'
                 if n in (2,3):shot('book'+str(n))
                 fit()
+                assert text()
                 if n==3:
                     for part in (['overlordzi','gildia','bohaterowie','uciekinier','esencji'] if pl else ['overlords','guild','heroes','survivors','essence']):assert part in text(),part
                 if n==2:

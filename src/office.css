@@ -1,4 +1,4 @@
-/* Overlord's office. The ledger scrolls independently of the 4:3 cutaway. */
+/* Overlord's office. Keep camera controls independent from room panels. */
 #overlay.home #card.card[data-page="office"]{
   background:radial-gradient(ellipse at 38% 44%,#0d0f18 0%,#060710 52%,#04050a 78%);
   padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
@@ -219,7 +219,8 @@
 .of-return{justify-content:flex-start;gap:8px}
 #card .of-return button.yd-back{min-height:44px;min-width:94px;position:static;font-size:16px;padding:4px 12px}
 #card .of-frame .of-panel{gap:7px;justify-content:center;padding:clamp(7px,1.3vh,17px)}
-#card .of-frame .of-detail{flex:1;display:grid;align-content:center;overflow:auto;padding-right:2px}
+#card .of-frame .of-detail{flex:1;display:grid;align-content:center;overflow:visible;padding:0;touch-action:manipulation}
+#card .of-frame .of-panel .of-detail::after{content:none}
 .of-panel .of-pager{position:static;justify-content:space-between;padding:1px 3px;border-width:0 0 1px;background:none;color:#ebd1a5;flex:none}
 .of-panel .of-pager button{border:1px solid #6f563c;margin-bottom:4px;color:#edce9b;background:#14141e}
 .of-roomname,.of-hall{font:700 clamp(21px,2.1vw,32px)/1.05 var(--font-display);color:#efd4ad;text-align:center}
@@ -380,15 +381,19 @@
   min-width:0;gap:4px;white-space:normal;text-wrap:balance;font-size:clamp(15px,1.3vw,18px);
   min-height:46px;padding:4px;letter-spacing:normal;color:#efd9b7
 }
-#card .of-directory{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#03060cbb;color:#f5dcad;padding:9px}
-#card .of-ledger{width:min(100%,520px);max-height:100%;padding:clamp(7px,1.3vh,16px);background:linear-gradient(160deg,#24232a,#0c101c);border:1px solid #926939;box-shadow:0 12px 30px #000b,inset 0 0 0 3px #100f17,inset 0 0 0 4px #b58b5038;display:flex;flex-direction:column;gap:9px;min-height:0}
+#card .of-directory{
+ position:absolute;inset:0;z-index:20;display:grid;place-items:center;grid-template: minmax(0,1fr) / minmax(0,1fr);
+ background:#03060cbb;color:#f5dcad;
+ padding:max(9px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))
+}
+#card .of-ledger{width:min(100%,520px);height:min(100%,520px);padding:clamp(7px,1.3vh,16px);background:linear-gradient(160deg,#24232a,#0c101c);border:1px solid #926939;box-shadow:0 12px 30px #000b,inset 0 0 0 3px #100f17,inset 0 0 0 4px #b58b5038;display:flex;flex-direction:column;gap:9px;min-height:0}
 #card .of-ledger .of-row{justify-content:space-between;gap:4px}
-#card .of-ledger .of-row button{padding:3px 11px;min-height:36px;font-size:16px}
+#card .of-ledger .of-row button{width:auto;padding:3px 11px;min-height:36px;font-size:16px}
 #card .of-groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 #card .of-groups button,#card .of-sites .of-site{font:700 clamp(14px,1.6vw,18px)/1.07 var(--font-body);color:#e0cba6;background:linear-gradient(#22222a,#14141c);border:1px solid #604f40;padding:7px 1px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px}
 #card .of-groups button[aria-pressed=true]{color:#ffe9bc;background:linear-gradient(#672f29,#401f22);border-color:#d6a467}
-#card .of-ledger svg:not(.of-cost svg){width:20px;height:20px;color:#d4a967}
-#card .of-sites{display:grid;gap:4px;overflow:auto;min-height:0}
+#card .of-ledger :is(.of-groups,.of-row,.of-site) svg:not(.of-cost svg){width:20px;height:20px;color:#d4a967}
+#card .of-sites{flex:1;display:grid;gap:4px;min-height:0;grid-template-rows:repeat(6,minmax(0,1fr))}
 #card .of-sites .of-site{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:7px;min-height:49px;padding:5px 12px;text-align:left;font-size:clamp(16px,2vw,20px)}
 #card .of-site .of-complete{font-size:.9em;color:#9ad5b8}
 #card .of-orders{display:flex;gap:5px}
@@ -397,7 +402,7 @@
 #card .of-orders button:disabled{opacity:.63}
 #card .of-balance{color:#e1c49c;font-size:15px;margin:0;text-align:center}
 #card .of-panel .of-pager:has(:nth-child(3)) button.of-walk{white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:14px}
-#card .of-frame:not(.of-contracts) .of-panel{justify-content:safe center;overflow-y:auto;scrollbar-width:thin}
+#card .of-player .of-panel{justify-content:flex-start;flex:none;container:room / size}
 @media(min-aspect-ratio:1/1) and (max-height:395px){
  #card .of-frame:not(.of-contracts) .of-panel{gap:3px;padding:4px}
  #card .of-frame[data-room="study"] .of-roomname{display:none}
@@ -408,7 +413,6 @@
  #card .of-frame .of-panel .of-pager{padding-bottom:2px;row-gap:2px}
  #card .of-frame .of-panel .of-projects button.yd-minor{min-height:33px;padding:1px 3px;font-size:13px}
  #card .of-frame .of-panel .of-note.of-count{font-size:13px;line-height:1.04}
- #card .of-frame .of-panel:has(.of-detail) .of-pager button.of-walk{min-height:28px}
 }
 /* Left and right keep their own columns, including at the end of a corridor. */
 #card .of-panel .of-pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;row-gap:3px}
@@ -427,7 +431,8 @@
 }
 @media(max-height:460px){
  #card .of-groups button{flex-direction:row;min-height:33px}
- #card .of-sites{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #card .of-ledger{width:min(100%,720px);height:min(100%,330px)}
+ #card .of-sites{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
  #card .of-sites .of-site{min-height:40px;padding:3px 6px}
  #card .of-orders button{min-height:34px}
 }
@@ -455,16 +460,10 @@
    border-color:#e1b06b;background:linear-gradient(#3d3434,#221f25)
  }
 }
-/* Keep the last two office tour notes clear of Play and New game.
-   The first target is centred on the map, the second is in the side pane. */
-@media(max-height:380px) and (orientation:landscape){
- #yd-intro[data-target="of-study"] .yd-tour-note{width:min(500px,94%)}
- #yd-intro[data-target="yd-setup"] .yd-tour-note{width:min(355px,46%)}
-}
 #card .of-sites .of-craft{border-color:#b8884c;background:linear-gradient(115deg,#3b2724,#17151b);color:#ffdc95;grid-column:1/-1}
 #card .of-sites .of-craft:disabled{opacity:1}
 #card .of-craft small{display:block;color:#ecd5b9;font:500 14px/1.1 var(--font-body)}
-#card .of-craft-review{display:grid;grid-column:1/-1;text-align:center;gap:6px;color:#edc187;padding:6px;font:600 19px/1.15 var(--font-body)}
+#card .of-craft-review{display:grid;grid-column:1/-1;grid-row:1/-1;align-content:center;text-align:center;gap:6px;color:#edc187;padding:6px;font:600 19px/1.15 var(--font-body)}
 #card .of-craft-review small{color:#e4d9cd;font-size:15px}
 @media(max-height:460px){
  #card .of-craft-review{gap:3px;padding:2px}
@@ -500,10 +499,9 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-nav button{padding-inline:1px;gap:2px;font-size:13px}
 }
 
-/* Permanent contracts keep their filters visible as the ledger scrolls. */
+/* Permanent contracts keep their filters above the current page. */
 .of-career-bar{display:grid;grid-template-columns:1.28fr 1fr;gap:6px;flex-shrink:0}
 .of-career-bar select{appearance:auto;min-width:0;width:100%;margin:0;padding:4px 6px;min-height:40px;color:#edcf98;border:1px solid #645038;border-radius:4px;font:700 1em var(--font-body);background:#19171c;color-scheme:dark;cursor:pointer}
-.of-career-note{color:#c3b9ab;line-height:1.16;font-size:.92em;margin:4px 0 8px}
 .of-contracts article[data-career]{position:relative;padding-left:44px}
 .of-career-icon{position:absolute;left:2px;top:15px;width:34px;height:36px;display:grid;place-items:center;background:linear-gradient(145deg,#241e28,#0c0d15);box-shadow:inset 0 0 0 1px #61503b;border-radius:3px}
 .of-career-icon svg{width:26px;height:26px;image-rendering:pixelated}
@@ -520,13 +518,13 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-care button svg.yd-pixel,#card :is(#of-visit-album,#of-skit,#of-all-club,#of-research) svg.yd-pixel:first-child{width:18px;height:18px;margin-right:.22em}
 #card #of-research .of-cost svg.yd-pixel{margin:0}
 
-/* The purse stays put while the contract ledger scrolls underneath it. */
+/* Fixed purse, pages and footer independent of the number of rewards. */
 #card .of-frame.of-contracts{
  position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);
- grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'hd hd' 'list list' 'back batch'
+ grid-template-rows:3em minmax(0,1fr) 52px;grid-template-areas:'hd hd' 'list list' 'back batch'
 }
 #card .of-contracts .yd-bar{grid-area:hd}
-#card .of-contracts .of-panel{grid-area:list;min-width:0}
+#card .of-contracts .of-panel{grid-area:list;position:relative;min-width:0}
 #card .of-contracts.yd-pane:not(.tech)>#yd-back{grid-area:back;align-self:stretch}
 #card .of-contracts #of-claim-all{
  grid-area:batch;justify-self:end;width:100%;max-width:330px;min-height:44px;
@@ -546,18 +544,43 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 @media(max-width:465px),(max-height:400px){
  #card .of-contracts #of-claim-all{flex-direction:column;gap:2px;min-height:43px;padding:3px;font-size:15px}
 }
-#card .of-contracts .yd-bar{padding:4px 5px 8px;border-bottom:1px solid #73532f;gap:6px;flex-wrap:wrap}
+#card .of-contracts .yd-bar{padding:4px 5px 8px;border-bottom:1px solid #73532f;gap:6px;flex-wrap:nowrap}
 #card .of-contracts .yd-bar h2{margin:0;white-space:nowrap;line-height:1.04}
 .of-board-wallet{display:flex;align-items:center;margin-left:auto;justify-content:flex-end;gap:clamp(8px,2.1vw,18px);font-size:clamp(16px,2vw,22px);font-variant-numeric:tabular-nums}
 .of-board-wallet>span{padding:4px 6px;background:#100f18;border:1px solid #564337;border-radius:4px}
 .of-board-wallet>.of-gem{border-color:#633643}
 #card .of-board-wallet svg.yd-pixel{width:1.18em;height:1.18em}
-#card .of-contracts .of-periods{padding:0}
+#card .of-contracts .of-periods{display:grid;grid-template-columns:1fr 1.24fr 1fr;padding:0}
 #card .of-contracts .of-periods button{position:relative;min-width:0;border:1px solid #554637;background:#13141e}
 #card .of-contracts .of-periods button[aria-pressed=true]{border-color:#b78855;background:#483123}
 #card .of-contracts .of-periods button[data-claims]:after{right:1px;top:-5px}
 #card .of-contracts .of-renewal{padding:2px 0}
-#card .of-contracts .of-scroll{padding:1px 14px 5px 0}
+#card .of-contracts .of-scroll{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;
+ align-content:start;overflow:hidden;padding:0;animation:none;touch-action:manipulation
+}
+#card .of-contracts .of-panel .of-scroll::after{content:none}
+#card .of-contracts .of-quest{display:grid;align-content:center;grid-template-columns:minmax(0,1fr);padding-block:8px}
+#card .of-contracts .of-quest .of-row:has(strong){min-height:43px}
+#card .of-contracts .of-quest .of-row+.of-row{margin-block:4px 7px;line-height:1.13}
+#card .of-contracts .of-quest .of-row+.of-row span:first-child{overflow-wrap:anywhere}
+#card .of-contracts .of-quest .of-strip{width:100%}
+#card .of-contracts .of-quest .of-career-icon{top:50%;transform:translateY(-50%)}
+#card .of-contracts .of-pages{
+ display:grid;grid-template-columns:repeat(2,1fr) 5.2em repeat(2,1fr) 2.7em;
+ align-items:stretch;align-self:center;gap:5px;width:min(100%,400px);
+ flex:none;height:42px;font-variant-numeric:tabular-nums
+}
+#card .of-contracts .of-page-number{align-self:center;justify-self:stretch;text-align:center;white-space:nowrap;color:#f8dfaf;font-weight:700}
+#card .of-contracts .of-pages button{padding:0;font:700 1em/1 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px}
+#card .of-contracts .of-pages :is(#of-page-prev,#of-page-next){font-size:27px}
+#card .of-contracts .of-pages button:disabled{opacity:.42}
+#card .of-contracts #of-page-prev{grid-column:2}
+#card .of-contracts #of-page-help{grid-column:6}
+#card .of-contracts .of-pages button:not(:disabled):is(:hover,:focus-visible){color:#ffe7b6;border-color:#dda861;background:#3b2a21}
+#card .of-contracts .of-rail button{flex:1;justify-content:center;min-width:0;padding-inline:3px}
+#card .of-contracts .of-rail small{text-align:center}
+#card .of-contracts .of-periods button[data-claims]:after{top:-3px;right:1px}
 #card .of-contracts .of-quest strong{line-height:1.12;overflow-wrap:anywhere}
 #card .of-contracts .of-quest .of-row>span:last-child{flex-shrink:0;font-variant-numeric:tabular-nums}
 #card .of-contracts .of-quest.of-ready{background:linear-gradient(90deg,#84542c14,#d1913533);border-top-color:#a17b48}
@@ -583,7 +606,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 .of-reward-orb.ruby{background:radial-gradient(#ffbba4 0,#f5545dbb 43%,#ae023b00 72%);box-shadow:0 0 18px #d4515977}
 #card .of-reward-orb svg.yd-pixel{width:24px;height:24px}
 @media (max-width:380px),(max-height:430px){
- #card .of-frame.of-contracts{gap:5px;padding:8px}
+ #card .of-frame.of-contracts{gap:5px;padding:8px;grid-template-rows:34px minmax(0,1fr) 48px}
  #card .of-frame.of-contracts .of-panel{gap:5px;padding:2px}
  #card .of-contracts .yd-bar{padding:0 0 4px}
  #card .of-contracts .yd-bar h2{font-size:24px}
@@ -594,20 +617,19 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 @media(max-height:400px) and (min-width:480px){
  #card .of-frame.of-contracts{
-  grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+  grid-template-columns:82px minmax(0,1fr) 178px;grid-template-rows:42px minmax(0,1fr);
   grid-template-areas:'back hd batch' 'list list list'
  }
  #card .of-contracts .yd-bar{padding:0 5px;border-bottom:0}
  #card .of-contracts.yd-pane:not(.tech)>#yd-back{min-height:35px;padding:0 8px}
- #card .of-contracts #of-claim-all{min-width:147px;min-height:40px;padding:2px 6px;font-size:14px}
+ #card .of-contracts #of-claim-all{flex-direction:column;gap:1px;min-height:40px;padding:2px 6px;font-size:14px}
 }
 
 /* Browse career tabs independently of the vertical contract list. */
 .of-categories,.of-rail,.of-swap-actions,.of-rank{display:flex;align-items:center;gap:5px}
 .of-categories{flex:none;min-width:0}
-.of-rail{position:relative;flex:1;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;padding:2px 0}
-.of-rail::-webkit-scrollbar{display:none}
-#card .of-categories button,#card .of-contracts :is(.of-swap,.of-new-set,.of-show-more),#card .of-refresh-note button{
+.of-rail{position:relative;flex:1;min-width:0;min-height:49px}
+#card .of-categories button,#card .of-contracts :is(.of-swap,.of-new-set),#card .of-refresh-note button{
  display:flex;align-items:center;justify-content:center;flex:none;gap:6px;min-height:40px;padding:4px 9px;
  font:700 1em/1.03 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px
 }
@@ -627,20 +649,24 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 .of-rank[data-level="4"]{color:#f598ad}
 #card .of-contracts .of-ruby .of-claim{border-color:#f6a289;background:linear-gradient(#953d43,#5a2030);color:#ffe0cc}
 #card .of-contracts .of-ruby .of-strip div{background:linear-gradient(to right,#af3048,#fd92aa)}
-#card .of-contracts .of-show-more{width:100%;margin-block:7px}
 #card .of-contracts .of-renewal{flex:none}
 .of-renewal strong{white-space:nowrap}
 #card .of-contracts .of-swap{width:40px;padding:0}
 #card .of-contracts .of-new-set{background:#33251e;color:#ffe1a3}
 #card .of-contracts :is(.of-swap,.of-new-set) svg{width:22px;height:22px}
 .of-run-progress{display:block;color:#b1c8cc;margin-top:5px;font-weight:700}
-.of-refresh-note{flex:1;min-height:0;overflow:auto;align-content:center;text-align:center;padding:6px;background:#1a161ddd;border:1px solid #785935;touch-action:pan-y}
+.of-refresh-note{position:absolute;inset:0;z-index:5;display:grid;align-content:center;justify-items:center;text-align:center;padding:8px;background:linear-gradient(145deg,#22222c,#15141c);border:1px solid #785935}
 .of-refresh-note>strong{font-size:1.2em;color:#ffdd97}
-.of-refresh-note p{max-width:39ch;margin:7px auto 16px;line-height:1.18}
-.of-refresh-note .of-care{justify-content:center}
+.of-refresh-note p{max-width:42ch;margin:7px auto 16px;line-height:1.18;white-space:pre-line}
+.of-refresh-note .of-care{justify-content:center;flex-wrap:wrap}
 @media(max-width:390px),(max-height:430px){
  #card .of-contracts .of-new-set{padding-inline:6px;font-size:14px}
+ .of-rail{min-height:41px}
  .of-rail svg.yd-pixel{width:20px;height:20px}
+ #card .of-contracts .of-pages{height:36px;font-size:15px;gap:3px}
+ #card .of-contracts .of-quest .of-row:has(strong){min-height:39px}
+ #card .of-contracts .of-quest{padding-block:5px}
+ #card .of-contracts .of-quest .of-row+.of-row{margin-block:3px 4px}
  #card .of-rail button{padding:3px 8px 3px 5px;min-height:41px;font-size:14px;gap:4px}
  #card .of-categories .of-shift{width:26px}
  .of-rail,.of-categories{gap:3px}
@@ -649,6 +675,13 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 @media(max-height:430px){
  #card .of-frame.of-contracts .of-panel{gap:3px}
+ #card .of-contracts .of-quest .of-row+.of-row{margin-block:2px 3px}
+ #card .of-contracts .of-quest .of-row:has(strong){min-height:34px}
+ #card .of-contracts .of-quest{padding-block:3px}
+ #card .of-contracts .of-claim{min-height:34px}
+ #card .of-contracts .of-pages{height:34px}
+ #card .of-contracts .of-run-progress{margin-top:3px}
+ #card .of-contracts .of-previous{margin:0}
  #card .of-frame.of-contracts{gap:3px}
  #card .of-contracts .of-new-set{min-height:32px}
  .of-refresh-note p{max-width:62ch;margin:3px auto 8px}
@@ -664,7 +697,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-dock.of-social .of-extras button{font-size:clamp(12px,3.55vw,14px);padding-inline:1px;gap:3px}
 }
 
-/* Friend visits use the same camera and rooms, with a navigation-only ledger. */
+/* Read-only visits reserve both door rows even at corridor ends. */
 #card #yf-office-window{
  box-sizing:border-box;position:fixed;inset:0;margin:0;width:100%;height:100%;
  max-width:none;max-height:none;overflow:hidden;border:0;
@@ -672,23 +705,50 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  color:#f8e6cc;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 #yf-office-window::backdrop{background:#05060a}
 #card #yf-office-window .of-bar{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,25%);gap:10px;padding:0 6px}
-#card #yf-office-window .of-title{font-size:clamp(18px,3.8vh,34px);line-height:1.04;white-space:normal;text-align:center;overflow-wrap:anywhere}
+#card #yf-office-window .of-bar .of-title{
+ display:grid;place-items:center;line-height:1.23;height:2.65em;font-size:clamp(18px,3.8vh,34px);
+ white-space:normal;text-wrap:balance;overflow:visible;text-align:center;overflow-wrap:anywhere
+}
 #card #yf-office-window .of-host{color:#f6cb8f;font-size:clamp(15px,1.5vw,20px);overflow-wrap:anywhere;text-align:right;font-weight:700}
 #card #yf-office-window .of-frame{gap:7px}
-#card #yf-office-window .of-panel{flex:0 0 auto;min-height:0;max-height:none;height:auto;padding:5px;width:min(34%,410px);align-self:center}
-#card #yf-office-window .of-panel .of-pager{margin:0;padding:0;border-bottom:0}
-#card #yf-office-window .of-panel .of-walk{min-height:42px}
+#card #yf-office-window .of-panel{flex:0 0 auto;min-height:0;max-height:none;height:106px;padding:5px;width:clamp(270px,36%,410px);align-self:center}
+#card #yf-office-window .of-panel .of-pager{grid-auto-rows:42px;margin:0;padding:0;border-bottom:0}
+#card #yf-office-window .of-pager button.of-walk{height:42px;min-height:0;text-align:center;align-self:center}
 #card #yf-office-window :is(#yf-leave,#yf-map){padding:4px 12px;min-height:40px;line-height:1.08;min-width:0;font:700 17px var(--font-body)}
 #card #yf-office-window .of-return{margin:0;padding:0}
 @media (max-aspect-ratio:1/1){
- #card #yf-office-window .of-panel{width:100%;padding:0}
+ #card #yf-office-window .of-panel{width:100%;height:96px;padding:0}
  #card #yf-office-window .of-scene{flex:1;min-height:0;max-height:none}
+}
+@media(max-width:619px){
+ #card #yf-office-window .of-bar .of-title{font-size:clamp(17px,4.35vw,21px);height:3.9em}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #card #yf-office-window .of-bar .of-title{height:2.65em;font-size:18px}
 }
 @media(max-height:430px),(max-width:380px){
  #card #yf-office-window .of-frame{gap:4px}
  #card #yf-office-window .of-bar{gap:5px;padding:0}
  #card #yf-office-window .of-host{font-size:14px}
  #card #yf-office-window :is(#yf-leave,#yf-map){font-size:15px;min-height:34px;padding:4px 7px}
+}
+
+@media (max-height:430px) and (min-width:480px){
+ #card .of-frame.of-contracts .of-panel:has(.of-rail){display:grid;grid-template-columns:1fr minmax(250px,48%);grid-template-rows:36px 41px minmax(0,1fr) 34px}
+ #card .of-contracts .of-panel:has(.of-rail)>:is(.of-periods,.of-scroll,.of-pages){grid-column:1/-1}
+ #card .of-contracts .of-panel:has(.of-rail) .of-pages{justify-self:center}
+ #card .of-contracts .of-career-bar{align-items:center;gap:3px}
+ #card .of-contracts .of-career-bar select{font-size:14px;padding-inline:2px}
+}
+@media (min-width:480px) and (max-width:550px) and (max-height:400px){
+ #card .of-contracts .yd-bar h2{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ #card .of-contracts .of-board-wallet{margin-inline:auto}
+}
+@media (max-width:560px){
+ #card .of-contracts #of-claim-all{flex-direction:column;gap:1px;padding:2px 3px;font-size:15px}
+ #card .of-contracts.yd-pane:not(.tech)>#yd-back{padding-inline:10px}
+ #card .of-contracts .of-periods button{font-size:14px;padding-top:7px}
+ #card .of-contracts .of-periods button[data-claims]:after{top:-4px;right:0;min-width:16px;height:16px;font-size:12px}
 }
 
 /* Panels sit above the very same office. Its controls are inert while covered. */
@@ -704,4 +764,72 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  background:linear-gradient(150deg,#21212af2,#0e1019dd 70%,#101119f0)}
 @media(orientation:portrait) and (min-height:685px){
  #overlay.home #card:has(>.of-underlay)>.of-contracts{max-height:91%}
+}
+
+/* Each room has at most six exhibits, each wing five halls and one workshop.
+   The same slots stay in place during selection, inspection and confirmation. */
+#card .of-player .of-panel :is(.of-pager,.of-tabs,.of-orders,.of-footer){flex:none}
+#card .of-player .of-panel :is(button.of-count,.of-expedition){margin-block:auto}
+#card .of-player .of-panel :is(.of-orders,.of-footer){min-height:48px;display:grid;align-content:stretch;grid-template-columns:minmax(0,1fr)}
+#card .of-player .of-panel .of-orders:has(> :nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+#card .of-player .of-panel .of-orders:has(#of-buy-hall){grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+#card .of-player .of-owned{align-content:center;text-align:center}
+#card .of-player .of-roomname{line-height:1.46}
+#card .of-player .of-panel .of-description{min-width:0}
+#card .of-player .of-panel .of-tabs button{min-width:0}
+#card .of-player .of-tabs button svg{display:inline}
+#card .of-player .of-panel .of-footer .of-buy{justify-content:center;gap:8px}
+@media (orientation:portrait){
+ #card .of-player.of-frame .of-panel{height:clamp(280px,44vh,390px);min-height:0}
+}
+@media (orientation:landscape){
+ #card .of-frame.of-player .of-content{flex-direction:row}
+ #card .of-frame.of-player .of-panel{height:100%;min-height:0;width:var(--room-controls,clamp(294px,43%,396px))}
+}
+@media (orientation:landscape) and (max-height:430px){
+ /* Back sits below the map. The room can use the full screen height. */
+ #card .of-frame.of-player{position:relative}
+ #card .of-frame.of-player .of-return{position:absolute;bottom:0;left:0}
+ #card .of-frame.of-player:not(.of-overview) .of-scene{margin-bottom:42px}
+}
+@container room (max-height:455px){
+ #card .of-frame .of-panel .of-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #card .of-frame .of-panel .of-tabs button{font-size:clamp(14px,4.2cqw,17px);padding:2px;gap:3px;min-height:42px}
+ #card .of-frame .of-panel .of-detail canvas{max-width:65px}
+ #card .of-frame .of-panel .of-description{font-size:16px;line-height:1.13}
+}
+@container room (max-height:369px){
+ #card .of-frame .of-panel .of-detail canvas{display:none}
+ #card .of-frame .of-panel .of-description{font-size:15px;line-height:1.13}
+ #card .of-frame .of-panel .of-description strong{font:700 16px/1.1 var(--font-body);margin:0 6px 0 0;display:inline}
+ #card .of-frame .of-panel .of-description div{display:inline}
+ #card .of-frame .of-panel .of-pager{padding-bottom:3px;gap:3px}
+ #card .of-frame .of-panel .of-pager button.of-walk{min-height:36px;font-size:14px;gap:3px;padding:2px}
+ #card .of-frame .of-panel .of-tabs button{min-height:37px;font-size:14px}
+ #card .of-frame .of-panel .of-expedition{gap:6px}
+ #card .of-frame .of-panel .of-expedition button{min-height:44px;padding:3px;font-size:17px}
+ #card .of-frame .of-panel :is(.of-footer,.of-orders,.of-projects button.yd-minor,.of-footer button){min-height:40px}
+ #card .of-frame .of-panel :is(.of-orders,.of-footer) button{font-size:15px;gap:3px;letter-spacing:normal;padding:2px}
+}
+@container room (max-height:296px){
+ #card .of-frame .of-panel .of-pager button.of-walk{min-height:32px;font-size:13px}
+ #card .of-frame .of-panel .of-tabs{gap:3px}
+ #card .of-frame .of-panel .of-tabs button{min-height:34px;font-size:13px}
+ #card .of-frame .of-panel .of-description{font-size:14px;line-height:1.08}
+ #card .of-frame .of-panel .of-description strong{font-size:15px}
+ #card .of-frame .of-panel .of-expedition button{min-height:39px}
+ #card .of-frame .of-panel :is(.of-footer,.of-orders,.of-orders button,.of-footer button){min-height:36px}
+ #card .of-frame .of-panel .of-projects button.yd-minor{min-height:36px;font-size:14px}
+}
+#card .of-player .of-panel button,#card .of-sites .of-site{text-align:center}
+#card .of-player .of-panel .of-walk-name{text-align:center}
+#card .of-player .of-panel button.of-walk:has(.of-arrow-left) .of-walk-name{padding-right:17px}
+#card .of-player .of-panel button.of-walk:has(.of-arrow-right) .of-walk-name{padding-left:17px}
+@container room (max-height:250px){
+ #card .of-frame .of-panel .of-pager button.of-walk{min-height:30px}
+ #card .of-frame .of-panel .of-tabs button{min-height:31px}
+ #card .of-frame .of-panel .of-footer,#card .of-frame .of-panel .of-footer button{min-height:35px}
+}
+@container room (max-height:234px){
+ #card .of-frame .of-panel .of-description{font-size:13px;line-height:1.06}
 }

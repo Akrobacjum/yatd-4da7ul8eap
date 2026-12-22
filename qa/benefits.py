@@ -280,7 +280,7 @@ GEOMETRY="""()=>{
     if(el.tagName==='BUTTON'&&!el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))
       bad.push([el.id,'unreachable']);
   }
-  if(pane.scrollWidth>pane.clientWidth+1)bad.push(['horizontal list overflow']);
+  if(pane.scrollWidth>pane.clientWidth+1||pane.scrollHeight>pane.clientHeight+1)bad.push(['list overflow']);
   return bad;
 }"""
 
@@ -317,9 +317,13 @@ def test():
                 for wing,key in [('gallery','forge'),('vault','polish')]:
                     p.tap('#of-group-'+wing)
                     inspect(key)
+                    ledger=p.locator('.of-ledger')
+                    rect=ledger.bounding_box()
                     p.tap('#of-'+key)
                     inspect(key+'-confirm')
+                    assert ledger.bounding_box()==rect
                     p.tap('#of-craft-cancel')
+                    assert ledger.bounding_box()==rect
             assert p.evaluate('craftQA.wallet().coins')==2000
             for wing,key,prices in [('gallery','forge',[50,95,150]),('vault','polish',[40,80,130])]:
                 p.tap('#of-group-'+wing)

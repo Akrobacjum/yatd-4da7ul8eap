@@ -6,7 +6,7 @@
   width:min(660px,100% - var(--yf-inset) * 2);max-width:none;max-height:none;
   height:min(590px,100vh - var(--yf-top) - var(--yf-bottom));
   height:min(590px,100dvh - var(--yf-top) - var(--yf-bottom));padding:0;
-  overflow:hidden;color:#efe2cf;text-align:left;font:400 18px/1.17 var(--font-body);
+  overflow:clip;color:#efe2cf;text-align:left;font:400 18px/1.17 var(--font-body);
   background:linear-gradient(145deg,#27232bf2,#0e0e18e6),var(--grain),#18151d;
   border:1px solid #bb915b;outline:1px solid #60482e;outline-offset:-5px;
   box-shadow:0 12px 64px #000b,0 0 0 2px #0e0b0c;
@@ -43,10 +43,9 @@
 #yd-friends-window p{margin:0;color:#d4c9bf;font-size:16px;line-height:1.19}
 #yd-friends-window .yf-body{
   display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);flex:1;
-  gap:var(--yf-gap);min-height:0;padding:var(--yf-gap);overflow:auto;
-  scrollbar-width:thin;scrollbar-color:#956636 #16131a;overscroll-behavior:contain
+  gap:var(--yf-gap);min-height:0;padding:var(--yf-gap)
 }
-#yd-friends-window .yf-search{display:grid;align-content:start;gap:7px;min-width:0}
+#yd-friends-window .yf-search{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 2.3em;gap:4px;min-width:0}
 #yd-friends-window .yf-search>label{color:#f9d79f;font-weight:700}
 #yd-friends-window .yf-fields{display:flex;gap:7px;min-width:0}
 #yd-friends-window input{
@@ -59,7 +58,7 @@
 #yd-friends-window #yf-status:empty{display:none}
 #yd-friends-window #yf-status{color:#9ee3d6;overflow-wrap:anywhere}
 #yd-friends-window #yf-status.yf-error{color:#ffb6a1}
-#yd-friends-window .yf-panel{display:flex;flex-direction:column;min-height:136px;min-width:0}
+#yd-friends-window .yf-panel{display:flex;flex-direction:column;min-height:0;min-width:0}
 #yd-friends-window .yf-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #yd-friends-window .yf-tabs button{font-size:17px;padding-inline:5px;gap:6px}
 #yd-friends-window .yf-tabs button[aria-pressed=true]{
@@ -68,20 +67,23 @@
 #yd-friends-window .yf-tabs b{color:#dfcfba;font-weight:500;font-variant-numeric:tabular-nums}
 #yd-friends-window .yf-tabs b.yf-new{color:#ffeac4;background:#8b2b29;min-width:20px;padding:2px 4px;box-shadow:inset 0 0 0 1px #b15d3f}
 #yd-friends-window .yf-list{
-  list-style:none;padding:0;margin:5px 0 0;flex:1;min-height:0;overflow:auto;touch-action:pan-y;
-  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#956636 #16131a;
+  list-style:none;padding:0;margin:5px 0 0;display:flex;flex-direction:column;flex:1;min-height:0;
   border:1px solid #55433a;background:#0e0c1580
 }
 #yd-friends-window .yf-empty{display:grid;height:100%;justify-items:center;align-content:safe center;padding:12px;gap:9px;text-align:center}
 #yd-friends-window .yf-empty svg{width:46px;height:46px;filter:drop-shadow(0 4px 2px #040409)}
 #yd-friends-window .yf-empty strong{color:#ebc795;font-size:20px}
-#yd-friends-window .yf-person{padding:10px 12px;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+#yd-friends-window .yf-person{flex:none;padding:8px 12px;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
 #yd-friends-window .yf-person:nth-child(even){background:#37303944}
-#yd-friends-window .yf-person+.yf-person{border-top:1px solid #51423d}
+#yd-friends-window .yf-person{box-shadow:inset 0 -1px #51423d}
+#yd-friends-window .yd-pages{margin-top:5px}
+#yd-friends-window .yd-pages button{padding:0 0 2px;min-width:42px;font-size:26px}
 #yd-friends-window .yf-person strong{color:#fff1d2;overflow-wrap:anywhere;line-height:1.04}
 #yd-friends-window .yf-actions{display:flex;gap:7px}
 #yd-friends-window .yf-confirm{color:#ffbca5}
-@media (max-width:490px),(max-height:480px){
+@media (max-width:490px),(max-height:520px){
+  #yd-friends-window .yf-search{grid-template-rows:auto auto auto 35px}
+  #yd-friends-window .yf-search p{font-size:15px;line-height:1.13}
   #yd-friends-window header{gap:7px;padding:8px var(--yf-gap)}
   #yd-friends-window h2{font-size:27px}
   #yd-friends-window .yf-crest canvas{width:32px;height:32px}
@@ -99,11 +101,11 @@
 @media (max-width:350px){
   #yd-friends-window .yf-crest{display:none}
 }
-@media (max-height:480px) and (min-width:540px){
+@media (max-height:520px) and (min-width:476px){
   #yd-friends-window{--yf-gap:10px;width:min(790px,100% - var(--yf-inset) * 2)}
   #yd-friends-window .yf-body{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,.7fr) minmax(0,1fr)}
-  #yd-friends-window .yf-search{min-height:0;overflow:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:#956636 #16131a}
-  #yd-friends-window .yf-fields{flex-wrap:wrap}
+  #yd-friends-window .yf-search{min-height:0;grid-template-rows:auto auto auto auto;align-content:start;gap:6px}
+  #yd-friends-window .yf-fields{display:grid;grid-template-columns:minmax(0,1fr)}
   #yd-friends-window #yf-invite{width:100%}
   #yd-friends-window .yf-tabs button{flex-direction:column;gap:1px;font-size:15px}
   #yd-friends-window .yf-empty{padding:8px;gap:6px}
@@ -136,8 +138,7 @@
 #yd-friends-window #yf-back{min-width:44px;padding:0}
 #yd-friends-window #yf-back svg{width:24px;height:24px}
 #yf-profile{
-  flex:1;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;
-  scrollbar-width:thin;scrollbar-color:#956636 #16131a;display:grid;
+  flex:1;min-height:0;display:grid;
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;
   gap:var(--yf-gap);padding:var(--yf-gap);overflow-wrap:anywhere
 }
@@ -176,7 +177,7 @@
 #yf-profile li canvas{width:64px;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #05040a)}
 #yf-profile li b{font-size:17px;color:#97dfd5}
 #yd-friends-window #yf-visit{min-height:50px;font-size:20px;gap:10px}
-@media (max-width:540px),(max-height:540px){
+@media (max-width:595px),(max-height:615px){
   #yd-friends-window .yf-person canvas{width:44px;height:44px}
   #yd-friends-window .yf-open{gap:7px;padding:3px;font-size:17px}
   #yd-friends-window .yf-open svg{width:16px;height:16px}
@@ -202,7 +203,7 @@
   #yf-profile li b{font-size:15px}
   #yd-friends-window #yf-visit{min-height:44px;font-size:18px}
 }
-@media (max-height:480px) and (min-width:540px){
+@media (max-height:520px) and (min-width:476px){
   #yf-profile{
     grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto 1fr auto;
     grid-template-areas:'portrait kit' 'stats kit' 'visit kit'
@@ -220,4 +221,26 @@
   #yf-profile .yf-stats b{grid-column:auto}
   #yf-profile li{font-size:15px}
   #yf-profile li canvas{width:34px}
+}
+
+@media(max-height:360px) and (min-width:476px),(max-width:475px) and (max-height:535px){
+  #yd-friends-window{--yf-gap:7px}
+  #yd-friends-window header{padding-block:5px}
+  #yd-friends-window button{min-height:40px}
+  #yd-friends-window .yf-search{font-size:16px;gap:4px}
+  #yd-friends-window .yf-fields{gap:4px}
+  #yd-friends-window .yf-search p{font-size:14px}
+  #yd-friends-window input{height:40px}
+  #yd-friends-window .yf-person{padding:5px;gap:4px}
+  #yd-friends-window .yf-empty{gap:4px;padding:5px}
+  #yd-friends-window .yf-empty strong{font-size:18px}
+  #yd-friends-window .yf-empty p{font-size:15px}
+  #yf-profile{gap:7px}
+  #yf-profile .yf-portrait{padding:5px}
+  #yf-profile h3{font-size:20px}
+  #yf-profile .yf-level{font-size:15px}
+}
+
+@media(min-width:476px) and (max-width:530px) and (max-height:520px){
+  #yd-friends-window .yf-tabs button{font-size:14px;padding-inline:1px}
 }

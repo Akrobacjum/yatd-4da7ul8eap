@@ -60,11 +60,11 @@ CHECK=r"""details=>{
  if(/\bNaN\b|\bundefined\b|\[object Object\]|JSON|\{\s*"/i.test(card.innerText))bad.push('raw report or invalid data');
  for(const e of [card,...card.querySelectorAll('*')]){
    if(!e.clientWidth||!e.clientHeight||e.matches('svg,canvas,img'))continue;
-   const box=e.getBoundingClientRect(),scroll=e.closest('.rf-scroll'),style=getComputedStyle(e);
+   const box=e.getBoundingClientRect(),style=getComputedStyle(e);
    if(style.visibility==='hidden')continue;
    // Tight display fonts can paint beyond their own line boxes. Check the
    // panels that actually contain them, plus all horizontal text bounds.
-   const panel=e.matches('#card,.rf-banner,.rf-summary,.rf-metrics,.rf-stats,.rf-box,.rf-bars,.rf-rows,.rf-foot,.rf-grid,button');
+   const panel=e.matches('#card,.rf-banner,.rf-summary,.rf-metrics,.rf-stats,.rf-box,.rf-bars,.rf-rows,.rf-foot,.rf-grid,.rf-scroll,button');
    if(e.scrollWidth>e.clientWidth+2||(panel&&e.scrollHeight>e.clientHeight+2))
      bad.push([e.id||e.className||e.tagName,'overflow',e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight]);
    if(e.matches('#card,.rf-summary,.rf-metrics,.rf-stats,.rf-rows,.rf-foot,.rf-grid')){
@@ -74,16 +74,16 @@ CHECK=r"""details=>{
          bad.push([e.id||e.className,'overlapping cells']);
      }));
    }
-   if(!scroll&&(box.top < -1||box.bottom > innerHeight+1||box.left < -1||box.right > innerWidth+1))
+   if((box.top < -1||box.bottom > innerHeight+1||box.left < -1||box.right > innerWidth+1))
      bad.push([e.id||e.className,'outside viewport']);
-   if(e.matches('button')&&!scroll){
+   if(e.matches('button')){
      if(!e.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))bad.push([e.id,'covered']);
      for(const [id,b] of buttons)if(box.left<b.right-1&&box.right>b.left+1&&box.top<b.bottom-1&&box.bottom>b.top+1)
        bad.push([e.id,'overlaps',id]);
      buttons.push([e.id,box]);
    }
  }
- if(!!card.querySelector('.rf-scroll')!==details)bad.push('details scroll container');
+ if(!!card.querySelector('.rf-scroll')!==details)bad.push('details pages');
  return bad;
 }"""
 SIZES=[(320,568),(568,320),(390,844),(844,390),(1366,768)]
@@ -154,7 +154,12 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
             assert torment[:2]==[str(len(waves)//2),str(9+len(waves) if waves else 0)+' s'],torment
             assert p.locator('.rf-scroll .rf-box:last-child .rf-line').count()==len(waves)
             verify(outcome+'-details',True)
-            p.locator('.rf-scroll').evaluate('e=>e.scrollTop=e.scrollHeight')
+            p.locator('.rf-details .report-book').evaluate('''book=>{
+                const next=book.querySelector('.report-nav button:last-child');
+                for(let i=0;!next.disabled&&i<150;i++)next.click();
+                if(!book.querySelector('.rf-scroll>.rf-box:last-child').offsetHeight)
+                    throw Error('Run history missing on last page');
+            }''')
             if lang=='pl':click('#end-back')
             else:p.keyboard.press('Escape')
             p.locator('#end-details').wait_for()

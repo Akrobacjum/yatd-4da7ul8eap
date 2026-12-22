@@ -261,6 +261,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
                 issues=p.evaluate(test_layout)
                 assert not issues,(lang,w,h,'ordinary',issues)
                 for width,height in gift+regular:
+                    assert abs(height-width*156/112)<1 and height<=273.5,(lang,w,h,width,height)
                     assert abs(width-regular[0][0])<1 and abs(height-regular[0][1])<1,(lang,w,h,gift,regular)
                 click('#heart-back')
         p.set_viewport_size(dict(width=390,height=844))

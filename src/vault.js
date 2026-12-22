@@ -597,7 +597,6 @@
       pane.dataset.catalogue=page;
       const body=el('div','vault-copy'), status=el('div','vault-status');
       status.setAttribute('role','status');
-      main.scrollTop=0;
       footer.replaceChildren();
       function cancel(){
         if(busy)return;
@@ -608,8 +607,11 @@
       const heading=(name,detail)=>{
         body.append(el('div','vault-kicker',detail),el('h3','',name));
       };
-      const note=text=>body.append(el('div','vault-note',text));
       if(page==='exchange'){
+        // Keep a single slot below the rate and amount for the balance,
+        // confirmation or result. None of those messages moves the controls.
+        const feedback=el('div','vault-feedback');
+        const note=text=>feedback.append(el('div','vault-note',text));
         main.replaceChildren(ydMintArt(),body);
         heading(review?L('Potwierdzasz wymianę?','Confirm exchange?'):L('Rubiny na korony','Rubies for Crowns'),
           review?L('Szczegóły wymiany','Exchange details'):L('1 rubin = ','1 ruby = ')+YD_CROWNS_PER_RUBY+L(' koron',' Crowns'));
@@ -622,7 +624,7 @@
         if(review) {
           const after=el('div','vault-after');
           after.append(el('span','',L('Po wymianie','After exchange')),money(store.premium-review.count,true),money(review.coins+review.reward));
-          body.append(after);
+          feedback.append(after);
           note(L('Tej wymiany nie można cofnąć.','This exchange cannot be undone.'));
           const confirm=ydButton(footer,'vault-confirm',L('Wymień','Exchange'),async()=>{
             if(busy||!review||!confirm.isConnected)return;
@@ -679,8 +681,9 @@
         }
         if(message) {
           status.classList.toggle('warn',failure);
-          body.append(status);status.textContent=message;
+          feedback.append(status);status.textContent=message;
         }
+        body.append(feedback);
       }else{
         ydVaultCatalogue(main,page==='store',money);
         const lock=el('span','vault-locked',L('Zablokowane','Locked'));
