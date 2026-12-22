@@ -2774,6 +2774,7 @@
     else if (fl.fearless && planOf(h) === 'assault') { intent = 'heart'; goal = heartGoal(); }
     else if (planOf(h) === 'retreat' && P.plan === 'retreat' && !h.lost && !onScout(h)) {   // 1.17: only one who knows of the retreat
       intent = 'retreat';
+      if (h.apart === h.y * WW + h.x && standOk(h, h.x, h.y) && !heroBlock(h, h.x, h.y)) { h.state = 'rest'; h.path = []; h.intent = intent; return; }   // 0.36.0: he made room for another and rests here (restApart)
       const R = fl.rooms[P.retreatRoom], spots = R.tiles.filter(t => standOk(h, t[0], t[1]) && !heroBlock(h, t[0], t[1]));   // 1.13: a free, safe spot
       if (roomOf(h.tx, h.ty) === P.retreatRoom && (standOk(h, h.x, h.y) || !spots.length)) { h.state = 'rest'; h.path = []; h.intent = intent; return; }
       goal = nearestOf(B(), (spots.length ? spots : R.tiles.filter(t => walkable(t[0], t[1]))).map(t => t[1] * WW + t[0]));
@@ -3407,13 +3408,41 @@
   // rejoins his way), and only when there is no way round squeezes past (passing); one running out or in a panic sooner.
   const SQUEEZE_T = 2.2, SQUEEZE_RUN = 0.6, SQUEEZE_LONG = 6, BLOCK_WAIT = 0.45;   // s: both stuck / running out / the other one busy
   function heroBlock(h, x, y) {
-    if (isExitTile(x, y)) return null;
+    const door = isExitTile(x, y);
     for (const o of fl.heroes) {
-      if (o === h || o.dead || o.fled || o.gone) continue;
+      if (o === h || o.dead || o.gone) continue;
+      if (door && o.fled && o.x === x && o.y === y && fl.time - (o.leftAt ?? -9) < 0.3) return o;   // 0.36.0: he is just going out
+      if (o.fled) continue;
       const t = heroTile(o);
       if ((t[0] === x && t[1] === y) || (o.nx === x && o.ny === y)) return o;
     }
     return null;
+  }
+  // 0.36.0 (Dawid: they stood on each other in the doorway): the last tiles before a way out are a queue. One going out waits
+  // for the one ahead of him to be gone; at most 2.5 s a step, so nobody held there can lock the others in. 'go': past him.
+  const EXIT_QUEUE = 2.5;
+  function exitQueue(h, n, o, dt) {
+    if (!(exiting(h) || h.homeRun) || !exitGoals().some(i => Math.abs(i % WW - n[0]) + Math.abs(((i / WW) | 0) - n[1]) <= 4)) return null;
+    if (!o.fled && !exiting(o) && !o.homeRun && ((o.nx === h.x && o.ny === h.y) || (o.nx === null && o.state === 'walk' && o.path.length && o.path[0][0] === h.x && o.path[0][1] === h.y))) {   // one coming in: they pass
+      if (o.nx !== null) o.passing = h.id;
+      return 'go';
+    }
+    h.exitT = (h.exitT || 0) + dt;
+    if (h.exitT > 0.3 && !o.fled && o.nx === null) makeWay(o, h, 0);
+    return h.exitT < EXIT_QUEUE ? 'wait' : 'go';
+  }
+  // 0.36.0: one who stands idle in the doorway takes a step in while others still have to come in or go out through it
+  function clearDoor(h) {
+    if (!isExitTile(h.x, h.y) || exiting(h) || h.homeRun || panicking(h) || rooted(h) || (h.state === 'walk' && h.path.length && !talking(h)) || !(fl.queue.length || alive().some(o => o !== h && (exiting(o) || o.homeRun)))) return false;
+    for (const d of DIRS) {
+      const x = h.x + d[0], y = h.y + d[1], g = fl.items.get(key(x, y));
+      if (!passable(x, y) || isExitTile(x, y) || (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0) || fl.ydTransit?.has(key(x, y))) continue;
+      const o = heroBlock(h, x, y);
+      if (o) { if (o.nx === null) makeWay(o, h, 0); continue; }
+      h.state = 'walk'; h.path = []; h.nx = x; h.ny = y; h.prog = 0; h.needPlan = true;
+      return true;
+    }
+    return false;
   }
   // a short way round the heroes in the way, back onto the rest of his path (a few steps at most)
   function detourAround(h) {
@@ -3449,13 +3478,35 @@
     h.state = 'walk'; h.path = []; h.nx = t[0]; h.ny = t[1]; h.prog = 0; h.needPlan = true; fl.stats.sidesteps = (fl.stats.sidesteps || 0) + 1;
     return true;
   }
+  // 0.36.0: two who rest on one tile (a small resting room, mostly held by monsters): the later one goes to the nearest free,
+  // safe tile, in the room if there is one within 3 steps, else just outside it, and rests there
+  function restApart(h) {
+    if (h.nx !== null || rooted(h) || h.apartT > fl.time || !fl.heroes.some(o => o !== h && !o.dead && !o.fled && !o.gone && o.nx === null && o.x === h.x && o.y === h.y && o.id < h.id)) return false;
+    h.apartT = fl.time + 4;
+    const s0 = h.y * WW + h.x, r0 = roomOf(h.x, h.y), prev = new Map([[s0, -1]]), dep = new Map([[s0, 0]]), q = [s0], near = [];
+    for (let qi = 0; qi < q.length; qi++) {
+      const i = q[qi], cx = i % WW, cy = (i / WW) | 0;
+      if (i !== s0 && standOk(h, cx, cy) && !isExitTile(cx, cy) && !heroBlock(h, cx, cy)) near.push(i);
+      if (dep.get(i) >= 3) continue;
+      for (const d of DIRS) {
+        const nx = cx + d[0], ny = cy + d[1], j = ny * WW + nx, g = fl.items.get(key(nx, ny));
+        if (prev.has(j) || !passable(nx, ny) || heroBlock(h, nx, ny) || fl.danger[j] > 0 || (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0)) continue;
+        prev.set(j, i); dep.set(j, dep.get(i) + 1); q.push(j);
+      }
+    }
+    const goal = near.find(i => roomOf(i % WW, (i / WW) | 0) === r0) ?? near[0];
+    if (goal === undefined) return false;
+    const way = []; for (let k = goal; k !== s0; k = prev.get(k)) way.unshift([k % WW, (k / WW) | 0]);
+    h.state = 'walk'; h.path = way; h.apart = goal; fl.stats.restApart = (fl.stats.restApart || 0) + 1;
+    return true;
+  }
   // 1.12.1: a hero standing idle in the way of one who walks makes way: a step to the side, or one ahead along his way
   // (and whoever stands there makes way too), so the leader never stands behind his own followers
   const ERRAND = new Set(['smash', 'bomb', 'disarm', 'bless', 'rescue', 'pry', 'look', 'bet', 'loot', 'first']);
   function idleIn(o) { return o.nx === null && !o.huddle && (o.state === 'wait' || o.state === 'talk' || (o.state === 'walk' && !o.path.length)) && !o.dead && !o.fled && !o.gone; }
   function makeWay(o, h, depth) {
     const rest = o.state === 'rest' && o.nx === null && h.intent === 'retreat' && o.intent !== 'nap' && fl.party.plan === 'retreat';   // 0.36.0: one who rests in the doorway lets the others in
-    if (!(idleIn(o) || rest) || isExitTile(o.x, o.y) || depth > 4) return false;
+    if (!(idleIn(o) || rest) || rooted(o) || isExitTile(o.x, o.y) || depth > 4) return false;
     const onWay = (x, y) => (x === h.x && y === h.y) || h.path.some(q => q[0] === x && q[1] === y);
     const ok = t => passable(t[0], t[1]) && !heroBlock(o, t[0], t[1]) && !(t[0] === fl.heart.x && t[1] === fl.heart.y) && !(t[0] === h.x && t[1] === h.y) &&
       !(fl.items.get(key(t[0], t[1])) && MONSTERS[fl.items.get(key(t[0], t[1])).type] && !DRIFT[fl.items.get(key(t[0], t[1])).type] && fl.items.get(key(t[0], t[1])).hp > 0);
@@ -3704,7 +3755,9 @@
     if (g?.walking || fl.ydTransit?.has(key(n[0], n[1]))) return true;
     if (ydNcDoor(h, n)) return true;
     if (g && MONSTERS[g.type] && !DRIFT[g.type] && g.hp > 0 && !(g.type === 'bridgetroll' && ydNcPaid(h, g))) { h.state = 'fight'; h.foe = g; return true; }
-    const o = heroBlock(h, n[0], n[1]); if (o) h.passing = o.id;   // past his friends (a step to the side, drawn)
+    const o = heroBlock(h, n[0], n[1]);
+    if (o) { if (exitQueue(h, n, o, dt) === 'wait') return true; h.passing = o.id; }   // past his friends (a step to the side, drawn)
+    h.exitT = 0;
     h.path.shift(); h.nx = n[0]; h.ny = n[1]; h.prog = 0; h.homeStuckT = 0;
     return false;
   }
@@ -3779,6 +3832,7 @@
       if (haven || dream) { addFear(h, 3.5 * dt, null, 'nightmare'); if (!h.dreamSaid && fl.time - (h.restAt || fl.time) > 1.5) { h.dreamSaid = true; say(h, pick(dream && !haven ? SAY.lullDream : SAY.nightmare), 2); } }   // 1.10: Sanktuarium
       const nap = fl.time < (h.napUntil || -1);
       if ((P.plan !== 'retreat' && !nap) || panicking(h) || exiting(h)) { h.state = 'walk'; h.napUntil = -1; h.restAt = -1; h.needPlan = true; h.dream = false; }
+      else if (!nap) restApart(h);
       return;
     }
     if (h.state === 'disarm') {
@@ -3869,7 +3923,7 @@
     if (h.state === 'boss') { if (P.plan !== 'assault' || exiting(h) || panicking(h)) { h.state = 'walk'; h.needPlan = true; } return; }
     if (h.state === 'drink') { if (exiting(h) || panicking(h) || fl.exhausted) { h.state = 'walk'; h.needPlan = true; } return; }   // 1.26: the cultist drinks (step)
     if (h.nx === null && (h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && !standing(h) && !sacrificing(h) && toSafety(h)) return;   // 1.13: never stands still in a trap (1.22: unless he stands there on purpose)
-    if (h.nx === null && (h.state === 'walk' || h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && stepAside(h)) return;   // 1.12.1: one hero a tile
+    if (h.nx === null && (h.state === 'walk' || h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && (clearDoor(h) || stepAside(h))) return;   // 1.12.1: one hero a tile
     if ((h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && h.nx === null && (h.glanceT = (h.glanceT || 0) - dt) <= 0) glance(h);   // 1.10
     if (h.state === 'talk' && (h.huddle || h.toSafe) && h.path.length) h.state = 'walk';   // 1.12.1: still walking up to the huddle (1.13: or off a trap)
     if (h.state === 'talk') { if ((!talking(h) && !(h.id === P.leaderId && fl.time < P.waitUntil)) || exiting(h)) { h.state = 'walk'; h.needPlan = true; } else return; }
@@ -3917,8 +3971,10 @@
         }
       }
       // 1.12.1: one hero a tile; passing each other is fine
-      const o = heroBlock(h, n[0], n[1]);
-      if (o) {
+      const o = heroBlock(h, n[0], n[1]), queue = o ? exitQueue(h, n, o, dt) : null;
+      if (queue === 'wait') return;
+      if (queue === 'go') h.passing = o.id;
+      else if (o) {
         const swap = (o.nx === h.x && o.ny === h.y) || (o.nx === null && o.state === 'walk' && o.path.length && o.path[0][0] === h.x && o.path[0][1] === h.y);
         if (!swap) {
           if (h.path.length === 1 && o.nx === null) {   // where he was going is taken: he stops next to it
@@ -3943,7 +3999,7 @@
         }
         h.passing = o.id; if (swap) o.passing = h.id;   // they pass each other (a step to the side, drawn)
       }
-      h.blockT = 0; h.detoured = false;
+      h.blockT = 0; h.detoured = false; h.exitT = 0;
       h.path.shift(); h.nx = n[0]; h.ny = n[1]; h.prog = 0;
     }
     if (rooted(h)) return;   // 1.26 Unieruchomiony: he stands where he is

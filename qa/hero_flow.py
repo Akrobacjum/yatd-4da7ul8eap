@@ -69,6 +69,26 @@ window.heroFlow=()=>{
       put(hs[0],t);hs[0].look={kind:'obj',sub:o.kind,x:o.x,y:o.y,st:[t[1]*WW+t[0]],it,dwell:.2,at:-1,done:false};
       lookDone(hs[0],hs[0].look);n=fl.stats.lookTraps||0;}
     ok('searching furniture can set off what hides in it',n>0,n);});
+  // 0.36.0: the way in and out is one hero wide
+  const at=h=>{const p=h.nx===null?0:h.prog;return[h.x+(p?(h.nx-h.x)*p:0),h.y+(p?(h.ny-h.y)*p:0)];};
+  const inside=()=>fl.heroes.filter(h=>!h.dead&&!h.gone&&!h.fled);
+  const stacked=()=>{const L=inside();return L.some((a,i)=>L.some((b,j)=>j>i&&a.nx===null&&b.nx===null&&a.x===b.x&&a.y===b.y));};
+  const wave=n=>{const e=[];for(let i=0;i<n;i++)e.push(makeHero(['warrior','ranger','barbarian','thief'][i%4],3,3,new Set()));return e;};
+  T('way in',()=>{fresh(['warrior']);fl.heroes.length=0;fl.queue=wave(4);fl.gateOpen=false;fl.gateT=0;fl.spawnTimer=0;let bad=0,seen=0;
+    const t=run1(20,()=>{if(stacked())bad++;const n=fl.heroes.length;if(n>seen){seen=n;const h=fl.heroes[n-1],p=at(h);if(fl.heroes.some(o=>{const q=at(o);return o!==h&&!o.gone&&Math.hypot(q[0]-p[0],q[1]-p[1])<.9;}))bad++;}return !fl.queue.length;});
+    ok('four heroes come in one after another, nobody on top of another',t>=0&&!bad,t+' s, '+bad);});
+  T('held doorway',()=>{const hs=fresh(['warrior']);const sp=spawnPt(),h=hs[0];put(h,[sp.x,sp.y]);fl.queue=wave(1);fl.spawnTimer=0;fl.doorWait=0;let early=0;
+    const t=run1(16,()=>{h.x=h.tx=sp.x;h.y=h.ty=sp.y;h.nx=h.ny=null;h.prog=0;h.state='wait';h.timer=9;if(fl.heroes.length>1)return true;early++;});const n=fl.heroes[1];
+    ok('one held in the doorway does not lock the others out, and the next one does not land on him',t>=3.5&&t<=13&&n&&!(n.x===sp.x&&n.y===sp.y),t+' s');});
+  T('way out',()=>{const hs=fresh(['warrior','ranger','barbarian']);const f=free(fl.ent.room??roomOf(spawnPt().ix,spawnPt().iy));
+    hs.forEach((h,i)=>{put(h,f[i]);h.hp=h.max*.2;h.fleeing=true;h.needPlan=true;});let bad=0;
+    const t=run1(25,()=>{if(stacked())bad++;return hs.every(h=>h.fled||h.dead);});ok('three running out go through the door one after another, all of them get out',t>=0&&!bad,t+' s, '+bad);});
+  T('out past a held one',()=>{const hs=fresh(['warrior','ranger']);const sp=spawnPt(),o=hs[0],h=hs[1];put(o,[sp.ix,sp.iy]);
+    put(h,free(roomOf(sp.ix,sp.iy)).find(t=>Math.abs(t[0]-sp.ix)+Math.abs(t[1]-sp.iy)>=2));h.fleeing=true;h.hp=h.max*.2;
+    const t=run1(25,()=>{o.rootUntil=fl.time+1;return h.fled||h.dead;});ok('one held before the door does not lock in the one running out',t>=0&&t<12,t+' s');});
+  T('rest apart',()=>{const hs=fresh(['warrior','ranger']);const r=fl.rooms.findIndex((R,i)=>R.kind==='room'&&i!==fl.heart.room&&free(i).length>=8),q=free(r)[3];
+    hs.forEach(h=>{put(h,q);h.hp=h.max*.5;h.plan='retreat';h.state='rest';h.needPlan=false;});fl.party.plan='retreat';fl.party.retreatRoom=r;fl.party.restSince=fl.time;
+    const t=run1(4,()=>!stacked());ok('two resting on one tile move apart',t>=0&&fl.party.plan==='retreat',t+' s');});
   return out;
 };
 """

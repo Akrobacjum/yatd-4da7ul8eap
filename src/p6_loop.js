@@ -410,11 +410,12 @@
       else {
         if (routed) regroupAtDoor();
         fl.spawnTimer -= dt;
-        // 1.36.0: one after another. The next one waits until the last has cleared the doorway (at most 1.1 s, so a
-        // hero held right at the entrance cannot lock the others out).
+        // 0.36.0: one after another, each as soon as the doorway is free. When somebody is held in it, the next one comes in
+        // beside him after 4 s, and after 12 s whatever happens, so nobody can lock the others out. Nobody moves before the
+        // gate opens, so that time does not count.
         if (fl.spawnTimer <= 0) {
-          const sp = spawnPt(), blocked = alive().some(h => { const p = heroPos(h); return Math.hypot(p.x - sp.x, p.y - sp.y) < 0.85; });
-          if (!blocked || fl.spawnTimer <= -0.4) { spawnHero(fl.queue.shift()); fl.spawnTimer = 0.7; }
+          const free = doorClear(), wait = fl.doorWait = free || !fl.gateOpen ? 0 : (fl.doorWait || 0) + dt, side = !free && wait > 4 ? doorSide() : null;
+          if (free || side || wait > 12) { spawnHero(fl.queue.shift(), side); fl.spawnTimer = 0.25; fl.doorWait = 0; }
         }
       }
     }

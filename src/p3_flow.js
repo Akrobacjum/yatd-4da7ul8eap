@@ -1145,8 +1145,34 @@
     });
     fl.threatDirty = true;
   }
-  function spawnHero(e) {
-    const T = HEROES[e.type], R = levelStats(e.lvl), sp = spawnPt(), id = fl.heroes.length;
+  // 0.36.0 (Dawid: each one waits till there is room for him): is the doorway free? Nobody in it or a step from it, nobody just
+  // gone out through it, and nobody on his way out right in front of it.
+  function doorClear() {
+    const sp = spawnPt();
+    return !fl.heroes.some(h => {
+      if (h.dead || h.gone) return false;
+      if (h.fled) return h.x === sp.x && h.y === sp.y && fl.time - (h.leftAt ?? -9) < 0.5;
+      const p = heroPos(h), d = Math.hypot(p.x - sp.x - 0.5, p.y - sp.y - 0.5);
+      return d < 0.95 || (d < 2.6 && (exiting(h) || !!h.homeRun));
+    });
+  }
+  // somebody is held in the doorway (a trap, a fight): the next one comes in beside him, onto the nearest free floor
+  function doorSide() {
+    const sp = spawnPt(), q = [[sp.ix, sp.iy]], seen = new Set([key(sp.ix, sp.iy)]), r = roomOf(sp.ix, sp.iy);
+    let any = null;
+    for (let i = 0; i < q.length && i < 30; i++) {
+      const [x, y] = q[i];
+      if (walkable(x, y) && !fl.items.has(key(x, y)) && !heroBlock(null, x, y) && !(x === fl.heart.x && y === fl.heart.y)) {
+        const at = { x, y, ix: x, iy: y };
+        if (!(fl.danger[y * WW + x] > 0)) return at;
+        any = any || at;   // known traps all over the entrance: there is no better place
+      }
+      for (const d of DIRS) { const a = x + d[0], b = y + d[1], k = key(a, b); if (!seen.has(k) && roomOf(a, b) === r && passable(a, b)) { seen.add(k); q.push([a, b]); } }
+    }
+    return any;
+  }
+  function spawnHero(e, at) {
+    const T = HEROES[e.type], R = levelStats(e.lvl), sp = at || spawnPt(), id = fl.heroes.length;
     const h = { entry: e, id, type: e.type, T, R, rank: e.rank, lvl: e.lvl, boss: e.boss, female: e.female, nm: e.nm, hp: e.hp, max: e.max, hpK: e.hpK || 1,
       x: sp.x, y: sp.y, nx: null, ny: null, prog: 0, tx: sp.x, ty: sp.y, path: [], needPlan: true, thinkT: 0, intent: 'follow',
       room: roomOf(sp.ix, sp.iy), state: 'walk', timer: 0, dur: 1, slowUntil: -1, burnUntil: -1, burnBy: null, foe: null, item: null,
@@ -1287,7 +1313,7 @@
   function heroExit(h) {
     if (h.fled || h.dead) return;
     if (!h.crystal && !h.fleeing && fl.time < h.panicUntil) { h.fleeing = true; fl.stats.panicExits = (fl.stats.panicExits || 0) + 1; }   // ran out in a panic: that is a hero scared away
-    h.fled = true; h.bubble = null; fl.stats.escaped++; h.outR = realNow; h.outKind = 'out';   // 1.09: fades at the door
+    h.fled = true; h.bubble = null; fl.stats.escaped++; h.outR = realNow; h.leftAt = fl.time; h.outKind = 'out';   // 1.09: fades at the door
     if (h.nemesis) { fl.stats.nemesisOut = (fl.stats.nemesisOut || 0) + 1; if (h.crystal) fl.stats.nemesisCrystal = (fl.stats.nemesisCrystal || 0) + 1; tl('no', h.id, h.crystal ? 1 : 0); }   // 1.23: he got away (he comes back)
     const P = fl.party;
     if (h.crystal) {
