@@ -2606,15 +2606,19 @@
     card.appendChild(btn('primary', m.back ? L('Wróć', 'Back') : L('Zamknij', 'Close'), null, () => { closeModal(); if (m.back) { openModal(m.back); $('#card').classList.remove('enter'); } else if (m.unpause) setPaused(false); }));
     ydReportPages(list,'hero-report',hh.textContent,m);
   }
-  // v14: the first hungry wave explains itself once
+  // The first hungry wave explains itself, only in the tutorial.
+  function ydTeachHunger(){
+    if(run.wave!==2||run.hungerTip||!run.guided||/^quit/.test(run.tutLog?.ended||''))return;
+    run.hungerTip=true;queueModal({type:'hungerTip'});
+  }
   function renderHungerTip(card) {
     card.appendChild(el('div', 'sub', L('Fala 2', 'Wave 2')));
     card.appendChild(el('h2', null, L('Gloomheart jest głodny', 'The Gloomheart is hungry')));
     const cost = hungerNeed(run.wave);
     card.appendChild(el('p', 'lead', L('Zdobądź w tej fali ' + cost + ' Esencji, żeby nakarmić Gloomheart.', 'Earn ' + cost + ' Essence this wave to feed the Gloomheart.')));
     card.appendChild(el('p', null, run.oneHeart
-      ? L('Po fali Gloomheart dobierze brak z sakiewki. Gdy zabraknie Esencji, Gloomheart umrze z głodu. Stuknij ♥, żeby sprawdzić głód.',
-          'After the wave the Gloomheart takes any shortfall from your purse. If that is not enough, the Gloomheart will starve to death. Tap ♥ to check hunger.')
+      ? L('Po fali Gloomheart dobierze brak z sakiewki. Gdy zabraknie Esencji, przegrasz. Stuknij ♥, żeby sprawdzić głód.',
+          'After the wave the Gloomheart takes any shortfall from your purse. If it runs out, you lose. Tap ♥ to check hunger.')
       : L('Brakującą część Gloomheart zabierze z Twoich zapasów. Jeśli ich zabraknie, Gloomheart straci 1 PŻ. Stuknij ♥, by sprawdzić głód.',
       'The Gloomheart takes any shortfall from your reserves. If you run out, the Gloomheart loses 1 HP. Tap ♥ to check hunger.')));
     card.appendChild(btn('primary', L('Rozumiem', 'Got it'), null, closeModal));

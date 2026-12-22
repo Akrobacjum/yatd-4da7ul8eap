@@ -1553,7 +1553,7 @@
     const picks = run.pendingUpgrades.splice(0);
     run.freePicks = (run.freePicks || 0) + picks.length + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0);
     run.shopOwed = Math.max(run.shopOwed || 1, ...picks.map(p => p.r), 1);
-    run.afterModals = () => { run.wave++; startBuild(); queueModal({ type: 'shop', between: true }); if (run.tut >= 0) tutOnBuild(); if (run.breachNew === run.wave && fl.breach) queueModal({ type: 'breach', fresh: true }); if (run.wave === 2 && !run.hungerTip) { run.hungerTip = true; queueModal({ type: 'hungerTip' }); } };   // v12.1: a new breach asks right away (patch or leave)
+    run.afterModals = () => { run.wave++; startBuild(); queueModal({ type: 'shop', between: true }); if (run.tut >= 0) tutOnBuild(); if (run.breachNew === run.wave && fl.breach) queueModal({ type: 'breach', fresh: true }); ydTeachHunger(); };   // v12.1: a new breach asks right away (patch or leave)
     const f = run.afterModals; run.afterModals = null; f();
   }
   function endRun(reason, result, showReport = true) {
