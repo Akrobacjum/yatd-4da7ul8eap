@@ -222,7 +222,7 @@
   }
   function groundShadow(x, y, rx, ry, a) {   // a soft dark ellipse on the floor (screen space)
     const p = W2S(x, y, 0), T = cam.s;
-    ctx.fillStyle = 'rgba(0,0,0,' + (a || 0.45) + ')'; ctx.beginPath(); ctx.ellipse(p[0], p[1], rx * T, ry * T * SP, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,' + (a || 0.45) + ')'; ydPixels(() => { ctx.beginPath(); ctx.ellipse(p[0], p[1], rx * T, ry * T * SP, 0, 0, Math.PI * 2); ctx.fill(); });
   }
   // Walls: the lips are a stone strip in the floor; the standing ones are blocks of stone with a lit south face and a darker east
   // face (the light comes from the left of the screen), courses of mortar, torches and the wall traps on the face towards the room.
@@ -416,7 +416,7 @@
   function wL(fn) {
     if (WC.pass === 1) { WC.brk = true; WC.cur.live = true; return; }
     if (WC.pass === 2) WC.brk = true;
-    fn();
+    ydPixels(fn);
   }
   const wE = (live, fn) => { if (live) wL(fn); else if (wS()) fn(); };
   // a part with still and moving pieces (fn paints the still ones under wSt(), the moving ones under wLv(); the moving ones come
@@ -1246,19 +1246,8 @@
     if (detail >= 18) {
       const r=T*.65*f;
       ctx.drawImage(glowSprite('wick',[[0,'rgba(255,212,117,.96)'],[.25,'rgba(255,139,49,.46)'],[1,'rgba(255,84,11,0)']]),p[0]-r,p[1]-r-T*.09,r*2,r*2);
-      if (!reduceMotion) {
-        const k=(time*1.3+seed*.001)%1;
-        ctx.fillStyle='rgba(255,212,101,0.7)';
-        ctx.fillRect(p[0]+Math.sin(k*5)*T*.09,p[1]-T*(.2+.22*k),1.1,1.5);
-      }
     }
-    const sway=reduceMotion ? 0 : .038*Math.sin(time*11+phase);
-    ctx.save();ctx.translate(p[0],p[1]);ctx.scale(T,T);
-    poly([[-.017,.035],[-.08,-.035],[-.07,-.15],[-.04,-.11],
-      [sway,-.32*f],[.081,-.12],[.073,-.015],[.02,.04]],'#ff872e');
-    poly([[-.01,.018],[-.047,-.045],[sway*.65,-.19*f],[.043,-.043],[.024,.018]],'#ffdc78');
-    ctx.restore();
-    ctx.fillStyle = 'rgba(255,244,183,0.95)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.05, T * 0.044, T * 0.10 * f, 0, 0, Math.PI * 2); ctx.fill();
+    ydFlame(p[0],p[1]+T*.04,T*.47*f,T*.21,phase+seed%97,YD_FIRE,time);
   }
   function drawTorch(t, T) {   // a sconce on the wall's face, a flame (a flame faces you), a warm light on the face around it
     const f = torchFlicker(t.fx, t.fy);   // 1.28.0: the glow and the flame live, the sconce still (the wall cache)
@@ -1385,10 +1374,10 @@
     drawRoomTypes(T);
     if (gfxHas.pools()) { ydProject(T); drawTorchLight(x0, y0, x1, y1, T); }
     if (gfxHas.light()) drawKindAuras(T);
-    drawZones(T);
+    ydPixels(() => drawZones(T));
     if (fl.phase === 'raid') drawDanger(x0, y0, x1, y1, T);
     if (fl.phase === 'build') { drawAreas(T, x0, y0, x1, y1); drawRumorTiles(x0, y0, x1, y1, T); }
-    drawHeartGlow(T);
+    ydPixels(() => drawHeartGlow(T));
     // Fog tracks what the invading party has seen. Shade the masonry and
     // floor here, before the player's hardware and status marks.
     if (fl.phase === 'raid' || fl.phase === 'summary' || fl.phase === 'over') drawFog(x0, y0, x1, y1, T);
@@ -1414,10 +1403,9 @@
     if (fl.breach && fl.phase === 'build') drawBreachMark(T);
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid' && !WALL_ITEM[it.type]) { ctx.fillStyle = 'rgba(150,100,255,0.38)'; ctx.fillRect(it.x * T, it.y * T, T, T); } });
     if (run.tut >= 0) drawTutTarget(T);
-    drawFx(T);
-    ydDrawStains(T); drawParticles(T, true);
-    screenT(); if (gfxHas.air()) drawKindLife(T);   // 1.15: the life of the komnaty, under the walls in front
-    if (gfxHas.air()) rfxAir(T);   // 1.27.5: the particles over the room effects (p7c_art.js)
+    ydPixels(() => { drawFx(T); ydDrawStains(T); drawParticles(T, true); });
+    screenT(); if (gfxHas.air()) ydPixels(() => drawKindLife(T));   // 1.15: the life of the komnaty, under the walls in front
+    if (gfxHas.air()) ydPixels(() => rfxAir(T));   // 1.27.5: the particles over the room effects (p7c_art.js)
     // 2. the walls: the lips now; the standing blocks among what stands (1.09: a high wall can hide what is behind it)
     screenT();
     const WL = drawWalls(x0, y0, x1, y1, T, wallItems);
@@ -1458,9 +1446,9 @@
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
     drawRoomLabels(T, true); screenT();
-    if (gfxHas.dust()) ydDust(T);
+    if (gfxHas.dust()) ydPixels(() => ydDust(T));
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
-    if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do
+    if (fl.phase === 'raid') ydPixels(() => { drawAfx(T); drawEncounters(T); });   // 1.24 (B): what the heroes and the traps do
   }
   function drawWorld(T,side) {
     ydOccupied.length=0;ydCombatTags.length=0;
@@ -1627,9 +1615,15 @@
   const GLOW = {};
   function glowSprite(name, stops) {
     if (GLOW[name]) return GLOW[name];
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    stops.forEach(st => gr.addColorStop(st[0], st[1])); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    // Light in flat rings, like the shading of the figures, with a broken edge between two rings.
+    const N = 64, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), pic = g.createImageData(N, N), n = 7, s = ydSteps(stops, n), tone = Array.from({ length: n }, (_, i) => ydColour(s[i * 2][1]));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = Math.hypot(x + .5 - N / 2, y + .5 - N / 2) / (N / 2) * n, k = Math.floor(d + ((x + y) % 2 ? .22 : -.22));
+      if (k >= n) continue;
+      const v = tone[Math.max(0, k)], i = (y * N + x) * 4; pic.data[i] = v[0]; pic.data[i + 1] = v[1]; pic.data[i + 2] = v[2]; pic.data[i + 3] = v[3] * 255;
+    }
+    g.putImageData(pic, 0, 0);
     return (GLOW[name] = c);
   }
   // Prototype 1.0: the same stone always looks the same (a cheap hash of the tile)
@@ -2453,7 +2447,7 @@
     const art = ISO_ART[it.type] || (LOOT_KIND[it.type] ? ISO_ART.loot : null);
     let monsterTop;
     if (art && MONSTERS[it.type]) monsterTop=ydMonsterGroup(art,it,bx,by,T);
-    else if (art) art(it, bx, by, T);
+    else if (art) { if (it.anim > 0) ydPixels(() => art(it, bx, by, T)); else art(it, bx, by, T); }   // while it acts, in whole pixels
     else {
       if (!gh) groundShadow(bx, by, 0.3, 0.3, 0.35);
       const p = W2S(bx, by, gh ? 0.55 : 0), px = (gh ? it.gx - 0.5 : it.x) * T, py = (gh ? it.gy - 0.5 : it.y) * T;
@@ -2821,10 +2815,8 @@
     ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(b[0] + rx * 0.15, b[1] + ry); ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0] + rx, b[1]); ctx.ellipse(b[0], b[1], rx, ry, 0, 0, Math.PI * 0.45); ctx.fill();
   }
   function pFlame(px, py, s, t, seed, inner, outer, glow) {   // a little flame standing at a screen point (s: its height, px)
-    const f = 0.82 + 0.18 * Math.sin(t * 11 + seed) * Math.sin(t * 6.3 + seed * 2);
     if (glow) { const g = s * 3.2; ctx.drawImage(glowSprite(glow[0], glow[1]), px - g, py - g * 0.8, g * 2, g * 2); }
-    ctx.fillStyle = outer; ctx.beginPath(); ctx.ellipse(px, py - s * 0.45 * f, s * 0.32, s * 0.55 * f, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = inner; ctx.beginPath(); ctx.ellipse(px, py - s * 0.32 * f, s * 0.15, s * 0.3 * f, 0, 0, Math.PI * 2); ctx.fill();
+    ydFlame(px, py, s * 1.05, s * .62, seed, ydInks(outer, inner), t);
   }
   const pLine = (a, b, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
   // 1.27.5 (author: only the figures 2D, the rest solid): the komnaty's props and wall pieces are built of small bodies (world
@@ -3715,7 +3707,7 @@
           break;
         }
         case 'nursery': for (let k = 0; k < 3; k++) { const p = P(k, 0.12), q = W2S(mx + Math.sin(p * 6 + k) * 0.4 + (k - 1) * 0.3, my, 0.3 + p * 1.3);
-          ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85; ydSay(k % 2 ? '♫' : '♪', q[0], q[1], ['#f2bcd4', '#bfe8d2', '#f6e2a6'][k]); ctx.globalAlpha = 1; } break;
+          ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85; ydBigSign(k % 2 ? '♫' : '♪', q[0], q[1], ['#f2bcd4', '#bfe8d2', '#f6e2a6'][k]); ctx.globalAlpha = 1; } break;
         case 'armory': break;   // its life is the glints on its plates (the floor)
         default: if (KIND_LIFE2[R.rk]) KIND_LIFE2[R.rk](R, T, t, P, dot, glow, mx, my, w, h, seed);   // 1.26: the new komnaty (p7c_art.js)
       }
@@ -3735,7 +3727,7 @@
       if(R.form) { ctx.save(); ctx.scale(T,T); ctx.clip(rfxTilePath(R)); ctx.scale(1/T,1/T); }
       ctx.drawImage(rfxFloorCache(R, T), x, y, w, h);
       rfxSolid(R, T, t);   // 1.27.5: the small things lying on it, solid; the gears' pits (p7c_art.js)
-      rfxLive(R, T, t);
+      ydPixels(() => rfxLive(R, T, t));
       if (R.rt === 'fog' && fl.phase === 'raid') {
         ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
         fl.heroes.forEach(o => {   // 1.20: a lit lantern clears a warm patch of the fog, 1,5 tiles round its bearer
@@ -3810,7 +3802,7 @@
     out = [best(0, 0), best(1, 0), best(0, 1), best(1, 1)].filter(Boolean);
     ydSignRuns.runs.set(r.id, out); return out;
   }
-  const YD_SIGN_PX = .047;   // one square of a letter, in tiles
+  const YD_SIGN_PX = .047;   // one square of a letter, in tiles (less when the camera is close)
   const ydSignFont = '18.6667px "Jersey 10", monospace';
   const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
   const ydSignLength = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7);
@@ -3841,7 +3833,7 @@
   function ydWallSign(w, parts, T, standing) {
     const mid = Math.floor((w.p + w.q + 1) / 2), h = w.side ? wallH(w.k, mid) : wallH(mid, w.k);
     if (wallUp(h) !== standing) return;
-    const len = ydSignLength(parts), run = w.q - w.p + 1, px = Math.min(YD_SIGN_PX, (run - .3) / (len + 9)), L = (len + 9) * px, D = 17 * px, at = (w.p + w.q + 1) / 2;
+    const len = ydSignLength(parts), run = w.q - w.p + 1, px = Math.min(YD_SIGN_PX, 2 / T, (run - .3) / (len + 9)), L = (len + 9) * px, D = 17 * px, at = (w.p + w.q + 1) / 2;
     const cx = w.side ? w.k + .5 : at, cy = w.side ? at : w.k + .5, lift = .07;
     if (!onScreen(W2S(cx, cy, h), T * (L + 1))) return;
     const box = (l, d, z, t, a, b, c) => w.side ? isoBox(cx, cy, d, l, t, a, b, c, z) : isoBox(cx, cy, l, d, t, a, b, c, z);
@@ -4113,9 +4105,7 @@
   const objTopZ = o => o ? (OBJ_TOP[o.kind] !== undefined ? OBJ_TOP[o.kind] : 1.0) : 0.5;
   function line2(a, b, col, w) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
   function flame(p, T, k, hot) {   // a small candle or torch flame at p
-    const f = 0.8 + 0.2 * Math.sin(realNow * 9 + p[0] * 0.1);
-    ctx.fillStyle = hot ? 'rgba(255,90,60,0.95)' : 'rgba(255,150,60,0.92)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.05 * k, T * 0.035 * k, T * 0.07 * k * f, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,230,160,0.95)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.04 * k, T * 0.016 * k, T * 0.035 * k * f, 0, 0, Math.PI * 2); ctx.fill();
+    ydFlame(p[0], p[1], T * .13 * k, T * .075 * k, k + (hot ? 2 : 0), hot ? ydInks('#d83a3c', '#ffc27a') : YD_FIRE);
   }
   // the wall a door tile sits in runs along x (true) or along y
   const doorAlongX = (x, y) => tileAt(x - 1, y) === WALL || tileAt(x + 1, y) === WALL;
@@ -4272,7 +4262,7 @@
       isoBox(bx - 0.1, by - 0.1, 0.26, 0.2, 0.15, '#c9a44e', '#6a3550', '#52283e', z);
       const p = W2S(bx - 0.1, by - 0.1, z + 0.18);
       if (it.playUntil > fl.time && fl.phase === 'raid') {
-for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globalAlpha = 1 - u; ydSay('♪', p[0] + T * (0.05 + 0.2 * k), p[1] - T * (0.05 + 0.45 * u), '#e6d2ff'); }
+for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globalAlpha = 1 - u; ydBigSign('♪', p[0] + T * (0.05 + 0.2 * k), p[1] - T * (0.05 + 0.45 * u), '#e6d2ff'); }
         ctx.globalAlpha = 1;
       }
     },
@@ -4768,7 +4758,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
         ctx.moveTo(u+face*2,v+2);ctx.lineTo(u-face,v-3);ctx.lineTo(u-face*2,v);ctx.fill();ctx.restore();
       }
     }
-    heroStatusUnder(h, x, feet, W, T);   // 1.26: puddles under the feet (wet, oiled), the siren's thread (p7c_art.js)
+    ydPixels(() => heroStatusUnder(h, x, feet, W, T));   // 1.26: puddles under the feet (wet, oiled), the siren's thread (p7c_art.js)
     if(fl.phase==='raid'&&(h.look||h.state==='disarm'))ydDrawHandling(h,T);
     ydHeroArt(h,p,fo);
     if(ydGemMoving() && fl.gemFlight.to===h.id) fo.crystal=false;
@@ -4786,7 +4776,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
         x+face*ph*.16-r,feet-ph*.63-r,r*2,r*2);
       ctx.restore();
     }
-    ydStatusAir(h, x, feet, PH, face); heroStatusOver(h, x, feet, H, W, face, T);   // 1.26: shackles, drips, sheen (p7c_art.js)
+    ydStatusAir(h, x, feet, PH, face); ydPixels(() => heroStatusOver(h, x, feet, H, W, face, T));   // 1.26: shackles, drips, sheen (p7c_art.js)
     if (h.boss) { const cy = feet - ph * .98, cs = Math.max(3, H * 0.12); ctx.fillStyle = '#d9b44a'; ctx.beginPath(); ctx.moveTo(x - cs, cy); ctx.lineTo(x - cs, cy - cs * 0.9); ctx.lineTo(x - cs * 0.4, cy - cs * 0.45); ctx.lineTo(x, cy - cs * 1.1); ctx.lineTo(x + cs * 0.4, cy - cs * 0.45); ctx.lineTo(x + cs, cy - cs * 0.9); ctx.lineTo(x + cs, cy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(30,20,10,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
     if (fl.time < h.wardUntil) {   // talisman ward around the body
       ctx.strokeStyle = 'rgba(127,184,255,' + (0.6 + 0.3 * Math.sin(realNow * 12)).toFixed(2) + ')'; ctx.lineWidth = 2;
@@ -4908,7 +4898,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     },
     notes(f, k, P, T, H) {
       
-      for (let i = 0; i < 3; i++) { const q = k - i * 0.16; if (q < 0) continue; ctx.globalAlpha = Math.min(1, (1 - q) * 1.4); ydSay(i % 2 ? '♫' : '♪', P[0] + (i - 1) * T * 0.25 + Math.sin(q * 7 + i * 2 + f.n) * T * 0.15, P[1] - H * (0.9 + q * 1.1), f.col); }
+      for (let i = 0; i < 3; i++) { const q = k - i * 0.16; if (q < 0) continue; ctx.globalAlpha = Math.min(1, (1 - q) * 1.4); ydBigSign(i % 2 ? '♫' : '♪', P[0] + (i - 1) * T * 0.25 + Math.sin(q * 7 + i * 2 + f.n) * T * 0.15, P[1] - H * (0.9 + q * 1.1), f.col); }
     },
     rage(f, k, P, T, H) {
       const cy = P[1] - H * 0.5, r = H * 0.65 * (1 + 0.15 * Math.sin(k * 25)), g = ctx.createRadialGradient(P[0], cy, r * 0.2, P[0], cy, r);

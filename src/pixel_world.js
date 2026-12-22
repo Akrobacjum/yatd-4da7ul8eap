@@ -93,6 +93,25 @@
     ydStamp(pic, x, y, k);
   }
 
+  // The notes and hearts that fly as effects are larger drawings, not larger squares.
+  const YD_BIG = {
+    '♥': ['..###...###..', '.#++##.####-.', '#++#########-', '#+##########-', '############-', '.##########-.', '..########-..', '...######-...', '....####-....', '.....##-.....', '......-......'],
+    '♪': ['....##....', '....####..', '....#.###.', '....#...##', '....#....#', '....#....#', '....#...#.', '....#.....', '.####.....', '#+###.....', '#####.....', '.###......'],
+    '♫': ['....########', '....########', '....#......#', '....#......#', '....#......#', '....#......#', '....#......#', '.####...####', '#+###..#+###', '#####..#####', '.###....###.']
+  };
+  const ydBigPics = new Map();
+  function ydBigSign(ch, x, y, colour) {
+    let pic = ydBigPics.get(ch + colour);
+    if (!pic) {
+      const rows = YD_BIG[ch], w = rows[0].length, h = rows.length, ink = { '#': colour, '+': ydTint(colour, .65), '-': ydTint(colour, -.3) };
+      pic = document.createElement('canvas'); pic.width = w + 2; pic.height = h + 2; const g = pic.getContext('2d');
+      g.fillStyle = ydTint(colour, -.82); rows.forEach((row, j) => { for (let i = 0; i < w; i++) if (row[i] !== '.') { g.fillRect(i, j + 1, 3, 1); g.fillRect(i + 1, j, 1, 3); } });
+      rows.forEach((row, j) => { for (let i = 0; i < w; i++) if (row[i] !== '.') { g.fillStyle = ink[row[i]]; g.fillRect(i + 1, j + 1, 1, 1); } });
+      ydBigPics.set(ch + colour, pic);
+    }
+    const u = ydUnit(); ydStamp(pic, x - pic.width * u / 2, y - pic.height * u / 2);
+  }
+
   // Things on the floor, at the figures' own scale: a hero is 66 pixels tall and
   // so many of the same pixels fit in each picture. Whole pixels, few colours,
   // light from the upper left, a dark rim.
