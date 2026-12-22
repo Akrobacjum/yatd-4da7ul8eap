@@ -857,7 +857,6 @@
     ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x, y - r * 1.4); ctx.stroke();
   }
   const BAIT_COINS = [[-0.08, -0.05, 0, 0], [0, -0.01, 0, 0], [0, -0.01, 0.022, 1], [0, -0.01, 0.044, 0], [0.07, -0.07, 0, 1], [0.07, -0.07, 0.022, 0], [-0.03, 0.07, 0, 1], [0.08, 0.05, 0, 0]];   // [dx, dy, dz, bright], far ones first
-  const OIL_BLOBS = [[0, 0, 0.36], [-0.18, 0.12, 0.2], [0.2, -0.1, 0.22], [0.12, 0.2, 0.16], [-0.16, -0.16, 0.16]];
   const TOP_ART = {
     snare(it, T) {   // 1.27.5: raised iron jaws on a spring bar, their teeth standing up; sprung, they snap up shut (a solid body, drawn in screen space)
       const cx = it.x + 0.5, cy = it.y + 0.5, shut = it.anim > 0, R = 0.3, sp = sparkSet(it, shut);
@@ -878,14 +877,6 @@
         if (sp.edge) for (let k = 0; k < 7; k++) { const a = Math.random() * Math.PI * 2, v = 0.6 + Math.random() * 0.8; sparkAdd(sp, cx + Math.cos(a) * 0.1, cy, 0.3, Math.cos(a) * v, Math.sin(a) * v * 0.5, 0.5 + Math.random(), 0.3 + Math.random() * 0.2, k % 2 ? '#ffe9a8' : '#ffffff', 0.03, 3); }   // sparks off the teeth
         sparkRun(sp, T);
       });
-    },
-    oilslick(it, T, px, py, s) {   // a black pool with a sheen that moves
-      const cx = px + s / 2, cy = py + s / 2, B = OIL_BLOBS;
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; B.forEach(q => { ctx.beginPath(); ctx.arc(cx + (q[0] + 0.025) * s, cy + (q[1] + 0.025) * s, q[2] * s, 0, Math.PI * 2); ctx.fill(); });   // 1.27.5: the pool's thick edge (it stands a little off the floor)
-      ctx.fillStyle = '#140d08'; B.forEach(q => { ctx.beginPath(); ctx.arc(cx + q[0] * s, cy + q[1] * s, q[2] * s, 0, Math.PI * 2); ctx.fill(); });
-      const t = realNow * 0.6 + it.x;
-      [['rgba(160,140,232,0.45)', 0], ['rgba(156,194,126,0.35)', 2.1], ['rgba(240,216,144,0.4)', 4.2]].forEach(([c, o]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(cx + Math.cos(t + o) * s * 0.14, cy + Math.sin(t + o) * s * 0.1, s * 0.12, s * 0.04, t + o, 0, Math.PI * 2); ctx.fill(); });
-      if (it.anim > 0) { ctx.fillStyle = 'rgba(255,240,200,0.35)'; ctx.beginPath(); ctx.arc(cx, cy, s * 0.4, 0, Math.PI * 2); ctx.fill(); }
     },
     flood(it, T, px, py, s) {   // a grate full of water; it spreads in rings when it floods the room
       const cx = px + s / 2, cy = py + s / 2;
@@ -922,28 +913,6 @@
         sparkRun(sp, T);
       });
     },
-    web(it, T) {   // 1.27.5: a web strung low between four iron pins, sagging in the middle, its shadow on the floor under it; it shakes when it catches
-      const cx = it.x + 0.5, cy = it.y + 0.5, hot = it.anim > 0, sh = hot && !reduceMotion ? Math.sin(realNow * 30) * 0.012 : 0;
-      trapOnFloor(it, () => {
-        const pin = [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]], H = 0.15;
-        const at = (a, r) => { const f = r / 0.5, z = 0.03 + (H - 0.03) * f * f; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.92, z + sh * (1 - f)]; };
-        // radials and two rings; zk = 0 lays it on the floor (its shadow); part: 1 the anchor threads to the pins, 2 the rest, 3 both; ox, oy: a shift in px
-        const web = (zk, col, lw, part, ox, oy) => {
-          part = part || 3; ox = ox || 0; oy = oy || 0; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
-          const pt = (a, r) => { const q = at(a, r), w = W2S(q[0] + (1 - zk) * q[2] * 0.5, q[1] + (1 - zk) * q[2] * 0.7, q[2] * zk); w[0] += ox; w[1] += oy; return w; };
-          for (let k = 0; k < 8; k++) { if (!(part & (k % 2 ? 2 : 1))) continue; const a = k * Math.PI / 4 + Math.PI / 4, p = pt(a, 0), q = pt(a, k % 2 ? 0.38 : 0.5); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
-          if (part & 2) [0.13, 0.26].forEach(r => { for (let k = 0; k <= 8; k++) { const q = pt(k * Math.PI / 4 + Math.PI / 4, k % 2 ? r * 0.95 : r * 1.25); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } });
-          ctx.stroke();
-        };
-        // 1.27.5: round threads: a dark underside, the silk, a bright upper edge; the anchor threads to the pins thicker
-        const lw = Math.max(1, T * 0.02), silk = (part, w) => { ctx.lineCap = 'round'; web(1, 'rgba(70,72,92,0.9)', w * 1.7, part, w * 0.25, w * 0.35); web(1, hot ? '#ffffff' : '#c9cfe2', w, part); if (w > 1.3) web(1, 'rgba(255,255,255,0.95)', w * 0.38, part, -w * 0.18, -w * 0.25); ctx.lineCap = 'butt'; };
-        web(0, 'rgba(0,0,0,0.3)', lw * 1.3);
-        pin.slice(0, 2).forEach(q => pCyl(cx + q[0], cy + q[1], 0.028, H + 0.04, '#4a4652', '#77727f'));
-        silk(2, lw); silk(1, lw * 1.4);
-        const c = W2S(cx, cy, 0.03 + sh); ctx.fillStyle = 'rgba(240,244,255,0.9)'; ctx.beginPath(); ctx.ellipse(c[0], c[1], T * 0.035, T * 0.025, 0, 0, Math.PI * 2); ctx.fill();   // the knot of silk in the middle
-        pin.slice(2).forEach(q => pCyl(cx + q[0], cy + q[1], 0.028, H + 0.04, '#4a4652', '#77727f'));
-      });
-    },
     trapdoor(it, T) {   // 1.27.5: two oak leaves in a raised frame; open, they hang down into a pit with walls you can see
       const x0 = it.x + 0.12, y0 = it.y + 0.12, w = 0.76, open = it.anim > 0;
       trapOnFloor(it, () => {
@@ -969,17 +938,6 @@
         isoBox(x0 + w + e / 2, y0 + w / 2, e, w, h, c[0], c[1], c[2]); isoBox(x0 + w / 2, y0 + w + e / 2, w + e * 2, e, h, c[0], c[1], c[2]);
       });
     },
-    cage(it, T) {   // 1.27.5: set and waiting: the cage's iron foot ring sunk in the floor, the stubs of its bars just showing
-      const x0 = it.x + 0.12, y0 = it.y + 0.12, w = 0.76;
-      trapOnFloor(it, () => {
-        const e = 0.045, h = 0.035, c = ['#8e8a9a', '#6c6878', '#4e4a58'];
-        const stubs = (far) => { for (let k = 0; k <= 4; k++) { const u = k / 4; (far ? [[x0 + w * u, y0], [x0, y0 + w * u]] : [[x0 + w * u, y0 + w], [x0 + w, y0 + w * u]]).forEach(q => pCyl(q[0], q[1], 0.018, 0.08, '#77727f', '#b9bccb', h)); } };
-        isoBox(x0 + w / 2, y0, w + e, e, h, c[0], c[1], c[2]); isoBox(x0, y0 + w / 2, e, w + e, h, c[0], c[1], c[2]);
-        if (detT(T) >= 24) stubs(true);   // (the stubs only close up)
-        isoBox(x0 + w, y0 + w / 2, e, w + e, h, c[0], c[1], c[2]); isoBox(x0 + w / 2, y0 + w, w + e, e, h, c[0], c[1], c[2]);
-        if (detT(T) >= 24) stubs(false);
-      });
-    }
   };
   // 1.27.5: a building smashed by a barbarian: a heap of broken stone blocks (rubble for the rest of the wave)
   const RUBBLE = [[-0.22, -0.12, 0.13, 0.11, 0], [0.12, -0.2, 0.11, 0.09, 0], [0.02, 0.0, 0.16, 0.1, 0], [-0.18, 0.16, 0.1, 0.08, 0], [0.2, 0.08, 0.12, 0.09, 0], [-0.04, -0.06, 0.1, 0.07, 0.1], [0.08, 0.22, 0.08, 0.06, 0]];
@@ -1014,21 +972,12 @@
     pendulum(K, it, hot, T) {   // an iron bracket and a timber beam standing out of the top of the face; the rod and a thick blade hang from its end out in the room and swing along the wall
       const a = hot ? Math.sin(realNow * 9) * 0.9 : Math.sin(realNow * 1.4 + it.x) * 0.12, L = 0.7, pv = -0.1, D = 0.42, bx = 0.5 + Math.sin(a) * L, by = pv + Math.cos(a) * L;
       const sp = sparkSet(it, hot), wood = ['#7a5530', '#5e4024', '#46301a'], iron = K.k < 1 ? ['#5a5a66', '#3a3a44', '#2e2e36'] : ['#64646f', '#4a4a56', '#34343e'];
-      const blade = () => { ctx.save(); ctx.translate(bx, by); ctx.rotate(-a); ctx.moveTo(-0.32, -0.04); ctx.quadraticCurveTo(0, 0.3, 0.32, -0.04); ctx.lineTo(0.22, -0.07); ctx.quadraticCurveTo(0, 0.1, -0.22, -0.07); ctx.closePath(); ctx.restore(); };
+      const blade = () => { ctx.translate(bx, by); ctx.rotate(-a); ctx.moveTo(-0.32, -0.04); ctx.quadraticCurveTo(0, 0.3, 0.32, -0.04); ctx.quadraticCurveTo(0, 0.1, -0.32, -0.04); };
       K.shadow(blade, 0.2, 2.6);   // far out in the room: a faint shadow well off on the face
       K.box(0.38, 0.62, -0.2, 0.06, 0, 0.03, iron);   // the bracket
       K.box(0.44, 0.56, -0.17, -0.06, 0.03, D + 0.05, wood);   // the beam
       K.box(0.43, 0.57, -0.18, -0.04, D - 0.04, D + 0.06, iron);   // the iron head with the pivot
-      K.plane(D - 0.025); ctx.fillStyle = '#5c616c'; ctx.beginPath(); blade(); ctx.fill();   // the blade's back (its thickness)
-      K.plane(D); ctx.strokeStyle = '#767b84'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(0.5, pv); ctx.lineTo(bx, by); ctx.stroke();
-      ctx.strokeStyle = 'rgba(230,235,245,0.35)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(0.49, pv); ctx.lineTo(bx - 0.01, by); ctx.stroke();
-      if (hot) { ctx.strokeStyle = 'rgba(230,225,214,0.35)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0.5, pv, L + 0.12, Math.PI / 2 - 0.9, Math.PI / 2 + 0.9); ctx.stroke(); }
-      K.plane(D + 0.025);
-      ctx.fillStyle = K.k < 1 ? '#9aa0ae' : '#c5ccd8'; ctx.beginPath(); blade(); ctx.fill();
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(-a);
-      ctx.fillStyle = '#e6e1d6'; ctx.beginPath(); ctx.moveTo(-0.3, -0.01); ctx.quadraticCurveTo(0, 0.29, 0.3, -0.01); ctx.quadraticCurveTo(0, 0.22, -0.3, -0.01); ctx.fill();   // the edge
-      ctx.fillStyle = '#4a4a56'; ctx.fillRect(-0.045, -0.1, 0.09, 0.07);   // the hub
-      ctx.restore();
+      ydSwingBlade(it, it.x + (K.S ? .5 : 1 + D), it.y + (K.S ? 1 + D : .5), K.Z(pv), !K.S, a);
       screenT();
       if (sp.edge || (hot && Math.random() < 0.3)) { const tu = bx + Math.sin(a) * 0.25, tv = by + Math.cos(a) * 0.25; sparkBurst(sp, K, tu, tv, D + 0.03, sp.edge ? 4 : 1, Math.random() < 0.5 ? '#ffe9a8' : '#ffffff', 1.1, 0.35, 0.03, 3); }   // sparks off the edge
       sparkRun(sp, T);
@@ -1096,7 +1045,6 @@
       ctx.fillStyle = '#5a4630'; ctx.beginPath(); ctx.arc(s * 0.1, s * 1.12, s * 0.11, 0, Math.PI * 2); ctx.fill();   // the clapper
       ctx.restore();
       if (!o) { isoBox(bx + 0.3, by, 0.07, 0.07, 0.95, wd[0], wd[1], wd[2]); isoBox(bx, by, 0.8, 0.09, 0.08, wd[0], wd[1], wd[2], 0.95); }
-      if (it.anim > 0) { const ph = (realNow * 1.5) % 1; ctx.strokeStyle = 'rgba(230,225,214,' + (0.6 * (1 - ph)).toFixed(2) + ')'; ctx.lineWidth = Math.max(1, T * 0.03); ctx.beginPath(); ctx.arc(top[0], top[1] + s * 0.5, T * (0.3 + 0.4 * ph), 0, Math.PI * 2); ctx.stroke(); }
     }
   });
   Object.assign(ON_OBJECT, { bell: 1 });
@@ -1545,22 +1493,8 @@
     if (!fl || fl.phase !== 'raid' || typeof statusOn !== 'function') return;
     const t = fl.time;
     if (t < h.frostUntil && t < h.rootUntil) {
-      // A low crown of ice instead of the iron shackle. No per-frame particles.
-      const scale = Math.min(1, (h.frostUntil - t) * 5);
-      for (let k = -2; k <= 2; k++) {
-        const base = x + k * W * .35, tip = base + k * W * .12;
-        const height = H * scale * (k % 2 ? .26 : .16);
-        ctx.fillStyle = '#5892ad';
-        ctx.beginPath(); ctx.moveTo(base - W * .26, feet); ctx.lineTo(tip, feet - height);
-        ctx.lineTo(base + W * .24, feet); ctx.fill();
-        ctx.fillStyle = '#c9eff6';
-        ctx.beginPath(); ctx.moveTo(base, feet); ctx.lineTo(tip, feet - height);
-        ctx.lineTo(base + W * .2, feet); ctx.fill();
-      }
-    } else if (t < (h.rootUntil || -1) || t < (h.stunUntil || -1)) {   // an iron shackle round the ankles, a short chain into the floor
-      ctx.strokeStyle = '#8e8a9a'; ctx.lineWidth = Math.max(1.2, H * 0.045); ctx.beginPath(); ctx.ellipse(x, feet - H * 0.04, W * 0.55, W * 0.2, 0, 0.15, Math.PI - 0.15); ctx.stroke();
-      ctx.fillStyle = '#5a5664'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(x + face * W * (0.6 + k * 0.28), feet + k * 0.6, Math.max(1, W * 0.1), Math.max(0.8, W * 0.07), 0, 0, Math.PI * 2); ctx.fill(); }
-    }
+      ydIceGrip(x, feet, H, T, Math.min(1, (h.frostUntil - t) * 5));
+    } else if (t < (h.rootUntil || -1) || t < (h.stunUntil || -1)) ydCuffs(x, feet, H, T, Math.max(h.rootUntil || -1, h.stunUntil || -1) - t, h.id);
     if (t < (h.wetUntil || -1)) {   // drips falling from the body
       ctx.fillStyle = 'rgba(169,212,218,0.85)';
       for (let k = 0; k < 3; k++) { const u = (realNow * 1.6 + k / 3 + h.id * 0.17) % 1, dx = (k - 1) * W * 0.45; ctx.fillRect(x + dx, feet - H * (0.55 - 0.5 * u), Math.max(1, H * 0.035), Math.max(1.5, H * 0.06)); }
@@ -1591,11 +1525,11 @@
     });
     if (fl.clouds && fl.clouds.length) fl.clouds.forEach(c => {
       const a = clamp((c.until - fl.time) / 1.0, 0, 1), spr = glowSprite('miasmaH', [[0, 'rgba(150,205,95,0.55)'], [0.5, 'rgba(124,190,90,0.22)'], [1, 'rgba(124,190,90,0)']]);
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = a * .75;
       c.tiles.forEach(q => {
         for (let k = 0; k < 2; k++) { const ph = t * (0.35 + 0.1 * k) + kH(q[0], q[1], 11 + k) * 6.28, r = T * (0.75 + 0.15 * Math.sin(ph * 1.3)), cx = (q[0] + 0.5 + 0.22 * Math.cos(ph)) * T, cy = (q[1] + 0.5 + 0.22 * Math.sin(ph * 0.8)) * T; ctx.drawImage(spr, cx - r, cy - r, r * 2, r * 2); }
       });
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; ydMiasma(c.tiles, a, T);
     });
     // 1.27.5: the caltrops, the sapper's bomb and the breach's broken stone are solid, drawn in screen space (still under what stands)
     if (BRK.m !== fl.doors || BRK.n !== fl.doors.size || BRK.t !== fl.tiles) { BRK.m = fl.doors; BRK.n = fl.doors.size; BRK.t = fl.tiles; BRK.l = [...fl.doors.values()].filter(d => d.breach); }   // (made with the map)
