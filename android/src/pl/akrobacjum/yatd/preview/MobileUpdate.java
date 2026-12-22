@@ -53,7 +53,10 @@ final class MobileUpdate {
 
     MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion,
                  Download download) throws IOException {
-        this.cache = new File(directory, "game-preview-1.bin");
+        // Releases up to 1.36.0 used higher numbers than 0.36.0. A game they
+        // downloaded would always win, so the new series keeps its own file.
+        this.cache = new File(directory, "game-beta.bin");
+        new File(directory, "game-preview-1.bin").delete();
         this.signer = key;
         this.packageId = packageId;
         this.download = download;

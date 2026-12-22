@@ -1,6 +1,6 @@
 # Gloomheart: Dungeon Roguelike - Beta 0.36.0
 
-Wersja techniczna 1.36.0. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Paczki, podpisy aktualizacji i archiwum używają numeru technicznego, bo aplikacje przyjmują tylko wyższą liczbę.
+Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -152,7 +152,7 @@ Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach spra
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
 
-## Edycja 1.36.0 (Beta 0.36.0, Playtest Update)
+## Edycja 0.36.0 (Playtest Update)
 
 - Nowa nazwa gry i serca lochu: Gloomheart. Adresy, klucze zapisu i identyfikatory pakietów pozostają bez zmian.
 - Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” pokazuje zmiany od ostatniej wersji, w którą dany gracz grał. Gdy jej nie zna, pokazuje tylko najnowszą.

@@ -177,8 +177,8 @@ def test():
             p.wait_for_selector('#yd-skip-intro')
             assert not p.locator('#yd-news-go').count()
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.36.0'
-            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.36.0'
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='0.36.0'
+            assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.0'
             digits=p.evaluate("key=>localStorage.getItem(key)",suffix)
             assert digits and re.fullmatch(r'#[0-9]{4}',digits)
             tag=value+digits
@@ -213,7 +213,11 @@ def test():
                 print('News',lang,w,h,build,old,len(shown),errors,flush=True)
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
-                assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.36.0'
+                assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.0'
+            # 1.36.0 is the first build of Beta 0.36.0: the same notes, already read.
+            p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.36.0'))",[key,news])
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
+            assert not p.locator('#yd-welcome-go,#yd-news-go').count()
             assert sizes[-1]==8 and sizes==sorted(sizes,reverse=True) and sizes[0]>15,sizes
             if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[8]*3,sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.

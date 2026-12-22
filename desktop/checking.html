@@ -116,8 +116,6 @@ a:active{transform:translateY(1px)}
     storage:L('Nie udało się zapisać aktualizacji','Could not save the update'),
     older:L('Masz już nowszą wersję gry','You already have a newer version')
   };
-  // Shown numbers follow the game: technical 1.36.0 is Beta 0.36.0, 2.0.0 is 1.0.0.
-  const shown=v=>v.replace(/^\d+/,n=>Math.max(0,n-1));
   const get=id=>document.getElementById(id);
   const main=document.querySelector('main');
   const status=get('status'),track=get('track'),fill=get('fill'),note=get('note');
@@ -132,7 +130,7 @@ a:active{transform:translateY(1px)}
   window.showUpdate=(state,version,bytes,total)=>{
     clearInterval(countdown);
     if(!Object.prototype.hasOwnProperty.call(labels,state))state='checking';
-    const v=shown(version||localVersion),download=state==='downloading';
+    const v=version||localVersion,download=state==='downloading';
     const done=state==='current'||state==='updated';
     const error=!done&&!download&&state!=='checking'&&state!=='verifying';
     const title=download?labels[state]+' '+v:labels[state];

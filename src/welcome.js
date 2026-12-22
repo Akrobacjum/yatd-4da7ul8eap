@@ -1,30 +1,33 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='1.36.0';
+  const ydNoticeVersion='0.36.0';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
-  // Players see one tidy series: Pre-Alpha 0.0.x, Alpha 0.1 to 0.28 and Beta
-  // from 0.29. Signed updates, saves and archive files keep the technical
-  // number, because installed apps accept only a higher X.Y.Z.
-  function ydVersionName(technical){
-    const text=String(technical).trim(),id=text.split(/\s+/).pop();
+  // One series for players, saves and signed updates: Beta from 0.29, then
+  // 1.0.0. Releases up to 1.36.0 were numbered 1.x (and v1 to v15 before
+  // that). Their archive files and the markers they left keep those numbers.
+  function ydModernVersion(id){
+    if(id==='1.0')return '0.1.0';
+    if(id==='1.01')return '0.1.1';
+    const old=id.match(/^1\.(\d\d)(?:\.(\d+))?$/);
+    return old?'0.'+(+old[1])+'.'+(+(old[2]||0)):id;
+  }
+  function ydVersionName(version){
+    const text=String(version).trim(),id=ydModernVersion(text.split(/\s+/).pop());
     if(/^v/i.test(id)){
       const order=ydFirstVersions.indexOf(id.toLowerCase());
       return order<0?id:'Pre-Alpha 0.0.'+(order+1);
     }
-    const [major,minor='0',patch='0']=id.split('.');
-    if(+major>1)return [major-1,+minor,+patch].join('.');
-    const stage=+minor<29?'Alpha':'Beta';
-    // 1.0 and 1.01 open the Alpha series as 0.1.0 and 0.1.1.
-    const number=minor==='0'?'0.1.0':minor==='01'?'0.1.1':'0.'+(+minor)+'.'+(+patch);
-    return (/^demo/i.test(text)?'Demo   /   ':'')+stage+' '+number;
+    const [major,minor]=id.split('.').map(Number);
+    const stage=major?'':minor<29?'Alpha ':'Beta ';
+    return (/^demo/i.test(text)?'Demo   /   ':'')+stage+id;
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='1.36.0';
+  const ydNotesVersion='0.36.0';
   function ydNotesSeen(){
-    try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
+    try{return [ydNoticeVersion,ydNotesVersion].includes(ydModernVersion(localStorage.getItem(ydNewsKey)||''))}catch(_){return false}
   }
   const ydNewerVersion=(a,b)=>{
     const x=a.split('.').map(Number),y=b.split('.').map(Number);
@@ -37,7 +40,7 @@
     let last='';
     try{
       for(const key of [ydNewsKey,'yatd-notice-v1'+(window.YD.demo?'-demo':'')]){
-        const v=localStorage.getItem(key)||'';
+        const v=ydModernVersion(localStorage.getItem(key)||'');
         if(/^\d+\.\d+\.\d+$/.test(v)&&(!last||ydNewerVersion(v,last)))last=v;
       }
     }catch(_){}
@@ -49,35 +52,35 @@
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.36',[
-        ['1.36.0','heart',L('Nowa nazwa: Gloomheart','A new name: Gloomheart'),L('Tak nazywa się teraz gra i serce, którego bronisz. Zapisy i postępy zostają.','It is the name of the game and of the heart you guard. Saves and progress stay.')],
-        ['1.36.0','hammer',L('Budowa w trakcie fali','Building during a raid'),L('Przenoś i ulepszaj pułapki, potwory i łupy, jeśli w ich pokoju nie ma bohaterów.','Move and upgrade traps, monsters and loot while no hero stands in their room.')],
-        ['1.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są zawsze pod nimi.','Heroes enter one by one. Health and fear bars always sit under them.')],
-        ['1.36.0','combos',L('Nowe efekty','New effects'),L('Ogień, trucizna, krew, lód i każdy inny status mają własne cząsteczki. Umiejętności i pułapki też.','Fire, poison, blood, ice and every other status have particles of their own. So do skills and traps.')],
-        ['1.36.0','study',L('Ulepszenia pokojów biura','Office room upgrades'),L('Pokoje załogi mają po trzy poziomy drobnych premii.','Staff rooms have three levels of small bonuses.')],
-        ['1.36.0','jobs',L('Zlecenia bez stron','Contracts without pages'),L('Dzienne i tygodniowe mieszczą się na jednym ekranie. Długie listy przewijasz.','Daily and weekly contracts fit on one screen. Long lists scroll.')],
-        ['1.36.0','gear',L('Pięć trybów grafiki','Five graphics modes'),L('Od niskiego dla starszych telefonów po ultra. Znajdziesz je w ustawieniach.','From low for older phones up to ultra. Find them in Settings.')],
-        ['1.36.0','manual',L('Samouczek w nowej kolejności','Tutorial in a new order'),L('Nowi gracze zaczynają w lochu, a biuro poznają po pierwszej wyprawie.','New players start in the dungeon and meet the office after their first run.')]
+        ['0.36.0','heart',L('Nowa nazwa: Gloomheart','A new name: Gloomheart'),L('Tak nazywa się teraz gra i serce, którego bronisz. Zapisy i postępy zostają.','It is the name of the game and of the heart you guard. Saves and progress stay.')],
+        ['0.36.0','hammer',L('Budowa w trakcie fali','Building during a raid'),L('Przenoś i ulepszaj pułapki, potwory i łupy, jeśli w ich pokoju nie ma bohaterów.','Move and upgrade traps, monsters and loot while no hero stands in their room.')],
+        ['0.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są zawsze pod nimi.','Heroes enter one by one. Health and fear bars always sit under them.')],
+        ['0.36.0','combos',L('Nowe efekty','New effects'),L('Ogień, trucizna, krew, lód i każdy inny status mają własne cząsteczki. Umiejętności i pułapki też.','Fire, poison, blood, ice and every other status have particles of their own. So do skills and traps.')],
+        ['0.36.0','study',L('Ulepszenia pokojów biura','Office room upgrades'),L('Pokoje załogi mają po trzy poziomy drobnych premii.','Staff rooms have three levels of small bonuses.')],
+        ['0.36.0','jobs',L('Zlecenia bez stron','Contracts without pages'),L('Dzienne i tygodniowe mieszczą się na jednym ekranie. Długie listy przewijasz.','Daily and weekly contracts fit on one screen. Long lists scroll.')],
+        ['0.36.0','gear',L('Pięć trybów grafiki','Five graphics modes'),L('Od niskiego dla starszych telefonów po ultra. Znajdziesz je w ustawieniach.','From low for older phones up to ultra. Find them in Settings.')],
+        ['0.36.0','manual',L('Samouczek w nowej kolejności','Tutorial in a new order'),L('Nowi gracze zaczynają w lochu, a biuro poznają po pierwszej wyprawie.','New players start in the dungeon and meet the office after their first run.')]
       ]],
       ['Beta 0.35',[
         ...(ydCloudEnabled?[
-          ['1.35.10','friends',L('Znajomi i zapis w chmurze','Friends and cloud saves'),L('Zaproś gracza po nicku. Tag przeniesie postępy na inne urządzenie.','Invite a player by nickname. A tag moves your progress to another device.')]
+          ['0.35.10','friends',L('Znajomi i zapis w chmurze','Friends and cloud saves'),L('Zaproś gracza po nicku. Tag przeniesie postępy na inne urządzenie.','Invite a player by nickname. A tag moves your progress to another device.')]
         ]:[]),
-        ['1.35.7','heart',L('Kradzież Gloomhearta','The Gloomheart can be stolen'),L('Bohaterowie wynoszą bijący Gloomheart. Dopadnij nosiciela przed wyjściem.','Heroes carry off the living Gloomheart. Catch the carrier before the exit.')],
-        ['1.35.7','deck',L('352 karty','352 cards'),L('Nowe rodziny kart, dary Gloomhearta i fuzje z własnymi ilustracjami.','New card families, Gloomheart gifts and fusions with their own art.')],
-        ['1.35.5','study',L('Profil gracza','Player profile'),L('Poziom konta, portrety i ramki do odblokowania.','Account levels, portraits and frames to unlock.')],
-        ['1.35.9','trophy',L('461 zleceń kariery','461 career contracts'),L('Gotowe nagrody odbierzesz jednym przyciskiem.','Claim finished rewards with one button.')],
-        ...(android?[['1.35.8','gear',L('Automatyczne aktualizacje','Automatic updates'),L('Aplikacja sama pobiera nowe wersje gry.','The app downloads new versions of the game by itself.')]]:[]),
-        ...(reports?[['1.35.9','jobs',L('Raporty i ankieta','Reports and survey'),L('Po pierwszej grze możesz ją ocenić. Raporty wyłączysz w ustawieniach.','You can rate your first run. Turn reports off in Settings.')]]:[])
+        ['0.35.7','heart',L('Kradzież Gloomhearta','The Gloomheart can be stolen'),L('Bohaterowie wynoszą bijący Gloomheart. Dopadnij nosiciela przed wyjściem.','Heroes carry off the living Gloomheart. Catch the carrier before the exit.')],
+        ['0.35.7','deck',L('352 karty','352 cards'),L('Nowe rodziny kart, dary Gloomhearta i fuzje z własnymi ilustracjami.','New card families, Gloomheart gifts and fusions with their own art.')],
+        ['0.35.5','study',L('Profil gracza','Player profile'),L('Poziom konta, portrety i ramki do odblokowania.','Account levels, portraits and frames to unlock.')],
+        ['0.35.9','trophy',L('461 zleceń kariery','461 career contracts'),L('Gotowe nagrody odbierzesz jednym przyciskiem.','Claim finished rewards with one button.')],
+        ...(android?[['0.35.8','gear',L('Automatyczne aktualizacje','Automatic updates'),L('Aplikacja sama pobiera nowe wersje gry.','The app downloads new versions of the game by itself.')]]:[]),
+        ...(reports?[['0.35.9','jobs',L('Raporty i ankieta','Reports and survey'),L('Po pierwszej grze możesz ją ocenić. Raporty wyłączysz w ustawieniach.','You can rate your first run. Turn reports off in Settings.')]]:[])
       ]],
       ['Beta 0.32 - 0.34',[
-        ['1.33.0','map',L('25 pomieszczeń biura','25 office rooms'),L('Kupuj sale i oglądaj potwory przy pracy, posiłkach i odpoczynku.','Buy halls and watch monsters work, eat and rest.')],
-        ['1.34.1','vault',L('Album i warsztaty','Album and workshops'),L('Odkryte karty i runy trafiają do kolekcji. Korony dają małe, stałe premie.','Discovered cards and runes join your collection. Crowns buy small lasting bonuses.')],
-        ['1.34.0','archive',L('Archiwum gry','Game archive'),L('Dawne wersje uruchomisz z ustawień.','Play earlier versions from Settings.')]
+        ['0.33.0','map',L('25 pomieszczeń biura','25 office rooms'),L('Kupuj sale i oglądaj potwory przy pracy, posiłkach i odpoczynku.','Buy halls and watch monsters work, eat and rest.')],
+        ['0.34.1','vault',L('Album i warsztaty','Album and workshops'),L('Odkryte karty i runy trafiają do kolekcji. Korony dają małe, stałe premie.','Discovered cards and runes join your collection. Crowns buy small lasting bonuses.')],
+        ['0.34.0','archive',L('Archiwum gry','Game archive'),L('Dawne wersje uruchomisz z ustawień.','Play earlier versions from Settings.')]
       ]],
       ['Beta 0.29 - 0.31',[
-        ['1.30.0','study',L('Biuro Złodupca','The Overlord’s office'),L('Między wyprawami wydajesz korony na nowe pułapki, potwory i łupy.','Spend Crowns between runs on new traps, monsters and loot.')],
-        ['1.30.0','jobs',L('Zlecenia','Contracts'),L('Cele dzienne, tygodniowe i kariery.','Daily, weekly and career goals.')],
-        ['1.29.0','traps',L('Automatyczne pułapki','Automatic traps'),L('Wybierz auto albo ręczne trafianie w złote pole.','Choose auto or time your own hits on the gold.')]
+        ['0.30.0','study',L('Biuro Złodupca','The Overlord’s office'),L('Między wyprawami wydajesz korony na nowe pułapki, potwory i łupy.','Spend Crowns between runs on new traps, monsters and loot.')],
+        ['0.30.0','jobs',L('Zlecenia','Contracts'),L('Cele dzienne, tygodniowe i kariery.','Daily, weekly and career goals.')],
+        ['0.29.0','traps',L('Automatyczne pułapki','Automatic traps'),L('Wybierz auto albo ręczne trafianie w złote pole.','Choose auto or time your own hits on the gold.')]
       ]]
     ];
     if(!since)return groups.slice(0,1).map(([name,rows])=>[name,rows.map(row=>row.slice(1))]);

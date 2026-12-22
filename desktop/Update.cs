@@ -47,7 +47,10 @@ internal sealed class GameUpdate
     internal GameUpdate(string directory, string bundledVersion, Transport transport)
     {
         folder = directory;
-        cache = Path.Combine(folder, "preview-1.bin");
+        // Releases up to 1.36.0 used higher numbers than 0.36.0. A game they
+        // downloaded would always win, so the new series keeps its own file.
+        cache = Path.Combine(folder, "beta.bin");
+        try { File.Delete(Path.Combine(folder, "preview-1.bin")); } catch (Exception e) when (Expected(e)) { }
         bundled = bundledVersion;
         download = transport;
     }

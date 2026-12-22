@@ -26,7 +26,7 @@ def verify(apk):
             assert 'pl.akrobacjum.yatd.preview.qa1354'.encode('utf-16le') in manifest
             assert 'Gloomheart'.encode('utf-16le') in manifest
             assert b'title-update.js' in dex and b'ydNativeUpdate' in dex
-            future = '1.36.1' if b"release:'1.36.0'" in html else '1.36.0'
+            future = '0.36.1' if b"release:'0.36.0'" in html else '0.36.0'
             controls=z.read('assets/title-update.js')
             assert b'window.ydNativeUpdate' in controls and b'</script' not in controls.lower()
             policy=html.index(b'<meta http-equiv="Content-Security-Policy"')
@@ -64,7 +64,7 @@ def verify(apk):
                 assert not page.locator('#yd-start').is_visible()
                 assert status('checking')=='title' and status('probe')=='title'
                 assert status('downloading',future)=='title'
-                assert future.replace('1.','0.',1) in page.inner_text('#yd-app-update')
+                assert future in page.inner_text('#yd-app-update')
                 page.evaluate('document.querySelector("#yd-start").click()')
                 assert not page.locator('#yd-welcome-go').count()
                 assert status('updated',future)=='apply'

@@ -238,7 +238,7 @@
           ()=>enter(()=>ydWelcome(card,()=>ydEnterOffice(card),true)),'yd-minor');
       ydTitleReports(home);
     }
-    card.append(el('div','yd-version',ydVersionName(ydDemo?'DEMO   /   1.36.0':'PREVIEW   /   1.36.0')));
+    card.append(el('div','yd-version',ydVersionName(ydDemo?'DEMO   /   0.36.0':'PREVIEW   /   0.36.0')));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
