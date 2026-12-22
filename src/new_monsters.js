@@ -347,98 +347,88 @@
       poly(p[1],u-r,z+2,u-r-1,z-6,u-r*.4,z-1,u,z-10,u+r*.4,z-1,u+r+1,z-6,u+r,z+2);
       line(p[3],u-r,z+1,u+r,z,2);line(p[4],u-r-1,z-5,u-r*.5,z-1);line(p[4],u,z-9,u+2,z-4);gem(jewel,u,z-2,2);
     };
-    const chain=(u,z,n,p,s=1)=>{for(let i=0;i<n;i++)ring(i%2?p[2]:p[3],u+R(wave*i*.25),z+i*4,2,3);};
+    const chain=(u,z,n,p)=>{for(let i=0;i<n;i++)ring(i%2?p[2]:p[3],u+R(wave*i*.25),z+i*4,2,3);};
+    const e=elite?b?U:G:S,w=a.width,both=f=>{for(const d of [-1,1]){at(x,y,d);f(d);}};
     if(t==='jailer'){
+      both(d=>{plate(e,w+3,0,6,first?mint:b?ember:G[4]);if(b)for(let i=0;i<3;i++)thorn(B,w+i*3,-4,w+3+i*5,-15+i*2,3);});
       at(x,y);
-      for(const s of [-1,1])plate(elite?b?U:G:S,s*13-1,0,6,first?mint:b?ember:G[4]);
-      if(first){           // two locks: a padlock on the chest and a second key across the back
-        line(ink,-14,16,-29,-24,6);line(G[2],-14,16,-29,-24,4);line(G[4],-15,14,-29,-23);ring(ink,-31,-29,6);ring(G[2],-31,-29,5);ring(G[4],-32,-30,4);
-        line(G[2],-19,2,-27,5,3);line(G[2],-17,8,-25,11,3);
-        ring(S[3],3,6,5,5);poly(ink,-5,9,11,8,11,21,-5,22);poly(G[1],-4,10,10,9,10,20,-4,21);poly(G[3],-3,11,4,10,4,17,-3,18);oval(ink,4,14,2,2);line(ink,4,14,4,18,2);gleam(G[4],9,8,1);
+      if(!elite){ring(S[3],0,7,4,3);poly(ink,-6,9,7,8,7,17,-6,18);poly(G[1],-5,10,6,9,6,16,-5,17);poly(G[3],-4,11,2,10,2,13,-4,14);box(ink,0,12,2,3);}
+      if(first){           // the second lock: a stock of masks for those who will not leave
+        line(ink,-16,18,-37,-24,6);line(G[2],-16,18,-37,-24,4);line(G[4],-17,16,-37,-23);ring(ink,-39,-29,7);ring(G[2],-39,-29,6);ring(G[4],-40,-30,5);line(G[2],-23,4,-32,8,4);line(G[2],-20,11,-29,15,4);
+        ring(S[3],1,6,6,6);poly(ink,-8,9,11,8,11,23,-8,24);poly(G[1],-7,10,10,9,10,22,-7,23);poly(G[3],-6,11,5,10,5,18,-6,19);oval(ink,2,14,2,2);line(ink,2,14,2,19,2);gleam(G[4],8,9,1);
       }
-      if(b){               // the heavy shackle: ball, chain and a spiked collar
-        for(let i=0;i<4;i++)thorn(B,-13+i*8,3,-17+i*10,-6-(i%2)*2,3);
-        chain(-17,6,5,S);oval(ink,-18+wave,31,9);oval(D[1],-18+wave,31,8);oval(D[2],-20+wave,29,5,4);box(D[4],-22+wave,27,3,2);
-        for(let i=0;i<5;i++){const n=i*1.257+.3;thorn(S,-18+wave+R(6*Math.cos(n)),31+R(6*Math.sin(n)),-18+wave+R(12*Math.cos(n)),31+R(12*Math.sin(n)),2);}
+      if(b){               // the ball that used to belong to a cell
+        chain(-w-7,12,6,S);const u=-w-8+wave,z=42;for(let i=0;i<6;i++){const n=i*1.047+.3;thorn(S,u+R(6*Math.cos(n)),z+R(6*Math.sin(n)),u+R(14*Math.cos(n)),z+R(14*Math.sin(n)),2);}
+        oval(ink,u,z,10);oval(D[1],u,z,9);oval(D[2],u-2,z-2,6,5);box(D[4],u-4,z-5,3,2);
       }
       at(hx,head);
-      const e=elite?b?U:G:S;
-      line(e[1],-11,-11,11,-12,4);line(e[3],-10,-12,10,-13,2);
-      if(!elite)for(const s of [-1,1])thorn(S,s*9,-11,s*13,-19,3);
-      if(first)crown(G,mint,0,-14,9);
-      if(b){thorn(B,-9,-10,-20,-24,4);thorn(B,9,-11,20,-25,4);}
+      if(first){crown(G,mint,1,-9,9);}
+      else if(b){for(const d of [-1,1]){at(hx,head,d);thorn(U,9,-1,24,-9,5);thorn(U,22,-7,24,-25,4);line(G[3],13,-6,16,-1,2);}at(hx,head);thorn(B,0,-10,2,-27,4);}
+      else{line(S[1],-8,-2,9,-3,4);line(S[3],-7,-3,8,-4,2);gem(G[4],1,-3,2);}
     }else if(t==='bridgetroll'){
-      at(x,y);
-      plate(elite?b?S:G:L,-15,-3,9,elite?first?0xffdf6c:0xa7ddff:G[3]);line(L[1],-10,2,11,18,4);line(L[3],-10,1,11,17);
-      if(first){           // the collector: a chest of tolls on the hump, coins on strings
-        at(x-13,y-19);poly(ink,-13,9,-14,-6,-9,-13,8,-15,13,-7,13,7);poly(L[1],-12,8,-13,-5,12,-7,12,6);poly(L[2],-12,-5,-8,-11,7,-13,11,-7);line(G[3],-13,-5,12,-7,3);line(G[2],-6,-11,-6,8,3);line(G[2],7,-13,7,6,3);gem(G[4],1,-4,3);
-        for(let i=0;i<3;i++)coin(-9+i*8,-15-(i%2)*4,4);
-        at(x,y);for(let i=0;i<4;i++){const u=-6+i*5,z=21-Math.abs(i-1.5)*2;line(G[2],u,z-5,u,z);coin(u,z+3,2);}
+      both(d=>{plate(d<0||elite?e:L,w+3,0,7,elite?first?0xffdf6c:0xa7ddff:G[3]);});
+      at(x,y);line(L[1],-w,2,w-2,17,4);line(L[3],-w,1,w-2,16);for(let i=0;i<3;i++)coin(-6+i*6,5+i*4,2);
+      if(first){           // the collector: today's takings travel on top of the bridge
+        at(x-21,y-27);poly(ink,-13,11,-14,-6,-9,-13,8,-15,13,-7,13,9);poly(L[1],-12,10,-13,-5,12,-7,12,8);poly(L[2],-12,-5,-8,-11,7,-13,11,-7);line(G[3],-13,-5,12,-7,3);line(G[2],-6,-11,-6,10,3);line(G[2],7,-13,7,8,3);gem(G[4],1,-4,3);
+        for(let i=0;i<4;i++)coin(-10+i*7,-14-(i%2)*4,4);
+        at(x,a.waist);for(let i=0;i<5;i++){const u=-10+i*5,z=5-Math.abs(i-2);line(G[2],u,z-4,u,z);coin(u,z+3,2);}
       }
-      if(b){               // the pier: a stone arch block with an iron bar
-        at(x-14,y-14);poly(ink,-16,14,-17,-13,-6,-20,9,-18,14,-5,12,13);poly(S[1],-15,13,-16,-12,-6,-18,8,-16,13,-5,11,12);poly(S[2],-14,11,-15,-11,-6,-16,3,-15,2,9);
-        for(let i=0;i<3;i++)line(S[0],-15,-8+i*7,12,-10+i*7,1);line(S[0],-5,-16,-5,-9);line(S[0],3,-9,3,-3);line(S[4],-14,-11,-6,-16);
-        poly(P[2],-17,-12,-7,-20,4,-19,-2,-15,-4,-10,-9,-13,-14,-6);line(P[4],-15,-12,-7,-18);
+      if(b){               // heavy toll: the pier itself, spiked and barred
+        at(x-26,y-4);for(let i=0;i<4;i++)thorn(S,-9+i*5,-13-i*3,-17+i*6,-31-i*2,4);
+        poly(ink,-9,-14,8,-20,14,2,-4,9);poly(S[1],-8,-13,7,-18,12,1,-3,7);poly(S[3],-7,-12,6,-17,7,-13,-6,-8);line(S[0],-6,-4,10,-9);line(S[0],-5,2,12,-4);box(S[4],-4,-8,2,2);box(S[4],6,-12,2,2);
       }
       at(hx,head);
-      const e=elite?b?S:G:S;
-      poly(ink,-12,-3,-11,-13,0,-18,10,-13,12,-5,2,-8);poly(e[1],-11,-4,-10,-12,0,-16,9,-12,11,-6,1,-9);poly(e[2],-10,-5,-9,-11,-1,-15,2,-10);line(e[4],-9,-11,-1,-15);line(e[3],-11,-4,11,-7,2);
-      if(first){thorn(G,-1,-14,1,-25,4);gem(0xffdf6c,1,-11,3);}
-      if(b){thorn(B,-9,-11,-19,-22,4);thorn(B,8,-12,18,-23,4);}
+      if(first){poly(ink,-11,-4,-13,-15,-5,-9,1,-22,6,-10,14,-16,12,-3);poly(G[1],-10,-5,-11,-13,-5,-7,1,-19,6,-8,12,-13,11,-4);poly(G[3],-9,-6,-9,-10,-4,-6,1,-16,2,-7);gem(0xffdf6c,1,-8,3);}
+      else{line(e[1],-12,-4,12,-5,5);line(e[3],-11,-5,11,-6,2);line(e[1],0,-5,0,-12,4);if(b){thorn(B,-11,-5,-22,-22,5);thorn(B,11,-6,22,-23,5);}else gem(G[4],0,-5,2);}
     }else if(t==='slaggolem'){
-      at(x,y);
-      for(const s of [-1,1]){plate(elite?b?S:G:S,s*17-1,-3,8,ember);if(!elite)thorn(S,s*18,-8,s*22,-18,3);}
-      if(first){           // crucible: molten metal spills over the shoulders
-        for(let i=0;i<4;i++)flame(-22+i*4,-9-(i%2)*3,12+i*2);flame(20,-8,13);
-        at(hx,head);poly(ink,-14,-6,-12,-14,13,-15,14,-7);poly(G[1],-13,-7,-11,-13,12,-14,13,-8);poly(G[2],-12,-8,-10,-13,3,-14,4,-8);line(G[4],-12,-13,12,-14,2);for(let i=0;i<3;i++)flame(-6+i*7,-14,10+(i%2)*4);
-      }else if(b){         // cooled crust: jagged plates like a wall
-        for(let i=0;i<5;i++)thorn(A,-20+i*4,-4+i,-33+i*5,-19-(i%2)*7,5);thorn(A,17,-6,29,-22,5);thorn(A,20,0,34,-9,5);
-        at(hx,head);poly(ink,-13,1,-12,-12,1,-19,12,-12,13,-1,2,-6);poly(S[1],-12,0,-11,-11,1,-17,11,-11,12,-2,2,-8);poly(S[2],-11,-3,-10,-11,0,-16,2,-9);line(S[4],-10,-11,0,-16);line(S[3],-12,0,2,-7,2);line(S[3],2,-7,12,-2,2);thorn(A,1,-14,3,-29,5);
-      }else{at(hx,head);line(S[1],-12,-8,11,-9,4);line(S[3],-11,-9,10,-10,2);gem(ember,1,-9,3);}
-      at();for(const [u,z] of [[a.nx,a.ny],[a.fx,a.fy]]){const e=elite?b?S:G:S;line(e[1],u-7,z-6,u+7,z-7,4);line(e[3],u-7,z-7,u+7,z-8,2);}
+      both(d=>{plate(e,w+3,-3,8,ember);if(!elite)thorn(S,w+4,-9,w+9,-20,3);if(b){thorn(A,w+2,-7,w+7,-27,6);thorn(A,w+6,-5,w+17,-19,5);thorn(A,w+8,0,w+20,-8,4);}});
+      if(first){at(x,y);for(let i=0;i<4;i++)flame(-w-9+i*4,-8-(i%2)*3,13+i*2);flame(w+4,-9,15);flame(w-1,-8,10);
+        at(hx,head);for(let i=0;i<4;i++)flame(-9+i*6,-14,11+(i%2)*6);line(G[1],-13,-11,12,-13,4);line(G[4],-12,-12,11,-14,2);gem(ember,-1,-12,3);}
+      else if(b){at(x,y);poly(ink,-12,20,0,25,12,20,11,31,0,36,-11,31);poly(S[1],-11,21,0,26,11,21,10,30,0,34,-10,30);poly(S[3],-10,21,0,25,0,28,-10,25);gem(ember,0,29,2);
+        at(hx,head);poly(ink,-13,6,-13,-2,0,-6,12,-3,13,6,7,3,0,7,-6,3);poly(S[1],-12,4,-12,-1,0,-5,11,-2,12,4,7,1,0,5,-6,1);poly(S[3],-11,1,-11,-1,0,-4,0,1,-6,0);line(S[4],-10,-1,0,-4);thorn(A,0,-15,1,-29,5);}
+      else{at(hx,head);line(G[1],-11,-10,12,-11,3);line(G[3],-10,-11,11,-12);gem(ember,0,-11,2);}
     }else if(t==='hoarder'){
-      at(a.sx,a.sy);line(G[1],-14,2,13,0,4);line(G[3],-14,1,13,-1,2);poly(ink,-5,-4,5,-5,5,6,-5,7);poly(G[2],-4,-3,4,-4,4,5,-4,6);box(ink,-1,0,2,4);
-      if(first){           // secret pocket: a small strongbox and keys on top of the sack
-        at(a.sx,a.sy-24);poly(ink,-13,8,-13,-8,11,-10,12,6);poly(S[1],-12,7,-12,-7,10,-9,11,5);poly(S[2],-12,-7,10,-9,10,-4,-12,-2);line(S[4],-12,-7,10,-9);line(G[3],-12,-1,11,-3,2);gem(mint,-1,0,3);
-        ring(G[3],15,8,4);for(let i=0;i<3;i++){line(G[3],12+i*3,12,11+i*4+wave,20,2);box(G[4],11+i*4+wave,19,3);}
+      both(d=>{if(d<0||elite)plate(e,w+3,1,5,first?mint:b?V[4]:G[4]);});
+      at(x-20,y+8);line(G[1],-14,2,12,-1,4);line(G[3],-14,1,12,-2,2);poly(ink,-6,-4,5,-5,5,7,-6,8);poly(G[2],-5,-3,4,-4,4,6,-5,7);box(ink,-1,0,2,4);
+      if(first){           // the secret pocket: a steel safe strapped above the box
+        at(x-22,y-21);poly(ink,-15,9,-15,-9,12,-11,13,7);poly(S[1],-14,8,-14,-8,11,-10,12,6);poly(S[2],-14,-8,11,-10,11,-5,-14,-3);line(S[4],-14,-8,11,-10);ring(ink,-1,1,5);ring(G[3],-1,1,4);line(G[4],-1,-3,-1,5);line(G[4],-5,1,3,1);
+        ring(G[3],-18,14,4);for(let i=0;i<3;i++){line(G[3],-21+i*3,18,-22+i*4+wave,27,2);box(G[4],-22+i*4+wave,26,3);}
       }
-      if(b){               // jealous guard: a halo of floating coins and a barbed sack
-        at(a.sx,a.sy);for(let i=0;i<4;i++)thorn(B,-13+i*2,-9+i*6,-25+i,-15+i*7,3);
-        at(x,y);for(let i=0;i<6;i++){const n=phase*.5+i*1.047;coin(R(30*Math.cos(n)),R(-4+13*Math.sin(n)),3);}
+      if(b){               // jealous guard: coins circle him, each one watching
+        at(x-20,y+4);for(let i=0;i<4;i++)thorn(B,-13+i*2,-8+i*7,-26+i,-15+i*8,4);
+        at(x,y);for(let i=0;i<7;i++){const n=phase*.5+i*.9,u=R(36*Math.cos(n)),z=R(2+18*Math.sin(n));coin(u,z,4);oval(ink,u,z,2,1);box(V[4],u,z);}
       }
       at(hx,head);
-      if(!elite){gem(G[4],-5,-13,3);line(G[3],-10,-8,2,-15,2);}
-      if(first)crown(G,mint,-1,-15,8);
-      if(b){thorn(B,-9,-9,-17,-22,4);thorn(B,3,-15,6,-28,4);gem(V[4],-3,-12,3);}
-      at(a.fx,a.fy);gem(first?mint:b?V[4]:G[4],0,0,2);
+      if(first){for(const d of [-1,1]){at(hx,head,d);line(G[3],8,-7,14,-15,2);gem(mint,14,-17,2);}at(hx,head);gem(mint,-1,-22,3);gleam(G[4],-1,-22,3);}
+      else if(b){for(const d of [-1,1]){at(hx,head,d);thorn(B,7,-7,19,-13,5);thorn(B,18,-12,19,-27,4);}at(hx,head);gem(V[4],-1,-16,3);}
+      else{line(S[1],-9,-3,9,-4,3);line(S[3],-8,-4,8,-5);}
     }else if(t==='mourner'){
-      at(x,y);line(S[3],-7,-1,2,5,2);line(S[3],2,5,8,0,2);gem(a.tear,2,6,3);chain(2,12,2,S);
-      if(first){           // the long wail: raven wings folded into the veil
-        for(let i=0;i<6;i++)thorn(D,-7,2,-38+i*4,-20+i*8+wave,5);for(let i=0;i<4;i++)thorn(D,8,2,33-i*5,-15+i*8-wave,4);gem(ember,-9,0,3);
+      at(x,y);line(S[3],-7,-1,2,6,2);line(S[3],2,6,9,0,2);gem(first?ember:mint,2,8,4);
+      if(first){           // the long wail: raven wings unfold from the veil
+        for(const d of [-1,1]){at(x,y,d);for(let i=0;i<6;i++){const u=39-i*3,z=-25+i*9+(d<0?wave:-wave);poly(ink,8,2,u-6,z-1,u+2,z-3,u-3,z+6,11,9);poly(i%2?K[2]:K[1],9,3,u-5,z,u,z-2,u-4,z+5,11,7);line(D[3],10,3,u-4,z);}gem(ember,10,3,3);}
       }
-      if(b){               // black pearls: an urn of tears and ropes of beads
-        for(let j=0;j<2;j++)for(let i=0;i<6;i++){const u=-9+i*4,z=5+j*5+Math.abs(i-2.5)*-1.4+4;oval(ink,u,z,2);box(a.tear,u-1,z-1);}
-        at(x-14,y+16+wave*.4);poly(ink,-9,-8,9,-9,11,1,5,12,-5,12,-10,2);poly(S[1],-8,-7,8,-8,9,1,4,10,-4,10,-8,2);poly(S[2],-7,-6,1,-7,0,8,-3,9,-7,2);line(S[4],-8,-8,8,-9,2);oval(a.tear,0,-9,6,2);gem(a.tear,1,1,3);for(let i=0;i<3;i++)gleam(a.tear,-5+i*5,-15-i%2*5+wave,1);
+      if(b){               // black pearls: ropes of beads and an urn that catches every tear
+        for(let j=0;j<2;j++)for(let i=0;i<7;i++){const u=-10+i*4,z=16+j*5-R(Math.abs(i-3)*1.6);oval(ink,u,z,2);box(mint,u-1,z-1);}
+        at(x-20,y+24+wave*.4);for(const d of [-1,1])line(G[3],d*7,-9,d*2,-24,1);poly(ink,-11,-9,11,-10,13,2,6,15,-6,15,-12,3);poly(S[1],-10,-8,10,-9,11,2,5,13,-5,13,-10,3);poly(S[2],-9,-7,1,-8,0,10,-4,11,-9,3);line(S[4],-10,-9,10,-10,2);oval(mint,0,-10,8,2);gem(mint,1,2,4);for(let i=0;i<3;i++)gleam(mint,-6+i*6,-15-((i*3+R(phase*2))%7),1);
       }
       at(hx,head);
-      const e=elite?b?S:G:S;line(e[1],-10,-9,10,-10,4);line(e[3],-9,-10,9,-11,2);
-      if(first){ring(D[3],0,-14,17,13);for(let i=0;i<5;i++){const n=Math.PI+i*Math.PI/4;thorn(D,R(17*Math.cos(n)),-14+R(13*Math.sin(n)),R(24*Math.cos(n)),-14+R(19*Math.sin(n)),3);}}
-      if(b){for(let i=0;i<5;i++)gem(a.tear,-9+i*5,-12-(i%2)*2,2);ring(a.tear,0,-26,13,3);}
-      if(!elite)gem(a.tear,0,-11,3);
+      if(first){for(let i=0;i<5;i++)thorn(D,-9+i*5,-9-(i%2)*2,-17+i*9,-23-(2-Math.abs(i-2))*4,3);gem(ember,0,-10,3);}
+      else if(b){ring(ink,0,-26,16,5);ring(mint,0,-26,15,4);for(let i=0;i<5;i++)gem(mint,-10+i*5,-8-(i%2)*2,2);}
+      else{line(S[2],-9,-6,10,-7,3);line(S[4],-8,-7,9,-8);gem(mint,0,-8,3);}
     }else if(t==='mara'){
-      const p=a.wing;
-      at(x,y);poly(ink,-10,-4,0,3,10,-4,8,6,0,10,-9,6);poly(p[1],-9,-3,0,4,9,-3,7,5,0,8,-8,5);line(p[4],-9,-3,0,3);line(p[4],0,3,9,-3);gem(a.eye,0,4,3);
-      if(first){           // leaden dream: hourglass and a stone collar
-        for(let i=0;i<5;i++)thorn(S,-10+i*5,2,-17+i*8,11-Math.abs(i-2)*7,3);
-        at(x-16,y+16+wave*.4);line(G[2],-8,-11,8,-11,4);line(G[4],-8,-12,7,-12);line(G[2],-8,11,8,11,4);poly(ink,-6,-9,6,-9,1,0,6,9,-6,9,-1,0);poly(M[2],-5,-8,5,-8,0,0,5,8,-5,8,0,0);poly(G[3],-2,-4,2,-4,0,0);poly(G[3],-4,8,-1,3,2,3,4,8);
+      const pink=0xff7fd0;
+      at(x,y);poly(ink,-11,-4,0,3,11,-4,9,7,0,12,-10,7);poly(I[1],-10,-3,0,4,10,-3,8,6,0,10,-9,6);line(I[4],-10,-3,0,3);line(I[4],0,3,10,-3);gem(pink,0,6,3);
+      if(first){           // leaden dream: an hourglass and a yoke of stone
+        both(d=>{for(let i=0;i<3;i++)thorn(S,4+i*4,1,9+i*8,-13+i*5,4);});
+        at(x-22,y+22+wave*.4);line(G[2],-9,-14,9,-14,5);line(G[4],-9,-15,8,-15);line(G[2],-9,14,9,14,5);line(G[3],-8,-12,-8,12);line(G[3],8,-12,8,12);poly(ink,-7,-12,7,-12,1,0,7,12,-7,12,-1,0);poly(M[2],-6,-11,6,-11,0,0,6,11,-6,11,0,0);poly(pink,-3,-5,3,-5,0,0);poly(pink,-5,11,-1,4,2,4,5,11);
       }
-      if(b){               // shared dream: smaller moths follow her
-        for(const [u,z,s] of [[-27,-15,1],[27,-20,-1],[-24,19,1],[25,14,-1]]){at(x+u,y+z+R(3*Math.sin(phase+u)),s);const f=R(3*Math.cos(phase*2+u));for(const d of [-1,1]){poly(ink,0,0,d*9,-7+f,d*8,3+f,0,5);poly(p[2],0,0,d*7,-5+f,d*6,2+f,0,4);box(a.eye,d*5,-2+f,2,2);}line(B[2],0,-3,0,5,2);}
+      if(b){               // shared dream: her own moths, on loan
+        for(const [u,z,s] of [[-35,-24,1],[34,-28,-1],[-36,31,1],[33,33,-1]]){at(x+u,y+z+R(3*Math.sin(phase+u)),s);const f=R(3*Math.cos(phase*2+u));for(const d of [-1,1]){poly(ink,0,0,d*10,-8+f,d*9,3+f,0,6);poly(I[2],0,0,d*8,-6+f,d*7,2+f,0,4);line(I[4],d*2,-1,d*8,-6+f);box(G[3],d*6,-3+f,2,2);}line(ink,0,-3,0,6,2);box(pink,0,-3);}
       }
       at(hx,head);
-      if(!elite){line(G[1],-7,-9,8,-9,3);line(G[3],-6,-10,7,-10);gem(a.eye,1,-9,2);}
-      if(first)crown(S,a.eye,1,-10,8);
-      if(b){ring(a.eye,1,-19,13,4);for(let i=0;i<4;i++)gem(p[4],-9+i*7,-15-(i%2)*3,2);}
+      if(first){for(const d of [-1,1]){at(hx,head,d);thorn(S,12,-10,23,-17,5);thorn(S,22,-16,20,-29,4);}at(hx,head);gem(pink,1,-5,3);}
+      else if(b){for(let i=0;i<5;i++)gem(i%2?G[4]:pink,-12+i*6,-24-(2-Math.abs(i-2))*3,2);ring(I[4],0,-23,17,5);}
+      else{line(G[1],-9,-1,10,-2,3);line(G[3],-8,-2,9,-3);gem(pink,1,-3,3);}
     }else if(t==='jelly'){
       const s=a.slime,top=a.top,w=a.wide,z=a.tilt;
       at(x,0);
@@ -448,11 +438,10 @@
       if(first){           // hungry: spines of swallowed blades
         cap(S,ember);for(const [u,k,p] of [[-19,17,S],[-12,20,B],[13,21,S],[20,15,B]])thorn(p,u+z,top+6,u*1.45+z,top-k+4,3);
         for(const u of [-1,1])for(let i=0;i<2;i++)thorn(B,u*(w-3),a.base-26+i*11,u*(w+11),a.base-30+i*11,3);
-        skull(15,a.base-20+a.ds,ember);
       }
       if(b){               // saturated: flasks dissolved into it, a froth crown
         for(let i=0;i<7;i++){const u=-w+9+i*(w*2-18)/6+z,r=3+(i%2)*2;oval(s[0],u,top-1-(i%3)*3,r+1);oval(s[3],u,top-1-(i%3)*3,r);box(s[4],u-1,top-3-(i%3)*3,2,2);}
-        flask(-16,top+29+a.ds,V);flask(17,top+33-a.ds,M);ring(s[4],0,top-17+wave,5);ring(s[4],9,top-25+wave,3);
+        flask(-w+7,a.base-7+a.ds,V);flask(w-6,a.base-8-a.ds,M);ring(s[4],0,top-17+wave,5);ring(s[4],9,top-25+wave,3);
       }
     }
     at();

@@ -125,7 +125,7 @@
         const go = () => { g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.lineTo(D[0], D[1]); g.closePath(); g.fill(); };
         const a = ux * iu, b = uy * iu, c = vx * iv, d = vy * iv;
         if (along) lay(g, kind, a, b, c, d, A[0] + a * s, A[1] + b * s, go); else lay(g, kind, c, d, a, b, A[0] + c * s, A[1] + d * s, go);
-        if (T < 30 || !up) return;
+        if (T < 30 || !up || GFX.lvl) return;
         const px = 24 * k / Math.max(.02, wv), top = Math.max(0, 1 - Math.min(px, .8)), x0 = A[0] + vx * top, y0 = A[1] + vy * top, r = (1 - top) / 24;
         if (H > 5) lay(g, 'grime', a, b, vx * r, vy * r, x0, y0, () => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(B[0] + vx * top, B[1] + vy * top); g.lineTo(C[0], C[1]); g.lineTo(D[0], D[1]); g.closePath(); g.fill(); });
         if (H > 6) { const w = Math.min(.3, 2 * k / Math.max(.02, wv)), n = w / 2; lay(g, 'edge', a, b, vx * n, vy * n, A[0], A[1], () => { g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(B[0] + vx * w, B[1] + vy * w); g.lineTo(A[0] + vx * w, A[1] + vy * w); g.closePath(); g.fill(); }); }
