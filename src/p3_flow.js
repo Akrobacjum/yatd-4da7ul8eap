@@ -18,7 +18,11 @@
   // The guided opening uses its own encounters. After wave four, even a
   // run started from the tutorial follows the common campaign rules.
   const campaignPressure = (wave = run?.wave) => singleCampaign() && (!run.tutorial || wave > 4);
-  const SINGLE_NEED = [0, 0, 20, 31, 48, 72, 94, 122, 166, 210, 255];
+  // Balance after 1.36.0: recorded dungeons earned two to three times their
+  // hunger, so a quick slaughter fed the heart. Now it takes long raids.
+  const SINGLE_NEED = [0, 0, 30, 46, 70, 105, 142, 182, 232, 285, 340];
+  // The guided first run keeps about its old hunger in waves 2-4, then joins the campaign.
+  const TUT_NEED = [1, 1, .65, .65, .65, .8, .9];
   function guildCampaign() {
     return !run?.yd?.demo;
   }
@@ -47,7 +51,7 @@
     if (n < 2 || !run || !(S.hungerK > 0)) return null;
     let mul = S.hungerK * ((mods && mods.hungerK) || 1);
     if (run.oneHeart) mul *= (run.ravenous ? .92 : 1) * (1 + .05 * (run.pactDebt || 0));
-    if (run.tutorial && n <= 4) mul *= 0.85;
+    if (run.tutorial) mul *= singleCampaign() ? TUT_NEED[n] || 1 : n <= 4 ? 0.85 : 1;
     if (omenK(n, 'hunger')) mul *= omenK(n, 'hunger');
     const at = o => o && o.w === n ? o.n : 0;
     const p = { table: hungerTab(n), base: Math.round(hungerTab(n) * mul), revive: at(run.revive), demon: (2 - Math.min(1, mods.abyssPact || 0)) * (n >= run.wave ? demonCount() : 0), credit: at(run.credit),
@@ -60,8 +64,8 @@
   // heart's level (4.5): every level a free card from the "Dar Gloomhearta" row in the shop, levels 2, 4 and 6 a slot in the deck, levels
   // 3, 5, 7 (and every second after) an Odrost card in that row when a crystal is missing
   const titheNow = () => Math.min(0.6, Math.max(0, (S.tithe != null ? S.tithe : 0.4) + (mods.titheAdd || 0) + (omenK(run.wave, 'tithe') || 0)));
-  const HEART_LV = [0, 30, 75, 135, 210, 300, 410, 540];
-  const heartLvAt = k => k < HEART_LV.length ? HEART_LV[k] : HEART_LV[HEART_LV.length - 1] + 150 * (k - HEART_LV.length + 1);
+  const HEART_LV = [0, 40, 105, 195, 315, 465, 645, 855];
+  const heartLvAt = k => k < HEART_LV.length ? HEART_LV[k] : HEART_LV[HEART_LV.length - 1] + 230 * (k - HEART_LV.length + 1);
   const heartRegrowLv = L => L >= 3 && L % 2 === 1;
   // 1.27.5 (brief "Serce hamuje", A; the author's run: level 4 -> 9 in one wave, 5 free cards waiting): at most 1 heart level in a
   // cycle (the build and the wave of one number, run.wave). Satiety keeps filling; what is over the next threshold waits in the bar
@@ -813,7 +817,10 @@
   // The preview and combat use the same health total, including the guild's veterans.
   const openingStats = n => (!run?.tutorial && OPENING_STATS[n]) || BASE_STATS;
   // Extra HP does not inflate the value of a full health bar in Dread.
-  const raidEndurance = n => campaignPressure(n) ? 1.25 : 1;
+  // Waves 1-4 as before. In recorded dungeons nobody reached the heart in
+  // waves 5-9, so those parties last longer; the prophecy's hero has his own bonus.
+  const ENDURANCE = [1.25, 1.25, 1.25, 1.25, 1.25, 1.35, 1.45, 1.5, 1.5, 1.45, 1.25];
+  const raidEndurance = n => campaignPressure(n) ? ENDURANCE[clamp(n, 0, RUN_WAVES)] : 1;
   function partyHeroHp(type, levelHp, n, boss) {
     const bm = boss === 'final' ? (singleCampaign() ? 2 : 3) : boss ? 1.3 : 1;
     const endurance = guildGuardPower(n) ? 1 + .04 * (n - 7) : 1;
@@ -943,7 +950,9 @@
   const earlyHpK = n => Math.max(hpK0(n), atW(hpK0, earlyW(n)));   // 1.24: never below its own (wave 4: the old wave 5 has less bonus)
   // Ease the guild's level gain (including equipment, detection, evasion and
   // disarming) instead of trimming HP alone. Keep endless growth from wave 10.
-  const waveBase = n => atW(waveBase0, earlyW(n)) - (singleCampaign() ? .8 * S.scale * clamp(n - 1, 0, RUN_WAVES - 1) : 0);
+  // After 1.36.0 the relief stops growing so fast past wave 4 (it reached 7.2 levels).
+  const LEVEL_RELIEF = [0, 0, .8, 1.6, 2.4, 2.9, 3.4, 3.9, 4.6, 5.4, 6.4];
+  const waveBase = n => atW(waveBase0, earlyW(n)) - (singleCampaign() ? S.scale * LEVEL_RELIEF[clamp(n, 0, RUN_WAVES)] : 0);
   const bossOf = n => n % 5 === 0 ? (n % 10 === 0 ? 'final' : 'champion') : null;
   const waveName = (n = run.wave) => L('Fala ', 'Wave ') + n + (run.yd?.demo ? '/5' : n <= RUN_WAVES ? '/' + RUN_WAVES : '');
   // Each wave is new people: the first ones are rookies, then they keep getting better. Every 5th wave a boss leads them.
