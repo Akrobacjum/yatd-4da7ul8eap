@@ -30,13 +30,17 @@
   }
   const uiBack = r => r && (UIZ === 1 ? r : { x: r.x * UIZ, y: r.y * UIZ, w: r.w * UIZ, h: r.h * UIZ });
   const uiIn = r => r && (UIZ === 1 ? r : { x: r.x / UIZ, y: r.y / UIZ, w: r.w / UIZ, h: r.h / UIZ });
+  // The half of a split screen being drawn: its outline and the direction out of it across the cut. What lies wholly in the
+  // other half is left out (each half used to draw everything on the screen, and the clip then hid most of it).
+  let HALF_VIEW = null;
   function withViews(V, fn) {   // draw fn once, or once per half (clipped to it, with its camera)
     if (!V) { fn(cam.s); return; }
     const keep = { s: cam.s, ox: cam.ox, oy: cam.oy };
     V.forEach((v, side) => {
       ctx.save(); ctx.beginPath(); v.poly.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.clip();
-      cam.s = v.s; cam.ox = v.ox; cam.oy = v.oy; fn(cam.s, side);
-      ctx.restore();
+      cam.s = v.s; cam.ox = v.ox; cam.oy = v.oy;
+      HALF_VIEW = { poly: v.poly, x: Math.cos(SPLIT.ang) * (side ? -1 : 1), y: Math.sin(SPLIT.ang) * (side ? -1 : 1), side };
+      try { fn(cam.s, side); } finally { HALF_VIEW = null; ctx.restore(); }
     });
     cam.s = keep.s; cam.ox = keep.ox; cam.oy = keep.oy;
   }
@@ -73,12 +77,13 @@
   function screenT() { ctx.setTransform(DPR, 0, 0, DPR, DPR * OX, DPR * OY); }   // 1.24 (B)
   // the tiles that can show on screen (with room for walls and figures standing out of them)
   function viewBox() {
-    const P = [[-OX, -OY], [FW - OX, -OY], [-OX, FH - OY], [FW - OX, FH - OY]].map(p => fromView((p[0] + cam.ox) / cam.s, (p[1] + cam.oy) / cam.s));   // 1.24 (B): the whole screen
+    const P = (HALF_VIEW ? HALF_VIEW.poly : [[-OX, -OY], [FW - OX, -OY], [-OX, FH - OY], [FW - OX, FH - OY]]).map(p => fromView((p[0] + cam.ox) / cam.s, (p[1] + cam.oy) / cam.s));   // 1.24 (B): the whole screen
     const xs = P.map(p => p.x), ys = P.map(p => p.y);
     return { x0: clamp(Math.floor(Math.min(...xs)) - 1, 0, WW - 1), y0: clamp(Math.floor(Math.min(...ys)) - 1, 0, WH - 1),
       x1: clamp(Math.ceil(Math.max(...xs)) + 3, 0, WW - 1), y1: clamp(Math.ceil(Math.max(...ys)) + 3, 0, WH - 1) };
   }
-  const onScreen = (p, m) => p[0] > -OX - m && p[0] < FW - OX + m && p[1] > -OY - m && p[1] < FH - OY + m * 1.6;   // 1.24 (B): the whole screen
+  const onScreen = (p, m) => p[0] > -OX - m && p[0] < FW - OX + m && p[1] > -OY - m && p[1] < FH - OY + m * 1.6 &&   // 1.24 (B): the whole screen
+    (!HALF_VIEW || (p[0] - cw / 2) * HALF_VIEW.x + (p[1] - ch / 2) * HALF_VIEW.y < m * 1.6);
   // 1.07: walls are blocks, and a wall that would hide floor from the camera lies flat (a lip).
   // 1.09 (author): the standing walls are twice as high (1,7 tiles); which walls lie flat stays as it was (worked out for the old
   // height, 0,85, in the wave view), so a room with nobody in it looks as before, only its far walls are higher. A high wall can
@@ -407,12 +412,12 @@
   // wcBlock runs a block in one of three passes: 0 everything live (as before), 1 painting its stamps (wcBuild), 2 pasting them and
   // drawing its live parts. A stamp is made for the block's state (open faces, a trap on it), the zoom, the tilt, the resolution,
   // Eco mode, the komnaty and room effects; the walls are laid on whole device pixels so a stamp is pasted 1:1 (no blur, no seams).
-  // A scaled stamp softens the masonry until the camera stops. During zoom and tilt transitions draw at the actual scale,
-  // reusing only exact stamps. When the zoom settles, populate missing stamps within the per-frame budget.
-  const WC = { on: true, snap: true, ok: false, pass: 0, brk: false, cur: null, dT: 0, map: new Map(), pool: [], px: 0, MAXPX: 8e6, tick: 0, gsig: '', lastT: 0, still: false, bud: 0, full: false, cox: 0, coy: 0, ox0: 0, oy0: 0,
+  // While the tilt turns, draw live. While the zoom changes (the raid's camera hardly ever rests), the stamp of the nearest zoom is
+  // laid down in the new size, on the same grid of pixels; once the zoom rests, the exact stamps are made within the frame's budget.
+  const WC = { on: true, snap: true, ok: false, pass: 0, brk: false, cur: null, dT: 0, map: new Map(), pool: [], px: 0, MAXPX: 8e6, tick: 0, gsig: '', lastT: [0, 0], still: false, k: 1, gen: 0, look: '', drift: 0, bud: 0, full: false, cox: 0, coy: 0, ox0: 0, oy0: 0,
     hit: 0, made: 0, live: 0 };
   // the detail threshold's tile size inside the wall parts (in pass 2 the stamp's own, so a stamp and its live parts agree)
-  const wdT = T => detT(WC.pass === 2 && WC.dT ? WC.dT : T);
+  const wdT = T => WC.pass === 2 && WC.dT ? WC.dT : detT(T);
   // a still part: true when it is to be painted now (pass 1 paints it into the stamp; pass 2 pastes the next stamp at its place)
   function wS() {
     if (WC.pass === 0) return true;
@@ -445,12 +450,15 @@
     const K = kindWalls(), rts = fl.rooms.map(R => R.rt || '').join(',');
     // Keep the build and raid views in the same bounded LRU. Intermediate
     // tilt angles draw live and never evict a reusable destination stamp.
-    const g = [WW, WH, INK.top, DPR, GFX.det, GFX.lvl>1, reduceMotion ? 1 : 0, K.sig, rts].join('|');
+    const g = [WW, WH, INK.top, reduceMotion ? 1 : 0, K.sig, rts].join('|');
+    // Another graphics level wants other stamps, but the old ones stand in until they are made: no frame redraws every wall.
+    const look = [DPR, GFX.det, GFX.lvl > 1].join('|'); if (look !== WC.look) { WC.look = look; WC.gen++; }
     if (g !== WC.gsig || WC.tiles !== fl.tiles) { wcClear(); WC.gsig = g; WC.tiles = fl.tiles; }
     const settled=Math.abs(VIEW.p-VIEW.to)<1e-6;
     WC.ok = WC.on && settled;   // while the tilt turns, draw live
-    WC.still = !WC.lastT || Math.abs(T - WC.lastT) < 1e-6;
-    WC.lastT = T;
+    const side = HALF_VIEW ? HALF_VIEW.side : 0;   // the halves of a split screen zoom each on its own
+    WC.still = !WC.lastT[side] || Math.abs(T - WC.lastT[side]) < 1e-6;
+    WC.drift = WC.lastT[side] ? Math.abs(T - WC.lastT[side]) / T : 0; WC.lastT[side] = T;
     WC.full = false; WC.bud = WC.budX || (fl.phase === 'raid' ? 3 : 6); WC.spent = 0;   // ms of stamp making a frame may spend
     // the world's origin on the canvas, rounded to a device pixel: a stamp made at this zoom lands on whole pixels
     const ox = Math.round((OX - cam.ox) * DPR), oy = Math.round((OY - cam.oy) * DPR);
@@ -466,7 +474,9 @@
   function wcPaste(e, k) {   // pass 2: stamp k of e where it belongs at this zoom
     const c = e.segs[k]; if (!c) return;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
-    ctx.drawImage(c, WC.ox0 + e.px0, WC.oy0 + e.py0);
+    const q = WC.k;
+    if (q === 1) ctx.drawImage(c, WC.ox0 + e.px0, WC.oy0 + e.py0);
+    else { ctx.imageSmoothingEnabled = false; ctx.drawImage(c, WC.ox0 + e.px0 * q, WC.oy0 + e.py0 * q, c.width * q, c.height * q); }
     ctx.restore();
   }
   // what a still block's stamps depend on besides the frame's (wcFrame): its open faces and whether a trap or furniture stands on it
@@ -491,28 +501,36 @@
     if (!r || r.sig !== sg || r.kb !== kb) { if (r) r.st.forEach(wcFree); r = { sig: sg, kb, st: [] }; WC.map.set(i, r); }
     const detail = wcDetail(T);
     // Allow only floating point drift as the raid camera converges on its target.
-    let e = r.st.find(q => Math.abs(q.T - T) < 1e-6 && Math.abs(q.pitch - VIEW.p) < 1e-6 && q.detail === detail);
-    if (!e && WC.still && !WC.full && WC.spent < WC.bud) e = wcBuild(i, T, kb, r);
+    let e = r.st.find(q => Math.abs(q.T - T) < 1e-6 && q.gen === WC.gen && Math.abs(q.pitch - VIEW.p) < 1e-6 && q.detail === detail);
+    let near = null;
+    if (!e) for (const q of r.st) {
+      if (Math.abs(q.pitch - VIEW.p) > 1e-6 || T / q.T < WC_NEAR[0] || T / q.T > WC_NEAR[1]) continue;
+      const now = q.gen === WC.gen;   // this level's own before the last one's, then the nearest
+      if (!near || (now !== (near.gen === WC.gen) ? now : Math.abs(q.T - T) < Math.abs(near.T - T))) near = q;
+    }
+    if (!e && (WC.still || !near || near.gen !== WC.gen) && !WC.full && WC.spent < WC.bud) e = wcBuild(i, T, kb, r);
+    WC.k = 1; if (!e && near) { e = near; WC.k = T * DPR / near.s; }
     if (!e) { wcBody(i, T, kb); DRAWN.wl++; return; }
     e.t = WC.tick; DRAWN.wh++;
     if (!e.live) { wcPaste(e, 0); return; }
-    WC.pass = 2; WC.cur = e; WC.brk = true; WC.dT = e.T; e.k = 0;
+    WC.pass = 2; WC.cur = e; WC.brk = true; WC.dT = e.dT; e.k = 0;
     try { wcBody(i, T, kb); } finally { WC.pass = 0; WC.cur = null; WC.dT = 0; }
   }
   // pass 1: the block's still parts painted at this zoom into its stamps (the camera and the canvas' corner moved onto the stamp)
   function wcBuild(i, T, kb, r) {
     const x = i % WW, y = (i - x) / WW, s = T * DPR;
     const u0 = vX(x, y + 1) * s, u1 = vX(x + 1, y) * s, v0 = vY(x, y, WALL_H) * s, v1 = vY(x + 1, y + 1, 0) * s;
-    const px0 = Math.floor(u0 - s * WC_PAD[0]), py0 = Math.floor(v0 - s * WC_PAD[1]), e = { T, pitch:VIEW.p, detail:wcDetail(T), px0, py0, w: Math.ceil(u1 + s * WC_PAD[0]) - px0, h: Math.ceil(v1 + s * WC_PAD[2]) - py0, segs: [], px: 0, live: false, t: WC.tick, k: 0 };
+    const px0 = Math.floor(u0 - s * WC_PAD[0]), py0 = Math.floor(v0 - s * WC_PAD[1]), e = { T, s, dT: detT(T), gen: WC.gen, pitch:VIEW.p, detail:wcDetail(T), px0, py0, w: Math.ceil(u1 + s * WC_PAD[0]) - px0, h: Math.ceil(v1 + s * WC_PAD[2]) - py0, segs: [], px: 0, live: false, t: WC.tick, k: 0 };
     const keep = [ctx, cam.s, cam.ox, cam.oy, OX, OY], t0 = performance.now();
     cam.s = T; cam.ox = 0; cam.oy = 0; OX = -px0 / DPR; OY = -py0 / DPR;
     WC.pass = 1; WC.cur = e; WC.brk = true;
     try { wcBody(i, T, kb); } finally { WC.pass = 0; WC.cur = null; [ctx, cam.s, cam.ox, cam.oy, OX, OY] = keep; rc = ctx; }
     if (r.st.length >= 4) { let o = r.st[0]; r.st.forEach(q => { if (q.t < o.t) o = q; }); wcFree(o); r.st.splice(r.st.indexOf(o), 1); }
-    r.st.push(e); WC.made++; DRAWN.wb++; WC.spent += performance.now() - t0;
+    r.st.push(e); WC.made++; DRAWN.wb++; { const ms = performance.now() - t0; WC.spent += ms; TOOK.wall += ms; }
     if (WC.px > WC.MAXPX) wcTrim();
     return e;
   }
+  const WC_NEAR = [0.72, 1.4];   // how far from its own zoom a stamp may be laid down while the exact one is missing
   const WC_PAD = [0.95, 1.15, 0.55];   // tiles round the block a stamp keeps: sideways, over its top (crowns), under its foot (what stands out of a face)
   function wcTrim() {   // the least recently pasted stamps go first; when even this frame's do not fit, no more are made this frame
     const all = []; WC.map.forEach((r, i) => r.st.forEach(e => all.push([e, r])));
@@ -1467,7 +1485,7 @@
     if (shake > 0) { sx = (Math.random() - 0.5) * shake * 18; sy = (Math.random() - 0.5) * shake * 18; }
     cam.ox -= sx; cam.oy -= sy;
     const B = viewBox(), x0 = B.x0, y0 = B.y0, x1 = B.x1, y1 = B.y1;
-    const seen = (x, y) => x >= x0 - 2 && x <= x1 + 2 && y >= y0 - 2 && y <= y1 + 2;
+    const seen = (x, y) => x >= x0 - 2 && x <= x1 + 2 && y >= y0 - 2 && y <= y1 + 2 && (!HALF_VIEW || onScreen(W2S(x + .5, y + .5, 0), T * 3));
     ydDrawScene(T, seen, x0, y0, x1, y1);
     ctx.save();
     // 4. signs over the world (upright, readable)

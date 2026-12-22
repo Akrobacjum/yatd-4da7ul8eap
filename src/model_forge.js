@@ -238,28 +238,63 @@
       return canvas;
     }
 
-    const makers = {}, bank = new Map(), REACH = 1.15, TOP = 1.75;
+    const makers = {}, bank = new Map(), ahead = new Map(), REACH = 1.15, TOP = 1.75;
+    const last = new Map(), sameOf = stem => { const p = stem.split('|'); p[1] = p[1].split(',').slice(0, 2).join(); return p.join('|'); };   // the picture a model of this level (the first two numbers of a state) showed last
     let tick = -1, spent = 0, lastTile = 0, changed = 0;
     const box = (R, sp, cp, z) => { const w = Math.ceil(REACH * 2 * Math.SQRT1_2 * R) + 4, up = Math.ceil((TOP - z) * cp * R + REACH * Math.SQRT1_2 * sp * R * .9), dn = Math.ceil(REACH * Math.SQRT1_2 * sp * R + z * cp * R + 2); return { w, h: up + dn, x: -(w >> 1), y: -up }; };
+    const stemOf = (id, state, o, flat) => id + '|' + state.join(',') + '|' + (o.rot || 0) + '|' + (o.key || '') + '|' + (flat ? 1 : 0);
+    function make(id, state, o, tile, flat) {
+      const sp = flat ? .819152 : .5, cp = flat ? .573576 : .866025, m = new Model(); if (o.basis) m.push(o.basis); if (o.rot) m.push(turn('z', o.rot * Math.PI / 2));
+      makers[id](m, ...state);
+      const B = box(tile, sp, cp, o.basis ? .6 : 0); return { c: paint(m, tile, sp, cp, B, o.z || 0), B, tile, faces: m.tri.length };
+    }
+    // While building, what stands in the dungeon also gets its picture for the other tilt, one at a time and between frames, so
+    // that the first moments of a wave do not have to make them all. A model that moves through many states can name them,
+    // makers[id].frames = state => [states], and has them all ready for the wave (a blade that swings).
+    let ahTimer = 0;
+    function prepare(id, state, o, flat) {
+      if (fl?.phase !== 'build' || api.sync || o.now || ctx.isPen || bank.size > 300) return;
+      const all = makers[id].frames, list = all ? all(state) : [state];
+      for (const s of list) for (const f of all ? [!flat, false] : [!flat]) {
+        if (all && f) continue;   // the swing itself is only seen in the wave
+        const stem = stemOf(id, s, o, f); if (bank.has(stem) || ahead.has(stem) || ahead.size > 160) continue;
+        ahead.set(stem, [id, s.slice(), { ...o }, f]);
+      }
+      if (ahead.size && !ahTimer) ahTimer = setTimeout(nextAhead, 120);
+    }
+    function nextAhead() {
+      ahTimer = 0; const raid = fl?.phase === 'raid';
+      if (fl?.phase !== 'build') for (const [k, v] of ahead) if (!raid || !makers[v[0]].frames) ahead.delete(k);
+      if (!ahead.size) return;
+      if (!pointers.size && !document.hidden && VIEW.t >= 1) {
+        const [stem, [id, state, o, flat]] = ahead.entries().next().value; ahead.delete(stem);
+        const tile = clamp(Math.round((flat || raid ? cam.s : raidLens()) * (o.scale || 1) / ydUnit()), 6, 320);
+        if (!bank.has(stem)) bank.set(stem, new Map([[tile, make(id, state, o, tile, flat)]]));
+      }
+      if (ahead.size) ahTimer = setTimeout(nextAhead, raid ? 150 : 60);
+    }
     // Draw the model `id` (state: any small whole numbers) with its foot at x, y. rot turns it by quarters, basis sets it on
     // a wall. One pixel of the picture is one pixel of the scene, as with every other thing in it; a picture is kept.
     function draw(id, x, y, state = [], o = {}) {
-      const u = ydUnit(), T = cam.s, tile = clamp(Math.round(T * (o.scale || 1) / u), 6, 320), flat = SP > .665, sp = flat ? .819152 : .5, cp = flat ? .573576 : .866025;
-      const stem = id + '|' + state.join(',') + '|' + (o.rot || 0) + '|' + (o.key || '') + '|' + (flat ? 1 : 0); let own = bank.get(stem), pic = own && own.get(tile);
-      if (own) { bank.delete(stem); bank.set(stem, own); } else bank.set(stem, own = new Map());
+      const u = ydUnit(), T = cam.s, tile = clamp(Math.round(T * (o.scale || 1) / u), 6, 320), flat = SP > .665;
+      const stem = stemOf(id, state, o, flat); let own = bank.get(stem), pic = own && own.get(tile);
+      if (own) bank.delete(stem); else own = new Map(); bank.set(stem, own);
       if (!pic) {
         if (tick !== realNow) { tick = realNow; spent = 0; }
         if (tile !== lastTile) { lastTile = tile; changed = performance.now(); }
-        if (own.size && !o.now && !api.sync && (spent > 9 || performance.now() - changed < 140)) { for (const q of own.values()) if (!pic || Math.abs(q.tile - tile) < Math.abs(pic.tile - tile)) pic = q; FP.wake = true; }   // zooming: the nearest size will do
+        const free = o.now || api.sync, nearest = q => { if (!pic || Math.abs(q.tile - tile) < Math.abs(pic.tile - tile)) pic = q; };
+        if (!free && own.size && makers[id].frames) { own.forEach(nearest); if (pic.tile / tile < .78 || pic.tile / tile > 1.28) pic = null; }   // in motion: a near size is as good
+        if (pic) { }
+        else if (!free && own.size && (spent > 9 || performance.now() - changed < 140)) { own.forEach(nearest); FP.wake = true; }   // zooming: the nearest size will do
+        else if (!free && !own.size && spent > 4 && last.has(sameOf(stem))) { pic = last.get(sameOf(stem)); FP.wake = true; }   // enough new pictures in this frame: its last state stands in for a frame
         else {
-          const t0 = performance.now(), m = new Model(); if (o.basis) m.push(o.basis); if (o.rot) m.push(turn('z', o.rot * Math.PI / 2));
-          makers[id](m, ...state);
-          const B = box(tile, sp, cp, o.basis ? .6 : 0); pic = { c: paint(m, tile, sp, cp, B, o.z || 0), B, tile, faces: m.tri.length };
+          const t0 = performance.now(); pic = make(id, state, o, tile, flat);
           if (own.size > 3) own.delete(own.keys().next().value); own.set(tile, pic);
-          if (bank.size > 260) bank.delete(bank.keys().next().value);
-          spent += performance.now() - t0;
+          if (bank.size > 400) bank.delete(bank.keys().next().value);
+          const ms = performance.now() - t0; spent += ms; TOOK.model += ms;
         }
       }
+      if (!api.sync) { const k = sameOf(stem); if (last.get(k) !== pic) { if (last.size > 160) last.clear(); last.set(k, pic); } prepare(id, state, o, flat); }
       const p = W2S(x, y, o.z || 0), k = T * (o.scale || 1) / pic.tile, was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
       ctx.drawImage(pic.c, ydSnapX(p[0] + pic.B.x * k, u), ydSnapY(p[1] + pic.B.y * k, u), pic.B.w * k, pic.B.h * k);
       ctx.imageSmoothingEnabled = was;
