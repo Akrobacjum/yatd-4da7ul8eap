@@ -33,6 +33,9 @@
       const {hall}=items.get(id);
       return state.owned.includes(id)||state.halls.includes(hall.theme)?null:hall;
     }
+    // Traps and monsters: the level that is unlocked and the price of the next.
+    const rankOf=id=>state.projects.find(o=>o.id===id);
+    const rankPower=(id,level)=>(TRAPS[id]?L('moc ×','power ×')+fmt2(LVL_POW[level]):L('PŻ i siła ×','HP and strength ×')+fmt2(LVL_MON[level]));
     const last=[], buttons=new Map();
     const tabButtons=YD_RESEARCH.map((group,i)=>{
       const b=ydButton(tabs,'tech-tab-'+i,group.label,()=>open(i));
@@ -54,6 +57,13 @@
     },'yd-back');
     const action=ydButton(footer,'tech-action','',()=>{
       if(state.owned.includes(selected)){
+        const {rank,rankPrice}=rankOf(selected);
+        if(!rankPrice)return;
+        const bought=ydBuyRank(selected,rank);
+        state=ydStore();
+        refresh();
+        if(!bought.ok)status.textContent=bought.reason;
+        buttons.get(selected).focus({preventScroll:true});
         return;
       }
       const hall=missingHall(selected);
@@ -210,6 +220,11 @@
           // Optional syllable breaks keep the last letter from wrapping on its own.
           const narrow=label.replace('Laboratorium','Labora\u00adtorium').replace('Sanktuarium','Sanktu\u00adarium').replace('Nawiedzona','Nawie\u00addzona');
           b.append(ydProjectIcon(id),el('span','tech-name',w<84?narrow:label),cost);
+          if(ACTIVE[id]) {
+            const pips=el('span','tech-pips');
+            pips.append(el('i'),el('i'),el('i'));
+            b.append(pips);
+          }
           buttons.set(id,b);
           let edge;
           if(parent) {
@@ -274,9 +289,12 @@
         b.dataset.hall=String(!!hall);
         b.dataset.route=String(path.has(id));
         const large=b.dataset.shape==='wide';
-        cost.textContent=have(id)?(large?'✓ '+L('Masz','Owned'):'✓'):(large?'♛ ':'')+item.price;
-        if(large&&!have(id))ydCrownText(cost);
-        b.setAttribute('aria-label',item.name+', '+(have(id)?L('Odblokowano','Owned'):
+        const {rank,rankPrice}=rankOf(id);
+        b.dataset.next=String(rankPrice>0);
+        b.querySelectorAll('.tech-pips i').forEach((pip,i)=>pip.classList.toggle('on',i<rank));
+        cost.textContent=rankPrice?ydRoman(rank+1)+(large?' ♛ ':' ')+rankPrice:have(id)?(large?'✓ '+L('Masz','Owned'):'✓'):(large?'♛ ':'')+item.price;
+        if(large&&(rankPrice||!have(id)))ydCrownText(cost);
+        b.setAttribute('aria-label',item.name+', '+(have(id)?L('Odblokowano','Owned')+(rank?L(', poziom ',', level ')+rank+L(' z 3',' of 3'):'')+(rankPrice?L(', następny za ',', next for ')+rankPrice+L(' koron',' crowns'):''):
           item.price+L(' koron',' crowns')+(hall?L(', wymagana sala ', ', requires hall ')+hall.name:
             mode==='locked'?L(', zablokowane',', locked'):'')));
         if(edge) {
@@ -287,7 +305,17 @@
         }
       }
       const item=items.get(selected), parent=ydResearch.get(selected).parent;
-      preview.replaceChildren(ydProjectIcon(selected));
+      preview.replaceChildren();
+      preview.dataset.ranks=String(!!ACTIVE[selected]);
+      if(!ACTIVE[selected])preview.append(ydProjectIcon(selected));
+      else for(const level of [1,2,3]) {
+        const {rank}=rankOf(selected),box=el('div','tech-rank'),price=ydRankPrice(selected,level);
+        box.dataset.on=String(level<=rank);
+        box.append(ydLevelPreview({type:selected,x:0,y:0},level,'A')||ydProjectIcon(selected),el('b','',ydRoman(level)),
+          el('span','','×'+fmt2((TRAPS[selected]?LVL_POW:LVL_MON)[level])),
+          level<=rank?el('span','','✓'):ydCrownText(el('span','','♛ '+(level===1?item.price:price))));
+        preview.append(box);
+      }
       children.replaceChildren();
       const next=YD_RESEARCH[chapter].nodes.filter(n=>n.parent===selected);
       if(next.length)children.append(el('span','',L('Następne projekty','Next projects')));
@@ -299,8 +327,13 @@
       const got=have(selected), hall=missingHall(selected), gate=!ydOfferable(selected,owned);
       action.dataset.jump=String(!hall&&gate);
       action.dataset.hall=status.dataset.hall=String(!!hall);
-      action.disabled=got||(!hall&&!gate&&coins<item.price);
-      if(got) {
+      const {rank,rankPrice}=rankOf(selected);
+      action.disabled=got?!rankPrice||coins<rankPrice:!hall&&!gate&&coins<item.price;
+      if(rankPrice) {
+        action.textContent=L('Poziom ','Level ')+ydRoman(rank+1)+'  ·  ♛ '+rankPrice;
+        status.textContent=coins<rankPrice?L('Brakuje','Missing')+' ♛ '+(rankPrice-coins)
+          :L('Poziom ','Level ')+ydRoman(rank+1)+': '+rankPower(selected,rank+1)+(rank===2&&TRAITS[selected]?L(' i cecha A lub B',' and trait A or B'):'')+'.';
+      } else if(got) {
         action.textContent='✓ '+L('Odblokowano','Unlocked');
         status.textContent=item.price?L('Dostępne od początku nowej gry.','Available from the start of a new run.')
           :L('Wyposażenie początkowe.','Starting equipment.');

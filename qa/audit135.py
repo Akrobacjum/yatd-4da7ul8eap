@@ -74,13 +74,14 @@ FLANK = """
 """
 PREP = """
        profile.halls=profile.halls.filter(k=>!ydSocialRooms.includes(k));
-       profile.workshop={frames:[],albums:ydAlbumLevels(0),forge:0,polish:0};
+       const levels=ydReadRanks(Object.fromEntries(Object.keys(ACTIVE).map(k=>[k,3])));   // measured with every level unlocked
+       profile.workshop={frames:[],albums:ydAlbumLevels(0),forge:0,polish:0,levels};
        if(maxOffice){
          profile.halls.push(...ydSocialRooms);
          profile.collection.cards=[...YD_COLLECTIBLE];
          profile.collection.runes=Object.fromEntries(Object.keys(FAMILIES).map(f=>[f,1]));
          profile.workshop={frames:[...YD_COLLECTIBLE,...Object.keys(FAMILIES).map(f=>'rune:'+f)],
-            albums:ydAlbumLevels(3),forge:3,polish:3};
+            albums:ydAlbumLevels(3),forge:3,polish:3,levels};
        }
        newRun(false);
        if(run.benefits.social!==(maxOffice?ydSocialRooms.length:0)||

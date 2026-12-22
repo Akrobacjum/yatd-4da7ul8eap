@@ -6,7 +6,10 @@
     function add(id, projects, daily, weekly, reward, count, name, desc, minWave = 1) {
       const need = projects ? projects.split(' ') : [];
       const eligible = (p, demo) => (!demo || minWave <= 5) &&
-        (p.bestWave || 0) >= minWave - 1 && need.every(t => p.owned.includes(t));
+        (p.bestWave || 0) >= minWave - 1 && need.every(t => {   // 'ogre:3' asks for the element with its level III unlocked
+          const [id, level] = t.split(':');
+          return p.owned.includes(id) && (!level || ydRankOf(p, id) >= +level);
+        });
       const read = typeof count === 'string' ? s => s[count] : count;
       rows.push([id, name, desc, daily, weekly, reward,
         s => Math.max(0, Math.floor((Number(read(s)) || 0) + 1e-8)), eligible]);
@@ -188,14 +191,14 @@
       L('Ostatni dźwięk','Final note'),
       L('Niech dzwon żałobny zabrzmi po śmierci bohatera.',
         'Have a funeral bell toll when a hero dies.'));
-    add('melody', 'musicbox upgrade', 1, 6, 5, 'lullNaps',
+    add('melody', 'musicbox:3 upgrade', 1, 6, 5, 'lullNaps',
       L('Słodkich snów','Sweet dreams'),
       L('Uśpij rannych bohaterów ulepszoną pozytywką.', 'Put wounded heroes to sleep with an upgraded music box.'));
 
     add('intercept', 'ogre goblin', 45, 450, 4, 'ogreGuard',
       L('Żywa tarcza','Living shield'),
       L('Niech ogry przejmują obrażenia za rannych sojuszników.', 'Have ogres intercept damage for wounded allies.'));
-    add('throw', 'ogre upgrade', 1, 10, 5, 'ogreThrows',
+    add('throw', 'ogre:3 upgrade', 1, 10, 5, 'ogreThrows',
       L('Lot bez biletu','No boarding pass'),
       L('Rzucaj bohaterami dzięki ulepszeniu ogra.', 'Hurl heroes with an upgraded ogre.'));
     add('medic', 'shaman goblin', 75, 1850, 4, 'shamanHeal',

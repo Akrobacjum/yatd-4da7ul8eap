@@ -14,7 +14,7 @@ window.testBot = ([loadout,seed]) => {
   const rand = Math.random;
   Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   ydProfiles.clear();
-  localStorage.removeItem(ydOfficeKey(false)); if(loadout==='office')ydReadProfile().owned.push('archer','web');
+  localStorage.removeItem(ydOfficeKey(false)); if(loadout==='office'){const p=ydReadProfile();p.owned.push('archer','web');p.workshop.levels={archer:3,web:3};}
   Object.assign(window.YD,{mode:'auto',demo:false});
   newRun(false);
   const logs=[];
