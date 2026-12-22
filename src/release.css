@@ -121,6 +121,9 @@ html,body{overflow:hidden;overflow:clip}html #app{position:fixed;inset:0;margin-
  #app .tray>.item.dslot{flex-basis:102px}
  #app .handle{min-height:35px}
 }
+@media(max-height:659px){
+ #app .handle #tray-label{padding:4px 18px}
+}
 @media(max-height:500px){
  #app .handle #tray-label{padding:3px 14px}
 }
