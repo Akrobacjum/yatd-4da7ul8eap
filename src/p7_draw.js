@@ -2499,9 +2499,9 @@
   }
   function drawCostLabels(T) {
     if (fl.phase !== 'build' && fl.phase !== 'raid') return;
-    if (selected === 'upgrade') { fl.items.forEach(it => { if (ACTIVE[it.type] && (it.lvl || 1) < 3) costTag(it, T); }); return; }
+    if (selected === 'upgrade') { fl.items.forEach(it => { if (ACTIVE[it.type] && (it.lvl || 1) < ydLevelCap(it.type)) costTag(it, T); }); return; }
     const it = editing() && movingKey && fl.items.get(movingKey);
-    if (it && ACTIVE[it.type] && (it.lvl || 1) < 3) costTag(it, T);
+    if (it && ACTIVE[it.type] && (it.lvl || 1) < ydLevelCap(it.type)) costTag(it, T);
   }
   function drawDetected(T) {
     fl.items.forEach(it => {

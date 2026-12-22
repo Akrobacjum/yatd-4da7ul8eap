@@ -3892,7 +3892,12 @@
       // Inspection changes only the content below the exhibit buttons.
       const footer=el('div','of-footer');panel.append(box,footer);
       if(item.owned) {
-        footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
+        if(item.rankPrice){
+          const next=ydButton(footer,'of-research',L('Poziom ','Level ')+ydRoman(item.rank+1)+L(' w drzewie',' in the tree'),()=>{
+            ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));
+          },'of-buy');
+          next.prepend(glyph('tech'));next.append(money(item.rankPrice));
+        }else footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
       } else {
         const b=ydButton(footer,'of-research',L('Pokaż w drzewie','Find in tree'),()=>{
           ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));
