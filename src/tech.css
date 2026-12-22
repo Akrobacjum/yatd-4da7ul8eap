@@ -273,3 +273,6 @@
  .tech-preview[data-ranks=true]{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px}
  .tech-preview .tech-rank :is(canvas,img){width:100%;max-width:88px;height:auto;aspect-ratio:1;object-fit:contain;image-rendering:pixelated}
 }
+
+#card .tech-node[data-slim=true] .tech-cost{padding-inline:2px;font-size:12px}
+#card .tech-node[data-slim=true] .tech-pips{left:2px;padding:1px}
