@@ -1420,6 +1420,7 @@
     drawRoomLabels(T, false); screenT();
     // 3. what stands, nearest last: [depth, kind, thing, x, y, height]
     const SO = [];
+    wallItems.forEach(it => { if (it.type === 'pendulum' && hangsFree(it)) SO.push([it.x + it.y + 1, 10, it, it.x + 0.5, it.y + 0.5, 1.2]); });
     fl.objects.forEach(o => { if (seen(o.x, o.y)) SO.push([o.x + o.y + 1, 0, o, o.x + 0.5, o.y + 0.5, 0.95]); });
     stand.forEach(it => {
       const px = it.walking ? it.gx : it.x + .5, py = it.walking ? it.gy : it.y + .5;
@@ -1450,7 +1451,7 @@
       SO[count++]=e;
     }
     SO.length=count;
-    const drawSO = e => { if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
+    const drawSO = e => { if (e[1] === 10) drawPendulumStand(e[2], T); else if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
@@ -1969,11 +1970,56 @@
     else if (it.cd > 0) { ctx.strokeStyle = 'rgba(166,155,187,0.85)'; ctx.beginPath(); ctx.arc(0.5, 0.5, 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - it.cd / cdOf(it.type))); ctx.stroke(); }
     else { ctx.strokeStyle = 'rgba(242,185,75,' + (0.5 + 0.35 * Math.sin(realNow * 6)).toFixed(2) + ')'; ctx.strokeRect(0.06, 0.06, 0.88, 0.88); }
   }
+  // On a cut wall there is no face to hang from, so the pendulum brings its own frame: two posts on the wall, a beam
+  // over the room and the blade hanging from its end. It swings along the wall, as on a standing one.
+  const hangsFree = (it, w) => it.type === 'pendulum' && !(w || wallSpot(it)).face;
+  function drawPendulumStand(it, T) {
+    const d = wallSpot(it).d, hot = it.anim > 0, n = Math.min(3, it.lvl || 1), B = n === 3 && it.branch === 'B';
+    const along = [Math.abs(d[1]), Math.abs(d[0])], cx = it.x + 0.5, cy = it.y + 0.5, H = 1.14, reach = 0.64, top = H - 0.05;
+    const at = (a, o) => [cx + along[0] * a + d[0] * o, cy + along[1] * a + d[1] * o], P = (a, o, z) => { const q = at(a, o); return W2S(q[0], q[1], z); };
+    const box = (a0, a1, o0, o1, z0, z1, c) => { const p = at(a0, o0), q = at(a1, o1); isoBox((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1]), z1 - z0, c[0], c[1], c[2], z0); };
+    const plane = (o, fn) => { const p = P(0, o, top), u = P(1, o, top), v = P(0, o, top - 1); ctx.save(); ctx.transform(u[0] - p[0], u[1] - p[1], v[0] - p[0], v[1] - p[1], p[0], p[1]); fn(); ctx.restore(); };
+    const wood = ['#7a5530', '#5e4024', '#46301a'], iron = ['#64646f', '#4a4a56', '#34343e'], trim = n === 1 ? iron : B ? ['#839ebb', '#5d7590', '#424f66'] : n === 3 ? ['#d9ae6d', '#a87f48', '#755733'] : ['#938676', '#6f6559', '#4d463e'];
+    const a = hot ? Math.sin(realNow * 9) * 0.9 : Math.sin(realNow * 1.4 + it.x) * 0.12, L = 0.58, sp = sparkSet(it, hot);
+    const crescent = () => { ctx.beginPath(); ctx.moveTo(-0.3, L - 0.04); ctx.quadraticCurveTo(0, L + 0.29, 0.3, L - 0.04); ctx.lineTo(0.2, L - 0.07); ctx.quadraticCurveTo(0, L + 0.09, -0.2, L - 0.07); ctx.closePath(); };
+    ctx.save(); ctx.globalAlpha = fogged(it.x + d[0], it.y + d[1]) ? 0.91 : 1; screenT();
+    const paint = () => {
+      const f = at(Math.sin(a) * L, reach); groundShadow(f[0], f[1], 0.24, 0.13, 0.3);
+      plane(reach + 0.035, () => { ctx.rotate(-a); ctx.fillStyle = '#4b505b'; crescent(); ctx.fill(); });   // the far side: the blade's thickness
+      plane(reach, () => {
+        if (hot) { ctx.strokeStyle = 'rgba(230,225,214,0.35)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, 0, L + 0.12, Math.PI / 2 - 0.9, Math.PI / 2 + 0.9); ctx.stroke(); }
+        ctx.rotate(-a);
+        ctx.fillStyle = '#767b84'; ctx.fillRect(-0.025, 0, 0.05, L); ctx.fillStyle = '#a4aab4'; ctx.fillRect(-0.025, 0, 0.016, L);
+        if (n === 3 && !B) for (const s of [-1, 1]) {   // Beheading: a pair of small blades above the great one
+          ctx.fillStyle = trim[0]; ctx.beginPath(); ctx.moveTo(0, L * 0.5); ctx.lineTo(s * 0.17, L * 0.42); ctx.quadraticCurveTo(s * 0.13, L * 0.72, 0, L * 0.68); ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#c5ccd8'; crescent(); ctx.fill(); ctx.strokeStyle = '#23232c'; ctx.lineWidth = 0.018; ctx.stroke();
+        ctx.strokeStyle = '#f3efe6'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.28, L - 0.01); ctx.quadraticCurveTo(0, L + 0.265, 0.28, L - 0.01); ctx.stroke();
+        ctx.fillStyle = trim[1]; ctx.fillRect(-0.06, L - 0.08, 0.12, 0.1); ctx.fillStyle = trim[0]; ctx.fillRect(-0.06, L - 0.08, 0.12, 0.03);
+      });
+      const drawn = [   // the far end of the beam first when it points away from the viewer, last when it points at them
+        () => box(-0.065, 0.065, reach - 0.06, reach + 0.06, top - 0.05, top + 0.08, trim),
+        () => box(-0.045, 0.045, 0, reach - 0.05, top - 0.03, top + 0.06, wood),
+        () => { for (const s of [-1, 1]) { box(s * 0.36 - 0.075, s * 0.36 + 0.075, -0.1, 0.1, WALL_LIP, WALL_LIP + 0.09, iron); box(s * 0.36 - 0.042, s * 0.36 + 0.042, -0.042, 0.042, WALL_LIP + 0.09, top, wood); if (n > 1) box(s * 0.36 - 0.058, s * 0.36 + 0.058, -0.058, 0.058, 0.5, 0.57, trim); } },
+        () => box(-0.43, 0.43, -0.055, 0.055, top - 0.03, H + 0.04, wood),
+        () => { for (const s of [-1, 1]) { box(s * 0.36 - 0.065, s * 0.36 + 0.065, -0.068, 0.068, top - 0.05, H + 0.06, trim); if (B) { const p = P(s * 0.36, 0, H + 0.15); crystal3D(p[0], p[1], T * 0.055, '#99bddd', '#424f66'); } } }
+      ];
+      drawn.forEach(f => f());
+      if (sp.edge || hot && Math.random() < 0.3) {   // sparks off the edge
+        const q = at(Math.sin(a) * (L + 0.2), reach), k = sp.edge ? 4 : 1;
+        for (let i = 0; i < k; i++) { const r = (Math.random() - 0.5) * 2; sparkAdd(sp, q[0], q[1], top - Math.cos(a) * (L + 0.2), along[0] * r, along[1] * r, 0.4 + Math.random() * 0.7, 0.35, '#ffe9a8', 0.03, 3); }
+      }
+      sparkRun(sp, T);
+    };
+    ydSkin.wear(cx, cy, paint);
+    ctx.restore();
+  }
   // A wall trap: on a full wall it is painted on the face towards the room; on a cut wall it stands on the lip, facing you.
   function drawWallItem(it, T) {   // on its plane: the face of a full wall, the top of a cut one; its signs on the same plane
     const w = wallSpot(it), d = w.face || w.d, a = fogged(it.x + d[0], it.y + d[1]) ? 0.91 : 1;
     ctx.save(); ctx.globalAlpha = a;
-    if (WALL_3D[it.type]) { screenT(); WALL_3D[it.type](w.face ? wallKit(it, w) : lipKit(it, w), it, it.anim > 0, T); wallPlane(it, 0.04); }   // 1.27.5: a solid body standing out of the face (lying on a cut wall's lip)
+    if (hangsFree(it, w)) wallPlane(it, 0.04);   // its frame stands among the furniture, see drawPendulumStand
+    else if (WALL_3D[it.type]) { screenT(); WALL_3D[it.type](w.face ? wallKit(it, w) : lipKit(it, w), it, it.anim > 0, T); wallPlane(it, 0.04); }   // 1.27.5: a solid body standing out of the face (lying on a cut wall's lip)
     else { wallPlane(it, 0.04); relief(T, 0.8);   // 1.15: it stands out of the wall a little
       wallArt(it, w.face && w.face[0] === 1 ? 0.82 : 1);
       noRelief(); }

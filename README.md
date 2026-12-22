@@ -163,6 +163,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Niska grafika nie przyspiesza już animacji bez końca, tylko je wyłącza. Wcześniej migotały co klatkę, między innymi liczba Esencji. Test: `qa/flashing.py`.
 - Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.
 - Oko plotek podczas budowy leży dokładnie na polu lub ścianie, o którym mówi gildia. Oko z krzyżykiem znaczy, że pułapki już tam nie ma. Test: `qa/rumor_eyes.py`.
+- Wahadło na niskiej ścianie ma własną ramę, z której ostrze zwisa nad pokojem, zamiast leżeć na murze.
 - 31 nowych zleceń i 137 zadań kariery związanych z nową zawartością.
 - Anonimowe raporty są domyślnie włączone na Androidzie i Windows. Można je wyłączyć w ustawieniach.
 - Przy wczytywaniu zapisu z chmury pole tagu zmienia kolor na zielony, gdy serwer zna tego gracza.
