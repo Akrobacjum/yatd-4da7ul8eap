@@ -97,7 +97,7 @@ window.visibilityCamera=()=>{
     return geometry(...args);
   };
   drawRoomLabels=function(...args){
-    if(ctx!==target||DPR!==pixels)throw Error('scaled HUD');
+    if(ctx!==rc||DPR!==Math.min(WORLD_DENSITY,pixels))throw Error('room signs off the world grid');
     signs++;
     return labels(...args);
   };
@@ -111,7 +111,7 @@ window.visibilityCamera=()=>{
     }
   }
   ydSceneGeometry=geometry;drawRoomLabels=labels;
-  if(!frames||frames!==signs)throw Error('missing world or HUD');
+  if(!frames||frames*2!==signs)throw Error('missing world or room signs '+[frames,signs]);
   return {detailedArches:observations,wallHits,frames};
 };
 window.visibilityScene=([seed,seconds,scale])=>{

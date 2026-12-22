@@ -162,6 +162,31 @@
       ydUnite(sdRod(u, w, z, [.05, .03, .1], [.085, .055, .035], .013, .017), M.red);
     } }
   });
+  // The fittings a room's level and the treasure family add to loot (ydTreasureRank).
+  for (let n = 1; n < 7; n++) ydSculptures['stack' + n] = { box: [.12, .04 + n * .036], sdf: ydCoinSdf([[0, 0, n, 7 + n * 3]], []) };
+  const ydSpikeSdf = metal => (x, y, z) => {
+    const M = YD_STUFF, t = Math.max(0, z - .03) / .2, q = Math.max(Math.abs(x), Math.abs(y)), d = (Math.abs(x) + Math.abs(y)) * R2;
+    ydUnite(sdBox(x, y, z - .012, .05, .05, .013, .006), M[metal]); ydUnite(sdRing(x, y, z - .032, .036, .009), M[metal]);
+    ydUnite(Math.max(Math.max(q, d) - .034 * (1 - t) - .003, .02 - z, z - .235) * .8, M[metal]); ydUnite(sdRing(x, y, z - .1, .022, .007), M[metal]);
+  };
+  const ydGemSdf = (gem, metal = 'gold') => (x, y, z) => {   // a cut stone in a claw setting
+    const M = YD_STUFF, h = z - .055, k = Math.max(Math.abs(x) + Math.abs(y) * .5, Math.abs(y) + Math.abs(x) * .5, Math.abs(h) * .8 + (Math.abs(x) + Math.abs(y)) * .62);
+    ydUnite((k - .042) * .7, M[gem]); ydUnite(sdRing(x, y, z - .04, .04, .01), M[metal]); ydUnite(sdDisc(x, y, z - .012, .035, .013, .006), M[metal]);
+    const a = Math.abs(x), b = Math.abs(y); ydUnite(sdRod(a, b, z, [.028, .028, .03], [.021, .021, .084], .008, .005), M[metal]);
+  };
+  Object.assign(ydSculptures, {
+    stud: { box: [.08, .08], sdf(x, y, z) { const M = YD_STUFF; ydUnite(sdDisc(x, y, z - .01, .042, .011, .005), M.iron); ydUnite(sdEgg(x, y, z - .016, .03, .03, .036) * .8, M.steel); } },
+    spike: { box: [.09, .25], sdf: ydSpikeSdf('iron') }, spike2: { box: [.09, .25], sdf: ydSpikeSdf('gold') },
+    gem1: { box: [.08, .12], sdf: ydGemSdf('lamp', 'brass') }, gem2: { box: [.08, .12], sdf: ydGemSdf('sapphire') }, gem3: { box: [.08, .12], sdf: ydGemSdf('amethyst') },
+    gem4: { box: [.08, .12], sdf: ydGemSdf('ruby') }, gem5: { box: [.08, .12], sdf: ydGemSdf('ivory') },
+    bollard: { box: [.1, .22], sdf(x, y, z) {   // a turned post with worn hoops
+      const M = YD_STUFF, r = Math.sqrt(x * x + y * y), lean = r - .04 - .008 * Math.cos(z * 34) - (z < .03 ? .012 : 0);
+      ydUnite(Math.max(lean, z - .185, -z) * .8, M.post); for (const h of [.045, .15]) ydUnite(sdDisc(x, y, z - h, .053, .012, .004), M.iron);
+      ydUnite(sdDisc(x, y, z - .19, .048, .012, .006), M.brass);
+    } },
+    handle: { box: [.13, .24], sdf: (x, y, z) => { const [u, v] = ydFace(x, y); ydUnite(Math.hypot(Math.hypot(u, (z - .1) * .75) - .062, v) - .014, YD_STUFF.iron); ydUnite(sdBall(u, v, z - .012, .024), YD_STUFF.iron); } },
+    handle2: { box: [.13, .24], sdf: (x, y, z) => { const [u, v] = ydFace(x, y); ydUnite(Math.hypot(Math.hypot(u, (z - .1) * .75) - .062, v) - .014, YD_STUFF.gold); ydUnite(sdBall(u, v, z - .012, .024), YD_STUFF.gold); ydUnite(sdBall(u, v, z - .2, .024), YD_STUFF.ruby); } }
+  });
   const YD_LOOT_NAMES = new Set(['weapon', 'armor', 'boots', 'bomb', 'charm', 'amulet', 'lantern', 'crowbar']);
   function ydLootName(it) {
     const kind = LOOT_KIND[it.type];

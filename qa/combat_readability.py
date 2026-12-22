@@ -47,10 +47,11 @@ window.crowdCheck=([scale,image])=>{
   draw();
   if(anchor().top<20 && ydSpeechBounds.length)throw Error('speech detached from cropped hero');
   cam.oy-=Math.max(0,78-anchor().top);
-  const text=[],fill=ctx.fillText,hero=drawHero,depth=[];
+  const text=[],fill=ctx.fillText,say=ydSay,hero=drawHero,depth=[];
   drawHero=(h,T)=>{const p=heroPos(h);depth.push(p.x+p.y);hero(h,T)};
   ctx.fillText=function(t){text.push(t);return fill.apply(this,arguments)};
-  try{draw()}finally{ctx.fillText=fill;drawHero=hero}
+  ydSay=function(t){text.push(String(t));return say.apply(this,arguments)};
+  try{draw()}finally{ctx.fillText=fill;ydSay=say;drawHero=hero}
   const bubble=ydSpeechBounds[0], unit=anchor();
   if(!bubble || unit.x<bubble.x || unit.x>bubble.x+bubble.w || bubble.y+bubble.h>unit.top+1)
     throw Error('bubble must be overhead '+JSON.stringify([bubble,unit.x,unit.top]));

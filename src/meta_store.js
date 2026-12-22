@@ -735,6 +735,8 @@
     return {ok:true,reason:''};
   }
   const YD_KEEP_BONUS = 5;
+  // A separate reward for holding all ten waves, on top of the win itself.
+  const YD_RUN_BONUS = 10;
   function ydRecordWave() {
     run.ydReadyQuests = [];
     const p = ydAlbumOwner(run.yd.demo);
@@ -775,6 +777,11 @@
     const first = p.runs === 1 && run.wave === 1;
     let earned = held ? 4 : first ? 3 : 0;
     if (held && run.wave % 5 === 0) earned += won ? 8 : 4;
+    if (won) {
+      earned += YD_RUN_BONUS;
+      fl.stats.runBonus = YD_RUN_BONUS;
+      run.ydQuests.push(L('Ukończone ' + RUN_WAVES + ' fal', 'All ' + RUN_WAVES + ' waves held') + ' +' + YD_RUN_BONUS);
+    }
     // The finale still only requires surviving. Hunger is a separate risk,
     // and the extra five crowns require a final wave without a pickup.
     if (won && !fl.crystalLost && (!run.oneHeart||!fl.stats.crystalTaken)) {

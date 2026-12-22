@@ -27,7 +27,7 @@ window.testTorment=()=>{
       shield:0,shieldUpUntil:-1,fear:0,courage:500,phobia:null});
   }
   raid();
-  check([1,2,3,4,5,6,7,8,9,10].map(n=>hungerParts(n)?.base||0).join()==='0,24,37,58,86,113,146,199,252,306','hunger');
+  check([1,2,3,4,5,6,7,8,9,10].map(n=>hungerParts(n)?.base||0).join()==='0,36,55,84,126,170,218,278,342,408','hunger');
   const a=warrior(),b=warrior(),bal=fl.essence;
   tormentTick(a,60);
   near(tormentBonus(a),0,'fresh');
@@ -76,22 +76,22 @@ window.testTorment=()=>{
   near(fl.stats.feastPts,1.25,'feast');
   raid();
   const start=fl.essence;
-  fl.greed=1;addPts(124,'fearPts',warrior());payChain();
-  near(fl.score,124,'conversion');
-  near(fl.fed,24,'heart first');
+  fl.greed=1;addPts(136,'fearPts',warrior());payChain();
+  near(fl.score,136,'conversion');
+  near(fl.fed,36,'heart first');
   near(fl.stats.essTithe,40,'tithe on surplus once');
   near(fl.essence-start,51,'purse');
   near(fl.stats.essSurplus,9,'Heart takes 90 percent above 50');
-  near(fl.stats.essHeart,33,'hunger and excess');
+  near(fl.stats.essHeart,45,'hunger and excess');
   near(fl.stats.essHeart+fl.stats.essWave+fl.stats.essTithe,fl.score,'no double charge');
   near(fl.stats.satietyGain,40,'no level from excess');
   raid();fl.greed=1;
-  for(let i=0;i<31;i++){addPts(4,'fearPts',null);payChain()}
+  for(let i=0;i<34;i++){addPts(4,'fearPts',null);payChain()}
   near(fl.stats.essWave,51,'same net with many small payouts');
   check(ydSaveRaid() && ydRestoreRaid(loadSave()),'resume after surplus');
   const budget=fl.essence;
   essIn(100);near(fl.essence-budget,6,'allowance persists on resume');
-  raid();fl.fed=24;mods.storeK=1.25;
+  raid();fl.fed=36;mods.storeK=1.25;
   essIn(100);near(fl.stats.essWave,52.5,'gluttony before excess share');
   near(fl.stats.essGlut,15,'gluttony tracked');
   near(fl.stats.essSurplus,22.5,'bonus adjusted');
