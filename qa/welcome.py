@@ -239,7 +239,7 @@ def test():
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
                 assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.0'
-            newest={'web':28,'android':28,'index':27,'demo':26}[build]
+            newest={'web':29,'android':29,'index':28,'demo':27}[build]
             # Loading a cloud save on a new installation leaves only this marker.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'0.36.0');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')

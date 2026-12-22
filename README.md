@@ -176,7 +176,8 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Przy wczytywaniu zapisu z chmury pole tagu zmienia kolor na zielony, gdy serwer zna tego gracza.
 - „Lista zmian” w ustawieniach i pod numerem wersji pokazuje zmiany od wersji 0.29.0.
 - Pułapki, potwory i łupy można przenosić i ulepszać w trakcie fali. Pokój z bohaterami jest zablokowany.
-- Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
+- Bohater, któremu potwór zagrodzi drogę albo pułapka nie pozwala iść, oddaje Gloomheart towarzyszowi albo kładzie go na ziemi i walczy. Gloomheart leży tam, aż ktoś go podniesie, a po fali zawsze wraca do komnaty. Test: `qa/hero_flow.py`.
+- Bohaterowie wchodzą pojedynczo, gdy przejście jest wolne, a do wyjścia ustawiają się w kolejce. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
 - Statusy, reakcje, umiejętności, pułapki i potwory mają własne efekty cząsteczkowe. Łupy i ekwipunek mają nowe rysunki.
 - Tryby grafiki: Oszczędny (auto, 30 kl./s), Płynny (auto, 60 kl./s) i Ręczny ze stałym poziomem: ultra, wysoki, średni albo niski. Tryby auto dobierają poziom do płynności gry. Wcześniejszy zapis `auto` działa jak Płynny, a na najsłabszych urządzeniach jak Oszczędny. Wybrany stały poziom zostaje jako Ręczny.
 - Pokoje załogi w biurze mają po trzy poziomy drobnych premii. Zlecenia mieszczą się na jednej stronie, a długie listy się przewijają.
