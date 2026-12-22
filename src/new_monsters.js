@@ -17,7 +17,7 @@
     // The jelly: half a hero still inside it, and it is delighted.
     const {atan2}=Math;
     const s=[[0x0f2a30,0x1c5a4d,0x2f9160,0x6fd46a,0xe2ff9c],[0x2a1236,0x5a2268,0x9a3a8c,0xe566ac,0xffc7ec],[0x10263f,0x1d4c7a,0x2f86b0,0x5fd0dc,0xd8fff6],[0x3a1c14,0x7a3a1c,0xc06a26,0xf2ab42,0xffeea0]][v];
-    const base=65,squash=(sleep?10:sit?4:0)+(walk?abs(w)*5:w*1.2)+(hurt?6:0)-strike*7+wind*8-send*9,wide=R(23+squash*.55),top=R(18+squash*1.15),tilt=R(strike*8+after*4+(walk?w*3:lag*.6)),hgt=base-top;
+    const base=65,squash=(sleep?10:sit?4:0)+(walk?abs(w)*5:w*1.2)+(hurt?6:0)-strike*7+wind*8-send*9,wide=R(26+squash*.5),top=R(12+squash*1.15),tilt=R(strike*8+after*4+(walk?w*3:lag*.6)),hgt=base-top;
     const x=R(walk?w*2:0),yy=k=>R(base-hgt*k),dome=(m)=>[-wide+m,base-m*.6,-wide-1+m,yy(.22),-wide+2+m,yy(.48),R(-wide*.72)+tilt*.5+m*.8,yy(.74),R(-wide*.34)+tilt+m*.4,yy(.94)+m,tilt+1,top+m,R(wide*.42)+tilt-m*.4,yy(.93)+m,R(wide*.78)+tilt*.5-m*.8,yy(.72),wide-1-m,yy(.44),wide+2-m,yy(.2),wide+1-m,base-m*.6];
     // Puddle and drips.
     at(x,0);poly(ink,-wide-9,65,-wide-4,59,wide+3,59,wide+10,65);poly(s[1],-wide-7,64,-wide-3,60,wide+2,60,wide+8,64);line(s[3],-wide-5,62,-wide+3,61);line(s[2],wide-2,62,wide+6,63);
@@ -26,10 +26,13 @@
     line(ink,ax,top+12,ax-7+wv*.5,top-9,8);line(S[1],ax,top+12,ax-7+wv*.5,top-9,6);line(S[3],ax-1,top+10,ax-7+wv*.5,top-8,2);line(G[3],ax-8,top+1,ax-1,top+3,2);
     oval(ink,ax-8+wv*.5,top-11,5);oval(L[2],ax-8+wv*.5,top-11,4);oval(L[3],ax-9+wv*.5,top-12,2);
     {const u=ax-8+wv*.5,z=top-12;line(ink,u-2,z+3,u-9+wv,z-20,6);line(S[2],u-2,z+2,u-9+wv,z-19,4);line(S[4],u-3,z,u-9+wv,z-18);line(G[2],u-8,z-3,u+5,z-6,3);line(G[4],u-8,z-4,u+5,z-7);}
+    // One pseudopod with manners.
+    const px=wide-1,py=yy(.42)+R(cheer?-18*q:talk?-6+w*3:w*2)-R(max(0,strike)*8),qx=wide+10+R(max(0,strike)*13)+R(send*8);
+    at(x,0);link([s[0],s[1],s[2],s[3]],px-7,yy(.2),px+5,py+8,6,5,1);link([s[0],s[1],s[2],s[3]],px+5,py+8,qx,py-3,5,4,1);oval(ink,qx,py-4,5);oval(s[2],qx,py-4,4);oval(s[3],qx-1,py-5,2);
     poly(ink,...dome(-1));poly(s[1],...dome(0));poly(s[2],...dome(3));
     // Inside: ribs, a surprised skull in a kettle hat, a boot, coins and bubbles.
     const f=R(b*1.5),mx=(p,n=2)=>p[n];
-    at(x-9+tilt*.4,yy(.62)+f);
+    at(x-15+tilt*.5,yy(.6)+f);
     for(let i=0;i<3;i++){line(s[1],-5,13+i*4,6,12+i*4,3);line(B[2],-5,12+i*4,6,11+i*4,2);}line(B[1],1,9,2,23,2);
     oval(s[1],0,2,8,8);oval(B[2],0,2,7,7);oval(B[3],-1,1,6,5);box(ink,-5,1,3,4);box(ink,1,1,3,4);box(mint,-4,3);box(mint,2,3);oval(ink,0,8,2,2);
     poly(s[1],-11,-2,-6,-9,5,-9,10,-3);poly(S[2],-10,-3,-5,-8,4,-8,9,-4);line(S[4],-5,-8,3,-8);line(S[3],-11,-3,10,-4,2);
@@ -40,7 +43,7 @@
     line(s[4],R(-wide*.32)+tilt,yy(.93),tilt+2,top+3,2);line(s[3],-wide+4,yy(.5),-wide+3,yy(.14),2);box(s[4],-wide+4,yy(.42),2,5);
     for(let i=0;i<4;i++){const n=(phase/6.283+i*.27)%1;ring(s[4],R(-wide*.5+i*wide*.34+tilt*n),R(base-6-(hgt-12)*n),i%2?2:1);}
     // Face: slanted eyes, a grin wider than good manners allow and a tongue.
-    const e=x+6+tilt*.6,ez=yy(.56);at(e,ez);
+    const e=x+8+tilt*.6,ez=yy(.52);at(e,ez);
     if(shut){line(ink,-9,1,-2,3,3);line(ink,5,3,13,0,3);}
     else{for(const d of [-1,1]){const u=d<0?-6:9;poly(ink,u-6,d<0?-6:-1,u+6,d<0?-1:-6,u+5,5,u-4,5);poly(0xffe45c,u-4,d<0?-3:0,u+4,d<0?0:-3,u+3,3,u-3,3);poly(0xfffbd0,u-3,d<0?-2:1,u+3,d<0?1:-2,u,1);line(ink,u+1,-2,u+1,3,2);}
       line(ink,-13,-8,-1,-2,3);line(ink,4,-2,16,-8,3);}
@@ -51,9 +54,6 @@
     for(let i=0;i<3;i++)poly(B[3],-5+i*5,19+gape,-2+i*5,19+gape,-3+i*5,16+gape);
     line(s[4],-14,9,-12,7);line(s[4],18,8,16,5);
     if(!sleep)gem(s[3],15,R(18+gape+((phase*2)%9)),1);
-    // One pseudopod with manners.
-    const px=wide-1,py=yy(.42)+R(cheer?-18*q:talk?-6+w*3:w*2)-R(max(0,strike)*8),qx=wide+10+R(max(0,strike)*13)+R(send*8);
-    at(x,0);link([s[0],s[1],s[2],s[3]],px-5,yy(.36),px+5,py+6,6,5,1);link([s[0],s[1],s[2],s[3]],px+5,py+6,qx,py-3,5,4,1);oval(ink,qx,py-4,5);oval(s[2],qx,py-4,4);oval(s[3],qx-1,py-5,2);
     at();
     return {lean:x,chest:top+20,waist:base-10,head:top+10,hx:x+tilt,width:wide,slime:s,top,base,tilt,wide,ds:f};
   }
@@ -62,7 +62,7 @@
   // they breathe, walk, strike and sleep exactly like the goblin, the ogre or the ghost. Only the jelly
   // has a body of its own.
   function ydNewSkin(t,v,C){
-    return {jailer:[C.ash,C.pale,C.ash,C.umber][v],mourner:C.coal,slaggolem:C.coal,hoarder:[C.ash,C.moss,C.ash,C.olive][v],
+    return {jailer:[C.ash,C.pale,C.ash,C.umber][v],mourner:C.coal,slaggolem:[[0x17111c,0x302730,0x56464f,0x86706f,0xbfa391],[0x15131f,0x2a2a38,0x4a4c60,0x767a8c,0xb0b4c0],[0x1b1016,0x3a2526,0x634038,0x946450,0xcb9a78],[0x14151a,0x2b3032,0x4c5653,0x7a867a,0xb4bda8]][v],hoarder:[C.moss,C.pale,C.olive,C.ash][v],
       bridgetroll:[C.tide,C.mist,C.tide,C.iris][v],mara:C.mist}[t]||C.moss;
   }
   // Weapons live in the coordinates of the fist: up is away from the hand.
@@ -72,8 +72,8 @@
       for(const d of [10,-6,-13])rod(G[4],-2,d,2,d,2);
       // The bit is a cleaver with a keyhole maze cut into it.
       shape(ink,1,-33,16,-34,18,-15,11,-13,1,-14);
-      shape(G[1],2,-32,15,-33,17,-16,12,-15,12,-19,8,-19,8,-16,2,-15);
-      shape(G[2],2,-31,14,-32,14,-27,9,-26,9,-22,2,-22);rod(G[4],3,-32,15,-33);rod(G[4],16,-31,17,-17);
+      shape(G[2],2,-32,15,-33,17,-16,12,-15,12,-19,8,-19,8,-16,2,-15);
+      shape(G[3],2,-31,14,-32,15,-24,9,-23,9,-19,2,-19);rod(G[4],3,-32,15,-33);rod(G[4],16,-31,17,-17);
       rod(ink,6,-28,6,-24,2);rod(ink,11,-26,11,-22,2);
       const [u,w]=at(0,22);ring(ink,u,w,8);ring(G[2],u,w,7);ring(G[3],u,w,6);gem(ember,u,w,2);
       rod(V[3],-1,14,-5,20+(phase>3?1:0),2);
@@ -91,18 +91,18 @@
     pick({rod,shape,at,gem,gleam,ink,mint,colors:{brass:G,hide:L,iron:S}}){
       rod(ink,0,10,0,-22,5);rod(L[2],0,9,0,-21,3);rod(L[3],1,8,1,-19);for(const d of [6,0])rod(G[3],-1,d,2,d,2);
       shape(ink,-16,-11,-13,-22,-3,-28,7,-27,18,-19,19,-14,6,-20,-3,-20,-11,-15);
-      shape(G[1],-15,-13,-12,-21,-3,-26,7,-25,17,-18,6,-22,-3,-22,-11,-17);
+      shape(G[2],-15,-13,-12,-21,-3,-26,7,-25,17,-18,6,-22,-3,-22,-11,-17);
       shape(G[3],-13,-18,-9,-23,-3,-26,6,-25,-3,-24);rod(G[4],-8,-23,6,-25);
       const [u,w]=at(0,-23);gem(mint,u,w,3);const [m,n]=at(17,-19);gleam(G[4],m,n,1);
     },
     // The toll barrier, torn out of its hinge, with the plate still on it.
-    barrier({rod,shape,at,oval,ring,gem,line,ink,ember,colors:{bone:B,wine:V,brass:G,iron:S,hide:L}}){
+    barrier({rod,shape,at,poly,oval,ring,gem,line,ink,ember,colors:{bone:B,wine:V,brass:G,iron:S,hide:L}}){
       rod(ink,0,20,0,-40,7);
       for(let i=0;i<10;i++)rod(i%2?B[3]:V[2],0,19-i*6,0,14-i*6,5);
       for(let i=0;i<10;i++)rod(i%2?B[4]:V[3],2,18-i*6,2,14-i*6);
       rod(S[1],-3,20,3,20,4);rod(S[3],-3,18,3,18);
       const [u,w]=at(0,-26);
-      oval(ink,u,w,11);oval(V[2],u,w,10);oval(V[3],u-1,w-1,8);oval(B[3],u,w,7);oval(G[2],u,w,5);oval(G[3],u-1,w-1,4);line(ink,u,w-3,u,w+3,2);line(ink,u-2,w-2,u+3,w-2);line(ink,u-2,w+2,u+3,w+2);
+      oval(ink,u,w,11);oval(V[2],u,w,10);oval(V[3],u-1,w-1,8);oval(B[3],u,w,7);oval(G[2],u,w,5);oval(G[3],u-1,w-1,4);poly(ink,u-3,w+3,u-4,w-3,u-1,w,u,w-4,u+1,w,u+4,w-3,u+3,w+3);
       const [m,n]=at(0,-41);gem(ember,m,n,2);
     },
     // A crook for counting sheep. The sheep has been counted.
@@ -213,23 +213,24 @@
         }
         return;
       }
-      const {lean,chest,waist}=a;
+      const {lean,chest,waist,skin:Q}=a;
       // Furnace door in the chest.
       at(lean+1,chest+11);
       poly(ink,-11,-7,0,-10,11,-7,10,8,-10,8);poly(steel[1],-10,-6,0,-9,10,-6,9,7,-9,7);line(steel[3],-9,-6,0,-9);line(S[4],0,-9,8,-6);
       poly(garnet[2],-7,-4,0,-6,7,-4,6,5,-6,5);poly(garnet[4],-5,5,-5,-1,-2,1,0,-4-abs(b),2,0,5,-2,5,5);poly(ember,-3,5,-3,2,0,-1-abs(b),2,2,4,1,3,5);box(0xfff3b0,-1,3,2,2);
       for(let i=0;i<4;i++)line(ink,-6+i*4,-5,-6+i*4,5);box(G[3],-9,0,2,2);box(G[3],8,-1,2,2);
-      for(const d of [-1,1]){at(lean,chest,d);poly(ink,8,3,11,-9,20,-8,24,2,20,10,11,9);poly(K[1],9,3,12,-8,19,-7,22,2,19,8,12,8);poly(K[2],10,0,12,-7,18,-6,16,0);line(K[3],12,-7,18,-6);line(garnet[4],12,5,16,1,2);line(ember,16,1,21,3);}
+      for(const d of [-1,1]){at(lean,chest,d);poly(ink,8,3,11,-9,20,-8,24,2,20,10,11,9);poly(Q[1],9,3,12,-8,19,-7,22,2,19,8,12,8);poly(Q[2],10,0,12,-7,18,-6,16,0);line(Q[3],12,-7,18,-6);line(garnet[4],12,5,16,1,2);line(ember,16,1,21,3);}
       // Head: a cracked crucible with a stolen anvil for a hat.
       at(x,y+3);
       poly(ink,-11,1,-8,-5,8,-5,12,1,11,15,5,20,-6,20,-11,12);
-      poly(K[1],-10,1,-7,-4,7,-4,10,1,10,14,4,18,-5,18,-10,11);poly(K[2],-8,1,-6,-4,2,-4,0,2,-4,8,-9,9);line(K[4],-8,-1,-5,-4);line(K[3],-8,10,-5,15,2);
-      line(garnet[4],-9,8,-5,10);line(ember,-5,10,-6,13);line(garnet[4],9,3,6,1);
+      poly(Q[1],-10,1,-7,-4,7,-4,10,1,10,14,4,18,-5,18,-10,11);poly(Q[2],-8,1,-6,-4,2,-4,0,2,-4,8,-9,9);line(Q[4],-8,-1,-5,-4);line(Q[3],-8,10,-5,15,2);
+      line(garnet[4],-9,-1,-3,1);line(ember,-3,1,-1,-3);line(garnet[4],-9,8,-5,10);line(ember,-5,10,-6,13);line(garnet[4],9,3,6,1);
       line(ink,-7,2,0,6,3);line(ink,4,6,10,3,3);
       if(!shut){poly(ember,-6,5,-1,7,-3,8,-6,7);poly(ember,5,7,10,4,9,7,6,8);box(0xfff3b0,-3,6,2,1);box(0xfff3b0,6,6,2,1);}
       poly(ink,-8,11,1,10,10,10,8,17,0,19,-6,17);poly(garnet[4],-6,12,1,11,8,11,7,15,0,17,-5,16);poly(ember,-4,14,1,13,7,13,4,16,-2,16);
       for(let i=0;i<4;i++){poly(steel[3],-6+i*4,11,-3+i*4,11,-4+i*4,14);if(i<3)poly(steel[2],-4+i*4,17,-1+i*4,17,-2+i*4,14);}
       if(wide)gleam(ember,11,16,1);
+      for(const [u,z] of [[lean-10,chest+18],[lean+8,chest+17]]){at(u,z);line(garnet[4],-3,-3,1,0,2);line(ember,1,0,0,4);}
       at(x-1,y-6);
       poly(ink,-10,6,-6,1,-6,-3,-20,-5,-12,-11,10,-12,15,-9,14,-4,7,-2,7,1,11,6);
       poly(steel[1],-9,5,-5,1,-5,-4,-17,-6,-11,-10,9,-11,13,-8,13,-5,6,-3,6,1,9,5);poly(steel[2],-15,-6,-11,-10,9,-11,8,-7,-4,-6);line(S[4],-11,-10,9,-11);line(steel[3],-5,0,5,0);line(ember,-1,-8,5,-8);
@@ -256,12 +257,12 @@
       at(x,y);
       // Long nose, a waxed moustache, one eye behind a loupe and a crown over the miner's hat.
       const s=a.skin;
-      poly(s[1],-6,2,-3,-1,5,0,8,4,7,11,2,14,-3,12);poly(s[2],-4,2,3,0,7,4,6,10,1,12,-3,8);
-      line(ink,-3,4,1,6,2);if(!shut){box(ink,-2,6,3,2);box(ember,-1,6,2,2);}
+      poly(s[1],-6,2,-3,-1,5,0,8,4,8,13,3,18,-3,14);poly(s[2],-5,2,3,0,7,4,7,11,2,14,-4,9);poly(s[3],-3,2,2,1,1,4,-3,7);
+      line(ink,-4,3,1,5,2);if(!shut){box(ink,-3,5,4,4);box(0xffe15a,-2,6,3,2);box(ink,0,6,1,2);}
       oval(ink,6,6,4,4);oval(G[3],6,6,3,3);oval(shut?D[1]:mint,6,6,2,2);if(!shut){box(ink,6,6,1,2);box(0xffffff,5,5);}line(G[2],5,9,2,16);
       poly(ink,1,7,6,8,13,12,11,15,4,13);poly(s[2],2,8,6,9,12,12,10,14,4,12);line(s[4],4,9,10,12);
-      poly(B[1],-6,12,0,10,4,13,8,14,13,19,6,18,2,15,-3,18,-10,18+b);poly(B[3],-5,12,0,11,3,13,-2,16,-9,17+b);poly(B[4],5,14,8,15,12,18,6,17);
-      poly(ink,-1,15,6,15,4,19,0,18);for(const [u,c] of [[0,B[4]],[2,G[3]],[4,B[4]]])box(c,u,15,1,2);
+      poly(ink,-3,11,9,13,8,18,3,20,-3,17);for(const [u,c] of [[-1,B[4]],[1,G[4]],[3,B[4]],[5,B[4]],[7,G[4]]])box(c,u,14,1,3);
+      poly(B[2],-2,12,3,11,-3,14,-9,12,-13,15+b,-9,17,-3,16);poly(B[3],-2,12,2,11,-4,14,-9,12,-12,14+b);poly(B[2],4,12,9,14,14,12,17,15-b,13,17,8,16);line(B[4],8,14,14,13);
       poly(ink,-12,1,-8,-6,-7,-14,5,-15,8,-6,12,0,2,2);poly(midnight[1],-11,1,-7,-6,-6,-13,4,-14,7,-6,11,-1,2,1);poly(midnight[2],-7,-5,-5,-12,0,-13,0,-6);
       line(G[2],-8,-5,7,-6,3);line(G[4],-8,-6,6,-7);
       poly(G[1],-8,-12,-10,-21,-5,-16,-2,-23,2,-16,7,-21,6,-13);poly(G[3],-7,-13,-8,-18,-4,-15,-2,-21,1,-15,5,-18,4,-13);gem(garnet[4],-1,-16,2);
@@ -282,7 +283,7 @@
       const {lean,chest,waist,skin:s}=a;
       // Toll tin on the belly with a slot and a handwritten rate.
       at(lean-2,chest+13);line(L[1],-11,-13,-5,-2,3);line(L[1],13,-12,7,-2,3);
-      poly(ink,-8,-4,8,-5,8,8,-8,9);poly(G[1],-7,-3,7,-4,7,7,-7,8);poly(G[2],-7,-3,7,-4,7,0,-7,1);line(G[4],-7,-3,7,-4);box(ink,-3,-2,7,2);poly(B[3],-4,2,4,2,4,6,-4,7);line(garnet[3],-2,4,2,4);line(garnet[3],0,3,0,6);
+      poly(ink,-8,-4,8,-5,8,8,-8,9);poly(G[1],-7,-3,7,-4,7,7,-7,8);poly(G[2],-7,-3,7,-4,7,0,-7,1);line(G[4],-7,-3,7,-4);box(ink,-3,-2,7,2);poly(B[3],-4,2,4,2,4,6,-4,7);for(const u of [-2,0,2])line(garnet[3],u,3,u,5);
       at(x,y);
       // Heavy brow, a nose like a turnip, one tusk too many and a rust-red mane tied in a topknot.
       poly(U[0],-13,14,-14,-1,-10,-10,-2,-13,6,-9,8,-2,-4,3,-7,16);
@@ -317,13 +318,12 @@
       const h=[midnight,K,midnight,plum][v];
       poly(h[0],-9,1,-5,-6,5,-6,10,2,10,16,13+b,28,7+b,24,5,14,-5,14,-8,33+b,-13+b,40,-14+b,27,-19+b,30,-13,12);
       poly(h[2],-9,3,-7,-3,-4,4,-7,16,-10+b,30,-12+b,24);line(h[4],-10,8,-12+b,24);line(h[3],8,8,9+b,21);
-      poly(ink,-6,2,2,-2,9,2,9,10,4,16,-2,13);poly(M[3],-5,2,2,-1,8,2,8,9,4,14,-2,11);poly(M[4],-2,2,2,0,7,2,7,8,4,12,0,10);
-      if(shut)line(ink,2,6,8,6,2);
-      else{oval(ink,5,5,4,4);oval(pink,5,5,3,3);oval(0xffd9f2,5,5,1,3);box(ink,5,5,1,2);box(0xffffff,3,3,2,2);}
-      line(ink,1,1,8,0,2);
-      poly(ink,-3,10,8,9,7,13,3,15,-1,13);poly(V[2],-1,12,6,11,5,13,2,14);for(let i=0;i<4;i++)poly(0xffffff,-2+i*3,10,i*3,10,-1+i*3,wide?13:12);
-      box(V[4],7,8,2,1);
-      poly(h[0],-7,8,-8,0,-4,-5,4,-5,8,1,4,1,2,3,1,9,-2,5,-4,13);poly(h[2],-6,4,-6,0,-3,-4,3,-4,5,-1,1,1,0,5,-2,3,-4,8);line(h[4],-4,-2,2,-3);
+      poly(ink,-7,0,2,-3,11,1,11,10,5,18,-3,15);poly(M[3],-6,1,2,-2,10,2,10,9,5,16,-2,13);poly(0xf2f4ff,-4,1,2,-1,9,2,9,8,4,14,-2,11);
+      if(shut)line(ink,2,6,9,6,2);
+      else{oval(ink,6,4,5,5);oval(pink,6,4,4,4);oval(0xffd9f2,5,3,2,2);box(ink,6,2,2,5);box(0xffffff,4,2,2,2);line(ink,-4,4,-1,5,2);box(pink,-3,5,2,1);}
+      poly(ink,-4,9,2,11,10,8,9,13,4,16,-2,14);poly(V[2],-1,12,4,13,8,11,6,14,2,15);for(let i=0;i<4;i++)poly(0xffffff,-3+i*3,10+(i<2?i*.5:1-i*.5),i*3,10+(i<2?i*.5:1-i*.5),-1+i*3,wide?14:13);
+      box(0xffa8cf,8,9,2,1);box(0xffa8cf,-4,8,2,1);
+      poly(h[0],-8,10,-9,0,-5,-5,4,-5,9,1,3,-1,0,1,-2,4,-5,2,-6,17);poly(h[2],-7,5,-7,0,-4,-4,3,-4,5,-2,0,0,-3,3,-5,1);line(h[4],-5,-2,1,-3);
       // A stolen nightcap, horns through the seams, a bell so the sleeper knows.
       for(const d of [-1,1]){at(x,y,d);poly(ink,5,-2,12,-6,12,-16,17,-6,10,3);poly(B[2],6,-2,12,-5,13,-13,15,-6,10,1);line(B[4],12,-6,13,-12);}
       at(x,y);

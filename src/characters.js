@@ -695,7 +695,7 @@
       const rare=rankLight(upgrade);
       const haft=upgrade?G:S;
       if(!kind)return;
-      if(YD_NEW_TOOL[kind]){YD_NEW_TOOL[kind]({rod,shape,at:(a,b)=>[c*a-s*b,s*a+c*b],poly,line,oval,ring,gem,gleam,box,colors,ink,ember,mint,garnet,steel,phase,wave:R(sin(phase)*2)});return;}
+      if(YD_NEW_TOOL[kind]){const g=R(max(0,min(11,(angle-.35)*13)));YD_NEW_TOOL[kind]({rod:(col,a,b,d,e,w)=>rod(col,a,b+g,d,e+g,w),shape:(col,...p)=>shape(col,...p.map((n,i)=>i%2?n+g:n)),at:(a,b)=>[R(c*a-s*(b+g)),R(s*a+c*(b+g))],poly,line,oval,ring,gem,gleam,box,colors,ink,ember,mint,garnet,steel,phase,wave:R(sin(phase)*2)});return;}
       if(hero){
         const edge=upgrade?rare:magic, rank=upgrade?1:0;
         const tip=(a,b,r=2)=>gem(edge,c*a-s*b,s*a+c*b,r);
@@ -2118,7 +2118,7 @@
         if(airy){x=shoulder+13;y=chest+6+wave;}
         if(t==='zombie'){x=shoulder+(far?21:8)+d*wave;y=chest+(far?-3:20)+d*wave;}
         if(far&&base==='bow')x+=2;
-        if(far&&!design&&/^(shaman|lich|siren|warlord|archer|demon|jailer|mara|hoarder|bridgetroll)$/.test(t))x+=5;
+        if(far&&!design&&/^(shaman|lich|siren|warlord|archer|demon|jailer|mara|hoarder|bridgetroll)$/.test(t))x+=t==='mara'?9:t==='hoarder'?8:5;
         if(t==='ghost')y=chest+3+d*wave*2;
         if(design){
           if(far)x+=t==='bard'?-3:t==='mage'||t==='priest'?10:3;
@@ -2199,7 +2199,7 @@
         const elbow=R((shoulder+x)*.5)+(running?-7:far?2:toss&&beat<5?-6:-4)-R((x-shoulder)*.13);
         const mid=R((upper+y)*.5)+((panic||(eating&&far)||cast||shoot||strike||carry||steal)?5:3);
         const a=giant?(hulk?6:5):dead||rogue?2:berserker?5:t==='warrior'?4:3;
-        const armSkin=dead||fiend||elf||t==='barbarian'||t==='zombie'||tail||slag||t==='mara';
+        const armSkin=dead||fiend||elf&&t!=='hoarder'||t==='barbarian'||t==='zombie'||tail||slag||t==='mara';
         const sleeve=armSkin?skin:cloth, bracer=plate||(!armSkin&&robe?cloth:dead||tail||airy?skin:L);
         at();
         link(sleeve,shoulder,upper,elbow,mid,a+1,a,far?0:1);
@@ -2396,7 +2396,7 @@
         at();
       }
       arm(1);
-      const shell=plate||((elf||fiend)&&t!=='shaman'&&t!=='sapper'||t==='barbarian'||tail||slag?skin:cloth);
+      const shell=plate||((elf||fiend)&&t!=='hoarder'&&t!=='shaman'&&t!=='sapper'||t==='barbarian'||tail||slag?skin:cloth);
       at();
       if(robe||helm||t==='barbarian'||elf||t==='zombie'){
         const hem=min(63,waist+(robe?21:10)-(rest?8:0)),e=robe?12:9;
