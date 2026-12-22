@@ -94,6 +94,10 @@
       });
     };
 
+    // Every step of the swing, so that its pictures can be made ahead of a wave. ydSwingBlade rounds to the same steps.
+    const swingStep = () => GFX.lvl > 1 ? 15 : 9;
+    M.pendulumblade.frames = ([n, B]) => { const step = swingStep(), all = new Set(); for (let a = -8; a <= 8; a += 2) all.add(a); for (let a = 0; a <= 52 + step / 2; a += step) { all.add(a); all.add(-a); } return [...all].map(a => [n, B, a]); };
+
     /* ---- on their tiles ---- */
     TOP_ART.web = (it, T) => trapOnFloor(it, () => {
       const hot = it.anim > 0, cx = it.x + .5 + (hot && !reduceMotion ? Math.sin(realNow * 30) * .012 : 0), t = T / ydUnit();
@@ -129,7 +133,7 @@
 
     // The blade alone; the frame it hangs from is the wall's (WALL_3D) or its own (drawPendulumStand).
     ydSwingBlade = (it, x, y, z, eastwest, a) => {
-      const step = Math.abs(a) > .14 ? GFX.lvl > 1 ? 15 : 9 : 2; F.draw('pendulumblade', x, y, [...rank(it), Math.round(a * 180 / PI / step) * step], { basis: eastwest ? [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], key: eastwest ? 'E' : 'S', z });
+      const step = Math.abs(a) > .14 ? swingStep() : 2; F.draw('pendulumblade', x, y, [...rank(it), Math.round(a * 180 / PI / step) * step], { basis: eastwest ? [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0] : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], key: eastwest ? 'E' : 'S', z });
     };
   })();
 
