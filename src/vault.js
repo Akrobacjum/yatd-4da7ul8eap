@@ -2,7 +2,11 @@
   // save, clock or native adapter. A future host must own XP and redemptions.
   const ydSeasonPlan = (() => {
     const week = 7 * 86400000;
-    const packs = [5,15,40].map((rubies,i)=>Object.freeze({sku:'rubies_'+rubies,rubies,size:i}));
+    // Six steps from 5 to 500. The first sets the rate, 5 rubies for a dollar,
+    // and every later one gives more for the same money (bonus, in percent).
+    // Planned prices in US cents. Nothing can be bought in this build.
+    const packs = [[5,99],[28,499],[60,999],[130,1999],[280,3999],[500,5999]].map(([rubies,cents],i)=>
+      Object.freeze({sku:'rubies_'+rubies,rubies,cents,size:i,bonus:i?Math.round((rubies/(cents+1)*20-1)*100):0}));
     // Weekly objective, target and XP. Events share one 28-day pass.
     const events = [
       ['spikes',25,150], ['guard',9,150], ['combo',7,150], ['clean',6,150]
@@ -30,8 +34,8 @@
           return {key,slot:t[track],ready:xp>=t.xp&&(track==='free'||data.plus===true)&&!receipts.has(key)};
         }))};
     }
-    // Example ruby amount only. No local entitlement or debit.
-    return Object.freeze({noAdsCost:5,packs:Object.freeze(packs),tiers:Object.freeze(tiers),events:Object.freeze(events),project});
+    // A proposed price, about 4 dollars. No local entitlement or debit.
+    return Object.freeze({noAdsCost:20,packs:Object.freeze(packs),tiers:Object.freeze(tiers),events:Object.freeze(events),project});
   })();
 
   const YD_CROWNS_PER_RUBY = 10;
@@ -146,7 +150,7 @@
   // Painted at native pixel scale once, when a catalogue tab opens. Art is
   // decorative. The accessible names, price and tier number are in the DOM.
   function ydVaultPicture(id) {
-    const offer=['purse','chest','reliquary','no_ads'].includes(id);
+    const offer=['handful','purse','chest','strongbox','reliquary','hoard','no_ads'].includes(id);
     const canvas=el('canvas',offer?'vault-casket':'vault-token');
     canvas.width=offer?96:48;canvas.height=offer?104:48;
     canvas.setAttribute('aria-hidden','true');
@@ -266,6 +270,38 @@
         shape(cloth[3],30,70,64,33,67,36,34,74);
         shape(cloth[4],30,70,64,33,65,34,31,71);
         star(65,35,3);star(28,26,2);
+      }else if(id==='handful'){
+        // A shallow brass dish with the first few stones.
+        shape(ink,12,66,24,60,72,60,84,66,74,82,60,88,36,88,22,82);
+        shape(gold[1],15,67,26,62,70,62,81,67,71,80,58,85,38,85,25,80);
+        shape(gold[2],15,67,26,62,70,62,81,67,70,72,26,72);
+        shape(leather[0],22,67,30,64,66,64,74,67,66,70,30,70);
+        for(let i=0;i<7;i++)r(28+i*6,75+(i%2),3,2,gold[4]);
+        ruby(36,57,1.25);ruby(58,58,1.25);ruby(47,45,1.35);ruby(29,65);ruby(66,65);
+        ruby(19,86);star(44,34,4);star(68,50,2);
+      }else if(id==='strongbox'){
+        // Steel bands, a round lock and stones past the brim.
+        bar(12,26,72,26,steel);bar(17,30,62,20,cloth);r(20,34,56,14,cloth[0]);
+        for(const x of [15,45,75])bar(x,22,6,30,gold);
+        for(let i=0;i<20;i++)ruby(18+(i*23)%61,38+(i*61)%14);
+        ruby(48,28,1.3);ruby(32,33,1.1);ruby(65,33,1.1);
+        bar(9,52,78,34,steel);
+        for(let j=0;j<4;j++)r(11,57+j*7,74,1,steel[0]);
+        bar(7,51,82,5);bar(7,80,82,6);
+        for(const x of [12,29,62,79]){bar(x,50,6,37);for(const y of [55,66,78])dot(x+2,y,ink)}
+        gem(48,67,14,16,gold);gem(48,67,10,12,ink);star(48,67,5);
+        ruby(9,89);ruby(26,90);ruby(70,89);ruby(87,87);star(40,20,3);star(74,28,2);
+      }else if(id==='hoard'){
+        // A whole slope of stones with a crown on top.
+        shape(ink,2,92,14,66,30,46,48,34,66,46,82,66,94,92);
+        shape(cloth[0],5,91,16,68,32,48,48,37,64,48,80,68,91,91);
+        for(let j=0;j<7;j++)for(let i=0;i<=j+1;i++)ruby(48+(i-(j+1)/2)*13+(j%2)*2,43+j*8,j<2?1.05:1.15);
+        both(m=>{bar(7,70,8,20,gold);bar(4,67,14,5,gold);gem(11,62,5,7,gold)},48);
+        shape(ink,24,32,20,8,33,17,48,2,63,17,76,8,72,32);
+        shape(gold[2],27,30,23,13,34,21,48,7,62,21,73,13,69,30);
+        shape(gold[4],27,30,23,13,34,21,48,7,48,14,35,25,31,30);
+        bar(25,28,46,7,gold);ruby(48,31);gem(33,31,3,3,ice);gem(63,31,3,3,ice);
+        gem(48,14,4,6,cloth);star(48,3,3);star(16,52,3);star(82,55,3);star(30,40,2);
       }else if(id==='purse'){
         shape(ink,29,28,67,28,61,44,81,65,76,83,54,90,25,86,16,78,15,62,32,43);
         shape(leather[1],31,29,66,28,58,44,79,65,74,81,55,88,26,84,18,76,17,63,35,43);
@@ -509,13 +545,18 @@
     main.replaceChildren(intro);
     if(shop){
       const offers=el('div','vault-offers');
-      const labels=L(['Sakwa','Kufer','Relikwiarz'],['Pouch','Chest','Reliquary']);
+      const labels=L(['Garść','Sakwa','Kufer','Skrzynia','Relikwiarz','Skarbiec'],['Handful','Pouch','Chest','Strongbox','Reliquary','Treasury']);
+      const dollars=cents=>LANG==='en'?'$'+(cents/100).toFixed(2):(cents/100).toFixed(2).replace('.',',')+' $';
       for(const pack of ydSeasonPlan.packs){
-        const id=['purse','chest','reliquary'][pack.size];
+        const id=['handful','purse','chest','strongbox','reliquary','hoard'][pack.size];
         const tile=el('button','vault-pack');
         tile.type='button';tile.disabled=true;
-        ydVaultOffer(tile,id,el('span','',labels[pack.size]),money('+'+pack.rubies,true));
-        tile.setAttribute('aria-label',labels[pack.size]+' · '+pack.rubies+L(' rubinów · Zablokowane',' rubies · Locked'));
+        ydVaultOffer(tile,id,el('span','',labels[pack.size]),money(String(pack.rubies),true));
+        const cost=el('span','vault-cost',dollars(pack.cents));
+        if(pack.bonus)cost.append(el('em','','+'+pack.bonus+'%'));
+        tile.append(cost);
+        tile.setAttribute('aria-label',labels[pack.size]+' · '+pack.rubies+L(' rubinów',' rubies')+' · '+dollars(pack.cents)+
+          (pack.bonus?L(' · o '+pack.bonus+'% korzystniej',' · '+pack.bonus+'% better value'):'')+L(' · Zablokowane',' · Locked'));
         offers.append(tile);
       }
       const mute=el('button','vault-pack');
@@ -528,8 +569,8 @@
         ' · '+ydSeasonPlan.noAdsCost+L(' rubinów · Zablokowane',' rubies · Locked'));
       offers.append(mute);
       main.append(offers,el('div','vault-note',L(
-        'Zakupy są wyłączone. Rubiny zdobędziesz za komplet tygodniowy i wybrane zlecenia mistrzowskie.',
-        'Purchases are disabled. Earn rubies from the weekly set and selected Master contracts.')));
+        'Zakupy są wyłączone, ceny mogą się zmienić. Rubiny zdobędziesz za komplet tygodniowy i wybrane zlecenia mistrzowskie.',
+        'Purchases are disabled and prices may change. Earn rubies from the weekly set and selected Master contracts.')));
       return;
     }
     const slots={

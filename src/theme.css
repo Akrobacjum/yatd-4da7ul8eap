@@ -36,3 +36,5 @@ select{border-color:var(--ui-rim-soft)}
 #card .yd-gear .yd-carried{display:flex;align-items:center;gap:8px;list-style:none;padding-left:0}
 #card .yd-gear .yd-carried::before{display:none}
 #card .yd-gear .yd-carried canvas{width:32px;height:32px;flex:none;image-rendering:pixelated}
+#yd-settings-window,#card.card.yd-settings,#yd-reset-window,#yd-profile-window,#yd-friends-window{background:var(--ui-panel);border-color:var(--ui-rim)}
+:is(#yd-profile-window,#yd-friends-window)>header{background:none}

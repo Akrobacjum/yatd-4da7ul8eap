@@ -24,7 +24,7 @@
 }
 .yd-opt-nav button:is(:hover,:focus-visible),.yd-settings .langrow button:is(:hover,:focus-visible){color:#fff3d4;border-color:#c0945c}
 .yd-settings button[aria-pressed=true]:is(.yd-opt-nav button,.langrow button){
-  color:#ffe7b9;background:linear-gradient(#573029,#392025);border-color:#b78151;box-shadow:inset 0 -3px #e6ad58
+  color:#ffe5ad;background:var(--ui-picked);border-color:#dda861;box-shadow:inset 0 -2px #c39154
 }
 .yd-settings>.row{grid-area:done}
 .yd-settings>.row .btn.primary{min-width:0;padding:1px 4px;place-items:center}
@@ -100,3 +100,5 @@
 @media(max-height:420px){
   #yd-reset-window[open]{width:660px}
 }
+.yd-settings .langrow:has(#gfx-seg){height:auto}
+.yd-settings .langrow:has(#gfx-seg)>#gfx-seg{height:var(--tap)}
