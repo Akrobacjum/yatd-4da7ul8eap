@@ -3861,7 +3861,7 @@
     ydSignRuns.runs.set(r.id, out); return out;
   }
   // A corridor has the same tablet, smaller and without a name. It takes what the rooms' signs have left free.
-  const YD_SIGN_PX = .03, YD_HALL_PX = .024;   // one square of a letter, in tiles (less when the camera is close)
+  const YD_SIGN_PX = .03, YD_HALL_PX = .019;   // one square of a letter, in tiles (less when the camera is close)
   const ydSignFont = '18.6667px "Jersey 10", monospace';
   const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
   const ydSignRow = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7), ydSignLength = rows => Math.max(...rows.map(ydSignRow));
