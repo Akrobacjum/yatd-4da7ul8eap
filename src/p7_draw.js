@@ -3860,37 +3860,51 @@
     out = [best(0, 0), best(1, 0), best(0, 1), best(1, 1)].filter(Boolean);
     ydSignRuns.runs.set(r.id, out); return out;
   }
-  const YD_SIGN_PX = .03;   // one square of a letter, in tiles (less when the camera is close)
+  // A corridor has the same tablet, smaller and without a name. It takes what the rooms' signs have left free.
+  const YD_SIGN_PX = .03, YD_HALL_PX = .024;   // one square of a letter, in tiles (less when the camera is close)
   const ydSignFont = '18.6667px "Jersey 10", monospace';
   const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
   const ydSignRow = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7), ydSignLength = rows => Math.max(...rows.map(ydSignRow));
   function drawRoomLabels(T, standing) {
     if (T < 12) return;
     const loads = roomLoads(), used = new Set(), waiting = [];
-    const put = (w, rows) => { for (let v = w.p; v <= w.q; v++) used.add(w.side ? w.k + ',' + v : v + ',' + w.k); ydWallSign(w, rows, T, standing); };
+    const at = (w, v) => w.side ? w.k + ',' + v : v + ',' + w.k;
+    const put = (w, rows, most) => { for (let v = w.p; v <= w.q; v++) used.add(at(w, v)); ydWallSign(w, rows, T, standing, most); };
+    const limit = r => { const cap = roomCap(r), n = Math.min(loads[r.id], cap); return [['×' + dec(depthMult(r.id).toFixed(1)), isEdgeRoom(r.id) ? '#f0a27e' : '#eccb8e'], [cap <= 6 ? { n, cap } : n + '/' + cap, n >= cap ? '#cf5f5a' : '#d9b06a']]; };
     const fit = (w, len) => (w.q - w.p + 1 - .3) / (len + 13);
     fl.rooms.forEach(r => {
       if (r.kind !== 'room') return;
       const walls = ydRoomWalls(r); if (!walls.length) return;
-      const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = n >= cap, names = [];
+      const names = [];
       if (r.rk) names.push([KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
       if (r.rt) names.push([RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
-      const limit = [['×' + dec(depthMult(r.id).toFixed(1)), isEdgeRoom(r.id) ? '#f0a27e' : '#eccb8e'], [cap <= 6 ? { n, cap } : n + '/' + cap, full ? '#cf5f5a' : '#d9b06a']];
-      const rows = names.length ? [names, limit] : [limit], q = { rows, len: ydSignLength(rows) };
+      const rows = names.length ? [names, limit(r)] : [limit(r)], q = { rows, len: ydSignLength(rows) };
       const back = walls.filter(w => !w.front), left = walls.filter(w => w.front);
       // the shortest back wall that holds the words at full size, else the longest one
       const ok = back.filter(w => fit(w, q.len) >= YD_SIGN_PX).sort((a, b) => a.q - a.p - b.q + b.p)[0] || back.slice().sort((a, b) => b.q - b.p - a.q + a.p)[0];
       if (ok && fit(ok, q.len) >= YD_SIGN_PX * .74) put(ok, rows); else waiting.push([q, left, ok]);
     });
     waiting.forEach(([q, left, ok]) => {
-      const free = left.filter(w => { for (let v = w.p; v <= w.q; v++) if (used.has(w.side ? w.k + ',' + v : v + ',' + w.k)) return false; return true; }).sort((a, b) => b.q - b.p - a.q + a.p)[0];
+      const free = left.filter(w => { for (let v = w.p; v <= w.q; v++) if (used.has(at(w, v))) return false; return true; }).sort((a, b) => b.q - b.p - a.q + a.p)[0];
       if (free && (!ok || fit(free, q.len) > fit(ok, q.len) * 1.15)) put(free, q.rows); else if (ok) put(ok, q.rows);
     });
+    fl.rooms.forEach(r => {
+      if (r.kind !== 'hall') return;
+      const rows = [limit(r)], len = ydSignLength(rows); let top = null, best = 0;
+      for (const w of ydRoomWalls(r)) for (let a = w.p; a <= w.q; a++) {
+        if (used.has(at(w, a))) continue;
+        let b = a; while (b < w.q && !used.has(at(w, b + 1))) b++;
+        const run = { ...w, p: a, q: b }, size = Math.min(1, fit(run, len) / YD_HALL_PX) * (w.front ? .8 : 1);   // a back wall if it holds the sign as well
+        if (size > best) { best = size; top = run; }
+        a = b;
+      }
+      if (top) put(top, rows, YD_HALL_PX);
+    });
   }
-  function ydWallSign(w, rows, T, standing) {
+  function ydWallSign(w, rows, T, standing, most = YD_SIGN_PX) {
     const mid = Math.floor((w.p + w.q + 1) / 2), h = w.side ? wallH(w.k, mid) : wallH(mid, w.k);
     if (wallUp(h) !== standing) return;
-    const len = ydSignLength(rows), run = w.q - w.p + 1, px = Math.min(YD_SIGN_PX, 2.2 / T, (run - .3) / (len + 13)), L = (len + 13) * px, D = (rows.length > 1 ? 31 : 18) * px, at = (w.p + w.q + 1) / 2;
+    const len = ydSignLength(rows), run = w.q - w.p + 1, px = Math.min(most, 2.2 / T, (run - .3) / (len + 13)), L = (len + 13) * px, D = (rows.length > 1 ? 31 : 18) * px, at = (w.p + w.q + 1) / 2;
     const cx = w.side ? w.k + .5 : at, cy = w.side ? at : w.k + .5, lift = .07;
     if (!onScreen(W2S(cx, cy, h), T * (L + 1))) return;
     const box = (l, d, z, t, a, b, c) => w.side ? isoBox(cx, cy, d, l, t, a, b, c, z) : isoBox(cx, cy, l, d, t, a, b, c, z);

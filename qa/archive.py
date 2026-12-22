@@ -38,7 +38,7 @@ def check_settings(f, version):
         # From 0.36.0 a new player goes from the nickname to the dungeon.
         f.wait_for_selector('#yd-welcome-go,#yd-welcome-local')
         f.locator('#yd-welcome-go,#yd-welcome-local').locator('visible=true').last.tap()
-        f.wait_for_function('!document.querySelector("#card[data-page=welcome]")')
+        f.wait_for_selector('#card[data-page="welcome"]',state='detached')
         assert f.evaluate('typeof window.ydArchiveHTML')=='undefined'
         assert not f.child_frames
         return

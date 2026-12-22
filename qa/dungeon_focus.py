@@ -58,7 +58,7 @@ window.focusQA = {
   sample(settle=false){
     // Compare edges on the actual framebuffer at the identical pose and simulation time.
     scaled=0;
-    for(let i=0;i<(settle?12:1);i++)draw();
+    for(let i=0;i<(settle?12:1);i++){scaled=0;draw();}
     const x=Math.round((OX+cw*.15)*DPR),y=Math.round((OY+ch*.15)*DPR);
     const w=Math.floor(cw*.7*DPR),h=Math.floor(ch*.7*DPR);
     const px=ctx.getImageData(x,y,w,h).data;
@@ -175,12 +175,15 @@ def scenario(browser, fixture, w, h, raid):
     assert zoom['s'] > pan['s'] * 1.1
     assert start['size'][-1] == 'none'
     assert modes == ([.75, 2, 1.65] if mobile else [.55, 1, 1])
+    # While the zoom changes the nearest wall pictures stand in, and compare() has
+    # shown they are as sharp. Once it rests, only exact ones may remain.
+    assert after_pan['scaled'] == after_zoom['scaled'] == 0, (after_pan, after_zoom)
     samples = [*levels, pan, after_pan, zoom, after_zoom]
     if raid:
         assert abs(tracking['s'] - tracking['start']) > 1, tracking
         samples.append(tracking)
     for sample in samples:
-        assert sample['size'] == start['size'] and sample['scaled'] == 0, (start, sample)
+        assert sample['size'] == start['size'], (start, sample)
     assert not errors, errors
     page.close()
 

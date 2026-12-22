@@ -239,7 +239,7 @@ def test():
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
                 assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.1'
-            newest={'web':32,'android':32,'index':31,'demo':30}[build]
+            newest={'web':33,'android':33,'index':32,'demo':31}[build]
             # Loading a cloud save on a new installation leaves only this marker.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'0.36.1');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
@@ -249,7 +249,7 @@ def test():
             # A patch shows only its own notes.
             p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'0.36.0'))",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
-            assert p.text_content('.yd-news-version')=='Beta 0.36.0 → Beta 0.36.1' and len(check_notes(p,1))==3
+            assert p.text_content('.yd-news-version')=='Beta 0.36.0 → Beta 0.36.1' and len(check_notes(p,1))==4
             shot('news-patch')
             p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             # 1.36.0 was the first build of Beta 0.36.0 and held only a part of it.
