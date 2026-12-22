@@ -32,6 +32,13 @@ window.spellsQA={
   for(const k of ['heal','ward','exorcism','rage','shield','smash','dodge','charm','boots','light','notes'])L.push(['hero '+k,()=>heroFx(k,h,{x2:x+1,y2:y,col:'#ffe9a8'})]);
   for(const d of ['bomb','flask','potion'])L.push(['throw '+d,()=>afx('throw',x-1,y,{x2:x+1,y2:y,d,col:'#ffb35c'})]);
   for(const type of [...new Set([...Object.keys(TRAP_FX),...Object.keys(MONSTERS)])])L.push(['ability '+type,()=>{const it={x:this.x,y:this.y,type,lvl:2,branch:'A',anim:.5,cd:9,uses:0,hp:100,max:100,power:1,flash:0};if(DRIFT[type]){it.gx=x;it.gy=y}fl.items.set(key(it.x,it.y),it);trapFx(it,area)}]);
+  for(const [k,o] of [['throw',{x2:x+1,y2:y,col:'#9dcbff'}],['potion',{h}],['pry',{}],['resonance',{x2:x-2,y2:y,z:.2,d:.2,dur:.46,col:'#ffcd72'}],['caltrop',{}]])L.push(['other '+k,()=>afx(k,x,y,{...o})]);
+  L.push(['wave on the floor',()=>particles.push({ring:true,x,y,r:.25,maxR:1.5,life:.6,color:'#ff8b38'})]);
+  L.push(['bad air',()=>{(fl.clouds=fl.clouds||[]).push({tiles:area,keys:new Set(),until:fl.time+1})}]);
+  // What stays on a hero for a while. Each ends by itself before the next one starts.
+  for(const k of ['wardUntil','calmUntil','sprintUntil','rootUntil','stunUntil','wetUntil','oilUntil'])L.push(['state '+k,()=>{h[k]=fl.time+1.2}]);
+  L.push(['state frost',()=>{h.frostUntil=h.rootUntil=fl.time+1.2}]);
+  L.push(['state shield up',()=>{h.type='warrior';h.T=HEROES.warrior;h.shieldUpUntil=fl.time+1.2}]);
   return L},
  // Every effect at one level: no error, the canvas state comes back, no dice thrown.
  all(l){this.level(l);this.clear();draw();let n=0;for(const [name,go] of this.list()){this.clear();go();n++;

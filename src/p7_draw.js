@@ -4785,12 +4785,8 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const g = ctx.createRadialGradient(x, mid, W * 0.4, x, mid, H * 0.75); g.addColorStop(0, 'rgba(180,140,255,0.45)'); g.addColorStop(1, 'rgba(180,140,255,0)');
       ctx.fillStyle = g; ctx.fillRect(x - H, mid - H, H * 2, H * 2);
     }
-    if (fl.time < h.calmUntil) { ctx.fillStyle = 'rgba(195,178,255,0.22)'; ctx.beginPath(); ctx.ellipse(x, mid, W * 1.5, H * 0.62, 0, 0, Math.PI * 2); ctx.fill(); }   // amulet
-    if (fl.time < h.sprintUntil) {   // boots: speed lines behind
-      ctx.strokeStyle = 'rgba(232,194,122,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath();
-      for (let k = 0; k < 3; k++) { const yy = feet - H * (0.08 + 0.12 * k); ctx.moveTo(x - face * W * 1.3, yy); ctx.lineTo(x - face * W * 2.2, yy); }
-      ctx.stroke();
-    }
+    if (fl.time < h.calmUntil) ydBubble(x, feet, H, T, 'hex');   // amulet
+    if (fl.time < h.sprintUntil) ydStreaks(x, feet, H, face, T);
     // 1.07 (author: the 1.06 figurines did not fit dark fantasy): a pixel figure; a treasure hunter has a bag, a boss a crown
     const walking = h.nx !== null && fl.phase === 'raid' && !rooted(h), PH = H * 1.15;
     if (h.hunter) { ctx.fillStyle = '#8a6a2c'; ctx.beginPath(); ctx.ellipse(x - face * W * 0.55, feet - H * 0.4, Math.max(2.5, H * 0.09), Math.max(3, H * 0.11), 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - face * W * 0.55 - 1, feet - H * 0.5, 2, H * 0.06); }
@@ -4834,14 +4830,8 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     }
     ydStatusAir(h, x, feet, PH, face); ydPixels(() => heroStatusOver(h, x, feet, H, W, face, T));   // 1.26: shackles, drips, sheen (p7c_art.js)
     if (h.boss) { const cy = feet - ph * .98, cs = Math.max(3, H * 0.12); ctx.fillStyle = '#d9b44a'; ctx.beginPath(); ctx.moveTo(x - cs, cy); ctx.lineTo(x - cs, cy - cs * 0.9); ctx.lineTo(x - cs * 0.4, cy - cs * 0.45); ctx.lineTo(x, cy - cs * 1.1); ctx.lineTo(x + cs * 0.4, cy - cs * 0.45); ctx.lineTo(x + cs, cy - cs * 0.9); ctx.lineTo(x + cs, cy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(30,20,10,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
-    if (fl.time < h.wardUntil) {   // talisman ward around the body
-      ctx.strokeStyle = 'rgba(127,184,255,' + (0.6 + 0.3 * Math.sin(realNow * 12)).toFixed(2) + ')'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(x, mid, W * 1.45, H * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-    if (h.type === 'warrior' && fl.time < h.shieldUpUntil) {   // the raised shield: an arc in front
-      ctx.strokeStyle = '#7fb8ff'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(x + face * W * 0.2, mid, W * 1.6, H * 0.55, 0, face > 0 ? -Math.PI * 0.4 : Math.PI * 0.6, face > 0 ? Math.PI * 0.4 : Math.PI * 1.4); ctx.stroke();
-    }
+    if (fl.time < h.wardUntil) ydBubble(x, feet, H, T);
+    if (h.type === 'warrior' && fl.time < h.shieldUpUntil) ydBulwark(x, feet, H, face, T);
     // above the head: health, fear, ward, faith
     // Keep the health bar above tall hats, plumes and horns at every zoom.
     const headTop = Math.min(top, feet - ph * (/^(mage|cultist|ranger|priest|bard|paladin)$/.test(h.type)?1.26:1.18));
@@ -5114,7 +5104,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     particles.forEach((p, i) => {
       if (!!p.ring !== !!flat || (half && !p.ring && i % 2)) return;
       ctx.globalAlpha = clamp(p.life * 2.2, 0, 1);
-      if (p.ring) { ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(2, T * 0.08); ctx.beginPath(); ctx.arc(p.x * T, p.y * T, p.r * T, 0, Math.PI * 2); ctx.stroke(); }
+      if (p.ring) { const q = W2S(p.x, p.y, 0); ctx.save(); screenT(); ydRipple(q[0], q[1], p.r * T, p.color, T); ctx.restore(); }
       else { const q = W2S(p.x, p.y, 0.35); ctx.fillStyle = p.color; ydDot(q[0], q[1], ydGrain(T) * (p.life > .25 ? 2 : 1)); }
     });
     ctx.globalAlpha = 1;

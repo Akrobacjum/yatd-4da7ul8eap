@@ -1096,7 +1096,6 @@
       ctx.fillStyle = '#5a4630'; ctx.beginPath(); ctx.arc(s * 0.1, s * 1.12, s * 0.11, 0, Math.PI * 2); ctx.fill();   // the clapper
       ctx.restore();
       if (!o) { isoBox(bx + 0.3, by, 0.07, 0.07, 0.95, wd[0], wd[1], wd[2]); isoBox(bx, by, 0.8, 0.09, 0.08, wd[0], wd[1], wd[2], 0.95); }
-      if (it.anim > 0) { const ph = (realNow * 1.5) % 1; ctx.strokeStyle = 'rgba(230,225,214,' + (0.6 * (1 - ph)).toFixed(2) + ')'; ctx.lineWidth = Math.max(1, T * 0.03); ctx.beginPath(); ctx.arc(top[0], top[1] + s * 0.5, T * (0.3 + 0.4 * ph), 0, Math.PI * 2); ctx.stroke(); }
     }
   });
   Object.assign(ON_OBJECT, { bell: 1 });
@@ -1545,22 +1544,8 @@
     if (!fl || fl.phase !== 'raid' || typeof statusOn !== 'function') return;
     const t = fl.time;
     if (t < h.frostUntil && t < h.rootUntil) {
-      // A low crown of ice instead of the iron shackle. No per-frame particles.
-      const scale = Math.min(1, (h.frostUntil - t) * 5);
-      for (let k = -2; k <= 2; k++) {
-        const base = x + k * W * .35, tip = base + k * W * .12;
-        const height = H * scale * (k % 2 ? .26 : .16);
-        ctx.fillStyle = '#5892ad';
-        ctx.beginPath(); ctx.moveTo(base - W * .26, feet); ctx.lineTo(tip, feet - height);
-        ctx.lineTo(base + W * .24, feet); ctx.fill();
-        ctx.fillStyle = '#c9eff6';
-        ctx.beginPath(); ctx.moveTo(base, feet); ctx.lineTo(tip, feet - height);
-        ctx.lineTo(base + W * .2, feet); ctx.fill();
-      }
-    } else if (t < (h.rootUntil || -1) || t < (h.stunUntil || -1)) {   // an iron shackle round the ankles, a short chain into the floor
-      ctx.strokeStyle = '#8e8a9a'; ctx.lineWidth = Math.max(1.2, H * 0.045); ctx.beginPath(); ctx.ellipse(x, feet - H * 0.04, W * 0.55, W * 0.2, 0, 0.15, Math.PI - 0.15); ctx.stroke();
-      ctx.fillStyle = '#5a5664'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(x + face * W * (0.6 + k * 0.28), feet + k * 0.6, Math.max(1, W * 0.1), Math.max(0.8, W * 0.07), 0, 0, Math.PI * 2); ctx.fill(); }
-    }
+      ydIceGrip(x, feet, H, T, Math.min(1, (h.frostUntil - t) * 5));
+    } else if (t < (h.rootUntil || -1) || t < (h.stunUntil || -1)) ydCuffs(x, feet, H, T);
     if (t < (h.wetUntil || -1)) {   // drips falling from the body
       ctx.fillStyle = 'rgba(169,212,218,0.85)';
       for (let k = 0; k < 3; k++) { const u = (realNow * 1.6 + k / 3 + h.id * 0.17) % 1, dx = (k - 1) * W * 0.45; ctx.fillRect(x + dx, feet - H * (0.55 - 0.5 * u), Math.max(1, H * 0.035), Math.max(1.5, H * 0.06)); }
@@ -1591,11 +1576,11 @@
     });
     if (fl.clouds && fl.clouds.length) fl.clouds.forEach(c => {
       const a = clamp((c.until - fl.time) / 1.0, 0, 1), spr = glowSprite('miasmaH', [[0, 'rgba(150,205,95,0.55)'], [0.5, 'rgba(124,190,90,0.22)'], [1, 'rgba(124,190,90,0)']]);
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = a * .75;
       c.tiles.forEach(q => {
         for (let k = 0; k < 2; k++) { const ph = t * (0.35 + 0.1 * k) + kH(q[0], q[1], 11 + k) * 6.28, r = T * (0.75 + 0.15 * Math.sin(ph * 1.3)), cx = (q[0] + 0.5 + 0.22 * Math.cos(ph)) * T, cy = (q[1] + 0.5 + 0.22 * Math.sin(ph * 0.8)) * T; ctx.drawImage(spr, cx - r, cy - r, r * 2, r * 2); }
       });
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; ydMiasma(c.tiles, a, T);
     });
     // 1.27.5: the caltrops, the sapper's bomb and the breach's broken stone are solid, drawn in screen space (still under what stands)
     if (BRK.m !== fl.doors || BRK.n !== fl.doors.size || BRK.t !== fl.tiles) { BRK.m = fl.doors; BRK.n = fl.doors.size; BRK.t = fl.tiles; BRK.l = [...fl.doors.values()].filter(d => d.breach); }   // (made with the map)
