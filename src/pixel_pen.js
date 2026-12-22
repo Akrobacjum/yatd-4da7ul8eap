@@ -115,6 +115,7 @@
     for (const k of ['canvas', 'fillStyle', 'strokeStyle', 'lineWidth', 'globalAlpha', 'globalCompositeOperation', 'font', 'textAlign', 'textBaseline', 'lineCap', 'lineJoin', 'miterLimit', 'lineDashOffset', 'imageSmoothingEnabled', 'imageSmoothingQuality', 'shadowColor', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY', 'filter'])
       Object.defineProperty(pen, k, { get: () => g[k], set: v => { g[k] = v; } });
     pen.isPen = true;
+    pen._target = () => g;
     pen.on = c => { const keep = [g, M, subs, cur, dash]; g = c; M = null; subs = []; cur = null; dash = []; return keep; };
     pen.off = keep => { [g, M, subs, cur, dash] = keep; };
     return pen;

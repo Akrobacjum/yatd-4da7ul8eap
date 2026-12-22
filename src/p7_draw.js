@@ -213,9 +213,17 @@
     ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.stroke(); ctx.restore();
     if (T >= 12) { const m = W2S(cx, cy + 0.5, h * 0.5); ctx.save(); ctx.globalAlpha *= fl.phase === 'build' ? 0.95 : 0.55; ydSay('?', m[0], m[1], '#cdb4ff'); ctx.restore(); }
   }
+  let SKIN_ON = false;   // set by surface.js once it stands
   function isoBox(cx, cy, w, d, h, top, south, east, z0) {
     z0 = z0 || 0;
     const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2, z1 = z0 + h;
+    if (SKIN_ON && ydSkin.on) {   // an item's box: its faces show what they are made of (surface.js)
+      const p = W2S(x0, y1, z0), q = W2S(x1, y1, z0), r = W2S(x1, y0, z0), a = W2S(x0, y1, z1), b = W2S(x1, y1, z1), c = W2S(x1, y0, z1);
+      if (south) ydSkin.face([a, b, q, p], south, true);
+      if (east) ydSkin.face([b, c, r, q], east, true);
+      if (top) ydSkin.face([W2S(x0, y0, z1), c, b, a], top, false);
+      return;
+    }
     if (south) poly([W2S(x0, y1, z0), W2S(x1, y1, z0), W2S(x1, y1, z1), W2S(x0, y1, z1)], south);
     if (east) poly([W2S(x1, y0, z0), W2S(x1, y1, z0), W2S(x1, y1, z1), W2S(x1, y0, z1)], east);
     if (top) poly([W2S(x0, y0, z1), W2S(x1, y0, z1), W2S(x1, y1, z1), W2S(x0, y1, z1)], top);
