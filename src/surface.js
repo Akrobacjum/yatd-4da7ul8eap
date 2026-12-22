@@ -5,7 +5,7 @@
   const ydSkin = (() => {
     const N = 96, PER = 48;   // texels of a sheet, texels of a tile
     const sheets = {}, kinds = new Map();
-    let depth = 0, home = null, ox = 0, oy = 0, fx = 0, fy = 0, plain = false;
+    let depth = 0, home = null, ox = 0, oy = 0, fx = 0, fy = 0;
     const cell = (x, y, px, py, s) => ydCell(((x % px) + px) % px, ((y % py) + py) % py, s);
     // smooth noise that repeats with the sheet: (cx, cy) texels in a cell
     function haze(x, y, cx, cy, s) {
@@ -92,25 +92,29 @@
       else k = h > 70 && h < 185 && s > .4 && l > .4 || l > .6 && s > .5 || s > .85 && l > .5 ? null : 'cloth';
       if (kinds.size > 900) kinds.clear(); kinds.set(col, k); return k;
     }
-    const F = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
-    function lay(g, kind, a, b, c, d, e, f, paint) {
-      const p = sheet(kind), old = g.fillStyle, soft = g.imageSmoothingEnabled, sh = g.shadowBlur > 0 ? g.shadowColor : null;
-      F.a = a; F.b = b; F.c = c; F.d = d; F.e = e; F.f = f; p.setTransform(F);
-      if (sh) g.shadowColor = 'rgba(0,0,0,0)';
-      g.imageSmoothingEnabled = false; g.fillStyle = p; plain = true;
-      try { paint(); } finally { plain = false; g.fillStyle = old; g.imageSmoothingEnabled = soft; if (sh) g.shadowColor = sh; }
+    const F = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, P = CanvasRenderingContext2D.prototype, fill = P.fill, fillRect = P.fillRect;
+    // Turns a sheet, unless it already lies that way: the shapes of one thing mostly share it.
+    function put(p, a, b, c, d, e, f) {
+      if (p.kA === a && p.kE === e && p.kF === f && p.kB === b && p.kC === c && p.kD === d) return p;
+      F.a = p.kA = a; F.b = p.kB = b; F.c = p.kC = c; F.d = p.kD = d; F.e = p.kE = e; F.f = p.kF = f; p.setTransform(F); return p;
     }
-    // Any other solid shape: the matter lies in the plane the shape is drawn in.
-    function coat(g, paint) {
-      const col = g.fillStyle; if (typeof col !== 'string' || col.length !== 7) return;
-      const kind = matter(col); if (!kind) return;
-      const m = g.getTransform(), size = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) / DPR;
-      if (size > 4) { const k = 1 / PER; lay(g, kind, k, 0, 0, k, 0, 0, paint); }
-      else { const k = cam.s / PER, flat = Math.abs(m.b) > 1e-6; lay(g, kind, k, 0, 0, k, flat ? fx : ox, flat ? fy : oy, paint); }
+    // Any other solid shape: the matter lies in the plane the shape is drawn in. paint: fill or fillRect, a: its arguments.
+    function coat(g, paint, a) {
+      const col = g.fillStyle, kind = typeof col === 'string' && col.length === 7 ? matter(col) : null;
+      if (!kind) return paint.apply(g, a);
+      paint.apply(g, a);
+      const shade = g.shadowBlur > 0, m = g.getTransform(), b = m.b, size = Math.sqrt(Math.abs(m.a * m.d - b * m.c)) / DPR, soft = g.imageSmoothingEnabled, sh = shade ? g.shadowColor : null, p = sheet(kind);
+      if (size > 4) put(p, 1 / PER, 0, 0, 1 / PER, 0, 0);
+      else { const k = cam.s / PER, flat = Math.abs(b) > 1e-6; put(p, k, 0, 0, k, flat ? fx : ox, flat ? fy : oy); }
+      if (shade) g.shadowColor = 'rgba(0,0,0,0)';
+      if (soft) g.imageSmoothingEnabled = false;
+      g.fillStyle = p; paint.apply(g, a); g.fillStyle = col;
+      if (soft) g.imageSmoothingEnabled = true;
+      if (shade) g.shadowColor = sh;
     }
-    const P = CanvasRenderingContext2D.prototype, fill = P.fill, fillRect = P.fillRect;
-    function hookFill(...a) { fill.apply(this, a); if (this === home && !plain) coat(this, () => fill.apply(this, a)); }
-    function hookRect(x, y, w, h) { fillRect.call(this, x, y, w, h); if (this === home && !plain) coat(this, () => fillRect.call(this, x, y, w, h)); }
+    // A canvas that things are drawn on gets these two for good: taking them on and off for every thing costs more.
+    function hookFill(...a) { if (this === home) coat(this, fill, a); else fill.apply(this, a); }
+    function hookRect(...a) { if (this === home) coat(this, fillRect, a); else fillRect.apply(this, a); }
     const api = {
       on: false,
       // A flat face of four corners on the screen: a to b along the grain, a to d down. up: it stands on its lower edge.
@@ -122,21 +126,27 @@
         // world length of the two edges, so that texels keep one size on every face
         const wu = up ? L / (T * Math.hypot(R2, R2 * SP)) : L / (T * Math.hypot(R2, R2 * SP)), wv = up ? H / (T * CP) : H / (T * Math.hypot(R2, R2 * SP));
         const iu = 1 / Math.max(.02, wu) * k, iv = 1 / Math.max(.02, wv) * k, s = Math.floor((A[0] - ox + A[1] - oy) / T * 7) * 11;
-        const go = () => { g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.lineTo(D[0], D[1]); g.closePath(); g.fill(); };
-        const a = ux * iu, b = uy * iu, c = vx * iv, d = vy * iv;
-        if (along) lay(g, kind, a, b, c, d, A[0] + a * s, A[1] + b * s, go); else lay(g, kind, c, d, a, b, A[0] + c * s, A[1] + d * s, go);
-        if (T < 30 || !up || GFX.lvl) return;
-        const px = 24 * k / Math.max(.02, wv), top = Math.max(0, 1 - Math.min(px, .8)), x0 = A[0] + vx * top, y0 = A[1] + vy * top, r = (1 - top) / 24;
-        if (H > 5) lay(g, 'grime', a, b, vx * r, vy * r, x0, y0, () => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(B[0] + vx * top, B[1] + vy * top); g.lineTo(C[0], C[1]); g.lineTo(D[0], D[1]); g.closePath(); g.fill(); });
-        if (H > 6) { const w = Math.min(.3, 2 * k / Math.max(.02, wv)), n = w / 2; lay(g, 'edge', a, b, vx * n, vy * n, A[0], A[1], () => { g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(B[0] + vx * w, B[1] + vy * w); g.lineTo(A[0] + vx * w, A[1] + vy * w); g.closePath(); g.fill(); }); }
+        const go = (x0, y0, x1, y1, x2, y2, x3, y3) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.closePath(); };
+        const a = ux * iu, b = uy * iu, c = vx * iv, d = vy * iv, p = sheet(kind), soft = g.imageSmoothingEnabled, shade = g.shadowBlur > 0 ? g.shadowColor : null;
+        if (shade) g.shadowColor = 'rgba(0,0,0,0)';
+        g.imageSmoothingEnabled = false;
+        go(A[0], A[1], B[0], B[1], C[0], C[1], D[0], D[1]);
+        g.fillStyle = along ? put(p, a, b, c, d, A[0] + a * s, A[1] + b * s) : put(p, c, d, a, b, A[0] + c * s, A[1] + d * s); fill.call(g);
+        if (T >= 30 && up && !GFX.lvl) {
+          const px = 24 * k / Math.max(.02, wv), top = Math.max(0, 1 - Math.min(px, .8)), x0 = A[0] + vx * top, y0 = A[1] + vy * top, r = (1 - top) / 24;
+          if (H > 5) { go(x0, y0, B[0] + vx * top, B[1] + vy * top, C[0], C[1], D[0], D[1]); g.fillStyle = put(sheet('grime'), a, b, vx * r, vy * r, x0, y0); fill.call(g); }
+          if (H > 6) { const w = Math.min(.3, 2 * k / Math.max(.02, wv)), n = w / 2; go(A[0], A[1], B[0], B[1], B[0] + vx * w, B[1] + vy * w, A[0] + vx * w, A[1] + vy * w); g.fillStyle = put(sheet('edge'), a, b, vx * n, vy * n, A[0], A[1]); fill.call(g); }
+        }
+        g.fillStyle = col; g.imageSmoothingEnabled = soft; if (shade) g.shadowColor = shade;
       },
       // Draws an item at (x, y) of the map with the layer on.
       wear(x, y, fn) {
         const real = ctx.isPen ? ctx._target() : ctx;
         if (depth || GFX.lvl > 1 || detT(cam.s) < 21 || !(real instanceof CanvasRenderingContext2D)) return fn();
         const p = W2S(x, y, 0); ox = p[0]; oy = p[1]; fx = x * cam.s; fy = y * cam.s;
-        depth++; home = real; api.on = !ctx.isPen; P.fill = hookFill; P.fillRect = hookRect;
-        try { return fn(); } finally { depth--; home = null; api.on = false; P.fill = fill; P.fillRect = fillRect; }
+        depth++; home = real; api.on = !ctx.isPen;
+        if (real.fill !== hookFill) { real.fill = hookFill; real.fillRect = hookRect; }
+        try { return fn(); } finally { depth--; home = null; api.on = false; }
       }
     };
     function poly2(g, q, col) { g.fillStyle = col; g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) g.lineTo(q[i][0], q[i][1]); g.closePath(); fill.call(g); }
@@ -150,3 +160,41 @@
     return api;
   })();
   SKIN_ON = true;
+  // On the map a thing that stands idle is a picture of itself: drawn once in a few frames, by turns with the others,
+  // and only laid down in the frames between. Whatever acts, grows, falls or is zoomed is drawn in every frame.
+  // The picture is cut from the scene's own pixels, so it lies where the drawing would.
+  (() => {
+    let live = false, tick = 0, turn = 0, wait = 3;
+    { const f = ydSceneGeometry; ydSceneGeometry = (...a) => { live = true; tick++; wait = FP.iv === IV_FAST ? 3 : FP.iv === IV_CALM ? 2 : 1; try { return f(...a); } finally { live = false; } }; }
+    const state = it => it.type + '|' + it.lvl + '|' + it.x + '|' + it.y + '|' + (it.cd > 0) + !!it.broken + !!it.disabled + !!it.used + '|' + it.uses;
+    function keep(bank, it, cx, cy, fn, [E, UP, DOWN]) {   // reach around the middle of its tile, in tiles
+      const g = ctx;
+      if (!live || wait < 2 || g.isPen || it.anim > 0 || it.walking || it.gx !== undefined || popK(it) !== 1 || GFX.lvl > 1 || detT(cam.s) < 21) return fn();
+      const m = g.getTransform(), T = cam.s, S = T * DPR, id = state(it); let k = bank.get(it);
+      const same = k && k.id === id && k.S === S && k.p === SP && k.alpha === g.globalAlpha && k.a === m.a && k.b === m.b && k.c === m.c && k.d === m.d && k.lvl === GFX.lvl;
+      if (!same) {   // new, or changing: once it holds still for a frame it gets its picture
+        if (!k) bank.set(it, k = { pic: null, turn: turn++ });
+        k.id = id; k.S = S; k.p = SP; k.alpha = g.globalAlpha; k.a = m.a; k.b = m.b; k.c = m.c; k.d = m.d; k.lvl = GFX.lvl; k.drawn = -9;
+        return fn();
+      }
+      const at = W2S(cx, cy, 0), px = (at[0] + OX) * DPR, py = (at[1] + OY) * DPR;
+      if (px < -S * E || py < -S * DOWN || px > g.canvas.width + S * E || py > g.canvas.height + S * UP) return;
+      if (k.drawn < 0 || tick - k.drawn >= wait || (tick + k.turn) % wait === 0) {
+        const w = Math.ceil(S * E * 2) + 2, h = Math.ceil(S * (UP + DOWN)) + 2, x0 = Math.floor(px - S * E), y0 = Math.floor(py - S * UP);
+        let c = k.pic; if (!c) c = k.pic = document.createElement('canvas').getContext('2d');
+        c.canvas.width = w; if (c.canvas.height !== h) c.canvas.height = h;   // empties it, too
+        const oldRC = rc, ox = OX, oy = OY;
+        c.save(); c.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); c.globalAlpha = g.globalAlpha;
+        c.shadowColor = g.shadowColor; c.shadowBlur = g.shadowBlur; c.shadowOffsetX = g.shadowOffsetX; c.shadowOffsetY = g.shadowOffsetY;
+        ctx = rc = c; OX -= x0 / DPR; OY -= y0 / DPR;
+        try { fn(); } finally { ctx = g; rc = oldRC; OX = ox; OY = oy; c.restore(); }
+        k.dx = x0 - px; k.dy = y0 - py; k.drawn = tick;
+      }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.shadowColor = 'rgba(0,0,0,0)';
+      g.drawImage(k.pic.canvas, Math.round(px + k.dx), Math.round(py + k.dy)); g.restore();
+    }
+    const LOW = [1, 1, .85], TALL = [1.1, 2, .85], flat = new WeakMap(), up = new WeakMap(), things = new WeakMap(), own = t => MONSTERS[t] || LOOT_KIND[t] || t === 'cage';   // a cage holds a hero who moves
+    for (const t of Object.keys(TOP_ART)) if (!own(t)) { const f = TOP_ART[t]; TOP_ART[t] = (it, T, px, py, s) => keep(flat, it, it.x + .5, it.y + .5, () => f(it, T, px, py, s), LOW); }
+    for (const t of Object.keys(ISO_ART)) if (!own(t)) { const f = ISO_ART[t]; ISO_ART[t] = (it, x, y, T) => keep(up, it, x, y, () => f(it, x, y, T), TALL); }
+    { const f = drawObjectIso; drawObjectIso = (o, T) => keep(things, o, o.x + .5, o.y + .5, () => f(o, T), TALL); }
+  })();
