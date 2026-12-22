@@ -1483,7 +1483,7 @@
     // numbers are placed afterwards, with the same shake and viewport.
     drawBubbles(T,side);
     ydOccupied.push(...ydSpeechBounds);
-    ydDrawCombatTags(T,side);
+    ydDrawRings(T,side);
     ctx.restore();
     cam.ox += sx; cam.oy += sy;
   }
@@ -1934,6 +1934,7 @@
   }
   // flat signs of a trap or monster on its tile: level pips, a glow at level 3, ready / cooling down / switched off
   function drawItemStatus(it, T) {
+    if (MONSTERS[it.type] && fl.phase === 'raid') return;   // its ring says it all (unit_rings.js)
     const px = (it.walking ? it.gx - .5 : it.x) * T, py = (it.walking ? it.gy - .5 : it.y) * T, s = T, cx = px + s / 2, cy = py + s / 2;
     if (it.lvl >= 2) {   // upgrade level: gold pips, level 3 gets a glow
       if (it.lvl >= 3) { ctx.strokeStyle = 'rgba(255,170,70,' + (0.35 + 0.2 * Math.sin(realNow * 4 + it.x)).toFixed(2) + ')'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.strokeRect(px + s * 0.03, py + s * 0.03, s * 0.94, s * 0.94); }
@@ -1960,6 +1961,7 @@
   // the same signs for what hangs on a wall or floats: a ring around it on the screen
   // the signs of a trap (level pips, ready / cooling down / off) in the unit square of its own plane
   function statusUnit(it, T) {
+    if (MONSTERS[it.type] && fl.phase === 'raid') return;
     const lw = Math.max(1.5 / T, 0.05);
     if (it.lvl >= 2) {
       ctx.fillStyle = it.lvl >= 3 ? '#ff9a3c' : '#f2b94b';
@@ -2509,6 +2511,7 @@
     { const k = popK(it); if (k !== 1) { const f = W2S(bx, by, 0); ctx.translate(f[0], f[1]); ctx.scale(k, k); ctx.translate(-f[0], -f[1]); } }
     const art = ISO_ART[it.type] || (LOOT_KIND[it.type] ? ISO_ART.loot : null);
     let monsterTop;
+    if (MONSTERS[it.type]) { const f=W2S(bx,by,0); ydRingBack(it,f[0],f[1],T,true); }
     if (art && MONSTERS[it.type]) monsterTop=ydMonsterGroup(art,it,bx,by,T);
     else if (art) { if (it.anim > 0) ydPixels(() => art(it, bx, by, T)); else art(it, bx, by, T); }   // while it acts, in whole pixels
     else {
@@ -4669,77 +4672,9 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     const frac=clamp(actor.hp/actor.max,0,1);
     // Keep the silhouettes clear even for healthy monsters with hidden HP.
     ydKeepClear(x,top,Math.max(18,H*.72),feet-top+2,H*.34);
-    if(monster&&frac>=1&&!actor.flash)return;
+    if(monster&&hiddenAmbush(actor))return;
     const priority=monster?0:actor.crystal?4:frac<.35||actor.fear>=actor.courage*.75?3:actor.boss?2:1;
     ydCombatTags.push({actor,x,top,feet,H,frac,monster,priority});
-  }
-  function ydDrawCombatTags(T,side){
-    if(!ydCombatTags.length)return;
-    if(fl.check?.box)ydOccupied.push(fl.check.box);
-    const busy=ydCombatTags.length>=4,compact=busy&&(cw<330||ch<315);
-    ydCombatTags.sort((a,b)=>b.priority-a.priority||(a.actor.id||0)-(b.actor.id||0));
-    const bh=Math.max(2,Math.round(T*.07)),fh=Math.max(3,Math.round(T*.08));
-    ydTagBoxes.length=0;
-    if(fl.check?.box)ydTagBoxes.push(fl.check.box);
-    ctx.save();
-    for(const unit of ydCombatTags){
-      const {actor:h,x,top,H,frac,monster}=unit;
-      if(side!==undefined&&!monster&&(SPLIT.gid.get(h.id)||0)!==side)continue;
-      if(monster){
-        const w=Math.round(Math.max(15,T*.5));
-        const slot=ydLabelSlot(unit,w+4,bh+4,side);
-        if(!slot)continue;
-        ctx.fillStyle='#141322';ydBox(slot.x,slot.y,w+4,bh+4);
-        hpBar(slot.x+2+w*.5,slot.y+2,w,frac,frac<.28?'#f4a365':'#a9cf72',T);
-        continue;
-      }
-      const ruby=h.crystal, shield=h.shield>0?bh+1:0, faith=h.type==='priest'&&h.faithMax?bh+1:0;
-      const sign=fl.time<h.panicUntil?'!!':h.lost?'?':h.state==='rest'?'z':h.state==='talk'?'…':'';
-      const status=heroStatusLayout(h,H,compact?1:busy?2:4);
-      const under=status.n?Math.ceil(status.s)+5:sign?15:0;
-      const extra=ruby?16:busy?0:h.lvl>9?16:11;
-      const width=compact?22:Math.round(clamp(H*(busy?.43:.52),23,44));
-      const body=Math.max(ruby?18:0,bh+fh+shield+faith+6);
-      const w=Math.max(width+extra+6,Math.ceil(status.w)+(sign?17:0)+6);
-      let slot=ydLabelSlot(unit,w,body+under,side);
-      let details=true;
-      if(!slot){
-        // Keep HP and the tappable fear bar before ancillary signs.
-        details=false;
-        slot=ydLabelSlot(unit,(ruby?16:0)+26,body,side);
-        if(!slot){
-          if(ruby)ydHeartChip(clamp(x,10,cw-10),clamp(unit.feet+5,10,ch-10),7);
-          continue;
-        }
-      }
-      const inset=details||ruby?extra:0;
-      const left=slot.x, y=slot.y;
-      const bw=slot.w-inset-6,bx=left+inset+3+bw*.5;
-      const base=y+Math.floor((body-bh-fh-shield-faith-2)*.5)+shield;
-      // A bar pushed down by a crowd keeps a thin line to its owner's feet.
-      const drop=slot.y-unit.feet;
-      if(drop>9){
-        const end=clamp(x,left+4,left+slot.w-4);
-        ctx.beginPath();ctx.moveTo(end,slot.y);ctx.lineTo(x,unit.feet);
-        if(ruby){ctx.strokeStyle='#2d1125';ctx.lineWidth=3;ctx.stroke()}
-        ctx.strokeStyle=ruby?'#ff8b89':'#c3b9a09a';ctx.lineWidth=1;ctx.stroke();
-      }
-      ctx.fillStyle=ruby?'#390f25':'#0e0d18ed';ydBox(left,y,slot.w,body);
-      if(ruby){
-        ctx.strokeStyle='#ff9684';ctx.lineWidth=1;
-        ctx.strokeRect(left+.5,y+.5,slot.w-1,body-1);
-        ydHeartChip(left+9,y+body*.5,6);
-      }else if(inset){
-        signText(String(h.lvl),left+3+inset*.5,y+body*.5,12,h.R.color);
-      }
-      hpBar(bx,base,bw,frac,frac>.35?'#6fd38a':'#ff7167',T);
-      fearBar(bx,base+bh+2,bw,fh,h.fear/(h.courage*(fl.fearless?1.3:1)),h.id);
-      if(shield)hpBar(bx,base-bh-1,bw,h.shield/h.max,'#7fb8ff',T);
-      if(faith)hpBar(bx,base+bh+fh+3,bw,h.faith/h.faithMax,'#ffe9a8',T);
-      if(details&&status.n)heroStatusIcons(h,left+slot.w*.5+(sign?7:0),y+body+status.s+5,H,status);
-      if(details&&sign)signText(sign,left+(status.n?8:slot.w*.5),y+body+under*.5,13,sign==='!!'?'#ff826e':'#ffe6ad');
-    }
-    ctx.restore();
   }
   function drawHero(h, T) {
     if (h.dead || h.fled || h.gone) { if (heroOut(h)) drawHeroOut(h, T); return; }
@@ -4757,25 +4692,13 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     }
     // on the ground: the shadow and the rings (slowed, alone, near death, disarming)
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x, feet, W * 0.95, W * 0.32, 0, 0, Math.PI * 2); ctx.fill();
-    const ring = (color, w, dash, a0, a1, k) => { ctx.strokeStyle = color; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.ellipse(x, feet, W * (k || 1.25), W * (k || 1.25) * 0.38, 0, a0 || 0, a1 === undefined ? Math.PI * 2 : a1); ctx.stroke(); if (dash) ctx.setLineDash([]); };
-    if (fl.time < h.slowUntil) ring('#a9c6ff', 2);
-    if (h.split && fl.phase === 'raid') ring(inG2(h) ? 'rgba(232,178,106,0.9)' : 'rgba(140,224,200,0.85)', 1.5, [2, 3], 0, Math.PI * 2, 1.5);   // 1.16: away on purpose (a scout)
-    else if (h.alone && fl.phase === 'raid') ring('rgba(255,179,92,0.85)', 1.5, [4, 3], 0, Math.PI * 2, 1.5);
     if(h.crystal){
       // A soft contact light ties the marked bar to the carrier's feet.
       const k=reduceMotion?1:.95+.05*Math.sin(fl.time*5);
       const r=H*.65*k;
       ctx.drawImage(glowSprite('carrier',[[0,'#ff496a99'],[.53,'#e5315846'],[1,'#da264800']]),x-r,feet-r*.42,r*2,r*.84);
     }
-    if (h.escort && !h.crystal && !h.fleeing && fl.phase === 'raid' && carrierOf()) ring('rgba(255,214,120,0.4)', 1.5, null, 0, Math.PI * 2, 1.75);   // 1.22: the carrier's escort (a faint gold ring)
-    if (!h.crystal && h.hp / h.max < 0.3 && h.state !== 'rest') ring('rgba(255,90,90,' + (0.55 + 0.4 * Math.sin(realNow * 12)).toFixed(2) + ')', 2, null, 0, Math.PI * 2, 1.1);
-    const actionRing = (color, left, total) => ring(color, 2.5, null, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(1 - left / total, 0, 1), 1.4);
-    if (h.state === 'disarm') actionRing(h.intent === 'bomb' ? '#e79c63' : '#ffe066', h.timer, h.dur);
-    else if (h.state === 'loot') actionRing('#c9c2b8', h.timer, h.dur);
-    else if (h.state === 'free') actionRing('#90d3ba', h.timer, h.dur);
-    else if (h.state === 'smash') actionRing('#ecad79', h.timer, h.dur);
-    else if (h.sip) actionRing('#a6dd95', h.sip.left, ACTION_SIP);
-    else if (h.bombAim && h.state === 'fight') actionRing('#e79c63', h.bombAim.left, ACTION_AIM);
+    ydRingBack(h,x,feet,T,false);
     if (litLantern(h)) {   // 1.20: a lit lantern: a warm circle on the floor, 1,5 tiles
       ctx.save(); ctx.translate(x, feet); ctx.scale(1, SP);
       const lg = ctx.createRadialGradient(0, 0, 0, 0, 0, T * 1.5); lg.addColorStop(0, 'rgba(255,224,138,0.16)'); lg.addColorStop(1, 'rgba(255,224,138,0)');
