@@ -1292,7 +1292,7 @@
   // what lies on the floor is painted on it; what hangs on a wall goes on the wall; the rest stands up
   const WALL_ITEM = { portrait: 1, eyes: 1, mirror: 1, arrows: 1, fire: 1 };
   const ON_OBJECT = { powder: 1, mimic: 1, musicbox: 1 };
-  const flatItem = it => it.type === 'web' || it.type === 'trapdoor' || (it.type === 'cage' && !cageShut(it)) || (it.broken && BUILDINGS[it.type]) || !!FLAT_ART[it.type];   // 1.26: FLAT_ART (p7c_art.js)
+  const flatItem = it => it.type === 'web' || it.type === 'trapdoor' || (it.broken && BUILDINGS[it.type]) || !!FLAT_ART[it.type];   // 1.26: FLAT_ART (p7c_art.js)
   const cageShut = it => it.anim > 0 || fl.heroes.some(h => h.cageIt === it && h.state === 'caged');
   // in a wave, what the heroes have not seen is dimmed (the fog), standing things too
   const fogged = (x, y) => (fl.phase === 'raid' || fl.phase === 'summary' || fl.phase === 'over') && fl.tiles[y * WW + x] !== WALL && !fl.known[y * WW + x];
@@ -1399,10 +1399,11 @@
         ydKeepClear(p[0],p[1]-T*.29,T*.85,T*.58);
       }
       if (WALL_ITEM[it.type]) { wallItems.push(it); return; }
+      if (!MONSTERS[it.type]) { ctx.save(); tileMap(it.x, it.y, 0, null); ydTrapSigns(it, T); ctx.restore(); }   // under the trap itself
       if (flatItem(it)) { const k = popK(it); ctx.save(); floorT(0.035); relief(T, 0.6);   // 1.15: lifted a little off the floor, with a soft shadow
         if (k !== 1) { ctx.translate((it.x + 0.5) * T, (it.y + 0.5) * T); ctx.scale(k, k); ctx.translate(-(it.x + 0.5) * T, -(it.y + 0.5) * T); } drawItemTop(it, T); ctx.restore(); }
-      else stand.push(it);
-      drawItemStatus(it, T);
+      else { if (it.type === 'cage') TOP_ART.cage(it, T); stand.push(it); }
+      if (MONSTERS[it.type]) drawItemStatus(it, T);
     });
     drift.forEach(it => { if (it.gx === undefined) return; ctx.save(); tileMap(it.gx - 0.5, it.gy - 0.5, 0, null); statusUnit(it, T); ctx.restore(); });   // what floats: its signs on the floor under it
     drawSlots(x0, y0, x1, y1, T);
@@ -1979,25 +1980,12 @@
     const along = [Math.abs(d[1]), Math.abs(d[0])], cx = it.x + 0.5, cy = it.y + 0.5, H = 1.14, reach = 0.64, top = H - 0.05;
     const at = (a, o) => [cx + along[0] * a + d[0] * o, cy + along[1] * a + d[1] * o], P = (a, o, z) => { const q = at(a, o); return W2S(q[0], q[1], z); };
     const box = (a0, a1, o0, o1, z0, z1, c) => { const p = at(a0, o0), q = at(a1, o1); isoBox((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1]), z1 - z0, c[0], c[1], c[2], z0); };
-    const plane = (o, fn) => { const p = P(0, o, top), u = P(1, o, top), v = P(0, o, top - 1); ctx.save(); ctx.transform(u[0] - p[0], u[1] - p[1], v[0] - p[0], v[1] - p[1], p[0], p[1]); fn(); ctx.restore(); };
     const wood = ['#7a5530', '#5e4024', '#46301a'], iron = ['#64646f', '#4a4a56', '#34343e'], trim = n === 1 ? iron : B ? ['#839ebb', '#5d7590', '#424f66'] : n === 3 ? ['#d9ae6d', '#a87f48', '#755733'] : ['#938676', '#6f6559', '#4d463e'];
     const a = hot ? Math.sin(realNow * 9) * 0.9 : Math.sin(realNow * 1.4 + it.x) * 0.12, L = 0.58, sp = sparkSet(it, hot);
-    const crescent = () => { ctx.beginPath(); ctx.moveTo(-0.3, L - 0.04); ctx.quadraticCurveTo(0, L + 0.29, 0.3, L - 0.04); ctx.lineTo(0.2, L - 0.07); ctx.quadraticCurveTo(0, L + 0.09, -0.2, L - 0.07); ctx.closePath(); };
     ctx.save(); ctx.globalAlpha = fogged(it.x + d[0], it.y + d[1]) ? 0.91 : 1; screenT();
     const paint = () => {
       const f = at(Math.sin(a) * L, reach); groundShadow(f[0], f[1], 0.24, 0.13, 0.3);
-      plane(reach + 0.035, () => { ctx.rotate(-a); ctx.fillStyle = '#4b505b'; crescent(); ctx.fill(); });   // the far side: the blade's thickness
-      plane(reach, () => {
-        if (hot) { ctx.strokeStyle = 'rgba(230,225,214,0.35)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, 0, L + 0.12, Math.PI / 2 - 0.9, Math.PI / 2 + 0.9); ctx.stroke(); }
-        ctx.rotate(-a);
-        ctx.fillStyle = '#767b84'; ctx.fillRect(-0.025, 0, 0.05, L); ctx.fillStyle = '#a4aab4'; ctx.fillRect(-0.025, 0, 0.016, L);
-        if (n === 3 && !B) for (const s of [-1, 1]) {   // Beheading: a pair of small blades above the great one
-          ctx.fillStyle = trim[0]; ctx.beginPath(); ctx.moveTo(0, L * 0.5); ctx.lineTo(s * 0.17, L * 0.42); ctx.quadraticCurveTo(s * 0.13, L * 0.72, 0, L * 0.68); ctx.closePath(); ctx.fill();
-        }
-        ctx.fillStyle = '#c5ccd8'; crescent(); ctx.fill(); ctx.strokeStyle = '#23232c'; ctx.lineWidth = 0.018; ctx.stroke();
-        ctx.strokeStyle = '#f3efe6'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.28, L - 0.01); ctx.quadraticCurveTo(0, L + 0.265, 0.28, L - 0.01); ctx.stroke();
-        ctx.fillStyle = trim[1]; ctx.fillRect(-0.06, L - 0.08, 0.12, 0.1); ctx.fillStyle = trim[0]; ctx.fillRect(-0.06, L - 0.08, 0.12, 0.03);
-      });
+      { const q = at(0, reach); ydSwingBlade(it, q[0], q[1], top, along[1] === 1, a); }
       const drawn = [   // the far end of the beam first when it points away from the viewer, last when it points at them
         () => box(-0.065, 0.065, reach - 0.06, reach + 0.06, top - 0.05, top + 0.08, trim),
         () => box(-0.045, 0.045, 0, reach - 0.05, top - 0.03, top + 0.06, wood),
@@ -2024,7 +2012,7 @@
     else { wallPlane(it, 0.04); relief(T, 0.8);   // 1.15: it stands out of the wall a little
       wallArt(it, w.face && w.face[0] === 1 ? 0.82 : 1);
       noRelief(); }
-    statusUnit(it, T);
+    ydTrapSigns(it, T);
     ctx.restore();
   }
   // 1.27.5: a wall trap's solid frame on its face: u along the wall (0-1, as the old picture's x), v down (0-1, as its y; the
@@ -4166,17 +4154,7 @@
   }
   // the wall a door tile sits in runs along x (true) or along y
   const doorAlongX = (x, y) => tileAt(x - 1, y) === WALL || tileAt(x + 1, y) === WALL;
-  // 1.27.5: a shut cage: round bars between an iron foot ring and a top frame; near = false draws its far half, true its near half
-  function cage3D(it, bx, by, T, near) {
-    const H = 0.95, x0 = bx - 0.42, x1 = bx + 0.42, y0 = by - 0.42, y1 = by + 0.42, w = x1 - x0, e = 0.045, c = ['#8e8a9a', '#6c6878', '#4e4a58'], bar = Math.max(0.035, 1.6 / T);
-    const v = (x, y) => rod3D([x, y, 0.04], [x, y, H], bar, '#8a8e9e', '#d0d3de');
-    const sx = (z, a) => a ? isoBox(bx, z[1], w + e, e, 0.04, c[0], c[1], c[2], z[0]) : isoBox(z[1], by, e, w + e, 0.04, c[0], c[1], c[2], z[0]);
-    if (!near) { sx([0, y0], 1); sx([0, x0], 0); for (let k = 0; k <= 4; k++) { v(x0 + w * k / 4, y0); if (k) v(x0, y0 + w * k / 4); } sx([H, y0], 1); sx([H, x0], 0); return; }
-    sx([0, x1], 0); sx([0, y1], 1);
-    for (let k = 0; k <= 4; k++) { v(x0 + w * k / 4, y1); if (k < 4) v(x1, y0 + w * k / 4); }
-    sx([H, x1], 0); sx([H, y1], 1);
-  }
-  function cageFront(it, T) { ctx.save(); ctx.globalAlpha = fogged(it.x, it.y) ? 0.94 : 1; cage3D(it, it.x + 0.5, it.y + 0.5, T, true); ctx.restore(); }
+  let cageFront = null, ydCageLift = null, ydSwingBlade = null;   // trap_models.js: a cage's near half, how high it hangs, a pendulum's blade
   // 1.27.5: a mimic's tooth standing on world (x, y, z) (dir 1: up), w wide, h tall: a cone of two lit facets
   function mimicTooth(x, y, z, w, h, dir, T) {
     const t = W2S(x, y, z + h * dir), l = W2S(x - w / 2, y, z), r = W2S(x + w / 2, y, z), b = W2S(x, y - w * 0.5, z), f = W2S(x, y + w * 0.3, z);
@@ -4299,7 +4277,6 @@
         ctx.fillStyle = '#b4b0c0'; ctx.beginPath(); ctx.arc(0.85, 0.51, 0.04, 0, Math.PI * 2); ctx.fill();
       });
     },
-    cage(it, bx, by, T) { cage3D(it, bx, by, T, false); },   // shut: bars all round the tile (1.27.5: the far half here, the near half after whoever is in it, cageFront)
     powder(it, bx, by, T) {   // a keg on the furniture, a fuse that sparks
       const z = objTopZ(fl.objects.get(key(it.x, it.y))), p = W2S(bx + 0.18, by + 0.18, z);
       ctx.fillStyle = '#26262e'; ctx.fillRect(p[0] - T * 0.11, p[1] - T * 0.22, T * 0.22, T * 0.22); ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.22, T * 0.11, T * 0.05, 0, 0, Math.PI * 2); ctx.fillStyle = '#3a3a44'; ctx.fill();
@@ -4786,7 +4763,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       ctx.fillStyle = g; ctx.fillRect(x - H, mid - H, H * 2, H * 2);
     }
     if (fl.time < h.calmUntil) ydBubble(x, feet, H, T, 'hex');   // amulet
-    if (fl.time < h.sprintUntil) ydStreaks(x, feet, H, face, T);
+    if (fl.time < h.sprintUntil) ydStreaks(x, feet, H, face, T, h.id);
     // 1.07 (author: the 1.06 figurines did not fit dark fantasy): a pixel figure; a treasure hunter has a bag, a boss a crown
     const walking = h.nx !== null && fl.phase === 'raid' && !rooted(h), PH = H * 1.15;
     if (h.hunter) { ctx.fillStyle = '#8a6a2c'; ctx.beginPath(); ctx.ellipse(x - face * W * 0.55, feet - H * 0.4, Math.max(2.5, H * 0.09), Math.max(3, H * 0.11), 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - face * W * 0.55 - 1, feet - H * 0.5, 2, H * 0.06); }
