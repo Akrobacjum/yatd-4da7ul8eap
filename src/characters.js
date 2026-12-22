@@ -2827,7 +2827,7 @@
     const c=el('canvas');
     c.width=hero?(wide?122:106):YD_PORTRAIT_SIDE;
     c.height=hero?Math.round(c.width*1.1):c.width;
-    const shift=type==='demon'?4:type==='tracker'?-5:0;
+    const shift=type==='demon'?4:type==='tracker'?-5:type==='bridgetroll'?3:0;
     const x=hero?(wide?59:57):c.width/2+shift;
     const y=hero?(wide?115:107):c.height-2;
     ydActor(c.getContext('2d'),type,x,y,ydDolls().sole,1,options);

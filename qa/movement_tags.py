@@ -65,7 +65,7 @@ def run(out=None):
             p.evaluate('document.fonts.ready')
             names=dict(guard='Posterunek' if lang=='pl' else 'Guard',patrol='Patrol',chase='Pościg' if lang=='pl' else 'Pursuit')
             data=p.evaluate('orderCheck.data()')
-            assert len(data)==20
+            assert len(data)==27
             patrol={'goblin','spider','zombie','rats','ghost','shade','bats','imp','siren'}
             assert p.evaluate('orderCheck.book()')==0
             p.evaluate('orderCheck.office("goblin")')
