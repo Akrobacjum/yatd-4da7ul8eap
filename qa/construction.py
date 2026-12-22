@@ -56,6 +56,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   assert not p.locator('#yd-tech,#of-build').count()
   tap('of-gallery');fits('.of-panel');shot('hall')
   assert not p.locator('#of-halls').count()
+  tap('of-item-forge');fits('.of-panel');assert p.locator('#of-craft-buy').is_enabled();tap('yd-back')
   def staff():   # an unbuilt staff room holds the list of every hall
    tap('yd-back');p.evaluate("document.querySelector('#of-club').click()");p.wait_for_timeout(480)
   staff();tap('of-sites-list');tap('of-group-gallery');assert p.locator('#of-forge').is_visible()

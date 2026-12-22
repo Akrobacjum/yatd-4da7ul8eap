@@ -38,7 +38,7 @@
     const rankPower=(id,level)=>(TRAPS[id]?L('moc ×','power ×')+fmt2(LVL_POW[level]):L('PŻ i siła ×','HP and strength ×')+fmt2(LVL_MON[level]));
     const last=[], buttons=new Map();
     const tabButtons=YD_RESEARCH.map((group,i)=>{
-      const b=ydButton(tabs,'tech-tab-'+i,group.label,()=>open(i));
+      const b=ydButton(tabs,'tech-tab-'+i,group.label,()=>{if(chapter!==i)open(i)});
       b.append(el('span'));
       return b;
     });
@@ -113,7 +113,7 @@
     function tile(id) {
       let consumed=false;
       const b=ydButton(map,'tech-'+id,'',e=>{
-        if(!consumed || !e.detail)select(id);
+        if((!consumed || !e.detail)&&selected!==id)select(id);
         consumed=false;
       },'tech-node');
       ydKeepReading(b,()=>hold?.b===b&&consumed);

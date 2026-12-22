@@ -571,6 +571,27 @@
             g.restore();
           }
           break;
+        case 'forge':   // the Blacksmith: an anvil on its block, a glowing blade and a hammer
+          plate(20,45,24,14,wood,oak);rect(20,50,24,2,ink);rivet(24,55,1.4);rivet(40,55,1.4);
+          poly([5,25,16,22,58,22,58,31,46,34,41,39,46,46,18,46,23,39,20,34,12,31],ink);
+          poly([8,26,17,24,56,24,56,29,45,32,39,38,43,44,21,44,25,38,22,32,14,30],slate);
+          poly([8,26,17,24,56,24,56,26,17,27],edge).poly([17,27,56,26,56,29,45,32,22,32],iron);
+          poly([25,38,31,33,29,44,21,44],steel);
+          poly([19,20,48,17,55,19,48,22,19,24],red).poly([24,20,48,18,52,19,48,21,24,22],orange).poly([32,20,48,18,48,20,32,21],cream);
+          g.save();g.translate(36,12);g.rotate(-.5);rect(-2,-1,5,-14,ink);plate(3,-3,21,4,wood,oak);plate(-9,-7,13,12,edge,iron);g.restore();
+          for(const [x,y,r] of [[13,15,3],[21,8,2],[56,12,3],[50,6,2]])spark(x,y,r,gold);
+          break;
+        case 'polish':   // the Jeweller: a cut ruby in a gold ring on a velvet cushion
+          poly([6,49,15,42,49,42,58,49,53,60,11,60],ink);
+          poly([8,49,16,44,48,44,56,49,51,58,13,58],red).poly([8,49,16,44,48,44,56,49,48,51,16,51],'#d4644c');
+          for(const x of [9,55])rivet(x,54,2.4);
+          ring(32,37,14,13,ink,7).ring(32,37,14,13,brass,5).ring(32,36,14,13,gold,2);
+          plate(25,21,14,5,gold,brass);
+          poly([14,12,21,4,43,4,50,12,32,29],ink);
+          poly([16,12,22,6,42,6,48,12,32,27],red).poly([22,6,42,6,37,12,27,12],orange);
+          poly([16,12,22,6,27,12],cream).poly([27,12,37,12,32,27],'#d4644c').poly([37,12,48,12,32,27],'#7d2230');
+          spark(51,7,5,cream);spark(12,22,3,gold);spark(55,28,3,gold);
+          break;
         default: {
           // Existing prop art is shared with the cards. Recompose only its subject.
           if (ydNewIcon(type,{P,g,rect,poly,line,oval,path,ring,rivet,gem,plate,tooth,flame,skull,eye,masonry,hatch,spark,coin,C:{ink,slate,iron,steel,edge,oak,wood,brass,gold,cream,red,orange,mint,lilac,blue}})) {

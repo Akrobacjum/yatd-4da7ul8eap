@@ -164,6 +164,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.
 - Zdarzenia między bohaterami oraz między bohaterami a potworami (kłótnie, zakłady, gubienie się, zemsta) pojawiają się częściej. Test: `qa/encounters.py`.
 - Czary, pociski, ataki i umiejętności bohaterów oraz potworów mają nowe efekty w pixel arcie (`src/spells.js`). Ogień i magia oświetlają pokój i postacie. Liczba cząsteczek zależy od poziomu grafiki. Test: `qa/spells.py`.
+- Kuźnia (moc pułapek) i Jubiler (Chciwość z łupów) są kafelkami w pokojach Ostrza i bełty oraz Łupy i przynęty. Ceny i premie są bez zmian. Stuknięcie otwartej zakładki lub kafelka niczego nie przerysowuje.
 - Małe, płaskie oko podczas budowy oznacza pułapkę, o której wie gildia. Przekreślone oko, widoczne tylko przy stawianiu i przenoszeniu pułapek, znaczy, że pułapki już tam nie ma. Test: `qa/rumor_eyes.py`.
 - Przyciski pokojów i znaczniki eksponatów w biurze płynnie podążają za mapą przy zmianie zbliżenia. Test: `qa/office_zoom.py`.
 - Wahadło na niskiej ścianie ma własną ramę, z której ostrze zwisa nad pokojem, zamiast leżeć na murze.

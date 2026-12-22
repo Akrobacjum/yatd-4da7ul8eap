@@ -168,6 +168,9 @@ def test():
                 bounds=layout()
                 for tab in page.locator('.tech-tabs button').all():
                     tab.tap()
+                    # A second tap on the open branch must not redraw it.
+                    page.evaluate("window.kept=document.querySelector('.tech-map>svg')");tab.tap()
+                    assert page.evaluate("kept===document.querySelector('.tech-map>svg')")
                     total+=page.locator('.tech-node').count()
                     sizes.add(page.locator('.tech-node').first.evaluate('n=>n.offsetWidth+"x"+n.offsetHeight'))
                     assert layout()==bounds,(lang,width,'panel changed size')

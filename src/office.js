@@ -2944,7 +2944,8 @@
         const tabs=el('div','of-periods');
         for(const [id,name] of [['daily',L('Dzienne','Daily')],['weekly',L('Tygodniowe','Weekly')],['quests',L('Kariera','Career')]]){
           const b=ydButton(tabs,'of-'+id,name,()=>{
-            if(cycle!==id&&typeof ydObserve==='function')ydObserve('quest',{board:id});
+            if(cycle===id)return;
+            if(typeof ydObserve==='function')ydObserve('quest',{board:id});
             cycle=id;refresh();
           });
           b.setAttribute('aria-pressed',String(cycle===id));
@@ -3857,7 +3858,7 @@
       const tabs=el('nav','of-tabs');
       for(const id of hall.items){
         const item=items.get(id);
-        const b=ydButton(tabs,'of-item-'+id,item.name,()=>inspect(id));
+        const b=ydButton(tabs,'of-item-'+id,item.name,()=>{if(id!==chosen)inspect(id)});
         if(!item.owned)b.prepend(glyph('lock'));
         b.setAttribute('aria-pressed',String(id===chosen));
         if(innerHeight>=800){   // a tall panel has room to show what each one is
@@ -3866,8 +3867,18 @@
           b.append(art,name,el('small','of-tab-desc',item.desc));b.setAttribute('aria-label',item.name);
         }
       }
+      const craft=workshops[hall.theme];
+      if(craft){   // the Forge and the Jeweller stand among the exhibits of their first room
+        const b=ydButton(tabs,'of-item-'+craft.id,'',()=>{if(chosen!==craft.id)inspect(craft.id)});
+        const name=el('span','of-tab-name'),art=ydProjectIcon(craft.id);
+        name.append(glyph(craft.id==='forge'?'hammer':'gem'),craft.name);art.setAttribute('aria-hidden','true');
+        b.append(name);
+        if(innerHeight>=800){b.prepend(art);b.append(el('small','of-tab-desc',craft.desc))}
+        b.setAttribute('aria-label',craft.name);b.setAttribute('aria-pressed',String(chosen===craft.id));
+      }
       panel.append(tabs);
-      if(chosen)project(items.get(chosen));
+      if(craft&&chosen===craft.id)workshop(craft);
+      else if(chosen)project(items.get(chosen));
       else {
         const n=node.items.filter(i=>owned.has(i)).length;
         const found=L('Odkryto ','Discovered ')+n+'/'+node.items.length;
@@ -3914,6 +3925,35 @@
         buy.title=L('Brakuje','Missing')+' ♛ '+(cost-store.coins);
       }
       return true;
+    }
+    // Permanent upgrades for the whole dungeon: every trap, or all the loot.
+    const workshops={
+      steel:{id:'forge',rate:.0075,name:L('Kuźnia','Forge'),desc:L('Wzmacnia wszystkie pułapki.','Strengthens every trap.'),target:L('Moc wszystkich pułapek','Power of every trap')},
+      hoard:{id:'polish',rate:.01,name:L('Jubiler','Jeweller'),desc:L('Łupy budzą większą chciwość.','Loot stirs more greed.'),target:L('Chciwość ze wszystkich łupów','Greed from all loot')}
+    };
+    function workshop({id,rate,name,target}){
+      const level=ydReadProfile().workshop[id]||0,cost=ydWorkshopPrices[id][level],pct=n=>n?ydBindingPercent(n*rate):'0%';
+      const box=el('div','of-detail'),body=el('div','of-description'),info=el('div','of-row'),footer=el('div','of-footer');
+      const line=el('div','',target+': '+pct(level)+(cost?' → '+pct(level+1)+'. '+L('Na stałe od kolejnej wyprawy.','Permanent from your next run.'):'.'));
+      body.append(el('strong','',name+'  '+level+'/3'),line);
+      info.append(ydProjectIcon(id),body);box.append(info);panel.append(box,footer);
+      if(!cost){footer.append(el('div','of-owned',L('✓ Pełny poziom','✓ Fully upgraded')));return}
+      let confirm=false;
+      const buy=ydButton(footer,'of-craft-buy','',()=>{
+        if(!confirm){
+          confirm=true;label(L('Potwierdź','Confirm'));
+          line.textContent=L('Pozostanie ','Balance after ')+'♛ '+(store.coins-cost);ydCrownText(line);
+          return;
+        }
+        const result=ydBuyWorkshop(id,level);
+        if(!result.ok){line.textContent=result.reason;buy.disabled=true;return}
+        store.coins=ydReadProfile().coins;
+        refreshMoney();drawPanel();
+        panel.querySelector('#of-craft-buy')?.focus({preventScroll:true});
+      },'of-buy');
+      function label(text){buy.replaceChildren(glyph('hammer'),el('span','',text),money(cost))}
+      label(L('Ulepsz','Upgrade'));
+      if(store.coins<cost){buy.disabled=true;buy.title=L('Brakuje','Missing')+' ♛ '+(cost-store.coins)}
     }
     function project(item) {
       const box=el('div','of-detail');
