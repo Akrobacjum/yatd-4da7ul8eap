@@ -19,10 +19,10 @@ def geometry(p):
           return [x,y,width,height];
        })""")
 
-def check_notes(p):
+def check_notes(p,groups):
     """The list is one scrollable column under a fixed heading and button."""
     initial=geometry(p)
-    assert p.locator('.yd-news-list').count()==p.locator('.yd-news-series').count()==4
+    assert p.locator('.yd-news-list').count()==p.locator('.yd-news-series').count()==groups
     assert p.evaluate("""()=>{
         const c=document.querySelector('.yd-news'),b=document.querySelector('.yd-news-body');
         const fits=c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&b.scrollWidth<=b.clientWidth+1;
@@ -186,25 +186,34 @@ def test():
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
             assert p.locator('#yd-profile .profile-name').text_content()==tag
-            # Every earlier release leads to the same grouped list once.
-            notes=None
-            for old in ('1.35.8','1.35.12'):
-                p.evaluate("([key,news,old])=>[key,news].forEach(k=>localStorage.setItem(k,old))",[key,news,old])
-                p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
+            # The list covers what is new since the last played version. Without a
+            # record of it (or with a broken one) only the newest release is shown.
+            sizes=[]
+            for old,groups in (('1.28.0',4),('1.33.0',3),('1.35.8',2),('1.35.12',1),(None,1),('v12',1)):
+                p.evaluate("([key,news,old])=>[key,news].forEach(k=>old?localStorage.setItem(k,old):localStorage.removeItem(k))",[key,news,old])
+                p.reload();p.tap('#yd-start')
+                if old is None:   # the marker of the welcome form is gone too
+                    p.locator('#yd-welcome-go,#yd-news-go').first.wait_for()
+                    if p.locator('#yd-welcome-go').count():
+                        p.locator('#yd-welcome-local,#yd-welcome-go').locator('visible=true').last.tap()
+                p.wait_for_selector('#yd-news-go')
                 assert not p.locator('#yd-welcome-go,#yd-intro,#yd-news-cloud').count()
                 assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
-                assert 'Beta 0.36.0' in p.text_content('.yd-news-version')
-                shown=check_notes(p)
-                assert 'Gloomheart' in shown[0] and (notes is None or shown==notes)
-                notes=shown
-                assert p.locator('.yd-news-list svg').count()==len(notes)
+                version=p.text_content('.yd-news-version')
+                assert version.endswith('Beta 0.36.0') and ('→' in version)==(old not in (None,'v12')),version
+                if build=='demo':groups=min(groups,4)
+                shown=check_notes(p,groups)
+                sizes.append(len(shown))
+                assert 'Gloomheart' in shown[0]
+                assert p.locator('.yd-news-list svg').count()==len(shown)
                 friends='Znajomi' if lang=='pl' else 'Friends'
-                assert any(friends in n for n in notes)==(build!='demo')
-                shot('news')
-                print('News',lang,w,h,build,len(notes),errors,flush=True)
+                assert any(friends in n for n in shown)==(build!='demo' and groups>1)
+                shot('news-'+str(old))
+                print('News',lang,w,h,build,old,len(shown),errors,flush=True)
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
                 assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.36.0'
+            assert sizes[0]>sizes[1]>sizes[2]>=sizes[3]==sizes[4]==sizes[5]==8,sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')

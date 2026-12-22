@@ -155,7 +155,8 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 ## Edycja 1.36.0 (Beta 0.36.0, Playtest Update)
 
 - Nowa nazwa gry i serca lochu: Gloomheart. Adresy, klucze zapisu i identyfikatory pakietów pozostają bez zmian.
-- Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” grupuje zmiany według wydań Beta.
+- Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” pokazuje zmiany od ostatniej wersji, w którą dany gracz grał. Gdy jej nie zna, pokazuje tylko najnowszą.
+- Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału.
 - Pułapki, potwory i łupy można przenosić i ulepszać w trakcie fali. Pokój z bohaterami jest zablokowany.
 - Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
 - Statusy, reakcje, umiejętności, pułapki i potwory mają własne efekty cząsteczkowe. Łupy i ekwipunek mają nowe rysunki.
