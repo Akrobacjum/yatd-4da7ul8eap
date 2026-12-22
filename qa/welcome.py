@@ -36,6 +36,29 @@ def check_notes(p,groups):
     assert geometry(p)==initial
     return p.locator('.yd-news-list li').all_text_contents()
 
+def check_changelog(p,build,lang):
+    """The version number opens every release's notes, also on a first visit."""
+    before=p.evaluate("JSON.stringify(localStorage)")
+    for close in ('button','back','key'):
+        p.locator('#yd-version').tap()
+        p.wait_for_selector('#yd-changes[open]')
+        assert p.inner_text('#yd-changes-title')==('Lista zmian' if lang=='pl' else 'Changelog')
+        if close=='button':
+            names=p.locator('#yd-changes .yd-news-series').all_text_contents()
+            assert names[0]=='Beta 0.36.0' and names[-1]=='Beta 0.29.0' and len(set(names))==len(names)>=9,names
+            assert not re.search('dawniej|formerly|was ',p.inner_text('#yd-changes'))
+            assert p.evaluate("""()=>{const c=document.querySelector('#yd-changes .yd-news'),b=c.querySelector('.yd-news-body');
+                b.scrollTop=b.scrollHeight;
+                const last=[...b.querySelectorAll('li')].at(-1).getBoundingClientRect(),r=c.getBoundingClientRect();
+                return c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1&&b.scrollWidth<=b.clientWidth+1&&
+                  last.bottom<=b.getBoundingClientRect().bottom+1&&r.top>=0&&r.bottom<=innerHeight}""")
+            p.tap('#yd-changes-close')
+        elif close=='back':assert p.evaluate('window.yatdBack()')
+        else:p.keyboard.press('Escape')
+        p.wait_for_selector('#yd-changes',state='detached')
+        assert p.locator('#yd-start').is_visible()
+    assert p.evaluate("JSON.stringify(localStorage)")==before
+
 def test():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
@@ -73,6 +96,7 @@ def test():
             p.wait_for_timeout(200)
             shot('title')
             assert '0.36.0' in p.inner_text('.yd-version')
+            check_changelog(p,build,lang)
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
             p.evaluate("key=>localStorage.setItem(key,'1.36.0')",other)
@@ -218,8 +242,8 @@ def test():
             p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.36.0'))",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
-            assert sizes[-1]==8 and sizes==sorted(sizes,reverse=True) and sizes[0]>15,sizes
-            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[8]*3,sizes
+            assert sizes[-1]==11 and sizes==sorted(sizes,reverse=True) and sizes[0]>15,sizes
+            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[11]*3,sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')

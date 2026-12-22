@@ -76,7 +76,6 @@
         #yd-archive-window nav button{padding-inline:1px;font-size:clamp(16px,4.4vw,19px);color:#e1b376}
         #yd-archive-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(8em,46%),1fr));grid-auto-rows:minmax(52px,auto);align-content:start;gap:8px;padding:2px 4px 2px 2px}
         #yd-archive-list button{font-size:clamp(17px,4.6vw,20px)}
-        #yd-archive-list button small{display:block;margin-top:3px;font:400 14px/1 var(--font-body);color:#b9ab9a}
         #yd-archive-window iframe{border:0;width:100%;min-height:0;flex:1;background:#05070d}
         @media(max-height:460px){#yd-archive-window header{padding:1px 5px}#yd-archive-window h2{font-size:19px}#yd-archive-window #yd-archive-back{min-height:36px;font-size:15px}}
       `);
@@ -93,8 +92,6 @@
         ydButton(series,'',label,()=>select(index));
         for(const v of versions){
           const b=ydButton(list,'',ydVersionName(v).split(' ').pop(),()=>play(v,b));
-          // The old number helps to match a build with earlier notes.
-          b.append(el('small','',L('dawniej ','was ')+v));
           b.dataset.version=v;
           b.dataset.series=index;
         }

@@ -299,6 +299,8 @@ Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnię
 
 W Ustawieniach wersji testowej Archiwum gry zawiera 103 wcześniejsze wydania, od v1 do 1.35.12. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
+Lista zmian z każdej wersji otwiera się przyciskiem w Ustawieniach (Zapis) oraz numerem wersji na ekranie startu. Korzysta z tych samych wpisów w `src/welcome.js`, co okno „Co nowego?”.
+
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 
 ## Edycja 1.33

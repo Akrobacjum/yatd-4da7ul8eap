@@ -238,7 +238,8 @@
           ()=>enter(()=>ydWelcome(card,()=>ydEnterOffice(card),true)),'yd-minor');
       ydTitleReports(home);
     }
-    card.append(el('div','yd-version',ydVersionName(ydDemo?'DEMO   /   0.36.0':'PREVIEW   /   0.36.0')));
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.36.0':'PREVIEW   /   0.36.0'),()=>ydChangelog(version),'yd-version');
+    version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
@@ -284,6 +285,7 @@
     if($('#yd-news-go')){$('#yd-news-go').click();return true}
     if($('#of-cancel-refresh')){$('#of-cancel-refresh').click();return true}
     if($('#yd-archive-back')){$('#yd-archive-back').click();return true}
+    if($('#yd-changes')?.open){$('#yd-changes').close();return true}
     if($('#yd-settings-window')?.open){$('#yd-settings-window').close();return true}
     if(ydLift){ydCancelLift();return true}
     if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}

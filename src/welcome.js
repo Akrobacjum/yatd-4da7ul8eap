@@ -47,18 +47,22 @@
     return last;
   })();
   // Every note starts with the version that brought it. A player sees what came
-  // after their last version, or only the newest release if it is unknown.
-  function ydReleaseNotes(android,since=ydPlayedVersion){
+  // after their last version, or only the newest release if it is unknown. The
+  // changelog lists everything, one heading for each release.
+  function ydReleaseNotes(android,since=ydPlayedVersion,all=false){
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.36',[
         ['0.36.0','heart',L('Nowa nazwa: Gloomheart','A new name: Gloomheart'),L('Tak nazywa się teraz gra i serce, którego bronisz. Zapisy i postępy zostają.','It is the name of the game and of the heart you guard. Saves and progress stay.')],
-        ['0.36.0','hammer',L('Budowa w trakcie fali','Building during a raid'),L('Przenoś i ulepszaj pułapki, potwory i łupy, jeśli w ich pokoju nie ma bohaterów.','Move and upgrade traps, monsters and loot while no hero stands in their room.')],
+        ['0.36.0','hammer',L('Budowa w trakcie fali','Building during a raid'),L('Zapauzuj najazd, żeby przenosić, ulepszać i usuwać rzeczy w pokojach bez bohaterów. Sterujesz tak samo jak między falami i możesz cofnąć ruch.','Pause a raid to move, upgrade and remove things in rooms without heroes. The controls are the same as between waves, undo included.')],
         ['0.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są zawsze pod nimi.','Heroes enter one by one. Health and fear bars always sit under them.')],
-        ['0.36.0','combos',L('Nowe efekty','New effects'),L('Ogień, trucizna, krew, lód i każdy inny status mają własne cząsteczki. Umiejętności i pułapki też.','Fire, poison, blood, ice and every other status have particles of their own. So do skills and traps.')],
+        ['0.36.0','combos',L('Nowe efekty','New effects'),L('Ogień, trucizna, krew, lód i każdy inny status mają własne cząsteczki. Wszystkie efekty, także pochodnie, są teraz w pixel arcie.','Fire, poison, blood, ice and every other status have particles of their own. Every effect is pixel art now, torches included.')],
+        ['0.36.0','vault',L('Skarby i ekwipunek w 3D','Treasure and gear in 3D'),L('Leżą w lochu jako bryły w stylu mebli. Monety i relikwie błyszczą.','They lie in the dungeon as solid models, like the furniture. Coins and relics glint.')],
+        ['0.36.0','map',L('Nazwy na ścianach','Names on the walls'),L('Nazwa i limit pokoju leżą płasko na szczycie jego ściany.','A room’s name and limit lie flat on top of its wall.')],
         ['0.36.0','study',L('Ulepszenia pokojów biura','Office room upgrades'),L('Pokoje załogi mają po trzy poziomy drobnych premii.','Staff rooms have three levels of small bonuses.')],
         ['0.36.0','jobs',L('Zlecenia bez stron','Contracts without pages'),L('Dzienne i tygodniowe mieszczą się na jednym ekranie. Długie listy przewijasz.','Daily and weekly contracts fit on one screen. Long lists scroll.')],
         ['0.36.0','gear',L('Pięć trybów grafiki','Five graphics modes'),L('Od niskiego dla starszych telefonów po ultra. Znajdziesz je w ustawieniach.','From low for older phones up to ultra. Find them in Settings.')],
+        ['0.36.0','archive',L('Lista zmian','Changelog'),L('Otworzysz ją w ustawieniach albo numerem wersji na ekranie startu.','Open it in Settings or with the version number on the title screen.')],
         ['0.36.0','manual',L('Samouczek w nowej kolejności','Tutorial in a new order'),L('Nowi gracze zaczynają w lochu, a biuro poznają po pierwszej wyprawie.','New players start in the dungeon and meet the office after their first run.')]
       ]],
       ['Beta 0.35',[
@@ -83,9 +87,54 @@
         ['0.29.0','traps',L('Automatyczne pułapki','Automatic traps'),L('Wybierz auto albo ręczne trafianie w złote pole.','Choose auto or time your own hits on the gold.')]
       ]]
     ];
+    if(all){
+      const releases=new Map();
+      for(const [version,...note] of groups.flatMap(([,rows])=>rows)){
+        if(!releases.has(version))releases.set(version,[]);
+        releases.get(version).push(note);
+      }
+      return [...releases].sort(([a],[b])=>ydNewerVersion(a,b)?-1:1).map(([version,rows])=>[ydVersionName(version),rows]);
+    }
     if(!since)return groups.slice(0,1).map(([name,rows])=>[name,rows.map(row=>row.slice(1))]);
     return groups.map(([name,rows])=>[name,rows.filter(row=>ydNewerVersion(row[0],since)).map(row=>row.slice(1))])
       .filter(([,rows])=>rows.length);
+  }
+  function ydNotesList(groups){
+    const body=el('div','yd-news-body');
+    groups.forEach(([name,rows])=>{
+      const list=el('ul','yd-news-list');
+      for(const [icon,label,detail] of rows){
+        const item=el('li'),copy=el('div');
+        copy.append(el('strong','',label),el('p','',detail));
+        item.append(ydPixelIcon(icon),copy);list.append(item);
+      }
+      body.append(el('h3','yd-news-series',name),list);
+    });
+    return body;
+  }
+  // The changelog, from Settings and the version number on the title screen.
+  function ydChangelog(opener){
+    if($('#yd-changes'))return;
+    const sheet=el('dialog','');sheet.id='yd-changes';
+    const box=el('section','yd-welcome yd-news'),head=el('header','yd-news-heading');
+    const title=el('h2','',L('Lista zmian','Changelog'));
+    title.id='yd-changes-title';sheet.setAttribute('aria-labelledby',title.id);
+    head.append(el('div','yd-news-version',ydVersionName(ydNoticeVersion)),title);
+    const body=ydNotesList(ydReleaseNotes(typeof ydAndroidReports!=='undefined'&&ydAndroidReports,'',true));
+    const foot=el('footer','yd-news-actions');
+    const done=ydButton(foot,'yd-changes-close',L('Gotowe','Done'),()=>sheet.close(),'yd-major');
+    box.append(head,body,foot);sheet.append(box);document.body.append(sheet);
+    sheet.addEventListener('close',()=>{
+      sheet.remove();
+      if(opener?.isConnected)opener.focus({preventScroll:true});
+    },{once:true});
+    sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
+    sheet.showModal();body.tabIndex=0;ydScroller(body);done.focus({preventScroll:true});
+  }
+  function ydChangelogSettings(card){
+    const link=btn('',L('Lista zmian','Changelog'),L('Co przyniosła każda wersja gry.','What each version of the game brought.'),()=>ydChangelog(link));
+    link.id='yd-changelog';link.setAttribute('aria-haspopup','dialog');
+    card.append(link);
   }
   function ydNews(card,enter,android){
     const seen=()=>{try{localStorage.setItem(ydNewsKey,ydNoticeVersion)}catch(_){}};
@@ -99,16 +148,7 @@
     title.id='yd-news-title';
     box.setAttribute('aria-labelledby',title.id);
     head.append(el('div','yd-news-version',(ydPlayedVersion?ydVersionName(ydPlayedVersion)+' → ':'')+ydVersionName(ydNotesVersion)),title);
-    const body=el('div','yd-news-body');
-    ydReleaseNotes(android).forEach(([name,rows])=>{
-      const list=el('ul','yd-news-list');
-      for(const [icon,label,detail] of rows){
-        const item=el('li'),copy=el('div');
-        copy.append(el('strong','',label),el('p','',detail));
-        item.append(ydPixelIcon(icon),copy);list.append(item);
-      }
-      body.append(el('h3','yd-news-series',name),list);
-    });
+    const body=ydNotesList(ydReleaseNotes(android));
     box.append(head);
     const offer=ydOfferAutoCloud();
     const foot=el('footer','yd-news-actions');

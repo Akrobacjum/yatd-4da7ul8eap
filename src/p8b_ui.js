@@ -1063,6 +1063,7 @@
     }
     if(typeof reportSettings==='function' && ydPublicTests())reportSettings(group('reports',L('Raporty','Reports')));
     const data = group('data',L('Zapis','Save'));
+    ydChangelogSettings(data);
     if(typeof ydArchiveSettings==='function')ydArchiveSettings(data);
     ydResetSettings(data);
     if(/perf/.test(location.hash + location.search))data.append(btn('',L('Test wydajności','Performance test'),L('Loch z fali 17 i licznik klatek. Zastępuje obecny run.','Wave 17 and a frame counter. Replaces the current run.'),()=>{ m.sheet?.close(); closeModal(); perfTest(); }));
