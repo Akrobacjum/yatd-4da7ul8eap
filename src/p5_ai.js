@@ -681,7 +681,7 @@
           const defy = h.trait === 'greedy' || h.hunter || h.rank === 0 || (kind === 'potion' && hurt) || Math.random() < 0.25;
           fl.party.queueSay.push({ id: L.id, text: pick(SAY.lootStop), at: fl.time + 0.8 });
           fl.party.queueSay.push({ id: h.id, text: pick(defy ? SAY.lootReply : SAY.lootObey), at: fl.time + 1.8 });
-          fl.stats.lootArgue = (fl.stats.lootArgue || 0) + 1;
+          fl.stats.lootArgue = (fl.stats.lootArgue || 0) + 1; floatHero(L, LL('Zostaw to!', 'Leave it!'), '#e8b26a', 13, -0.8);
           if (!defy) {
             fl.stats.lootObey = (fl.stats.lootObey || 0) + 1; h.lootMemo.set(k, { go: false, t: fl.time + 7 });
             h.obeyN = (h.obeyN || 0) + 1;   // 1.19: told twice to leave the loot, he may storm off on his own for a while
@@ -722,7 +722,7 @@
     if ((h.trait === 'greedy' || h.hunter || (bondOf(h) === cl && h.bond.type === 'rival') || quarrelsome(h, cl)) && !lootBanned(h, it)) return quarrel(h, cl, it, k);
     return false;
   }
-  // after 0.36.0: any two may fall out over loot, one roll a pair a wave
+  // 0.36.0: any two may fall out over loot, one roll a pair a wave
   function quarrelsome(h, cl) {
     const P = fl.party, R = P.touchy || (P.touchy = {}), k = pairKey(h, cl);
     if (R[k] === undefined) R[k] = h.trait !== 'loyal' && Math.random() < 0.4;
@@ -816,7 +816,7 @@
     st.griefs = (st.griefs || 0) + 1; tl('gf', o.id, dead.id); floatHero(o, b.type === 'rival' ? L('Szok', 'Shock') : L('Żałoba', 'Grief'), '#c9b6e8', 14, -0.9);   // 1.24: a float
     const line = () => { const t = bondText(o, k, dead); if (q) P.queueSay.push({ id: o.id, text: t, at: fl.time + q, prio: 3, late: 4 }); else say(o, t, 4, 2.2); };
     const fear = m => { const f0 = o.fear; addFear(o, base * m * (o.trait === 'coward' ? 1.5 : 1), null, 'death'); st.deathFear += Math.max(0, o.fear - f0); };
-    if (b.type === 'rival') { if (avenge(o, dead, d || {})) { fear(0.3); return; } line(); fear(0.5); return; }   // after 0.36.0: nobody else may take his rival from him
+    if (b.type === 'rival') { if (avenge(o, dead, d || {})) { fear(0.3); return; } line(); fear(0.5); return; }   // 0.36.0: nobody else may take his rival from him
     if (b.role === 'apprentice') { line(); fear(1.5); o.growAt = fl.time + 20; return; }
     if (!o.fleeing && (o.trait === 'brave' || o.trait === 'loyal' || o.type === 'barbarian' || (o.type === 'warrior' && Math.random() < 0.5) || (o.trait !== 'coward' && d && d.killer && d.killer.hp > 0 && MONSTERS[d.killer.type] && !DRIFT[d.killer.type])) && startRage(o, 'vow', dead)) {   // 1.26: a loyal one always vows
       o.vowUntil = fl.time + 30; o.vowOn = d && d.killer && MONSTERS[d.killer.type] && d.killer.hp > 0 ? d.killer : null; o.needPlan = true;
@@ -865,7 +865,7 @@
     m.watchT = fl.time + 18;
     const w = nameFill(pick(SAY.mentorWatch), a);
     if (!say(m, w, 2)) P.queueSay.push({ id: m.id, text: w, at: fl.time + 0.3, prio: 2, late: 3 });   // it was lost whenever he had just said something
-    fl.stats.mentorWatch = (fl.stats.mentorWatch || 0) + 1; tl('mw', m.id, a.id);
+    fl.stats.mentorWatch = (fl.stats.mentorWatch || 0) + 1; floatHero(m, LL('Rada mistrza', "Mentor's advice"), '#9fe0cf', 12, -0.8); tl('mw', m.id, a.id);
     if (Math.random() < 0.6) P.queueSay.push({ id: a.id, text: pick(SAY.apprenticeReply), at: fl.time + 0.2, prio: 2, late: 4 });
     return true;
   }
@@ -1361,7 +1361,8 @@
     if (h.tap || !fresh || fl.rooms[r].kind !== 'room' || (h.taps || 0) >= 3 || exiting(h) || fl.fearless || panicking(h) || caged(h) || h.lost) return;
     if (!(h.trait === 'careful' || h.type === 'thief') || Math.random() >= 0.85) return;
     h.taps = (h.taps || 0) + 1; h.tap = { room: r, found: 0, rolled: h.tapRolled || (h.tapRolled = new Set()) };   // one roll a trap a wave (walking in again is no new chance)
-    fl.stats.taps = (fl.stats.taps || 0) + 1; tl('tp', h.id, r);
+    fl.stats.taps = (fl.stats.taps || 0) + 1; floatHero(h, L('Opukuje podłogę', 'Taps the floor'), '#ffe066', 12, -0.8);   // 0.36.0: a sign on the map, not only a line
+    tl('tp', h.id, r);
     say(h, pick(SAY.tapFloor), 2);
   }
   function tapStep(h, n) {   // true: he found one and stops to think again
@@ -2246,7 +2247,7 @@
   /* ----- getting lost, wrong turns ----- */
   // The chance to lose the way once cut off from the leader: bigger dungeon and fog = more, experience and a thief's sense = less.
   function lostChance(h) {
-    // after 0.36.0 (Dawid: rare events much more often; heroes got lost in 2% of the waves): 0,22 instead of 0,12
+    // 0.36.0 (Dawid: rare events much more often; heroes got lost in 2% of the waves): 0,22 instead of 0,12
     const p = 0.22 + 0.03 * Math.max(0, roomCount() - 6) + (inB('veil', h.room) ? 0.15 : 0) + (isRt(h.room, 'fog') ? (lanternNear(h) ? 0.15 : 0.45) : 0) - 0.01 * h.lvl - (h.type === 'thief' ? 0.1 : 0);   // 1.20: a lantern close by
     return clamp(p * ydRouteRisk(h) * (mentorNear(h) ? 0.7 : 1), 0.02, 0.75);   // 1.21: his mentor close by
   }
@@ -2468,7 +2469,7 @@
     if (!ids.length) return;
     stay.forEach(o => P.queueSay.push({ id: o.id, text: pick(SAY.lookStay), at: fl.time + 1.2, prio: 1, late: 3 }));   // only when others do go
     P.look = { room: r, t0: fl.time, until: fl.time + 10, ids };
-    fl.stats.looks = (fl.stats.looks || 0) + 1; tl('lk', r, ids.length);
+    fl.stats.looks = (fl.stats.looks || 0) + 1; floatHero(L, LL('Rozglądają się', 'Looking around'), '#9fe0cf', 12, -0.8); tl('lk', r, ids.length);
     if (!ids.includes(L.id)) P.waitUntil = Math.max(P.waitUntil, fl.time + 1);
     say(L, pick(SAY.lookStart), 2);
   }

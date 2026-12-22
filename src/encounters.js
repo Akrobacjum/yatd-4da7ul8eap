@@ -55,7 +55,7 @@
     }
     f.landed=true;
   }
-  // After 0.36.0 (Dawid: every event far more often): what used to happen once a raid may come back a few times.
+  // 0.36.0 (Dawid: every event far more often): what used to happen once a raid may come back a few times.
   const ydUsed=(s,k,max)=>(+s[k]||0)>=max;
   const ydUse=(s,k)=>{s[k]=(+s[k]||0)+1};
   function ydProvisions(s,heroes) {
@@ -88,9 +88,9 @@
     }
     // A thief or a wounded adventurer may wedge a real coin in the reset
     // catch. A greedy one would rather risk another volley.
-    if(!ydUsed(s,'jammed',2)&&now>=(s.nextJam||0))for(const h of heroes) {
+    if(!ydUsed(s,'jammed',3)&&now>=(s.nextJam||0))for(const h of heroes) {
       if(!(h.gold>0)||h.trait==='greedy'||h.room<0||!ydCanThrow(h)||
-        !(h.type==='thief'||h.hp<h.max*.8))continue;
+        !(h.type==='thief'||h.hp<h.max*.95))continue;
       for(const it of fl.items.values()) {
         if(!it.detected||it.disabled||it.cd<1||!['spikes','arrows','gate','pendulum'].includes(it.type)||
           slotRoom(it.type,it.x,it.y)!==h.room||Math.hypot(it.x-h.tx,it.y-h.ty)>2.35)continue;
@@ -126,7 +126,7 @@
     // ambushers are never revealed by an early gesture or by a chalk mark.
     if(!a.forged && t-a.t<3)for(const m of fl.items.values()) {
       if(!['goblin','sapper','warlord','archer','shaman','imp','hoarder'].includes(m.type)||m.hp<=0||m.disabled||
-        roomOf(m.x,m.y)!==a.room||Math.hypot(m.x+.5-a.x,m.y+.5-a.y)>4.2||
+        roomOf(m.x,m.y)!==a.room||Math.hypot(m.x+.5-a.x,m.y+.5-a.y)>6||
         hiddenAmbush(m)||ydMealPower(m)<1||m.cueUntil>t)continue;
       a.forged=t;
       a.trickster=m;
@@ -170,8 +170,8 @@
       if(h.room<0||h.timer<.82||!ydDisarming(h,it))continue;
       for(const m of fl.items.values()) {
         if(!['goblin','sapper','imp'].includes(m.type)||roomOf(m.x,m.y)!==h.room||
-          Math.hypot(m.x-it.x,m.y-it.y)>4.2||!ydAlertMonster(m)||m.cueUntil>fl.time)continue;
-        ydUse(s,'toolThrown');s.nextTool=fl.time+8;
+          Math.hypot(m.x-it.x,m.y-it.y)>6||!ydAlertMonster(m)||m.cueUntil>fl.time)continue;
+        ydUse(s,'toolThrown');s.nextTool=fl.time+10;
         s.flight={kind:'wrench',from:m,to:h,it,x:m.x+.5,y:m.y+.5,t:fl.time,dur:.76,wind:.58*.45,hit:false};
         tacticalCue(m,'throw',.58);m.cueItem='wrench';
         s.nextAct=fl.time+1.85;
@@ -243,7 +243,7 @@
   }
   // A goblin splits a bribe with its most wounded neighbour. The original
   // healing budget is divided, never duplicated. A downed ally cannot revive.
-  // After 0.36.0 anyone with a mouth who is hurt, anywhere in the room
+  // 0.36.0: anyone with a mouth who is hurt, anywhere in the room
   // (it was a goblin, hound, ogre or rats right beside him, badly hurt).
   const YD_EATERS=new Set(['goblin','hound','ogre','rats','archer','shaman','warlord','sapper','imp','hoarder','bridgetroll','jailer']);
   function ydHungryBuddy(m) {

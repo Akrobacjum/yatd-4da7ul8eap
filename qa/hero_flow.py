@@ -59,6 +59,11 @@ window.heroFlow=()=>{
     const a=mk(f[0],60),b=mk(f[3],100),s={wave:run.wave};const half=ydShareMeal(s,a,hs[0],6);ok('a goblin keeps half of a ration while nobody needs it',half===3&&!!s.saved&&!s.share,half);
     b.hp=50;ydSavedTick(s);ok('and tosses it to a neighbour who gets hurt',!s.saved&&s.share&&s.share.to===b&&s.share.heal===3);
     fl.time+=1;ydShareTick(s,s.share);ok('who eats it',b.hp===53&&fl.stats.sharedMeals===1,b.hp);});
+  T('mentor',()=>{const hs=fresh(['warrior','mage']);const r=fl.rooms.findIndex((R,i)=>R.kind==='room'&&i!==fl.heart.room&&free(i).length>=8),f=free(r);
+    put(hs[0],f[0]);put(hs[1],f[1]);hs[0].bond={type:'mentor',id:hs[1].id,role:'mentor'};hs[1].bond={type:'mentor',id:hs[0].id,role:'apprentice'};
+    say(hs[0],'...',4,2);const w=mentorWatch(hs[0],hs[1]);ok('a mentor who has just spoken still warns his apprentice',w&&fl.stats.mentorWatch===1,w);});
+  T('repeats',()=>{const s={wave:run.wave};let n=0;while(!ydUsed(s,'jammed',3)&&n<9){ydUse(s,'jammed');n++;}ok('a scene may come back up to its limit',n===3&&!ydUsed({splashed:true},'splashed',3),n);});
+  T('one quarrel roll',()=>{const hs=fresh(['warrior','mage']);const q=quarrelsome(hs[0],hs[1]);let same=true;for(let i=0;i<30;i++)same=same&&quarrelsome(hs[1],hs[0])===q;ok('whether two may quarrel is decided once a wave',same);});
   T('searching',()=>{let n=0;for(let i=0;i<20&&!n;i++){const hs=fresh(['thief','warrior']);const r=fl.rooms.findIndex((R,i)=>R.kind==='room'&&i!==fl.heart.room),q=free(r).find(t=>DIRS.some(d=>walkable(t[0]+d[0],t[1]+d[1])));const o={x:q[0],y:q[1],kind:'crate'};fl.objects.set(key(...q),o);
       const t=DIRS.map(d=>[o.x+d[0],o.y+d[1]]).find(t=>walkable(t[0],t[1]));const it={x:o.x,y:o.y,type:'mimic',power:1,cd:0,anim:0,lvl:1,shot:0,flash:0};fl.items.set(key(o.x,o.y),it);
       put(hs[0],t);hs[0].look={kind:'obj',sub:o.kind,x:o.x,y:o.y,st:[t[1]*WW+t[0]],it,dwell:.2,at:-1,done:false};

@@ -437,7 +437,7 @@
           if (m.type === 'hound' && statusOn(h, 'bleed')) ydCountHunt('houndTrack');
           if (YD_HUNTER[m.type]) floatTile(m.x, m.y, h.crystal ? L('Gloomheart!', 'Gloomheart!') :
             target.wet ? L('Mokry ślad!', 'Wet trail!') : L('Na tropie!', 'On the trail!'), '#dbb288', 12, -.85);
-          else if (!(fl.ydShoutAt > fl.time)) {   // after 0.36.0: the others give a sign too, one at a time
+          else if (!(fl.ydShoutAt > fl.time)) {   // 0.36.0: the others give a sign too, one at a time
             fl.ydShoutAt = fl.time + 4;
             floatTile(m.x, m.y, m.type === 'goblin' ? L('Intruz!', 'Intruder!') : L('Pościg!', 'Chase!'), '#dbb288', 12, -.85);
           }
