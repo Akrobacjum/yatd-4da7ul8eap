@@ -104,5 +104,5 @@
     jailer: ['steel', 16, 'spray', { r: .7 }], mourner: ['ecto', 24, 'ring', { r: 1.8, z: .7 }], jelly: ['toxin', 20, 'spray', { r: .7 }], slaggolem: ['fire', 30, 'ring', { r: 1.4, z: .08 }],
     hoarder: ['gold', 18, 'spray', { r: .7 }], bridgetroll: ['dust', 28, 'ring', { r: 1.5, z: .05 }], mara: ['hex', 24, 'pull', { r: 1.4 }]
   });
-  Object.assign(TRAP_FX, { knobless: 'gate', weepdoll: 'gaze', stormjar: 'zap', pushfloor: 'snap', frostbreath: 'frost', jailer: 'snap', mourner: 'toll', slaggolem: 'smash', bridgetroll: 'smash', jelly: 'bite', mara: 'mist', hoarder: 'sparks' });
+  Object.assign(TRAP_FX, { knobless: 'gate', weepdoll: 'gaze', stormjar: 'storm', pushfloor: 'snap', frostbreath: 'frost', jailer: 'snap', mourner: 'wail', slaggolem: 'quake', bridgetroll: 'quake', jelly: 'splat', mara: 'dread', hoarder: 'sparks' });
   Object.assign(ydSpellInk, { mourner: 'frost', mara: 'spirit', jelly: 'toxin', slaggolem: 'fire', jailer: 'iron', bridgetroll: 'iron', hoarder: 'holy' });

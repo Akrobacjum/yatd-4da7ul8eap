@@ -119,6 +119,8 @@
       }
     }
   }
+  // The same given for a figure that faces right; for one that faces left it is mirrored.
+  const ydBlow = (x, y, R, from, to, face, ...rest) => face < 0 ? ydCrescent(x, y, R, Math.PI - from, Math.PI - to, ...rest) : ydCrescent(x, y, R, from, to, ...rest);
   // A column of light that comes down, stands and thins out.
   function ydPillar(x, y, h, w, ink, k, seed) {
     const n = ydGrain(cam.s), u = ydUnit() * n, wide = w * (k < .15 ? k / .15 : 1 - Math.max(0, k - .45) * 1.5), half = Math.max(0, Math.round(wide / u / 2)), top = ydSnapY(y - h), foot = ydSnapY(y), a = ctx.globalAlpha;
@@ -309,7 +311,7 @@
   const ydFling = (P, T, count, f, k, ink, reach = .9, up = .9, base = 0) => ydMotes(count, f.n, k, .08, ink, (i, v, r) => { const q = r(0) * 6.283, d = reach * (.35 + .65 * r(1)); return [P[0] + Math.cos(q) * T * d * v, P[1] - base + Math.sin(q) * T * d * v * SP - T * up * (.6 + .8 * r(2)) * 2.6 * v * (1 - v) + base * v * v]; });
   const YD_SHIELD = ['..#####..', '.#+++++#.', '#+++o+++#', '#++ooo++#', '#+++o+++#', '#++-o-++#', '.#+-o-+#.', '.#+---+#.', '..#+-+#..', '...#+#...', '....#....'];
   Object.assign(AFX_DUR, { heal: 1, ward: .95, exorcism: .9, rage: .95, smash: .55, shield: .75, inferno: .95, warcry: .95, frost: .85, kiss: 1.1, poof: .6, slash: .42, bite: .45, lunge: .45, quake: .8, wail: .9, dread: .95, totem: .95, storm: .6, splat: .6, flurry: .5, zap: .45, powder: .75, fire: .75, puff: 1.1, light: 1.1 });
-  Object.assign(TRAP_FX, { ogre: 'quake', bridgetroll: 'quake', slaggolem: 'quake', ghost: 'wail', mourner: 'wail', shade: 'dread', mara: 'dread', shaman: 'totem', jelly: 'splat', bats: 'flurry', goblin: 'slash', tracker: 'lunge', stormjar: 'storm' });
+  Object.assign(TRAP_FX, { ogre: 'quake', ghost: 'wail', shade: 'dread', shaman: 'totem', bats: 'flurry', goblin: 'slash', tracker: 'lunge' });
   Object.assign(AFX_DRAW, {
     heal(f, k, P, T, H) {
       const el = ydGiftInk(f, 'life'), ink = YD_MAGIC[el], n = ydGrain(T); ydGlow(el, P[0], P[1] - H * .5, H * .85, .5 * ydSwell(k)); ctx.globalAlpha = .32 * ydSwell(k); ydPillar(P[0], P[1] + T * .1, H * 1.5, T * .7, ink, k, f.n); ctx.globalAlpha = 1;
@@ -337,7 +339,8 @@
       for (let i = 0; i < 5; i++) { const q = -Math.PI / 2 + (i - 2) * .5, l = H * (.6 + .35 * ydOut(k)), x = P[0] + Math.cos(q) * l * .8, y = P[1] - H * .5 + Math.sin(q) * l; ctx.globalAlpha = 1 - k; ydPath([[x, y], [x + Math.cos(q) * T * .18, y + Math.sin(q) * T * .18]], ink[3], ydUnit() * ydGrain(T) * 2); }
     },
     smash(f, k, P, T, H, face) {
-      const c = P[1] - H * .5, from = face > 0 ? -2.5 : -.64, B = W2S(f.x2, f.y2, 0); ydCrescent(P[0] + face * T * .1, c, H * .75, from, from + face * 3, YD_MAGIC.steel, T * .2, Math.min(1, k * 1.5));
+      const c = P[1] - H * .5, B = W2S(f.x2, f.y2, 0); if (Math.abs(B[0] - P[0]) > T * .1) face = Math.sign(B[0] - P[0]);   // towards what it breaks
+      ydBlow(P[0] + face * T * .1, c, H * .75, -2.1, .9, face, YD_MAGIC.steel, T * .2, Math.min(1, k * 1.5));
       if (k > .3) { const q = (k - .3) / .7; ydReel('blast', 'dust', B[0], B[1] - T * .15, T * .55, q); ydFling(B, T, 20, f, q, YD_MAGIC.dust, .9, .7); }
     },
     sparks(f, k, P, T) { ydFling(W2S(f.x, f.y, .3), T, 20, f, k, YD_MAGIC.holy, .6, .5); },
@@ -360,9 +363,9 @@
     toll(f, k, P, T, H) { const Q = W2S(f.x, f.y, f.z || .6), ink = YD_MAGIC.holy; ydGlow('holy', Q[0], Q[1] - H * .3, T * .9, .4 * ydSwell(k)); for (const d of [0, .18, .36]) { const q = (k - d) / (1 - d); if (q <= 0) continue; const r = T * (.3 + 1.4 * ydOut(q)), m = Math.min(48, Math.round(r / 2)); ctx.globalAlpha = 1 - q; for (let i = 0; i < m; i++) { if (i % 4 === 3) continue; const a = i / m * 6.283; ctx.fillStyle = ink[i % 2 ? 2 : 3]; ydDot(Q[0] + Math.cos(a) * r, Q[1] - H * .3 + Math.sin(a) * r * .8, ydGrain(T) * 2); } } },
     wave(f, k, P, T) { ydFling(P, T, 24, f, k, YD_MAGIC.frost, 1.5, .5); },
     // monsters
-    slash(f, k, P, T, H) { const s = Math.floor(f.n * 10) % 2 ? 1 : -1, a = s > 0 ? -2.3 : -.84; ydCrescent(P[0], P[1] - H * .5, T * .72, a, a + s * 2.9, YD_MAGIC.steel, T * .15, k); ydFling([P[0], P[1] - H * .3], T, 8, f, k, YD_MAGIC.steel, .7, .3); },
-    bite(f, k, P, T, H) { for (let i = 0; i < 3; i++) ydCrescent(P[0] + (i - 1) * T * .16, P[1] - H * .45, T * .45, -2.2, .4, YD_MAGIC.toxin, T * .07, clamp(k * 1.2 - i * .08, 0, 1), 1.1); ydFling([P[0], P[1] - H * .4], T, 16, f, k, YD_MAGIC.toxin, .7, .4); },
-    lunge(f, k, P, T, H) { const hot = f.col !== 'steel', ink = hot ? YD_MAGIC.fire : YD_MAGIC.steel; if (hot) ydGlow('fire', P[0], P[1] - H * .3, T * .7, .45 * (1 - k)); for (let i = 0; i < 3; i++) ydCrescent(P[0] + (i - 1) * T * .15, P[1] - H * .3, T * .52, -2.4, .3, ink, T * .08, clamp(k * 1.25 - i * .1, 0, 1), 1); ydFling([P[0], P[1] - H * .2], T, 18, f, k, ink, .9, .4); },
+    slash(f, k, P, T, H, face) { ydBlow(P[0] + face * T * .12, P[1] - H * .5, T * .68, -1.9, .9, face, YD_MAGIC.steel, T * .15, k); ydFling([P[0], P[1] - H * .3], T, 8, f, k, YD_MAGIC.steel, .7, .3); },
+    bite(f, k, P, T, H, face) { for (let i = 0; i < 3; i++) ydBlow(P[0] + face * T * (.12 + (i - 1) * .16), P[1] - H * .45, T * .45, -1.9, .7, face, YD_MAGIC.toxin, T * .07, clamp(k * 1.2 - i * .08, 0, 1), 1.1); ydFling([P[0], P[1] - H * .4], T, 16, f, k, YD_MAGIC.toxin, .7, .4); },
+    lunge(f, k, P, T, H, face) { const hot = f.col !== 'steel', ink = hot ? YD_MAGIC.fire : YD_MAGIC.steel; if (hot) ydGlow('fire', P[0], P[1] - H * .3, T * .7, .45 * (1 - k)); for (let i = 0; i < 3; i++) ydBlow(P[0] + face * T * (.12 + (i - 1) * .15), P[1] - H * .3, T * .52, -1.9, .7, face, ink, T * .08, clamp(k * 1.25 - i * .1, 0, 1), 1); ydFling([P[0], P[1] - H * .2], T, 18, f, k, ink, .9, .4); },
     poof(f, k, P, T, H) { ydGlow('fire', P[0], P[1] - H * .5, T * 1.1, .65 * (1 - k) ** 2); ydReel('blast', 'fire', P[0], P[1] - H * .5, T * .8, k); ydFling([P[0], P[1] - H * .5], T, 22, f, k, YD_MAGIC.fire, 1.1, .6); },
     frost(f, k, P, T, H) {   // the lich: grave cold, bone-white spikes, souls drawn in
       const ink = YD_MAGIC.frost; ydGlow('hex', P[0], P[1] - H * .5, T * 1.2, .5 * ydSwell(k)); ydShards(P, T, T * .85, 11, ink, k, f.n, .6);
@@ -403,7 +406,7 @@
 
   /* ---- passes ---- */
   const ydAfxAge = f => (fl.time - f.sim) / f.dur;
-  function ydAfxSpot(f) { let x = f.x, y = f.y; if (f.hid >= 0) { const h = fl.heroes[f.hid]; if (h && !h.dead && !h.gone) { const p = heroPos(h); x = p.x; y = p.y; } } return [x, y]; }
+  function ydAfxSpot(f) { let x = f.x, y = f.y; if (f.hid >= 0) { const h = fl.heroes[f.hid]; if (h && !h.dead && !h.gone) { const p = heroPos(h); x = p.x; y = p.y; } } else if (f.m && f.m.gx !== undefined) { x = f.m.gx; y = f.m.gy; } return [x, y]; }
   function ydMagicFloor(T) {   // called in floor space, before the walls
     if (fl.phase !== 'raid') return; const M = ydMagicWave(); M.fields = M.fields.filter(f => fl.time - f.t < f.dur + .2);
     for (const f of M.fields) if (fl.time >= f.t) ydFieldFloor(f, T);

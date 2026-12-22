@@ -43,7 +43,7 @@
     const originX=round(x*density)/density,originY=round((y+(o.dy||0))*density)/density;
     const dot=(dx,dy,color,size=1,width=size)=>{
       g.fillStyle=color;
-      g.fillRect(originX+dir*round(dx*unit)*px,originY+round(dy*unit)*px,width*px,size*px);
+      g.fillRect(originX+(dir>0?round(dx*unit):1-width-round(dx*unit))*px,originY+round(dy*unit)*px,width*px,size*px);
     };
     const glyph=(x,y,n)=>{
       const ax=round(x*unit),ay=round(y*unit);

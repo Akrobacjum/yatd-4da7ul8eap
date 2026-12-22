@@ -2925,12 +2925,14 @@
     }
     else if(!pose)pose=({fight:'attack',smash:'attack',free:'work',disarm:'work',loot:'work',drink:'drink',rest:'rest',talk:'talk',fallen:'hurt'})[h.state];
     pose=ydGait(h,o,pose);
+    const turn=ydActionFace(h,pose,p.x,p.y);
+    ydSides.set(h,(turn||h.face)<0?-1:1);
     return Object.assign(o,{
       team:1,seed:h.id??h.lvl, level:h.lvl||1, boss:h.boss, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
       tonics:h.tonics, rations:h.rations, simTime:fl.time,
       crystal:!!h.crystal, pose, t:reduceMotion?.28:fl.time,
       progress:pose===cue.pose||(cue.pose==='drink'&&(pose==='tonic'||pose==='eat'))?cue.progress:progress,
-      cueItem:h.cueItem,cueInk:h.cueInk,actionFace:ydActionFace(h,pose,p.x,p.y),
+      cueItem:h.cueItem,cueInk:h.cueInk,actionFace:turn,
       light,ground:ydCastGround(p.x,p.y,light)
     });
   }
@@ -2972,11 +2974,11 @@
     }
     ydMonsterGroup.current={
       team:2,seed:ydMonsterSeed(it),level:it.lvl||1,branch:it.branch||'',light,ground:ydCastGround(bx,by,light),
-      pose,actionFace:ydActionFace(it,pose,bx,by)||(it.walking?it.face:0),
+      pose,actionFace:ydActionFace(it,pose,bx,by)||(it.walking&&!(it.anim>0)?it.face:0),
       t:reduceMotion?.28:fl.phase==='raid'?fl.time:realNow,progress:cue.progress,cueItem:it.cueItem,weak:it.hp<it.max*.3,
       flash:it.flash>0,headY:Infinity
     };
-    try {art(it,bx,by,T);return ydMonsterGroup.current.headY;} finally {ydMonsterGroup.current=before;}
+    try {art(it,bx,by,T);if(ydMonsterGroup.current.side)ydSides.set(it,ydMonsterGroup.current.side);return ydMonsterGroup.current.headY;} finally {ydMonsterGroup.current=before;}
   }
   function ydCrystalAction(o,h,x,y,H,face) {
     if(o.pose!=='steal'&&!o.crystal)return;
