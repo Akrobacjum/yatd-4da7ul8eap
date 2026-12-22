@@ -259,3 +259,17 @@
  #card .tech-footer button{font-size:14px;padding-inline:4px}
  .tech-detail{padding-top:4px}
 }
+
+/* Levels of traps and monsters: three studs on the tile, the look and price of each in the panel. */
+#card .tech-node .tech-pips{position:absolute;left:3px;top:3px;z-index:1;display:flex;flex-direction:column;gap:2px;padding:2px;background:#110d13ea}
+.tech-pips i{width:6px;height:6px;border:1px solid #8d7a5c;background:#1b1a20}
+.tech-pips i.on{border-color:#ffe2a1;background:#e6b869}
+#card .tech-node[data-state=owned][data-next=true] .tech-cost{color:#ffd991}
+.tech-rank{display:grid;justify-items:center;align-content:end;gap:2px;min-width:0;font-size:15px;line-height:1.1;color:#b8b2a7}
+.tech-rank b{color:#ffe0ac;font-size:18px}
+.tech-rank[data-on=true] span:last-child{color:#ace1bf}
+.tech-rank[data-on=false] .yd-level-art,.tech-rank[data-on=false] canvas{filter:grayscale(.45) brightness(.7)}
+@media (min-width:1000px) and (min-height:521px){
+ .tech-preview[data-ranks=true]{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px}
+ .tech-preview .tech-rank :is(canvas,img){width:100%;max-width:88px;height:auto;aspect-ratio:1;object-fit:contain;image-rendering:pixelated}
+}

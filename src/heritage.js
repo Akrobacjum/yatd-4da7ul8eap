@@ -71,6 +71,7 @@
     const w={frames:[...new Set(Array.isArray(data?.frames)?data.frames:[])].filter(id=>ydDiscovered(c,id))};
     w.albums=ydAlbumLevels(data?.albums);
     w.rooms=ydRoomLevels(data?.rooms);
+    w.levels=ydReadRanks(data?.levels);
     for(const k of Object.keys(ydWorkshopPrices))w[k]=Math.min(ydWorkshopPrices[k].length,ydNat(data?.[k]));
     return w;
   }

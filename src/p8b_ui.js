@@ -2201,7 +2201,7 @@
     return raidEditBlock(it);
   }
   function canUpgradeNow(it) {
-    if (!it || !fl || !ACTIVE[it.type] || (it.lvl || 1) >= 3 || fl.items.get(key(it.x, it.y)) !== it) return false;
+    if (!it || !fl || !ACTIVE[it.type] || (it.lvl || 1) >= ydLevelCap(it.type) || fl.items.get(key(it.x, it.y)) !== it) return false;
     return fl.phase === 'build' || !raidUpgradeBlock(it);
   }
   function sameInRoom(it) { const r = slotRoom(it.type, it.x, it.y), lv = it.lvl || 1; return [...fl.items.values()].filter(o => o.type === it.type && (o.lvl || 1) === lv && !o.dropped && slotRoom(o.type, o.x, o.y) === r && canUpgradeNow(o)); }
@@ -2326,6 +2326,7 @@
     const T = ITEMS[it.type], lvl = it.lvl || 1;
     if (!ACTIVE[it.type]) { note(L('Tego nie ulepszysz', "Can't be upgraded"), it.x, it.y); return; }
     if (lvl >= 3) { note(L('Poziom 3 to maks', 'Level 3 is max'), it.x, it.y); return; }
+    if (lvl >= ydLevelCap(it.type)) { note(L('Poziom ' + (lvl + 1) + ' odblokujesz w biurze', 'Unlock level ' + (lvl + 1) + ' in the office'), it.x, it.y); return; }
     if (fl.phase === 'raid' && raidUpgradeBlock(it)) { note(raidUpgradeBlock(it), it.x, it.y); return; }
     const c = upgCost(it);
     if (fl.essence < c) { note(L('Za mało Esencji (', 'Not enough Essence (') + c + ')', it.x, it.y); return; }
@@ -2405,7 +2406,10 @@
     card.appendChild(d);
     if (block) { card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
     const row = el('div', 'row');
-    if (up && lvl < 3) {
+    if (up && lvl < 3 && lvl >= ydLevelCap(it.type)) {   // the level is still locked in the development tree
+      const lb = btn('', L('Poziom ', 'Level ') + (lvl + 1) + L(' zablokowany', ' locked'), L('odblokujesz go w biurze', 'unlock it at the office'), () => {});
+      lb.id = 'sheet-locked'; lb.disabled = true; row.appendChild(lb);
+    } else if (up && lvl < 3) {
       const c = upgCost(it), next = lvl + 1;
       const ub = btn('primary', L('Ulepsz → ', 'Upgrade → ') + next, c + L(' Esencji · ', ' Essence · ') + (next === 3 && tr ? (TRAITS_B[it.type] ? L('cecha A albo B', 'trait A or B') : L('cecha: ', 'trait: ') + tr[0]) : L('moc ×', 'power ×') + fmt2(TRAPS[it.type] ? LVL_POW[next] : LVL_MON[next])), () => {
         if (lvl === 2 && TRAITS_B[it.type]) { closeModal(); openModal({ type: 'branch', k: m.k, back: m }); return; }   // 1.26
@@ -3034,7 +3038,7 @@
   function itemInfo(it) {
     const T = ITEMS[it.type], lvl = it.lvl || 1, back = itemBack(it);
     const last = (!ACTIVE[it.type] ? '' : it.lf === undefined ? '' : it.lf === 0 ? L(' Ostatnia fala: ani razu.', ' Last wave: never fired.') : L(' Ostatnia fala: ' + it.lf + '× w akcji, trafienia: ' + it.lh + ', Esencja: ' + it.lp + '.', ' Last wave: ' + it.lf + '× fired, ' + it.lh + ' hits, ' + it.lp + ' Essence.')) + healLine(it);   // 1.24 (C, addendum 2)
-    const up = ACTIVE[it.type] && lvl < 3 ? upgCost(it) : 0, full = (UI.carryTips || 0) < 3;
+    const up = ACTIVE[it.type] && lvl < ydLevelCap(it.type) ? upgCost(it) : 0, full = (UI.carryTips || 0) < 3;
     if (full) { UI.carryTips = (UI.carryTips || 0) + 1; saveUI(); }
     if (!full) return T.name + (ACTIVE[it.type] ? L(' (poziom ', ' (level ') + lvl + ')' : '') + L(': stuknij nowe miejsce.', ': tap a new spot.') + (up ? L(' Dwa stuknięcia: ulepsz za ' + up + '.', ' Double tap: upgrade for ' + up + '.') : '') + last;
     return T.name + (ACTIVE[it.type] ? L(' (poziom ', ' (level ') + lvl + ')' : '') + L(' w ręce: stuknij nowe miejsce albo ten sam element, żeby odłożyć.', ' in hand: tap a new spot, or tap it again to put it back.') + (up ? L(' Dwa szybkie stuknięcia: ulepsz za ' + up + ' Esencji.', ' Double tap: upgrade for ' + up + ' Essence.') : '') + L(' Przytrzymaj, żeby zdjąć (', ' Hold to remove (') + (back ? '+' + back + L(' Esencji', ' Essence') : L('bez zwrotu', 'no refund')) + ').' + last;

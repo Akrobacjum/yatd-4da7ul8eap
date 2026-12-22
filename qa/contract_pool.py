@@ -17,7 +17,8 @@ window.inspectPool = () => {
   const check = (v, label) => { if (!v) throw Error(label); };
   const demo = window.YD.demo;
   const fresh = {...ydReadProfile(demo), owned:[...YD_KIT], bestWave:0, daily:null, weekly:null};
-  const full = {...fresh, owned:[...YD_KIT,...YD_STOCK.filter(o=>o.price).map(o=>o.id)], bestWave:10};
+  const full = {...fresh, owned:[...YD_KIT,...YD_STOCK.filter(o=>o.price).map(o=>o.id)], bestWave:10,
+    workshop:{levels:Object.fromEntries(Object.keys(ACTIVE).map(t=>[t,3]))}};
   const eligible = (id,p) => ydJobAvailable(YD_JOBS.get(id),p,demo);
   const rows = ydExtraContracts();
   check(rows.length >= 90 && YD_JOBS.size === rows.length + 15, 'ID collision or missing definition');
@@ -50,7 +51,7 @@ window.inspectPool = () => {
   const starter = ids.filter(id=>eligible(id,fresh));
   check(starter.length >= 35, 'starter pool too small');
   for (let n=YD_KIT.length;n<=full.owned.length;n++) {
-    const p={...fresh,bestWave:Math.min(demo?5:10,n-YD_KIT.length), owned:full.owned.slice(0,n)};
+    const p={...fresh,bestWave:Math.min(demo?5:10,n-YD_KIT.length), owned:full.owned.slice(0,n),workshop:full.workshop};
     ydRotateBoards(p, Date.now(), demo);
     const drawn = YD_PERIODS.flatMap(k=>p[k].slots.map(q=>q.id));
     check(new Set(drawn).size===6 && drawn.every(id=>eligible(id,p)), 'bad initial draw '+n);
@@ -118,7 +119,7 @@ window.inspectPool = () => {
     // Exhaust the quantity on the first wave. Repeat receipts and reloads
     // must not let two runs complete a new weekly in any office tier.
     for(const [permits,required] of [[0,4],[10,5],[30,6]]) {
-      const p={...fresh,owned:full.owned.slice(0,YD_KIT.length+permits)};
+      const p={...fresh,owned:full.owned.slice(0,YD_KIT.length+permits),workshop:full.workshop};
       ydRotateBoards(p, Date.now(),demo);
       p.weekly.slots=['hours','twins','scar'].map(id=>ydNewSlot(p,'weekly',id));
       p.daily.slots=['panic','crossfire','flight'].map(id=>ydNewSlot(p,'daily',id));
