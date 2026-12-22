@@ -130,11 +130,12 @@
       if (live !== 2) ydCastLack = realNow;
       if (cam.s !== ydCastTile) { ydCastTile = cam.s; ydCastAt = performance.now(); ydCastJobs.clear(); }
       const jid = id + '|' + tile; let near = null; for (const q of own.values()) if (!near || Math.abs(q.tile - tile) < Math.abs(near.tile - tile)) near = q;
-      if (!near) { const job = ydSculptJob(name, Math.max(8, Math.round(tile / 2.5)), pitch); work(job); near = ydSculptDone(job); own.set(near.tile, near); if (near.tile === tile) return near; }
+      const c0 = performance.now();
+      if (!near) { const job = ydSculptJob(name, Math.max(8, Math.round(tile / 2.5)), pitch); work(job); TOOK.cast += performance.now() - c0; near = ydSculptDone(job); own.set(near.tile, near); if (near.tile === tile) return near; }
       if (performance.now() - ydCastAt < 140 || ydCastTick === realNow) return near;   // zooming, or another one already worked in this frame
       ydCastTick = realNow; FP.wake = true;
       let job = ydCastJobs.get(jid); if (!job) ydCastJobs.set(jid, job = ydSculptJob(name, tile, pitch));
-      if (!work(job, performance.now() + 7)) return near;
+      const c1 = performance.now(), whole = work(job, c1 + 7); TOOK.cast += performance.now() - c1; if (!whole) return near;
       ydCastJobs.delete(jid); cast = ydSculptDone(job);
     } else { const job = ydSculptJob(name, tile, pitch); work(job); cast = ydSculptDone(job); }
     if (live) { const q = pitch === PITCH_RAID ? PITCH_BUILD : PITCH_RAID; if (!ydCasts.get(name + '|' + q)?.has(tile)) ydCastWants.set(name + q, [name, tile, q, cam.s]); }
