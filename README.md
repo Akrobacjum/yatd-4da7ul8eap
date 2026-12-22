@@ -162,6 +162,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału. W zakładce Talia leżą na niej Sklep i Rodziny. Test: `qa/deck_tray.py`.
 - Niska grafika nie przyspiesza już animacji bez końca, tylko je wyłącza. Wcześniej migotały co klatkę, między innymi liczba Esencji. Test: `qa/flashing.py`.
 - Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.
+- Oko plotek podczas budowy leży dokładnie na polu lub ścianie, o którym mówi gildia. Oko z krzyżykiem znaczy, że pułapki już tam nie ma. Test: `qa/rumor_eyes.py`.
 - 31 nowych zleceń i 137 zadań kariery związanych z nową zawartością.
 - Anonimowe raporty są domyślnie włączone na Androidzie i Windows. Można je wyłączyć w ustawieniach.
 - Przy wczytywaniu zapisu z chmury pole tagu zmienia kolor na zielony, gdy serwer zna tego gracza.
@@ -169,7 +170,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Pułapki, potwory i łupy można przenosić i ulepszać w trakcie fali. Pokój z bohaterami jest zablokowany.
 - Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
 - Statusy, reakcje, umiejętności, pułapki i potwory mają własne efekty cząsteczkowe. Łupy i ekwipunek mają nowe rysunki.
-- Pięć trybów grafiki: auto, ultra, wysoki, średni i niski. Tryb auto dobiera poziom do płynności gry.
+- Tryby grafiki: Oszczędny (auto, 30 kl./s), Płynny (auto, 60 kl./s) i Ręczny ze stałym poziomem: ultra, wysoki, średni albo niski. Tryby auto dobierają poziom do płynności gry. Wcześniejszy zapis `auto` działa jak Płynny, a na najsłabszych urządzeniach jak Oszczędny. Wybrany stały poziom zostaje jako Ręczny.
 - Pokoje załogi w biurze mają po trzy poziomy drobnych premii. Zlecenia mieszczą się na jednej stronie, a długie listy się przewijają.
 - Sklep z rubinami pokazuje sześć zestawów. Zakupy są wyłączone, a ceny mogą się zmienić.
 - Program na Windows ma instalator, otwiera się na pełnym ekranie i łączy się z serwerem aktualizacji przez TLS 1.2 lub nowszy.

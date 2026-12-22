@@ -1384,7 +1384,7 @@
     if (gfxHas.light()) drawKindAuras(T);
     ydPixels(() => drawZones(T));
     if (fl.phase === 'raid') drawDanger(x0, y0, x1, y1, T);
-    if (fl.phase === 'build') { drawAreas(T, x0, y0, x1, y1); drawRumorTiles(x0, y0, x1, y1, T); }
+    if (fl.phase === 'build') { drawAreas(T, x0, y0, x1, y1); drawRumorTiles(x0, y0, x1, y1, T); drawRumorFloorEyes(T); }
     ydPixels(() => drawHeartGlow(T));
     // Fog tracks what the invading party has seen. Shade the masonry and
     // floor here, before the player's hardware and status marks.
@@ -5506,18 +5506,32 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       if (run.rumor.tiles.has(i) && (fl.tiles[i] === FLOOR || fl.tiles[i] === DOOR)) ctx.fillRect(x * T, y * T, T + 0.5, T + 0.5);
     }
   }
-  function eyeIcon(cx, cy, r, filled) {
-    ctx.strokeStyle = '#d6c8ff'; ctx.lineWidth = Math.max(1, r * 0.25);
-    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.quadraticCurveTo(cx, cy - r * 0.9, cx + r, cy); ctx.quadraticCurveTo(cx, cy + r * 0.9, cx - r, cy); ctx.closePath();
-    ctx.fillStyle = filled ? 'rgba(40,24,70,0.85)' : 'rgba(40,24,70,0.35)'; ctx.fill(); ctx.stroke();
-    if (filled) { ctx.fillStyle = '#d6c8ff'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.35, 0, Math.PI * 2); ctx.fill(); }
+  // The eye in the game's pixel grid: a pupil over a known trap, a cross where the guild only expects one.
+  const EYE_PIXELS = ['...#####...', '.##.....##.', '#...bpb...#', '#...pbp...#', '#...bpb...#', '.##.....##.', '...#####...'];
+  function eyeIcon(cx, cy, u, filled) {
+    const x0 = cx - 5.5 * u, y0 = cy - 3.5 * u;
+    ctx.fillStyle = filled ? 'rgba(40,24,70,0.85)' : 'rgba(40,24,70,0.45)';
+    ctx.fillRect(x0 + 3 * u, y0 + u, 5 * u, 5 * u); ctx.fillRect(x0 + u, y0 + 2 * u, 9 * u, 3 * u);
+    ctx.fillStyle = '#d6c8ff';
+    EYE_PIXELS.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#' || c === 'b' || c === 'p' && filled) ctx.fillRect(x0 + i * u, y0 + j * u, u, u); }));
+  }
+  // A rumour of a trap that is gone from its place. It counts only while such a trap would still fit there (see applyRumors).
+  const staleRumors = wall => [...run.rumor.traps].map(([k, v]) => [k, v, ...k.split(',').map(Number)])
+    .filter(([k, v, x, y]) => !fl.items.has(k) && slotOf(x, y) === ITEMS[v.type].slot && !!WALL_ITEM[v.type] === wall);
+  // On the floor the hollow eye is painted on its tile, so walls in front cover it and its place is clear.
+  function drawRumorFloorEyes(T) {
+    for (const [, , x, y] of staleRumors(false)) {
+      ctx.save(); ctx.translate((x + 0.5) * T, (y + 0.5) * T); ctx.rotate(-Math.PI / 4);
+      eyeIcon(0, 0, T / 15, false); ctx.restore();
+    }
   }
   function drawRumorEyes(T) {   // 1.07: over the trap, upright
+    const u = Math.max(1, Math.round(T * 0.035));
     run.rumor.traps.forEach((v, k) => {
-      const [x, y] = k.split(',').map(Number), it = fl.items.get(k);
-      const p = it ? itemAnchor(it) : W2S(x + 0.5, y + 0.5, 0.4);
-      eyeIcon(p[0] + T * 0.3, p[1] - T * 0.42, Math.max(4, T * 0.16), !!(it && it.type === v.type));
+      const it = fl.items.get(k); if (!it || it.type !== v.type) return;
+      const p = itemAnchor(it); eyeIcon(Math.round(p[0] + T * 0.3), Math.round(p[1] - T * 0.42), u, true);
     });
+    for (const [, v, x, y] of staleRumors(true)) { const p = itemAnchor({ type: v.type, x, y }); eyeIcon(Math.round(p[0]), Math.round(p[1]), u, false); }
   }
   // The button over a room or a passage: the same picture as on the tool's card, in the frame of the game's buttons.
   function drawToolMarkers(T) {

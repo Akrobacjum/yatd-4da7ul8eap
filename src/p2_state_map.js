@@ -41,7 +41,8 @@
   // window or trap. Explicit Eco mode trims fine engraving at high zoom.
   // lvl: which layers are drawn (0 ultra, 1 high, 2 medium, 3 low). det: how
   // much small geometry is drawn. In auto the detail follows late, on low only.
-  const GFX = { mode: 'auto', lvl: 0, det: 0, scale: 1 };
+  // mode: 'auto30', 'auto60' or one fixed level. auto: 30 or 60 in the automatic modes, 0 with a fixed level.
+  const GFX = { mode: 'auto60', auto: 60, lvl: 0, det: 0, scale: 1 };
   const GFX_LEVELS = { ultra: 0, high: 1, medium: 2, low: 3 };
   const detT = T => GFX.det>2 ? Math.min(T,Math.max(17,T*.5)) : GFX.det>1 ? Math.min(T,Math.max(20,T*.72)) : T;
   let cw = 0, ch = 0, DPR = 1, coachInset = 0;   // 1.04: coachInset = how much of the map's top the tutorial coach covers
