@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pl.akrobacjum.yatd.preview.qa1354"
-    android:versionCode="13512" android:versionName="1.35.12-preview">
+    android:versionCode="13600" android:versionName="1.36.0-preview">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="Dungeon Overlord" android:icon="@drawable/icon"
+        android:label="Gloomheart" android:icon="@drawable/icon"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:appCategory="game" android:hardwareAccelerated="true"
         android:enableOnBackInvokedCallback="true"

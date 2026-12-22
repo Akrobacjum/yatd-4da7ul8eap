@@ -1,6 +1,6 @@
-# Dungeon Overlord na Androidzie
+# Gloomheart: Dungeon Roguelike na Androidzie
 
-Pełna aplikacja ma identyfikator `pl.akrobacjum.yatd.preview.qa1354`, nazwę „Dungeon Overlord”, kod 13512 oraz wersję 1.35.12-preview. Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Cała gra jest w APK i działa bez sieci. Aplikacja korzysta z wibracji. Pełna wersja korzysta z internetu do aktualizacji gry, raportów z rozgrywki oraz opcjonalnego zapisu w chmurze. Demo pozostaje bez uprawnienia do sieci.
+Pełna aplikacja ma identyfikator `pl.akrobacjum.yatd.preview.qa1354`, nazwę „Gloomheart”, kod 13600 oraz wersję 1.36.0-preview (w grze Beta 0.36.0). Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Cała gra jest w APK i działa bez sieci. Aplikacja korzysta z wibracji. Pełna wersja korzysta z internetu do aktualizacji gry, raportów z rozgrywki oraz opcjonalnego zapisu w chmurze. Demo pozostaje bez uprawnienia do sieci.
 
 Przy pierwszym uruchomieniu wybierz „Nowy gracz”, żeby zacząć grę od początku. Jeśli masz zapis w chmurze, wybierz „Mam już zapis” i wpisz swój identyfikator `Nick#1234`. Najpierw zobaczysz podgląd. Sprawdź, czy to Twoje postępy, i potwierdź wczytanie.
 
@@ -15,7 +15,7 @@ W katalogu głównym gry uruchom poniższe polecenia w systemie Linux albo w WSL
 ```bash
 cp mobile/game.dat android.html
 bash android/build.sh
-adb install -r "android/out/Dungeon Overlord.apk"
+adb install -r "android/out/Gloomheart.apk"
 ```
 
 Pierwsze polecenie bierze opublikowaną grę bez zmian. Przy pracy nad nowym wydaniem możesz je zastąpić przez `python3 build.py --android --pack-archive`. Przed podpisaniem uaktualnij wersję w manifeście APK i zwiększ kod wersji.
@@ -40,7 +40,7 @@ Generator wymaga Pythona z `cryptography` od wersji 36, prywatnego klucza RSA z 
 
 ```bash
 python3 build.py --android --pack-archive
-python3 android/sign_update.py --page android.html --version 1.35.12 \
+python3 android/sign_update.py --page android.html --version 1.36.0 \
   --package pl.akrobacjum.yatd.preview.qa1354 --out mobile \
   --keystore "$YATD_QA_KEY" --password-file "$YATD_QA_PASSWORD_FILE" \
   --alias yatd-preview
@@ -65,7 +65,7 @@ Na GitHub Pages umieść razem tylko oba pliki z katalogu `mobile`. Treść `gam
 ```bash
 python3 build.py --demo
 bash android/build.sh --demo
-adb install -r "android/out/Dungeon Overlord Demo.apk"
+adb install -r "android/out/Gloomheart Demo.apk"
 ```
 
 Wersję demonstracyjną wyróżnia identyfikator `pl.akrobacjum.yatd.preview.demo`. Można zainstalować obie aplikacje obok siebie. Każda ma osobny magazyn danych. Demo nie zawiera skryptu aktualizacji ekranu startowego.
@@ -89,10 +89,10 @@ Ten skrypt generuje testowy plik APK. Do publikacji w Google Play przygotuj osob
 Wymagają pakietu Playwright dla Pythona i przeglądarki Chromium. W razie potrzeby ustaw `CHROMIUM` na pełną ścieżkę do jej pliku wykonywalnego.
 
 ```bash
-python3 android/check_apk.py "android/out/Dungeon Overlord.apk"
-python3 android/check_apk.py "android/out/Dungeon Overlord Demo.apk"
-python3 qa/android_telemetry.py "android/out/Dungeon Overlord.apk"
-python3 qa/archive_offline.py --apk "android/out/Dungeon Overlord.apk"
+python3 android/check_apk.py "android/out/Gloomheart.apk"
+python3 android/check_apk.py "android/out/Gloomheart Demo.apk"
+python3 qa/android_telemetry.py "android/out/Gloomheart.apk"
+python3 qa/archive_offline.py --apk "android/out/Gloomheart.apk"
 python3 build.py --pack-archive
 python3 android/check_suspend.py
 python3 -B android/tests/test_sign_update.py -v

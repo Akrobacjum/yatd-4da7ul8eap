@@ -1,2 +1,7 @@
 dist/check.js
 __pycache__/
+desktop.html
+demo.html
+desktop/build/
+desktop/tests/bin/
+desktop/tests/obj/

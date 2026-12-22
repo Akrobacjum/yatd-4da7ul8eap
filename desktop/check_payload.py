@@ -19,7 +19,7 @@ def main():
         assert z.testzip() is None, 'Damaged ZIP'
         page_name, = (name for name in z.namelist() if name.endswith('/content/index.html'))
         root = page_name[:-len('content/index.html')]
-        exe = z.read(root+'Dungeon Overlord.exe')
+        exe = z.read(root+'Gloomheart.exe')
         assert b'Microsoft.Web.WebView2.Core' in exe and 'https://yatd.example/index.html'.encode('utf-16le') in exe
         for dll in ('Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll'):
             assert z.read(root+dll)[:2] == b'MZ'
@@ -54,6 +54,8 @@ def main():
             context = browser.new_context(viewport=dict(zip(('width', 'height'),size)),
                                           locale=lang, service_workers='block', offline=True)
             context.add_init_script(init)
+            # A new player starts in the dungeon. Continue from the first return to the office.
+            context.add_init_script("try{localStorage.getItem('yatd-office-tour-v1')||localStorage.setItem('yatd-office-tour-v1','office')}catch(e){}")
             errors, unexpected = [], []
             def route(request):
                 url = request.request.url
@@ -115,9 +117,7 @@ def main():
                 choice = '#yd-welcome-go' if demo else '#yd-welcome-local'
                 page.locator(choice).click(timeout=5000)
                 assert not page.locator('#yd-news-cloud').count()
-                if reports and version == '1.35.12':
-                    assert '1.35.8 + 1.35.9 + 1.35.10' in page.locator('.yd-news-version').inner_text()
-                page.locator('#yd-news-go').click(timeout=5000)
+                page.locator('#yd-skip-intro').wait_for(timeout=5000)
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
             page.locator('#cv').wait_for(state='visible', timeout=5000)
             page.locator('#of-study').click(timeout=5000)

@@ -467,7 +467,7 @@
     }
     if (fl.phase === 'raid') {   // v14: no silence: the button only says how to speed up
       b.disabled = true;
-      if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), L('Stuknij obiekt, by ulepszyć', 'Tap a unit to upgrade')); return; }   // 1.08
+      if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), L('Stuknij obiekt, by go ulepszyć lub przenieść', 'Tap a unit to upgrade or move it')); return; }   // 1.08
       if(ydChaseLabel(b))return;
       actLabel(b, L('Fala trwa', 'Wave running'), PC() ? L('przytrzymaj F albo mapę: szybciej', 'hold F or the map: faster') : L('przytrzymaj mapę: szybciej', 'hold the map: faster'));
       return;
@@ -789,13 +789,21 @@
   const deviceId = (() => { try { let d = localStorage.getItem('yatd-device'); if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('yatd-device', d); } return d; } catch (e) { return 'nostore'; } })();
   const standalone = () => { try { return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  // In the PC program the window itself may cover the screen; the launcher keeps ydNativeFull up to date.
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement || window.ydNativeFull);
   function goFullscreen() {
     if (standalone() || isFull() || UI.noFull) return;
     const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) return;
     try { const p = f.call(d, { navigationUI: 'hide' }); if (p && p.then) p.catch(() => {}); } catch (e) {}
   }
-  function leaveFullscreen() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f && isFull()) try { f.call(document); } catch (e) {} }
+  function leaveFullscreen() {
+    const f = document.exitFullscreen || document.webkitExitFullscreen; if (!f || !isFull()) return;
+    try {
+      // The launcher follows the page, so entering and leaving brings its window back.
+      if (window.ydNativeFull && !document.fullscreenElement) document.documentElement.requestFullscreen().then(() => document.exitFullscreen()).catch(() => {});
+      else f.call(document);
+    } catch (e) {}
+  }
   let installEvt = null;
   const ydCanFullscreen=()=>isFull()||(!standalone() && !!(document.fullscreenEnabled||document.webkitFullscreenEnabled));
   function ydFullControl(card){
@@ -861,7 +869,7 @@
     box.appendChild(btn('', L('Ustawienia', 'Settings'), L('Język, grafika, dźwięk i sterowanie', 'Language, graphics, sound and controls'), () => { closeModal(); openModal({ type: 'settings', back: 'menu', unpause: m.unpause }); }));
     if (PC()) box.appendChild(btn('', L('Sterowanie', 'Controls'), L('mysz, touchpad i klawiatura', 'mouse, touchpad and keyboard'), () => { closeModal(); openModal({ type: 'keys', unpause: m.unpause }); }));   // 1.25
     if (ydCanFullscreen()) {   // the web version: full screen on and off
-      const full = isFull(); box.appendChild(btn('', full ? L('Wyjdź z pełnego ekranu', 'Exit full screen') : L('Pełny ekran', 'Full screen'), full ? L('wróci pasek przeglądarki', 'the browser bar comes back') : L('bez paska przeglądarki', 'no browser bar'), () => { UI.noFull = full; saveUI(); if (full) leaveFullscreen(); else goFullscreen(); back(); }));
+      const full = isFull(); box.appendChild(btn('', full ? L('Wyjdź z pełnego ekranu', 'Exit full screen') : L('Pełny ekran', 'Full screen'), window.YATD_DESKTOP ? 'F11' : full ? L('wróci pasek przeglądarki', 'the browser bar comes back') : L('bez paska przeglądarki', 'no browser bar'), () => { UI.noFull = full; saveUI(); if (full) leaveFullscreen(); else goFullscreen(); back(); }));
     }
     const note = el('p', 'note', '');
     if (live) box.appendChild(btn('', L('Zapisz i wyjdź', 'Save & exit'), L('Wróć do biura', 'Return to the office'), () => {

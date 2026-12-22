@@ -14,8 +14,8 @@ case "${1:-}" in
     *) echo 'Usage: bash android/build.sh [--demo]' >&2; exit 1 ;;
 esac
 entry="${YATD_HTML:-$page}"
-output="$PWD/out/Dungeon Overlord.apk"
-if [[ "$variant" = "YATD-Demo" ]]; then output="$PWD/out/Dungeon Overlord Demo.apk"; fi
+output="$PWD/out/Gloomheart.apk"
+if [[ "$variant" = "YATD-Demo" ]]; then output="$PWD/out/Gloomheart Demo.apk"; fi
 key="${YATD_QA_KEY:-$HOME/.android/yatd-preview.keystore}"
 if [[ ! -f "$entry" || ! -f "$platform" || ! -x "$bt/d8" ]]; then
     echo 'Build android.html with --android (or demo.html with --demo) and set ANDROID_HOME to the SDK root.' >&2
@@ -28,7 +28,7 @@ mkdir -p "$tmp"/{classes,res/drawable-xxxhdpi,assets} out
 if [[ "$variant" = YATD-Demo ]]; then
     sed -e 's/package="pl.akrobacjum.yatd.preview.qa1354"/package="pl.akrobacjum.yatd.preview.demo"/' \
         -e '/android.permission.INTERNET/d' \
-        -e 's/android:label="Dungeon Overlord"/android:label="Dungeon Overlord Demo"/' \
+        -e 's/android:label="Gloomheart"/android:label="Gloomheart Demo"/' \
         "$manifest" > "$tmp/AndroidManifest.xml"
     manifest="$tmp/AndroidManifest.xml"
 else

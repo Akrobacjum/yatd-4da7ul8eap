@@ -4125,7 +4125,6 @@
     poly([J(-0.22, h, 0), J(0.22, h, 0), J(0.22, h, d), J(-0.22, h, d)], st[0]);   // its top edge
   }
   // 1.27.5: coins in a pile, far ones first: [dx, dy, z, bright] (4 for a small pile, 7 for a big one)
-  const LOOT_PILE = [4, 7].map(n => { const out = []; for (let k = 0; k < n; k++) { const a = k * 2.4, r0 = k ? 0.12 + 0.05 * (k % 3) : 0; out.push([Math.cos(a) * r0, Math.sin(a) * r0, 0, k % 2]); } out.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1])); out.push([0.01, -0.01, 0.024, 1], [0, 0, 0.048, 0]); return out; });
   Object.assign(ISO_ART, {
     coffin(it, bx, by, T) {
       groundShadow(bx, by, 0.32, 0.45, 0.4);

@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 REQUIRED = {
-    'Dungeon Overlord.exe', 'content/index.html', 'WebView2Loader.dll',
+    'Gloomheart.exe', 'content/index.html', 'WebView2Loader.dll',
     'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll',
     'WebView2_LICENSE.txt', 'WebView2_NOTICE.txt', 'START.txt',
     'licenses/grenzegotisch-OFL.txt', 'licenses/alegreyasans-OFL.txt', 'licenses/jersey10-OFL.txt',
@@ -47,7 +47,7 @@ def main():
     vdf.write_text(f'''"AppBuild"
 {{
     "AppID" "{args.appid}"
-    "Desc" "Dungeon Overlord Windows x64 preview"
+    "Desc" "Gloomheart Windows x64 preview"
     "Preview" "1"
     "ContentRoot" "../content"
     "BuildOutput" "../output"

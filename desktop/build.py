@@ -48,7 +48,9 @@ def compiler(cache):
     tasks = package(cache, 'microsoft.net.compilers.toolset') / 'tasks'
     if os.name == 'nt':
         return [tasks / 'net472/csc.exe']
-    if platform.system() == 'Linux' and platform.machine() == 'x86_64':
+    if shutil.which('dotnet'):
+        host = 'dotnet'
+    elif platform.system() == 'Linux' and platform.machine() == 'x86_64':
         archive = cache / 'runtime.tar.gz'
         fetch('https://builds.dotnet.microsoft.com/dotnet/Runtime/8.0.19/dotnet-runtime-8.0.19-linux-x64.tar.gz',
               archive, '485157f6a58b666b4d6422c5693063daf4d6fa314660ac7240cafc5ee73ef1c6')
@@ -67,6 +69,25 @@ def verify_pe(file):
     h = struct.unpack_from('<I', b, 60)[0]
     if b[:2] != b'MZ' or b[h:h+6] != b'PE\x00\x00\x64\x86' or struct.unpack_from('<H', b, h+24+68)[0] != 2:
         raise RuntimeError('Expected Windows GUI x64 PE in ' + str(file))
+
+def installer(stage, icon, version, out):
+    """Pack the staged folder into one Setup program. Needs NSIS 3 (makensis)."""
+    tool = shutil.which('makensis')
+    if not tool:
+        print('No installer: install NSIS (makensis) to get', out.name)
+        return
+    files = sorted(f.relative_to(stage) for f in stage.rglob('*') if f.is_file())
+    folders = sorted({p for f in files for p in f.parents if p.parts}, reverse=True)
+    back = lambda p: str(p).replace('/', '\\')
+    remove = icon.with_name('remove.nsh')
+    remove.write_text(''.join(f'Delete "$INSTDIR\\{back(f)}"\n' for f in files) +
+                      ''.join(f'RMDir "$INSTDIR\\{back(d)}"\n' for d in folders), encoding='utf-8')
+    side = icon.with_name('side.bmp')
+    subprocess.run([shutil.which('magick') or 'convert', PROJECT/'icon-512.png', '-resize', '328x628^', '-gravity', 'center',
+                    '-extent', '328x628', '-resize', '164x314!', '-type', 'TrueColor', '-define', 'bmp:format=bmp3', side], check=True)
+    subprocess.run([tool, '-V2', '-WX', '-INPUTCHARSET', 'UTF8', f'-DVERSION={version}', f'-DSTAGE={stage}', f'-DICON={icon}', f'-DSIDE={side}',
+                    f'-DREMOVE={remove}', f'-DOUT={out}', HERE/'installer.nsi'], check=True)
+    print(f'Built {out}\nSHA256 {hashlib.sha256(out.read_bytes()).hexdigest()}')
 
 def loading_page(version):
     def data(asset, kind):
@@ -141,7 +162,7 @@ def build(cache, out, page):
         if tool and (PROJECT / 'icon-512.png').exists():
             subprocess.run([tool, PROJECT / 'icon-512.png', '-define', 'icon:auto-resize=256,128,64,48,32,16', temp / 'icon.ico'], check=True)
             cmd.append('-win32icon:' + str(temp / 'icon.ico'))
-        exe = stage / 'Dungeon Overlord.exe'
+        exe = stage / 'Gloomheart.exe'
         cmd += ['-nologo', '-noconfig', '-nostdlib+', '-langversion:latest', '-deterministic+',
                 '-optimize+', '-target:winexe', '-platform:x64', '-codepage:65001', '-out:' + str(exe),
                 '-win32manifest:' + str(HERE / 'app.manifest')]
@@ -161,12 +182,14 @@ def build(cache, out, page):
                 raise RuntimeError('Broken ZIP')
         shutil.copytree(stage, out, dirs_exist_ok=True)
         os.replace(temp_zip, zip_path)
+        if reports and (temp / 'icon.ico').exists():
+            installer(stage, temp / 'icon.ico', release, out.with_name(out.name + '-Setup.exe'))
         print(f'Built {zip_path}\nSHA256 {hashlib.sha256(zip_path.read_bytes()).hexdigest()}')
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--cache', type=Path, default=Path.home()/'.cache/yatd-windows')
-    p.add_argument('--out', type=Path, default=HERE/'build/Dungeon Overlord')
+    p.add_argument('--out', type=Path, default=HERE/'build/Gloomheart')
     p.add_argument('--page', type=Path, default=PROJECT/'desktop.html')
     a = p.parse_args()
     build(a.cache.resolve(), a.out.resolve(), a.page.resolve())

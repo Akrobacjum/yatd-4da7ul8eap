@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dungeon Overlord</title>
+<title>Gloomheart: Dungeon Roguelike</title>
 <style>
 @font-face{font-family:Grenze;src:url("YATD_DISPLAY_URI") format("truetype");font-weight:100 900;font-display:swap}
 @font-face{font-family:Alegreya;src:url("YATD_BODY_URI") format("truetype");font-weight:700;font-display:swap}
@@ -26,10 +26,10 @@ body{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:cen
   radial-gradient(ellipse at 74% 48%,transparent 23%,#04060b66 91%)}
 main{width:min(44vw,70vh,620px);text-align:center;padding:18px 0}
 h1{
-  display:grid;font:700 min(9vw,14.4vh,145px)/.93 Grenze,serif;color:#fff0ce;
+  display:grid;font:700 min(8vw,13.6vh,136px)/.93 Grenze,serif;color:#fff0ce;
   text-shadow:0 .032em #6b3f26,0 .063em #190f18,0 .075em .13em #05040a,0 0 .22em #090710
 }
-h1 span{display:flex;align-items:center;justify-content:center;gap:.22em;font:650 .59em/.98 Grenze,serif;color:#e3b46f;letter-spacing:.025em}
+h1 span{display:flex;align-items:center;justify-content:center;gap:.22em;font:650 .43em/1.1 Grenze,serif;color:#e3b46f;letter-spacing:.025em}
 h1 span::before,h1 span::after{
   content:"";width:1.04em;height:.18em;background:linear-gradient(to right,#765640,#efbc70);
   clip-path:polygon(0 46%,56% 28%,68% 0,77% 31%,89% 31%,100% 50%,89% 69%,77% 69%,68% 100%,56% 72%,0 54%)
@@ -84,7 +84,7 @@ a:active{transform:translateY(1px)}
 <body>
 <div id="overlay" class="home" aria-hidden="true"></div>
 <main data-state="checking">
-  <h1 aria-label="Dungeon Overlord"><span>Dungeon</span> <strong>Overlord</strong></h1>
+  <h1 aria-label="Gloomheart: Dungeon Roguelike"><strong>Gloomheart</strong> <span>Dungeon Roguelike</span></h1>
   <section>
     <p id="status" role="status"></p>
     <div id="track" class="busy" role="progressbar" aria-labelledby="status" aria-valuemin="0" aria-valuemax="100">
@@ -116,6 +116,8 @@ a:active{transform:translateY(1px)}
     storage:L('Nie udało się zapisać aktualizacji','Could not save the update'),
     older:L('Masz już nowszą wersję gry','You already have a newer version')
   };
+  // Shown numbers follow the game: technical 1.36.0 is Beta 0.36.0, 2.0.0 is 1.0.0.
+  const shown=v=>v.replace(/^\d+/,n=>Math.max(0,n-1));
   const get=id=>document.getElementById(id);
   const main=document.querySelector('main');
   const status=get('status'),track=get('track'),fill=get('fill'),note=get('note');
@@ -130,13 +132,13 @@ a:active{transform:translateY(1px)}
   window.showUpdate=(state,version,bytes,total)=>{
     clearInterval(countdown);
     if(!Object.prototype.hasOwnProperty.call(labels,state))state='checking';
-    const v=version||localVersion,download=state==='downloading';
+    const v=shown(version||localVersion),download=state==='downloading';
     const done=state==='current'||state==='updated';
     const error=!done&&!download&&state!=='checking'&&state!=='verifying';
     const title=download?labels[state]+' '+v:labels[state];
     main.dataset.state=state;
     if(status.textContent!==title)status.textContent=title;
-    footer.textContent='PREVIEW / '+v;
+    footer.textContent='BETA '+v;
     retry.hidden=!error;track.hidden=error;
     note.hidden=!error&&!download;
     note.toggleAttribute('data-download',download);
@@ -172,7 +174,7 @@ a:active{transform:translateY(1px)}
 (()=>{
   const $=s=>document.querySelector(s);
   function el(tag,name){const node=document.createElement(tag);if(name)node.className=name;return node}
-  const UI={calmTitle:false},GFX={mode:'eco'};
+  const UI={calmTitle:false},GFX={mode:'medium',lvl:2,det:1};
 YATD_SCENE_JS
   ydStageTitle($('#overlay')).catch(()=>{});
 })();
