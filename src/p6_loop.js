@@ -894,12 +894,12 @@
     cam.ox = mw <= cw ? clamp(cam.ox, (mw - cw) / 2 - fx, (mw - cw) / 2 + fx) : clamp(cam.ox, -cw * 0.3, mw - cw * 0.7);
     cam.oy = mh <= ch ? clamp(cam.oy, (mh - ch) / 2 - fy, (mh - ch) / 2 + fy) : clamp(cam.oy, -ch * 0.3, mh - ch * 0.7);
   }
-  function centerOnView(u, v) { cam.ox = u * cam.s - cw / 2; cam.oy = v * cam.s - ch / 2; clampCam(); }
+  function centerOnView(u, v, free = false) { cam.ox = u * cam.s - cw / 2; cam.oy = v * cam.s - ch / 2; clampCam(free); }
   function centerOn(tx, ty) { centerOnView(vX(tx, ty), vY(tx, ty, 0)); }
   function zoomAt(ns, sx, sy) {
     const wx = (sx + cam.ox) / cam.s, wy = (sy + cam.oy) / cam.s;
     cam.s = clamp(ns, fitScale() * 0.95, MAX_S);
-    cam.ox = wx * cam.s - sx; cam.oy = wy * cam.s - sy; clampCam();
+    cam.ox = wx * cam.s - sx; cam.oy = wy * cam.s - sy; clampCam(fl?.phase === 'build');
   }
   // a point on the screen -> the spot of the floor under it (tiles)
   const toWorld = (sx, sy) => { const V = splitViews(), c = V ? V[splitSide(sx, sy)] : cam; return fromView((sx + c.ox) / c.s, (sy + c.oy) / c.s); };
@@ -1092,6 +1092,9 @@
     if (had && previousBuildScale && fl?.phase === 'build' && (oldW !== FW || oldH !== FH)
         && Math.max(oldW, FW) >= 960) cam.s *= nextBuildScale / previousBuildScale;
     previousBuildScale = nextBuildScale;
-    if (had) { cam.s = clamp(cam.s, fitScale() * 0.95, MAX_S); centerOnView(cx, cy); }
+    // Keep the build camera's pan allowance when the map fits on one axis.
+    // Otherwise an ultrawide window silently replaces the player's focus with
+    // the grid centre, which can hide the entrance when the window narrows.
+    if (had) { cam.s = clamp(cam.s, fitScale() * 0.95, MAX_S); centerOnView(cx, cy, fl?.phase === 'build'); }
   }
 

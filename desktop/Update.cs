@@ -1,0 +1,208 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+
+// Transport and verification are entirely outside WebView2. Both launchers use
+// the same signed preview release. A session pins one immutable game document.
+internal sealed class GameUpdate
+{
+    internal const string Site = "https://akrobacjum.github.io/yatd-4da7ul8eap/mobile/";
+    const int HeaderLimit = 4096, PageLimit = 32 * 1024 * 1024;
+    const string Prefix = "YATD-MOBILE-1\npackage=pl.akrobacjum.yatd.preview.qa1354\nchannel=preview-1\n";
+    const string Modulus = "rPBfCfrC8DPjJuOLCeX1sEyA4B3Il/pT7IW5mUK5ZEVJj4UI/1DaG0g1Jr2yjY1RAjFFrK4wS8fQyy+Xg/GDnxEVqFSRrbp+c7nAlSOc8pGpCH9VKMhBjcaQQep1baZx6rS5f9TTwB4vcN3/gaGhk80S8FQeWKUUqSr7iW7x6l9TkGDMxBOrQ4A8Jb8Idc3mLTIiThiDFmWmIPwkZaHSeXDUq3MYB8l8rifGMZiPvMZmg32h0PPKnLzUDDf3NI299eUEEf5WGqNu+usDJZ/CKV5qpqo5Ri7Wvlg9o2Y4YY+uvFswinBtM9xpUAtG1jqGjfx22LVXBwjM5rL5z33yFoJoPtTU6BMuUMGjs2ljiA2sLh19HwjX9Keu6KZjdJVdHmhNDDk8HdI1+/dFVMgS3LLSjek6qw3SCpn9hZNX5TYA7obiS5Y/y0C4RuWVPkdy+0g8RUzTwGLJEnZjNcikzSz4w1o7UJDEJ4Jg+jDpoyxWCHFSmhhKaYzhlrJmSyjf";
+    const string Exponent = "AQAB";
+    const string Part = @"(?:0|[1-9][0-9]{0,2})";
+    const string Number = Part + @"\." + Part + @"\." + Part;
+    const string Android = "window.YD.androidReports=true;";
+    const string Windows = "window.YD.desktopReports=true;";
+    static readonly Regex Fields = new Regex(@"\Aversion=(" + Number +
+        @")\nsize=([1-9][0-9]{0,7})\nsha256=([a-f0-9]{64})\nsignature=([A-Za-z0-9+/]+={0,2})\n\z",
+        RegexOptions.CultureInvariant);
+
+    internal sealed class Game
+    {
+        internal readonly string Name, State;
+        internal readonly byte[] Page; // null selects the packaged Windows file
+        internal Game(string name, byte[] page, string state)
+        { Name = name; Page = page; State = state; }
+        internal Game As(string state) => new Game(Name, Page, state);
+    }
+
+    sealed class Release
+    {
+        internal string Name, Digest;
+        internal int Size;
+    }
+
+    readonly string folder, cache, bundled;
+    internal delegate byte[] Transport(string url, int size, Action<int> progress, CancellationToken token);
+    readonly Transport download;
+
+    internal GameUpdate(string directory, string bundledVersion) : this(directory, bundledVersion, Fetch) {}
+    internal GameUpdate(string directory, string bundledVersion, Transport transport)
+    {
+        folder = directory;
+        cache = Path.Combine(folder, "preview-1.bin");
+        bundled = bundledVersion;
+        download = transport;
+    }
+
+    static Release Verify(byte[] header)
+    {
+        if (header.Length > HeaderLimit) throw new InvalidDataException();
+        foreach (byte value in header) if (value > 127) throw new InvalidDataException();
+        string text = Encoding.ASCII.GetString(header);
+        if (!text.StartsWith(Prefix, StringComparison.Ordinal)) throw new InvalidDataException();
+        Match m = Fields.Match(text.Substring(Prefix.Length));
+        if (!m.Success) throw new InvalidDataException();
+        int size = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+        if (size > PageLimit) throw new InvalidDataException();
+        byte[] sig = Convert.FromBase64String(m.Groups[4].Value);
+        using (var rsa = RSA.Create())
+        {
+            rsa.ImportParameters(new RSAParameters {
+                Modulus = Convert.FromBase64String(Modulus), Exponent = Convert.FromBase64String(Exponent)
+            });
+            if (!rsa.VerifyData(header, 0, text.IndexOf("signature=", StringComparison.Ordinal), sig,
+                HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)) throw new InvalidDataException();
+        }
+        return new Release { Name=m.Groups[1].Value, Digest=m.Groups[3].Value, Size=size };
+    }
+
+    // Hash the original file before changing the one platform switch. Leave the
+    // stored bytes untouched so every offline launch can verify the signature.
+    static byte[] DesktopPage(Release release, byte[] page)
+    {
+        if (page.Length != release.Size) throw new InvalidDataException();
+        using (var sha = SHA256.Create())
+        {
+            string digest = BitConverter.ToString(sha.ComputeHash(page)).Replace("-", "").ToLowerInvariant();
+            if (digest != release.Digest) throw new InvalidDataException();
+        }
+        var utf8 = new UTF8Encoding(false, true);
+        string html = utf8.GetString(page);
+        int start = html.IndexOf(Android, StringComparison.Ordinal);
+        if (start < 0 || html.LastIndexOf(Android,StringComparison.Ordinal) != start || html.Contains(Windows)
+            || !html.Contains("release:'" + release.Name + "'")
+            || !html.Contains("PREVIEW   /   " + release.Name + "'")
+            || !html.Contains("window.ydArchiveHTML = async function(version)"))
+            throw new InvalidDataException();
+        return utf8.GetBytes(html.Replace(Android, Windows));
+    }
+
+    internal Game Local()
+    {
+        try
+        {
+            using (var r = new BinaryReader(new FileStream(cache, FileMode.Open, FileAccess.Read, FileShare.Read)))
+            {
+                int n = r.ReadInt32();
+                if (n <= 0 || n > HeaderLimit) throw new InvalidDataException();
+                var release = Verify(r.ReadBytes(n));
+                if (new Version(release.Name) > new Version(bundled) &&
+                    r.BaseStream.Length == 4L + n + release.Size)
+                    return new Game(release.Name, DesktopPage(release, r.ReadBytes(release.Size)), "cached");
+            }
+        }
+        catch (Exception e) when (Expected(e)) { }
+        return new Game(bundled, null, "bundled");
+    }
+
+    static bool Expected(Exception e) => e is IOException || e is UnauthorizedAccessException ||
+        e is InvalidDataException || e is FormatException || e is CryptographicException ||
+        e is ArgumentException || e is System.Security.SecurityException || e is NotSupportedException;
+
+    void Save(byte[] header, byte[] page, CancellationToken token)
+    {
+        Directory.CreateDirectory(folder);
+        string temp = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            using (var f = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var writer = new BinaryWriter(f))
+            {
+                writer.Write(header.Length); writer.Write(header); writer.Write(page);
+                writer.Flush(); f.Flush(true);
+            }
+            token.ThrowIfCancellationRequested();
+            if (File.Exists(cache)) File.Replace(temp, cache, null);
+            else File.Move(temp, cache);
+        }
+        finally { try { File.Delete(temp); } catch (Exception e) when (Expected(e)) { } }
+    }
+
+    internal Game Check(Game local, Action<string,string,int,int> progress, CancellationToken token)
+    {
+        string stage = "offline";
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            byte[] header = download(Site + "update.txt", 0, null, token);
+            stage = "invalid";
+            var release = Verify(header);
+            int cmp = new Version(release.Name).CompareTo(new Version(local.Name));
+            if (cmp <= 0) return local.As(cmp == 0 ? "current" : "older");
+            token.ThrowIfCancellationRequested();
+            progress("downloading", release.Name, 0, release.Size);
+            stage = "offline";
+            byte[] page = download(Site + "game.dat", release.Size,
+                n => progress("downloading",release.Name,n,release.Size),token);
+            token.ThrowIfCancellationRequested();
+            progress("verifying",release.Name,release.Size,release.Size);
+            stage = "invalid";
+            byte[] windows = DesktopPage(release, page);
+            token.ThrowIfCancellationRequested();
+            stage = "storage";
+            Save(header, page, token);
+            return new Game(release.Name, windows, "updated");
+        }
+        catch (OperationCanceledException) { return local.As("timeout"); }
+        catch (WebException e) { return local.As(e.Status == WebExceptionStatus.Timeout || token.IsCancellationRequested ? "timeout" : "offline"); }
+        catch (InvalidDataException) { return local.As("invalid"); }
+        catch (Exception e) when (Expected(e)) { return local.As(stage); }
+    }
+
+    // Fixed HTTPS endpoints, no cookies, credentials, redirects or URLs supplied
+    // by the manifest. An outer deadline also bounds DNS/proxy discovery.
+    internal static byte[] Fetch(string url, int size, Action<int> progress, CancellationToken token)
+    {
+        if (size < 0 || size > PageLimit || url != Site + (size == 0 ? "update.txt" : "game.dat"))
+            throw new InvalidDataException();
+        var request = (HttpWebRequest)WebRequest.Create(url);
+        request.AllowAutoRedirect = false;
+        request.AutomaticDecompression = DecompressionMethods.None;
+        request.Headers[HttpRequestHeader.AcceptEncoding] = "identity";
+        request.Headers[HttpRequestHeader.CacheControl] = "no-cache";
+        request.Timeout = size == 0 ? 6000 : 15000;
+        request.ReadWriteTimeout = request.Timeout;
+        using (token.Register(request.Abort))
+        using (var response = (HttpWebResponse)request.GetResponse())
+        {
+            if (response.StatusCode != HttpStatusCode.OK) throw new IOException("Unexpected HTTP status");
+            if (size == 0 ? response.ContentLength > HeaderLimit :
+                (response.ContentLength >= 0 && response.ContentLength != size)) throw new InvalidDataException();
+            using (var input = response.GetResponseStream())
+            {
+                var data = new byte[size == 0 ? HeaderLimit : size];
+                int n = 0, percent = 0;
+                while (n < data.Length)
+                {
+                    token.ThrowIfCancellationRequested();
+                    int more = input.Read(data,n,Math.Min(65536,data.Length-n));
+                    if (more == 0) break;
+                    n += more;
+                    if (size != 0 && n * 100L / size > percent)
+                    { percent = (int)(n * 100L / size); progress(n); }
+                }
+                if ((size > 0 && n != size) || input.ReadByte() != -1) throw new InvalidDataException();
+                if (n != data.Length) Array.Resize(ref data,n);
+                return data;
+            }
+        }
+    }
+}

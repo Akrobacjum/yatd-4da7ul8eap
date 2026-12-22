@@ -1,4 +1,4 @@
-# Dungeon Overlord 1.35.9 Preview
+# Dungeon Overlord 1.35.10 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -16,13 +16,21 @@ Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 w
 
 Każde nowe zadanie tygodniowe wymaga postępu w co najmniej czterech różnych rozgrywkach. Po zakupie 10 projektów próg rośnie do pięciu rozgrywek i 125% podstawowego celu. Po zakupie 30 wymaga sześciu i 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
 
+## Znajomi
+
+W biurze wybierz „Znajomi”. Obie osoby muszą korzystać z zapisu w chmurze. Wpisz sam nick i wybierz „Zaproś”. Wielkość liter nie ma znaczenia. Każdy nowy zapis w chmurze wymaga wolnego nicku. Gra lokalna bez połączenia z chmurą nie rezerwuje nazwy.
+
+Jeśli w starszej wersji kilka osób utworzyło konta z tym samym nickiem, przy pierwszym otwarciu listy wybierają wolny nick do zaproszeń. Ich dotychczasowe tagi i postępy pozostają bez zmian.
+
+Licznik na przycisku w biurze pokazuje zaproszenia przy ostatnim sprawdzeniu chmury. Na liście wybierz „Odśwież”, żeby pobrać najnowsze zmiany. Zaproszenia otrzymane możesz zaakceptować lub odrzucić, a wysłane cofnąć. Po akceptacji znajomość widać u obu osób. Lista jest powiązana z kontem w chmurze i zachowuje się po wczytaniu wcześniejszej wersji postępów.
+
 ## Zapis na drugim urządzeniu
 
 1. Gra losuje cztery cyfry i pokazuje je obok nicku także offline. Na urządzeniu z postępami wybierz „Graj z chmurą” na ekranie „Co nowego?”. Gra wykona pierwszy zapis automatycznie. Jeśli wybierzesz „Tylko lokalnie”, w każdej chwili możesz włączyć chmurę przez portret gracza → „Zapis w chmurze” → „Utwórz”.
-2. Przed zmianą urządzenia stuknij portret, poczekaj na stan „Zsynchronizowano” i skopiuj pełny tag. Jeśli numer był zajęty, przy pierwszym zapisie serwer przydzieli inny. Wcześniejsze tagi z chmury zostają bez zmian. Po utracie sieci gra przechowuje zmiany lokalnie i ponawia wysyłkę po odzyskaniu połączenia. Jeśli zamkniesz grę przed wysyłką, otwórz ją ponownie na tym samym urządzeniu.
+2. Przed zmianą urządzenia stuknij portret, poczekaj na stan „Zsynchronizowano” i skopiuj pełny tag. Jeśli nick jest zajęty, gra poprosi o inny. Wcześniejsze tagi z chmury zostają bez zmian. Po utracie sieci gra przechowuje zmiany lokalnie i ponawia wysyłkę po odzyskaniu połączenia. Jeśli zamkniesz grę przed wysyłką, otwórz ją ponownie na tym samym urządzeniu.
 3. Na drugim urządzeniu otwórz „Zapis w chmurze” z powitania lub profilu. Wpisz pełny tag w polu „Mam już tag”, wybierz „Wczytaj”, sprawdź podgląd i potwierdź zastąpienie lokalnych postępów. Jeżeli urządzenie ma już inny tag, najpierw go odłącz.
 
-**Nie udostępniaj tagu.** W prototypie każdy, kto zna lub odgadnie tag, może wczytać i zmienić zapis. Użyj pseudonimu. Nick jest zablokowany przy aktywnym połączeniu. W przyszłości tag ma służyć do znajdowania graczy.
+**Nie udostępniaj tagu.** W prototypie każdy, kto zna lub odgadnie tag, może wczytać i zmienić zapis. Użyj pseudonimu. Nick jest zablokowany przy aktywnym połączeniu. Do zaproszeń wystarczy nick.
 
 Synchronizacja obejmuje profil, biuro, EXP, waluty, zlecenia, kolekcje, medale, rekordy i rozgrywkę. Opcje urządzenia, zgoda na raporty i same raporty pozostają poza zapisem w chmurze. Przy wyjątkowo dużym najazdzie gra przenosi punkt kontrolny sprzed fali. Demo i wersje z archiwum działają lokalnie.
 
@@ -49,6 +57,10 @@ Każda rozliczona fala daje 1 EXP za jednostkę Esencji zdobytej w walce. Liczy 
 | 50 | 367 500 | Serce lochu | Rubiny | 1 rubin |
 
 Portret i ramkę możesz założyć od razu po awansie. Po korony i rubiny zajrzyj do Zleceń w zakładce Kariera → Overlord. Poziom konta może dalej rosnąć po zdobyciu 50. poziomu.
+
+## Aktualizacje aplikacji
+
+Nowy [program dla Windows](desktop/README.md) sprawdza i uruchamia podpisane wydania gry przed ekranem Start. Starszy program wymaga jednorazowego pobrania nowego ZIP. Android korzysta z tego samego wydania, pobiera je w tle i uruchamia przy kolejnym pełnym otwarciu aplikacji. Obie aplikacje mogą działać bez internetu.
 
 ## Zapis i wersje
 
@@ -127,6 +139,12 @@ Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruch
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracje w `assets/plate.webp` i `assets/welcome.webp` powstały z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
 
 Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/platform_parity.py web.html mobile/game.dat desktop/build/YATD-Windows.zip`. Scenariusze `qa/auto_cloud.py` i `qa/first_survey.py` używają wyłącznie przechwyconych lokalnie żądań.
+
+Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 1.35.10
+
+- Lista znajomych. Zaproś gracza po nicku.
 
 ## Edycja 1.35.9
 
@@ -256,7 +274,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 99 wcześniejszych wydań, od v1 do 1.35.8. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 100 wcześniejszych wydań, od v1 do 1.35.9. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

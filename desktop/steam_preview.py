@@ -24,8 +24,9 @@ def main():
         parser.error('Use a new empty staging location')
     with ZipFile(args.package) as archive:
         files = [PurePosixPath(f) for f in archive.namelist()]
-        if (len(files) != len(REQUIRED) or len({f.parts[0] for f in files}) != 1
-                or {str(PurePosixPath(*f.parts[1:])) for f in files} != REQUIRED):
+        members = {str(PurePosixPath(*f.parts[1:])) for f in files}
+        if (len(files) != len(members) or len({f.parts[0] for f in files}) != 1
+                or members not in (REQUIRED, REQUIRED | {'content/checking.html'})):
             parser.error('Unexpected package. Use the original desktop/build.py ZIP')
         if archive.testzip():
             parser.error('Damaged package')

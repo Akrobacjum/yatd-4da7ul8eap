@@ -3,9 +3,13 @@ DUNGEON OVERLORD   /   Windows x64   /   Playtest
 PL
 Rozpakuj cały folder, a następnie uruchom YATD.exe.
 Zostaw pliki DLL i folder content obok programu.
+Jeśli masz starszą wersję, zamknij ją i rozpakuj ten ZIP do nowego folderu.
+Na tym samym koncie Windows gra odczyta dotychczasowe postępy.
+Pełna gra sprawdza aktualizacje przed ekranem Start i od razu je uruchamia.
+Bez internetu gra użyje ostatniej sprawnej wersji zapisanej na komputerze.
 F11 lub Alt+Enter przełącza pełny ekran. Alt+F4 kończy grę.
 Wybierz język w ustawieniach gry. Domyślnie postęp jest zapisany na tym komputerze.
-Pełna wersja pozwala włączyć chmurę. Zachowaj Nick#1234 dla siebie.
+Pełna wersja pozwala włączyć chmurę.
 Każdy, kto zna Twój identyfikator, może wczytać i zmienić zapis w chmurze.
 Raporty dla twórcy są domyślnie wyłączone w Windows.
 W pełnej wersji testowej możesz je włączyć na powitaniu lub w ustawieniach.
@@ -17,9 +21,13 @@ To niepodpisana wersja testowa. Nie zawiera usług Steamworks.
 EN
 Extract the whole folder, then launch YATD.exe.
 Keep the DLLs and the content folder next to the executable.
+If upgrading, close the old game and extract this ZIP to a new folder.
+Use the same Windows account to keep your progress.
+The full game checks for and applies updates before the Start screen.
+Offline, the game opens the latest working version on this computer.
 F11 or Alt+Enter toggles full screen. Alt+F4 closes the game.
 Change language in the game settings. Progress is saved on this computer by default.
-Cloud saves are optional in the full game. Keep your Nick#1234 private.
+Cloud saves are optional in the full game.
 Anyone who knows your ID can load and change your cloud save.
 Playtest reports are off by default on Windows.
 In the full playtest, enable them on the welcome screen or in Settings.

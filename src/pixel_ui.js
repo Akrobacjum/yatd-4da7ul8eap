@@ -10,6 +10,21 @@
       m:'#193238', n:'#347269', o:'#58a892', z:'#b2dfb6'
     };
     const art = {
+      friends: [
+        '...eddd.......',
+        '..eddccb..zoon',
+        '..dccccc.zooon',
+        '..cc#c#b.oonon',
+        '..bcccca.on#n#',
+        '...bbbba.nnnnm',
+        '....ba....nnm.',
+        '..edccbb..nm..',
+        '.eddccbbbonoon',
+        'edddccbbbooonn',
+        'dcccccbbannnnm',
+        'ccbbbbbaannmmm',
+        'bbbaaaamm.....'
+      ],
       study: [
         '......ed',
         '.....eddc',

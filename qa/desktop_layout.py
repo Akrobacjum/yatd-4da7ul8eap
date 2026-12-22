@@ -57,7 +57,7 @@ def exercise(browser, desktop):
         assert rect('#yd-title-music')['y'] >= rect('#yd-start')['y'] + rect('#yd-start')['height']
     click('yd-start','yd-welcome-go','yd-news-go','yd-skip-intro')
     for size in WINDOWS + WIDE:
-        check(size, '#of-study','#yd-contracts','#yd-store','#yd-pass','#yd-book','#yd-settings')
+        check(size, '#of-study','#yd-contracts','#yd-store','#yd-pass','#yd-book','#yd-friends','#yd-settings')
         assert rect('.of-scene')['width'] >= size[0] * .95
         if size in WIDE:
             assert abs(rect('#yd-settings')['y'] - rect('#yd-contracts')['y']) < 1
@@ -73,6 +73,24 @@ def exercise(browser, desktop):
     check((1366,768),'#yd-begin','#yd-auto','#yd-classic','#yd-back')
     assert abs(rect('#yd-begin')['y'] - rect('#yd-back')['y']) < 1
     click('yd-begin')
+    if not desktop:
+        # A vertical three-room dungeon with an off-centre gate. On an
+        # ultrawide display its projected grid is narrower than the stage.
+        # Keep the Windows case random and replay this regression on web.
+        page.evaluate("""() => {
+            const g=window.__yatd, L=g.run.layout;
+            g.run.items.clear(); L.cells.clear(); L.edges.clear();
+            L.entrance='1,0'; L.entX=14; L.heartKey='1,2';
+            for(let i=0;i<3;i++){
+                const b='1,'+i;
+                L.cells.set(b,{cx:1,cy:i,x0:i===2?12:10,y0:8*i+2,x1:14,y1:8*i+6,objs:[],born:1,lvl:0});
+                if(i){
+                    const a='1,'+(i-1), key=a+'|'+b;
+                    L.edges.set(key,{a,b,key,horiz:false,pa:13,pb:13,born:1,lvl:0});
+                }
+            }
+            g.startBuild(true);
+        }""")
     for size in WINDOWS + WIDE + [(2560,1440)]:
         check(size,'#tray-toggle','#tab-traps','#tab-deck','#item-spikes','#btn-settings','#btn-action')
         for selector in ('#app','#cv'):
@@ -88,6 +106,26 @@ def exercise(browser, desktop):
                     return x>r.left && x<r.right && y>r.top && y<r.bottom
                 });
             }"""), size
+    if not desktop:
+        # A deliberate pan and zoom must survive the round trip, too.
+        def camera():
+            return page.evaluate("""() => {
+                const g=window.__yatd, c=g.camCentre();
+                return [c.x,c.y,g.cam.s/g.buildScale()];
+            }""")
+        check((2560,1080),'#tray-toggle')
+        initial=camera()
+        assert abs(initial[0]-14)<.01 and abs(initial[1]-11)<.01,initial
+        page.locator('#cv').dispatch_event('wheel',dict(deltaX=32,deltaY=-16,clientX=520,clientY=360))
+        panned=camera()
+        assert abs(initial[0]-panned[0])+abs(initial[1]-panned[1])>.1,(initial,panned)
+        page.keyboard.press('Minus')
+        zoomed=camera()
+        assert zoomed[2]<panned[2] and max(abs(a-b) for a,b in zip(panned[:2],zoomed[:2]))<.01,(panned,zoomed)
+        for size in [(1920,1080),(960,600),(2560,1080)]:
+            check(size,'#tray-toggle')
+            current=camera()
+            assert max(abs(a-b) for a,b in zip(zoomed,current))<.01,(size,zoomed,current)
     # Simulate the visible rows of a late-game catalogue without changing the save.
     assert page.evaluate("""() => {
         const nodes=[...document.querySelectorAll('#tray>.item.art')].slice(0,6);

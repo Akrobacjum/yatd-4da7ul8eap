@@ -106,12 +106,13 @@
       }
     }
     function guard(e){
+      if(e.target.closest?.('#yd-cloud-window'))return;
       if(!tour.contains(e.target)&&!target.contains(e.target)){
         e.preventDefault();e.stopImmediatePropagation();
       }
     }
     function cycle(e){
-      if(e.key!=='Tab')return;
+      if(e.key!=='Tab'||e.target.closest?.('#yd-cloud-window'))return;
       e.preventDefault();
       const options=[target,skip,...(direct.hidden?[]:[direct]),next];
       const i=options.indexOf(document.activeElement);

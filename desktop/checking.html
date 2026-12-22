@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dungeon Overlord</title>
+<style>
+@font-face{font-family:Grenze;src:url("YATD_DISPLAY_URI") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:Alegreya;src:url("YATD_BODY_URI") format("truetype");font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;background:#04060b;color:#f2e9d8;font:700 clamp(16px,2.1vmin,22px)/1.15 Alegreya,sans-serif}
+body,h1,p{margin:0}
+body{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;user-select:none}
+#overlay{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.yd-clip{position:absolute;inset:0;background:#04060b}
+.yd-scene{
+  position:absolute;aspect-ratio:16/9;width:max(100%,calc(100vh * 16 / 9));right:25%;top:50%;
+  transform:translate(25%,max(-50%,calc(-50vh - 11%)));
+  background:url("YATD_PLATE_URI") center/100% 100% no-repeat;filter:brightness(.88) contrast(1.05)
+}
+.yd-scene canvas{width:100%;height:100%;display:block;image-rendering:pixelated;filter:brightness(1.06)}
+.yd-clip::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(90deg,#07080d66,transparent 58%),
+  radial-gradient(ellipse at 74% 48%,transparent 23%,#04060b66 91%)}
+main{width:min(44vw,70vh,620px);text-align:center;padding:18px 0}
+h1{
+  display:grid;font:700 min(9vw,14.4vh,145px)/.93 Grenze,serif;color:#fff0ce;
+  text-shadow:0 .032em #6b3f26,0 .063em #190f18,0 .075em .13em #05040a,0 0 .22em #090710
+}
+h1 span{display:flex;align-items:center;justify-content:center;gap:.22em;font:650 .59em/.98 Grenze,serif;color:#e3b46f;letter-spacing:.025em}
+h1 span::before,h1 span::after{
+  content:"";width:1.04em;height:.18em;background:linear-gradient(to right,#765640,#efbc70);
+  clip-path:polygon(0 46%,56% 28%,68% 0,77% 31%,89% 31%,100% 50%,89% 69%,77% 69%,68% 100%,56% 72%,0 54%)
+}
+h1 span::after{transform:scaleX(-1)}
+h1 strong{font-weight:700;letter-spacing:-.02em}
+h1::after{
+  content:"";height:.14em;margin-top:.17em;
+  background:radial-gradient(closest-side,#fff2ce 0 16%,#fa6452 20% 39%,#8c2630 45% 60%,#ffc677 68% 78%,transparent 86%) center/.14em .14em no-repeat,
+    linear-gradient(90deg,transparent 4%,#b69465 42%,transparent 49%,transparent 51%,#b69465 58%,transparent 96%) center/100% 1px no-repeat
+}
+section{width:min(100%,max(34vw,420px),530px);margin:clamp(16px,3.8vh,44px) auto 0;text-shadow:0 2px 3px #000}
+#status{font-size:clamp(19px,2.7vmin,31px);color:#f7e1b8;text-wrap:balance}
+#track{height:clamp(12px,1.8vh,21px);margin:clamp(12px,1.8vh,19px) auto 0;padding:3px;overflow:hidden;border:1px solid #97714c;background:#110d14;box-shadow:inset 0 0 0 1px #0c0b10,0 0 0 2px #0a0911,0 3px 6px #000a}
+#fill{height:100%;background:repeating-linear-gradient(90deg,transparent 0 13px,#390c1044 13px 15px),linear-gradient(#ffbd76 0 14%,#eb7150 14% 40%,#c33f2a 40% 74%,#862621 74%);box-shadow:0 0 13px #d1432177}
+#track.busy #fill{width:31%;animation:scan 1.3s ease-in-out infinite alternate}
+@keyframes scan{to{transform:translateX(222%)}}
+/* Keep the title, progress and skip button still as the host changes state. */
+#note[hidden]{display:block!important;height:1.15em;visibility:hidden}
+nav[hidden]{display:flex!important;visibility:hidden}
+#note{margin-top:10px;color:#dac6a8;text-wrap:balance;font-variant-numeric:tabular-nums}
+#note[data-download]{display:flex;gap:8px;justify-content:space-between}
+#note[data-download] strong{color:#ffdaa0}
+nav{display:flex;justify-content:center;gap:9px;margin-top:clamp(15px,2.5vh,28px)}
+a{
+  display:flex;align-items:center;justify-content:center;min-height:clamp(44px,6.1vh,62px);
+  text-decoration:none;color:#f4dfbe;background:linear-gradient(#262630,#10121a);
+  padding:7px 1.1em;border:1px solid #866e51;box-shadow:inset 0 0 0 3px #121218,0 3px 7px #0008;
+  border-radius:2px;line-height:1.08;text-wrap:balance
+}
+a:hover,a:focus-visible{border-color:#f5c27b;filter:brightness(1.25)}
+a:focus-visible{outline:2px solid #fff1be;outline-offset:3px}
+a:active{transform:translateY(1px)}
+.error a{flex:1;padding-inline:8px}
+.error #skip{background:linear-gradient(#963a34,#641c1b);border-color:#d8b27b;box-shadow:inset 0 0 0 3px #541b18,inset 0 0 0 4px #bb7b5d77,0 3px 8px #0009;color:#fff4db}
+#version{position:fixed;right:2vw;bottom:2vh;letter-spacing:.16em;color:#cbbfb0;font-size:clamp(12px,1.3vmin,16px);text-shadow:0 1px 3px #000}
+@media (max-height:430px){
+  main{padding-block:10px;width:min(46vw,90vh)}
+  h1{font-size:min(9vw,13vh)}
+  section,nav{margin-top:10px}
+  #track{margin-top:8px}#note{margin-top:6px}
+  a{min-height:37px;padding-block:6px}
+}
+@media (max-aspect-ratio:1/1){
+  body{grid-template-columns:1fr;align-items:end}
+  .yd-scene{right:min(53%,calc(100vh * 4 / 9))}
+  .yd-clip::after{background:linear-gradient(transparent 25%,#05060c99 59%,#04050be8 100%)}
+  main{width:min(92vw,580px);padding-bottom:32px}
+  h1{font-size:min(19vw,10vh)}
+  #version{bottom:8px;right:0;width:100%;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){#track.busy #fill{animation:none;margin:auto}}
+</style>
+</head>
+<body>
+<div id="overlay" class="home" aria-hidden="true"></div>
+<main data-state="checking">
+  <h1 aria-label="Dungeon Overlord"><span>Dungeon</span> <strong>Overlord</strong></h1>
+  <section>
+    <p id="status" role="status"></p>
+    <div id="track" class="busy" role="progressbar" aria-labelledby="status" aria-valuemin="0" aria-valuemax="100">
+      <div id="fill"></div>
+    </div>
+    <p id="note" hidden></p>
+    <nav>
+      <a id="skip" href="https://yatd.example/skip-update"></a>
+      <a id="retry" href="https://yatd.example/retry-update" hidden></a>
+    </nav>
+  </section>
+</main>
+<p id="version"></p>
+<script>
+'use strict';
+(()=>{
+  const localVersion='YATD_VERSION';
+  let lang;
+  try { lang=localStorage.getItem('yatd-lang'); } catch {}
+  if(lang!=='pl' && lang!=='en') lang=/^pl/i.test(navigator.language)?'pl':'en';
+  document.documentElement.lang=lang;
+  const L=(pl,en)=>lang==='pl'?pl:en;
+  const labels={
+    checking:L('Sprawdzanie aktualizacji…','Checking for updates…'),
+    downloading:L('Pobieranie wersji','Downloading version'),
+    verifying:L('Sprawdzanie plików…','Verifying files…'),
+    current:L('Gra jest aktualna','Your game is up to date'),
+    updated:L('Aktualizacja gotowa','Update complete'),
+    offline:L('Brak połączenia z serwerem','Cannot reach the server'),
+    timeout:L('Serwer nie odpowiedział na czas','The server timed out'),
+    invalid:L('Nie udało się potwierdzić aktualizacji','Could not verify the update'),
+    storage:L('Nie udało się zapisać aktualizacji','Could not save the update'),
+    older:L('Masz już nowszą wersję gry','You already have a newer version')
+  };
+  const get=id=>document.getElementById(id);
+  const main=document.querySelector('main'),nav=document.querySelector('nav');
+  const status=get('status'),track=get('track'),fill=get('fill'),note=get('note');
+  const skip=get('skip'),retry=get('retry'),footer=get('version');
+  const size=new Intl.NumberFormat(lang,{maximumFractionDigits:1,minimumFractionDigits:1});
+  const mb=n=>size.format(n/1000000);
+  const number=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+  let countdown;
+  retry.textContent=L('Spróbuj ponownie','Retry');
+  // The host owns the four-second fallback and all navigation. This page
+  // only reflects the host's status, even if the countdown reaches zero.
+  window.showUpdate=(state,version,bytes,total)=>{
+    clearInterval(countdown);
+    if(!Object.prototype.hasOwnProperty.call(labels,state))state='checking';
+    const v=version||localVersion,download=state==='downloading';
+    const done=state==='current'||state==='updated';
+    const error=!done&&!download&&state!=='checking'&&state!=='verifying';
+    const title=download?labels[state]+' '+v:labels[state];
+    main.dataset.state=state;
+    main.classList.toggle('error',error);
+    if(status.textContent!==title)status.textContent=title;
+    footer.textContent='PREVIEW / '+v;
+    skip.textContent=error?L('Wczytaj lokalną wersję','Play local version'):L('Graj bez czekania','Play now');
+    nav.hidden=done;retry.hidden=!error;track.hidden=error;
+    note.hidden=!error&&!download;
+    note.toggleAttribute('data-download',download);
+    const received=number(bytes),expected=number(total);
+    const percent=done?100:download&&expected?Math.min(100,Math.floor(received*100/expected)):null;
+    track.classList.toggle('busy',percent===null);
+    if(percent===null){
+      fill.style.removeProperty('width');track.removeAttribute('aria-valuenow');
+    }else{
+      fill.style.width=percent+'%';track.setAttribute('aria-valuenow',String(percent));
+    }
+    if(download){
+      const amount=document.createElement('span'),progress=document.createElement('strong');
+      amount.textContent=mb(received)+(expected?' / '+mb(expected):'')+' MB';
+      progress.textContent=percent===null?'':percent+'%';
+      note.replaceChildren(amount,progress);
+    }else if(error){
+      const end=performance.now()+4000;
+      const tick=()=>{
+        const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
+        note.textContent=seconds?L('Wersja '+v+' uruchomi się za '+seconds+' s.','Version '+v+' starts in '+seconds+' s.')
+                                :L('Uruchamianie gry…','Starting game…');
+        if(!seconds) clearInterval(countdown);
+      };
+      tick();countdown=setInterval(tick,250);
+    }
+  };
+  window.showUpdate('checking',localVersion,0,0);
+})();
+</script>
+<script>
+'use strict';
+(()=>{
+  const $=s=>document.querySelector(s);
+  function el(tag,name){const node=document.createElement(tag);if(name)node.className=name;return node}
+  const UI={calmTitle:false},GFX={mode:'eco'};
+YATD_SCENE_JS
+  ydStageTitle($('#overlay')).catch(()=>{});
+})();
+</script>
+</body>
+</html>

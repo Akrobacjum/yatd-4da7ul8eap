@@ -2962,6 +2962,13 @@
     launch(nav,'yd-store',L('Sklep','Store'),()=>ydVault(card,'store'),'store',true);
     launch(nav,'yd-pass',L('Przepustka','Battle pass'),()=>ydVault(card,'pass'),'pass',true);
     launch(extras,'yd-book',L('Księga','Codex'),()=>ydBook(card),'manual');
+    if(ydCloudEnabled){
+      dock.classList.add('of-social');
+      launch(extras,'yd-friends',L('Znajomi','Friends'),ydOpenFriends,'friends');
+      const friends=extras.querySelector('#yd-friends');
+      friends.setAttribute('aria-haspopup','dialog');
+      ydShowInvites(friends);
+    }
     launch(extras,'yd-settings',L('Ustawienia','Settings'),()=>openModal({type:'settings',back:'start'}),'gear');
     let plan=ydOfficePlan(2), courier=()=>{};
     const labels=el('nav','of-labels'),tools=el('footer','of-return');

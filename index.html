@@ -1511,8 +1511,8 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts .of-claim:active{filter:brightness(1.25)}
 .of-previous{display:block;color:#dbb778;margin-bottom:3px}
 .of-paid{font-size:.92em;color:#a8d1b3}
-#card #yd-contracts[data-claims]{position:relative;border-color:#efb25f;color:#ffe7a7}
-#card #yd-contracts[data-claims]:after,#card .of-periods button[data-claims]:after{content:attr(data-claims);position:absolute;top:-6px;right:-3px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;box-sizing:border-box;font:700 14px/1 var(--font-body);background:#f9c167;border:1px solid #ffda98;box-shadow:0 0 0 2px #1a1116,0 0 9px #cf842483;color:#351920;text-shadow:none;border-radius:12px;pointer-events:none;z-index:2}
+#card :is(#yd-contracts,#yd-friends)[data-claims]{position:relative;border-color:#efb25f;color:#ffe7a7}
+#card :is(#yd-contracts,#yd-friends)[data-claims]:after,#card .of-periods button[data-claims]:after{content:attr(data-claims);position:absolute;top:-6px;right:-3px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;box-sizing:border-box;font:700 14px/1 var(--font-body);background:#f9c167;border:1px solid #ffda98;box-shadow:0 0 0 2px #1a1116,0 0 9px #cf842483;color:#351920;text-shadow:none;border-radius:12px;pointer-events:none;z-index:2}
 .of-reward-flight{position:absolute;inset:0;pointer-events:none;z-index:18;overflow:hidden}
 .of-reward-orb{position:absolute;left:-18px;top:-18px;display:grid;place-items:center;width:36px;height:36px;opacity:0;border-radius:50%;background:radial-gradient(#fff5b4 0,#e49939a6 43%,#c2801600 72%);box-shadow:0 0 18px #ee9e3277;will-change:transform}
 .of-reward-orb.ruby{background:radial-gradient(#ffbba4 0,#f5545dbb 43%,#ae023b00 72%);box-shadow:0 0 18px #d4515977}
@@ -1523,7 +1523,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-contracts .yd-bar{padding:0 0 4px}
  #card .of-contracts .yd-bar h2{font-size:24px}
  #card .of-contracts .of-claim{min-height:39px;font-size:15px;padding-inline:6px;gap:5px}
- #card #yd-contracts[data-claims]:after,#card .of-periods button[data-claims]:after{top:-5px;right:-2px;height:17px;min-width:17px;font-size:12px;padding:0 2px}
+ #card :is(#yd-contracts,#yd-friends)[data-claims]:after,#card .of-periods button[data-claims]:after{top:-5px;right:-2px;height:17px;min-width:17px;font-size:12px;padding:0 2px}
  .of-board-wallet{font-size:15px;gap:5px}
  .of-board-wallet>span{padding:3px;gap:3px}
 }
@@ -1589,6 +1589,14 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  .of-refresh-note p{max-width:62ch;margin:3px auto 8px}
  .of-refresh-note{padding:2px 6px}
  #card .of-refresh-note button{min-height:34px}
+}
+
+#card .of-dock.of-social .of-extras{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:none}
+@media(max-height:520px) and (orientation:landscape),(min-width:960px) and (min-height:561px) and (orientation:landscape){
+ #card .of-dock.of-social{grid-template-columns:1fr 1fr}
+}
+@media(max-width:390px),(max-width:740px) and (max-height:520px) and (orientation:landscape){
+ #card .of-dock.of-social .of-extras button{font-size:clamp(12px,3.55vw,14px);padding-inline:1px;gap:3px}
 }
 #yd-intro {
   position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden;
@@ -4186,6 +4194,129 @@ html:not(.wide) #tray .yd-hand-actions .dtag{display:none}
   #yd-survey button{min-height:40px}
   #yd-survey .sv-body{padding-block:10px;row-gap:10px}
 }
+#yd-friends-window{
+  --yf-gap:clamp(10px,2.4vw,16px);
+  --yf-inset:max(8px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --yf-top:max(var(--safe-top),8px);--yf-bottom:max(8px,env(safe-area-inset-bottom,0px));
+  position:fixed;inset:var(--yf-top) var(--yf-inset) var(--yf-bottom);margin:auto;
+  width:min(660px,100% - var(--yf-inset) * 2);max-width:none;max-height:none;
+  height:min(590px,100vh - var(--yf-top) - var(--yf-bottom));
+  height:min(590px,100dvh - var(--yf-top) - var(--yf-bottom));padding:0;
+  overflow:hidden;color:#efe2cf;text-align:left;font:400 18px/1.17 var(--font-body);
+  background:linear-gradient(145deg,#27232bf2,#0e0e18e6),var(--grain),#18151d;
+  border:1px solid #bb915b;outline:1px solid #60482e;outline-offset:-5px;
+  box-shadow:0 12px 64px #000b,0 0 0 2px #0e0b0c;
+}
+#yd-friends-window[open]{display:flex;flex-direction:column}
+#yd-friends-window::backdrop{background:#05040bcc}
+#yd-friends-window header{
+  display:flex;align-items:center;gap:10px;padding:12px var(--yf-gap);
+  background:linear-gradient(110deg,#3b2726,#201b24 74%);border-bottom:1px solid #745336
+}
+#yd-friends-window h2{
+  margin:0 auto 0 0;min-width:0;color:#ffebc5;font:700 33px/1.05 var(--font-display);
+  text-shadow:0 2px #301c1b;outline:none
+}
+#yd-friends-window .yf-crest{display:flex;align-items:center}
+#yd-friends-window .yf-crest canvas{
+  width:38px;height:38px;filter:drop-shadow(0 3px 1px #0009)
+}
+#yd-friends-window .yf-crest canvas+canvas{margin-left:-13px;margin-top:8px}
+#yd-friends-window button{
+  display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;min-height:44px;
+  min-width:0;padding:5px 13px;font:700 17px/1.08 var(--font-body);color:#f9dfbe;
+  background:linear-gradient(#352d35,#1b1721);border:1px solid #82694e;
+  box-shadow:inset 0 0 0 1px #0c0b13;touch-action:manipulation
+}
+#yd-friends-window #yd-friends-close{font-size:28px;width:44px;flex:none;padding:0 0 3px}
+#yd-friends-window button.yf-yes{color:#b4f8e9;border-color:#629890;background:linear-gradient(#234344,#151c25)}
+#yd-friends-window button.yf-main{
+  background:linear-gradient(#a53f36,#652020);border-color:#efb567;color:#fff4db;box-shadow:inset 0 0 0 2px #4e1b19
+}
+#yd-friends-window button:disabled{opacity:.6;cursor:default}
+#yd-friends-window button:hover:enabled{filter:brightness(1.16);border-color:#ffdc95}
+#yd-friends-window :is(input,button):focus-visible{outline:2px solid #ffdc95;outline-offset:-3px}
+#yd-friends-window p{margin:0;color:#d4c9bf;font-size:16px;line-height:1.19}
+#yd-friends-window .yf-body{
+  display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);flex:1;
+  gap:var(--yf-gap);min-height:0;padding:var(--yf-gap);overflow:auto;
+  scrollbar-width:thin;scrollbar-color:#956636 #16131a;overscroll-behavior:contain
+}
+#yd-friends-window .yf-search{display:grid;align-content:start;gap:7px;min-width:0}
+#yd-friends-window .yf-search>label{color:#f9d79f;font-weight:700}
+#yd-friends-window .yf-fields{display:flex;gap:7px;min-width:0}
+#yd-friends-window input{
+  box-sizing:border-box;min-width:0;flex:1;width:100%;user-select:text;touch-action:manipulation;
+  border:1px solid #876845;background:#0b0c14;box-shadow:inset 0 2px 6px #0006;
+  color:#fff4db;font:700 18px/1.1 var(--font-body);height:44px;padding:6px 9px
+}
+#yd-friends-window input::placeholder{color:#bab6bd;font-weight:400}
+#yd-friends-window #yf-hint strong{color:#ffe0ac;overflow-wrap:anywhere}
+#yd-friends-window #yf-status:empty{display:none}
+#yd-friends-window #yf-status{color:#9ee3d6;overflow-wrap:anywhere}
+#yd-friends-window #yf-status.yf-error{color:#ffb6a1}
+#yd-friends-window .yf-panel{display:flex;flex-direction:column;min-height:136px;min-width:0}
+#yd-friends-window .yf-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#yd-friends-window .yf-tabs button{font-size:17px;padding-inline:5px;gap:6px}
+#yd-friends-window .yf-tabs button[aria-pressed=true]{
+  color:#ffdea3;background:linear-gradient(#564031,#2b2023);border-color:#d4a967;box-shadow:inset 0 -3px #be8f56
+}
+#yd-friends-window .yf-tabs b{color:#dfcfba;font-weight:500;font-variant-numeric:tabular-nums}
+#yd-friends-window .yf-tabs b.yf-new{color:#ffeac4;background:#8b2b29;min-width:20px;padding:2px 4px;box-shadow:inset 0 0 0 1px #b15d3f}
+#yd-friends-window .yf-list{
+  list-style:none;padding:0;margin:5px 0 0;flex:1;min-height:0;overflow:auto;touch-action:pan-y;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#956636 #16131a;
+  border:1px solid #55433a;background:#0e0c1580
+}
+#yd-friends-window .yf-empty{display:grid;height:100%;justify-items:center;align-content:safe center;padding:12px;gap:9px;text-align:center}
+#yd-friends-window .yf-empty svg{width:46px;height:46px;filter:drop-shadow(0 4px 2px #040409)}
+#yd-friends-window .yf-empty strong{color:#ebc795;font-size:20px}
+#yd-friends-window .yf-person{padding:10px 12px;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+#yd-friends-window .yf-person:nth-child(even){background:#37303944}
+#yd-friends-window .yf-person+.yf-person{border-top:1px solid #51423d}
+#yd-friends-window .yf-person strong{color:#fff1d2;overflow-wrap:anywhere;line-height:1.04}
+#yd-friends-window .yf-actions{display:flex;gap:7px}
+#yd-friends-window .yf-confirm{color:#ffbca5}
+@media (max-width:490px),(max-height:480px){
+  #yd-friends-window header{gap:7px;padding:8px var(--yf-gap)}
+  #yd-friends-window h2{font-size:27px}
+  #yd-friends-window .yf-crest canvas{width:32px;height:32px}
+  #yd-friends-window button{padding-inline:9px;font-size:16px}
+  #yd-friends-window .yf-tabs button{font-size:16px}
+  #yd-friends-window .yf-person{gap:7px;padding:8px}
+  #yd-friends-window .yf-person.yf-pair{grid-template-columns:auto minmax(0,1fr)}
+  #yd-friends-window .yf-pair .yf-actions{grid-column:1/-1}
+  #yd-friends-window .yf-pair .yf-actions button{flex:1}
+}
+@media (max-width:410px){
+  #yd-friends-window .yf-tabs button{flex-direction:column;gap:2px;min-height:52px;font-size:15px}
+  #yd-friends-window .yf-crest canvas+canvas{display:none}
+}
+@media (max-width:350px){
+  #yd-friends-window .yf-crest{display:none}
+}
+@media (max-height:480px) and (min-width:540px){
+  #yd-friends-window{--yf-gap:10px;width:min(790px,100% - var(--yf-inset) * 2)}
+  #yd-friends-window .yf-body{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,.7fr) minmax(0,1fr)}
+  #yd-friends-window .yf-search{min-height:0;overflow:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:#956636 #16131a}
+  #yd-friends-window .yf-fields{flex-wrap:wrap}
+  #yd-friends-window #yf-invite{width:100%}
+  #yd-friends-window .yf-tabs button{flex-direction:column;gap:1px;font-size:15px}
+  #yd-friends-window .yf-empty{padding:8px;gap:6px}
+  #yd-friends-window .yf-empty svg{width:34px;height:34px}
+}
+#yd-friends-window .yf-body.yf-local{display:flex;flex-direction:column}
+#yd-friends-window .yf-local .yf-panel{flex:1}
+#yd-friends-window .yf-local .yf-empty{max-width:380px;margin:auto}
+#yd-friends-window #yf-connect{margin-top:5px}
+#yd-friends-window .yf-initial{
+  width:44px;height:44px;border:1px solid #ab8753;display:grid;place-items:center;
+  box-shadow:inset 0 0 0 3px #20131e,inset 0 0 0 4px #a87552;
+  background:linear-gradient(145deg,#8c4135,#401e2f);text-shadow:0 2px 2px #260916;
+  color:#ffe7b9;font:700 29px/1 var(--font-display);overflow:hidden
+}
+#yd-friends-window .yf-tone-1{background:linear-gradient(145deg,#405f64,#102634)}
+#yd-friends-window .yf-tone-2{background:linear-gradient(145deg,#685574,#241933)}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-512.png"><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></head><body>
 <div id="app">
   <header class="hud">
@@ -19449,12 +19580,12 @@ window.YD={mode:'auto',demo:false};
     cam.ox = mw <= cw ? clamp(cam.ox, (mw - cw) / 2 - fx, (mw - cw) / 2 + fx) : clamp(cam.ox, -cw * 0.3, mw - cw * 0.7);
     cam.oy = mh <= ch ? clamp(cam.oy, (mh - ch) / 2 - fy, (mh - ch) / 2 + fy) : clamp(cam.oy, -ch * 0.3, mh - ch * 0.7);
   }
-  function centerOnView(u, v) { cam.ox = u * cam.s - cw / 2; cam.oy = v * cam.s - ch / 2; clampCam(); }
+  function centerOnView(u, v, free = false) { cam.ox = u * cam.s - cw / 2; cam.oy = v * cam.s - ch / 2; clampCam(free); }
   function centerOn(tx, ty) { centerOnView(vX(tx, ty), vY(tx, ty, 0)); }
   function zoomAt(ns, sx, sy) {
     const wx = (sx + cam.ox) / cam.s, wy = (sy + cam.oy) / cam.s;
     cam.s = clamp(ns, fitScale() * 0.95, MAX_S);
-    cam.ox = wx * cam.s - sx; cam.oy = wy * cam.s - sy; clampCam();
+    cam.ox = wx * cam.s - sx; cam.oy = wy * cam.s - sy; clampCam(fl?.phase === 'build');
   }
   // a point on the screen -> the spot of the floor under it (tiles)
   const toWorld = (sx, sy) => { const V = splitViews(), c = V ? V[splitSide(sx, sy)] : cam; return fromView((sx + c.ox) / c.s, (sy + c.oy) / c.s); };
@@ -19647,7 +19778,10 @@ window.YD={mode:'auto',demo:false};
     if (had && previousBuildScale && fl?.phase === 'build' && (oldW !== FW || oldH !== FH)
         && Math.max(oldW, FW) >= 960) cam.s *= nextBuildScale / previousBuildScale;
     previousBuildScale = nextBuildScale;
-    if (had) { cam.s = clamp(cam.s, fitScale() * 0.95, MAX_S); centerOnView(cx, cy); }
+    // Keep the build camera's pan allowance when the map fits on one axis.
+    // Otherwise an ultrawide window silently replaces the player's focus with
+    // the grid centre, which can hide the entrance when the window narrows.
+    if (had) { cam.s = clamp(cam.s, fitScale() * 0.95, MAX_S); centerOnView(cx, cy, fl?.phase === 'build'); }
   }
 
 
@@ -28305,6 +28439,21 @@ window.YD={mode:'auto',demo:false};
       m:'#193238', n:'#347269', o:'#58a892', z:'#b2dfb6'
     };
     const art = {
+      friends: [
+        '...eddd.......',
+        '..eddccb..zoon',
+        '..dccccc.zooon',
+        '..cc#c#b.oonon',
+        '..bcccca.on#n#',
+        '...bbbba.nnnnm',
+        '....ba....nnm.',
+        '..edccbb..nm..',
+        '.eddccbbbonoon',
+        'edddccbbbooonn',
+        'dcccccbbannnnm',
+        'ccbbbbbaannmmm',
+        'bbbaaaamm.....'
+      ],
       study: [
         '......ed',
         '.....eddc',
@@ -32680,7 +32829,7 @@ window.YD={mode:'auto',demo:false};
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.9', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.10', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -44537,6 +44686,13 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     launch(nav,'yd-store',L('Sklep','Store'),()=>ydVault(card,'store'),'store',true);
     launch(nav,'yd-pass',L('Przepustka','Battle pass'),()=>ydVault(card,'pass'),'pass',true);
     launch(extras,'yd-book',L('Księga','Codex'),()=>ydBook(card),'manual');
+    if(ydCloudEnabled){
+      dock.classList.add('of-social');
+      launch(extras,'yd-friends',L('Znajomi','Friends'),ydOpenFriends,'friends');
+      const friends=extras.querySelector('#yd-friends');
+      friends.setAttribute('aria-haspopup','dialog');
+      ydShowInvites(friends);
+    }
     launch(extras,'yd-settings',L('Ustawienia','Settings'),()=>openModal({type:'settings',back:'start'}),'gear');
     let plan=ydOfficePlan(2), courier=()=>{};
     const labels=el('nav','of-labels'),tools=el('footer','of-return');
@@ -53613,12 +53769,13 @@ aa..0346c44334
       }
     }
     function guard(e){
+      if(e.target.closest?.('#yd-cloud-window'))return;
       if(!tour.contains(e.target)&&!target.contains(e.target)){
         e.preventDefault();e.stopImmediatePropagation();
       }
     }
     function cycle(e){
-      if(e.key!=='Tab')return;
+      if(e.key!=='Tab'||e.target.closest?.('#yd-cloud-window'))return;
       e.preventDefault();
       const options=[target,skip,...(direct.hidden?[]:[direct]),next];
       const i=options.indexOf(document.activeElement);
@@ -53776,7 +53933,7 @@ aa..0346c44334
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='1.35.9', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  const ydNoticeVersion='1.35.10', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   function ydNews(card,enter,android){
     let seen=false;
@@ -53787,25 +53944,29 @@ aa..0346c44334
     const title=el('h2','',L('Co nowego?','What’s new?'));
     title.id='yd-news-title';
     box.setAttribute('aria-labelledby',title.id);
-    // This release alone also includes the previous mobile launch notes.
-    const combined=ydNoticeVersion==='1.35.9';
-    const version=combined?L('Wersje ','Versions ')+'1.35.8 + '+ydNoticeVersion:L('Wersja ','Version ')+ydNoticeVersion;
+    // One combined catch-up for players updating from the first mobile release.
+    const combined=ydNoticeVersion==='1.35.10';
+    const version=combined?L('Wersje ','Versions ')+'1.35.8 + 1.35.9 + '+ydNoticeVersion:L('Wersja ','Version ')+ydNoticeVersion;
     head.append(el('div','yd-news-version',version),title);
     const list=el('ul','yd-news-list');
     function row(icon,label,detail){
       const item=el('li'),copy=el('div');
       copy.append(el('strong','',label),el('p','',detail));
       item.append(ydPixelIcon(icon),copy);list.append(item);
+      return copy.firstElementChild;
     }
-    const tag=ydPlayerTag(ydAlbumOwner(!!window.YD.demo).identity.nick);
-    row('lock',L('Twój tag · ','Your tag · ')+tag,
-      L('Gra losuje cztery cyfry.','Your name gets four random digits.')+
-      (ydCloudEnabled?L(' Nie udostępniaj tagu. Daje dostęp do zapisu.',
-        ' Keep your tag private. It grants access to your cloud save.'):''));
-    row('trophy',L('Odbierz wszystko','Claim all'),
-      L('Zbierz nagrody ze wszystkich zakładek zleceń.',
-        'Collect rewards from all contract tabs in one tap.'));
+    if(ydCloudEnabled){
+      row('heart',L('Lista znajomych','Friends list'),
+        L('Zaproś gracza po nicku.','Invite a player by nickname.'));
+    }
     if(combined){
+      const tag=ydPlayerTag(ydAlbumOwner(!!window.YD.demo).identity.nick);
+      const name=row('lock',L('Twój tag · ','Your tag · ')+tag,
+        L('Gra losuje cztery cyfry.','Your name gets four random digits.'));
+      Object.assign(name.style,{overflowWrap:'anywhere',unicodeBidi:'isolate'});
+      row('trophy',L('Odbierz wszystko','Claim all'),
+        L('Zbierz nagrody ze wszystkich zakładek zleceń.',
+          'Collect rewards from all contract tabs in one tap.'));
       row('study',L('Nowe kształty komnat','New room shapes'),
         L('Różne kształty w biurze i lochu. Gabinet jest największy.',
           'Rooms across the office and dungeon have distinct shapes. Your study is the largest office room.'));
@@ -53836,8 +53997,8 @@ aa..0346c44334
     }
     if(offer){
       box.classList.add('yd-offer-cloud');
-      const info=el('p','yd-cloud-info',L('Chmura zapisuje profil i grę na serwerze. Każdy, kto zna tag, może zmienić zapis.',
-        'Cloud saves your profile and game on the server. Anyone with your tag can change the save.'));
+      const info=el('p','yd-cloud-info',L('Chmura zapisuje profil i grę na serwerze. Tag pozwala przenieść postępy na inne urządzenie.',
+        'Cloud saves store your profile and game on the server. Use your tag to transfer progress to another device.'));
       info.id='yd-cloud-info';
       const buttons=el('div','yd-save-mode');
       const cloud=ydButton(buttons,'yd-news-cloud',L('Graj z chmurą','Play with cloud saves'),()=>start(true),'yd-major');
@@ -53845,6 +54006,9 @@ aa..0346c44334
       ydButton(buttons,'yd-news-go',L('Tylko lokalnie','Local only'),()=>start(false),'yd-minor');
       foot.append(info,buttons);
     }else{
+      // Returning players skip the sync choice. The combined notes can
+      // still be taller than a phone in landscape, so scroll only the list.
+      Object.assign(list.style,{minHeight:'0',maxHeight:'100%',overflowY:'auto',touchAction:'pan-y',scrollbarWidth:'thin'});
       const go=ydButton(foot,'yd-news-go',L('Do biura','Enter office'),()=>start(false),'yd-major');
       go.prepend(ydPixelIcon('study'));
     }
@@ -54340,6 +54504,7 @@ aa..0346c44334
       });
       const r=await response.json();
       if(!response.ok||!r.ok)throw Error(r.error||'network');
+      if(message.action==='friends')return r;
       if(!ydValidTag(r.tag) || !Number.isSafeInteger(r.revision) || r.revision<1 || !Number.isSafeInteger(r.at) ||
         (message.tag && message.tag.toLowerCase()!==r.tag.toLowerCase()) ||
         (message.nick && r.tag.slice(0,-5)!==message.nick) || (message.op && r.op!==message.op))throw Error('invalid');
@@ -54374,10 +54539,55 @@ aa..0346c44334
   }
   function ydCloudPrompt(){
     const link=ydCloudLink(),card=$('#card');
+    if(ydCloudEnabled&&!link&&ydCloudChoice()==='taken'){
+      if(!document.hidden&&card?.dataset.page==='office'&&$('#yd-profile')&&!document.querySelector('dialog[open]'))
+        ydOpenCloud(card,ydAlbumOwner(false).identity.nick);
+      return;
+    }
     if(!link?.newer || link.newer===ydCloudPrompted || !$('#yd-profile') || document.hidden ||
       card?.dataset.page!=='office' || document.querySelector('dialog[open],#yd-intro'))return;
     ydCloudPrompted=link.newer;
     ydOpenCloud(card);
+  }
+  // The list lives outside the save history. Refresh the invitation count
+  // on the existing cloud check, unless a newer list arrived in the meantime.
+  let ydInvites={tag:null,count:0};
+  function ydShowInvites(button=$('#yd-friends')){
+    if(!button)return;
+    const count=ydInvites.tag===ydCloudLink()?.tag?ydInvites.count:0;
+    if(count){
+      button.dataset.claims=count;
+      button.setAttribute('aria-label',button.textContent+L(', zaproszenia ', ', invitations ')+count);
+    }else{
+      delete button.dataset.claims;button.removeAttribute('aria-label');
+    }
+  }
+  async function ydFriendsRequest(command,options={}){
+    const tag=ydCloudLink()?.tag;
+    if(!tag||navigator.onLine===false)throw Error('offline');
+    const message={action:'friends',tag,command};
+    if(command==='invite'||command==='choose'){
+      if(!options.target||ydNickname(options.target)!==options.target)throw Error('invalid');
+      message.target=options.target;
+    }
+    else if(command!=='list')message.id=options.id;
+    const response=await ydCloudRequest(message);
+    if(ydCloudLink()?.tag!==tag)throw Error('changed');
+    const {socialNick}=response;
+    if(typeof socialNick!=='string'||ydNickname(socialNick)!==socialNick)throw Error('invalid');
+    const result={ok:true,socialNick},ids=new Set();
+    for(const key of ['friends','incoming','outgoing']){
+      if(!Array.isArray(response[key])||response[key].length+ids.size>100)throw Error('invalid');
+      result[key]=response[key].map(item=>{
+        if(!item||typeof item.id!=='string'||!/^[0-9a-f]{32}$/.test(item.id)||ids.has(item.id)||
+           !item.nick||ydNickname(item.nick)!==item.nick)throw Error('invalid');
+        ids.add(item.id);
+        return {id:item.id,nick:item.nick};
+      });
+    }
+    ydInvites={tag,count:result.incoming.length};
+    ydShowInvites();
+    return result;
   }
   async function ydCloudBackground(check){
     await ydCardCollectionReady;
@@ -54386,9 +54596,14 @@ aa..0346c44334
     // The local checkpoint can change while an older upload is in flight.
     // Reconcile its operation id on reconnect, then send any later edits.
     if(check||a.sent){
-      const remote=await ydCloudRequest({action:'head',tag:a.tag});
+      const before=ydInvites;
+      const remote=await ydCloudRequest({action:'head',tag:a.tag,social:true});
       const live=ydCloudLink();
       if(!live||live.tag!==a.tag||live.revision!==a.revision)return;
+      if(before===ydInvites&&Number.isInteger(remote.incomingCount)&&remote.incomingCount>=0&&remote.incomingCount<=100){
+        ydInvites={tag:a.tag,count:remote.incomingCount};
+        ydShowInvites();
+      }
       if(remote.revision!==a.revision){
         if(live.sent && remote.op===live.sent)ydCloudAck(live,remote);
         else{ydCloudStore({...live,newer:remote.revision});ydCloudPrompt()}
@@ -54420,6 +54635,15 @@ aa..0346c44334
     if(ydCloudWork){ydCloudSchedule(2200);return}
     ydCloudWork=(starting?ydStartCloud(starting):ydCloudBackground(check)).catch(e=>{
       if(starting&&starting!==ydCloudStarting())return;
+      if(starting&&e.message==='nickname_taken'){
+        // A collision is permanent. Keep the local progress, unlock editing,
+        // and ask in the office, never in the middle of a raid.
+        localStorage.setItem(ydCloudChoiceKey,'taken');
+        clearTimeout(ydCloudTimer);
+        ydCloudNotify(L('Nick jest zajęty','Name taken'));
+        ydCloudPrompt();
+        return;
+      }
       const invalid=['size','storage','invalid'].includes(e.message);
       ydCloudNotify(invalid?L('Sprawdź zapis','Check save'):L('Brak połączenia','Offline'));
       if(!invalid && (ydCloudLink()||ydCloudStarting()))ydCloudSchedule(65000,true);
@@ -54432,7 +54656,7 @@ aa..0346c44334
     ydCloudSync();
     window.addEventListener('online',()=>ydCloudSync());
     document.addEventListener('visibilitychange',()=>{
-      if(!document.hidden)ydCloudSync();
+      if(!document.hidden){ydCloudSync();ydCloudPrompt()}
       else if(ydCloudLink()?.dirty)ydCloudSync(false);
     });
     window.addEventListener('storage',e=>{
@@ -54448,7 +54672,7 @@ aa..0346c44334
     const dialog=el('dialog'),title=el('h2'),panel=el('div','yc-panel'),error=el('p'),closebar=el('div','yc-header');
     dialog.id='yd-cloud-window';title.id='yc-title';error.id='yc-error';error.setAttribute('role','alert');
     dialog.setAttribute('aria-labelledby',title.id);
-    let busy=false,linkedNow=false,draft=initialNick,code='',createOp='',creation;
+    let busy=false,linkedNow=false,draft=initialNick,code='',createOp='',creation,retryStart=false;
     const date=at=>new Date(at).toLocaleString(L('pl-PL','en-GB'),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     const risk=L('Każdy, kto zna lub odgadnie tag, może wczytać i zmienić Twój zapis. Zachowaj tag dla siebie.',
       'Anyone who knows or guesses the tag can load and change your save. Keep it private.');
@@ -54462,6 +54686,8 @@ aa..0346c44334
     dialog.onclose=()=>{
       document.removeEventListener('yd-cloud-change',refreshStatus);
       dialog.remove();
+      if(retryStart){ydCloudSync();return}
+      if(ydCloudChoice()==='taken')localStorage.setItem(ydCloudChoiceKey,'off');
       if(linkedNow){
         // A new player who entered a nickname can go straight into the tour.
         const enter=$('#yd-welcome-go');
@@ -54478,6 +54704,7 @@ aa..0346c44334
       title.textContent=text;panel.replaceChildren();error.textContent='';dialog.scrollTop=0;
     }
     function explain(e){
+      if(e.message==='nickname_taken'){rename(false);return}
       const messages={
         invalid:L('Sprawdź nick i cztery cyfry po #. Możliwe też, że zapis pochodzi z innej wersji gry.',
           'Check your name and all four digits after #. The save may be from a different game version.'),
@@ -54620,8 +54847,32 @@ aa..0346c44334
       status.className=a.newer?'yc-alert':'yc-ok';
     }
     document.addEventListener('yd-cloud-change',refreshStatus);
-    function home(){
+    function rename(automatic){
+      page(L('Nick jest zajęty','Name taken'));
+      note(L('Wybierz inny nick do zapisu w chmurze i zaproszeń. Twoje postępy są na tym urządzeniu.',
+        'Choose another name for your cloud save and invitations. Your progress is on this device.'));
+      const input=field(panel,'yc-nick',L('Nowy nick','New name'),draft,'Overlord');
+      const row=actions();
+      action(row,'yc-local',L('Tylko lokalnie','Local only'),()=>dialog.close());
+      const save=action(row,'yc-create',L('Zapisz w chmurze','Save to cloud'),async()=>{
+        const next=ydNickname(input.value);
+        if(!next||input.value.includes('#')||next!==input.value.normalize('NFC').trim().replace(/\s+/gu,' ')){
+          error.textContent=L('Wpisz od 1 do 16 znaków bez #.','Enter 1 to 16 characters without #.');return;
+        }
+        draft=next;
+        if(!automatic)return create(next);
+        if(ydCloudLink()||ydCloudChoice()!=='taken')throw Error('conflict');
+        if(!ydUpdateIdentity({nick:next}))throw Error('storage');
+        localStorage.setItem(ydCloudChoiceKey,ydCloudOp());
+        retryStart=true;ydCloudNotify();dialog.close();
+      },'yc-main');
+      input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save.click()}};
+      action(panel,'yc-restore-name',L('Mam już tag. Wczytaj zapis','I have a tag. Load save'),()=>home(true),'yc-teal');
+      input.select();
+    }
+    function home(skipRename=false){
       const a=ydCloudLink();
+      if(!a&&ydCloudChoice()==='taken'&&!skipRename)return rename(true);
       page(L('Zapis w chmurze','Cloud save'));
       if(!a){
         if(ydCloudStarting()){
@@ -54654,8 +54905,8 @@ aa..0346c44334
         for(const [f,b] of [[input,read],[name,add]])f.onkeydown=e=>{
           if(e.key==='Enter'&&!e.isComposing){e.preventDefault();b.click()}
         };
-        note(L('Twój tag jest lokalny. Włącz chmurę, żeby wczytać postępy na drugim urządzeniu. Jeśli numer jest zajęty, dostaniesz nowy.',
-          'Your tag is local. Enable cloud saves to transfer progress. If the number is taken, you will get a new one.'));
+        note(L('Wybierz wolny nick do zaproszeń. Do wczytania postępów na drugim urządzeniu potrzebujesz pełnego tagu z cyframi.',
+          'Choose an available name for invitations. To load your progress on another device, use your full tag including the digits.'));
         note(risk,'yc-alert');
         return;
       }
@@ -54693,7 +54944,263 @@ aa..0346c44334
       });
       note(risk,'yc-alert');
     }
-    home();card.append(dialog);dialog.showModal();close.focus({preventScroll:true});
+    home();card.append(dialog);dialog.showModal();
+    (panel.querySelector('#yc-local')?panel.querySelector('#yc-nick'):close).focus({preventScroll:true});
+  }
+
+  // Invitations are addressed by nickname. Relationship IDs never appear
+  // in the dialog and serve only to act on an existing request or friend.
+  function ydOpenFriends(){
+    const existing=document.getElementById('yd-friends-window');
+    if(existing)return existing;
+    const dialog=el('dialog'),head=el('header'),title=el('h2','',L('Znajomi','Friends'));
+    dialog.id='yd-friends-window';title.id='yf-title';title.autofocus=true;title.tabIndex=-1;
+    dialog.setAttribute('aria-labelledby',title.id);
+    const crest=el('div','yf-crest');
+    crest.append(ydAvatarArt(1),ydAvatarArt(10));head.append(crest,title);
+    const refresh=ydButton(head,'yf-refresh',L('Odśwież','Refresh'),()=>send('list'));
+    const close=ydButton(head,'yd-friends-close','×',()=>dialog.close());
+    close.setAttribute('aria-label',L('Zamknij','Close'));
+    const body=el('div','yf-body'),search=el('section','yf-search'),fields=el('div','yf-fields');
+    const label=el('label');
+    const nick=el('input');
+    nick.id=label.htmlFor='yf-nick';nick.dir='auto';
+    nick.type='text';nick.autocomplete='off';nick.autocapitalize='none';nick.spellcheck=false;nick.enterKeyHint='send';
+    nick.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();invite.click()}
+    });
+    nick.addEventListener('focus',keepInput);
+    fields.append(nick);
+    const invite=ydButton(fields,'yf-invite','',submit,'yf-main');
+    const hint=el('p');
+    hint.id='yf-hint';
+    const status=el('p');status.id='yf-status';status.setAttribute('role','status');
+    nick.setAttribute('aria-describedby',hint.id+' '+status.id);
+    search.append(label,fields,hint,status);
+    const panel=el('section','yf-panel'),tabs=el('div','yf-tabs'),list=el('ul','yf-list');
+    list.id='yf-list';panel.append(tabs,list);
+    const sections={
+      friends:[L('Znajomi','Friends'),L('Nie masz jeszcze znajomych','No friends yet'),L('Wpisz nick gracza i wyślij pierwsze zaproszenie.','Enter a player’s name to send your first request.')],
+      incoming:[L('Otrzymane','Received'),L('Brak nowych zaproszeń','No new requests'),L('Tutaj przyjmiesz lub odrzucisz zaproszenia.','You can accept or decline requests here.')],
+      outgoing:[L('Wysłane','Sent'),L('Brak wysłanych zaproszeń','No pending requests'),L('Tutaj zobaczysz, kto jeszcze nie odpowiedział.','See which players haven’t replied yet.')]
+    };
+    const messages={
+      ambiguous:L('Kilka starszych profili ma ten sam nick. Nie wysłano zaproszenia.',
+        'Several older profiles share this nickname. No request was sent.'),
+      nickname_taken:L('Ten nick jest zajęty. Wybierz inny.','That nickname is taken. Choose another.'),
+      not_found:L('Nie znaleziono gracza. Sprawdź nick i zapytaj, czy korzysta z chmury.',
+        'Player not found. Check the name and ask whether they use cloud saves.'),
+      self:L('Nie możesz zaprosić siebie.','You can’t invite yourself.'),
+      pending:L('To zaproszenie już czeka na odpowiedź.','You’ve already sent this request.'),
+      incoming:L('Ta osoba już Cię zaprosiła. Sprawdź otrzymane zaproszenia.',
+        'This player has already invited you. Check your received requests.'),
+      already:L('Ta osoba jest już na Twojej liście.','This player is already on your list.'),
+      missing:L('Lista się zmieniła. Wybierz „Odśwież”.','The list has changed. Select Refresh.'),
+      invalid:L('Sprawdź nick gracza.','Check the player’s nickname.'),
+      limited:L('Za dużo prób. Spróbuj za kilka minut.','Too many requests. Try again in a few minutes.'),
+      busy:L('Usługa jest zajęta. Spróbuj za chwilę.','Service busy. Try again shortly.'),
+      network:L('Nie udało się połączyć. Sprawdź sieć i wybierz „Odśwież”.',
+        'Could not connect. Check your connection and select Refresh.'),
+      offline:L('Brak internetu. Po odzyskaniu połączenia wybierz „Odśwież”.',
+        'You’re offline. Select Refresh once you reconnect.'),
+      changed:L('Profil się zmienił. Odśwież listę.','Your profile changed. Refresh the list.')
+    };
+    const success={
+      invite:L('Zaproszenie wysłane.','Request sent.'),
+      choose:L('Zapisano nick do zaproszeń.','Invitation nickname saved.'),
+      accept:L('Jesteście teraz znajomymi.','You’re now friends.'),
+      decline:L('Zaproszenie odrzucone.','Request declined.'),
+      cancel:L('Zaproszenie cofnięte.','Request withdrawn.'),
+      remove:L('Usunięto z listy znajomych.','Friend removed.')
+    };
+    const buttons={},counts={};
+    let current='friends',data=null,busy=false,confirming='',identity='';
+    for(const [key,[text]] of Object.entries(sections)){
+      const button=ydButton(tabs,'yf-'+key,text,()=>{
+        if(current===key&&!confirming)return;
+        if(!busy&&!status.classList.contains('yf-error'))note();
+        current=key;confirming='';render();
+      });
+      button.setAttribute('aria-controls',list.id);
+      counts[key]=el('b');button.append(counts[key]);buttons[key]=button;
+    }
+    body.append(search,panel);dialog.append(head,body);
+    function keepInput(){
+      if(document.activeElement===nick)nick.scrollIntoView({block:'nearest'});
+    }
+    function note(text='',error=false){
+      status.classList.toggle('yf-error',error);
+      status.textContent=text;
+      if(text)status.scrollIntoView({block:'nearest'});
+    }
+    function empty(icon,heading,detail){
+      const box=el('li','yf-empty');
+      box.append(ydPixelIcon(icon),el('strong','',heading));
+      if(detail)box.append(el('p','',detail));
+      list.append(box);
+      return box;
+    }
+    function person({nick:name,id}){
+      const row=el('li','yf-person'),bio=el('div'),actions=el('div','yf-actions');
+      const initial=el('span','yf-initial',Array.from(name)[0].toUpperCase());
+      initial.setAttribute('aria-hidden','true');
+      initial.classList.add('yf-tone-'+(parseInt(id.slice(0,6),16)%3));
+      const nickText=el('strong','',name);nickText.dir='auto';bio.append(nickText);
+      function action(key,text,cls='',fn=()=>send(key,{id})){
+        const button=ydButton(actions,'',text,fn,cls);
+        button.dataset.action=key;
+        button.setAttribute('aria-label',text+' · '+name);
+        button.disabled=busy;
+      }
+      if(current==='incoming'){
+        action('accept',L('Akceptuj','Accept'),'yf-yes');
+        action('decline',L('Odrzuć','Decline'));
+      }else if(current==='outgoing')action('cancel',L('Cofnij','Withdraw'));
+      else if(confirming===id){
+        bio.append(el('p','yf-confirm',L('Usunąć ze znajomych?','Remove this friend?')));
+        action('keep',L('Anuluj','Cancel'),'',()=>{confirming='';render(true)});
+        action('remove',L('Usuń','Remove'),'yf-main');
+      }else action('confirm',L('Usuń','Remove'),'',()=>{confirming=id;render(true)});
+      row.classList.toggle('yf-pair',actions.childElementCount>1);
+      row.append(initial,bio,actions);list.append(row);
+      if(confirming===id){
+        actions.firstChild.focus({preventScroll:true});
+        row.scrollIntoView({block:'nearest'});
+      }
+    }
+    function showForm(link){
+      nick.disabled=invite.disabled=busy||!data;
+      if(data?.socialNick===''){
+        label.textContent=L('Wybierz nick do zaproszeń','Choose a nickname for invitations');
+        nick.placeholder=L('Twój nowy nick','Your new nickname');
+        invite.textContent=L('Zapisz nick','Save nickname');
+        hint.textContent=L('W poprzedniej wersji kilka osób wybrało ten sam nick. Twój pełny tag zapisu pozostaje bez zmian.',
+          'Several players chose this nickname in a previous version. Your full save tag stays the same.');
+      }else{
+        label.textContent=L('Zaproś gracza','Invite a player');
+        nick.placeholder=L('Wpisz nick','Enter a nickname');
+        invite.textContent=L('Zaproś','Invite');
+        if(data?.socialNick&&data.socialNick!==link.tag.slice(0,-5)){
+          const own=el('strong','',data.socialNick);own.dir='auto';
+          hint.replaceChildren(L('Twój nick do zaproszeń to ','Your invitation nickname is '),own);
+        }else hint.textContent=L('Wystarczy sam nick gracza.','You only need the player’s nickname.');
+      }
+    }
+    function render(keep=false){
+      const top=keep?list.scrollTop:0;
+      const link=ydCloudLink(),pending=!!ydCloudStarting();
+      list.replaceChildren();tabs.hidden=search.hidden=!link;
+      body.classList.toggle('yf-local',!link);
+      list.setAttribute('aria-labelledby',link?'yf-'+current:title.id);
+      if(!link){
+        const heading=pending?L('Trwa łączenie z chmurą','Connecting to cloud saves'):L('Włącz zapis w chmurze','Connect a cloud save');
+        const detail=pending?L('Zaproszenia będą dostępne po pierwszej synchronizacji.','Invites unlock after your first sync.'):
+          L('Znajomi i zaproszenia są powiązani z Twoim profilem w chmurze.',
+            'Your friends and requests follow your cloud profile across devices.');
+        const box=empty('lock',heading,detail);
+        if(ydCloudEnabled)ydButton(box,'yf-connect',L('Zapis w chmurze','Cloud save'),()=>{
+          dialog.close();ydOpenCloud(document.getElementById('card'));
+        },'yf-main');
+        return;
+      }
+      showForm(link);
+      for(const key of Object.keys(sections)){
+        buttons[key].setAttribute('aria-pressed',String(key===current));
+        const count=data?.[key].length;
+        counts[key].textContent=count??'';
+        counts[key].classList.toggle('yf-new',key==='incoming'&&count>0);
+      }
+      if(!data){
+        empty('jobs',busy?L('Pobieranie listy…','Loading list…'):L('Lista niedostępna','List unavailable'));
+      }else if(!data.socialNick&&current==='friends'&&!data.friends.length){
+        empty('den',sections.friends[1],L('Po zapisaniu nicku możesz wysłać pierwsze zaproszenie.',
+          'Save your nickname to send your first request.'));
+      }else if(!data[current].length)empty(current==='friends'?'den':'jobs',...sections[current].slice(1));
+      else{
+        for(const user of data[current])person(user);
+      }
+      if(keep&&!confirming)list.scrollTop=top;
+    }
+    // Strip the suffix of a pasted profile identifier locally. A malformed
+    // suffix is rejected, so it cannot change the intended recipient.
+    function nicknameOnly(text){
+      return text.replace(/#\d{4}\s*$/u,'').trimEnd();
+    }
+    nick.addEventListener('input',e=>{
+      if(!e.isComposing&&nick.value.includes('#'))nick.value=nicknameOnly(nick.value);
+      note();
+    });
+    function submit(){
+      if(busy||!data)return;
+      const name=nicknameOnly(nick.value).trim().normalize('NFC').replace(/\s+/gu,' ');
+      if(!name){nick.focus();note(L('Wpisz nick.','Enter a nickname.'),true);return}
+      if(name.includes('#')||name!==ydNickname(name)){note(messages.invalid,true);return}
+      nick.value=name;nick.blur();
+      send(data.socialNick===''?'choose':'invite',{target:name});
+    }
+    function lock(value){
+      busy=value;
+      dialog.setAttribute('aria-busy',String(value));
+      for(const b of dialog.querySelectorAll('input,#yf-invite,#yf-refresh,.yf-actions button'))b.disabled=value;
+    }
+    async function send(command,options){
+      if(busy||!dialog.open)return;
+      const tag=ydCloudLink()?.tag||'';
+      if(identity!==tag){
+        data=null;identity=tag;confirming='';current='friends';nick.value='';
+        if(command!=='list'){render();note(messages.changed,true);return}
+      }
+      if(!tag){render();return}
+      lock(true);
+      if(!data)render();
+      note(command==='list'&&data?L('Odświeżanie…','Refreshing…'):command==='list'?'':L('Chwileczkę…','One moment…'));
+      const before=current;
+      try{
+        const result=await ydFriendsRequest(command,options);
+        if(!dialog.open)return;
+        if(ydCloudLink()?.tag!==tag)throw Error('changed');
+        if(data?.socialNick!==result.socialNick)nick.value='';
+        data=result;confirming='';
+        if(command==='invite'){
+          nick.value='';current='outgoing';
+        }else if(command==='accept'&&!data.incoming.length)current='friends';
+        render(current===before);
+        note(success[command]||'');
+      }catch(e){
+        if(!dialog.open)return;
+        if(e.message==='changed'){data=null;confirming='';nick.value=''}
+        note(messages[e.message]||messages.network,true);
+      }finally{
+        if(dialog.open){
+          lock(false);
+          if(!data)render();
+        }
+      }
+    }
+    dialog.addEventListener('keydown',e=>e.stopPropagation());
+    dialog.addEventListener('cancel',e=>{
+      if(confirming){e.preventDefault();confirming='';render(true)}
+    });
+    // The cloud can finish linking in the background, or a different
+    // window can change the active account while the dialog is open.
+    function linkChanged(){
+      if(!dialog.open||identity===(ydCloudLink()?.tag||''))return;
+      data=null;confirming='';nick.value='';note();
+      if(busy)render();
+      else send('list');
+    }
+    document.addEventListener('yd-cloud-change',linkChanged);
+    window.addEventListener('storage',linkChanged);
+    window.visualViewport?.addEventListener('resize',keepInput);
+    dialog.addEventListener('close',()=>{
+      document.removeEventListener('yd-cloud-change',linkChanged);
+      window.removeEventListener('storage',linkChanged);
+      window.visualViewport?.removeEventListener('resize',keepInput);
+      dialog.remove();
+    },{once:true});
+    document.body.append(dialog);dialog.showModal();
+    send('list');
+    return dialog;
   }
 
   // Reset only the campaign open in this tab. The record book and medals
@@ -55003,12 +55510,13 @@ aa..0346c44334
       ydEnterOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.9':'PREVIEW   /   1.35.9'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.10':'PREVIEW   /   1.35.10'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
   }
   window.yatdBack=()=>{
+    if($('#yd-friends-window')?.open){$('#yd-friends-close')?.click();return true}
     if($('#yd-survey')?.open){$('#survey-skip')?.click();return true}
     if($('#yd-cloud-window')?.open){$('#yc-close')?.click();return true}
     if($('#yd-profile-window')?.open){$('#yd-profile-window').close();return true}
@@ -55101,7 +55609,7 @@ aa..0346c44334
   // Optional 1.34 preview module. Exclude with --no-archive.
   // This is a fixed list of published builds, never a user-supplied URL.
   const ydArchiveVersions=[
-    ['1.29 – 1.35','1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
+    ['1.29 – 1.35','1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
     ['1.20 – 1.28','1.28.2 1.28.1 1.28.0 1.27.8 1.27.7 1.27.6 1.27.5 1.27.4 1.27.3 1.27.2 1.27.1 1.27 1.26.1 1.26 1.25.1 1.25 1.24 1.23 1.22 1.21 1.20'],
     ['1.0 – 1.19','1.19 1.18 1.17.1 1.17 1.16.1 1.16 1.15.1 1.15 1.14 1.13.4 1.13.3 1.13.2 1.13.1 1.13 1.12.1 1.12 1.11.1 1.11 1.10 1.09.1 1.09 1.08 1.07 1.06 1.05 1.04 1.03 1.02 1.01 1.0'],
     ['v1 – v15','v15.2 v15.1 v15 v14.1 v14 v13 v12.1 v12 v11 v10 v9 v8 v7 v6.1 v6 v5.5 v5.4 v5.3 v5.2 v5.1a v5.1 v5 v4.4 v4.3 v4.2 v4.1 v4 v3 v2.2 v2.1 v2 v1']

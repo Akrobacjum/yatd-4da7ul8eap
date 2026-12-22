@@ -1,5 +1,7 @@
 """Cross-build the Windows x64 game using pinned Microsoft NuGet packages."""
 import argparse
+import base64
+import re
 import hashlib
 import os
 from pathlib import Path
@@ -66,6 +68,26 @@ def verify_pe(file):
     if b[:2] != b'MZ' or b[h:h+6] != b'PE\x00\x00\x64\x86' or struct.unpack_from('<H', b, h+24+68)[0] != 2:
         raise RuntimeError('Expected Windows GUI x64 PE in ' + str(file))
 
+def loading_page(version):
+    def data(asset, kind):
+        src = (PROJECT/'assets'/asset).read_bytes()
+        return 'data:' + kind + ';base64,' + base64.b64encode(src).decode('ascii')
+    draw = (PROJECT/'src/p7_draw.js').read_text(encoding='utf-8')
+    heart = draw[draw.index('  const ydHeartFrames = []'):draw.index('  function ydHeartAway()')]
+    title = (PROJECT/'src/title.js').read_text(encoding='utf-8')
+    page = (HERE/'checking.html').read_text(encoding='utf-8')
+    for key, value in {
+        'YATD_VERSION': version,
+        'YATD_PLATE_URI': data('plate.webp', 'image/webp'),
+        'YATD_DISPLAY_URI': data('GrenzeGotisch.ttf', 'font/ttf'),
+        'YATD_BODY_URI': data('alegreyasans-AlegreyaSans-Bold.ttf', 'font/ttf'),
+        'YATD_SCENE_JS': heart + title,
+    }.items():
+        if page.count(key) != 1:
+            raise ValueError('Missing loading screen token: ' + key)
+        page = page.replace(key, value)
+    return page.encode('utf-8')
+
 def build(cache, out, page):
     if not page.is_file():
         raise FileNotFoundError(f'Build the game first. Missing {page}')
@@ -98,6 +120,15 @@ def build(cache, out, page):
             notes = notes.replace('Playtest', 'Demo').replace('\\YATD\\', '\\YATD-Demo\\')
         elif reports:
             cmd.append('-define:DESKTOP_REPORTS')
+            version, = set(re.findall(rb"PREVIEW   /   ([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})'", payload))
+            if b"release:'" + version + b"'" not in payload:
+                raise ValueError('Unexpected desktop game version')
+            release = version.decode('ascii')
+            (stage/'content/checking.html').write_bytes(loading_page(release))
+            stamp = temp/'EmbeddedGame.cs'
+            stamp.write_text('internal static class EmbeddedGame { internal const string Version = "' +
+                             release + '"; }', encoding='utf-8')
+            cmd.extend([stamp, HERE/'Update.cs'])
         (stage / 'START.txt').write_text(notes, encoding='utf-8-sig')
         for license_file in sorted((PROJECT / 'assets').glob('*-OFL.txt')):
             (stage / 'licenses').mkdir(exist_ok=True)

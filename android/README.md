@@ -34,7 +34,7 @@ Generator wymaga Pythona z `cryptography` od wersji 36, prywatnego klucza RSA z 
 
 ```bash
 python3 build.py --android --pack-archive
-python3 android/sign_update.py --page android.html --version 1.35.9 \
+python3 android/sign_update.py --page android.html --version 1.35.10 \
   --package pl.akrobacjum.yatd.preview.qa1354 --out mobile \
   --keystore "$YATD_QA_KEY" --password-file "$YATD_QA_PASSWORD_FILE" \
   --alias yatd-preview

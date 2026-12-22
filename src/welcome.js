@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='1.35.9', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
+  const ydNoticeVersion='1.35.10', ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   function ydNews(card,enter,android){
     let seen=false;
@@ -12,25 +12,29 @@
     const title=el('h2','',L('Co nowego?','What’s new?'));
     title.id='yd-news-title';
     box.setAttribute('aria-labelledby',title.id);
-    // This release alone also includes the previous mobile launch notes.
-    const combined=ydNoticeVersion==='1.35.9';
-    const version=combined?L('Wersje ','Versions ')+'1.35.8 + '+ydNoticeVersion:L('Wersja ','Version ')+ydNoticeVersion;
+    // One combined catch-up for players updating from the first mobile release.
+    const combined=ydNoticeVersion==='1.35.10';
+    const version=combined?L('Wersje ','Versions ')+'1.35.8 + 1.35.9 + '+ydNoticeVersion:L('Wersja ','Version ')+ydNoticeVersion;
     head.append(el('div','yd-news-version',version),title);
     const list=el('ul','yd-news-list');
     function row(icon,label,detail){
       const item=el('li'),copy=el('div');
       copy.append(el('strong','',label),el('p','',detail));
       item.append(ydPixelIcon(icon),copy);list.append(item);
+      return copy.firstElementChild;
     }
-    const tag=ydPlayerTag(ydAlbumOwner(!!window.YD.demo).identity.nick);
-    row('lock',L('Twój tag · ','Your tag · ')+tag,
-      L('Gra losuje cztery cyfry.','Your name gets four random digits.')+
-      (ydCloudEnabled?L(' Nie udostępniaj tagu. Daje dostęp do zapisu.',
-        ' Keep your tag private. It grants access to your cloud save.'):''));
-    row('trophy',L('Odbierz wszystko','Claim all'),
-      L('Zbierz nagrody ze wszystkich zakładek zleceń.',
-        'Collect rewards from all contract tabs in one tap.'));
+    if(ydCloudEnabled){
+      row('heart',L('Lista znajomych','Friends list'),
+        L('Zaproś gracza po nicku.','Invite a player by nickname.'));
+    }
     if(combined){
+      const tag=ydPlayerTag(ydAlbumOwner(!!window.YD.demo).identity.nick);
+      const name=row('lock',L('Twój tag · ','Your tag · ')+tag,
+        L('Gra losuje cztery cyfry.','Your name gets four random digits.'));
+      Object.assign(name.style,{overflowWrap:'anywhere',unicodeBidi:'isolate'});
+      row('trophy',L('Odbierz wszystko','Claim all'),
+        L('Zbierz nagrody ze wszystkich zakładek zleceń.',
+          'Collect rewards from all contract tabs in one tap.'));
       row('study',L('Nowe kształty komnat','New room shapes'),
         L('Różne kształty w biurze i lochu. Gabinet jest największy.',
           'Rooms across the office and dungeon have distinct shapes. Your study is the largest office room.'));
@@ -61,8 +65,8 @@
     }
     if(offer){
       box.classList.add('yd-offer-cloud');
-      const info=el('p','yd-cloud-info',L('Chmura zapisuje profil i grę na serwerze. Każdy, kto zna tag, może zmienić zapis.',
-        'Cloud saves your profile and game on the server. Anyone with your tag can change the save.'));
+      const info=el('p','yd-cloud-info',L('Chmura zapisuje profil i grę na serwerze. Tag pozwala przenieść postępy na inne urządzenie.',
+        'Cloud saves store your profile and game on the server. Use your tag to transfer progress to another device.'));
       info.id='yd-cloud-info';
       const buttons=el('div','yd-save-mode');
       const cloud=ydButton(buttons,'yd-news-cloud',L('Graj z chmurą','Play with cloud saves'),()=>start(true),'yd-major');
@@ -70,6 +74,9 @@
       ydButton(buttons,'yd-news-go',L('Tylko lokalnie','Local only'),()=>start(false),'yd-minor');
       foot.append(info,buttons);
     }else{
+      // Returning players skip the sync choice. The combined notes can
+      // still be taller than a phone in landscape, so scroll only the list.
+      Object.assign(list.style,{minHeight:'0',maxHeight:'100%',overflowY:'auto',touchAction:'pan-y',scrollbarWidth:'thin'});
       const go=ydButton(foot,'yd-news-go',L('Do biura','Enter office'),()=>start(false),'yd-major');
       go.prepend(ydPixelIcon('study'));
     }

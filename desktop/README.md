@@ -1,6 +1,6 @@
 # Dungeon Overlord na Windows x64
 
-Program uruchamia lokalną grę z `content/index.html` przez WebView2. Korzysta z wirtualnego adresu `https://yatd.example/index.html`, aby przenoszenie folderu gry nie zmieniało miejsca zapisu. Nie uruchamia serwera HTTP. Okno reaguje na F11 oraz Alt+Enter. Gdy traci fokus albo się zamyka, wywołuje funkcję gry `window.yatdSuspend()`, o ile jest dostępna. Gra powinna też okresowo zapisywać stan, bo system może przerwać zamykanie procesu.
+Program uruchamia grę przez WebView2. Podstawowe wydanie gry znajduje się w `content/index.html`. Korzysta z wirtualnego adresu `https://yatd.example/index.html`, aby przenoszenie folderu gry nie zmieniało miejsca zapisu. Nie uruchamia serwera HTTP. Okno reaguje na F11 oraz Alt+Enter. Gdy traci fokus albo się zamyka, wywołuje funkcję gry `window.yatdSuspend()`, o ile jest dostępna. Gra powinna też okresowo zapisywać stan, bo system może przerwać zamykanie procesu.
 
 ## Uruchomienie
 
@@ -13,6 +13,25 @@ Postęp jest zapisywany lokalnie. W pełnej wersji można też włączyć chmur�
 W testowej wersji Windows raporty z rozgrywki są domyślnie wyłączone. Aby przekazywać je twórcy na Dysk Google, włącz „Raporty dla twórcy” na powitaniu lub „Udostępnianie raportów testowych” w ustawieniach. To osobny wybór, niezależny od zapisu w chmurze. Przy włączonych raportach po pierwszej rozgrywce możesz również przesłać odpowiedzi na pytania w ankiecie. Po wyłączeniu udostępniania gra usuwa kolejkę oczekujących raportów.
 
 Pełna wersja korzysta z usługi zapisu oraz, po włączeniu raportów, z pliku `web_config.json` na GitHub Pages i odbiornika Google Apps Script. Okno gry blokuje nawigację do zewnętrznych stron. Demo działa bez dostępu do sieci.
+
+## Aktualizacje przy starcie
+
+Pierwszy raz rozpakuj cały nowy ZIP do osobnego katalogu. Zamknij poprzednią grę i uruchom nowy `YATD.exe` na tym samym koncie Windows. Stara wersja programu nie potrafi pobierać aktualizacji. Obie wersje korzystają z tego samego lokalnego profilu.
+
+Przed przyciskiem „Start” pełna wersja sprawdza `mobile/update.txt` na GitHub Pages. Gdy numer wydania jest wyższy, program pobiera `mobile/game.dat` ze wspólnego kanału Androida i Windows. Sprawdza podpis wydania, rozmiar i sumę SHA-256 pobranego pliku. Zachowuje podpisane dane w `%LOCALAPPDATA%\Akrobacjum\YATD\Updates`. Przy uruchomieniu ponownie sprawdza lokalną kopię. W pamięci przełącza grę na obsługę raportów Windows, z zachowaniem wyboru gracza.
+
+Pobrane wydanie jest dostępne od razu. Przy braku sieci, uszkodzonym pliku lub problemie z zapisem gra uruchomi ostatnią poprawną kopię. W trakcie oczekiwania można przejść do gry lokalnej. Aktualizacje obejmują zawartość gry, łącznie z archiwum. Zmiany samego programu i bibliotek wymagają wymiany ZIP. Demo korzysta wyłącznie z pliku lokalnego.
+
+## Testy aktualizacji
+
+W głównym katalogu projektu z zainstalowanym SDK .NET 8 uruchom poniższe polecenia.
+
+```sh
+dotnet run --project desktop/tests -- "$PWD/mobile"
+dotnet run --project desktop/tests -- --live
+```
+
+Pierwszy test działa bez sieci. Jako drugi argument po ścieżce można przekazać katalog ze starszymi podpisanymi plikami, aby sprawdzić również podmianę wydania i zachowanie nowszej kopii. Drugi test pobiera publiczne wydanie z GitHub Pages. Oba używają katalogów tymczasowych.
 
 ## Budowanie
 
