@@ -359,6 +359,7 @@
     carrier.crystal = true; carrier.fleeing = false; P.carrierId = carrier.id; P.plan = 'escape'; P.steal = 0;
     fl.stats.crystalTaken++; tl('ct', carrier.id); buzz(70); sfx('stolen');
     ydDhTheft(carrier);
+    ydDnEvent('theft', carrier);
     if (singleCampaign() && fl.stats.crystalTaken === 1) {
       // One six-second alarm from the Heart. Handoffs and subsequent thefts
       // do not refresh it, and disarmed or jammed devices stay that way.

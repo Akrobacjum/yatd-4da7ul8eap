@@ -146,7 +146,7 @@
     const basePw = pw, boost = trapBoost(it), s0 = fl.prov || 0, k0 = fl.stats.kills;   // 1.16.1: s0 counts what this firing is worth (fl.score only moves when a chain is cashed in, so a card nearly always said 0)
     if (calmReady(it) && !opt.echo) floatTile(it.x, it.y, L('Cisza przed burzą ×', 'Calm before the storm ×') + fmt2(1 + mods.calmStorm).replace(/[.,]00$/, ''), '#ffd27a', 13, -1.4);
     pw *= boost * ydAlarmPower(it) * lvlPow(it) * kindPow(it) * mods.pactPower * skullK(it) * famK(it.type) * omenPow(it);   // upgrade level, 1.15: its komnata, and Krwawa umowa; 1.18: Mur z czaszek; 1.26: Runa rodu, omen
-    pw *= ydDbCast(it,opt) * ydDhCast(it,opt);
+    pw *= ydDbCast(it,opt) * ydDhCast(it,opt) * ydDnCast(it,opt);
     if (TRAPS[it.type]) fl.fireN = (fl.fireN || 0) + 1;
     if (it.quick && !opt.echo) { it.quick = false; pw *= 1.5; floatTile(it.x, it.y, L('Szybki montaż ×1,5', 'Quick Assembly ×1.5'), '#ffd27a', 13, -1.2); }   // 1.18 Szybki montaż: built during the wave, its first shot +50%
     if (TRAPS[it.type]) it.lastFire = fl.time;
@@ -200,7 +200,7 @@
       const Lh = leader();   // 1.17: only traps on the leader's group make an ambush
       if (list.some(h => Lh && (h === Lh || canSee(h, Lh) || canHear(h, Lh)))) { if (fl.time - P.ambushT < 3) P.ambushN++; else P.ambushN = 1; P.ambushT = fl.time; }
     }
-    const cdBase = cdOf(it.type) * (isRt(slotRoom(it.type, it.x, it.y), 'gears') ? 0.75 : 1) * (inB('rune', slotRoom(it.type, it.x, it.y)) ? 0.9 : 1) * ydNcCd(it);   // 1.10: Zębatki; 1.26: Runa -10%
+    const cdBase = cdOf(it.type) * (isRt(slotRoom(it.type, it.x, it.y), 'gears') ? 0.75 : 1) * (inB('rune', slotRoom(it.type, it.x, it.y)) ? 0.9 : 1) * ydNcCd(it) * ydDnCd(it);   // 1.10: Zębatki; 1.26: Runa -10%
     let hit = 0;
     switch (it.type) {
       case 'spikes':
@@ -847,7 +847,7 @@
     dmg = guardMonster(m, dmg, by);
     if (m.type === 'skeleton' && t3B(m) && by && by.type !== 'mage') dmg *= 0.6;   // 1.26 B: Kościany pancerz (blades and arrows, not the fire)
     if ([...fl.items.values()].some(o => o.type === 'shaman' && t3(o) && o.hp > 0 && roomOf(o.x, o.y) === r)) dmg *= 0.7;   // Tarcza ducha
-    dmg = ydNcHurt(m, ydDbGuard(m,dmg,by), by); if (!(dmg > 0)) return;
+    dmg = ydNcHurt(m, ydDnGuard(m, ydDbGuard(m,dmg,by)), by); if (!(dmg > 0)) return;
     m.hp -= dmg; ydMonsterHit(m, dmg, by);
     // Continuous melee ticks must leave enough time to see the attack pose.
     if (m.hitPoseWave !== run.wave || !(m.hitPoseUntil > fl.time) || m.hp <= 0) {
@@ -1184,6 +1184,7 @@
   // a reaction: the word, +0,3 Groza x depth (once a hero), an extra step of combo (once a firing)
   function reaction(h, k) {
     ydDbReaction(h,k);
+    ydDnReaction(h,k);
     ydDhReaction(h);
     sfx(k);
     const R = REACTIONS[k], p = heroPos(h);
@@ -1333,6 +1334,7 @@
   // a monster knocked down: the new ones' last word (true: it stands again at once, no knock-down)
   function monsterDown(m, by) {
     ydDbDown(m,by);
+    ydDnDown(m);
     if (m.type === 'skeleton' && (m.reN || 0) < (t3(m) ? 2 : 1) + (mods.bonesUp || 0) && !(by && (by.type === 'paladin' || by.type === 'priest' || (by.type === 'barbarian' && raging(by))))) {   // Składanie
       m.reN = (m.reN || 0) + 1; m.reAt = fl.time + 5; return false;
     }

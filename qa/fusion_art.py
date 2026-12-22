@@ -48,7 +48,7 @@ window.fusionQA = {
       }
     }
     for(const k of Object.keys(FAMILIES)){
-      assert(ART.runeTall(k)===ART.runeTall(k,true)&&ART.rune(k)===ART.rune(k,true),'rune '+k);
+      for(const url of [ART.runeTall(k),ART.runeTall(k,true),ART.rune(k),ART.rune(k,true)]){assert(!!url&&!unique.has(url),'rune '+k);unique.add(url)}
     }
     assert(Object.keys(groups).sort().join()==='ess,fear,greed,hero,named,power,shop','unexpected fusion group');
     return {groups,count:ids.size,renders:unique.size};

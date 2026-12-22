@@ -1623,7 +1623,7 @@
       samples=[];
       function exhibitCard(id,isRune=false){
         if(!id)return;
-        const image=isRune?ART.runeCanvas(id,true):ART.cardCanvas(id,true);
+        const image=isRune?ART.runeCanvas(id,true,known.runes[id]>1):ART.cardCanvas(id,true);
         if(image)samples.push(image);
       }
       exhibitCard(card);exhibitCard(rune,true);
