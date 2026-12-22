@@ -95,6 +95,27 @@
     return {a,b,back,lip,chord,wild,reach,gate,contains,edge};
   }
 
+  // The study and passing visitors use the same cabinet footprints.
+  // Local coordinates are the centres of the four plinths at floor level.
+  const ydStudyCases=[
+    {id:'gallery',x:190,y:307,w:36},{id:'den',x:450,y:307,w:36},
+    {id:'vault',x:266,y:364,w:36},{id:'archive',x:374,y:364,w:36}
+  ];
+
+  // Tie a leaf turn to one of the pauses in the four-second writing loop.
+  // Compute it from office time so a camera crop, redraw or zoom cannot restart
+  // the gesture. Intervals vary between 8, 12 and 16 s without consuming RNG.
+  function ydLedger(t){
+    if(reduceMotion||UI.calmTitle)return {turn:false,u:0,ink:1};
+    const cycle=Math.floor(t/4),beat=t*8%32,block=Math.floor(cycle/3);
+    const page=j=>3*j+1+tileHash(j,22)%2;
+    const index=cycle>page(block)?block+1:block,prev=page(index-1),next=page(index);
+    const turn=cycle===next&&beat>=16&&beat<30;
+    const u=turn?clamp((beat-17)/10,0,1):0;
+    const ink=cycle===next&&beat>=27?0:(cycle-prev-1+Math.min(1,beat/16))/(next-prev);
+    return {turn,u,ink};
+  }
+
   // The office is a scene of its own. Only the cutaway is cached. The residents,
   // exhibits, VFX and desk clerk share the main game's clock units and artwork.
   function ydOfficeArt(canvas,clock=null,grid={scale:1,x:0,y:0,width:640,height:480}) {
@@ -914,7 +935,8 @@
         diamond(x,y,w,'#9d6c44');diamond(x,y,w-4,color);
       }
     }
-    function background(next,room,slot=next,footprint=null) {
+    let studyCases=[];
+    function background(next,room,slot=next,footprint=null,showcase=[]) {
       position=slot;
       theme=room || (next==='den'?'green':next);
       foot=footprint||ydOfficeFootprint(theme);
@@ -1033,6 +1055,7 @@
         }
       }
       projection(dressEdges);
+      if(mode==='study')studyCases=studyDisplay(showcase);
       c=visible;c.imageSmoothingEnabled=false;
     }
     // The regalia belongs to the figure, not to the throne or its backdrop.
@@ -1047,9 +1070,43 @@
     };
     // Native study pixels. The helm, mantle and gauntlets share the same grid
     // as the resident sprites, including while the pen passes over the desk.
+    // Match the projected spine and fore-edge of the lectern. The near
+    // corner leads the turn. Flex across the sheet catches the candlelight.
+    function ledger({u,ink}){
+      for(let j=0;j<4;j++){
+        const f=clamp(ink*4-j,0,1);
+        if(f)line(324,197+3*j,324+(12+j*7%8)*f,197+3*j-3*f,'#8a5542');
+      }
+      if(u<=0||u>=1)return;
+      const angle=Math.PI*ease(u),curl=sin(angle);
+      function corner(r,v){
+        const width=24+v*8,a=angle+curl*(.44*(r-.5)-.28*(1-v));
+        return [320-r*width*cos(a),195+17*v-r*(5+v)-r*width*.82*sin(a)-3*curl*sin(Math.PI*r)];
+      }
+      const shade=320-20*cos(angle);
+      c.save();c.globalAlpha*=curl;
+      oval(shade,204,11+curl*9,4+curl*2,'#63312449');
+      c.restore();
+      const reverse=u>.5;
+      for(let i=0;i<8;i++){
+        const a=i/8,b=(i+1)/8;
+        const A=corner(a,0),B=corner(b,0),C=corner(b,1),D=corner(a,1);
+        const lum=R(curl*(reverse?25-40*b:54-46*b));
+        const parchment='rgb('+(reverse?231-lum:250-lum)+','+(reverse?198-lum:226-lum)+','+(reverse?150-lum:179-lum)+')';
+        poly(parchment,...A,...B,...C,...D);
+        if(i)line(...A,...D,parchment);
+        line(...A,...B,'#b78253');line(...D,...C,'#fff2c0');
+        if(!reverse&&i>0&&i<6)for(let j=0;j<4;j++){
+          const v=.18+.17*j;
+          line(...corner(a,v),...corner(b,v),'#95563c');
+        }
+      }
+      line(...corner(1,0),...corner(1,1),'#fff4c9');
+    }
     const lordFrames=new Map();
     function lord(t,skin='sovereign'){
-      const phase=Math.floor(t*4)%16,id=skin+'-'+phase;
+      const page=ydLedger(t);
+      const phase=Math.floor(t*4)%16,id=skin+'-'+phase+(page.turn?'-leaf':'');
       const up=phase>=9&&phase<=13,breath=R(2*sin(phase*Math.PI/8));
       const headX=up?-2:0,headY=breath-(up?4:0);
       if(!lordFrames.has(id)){
@@ -1203,7 +1260,10 @@
           c=front.getContext('2d');c.translate(60,-46);
           const shadow='#30162679',beat=phase*2+step;
           const lift=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,6,10,12,12,12,12,12,10,8,6,2,0,0,0][beat];
-          const x=[6,8,10,12,14,16,14,12,8,10,12,14,16,18,20,18,20,20,18,16,14,12,12,12,12,12,10,8,6,4,4,6][beat];
+          const angle=page.turn?Math.PI*ease((beat-17)/10):0;
+          const raise=R(24*sin(angle)),reach=R(26*(1-cos(angle))*ease((29-beat)/7));
+          const aside=page.turn?R(10*ease((beat-16)/4)*ease((29-beat)/3)):0;
+          const x=[6,8,10,12,14,16,14,12,8,10,12,14,16,18,20,18,20,20,18,16,14,12,12,12,12,12,10,8,6,4,4,6][beat]+aside;
           const y=108-R(x*.29)-2*(beat%2)-lift;
           function sleeve(ex,ey,wx,wy){
             const dx=wx-ex,dy=wy-ey;
@@ -1232,9 +1292,11 @@
             rect(ex+d*4,ey-1,2,2,g[2]);rect(ex+d*4,ey-1,1,1,g[4]);
           }
           // Splayed hand holding the ledger flat, with an enamel signet.
-          fill(shadow,-42,100,-28,96,-14,102,-16,110,-32,110,-40,106);
+          c.save();c.translate(reach,0);c.globalAlpha*=1-raise/30;
+          fill(shadow,-42,100,-28,96,-14,102,-16,110,-32,110,-40,106);c.restore();
           fill(shadow,x+2,104,x+18,98,x+30,98,x+26,104,x+8,110);
-          sleeve(-36,84+breath,-30,98);
+          sleeve(-36+R(reach*.23),84+breath-R(raise*.23),-30+reach,98-raise);
+          c.save();c.translate(reach,-raise);
           fill(black,-38,98,-30,93,-22,96,-16,102,-22,104,-24,110,-36,108);
           fill(p[2],-36,98,-28,96,-22,100,-28,104,-34,102);
           line(-34,98,-26,98,p[3]);line(-34,99,-29,99,p[4]);
@@ -1246,6 +1308,7 @@
             rect(a+(i>0?1:0),b+h-2,2,1,p[3]);
           }
           rect(-32,96,5,2,g[2]);rect(-31,95,3,3,j[0]);rect(-30,96,2,1,j[2]);rect(-30,95,1,1,j[3]);
+          c.restore();
           sleeve(40,84+breath,x+14,y-10);
           c.save();c.translate(x,y);
           fill(black,0,-12,6,-16,14,-16,16,-8,12,-2,4,-2,2,-6);
@@ -1291,6 +1354,7 @@
         c.restore();
       }
       c.drawImage(table,220,166,200,126);
+      ledger(page);
       c.drawImage(frame.hands[Math.floor(t*8)%2],260,145);
       c.restore();glow(321,181,96,'#ff8e4528');
     }
@@ -1394,7 +1458,7 @@
         M.face([P(0,-5,48),P(24,-5,53),P(32,11,52),P(0,12,48)],d===1?'#e7c696':'#fae2b3');
         M.face([P(0,12,48),P(32,11,52),P(32,11,49),P(0,12,45)],'#b48459');
         M.line(P(0,12,48),P(32,11,52),'#ffedcb');
-        for(let j=0;j<4;j++)M.line(P(4,-2+j*3,49),P(16+(j*7%8),-2+j*3,52),'#a57154');
+        if(d<0)for(let j=0;j<4;j++)M.line(P(4,-2+j*3,49),P(16+(j*7%8),-2+j*3,52),'#a57154');
       }
       m.cylinder(17,-17,44,5,8,['#343044','#413b4a','#211929']);
       m.cylinder(17,-17,52,4,2,bronze);m.cylinder(17,-17,54,3,0,ebony);
@@ -2159,6 +2223,19 @@
       oval(0,-14,5,7,'#c9a16c');oval(0,-14,3,5,'#301d29');rect(-6,-14,13,9,gilt);
       rect(-1,-12,3,4,'#4e2a31');
     }
+    // Preserve the four destinations on a new profile. Each real display
+    // replaces one sample. Never repeat a model, even on a partial podium.
+    function studyDisplay(showcase) {
+      const samples=['spikes','goblin','loot','plan'];
+      const used=new Set(showcase.map(o=>o.id));
+      return ydStudyCases.map(({id,x,y,w},i)=>{
+        const entry=showcase[i];
+        const model=entry?.id||(!used.has(samples[i])?samples[i]:samples.find(k=>!used.has(k)));
+        used.add(model);
+        glass(model,x,y,w,0);
+        return {id,x,y:y-43,r:43,model,count:entry?.count};
+      });
+    }
     function glass(id,x,y,w,t,locked=false) {
       plinth(x,y,w);
       const h=Math.round(w*1.48),a=w*.5-1;
@@ -2185,7 +2262,8 @@
       }else{
         glow(x,y-28-h*.46,w*1.1,beam+'43',1.18);
         oval(x,y-27,w*.78,w*.32,'#070612b0');
-        ydOfficeModel(c,id,x,y-28,(w-3)*1.95,t);
+        if(mode==='study'&&MONSTERS[id])ydStudyFigurine(c,id,x,y-28,w);
+        else ydOfficeModel(c,id,x,y-28,(w-3)*1.95,t);
       }
       for(const i of [1,2])panel(i,3,true);
       mesh.face([0,1,3,2].map(i=>[...posts[i],h]),'#b4d5e417');
@@ -2283,12 +2361,7 @@
         floatingCards(t);target('album',320,243,102);
       }else if(mode==='study'){
         lord(t);
-        glass('spikes',188,293,35,t);target('gallery',188,247,48);
-        let a=450+13*sin(t*.88);
-        oval(a,296,25,8,'#17121fba');
-        actor('goblin',a,294,74,cos(t*.88)>0?1:-1,t,Math.abs(cos(t*.88))>.5?'walk':'idle',1);target('den',a,254,59);
-        plinth(256,351,32);ydOfficeModel(c,'loot',256,323,57,t);target('vault',256,309,44);
-        plinth(384,351,32);ydOfficeModel(c,'plan',384,323,60,t);target('archive',384,310,44);
+        hits.push(...studyCases);
         target('desk',320,178,68);
         if(visitor>t){
           const b=320+R(sin(30*t)*3);
@@ -2422,7 +2495,7 @@
     link('vault-3','archive-4','#334d65');// collection / blueprints
     return {shape,layout,scales,paths,floors,width:2*rx,height:2*ry,doors};
   }
-  // Reuse one ambient layer and a full-resolution deck per bridge.
+  // Keep the bridge plan, never the projected pixels or active canvases.
   // Never retain an active office's event handlers after leaving the map.
   let ydOfficeStonework=null;
   const ydOfficeStart=performance.now()/1000;
@@ -2434,102 +2507,136 @@
     if(!clocks.has(hall.theme))clocks.set(hall.theme,{schedules:new Map(),cue:4.2+page*4.9,cut:Infinity});
     return clocks.get(hall.theme);
   }
+  // Convert the office's two floor axes to dungeon tile coordinates once.
+  // Only geometry survives between frames. Stone, iron and flames all go
+  // through the current camera and the same depth pass as the residents.
+  // Convert the office's two floor axes to dungeon tile coordinates once.
+  // Only geometry survives between frames. Stone, iron and flames all go
+  // through the current camera and the same depth pass as the residents.
+  // Convert the office's two floor axes to dungeon tile coordinates once.
+  // Only geometry survives between frames. Stone, iron and flames all go
+  // through the current camera and the same depth pass as the residents.
   function ydOfficeBridges(world,plan) {
-    world.replaceChildren();
-    if(ydOfficeStonework?.shape===plan.shape){
-      world.append(...ydOfficeStonework.layers);return;
-    }
-    const canvas=el('canvas','of-bridges');
-    ydOfficeStonework={shape:plan.shape,layers:[canvas],decks:[]};
-    const left=Math.floor(920-plan.width/2),top=Math.floor(540-plan.height/2);
-    // The soft ambient layer needs no fine detail. Keep the actual stone
-    // at one texel per room pixel, even on a long portrait office plan.
-    const width=Math.ceil(plan.width)+2,height=Math.ceil(plan.height)+24;
-    const scale=Math.min(1,3700/width,Math.sqrt(.6e6/(width*height)));
-    canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);
-    canvas.style.width=width+'px';canvas.style.height=height+'px';
-    canvas.style.left=left+'px';canvas.style.top=top+'px';
-    let c=canvas.getContext('2d');c.scale(canvas.width/width,canvas.height/height);c.translate(-left,-top);world.append(canvas);
-    const row=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)};
-    function fade(x,y,w,k){
-      const g=c.createRadialGradient(x,y,0,x,y,w);g.addColorStop(0,k);g.addColorStop(1,k.slice(0,7)+'00');
-      row(x-w,y-w,w*2,w*2,g);
-    }
-    const ink='#090b13',rim='#736c6c',stone=['#494751','#373640','#272732','#171621'];
-    for(const [id,[x,y]] of Object.entries(plan.layout)){
-      fade(x+320,y+291-19*plan.scales[id],365*plan.scales[id],'#2c304578');
-    }
-    for(const path of plan.paths){
-      const {s,d,trim,courses,step,at,length,project}=path;
-      const start=at(0),end=at(length);
-      const ox=Math.floor(Math.min(start[0],end[0]))-93,oy=Math.floor(Math.min(start[1],end[1]))-113;
-      const deck=el('canvas','of-bridges of-bridge-deck');
-      const w=Math.ceil(Math.abs(start[0]-end[0]))+186,h=Math.ceil(Math.abs(start[1]-end[1]))+221;
-      deck.style.left=ox+'px';deck.style.top=oy+'px';
-      deck.style.width=w+'px';deck.style.height=h+'px';
-      world.append(deck);ydOfficeStonework.layers.push(deck);
-      const stonework={x:ox,y:oy,w,h,redraw};
-      ydOfficeStonework.decks.push(stonework);
-      redraw(1);
-      function redraw(scale){
-        stonework.scale=scale;
-        deck.width=Math.ceil(w*scale);deck.height=Math.ceil(h*scale);
-        c=deck.getContext('2d');c.scale(deck.width/w,deck.height/h);c.translate(-ox,-oy);
-        const cells=new Map(),key=(u,v)=>u+','+v;
-        for(const [u,{low,high,turn}] of courses.entries()){
-          for(let v=low;v<=high;v++)cells.set(key(u,v),{u,v,runner:v===turn});
-        }
-        const tiles=[...cells.values()].sort((a,b)=>d*(a.u+a.v-b.u-b.v));
-        const borders=[];
-        for(const {u,v,runner} of tiles){
-          const [x,y]=project(u,v);
-          c.save();c.transform(s*step,d*.5*step,-s,d*.5,x,y);
-          row(-15,-15,30,30,ink);
-          row(-14.1,-14.1,28,28,runner?trim:['#393943','#44424c','#3d3b46'][Math.abs(3*u+v)%3]);
-          row(-14,-14,28,1.3,runner?'#977357':'#716b70');
-          row(-14,-14,1.2,27,'#c6aec826');
-          row(-13,12,26,2,'#17131d88');
-          if(runner) {
-            for(const j of [-10,10])for(const k of [-10,10])row(j-1,k-1,2.4,2.4,'#e1ba7a');
-            c.save();c.rotate(Math.PI/4);row(-5,-5,10,10,'#b7976855');row(-3,-3,6,6,trim);c.restore();
-          } else {
-            for(let a=0;a<8;a++)row((a*33+u*5)%24-12,Math.abs(a*17+v)%24-12,3,1,a%2?'#a698972e':'#07080f40');
-          }
-          c.restore();
-          for(const [du,dv] of [[1,0],[0,1],[-1,0],[0,-1]]) {
-            if(cells.has(key(u+du,v+dv)))continue;
-            if(du&&(u===0&&du<0||u===courses.length-1&&du>0))continue;
-            const [a,b]=project(u+du*.5,v+dv*.5);
-            const axis=du?-s:s;
-            borders.push({a,b,axis,k:du?1:step,front:(du+dv)*d>0,post:!du&&u>1&&u<courses.length-2&&(u+v)%3===0});
-          }
-        }
-        for(const {a,b,axis,front,k} of borders.sort((u,v)=>u.b-v.b)){
-          c.save();c.transform(axis*k,d*.5*k,0,1,a,b);
-          if(front) {
-            row(-15,0,30,50,ink);
-            for(let j=0;j<4;j++){
-              row(-14,j*12,28,11,stone[j]);row(-14,j*12,28,1,j===0?rim:'#474250');
-              row(j%2?-6:7,j*12,1.5,11,'#14111d');
+    const tile=29.2,T=tile/R2,slabs=[],edges=[],lamps=[];
+    const position=([px,py])=>({px,py,x:(py+px/2)/tile,y:(py-px/2)/tile});
+    const stone=['#736d72','#464350','#302e39'],brass=['#d4ad74','#97693e','#604031'];
+    let detail,clock;
+    for(const [index,path] of plan.paths.entries()){
+      const {s,d,trim,courses,step,length}=path,n=courses.length-1,alongX=s===d;
+      const at=(u,v)=>position(path.project(u,v)),floor=new Path2D();
+      for(const [u,{low,high,turn}] of courses.entries())for(let v=low;v<=high;v++){
+        const seed=tileHash(32*index+u,v+8);
+        const cell={...at(u,v),seed,trim:v===turn?trim:null,w:alongX?step:1,h:alongX?1:step};
+        floor.rect(cell.x-cell.w/2,cell.y-cell.h/2,cell.w,cell.h);
+        slabs.push(cell);
+        for(const [du,dv] of [[1,0],[0,1],[-1,0],[0,-1]]){
+          const adjacent=courses[u+du];
+          if(!adjacent||(v+dv>=adjacent.low&&v+dv<=adjacent.high))continue;
+          const east=du?alongX:!alongX,front=(du+dv)*d>0;
+          const edge={...at(u+du/2,v+dv/2),east,front,seed,len:du?1:step};
+          // The foundation meets the threshold. Only the raised railing
+          // stops short of the oak leaves, in the door's own scale.
+          const a=Math.max((u-.5)*step,.72*plan.scales[path.from]);
+          const b=Math.min((u+.5)*step,length-.72*plan.scales[path.id]);
+          if(du||b>a){
+            const base=du?edge:at((a+b)/(2*step),v+dv/2);
+            const pier=!du&&u===Math.max(2,Math.min(n-2,Math.round(n*(dv>0?.34:.66))));
+            const span=du?1:b-a;
+            edge.wall={d:base.py,paint:()=>parapet(base,span,east,pier)};
+            if(pier){
+              const lamp={...base,seed,floor};
+              lamp.entry=[base.py,()=>torch(lamp)];
+              lamps.push(lamp);
             }
           }
-          // Low parapet with a brass lip and inset merlons.
-          row(-15,-10,30,10,'#161420');row(-14,-9,28,7,'#413e4d');
-          row(-15,-12,30,3,rim);row(-14,-12,27,1,'#ab9b88');
-          row(-6,-18,12,6,ink);row(-5,-18,10,5,'#58535c');row(-5,-18,10,1,'#908172');
-          c.restore();
-        }
-        for(const {a,b,post} of borders)if(post){
-          row(a-7,b-33,14,30,ink);row(a-6,b-31,7,26,'#575463');row(a+1,b-31,5,26,'#292632');
-          row(a-5,b-30,2,24,'#71666a');
-          for(const j of [9,30]){row(a-8,b-j,16,4,'#60483e');row(a-8,b-j,16,1,'#bf965f')}
-          row(a-8,b-35,16,3,'#827675');
-          fade(a,b-40,47,'#eb8e4846');
-          row(a-5,b-46,10,11,'#7f4334');row(a-3,b-50,6,14,'#de9151');row(a-1,b-45,3,8,'#fff2bf');
-          row(a-6,b-49,12,2,'#33252c');
+          edges.push(edge);
         }
       }
     }
+    edges.sort((a,b)=>a.py-b.py);
+    function project(g,camera,density,paint){
+      // floorT and faceMap install absolute transforms. Give them precisely
+      // the same origin and sampling grid as the upright objects in screenT.
+      const saved=[ctx,rc,SP,CP,DPR,OX,OY,cam.s,cam.ox,cam.oy];
+      g.save();
+      try{
+        ctx=rc=g;SP=.5;CP=Math.sqrt(.75);
+        DPR=camera.k*density;OX=camera.x/camera.k;OY=camera.y/camera.k;
+        cam.s=T;cam.ox=vX(0,0)*T;cam.oy=vY(0,0,0)*T;
+        screenT();return paint();
+      }finally{
+        g.restore();[ctx,rc,SP,CP,DPR,OX,OY,cam.s,cam.ox,cam.oy]=saved;
+      }
+    }
+    function parapet({x,y},span,east,pier){
+      const block=(l,w,z,h,colors)=>isoBox(x,y,east?w:l,east?l:w,h,...colors,z);
+      block(span+.012,.21,-.055,.305,stone);
+      if(detail>=12){
+        block(span-.036,.232,.235,.047,['#9a8d83','#776452','#514450']);
+        block(span+.01,.236,.175,.038,['#48404c','#302935','#211e2c']);
+      }
+      if(!pier){
+        block(.38,.235,.26,.162,stone);
+        if(detail>=18)block(.412,.253,.414,.034,['#9b9088','#65585a','#393544']);
+      }
+    }
+    function torch({x,y,seed}){
+      // The pedestal, bowl, coals and light are one standing object, so
+      // neither a traveller nor a nearer wall can split the flame from it.
+      isoBox(x,y,.32,.32,.18,...stone,.19);
+      isoBox(x,y,.235,.235,.56,...stone,.36);
+      if(detail>=12){
+        for(const z of [.38,.79])isoBox(x,y,.26,.26,.048,...brass,z);
+        isoBox(x,y,.33,.33,.065,...stone,.9);
+        pBowl(x,y,.963,.164,.13,'#48333b','#bc8251',clock,seed);
+      }else pCyl(x,y,.16,.17,'#51313a','#e5923f',.92);
+      ydTorchFlame(W2S(x,y,1.135),T*1.16,torchFlicker(x,y,clock),x,seed,clock,detail);
+    }
+    function draw(g,camera,width,height,density,time,walls,objects){
+      clock=reduceMotion?0:time;detail=detT(T*camera.k);
+      const x0=-camera.x/camera.k,x1=x0+width/camera.k;
+      const y0=-camera.y/camera.k,y1=y0+height/camera.k;
+      const visible=(x,y,r)=>x+r>x0&&x-r<x1&&y+r>y0&&y-r<y1;
+      g.save();
+      const haze=glowSprite('office_haze',[[0,'#2c304578'],[1,'#2c304500']]);
+      for(const [id,[left,top]] of Object.entries(plan.layout)){
+        const k=plan.scales[id],x=left+320,y=top+291-19*k,r=365*k;
+        if(visible(x,y,r))g.drawImage(haze,x-r,y-r,2*r,2*r);
+      }
+      // The lower courses disappear under projecting floor tiles at a bend.
+      // Like ydFoundations, draw these first, then the walking plane.
+      for(const e of edges){
+        if(!visible(e.px,e.py,84))continue;
+        if(e.front){
+          const dx=e.east?0:e.len/2,dy=e.east?e.len/2:0;
+          faceMap(e.x-dx,e.y-dy,e.x+dx,e.y+dy,-1.8,.015);
+          g.drawImage(ydFoundationPlate(e.east,e.seed),0,0,1,1);
+        }
+        if(e.wall)walls.push(e.wall);
+      }
+      floorT();g.scale(T,T);
+      for(const p of slabs){
+        if(!visible(p.px,p.py,40))continue;
+        const {x,y,w,h,trim,seed}=p,l=x-w/2,t=y-h/2;
+        g.fillStyle=trim||['#494854','#514d54','#43434f'][seed%3];
+        g.fillRect(l-.012,t-.012,w+.024,h+.024);
+        if(detail>=9)g.drawImage(ydStone('floor',seed),l,t,w,h);
+        if(trim&&detail>=12){
+          g.strokeStyle='#c6925c';g.lineWidth=.024;
+          g.strokeRect(l+.043,t+.043,w-.086,h-.086);
+          poly([[x,y-.144],[x+.144,y],[x,y+.144],[x-.144,y]],'#d5ac71');
+          poly([[x,y-.086],[x+.086,y],[x,y+.086],[x-.086,y]],trim);
+        }
+      }
+      const warm=glowSprite('torch',[[0,'rgba(255,163,75,0.39)'],[.5,'rgba(255,120,50,0.06)'],[1,'rgba(255,120,40,0)']]);
+      for(const p of lamps){
+        if(!visible(p.px,p.py,108))continue;
+        g.save();g.clip(p.floor);g.drawImage(warm,p.x-1.6,p.y-1.6,3.2,3.2);g.restore();
+        objects.push(p.entry);
+      }
+      g.restore();
+    }
+    ydOfficeStonework={shape:plan.shape,project,draw};
   }
 
   function ydOfficeIcons(){
@@ -2593,7 +2700,7 @@
     const wallet=el('div','of-board-wallet');
     wallet.setAttribute('aria-live','polite');wallet.setAttribute('aria-atomic','true');
     const coins=money(0),gems=money(0,true);
-    wallet.append(coins,gems);frame.querySelector('.yd-bar').append(wallet);
+    wallet.append(gems,coins);frame.querySelector('.yd-bar').append(wallet);
     let receipt;
     const batch=ydButton(frame,'of-claim-all','',()=>claim(batch));
     function preview(){
@@ -2911,8 +3018,44 @@
       else updateClock();
     },1000);
   }
-  function ydOffice(card,restore=null){
-    if(typeof ydObserve==='function')ydObserve('office');
+  // A visit is a projection of unlocked scenery. It never imports a save,
+  // runs the owner's economy or makes the contact the current player.
+  function ydVisitData(raw){
+    if(!Array.isArray(raw?.halls)||!Array.isArray(raw.owned))return null;
+    const owned=YD_STOCK.filter(o=>raw.owned.includes(o.id)).map(o=>o.id);
+    return {owned,halls:ydBuiltHalls(raw.halls,owned)};
+  }
+  function ydVisitOffice(dialog,contact,opener){
+    const office=ydVisitData(contact?.office),parent=$('#card');
+    if(!office||!parent||!dialog.open||$('#yf-office-window'))return;
+    const visit=el('dialog');
+    visit.id='yf-office-window';
+    visit.setAttribute('aria-label',L('Wizyta w biurze','Office visit')+' · '+contact.nick);
+    // Keep the profile open under the modal so back navigation preserves
+    // the selected contact, list scroll and the player's own camera.
+    const end=()=>visit.close();
+    const clean=()=>{
+      visit.remove();
+      dialog.removeEventListener('close',end);
+      document.removeEventListener('yd-cloud-change',check);
+      window.removeEventListener('storage',check);
+      if(opener?.isConnected&&dialog.open)opener.focus({preventScroll:true});
+    };
+    const check=()=>{if(!opener?.isConnected||!ydCloudLink())end()};
+    visit.addEventListener('close',clean,{once:true});
+    dialog.addEventListener('close',end,{once:true});
+    document.addEventListener('yd-cloud-change',check);
+    window.addEventListener('storage',check);
+    parent.append(visit);visit.showModal();
+    try{
+      ydOffice(visit,null,{nick:contact.nick,office,topUses:contact.topUses||[]});
+      visit.querySelector('#yf-leave').focus({preventScroll:true});
+    }catch(error){visit.close();throw error}
+  }
+  function ydOffice(card,restore=null,guest=null){
+    if(!guest&&typeof ydObserve==='function')ydObserve('office');
+    const behind=card.querySelector(':scope > .of-underlay');
+    if(!guest&&behind?.resumeOffice(restore))return;
     card.replaceChildren();card.dataset.page='office';card.scrollTop=0;
     const frame=el('section','of-frame'),bar=el('header','of-bar'),wallet=el('div','of-wallet');
     const world=el('div','of-world'),scene=el('div','of-scene'),stage=el('div','of-stage');
@@ -2938,38 +3081,54 @@
       '“Who signed my decree in ketchup?”'
     ]);
     const {glyph,money}=ydOfficeIcons();
-    const store=ydStore(), sv=loadSave(), items=new Map(store.projects.map(i=>[i.id,i]));
-    const owned=new Set(store.projects.filter(i=>i.owned).map(i=>i.id));
-    const exchange=ydButton(wallet,'yd-exchange','',()=>ydVault(card,'exchange',()=>ydOffice(card,overview?null:{room,id:chosen})));
-    exchange.append(money(store.coins),money(store.premium,true),glyph('exchange','of-exchange-sign'));
-    exchange.title=L('Wymiana rubinów na korony','Exchange rubies for crowns');
-    exchange.setAttribute('aria-label',exchange.title+' · '+store.premium+' / '+store.coins);
-    const title=el('div','of-title',L('Biuro Złodupca','Overlord’s office'));
-    ydProfileButton(card,wallet);
-    bar.append(title,wallet);
-    const dock=el('nav','of-dock'), nav=el('div','of-nav'),extras=el('div','of-extras');
-    dock.append(nav,extras);
-    const launch=(parent,id,name,action,symbol,locked=false)=>{
-      const b=ydButton(parent,id,name,action);
-      b.prepend(glyph(symbol));
-      if(locked){
-        b.append(glyph('lock'));
-        b.setAttribute('aria-label',name+L(' · Podgląd, zablokowane',' · Preview, locked'));
-      }
-    };
-    launch(nav,'yd-contracts',L('Zlecenia','Contracts'),()=>ydContracts(card),'jobs');
-    ydClaimBadge(nav.querySelector('#yd-contracts'),store.readyCount);
-    launch(nav,'yd-store',L('Sklep','Store'),()=>ydVault(card,'store'),'store',true);
-    launch(nav,'yd-pass',L('Przepustka','Battle pass'),()=>ydVault(card,'pass'),'pass',true);
-    launch(extras,'yd-book',L('Księga','Codex'),()=>ydBook(card),'manual');
-    if(ydCloudEnabled){
-      dock.classList.add('of-social');
-      launch(extras,'yd-friends',L('Znajomi','Friends'),ydOpenFriends,'friends');
-      const friends=extras.querySelector('#yd-friends');
-      friends.setAttribute('aria-haspopup','dialog');
-      ydShowInvites(friends);
+    const store=guest?{halls:guest.office.halls,
+        projects:YD_STOCK.map(o=>({...o,owned:guest.office.owned.includes(o.id)}))}:ydStore();
+    const sv=guest?null:loadSave(),items=new Map(store.projects.map(i=>[i.id,i]));
+    function refreshMoney(){
+      const exchange=wallet.querySelector('#yd-exchange');
+      exchange.replaceChildren(money(store.premium,true),money(store.coins),glyph('exchange','of-exchange-sign'));
+      exchange.setAttribute('aria-label',exchange.title+' · '+L('Rubiny','Rubies')+' '+store.premium+' · '+L('Korony','Crowns')+' '+store.coins);
     }
-    launch(extras,'yd-settings',L('Ustawienia','Settings'),()=>openModal({type:'settings',back:'start'}),'gear');
+    const showcase=guest?guest.topUses:ydTopUses();
+    const owned=new Set(store.projects.filter(i=>i.owned).map(i=>i.id));
+    const title=el('div','of-title',L('Biuro Złodupca','Overlord’s office'));
+    const dock=el('nav','of-dock'), nav=el('div','of-nav'),extras=el('div','of-extras');
+    if(guest){
+      const leave=ydButton(bar,'yf-leave','‹ '+L('Profil','Profile'),()=>card.close(),'yd-minor');
+      leave.setAttribute('aria-label',L('Wróć do profilu','Return to profile')+' · '+guest.nick);
+      title.id='yf-visit-title';title.setAttribute('aria-live','polite');
+      const name=el('bdi','of-host',guest.nick);
+      bar.append(title,name);
+    }else{
+      const exchange=ydButton(wallet,'yd-exchange','',()=>ydVault(card,'exchange',()=>ydOffice(card,overview?null:{room,id:chosen})));
+      exchange.title=L('Wymiana rubinów na korony','Exchange rubies for crowns');
+      refreshMoney();
+      ydProfileButton(card,wallet);
+      bar.append(title,wallet);
+      dock.append(nav,extras);
+      const launch=(parent,id,name,action,symbol,locked=false)=>{
+        const b=ydButton(parent,id,name,action);
+        b.prepend(glyph(symbol));
+        if(locked){
+          b.append(glyph('lock'));
+          b.setAttribute('aria-label',name+L(' · Podgląd, zablokowane',' · Preview, locked'));
+        }
+      };
+      launch(nav,'yd-contracts',L('Zlecenia','Contracts'),()=>ydContracts(card),'jobs');
+      ydClaimBadge(nav.querySelector('#yd-contracts'),store.readyCount);
+      launch(nav,'yd-store',L('Sklep','Store'),()=>ydVault(card,'store'),'store',true);
+      launch(nav,'yd-pass',L('Przepustka','Battle pass'),()=>ydVault(card,'pass'),'pass',true);
+      launch(extras,'yd-book',L('Księga','Codex'),()=>ydBook(card),'manual');
+      if(ydCloudEnabled){
+        dock.classList.add('of-social');
+        launch(extras,'yd-friends',L('Znajomi','Friends'),ydOpenFriends,'friends');
+        const friends=extras.querySelector('#yd-friends');
+        friends.setAttribute('aria-haspopup','dialog');
+        ydShowInvites(friends);
+      }
+      launch(extras,'yd-settings',L('Ustawienia','Settings'),ydOfficeSettings,'gear');
+      extras.querySelector('#yd-settings').setAttribute('aria-haspopup','dialog');
+    }
     let plan=ydOfficePlan(2), courier=()=>{};
     const labels=el('nav','of-labels'),tools=el('footer','of-return');
     const goalProgress=el('small','of-goal');
@@ -3027,8 +3186,7 @@
             const result=ydBuyWorkshop(key,level);
             if(!result.ok){note.textContent=result.reason;buy.disabled=true;return}
             store.coins=ydReadProfile().coins;
-            exchange.firstElementChild.replaceWith(money(store.coins));
-            exchange.setAttribute('aria-label',exchange.title+' · '+store.premium+' / '+store.coins);
+            refreshMoney();
             head.children[1].replaceWith(money(store.coins));
             show(id);
             list.querySelector('#of-'+key)?.focus({preventScroll:true});
@@ -3058,40 +3216,42 @@
       for(const n of [bar,content,dock,tools])n.inert=true;
       show(group);back.focus({preventScroll:true});
     }
-    ydButton(tools,'yd-back','‹ '+L('Wstecz','Back'),()=>{
+    ydButton(tools,guest?'yf-map':'yd-back','‹ '+(guest?L('Mapa','Map'):L('Wstecz','Back')),()=>{
       if(chosen){chosen='';enter(room,false)}else enter(null)
     },'yd-back');
-    const routes=el('div','of-routes');world.append(routes);
+    const surface=el('canvas','of-surface'),target=surface.getContext('2d');
+    surface.setAttribute('aria-hidden','true');
+    let displayDevice=0,stonework=null;
     labels.setAttribute('aria-label',L('Pomieszczenia','Rooms'));
     const wings={};
     for(const [id,[x,y]] of Object.entries(plan.layout)){
       const [wing,index]=id.split('-'),page=Number(index)||0;
-      const canvas=el('div','of-interior'),preview=el('canvas','of-preview'),halls=ydOfficeHalls(wing),hall=halls[page];
-      canvas.append(preview);
+      const canvas=el('div','of-interior'),preview=document.createElement('canvas'),halls=ydOfficeHalls(wing),hall=halls[page];
       canvas.dataset.room=id;
       canvas.setAttribute('aria-label',hall?.name||rooms[wing][1]);canvas.setAttribute('role','img');
       world.append(canvas);
-      const label=ydButton(labels,'of-'+id,page?hall.name:rooms[wing][0],()=>enter(id),'of-door');
-      label.prepend(glyph(wing==='study'?'play':hall?.theme==='album'?'deck':wing));
-      label.setAttribute('aria-label',page?hall.name:rooms[wing][0]);
+      const text=guest?(hall?.name||L('Gabinet','Study')):page?hall.name:rooms[wing][0];
+      const label=ydButton(labels,(guest?'yf-room-':'of-')+id,text,()=>enter(id),'of-door');
+      label.prepend(glyph(wing==='study'?(guest?'study':'play'):hall?.theme==='album'?'deck':wing));
+      label.setAttribute('aria-label',text);
       const unbuilt=!!hall&&!store.halls.includes(hall.theme);
       if(unbuilt){
         label.prepend(glyph('lock'));
-        label.setAttribute('aria-label',hall.name+' · '+ydHallPrices[hall.theme]+L(' koron',' Crowns'));
+        label.setAttribute('aria-label',hall.name+' · '+(guest?L('W budowie','Under construction'):ydHallPrices[hall.theme]+L(' koron',' Crowns')));
       }else if(halls.length && hall.theme!=='album'&&wing!=='club'){
         const ids=page?hall.items:halls.flatMap(h=>h.items);
         label.append(el('small','',ids.filter(k=>owned.has(k)).length+'/'+ids.length));
       }
-      const clock=wing==='den'?ydResidentClock(hall,page):null;
+      const clock=wing==='den'?(guest?{schedules:new Map(),cue:4.2+page*4.9,cut:Infinity}:ydResidentClock(hall,page)):null;
       wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.items||[],label,canvas,preview,clock,unbuilt,last:-Infinity};
     }
-    // All rooms retain a small animated preview for travel. The detail layer
-    // covers only the viewport plus a short pan margin. This avoids allocating
-    // a full 3000px room at maximum zoom, especially on high-DPI phones.
+    // Room materials are private to the renderer. The low zoom material is
+    // valid only at or below its native size. Above that we sample a crop
+    // covering the viewport plus overscan, also while panning and pinching.
     const previewGrid={scale:.5,x:0,y:0,width:320,height:240};
     function roomArt(id,target,grid){
       const n=wings[id],art=ydOfficeArt(target,n.clock,grid);
-      art.background(n.unbuilt?'site':n.wing,n.unbuilt?'site':n.hall?.theme,plan.doors[id],plan.floors[id]);
+      art.background(n.unbuilt?'site':n.wing,n.unbuilt?'site':n.hall?.theme,plan.doors[id],plan.floors[id],showcase);
       return art;
     }
     function buildRoom(id){
@@ -3102,69 +3262,81 @@
     function renderRoom(id,t,focus='',vis=-1){
       const n=wings[id],art=buildRoom(id);
       n.selected=!!focus;n.ready=true;n.last=t;
-      return art.paint(t,n.items,focus,vis,owned);
+      const targets=art.paint(t,n.items,focus,vis,owned);
+      n.dim=!overview&&id!==room;
+      if(n.dim){
+        // Darken the existing pixels, preserving opacity at doorways.
+        const layer=n.detail?.layer||n.preview,g=layer.getContext('2d');
+        g.save();g.resetTransform();g.globalCompositeOperation='source-atop';
+        g.fillStyle='rgba(0,0,0,.38)';g.fillRect(0,0,layer.width,layer.height);g.restore();
+      }
+      return targets;
     }
     function releaseDetail(n){
       if(!n.detail)return;
-      n.preview.hidden=false;
-      n.detail.layer.remove();n.detail.art.dispose();n.detail=null;
+      n.detail.art.dispose();n.detail=null;n.ready=false;
     }
-    function crop(n,density,pad){
-      const k=camera.k*n.scale,scale=k*density;
-      if(scale<=previewGrid.scale||!visibleRoom(n))return null;
-      const x0=-density*(camera.x+camera.k*n.left),y0=-density*(camera.y+camera.k*n.top);
-      const x=Math.max(0,Math.floor(x0-pad)),y=Math.max(0,Math.floor(y0-pad));
-      const right=Math.ceil(Math.min(640*scale,x0+lastWidth*density+pad));
-      const bottom=Math.ceil(Math.min(480*scale,y0+lastHeight*density+pad));
-      return {x,y,width:right-x,height:bottom-y,scale};
-    }
-    function enhance(id,density){
-      const n=wings[id],grid=crop(n,density,58);
-      if(!grid||n.detail)return;
-      const layer=el('canvas','of-detail-layer'),px=n.scale/grid.scale;
-      layer.style.left=grid.x*px+'px';layer.style.top=grid.y*px+'px';
-      layer.style.width=grid.width*px+'px';layer.style.height=grid.height*px+'px';
-      const art=roomArt(id,layer,grid);
-      if(!n.ready)renderRoom(id,time());
-      n.detail={grid,layer,art};
-      const active=!overview&&room===id;
-      renderRoom(id,time(),active?chosen:'',active?visitor:-1);
-      n.canvas.append(layer);n.preview.hidden=true;
-    }
-    let settle=0,refine=0,detailDensity=0;
-    function refineScene(){
-      clearTimeout(settle);cancelAnimationFrame(refine);
-      // Match the dungeon's backing store. Neither a pinch nor a 3x display
-      // should multiply the area of every room or the offscreen bridge map.
-      const density=detailDensity=Math.min(WORLD_DENSITY,DPR);
-      for(const n of Object.values(wings))if(n.detail){
-        const g=n.detail.grid,q=crop(n,density,0);
-        if(!q||q.scale!==g.scale||q.x<g.x||q.y<g.y||
-           q.x+q.width>g.x+g.width||q.y+q.height>g.y+g.height)releaseDetail(n);
-      }
-      // Never rebuild stonework on every pinch event. Prioritise the selected
-      // room, then amortize the rest, also when animations are disabled.
-      settle=setTimeout(()=>{
-        if(!frame.isConnected||card.dataset.page!=='office')return;
-        const ids=roomIds.filter(id=>!wings[id].detail&&crop(wings[id],density,0));
-        ids.sort((a,b)=>Number(b===room)-Number(a===room));
-        const decks=ydOfficeStonework?.decks||[];
-        const pending=decks.filter(d=>{
-          const {x,y,k}=camera;
-          const visible=x+k*d.x<lastWidth&&x+k*(d.x+d.w)>0&&y+k*d.y<lastHeight&&y+k*(d.y+d.h)>0;
-          d.next=visible?Math.max(1,k*density):1;
-          return d.next!==d.scale;
-        });
-        function next(){
-          if(!frame.isConnected||card.dataset.page!=='office')return;
-          if(ids.length)enhance(ids.shift(),density);
-          for(let i=0;i<3&&pending.length;i++){
-            const d=pending.shift();d.redraw(d.next);
-          }
-          if(ids.length||pending.length)refine=requestAnimationFrame(next);
+    function prepareRoom(id,t,density){
+      const n=wings[id],k=camera.k*n.scale,scale=k*density;
+      if(scale<=previewGrid.scale)releaseDetail(n);
+      else{
+        const x0=-(camera.x+camera.k*n.left)/k,y0=-(camera.y+camera.k*n.top)/k;
+        const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(480,y0+lastHeight/k);
+        const old=n.detail,g=old?.grid;
+        // A partial neighbour needs the very same sampling as the active
+        // room. Replace its crop as soon as the next frame leaves the margin.
+        if(!g||g.scale<scale||g.scale>scale*1.55||
+           g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
+           g.x+g.width<x1*g.scale||g.y+g.height<y1*g.scale){
+          // Spread crop rebuilds over successive pinch steps without ever
+          // sampling below the same shared world grid.
+          const ahead=1.15+.05*((roomIds.indexOf(id)+2)%6);
+          const s=Math.max(scale,Math.min(scale*ahead,scaleMax*n.scale*density));
+          const pad=Math.min(172,Math.ceil(Math.min(lastWidth,lastHeight)*density*.20));
+          const x=Math.max(0,Math.floor(x0*s-pad)),y=Math.max(0,Math.floor(y0*s-pad));
+          const width=Math.ceil(Math.min(640*s,x1*s+pad))-x;
+          const height=Math.ceil(Math.min(480*s,y1*s+pad))-y;
+          const grid={scale:s,x,y,width,height},layer=document.createElement('canvas');
+          const art=roomArt(id,layer,grid);
+          n.detail={grid,layer,art};n.ready=false;
+          old?.art.dispose();
         }
-        next();
-      },70);
+      }
+      const active=!overview&&room===id;
+      if(!n.ready||n.dim!==(!overview&&!active))renderRoom(id,t,active?chosen:'',active?visitor:-1);
+    }
+    function drawRoom(g,n){
+      const grid=n.detail?.grid||previewGrid,layer=n.detail?.layer||n.preview,px=n.scale/grid.scale;
+      g.save();g.imageSmoothingEnabled=false;
+      g.drawImage(layer,n.left+grid.x*px,n.top+grid.y*px,grid.width*px,grid.height*px);
+      g.restore();
+    }
+    function drawOffice(t){
+      // ResizeObserver may report a zero-sized scene during a view change.
+      // Leave the shared world surface intact until both dimensions are valid.
+      if(!lastWidth||!lastHeight||!frame.isConnected||!stonework)return;
+      const device=displayDevice=DPR,w=Math.ceil(lastWidth*device),h=Math.ceil(lastHeight*device);
+      if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h}
+      else target.clearRect(0,0,w,h);
+      ydWorldFrame(target,device,lastWidth,lastHeight,(g,density)=>{
+        const walls=[],objects=[];
+        for(const id of roomIds){
+          const n=wings[id];
+          if(!visibleRoom(n)){releaseDetail(n);continue}
+          prepareRoom(id,t,density);
+          walls.push({d:n.y+291,paint:g=>drawRoom(g,n)});
+        }
+        courier(t,camera,lastWidth,lastHeight,objects);
+        // Share the dungeon camera and depth queue. A traveller can pass
+        // behind a nearer torch and in front of the wall across the bridge.
+        stonework.project(g,camera,density,()=>{
+          stonework.draw(g,camera,lastWidth,lastHeight,density,t,walls,objects);
+          walls.sort((a,b)=>a.d-b.d);
+          ydDepthPass(walls,objects,(list,first,end)=>{
+            for(let i=first;i<end;i++)list[i].paint(g);
+          },entry=>entry[1](g));
+        });
+      });
     }
     function visibleRoom(n){
       const {x,y,k}=camera;
@@ -3187,34 +3359,17 @@
       const limit=eco?4:6;
       for(let j=0;j<Math.min(limit,queue.length);j++)renderRoom(queue[j].id,t);
     }
-    let warmup=0;
-    function populate(){
-      cancelAnimationFrame(warmup);
-      const pending=roomIds.filter(id=>!wings[id].ready&&id!==room);
-      // The four entrances are usable on the very first frame. Fill in the
-      // outer halls between frames instead of blocking input or the tutorial.
-      for(const id of pending.splice(0,4))renderRoom(id,time());
-      const next=()=>{
-        if(!frame.isConnected||card.dataset.page!=='office')return;
-        while(pending.length){
-          const id=pending.shift();
-          if(!wings[id].ready){renderRoom(id,time());break}
-        }
-        if(pending.length)warmup=requestAnimationFrame(next);
-      };
-      if(pending.length)warmup=requestAnimationFrame(next);
-    }
-    scene.append(world,labels,stage,caption);
+    scene.append(world,surface,labels,stage,caption);
     caption.setAttribute('aria-live','polite');caption.hidden=true;
     content.append(scene,panel);frame.append(bar,content,dock,tools);card.append(frame);
     let room,overview,chosen='',hits=[],visitor=-1,remark=0;
-    const still=reduceMotion||UI.calmTitle;
+    let still=reduceMotion||UI.calmTitle;
     const time=()=>still?1:performance.now()/1000-ydOfficeStart;
-    let camera=null,flight=0,lastWidth=0,lastHeight=0,scaleMin=1,scaleMax=2;
+    let camera=null,pendingCamera=null,travelStep=null,flight=0,lastWidth=0,lastHeight=0,scaleMin=1,scaleMax=2;
     const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
     let labelScale=0,labelPlan=null,atlas=false;
     function setCamera(v) {
-      camera=v;refineScene();
+      camera=v;drawOffice(time());
       const {x,y,k}=v;
       const pan='translate3d('+x+'px,'+y+'px,0)';
       world.style.transform=pan+' scale('+k+')';
@@ -3248,7 +3403,7 @@
       }
     }
     function fly(v,animated,travel) {
-      cancelAnimationFrame(flight);
+      cancelAnimationFrame(flight);pendingCamera=null;travelStep=null;
       if(!camera || !animated || still){setCamera(v);return}
       const from=camera,begin=performance.now();
       function step(now) {
@@ -3265,19 +3420,25 @@
           setCamera({x:lastWidth*.5-x*z,y:lastHeight*.5-y*z,k:z});
         } else setCamera({x:from.x+(v.x-from.x)*a,y:from.y+(v.y-from.y)*a,k});
         if(u<1)flight=requestAnimationFrame(step);
+        else travelStep=null;
       }
+      travelStep=step;
       flight=requestAnimationFrame(step);
     }
     function focusCamera(animated,previousRoom) {
       // Focusing a map label can scroll overflow:hidden. The camera, room
       // crops, pointer coordinates and markers must share a single origin.
       scene.scrollLeft=scene.scrollTop=0;
+      // Switching fullscreen or safe-area padding inside Settings may
+      // resize the viewport. Keep the same world point at its centre.
+      const retain=!guest&&overview&&camera&&$('#yd-settings-window')?.open
+        ? {x:(lastWidth/2-camera.x)/camera.k,y:(lastHeight/2-camera.y)/camera.k} : null;
       const w=lastWidth=scene.clientWidth,h=lastHeight=scene.clientHeight;
       if(!w||!h)return;
       const shape=frame.clientWidth>frame.clientHeight*1.25?2:0;
-      if(plan.shape!==shape||!routes.childElementCount) {
+      if(plan.shape!==shape||!stonework) {
         plan=ydOfficePlan(shape);
-        ydOfficeBridges(routes,plan);
+        ydOfficeBridges(world,plan);stonework=ydOfficeStonework;
         if(typeof ydOfficeRoam==='function')courier=ydOfficeRoam(world,plan,owned,store.halls);
 
         for(const [id,node] of Object.entries(wings)) {
@@ -3287,11 +3448,14 @@
           node.canvas.style.left=node.left+'px';node.canvas.style.top=node.top+'px';
           node.canvas.style.width=640*node.scale+'px';node.canvas.style.height=480*node.scale+'px';
         }
-        populate();
       }
       const {x,y,scale}=wings[room];
       const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/468)/scale;
       scaleMin=overview?fit:detail*.9;scaleMax=detail*2.35;
+      if(retain){
+        const z=clamp(camera.k,scaleMin,scaleMax);
+        fly(bound(w/2-retain.x*z,h/2-retain.y*z,z),false);return;
+      }
       const centerFit=Math.min(w/1650,h/1260);
       const k=overview?Math.max(fit,centerFit):detail;
       const cx=overview?920:x+320,cy=overview?540:y+291-41*scale;
@@ -3306,10 +3470,22 @@
       return {k,x:limit(x,w,920,dx),y:limit(y,h,540,dy)};
     }
     // Zoom around the cursor or the midpoint of a two-finger pinch.
+    function moveCamera(v){
+      // A pinch emits separate events for its two fingers. Compose all
+      // motion first and prepare only the view that will actually be shown.
+      if(!pendingCamera){
+        cancelAnimationFrame(flight);travelStep=null;
+        flight=requestAnimationFrame(()=>{
+          const target=pendingCamera;pendingCamera=null;
+          if(frame.isConnected && target)setCamera(target);
+        });
+      }
+      pendingCamera=v;
+    }
     function magnify(ratio,px=lastWidth/2,py=lastHeight/2,dx=0,dy=0) {
-      const v=camera,k=clamp(v.k*ratio,scaleMin,scaleMax);
+      const v=pendingCamera||camera,k=clamp(v.k*ratio,scaleMin,scaleMax);
       const x=px+(v.x-px)*k/v.k+dx,y=py+(v.y-py)*k/v.k+dy;
-      fly(bound(x,y,k),false);
+      moveCamera(bound(x,y,k));
     }
     const pointers=new Map();
     let drag=false;
@@ -3331,7 +3507,8 @@
       const a=midpoint();p.x=e.clientX;p.y=e.clientY;
       const b=midpoint(),dx=b.x-a.x,dy=b.y-a.y;
       if(a.d===b.d){
-        fly(bound(camera.x+dx,camera.y+dy,camera.k),false);
+        const v=pendingCamera||camera;
+        moveCamera(bound(v.x+dx,v.y+dy,v.k));
         return;
       }
       const r=scene.getBoundingClientRect();
@@ -3372,25 +3549,30 @@
       const previous=room,from=overview?null:room;
       if(previous&&previous!==id&&wings[previous].selected)renderRoom(previous,time());
       overview=!id;room=id||'study';chosen=focus;visitor=-1;caption.hidden=true;
-      if(id&&typeof ydObserve==='function')ydObserve('room',{room:wings[id].wing,page:wings[id].page});
+      if(id&&!guest&&typeof ydObserve==='function')ydObserve('room',{room:wings[id].wing,page:wings[id].page});
       frame.classList.toggle('of-overview',overview);
-      if(overview)showResearchBalance();else goalProgress.remove();
+      if(overview&&!guest)showResearchBalance();else goalProgress.remove();
       frame.dataset.room=id||'map';
       for(const [key,node] of Object.entries(wings))node.canvas.classList.toggle('of-dim',!overview&&key!==room);
       title.textContent=overview?L('Biuro Złodupca','Overlord’s office'):rooms[wings[room].wing][1];
+      if(guest){
+        const node=wings[room];
+        title.textContent=overview?L('Wizyta w biurze','Office visit'):node.hall?.name||L('Gabinet','Study');
+        if(!overview&&node.unbuilt)title.textContent+=' · '+L('W budowie','Under construction');
+      }
       tools.hidden=stage.hidden=panel.hidden=overview;
-      dock.hidden=labels.hidden=!overview;
+      dock.hidden=!!guest||!overview;labels.hidden=!overview;
       drawPanel();focusCamera(animated&&!!previous,from);setMarkers();
     }
     const roomIds=Object.keys(wings).sort((a,b)=>wings[a].page-wings[b].page);
     function paint(){
       const t=time();
-      if(camera)courier(t,camera,lastWidth,lastHeight);
       if(overview){
         hits=[];
         if(!wings.study.ready)renderRoom('study',t);
       }else hits=renderRoom(room,t,chosen,visitor);
       if(camera&&!still)updateRooms(t);
+      if(camera)drawOffice(t);
       for(const h of hits) {
         const m=markers.get(h.id);if(!m||m.dataset.xy===h.x+'/'+h.y)continue;
         m.dataset.xy=h.x+'/'+h.y;
@@ -3403,7 +3585,7 @@
       stage.replaceChildren();markers.clear();paint();
       if(overview)return;
       for(const {id,x,y,d} of plan.doors[room]) {
-        const gate=ydButton(stage,'of-gate-'+id,'',()=>enter(id),'of-gate');
+        const gate=ydButton(stage,(guest?'yf-gate-':'of-gate-')+id,'',()=>enter(id),'of-gate');
         const dest=wings[id],front=d>0;
         gate.title=dest.hall?.name||rooms.study[1];
         gate.setAttribute('aria-label',L('Przejdź do','Go to')+' · '+gate.title);
@@ -3411,17 +3593,22 @@
         gate.style.top=(front?y:y-44)/4.8+'%';
         gate.style.height=front?'11%':'16%';
       }
+      if(guest)return;
       for(const h of hits){
-        const label=h.id==='album'?L('Otwórz album','Open album'):h.id==='desk'?L('Zagadnij Złodupca','Ask the Overlord'):rooms[h.id]?.[0]||items.get(h.id)?.name;
+        const project=h.model&&items.get(h.model),destination=project&&ydProjectHall(h.model);
+        const label=project?project.name+(h.count?' · '+L('Postawiono','Placed')+' ×'+h.count:''):
+          h.model==='plan'?rooms.archive[0]:h.id==='album'?L('Otwórz album','Open album'):h.id==='desk'?L('Zagadnij Złodupca','Ask the Overlord'):rooms[h.id]?.[0]||items.get(h.id)?.name;
         const b=ydButton(stage,'','',()=>{
           if(h.id==='album')showAlbum();
           else if(h.id==='desk'){
             caption.textContent=remarks[remark++%remarks.length];caption.hidden=false;visitor=time()+4;
             if(still){paint();setTimeout(()=>{caption.hidden=true},4000)}
-          }else if(room==='study')enter(h.id);
+          }else if(destination)enter(destination.room,true,h.model);
+          else if(room==='study')enter(h.model==='plan'?'archive':h.id);
           else inspect(h.id);
         },'of-spot');
         b.title=label;b.setAttribute('aria-label',label);
+        if(h.model)b.dataset.exhibit=h.model;
         b.style.width=h.r/3.2+'%';b.style.height=h.r/2.4+'%';
         b.style.left=h.x/6.4+'%';b.style.top=h.y/4.8+'%';
         b.classList.toggle('of-selected',h.id===chosen);
@@ -3448,7 +3635,7 @@
       const stacked=exits.some(g=>exits.some(h=>h!==g&&h.s===g.s));
       for(const dest of [...exits].sort((a,b)=>a.d-b.d||a.s-b.s)){
         const i=exits.indexOf(dest),next=wings[dest.id],left=dest.s<0;
-        const gate=ydButton(pager,i>1?'of-side-'+i:i?'of-next':'of-prev',next.hall?.name||L('Gabinet','Study'),()=>enter(dest.id),'of-walk');
+        const gate=ydButton(pager,guest?'yf-to-'+dest.id:i>1?'of-side-'+i:i?'of-next':'of-prev',next.hall?.name||L('Gabinet','Study'),()=>enter(dest.id),'of-walk');
         const name=gate.textContent;
         const pair=exits.some(g=>g!==dest&&g.s===dest.s);
         gate.dataset.target=dest.id;
@@ -3462,6 +3649,7 @@
         gate.title=direction+' · '+name;
         gate.setAttribute('aria-label',gate.title);
       }
+      if(guest)return;
       if(room==='study'){
         panel.append(el('div','of-roomname',L('Wyprawy do lochu','Dungeon runs')));
         const ready=sv&&typeof ydRaidAvailable==='function'&&ydRaidAvailable(sv);
@@ -3570,7 +3758,7 @@
           for(const [order,label] of [['eat',L('Nakarm','Feed')],['sleep',L('Ułóż do snu','Tuck in')]]){
             ydButton(care,'of-'+order,label,()=>{
               if(typeof ydObserve==='function')ydObserve('food',{item:item.id,action:order});
-              wings[room].art.call(item.id,time(),wings[room].items.indexOf(item.id),order);
+              buildRoom(room).call(item.id,time(),wings[room].items.indexOf(item.id),order);
               caption.textContent=order==='eat'?L('„Dziś gulasz z drużyny dnia.”','“Today’s special. Adventurer stew.”'):L('„Śpij. Bohaterowie sami się złapią.”','“Sleep tight. The traps have this covered.”');
               caption.hidden=false;visitor=time()+3;paint();
             }).prepend(glyph(order));
@@ -3585,25 +3773,79 @@
         b.prepend(glyph('tech'));b.append(money(item.price));
       }
     }
+    // Keep the entire scene, including the camera and its resident clocks,
+    // under temporary panels. Only the front panel handles input and Back.
+    let covered=false;
+    if(!guest)frame.coverOffice=()=>{
+      const below=el('div','of-underlay'),back=tools.querySelector('#yd-back');
+      below.inert=true;below.setAttribute('aria-hidden','true');
+      cancelAnimationFrame(flight);
+      if(pendingCamera){setCamera(pendingCamera);pendingCamera=null}
+      covered=true;
+      const previousFocus=document.activeElement;
+      if(back)back.id='of-return-covered';
+      below.append(frame);
+      below.resumeOffice=destination=>{
+        const current=ydStore();
+        // Changes to the building itself need new geometry. A reward or
+        // change of currency only needs new numbers, never another camera.
+        if(current.halls.join()!==store.halls.join())return false;
+        card.dataset.page='office';card.scrollTop=0;card.replaceChildren(frame);
+        covered=false;
+        if(back)back.id='yd-back';
+        Object.assign(store,current);
+        owned.clear();items.clear();
+        for(const item of current.projects){
+          items.set(item.id,item);if(item.owned)owned.add(item.id);
+        }
+        refreshMoney();
+        ydClaimBadge(nav.querySelector('#yd-contracts'),store.readyCount);
+        for(const node of Object.values(wings)){
+          const count=node.label.querySelector('small');
+          if(!count||!node.hall)continue;
+          const ids=node.page?node.items:ydOfficeHalls(node.wing).flatMap(h=>h.items);
+          count.textContent=ids.filter(id=>owned.has(id)).length+'/'+ids.length;
+        }
+        if(destination?.room&&destination.room!==room)enter(destination.room,false,destination.id||'');
+        else{
+          if(overview)showResearchBalance();
+          else{if(destination?.id)chosen=destination.id;drawPanel()}
+          if(lastWidth!==scene.clientWidth||lastHeight!==scene.clientHeight)focusCamera(false);
+          // Keep the frame while covered. Resume an interrupted room flight
+          // at elapsed time, never snap a hand-positioned camera to centre.
+          else if(travelStep)travelStep(performance.now());
+          setMarkers();
+        }
+        if(previousFocus?.isConnected&&frame.contains(previousFocus))previousFocus.focus({preventScroll:true});
+        return true;
+      };
+      return below;
+    };
     enter(restore?.room||null,false,restore?.id||'');
     function frameTick(){
+      if(covered&&frame.isConnected&&modalKind==='start'){
+        setTimeout(()=>requestAnimationFrame(frameTick),160);return;
+      }
       if(!frame.isConnected || modalKind!=='start'||card.dataset.page!=='office'){
-        cancelAnimationFrame(warmup);cancelAnimationFrame(flight);observer.disconnect();
-        clearTimeout(settle);cancelAnimationFrame(refine);
+        cancelAnimationFrame(flight);observer.disconnect();
         for(const n of Object.values(wings)){releaseDetail(n);n.art?.dispose()}
-        if(ydOfficeStonework?.layers[0].parentNode===routes&&ydOfficeStonework.decks.some(d=>d.scale>1))
-          ydOfficeStonework=null;
-        routes.replaceChildren();
+        if(ydOfficeStonework===stonework)ydOfficeStonework=null;
+        surface.width=0;stonework=null;
         return;
       }
+      if(!guest&&$('#yf-office-window')?.open){
+        setTimeout(()=>requestAnimationFrame(frameTick),200);return;
+      }
+      still=reduceMotion||UI.calmTitle;
       if(!camera){focusCamera(false);if(camera&&still)paint()}
-      if(camera&&detailDensity!==Math.min(WORLD_DENSITY,DPR))refineScene();
+      if(camera&&displayDevice!==DPR)drawOffice(time());
       if(!still&&!document.hidden&&camera)paint();
       const cadence=overview?(camera?.k>.29?44:62):(['den','club'].includes(wings[room].wing)||room==='study')?42:65;
       const delay=still||document.hidden?600:cadence*(GFX.mode==='eco'?1.5:1);
       setTimeout(()=>requestAnimationFrame(frameTick),Math.max(0,delay-12));
     }
     const observer=new ResizeObserver(()=>{
+      if(!frame.isConnected||covered)return;
       if(lastWidth!==scene.clientWidth||lastHeight!==scene.clientHeight){focusCamera(false);if(camera)paint()}
     });
     observer.observe(scene);requestAnimationFrame(frameTick);

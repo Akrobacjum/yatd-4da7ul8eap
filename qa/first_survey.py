@@ -2,6 +2,7 @@
 import json,os,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 from auto_cloud import BUILDS
 from cloud import ROOT, SITE, click
 
@@ -38,7 +39,8 @@ def play(browser,build,action):
     assert (toggle.get_attribute('aria-checked')=='true')==(build!='desktop')
     if (action=='off') != (build=='desktop'):toggle.click()
     p.fill('#yd-welcome-nick','AnonymousTester')
-    click(p,'yd-welcome-go','yd-news-go','yd-skip-intro')
+    local_welcome(p)
+    click(p,'yd-news-go','yd-skip-intro')
     def run():
         click(p,'of-study','yd-setup','yd-begin')
         if p.locator('#yd-confirm').is_visible():click(p,'yd-confirm')

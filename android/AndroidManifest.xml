@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="pl.akrobacjum.yatd.preview"
-    android:versionCode="13510" android:versionName="1.35.10-preview">
+    package="pl.akrobacjum.yatd.preview.qa1354"
+    android:versionCode="13511" android:versionName="1.35.11-preview">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -11,7 +11,7 @@
         android:appCategory="game" android:hardwareAccelerated="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/GameTheme">
-        <activity android:name=".GameActivity" android:exported="true"
+        <activity android:name="pl.akrobacjum.yatd.preview.GameActivity" android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
             android:resizeableActivity="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>

@@ -170,7 +170,16 @@
         if(!item||typeof item.id!=='string'||!/^[0-9a-f]{32}$/.test(item.id)||ids.has(item.id)||
            !item.nick||ydNickname(item.nick)!==item.nick)throw Error('invalid');
         ids.add(item.id);
-        return {id:item.id,nick:item.nick};
+        const contact={id:item.id,nick:item.nick};
+        // A legacy list and all pending invitations carry a name only.
+        // Never forward the source object to the profile or office renderer.
+        if(key!=='friends'||!Number.isSafeInteger(item.xp)||item.xp<0)return contact;
+        const {avatar,frame}=ydCleanIdentity(item,item.xp),placements={};
+        if(Array.isArray(item.topUses))for(const use of item.topUses.slice(0,4)){
+          if(ydDisplayItems.has(use?.id)&&ydNat(use.count))placements[use.id]=use.count;
+        }
+        return {...contact,avatar,frame,xp:item.xp,runs:ydNat(item.runs),bestWave:ydNat(item.bestWave),
+          topUses:ydTopUses({collection:{placements}}),office:ydVisitData(item.office)};
       });
     }
     ydInvites={tag,count:result.incoming.length};
@@ -255,7 +264,15 @@
       else ydCloudNotify();
     });
   }
-  function ydOpenCloud(card,initialNick=''){
+  // A read-only preview is shared by the welcome page and profile editor.
+  async function ydReadCloudPreview(tag,revision){
+    if(!ydValidTag(tag))throw Error('invalid');
+    await ydCloudWork;await ydCardCollectionReady;
+    const before=localStorage.getItem(ydCloudKey);
+    const r=await ydCloudRequest({action:'load',tag,revision});
+    return {before,r,revision};
+  }
+  function ydOpenCloud(card,initialNick='',preview=null){
     if(!ydCloudEnabled||$('#yd-cloud-window'))return;
     const dialog=el('dialog'),title=el('h2'),panel=el('div','yc-panel'),error=el('p'),closebar=el('div','yc-header');
     dialog.id='yd-cloud-window';title.id='yc-title';error.id='yc-error';error.setAttribute('role','alert');
@@ -322,7 +339,7 @@
     }
     function ask(text,fn){
       const row=actions();
-      action(row,'yc-back',L('Wróć','Back'),home);
+      action(row,'yc-back',L('Wróć','Back'),preview?()=>dialog.close():home);
       action(row,'yc-accept',text,fn,'yc-main');
     }
     function field(parent,id,caption,value,placeholder){
@@ -369,8 +386,8 @@
         const label=tagLabel(r.tag);
         if(nick+preferredSuffix!==r.tag)note(L('Poprzedni numer był zajęty. Zapisz nowy tag powyżej.',
           'That number was taken. Keep the new tag above.'),'yc-alert');
-        note(L('Na drugim urządzeniu wybierz „Zapis w chmurze” i wpisz ten tag razem z cyframi.',
-          'Choose Cloud save on your other device and enter this tag including all four digits.'));
+        note(L('Na powitaniu na drugim urządzeniu wybierz „Mam już zapis” i wpisz cały tag razem z cyframi.',
+          'On the other device, select Load a save on the welcome screen and enter this tag including all four digits.'));
         note(risk,'yc-alert');
         const row=actions();
         const copy=action(row,'yc-copy',L('Kopiuj','Copy'),async()=>{
@@ -385,15 +402,16 @@
       });
     }
     async function load(tag,revision){
-      if(!ydValidTag(tag))throw Error('invalid');
-      await idle();
-      const before=localStorage.getItem(ydCloudKey);
-      const r=await ydCloudRequest({action:'load',tag,revision});
+      displayPreview(await ydReadCloudPreview(tag,revision));
+    }
+    function displayPreview({before,r,revision}){
       const old=revision && revision!==r.revision;
       page(old?L('Przywrócić kopię?','Restore backup?'):L('Wczytać zapis?','Load save?'));
       tagLabel(r.tag);
       summary(old?L('Kopia','Backup'):L('Chmura','Cloud'),r.data,old?r.versions.find(v=>v.revision===revision)?.at:r.at);
-      try{summary(L('To urządzenie','This device'),ydCloudSnapshot())}catch(_){}
+      if(!preview||localStorage.getItem(ydOfficeKey(false))||localStorage.getItem(SAVE_KEY)){
+        try{summary(L('To urządzenie','This device'),ydCloudSnapshot())}catch(_){}
+      }
       note(old?L('Kopia zastąpi postęp tutaj i stanie się najnowszym zapisem w chmurze.',
         'This replaces local progress and makes the backup your latest cloud save.'):
         L('Postęp na tym urządzeniu zostanie zastąpiony. Od teraz gra będzie automatycznie zapisywać zmiany pod tym tagiem.',
@@ -532,6 +550,7 @@
       });
       note(risk,'yc-alert');
     }
-    home();card.append(dialog);dialog.showModal();
+    if(preview)displayPreview(preview);else home();
+    card.append(dialog);dialog.showModal();
     (panel.querySelector('#yc-local')?panel.querySelector('#yc-nick'):close).focus({preventScroll:true});
   }

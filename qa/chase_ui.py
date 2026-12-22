@@ -7,6 +7,7 @@ import os
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = os.environ.get('YATD_SCREENSHOTS')
@@ -118,7 +119,7 @@ def run():
             p.add_init_script("Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined")
             p.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
             p.goto(file.as_uri());p.evaluate('document.fonts.ready')
-            p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-news-go');p.tap('#yd-skip-intro')
+            p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-news-go');p.tap('#yd-skip-intro')
             jobs=p.evaluate('testCareer()')
             p.tap('#yd-contracts');p.tap('#of-quests')
             assert len(jobs)>=300 and len(set(q[0] for q in jobs))==len(jobs)

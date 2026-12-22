@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=os.getenv('YATD_SCREENSHOTS')
@@ -112,7 +113,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
                 if OUT:
                     p.screenshot(path=str(Path(OUT)/f'{stage}-{lang}-{w}.png'))
         click('#yd-start')
-        click('#yd-welcome-go')
+        local_welcome(p)
         click('#yd-news-go')
         if p.locator('#yd-skip-intro').is_visible():click('#yd-skip-intro')
         click('#of-study');click('#yd-setup');click('#yd-begin')

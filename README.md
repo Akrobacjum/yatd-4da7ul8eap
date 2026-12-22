@@ -1,4 +1,4 @@
-# Dungeon Overlord 1.35.10 Preview
+# Dungeon Overlord 1.35.11 Preview
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -6,7 +6,7 @@
 
 Chroń Serce lochu i karm je Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Sercem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Przy pierwszym wejściu Overlord powita Cię w gabinecie i poprosi o nick. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Po powitaniu raz na wersję zobaczysz ekran „Co nowego?”. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Na powitaniu wybierz „Nowy gracz” i wpisz nick albo wybierz „Mam już zapis” i wpisz pełny tag. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli pojawiły się nowe informacje, po powitaniu zobaczysz ekran „Co nowego?”. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu wybierz pauzę budowy i dotknij pułapki lub potwora, aby kupić ulepszenie. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 87 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
@@ -24,11 +24,13 @@ Jeśli w starszej wersji kilka osób utworzyło konta z tym samym nickiem, przy 
 
 Licznik na przycisku w biurze pokazuje zaproszenia przy ostatnim sprawdzeniu chmury. Na liście wybierz „Odśwież”, żeby pobrać najnowsze zmiany. Zaproszenia otrzymane możesz zaakceptować lub odrzucić, a wysłane cofnąć. Po akceptacji znajomość widać u obu osób. Lista jest powiązana z kontem w chmurze i zachowuje się po wczytaniu wcześniejszej wersji postępów.
 
+Wybierz wiersz zaakceptowanego znajomego, żeby zobaczyć jego awatar, poziom, najwyższą ukończoną falę i najczęściej stawiane rzeczy. „Odwiedź biuro” pokazuje jego sale, wyposażenie i gabloty z ostatniej synchronizacji. W czasie wizyty możesz oglądać mapę i przechodzić przez drzwi. Wrócisz przyciskiem „Profil”. Znajomi nie otrzymują tagu zapisu ani raportów.
+
 ## Zapis na drugim urządzeniu
 
-1. Gra losuje cztery cyfry i pokazuje je obok nicku także offline. Na urządzeniu z postępami wybierz „Graj z chmurą” na ekranie „Co nowego?”. Gra wykona pierwszy zapis automatycznie. Jeśli wybierzesz „Tylko lokalnie”, w każdej chwili możesz włączyć chmurę przez portret gracza → „Zapis w chmurze” → „Utwórz”.
+1. Gra losuje cztery cyfry i pokazuje je obok nicku także offline. Na urządzeniu z postępami wybierz „Graj z chmurą” na powitaniu w zakładce „Nowy gracz”. Gra wykona pierwszy zapis automatycznie. Jeśli wybierzesz „Tylko lokalnie”, w każdej chwili możesz włączyć chmurę przez portret gracza → „Zapis w chmurze” → „Utwórz”.
 2. Przed zmianą urządzenia stuknij portret, poczekaj na stan „Zsynchronizowano” i skopiuj pełny tag. Jeśli nick jest zajęty, gra poprosi o inny. Wcześniejsze tagi z chmury zostają bez zmian. Po utracie sieci gra przechowuje zmiany lokalnie i ponawia wysyłkę po odzyskaniu połączenia. Jeśli zamkniesz grę przed wysyłką, otwórz ją ponownie na tym samym urządzeniu.
-3. Na drugim urządzeniu otwórz „Zapis w chmurze” z powitania lub profilu. Wpisz pełny tag w polu „Mam już tag”, wybierz „Wczytaj”, sprawdź podgląd i potwierdź zastąpienie lokalnych postępów. Jeżeli urządzenie ma już inny tag, najpierw go odłącz.
+3. Na powitaniu na drugim urządzeniu wybierz „Mam już zapis”. Wpisz pełny tag i naciśnij „Pokaż zapis”. Jeśli powitanie masz już za sobą, przejdź do profilu → „Zapis w chmurze” → „Mam już tag” → „Wczytaj”. Sprawdź podgląd i potwierdź zastąpienie lokalnych postępów. Jeżeli urządzenie ma już inny tag, najpierw go odłącz.
 
 **Nie udostępniaj tagu.** W prototypie każdy, kto zna lub odgadnie tag, może wczytać i zmienić zapis. Użyj pseudonimu. Nick jest zablokowany przy aktywnym połączeniu. Do zaproszeń wystarczy nick.
 
@@ -60,7 +62,9 @@ Portret i ramkę możesz założyć od razu po awansie. Po korony i rubiny zajrz
 
 ## Aktualizacje aplikacji
 
-Nowy [program dla Windows](desktop/README.md) sprawdza i uruchamia podpisane wydania gry przed ekranem Start. Starszy program wymaga jednorazowego pobrania nowego ZIP. Android korzysta z tego samego wydania, pobiera je w tle i uruchamia przy kolejnym pełnym otwarciu aplikacji. Obie aplikacje mogą działać bez internetu.
+Wersje testowe [na Androida](android/README.md) i [na Windows](desktop/README.md) sprawdzają podpisane wydanie gry przy uruchomieniu, po powrocie z tła i co minutę na ekranie Start. Na tym ekranie nowsza gra uruchamia się od razu. Jeśli aktualizacja pobrała się w trakcie gry, możesz ją uruchomić przyciskiem w głównym widoku biura. Gdy zabraknie internetu, nadal zagrasz w ostatnią poprawną wersję.
+
+W starszych aplikacjach sam program uruchamiający wymaga jednorazowej wymiany. Zainstaluj nowe APK na dotychczasowym bez odinstalowywania. Na Windows rozpakuj cały ZIP w osobnym folderze i uruchom `Dungeon Overlord.exe` na tym samym koncie użytkownika. Kolejne aktualizacje zawartości gry trafią do obu aplikacji wspólnym kanałem.
 
 ## Zapis i wersje
 
@@ -138,7 +142,9 @@ Testy układu korzystają z emulowanych ekranów i dotyku. Testy APK i ZIP uruch
 
 Kod i pierwotne zasoby pochodzą z projektu Akrobacjum. Ilustracje w `assets/plate.webp` i `assets/welcome.webp` powstały z pomocą generatora obrazów. Modele pomieszczeń, wyposażenie, postacie i animacje są rysowane przez silnik. Licencje krojów Alegreya Sans, Grenze Gotisch i Jersey 10 są w `assets/` oraz w wynikowym HTML.
 
-Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/platform_parity.py web.html mobile/game.dat desktop/build/YATD-Windows.zip`. Scenariusze `qa/auto_cloud.py` i `qa/first_survey.py` używają wyłącznie przechwyconych lokalnie żądań.
+Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/platform_parity.py web.html mobile/game.dat "desktop/build/Dungeon Overlord.zip"`. Scenariusze `qa/auto_cloud.py` i `qa/first_survey.py` używają wyłącznie przechwyconych lokalnie żądań.
+
+Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
 
@@ -274,7 +280,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 100 wcześniejszych wydań, od v1 do 1.35.9. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 101 wcześniejszych wydań, od v1 do 1.35.10. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefits.py`, `qa/combat_readability.py`, `qa/title_music.py`, `qa/score.py`, `qa/effects.py`, `qa/archive.py` i `qa/archive_offline.py`. Zmienna `YATD_SCORE_OUT` ustawia miejsce zapisu WAV z rzeczywistego syntezatora. Ustaw `YATD_ALL_ARCHIVES=1` dla testu wszystkich wersji w Chromium.
 

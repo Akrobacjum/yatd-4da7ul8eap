@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 WIDE = [(1366, 768), (2560, 1080), (1920, 1080), (960, 600), (1280, 720)]
@@ -55,7 +56,9 @@ def exercise(browser, desktop):
     for size in WIDE:
         check(size, '#yd-start', '#yd-title-music')
         assert rect('#yd-title-music')['y'] >= rect('#yd-start')['y'] + rect('#yd-start')['height']
-    click('yd-start','yd-welcome-go','yd-news-go','yd-skip-intro')
+    click('yd-start')
+    local_welcome(page)
+    click('yd-news-go','yd-skip-intro')
     for size in WINDOWS + WIDE:
         check(size, '#of-study','#yd-contracts','#yd-store','#yd-pass','#yd-book','#yd-friends','#yd-settings')
         assert rect('.of-scene')['width'] >= size[0] * .95

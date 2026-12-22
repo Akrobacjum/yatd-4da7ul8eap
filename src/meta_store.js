@@ -77,6 +77,37 @@
   const ydProfileSource = new WeakMap();
   const YD_TORMENT_GOAL = 10;
   const ydNat = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
+  // Compare player placements, not attacks per second. A crate, a potion
+  // and a fast monster each count once when the player puts them down.
+  const ydDisplayItems = new Set(Object.keys(ITEMS).filter(id =>
+    MONSTERS[id] || TRAPS[id] || LOOT_KIND[id] || BUILDINGS[id] || id === 'crate'));
+  function ydAddPlacements(totals,counts){
+    for(const [id,n] of Object.entries(counts||{}))if(ydDisplayItems.has(id)&&ydNat(n))
+      totals[id]=Math.min(Number.MAX_SAFE_INTEGER,ydNat(totals[id])+n);
+    return totals;
+  }
+  function ydTopUses(profile=ydReadProfile()){
+    const counts=ydAddPlacements({},profile?.collection?.placements);
+    return Object.entries(counts).map(([id,count])=>({id,count}))
+      .sort((a,b)=>b.count-a.count||(a.id<b.id?-1:a.id>b.id?1:0)).slice(0,4);
+  }
+  function ydCountPlacement(id){
+    if(!ydDisplayItems.has(id))return;
+    // Keep an immutable per-wave snapshot for undo, local saves and raids.
+    // An older live raid can already have placements when first resumed.
+    const counts=run.ydPlacements?.wave===run.wave?run.ydPlacements.counts:ydPastPlacements(fl.byType,run.wave);
+    run.ydPlacements={wave:run.wave,counts:ydAddPlacements({...counts},{[id]:1})};
+  }
+  function ydPastPlacements(items,wave){
+    const counts={};
+    for(const [id,stats] of Object.entries(items||{})){
+      // Old first-wave reports also counted the two free starter traps.
+      const free=wave===1&&START_TRAPS.some(([type])=>type===id)?1:0;
+      const n=ydNat(stats?.placed)-free;
+      if(n>0&&ydDisplayItems.has(id))counts[id]=n;
+    }
+    return counts;
+  }
   // The rate of earning XP stays at 1 per combat Essence. Only pre-1.35.7
   // account totals are rescaled. Never rewrite a run receipt or wave score.
   const YD_PROGRESS_VERSION=2;
@@ -167,17 +198,31 @@
   // Recover evidence once, from the matching campaign and its local reports.
   // Read reports one at a time. Neither timelines nor player metadata are kept.
   const ydCardCollectionReady = Promise.resolve().then(async () => {
-    const demo = ydDemo;
-    if (ydReadProfile(demo).collectionImported) return;
+    const demo = ydDemo, initial=ydReadProfile(demo);
+    const importCards=!initial.collectionImported;
+    // The local archive can contain reports from an earlier owner. Match
+    // only waves the current account has already settled, across both sources.
+    const paid=new Map(initial.collection.placements?[]:initial.receipts.map(r=>[r.id,r.wave]));
+    if (!importCards&&!paid.size) return;
+    const placements={}, seen=new Set();
     const imported = ydEmptyCollection();
     function collect(owner, waves, long) {
       if (!owner || owner.ydBenchmark || (!demo && owner.status === 'demo') ||
           (owner.yd && !!owner.yd.demo !== demo)) return;
-      ydMergeCollection(imported,owner);
+      if(importCards)ydMergeCollection(imported,owner);
+      const id=owner.runId||owner.id,limit=paid.get(id);
       for (const batch of [waves,long]) if (Array.isArray(batch)) {
         for (const w of batch) {
-          ydMergeCollection(imported,w);
-          ydMergeCollection(imported,w?.summary);
+          if(importCards){
+            ydMergeCollection(imported,w);
+            ydMergeCollection(imported,w?.summary);
+          }
+          const row=w?.summary||w,number=ydNat(row?.wave);
+          if(!limit||!number||number>limit||w?.partial||row.partial||!row.items)continue;
+          const key=id+':'+number;
+          if(seen.has(key))continue;
+          seen.add(key);
+          ydAddPlacements(placements,ydPastPlacements(row.items,number));
         }
       }
     }
@@ -207,9 +252,12 @@
       });
       complete = true;
     } catch (_) {}   // Private browsing may have checkpoints but no IndexedDB.
+    if(!importCards&&!seen.size)return;
     const p = ydAlbumOwner(demo);
-    const changed = ydMergeCollection(p.collection,imported);
-    p.collectionImported = complete;
+    const recover=paid.size&&!p.collection.placements&&p.receipts.some(r=>paid.has(r.id));
+    if(recover&&(complete||seen.size))p.collection.placements=placements;
+    const changed = ydMergeCollection(p.collection,imported)||!!(recover&&seen.size);
+    if(importCards)p.collectionImported = complete;
     if (changed || (complete && p.persistent && ydProfileSource.get(p) != null)) ydSaveProfile(p,demo);
     if (changed) window.dispatchEvent(new Event('yatd-collection'));
   });
@@ -337,6 +385,7 @@
     p.halls=ydBuiltHalls(raw.halls,p.owned);
     p.goal=typeof raw.goal==='string'&&ydResearchBudget(p,raw.goal)?raw.goal:'';
     ydMergeCollection(p.collection,raw.collection);
+    if(raw.collection?.placements)p.collection.placements=ydAddPlacements({},raw.collection.placements);
     p.workshop=ydReadBenefits(raw.workshop,p.collection);
     ydProfileSource.set(p, data);
     ydProfiles.set(key, p);
@@ -752,6 +801,9 @@
       run.ydWaveXP = 0;
       return;
     }
+    const placed=run.ydPlacements?.wave===run.wave
+      ?run.ydPlacements.counts:ydPastPlacements(fl.byType,run.wave);
+    p.collection.placements=ydAddPlacements(p.collection.placements||{},placed);
     const held = !ydDefeated();
     const won = held && !run.yd.demo && run.wave === RUN_WAVES && run.won;
     const ready = new Set(ydQuests(p,run.yd.demo).filter(q => q.ready).map(q => q.id));

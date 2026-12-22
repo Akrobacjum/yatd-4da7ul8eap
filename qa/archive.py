@@ -9,8 +9,20 @@ ORIGIN='https://yatd.test/game/'
 ARCHIVE=ROOT/'archiwum'
 WEB=ROOT/'web.html'
 if not WEB.is_file(): WEB=ROOT/'index.html'
-RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9')
+RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10')
 SAMPLES=['v1','1.28.2','1.33.0',*RECENT]
+
+def open_archive(p):
+    # Keep both the web and offline archive tests entirely local.
+    p.tap('#yd-start')
+    p.fill('#yd-welcome-nick','Archiwista')
+    p.tap('#yd-welcome-local')
+    p.wait_for_selector('#yd-news-go')
+    assert not p.locator('#yd-news-cloud').count()
+    p.tap('#yd-news-go')
+    p.tap('#yd-skip-intro')
+    p.tap('#yd-settings')
+    p.tap('#yd-archive')
 
 def check_settings(f):
     # The first build with an archive must not offer nested browsing.
@@ -43,10 +55,10 @@ def main():
     p.route('**/*',intercept)
     p.on('pageerror',lambda e: errors.append(e.stack))
     p.goto(ORIGIN)
-    p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-news-go');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
+    open_archive(p)
     ids=p.locator('#yd-archive-list button').evaluate_all('els=>els.map(e=>e.dataset.version)')
-    assert len(set(ids))==len(ids)==100,len(ids)
-    assert ids[0]=='1.35.9'
+    assert len(set(ids))==len(ids)==101,len(ids)
+    assert ids[:len(RECENT)]==list(reversed(RECENT))
     assert set(ids)=={e.stem for e in ARCHIVE.glob('*.html')}
     assert p.locator('#yd-archive-heading').inner_text()=='Archiwum gry'
     before=p.evaluate("()=>{localStorage.setItem('proof-parent','safe');return JSON.stringify(localStorage)}")
@@ -60,6 +72,7 @@ def main():
         node=p.wait_for_selector('#yd-archive-player')
         assert node.get_attribute('sandbox')=='allow-scripts'
         f=node.content_frame()
+        node.dispose()
         f.wait_for_selector('canvas',state='attached')
         f.wait_for_function('document.readyState==="complete"')
         result=f.evaluate("""()=>{
@@ -102,11 +115,13 @@ def main():
         p.on('pageerror',lambda e: errors.append(e.stack))
         p.context.set_offline(True)
         p.goto(packed.as_uri())
-        p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-news-go');p.tap('#yd-skip-intro');p.tap('#yd-settings');p.tap('#yd-archive')
+        open_archive(p)
         assert p.locator('#yd-archive-heading').inner_text()=='Game archive'
         for v in SAMPLES:
             p.tap('#yd-archive-list button[data-version="'+v+'"]')
-            f=p.wait_for_selector('#yd-archive-player').content_frame()
+            node=p.wait_for_selector('#yd-archive-player')
+            f=node.content_frame()
+            node.dispose()
             f.wait_for_selector('canvas',state='attached')
             f.wait_for_function('document.readyState==="complete"')
             assert f.evaluate('origin')=='null'

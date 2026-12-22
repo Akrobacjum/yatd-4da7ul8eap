@@ -7,6 +7,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -31,14 +33,22 @@ import java.security.GeneralSecurityException;
 import java.security.PublicKey;
 import java.security.cert.CertificateFactory;
 import java.util.Collections;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
-/** The game stays in the APK. The WebView sends only cloud saves and playtest reports. */
+/** The WebView stays on a local game page. A separate worker fetches signed updates. */
 @SuppressWarnings("deprecation")
-public final class GameActivity extends Activity {
+public final class GameActivity extends Activity implements TitleUpdates.Host {
     // This is a stable, private Web Storage origin. No request goes to this host.
     private static final String ORIGIN = "https://appassets.androidplatform.net/index.html";
-    private static final AtomicBoolean checked = new AtomicBoolean();
+    // A replacement Activity reads the cache after any already-running writer.
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private boolean resumed;
+    private MobileUpdate updater;
+    private TitleUpdates updates;
+    private volatile String controls;
     private WebView game;
     private volatile byte[] activePage;
 
@@ -86,6 +96,14 @@ public final class GameActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setTextZoom(100);
         game.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView w, String url, android.graphics.Bitmap icon) {
+                if (game == w && updates != null) updates.pageStarted();
+            }
+
+            @Override public void onPageFinished(WebView w, String url) {
+                if (game == w && updates != null && ORIGIN.equals(url)) updates.pageReady();
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
                 return !ORIGIN.equals(request.getUrl().toString());
             }
@@ -93,9 +111,10 @@ public final class GameActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest req) {
                 String url = req.getUrl().toString();
                 if (url.startsWith("data:") || url.startsWith("blob:")) return null;
-                if (ORIGIN.equals(url) && "GET".equals(req.getMethod())) {
+                if (req.isForMainFrame() && ORIGIN.equals(url) && "GET".equals(req.getMethod())) {
                     try {
-                        return new WebResourceResponse("text/html", "UTF-8", openPage());
+                        return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
+                                Collections.singletonMap("Cache-Control", "no-store"), openPage());
                     } catch (IOException ignored) { /* Fail closed instead of contacting the virtual host. */ }
                 }
                 if (NetworkPolicy.allows(full, req.isForMainFrame(), req.isRedirect(), req.getMethod(), url)) {
@@ -106,10 +125,8 @@ public final class GameActivity extends Activity {
             }
 
             @Override public void onReceivedError(WebView w, WebResourceRequest req, WebResourceError error) {
-                // Older WebViews can request the base URL instead of replaying the document
-                // on a language change. Never fall through to a network load.
                 if (req.isForMainFrame() && ORIGIN.equals(req.getUrl().toString())) {
-                    w.post(() -> { if (game == w) loadGame(); });
+                    w.post(() -> { if (game == w) showFileError(); });
                 }
             }
         });
@@ -138,38 +155,101 @@ public final class GameActivity extends Activity {
 
     private void startFullGame() {
         Context app = getApplicationContext();
-        new Thread(() -> {
+        WORK.execute(() -> {
             MobileUpdate update = updater(app);
             byte[] selected = update == null ? null : update.openCached();
-            runOnUiThread(() -> {
+            final String script;
+            try {
+                script = readText(app.getAssets().open("title-update.js"));
+            } catch (IOException e) {
+                ui.post(this::showFileError);
+                return;
+            }
+            ui.post(() -> {
                 if (game == null || isFinishing() || isDestroyed()) return;
                 activePage = selected;
+                controls = script;
+                updater = update;
+                updates = new TitleUpdates(this, update == null ? "" : update.current());
+                if (resumed) updates.resume();
                 loadGame();
-                // Do not change the document on resume, language reload or during a raid.
-                if (update != null && checked.compareAndSet(false, true)) {
-                    new Thread(update::checkForUpdate, "Game-update").start();
-                }
             });
-        }, "Game-cache").start();
+        });
+    }
+
+    @Override public void evaluate(String state, String version, Consumer<String> result) {
+        if (game == null) return;
+        // Only internal state names and strictly validated X.Y.Z numbers enter this call.
+        String js = "typeof window.ydNativeUpdate==='function' && window.ydNativeUpdate('"
+                + state + "','" + version + "')";
+        game.evaluateJavascript(js, answer -> {
+            if ("\"apply\"".equals(answer)) result.accept("apply");
+            else if ("\"title\"".equals(answer)) result.accept("title");
+            else if ("\"away\"".equals(answer)) result.accept("away");
+            else result.accept(null);
+        });
+    }
+
+    @Override public void later(int ms, Runnable action) {
+        ui.postDelayed(action, ms);
+    }
+
+    @Override public void fetch(Consumer<String> downloading, Consumer<MobileUpdate.Result> complete) {
+        MobileUpdate update = updater;
+        WORK.execute(() -> {
+            MobileUpdate.Result result = update == null
+                    ? new MobileUpdate.Result("invalid", "", null)
+                    : update.checkForUpdate(next -> ui.post(() -> downloading.accept(next)));
+            ui.post(() -> complete.accept(result));
+        });
+    }
+
+    @Override public void activate(byte[] page) {
+        if (game == null || isFinishing() || isDestroyed()) return;
+        activePage = page;
+        loadGame();
     }
 
     private InputStream openPage() throws IOException {
         byte[] page = activePage;
-        return page == null ? getAssets().open("index.html") : new ByteArrayInputStream(page);
+        InputStream content = page == null ? getAssets().open("index.html") : new ByteArrayInputStream(page);
+        if (controls == null) return content;
+        try {
+            return TitlePage.insert(content, controls);
+        } catch (IOException failure) {
+            content.close();
+            throw failure;
+        }
     }
 
-    private void loadGame() {
-        try (InputStream stream = openPage();
-             InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+    private static String readText(InputStream stream) throws IOException {
+        try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             StringBuilder page = new StringBuilder(stream.available());
             char[] chars = new char[16384];
             for (int n; (n = reader.read(chars)) != -1;) page.append(chars, 0, n);
-            game.loadDataWithBaseURL(ORIGIN, page.toString(), "text/html", null, ORIGIN);
-        } catch (IOException e) {
-            TextView error = new TextView(this);
-            error.setText("Missing game files. Reinstall the APK.\nBrak plików gry. Zainstaluj APK ponownie.");
-            setContentView(error);
+            return page.toString();
         }
+    }
+
+    private void loadGame() {
+        if (controls != null) {
+            // Serve the selected page from memory at the same origin as old APKs.
+            // Avoid duplicating a multi-megabyte string in the UI thread.
+            game.loadUrl(ORIGIN);
+            return;
+        }
+        try {
+            game.loadDataWithBaseURL(ORIGIN, readText(openPage()), "text/html", null, ORIGIN);
+        } catch (IOException e) {
+            showFileError();
+        }
+    }
+
+    private void showFileError() {
+        if (game == null || isFinishing() || isDestroyed()) return;
+        TextView error = new TextView(this);
+        error.setText("Missing game files. Reinstall the APK.\nBrak plików gry. Zainstaluj APK ponownie.");
+        setContentView(error);
     }
 
     private void immersive() {
@@ -202,6 +282,8 @@ public final class GameActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        resumed = false;
+        if (updates != null) updates.pause();
         if (game != null) {
             game.evaluateJavascript("if (window.yatdSuspend) window.yatdSuspend()", null);
             game.onPause();
@@ -211,10 +293,15 @@ public final class GameActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
         if (game != null) game.onResume();
+        if (updates != null) updates.resume();
     }
 
     @Override protected void onDestroy() {
+        if (updates != null) updates.stop();
+        ui.removeCallbacksAndMessages(null);
+        activePage = null;
         if (game != null) {
             if (game.getParent() instanceof FrameLayout) ((FrameLayout) game.getParent()).removeView(game);
             game.destroy();

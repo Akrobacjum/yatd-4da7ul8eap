@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import os
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
@@ -302,7 +303,7 @@ def test():
             p.goto(file.as_uri())
             p.evaluate('craftQA.cash(2000);craftQA.migration();craftQA.rejectWrites()')
             p.tap('#yd-start')
-            p.tap('#yd-welcome-go')
+            local_welcome(p, tap=True)
             p.tap('#yd-news-go')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             p.tap('#of-gallery')

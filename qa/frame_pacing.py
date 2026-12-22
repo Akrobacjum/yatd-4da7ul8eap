@@ -54,13 +54,13 @@ window.framesQA = {
      const queued=DPR;
      FP.due=0; lastT=t;
      frame(t+17);
-     const after=DPR;
+     const after=DPR,level=GFX.lvl;
      setGfxMode('eco');
      const calm=frameIv(t+18);
      fl.check={};
      const skill=frameIv(t+18);
      fl.check=null;
-     return {before,queued,after,calm,skill};
+     return {before,queued,after,level,calm,skill};
    },
    stepTest({hz, mode, fast}) {
      this.begin();
@@ -178,7 +178,7 @@ def pacing(browser, fixture, baseline):
             context, p, errors = page(browser, fixture, mobile)
             levels = p.evaluate('framesQA.resolutionTest()')
             assert levels['before'] == levels['queued'] == (1.65 if mobile else 2), levels
-            assert levels['after'] == (1.5 if mobile else 2), levels
+            assert levels['level'] == 1 and levels['after'] == levels['before'], levels
             assert levels['calm'] > 30 and levels['skill'] < 17 and not errors, [levels,errors]
             context.close()
     for hz,mode,fast in [(60,'auto',False),(90,'full',False),(120,'full',False),

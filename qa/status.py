@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
@@ -252,7 +253,9 @@ def test():
             p.add_init_script(f"localStorage.setItem('yatd-lang','{lang}')")
             p.goto(pagefile.as_uri())
             p.evaluate('document.fonts.ready')
-            for key in ['yd-start','yd-welcome-go','yd-news-go','yd-skip-intro','yd-book','section-5']:
+            p.click('#yd-start')
+            local_welcome(p)
+            for key in ['yd-news-go','yd-skip-intro','yd-book','section-5']:
                 p.locator('#'+key).click()
             assert p.locator('.yd-entry').count()==22
             assert p.locator('.yd-index').evaluate('e=>e.scrollWidth<=e.clientWidth')

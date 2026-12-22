@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile, os
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
 INSPECT=r'''
@@ -86,7 +87,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=w,height=h),is_mobile=True,has_touch=True,locale='pl-PL')
   p.on('pageerror',lambda e: errors.append(e.stack));p.set_default_timeout(4500)
   p.goto(path.as_uri());assert p.evaluate('physicalTest()')==120
-  p.tap('#yd-start');p.tap('#yd-welcome-go');p.tap('#yd-news-go');p.tap('#yd-skip-intro')
+  p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-news-go');p.tap('#yd-skip-intro')
   p.wait_for_timeout(650)
   assert p.locator('#yd-setup,#start-tut,#start-continue').count()==0
   zoom_out(p);p.wait_for_timeout(550)

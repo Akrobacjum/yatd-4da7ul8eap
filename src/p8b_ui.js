@@ -725,14 +725,14 @@
   }
   function pushUndo(label) {
     if (!fl || fl.phase !== 'build' || !run) return;
-    undoStack.push({ label, layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence,
+    undoStack.push({ label, layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence, placements:run.ydPlacements,
       freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, patched: fl.stats.patched, rumorTiles: new Map(run.rumor.tiles) });
     if (undoStack.length > 30) undoStack.shift();
     updateUndoBtn();
   }
   function undo() {
     const u = undoStack.pop(); if (!u || !fl || fl.phase !== 'build') { updateUndoBtn(); return; }
-    run.layout = u.layout; run.items.clear(); u.items.forEach(([k, it]) => run.items.set(k, it));
+    run.layout = u.layout; run.ydPlacements=u.placements; run.items.clear(); u.items.forEach(([k, it]) => run.items.set(k, it));
     fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; fl.stats.built = u.built; fl.stats.patched = u.patched; run.rumor.tiles = u.rumorTiles;
     rebuildDungeon(true); fl.threatDirty = true; movingKey = null; movingObj = null; carryCache = null;
     updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); saveRunSoon();
@@ -906,7 +906,29 @@
     card.appendChild(t);
     const g = btn('primary', L('Wróć do gry', 'Back to game'), null, () => { closeModal(); if (m.unpause && fl && fl.phase === 'raid') setPaused(false); }); card.appendChild(g);
   }
-  const settingsBack = m => () => { closeModal(); if (m.back === 'start') openModal({ type: 'start' }); else if (m.back === 'menu') openModal({ type: 'menu', unpause: m.unpause }); };
+  // The office already owns #card. Keep the actual map, zoom and controls
+  // underneath a modal dialog instead of replacing them with the demo dungeon.
+  function ydOfficeSettings(){
+    if($('#yd-settings-window'))return;
+    const opener=$('#yd-settings'),sheet=el('dialog','card enter');
+    sheet.id='yd-settings-window';
+    sheet.setAttribute('aria-labelledby','yd-settings-title');
+    sheet.addEventListener('close',()=>{
+      sheet.remove();
+      if(opener?.isConnected)opener.focus({preventScroll:true});
+    },{once:true});
+    document.body.append(sheet);
+    renderSettings(sheet,{sheet});
+    sheet.querySelector('h2').id='yd-settings-title';
+    sheet.showModal();
+    sheet.scrollTop=0;
+  }
+  const settingsBack = m => () => {
+    if(m.sheet){m.sheet.close();return}
+    closeModal();
+    if (m.back === 'start') openModal({ type: 'start' });
+    else if (m.back === 'menu') openModal({ type: 'menu', unpause: m.unpause });
+  };
   function sliderRow(sd) {
     if (sd.toggle) {
       const lab = el('label', 'toggle'); lab.appendChild(el('span', null, sd.label));
@@ -939,7 +961,7 @@
         sg.appendChild(b); });
       lw.appendChild(sg); card.appendChild(lw); }
     { // 1.28.0: graphics: Auto / Full / Saver (saved on this device; p6_loop.js setGfxMode)
-      const GM = [['auto', L('Auto', 'Auto'), L('Gra dostosowuje ostrość i płynność do urządzenia.', 'Adjusts resolution and motion to your device.')],
+      const GM = [['auto', L('Auto', 'Auto'), L('Przy dużym obciążeniu gra ogranicza efekty i zachowuje ostrość obrazu.', 'Reduces effects under heavy load while keeping the image sharp.')],
         ['full', L('Pełna', 'Full'), L('Zawsze wszystkie szczegóły i pełna ostrość.', 'Always every detail at full sharpness.')],
         ['eco', L('Oszczędna', 'Saver'), L('Mniej pikseli i cel 30 kl./s poza próbami zręczności.', 'Lower resolution. Targets 30 fps outside skill checks.')]];
       const gw = el('div', 'langrow'); gw.appendChild(el('span', null, L('Grafika', 'Graphics')));
@@ -955,7 +977,7 @@
     if(typeof reportSettings==='function')reportSettings(card);
     if(typeof ydArchiveSettings==='function')ydArchiveSettings(card);
     ydResetSettings(card);
-    if (/perf/.test(location.hash + location.search)) card.appendChild(btn('', L('Test wydajności', 'Performance test'), L('loch z fali 17 i licznik klatek; zastępuje obecny run', 'the wave-17 dungeon and a frame counter; replaces the current run'), () => { closeModal(); perfTest(); }));   // 1.28.0: the author's phone test (#perf)
+    if (/perf/.test(location.hash + location.search)) card.appendChild(btn('', L('Test wydajności', 'Performance test'), L('loch z fali 17 i licznik klatek; zastępuje obecny run', 'the wave-17 dungeon and a frame counter; replaces the current run'), () => { m.sheet?.close(); closeModal(); perfTest(); }));   // 1.28.0: the author's phone test (#perf)
     card.appendChild(el('p', 'note', L('Ustawienia zapisują się na tym urządzeniu.', 'Settings are saved on this device.')));
     const row = el('div', 'row');
     row.appendChild(btn('primary', L('Gotowe', 'Done'), null, settingsBack(m)));
@@ -2584,7 +2606,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'1.35.10', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'1.35.11', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -3042,6 +3064,7 @@
       note(L('Tu nie pasuje', 'Does not fit here'), x, y); return false;
     }
     if (fl.phase === 'build') pushUndo(L('postawienie: ', 'place: ') + T.name);
+    ydCountPlacement(type);
     lastPlaced = type;   // 1.27.5: two taps on a free spot put it down again
     if (type === 'crate') {
       const c = run.layout.cells.get(fl.rooms[roomOf(x, y)].key);

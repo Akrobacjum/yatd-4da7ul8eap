@@ -522,6 +522,22 @@ details summary { cursor: pointer; color: var(--gold); font-size: 14px; margin-b
   -webkit-user-select: text; user-select: text;
 }
 .card.enter { animation: rise 0.26s ease-out; }
+#yd-settings-window {
+  --st: max(16px, var(--safe-top));
+  --sl: max(16px, env(safe-area-inset-left, 0px));
+  --sr: max(16px, env(safe-area-inset-right, 0px));
+  --sb: max(16px, env(safe-area-inset-bottom, 0px));
+  position: fixed; inset: var(--st) var(--sr) var(--sb) var(--sl);
+  margin: auto; color: var(--ink); overscroll-behavior: contain; touch-action: pan-y;
+  max-width: calc(100% - var(--sl) - var(--sr)); max-height: calc(100% - var(--st) - var(--sb));
+}
+html.big #yd-settings-window { zoom: var(--ui, 1); }
+#yd-settings-window:not([open]) { display:none; }
+#yd-settings-window::backdrop { background: rgba(3, 5, 12, .62); }
+@media (max-width: 380px) {
+  #yd-settings-window { padding: 14px; }
+  #yd-settings-window .langrow { flex-wrap: wrap; gap: 5px; }
+}
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* four rivets in the corners of a card */
 .card:not(.screen)::before {

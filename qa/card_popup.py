@@ -6,6 +6,7 @@ from pathlib import Path
 import os
 import tempfile
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
@@ -75,7 +76,7 @@ def exercise(browser, url, w, h):
     p.goto(url)
     p.evaluate('document.fonts.ready')
     p.click('#yd-start')
-    p.click('#yd-welcome-go')
+    local_welcome(p)
     p.click('#yd-news-go')
     if p.locator('#yd-skip-intro').count():
         p.click('#yd-skip-intro')

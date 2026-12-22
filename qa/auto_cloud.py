@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 from cloud import Cloud, ROOT, NICK, TAG, SITE, click, state, wait_link, restore_new, outfit
 
 BUILDS = {'web': SITE, 'android': 'https://appassets.androidplatform.net/index.html',
-          'desktop': 'https://yatd.example/index.html'}
+          'desktop': 'https://yatd.example/index.html', 'demo': 'https://yatd.example/demo.html'}
 
 
 class Sync(Cloud):
@@ -78,8 +78,10 @@ def local(browser):
     digits = p.inner_text('#yd-welcome-nick-digits')
     assert re.fullmatch(r'#\d{4}',digits)
     p.fill('#yd-welcome-nick','akrobacjum')
-    click(p,'yd-welcome-go')
-    assert 'akrobacjum'+digits in p.inner_text('.yd-news-list')
+    assert p.inner_text('#yd-welcome-local').strip() == 'Tylko lokalnie'
+    click(p,'yd-welcome-local')
+    assert not p.locator('#yd-news-cloud').count()
+    assert p.inner_text('#yd-news-go').strip() == 'Do biura'
     click(p,'yd-news-go','yd-skip-intro')
     p.reload()
     click(p,'yd-start')
@@ -91,10 +93,69 @@ def local(browser):
     print('PASS local only, stable random suffix across reload, no upload')
 
 
+def new_player(browser):
+    server = Sync()
+    p = device(browser,server,'android')
+    p.evaluate("localStorage.setItem('yatd-player-suffix-v1','#0042')")
+    p.reload()
+    click(p,'yd-start')
+    assert p.inner_text('#yd-welcome-go').strip() == 'Graj z chmurą'
+    assert p.inner_text('#yd-welcome-cloud').strip() == 'Mam już zapis'
+    # A tag pasted into the new-player field selects restore, without a
+    # lookup or account creation until the player explicitly requests one.
+    p.fill('#yd-welcome-nick',TAG)
+    assert p.locator('#yd-welcome-tag').is_visible() and p.input_value('#yd-welcome-tag') == TAG
+    assert not p.locator('#yd-welcome-go').is_visible() and not server.calls and not server.created
+    click(p,'yd-welcome-new')
+    p.fill('#yd-welcome-nick',NICK)
+    click(p,'yd-welcome-cloud')
+    assert p.inner_text('#yd-welcome-new').strip() == 'Nowy gracz'
+    click(p,'yd-welcome-new')
+    assert p.input_value('#yd-welcome-nick') == NICK
+    assert not server.calls and not server.created and not state(p)['link']
+    click(p,'yd-welcome-go')
+    assert not p.locator('#yd-news-cloud').count()
+    assert p.inner_text('#yd-news-go').strip() == 'Do biura'
+    click(p,'yd-news-go','yd-skip-intro')
+    wait_link(p,tag=TAG)
+    assert [c['preferredSuffix'] for c in server.created] == ['#0042']
+    assert server.created[0]['data']['office']['identity']['nick'] == NICK
+    assert p.inner_text('.profile-name') == TAG
+    # A linked profile seeing the welcome notice again must keep its tag
+    # and must never start a second create on the device.
+    p.evaluate("""() => {
+        localStorage.removeItem('yatd-notice-v1');
+        localStorage.removeItem('yatd-news-v1');
+    }""")
+    p.reload()
+    click(p,'yd-start','yd-welcome-go')
+    assert not p.locator('#yd-news-cloud').count()
+    click(p,'yd-news-go')
+    assert p.inner_text('.profile-name') == TAG
+    assert len(server.created)==1 and not server.errors, server.errors
+    p.context.close()
+    print('PASS first cloud choice, tutorial, linked welcome and no second create')
+
+
+def demo(browser):
+    server = Sync()
+    p = device(browser,server,'demo')
+    click(p,'yd-start')
+    assert not p.locator('#yd-welcome-local,#yd-welcome-cloud').count()
+    click(p,'yd-welcome-go')
+    assert not p.locator('#yd-news-cloud').count()
+    click(p,'yd-news-go')
+    assert not server.created and not server.calls and not state(p)['link'] and not server.errors
+    p.context.close()
+    print('PASS demo welcome, local progress only')
+
+
 def test():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
         local(browser)
+        new_player(browser)
+        demo(browser)
         server = Sync()
         phone = upgrade(browser,server,'android','#0042')
         click(phone,'yd-news-cloud')

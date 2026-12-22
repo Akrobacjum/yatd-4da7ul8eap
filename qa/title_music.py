@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = os.environ.get('YATD_SCREENSHOTS')
@@ -109,7 +110,7 @@ def check():
                 if not allowed:p.keyboard.press('Shift')
                 playing()
                 p.locator('#yd-start').tap()
-                p.locator('#yd-welcome-go').tap()
+                local_welcome(p, tap=True)
                 p.locator('#yd-news-go').tap()
                 assert not button.count()
                 assert p.evaluate(settings+'.music')==volume

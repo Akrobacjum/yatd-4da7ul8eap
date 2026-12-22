@@ -2,6 +2,7 @@
 from pathlib import Path
 import json,os
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 url='https://akrobacjum.github.io/yatd-4da7ul8eap/'
 mock='https://script.google.com/macros/s/test/exec'
@@ -35,7 +36,7 @@ with sync_playwright() as pw:
  click('yd-start')
  assert not settings and not sent
  p.fill('#yd-welcome-nick','SilentGargoyle')
- click('yd-welcome-go')
+ local_welcome(p)
  click('yd-news-go')
  if p.locator('#yd-skip-intro').count():click('yd-skip-intro')
  assert p.locator('.profile-name').text_content()=='SilentGargoyle'+p.evaluate("localStorage.getItem('yatd-player-suffix-v1')")

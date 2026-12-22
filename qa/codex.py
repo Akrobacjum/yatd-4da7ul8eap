@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 OUT=os.environ.get('YATD_CODEX_SHOTS')
 def test():
@@ -15,7 +16,9 @@ def test():
             p.on('pageerror',lambda e: errors.append(e.stack))
             p.route('https://**',lambda route:route.abort())
             p.goto((ROOT/'index.html').as_uri())
-            for key in ['yd-start','yd-welcome-go','yd-news-go','yd-skip-intro','yd-book']:p.tap('#'+key)
+            p.tap('#yd-start')
+            local_welcome(p, tap=True)
+            for key in ['yd-news-go','yd-skip-intro','yd-book']:p.tap('#'+key)
             tabs=p.locator('.yd-booktabs button')
             pl=lang=='pl'
             assert [x.lower() for x in tabs.all_text_contents()]==(['zasady','mechaniki','lore','bohaterowie','statusy','kronika'] if pl else ['rules','mechanics','lore','heroes','statuses','records'])

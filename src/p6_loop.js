@@ -647,11 +647,7 @@
     if (GQ.pending != null) {
       const level = GQ.pending;
       GQ.pending = null;
-      if (GFX.mode === 'auto' && !FP.still) {
-        const due = FP.due;
-        gfxSet(level);
-        FP.due = due; // resize is followed immediately by this frame's draw
-      }
+      if (GFX.mode === 'auto' && !FP.still) gfxSet(level);
     }
     const t0 = performance.now();
     try { frameBody(now); } catch (e) { perfErr(e); try { e.seen = 1; } catch (_) { } setTimeout(() => { throw e; }); }   // thrown again outside the loop: the console (and the tests) still see it
@@ -706,30 +702,31 @@
   // 1.28.0 (analysis 26.10, proposal 4): automatic graphics quality. Only frames the game really draws are watched: the running raid,
   // and the build while a finger moves the map (the fast pace); idle frames and the 30-a-second build pace say nothing. Every second
   // of such frames is one window: its median JS time and its fps. Two bad windows in a row (JS over GQ_JS_BAD ms or fewer than
-  // GQ_FPS_BAD frames a second) step GFX.lvl down (0 -> 1 -> 2; at 2 a big canvas also draws at a lower resolution, GFX.scale); a
-  // long run of good windows (well under budget: GQ.up of them with JS under GQ_JS_GOOD and GQ_FPS_GOOD fps) steps it back up. A level
+  // GQ_FPS_BAD frames a second) step effect quality down (GFX.lvl 0 -> 1 -> 2); a long run
+  // of good windows (well under budget: GQ.up of them with JS under GQ_JS_GOOD and GQ_FPS_GOOD fps) steps it back up. A level
   // the device fell from after coming back up to it waits twice as long the next time (no flapping). Settings: 'auto' (this), 'full'
   // (always 0, full resolution), 'eco' (always 2). Saved per device ('yatd-gfx').
   const GQ_JS_BAD = 12, GQ_FPS_BAD = 45, GQ_JS_GOOD = 7, GQ_FPS_GOOD = 53, GQ_UP0 = 20, GQ_UPMAX = 160, GQ_BIG = 0.8e6, GQ_SCALE = 0.75;
   const GQ = { js: [], t: 0, bad: 0, good: 0, skip: 0, up: GQ_UP0, rose: -1, last: 0, ch: 0, hud: null, hn: 0, hjs: [], ht: 0, pending: null };
   try { const v = localStorage.getItem('yatd-gfx'); if (v === 'full' || v === 'eco') GFX.mode = v; } catch (e) {}
   if (GFX.mode === 'eco') GFX.lvl = 2;
-  // Only the dungeon bitmap is scaled. DOM text, taps and camera coordinates
-  // stay in CSS pixels. Full mode retains the previous 2x ceiling.
+  // Auto may reduce particles and background effects under load. Keep the
+  // bitmap size fixed while panning or zooming. Only an explicit switch
+  // to Eco lowers resolution. Full retains the device's 2x ceiling.
   const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)');
   function gfxScaleFor(base) {
     if (GFX.mode === 'full') return 1;
     if (coarsePointer && coarsePointer.matches) {
-      const maxDpr = GFX.lvl === 2 ? 1.25 : GFX.lvl === 1 ? 1.5 : 1.65;
+      const maxDpr = GFX.mode === 'eco' ? 1.25 : 1.65;
       return Math.min(1, maxDpr / base);
     }
-    return GFX.lvl === 2 && FW * FH * base * base > GQ_BIG ? GQ_SCALE : 1;
+    return GFX.mode === 'eco' && FW * FH * base * base > GQ_BIG ? GQ_SCALE : 1;
   }
-  function gfxSet(lvl) {   // a new level: the caches follow by themselves (they are keyed by the zoom step and DPR)
+  function gfxSet(lvl) {
     lvl = clamp(lvl, 0, 2); if (lvl === GFX.lvl) return;
     if (GFX.mode === 'auto') { if (lvl > GFX.lvl && GQ.rose === GFX.lvl) GQ.up = Math.min(GQ_UPMAX, GQ.up * 2); GQ.rose = lvl < GFX.lvl ? lvl : -1; }   // falling again from a level it came back up to: twice as long a wait next time
     GFX.lvl = lvl; GQ.ch++; PERF.gch = (PERF.gch || 0) + 1; GQ.bad = GQ.good = 0; GQ.skip = 1; GQ.js = []; GQ.t = 0;
-    if (fl) resize(); else FP.wake = true;
+    FP.wake = true;
   }
   function setGfxMode(m) {   // from the Settings
     if (m !== 'auto' && m !== 'full' && m !== 'eco') return;
@@ -737,7 +734,8 @@
     GQ.up = GQ_UP0; GQ.rose = -1; GQ.pending = null;
     GQ.bad = GQ.good = GQ.t = GQ.js.length = GQ.last = 0;
     const want = m === 'eco' ? 2 : 0;
-    if (want !== GFX.lvl) gfxSet(want); else if (fl) resize();
+    if (want !== GFX.lvl) gfxSet(want);
+    if (fl) resize();
   }
   function gfxNote(now, js, drew, runs) {
     if (drew && GQ.hud) { GQ.hn++; GQ.hjs.push(js); }
@@ -753,9 +751,8 @@
     if (GQ.t < 1000) return;
     const n = GQ.js.length, jm = GQ.js.sort((a, b) => a - b)[n >> 1], fps = n / (GQ.t / 1000);
     GQ.js = []; GQ.t = 0; GQ.w = [Math.round(jm * 10) / 10, Math.round(fps)];   // (the last window, for the tests)
-    if (GQ.skip) { GQ.skip--; return; }   // the window right after a change: the caches were being made anew
-    // Resizing clears a canvas instantly. Apply changes at the start of the
-    // next painted frame so the just-completed frame survives presentation.
+    if (GQ.skip) { GQ.skip--; return; }   // allow one window to settle after a change
+    // Apply effect changes at the start of the next painted frame.
     if (jm > GQ_JS_BAD || fps < GQ_FPS_BAD) {
       GQ.good = 0;
       if (++GQ.bad >= 2 && GFX.lvl < 2) GQ.pending = GFX.lvl + 1;
@@ -1078,7 +1075,7 @@
     const de = document.documentElement;
     const oldW = FW, oldH = FH;
     FW = Math.max(cw, de.clientWidth || innerWidth); FH = Math.max(ch, de.clientHeight || innerHeight); OX = Math.round(rect.left); OY = Math.round(rect.top);
-    GFX.scale = gfxScaleFor(base); DPR = base * GFX.scale;   // 1.28.0: graphics level 2 on a big canvas: fewer pixels (the page's size and every tap stay in CSS pixels)
+    GFX.scale = gfxScaleFor(base); DPR = base * GFX.scale;
     const W = Math.round(FW * DPR), H = Math.round(FH * DPR); FP.wake = true; kick();   // 1.24 (C): a new size is drawn at once
     if (cv.width !== W || cv.height !== H) {
       FP.due = 0; // the backing bitmap is now empty, paint on the very next refresh

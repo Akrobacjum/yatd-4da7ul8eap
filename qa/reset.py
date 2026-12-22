@@ -5,6 +5,7 @@ The public test URL is fulfilled locally. No report can leave the browser.
 from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
@@ -100,7 +101,9 @@ def check():
             p.reload()
             def tap(selector):p.locator('#'+selector).tap()
             def state():return p.evaluate('resetState()')
-            for sel in ['yd-start','yd-welcome-go','yd-news-go','of-study','yd-setup','yd-begin']:tap(sel)
+            p.tap('#yd-start')
+            local_welcome(p, tap=True)
+            for sel in ['yd-news-go','of-study','yd-setup','yd-begin']:tap(sel)
             p.evaluate('''()=>{const t=__yatd;t.startWave();t.step(.05);window.yatdSuspend()}''')
             if live:
                 tap('btn-settings')
@@ -163,7 +166,7 @@ def check():
             tap('yd-start')
             p.locator('#yd-welcome-nick').wait_for()
             assert p.input_value('#yd-welcome-nick')==''
-            tap('yd-welcome-go')
+            local_welcome(p, tap=True)
             p.locator('#yd-skip-intro').wait_for()
             assert not p.locator('#yd-welcome-go').count()
             tap('yd-skip-intro');tap('of-study')

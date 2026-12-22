@@ -620,3 +620,69 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card .yd-offer-cloud .yd-news-actions{padding-top:5px}
  #card #yd-news-cloud,#card .yd-save-mode #yd-news-go{min-height:36px}
 }
+
+/* First play and cloud restore share one welcome panel. */
+#card .welcome-choice [hidden],#card .welcome-error:empty{display:none!important}
+.welcome-choice .welcome-copy{gap:clamp(7px,1.3vh,14px);padding:clamp(12px,2vh,22px)}
+.welcome-choice canvas{max-height:min(24vh,43vw)}
+.welcome-modes{display:flex;gap:6px}
+#card .welcome-modes button,#card .welcome-modes #yd-welcome-cloud{
+ display:flex;flex:1;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:46px;
+ padding:5px 3px;color:#ead6b8;background:linear-gradient(#252330,#151520);border:1px solid #816749;
+ font:700 1.03em/1.05 var(--font-body);letter-spacing:normal}
+#card .welcome-modes button[aria-pressed=true],#card .welcome-modes #yd-welcome-cloud[aria-pressed=true]{
+ color:#fff1cf;background:linear-gradient(#563927,#312427);border-color:#edb76b;box-shadow:inset 0 -3px #d69347,inset 0 0 10px #cc80371f}
+#card .welcome-modes button:not(:disabled):hover{filter:brightness(1.18)}
+#card .welcome-modes svg{width:24px;height:24px;flex:none}
+#yd-welcome-tag{min-width:0;width:0;flex:1;min-height:44px;background:#0b0c14;color:#fff4db;caret-color:#f8c784;
+ box-shadow:inset 0 2px 6px #0006;border:0;border-left:1px solid #614d3c;border-radius:0;font:700 max(16px,1em)/1.15 var(--font-body);
+ padding:6px 12px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#yd-welcome-tag::placeholder{color:#aaa4a1;font-weight:400}
+#card .welcome-choice .welcome-help,#card .welcome-choice .welcome-error{font-size:.94em;color:#d9d2c9;line-height:1.16}
+#card .welcome-choice :is(.welcome-error,.welcome-help.nick-warning){color:#ffb5a0}
+#card .welcome-choice .welcome-actions button{font:700 1.04em/1.05 var(--font-body)}
+#card .welcome-choice .welcome-actions .yd-major{flex:1.25;color:#ffe9be}
+.welcome-choice .welcome-report{margin-top:3px}
+@media(min-width:930px) and (orientation:landscape){
+ .welcome-choice{width:min(980px,100%);flex-direction:row;align-items:stretch}
+ .welcome-choice canvas{width:46%;min-width:0;height:auto;max-height:none;object-fit:cover;border:0;border-right:1px solid #a87c48}
+ .welcome-choice .welcome-copy{flex:1;min-width:0;margin-block:auto;padding:clamp(16px,3vh,32px);gap:clamp(9px,1.8vh,19px)}
+}
+@media(max-height:710px),(max-width:350px){
+ .welcome-choice .welcome-copy{gap:6px;padding:10px}
+ .welcome-choice canvas{max-height:19vh}
+ #card .welcome-choice .welcome-report{margin-top:0;font-size:14px}
+ #card .welcome-modes button,#card .welcome-modes #yd-welcome-cloud{min-height:40px;gap:4px}
+ #card .welcome-modes svg{width:20px;height:20px}
+ #yd-welcome-tag{min-height:40px}
+}
+@media(orientation:landscape) and (min-height:291px) and (max-height:535px){
+ .welcome-choice{display:grid;grid-template-columns:37% minmax(0,1fr);width:min(910px,100%);align-items:stretch}
+ .welcome-choice canvas{grid-column:1;width:100%;height:100%;min-height:0;max-height:none;object-fit:cover;border:0}
+ .welcome-choice .welcome-copy{display:contents}
+ .welcome-choice .welcome-version{display:none}
+ .welcome-choice .welcome-report{grid-column:1;margin:0;padding:7px;font:400 14px/1.12 var(--font-body)}
+ .welcome-choice .welcome-copy>:not(.welcome-report,.welcome-version){grid-column:2;margin-inline:12px}
+ .welcome-choice{grid-template-rows:auto auto auto auto auto auto;align-content:center;row-gap:7px}
+ .welcome-choice canvas{grid-row:1/5}
+ .welcome-choice .welcome-report{grid-row:5/7;align-self:stretch}
+ #card .welcome-choice h2{padding-top:10px;font-size:1.1em}
+ #card .welcome-choice h2 strong{display:block;font-size:1.53em}
+ .welcome-choice .welcome-actions{padding-bottom:10px}
+ #card .welcome-choice .welcome-report p{line-height:1.11}
+ #card .welcome-choice .welcome-prompt{font-size:.95em;line-height:1.08}
+ .welcome-choice[data-mode=restore]:has(.welcome-error:not(:empty)) .welcome-report{grid-row:5/8}
+}
+@media(orientation:landscape) and (min-height:291px) and (max-height:355px){
+ .welcome-choice{row-gap:4px}
+ #card .welcome-choice h2{padding-top:6px}
+ .welcome-choice .welcome-actions{padding-bottom:6px}
+ .welcome-choice .welcome-copy>:not(.welcome-report,.welcome-version){margin-inline:7px}
+ #card .welcome-choice #yd-welcome-share{font-size:14px;min-height:30px;padding:0 0 3px}
+ #card .welcome-choice .welcome-report{font-size:13px;padding:4px}
+ #card .welcome-choice h2 strong{display:inline;font-size:1.2em}
+}
+
+@media(orientation:portrait) and (max-height:600px){
+ .welcome-choice:has(.welcome-error:not(:empty)) canvas{max-height:14vh}
+}

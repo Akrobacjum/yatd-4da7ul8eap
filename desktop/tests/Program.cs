@@ -217,6 +217,7 @@ internal static class Program
         {
             if (args[0] == "--live") Live(folder);
             else Offline(folder, new Fixture(args[0]), args.Length == 2 ? new Fixture(args[1]) : null);
+            SessionTests.Run(Expect).GetAwaiter().GetResult();
             Console.WriteLine($"{passed} checks passed.");
             return 0;
         }

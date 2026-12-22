@@ -180,3 +180,66 @@
       c.restore();return true;
     };
   })();
+
+  // Cast a miniature from a single native frame of the dungeon model. The
+  // silhouette supplies the mould, the folds, armour and scales supply relief.
+  // Cache only the small castings. Plinths are projected at the room's density.
+  const ydStudyFigurine = (() => {
+    const casts = new Map();
+    const bronze = ['#27171e','#48252a','#67332a','#915030','#b67340','#de9e56','#fbc96f','#ffe5a0','#fff5d5'];
+    function cast(id) {
+      const w=144,h=116,model=document.createElement('canvas');
+      model.width=w;model.height=h;
+      const g=model.getContext('2d',{willReadFrequently:true});
+      ydActor(g,id,w/2,h-6,ydDolls().sole,1,{seed:1,pose:'idle',frameIndex:2,light:.72});
+      const data=g.getImageData(0,0,w,h).data,relief=new Uint16Array(w*h);
+      let left=w,right=0,top=h,bottom=0;
+      for(let i=0;i<relief.length;i++){
+        const j=i*4;
+        if(data[j+3]<120)continue;
+        relief[i]=1+Math.floor((data[j]*3+data[j+1]*6+data[j+2])/10);
+        const x=i%w,y=Math.floor(i/w);
+        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+      }
+      if(right<left)return null;
+      const stamp=document.createElement('canvas');
+      stamp.width=right-left+3;stamp.height=bottom-top+3;
+      const c=stamp.getContext('2d');
+      // A dark cast edge on the reverse and a bright bevel on the lit edge.
+      for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+        const i=y*w+x,value=relief[i];
+        if(!value)continue;
+        const u=x-left,v=y-top;
+        c.fillStyle=bronze[0];c.fillRect(u+1,v+1,2,2);
+        const high=relief[i-w],west=relief[i-1],east=relief[i+1],low=relief[i+w];
+        const rise=(east+low-west-high)/140;
+        const face=value/40+1.6+rise+(v/stamp.height<.37?.55:0);
+        const edge=!high?6:!west?4:(!east||!low)?1:0;
+        const shade=edge||Math.min(8,Math.max(0,Math.floor(face)));
+        c.fillStyle=bronze[shade];c.fillRect(u,v,1,1);
+      }
+      return stamp;
+    }
+    return function ydStudyFigurine(c,id,x,y,w) {
+      if(!casts.has(id))casts.set(id,cast(id));
+      const statue=casts.get(id);
+      if(!statue)return;
+      const {cylinder,line}=ydOfficeMesh(c,x,y);
+      const stone=['#524254','#342432','#201a28'],gold=['#ffe2a0','#bb793e','#784035'];
+      cylinder(0,0,0,w*.40,2,stone);
+      cylinder(0,0,2,w*.39,1,gold);
+      cylinder(0,0,3,w*.35,4,stone);
+      cylinder(0,0,7,w*.37,1,gold);
+      cylinder(0,0,8,w*.33,1,['#724532','#412634','#281a27']);
+      const flying=id==='bats'||id==='ghost'||id==='shade';
+      if(flying) {
+        line([-1,-1,8],[-1,-1,21],'#542e28',2);
+        line([0,-1,8],[0,-1,21],gold[0]);
+      }
+      const k=Math.min(w*1.41/statue.width,w*1.11/statue.height);
+      c.save();c.translate(x,y-(flying?14:8));c.imageSmoothingEnabled=false;
+      if(x>320)c.scale(-1,1);
+      c.drawImage(statue,-statue.width*k/2,-statue.height*k,statue.width*k,statue.height*k);
+      c.restore();
+    };
+  })();

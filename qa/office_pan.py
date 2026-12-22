@@ -6,6 +6,7 @@ The test uses disposable browser contexts and makes no network requests.
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = """()=>{
@@ -91,7 +92,9 @@ def test():
             p.add_init_script('Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined')
             p.goto((ROOT/'index.html').as_uri())
             activate=p.tap if touch else p.click
-            for key in ['yd-start','yd-welcome-go','yd-news-go','yd-skip-intro']:
+            activate('#yd-start')
+            local_welcome(p, tap=touch)
+            for key in ['yd-news-go','yd-skip-intro']:
                 activate('#'+key)
             p.wait_for_selector('.of-overview #of-study')
             p.evaluate('()=>document.fonts.ready.then(()=>true)')
@@ -111,10 +114,18 @@ def test():
             p.wait_for_function("k=>new DOMMatrix(getComputedStyle(document.querySelector('.of-world')).transform).a>k*1.2",arg=before)
             drag(p,session)
             p.wait_for_timeout(280)
+            # A settled, hand-positioned camera must survive the same return
+            # that completes interrupted flights in rotate.py.
+            world=p.locator('.of-world').element_handle()
+            pose=world.evaluate('n=>n.style.transform')
+            activate('#yd-contracts')
+            assert world.evaluate('n=>n.isConnected && !!n.closest(".of-underlay[inert]")')
+            activate('#yd-back')
+            assert world.evaluate('(n,pose)=>n.isConnected && !n.closest("[inert]") && n.style.transform===pose',pose)
             activate('#of-study')
             p.wait_for_selector('.of-frame[data-room="study"] #yd-setup')
             assert not errors,errors
-            print('PASS',width,height,'touch' if touch else 'mouse','pan, zoom, pan, Play',flush=True)
+            print('PASS',width,height,'touch' if touch else 'mouse','pan, zoom, pan, contracts, return, Play',flush=True)
             p.close()
         browser.close()
 

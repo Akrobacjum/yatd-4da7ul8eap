@@ -3,6 +3,7 @@ import os
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
@@ -11,35 +12,38 @@ INSPECT = r"""
 // route to two actual rooms so another patrol cannot obscure the subjects.
 window.checkWalk=()=>{
   const plan=ydOfficePlan(2),summary=[];
-  const all=document.createElement('div'),rounds=ydOfficeRoam(all,plan,new Set(['goblin']));
-  for(const t of [0,4.6,6]){
-    rounds(t,{x:5000,y:5000,k:1},10000,10000);
-    const positions=[...all.children].map(c=>c.style.transform);
-    if(new Set(positions).size!==positions.length)throw Error('patrol overlap at '+t);
+  const root=document.createElement('div'),rounds=ydOfficeRoam(root,plan,new Set(['goblin']));
+  const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  const positions=new Map(),actors=new Map();
+  let active;
+  window.trackOfficeWorker=(worker,p)=>{
+    positions.set(worker.seed,[p.x,p.y].join(','));
+    if(!actors.has(worker.seed))actors.set(worker.seed,{front:[],back:[]});
+    active=actors.get(worker.seed);
+  };
+  window.trackOfficeMask=(g,m)=>{
+    const count=()=>{
+      const a=g.getImageData(0,0,g.canvas.width,g.canvas.height).data;
+      let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>100)n++;
+      return n;
+    };
+    const n=count();
+    return ()=>{if(n)(m.front?active.front:active.back).push(count()/n)};
+  };
+  function draw(walk,t){
+    const queue=[];
+    positions.clear();
+    walk(t,{x:5000,y:5000,k:1},10000,10000,queue);
+    ydDepthPass([],queue,()=>{},entry=>entry[1](ctx));
+    if(!positions.size||new Set(positions.values()).size!==positions.size)
+      throw Error('missing or overlapping patrol at '+t);
   }
+  for(const t of [0,4.6,6])draw(rounds,t);
   for(const path of plan.paths.filter(p=>p.from==='study')){
-    const world=document.createElement('div'),owned=new Set(['goblin','ogre']);
-    const walk=ydOfficeRoam(world,{...plan,paths:[path]},owned);
-    const actors=[...world.querySelectorAll('.of-roam')].map(c=>{
-      const g=c.getContext('2d'),draw=g.drawImage.bind(g),front=[],back=[];
-      const count=()=>{
-        const a=g.getImageData(0,0,c.width,c.height).data;
-        let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>100)n++;
-        return n;
-      };
-      g.drawImage=(layer,...args)=>{
-        if(g.globalCompositeOperation!=='destination-out')return draw(layer,...args);
-        const n=count();draw(layer,...args);
-        // On the shortest bridges a second mask may already hide the actor.
-        if(!n)return;
-        const side=path.d>0?path.s:-path.s;
-        if(layer===ydOfficeDoor(true,side,'near'))front.push(count()/n);
-        if(layer===ydOfficeDoor(false,-side,'mask'))back.push(count()/n);
-      };
-      return {front,back};
-    });
-    for(let i=0;i<110;i++)walk((i+61.25)/14,{x:0,y:0,k:1},1800,1024);
-    for(const {front,back} of actors){
+    actors.clear();
+    const walk=ydOfficeRoam(root,{...plan,paths:[path]},new Set(['goblin','ogre']));
+    for(let i=0;i<110;i++)draw(walk,(i+61.25)/14);
+    for(const {front,back} of actors.values()){
       const f=Math.min(...front),b=Math.min(...back);
       // The larger study's pillar may briefly cover a small goblin completely.
       // Require partial occlusion as well as a visible approach and departure.
@@ -94,7 +98,7 @@ window.checkDoors=()=>{
     const i=4*(row*640+col)+3;
     expect(open[i]<64&&closed[i]>170,'fascia intrudes into bridge '+[s,x,v,open[i],closed[i]]);
   }
-  expect(frame.querySelectorAll('.of-bridge-deck').length===plan.paths.length,'bridge layers');
+  expect(frame.querySelectorAll('.of-scene canvas').length===1&&ydOfficeStonework?.shape===plan.shape,'bridge model');
   // Spider and rats walk closest to the thresholds in this habitat.
   const hall=ydOfficeHalls('den')[1],animals=ydOfficeArt(document.createElement('canvas'),ydResidentClock(hall,1));
   animals.background('den',hall.theme,plan.doors['den-1']);
@@ -135,7 +139,13 @@ window.checkDoors=()=>{
 
 def test():
     game = (ROOT / 'index.html').read_text(encoding='utf8')
-    assert game.count(HOOK) == 1
+    watch='function paint(target,worker,p,t,phase,detail,idx){'
+    before='function occlude(g,m,p,alpha){'
+    after='g.drawImage(mask.canvas,0,0);g.restore();'
+    assert game.count(HOOK)==game.count(watch)==game.count(before)==game.count(after)==1
+    game=game.replace(watch,watch+'window.trackOfficeWorker?.(worker,p);')
+    game=game.replace(before,before+'const compare=window.trackOfficeMask?.(g,m);')
+    game=game.replace(after,after+'compare?.();')
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         path = Path(work) / 'doors.html'
         path.write_text(game.replace(HOOK, INSPECT+HOOK), encoding='utf8')
@@ -148,7 +158,7 @@ def test():
             p.route('https://**/*',lambda route: route.abort())
             p.goto(path.as_uri())
             p.tap('#yd-start')
-            p.tap('#yd-welcome-go')
+            local_welcome(p, tap=True)
             p.tap('#yd-news-go')
             p.tap('#yd-skip-intro')
             p.tap('#of-study')

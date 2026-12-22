@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     with sync_playwright() as pw:
@@ -13,7 +14,9 @@ def main():
             p.on('pageerror',lambda e: errors.append(e.stack))
             p.set_default_timeout(10000)
             p.goto((ROOT/'index.html').as_uri())
-            for key in ('yd-start','yd-welcome-go','yd-news-go','yd-skip-intro','of-den'):
+            p.tap('#yd-start')
+            local_welcome(p, tap=True)
+            for key in ('yd-news-go','yd-skip-intro','of-den'):
                 p.tap('#'+key)
             p.wait_for_selector('#of-next')
             if os.environ.get('YATD_ARROW_SHOTS'):

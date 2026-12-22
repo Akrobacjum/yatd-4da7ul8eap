@@ -9,6 +9,7 @@ import sys
 from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,7 +127,7 @@ with sync_playwright() as pw:
     assert page.locator('#yd-welcome-share').get_attribute('aria-checked') == 'true'
     page.fill('#yd-welcome-nick', NICK)
     click('yd-welcome-share')
-    click('yd-welcome-go')
+    local_welcome(page)
     if page.locator('#yd-news-go').count():
         click('yd-news-go')
     if page.locator('#yd-skip-intro').count():

@@ -90,11 +90,74 @@
       list.append(box);
       return box;
     }
-    function person({nick:name,id}){
-      const row=el('li','yf-person'),bio=el('div'),actions=el('div','yf-actions');
-      const initial=el('span','yf-initial',Array.from(name)[0].toUpperCase());
-      initial.setAttribute('aria-hidden','true');
-      initial.classList.add('yf-tone-'+(parseInt(id.slice(0,6),16)%3));
+    // Keep the list mounted below the profile so closing it restores the
+    // selected tab, scroll position and keyboard focus.
+    let profile=null;
+    function hideProfile(focus=true){
+      if(!profile)return;
+      const {view,back,opener}=profile;
+      profile=null;
+      view.remove();back.remove();
+      body.hidden=refresh.hidden=crest.hidden=false;
+      title.textContent=sections.friends[0];
+      if(focus)opener.focus({preventScroll:true});
+    }
+    function inspect(contact,opener){
+      if(profile||busy||!dialog.open||!data?.friends.includes(contact))return;
+      if(ydCloudLink()?.tag!==identity)return linkChanged();
+      const view=el('section'),portrait=el('div','yf-portrait'),info=el('div','yf-info');
+      const back=ydButton(head,'yf-back','',()=>hideProfile());
+      profile={view,back,opener};
+      view.id='yf-profile';
+      body.hidden=refresh.hidden=crest.hidden=true;
+      head.prepend(back);back.append(ydPixelIcon('back'));
+      back.setAttribute('aria-label',L('Wróć do listy znajomych','Back to friends'));
+      title.textContent=L('Profil znajomego','Friend profile');
+      const account=ydAccountProgress(contact.xp),name=el('h3','',contact.nick);
+      name.dir='auto';name.id='yf-name';view.setAttribute('aria-labelledby',name.id);
+      const level=el('div','yf-level',L('Poziom konta ','Account level ')+account.level);
+      level.append(ydXPBar(account));
+      info.append(name,level);
+      portrait.append(ydAvatarArt(contact.avatar,contact.frame),info);
+      const stats=el('div','yf-stats');
+      function stat(icon,label,count){
+        const row=el('div');
+        row.append(ydPixelIcon(icon),el('span','',label),el('b','',String(count)));
+        stats.append(row);
+      }
+      stat('trophy',L('Najwyższa ukończona fala','Highest wave cleared'),contact.bestWave);
+      stat('play',L('Rozgrywki','Runs played'),contact.runs);
+      const kit=el('div','yf-kit'),gear=el('ol');
+      kit.append(el('h4','',L('Najczęściej używane','Most used')));
+      for(const {id,count} of contact.topUses){
+        const item=el('li'),icon=ydProjectIcon(id);
+        icon.setAttribute('aria-hidden','true');
+        item.append(icon,el('span','',ITEMS[id].name),el('b','','×'+count));
+        gear.append(item);
+      }
+      if(gear.childElementCount)kit.append(gear);
+      else{
+        const empty=el('p','yf-unused',L('Brak danych o użyciu sprzętu.','No equipment usage recorded yet.'));
+        empty.prepend(ydPixelIcon('gallery'));kit.append(empty);
+      }
+      view.append(portrait,stats,kit);
+      if(contact.office){
+        const visit=ydButton(view,'yf-visit',L('Odwiedź biuro','Visit office'),()=>{
+          if(!view.isConnected||!dialog.open||!data?.friends.includes(contact))return;
+          if(ydCloudLink()?.tag!==identity)return linkChanged();
+          ydVisitOffice(dialog,contact,visit);
+        },'yf-main');
+        visit.prepend(ydPixelIcon('study'));
+      }
+      dialog.append(view);
+      title.focus({preventScroll:true});
+    }
+    function person(contact){
+      const {nick:name,id}=contact,known=current==='friends'&&contact.xp!=null;
+      const row=el('li','yf-person'),bio=el('span','yf-bio'),actions=el('div','yf-actions');
+      const face=known?ydAvatarArt(contact.avatar,contact.frame):el('span','yf-initial',Array.from(name)[0].toUpperCase());
+      face.setAttribute('aria-hidden','true');
+      if(!known)face.classList.add('yf-tone-'+(parseInt(id.slice(0,6),16)%3));
       const nickText=el('strong','',name);nickText.dir='auto';bio.append(nickText);
       function action(key,text,cls='',fn=()=>send(key,{id})){
         const button=ydButton(actions,'',text,fn,cls);
@@ -112,7 +175,16 @@
         action('remove',L('Usuń','Remove'),'yf-main');
       }else action('confirm',L('Usuń','Remove'),'',()=>{confirming=id;render(true)});
       row.classList.toggle('yf-pair',actions.childElementCount>1);
-      row.append(initial,bio,actions);list.append(row);
+      if(known&&confirming!==id){
+        const open=ydButton(row,'','',()=>inspect(contact,open),'yf-open');
+        open.disabled=busy;
+        const level=ydLevelLabel(ydAccountProgress(contact.xp).level);
+        open.setAttribute('aria-label',L('Profil gracza ','Player profile ')+name+' · '+level);
+        bio.append(el('span','yf-list-level',level));
+        open.append(face,bio,ydPixelIcon('roomArrow'));
+        row.classList.add('yf-friend');
+      }else row.append(face,bio);
+      row.append(actions);list.append(row);
       if(confirming===id){
         actions.firstChild.focus({preventScroll:true});
         row.scrollIntoView({block:'nearest'});
@@ -191,7 +263,7 @@
     function lock(value){
       busy=value;
       dialog.setAttribute('aria-busy',String(value));
-      for(const b of dialog.querySelectorAll('input,#yf-invite,#yf-refresh,.yf-actions button'))b.disabled=value;
+      for(const b of dialog.querySelectorAll('input,#yf-invite,#yf-refresh,.yf-actions button,.yf-open'))b.disabled=value;
     }
     async function send(command,options){
       if(busy||!dialog.open)return;
@@ -229,12 +301,14 @@
     }
     dialog.addEventListener('keydown',e=>e.stopPropagation());
     dialog.addEventListener('cancel',e=>{
+      if(profile){e.preventDefault();hideProfile();return}
       if(confirming){e.preventDefault();confirming='';render(true)}
     });
     // The cloud can finish linking in the background, or a different
     // window can change the active account while the dialog is open.
     function linkChanged(){
       if(!dialog.open||identity===(ydCloudLink()?.tag||''))return;
+      hideProfile(false);
       data=null;confirming='';nick.value='';note();
       if(busy)render();
       else send('list');

@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Dungeon Overlord")]
 [assembly: AssemblyProduct("Dungeon Overlord")]
-[assembly: AssemblyVersion("1.35.10.0")]
-[assembly: AssemblyInformationalVersion("1.35.10-preview")]
+[assembly: AssemblyVersion("1.35.11.0")]
+[assembly: AssemblyInformationalVersion("1.35.11-preview")]
 
 #if !DEMO
 internal static class GameRequests
@@ -101,30 +101,72 @@ internal sealed class DungeonWindow : Form
     }
 
 #if DESKTOP_REPORTS
-    // Keep the storage origin identical to older installations. Never navigate
-    // to remote content or swap out a document after the game has started.
+    // Keep the local origin across launchers, updates and language changes.
     const string Loading = Origin + "checking.html";
     GameUpdate updater;
     GameUpdate.Game localGame;
+    SessionUpdates session;
+    readonly System.Windows.Forms.Timer pulse = new System.Windows.Forms.Timer { Interval = 1000 };
+    readonly System.Diagnostics.Stopwatch uptime = System.Diagnostics.Stopwatch.StartNew();
     byte[] activePage;
-    bool onLoader, loadingLocal, skip, retryable;
+    bool onLoader, loadingLocal, retryable, foreground = true;
     int checkId;
     CancellationTokenSource transfer;
 
-    bool HandleStartupNavigation(string uri)
+    void HandleStartupNavigation(string uri)
     {
-        if (!onLoader) return false;
-        if (uri == Origin + "skip-update")
-        {
-            skip = true;
-            if (localGame != null) BeginInvoke(new Action(() => Play(localGame)));
-        }
-        else if (uri == Origin + "retry-update" && retryable && !skip)
+        if (onLoader && uri == Origin + "retry-update" && retryable)
         {
             retryable = false;
             BeginInvoke(new Action(CheckUpdate));
         }
-        return true;
+    }
+
+    async Task<string> NotifyGame(string state, string version)
+    {
+        if (onLoader || closing || !ready || IsDisposed) return "";
+        try
+        {
+            // State names are constants and versions are validated numeric triples.
+            string call = string.Format(CultureInfo.InvariantCulture,
+                "typeof window.ydNativeUpdate==='function' && window.ydNativeUpdate('{0}','{1}')", state, version);
+            var js = web.ExecuteScriptAsync(call);
+            if (await Task.WhenAny(js, Task.Delay(2500)) != js) return "";
+            switch (await js)
+            {
+                case "\"apply\"": return "apply";
+                case "\"title\"": return "title";
+                case "\"away\"": return "away";
+                default: return "";
+            }
+        }
+        catch (Exception) { return ""; } // A new document will get its own callback.
+    }
+
+    async Task<GameUpdate.Game> CheckChannel(GameUpdate.Game local, Action<string,string,int,int> report)
+    {
+        if (closing || IsDisposed || transfer != null) return local.As("offline");
+        var cancel = new CancellationTokenSource();
+        transfer = cancel;
+        var stop = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var token = cancel.Token;
+        token.Register(() => stop.TrySetResult(true));
+        // Include DNS and proxy discovery. Extend only while actually downloading.
+        cancel.CancelAfter(7500);
+        Action<string,string,int,int> progress = (state, version, count, size) =>
+        {
+            if (token.IsCancellationRequested || IsDisposed) return;
+            if (state == "downloading" && count == 0) cancel.CancelAfter(100000);
+            BeginInvoke(new Action(() => {
+                if (transfer == cancel && !token.IsCancellationRequested && !closing && !IsDisposed)
+                    report(state, version, count, size);
+            }));
+        };
+        var job = Task.Run(() => updater.Check(local, progress, token));
+        await Task.WhenAny(job, stop.Task);
+        transfer = null;
+        _ = job.ContinueWith(t => { if (t.IsFaulted) { var ignored = t.Exception; } cancel.Dispose(); }, TaskScheduler.Default);
+        return job.Status == TaskStatus.RanToCompletion ? job.Result : local.As("timeout");
     }
 
     async Task ShowProgress(int id, string state, string version, int bytes = 0, int size = 0)
@@ -153,35 +195,12 @@ internal sealed class DungeonWindow : Form
                 loadingLocal = false;
             }
             if (IsDisposed || closing || !onLoader || id != checkId) return;
-            if (skip) { Play(localGame); return; }
             await ShowProgress(id, "checking", localGame.Name);
             if (IsDisposed || closing || !onLoader || id != checkId) return;
-            var cancel = new CancellationTokenSource();
-            transfer = cancel;
-            var stop = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var token = cancel.Token;
-            token.Register(() => stop.TrySetResult(true));
-            // Include proxy and DNS discovery in the limit. Extend the deadline
-            // only when a new release is actually available.
-            cancel.CancelAfter(7500);
-            Action<string,string,int,int> progress = (state, version, count, size) =>
-            {
-                if (token.IsCancellationRequested || IsDisposed) return;
-                if (state == "downloading" && count == 0) cancel.CancelAfter(100000);
-                BeginInvoke(new Action(() => {
-                    if (transfer == cancel && !token.IsCancellationRequested)
-                        _ = ShowProgress(id, state, version, count, size);
-                }));
-            };
-            var local = localGame;
-            var job = Task.Run(() => updater.Check(local, progress, token));
-            await Task.WhenAny(job, stop.Task);
-            transfer = null;
-            // Do not dispose while the worker is still unregistering callbacks.
-            _ = job.ContinueWith(t => { if (t.IsFaulted) { var ignored = t.Exception; } cancel.Dispose(); }, TaskScheduler.Default);
+            var result = await CheckChannel(localGame, (state, version, count, size) => {
+                _ = ShowProgress(id, state, version, count, size);
+            });
             if (IsDisposed || closing || !onLoader || id != checkId) return;
-            GameUpdate.Game result = job.Status == TaskStatus.RanToCompletion ? job.Result : local.As("timeout");
-            if (skip) { Play(local); return; }
             bool success = result.State == "current" || result.State == "updated";
             retryable = !success;
             await ShowProgress(id, result.State, result.Name);
@@ -199,10 +218,22 @@ internal sealed class DungeonWindow : Form
         if (!onLoader || closing || IsDisposed) return;
         ++checkId;
         onLoader = false;
-        transfer?.Cancel();
-        activePage = selected?.Page;
+        selected = selected ?? new GameUpdate.Game(EmbeddedGame.Version, null, "bundled");
+        activePage = selected.Page;
         localGame = null;
+        session = new SessionUpdates(selected, () => uptime.ElapsedMilliseconds,
+            NotifyGame, CheckChannel, ApplyUpdate, foreground);
+        pulse.Start();
         web.CoreWebView2.Navigate(Page);
+    }
+
+    void ApplyUpdate(GameUpdate.Game selected)
+    {
+        if (closing || IsDisposed || !ready || selected.Page == null) return;
+        // The title script has acknowledged replacement. Never use a remote URL.
+        ready = false;
+        activePage = selected.Page;
+        web.CoreWebView2.Reload();
     }
 #endif
 
@@ -241,7 +272,20 @@ internal sealed class DungeonWindow : Form
                                        "Akrobacjum", AppKey, "Updates");
             updater = new GameUpdate(data, EmbeddedGame.Version);
             onLoader = true;
-            FormClosed += (s,a) => { ++checkId; onLoader = false; transfer?.Cancel(); };
+            pulse.Tick += (s,a) => { if (ready && !closing) _ = session?.Tick(); };
+            Activated += (s,a) => {
+                foreground = true;
+                if (!closing) _ = session?.Foreground(true);
+            };
+            Deactivate += (s,a) => {
+                foreground = false;
+                _ = session?.Foreground(false);
+            };
+            FormClosed += (s,a) => {
+                ++checkId; onLoader = false;
+                pulse.Stop(); pulse.Dispose();
+                session?.Close(); transfer?.Cancel();
+            };
 #else
             core.SetVirtualHostNameToFolderMapping(Host, content, CoreWebView2HostResourceAccessKind.Deny);
 #endif
@@ -259,6 +303,9 @@ internal sealed class DungeonWindow : Form
                 }
 #endif
                 a.Cancel = !a.Uri.Equals(Page, StringComparison.OrdinalIgnoreCase);
+#if DESKTOP_REPORTS
+                if (!a.Cancel) { ready = false; session?.Navigating(); }
+#endif
             };
             core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All,
                                                 CoreWebView2WebResourceRequestSourceKinds.All);
@@ -299,17 +346,34 @@ internal sealed class DungeonWindow : Form
 #if DESKTOP_REPORTS
                 if (onLoader)
                 {
-                    if (!a.IsSuccess) { BeginInvoke(new Action(() => Play(localGame))); return; }
+                    if (!a.IsSuccess) { BeginInvoke(new Action(CheckUpdate)); return; }
                     web.Focus();
                     if (localGame == null && !loadingLocal) CheckUpdate();
                     return;
                 }
 #endif
-                if (a.IsSuccess) { ready = true; web.Focus(); }
+                if (a.IsSuccess)
+                {
+                    ready = true; web.Focus();
+#if DESKTOP_REPORTS
+                    _ = session?.Loaded();
+#endif
+                }
                 else if (a.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
                     BeginInvoke(new Action(() => Error(L("Błąd wczytywania gry. ", "Error loading game. ") + a.WebErrorStatus)));
             };
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("window.YATD_DESKTOP=true;");
+            string init = "window.YATD_DESKTOP=true;";
+#if DESKTOP_REPORTS
+            using (var stream = typeof(DungeonWindow).Assembly.GetManifestResourceStream("title-update.js"))
+            using (var script = new StreamReader(stream))
+            {
+                // AddScript also runs for subframes. Keep it out of the loader and
+                // isolated archived games, and grant no host objects or messages.
+                init += "if(window===window.top && location.href==='" + Page + "'){\n" +
+                    script.ReadToEnd() + "\n}";
+            }
+#endif
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(init);
             if (IsDisposed) return;
 #if DESKTOP_REPORTS
             core.Navigate(Loading);

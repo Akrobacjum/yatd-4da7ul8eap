@@ -4,23 +4,33 @@ Program uruchamia grę przez WebView2. Podstawowe wydanie gry znajduje się w `c
 
 ## Uruchomienie
 
-Rozpakuj cały ZIP i otwórz `YATD.exe`. Wersja testowa wymaga Windows 10 lub 11 x64, .NET Framework 4.8 i [Microsoft Edge WebView2 Runtime x64](https://developer.microsoft.com/microsoft-edge/webview2/). ZIP zawiera biblioteki SDK oraz loader. Środowisko uruchomieniowe jest instalowane w systemie. Do rozgrywki wystarczy tryb offline.
+Rozpakuj `Dungeon Overlord.zip`. W folderze `Dungeon Overlord` otwórz `Dungeon Overlord.exe`. Wersja testowa wymaga Windows 10 lub 11 x64, .NET Framework 4.8 i [Microsoft Edge WebView2 Runtime x64](https://developer.microsoft.com/microsoft-edge/webview2/). ZIP zawiera biblioteki SDK oraz loader. Środowisko uruchomieniowe jest instalowane w systemie. Do rozgrywki wystarczy tryb offline.
 
-Dane należą do lokalnego użytkownika Windows. Pełna wersja używa `%LOCALAPPDATA%\\Akrobacjum\\YATD\\WebView2`, a demo korzysta z osobnego katalogu `%LOCALAPPDATA%\\Akrobacjum\\YATD-Demo\\WebView2`. Wersje testowe są niepodpisane. Nie ma w nich obsługi płatności ani logowania do Steam.
+Dane należą do lokalnego użytkownika Windows. Pełna wersja używa `%LOCALAPPDATA%\Akrobacjum\YATD\WebView2`, a demo korzysta z osobnego katalogu `%LOCALAPPDATA%\Akrobacjum\YATD-Demo\WebView2`. Wersje testowe są niepodpisane. Nie ma w nich obsługi płatności ani logowania do Steam.
 
-Postęp jest zapisywany lokalnie. W pełnej wersji można też włączyć chmurę. Każdy, kto zna identyfikator `Nick#1234`, może wczytać i zmienić ten zapis. W prototypie zachowaj swój identyfikator dla siebie.
+Na ekranie powitalnym pełnej wersji możesz zacząć grę albo wczytać postępy z innego urządzenia.
+
+- Wybierz „Mam już zapis”, jeśli chcesz wrócić do gry zapisanej w chmurze. Podaj pełny tag gracza w formacie `Nick#1234`, kliknij „Pokaż zapis” i sprawdź podgląd przed wczytaniem.
+- Jeśli zaczynasz od zera, wpisz nick i wybierz „Graj z chmurą” lub „Tylko lokalnie”. Przy zapisie lokalnym postęp zostaje na tym koncie Windows.
+- Po ekranie nowości wybierz „Do biura”.
+
+**Zachowaj pełny tag dla siebie.** W prototypie każdy, kto go zna, może wczytać i zmienić Twój zapis w chmurze.
 
 W testowej wersji Windows raporty z rozgrywki są domyślnie wyłączone. Aby przekazywać je twórcy na Dysk Google, włącz „Raporty dla twórcy” na powitaniu lub „Udostępnianie raportów testowych” w ustawieniach. To osobny wybór, niezależny od zapisu w chmurze. Przy włączonych raportach po pierwszej rozgrywce możesz również przesłać odpowiedzi na pytania w ankiecie. Po wyłączeniu udostępniania gra usuwa kolejkę oczekujących raportów.
 
 Pełna wersja korzysta z usługi zapisu oraz, po włączeniu raportów, z pliku `web_config.json` na GitHub Pages i odbiornika Google Apps Script. Okno gry blokuje nawigację do zewnętrznych stron. Demo działa bez dostępu do sieci.
 
-## Aktualizacje przy starcie
+## Aktualizacje
 
-Pierwszy raz rozpakuj cały nowy ZIP do osobnego katalogu. Zamknij poprzednią grę i uruchom nowy `YATD.exe` na tym samym koncie Windows. Stara wersja programu nie potrafi pobierać aktualizacji. Obie wersje korzystają z tego samego lokalnego profilu.
+Zamknij starszą aplikację i rozpakuj nowy ZIP do osobnego katalogu. Uruchom `Dungeon Overlord.exe` na tym samym koncie Windows, aby zachować lokalny profil. Wymiana programu jest potrzebna do uzyskania funkcji odświeżania bez zamykania gry. Późniejsze wydania zawartości mogą pobierać się automatycznie.
 
-Przed przyciskiem „Start” pełna wersja sprawdza `mobile/update.txt` na GitHub Pages. Gdy numer wydania jest wyższy, program pobiera `mobile/game.dat` ze wspólnego kanału Androida i Windows. Sprawdza podpis wydania, rozmiar i sumę SHA-256 pobranego pliku. Zachowuje podpisane dane w `%LOCALAPPDATA%\Akrobacjum\YATD\Updates`. Przy uruchomieniu ponownie sprawdza lokalną kopię. W pamięci przełącza grę na obsługę raportów Windows, z zachowaniem wyboru gracza.
+Pełna aplikacja sprawdza aktualizacje przed pokazaniem przycisku „Start”, po powrocie do okna oraz co minutę, gdy pozostajesz na ekranie startowym. Podczas sprawdzania „Start” jest niedostępny. Nowe wydanie na ekranie startowym uruchamia się automatycznie. Jeśli wracasz do trwającej rozgrywki, możesz ją spokojnie dokończyć. W głównym widoku biura przycisk „Uruchom aktualizację” pozwala przejść do pobranego wydania bez zamykania aplikacji.
 
-Pobrane wydanie jest dostępne od razu. Przy braku sieci, uszkodzonym pliku lub problemie z zapisem gra uruchomi ostatnią poprawną kopię. W trakcie oczekiwania można przejść do gry lokalnej. Aktualizacje obejmują zawartość gry, łącznie z archiwum. Zmiany samego programu i bibliotek wymagają wymiany ZIP. Demo korzysta wyłącznie z pliku lokalnego.
+Jeżeli przy starcie nie ma połączenia, plik jest niepoprawny albo zabrakło miejsca na dysku, masz cztery sekundy na ponowienie próby. Potem otworzy się ostatnia sprawna kopia gry. W trakcie pracy aplikacji nieudana kontrola pozostawia bieżące wydanie.
+
+Aplikacja pobiera `mobile/update.txt` z GitHub Pages. Gdy numer wydania jest wyższy, program pobiera `mobile/game.dat` ze wspólnego kanału Androida i Windows. Sprawdza podpis wydania, rozmiar i sumę SHA-256 pobranego pliku. Zachowuje podpisane dane w `%LOCALAPPDATA%\Akrobacjum\YATD\Updates`. Przy uruchomieniu ponownie sprawdza lokalną kopię. W pamięci przełącza grę na obsługę raportów Windows, z zachowaniem wyboru gracza.
+
+Aktualizacje obejmują zawartość gry, łącznie z archiwum. Zmiany w programie Windows, dołączonych bibliotekach lub osadzonym skrypcie `native/title-update.js` wymagają wymiany ZIP. Demo korzysta wyłącznie z pliku lokalnego.
 
 ## Testy aktualizacji
 
@@ -31,7 +41,7 @@ dotnet run --project desktop/tests -- "$PWD/mobile"
 dotnet run --project desktop/tests -- --live
 ```
 
-Pierwszy test działa bez sieci. Jako drugi argument po ścieżce można przekazać katalog ze starszymi podpisanymi plikami, aby sprawdzić również podmianę wydania i zachowanie nowszej kopii. Drugi test pobiera publiczne wydanie z GitHub Pages. Oba używają katalogów tymczasowych.
+Pierwszy test działa bez sieci. Jako drugi argument po ścieżce można przekazać katalog ze starszymi podpisanymi plikami, aby sprawdzić również podmianę wydania i zachowanie nowszej kopii. Drugi test pobiera publiczne wydanie z GitHub Pages. Oba używają katalogów tymczasowych. Testy obejmują też ponowienie po powrocie do okna, minutowy odstęp na ekranie startowym, przeładowanie strony i oczekiwanie na zgodę gracza w biurze.
 
 ## Budowanie
 
@@ -41,18 +51,18 @@ Wykonaj polecenia w katalogu z głównym skryptem `build.py`. Potrzebny jest Pyt
 python build.py --desktop --pack-archive
 python desktop/build.py
 python build.py --demo
-python desktop/build.py --page demo.html --out desktop/build/YATD-Demo
+python desktop/build.py --page demo.html --out "desktop/build/Dungeon Overlord Demo"
 ```
 
-Powstaną dwa niezależne archiwa, `desktop/build/YATD-Windows.zip` i `desktop/build/YATD-Demo.zip`. Domyślnym wejściem jest `desktop.html`. Tylko wariant z obsługą raportów dla Windows włącza w aplikacji flagę `DESKTOP_REPORTS`. Flaga kompilatora `DEMO` wynika z nazwy wejściowej `demo.html`. Przy aktualizacji zachowaj tę nazwę, aby profil dema pozostał osobny.
+Powstaną dwa niezależne archiwa, `desktop/build/Dungeon Overlord.zip` i `desktop/build/Dungeon Overlord Demo.zip`. Domyślnym wejściem jest `desktop.html`. Tylko wariant z obsługą raportów dla Windows włącza w aplikacji flagę `DESKTOP_REPORTS`. Flaga kompilatora `DEMO` wynika z nazwy wejściowej `demo.html`. Przy aktualizacji zachowaj tę nazwę, aby profil dema pozostał osobny.
 
 ## Kontrola przed wydaniem
 
 Skrypt kompilacji sprawdza format PE32+ x64, integralność ZIP i zgodność pliku gry z wejściem. Test HTML można powtórzyć przez Playwright z Chromium. Zmienna środowiskowa `CHROMIUM` pozwala wskazać inny plik wykonywalny przeglądarki.
 
 ```sh
-python desktop/check_payload.py desktop/build/YATD-Windows.zip
-python desktop/check_payload.py desktop/build/YATD-Demo.zip
+python desktop/check_payload.py "desktop/build/Dungeon Overlord.zip"
+python desktop/check_payload.py "desktop/build/Dungeon Overlord Demo.zip"
 ```
 
 Ten test sprawdza wczytanie gry w trybie offline, dostępność płótna i przechowywanie danych na wirtualnej domenie w przeglądarce. Przed dystrybucją sprawdź też na Windows następujące zachowania.
@@ -63,16 +73,17 @@ Ten test sprawdza wczytanie gry w trybie offline, dostępność płótna i przec
 4. Wznowienie gry po przeniesieniu folderu instalacyjnego i działanie bez sieci.
 5. Zapis w chmurze na koncie testowym i wczytanie go na drugim urządzeniu w pełnej wersji.
 6. Niezależność zapisów pełnej gry oraz dema.
-7. Uruchomienie przez klienta Steam na świeżej instalacji z właściwymi zależnościami oraz sprawdzenie nakładki.
+7. Sprawdzenie aktualizacji po minucie na ekranie startowym, powrocie do okna oraz podczas trwającej rozgrywki.
+8. Uruchomienie przez klienta Steam na świeżej instalacji z właściwymi zależnościami oraz sprawdzenie nakładki.
 
 ## Przygotowanie podglądu SteamPipe
 
 Skrypt korzysta z formatu opisanego w [dokumentacji Valve](https://partner.steamgames.com/doc/sdk/uploading). Po uzyskaniu identyfikatorów aplikacji i depotu można przygotować folder roboczy. Podstaw własne liczby w miejsce `APPID` i `DEPOTID`. Dla dema użyj przypisanych mu identyfikatorów.
 
 ```sh
-python desktop/steam_preview.py desktop/build/YATD-Windows.zip desktop/build/SteamCheck --appid APPID --depot DEPOTID
+python desktop/steam_preview.py "desktop/build/Dungeon Overlord.zip" desktop/build/SteamCheck --appid APPID --depot DEPOTID
 ```
 
-Skrypt rozpakowuje wyłącznie przewidziane pliki gry, tworzy manifest SHA-256 i zapisuje plik VDF w folderze `scripts`. Wymaga nowego katalogu docelowego. Ustawienie `Preview 1` służy do sprawdzania mapowania. Skrypt nie uruchamia SteamCMD ani nie wysyła plików. Plikiem startowym w katalogu głównym depotu jest `YATD.exe`.
+Skrypt rozpakowuje wyłącznie przewidziane pliki gry, tworzy manifest SHA-256 i zapisuje plik VDF w folderze `scripts`. Wymaga nowego katalogu docelowego. Ustawienie `Preview 1` służy do sprawdzania mapowania. Skrypt nie uruchamia SteamCMD ani nie wysyła plików. Plikiem startowym w katalogu głównym depotu jest `Dungeon Overlord.exe`.
 
 Do rzeczywistego wydania pozostają konfiguracja aplikacji i zależności na Steamworks, weryfikacja rzeczywistego depotu, testy na docelowych komputerach oraz osobna decyzja o dystrybucji. Archiwum nie zawiera identyfikatorów testowych ani poufnych danych konta.

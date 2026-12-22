@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile, os
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
 with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
@@ -25,7 +26,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.evaluate("auditOffice.cash()")
   assert not p.locator('#yd-setup').count()
   tap('yd-start')
-  tap('yd-welcome-go')
+  local_welcome(p, tap=True)
   tap('yd-news-go')
   if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
   p.wait_for_function('()=>!!document.fullscreenElement')

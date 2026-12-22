@@ -111,6 +111,8 @@ def state(page):
       const read = key => JSON.parse(localStorage.getItem(key));
       const office = read('yatd-office-v1'), raid = read('yatd-preview-v3-raid-v1');
       return {link:read('yatd-cloud-v1'), identity:office?.identity,
+        choice:localStorage.getItem('yatd-cloud-choice-v1'), notice:localStorage.getItem('yatd-notice-v1'),
+        news:localStorage.getItem('yatd-news-v1'),
         wallet:office && [office.coins, office.earnedRubies, office.xp],
         collection:office?.collection, claimed:office?.claimed,
         medals:read('yatd-medals-v1'), best:read('yatd15-best'), records:read('yatd15-records'),
@@ -133,7 +135,7 @@ def returning_player(phone):
         put('yatd15-best',9000);
     }""", [NICK, PRIVATE])
     phone.reload()
-    click(phone, 'yd-start', 'yd-welcome-go','yd-news-go', 'of-study', 'yd-setup', 'yd-begin')
+    click(phone, 'yd-start', 'yd-welcome-local','yd-news-go', 'of-study', 'yd-setup', 'yd-begin')
     phone.evaluate("""() => {
       const t=__yatd;
       t.startWave();
@@ -157,12 +159,37 @@ def enter(page):
     assert page.locator('#yd-profile .profile-name').text_content() == TAG
 
 
+def preview_first(page, tag=TAG, keyboard=False):
+    local = state(page)
+    page.fill('#yd-welcome-tag', tag)
+    if keyboard:
+        page.press('#yd-welcome-tag', 'Enter')
+    else:
+        click(page, 'yd-welcome-load')
+    page.locator('#yc-accept').wait_for()
+    assert page.inner_text('#yc-tag') == tag
+    expected = 2 if local['wallet'] or local.get('run') else 1
+    assert page.locator('.yc-summary').count() == expected
+    assert not state(page)['link']
+
+
+def back_first(page, tag=TAG):
+    click(page, 'yc-back')
+    page.locator('#yd-cloud-window').wait_for(state='detached')
+    assert page.locator('#yd-welcome-tag').is_visible()
+    assert page.input_value('#yd-welcome-tag') == tag
+    assert not state(page)['link']
+
+
 def restore_new(page):
     click(page, 'yd-start', 'yd-welcome-cloud')
-    page.fill('#yc-code', TAG)
-    click(page, 'yc-load')
-    page.locator('#yc-accept').wait_for()
-    assert not state(page)['link'] and not state(page).get('raid')
+    before = state(page)
+    preview_first(page, keyboard=True)
+    assert state(page) == before
+    back_first(page)
+    assert state(page) == before
+    preview_first(page)
+    assert state(page) == before
     click(page, 'yc-accept')
     enter(page)
 
@@ -173,14 +200,30 @@ def first_visit(browser):
     click(phone, 'yd-start')
     phone.fill('#yd-welcome-nick', NICK)
     click(phone, 'yd-welcome-cloud')
-    assert phone.input_value('#yc-nick') == NICK
-    phone.fill('#yc-code', TAG[:-1])
-    click(phone, 'yc-load')
-    phone.locator('#yc-error').wait_for()
-    assert not cloud.calls and not state(phone)['link']
-    click(phone, 'yc-create', 'yc-accept')
-    assert phone.locator('#yc-tag').text_content() == TAG
-    click(phone, 'yc-done', 'yd-news-go')
+    before = state(phone)
+    # A missing digit is rejected locally. A complete, unknown tag is a
+    # read-only lookup and never becomes the new player's nickname.
+    phone.fill('#yd-welcome-tag', TAG[:-1])
+    click(phone, 'yd-welcome-load')
+    error = phone.locator('#yd-welcome-error')
+    error.wait_for()
+    malformed = error.inner_text().strip()
+    assert malformed and not cloud.calls and state(phone) == before
+    phone.fill('#yd-welcome-tag', NICK+'#9000')
+    with phone.expect_response(lambda r: r.url.endswith('/sync/v1') and r.status == 404):
+        click(phone, 'yd-welcome-load')
+    error.wait_for()
+    assert error.inner_text().strip() not in ('', malformed)
+    assert cloud.calls == [('phone','load')] and state(phone) == before
+    assert not phone.locator('#yc-accept').count()
+    click(phone, 'yd-welcome-new')
+    assert phone.input_value('#yd-welcome-nick') == NICK
+    click(phone, 'yd-welcome-go')
+    assert not phone.locator('#yd-news-cloud').count()
+    assert phone.inner_text('#yd-news-go').strip() == 'Do biura'
+    click(phone, 'yd-news-go')
+    wait_link(phone, tag=TAG)
+    assert [action for _,action in cloud.calls if action in ('create','save')] == ['create']
     phone.locator('#yd-intro[data-step="1"]').wait_for()
     assert phone.locator('#yd-profile .profile-name').text_content() == TAG
     phone.context.close()
@@ -229,8 +272,16 @@ def test():
         desktop.evaluate("""marker => {
             localStorage.setItem('yatd-share-test-1','off');
             localStorage.setItem('yatd-device',marker+'desktop');
+            localStorage.setItem('yatd-office-v1',JSON.stringify({
+              coins:71,earnedRubies:4,identity:{nick:'Local',avatar:2,frame:0}}));
+            localStorage.setItem('yatd15-best','600');
+            localStorage.setItem('yatd-medals-v1','["local"]');
         }""", PRIVATE)
+        desktop.reload()
+        assert state(desktop)['wallet'][0] == 71 and state(desktop)['best'] == 600
         restore_new(desktop)
+        assert [action for name,action in cloud.calls if name=='desktop' and action!='head'] == ['load','load']
+        assert len(cloud.versions) == 1
         restored = state(desktop)
         assert restored['link']['tag'] == TAG and restored['link']['revision'] == 1
         for key in ('identity', 'wallet', 'collection', 'claimed', 'medals', 'best', 'records', 'run', 'raid'):

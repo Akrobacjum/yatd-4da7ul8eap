@@ -399,9 +399,9 @@
   // wcBlock runs a block in one of three passes: 0 everything live (as before), 1 painting its stamps (wcBuild), 2 pasting them and
   // drawing its live parts. A stamp is made for the block's state (open faces, a trap on it), the zoom, the tilt, the resolution,
   // Eco mode, the komnaty and room effects; the walls are laid on whole device pixels so a stamp is pasted 1:1 (no blur, no seams).
-  // While the zoom moves the nearest stamp is scaled (a new one is made after 6% of zoom); while the tilt turns, a block sinks or
-  // rises, or a stamp cannot be made this frame (a time budget), the block is drawn live, the same picture.
-  const WC = { on: true, snap: true, ok: false, pass: 0, brk: false, cur: null, dT: 0, map: new Map(), pool: [], px: 0, MAXPX: 8e6, tick: 0, gsig: '', lastT: 0, still: 0, bud: 0, full: false, cox: 0, coy: 0, ox0: 0, oy0: 0,
+  // A scaled stamp softens the masonry until the camera stops. During zoom and tilt transitions draw at the actual scale,
+  // reusing only exact stamps. When the zoom settles, populate missing stamps within the per-frame budget.
+  const WC = { on: true, snap: true, ok: false, pass: 0, brk: false, cur: null, dT: 0, map: new Map(), pool: [], px: 0, MAXPX: 8e6, tick: 0, gsig: '', lastT: 0, still: false, bud: 0, full: false, cox: 0, coy: 0, ox0: 0, oy0: 0,
     hit: 0, made: 0, live: 0 };
   // the detail threshold's tile size inside the wall parts (in pass 2 the stamp's own, so a stamp and its live parts agree)
   const wdT = T => detT(WC.pass === 2 && WC.dT ? WC.dT : T);
@@ -441,8 +441,8 @@
     if (g !== WC.gsig || WC.tiles !== fl.tiles) { wcClear(); WC.gsig = g; WC.tiles = fl.tiles; }
     const settled=Math.abs(VIEW.p-VIEW.to)<1e-6;
     WC.ok = WC.on && settled;   // while the tilt turns, draw live
-    const zs = WC.lastT ? Math.abs(Math.log(T / WC.lastT)) : 0; WC.zv = Math.max(zs, (WC.zv || 0) * 0.9);   // the zoom's speed (a pinch is fast, the wave's camera drifts)
-    if (zs > 1e-9 || !WC.lastT) { WC.still = 0; WC.lastT = T; } else WC.still++;
+    WC.still = !WC.lastT || Math.abs(T - WC.lastT) < 1e-6;
+    WC.lastT = T;
     WC.full = false; WC.bud = WC.budX || (fl.phase === 'raid' ? 3 : 6); WC.spent = 0;   // ms of stamp making a frame may spend
     // the world's origin on the canvas, rounded to a device pixel: a stamp made at this zoom lands on whole pixels
     const ox = Math.round((OX - cam.ox) * DPR), oy = Math.round((OY - cam.oy) * DPR);
@@ -457,11 +457,9 @@
   }
   function wcPaste(e, k) {   // pass 2: stamp k of e where it belongs at this zoom
     const c = e.segs[k]; if (!c) return;
-    const r = cam.s / e.T, m = ctx;
-    m.save(); m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1;
-    if (Math.abs(r - 1) < 1e-9) m.drawImage(c, WC.ox0 + e.px0, WC.oy0 + e.py0);
-    else m.drawImage(c, WC.ox0 + e.px0 * r, WC.oy0 + e.py0 * r, e.w * r, e.h * r);
-    m.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    ctx.drawImage(c, WC.ox0 + e.px0, WC.oy0 + e.py0);
+    ctx.restore();
   }
   // what a still block's stamps depend on besides the frame's (wcFrame): its open faces and whether a trap or furniture stands on it
   function wcSig(i) {
@@ -483,25 +481,10 @@
     if (!WC.ok || WC.pass) { wcBody(i, T, kb); DRAWN.wl++; return; }
     const sg = wcSig(i); let r = WC.map.get(i);
     if (!r || r.sig !== sg || r.kb !== kb) { if (r) r.st.forEach(wcFree); r = { sig: sg, kb, st: [] }; WC.map.set(i, r); }
-    let e = null, best = null, bd = 9;
-    const detail=wcDetail(T);
-    for(const q of r.st){
-      if(Math.abs(q.pitch-VIEW.p)>1e-6||q.detail!==detail)continue;
-      const d=q.T===T?0:Math.abs(Math.log(q.T/T));
-      if(d<bd){bd=d;best=q;if(!d)break;}
-    }
-    if (best && bd < 1e-9) e = best;   // made at this very zoom
-    else {
-      // a still zoom gets its own stamp; a drifting one the nearest within 6%, scaled; a fast one (a pinch) any within 30%, new
-      // ones made on steps of 1.25x (shared by the blocks, found again on the way back)
-      const canMake = !WC.full && WC.spent < WC.bud, fast = WC.zv > 0.004 && WC.still <= 8;
-      if (best && bd < (WC.still > 8 ? 1e-9 : fast ? 0.3 : 0.06)) e = best;
-      else if (canMake) {
-        const bucket=fast ? Math.pow(1.25,Math.round(Math.log(T)/Math.log(1.25))) : T;
-        e=wcBuild(i,wcDetail(bucket)===detail?bucket:T,kb,r);
-      }
-      if (!e && best && bd < 0.3) e = best;
-    }
+    const detail = wcDetail(T);
+    // Allow only floating point drift as the raid camera converges on its target.
+    let e = r.st.find(q => Math.abs(q.T - T) < 1e-6 && Math.abs(q.pitch - VIEW.p) < 1e-6 && q.detail === detail);
+    if (!e && WC.still && !WC.full && WC.spent < WC.bud) e = wcBuild(i, T, kb, r);
     if (!e) { wcBody(i, T, kb); DRAWN.wl++; return; }
     e.t = WC.tick; DRAWN.wh++;
     if (!e.live) { wcPaste(e, 0); return; }
@@ -1257,7 +1240,26 @@
     if (wdT(T) >= 10 && h > WALL_H * 0.6 && WA.torchAt.has(i)) WA.torchAt.get(i).forEach(t => { if (!fl.items.has(key(x, y))) drawTorch(t, T); });   // 1.24 (C): by the block's index
     if (WA.itemAt && WA.itemAt.has(i)) WA.itemAt.get(i).forEach(it => wL(() => drawWallItem(it, T, true)));   // 1.28.0: live (they fire, cool down, show their state)
   }
-  function torchFlicker(x, y) { if (reduceMotion) return .88; return 0.86 + 0.14 * Math.sin(realNow * 8.3 + x * 1.7) * Math.sin(realNow * 5.1 + y * 2.3); }
+  function torchFlicker(x, y, time=realNow) { if (reduceMotion) return .88; return 0.86 + 0.14 * Math.sin(time * 8.3 + x * 1.7) * Math.sin(time * 5.1 + y * 2.3); }
+  // The same live flame and sparks sit above a wall sconce or a bridge brazier.
+  function ydTorchFlame(p, T, f, phase, seed, time=realNow, detail=wdT(T)) {
+    if (detail >= 18) {
+      const r=T*.65*f;
+      ctx.drawImage(glowSprite('wick',[[0,'rgba(255,212,117,.96)'],[.25,'rgba(255,139,49,.46)'],[1,'rgba(255,84,11,0)']]),p[0]-r,p[1]-r-T*.09,r*2,r*2);
+      if (!reduceMotion) {
+        const k=(time*1.3+seed*.001)%1;
+        ctx.fillStyle='rgba(255,212,101,0.7)';
+        ctx.fillRect(p[0]+Math.sin(k*5)*T*.09,p[1]-T*(.2+.22*k),1.1,1.5);
+      }
+    }
+    const sway=reduceMotion ? 0 : .038*Math.sin(time*11+phase);
+    ctx.save();ctx.translate(p[0],p[1]);ctx.scale(T,T);
+    poly([[-.017,.035],[-.08,-.035],[-.07,-.15],[-.04,-.11],
+      [sway,-.32*f],[.081,-.12],[.073,-.015],[.02,.04]],'#ff872e');
+    poly([[-.01,.018],[-.047,-.045],[sway*.65,-.19*f],[.043,-.043],[.024,.018]],'#ffdc78');
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,244,183,0.95)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.05, T * 0.044, T * 0.10 * f, 0, 0, Math.PI * 2); ctx.fill();
+  }
   function drawTorch(t, T) {   // a sconce on the wall's face, a flame (a flame faces you), a warm light on the face around it
     const f = torchFlicker(t.fx, t.fy);   // 1.28.0: the glow and the flame live, the sconce still (the wall cache)
     const z1 = Math.min(wallH(t.x, t.y), 1.25), z0 = Math.max(0, z1 - 1);   // 1.09: a sconce at a hand's height on the high wall
@@ -1273,25 +1275,7 @@
       if (wdT(T) >= 20) { F.box(0.5, 0.012, 0.1, 0.024, 0.24, z0 + 0.3, ir[0], ir[1], ir[2]); F.box(0.5, 0.075, 0.035, 0.11, 0.035, z0 + 0.47, ir[0], ir[1], ir[2]); }   // (far out, the cup alone)
       const cu = F.W(0.5, 0.14); pCyl(cu[0], cu[1], 0.05, 0.09, '#33363d', '#1a1210', z0 + 0.46);
     }
-    wL(() => {
-      const p = F.P(0.5, 0.14, z0 + 0.6);
-      if (wdT(T)>=18) {
-        const r=T*.65*f;
-        ctx.drawImage(glowSprite('wick',[[0,'rgba(255,212,117,.96)'],[.25,'rgba(255,139,49,.46)'],[1,'rgba(255,84,11,0)']]),p[0]-r,p[1]-r-T*.09,r*2,r*2);
-        if (!reduceMotion) {
-          const k=(realNow*1.3+tileHash(t.x,t.y)*.001)%1;
-          ctx.fillStyle='rgba(255,212,101,0.7)';
-          ctx.fillRect(p[0]+Math.sin(k*5)*T*.09,p[1]-T*(.2+.22*k),1.1,1.5);
-        }
-      }
-      const sway=reduceMotion ? 0 : .038*Math.sin(realNow*11+t.fx);
-      ctx.save();ctx.translate(p[0],p[1]);ctx.scale(T,T);
-      poly([[-.017,.035],[-.08,-.035],[-.07,-.15],[-.04,-.11],
-        [sway,-.32*f],[.081,-.12],[.073,-.015],[.02,.04]],'#ff872e');
-      poly([[-.01,.018],[-.047,-.045],[sway*.65,-.19*f],[.043,-.043],[.024,.018]],'#ffdc78');
-      ctx.restore();
-      ctx.fillStyle = 'rgba(255,244,183,0.95)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] - T * 0.05, T * 0.044, T * 0.10 * f, 0, 0, Math.PI * 2); ctx.fill();
-    });
+    wL(() => ydTorchFlame(F.P(0.5, 0.14, z0 + 0.6), T, f, t.fx, tileHash(t.x, t.y)));
   }
   // the light of the torches on the floor in front of them (flat, under the walls)
   function drawTorchLight(x0, y0, x1, y1, T) {   // the light of the torches on the floor in front of them (screen space: an upright ellipse is fast)
@@ -1329,36 +1313,65 @@
   // Leave text, touch targets and split-screen clipping on the display canvas.
   const WORLD_DENSITY = 1.25;
   let ydWorldSurface;
-  function ydDrawScene(T, seen, x0, y0, x1, y1) {
-    const target = ctx, device = DPR, oldRC = rc;
-    if (device > WORLD_DENSITY) {
-      if (!ydWorldSurface) ydWorldSurface = document.createElement('canvas').getContext('2d');
-      if (ydWorldSurface) {
-        const surface = ydWorldSurface.canvas;
-        const w = Math.ceil(FW * WORLD_DENSITY), h = Math.ceil(FH * WORLD_DENSITY);
-        if (surface.width !== w || surface.height !== h) { surface.width = w; surface.height = h; }
-        else ydWorldSurface.clearRect(0, 0, w, h);
-        DPR = WORLD_DENSITY;
-        ctx = rc = ydWorldSurface;
+  // Both maps use the same backing grid and a single nearest-neighbour
+  // presentation pass. Text and touch targets stay at the display DPI.
+  function ydWorldFrame(target,device,width,height,paint){
+    if(!(width>0&&height>0))return;
+    let scene=target,density=device;
+    if(device>WORLD_DENSITY){
+      if(!ydWorldSurface)ydWorldSurface=document.createElement('canvas').getContext('2d');
+      if(ydWorldSurface){
+        scene=ydWorldSurface;density=WORLD_DENSITY;
+        const surface=scene.canvas,w=Math.ceil(width*density),h=Math.ceil(height*density);
+        if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h}
+        else scene.clearRect(0,0,w,h);
       }
     }
-    const scene = ctx;
     scene.save();
-    try {
-      screenT();
-      ydSceneGeometry(T, seen, x0, y0, x1, y1);
-    } finally {
-      scene.restore();
-      ctx = target; rc = oldRC; DPR = device;
+    try{
+      scene.setTransform(density,0,0,density,0,0);
+      paint(scene,density);
+    }finally{scene.restore()}
+    if(scene!==target){
+      const ratio=device/density;
+      target.save();
+      target.setTransform(ratio,0,0,ratio,0,0);
+      target.imageSmoothingEnabled=false;
+      target.drawImage(scene.canvas,0,0);
+      target.restore();
     }
-    if (scene !== target) {
-      const ratio = device / WORLD_DENSITY;
-      ctx.save();
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(scene.canvas, 0, 0);
-      ctx.restore();
+  }
+  function ydDrawScene(T,seen,x0,y0,x1,y1){
+    const target=ctx,device=DPR,oldRC=rc;
+    ydWorldFrame(target,device,FW,FH,(scene,density)=>{
+      ctx=rc=scene;DPR=density;
+      try{
+        screenT();
+        ydSceneGeometry(T,seen,x0,y0,x1,y1);
+      }finally{ctx=target;rc=oldRC;DPR=device}
+    });
+  }
+  // Standing geometry ordered by the depth of its footprint. Keep adjacent
+  // wall runs together when the visibility test rules out an overlap.
+  function ydDepthPass(walls,objects,drawRun,drawObject,covered,marks){
+    objects.sort((a,b)=>a[0]-b[0]);
+    let cursor=0;
+    const later=[];
+    function wallsTo(depth){
+      const start=cursor;
+      while(cursor<walls.length&&walls[cursor].d<=depth)cursor++;
+      if(cursor>start)drawRun(walls,start,cursor);
     }
+    for(const entry of objects){
+      if(!walls.length||(covered&&!covered(entry))){later.push(entry);continue}
+      wallsTo(entry[0]);
+      for(const pending of later)drawObject(pending);
+      later.length=0;
+      drawObject(entry);
+    }
+    wallsTo(Infinity);
+    if(marks)marks();
+    for(const pending of later)drawObject(pending);
   }
   function ydSceneGeometry(T, seen, x0, y0, x1, y1) {
     wallTick(); ydPrepareLights(T); ydTrapShadow.lights(T); ydFoundations(T);
@@ -1438,24 +1451,10 @@
       SO[count++]=e;
     }
     SO.length=count;
-    SO.sort((a, b) => a[0] - b[0]);
     const drawSO = e => { if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else drawHero(e[2], T); };
-    // what a standing wall in front of it covers goes between the walls, in depth order; the rest after all of them
-    let wi = 0; const later = [];
-    DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;   // 1.28.0: frame telemetry (how much a frame draws)
-    const wallsTo = d => { const s0 = wi; while (wi < WL.length && WL[wi].d <= d) wi++; if (wi > s0) drawWallRun(WL, s0, wi, T); };
-    for(const e of SO){
-      if(!WL.length||!wallCovers(e[3],e[4],e[5])){later.push(e);continue}
-      wallsTo(e[0]);
-      // A foreground fighter beside a wall used to be painted first, then
-      // covered by queued allies further back. Flush in depth order without
-      // breaking up additional runs of cached masonry.
-      later.forEach(drawSO);later.length=0;
-      drawSO(e);
-    }
-    wallsTo(Infinity);
-    drawWallMarks(T);
-    later.forEach(drawSO);
+    DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
+    ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
+      e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
     ydDust(T);
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
     if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do

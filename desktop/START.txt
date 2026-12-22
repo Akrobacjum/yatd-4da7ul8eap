@@ -1,11 +1,13 @@
 DUNGEON OVERLORD   /   Windows x64   /   Playtest
 
 PL
-Rozpakuj cały folder, a następnie uruchom YATD.exe.
+Rozpakuj cały folder, a następnie uruchom Dungeon Overlord.exe.
 Zostaw pliki DLL i folder content obok programu.
 Jeśli masz starszą wersję, zamknij ją i rozpakuj ten ZIP do nowego folderu.
 Na tym samym koncie Windows gra odczyta dotychczasowe postępy.
-Pełna gra sprawdza aktualizacje przed ekranem Start i od razu je uruchamia.
+Pełna gra sprawdza aktualizacje przed startem, po powrocie do okna oraz co minutę
+na ekranie startowym. Tutaj nowe wydanie uruchamia się automatycznie.
+Podczas gry możesz dokończyć rozgrywkę i w biurze wybrać „Uruchom aktualizację”.
 Bez internetu gra użyje ostatniej sprawnej wersji zapisanej na komputerze.
 F11 lub Alt+Enter przełącza pełny ekran. Alt+F4 kończy grę.
 Wybierz język w ustawieniach gry. Domyślnie postęp jest zapisany na tym komputerze.
@@ -19,11 +21,13 @@ Do gry nie jest wymagane połączenie z internetem ani konto Steam.
 To niepodpisana wersja testowa. Nie zawiera usług Steamworks.
 
 EN
-Extract the whole folder, then launch YATD.exe.
+Extract the whole folder, then launch Dungeon Overlord.exe.
 Keep the DLLs and the content folder next to the executable.
 If upgrading, close the old game and extract this ZIP to a new folder.
 Use the same Windows account to keep your progress.
-The full game checks for and applies updates before the Start screen.
+The full game checks for updates at launch, when you return to its window, and
+every minute on the title screen. Title screen updates apply automatically.
+During a run, finish playing and select “Apply update” in the office.
 Offline, the game opens the latest working version on this computer.
 F11 or Alt+Enter toggles full screen. Alt+F4 closes the game.
 Change language in the game settings. Progress is saved on this computer by default.

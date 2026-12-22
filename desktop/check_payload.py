@@ -19,13 +19,23 @@ def main():
         assert z.testzip() is None, 'Damaged ZIP'
         page_name, = (name for name in z.namelist() if name.endswith('/content/index.html'))
         root = page_name[:-len('content/index.html')]
-        exe = z.read(root+'YATD.exe')
+        exe = z.read(root+'Dungeon Overlord.exe')
         assert b'Microsoft.Web.WebView2.Core' in exe and 'https://yatd.example/index.html'.encode('utf-16le') in exe
         for dll in ('Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll'):
             assert z.read(root+dll)[:2] == b'MZ'
         html = z.read(page_name)
         reports = b'window.YD.desktopReports=true;' in html
         assert reports == (b'const ydSharingKey=' in html)
+        init = 'window.YATD_DESKTOP=true;'
+        if reports:
+            script = (Path(__file__).resolve().parents[1]/'native/title-update.js').read_bytes()
+            assert script and script in exe
+            init += "if(window===window.top && location.href==='" + HOME + "'){\n" + script.decode('utf-8-sig') + "\n}"
+            loading = z.read(root+'content/checking.html')
+            assert b'skip-update' not in loading and b'retry-update' in loading
+            version = re.search(rb"release:'([0-9.]+)'", html).group(1).decode('ascii')
+        else:
+            assert b'title-update.js' not in exe and root+'content/checking.html' not in z.namelist()
         assert reports == (CONFIG.encode('utf-16le') in exe)
         assert reports == ((RESPONSE + '/macros/echo?').encode('utf-16le') in exe)
         assert b'window.YD.androidReports=true;' not in html
@@ -43,7 +53,7 @@ def main():
         for lang, size in [('pl-PL',(1366,768)), ('en-US',(1920,1080))]:
             context = browser.new_context(viewport=dict(zip(('width', 'height'),size)),
                                           locale=lang, service_workers='block', offline=True)
-            context.add_init_script('window.YATD_DESKTOP=true;')
+            context.add_init_script(init)
             errors, unexpected = [], []
             def route(request):
                 url = request.request.url
@@ -55,7 +65,29 @@ def main():
             context.route('**/*', route)
             page = context.new_page()
             page.on('pageerror', lambda e: errors.append(str(e)))
+            def unlock():
+                if reports:
+                    page.wait_for_function("typeof window.ydNativeUpdate==='function'")
+                    page.locator('#yd-app-update').wait_for()
+                    assert not page.locator('#yd-start').is_visible()
+                    page.evaluate("v=>window.ydNativeUpdate('current',v)", version)
+                else:
+                    assert page.evaluate("typeof window.ydNativeUpdate==='undefined'")
             page.goto(HOME)
+            unlock()
+            if reports:
+                # Drive the packaged bridge with the same status calls as the host.
+                def signal(state):
+                    return page.evaluate("([s,v])=>window.ydNativeUpdate(s,v)", [state,version])
+                assert signal('probe') == 'title'
+                assert signal('checking') == 'title' and not page.locator('#yd-start').is_visible()
+                assert signal('downloading') == 'title' and page.locator('#yd-app-update').is_visible()
+                assert signal('updated') == 'apply'
+                page.reload()
+                unlock()
+                assert signal('checking') == 'title'
+                assert signal('offline') == 'title'
+                assert page.locator('#yd-start').is_visible()
             page.locator('#yd-start').click(timeout=5000)
             if page.locator('#yd-welcome-go').is_visible():
                 assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
@@ -64,7 +96,27 @@ def main():
                     assert switch.is_visible() and switch.get_attribute('aria-checked') == 'false'
                 else:
                     assert not switch.count()
-                page.locator('#yd-welcome-go').click(timeout=5000)
+                nick = page.locator('#yd-welcome-nick')
+                if not demo:
+                    # Check invalid and pasted save tags without contacting the service.
+                    tag = page.locator('#yd-welcome-tag')
+                    fresh = page.locator('#yd-welcome-new')
+                    page.locator('#yd-welcome-cloud').click(timeout=5000)
+                    assert not nick.is_visible() and tag.is_visible()
+                    tag.fill('Offline#123')
+                    page.locator('#yd-welcome-load').click(timeout=5000)
+                    assert tag.get_attribute('aria-invalid') == 'true'
+                    fresh.click(timeout=5000)
+                    nick.fill('Offline#0042')
+                    assert tag.is_visible() and tag.input_value() == 'Offline#0042'
+                    assert not unexpected, unexpected
+                    fresh.click(timeout=5000)
+                nick.fill('OfflineTester')
+                choice = '#yd-welcome-go' if demo else '#yd-welcome-local'
+                page.locator(choice).click(timeout=5000)
+                assert not page.locator('#yd-news-cloud').count()
+                if reports and version == '1.35.11':
+                    assert '1.35.8 + 1.35.9 + 1.35.10' in page.locator('.yd-news-version').inner_text()
                 page.locator('#yd-news-go').click(timeout=5000)
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
             page.locator('#cv').wait_for(state='visible', timeout=5000)
@@ -72,11 +124,17 @@ def main():
             page.locator('#yd-setup').click(timeout=5000)
             page.locator('#yd-begin').click(timeout=5000)
             page.wait_for_function("() => !!window.__yatd.run && (!document.querySelector('#yd-begin') || !document.querySelector('#yd-begin').offsetParent)", timeout=5000)
+            if reports:
+                assert signal('probe') == 'away'
+                assert signal('checking') == 'away'
+                assert signal('updated') == 'away'
+                assert not page.locator('#yd-update-ready').count()
             page.evaluate("window.yatdSuspend()")
             page.evaluate("document.fonts.ready.then(() => localStorage.setItem('test.origin','ok'))")
             page.reload()
+            unlock()
             page.locator('#yd-start').click(timeout=5000)
-            if page.locator('#yd-welcome-go').is_visible():page.locator('#yd-welcome-go').click(timeout=5000)
+            assert not page.locator('#yd-welcome-go,#yd-welcome-local,#yd-news-go').count()
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
             page.locator('#cv').wait_for(state='visible', timeout=5000)
             page.wait_for_function("() => document.querySelectorAll('button').length>5", timeout=5000)

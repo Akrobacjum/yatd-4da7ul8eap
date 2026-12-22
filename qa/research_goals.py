@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
@@ -92,7 +93,7 @@ def check():
                 if os.getenv('YATD_SCREENSHOTS'):
                     p.screenshot(path=str(Path(os.environ['YATD_SCREENSHOTS'])/f'goal-{lang}-{name}.png'))
             count=p.evaluate('planner.checks()')
-            tap('yd-start');tap('yd-welcome-go');tap('yd-news-go');tap('yd-skip-intro');tap('of-gallery');tap('of-research');tap('tech-goal');tap('goal-kit-chase')
+            tap('yd-start');local_welcome(p, tap=True);tap('yd-news-go');tap('yd-skip-intro');tap('of-gallery');tap('of-research');tap('tech-goal');tap('goal-kit-chase')
             assert read()['goal']=='' and read()['coins']==58
             tap('goal-save')
             assert read()['goal']=='kit:chase' and read()['coins']==58

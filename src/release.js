@@ -46,9 +46,12 @@
     ydButton(box,'yd-cancel',L('Anuluj','Cancel'),()=>renderStart(card),'yd-minor');
   }
   function ydPane(card,page,title){
-    card.replaceChildren();card.dataset.page=page;card.scrollTop=0;
+    const behind=card.querySelector(':scope > .of-underlay')||
+      card.querySelector(':scope > .of-frame')?.coverOffice?.();
     const pane=el('section','yd-pane'),bar=el('header','yd-bar');
-    card.append(pane);pane.append(bar);
+    card.dataset.page=page;card.scrollTop=0;card.replaceChildren(pane);
+    if(behind)card.append(behind);
+    pane.append(bar);
     const back=ydButton(pane,'yd-back','‹ '+L('Wróć','Back'),()=>renderStart(card),'yd-back');
     bar.append(el('h2','',title));
     return pane;
@@ -223,21 +226,36 @@
       ydEnterOffice(card);
     },'yd-major');
     start.disabled=true;
-    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.10':'PREVIEW   /   1.35.10'));
+    card.append(el('div','yd-version',ydDemo?'DEMO   /   1.35.11':'PREVIEW   /   1.35.11'));
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
   }
   window.yatdBack=()=>{
+    if($('#yf-office-window')?.open){
+      const map=$('#yf-map');
+      if(map&&!map.parentElement.hidden)map.click();
+      else $('#yf-office-window').close();
+      return true;
+    }
+    if($('#yd-friends-window')?.open&&$('#yf-back')){$('#yf-back').click();return true}
     if($('#yd-friends-window')?.open){$('#yd-friends-close')?.click();return true}
     if($('#yd-survey')?.open){$('#survey-skip')?.click();return true}
     if($('#yd-cloud-window')?.open){$('#yc-close')?.click();return true}
     if($('#yd-profile-window')?.open){$('#yd-profile-window').close();return true}
     if($('#yd-reset-cancel')){$('#yd-reset-cancel').click();return true}
+    // Back must never opt the player in to cloud saves.
+    if($('#yd-welcome-local')){
+      if($('#yd-welcome-cloud')?.getAttribute('aria-pressed')==='true'){
+        $('#yd-welcome-new').click();return true;
+      }
+      return false;
+    }
     if($('#yd-welcome-go')){$('#yd-welcome-go').click();return true}
     if($('#yd-news-go')){$('#yd-news-go').click();return true}
     if($('#of-cancel-refresh')){$('#of-cancel-refresh').click();return true}
     if($('#yd-archive-back')){$('#yd-archive-back').click();return true}
+    if($('#yd-settings-window')?.open){$('#yd-settings-window').close();return true}
     if(ydLift){ydCancelLift();return true}
     if($('#yd-skip-intro')){$('#yd-skip-intro').click();return true}
     if(modalKind==='start' && $('#of-close-sites')){$('#of-close-sites').click();return true}

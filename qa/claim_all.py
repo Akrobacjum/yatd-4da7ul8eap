@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
@@ -53,6 +54,9 @@ window.batchFailure=()=>{
       !!document.querySelector('.of-warning') && !document.querySelector('.of-reward-orb');
   }finally{Storage.prototype.setItem=save}
 };
+// The data model is [crowns,rubies], independent of the order in the HUD.
+window.batchWallet=()=>['.of-cost','.of-gem'].map(
+  selector=>Number(document.querySelector('.of-board-wallet>'+selector).textContent));
 window.batchClick=(individual)=>{
   const key=ydOfficeKey(false),save=Storage.prototype.setItem;
   const b=document.querySelector('#of-claim-all'),single=document.querySelector('.of-claim');
@@ -62,7 +66,7 @@ window.batchClick=(individual)=>{
     if(individual)single.click();
     b.click();b.click();single?.click();
     return {writes,orbs:document.querySelectorAll('.of-reward-orb').length,
-      visible:[...document.querySelectorAll('.of-board-wallet>span')].map(e=>Number(e.textContent))};
+      visible:batchWallet()};
   }finally{Storage.prototype.setItem=save}
 };
 window.batchResult=()=>{
@@ -104,7 +108,9 @@ def check():
             p.add_init_script("Element.prototype.requestFullscreen=Element.prototype.webkitRequestFullscreen=undefined")
             p.goto(page.as_uri())
             p.evaluate('document.fonts.ready')
-            for key in ['yd-start','yd-welcome-go','yd-news-go','yd-skip-intro']:p.tap('#'+key)
+            p.tap('#yd-start')
+            local_welcome(p, tap=True)
+            for key in ['yd-news-go','yd-skip-intro']:p.tap('#'+key)
             total=p.evaluate('allRewardsFixture()')
             assert total['count']>450 and total['rubies']>2,total
             expected=[total['coins']+128,total['rubies']+7]
@@ -121,6 +127,8 @@ def check():
                 assert not issues,(lang,w,stage,issues)
                 if shots:p.screenshot(path=str(Path(shots)/f'{stage}-{lang}-{w}.png'))
             inspect('before-all')
+            assert p.locator('.of-board-wallet>.of-gem:first-child+.of-cost').count()==1
+            assert p.evaluate('batchWallet()')==[128,7]
             assert str(total['count']) in button.inner_text()
             assert button.locator('.of-cost').text_content()=='+'+str(total['coins'])
             assert button.locator('.of-gem').text_content()=='+'+str(total['rubies'])
@@ -131,7 +139,8 @@ def check():
             assert clicked['orbs']==((7 if individual else 4) if motion else 0),clicked
             assert clicked['visible']==([128,7] if motion else expected)
             assert button.is_disabled()
-            assert not p.locator('[data-claims],.of-claim').count()
+            # The covered office keeps its previous badge until Back, checked below.
+            assert not p.locator('.of-contracts [data-claims],.of-claim').count()
             if motion:
                 p.wait_for_timeout(180)
                 inspect('in-flight')
@@ -142,7 +151,7 @@ def check():
                 p.locator('.of-reward-flight').first.wait_for(state='detached')
                 if motion:p.wait_for_timeout(380)  # wallet pulse
                 inspect('after-all')
-                assert [int(e) for e in p.locator('.of-board-wallet>span').all_text_contents()]==expected
+                assert p.evaluate('batchWallet()')==expected
             p.reload()
             result=p.evaluate('batchResult()')
             assert result==dict(balance=expected,ready=0,paid=total['career'],unique=True,pending=0,

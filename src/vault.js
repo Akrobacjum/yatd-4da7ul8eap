@@ -243,21 +243,6 @@
       g.restore();
     }
     if(offer){
-      // Relief arch, dusty shelves and a warm reflected light on grey stone.
-      for(let j=0;j<10;j++)for(let i=-1;i<6;i++) {
-        const x=i*20+10*(j%2),y=8+j*10;
-        r(x,y,19,9,['#25253237','#2a293339','#0f0d182f'][(i+j+3)%3]);
-        r(x,y,18,1,'#baa28911');
-      }
-      both(m=>{
-        shape('#07081199',2,27,19,11,48,1,48,5,20,16,2,33);
-        shape('#83604d88',2,27,19,11,48,1,48,3,20,13,2,30);
-        for(let k=0;k<4;k++)r(9+k*9,22-k*5,2,2,gold[2]);
-      },48);
-      gem(48,5,3,4,gold);
-      r(0,79,96,24,'#0e0e17');r(0,80,96,1,'#574146');
-      for(let j=0;j<29;j++)r((j*23)%87,81+(j*17)%19,2+j%7,1,j%3?'#24202b':'#443034');
-      haze(48,66,50,id==='no_ads'?'#659ab355':'#ef375d57');
       shape(ink,6,87,33,79,82,80,92,87,54,94,20,91);
       if(id==='no_ads'){
         // A brass mute seal on a parchment decree.
@@ -443,6 +428,79 @@
     return canvas;
   }
 
+  // Paint the background across the whole button, keeping the foreground
+  // inside the empty grid cell. The cell follows the labels when rotating.
+  function ydVaultOffer(tile,id,label,price) {
+    const item=ydVaultPicture(id),cool=id==='no_ads';
+    const stage=el('i','vault-stage'),canvas=el('canvas','vault-casket');
+    stage.setAttribute('aria-hidden','true');
+    canvas.setAttribute('aria-hidden','true');
+    tile.append(canvas,stage,label,price);
+    function paint(){
+      if(!tile.isConnected){resize?.disconnect();return}
+      const cell=stage.getBoundingClientRect(),box=tile.getBoundingClientRect();
+      if(cell.width<1||cell.height<1)return;
+      const scale=Math.max(.2,Math.min(cell.width/98,cell.height/100));
+      const w=canvas.width=Math.round(tile.clientWidth/scale);
+      const h=canvas.height=Math.round(tile.clientHeight/scale);
+      const x=Math.round((cell.x-box.x-1+cell.width/2)/scale);
+      const y=Math.round((cell.y-box.y-1+cell.height/2)/scale);
+      const left=x-48,top=y-52,ground=top+80;
+      const g=canvas.getContext('2d');
+      const r=(a,b,c,d,color)=>{g.fillStyle=color;g.fillRect(a,b,c,d)};
+      const tint=cool?'#b3d5eb':'#ffce87';
+      const wall=cool?['#1c2938','#212e3f','#1a2636']:['#301923','#38202a','#2c1923'];
+      r(0,0,w,h,cool?'#131a27':'#21121d');
+      for(let j=0;j*10<ground;j++)for(let i=0;i*22<w+22;i++){
+        const a=i*22-11*(j%2),b=j*10;
+        r(a,b,21,9,wall[(i+j*2)%3]);
+        r(a,b,20,1,tint+'10');
+      }
+      // The arch and its two columns adapt to the width of the display bay.
+      const side=x<w*.4;
+      const peak=Math.max(3,Math.round(top*.4));
+      const span=side?Math.max(33,Math.round((cell.width/2-8)/scale)-4):Math.min(x-5,w-x-5);
+      const spring=peak+Math.min(31,Math.round(span*.48));
+      for(const dir of [-1,1]){
+        const post=x+dir*span;
+        r(post-3,spring,7,ground-spring,'#100e19');
+        r(post-2,spring,5,ground-spring,tint+'29');
+        r(post-dir*2,spring,1,ground-spring,tint+'33');
+        for(let b=spring+9;b<ground-6;b+=18)r(post-3,b,7,1,'#130e1d');
+        for(const b of [spring,ground-6]){
+          r(post-4,b,9,6,'#160f19');r(post-4,b,9,1,tint+'8c');r(post-3,b+1,7,3,tint+'38');
+        }
+        for(let i=0;i<=span;i++){
+          const a=x+dir*i,b=peak+Math.round((spring-peak)*(i/span)**1.55);
+          r(a,b,1,5,'#100b16');r(a,b,1,2,tint+'66');r(a,b+2,1,1,tint+'24');
+          if(i%11===5)r(a,b+2,1,1,tint);
+        }
+      }
+      r(x-1,peak-2,3,7,'#ad7543');r(x-2,peak,5,3,tint);r(x,peak-1,1,5,'#fffce1');
+      r(0,ground,w,h-ground,'#15121d');
+      r(0,ground,w,1,tint+'52');r(0,ground+1,w,1,'#090915');
+      for(let i=0;i<w*.57;i++){
+        const a=Math.floor((i*.618034%1)*w),b=ground+2+(i*13+i*i)%23;
+        r(a,b,3+i%6,1,tint+(i%5?'13':'26'));
+      }
+      const glow=g.createRadialGradient(x,y,0,x,y,69);
+      glow.addColorStop(0,cool?'#6ac5f970':'#fa385374');glow.addColorStop(1,'#25132100');
+      r(0,0,w,h,glow);
+      const shade=g.createLinearGradient(x,y,side?Math.min(w,x*2.7):x,side?y:h);
+      shade.addColorStop(0,'#090a1200');shade.addColorStop(.8,'#0c0b15a8');shade.addColorStop(1,'#090a12ba');
+      r(0,0,w,h,shade);
+      g.drawImage(item,left,top);
+    }
+    // The whole catalogue is mounted synchronously. Paint before the first
+    // frame, then keep the same composition as the viewport changes.
+    const resize=typeof ResizeObserver==='function'?new ResizeObserver(paint):null;
+    queueMicrotask(()=>{
+      if(!tile.isConnected)return;
+      paint();
+      resize?.observe(stage);resize?.observe(tile);
+    });
+  }
+
   function ydVaultCatalogue(main,shop,money) {
     const intro=el('div','vault-heading');
     const heading=el('h3','',shop?L('Sklep z rubinami','Ruby shop'):L('Przepustka sezonowa','Season pass'));
@@ -456,7 +514,7 @@
         const id=['purse','chest','reliquary'][pack.size];
         const tile=el('button','vault-pack');
         tile.type='button';tile.disabled=true;
-        tile.append(ydVaultPicture(id),el('span','',labels[pack.size]),money('+'+pack.rubies,true));
+        ydVaultOffer(tile,id,el('span','',labels[pack.size]),money('+'+pack.rubies,true));
         tile.setAttribute('aria-label',labels[pack.size]+' · '+pack.rubies+L(' rubinów · Zablokowane',' rubies · Locked'));
         offers.append(tile);
       }
@@ -465,7 +523,7 @@
       const title=L('Bez reklam','Ad removal');
       const desc=el('span','',title);
       desc.append(el('small','',L('Na stałe','Permanent')));
-      mute.append(ydVaultPicture('no_ads'),desc,money(ydSeasonPlan.noAdsCost,true));
+      ydVaultOffer(mute,'no_ads',desc,money(ydSeasonPlan.noAdsCost,true));
       mute.setAttribute('aria-label',L('Wyłączenie reklam na stałe','Permanent ad removal')+
         ' · '+ydSeasonPlan.noAdsCost+L(' rubinów · Zablokowane',' rubies · Locked'));
       offers.append(mute);
@@ -532,7 +590,7 @@
     function draw(message='',failure=false) {
       const store=ydStore();
       const available=store.earnedRubies;
-      wallet.replaceChildren(money(store.coins),money(store.premium,true));
+      wallet.replaceChildren(money(store.premium,true),money(store.coins));
       for(const [key,b] of Object.entries(buttons)){
         b.setAttribute('aria-pressed',String(key===page));b.disabled=busy;
       }
@@ -563,7 +621,7 @@
         body.append(amounts);
         if(review) {
           const after=el('div','vault-after');
-          after.append(el('span','',L('Po wymianie','After exchange')),money(review.coins+review.reward),money(store.premium-review.count,true));
+          after.append(el('span','',L('Po wymianie','After exchange')),money(store.premium-review.count,true),money(review.coins+review.reward));
           body.append(after);
           note(L('Tej wymiany nie można cofnąć.','This exchange cannot be undone.'));
           const confirm=ydButton(footer,'vault-confirm',L('Wymień','Exchange'),async()=>{

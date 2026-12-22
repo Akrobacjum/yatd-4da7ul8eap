@@ -1,9 +1,7 @@
   // Workers on their rounds are separate from the named residents of a hall.
   // Run on the office clock, with no simulation, save writes or extra frame loop.
   function ydOfficeRoam(world,plan,owned,halls=null) {
-    for(const n of world.querySelectorAll('.of-roam'))n.remove();
     const kinds=ydExhibitionRooms('den').flatMap(h=>h.items).filter(k=>owned.has(k));
-    const still=reduceMotion||UI.calmTitle;
     const rooms=new Map(),route=[],seen=new Set();
     for(const [id,[x,y]] of Object.entries(plan.layout)){
       const [wing,index]=id.split('-');
@@ -76,16 +74,15 @@
       const follow=seat&&Math.sign(end[0]-b.x-320)===seat;
       const out=lead?.83:0,wait=follow?0:.83;
       // Same anchors, profiles and door angles as the room renderer.
-      const gate=(room,[x,y])=>({x,y,scale:room.scale,front:y>room.y+291,side:x<room.x+320?-1:1});
+      const gate=(room,[x,y])=>({room,x,y,scale:room.scale,front:y>room.y+291,side:x<room.x+320?-1:1});
       const entry=gate(a,start),exit=gate(b,end);
-      const glass=a.wing==='study'&&!entry.front&&entry.side<0?a:
-        b.wing==='study'&&!exit.front&&exit.side<0?b:null;
+      const glass=a.wing==='study'?a:b.wing==='study'?b:null;
       return function(step){
         const u=(step-out)/(7.3-out-wait);
         if(u<=0||u>=1){
           const room=u<=0?a:b;
           const [x,y]=p[u<=0?0:p.length-1];
-          return {x,y,room};
+          return {x,y,room,inside:room,glass};
         }
         // Short ease at either end. Maintain speed through intermediate tiles.
         const m=.12;
@@ -100,7 +97,7 @@
         const from=(d-distances[first])/entry.scale,to=(distances[last]-d)/exit.scale;
         const near=entry.front?entry:exit,far=entry.front?exit:entry;
         const front=entry.front?from:to,back=entry.front?to:from;
-        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,glass,
+        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,glass,inside:i<=first?a:i>last?b:null,
           jamb:front>-95&&front<88?near:null,wall:back>=-15&&back<190?far:null,back,
           bridge:i>first&&i<=last,run:!!seat&&lead&&u>.16&&u<.52};
       };
@@ -154,14 +151,10 @@
       const duty=hands?.length?jobs:null;
       for(const seat of pair?[-1,1]:[0]){
         if(!routes.has(seat))routes.set(seat,route.map(edge=>journey(edge,seat)));
-        const canvas=el('canvas','of-roam');
-        canvas.width=128;canvas.height=120;canvas.setAttribute('aria-hidden','true');
-        canvas.style.cssText='position:absolute;left:0;top:0;width:128px;height:120px;pointer-events:none;transition:none;display:none';
-        world.append(canvas);
         const id=duty?hands[seat>0&&hands.length>1?1:0]:kinds[(crew.length+Math.max(0,kinds.length-10))%kinds.length];
         const size=['ogre','warlord','demon'].includes(id)?66:['bats','rats','spider','goblin'].includes(id)?46:55;
-        crew.push({canvas,id,size,seat,seed:crew.length+43,duty,legs:duty?duty.map(edge=>journey(edge,seat,true)):routes.get(seat),ctx:canvas.getContext('2d'),
-          shift:duty?(i===3?0:.32):patrol[i],shown:false,stamp:-1});
+        crew.push({id,size,seat,seed:crew.length+43,duty,legs:duty?duty.map(edge=>journey(edge,seat,true)):routes.get(seat),
+          shift:duty?(i===3?0:.32):patrol[i]});
       }
     }
     // All vignettes are pantomime, so they also work at reduced map scale.
@@ -259,33 +252,18 @@
         for(const d of [-1,0,1])r(-2+d*4,-2+d*4,3,3,dark);
       }
     }
-    function act(worker,p,t,phase,detail,idx) {
-      const {id,ctx:g,seat,seed,size}=worker;
+    function act(g,worker,p,t,phase,detail,idx) {
+      const {id,seat,seed,size}=worker;
       const task=worker.duty?routine(worker,p,phase,idx):null;
       const pose=task?.pose||(p.room?pause(p.room,seat,phase):p.run?'run':'walk');
       const face=p.face||-seat||(seed%2?-1:1);
       const h=p.bridge?round(size*.9):size;
       const x=64,y=101;
-      g.clearRect(0,0,128,120);
+
       g.fillStyle='#0808119d';g.beginPath();g.ellipse(x,y+1,h*.36,h*.105,0,0,7);g.fill();
       const light={dx:1.55,dy:.35,strength:p.bridge?.69:.8,shade:.52};
       ydActor(g,id,x,y,h,face,{pose,seed,t,light,ground:detail?{y,pitch:.5,range:42}:null});
       if(task?.item)parcel(g,task,seat,face,t,h,detail);
-      // A walker disappears behind the spike case as they reach the arch.
-      // Clip only the case silhouette. Its top edge follows the 2:1 glass.
-      if(p.glass){
-        const {x:ox,y:oy,scale}=p.glass;
-        const u=320+(p.x-ox-320)/scale,v=291+(p.y-oy-291)/scale;
-        if(u>108&&u<272&&v<293&&v>165){
-          g.save();g.translate(ox+320-132*scale-round(p.x-x),oy+291-78*scale-round(p.y-y));
-          g.scale(scale,scale);
-          g.globalCompositeOperation='destination-out';g.fillStyle='#000';
-          g.beginPath();g.moveTo(-34,0);g.lineTo(0,-17);g.lineTo(34,0);
-          g.lineTo(34,80);g.lineTo(-34,80);g.closePath();g.fill();g.restore();
-        }
-      }
-      if(p.wall)occlude(g,p.wall,p,clamp((p.back+15)/20));
-      if(p.jamb)occlude(g,p.jamb,p,1);
       if(!detail||!p.room)return;
       const mark=(a,b,w,v,k)=>{g.fillStyle=k;g.fillRect(round(a),round(b),w,v)};
       const head=y-h-6;
@@ -317,18 +295,60 @@
         mark(a-9,y-9,3,9,'#feebad');mark(a+3,y-6,4,4,'#9b3930');
       }
     }
-    function occlude(g,m,p,alpha){
-      const stamp=ydOfficeDoor(m.front,m.side,m.front?'near':'mask');
-      g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=alpha;
-      g.translate(m.x-round(p.x-64),m.y-round(p.y-101));g.scale(m.scale,m.scale);
-      g.drawImage(stamp,-104,-148);
-      g.restore();
+    function clipCases(g,p){
+      const room=p.glass;
+      if(!room)return;
+      const scale=room.scale;
+      for(const {x,y,w} of ydStudyCases){
+        const dx=room.x+320+(x-320)*scale-p.x,dy=room.y+291+(y-291)*scale-p.y;
+        if(dy<=0||dy>115*scale||abs(dx)>64+w*scale)continue;
+        const u=64+dx,v=101+dy,r=w*scale,top=v-(31+round(w*1.48))*scale;
+        g.beginPath();g.rect(-48,-48,224,216);
+        g.moveTo(u-r,top);g.lineTo(u,top-r/2);g.lineTo(u+r,top);
+        g.lineTo(u+r,v);g.lineTo(u,v+r/2);g.lineTo(u-r,v);
+        g.closePath();g.clip('evenodd');
+      }
     }
-    return function(t,camera,w,h) {
+    // Draw walking sprites directly on the same grid as the architecture.
+    // Only at a gate do we need an isolated alpha mask. Both scratch buffers
+    // are reused and cover exactly the actor bounds at the current pixel scale.
+    let cutout,mask;
+    function scratch(g,w,h){
+      if(!g)g=el('canvas').getContext('2d');
+      if(g.canvas.width!==w||g.canvas.height!==h){g.canvas.width=w;g.canvas.height=h}
+      else {g.resetTransform();g.clearRect(0,0,w,h)}
+      g.imageSmoothingEnabled=false;
+      return g;
+    }
+    function occlude(g,m,p,alpha){
+      mask=scratch(mask,g.canvas.width,g.canvas.height);
+      mask.save();
+      mask.setTransform(g.getTransform());
+      mask.translate(m.x-p.x+64,m.y-p.y+101);mask.scale(m.scale,m.scale);
+      mask.translate(-104,-148);
+      ydOfficeDoor(m.front,m.side,m.front?'near':'mask',mask);
+      mask.restore();
+      g.save();g.resetTransform();g.globalCompositeOperation='destination-out';g.globalAlpha=alpha;
+      g.drawImage(mask.canvas,0,0);g.restore();
+    }
+    function paint(target,worker,p,t,phase,detail,idx){
+      target.save();target.translate(p.x-64,p.y-101);
+      try{
+        clipCases(target,p);
+        if(!p.wall&&!p.jamb){act(target,worker,p,t,phase,detail,idx);return}
+        const m=target.getTransform(),left=Math.floor(m.e-16*m.a),top=Math.floor(m.f-24*m.d);
+        cutout=scratch(cutout,Math.ceil(160*m.a)+1,Math.ceil(152*m.d)+1);
+        cutout.setTransform(m.a,0,0,m.d,m.e-left,m.f-top);
+        act(cutout,worker,p,t,phase,detail,idx);
+        if(p.wall)occlude(cutout,p.wall,p,clamp((p.back+15)/20));
+        if(p.jamb)occlude(cutout,p.jamb,p,1);
+        target.resetTransform();target.drawImage(cutout.canvas,left,top);
+      }finally{target.restore()}
+    }
+    return function(t,camera,w,h,objects) {
       if(!camera||!w||!h)return;
-      if(still)t=0;
+      if(reduceMotion||UI.calmTitle)t=0;
       const detail=camera.k>.29;
-      const stamp=Math.floor(t*(detail?14:7));
       const pad=96*camera.k;
       for(const member of crew){
         const pauseFor=member.duty?6.7:4.6,period=pauseFor+7.3;
@@ -336,16 +356,12 @@
         const elapsed=(tick%1)*period,phase=clamp(elapsed/pauseFor);
         const p=member.legs[idx](elapsed-pauseFor);
         const sx=p.x*camera.k+camera.x,sy=p.y*camera.k+camera.y;
-        const style=member.canvas.style;
-        if(sx< -pad||sy< -pad||sx>w+pad||sy>h+pad){
-          if(member.shown){style.display='none';member.shown=false}
-          continue;
-        }
-        if(member.shown&&member.stamp===stamp&&member.detail===detail)continue;
-        member.stamp=stamp;member.detail=detail;
-        if(!member.shown){style.display='block';member.shown=true}
-        style.transform='translate('+round(p.x-64)+'px,'+round(p.y-101)+'px)';
-        act(member,p,t,phase,detail,idx);
+        if(sx< -pad||sy< -pad||sx>w+pad||sy>h+pad)continue;
+        // A room is one static batch. Keep walkers ahead of its floor up to
+        // the arch, then let the corridor rail and light posts occlude them.
+        const room=p.inside||p.wall?.room;
+        const depth=room?Math.max(p.y,room.y+291.01+(p.y-room.y)*.00001):p.y;
+        objects.push([depth,g=>paint(g,member,p,t,phase,detail,idx)]);
       }
     };
   }

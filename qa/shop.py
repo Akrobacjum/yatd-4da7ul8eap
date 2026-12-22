@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import tempfile
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = os.environ.get('YATD_SCREENSHOTS')
@@ -160,7 +161,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         def enter():
             if p.locator('#yd-start').count():
                 click('#yd-start')
-                if p.locator('#yd-welcome-go').is_visible():click('#yd-welcome-go');click('#yd-news-go')
+                if p.locator('#yd-welcome-go').is_visible():local_welcome(p);click('#yd-news-go')
                 if p.locator('#yd-skip-intro').is_visible():
                     p.locator('#yd-skip-intro').click()
 

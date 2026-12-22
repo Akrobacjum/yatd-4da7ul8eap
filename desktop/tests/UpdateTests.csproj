@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Update.cs" Link="Update.cs" />
+    <Compile Include="../SessionUpdates.cs" Link="SessionUpdates.cs" />
   </ItemGroup>
 </Project>

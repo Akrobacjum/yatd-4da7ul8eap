@@ -42,11 +42,11 @@ def test():
             p.wait_for_selector('#yd-start:enabled')
             p.wait_for_timeout(200)
             shot('title')
-            assert '1.35.10' in p.inner_text('.yd-version')
+            assert '1.35.11' in p.inner_text('.yd-version')
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
-            p.evaluate("key=>localStorage.setItem(key,'1.35.10')",other)
-            p.evaluate("key=>localStorage.setItem(key,'1.35.10')",other.replace('notice','news'))
+            p.evaluate("key=>localStorage.setItem(key,'1.35.11')",other)
+            p.evaluate("key=>localStorage.setItem(key,'1.35.11')",other.replace('notice','news'))
             p.tap('#yd-start')
             p.wait_for_selector('#yd-welcome-go')
             p.wait_for_function("""()=>{const c=document.querySelector('.yd-welcome canvas');
@@ -61,8 +61,22 @@ def test():
             cloud=p.locator('#yd-welcome-cloud')
             if build=='demo':assert not cloud.count()
             else:
-                assert cloud.is_visible() and cloud.get_attribute('aria-haspopup')=='dialog'
-                assert cloud.inner_text()==('Zapis w chmurze' if lang=='pl' else 'Cloud save')
+                assert cloud.is_visible() and cloud.get_attribute('aria-pressed')=='false'
+                assert cloud.inner_text()==('Mam już zapis' if lang=='pl' else 'Load a save')
+                cloud.tap()
+                code=p.locator('#yd-welcome-tag')
+                assert code.is_visible() and not p.locator('#yd-welcome-nick').is_visible()
+                assert p.locator('#yd-welcome-load').is_visible()
+                assert p.evaluate("""()=>{const c=document.querySelector('.yd-welcome');
+                    return c.scrollWidth<=c.clientWidth+1&&c.scrollHeight<=c.clientHeight+1}""")
+                shot('restore')
+                code.fill('brak nr')
+                p.tap('#yd-welcome-load')
+                assert p.inner_text('#yd-welcome-error') and not errors
+                assert p.evaluate("window.yatdBack()")
+                assert not code.is_visible()
+                assert not p.evaluate("window.yatdBack()")
+                assert p.evaluate("localStorage.getItem('yatd-cloud-choice-v1')") is None
             nick=p.get_by_label('Twój nick' if lang=='pl' else 'Nickname')
             assert nick.get_attribute('id')=='yd-welcome-nick'
             assert nick.get_attribute('placeholder')=='Overlord'
@@ -76,8 +90,14 @@ def test():
             nick.fill('Ż' * 15 + '🐉!')
             assert nick.input_value()=='Ż' * 15 + '🐉'
             nick.fill('Żaba#0078')
-            assert nick.input_value()=='Żaba'
-            assert '#' in p.inner_text('#yd-welcome-guide')
+            if build=='demo':
+                assert nick.input_value()=='Żaba'
+                assert '#' in p.inner_text('#yd-welcome-guide')
+            else:
+                assert code.is_visible() and code.input_value()=='Żaba#0078'
+                assert not p.inner_text('#yd-welcome-error') and not errors
+                p.tap('#yd-welcome-new')
+                assert nick.is_visible()
             nick.fill(value)
             assert '#' not in p.inner_text('#yd-welcome-guide')
             nick.press('Enter')
@@ -90,7 +110,8 @@ def test():
                 assert switch.get_attribute('aria-checked')=='false'
                 assert p.evaluate("localStorage.getItem('yatd-share-test-1')")=='off'
             else:assert not switch.count()
-            p.tap('#yd-welcome-go')
+            p.tap('#yd-welcome-go' if build=='demo' else '#yd-welcome-local')
+            assert not p.locator('#yd-news-cloud').count()
             p.wait_for_selector('#yd-news-go')
             shot('news')
             assert not p.locator('#yd-intro').count()
@@ -111,12 +132,17 @@ def test():
             assert max(sizes)<=1 and not errors
             p.tap('#yd-news-go')
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.10'
-            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.10'
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='1.35.11'
+            assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.11'
             digits=p.evaluate("key=>localStorage.getItem(key)",suffix)
             assert digits and re.fullmatch(r'#[0-9]{4}',digits)
             tag=value+digits
             assert p.locator('#yd-profile .profile-name').text_content()==tag
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
+            assert not p.locator('#yd-welcome-go,#yd-news-go').count()
+            assert p.locator('#yd-profile .profile-name').text_content()==tag
+            # A patch with the same notes must not interrupt existing profiles.
+            p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.35.10'))",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
             assert p.locator('#yd-profile .profile-name').text_content()==tag
@@ -135,7 +161,7 @@ def test():
                 }""")
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
-                assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.10'
+                assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.35.11'
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')
@@ -143,7 +169,7 @@ def test():
                 p.wait_for_selector('#yd-welcome-go')
                 assert nick.input_value()==value
                 assert switch.get_attribute('aria-checked')=='false'
-                p.evaluate('window.yatdBack()')
+                p.tap('#yd-welcome-local')
             p.wait_for_selector('#yd-news-go')
             assert not p.locator('#yd-welcome-go').count()
             assert not p.locator('#yd-intro').count()

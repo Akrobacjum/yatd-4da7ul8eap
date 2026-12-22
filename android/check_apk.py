@@ -20,7 +20,19 @@ def verify(apk):
         demo = 'pl.akrobacjum.yatd.preview.demo'.encode('utf-16le') in manifest
         assert ('android.permission.INTERNET'.encode('utf-16le') in manifest) == (not demo)
         check_page(html, demo)
-        if not demo:
+        if demo:
+            assert 'assets/title-update.js' not in z.namelist()
+        else:
+            assert 'pl.akrobacjum.yatd.preview.qa1354'.encode('utf-16le') in manifest
+            assert 'Dungeon Overlord'.encode('utf-16le') in manifest
+            assert b'title-update.js' in dex and b'ydNativeUpdate' in dex
+            future = '1.35.12' if b"release:'1.35.11'" in html else '1.35.11'
+            controls=z.read('assets/title-update.js')
+            assert b'window.ydNativeUpdate' in controls and b'</script' not in controls.lower()
+            policy=html.index(b'<meta http-equiv="Content-Security-Policy"')
+            end=html.index(b'>',policy)+1
+            assert end<4096 and end<html.index(b'<script>')
+            html=html[:end]+b'<script>\n'+controls+b'\n</script>'+html[end:]
             assert SYNC.encode() in dex and CONFIG.encode() in dex
             base = CONFIG.rsplit('/',1)[0].encode() + b'/mobile/'
             assert base+b'update.txt' in dex and base+b'game.dat' in dex
@@ -40,25 +52,66 @@ def verify(apk):
                     r.abort()
             context.route('**/*',route)
             page = context.new_page()
-            page.set_default_timeout(10000)
+            page.set_default_timeout(18000)
             page.on('pageerror',lambda e: issues.append(e.stack))
+            def status(state,version=''):
+                return page.evaluate('args=>window.ydNativeUpdate(...args)',[state,version])
             page.goto(ORIGIN)
+            if not demo:
+                page.wait_for_selector('#yd-app-update')
+                assert not page.locator('#yd-start').is_visible()
+                assert status('checking')=='title' and status('probe')=='title'
+                assert status('downloading',future)=='title'
+                assert future in page.inner_text('#yd-app-update')
+                page.evaluate('document.querySelector("#yd-start").click()')
+                assert not page.locator('#yd-welcome-go').count()
+                assert status('updated',future)=='apply'
+                page.reload()
+                assert status('current')=='title'
+                for code in ('offline','invalid','storage'):
+                    assert status('checking')=='title' and not page.locator('#yd-start').is_visible()
+                    assert status(code)=='title' and page.locator('#yd-start').is_visible()
             page.locator('#yd-start').tap()
             if page.locator('#yd-welcome-go').is_visible():
+                local = page.locator('#yd-welcome-local')
+                new_flow = local.is_visible()
                 assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
                 share = page.locator('#yd-welcome-share')
                 if demo:
-                    assert not share.count()
+                    assert not share.count() and not new_flow
                 else:
+                    if b'yd-welcome-local' in html:
+                        assert new_flow
+                        page.fill('#yd-welcome-nick','OfflineTester')
                     assert share.get_attribute('aria-checked') == 'true'
                     share.tap()
                     assert share.get_attribute('aria-checked') == 'false'
-                page.locator('#yd-welcome-go').tap()
+                if new_flow:
+                    local.tap()
+                    page.wait_for_selector('#yd-news-go')
+                    assert not page.locator('#yd-news-cloud').count()
+                    assert page.evaluate('localStorage.getItem("yatd-cloud-v1")') is None
+                else:
+                    page.locator('#yd-welcome-go').tap()
                 page.locator('#yd-news-go').tap()
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
+            if not demo:
+                assert status('checking')=='away'
+                assert status('updated',future)=='away'
+                page.locator('#yd-update-ready').tap()
+                assert status('updated',future)=='apply'
+                page.reload()
+                assert status('current')=='title'
+                page.locator('#yd-start').tap()
             page.locator('#of-study').tap()
             page.locator('#yd-setup').tap()
             assert page.evaluate('window.yatdBack()')
+            # With the persistent office map, Back returns to the study
+            # before it returns to the overview. Older APKs go straight there.
+            if page.locator('.of-frame[data-room="study"]').is_visible():
+                assert page.locator('#yd-setup').is_visible()
+                assert page.evaluate('window.yatdBack()')
+            assert page.locator('.of-frame[data-room="map"]').is_visible()
             assert page.evaluate('!window.yatdBack()')
             page.locator('#of-study').tap()
             page.locator('#yd-setup').tap()
@@ -73,11 +126,16 @@ def verify(apk):
                     page.wait_for_timeout(100)
                 raise AssertionError((issues, page.locator('body').inner_text()[:250]))
             assert_progress(0.15)
+            if not demo:
+                for code in ('checking','downloading','updated','updated'):
+                    assert status(code,future)=='away'
+                    assert not page.locator('#yd-update-ready').count()
             stamp = page.evaluate('''() => {
               window.yatdSuspend();
               return [__yatd.run.id, __yatd.run.wave, __yatd.fl.time, __yatd.fl.essence];
             }''')
             page.reload()
+            if not demo:assert status('current')=='title'
             page.locator('#yd-start').tap()
             if page.locator('#yd-welcome-go').is_visible():page.locator('#yd-welcome-go').tap()
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()
@@ -90,7 +148,7 @@ def verify(apk):
             assert page.evaluate('window.yatdBack() && __yatd.modalKind==="menu"')
             assert page.evaluate('window.yatdBack() && !__yatd.modalKind')
             assert not issues, issues
-            print(f'OK {lang} {w}x{h}: back, touch, raid, suspend, reload, resume, menu')
+            print(f'OK {lang} {w}x{h}: start, back, touch, raid, suspend, reload, resume, menu')
             context.close()
         browser.close()
 

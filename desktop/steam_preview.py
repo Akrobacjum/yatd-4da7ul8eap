@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 REQUIRED = {
-    'YATD.exe', 'content/index.html', 'WebView2Loader.dll',
+    'Dungeon Overlord.exe', 'content/index.html', 'WebView2Loader.dll',
     'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll',
     'WebView2_LICENSE.txt', 'WebView2_NOTICE.txt', 'START.txt',
     'licenses/grenzegotisch-OFL.txt', 'licenses/alegreyasans-OFL.txt', 'licenses/jersey10-OFL.txt',

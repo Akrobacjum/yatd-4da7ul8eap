@@ -128,7 +128,11 @@ def build(cache, out, page):
             stamp = temp/'EmbeddedGame.cs'
             stamp.write_text('internal static class EmbeddedGame { internal const string Version = "' +
                              release + '"; }', encoding='utf-8')
-            cmd.extend([stamp, HERE/'Update.cs'])
+            bridge = PROJECT/'native/title-update.js'
+            if not bridge.is_file() or not bridge.stat().st_size:
+                raise ValueError('Missing native/title-update.js')
+            cmd.extend([stamp, HERE/'Update.cs', HERE/'SessionUpdates.cs',
+                        '-resource:' + str(bridge) + ',title-update.js,private'])
         (stage / 'START.txt').write_text(notes, encoding='utf-8-sig')
         for license_file in sorted((PROJECT / 'assets').glob('*-OFL.txt')):
             (stage / 'licenses').mkdir(exist_ok=True)
@@ -137,7 +141,7 @@ def build(cache, out, page):
         if tool and (PROJECT / 'icon-512.png').exists():
             subprocess.run([tool, PROJECT / 'icon-512.png', '-define', 'icon:auto-resize=256,128,64,48,32,16', temp / 'icon.ico'], check=True)
             cmd.append('-win32icon:' + str(temp / 'icon.ico'))
-        exe = stage / 'YATD.exe'
+        exe = stage / 'Dungeon Overlord.exe'
         cmd += ['-nologo', '-noconfig', '-nostdlib+', '-langversion:latest', '-deterministic+',
                 '-optimize+', '-target:winexe', '-platform:x64', '-codepage:65001', '-out:' + str(exe),
                 '-win32manifest:' + str(HERE / 'app.manifest')]
@@ -162,7 +166,7 @@ def build(cache, out, page):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--cache', type=Path, default=Path.home()/'.cache/yatd-windows')
-    p.add_argument('--out', type=Path, default=HERE/'build/YATD-Windows')
+    p.add_argument('--out', type=Path, default=HERE/'build/Dungeon Overlord')
     p.add_argument('--page', type=Path, default=PROJECT/'desktop.html')
     a = p.parse_args()
     build(a.cache.resolve(), a.out.resolve(), a.page.resolve())

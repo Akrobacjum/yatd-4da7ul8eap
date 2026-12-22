@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 TARGETS=['of-den','of-item-goblin','of-eat','yd-back','of-research','yd-back','yd-back','yd-contracts','yd-back','of-study','yd-setup']
 GEOMETRY="""id=>{
@@ -26,7 +27,7 @@ def main():
         page.tap('#yd-start')
         assert not page.locator('#yd-intro').count()
         page.fill('#yd-welcome-nick','Kruk')
-        page.tap('#yd-welcome-go')
+        local_welcome(page, tap=True)
         page.tap('#yd-news-go')
         assert page.locator('#yd-guide-heading').inner_text()==('Samouczek biura' if lang.startswith('pl') else 'Office tutorial')
         assert page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1')).identity.nick")=='Kruk'
@@ -59,7 +60,7 @@ def main():
         page.goto(path.as_uri())
         page.click('#yd-start')
         assert not page.locator('#yd-intro').count()
-        page.click('#yd-welcome-go')
+        local_welcome(page)
         page.click('#yd-news-go')
         if key is None:
             page.click('#yd-skip-intro')
@@ -82,7 +83,7 @@ def main():
             if(imported)localStorage.setItem('yatd-office-tour-v1','imported');
         }""",imported)
         page.reload();page.click('#yd-start')
-        page.click('#yd-welcome-go')
+        local_welcome(page)
         page.click('#yd-news-go')
         if not imported:
             page.wait_for_selector('#yd-intro[data-step="1"]')

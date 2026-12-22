@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile, os
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
 FIXTURE="""window.cardsQA={
@@ -31,7 +32,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.set_default_timeout(5000)
   p.goto(path.as_uri())
   p.locator('#yd-start').click()
-  p.locator('#yd-welcome-go').click()
+  local_welcome(p)
   p.locator('#yd-news-go').click()
   if p.locator('#yd-skip-intro').count():p.locator('#yd-skip-intro').click()
   p.locator('#of-study').click();p.locator('#yd-setup').click();p.locator('#yd-begin').click()

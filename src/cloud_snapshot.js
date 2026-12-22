@@ -86,6 +86,8 @@
     ok(strings(p.owned) && strings(p.halls) && strings(p.claimed) && typeof p.goal === 'string' &&
       dict(p.career) && dict(p.workshop) && strings(p.collection?.cards) &&
       strings(p.collection.fused) && dict(p.collection.runes));
+    const placements=counts=>dict(counts)&&Object.entries(counts).every(([id,n])=>ydDisplayItems.has(id)&&nat(n)&&n>0);
+    if(p.collection.placements!==undefined)ok(placements(p.collection.placements));
     for (const kind of ['daily','weekly']) ok(p[kind] === null || ydReadBoard(p[kind],kind));
     ok(list(p.pending) && ydReadPending(p.pending,p).length === p.pending.length);
     ok(list(p.receipts,32) && p.receipts.every(r => typeof r?.id === 'string' && r.id && nat(r.wave) &&
@@ -101,6 +103,8 @@
       save.v === SAVE_VER && save.gv === LOG_VERSION && nat(save.at) &&
       (save.stage === 'build' || save.stage === 'summary'));
     function checkRun(r) {
+      if(r?.ydPlacements!==undefined)ok(exact(r.ydPlacements,['wave','counts'])&&
+        nat(r.ydPlacements.wave)&&r.ydPlacements.wave>0&&r.ydPlacements.wave<=r.wave&&placements(r.ydPlacements.counts));
       ok(dict(r) && !r.over && !r.ydBenchmark && r.yd?.demo === false &&
         typeof r.id === 'string' && r.id && r.id.length <= 128 && nat(r.wave) && r.wave > 0 &&
         r.wave <= 10000 && nat(r.startedAt) && r.startedAt < 8640000000000000 &&

@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
@@ -168,7 +169,7 @@ def run(out=None):
             data=p.evaluate('fusionQA.sheet()')
             (out/'Fuzje-kart-1.35.png').write_bytes(base64.b64decode(data.split(',')[1]))
         p.tap('#yd-start')
-        p.tap('#yd-welcome-go')
+        local_welcome(p, tap=True)
         p.tap('#yd-news-go')
         if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
         p.evaluate('fusionQA.album()')

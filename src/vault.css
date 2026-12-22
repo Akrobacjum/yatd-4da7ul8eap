@@ -104,6 +104,10 @@
   grid-template-rows:minmax(0,1fr) auto auto;gap:6px;cursor:default;padding:4px 6px clamp(8px,2vh,18px);
   border:1px solid var(--v-border);color:#e8c9a0;font-size:clamp(18px,2.6vw,25px);
   font-family:var(--font-display);opacity:1;filter:none;background:radial-gradient(ellipse at center,var(--v-pool),transparent 76%),linear-gradient(150deg,var(--v-top),#0c0d15)}
+#card .vault-pack .vault-casket{position:absolute;inset:0;object-fit:fill}
+#card .vault-pack .vault-stage{place-self:stretch;min-height:0;min-width:0}
+#card .vault-pack>span{position:relative;text-shadow:0 2px 3px #07060e,0 1px #08080b}
+#card .vault-pack:before,#card .vault-pack:after{z-index:1;pointer-events:none}
 #card .vault-pack .of-gem{font:400 clamp(24px,3.6vw,34px)/1 var(--font-num);color:#ffb1a3;gap:5px}
 .vault-pack .of-gem svg{width:.9em;height:.9em}
 #card #vault-no-ads{--v-border:#767579;--v-shine:#a5c4d2;--v-top:#222d3b;--v-pool:#35526a52;

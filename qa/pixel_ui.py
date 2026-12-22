@@ -4,6 +4,7 @@ CHROMIUM=/path/to/chromium python qa/pixel_ui.py [screenshot directory]
 from pathlib import Path
 import tempfile, os, sys
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
@@ -66,14 +67,14 @@ def run(folder=None):
                     p.wait_for_timeout(300)
                     p.screenshot(path=str(folder/f'{item}-{lang}-{w}.png'))
             tap('yd-start')
-            tap('yd-welcome-go')
+            local_welcome(p, tap=True)
             tap('yd-news-go')
             if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
             p.wait_for_selector('#yd-contracts')
             p.wait_for_timeout(250)
             snap('office')
             buttons=p.evaluate("validateButtons('.of-dock button,#yd-exchange')")
-            assert set(buttons)=={'manual','jobs','store','pass','gear','study'},buttons
+            assert set(buttons)=={'manual','jobs','store','pass','gear','study','friends'},buttons
             tap('of-gallery')
             assert set(p.evaluate("validateButtons('#of-research,#of-halls')"))=={'tech','hammer'}
             tap('yd-back')

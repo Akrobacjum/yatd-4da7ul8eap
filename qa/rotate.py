@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile, os, sys
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(os.environ.get('YATD_SCREENSHOTS',tempfile.mkdtemp()))
 OUT.mkdir(exist_ok=True,parents=True)
@@ -50,12 +51,33 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
    p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(120)
   both('title','#yd-start')
   p.evaluate('inspector.grant()')
-  click('#yd-start');click('#yd-welcome-go');click('#yd-news-go');click('#yd-skip-intro');both('office','#yd-store','#yd-contracts','#yd-settings','#yd-pass','#yd-exchange','#of-gallery','#of-den','#of-archive','#of-vault','#of-study')
+  click('#yd-start');local_welcome(p, tap=True);click('#yd-news-go');click('#yd-skip-intro');both('office','#yd-store','#yd-contracts','#yd-settings','#yd-pass','#yd-exchange','#of-gallery','#of-den','#of-archive','#of-vault','#of-study')
   click('#of-den');both('den','#yd-back','#of-next','#of-item-goblin','#of-research','#of-halls')
   click('#of-next');click('#of-item-spider');both('spider','#of-item-spider','#of-research','#yd-back')
   click('#of-research');both('research','#yd-back','#tech-tab-1')
-  click('#yd-back');click('#yd-back');click('#yd-back');click('#yd-contracts');both('jobs','#of-weekly','#of-quests','#yd-back')
-  click('#yd-back');click('#of-study');both('study','#yd-setup','#start-continue','#start-tut','#yd-back');click('#yd-setup');click('#yd-classic');both('mode','#yd-back','#yd-begin','#yd-auto','#yd-classic')
+  click('#yd-back');click('#yd-back')
+  # Interrupt the return trip before a resize can recenter the map and conceal
+  # the bug. On a narrow screen the unfinished trip leaves Play offscreen.
+  if w==320:
+   p.wait_for_timeout(680)  # settle the previous room and its layout
+   p.evaluate("""async()=>{
+    document.getElementById('yd-back').click();
+    for(let i=0;i<2;i++)await new Promise(resolve=>requestAnimationFrame(resolve));
+    document.getElementById('yd-contracts').click();
+   }""")
+   p.wait_for_timeout(500)  # longer than a normal return to the overview
+   click('#yd-back')
+   issues=p.evaluate(check,['#of-study'])
+   assert not issues,(w,h,'interrupted flight',issues)
+  else:
+   click('#yd-back')
+  click('#yd-contracts')
+  assert p.locator('#card>.of-underlay[inert]>.of-frame.of-overview').count()==1
+  both('jobs','#of-weekly','#of-quests','#yd-back')
+  click('#yd-back')
+  issues=p.evaluate(check,['#of-study'])
+  assert not issues,(w,h,'return from contracts',issues)
+  click('#of-study');both('study','#yd-setup','#start-continue','#start-tut','#yd-back');click('#yd-setup');click('#yd-classic');both('mode','#yd-back','#yd-begin','#yd-auto','#yd-classic')
   click('#yd-begin');both('build','#btn-action','#item-spikes','#item-arrows','#tab-traps','#btn-settings')
   p.evaluate('inspector.hero()');both('preview','.yd-inspect');p.evaluate('window.yatdBack()')
   p.evaluate('inspector.raid()');both('raid','#tray-label')

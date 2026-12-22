@@ -17,6 +17,7 @@ import java.security.Signature;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Locale;
+import java.util.function.Consumer;
 import javax.net.ssl.HttpsURLConnection;
 
 /** Signed, standalone game pages. No APK installation or WebView navigation. */
@@ -29,6 +30,18 @@ final class MobileUpdate {
     private final String packageId;
     private final Download download;
     private long active;
+    private String current;
+    String current() { return current; }
+
+    static final class Result {
+        final String state, version;
+        final byte[] page;
+        Result(String state, String version, byte[] page) {
+            this.state = state;
+            this.version = version;
+            this.page = page;
+        }
+    }
 
     interface Download {
         byte[] get(String url, int size) throws IOException;
@@ -45,6 +58,7 @@ final class MobileUpdate {
         this.packageId = packageId;
         this.download = download;
         this.active = version(installedVersion);
+        this.current = installedVersion;
     }
 
     private static long version(String name) throws IOException {
@@ -59,9 +73,10 @@ final class MobileUpdate {
     private static final class Release {
         final long number;
         final int size;
-        final String digest;
+        final String digest, name;
 
-        Release(long number, int size, String digest) {
+        Release(String name, long number, int size, String digest) {
+            this.name = name;
             this.number = number;
             this.size = size;
             this.digest = digest;
@@ -93,11 +108,11 @@ final class MobileUpdate {
         if (!verifier.verify(Base64.getDecoder().decode(line[6].substring(10)))) return null;
         long number = version(line[3].substring(8));
         int size = Integer.parseInt(line[4].substring(5));
-        if (number <= active || size > PAGE_LIMIT) return null;
-        return new Release(number, size, line[5].substring(7));
+        if (size > PAGE_LIMIT) return null;
+        return new Release(line[3].substring(8), number, size, line[5].substring(7));
     }
 
-    // Only the bytes selected here are served to WebView for this session.
+    // On a cold start, verify both the cache and its signed release metadata again.
     byte[] openCached() {
         if (!cache.isFile()) return null;
         try (DataInputStream in = new DataInputStream(new FileInputStream(cache))) {
@@ -106,25 +121,38 @@ final class MobileUpdate {
             byte[] header = new byte[length];
             in.readFully(header);
             Release release = verify(header);
-            if (release == null) return null;
+            if (release == null || release.number <= active) return null;
             byte[] page = readPage(in, release.size);
             if (!release.matches(page)) return null;
             active = release.number;
+            current = release.name;
             return page;
         } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
             return null;
         }
     }
 
-    // The game remains playable offline. A failed transfer leaves the prior
-    // signed file intact. No URL from the manifest is ever used.
-    void checkForUpdate() {
+    // A verified update is committed to disk before we offer it to the title
+    // screen. The current WebView keeps its original bytes until it agrees.
+    Result checkForUpdate() { return checkForUpdate(ignored -> {}); }
+
+    Result checkForUpdate(Consumer<String> onDownload) {
+        final byte[] header, page;
+        final Release release;
         try {
-            byte[] header = download.get(SITE + "update.txt", 0);
-            Release release = verify(header);
-            if (release == null) return;
-            byte[] page = download.get(SITE + "game.dat", release.size);
-            if (!release.matches(page)) return;
+            header = download.get(SITE + "update.txt", 0);
+            release = verify(header);
+            if (release == null) return new Result("invalid", current, null);
+            if (release.number <= active) return new Result("current", current, null);
+            onDownload.accept(release.name);
+            page = download.get(SITE + "game.dat", release.size);
+            if (!release.matches(page)) return new Result("invalid", current, null);
+        } catch (IOException e) {
+            return new Result("offline", current, null);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            return new Result("invalid", current, null);
+        }
+        try {
             File next = File.createTempFile("update-", ".tmp", cache.getParentFile());
             try {
                 try (FileOutputStream stream = new FileOutputStream(next);
@@ -138,11 +166,13 @@ final class MobileUpdate {
                 Files.move(next.toPath(), cache.toPath(), StandardCopyOption.ATOMIC_MOVE,
                         StandardCopyOption.REPLACE_EXISTING);
                 active = release.number;
+                current = release.name;
+                return new Result("updated", current, page);
             } finally {
                 next.delete();
             }
-        } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
-            // Retry on a subsequent launch, never reload a running session.
+        } catch (IOException | RuntimeException e) {
+            return new Result("storage", current, null);
         }
     }
 
@@ -154,12 +184,14 @@ final class MobileUpdate {
     }
 
     private static byte[] fetch(String address, int size) throws IOException {
+        // Cap wall time as well as idle socket time, including slow trickles.
+        long until = System.nanoTime() + (size == 0 ? 6L : 36L) * 1_000_000_000L;
         HttpsURLConnection connection = (HttpsURLConnection) URI.create(address).toURL().openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
-            connection.setConnectTimeout(6000);
-            connection.setReadTimeout(15000);
+            connection.setConnectTimeout(4000);
+            connection.setReadTimeout(size == 0 ? 4000 : 8000);
             connection.setRequestProperty("Accept-Encoding", "identity");
             if (connection.getResponseCode() != 200) throw new IOException("Update unavailable");
             long length = connection.getContentLengthLong();
@@ -167,14 +199,18 @@ final class MobileUpdate {
                 throw new IOException("Unexpected update length");
             }
             try (DataInputStream in = new DataInputStream(connection.getInputStream())) {
-                if (size > 0) return readPage(in, size);
-                byte[] header = new byte[HEADER_LIMIT + 1];
+                byte[] buffer = new byte[size == 0 ? HEADER_LIMIT + 1 : size];
                 int offset = 0;
-                while (offset < header.length) {
-                    int count = in.read(header, offset, header.length - offset);
-                    if (count < 0) return Arrays.copyOf(header, offset);
+                while (offset < buffer.length) {
+                    if (System.nanoTime() - until >= 0) throw new IOException("Update timed out");
+                    int count = in.read(buffer, offset, Math.min(16384, buffer.length - offset));
+                    if (count < 0) {
+                        if (size == 0) return Arrays.copyOf(buffer, offset);
+                        throw new IOException("Truncated update");
+                    }
                     offset += count;
                 }
+                if (size > 0 && in.read() == -1) return buffer;
                 throw new IOException("Update metadata too large");
             }
         } finally {

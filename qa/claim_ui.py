@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile, os
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
@@ -19,7 +20,8 @@ window.claimFixture=()=>{
 };
 window.claimState=()=>{
   const s=ydStore();
-  const shown=Array.from(document.querySelectorAll('.of-board-wallet>span'),b=>Number(b.textContent));
+  const bar=document.querySelector('.of-board-wallet');
+  const shown=bar?['.of-cost','.of-gem'].map(key=>Number(bar.querySelector(key).textContent)):[];
   return {shown,actual:[s.coins,s.premium],ready:s.readyCount,flights:document.querySelectorAll('.of-reward-flight').length};
 };
 window.claimLayout=()=>{
@@ -53,7 +55,7 @@ def check():
             p.goto(page.as_uri())
             p.evaluate('document.fonts.ready')
             p.tap('#yd-start')
-            p.tap('#yd-welcome-go')
+            local_welcome(p, tap=True)
             p.tap('#yd-news-go')
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
             count=p.evaluate('claimFixture()')
@@ -73,6 +75,8 @@ def check():
             assert p.locator('.of-claim').count()==4
             assert p.locator('.of-ready .of-actions').count()==0
             before=state()
+            assert p.locator('.of-board-wallet>.of-gem:first-child+.of-cost').count()==1
+            assert before['shown']==before['actual']
             # A double click on the same reward must only pay once.
             first=p.evaluate("""()=>{const b=document.querySelector('.of-claim');b.click();b.click();return claimState()}""")
             assert first['actual'][0]>before['actual'][0] and first['ready']==count-1

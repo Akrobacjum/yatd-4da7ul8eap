@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import local_welcome
 
 ROOT=Path(__file__).resolve().parents[1]
 def test():
@@ -32,7 +33,7 @@ def test():
                  .filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1||e.getBoundingClientRect().bottom>innerHeight+1)
                  .map(e=>[e.id||e.className,e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight])""")
                 assert not bad,(w,lang,bad)
-            tap('yd-start');tap('yd-welcome-go');tap('yd-news-go')
+            tap('yd-start');local_welcome(p, tap=True);tap('yd-news-go')
             if p.locator('#yd-skip-intro').count():tap('yd-skip-intro')
             suffix=p.locator('.profile-suffix').text_content()
             assert len(suffix)==5 and suffix[0]=='#' and suffix[1:].isdigit()

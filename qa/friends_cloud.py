@@ -7,6 +7,7 @@ from pathlib import Path
 from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright
 from auto_cloud import Sync, device, click, wait_link, state
+from cloud import preview_first, back_first
 
 
 class Real(Sync):
@@ -22,6 +23,7 @@ class Real(Sync):
         if not request.url.endswith('/sync/v1'):
             return super().serve(route, build)
         message = json.loads(request.post_data)
+        self.calls.append((build, message['action']))
         org = request.headers['origin']
         self.worker.stdin.write(json.dumps({'body': request.post_data, 'origin': org})+'\n')
         self.worker.stdin.flush()
@@ -31,20 +33,25 @@ class Real(Sync):
         if message['action'] == 'friends':
             assert '#' not in message.get('target', '')
             assert not re.search(r'#\d{4}', resp['body']) and 'data' not in body and 'tag' not in body
+            for key in ('incoming', 'outgoing'):
+                assert all(set(entry) == {'id', 'nick'} for entry in body.get(key, []))
         if resp['status'] != 200:
             self.rejections.append(body['error'])
         route.fulfill(**resp)
 
 
-def setup(browser, server, build, nick, suffix, taken=False):
+def setup(browser, server, build, nick, suffix, taken=False, host=False):
     p = device(browser, server, build)
-    p.evaluate("""([nick,suffix,taken])=>{
+    p.evaluate("""([nick,suffix,taken,host])=>{
         localStorage.setItem('yatd-share-test-1','off');
         localStorage.setItem('yatd-office-tour-v1',taken?'pending':'done');
-        localStorage.setItem('yatd-office-v1',JSON.stringify({coins:237,identity:{nick,avatar:3,frame:0}}));
+        const office = {coins:237,identity:{nick,avatar:3,frame:0}};
+        if(host)Object.assign(office,{identity:{nick,avatar:11,frame:2},xp:18405,progressVersion:2,
+            runs:57,bestWave:19,collection:{placements:{goblin:115,lpotion:85,pendulum:62,sapper:12}}});
+        localStorage.setItem('yatd-office-v1',JSON.stringify(office));
         for(const k of ['notice','news'])localStorage.setItem('yatd-'+k+'-v1','1.35.9');
         localStorage.setItem('yatd-player-suffix-v1',suffix);
-    }""", [nick, suffix, taken])
+    }""", [nick, suffix, taken, host])
     p.reload()
     click(p, 'yd-start', 'yd-news-cloud')
     if taken:
@@ -77,8 +84,44 @@ def invite(p, name):
     return read(p, 'yf-invite')
 
 
+def visit(p, host, server, touch=False):
+    """A guest may walk around a friend's office without acquiring it."""
+    before = state(p)
+    office = p.evaluate("localStorage.getItem('yatd-office-v1')")
+    start = len(server.calls)
+    avatar = host.eval_on_selector('#yd-profile canvas', 'node => node.toDataURL()')
+    row = p.locator('.yf-open')
+    assert row.locator('canvas').evaluate('node => node.toDataURL()') == avatar
+    row.tap() if touch else row.click()
+    assert p.inner_text('#yf-name') == 'Dawid' and '#' not in p.inner_text('#yf-profile')
+    assert p.eval_on_selector('.yf-portrait canvas', 'node => node.toDataURL()') == avatar
+    assert '11' in p.inner_text('.yf-level')
+    assert p.locator('.yf-stats b').all_text_contents() == ['19', '57']
+    assert p.locator('.yf-kit li b').all_text_contents() == ['×115', '×85', '×62', '×12']
+    click(p, 'yf-visit')
+    view = p.locator('#yf-office-window')
+    assert view.locator('.of-host').inner_text() == 'Dawid'
+    assert not view.locator('#yd-profile,#yd-exchange,#of-study').count()
+    click(p, 'yf-room-study')
+    assert view.locator('.of-frame').get_attribute('data-room') == 'study'
+    assert not view.locator('#yd-setup,#start-continue,.of-site').count()
+    assert p.evaluate('window.yatdBack()')
+    assert view.locator('.of-frame').get_attribute('data-room') == 'map'
+    if touch:
+        assert p.evaluate('window.yatdBack()')
+    else:
+        click(p, 'yf-leave')
+    view.wait_for(state='detached')
+    assert p.locator('#yf-visit').evaluate('node => node === document.activeElement')
+    assert p.evaluate('window.yatdBack()')
+    assert row.evaluate('node => node === document.activeElement')
+    assert state(p) == before and p.evaluate("localStorage.getItem('yatd-office-v1')") == office
+    assert not any(action in ('create', 'save') for _, action in server.calls[start:])
+    assert not server.errors, server.errors
+
+
 def test(b, s):
-    web = setup(b, s, 'web', 'Dawid', '#0042')
+    web = setup(b, s, 'web', 'Dawid', '#0042', host=True)
     mob = setup(b, s, 'android', 'Iskra', '#0022')
     pc = setup(b, s, 'desktop', 'ISKRA', '#4584', True)
     assert s.rejections == ['nickname_taken']
@@ -89,12 +132,17 @@ def test(b, s):
     click(pc, 'yd-start')
     pc.wait_for_selector('#yd-friends[data-claims="1"]')
     assert read(pc, 'yd-friends', 'yf-incoming') == ['Dawid']
+    assert not pc.locator('.yf-open').count() and not web.locator('.yf-open').count()
     assert act(pc, 'accept') == ['Dawid']
+    visit(pc, web, s)
     assert not pc.locator('#yd-friends').get_attribute('data-claims')
     assert read(web, 'yf-refresh', 'yf-friends') == ['Róg']
     assert invite(mob, 'dawid') == ['Dawid']
     assert read(web, 'yf-refresh', 'yf-incoming') == ['Iskra']
     assert sorted(act(web, 'accept')) == ['Iskra', 'Róg']
+    assert read(mob, 'yf-refresh', 'yf-friends') == ['Dawid']
+    visit(mob, web, s, touch=True)
+    print('PASS private invitations, avatar and frame, friend stats, read-only office, map and focus return')
     assert act(pc, 'confirm') == ['Dawid'] and act(pc, 'remove') == []
     assert read(web, 'yf-refresh') == ['Iskra']
     assert invite(web, 'Róg') == ['Róg'] and act(web, 'cancel') == []
@@ -105,16 +153,31 @@ def test(b, s):
     mob.locator('#yd-friends-window').wait_for(state='detached')
     for p in (pc, web, mob):
         assert state(p)['wallet'][0] == 237 and state(p)['link']['revision'] == 1
+    for p in (pc, mob):
+        p.context.close()
     print('PASS unique names, collision during tutorial, case, NFC, accept, decline, cancel, remove, badge, back')
     legacy = device(b, s, 'android')
     click(legacy, 'yd-start', 'yd-welcome-cloud')
-    legacy.fill('#yc-code', 'Goblin')
-    click(legacy, 'yc-load')
-    legacy.locator('#yc-error').wait_for()
-    assert not state(legacy)['link']
-    legacy.fill('#yc-code', 'Goblin#2222')
-    click(legacy, 'yc-load', 'yc-accept', 'yd-start')
+    start = len(s.calls)
+    before = state(legacy)
+    legacy.fill('#yd-welcome-tag', 'Goblin')
+    click(legacy, 'yd-welcome-load')
+    legacy.locator('#yd-welcome-error').wait_for()
+    assert state(legacy) == before and not any(client=='android' for client,_ in s.calls[start:])
+    legacy.fill('#yd-welcome-tag', 'Goblin#9999')
+    with legacy.expect_response(lambda r: r.url.endswith('/sync/v1') and r.status == 404):
+        click(legacy, 'yd-welcome-load')
+    legacy.locator('#yd-welcome-error').wait_for()
+    assert s.rejections[-1] == 'not_found' and state(legacy) == before
+    preview_first(legacy, 'Goblin#2222')
+    back_first(legacy, 'Goblin#2222')
+    assert state(legacy) == before
+    preview_first(legacy, 'Goblin#2222')
+    assert state(legacy) == before
+    assert [action for client,action in s.calls[start:] if client=='android'] == ['load']*3
+    click(legacy, 'yc-accept', 'yd-start')
     if legacy.locator('#yd-news-go').is_visible():
+        assert not legacy.locator('#yd-news-cloud').count()
         click(legacy, 'yd-news-go')
     assert read(legacy, 'yd-friends') == []
     assert invite(legacy, 'Dawid') == []
@@ -127,8 +190,27 @@ def test(b, s):
     assert act(legacy, 'accept') == ['Dawid']
     assert state(legacy)['link']['tag'] == 'Goblin#2222'
     assert state(legacy)['wallet'][0] == 237
-    assert s.rejections == ['nickname_taken','nickname_taken','ambiguous'] and not s.errors, s.errors
-    print('PASS old duplicate, original full tag required, invitation nickname, save unchanged')
+    assert s.rejections == ['nickname_taken','not_found','nickname_taken','ambiguous'] and not s.errors, s.errors
+    assert not any(action in ('create','save') for _,action in s.calls[start:])
+    print('PASS first restore, unknown tag, preview and back, duplicate, invitation nickname, no writes')
+    # A new player choosing an occupied name must not inherit the existing
+    # account or lose the option to play locally, even during the tutorial.
+    fresh = device(b, s, 'desktop')
+    click(fresh, 'yd-start')
+    fresh.fill('#yd-welcome-nick', 'DAWID')
+    click(fresh, 'yd-welcome-go')
+    assert not fresh.locator('#yd-news-cloud').count()
+    click(fresh, 'yd-news-go')
+    fresh.locator('#yc-local').wait_for()
+    assert s.rejections[-1] == 'nickname_taken'
+    assert not state(fresh)['link'] and state(fresh)['wallet'][0] != 237
+    click(fresh, 'yc-local', 'yd-skip-intro')
+    local = state(fresh)
+    assert local['choice'] == 'off' and local['identity']['nick'] == 'DAWID'
+    fresh.reload()
+    click(fresh,'yd-start')
+    assert state(fresh) == local and not s.errors, s.errors
+    print('PASS new player with occupied nickname can keep a separate local profile')
 
 
 if __name__ == '__main__':

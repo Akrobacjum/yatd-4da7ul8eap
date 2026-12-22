@@ -56,7 +56,7 @@ public final class MobileUpdateTest {
     }
 
     private static void external(File dir, String[] args) throws Exception {
-        // Optional interoperability check using a public DER certificate, never a signing key.
+        // Optional interoperability check using a public certificate, never a signing key.
         PublicKey publicKey;
         try (java.io.InputStream in = Files.newInputStream(Paths.get(args[0]))) {
             publicKey = CertificateFactory.getInstance("X.509").generateCertificate(in).getPublicKey();
@@ -66,13 +66,23 @@ public final class MobileUpdateTest {
         mock.body = Files.readAllBytes(Paths.get(args[1], "game.dat"));
         MobileUpdate first = new MobileUpdate(dir, publicKey, APP, "1.35.7", mock);
         require(first.openCached() == null);
-        first.checkForUpdate();
+        String[] progress = {null};
+        MobileUpdate.Result ready = first.checkForUpdate(version -> progress[0] = version);
+        require("updated".equals(ready.state) && ready.version.equals(progress[0]));
+        require(Arrays.equals(ready.page, mock.body));
         require(mock.heads == 1 && mock.downloads == 1);
         MobileUpdate next = new MobileUpdate(dir, publicKey, APP, "1.35.7", mock);
         require(Arrays.equals(next.openCached(), mock.body));
-        next.checkForUpdate();
+        require("current".equals(next.checkForUpdate().state));
         require(mock.heads == 2 && mock.downloads == 1);
-        System.out.println("OK updater accepts Python-signed page and skips repeated download");
+        MobileUpdate installed = new MobileUpdate(dir, publicKey, APP, ready.version, mock);
+        require(installed.openCached() == null);
+        for (int i = 0; i < 3; i++) {
+            MobileUpdate.Result same = installed.checkForUpdate();
+            require("current".equals(same.state) && ready.version.equals(same.version) && same.page == null);
+        }
+        require(mock.heads == 5 && mock.downloads == 1);
+        System.out.println("OK signed " + ready.version + ", offline cache, 5 checks, 1 download");
     }
 
     public static void main(String[] args) throws Exception {
