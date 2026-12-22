@@ -54,6 +54,8 @@
     const groups=[
       ['Beta 0.36',[
         ['0.36.0','heart',L('Nowa nazwa: Gloomheart','A new name: Gloomheart'),L('Tak nazywa się teraz gra i serce, którego bronisz. Zapisy i postępy zostają.','It is the name of the game and of the heart you guard. Saves and progress stay.')],
+        ['0.36.0','gallery',L('Nowi mieszkańcy lochu','New dungeon dwellers'),L('26 nowych pułapek, potworów, obiektów i pokojów. Odblokujesz je w drzewie rozwoju.','26 new traps, monsters, objects and rooms. Unlock them in the research tree.')],
+        ['0.36.0','deck',L('105 nowych kart','105 new cards'),L('Współgrają z nową zawartością. Runy rodzin mają teraz własny rysunek na każdy poziom.','They work with the new content. Every level of a family rune has its own picture now.')],
         ['0.36.0','hammer',L('Budowa w trakcie fali','Building during a raid'),L('Zapauzuj najazd, żeby przenosić, ulepszać i usuwać rzeczy w pokojach bez bohaterów. Sterujesz tak samo jak między falami i możesz cofnąć ruch.','Pause a raid to move, upgrade and remove things in rooms without heroes. The controls are the same as between waves, undo included.')],
         ['0.36.0','chase',L('Czytelniejszy najazd','Raids are easier to read'),L('Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są zawsze pod nimi.','Heroes enter one by one. Health and fear bars always sit under them.')],
         ['0.36.0','combos',L('Nowe efekty','New effects'),L('Ogień, trucizna, krew, lód i każdy inny status mają własne cząsteczki. Wszystkie efekty, także pochodnie, są teraz w pixel arcie.','Fire, poison, blood, ice and every other status have particles of their own. Every effect is pixel art now, torches included.')],

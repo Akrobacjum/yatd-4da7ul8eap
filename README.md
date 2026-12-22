@@ -12,7 +12,7 @@ Po wczytaniu naciśnij Start. Nowy gracz od razu trafia do lochu i samouczka. Po
 
 Przed falą i w jej trakcie kliknij myszą postawioną pułapkę, potwora lub obiekt. Wybierz „Przenieś” i kliknij podświetlone pole, aby zachować poziom bez dopłaty. Esc anuluje ruch. Przycisk „Usuń” pokazuje zwrot Esencji. Ctrl+Z cofa ostatnią zmianę. Przy sterowaniu dotykowym nadal możesz stuknąć element, aby go przenieść, lub przytrzymać, aby go zdjąć.
 
-Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 82 projekty mogą trafić do następnej gry. Zapisany run zachowuje swój zestaw.
+Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 108 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
 W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czeka 598 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
 
@@ -154,8 +154,9 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 
 ## Edycja 0.36.0 (Playtest Update)
 
-- Poziomy II i III pułapek i potworów odblokowuje się za korony na tym samym kafelku drzewa rozwoju: II za 25%, III za 50% ceny projektu (`YD_RANK_SHARE` w `src/meta_store.js`), razem 1054 korony. W rozgrywce ulepszenie nadal kosztuje Esencję. Kolce, Strzały i Goblin mają wszystkie poziomy od początku, a zapisy sprzed zmiany zachowują poziomy posiadanych elementów. Rozgrywka zapamiętuje odblokowane poziomy na starcie (`run.benefits.levels`), a jej starszy zapis nie ma żadnego limitu. Test: `qa/levels.py`.
-
+- Poziomy II i III pułapek i potworów odblokowuje się za korony na tym samym kafelku drzewa rozwoju: II za 25%, III za 50% ceny projektu (`YD_RANK_SHARE` w `src/meta_store.js`), razem 1466 koron za 58 elementów. W rozgrywce ulepszenie nadal kosztuje Esencję. Kolce, Strzały i Goblin mają wszystkie poziomy od początku, a zapisy sprzed zmiany zachowują poziomy posiadanych elementów. Rozgrywka zapamiętuje odblokowane poziomy na starcie (`run.benefits.levels`), a jej starszy zapis nie ma żadnego limitu. Test: `qa/levels.py`.
+- 26 nowych elementów lochu: pułapki, potwory, obiekty i pokoje, które łączą się z dotychczasowymi rodzinami i komnatami.
+- 105 nowych kart. Pula liczy 457 kart, w tym 86 Darów. Każda runa rodziny ma osobny rysunek na każdy z pięciu poziomów.
 - Nowa nazwa gry i serca lochu: Gloomheart. Adresy, klucze zapisu i identyfikatory pakietów pozostają bez zmian.
 - Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” pokazuje zmiany od ostatniej wersji, w którą dany gracz grał. Gdy jej nie zna, pokazuje tylko najnowszą.
 - Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału.
