@@ -44,7 +44,7 @@ window.ringCheck=()=>{
   Object.assign(h,{state:'wait',sip:null,bombAim:null,inv:[],shield:0,crystal:false,manaMax:80});
   const seen=(kind,set)=>{const row=[.2,.5,.9].map(f=>{set(f);return count(YD_RING[kind][1])});bad(row[0]<row[1]&&row[1]<row[2],kind+' does not grow '+row)};
   h.fear=0;h.mana=80;seen('hp',f=>{h.hp=h.max*(.36+f*.6)});h.hp=h.max;seen('mana',f=>{h.mana=80*f});seen('fear',f=>{h.fear=h.courage*f*.8});
-  bad(!count(YD_RING.wait[1]),'white without a cooldown');h.inv=[{type:'charm',cdUntil:fl.time+HITEMS.charm.cd*.4}];bad(count(YD_RING.wait[1])>10,'no white band for a cooldown');
+  bad(!count(YD_RING.wait[1]),'white band without work');h.inv=[{type:'charm',cdUntil:fl.time+HITEMS.charm.cd*.4}];bad(!count(YD_RING.wait[1]),'white band on an idle hero');{const was=[h.state,h.timer,h.dur];Object.assign(h,{state:'disarm',timer:.4,dur:1});bad(count(YD_RING.wait[1])>10,'no white band for work under way');[h.state,h.timer,h.dur]=was}bad(!count(YD_RING.wait[1]),'white band stays after the work');
   h.manaMax=0;bad(!count(YD_RING.mana[1])&&!count(YD_RING_VOID.mana),'mana shown for a hero without it');
   const o=ydRingPicture(h,T,false),put=CanvasRenderingContext2D.prototype.putImageData;let paints=0;CanvasRenderingContext2D.prototype.putImageData=function(){paints++;return put.apply(this,arguments)};
   try{for(let i=0;i<20;i++)ydRingPicture(h,T,false);bad(!paints&&ydRingPicture(h,T,false)===o,'painted again without a change');h.hp=h.max*.5;ydRingPicture(h,T,false);bad(paints===1,'not painted after a change')}finally{CanvasRenderingContext2D.prototype.putImageData=put}
