@@ -1,7 +1,7 @@
 """First-visit choice for tests that exercise the game without a cloud account.
 
-A new player starts in the dungeon tutorial and sees the office after leaving
-it. Importing this module puts every fresh profile at that first return, so
+A new player meets the welcome form, then the dungeon tutorial, and sees the
+office after leaving it. Importing this module puts every fresh profile at that first return, so
 that a test can go straight to the office. qa/onboarding.py covers the way
 there and sets DUNGEON_FIRST before it opens a page.
 """

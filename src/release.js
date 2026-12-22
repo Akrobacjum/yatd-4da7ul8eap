@@ -234,35 +234,11 @@
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    if(ydNewVisitor&&ydFirstDungeon){
-      // A returning player on a new device can load a save before the tutorial.
-      if(ydCloudEnabled&&!ydBoundTag()&&!loadSave())
-        ydButton(home,'yd-title-load',L('Mam już zapis','Load a save'),
-          ()=>enter(()=>ydWelcome(card,()=>ydEnterOffice(card),true)),'yd-minor');
-      ydTitleReports(home);
-    }
     const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.36.0':'PREVIEW   /   0.36.0'),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
-  }
-  // The first dungeon starts before the welcome form, so the reporting
-  // choice has to be visible (and reversible) on the title screen.
-  function ydTitleReports(home){
-    if(typeof ydPublicTests!=='function'||!ydPublicTests())return;
-    const toggle=ydButton(home,'yd-title-share','',()=>{
-      try{ydSetSharing(!sharingSession())}catch(_){}
-      show();
-    });
-    toggle.setAttribute('role','switch');
-    function show(){
-      const on=!!sharingSession();
-      toggle.setAttribute('aria-checked',String(on));
-      toggle.replaceChildren(el('span','',L('Anonimowe raporty dla twórcy','Anonymous reports for the creator')),
-        el('b','',on?L('Włączone','On'):L('Wyłączone','Off')));
-    }
-    show();
   }
   window.yatdBack=()=>{
     if($('#yf-office-window')?.open){

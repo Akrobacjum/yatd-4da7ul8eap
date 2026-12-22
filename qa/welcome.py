@@ -45,7 +45,7 @@ def check_changelog(p,build,lang):
         assert p.inner_text('#yd-changes-title')==('Lista zmian' if lang=='pl' else 'Changelog')
         if close=='button':
             names=p.locator('#yd-changes .yd-news-series').all_text_contents()
-            assert names[0]=='Beta 0.36.0' and names[-1]=='Beta 0.29.0' and len(set(names))==len(names)>=19,names
+            assert names[0]=='Beta 0.36.0' and names[-1]=='Alpha 0.28.0' and len(set(names))==len(names)>=19,names
             assert {'Beta 0.35.12','Beta 0.35.0','Beta 0.31.0'}<=set(names),names
             assert not re.search('dawniej|formerly|was ',p.inner_text('#yd-changes'))
             assert p.evaluate("""()=>{const c=document.querySelector('#yd-changes .yd-news'),b=c.querySelector('.yd-news-body');
@@ -212,10 +212,10 @@ def test():
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
             assert p.locator('#yd-profile .profile-name').text_content()==tag
             # The list covers what is new since the last played version. Without a
-            # record of it (or with a broken one) only the newest release is shown.
+            # record of it (or with a broken one) it covers everything since 0.28.
             sizes=[]
-            history=(('1.28.0',4),('1.33.0',3),('1.35.8',2),('1.35.12',1),(None,1),('v12',1))
-            if (w,h) not in ((390,844),(568,320)):history=history[:1]+history[4:5]   # the longest and the shortest list
+            history=(('1.28.0',5),('1.33.0',3),('1.35.8',2),('1.35.12',1),(None,5),('v12',5))
+            if (w,h) not in ((390,844),(568,320)):history=history[3:5]   # the shortest and the longest list
             for old,groups in history:
                 p.evaluate("([key,news,old])=>[key,news].forEach(k=>old?localStorage.setItem(k,old):localStorage.removeItem(k))",[key,news,old])
                 p.reload();p.tap('#yd-start')
@@ -227,7 +227,7 @@ def test():
                 assert not p.locator('#yd-welcome-go,#yd-intro,#yd-news-cloud').count()
                 assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
                 version=p.text_content('.yd-news-version')
-                assert version.endswith('Beta 0.36.0') and ('→' in version)==(old not in (None,'v12')),version
+                assert version.endswith('Beta 0.36.0') and version.startswith('Alpha 0.28.0 →' if old in (None,'v12') else 'Beta 0.' if old!='1.28.0' else 'Alpha 0.28.0 →'),version
                 shown=check_notes(p,groups)
                 sizes.append(len(shown))
                 assert 'Gloomheart' in shown[0]
@@ -239,17 +239,24 @@ def test():
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
                 assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.0'
+            newest={'web':28,'android':28,'index':27,'demo':26}[build]
+            # Loading a cloud save on a new installation leaves only this marker.
+            p.evaluate("([key,news])=>{localStorage.setItem(key,'0.36.0');localStorage.removeItem(news)}",[key,news])
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
+            assert p.text_content('.yd-news-version')=='Alpha 0.28.0 → Beta 0.36.0' and len(check_notes(p,5))==max(sizes)
+            shot('news-loaded')
+            p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             # 1.36.0 was the first build of Beta 0.36.0 and held only a part of it.
             # Its players see the notes of the whole release, once.
             p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.36.0'))",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
-            assert p.text_content('.yd-news-version')=='Beta 0.36.0' and len(check_notes(p,1))==sizes[-1]
+            assert p.text_content('.yd-news-version')=='Beta 0.36.0' and len(check_notes(p,1))==newest
             p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
-            newest={'web':27,'android':27,'index':26,'demo':25}[build]
-            assert sizes[-1]==newest and sizes==sorted(sizes,reverse=True) and sizes[0]>newest,sizes
-            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[newest]*3,sizes
+            assert min(sizes)==newest,sizes
+            if len(sizes)==6:assert sizes[0]>sizes[1]>sizes[2]>sizes[3]==newest and sizes[4]==sizes[5]==sizes[0]+1,sizes
+            else:assert sizes[0]==newest<sizes[1],sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')

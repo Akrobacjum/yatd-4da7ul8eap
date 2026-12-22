@@ -8,7 +8,7 @@ Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze 
 
 Chroń Gloomheart, serce lochu, i karm go Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Gloomheartem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
 
-Po wczytaniu naciśnij Start. Nowy gracz od razu trafia do lochu i samouczka. Po pierwszej wyprawie otworzy się biuro z powitaniem. Tam wybierz „Nowy gracz” i wpisz nick albo wybierz „Mam już zapis” i wpisz pełny tag. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Jeśli pojawiły się nowe informacje, po powitaniu zobaczysz ekran „Co nowego?”. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+Po wczytaniu naciśnij Start. Nowy gracz zobaczy ekran „Witaj w prototypie”. Wybierz na nim „Nowy gracz” i wpisz nick albo „Mam już zapis” i wpisz pełny tag. Po podaniu nicku zaczyna się samouczek w lochu, a po pierwszej wyprawie otworzy się biuro. Wczytany zapis prowadzi od razu do biura. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Po aktualizacji ekran „Co nowego?” pokazuje zmiany od ostatniej wersji, w którą grano na tym urządzeniu. Na nowej instalacji z wczytanym zapisem obejmuje wydania od 0.28. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
 Przed falą i w jej trakcie kliknij myszą postawioną pułapkę, potwora lub obiekt. Wybierz „Przenieś” i kliknij podświetlone pole, aby zachować poziom bez dopłaty. Esc anuluje ruch. Przycisk „Usuń” pokazuje zwrot Esencji. Ctrl+Z cofa ostatnią zmianę. Przy sterowaniu dotykowym nadal możesz stuknąć element, aby go przenieść, lub przytrzymać, aby go zdjąć.
 
@@ -162,6 +162,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału. W zakładce Talia leżą na niej Sklep i Rodziny. Test: `qa/deck_tray.py`.
 - Niska grafika nie przyspiesza już animacji bez końca, tylko je wyłącza. Wcześniej migotały co klatkę, między innymi liczba Esencji. Test: `qa/flashing.py`.
 - Okna (Księga, Zlecenia, Ustawienia, Sklep, Zwiad i inne) są pełne od pierwszej klatki, a tło za nimi przyciemnia się płynnie. Wcześniej tło gasło od razu, zanim okno się pojawiło, i ekran migał. Test: `qa/window_opening.py`.
+- Przy wychodzeniu z pokoju biura każda komnata, także Gabinet, jest rysowana w całości przez cały przelot kamery. Test na spowolnionym procesorze: `qa/office_leave.py`.
 - Złodupiec macza pióro w kałamarzu dwa razy na każde przewrócenie strony. Oba gesty nigdy się nie nakładają. Test: `qa/study_cases.py`.
 - Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.
 - Zdarzenia między bohaterami oraz między bohaterami a potworami (kłótnie, zakłady, gubienie się, zemsta) pojawiają się częściej. Test: `qa/encounters.py`.
@@ -188,6 +189,9 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Podstawowy głód w pełnej kampanii od fali 2 do 10 wynosi kolejno 36, 55, 84, 126, 170, 218, 278, 342 i 408. Pierwsza prowadzona gra ma zniżkę do fali 6.
 - Progi Nasycenia dla poziomów 1-7 to 40, 105, 195, 315, 465, 645 i 855. Każdy kolejny poziom wymaga 230 więcej.
 - Za ukończenie 10 fal jest osobna premia 10 koron. Nie dotyczy demo.
+- Płyta alarmowa daje 18 strachu (było 10) i Spowolniony na 2,5 s. Plama oleju spowalnia na 2,5 s (było 1,5) i daje 6 strachu.
+- Pełny ładunek Słoja piorunów spowalnia na 2,5 s i daje 10 strachu każdemu w pokoju, także suchym. Obrażenia dostają nadal tylko Mokrzy (na poziomie III wszyscy).
+- Koszt: Golem żużlowy 6, Skarbnik 4, Płaczka 3.
 
 ## Edycja 1.35.10
 
