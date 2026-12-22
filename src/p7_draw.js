@@ -2518,7 +2518,7 @@
   // blade, a breastplate, boots. Its rank adds fittings between it and the signs.
   function ydLootArt(it, x, foot, s, at) {
     const kind = LOOT_KIND[it.type], u = ydUnit(), n = ydGrain(s);
-    if (at) { YD_SOLIDS[ydLootName(it)](...at); ydTreasureRank(it, ...at, s); } else ydSolidAt(ydLootName(it), x, foot, s);
+    ydLootAt(ydLootName(it), x, foot, s, !!at); if (at) ydTreasureRank(it, ...at, s);
     ydGlints(it, x, foot, s);
     if ((it.gold || 0) > 1 && s >= 16) signText(String(it.gold), x + s * .3, foot - s * .06, s * .24, '#ffe9a8');
     if (kind === 'cursed' && it.cursedKnown && fl.phase === 'raid') {   // the heroes know: a cross over it

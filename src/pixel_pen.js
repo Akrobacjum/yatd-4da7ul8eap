@@ -142,19 +142,45 @@
     for (let i = 0; i < n; i++) { const c = at(lo + (hi - lo) * (i + .5) / n), css = 'rgba(' + c.slice(0, 3).map(Math.round) + ',' + c[3].toFixed(3) + ')'; out.push([lo + (hi - lo) * i / n, css], [lo + (hi - lo) * (i + 1) / n, css]); }
     return out;
   }
-  // One flame for every fire in the game: tongues made of columns a pixel wide,
-  // four flat colours from the rim to the core. h: its height, w: its width (CSS px).
-  const YD_FIRE = ['#8e2430', '#d8502c', '#ff8b38', '#ffd36e', '#fff3c0'];
-  function ydFlame(x, y, h, w, seed = 0, ink = YD_FIRE, time = realNow) {
-    const u = ydUnit(), t = reduceMotion ? seed : Math.floor(time * 13 + seed * 3) / 13, half = Math.max(1, Math.round(w / u / 2)), tall = h / u;
-    const lean = reduceMotion ? 0 : Math.sin(t * 5.1 + seed) * .16, x0 = ydSnapX(x), y0 = ydSnapY(y);
-    for (let i = -half; i <= half; i++) {
-      const v = i / (half + .6), a = Math.abs(v - lean * .8), wave = Math.sin(v * 5.3 + t * 8.1 + seed * 2.1) * .5 + Math.sin(v * 9.7 - t * 12.3 + seed) * .5;
-      const top = tall * Math.pow(Math.max(0, 1 - a), .8) * (.86 + .22 * wave * (1 - a * .5)), low = Math.round(v * v * tall * .16);
-      if (top < 1) continue;
-      const core = Math.max(0, 1 - Math.abs(v) * 1.25), part = [1, .9, .55 + .3 * core, .28 + .42 * core, .42 * core];
-      for (let k = tall < 20 ? 1 : 0; k < 5; k++) { const n = Math.round(top * part[k]) - low; if (n < 1) continue; ctx.fillStyle = ink[k]; ctx.fillRect(x0 + i * u, y0 - (n + low) * u, u, n * u); }
+  // One fire for every flame in the game. Hot gas rises through a drifting
+  // noise: the edge tears, tongues of uneven length part and go out, nothing is
+  // mirrored. Each size and colour is a short film of whole pixels, painted
+  // frame by frame when first needed. h: its height, w: its width (CSS px).
+  const YD_FIRE = ['#8e2430', '#d8502c', '#ff8b38', '#ffd36e', '#fff3c0'], YD_FIRE_N = 24, ydFilms = new Map();
+  function ydFireNoise(x, y, wrap, salt) {
+    const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
+    const c = (i, j) => { let h = Math.imul(i + salt * 57, 374761393) + Math.imul(((j % wrap) + wrap) % wrap, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const p = c(X, Y), q = c(X, Y + 1); return (p + (c(X + 1, Y) - p) * a) * (1 - b) + (q + (c(X + 1, Y + 1) - q) * a) * b;
+  }
+  function ydFireFrame(film, n) {
+    const { W, H, half, tall, ink, kind } = film, img = new ImageData(W, H), d = img.data, t = n / YD_FIRE_N, big = Math.min(1, tall / 26), wide = clamp(half * 2.2 / tall, .7, 2.6), across = wide * Math.max(1, half / 12), up = Math.max(1, tall / 40), body = clamp((half - 9) / 14, 0, 1);
+    for (let j = 0; j < H; j++) {
+      const v = (H - 1 - j) / tall, sway = ((ydFireNoise(v * 1.6 + 3, -t * 4 + v * 1.7, 4, kind) - .5) * 1.5 + (ydFireNoise(v * 3.4, -t * 9 + v * 3, 9, kind + 3) - .5) * .6) * Math.pow(v, .8);
+      const wall = v < .16 ? .62 + v * 2.2 : .98 * Math.pow(Math.max(0, 1.18 - v), .85) * (v > 1.1 ? .5 : 1);
+      for (let i = 0; i < W; i++) {
+        const u = (i + .5 - W / 2) / (half + .5), a = Math.abs(u - sway) / Math.max(.08, wall);
+        const noise = ydFireNoise(u * 1.5 * across + 20, v * 2.6 * up - t * 10 + 40, 10, kind + 7) * .62 + ydFireNoise(u * 3.3 * across + 9, v * 5 * up - t * 20 + 80, 20, kind + 11) * .38;
+        const heat = 1 - a + (noise - .52) * (.55 + 2.5 * v) * (.6 + .4 * big) - Math.max(0, v - .75) * .9 - (v < .1 ? Math.pow(Math.abs(u), 1.5) * (.1 - v) * 9 : 0)
+          - body * Math.max(0, v - .2) * (.35 + 2.6 * Math.max(0, ydFireNoise(u * 2.6 + 31, -t * 5, 5, kind + 17) - .32));   // a wide fire has several tongues
+        if (heat < .1) continue;
+        const hot = heat * (1.12 - v * .62) + .05, k = hot > .86 ? 4 : hot > .6 ? 3 : hot > .36 ? 2 : hot > .19 || tall < 9 ? 1 : 0, o = (j * W + i) * 4, c = ink[k];
+        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+      }
     }
+    film.pic.getContext('2d').putImageData(img, n * W, 0); film.done[n] = 1;
+  }
+  function ydFlame(x, y, h, w, seed = 0, ink = YD_FIRE, time = realNow) {
+    const u = ydUnit(), step = Math.max(1, Math.round(h / u * .12)), tall = Math.max(3, Math.min(220, Math.round(h / u / step) * step)), half = Math.max(1, Math.min(120, Math.round(w / u / 2))), kind = Math.abs(Math.round(seed * 7)) % 4;
+    const id = tall + '|' + half + '|' + kind + '|' + ink[1] + ink[3]; let film = ydFilms.get(id);
+    if (!film) {
+      if (ydFilms.size > 150) ydFilms.clear();
+      const W = Math.ceil(half * 3.1) + 3, H = Math.ceil(tall * 1.22) + 1, pic = document.createElement('canvas'); pic.width = W * YD_FIRE_N; pic.height = H;
+      ydFilms.set(id, film = { W, H, half, tall, kind, pic, ink: ink.map(c => ydColour(c)), done: new Uint8Array(YD_FIRE_N) });
+    }
+    const n = reduceMotion ? Math.abs(Math.floor(seed * 5)) % YD_FIRE_N : ((Math.floor(time * 12 + seed * 3.7) % YD_FIRE_N) + YD_FIRE_N) % YD_FIRE_N;
+    if (!film.done[n]) ydFireFrame(film, n);
+    const old = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(film.pic, n * film.W, 0, film.W, film.H, ydSnapX(x - film.W * u / 2), ydSnapY(y) - film.H * u, film.W * u, film.H * u); ctx.imageSmoothingEnabled = old;
     if (!reduceMotion && tall > 8 && GFX.lvl < 3) for (let i = 0; i < 2; i++) {   // sparks that part from it
       const k = (time * 1.1 + i * .5 + seed * .37) % 1; ctx.fillStyle = ink[k > .55 ? 2 : 3]; if (k < .9) ydDot(x + Math.sin(k * 6 + i * 3 + seed) * w * .4, y - h * (.75 + k * .8), 1);
     }
