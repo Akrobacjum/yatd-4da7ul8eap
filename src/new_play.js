@@ -54,7 +54,7 @@
       }
       case 'stormjar': {
         if ((it.ncQ || 0) < (t3B(it) ? 2 : 3)) return [];
-        return alive().filter(h => h.room === r && (t3(it) || statusOn(h, 'wet')));
+        return alive().filter(h => h.room === r);
       }
       case 'pushfloor': return alive().filter(h => h.tx === it.x && h.ty === it.y && !h.sliding && !caged(h) && h.boss !== 'final' && !(h.ncPushImm > fl.time) && ydNcPushTo(h, it));
       case 'jailer': return alive().filter(h => ydNcCheb(it, h) <= 1 && h.room === r && !caged(h) && !(fl.time < (h.rootImm || -1)));
@@ -117,7 +117,8 @@
         all.slice().sort((a, b) => statusOn(b, 'wet') - statusOn(a, 'wet')).forEach(h => {
           const p = heroPos(h), wet = statusOn(h, 'wet');
           fxLine(it.x + 0.5, it.y + 0.5, p.x, p.y, 0.32, '170,215,255');
-          damage(h, 32 * D * pw * (wet ? 1 : 0.5), it, cpow, struck); hit++;
+          if (wet || t3(it)) damage(h, 32 * D * pw * (wet ? 1 : 0.5), it, cpow, struck);
+          if (!h.dead) { setStatus(h, 'slow', 2.5, 'stormjar'); addFear(h, 10 * pw * cpow, 'stormjar'); } hit++;
         });
         break;
       }
