@@ -1522,7 +1522,7 @@
       const id = ST_SHOW[i], c = ART.status(id);
       if (c) ctx.drawImage(c, x0, y, s, s);
       const st = id === 'poison' ? h.poison : id === 'infected' ? h.plague : 0;
-      if (st > 1) { ctx.font = numFont(Math.max(8, s * 0.7), true); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.strokeText(String(st), x0 + s + 2, y + s + 2); ctx.fillStyle = '#f2f0e6'; ctx.fillText(String(st), x0 + s + 2, y + s + 2); }
+      if (st > 1) { ydSay(String(st), x0 + s + 3, y + s + 3, '#f2f0e6', 'right', 'bottom'); }
       x0 += s + gap;
     }
     ctx.imageSmoothingEnabled = true;
@@ -1640,10 +1640,10 @@
     if (fg) return;
     const hx = p[0] + face * h * 0.62, hy = p[1] - T * 0.12, t = reduceMotion ? 0 : realNow;
     for (let j = 0; j < 3; j++) {   // stars circling
-      const a = t * 3 + j * 2.094, sx = hx + Math.cos(a) * T * 0.18, sy = hy + Math.sin(a) * T * 0.07 - T * 0.12, r = Math.max(1.5, T * 0.04);
-      ctx.fillStyle = j === 1 ? '#f0d890' : '#e6e1d6'; ctx.beginPath(); for (let q = 0; q < 8; q++) { const b = q * Math.PI / 4, rr = q % 2 ? r * 0.4 : r; q ? ctx.lineTo(sx + Math.cos(b) * rr, sy + Math.sin(b) * rr) : ctx.moveTo(sx + rr, sy); } ctx.fill();
+      const a = t * 3 + j * 2.094, sx = hx + Math.cos(a) * T * 0.18, sy = hy + Math.sin(a) * T * 0.07 - T * 0.12, n = ydGrain(T);
+      ctx.fillStyle = j === 1 ? '#f0d890' : '#e6e1d6'; ydDot(sx, sy, n * 3, n); ydDot(sx, sy, n, n * 3);
     }
-    if (fl.phase === 'raid' || fl.phase === 'summary') signText('+1 ♥', p[0], p[1] - T * 0.55, '700 ' + Math.max(10, Math.round(T * 0.3)) + 'px system-ui, sans-serif', '#ff9aa4', 'center', 'middle');
+    if (fl.phase === 'raid' || fl.phase === 'summary') signText('+1 ♥', p[0], p[1] - T * 0.55, T * .3, '#ff9aa4');
   }
   // ---------- 1.26 round 2: a reaction also leaves a ring on the floor in its colour (the word and the sparks come from reaction()) ----------
   { const reaction0 = reaction; reaction = function (h, k) { reaction0(h, k); try { const R = REACTIONS[k], p = heroPos(h); if (YD_REACT_FX[k]) ydBurst(p.x, p.y, ...YD_REACT_FX[k]); particles.push({ ring: true, x: p.x, y: p.y, r: 0.25, maxR: 1.5, life: 0.45, color: R.color }); } catch (e) { void e; } }; }
@@ -1873,7 +1873,7 @@
     frost(f, k, P, T, H) { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#bfe6ff'; ctx.lineWidth = Math.max(1.2, T * 0.04); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, l = T * (0.2 + 0.7 * k); ctx.beginPath(); ctx.moveTo(P[0], P[1] - H * 0.5); ctx.lineTo(P[0] + Math.cos(a) * l, P[1] - H * 0.5 + Math.sin(a) * l * 0.7); ctx.stroke(); } afRing(P, T, T * (0.3 + 0.8 * k), 'rgba(191,230,255,' + (0.7 * (1 - k)).toFixed(2) + ')'); },
     poof(f, k, P, T, H) { ctx.globalAlpha = 1 - k; for (let i = 0; i < 8; i++) { const a = i * 0.785; ctx.fillStyle = i % 2 ? '#ff9a3c' : '#e0643c'; ctx.fillRect(P[0] + Math.cos(a) * T * 0.6 * k, P[1] - H * 0.6 + Math.sin(a) * T * 0.6 * k, Math.max(1.5, T * 0.05), Math.max(1.5, T * 0.05)); } },
     lunge(f, k, P, T, H) { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ff8a3a'; ctx.lineWidth = Math.max(1.5, T * 0.05); for (let i = 0; i < 3; i++) { const y = P[1] - H * (0.2 + 0.12 * i); ctx.beginPath(); ctx.moveTo(P[0] - T * (0.2 + 0.6 * k), y); ctx.lineTo(P[0] + T * (0.3 + 0.6 * k), y); ctx.stroke(); } },
-    kiss(f, k, P, T, H) { ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ff8ac8'; ctx.font = Math.round(T * 0.4) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; for (let i = 0; i < 3; i++) ctx.fillText('♥', P[0] + (i - 1) * T * 0.3 + Math.sin(k * 6 + i) * T * 0.1, P[1] - H * (0.8 + 0.8 * k) + i * T * 0.1); },
+    kiss(f, k, P, T, H) { ctx.globalAlpha = 1 - k; for (let i = 0; i < 3; i++) ydSay('♥', P[0] + (i - 1) * T * 0.3 + Math.sin(k * 6 + i) * T * 0.1, P[1] - H * (0.8 + 0.8 * k) + i * T * 0.1, '#ff8ac8'); },
     inferno(f, k, P, T) { const r = T * (0.5 + 1.8 * k), g = ctx.createRadialGradient(P[0], P[1], 0, P[0], P[1], r); g.addColorStop(0, 'rgba(255,220,140,0.6)'); g.addColorStop(0.5, 'rgba(255,100,40,0.35)'); g.addColorStop(1, 'rgba(255,60,20,0)'); ctx.globalAlpha = 1 - k; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(P[0], P[1], r, r * SP, 0, 0, Math.PI * 2); ctx.fill(); afRing(P, T, r, 'rgba(255,140,60,0.8)'); },
     caltrop(f, k, P, T) { ctx.globalAlpha = 1 - k; ctx.fillStyle = '#c9c2b8'; for (let i = 0; i < 6; i++) { const a = i * 1.05; ctx.fillRect(P[0] + Math.cos(a) * T * 0.8 * k, P[1] + Math.sin(a) * T * 0.4 * k - T * 0.4 * Math.sin(Math.PI * k), Math.max(1.5, T * 0.04), Math.max(1.5, T * 0.04)); } },
     warcry(f, k, P, T, H) { for (let i = 0; i < 3; i++) { const q = k - i * 0.15; if (q < 0) continue; ctx.globalAlpha = 0.8 * (1 - q); ctx.strokeStyle = '#cc3640'; ctx.lineWidth = Math.max(1.5, T * 0.05); ctx.beginPath(); ctx.arc(P[0], P[1] - H * 0.6, T * (0.3 + 1.0 * q), -2.4, -0.7); ctx.stroke(); } },

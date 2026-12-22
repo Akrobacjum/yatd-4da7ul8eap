@@ -23,7 +23,7 @@ window.YD={mode:'auto',demo:%s};
 '''%json.dumps(demo)
 if android:js+='window.YD.androidReports=true;\n'
 if desktop:js+='window.YD.desktopReports=true;\n'
-js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','wounds.js','p7c_art.js','pages.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])
+js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','wounds.js','pixel_world.js','p7c_art.js','pages.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])
 # Register the expansion before building the lookup table and localising cards.
 catalogue='\n'.join(read('cards_'+name+'.js') for name in ['expansion','fear','beasts','craft','heart'])
 marker='  const UPG = Object.fromEntries('

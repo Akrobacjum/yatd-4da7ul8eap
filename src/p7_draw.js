@@ -211,7 +211,7 @@
     const p0 = W2S(cx - 0.5, cy + 0.5, 0), p1 = W2S(cx + 0.5, cy + 0.5, 0), p2 = W2S(cx + 0.5, cy + 0.5, h), p3 = W2S(cx - 0.5, cy + 0.5, h);
     ctx.save(); ctx.setLineDash([Math.max(2, T * 0.06), Math.max(2, T * 0.05)]); ctx.strokeStyle = 'rgba(185,150,255,' + (fl.phase === 'build' ? 0.85 : 0.45) + ')'; ctx.lineWidth = Math.max(1, T * 0.03);
     ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.stroke(); ctx.restore();
-    if (T >= 12) { const m = W2S(cx, cy + 0.5, h * 0.5); ctx.fillStyle = 'rgba(205,180,255,' + (fl.phase === 'build' ? 0.95 : 0.55) + ')'; ctx.font = '700 ' + Math.max(9, Math.round(T * 0.38)) + 'px "Alegreya Sans", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', m[0], m[1]); }
+    if (T >= 12) { const m = W2S(cx, cy + 0.5, h * 0.5); ctx.save(); ctx.globalAlpha *= fl.phase === 'build' ? 0.95 : 0.55; ydSay('?', m[0], m[1], '#cdb4ff'); ctx.restore(); }
   }
   function isoBox(cx, cy, w, d, h, top, south, east, z0) {
     z0 = z0 || 0;
@@ -1348,6 +1348,7 @@
       try{
         screenT();
         ydSceneGeometry(T,seen,x0,y0,x1,y1);
+        drawParticles(T,false);ydDrawWounds(T);
       }finally{ctx=target;rc=oldRC;DPR=device}
     });
   }
@@ -1420,6 +1421,7 @@
     // 2. the walls: the lips now; the standing blocks among what stands (1.09: a high wall can hide what is behind it)
     screenT();
     const WL = drawWalls(x0, y0, x1, y1, T, wallItems);
+    drawRoomLabels(T, false); screenT();
     // 3. what stands, nearest last: [depth, kind, thing, x, y, height]
     const SO = [];
     fl.objects.forEach(o => { if (seen(o.x, o.y)) SO.push([o.x + o.y + 1, 0, o, o.x + 0.5, o.y + 0.5, 0.95]); });
@@ -1455,6 +1457,7 @@
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
+    drawRoomLabels(T, true); screenT();
     if (gfxHas.dust()) ydDust(T);
     drift.forEach(it => drawItemUp(it, T));   // ghosts, shades and bats float above everything
     if (fl.phase === 'raid') { drawAfx(T); drawEncounters(T); }   // 1.24 (B): what the heroes and the traps do
@@ -1469,9 +1472,7 @@
     ydDrawScene(T, seen, x0, y0, x1, y1);
     ctx.save();
     // 4. signs over the world (upright, readable)
-    fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); ctx.fillStyle = '#e6dcff'; ctx.font = numFont(Math.max(10, T * 0.4)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', p[0], p[1]); } });
-    drawRoomLabels(T);
-    drawHeartLabel(T);
+    fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); signText('?', p[0], p[1], T * .4, '#e6dcff'); } });
     if (fl.phase === 'build') drawRumorEyes(T);
     if (fl.phase === 'build' && selected && TOOLS[selected]) drawToolMarkers(T);
     if (fl.breach && fl.phase === 'build') drawBreachLabel(T);
@@ -1479,7 +1480,6 @@
     drawCostLabels(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
-    drawParticles(T, false); ydDrawWounds(T);
     // Speech owns the space above its speaker. Health bars and floating
     // numbers are placed afterwards, with the same shake and viewport.
     drawBubbles(T,side);
@@ -2437,13 +2437,6 @@
     }
     ydLivingHeart(ctx,p[0],p[1],hs*1.29,pulse,!live);
   }
-  function drawHeartLabel(T) {
-    if (T < 14 || ydHeartAway() || (fl.phase==='build' && selected==='expand')) return;
-    const p = W2S(fl.heart.x + 0.5, fl.heart.y + 0.5, 0);
-    ctx.font = numFont(Math.max(9, T * 0.22), true); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.85)'; ctx.strokeText(L('GLOOMHEART', 'HEART'), p[0], p[1] + T * 0.18);
-    ctx.fillStyle = 'rgba(255,214,170,0.9)'; ctx.fillText(L('GLOOMHEART', 'HEART'), p[0], p[1] + T * 0.18);
-  }
   // Standing traps, buildings, loot and monsters. Until each has its own drawing, the old picture stands up on its tile.
   function drawCorpse(f, T) {   // 1.09: a monster's last moment: it tips over and fades
     const k = 1 - clamp(f.life / f.max, 0, 1), t = clamp(k / 0.5, 0, 1), p = W2S(f.x, f.y, 0), H = Math.max(FIG_MIN, T * f.h * 1.15);
@@ -2481,30 +2474,26 @@
   const monH = (it, T) => T * ({ ogre: 1.25, goblin: 0.8, archer: 0.95, shaman: 0.9, spider: 0.6, ghost: 0.9, shade: 0.95, bats: 0.6 }[it.type] || MON_H2[it.type] || 0.9);   // 1.26: MON_H2 (p7c_art.js)
   const ISO_ART = {};
   // upright signs: a text with a dark rim at a point of the screen
-  function signText(t, x, y, font, color, align, base) {
-    ctx.font = font; ctx.textAlign = align || 'center'; ctx.textBaseline = base || 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,11,13,0.88)'; ctx.strokeText(t, x, y);
-    ctx.fillStyle = color; ctx.fillText(t, x, y);
-  }
+  function signText(t, x, y, size, color, align, base) { ydSay(t, x, y, color, align, base, ydWordScale(size)); }
   function drawBreachLabel(T) {
     if (T < 12) return;
     const b = fl.breach, p = W2S(b.x + 0.5, b.y + 0.5, 0);
-    signText(L('WYŁOM', 'BREACH'), p[0], p[1] - T * 0.75, numFont(Math.max(10, T * 0.26), true), '#ff8a8a', 'center', 'bottom');
+    signText(L('WYŁOM', 'BREACH'), p[0], p[1] - T * 0.75, Math.max(10, T * 0.26), '#ff8a8a', 'center', 'bottom');
     const price = breachPatchCost();
-    signText(L('Załataj · ' + price + ' Esencji', 'Patch · ' + price + ' Essence'), p[0], p[1] + T * 0.6, numFont(Math.max(9, T * 0.2), true), fl.essence >= price ? '#f2b94b' : '#9a90aa', 'center', 'top');
+    signText(L('Załataj · ' + price + ' Esencji', 'Patch · ' + price + ' Essence'), p[0], p[1] + T * 0.6, Math.max(9, T * 0.2), fl.essence >= price ? '#f2b94b' : '#9a90aa', 'center', 'top');
   }
   function drawHoldLabel(T) {
     if (!holdInfo || fl.phase !== 'build') return;
     const k = clamp((realNow - holdInfo.t0) / holdInfo.dur, 0, 1); if (k < 0.15) return;
     const p = W2S(holdInfo.x + 0.5, holdInfo.y + 0.5, 0);
-    signText(L('zdejmij', 'remove'), p[0], p[1] - T * 0.75, numFont(Math.max(10, T * 0.3), true), '#ffd0d0', 'center', 'bottom');
+    signText(L('zdejmij', 'remove'), p[0], p[1] - T * 0.75, Math.max(10, T * 0.3), '#ffd0d0', 'center', 'bottom');
   }
   // what an upgrade costs, over each thing that can be upgraded (with Ulepsz picked, or over the thing in hand)
   function costTag(it, T) {
     const c = upgCost(it), ok = fl.essence >= c, p = itemAnchor(it), y = p[1] - T * 0.55;
-    ctx.font = numFont(Math.max(10, T * 0.3), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = ok ? 'rgba(255,85,98,0.95)' : 'rgba(80,84,92,0.92)'; rr(p[0] - T * 0.38, y - T * 0.17, T * 0.76, T * 0.34, 3); ctx.fill();
-    ctx.fillStyle = ok ? '#2a0509' : '#c8ccd2'; ctx.fillText('↑' + c, p[0], y + 1);
+    const text = '↑' + c, w = ydWordWidth(text) + 8;
+    ydSignPlate(p[0] - w / 2, y - 9, w, 18, ok ? '#ff8b89' : '#6d6472', ok ? '#5b1626' : '#23212c');
+    ydSay(text, p[0], y, ok ? '#ffe0c0' : '#a9a3b4');
   }
   function drawCostLabels(T) {
     if (fl.phase !== 'build' && fl.phase !== 'raid') return;
@@ -2516,7 +2505,7 @@
     fl.items.forEach(it => {
       if (!ACTIVE[it.type] || !it.detected || it.disabled) return;
       const p = itemAnchor(it);
-      signText('!', p[0] - T * 0.3, p[1] - T * 0.3, numFont(Math.max(11, T * 0.32), true), '#ffe066');
+      signText('!', p[0] - T * 0.3, p[1] - T * 0.3, Math.max(11, T * 0.32), '#ffe066');
     });
   }
   // Loot by kind: a coin pile, a potion flask, a gear chest (blue glow), a relic (orange glow). The cursed treasure looks like
@@ -2534,22 +2523,15 @@
   // The same pixel art as on the cards, standing on (x, foot). A thing that
   // fell from a hero shows what it is: a blade, a mail shirt, boots.
   function ydLootArt(it, x, foot, s) {
-    const kind = LOOT_KIND[it.type], own = it.item && ITEM_COLOR[it.item.type] && it.item.type !== 'potion' && kind !== 'relic';
-    if (kind === 'potion') ydHealthFlask(ctx, x, foot, s * .6);
-    else {
-      const art = own ? 'gear_' + it.item.type : kind === 'cursed' ? 'lcursed' : kind === 'relic' ? 'loot3' : kind === 'gear' ? 'loot2' : 'loot';
-      const side = Math.max(12, Math.round(s * (own ? .8 : kind === 'gold' ? (it.gold || 1) > 1 ? .84 : .68 : .9)));
-      ctx.save();
-      ctx.imageSmoothingEnabled = side * DPR < 56;
-      ctx.drawImage(ydMiniature(art), Math.round(x - side / 2), Math.round(foot + side * .1 - side), side, side);
-      ctx.restore();
-      if ((it.gold || 0) > 1 && s >= 16) signText(String(it.gold), x + side * .36, foot - side * .1, numFont(Math.max(9, s * .24), true), '#ffe9a8');
-    }
+    const kind = LOOT_KIND[it.type], u = ydUnit(), n = ydGrain(s);
+    ydLootStand(ydLootName(it), x, foot, s);
+    ydGlints(it, x, foot, s);
+    if ((it.gold || 0) > 1 && s >= 16) signText(String(it.gold), x + s * .3, foot - s * .06, s * .24, '#ffe9a8');
     if (kind === 'cursed' && it.cursedKnown && fl.phase === 'raid') {   // the heroes know: a cross over it
-      const r = s * .28, y = foot - s * .36; ctx.strokeStyle = '#b48cff'; ctx.lineWidth = Math.max(2, s * .06);
-      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+      ctx.fillStyle = '#b48cff'; const r = Math.round(s * .26 / u);
+      for (let i = -r; i <= r; i++) { ydDot(x + i * u, foot - s * .24 + i * u, n * 2); ydDot(x + i * u, foot - s * .24 - i * u, n * 2); }
     }
-    if (it.item?.cursed && s >= 14) { const q = Math.max(3, s * .12); ctx.fillStyle = '#1a1424'; ctx.fillRect(x + s * .24, foot - s * .8, q + 2, q + 2); ctx.fillStyle = '#b48cff'; ctx.fillRect(x + s * .24 + 1, foot - s * .8 + 1, q, q); }
+    if (it.item?.cursed && s >= 14) { ctx.fillStyle = '#1a1424'; ydDot(x + s * .26, foot - s * .5, n * 4 + 2); ctx.fillStyle = '#b48cff'; ydDot(x + s * .26, foot - s * .5, n * 4); }
   }
   function drawLoot(it, cx, cy, s) {
     const kind = LOOT_KIND[it.type], lr = ITEMS[it.type].rarity;
@@ -2561,9 +2543,6 @@
       ctx.globalAlpha = 1;
     }
     ydLootArt(it, cx, cy + s * .34, s);
-    const gl = 0.5 + 0.5 * Math.sin(realNow * 4 + it.x);
-    ctx.fillStyle = 'rgba(255,240,180,' + (0.6 * gl).toFixed(2) + ')';
-    ctx.fillRect(cx + s * 0.16, cy - s * 0.3, s * 0.05, s * 0.05); ctx.fillRect(cx - s * 0.24, cy - s * 0.18, s * 0.04, s * 0.04);
   }
   /* ================= 1.15: komnaty (room kinds), their look ================= */
   // Every komnata dresses its room so you know it at a glance: the floor (a tint, things painted or lying flat that never
@@ -3736,7 +3715,7 @@
           break;
         }
         case 'nursery': for (let k = 0; k < 3; k++) { const p = P(k, 0.12), q = W2S(mx + Math.sin(p * 6 + k) * 0.4 + (k - 1) * 0.3, my, 0.3 + p * 1.3);
-          ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85; ctx.fillStyle = ['#f2bcd4', '#bfe8d2', '#f6e2a6'][k]; ctx.font = Math.round(T * 0.38) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k % 2 ? '♫' : '♪', q[0], q[1]); ctx.globalAlpha = 1; } break;
+          ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85; ydSay(k % 2 ? '♫' : '♪', q[0], q[1], ['#f2bcd4', '#bfe8d2', '#f6e2a6'][k]); ctx.globalAlpha = 1; } break;
         case 'armory': break;   // its life is the glints on its plates (the floor)
         default: if (KIND_LIFE2[R.rk]) KIND_LIFE2[R.rk](R, T, t, P, dot, glow, mx, my, w, h, seed);   // 1.26: the new komnaty (p7c_art.js)
       }
@@ -3774,10 +3753,10 @@
   const FEARR = []; let fearRN = 0;
   function fearBar(cx, y, w, hgt, frac, id) {
     const f = clamp(frac, 0, 1), x0 = cx - w / 2;
-    ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(x0 - 1, y - 1, w + 2, hgt + 2);
-    ctx.fillStyle = 'rgba(79,63,143,0.6)'; ctx.fillRect(x0, y, w, hgt);
-    ctx.fillStyle = f >= 0.75 && !reduceMotion && Math.sin(realNow * 10) > 0 ? '#ece4ff' : '#b48cff'; ctx.fillRect(x0, y, w * f, hgt);
-    ctx.fillStyle = '#ece4ff'; ctx.fillRect(x0 + w - 1.5, y - 1.5, 1.5, hgt + 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.72)'; ydBox(x0 - 1, y - 1, w + 2, hgt + 2);
+    ctx.fillStyle = 'rgba(79,63,143,0.6)'; ydBox(x0, y, w, hgt);
+    ctx.fillStyle = f >= 0.75 && !reduceMotion && Math.sin(realNow * 10) > 0 ? '#ece4ff' : '#b48cff'; if (f > 0) ydBox(x0, y, w * f, hgt);
+    ctx.fillStyle = '#ece4ff'; ydBox(x0 + w - 1.6, y - 1.6, 1.6, hgt + 3.2);
     const r = FEARR[fearRN] || (FEARR[fearRN] = { x: 0, y: 0, w: 0, h: 0, id: -1 }); fearRN++;
     r.x = x0; r.y = y; r.w = w; r.h = hgt; r.id = id;
   }
@@ -3786,8 +3765,9 @@
     return null;
   }
   function hpBar(cx, y, w, frac, color, T) {
-    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(cx - w / 2, y, w, Math.max(2, T * 0.07));
-    ctx.fillStyle = color; ctx.fillRect(cx - w / 2, y, w * clamp(frac, 0, 1), Math.max(2, T * 0.07));
+    const h = Math.max(2, T * 0.07);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ydBox(cx - w / 2, y, w, h);
+    if (frac > 0) { ctx.fillStyle = color; ydBox(cx - w / 2, y, w * clamp(frac, 0, 1), h); }
   }
   // Playtest update: every sign on the map is one kind of plaque: dark plate, stepped corners, a warm rim (the same as the buttons).
   function ydSignPlate(x, y, w, h, rim = '#8a6742', fill = 'rgba(17,15,24,0.93)') {
@@ -3802,37 +3782,87 @@
     const old = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = size % 32 !== 0; ctx.imageSmoothingQuality = 'medium';
     ctx.drawImage(ydMiniature(type), Math.round(x), Math.round(y), size, size); ctx.imageSmoothingEnabled = old;
   }
-  // One plaque per room, under its front corner: what the room is (picture and name), the depth multiplier, places taken and free.
-  function drawRoomLabels(T) {
-    if (T < 14) return;
-    const loads = roomLoads(), fs = clamp(Math.round(T * 0.29), 13, 19), row = fs + 5, font = numFont(fs, false), pip = Math.max(5, Math.round(fs * 0.42));
-    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = font;
+  // A room is signed on the top of its own walls: flat stone tablets lying in the
+  // room's perspective. What the room is goes on one wall, the multiplier and the
+  // places taken on another. The back walls come first: they stand over the room
+  // and nothing in it can cover them. A short back wall gives way to a front one.
+  const ydSignRuns = { tiles: null, runs: null };
+  function ydRoomWalls(r) {
+    if (ydSignRuns.tiles !== fl.tiles) { ydSignRuns.tiles = fl.tiles; ydSignRuns.runs = new Map(); }
+    let out = ydSignRuns.runs.get(r.id); if (out) return out;
+    const stand = wallSetup().stand, up = (x, y) => tileAt(x, y) === WALL ? stand[y * WW + x] : -1;
+    const best = (side, front) => {   // the longest unbroken stretch of wall, all of one height
+      const lines = new Map(), d = front ? 1 : -1; let top = null;
+      for (const [x, y] of r.tiles) { const k = (side ? x : y) + d, v = side ? y : x; if (tileAt(side ? k : v, side ? v : k) === WALL) (lines.get(k) || lines.set(k, []).get(k)).push(v); }
+      lines.forEach((list, k) => {
+        const at = v => side ? up(k, v) : up(v, k);
+        list.sort((a, b) => a - b);
+        for (let a = 0; a < list.length;) {
+          let b = a; while (list[b + 1] === list[b] + 1 && at(list[b + 1]) === at(list[a])) b++;
+          let p = list[a], q = list[b];
+          if (at(p - 1) === at(p)) p--; if (at(q + 1) === at(q)) q++;
+          if (!top || q - p > top.q - top.p) top = { side, front, k, p, q };
+          a = b + 1;
+        }
+      });
+      return top;
+    };
+    out = [best(0, 0), best(1, 0), best(0, 1), best(1, 1)].filter(Boolean);
+    ydSignRuns.runs.set(r.id, out); return out;
+  }
+  const YD_SIGN_PX = .047;   // one square of a letter, in tiles
+  const ydSignFont = '18.6667px "Jersey 10", monospace';
+  const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
+  const ydSignLength = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7);
+  function drawRoomLabels(T, standing) {
+    if (T < 12) return;
+    const loads = roomLoads(), used = new Set(), waiting = [];
+    const put = (w, parts) => { for (let v = w.p; v <= w.q; v++) used.add(w.side ? w.k + ',' + v : v + ',' + w.k); ydWallSign(w, parts, T, standing); };
+    const fit = (w, len) => (w.q - w.p + 1 - .3) / (len + 9);
     fl.rooms.forEach(r => {
       if (r.kind !== 'room') return;
-      const p = W2S((r.front?.[0] ?? r.x1) + 0.85, (r.front?.[1] ?? r.y1) + 0.85, 0);
-      if (!onScreen(p, T * 4)) return;
-      const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = n >= cap, dots = cap <= 6, mult = '×' + dec(depthMult(r.id).toFixed(1)), count = n + '/' + cap;
-      const names = [];
-      if (r.rk) names.push([KIND_INFO[r.rk].item, KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
-      if (r.rt) names.push([RT_INFO[r.rt].item, RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
-      const mw = ctx.measureText(mult).width, cw2 = dots ? cap * (pip + 2) - 2 : ctx.measureText(count).width;
-      const inner = Math.max(mw + 9 + cw2, ...names.map(q => row + 3 + ctx.measureText(q[1]).width)), w = Math.ceil(inner) + 14, h = row * (names.length + 1) + 6;
-      const x = Math.round(p[0] - w / 2), y = Math.round(p[1] - h + 4);
-      ydSignPlate(x, y, w, h);
-      names.forEach((q, i) => {
-        const cy = y + 3 + row * (i + 0.5);
-        ydSignIcon(q[0], x + 6, cy - row / 2 + 1, row - 2);
-        ctx.fillStyle = q[2]; ctx.fillText(q[1], x + 7 + row + 1, cy + 1);
+      const walls = ydRoomWalls(r); if (!walls.length) return;
+      const cap = roomCap(r), n = Math.min(loads[r.id], cap), full = n >= cap, names = [];
+      if (r.rk) names.push([KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
+      if (r.rt) names.push([RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
+      const limit = [['×' + dec(depthMult(r.id).toFixed(1)), isEdgeRoom(r.id) ? '#f0a27e' : '#eccb8e'], [cap <= 6 ? { n, cap } : n + '/' + cap, full ? '#cf5f5a' : '#d9b06a']];
+      const signs = (names.length ? [names, limit] : [limit]).map(parts => ({ parts, len: ydSignLength(parts) }));
+      const back = walls.filter(w => !w.front), left = walls.filter(w => w.front);
+      signs.forEach(q => {   // the shortest back wall that holds the words at full size, else the longest one
+        const ok = back.filter(w => fit(w, q.len) >= YD_SIGN_PX).sort((a, b) => a.q - a.p - b.q + b.p)[0] || back.slice().sort((a, b) => b.q - b.p - a.q + a.p)[0];
+        if (ok && fit(ok, q.len) >= YD_SIGN_PX * .74) { back.splice(back.indexOf(ok), 1); put(ok, q.parts); } else waiting.push([q, left, ok]);
       });
-      const cy = y + h - 3 - row / 2; let cx = Math.round(x + (w - mw - 9 - cw2) / 2);
-      ctx.fillStyle = isEdgeRoom(r.id) ? '#ffb08c' : '#ffd99a'; ctx.fillText(mult, cx, cy + 1); cx = Math.round(cx + mw + 9);
-      if (!dots) { ctx.fillStyle = full ? '#ff8f8a' : '#efe2cf'; ctx.fillText(count, cx, cy + 1); return; }
-      for (let i = 0; i < cap; i++) {
-        const px = cx + i * (pip + 2), py = Math.round(cy - pip / 2);
-        ctx.fillStyle = i < n ? (full ? '#e65258' : '#e6b870') : '#93889a'; ctx.fillRect(px, py, pip, pip);
-        if (i >= n) { ctx.fillStyle = '#15121c'; ctx.fillRect(px + 1, py + 1, pip - 2, pip - 2); }
-      }
     });
+    waiting.forEach(([q, left, ok]) => {
+      const free = left.filter(w => { for (let v = w.p; v <= w.q; v++) if (used.has(w.side ? w.k + ',' + v : v + ',' + w.k)) return false; return true; }).sort((a, b) => b.q - b.p - a.q + a.p)[0];
+      if (free && (!ok || fit(free, q.len) > fit(ok, q.len) * 1.15)) { left.splice(left.indexOf(free), 1); put(free, q.parts); } else if (ok) put(ok, q.parts);
+    });
+  }
+  function ydWallSign(w, parts, T, standing) {
+    const mid = Math.floor((w.p + w.q + 1) / 2), h = w.side ? wallH(w.k, mid) : wallH(mid, w.k);
+    if (wallUp(h) !== standing) return;
+    const len = ydSignLength(parts), run = w.q - w.p + 1, px = Math.min(YD_SIGN_PX, (run - .3) / (len + 9)), L = (len + 9) * px, D = 17 * px, at = (w.p + w.q + 1) / 2;
+    const cx = w.side ? w.k + .5 : at, cy = w.side ? at : w.k + .5, lift = .07;
+    if (!onScreen(W2S(cx, cy, h), T * (L + 1))) return;
+    const box = (l, d, z, t, a, b, c) => w.side ? isoBox(cx, cy, d, l, t, a, b, c, z) : isoBox(cx, cy, l, d, t, a, b, c, z);
+    box(L + .1, D + .1, h, .045, '#6f573c', '#3d2c21', '#2b1f1a');   // the bronze bed
+    box(L, D, h + .045, lift - .045, '#211e2b', '#14121b', '#0f0d15');   // the slate in it
+    ctx.save(); floorT(h + lift); ctx.scale(T, T);
+    if (w.side) ctx.transform(0, -1, 1, 0, cx, cy); else ctx.translate(cx, cy);
+    ctx.scale(px, px); ctx.translate(-len / 2, 0);
+    ctx.fillStyle = '#ffffff12'; ctx.fillRect(-4, -8, len + 8, 1);
+    ctx.font = ydSignFont; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    let x = 0;
+    for (const q of parts) {
+      // Letters are laid as shapes, so their edges run along the wall and take the scene's own pixels.
+      if (typeof q[0] === 'string') { ctx.fillStyle = '#08070c'; ctx.fillText(q[0], x + .8, 6); ctx.fillStyle = q[1]; ctx.fillText(q[0], x, 5); }
+      else for (let i = 0; i < q[0].cap; i++) {   // places: a filled square is taken
+        const a = x + i * 10, on = i < q[0].n;
+        ctx.fillStyle = on ? q[1] : '#6d6680'; ctx.fillRect(a, -4, 7, 8);
+        ctx.fillStyle = on ? '#ffffff38' : '#15121b'; if (on) ctx.fillRect(a, -4, 7, 1.6); else ctx.fillRect(a + 1.5, -2.5, 4, 5);
+      }
+      x += ydSignPart(q) + 7;
+    }
     ctx.restore();
   }
   // What the heroes have not seen yet is dimmed: you see everything, they do not.
@@ -4242,8 +4272,7 @@
       isoBox(bx - 0.1, by - 0.1, 0.26, 0.2, 0.15, '#c9a44e', '#6a3550', '#52283e', z);
       const p = W2S(bx - 0.1, by - 0.1, z + 0.18);
       if (it.playUntil > fl.time && fl.phase === 'raid') {
-        ctx.fillStyle = '#e6d2ff'; ctx.font = numFont(Math.max(9, T * 0.3), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globalAlpha = 1 - u; ctx.fillText('♪', p[0] + T * (0.05 + 0.2 * k), p[1] - T * (0.05 + 0.45 * u)); }
+for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globalAlpha = 1 - u; ydSay('♪', p[0] + T * (0.05 + 0.2 * k), p[1] - T * (0.05 + 0.45 * u), '#e6d2ff'); }
         ctx.globalAlpha = 1;
       }
     },
@@ -4265,8 +4294,6 @@
       }
       const at = W2S(bx, by, 0); ydLootArt(it, at[0], at[1] + T * .06, T);
       ydTreasureRank(it,bx,by,T);
-      const gl = 0.5 + 0.5 * Math.sin(realNow * 4 + it.x), sp = W2S(bx + 0.15, by - 0.1, 0.35);
-      ctx.fillStyle = 'rgba(255,240,180,' + (0.6 * gl).toFixed(2) + ')'; ctx.fillRect(sp[0], sp[1], T * 0.05, T * 0.05);
     }
   });
   // a tapered block (a standing stone): base wb x db, top wt x dt, h high; and a point on its south face (u across, v up)
@@ -4542,7 +4569,7 @@
     if(fl.phase!=='raid'||reduceMotion||h.sliding)return;
     const poisoned=h.poison>0, infected=h.plague>0, bleeding=fl.time<h.bleedUntil||h.burnBy==='spikes'&&fl.time<h.burnUntil;
     if(!poisoned&&!infected&&!bleeding)return;
-    const t=fl.time+h.id*.371,px=Math.max(1,H*.035);
+    const t=fl.time+h.id*.371,n1=ydGrain(H*YD_FIGURE_TILE/66);
     const cough=(t*.57)%1, spasm=Math.max(0,1-Math.abs(cough-.14)*12)+.65*Math.max(0,1-Math.abs(cough-.31)*15);
     const nausea=Math.max(0,Math.sin(t*4.8))**5, wound=Math.max(0,Math.sin(t*6))**9;
     if(!o.pose && !o.crystal && !o.flash && !o.panic) {
@@ -4557,7 +4584,7 @@
       ctx.fillStyle='#c2b9a2';ctx.globalAlpha=(1-u)*.65;
       for(let i=0;i<5;i++){
         const a=x+face*(.15+.36*u+i*.024)*H,b=y-(.75+.16*u+.08*u*Math.sin(i*2))*H;
-        ctx.fillRect(a,b,px*(1+u),px*(1+u));
+        ydDot(a,b,n1*(u>.5?3:2));
       }
     }
     if(poisoned){
@@ -4568,16 +4595,16 @@
         const u=(t*1.25+i/n)%1;
         const a=x+(i%2?1:-1)*H*(.2+.034*Math.cos(8*u+i)),b=y-(.25+.46*u)*H;
         ctx.globalAlpha=.85*Math.sin(u*Math.PI);ctx.fillStyle=i%2?'#b8ce76':'#80be83';
-        ctx.fillRect(a,b,px*(i%3?1.4:2.2),px*(i%3?1.4:2.2));
-        ctx.fillStyle='#efffc4';ctx.fillRect(a,b,px*.6,px*.6);
+        ydDot(a,b,n1*(i%3?2:3));
+        ctx.fillStyle='#efffc4';ydDot(a,b,n1);
       }
     }
     if(bleeding){
       for(let j=0;j<[3,2,2,1][GFX.lvl];j++){
       const u=(t*1.65+j*.37)%1,a=x-face*H*(.195+.09*u-.13*j),b=y-H*(.53-.09*j)*(1-u*u);
       ctx.globalAlpha=.94;ctx.fillStyle='#a62f49';
-      ctx.fillRect(a,b,px*1.7,px*(1.5+u));ctx.fillStyle='#f68975';ctx.fillRect(a,b,px*.7,px);
-      if(u>.78){ctx.globalAlpha=(u-.78)*3;ctx.fillStyle='#952e43';ctx.fillRect(a-px,y,px*3,px);}
+      ydDot(a,b,n1*2,n1*3);ctx.fillStyle='#f68975';ydDot(a,b,n1);
+      if(u>.78){ctx.globalAlpha=(u-.78)*3;ctx.fillStyle='#952e43';ydDot(a,y,n1*4,n1);}
       }
     }
     ctx.restore();
@@ -4616,7 +4643,7 @@
         const w=Math.round(Math.max(15,T*.5));
         const slot=ydLabelSlot(unit,w+4,bh+4,side);
         if(!slot)continue;
-        ctx.fillStyle='#141322';ctx.fillRect(slot.x,slot.y,w+4,bh+4);
+        ctx.fillStyle='#141322';ydBox(slot.x,slot.y,w+4,bh+4);
         hpBar(slot.x+2+w*.5,slot.y+2,w,frac,frac<.28?'#f4a365':'#a9cf72',T);
         continue;
       }
@@ -4651,20 +4678,20 @@
         if(ruby){ctx.strokeStyle='#2d1125';ctx.lineWidth=3;ctx.stroke()}
         ctx.strokeStyle=ruby?'#ff8b89':'#c3b9a09a';ctx.lineWidth=1;ctx.stroke();
       }
-      ctx.fillStyle=ruby?'#390f25':'#0e0d18ed';ctx.fillRect(left,y,slot.w,body);
+      ctx.fillStyle=ruby?'#390f25':'#0e0d18ed';ydBox(left,y,slot.w,body);
       if(ruby){
         ctx.strokeStyle='#ff9684';ctx.lineWidth=1;
         ctx.strokeRect(left+.5,y+.5,slot.w-1,body-1);
         ydHeartChip(left+9,y+body*.5,6);
       }else if(inset){
-        signText(String(h.lvl),left+3+inset*.5,y+body*.5,numFont(12),h.R.color);
+        signText(String(h.lvl),left+3+inset*.5,y+body*.5,12,h.R.color);
       }
       hpBar(bx,base,bw,frac,frac>.35?'#6fd38a':'#ff7167',T);
       fearBar(bx,base+bh+2,bw,fh,h.fear/(h.courage*(fl.fearless?1.3:1)),h.id);
       if(shield)hpBar(bx,base-bh-1,bw,h.shield/h.max,'#7fb8ff',T);
       if(faith)hpBar(bx,base+bh+fh+3,bw,h.faith/h.faithMax,'#ffe9a8',T);
       if(details&&status.n)heroStatusIcons(h,left+slot.w*.5+(sign?7:0),y+body+status.s+5,H,status);
-      if(details&&sign)signText(sign,left+(status.n?8:slot.w*.5),y+body+under*.5,numFont(13),sign==='!!'?'#ff826e':'#ffe6ad');
+      if(details&&sign)signText(sign,left+(status.n?8:slot.w*.5),y+body+under*.5,13,sign==='!!'?'#ff826e':'#ffe6ad');
     }
     ctx.restore();
   }
@@ -4776,11 +4803,10 @@
     if (h.gold > 0) {   // a purse at the belt
       const gx = x - face * W * 0.95, gy = feet - H * 0.3;
       ctx.fillStyle = '#f2b94b'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(gx, gy, Math.max(2.5, H * 0.07), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      if (h.gold > 1) { ctx.fillStyle = '#ffe9a8'; ctx.font = numFont(Math.max(9, H * 0.26), true); ctx.textAlign = face > 0 ? 'right' : 'left'; ctx.fillText(String(h.gold), gx - face * 4, gy); }
+      if (h.gold > 1) { ydSay(String(h.gold), gx - face * 4, gy, '#ffe9a8', face > 0 ? 'right' : 'left'); }
     }
     if (h.fleeing) {
-      ctx.fillStyle = '#c3b2ff'; ctx.font = numFont(Math.max(11, H * 0.4), true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(face > 0 ? '»' : '«', x + face * W * 1.5, mid + Math.sin(realNow * 10) * 2);
+      ydSay(face > 0 ? '»' : '«', x + face * W * 1.5, mid + Math.sin(realNow * 10) * 2, '#c3b2ff');
     }
   }
   /* ================= 1.24 (B): animations of what the heroes and the traps do ================= */
@@ -4881,8 +4907,8 @@
       for (let i = 0; i < 2; i++) { const q = (k * 2 + i * 0.5) % 1; ctx.globalAlpha = (1 - q) * (1 - k * 0.5); ctx.beginPath(); ctx.ellipse(P[0], P[1], T * (0.15 + 0.5 * q), T * (0.15 + 0.5 * q) * SP, 0, 0, Math.PI * 2); ctx.stroke(); }
     },
     notes(f, k, P, T, H) {
-      ctx.fillStyle = f.col; ctx.font = numFont(Math.max(11, T * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let i = 0; i < 3; i++) { const q = k - i * 0.16; if (q < 0) continue; ctx.globalAlpha = Math.min(1, (1 - q) * 1.4); ctx.fillText(i % 2 ? '♫' : '♪', P[0] + (i - 1) * T * 0.25 + Math.sin(q * 7 + i * 2 + f.n) * T * 0.15, P[1] - H * (0.9 + q * 1.1)); }
+      
+      for (let i = 0; i < 3; i++) { const q = k - i * 0.16; if (q < 0) continue; ctx.globalAlpha = Math.min(1, (1 - q) * 1.4); ydSay(i % 2 ? '♫' : '♪', P[0] + (i - 1) * T * 0.25 + Math.sin(q * 7 + i * 2 + f.n) * T * 0.15, P[1] - H * (0.9 + q * 1.1), f.col); }
     },
     rage(f, k, P, T, H) {
       const cy = P[1] - H * 0.5, r = H * 0.65 * (1 + 0.15 * Math.sin(k * 25)), g = ctx.createRadialGradient(P[0], cy, r * 0.2, P[0], cy, r);
@@ -5048,7 +5074,7 @@
       if (!!p.ring !== !!flat || (half && !p.ring && i % 2)) return;
       ctx.globalAlpha = clamp(p.life * 2.2, 0, 1);
       if (p.ring) { ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(2, T * 0.08); ctx.beginPath(); ctx.arc(p.x * T, p.y * T, p.r * T, 0, Math.PI * 2); ctx.stroke(); }
-      else { const q = W2S(p.x, p.y, 0.35); ctx.fillStyle = p.color; ctx.fillRect(q[0] - T * 0.04, q[1] - T * 0.04, T * 0.08, T * 0.08); }
+      else { const q = W2S(p.x, p.y, 0.35); ctx.fillStyle = p.color; ydDot(q[0], q[1], ydGrain(T) * (p.life > .25 ? 2 : 1)); }
     });
     ctx.globalAlpha = 1;
   }
@@ -5110,17 +5136,16 @@
       const text=n>1?f.text+' ×'+n:f.text,combo=f.tag==='combo';
       const pop=combo&&!reduceMotion?.12*Math.sin(Math.PI*clamp((1.2-f.life)*4,0,1)):0;
       const size=clamp(f.size*T/52,combo?14:12,combo?23:18);
-      ctx.font=numFont(size*(combo?1.12:1),true);
-      const w=ctx.measureText(text).width+6,h=Math.ceil(size*(combo?1.12:1))+4;
+      const scale=ydWordScale(size*(combo?1.12:1));
+      const w=ydWordWidth(text,scale)+6,h=Math.ceil(ydUnit()*scale*15)+4;
       if(w>cw-8)continue;
       let slot=ydCaptionSlot(boxes,f,px,py-h*.5,w,h,Math.max(14,.56*T),combo||n>1?11:7,side);
       if(!slot&&(n>1||combo))slot=ydCaptionSlot(boxes,f,px,py-h*.5,w,h,Math.max(20,cw*.35),17,side);
       if(!slot)continue;
       const x=slot.x+w*.5,y=slot.y+h*.5;
       ctx.globalAlpha=clamp(f.life/.5,0,1);
-      if(combo)ctx.font=numFont(size*(1+pop),true);
-      ctx.lineWidth=3;ctx.strokeStyle='rgba(10,11,13,0.9)';ctx.strokeText(text,x,y);
-      ctx.fillStyle=combo&&fl.combo>=5?'#ffdb91':f.color;ctx.fillText(text,x,y);
+      // A combo hops by whole pixels; letters never stretch.
+      ydSay(text,x,y-Math.round(pop*34)*ydUnit(),combo&&fl.combo>=5?'#ffdb91':f.color,'center','middle',scale);
       drawn++;
     }
     ctx.restore();
@@ -5461,10 +5486,11 @@
     });
     ctx.restore();
   }
-  function drawPause() {   // 1.07: the open build tray is the pause: a small plate at the top says how to play on
+  function drawPause() {   // 1.07: the open build tray is the pause: only a pause without the tray needs a plate
     if (!paused || !fl || fl.phase !== 'raid') return;
     if (tutPopNow) return;   // 1.04: a tutorial card says it (and the check under it stays clear)
-    const t = trayIsOpen() ? L('Pauza · ▼ Budowa: gramy dalej', 'Paused · ▼ Build: play on') : L('Pauza', 'Paused');
+    if (trayIsOpen()) return;   // the open build tray shows its own pause
+    const t = L('Pauza', 'Paused');
     ctx.font = '600 12px "Alegreya Sans", system-ui, sans-serif';
     const w = ctx.measureText(t).width + 22, x0 = (cw - w) / 2, y0 = 8;
     ctx.fillStyle = 'rgba(16,17,20,0.88)'; rr(x0, y0, w, 24, 3); ctx.fill();
