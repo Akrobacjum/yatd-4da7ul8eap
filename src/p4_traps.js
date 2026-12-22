@@ -777,7 +777,7 @@
           g.assistWave === run.wave && g.assistUntil > fl.time ||
           cheb(it.x, it.y, g.x, g.y) > 1 || r < 0 || roomOf(g.x, g.y) !== r) continue;
       g.assistWave = run.wave;
-      g.assistUntil = fl.time + 6;
+      g.assistUntil = fl.time + 4;
       it.cd = Math.max(.6, it.cd - 1.25);
       fl.threatDirty = true;
       tacticalCue(g, 'repair', .75);
