@@ -540,6 +540,11 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts #of-page-help{flex:none;width:40px;min-height:40px;padding:0;font:700 1em/1 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px}
 #card .of-contracts #of-page-help:is(:hover,:focus-visible){color:#ffe7b6;border-color:#dda861;background:#3b2a21}
 #card .of-contracts .of-renewal>span{margin-right:auto}
+/* The list, its tabs and the two buttons under it share their edges. */
+#card .of-contracts.of-contracts .of-panel{padding-inline:0}
+#card .of-contracts.of-contracts .yd-bar{padding-inline:0}
+.of-career-bar{display:flex;align-items:center;gap:6px;min-width:0}
+#card .of-career-bar select{flex:1 1 0;min-width:0;height:40px;padding:0 6px;font:700 15px/1 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px}
 /* The board of three contracts: one page, never a scroll. */
 #card .of-contracts .of-board{overflow:hidden;grid-auto-rows:minmax(max-content,1fr);align-content:stretch;touch-action:manipulation}
 #card .of-contracts .of-board[data-fit~=two]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
@@ -583,7 +588,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-reward-orb svg.yd-pixel{width:24px;height:24px}
 @media (max-width:380px),(max-height:430px){
  #card .of-frame.of-contracts{gap:5px;padding:8px;grid-template-rows:34px minmax(0,1fr) 48px}
- #card .of-frame.of-contracts .of-panel{gap:5px;padding:2px}
+ #card .of-frame.of-contracts .of-panel{gap:5px;padding-block:2px}
  #card .of-contracts .yd-bar{padding:0 0 4px}
  #card .of-contracts .yd-bar h2{font-size:24px}
  #card .of-contracts .of-claim{min-height:39px;font-size:15px;padding-inline:6px;gap:5px}
@@ -739,10 +744,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card>.of-underlay:after{content:'';position:absolute;inset:0;background:#03040a88;pointer-events:none}
 #card>.of-underlay.of-dimming:after{animation:fadein .22s ease-out}
 #card>.of-underlay *{pointer-events:none!important}
-/* On a phone the panel can occupy almost the whole screen. Let the
-   architecture show through while text keeps a dark, steady backdrop. */
-#overlay.home #card:has(>.of-underlay)>.yd-pane:not(.tech,.album){
- background:linear-gradient(150deg,#21212af2,#0e1019dd 70%,#101119f0)}
 @media(orientation:portrait) and (min-height:685px){
  #overlay.home #card:has(>.of-underlay)>.of-contracts{max-height:91%}
 }

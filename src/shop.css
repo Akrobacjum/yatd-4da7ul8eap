@@ -99,7 +99,7 @@
 #card.market .ccard.bought .rdone { text-align:center }
 #card.market.screen .scr-body .deckp {
   grid-area:2/1;min-height:0;overflow:visible;
-  display:grid;grid-template-rows:auto minmax(0,1fr);padding:0 2px 2px;
+  display:grid;grid-template-rows:auto minmax(0,1fr);padding:0 0 2px;
   border:none;background:none;box-shadow:none;gap:4px;
 }
 #card.market.screen .deckp h3 {

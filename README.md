@@ -162,6 +162,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału. W zakładce Talia leżą na niej Sklep i Rodziny. Test: `qa/deck_tray.py`.
 - Niska grafika nie przyspiesza już animacji bez końca, tylko je wyłącza. Wcześniej migotały co klatkę, między innymi liczba Esencji. Test: `qa/flashing.py`.
 - Okna (Księga, Zlecenia, Ustawienia, Sklep, Zwiad i inne) są pełne od pierwszej klatki, a tło za nimi przyciemnia się płynnie. Wcześniej tło gasło od razu, zanim okno się pojawiło, i ekran migał. Test: `qa/window_opening.py`.
+- Każde okno ma pełne tło, równe krawędzie i cały tekst. `qa/window_layout.py` otwiera wszystkie okna biura i lochu w sześciu rozmiarach, po polsku i angielsku.
 - Przy wychodzeniu z pokoju biura każda komnata, także Gabinet, jest rysowana w całości przez cały przelot kamery. Test na spowolnionym procesorze: `qa/office_leave.py`.
 - Złodupiec macza pióro w kałamarzu dwa razy na każde przewrócenie strony. Oba gesty nigdy się nie nakładają. Test: `qa/study_cases.py`.
 - Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.

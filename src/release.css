@@ -55,7 +55,7 @@
 @keyframes yd-open{from{transform:translateY(10px)}}
 .yd-bar{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .yd-bar h2{flex:1;text-align:right;font-size:clamp(23px,3.8vh,38px);color:var(--ink);line-height:1}
-.yd-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#87745d #141416;scrollbar-width:thin;padding-right:3px}
+.yd-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#87745d #141416;scrollbar-width:thin}
 #card .yd-pane .yd-major{flex-shrink:0;min-height:48px;font-size:20px}
 .yd-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .yd-options button{display:flex;justify-content:center;align-items:center;gap:3px;min-height:44px;background:#111318;color:#ccc6bc;font-size:17px;border:1px solid #4f4d49;padding:3px;line-height:1.1;overflow-wrap:anywhere}
@@ -206,7 +206,9 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #card:has(.yd-inspect) .statrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #card:has(.yd-inspect) .stat{min-width:0}
 #card:has(.yd-inspect)>.sub{width:calc(100% - 42px);height:auto;white-space:normal;line-height:1.24;min-height:23px}
-#card .yd-x{position:absolute;top:7px;right:5px;width:40px;height:40px;line-height:1;border:1px solid #665d50;color:#eddfca;background:#181b23;font-size:23px;z-index:5}
+/* In line with the right edge of what the window holds. */
+#card .yd-x{position:absolute;top:7px;right:12px;width:40px;height:40px;border:1px solid #665d50;color:#eddfca;background:#181b23;font:23px/1 var(--font-body);z-index:5}
+#card[data-page=hero] .yd-x{right:clamp(7px,2vmin,16px)}
 #card .yd-gear {padding:9px 12px 9px 23px;border:1px solid #3e414a;background:#11141b}
 @media(max-height:760px){
  #card .shopstage{min-height:289px}
