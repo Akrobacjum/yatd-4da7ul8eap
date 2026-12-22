@@ -1,6 +1,7 @@
   // 0.36.0: the new traps, objects and monsters on the map. The models are in new_models.js, the figures in the monster
   // modules; here they are put on their tile, on their wall, in their doorway, and told what they are doing.
   const ydNcRank = it => [ydNewArt.rank(it.lvl), it.branch === 'B' ? 1 : 0];
+  const ydNcTier = it => ydDecorTier(it.x, it.y, it.type);   // objects follow the level of their room, like the old ones
   const ydNcRaid = () => !!fl && fl.phase === 'raid';
   (() => {
     const F = ydForge;
@@ -30,7 +31,7 @@
     // Flat things lie in the floor pass, but stand in screen space like the snare and the bait.
     FLAT_ART.pushfloor = 1; FLAT_ART.falsetracks = 1;
     TOP_ART.pushfloor = it => trapOnFloor(it, () => F.draw('pushfloor', it.x + .5, it.y + .5, [...ydNcRank(it), it.anim > 0 && !reduceMotion ? Math.floor(realNow * 14) % 4 : 0]));
-    TOP_ART.falsetracks = it => trapOnFloor(it, () => F.draw('falsetracks', it.x + .5, it.y + .5, [ydNewArt.rank(it.lvl)]));
+    TOP_ART.falsetracks = it => trapOnFloor(it, () => F.draw('falsetracks', it.x + .5, it.y + .5, [ydNcTier(it)]));
     // On a wall.
     Object.assign(WALL_ITEM, { frostbreath: 1, boulder: 1 });
     WALL_3D.frostbreath = (K, it, hot, T) => {
@@ -46,9 +47,9 @@
 
     // ---- objects ----
     for (const [t, r, state] of [
-      ['signpost', .2, it => [ydNewArt.rank(it.lvl)]], ['brokenbanner', .26, it => [ydNewArt.rank(it.lvl)]], ['stalealembic', .3, it => [ydNewArt.rank(it.lvl)]],
-      ['gravestone', .34, it => [ydNewArt.rank(it.lvl), typeof run !== 'undefined' && run && run.ncGrave && run.ncGrave.wave < run.wave ? 1 : 0]],
-      ['falseidol', .33, it => [ydNewArt.rank(it.lvl), it.anim > 0 || ydNcRaid() && fl.heroes.some(h => h.state === 'wait' && Math.max(Math.abs(h.x - it.x), Math.abs(h.y - it.y)) <= 1) ? 1 : 0]],
+      ['signpost', .2, it => [ydNcTier(it)]], ['brokenbanner', .26, it => [ydNcTier(it)]], ['stalealembic', .3, it => [ydNcTier(it)]],
+      ['gravestone', .34, it => [ydNcTier(it), typeof run !== 'undefined' && run && run.ncGrave && run.ncGrave.wave < run.wave ? 1 : 0]],
+      ['falseidol', .33, it => [ydNcTier(it), it.anim > 0 || ydNcRaid() && fl.heroes.some(h => h.state === 'wait' && Math.max(Math.abs(h.x - it.x), Math.abs(h.y - it.y)) <= 1) ? 1 : 0]],
       ['heavychest', .46, () => [0]]]) ISO_ART[t] = stand(t, r, state);
 
     // ---- monsters ----
