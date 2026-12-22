@@ -89,7 +89,7 @@
           if (tipEat) { tipEat = false; return; }   // the end of a hold is not a tap
           if (!fl || !run || (fl.phase !== 'build' && fl.phase !== 'raid')) return;
           if (MODES[t]) {
-            if (fl.phase !== 'build') { nope(b, L('między falami', 'between waves')); return; }
+            if (!editing()) { nope(b, L('najpierw pauza', 'pause first')); return; }
             selected = selected === t ? null : t; movingKey = null; movingObj = null; updateTray();
             if(selected===t)revealBuildTile(tray,b);
             return;
@@ -134,7 +134,7 @@
       const cst = b.querySelector('.cost');
       cst.textContent = MODES[t] ? '' : String(costOf(t)); cst.classList.toggle('nocost', !!MODES[t]);
       const locked = !run || !isOpenT(t);
-      const playable = fl && (fl.phase === 'build' || (fl.phase === 'raid' && !TOOLS[t] && !ITEMS[t].build && !MODES[t]));
+      const playable = fl && (fl.phase === 'build' || (fl.phase === 'raid' && !TOOLS[t] && !ITEMS[t].build));
       const off = locked || !playable || fl.essence < costOf(t);
       if (off && selected === t) selected = null;
       b.classList.toggle('off', off);
@@ -452,7 +452,7 @@
     const b = $('#btn-action'), build = !!(fl && fl.phase === 'build'), raid = !!(fl && fl.phase === 'raid');
     if(b.dataset.chase)delete b.dataset.chase;
     if(!raid)ydExitScan=null;
-    $('#btn-undo').hidden = raid;   // 1.07: no pause button: in a wave the build tray is the pause
+    $('#btn-undo').hidden = raid && !raidWorkshop();   // 0.36.0: the same controls whenever you can change something
     updateUndoBtn();
     b.classList.remove('focus-on', 'silence-on', 'ready');
     if (!fl || !run) { b.disabled = true; return; }
@@ -467,7 +467,7 @@
     }
     if (fl.phase === 'raid') {   // v14: no silence: the button only says how to speed up
       b.disabled = true;
-      if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), L('Stuknij obiekt, by go ulepszyć lub przenieść', 'Tap a unit to upgrade or move it')); return; }   // 1.08
+      if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), PC() ? L('Kliknij element, by go zmienić', 'Click an element to change it') : L('Stuknij: przenieś · 2×: ulepsz', 'Tap: move · 2×: upgrade')); return; }   // 1.08
       if(ydChaseLabel(b))return;
       actLabel(b, L('Fala trwa', 'Wave running'), PC() ? L('przytrzymaj F albo mapę: szybciej', 'hold F or the map: faster') : L('przytrzymaj mapę: szybciej', 'hold the map: faster'));
       return;
@@ -684,7 +684,7 @@
     $('#tray-label').textContent = open ? L('▼ Budowa', '▼ Build') : L('▲ Budowa', '▲ Build');   // 1.06 (author): one button that looks the same both ways, only the arrow turns
     if (byUser && fl && fl.phase === 'build') { UI.trayBuild = open; saveUI(); }
     if (byUser && !open) tutFlags.trayFolded = true;   // 1.08: the tutorial asks you to fold it and unfold it
-    if (was !== open) { if (!open && fl && fl.phase === 'raid') { selected = null; movingKey = null; carryCache = null; } hideTip(); }   // 1.08: the stage follows the tray frame by frame (trayPaint)
+    if (was !== open) { if (!open && fl && fl.phase === 'raid') { selected = null; movingKey = null; movingObj = null; carryCache = null; clearUndo(); } hideTip(); }   // 1.08: the stage follows the tray frame by frame (trayPaint)
     if (was !== open && fl && fl.phase === 'raid') {
       if (open) { setPaused(true, true); fl.stats.trayPauses = (fl.stats.trayPauses || 0) + 1; if ((UI.trayPauseHint || 0) < 3 && run && run.tut < 0) { UI.trayPauseHint = (UI.trayPauseHint || 0) + 1; saveUI(); setHint(L('Stuknij pułapkę lub potwora na mapie, żeby ulepszyć. Wybierz Wznów, by grać dalej.', 'Tap a trap or monster on the map to upgrade it. Select Resume to keep playing.')); } }
       else if (!tutPopNow) { setPaused(false, true); ff = false; }
@@ -712,7 +712,7 @@
   // how much of the map's full height the tray's body takes now (0 when folded): the canvas is drawn that much taller
   function trayCover() { const b = $('#drawer-body'); if (!b || b.style.display === 'none') return 0; return b.getBoundingClientRect().height + (parseFloat(getComputedStyle($('#drawer')).rowGap) || 0); }
   $('#tray-toggle').addEventListener('click', () => setTrayOpen($('#drawer').classList.contains('closed'), true));
-  /* ================= undo (between waves) ================= */
+  /* ================= undo (between waves and in a paused one) ================= */
   // Every change to the dungeon in the build phase can be taken back: placing, upgrading, moving, removing, digging.
   let undoStack = [];
   function cloneLayout(L) {
@@ -723,15 +723,36 @@
     if (L.breach) c.breach = Object.assign({}, L.breach);
     return c;
   }
+  // In a paused wave the pieces on the board are live: heroes and volleys hold on to them. A step back there puts the old
+  // values into the same things and never swaps them for copies. Playing on clears these steps.
+  function raidUndo(label) {
+    const copy = c => c && (c instanceof Map ? new Map(c) : new Set(c));
+    return { label, raid: true, layout: cloneLayout(run.layout), items: [...fl.items].map(([k, it]) => [k, it, { ...it }, it.ydMob && { ...it.ydMob }]), objects: [...fl.objects].map(([k, o]) => [k, o, { ...o }]),
+      homes: copy(fl.ydHomes), transit: copy(fl.ydTransit), essence: fl.essence, placements: run.ydPlacements, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, cooling: (fl.cooling || []).slice(), mem: { ...run.memSpots } };
+  }
+  function undoRaid(u) {
+    const back = (o, was) => { for (const k of Object.keys(o)) if (!(k in was)) delete o[k]; return Object.assign(o, was); };
+    fl.items.clear(); u.items.forEach(([k, it, was, mob]) => { back(it, was); if (mob) back(it.ydMob, mob); fl.items.set(k, it); });
+    fl.objects.clear(); u.objects.forEach(([k, o, was]) => fl.objects.set(k, back(o, was)));
+    run.layout = u.layout; fl.ydHomes = u.homes; fl.ydTransit = u.transit; fl.essence = u.essence; run.ydPlacements = u.placements;
+    fl.byType = u.byType; fl.stats.built = u.built; fl.cooling = u.cooling; run.memSpots = u.mem; fl.bRooms = computeBRooms(); replanAll();
+    if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
+  }
   function pushUndo(label) {
-    if (!fl || fl.phase !== 'build' || !run) return;
+    if (!editing() || !run) return;
+    if (fl.phase === 'raid') { undoStack.push(raidUndo(label)); if (undoStack.length > 30) undoStack.shift(); updateUndoBtn(); return; }
     undoStack.push({ label, layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence, placements:run.ydPlacements,
       freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, patched: fl.stats.patched, rumorTiles: new Map(run.rumor.tiles) });
     if (undoStack.length > 30) undoStack.shift();
     updateUndoBtn();
   }
   function undo() {
-    const u = undoStack.pop(); if (!u || !fl || fl.phase !== 'build') { updateUndoBtn(); return; }
+    if (!editing()) { updateUndoBtn(); return; }
+    const u = undoStack.pop(); if (!u) { updateUndoBtn(); return; }
+    if (u.raid) {
+      if (fl.phase !== 'raid') { clearUndo(); return; }
+      undoRaid(u); fl.threatDirty = true; dropCarry(); updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); return;
+    }
     run.layout = u.layout; run.ydPlacements=u.placements; run.items.clear(); u.items.forEach(([k, it]) => run.items.set(k, it));
     fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; fl.stats.built = u.built; fl.stats.patched = u.patched; run.rumor.tiles = u.rumorTiles;
     rebuildDungeon(true); fl.threatDirty = true; movingKey = null; movingObj = null; carryCache = null;
@@ -740,7 +761,7 @@
   function clearUndo() { undoStack = []; updateUndoBtn(); }
   function updateUndoBtn() {
     const b = $('#btn-undo'), n = undoStack.length, badge = $('#undo-n');
-    b.disabled = !n || !fl || fl.phase !== 'build'; badge.hidden = !n; badge.textContent = String(n);
+    b.disabled = !n || !editing(); badge.hidden = !n; badge.textContent = String(n);
     b.setAttribute('aria-label', n ? L('Cofnij: ', 'Undo: ') + undoStack[n - 1].label : L('Nic do cofnięcia', 'Nothing to undo'));
   }
   $('#btn-undo').addEventListener('click', () => { if (!modalOpen) undo(); });
@@ -2139,6 +2160,9 @@
   // Raid upgrades act on the live objects. Never replace references held by
   // a hero or a volley, nor let a stale sheet spend funds after resuming.
   const raidWorkshop = () => fl?.phase === 'raid' && paused && trayIsOpen() && !fl.finishing && fl.ending == null;
+  // 0.36.0 (author): one edit mode. Whatever a tap, a click, a held finger, a key or the undo button does between waves, it does
+  // in a paused wave too. Only rooms with heroes stay closed, and digging and new buildings wait for the wave to end.
+  const editing = () => fl?.phase === 'build' || raidWorkshop();
   // 1.36.0 (author): during a wave a room with heroes in it is closed for changes. A doorway counts for both of its sides.
   const editRooms = (type, x, y) => { const d = fl.doors.get(key(x, y)); return d ? [d.a, d.b] : [slotRoom(type, x, y)]; };
   function heroesIn(rooms) {
@@ -2185,7 +2209,7 @@
     if (!canUpgradeNow(it)) return 0;
     const list = sameInRoom(it);
     if (list.length < 2 || fl.essence < upgradeAllCost(list)) return 0;
-    if (fl.phase === 'build') pushUndo(L('ulepszenie wszystkich: ', 'upgrade all: ') + ITEMS[it.type].name);
+    pushUndo(L('ulepszenie wszystkich: ', 'upgrade all: ') + ITEMS[it.type].name);
     let n = 0; list.forEach(o => { if (upgradeItem(o, branch, true)) n++; });
     if (n) {
       fl.stats.upgradeAll = (fl.stats.upgradeAll || 0) + 1;
@@ -2206,7 +2230,7 @@
     if (!canUpgradeNow(it)) return false;
     const c = upgCost(it), was = it.lvl || 1, raid = fl.phase === 'raid';
     if (fl.essence < c || (raid && was === 2 && TRAITS_B[it.type] && branch !== 'A' && branch !== 'B')) return false;
-    if (!batch && !raid) pushUndo(L('ulepszenie: ', 'upgrade: ') + ITEMS[it.type].name);
+    if (!batch) pushUndo(L('ulepszenie: ', 'upgrade: ') + ITEMS[it.type].name);
     fl.essence -= c; it.spent = (it.spent ?? ITEMS[it.type].cost) + c; it.lvl = was + 1;
     ydObserve('upgrade',{item:it.type,cost:c,level:it.lvl,x:it.x,y:it.y});
     if (it.lvl === 3) it.branch = branch === 'B' && TRAITS_B[it.type] ? 'B' : 'A';
@@ -2230,12 +2254,21 @@
   function dustAt(x, y) { if (reduceMotion) return; burst(x + 0.5, y + 0.5, '#9a9286', 7); particles.push({ ring: true, x: x + 0.5, y: y + 0.5, r: 0.15, maxR: 0.85, life: 0.32, color: '#b9b2a6' }); }
   function removeItem(it) {
     pushUndo(L('zdjęcie: ', 'remove: ') + ITEMS[it.type].name);
-    const back = it.spent != null ? it.spent : ITEMS[it.type].cost;   // loot left by heroes (spent 0) gives nothing back
+    const back = itemBack(it), raid = fl.phase === 'raid';   // loot left by heroes (spent 0) gives nothing back
+    if (raid) {
+      if (it.ydMob) ydStopGround(it);
+      if (it.homeX != null) fl.ydHomes?.delete(key(it.homeX, it.homeY));
+      if (it.cd > ARM_TIME) (fl.cooling ||= []).push({ type: it.type, until: fl.time + it.cd });   // built again, it still has to recover
+    }
     fl.items.delete(key(it.x, it.y)); fl.essence += back; if (!it.dropped) { bt(it.type).placed--; bt(it.type).spent -= back; } fl.threatDirty = true;
     if (it.memRes) { run.memSpots = run.memSpots || {}; run.memSpots[key(it.x, it.y)] = [it.type, it.memRes, it.memLvl || 1]; }   // 1.09: put back here, it remembers
     dustAt(it.x, it.y);   // 1.09: a puff where it stood
-    updateTray(); saveRunSoon();
+    updateTray(); if (raid) raidEdited('rm', it.type, it.x, it.y); else saveRunSoon();
     return back;
+  }
+  function raidEdited(...log) {
+    tl(...log); fl.bRooms = computeBRooms(); fl.threatDirty = true; replanAll();
+    if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
   }
   // Przenieś: free, keeps the level. The element is lifted off for the check, so its own spot does not count as taken.
   function moveTarget(it, wx, wy) {
@@ -2263,18 +2296,16 @@
         it.walking = false; it.hunt = null;
       }
       if (TRAPS[it.type]) it.cd = Math.max(it.cd || 0, ARM_TIME);   // re-armed like a trap built during a wave, so moving it is no free extra shot
-      it.detected = it.rumored = false; it.seenWave = 0;   // nobody has seen it here yet
+      it.detected = it.rumored = false; if (!isLoot(it.type)) it.seenWave = 0;   // nobody has seen it here yet (but the same treasure raises Greed once a wave)
     }
     it.x = x; it.y = y; it.gx = x + 0.5; it.gy = y + 0.5; it.preview = 1.4; it.popR = realNow; dustAt(x, y);   // 1.09: lifted with a puff, put down with a pop
     fl.items.set(key(x, y), it); fl.threatDirty = true;
     floatTile(x, y, L('Przeniesione', 'Moved'), '#d8d2c4', 13, -0.6); tutFlags.moved = true;
     updateTray();
     if (raid) {
-      tl('mv', it.type, fromX, fromY, x, y);
       fl.stats.raidMoves = (fl.stats.raidMoves || 0) + 1;
       ydObserve('raidMove', { item: it.type, x, y });
-      replanAll();
-      if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
+      raidEdited('mv', it.type, fromX, fromY, x, y);
     } else saveRunSoon();
     return true;
   }
@@ -2294,6 +2325,7 @@
     const T = ITEMS[it.type], lvl = it.lvl || 1;
     if (!ACTIVE[it.type]) { note(L('Tego nie ulepszysz', "Can't be upgraded"), it.x, it.y); return; }
     if (lvl >= 3) { note(L('Poziom 3 to maks', 'Level 3 is max'), it.x, it.y); return; }
+    if (fl.phase === 'raid' && raidUpgradeBlock(it)) { note(raidUpgradeBlock(it), it.x, it.y); return; }
     const c = upgCost(it);
     if (fl.essence < c) { note(L('Za mało Esencji (', 'Not enough Essence (') + c + ')', it.x, it.y); return; }
     if (lvl === 2 && TRAITS_B[it.type]) { openModal({ type: 'branch', k: key(it.x, it.y) }); return; }   // 1.26: level 3 asks A or B
@@ -2316,10 +2348,12 @@
   function renderItem(card, m) {
     if(m.furniture){
       const o=fl.objects.get(m.k);
-      if(!o||fl.phase!=='build'){card.append(btn('',L('Zamknij','Close'),null,closeModal));return}
+      if(!o||!editing()){card.append(btn('',L('Zamknij','Close'),null,closeModal));return}
       const loot=fl.items.get(m.k),cost=objBack(o)+(loot?itemBack(loot):0);
       const head=el('div','yd-item-head'),row=el('div','row');
       head.append(el('h2','',objName(o)));
+      const shut=raidObjBlock(o);
+      if(shut){card.append(el('div','sub',L('Obiekt','Object')),head,el('p','lead',shut),btn('primary',L('Zamknij','Close'),null,closeModal));return}
       card.append(el('div','sub',L('Obiekt','Object')),head,el('p','lead',L('Wybierz wolne pole w pokoju, z dala od drzwi.','Pick a free spot in a room, away from doors.')));
       if(loot)card.append(el('p','note',L('Razem z obiektem przeniesiesz lub usuniesz też jego zawartość.','Contents move with the object and are removed with it.')));
       const move=btn('',L('Przenieś','Move'),L('Za darmo','Free'),()=>{closeModal();pickUpObj(o)});
@@ -2338,13 +2372,12 @@
     head.append(el('h2',null,T.name+(up?' '+['','I','II','III'][lvl]+(lvl===3?' '+(it.branch||'A'):''):'')));
     card.append(head);
     if (tagChips(it.type).length) { const tr0 = tagRow(it.type); tr0.classList.add('sheettags'); card.appendChild(tr0); }   // 1.27.6
+    const block = raid ? up ? raidUpgradeBlock(it) : raidMoveBlock(it) : '';
     if (raid) {
-      const block = up ? raidUpgradeBlock(it) : raidMoveBlock(it);
       const status = MONSTERS[it.type] ? Math.ceil(it.hp) + '/' + it.max + L(' PŻ · zachowuje procent życia', ' HP · keeps current HP percentage') :
         it.cd > 0 ? L('Odnowienie · ', 'Cooldown · ') + dec(it.cd.toFixed(1)) + ' s' : L('Gotowa', 'Ready');
       card.appendChild(el('p', 'lead', up ? (block || status) + ' · ' + Math.floor(fl.essence) + L(' Esencji', ' Essence') : block || T.desc));
       if (up && !block && lvl >= 3) card.appendChild(el('p', 'note', L('Maksymalny poziom', 'Maximum level')));
-      if (block) { card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
     } else if (up) {   // what it did last wave: the quickest way to see what deserves an upgrade
       const s = (it.lf === undefined ? L('Nowy: jeszcze nie walczył.', 'New: has not fought yet.') : it.lf === 0 ? L('Ostatnia fala: ani razu nie zadziałał.', 'Last wave: never fired.') :
         L('Ostatnia fala: zadziałał ' + it.lf + '×, trafienia: ' + it.lh + ', Esencja: ' + it.lp + (it.lk ? ', zabici: ' + it.lk : '') + '.', 'Last wave: fired ' + it.lf + '×, ' + it.lh + ' hits, ' + it.lp + ' Essence' + (it.lk ? ', kills: ' + it.lk : '') + '.')) + healLine(it);   // 1.24 (C, addendum 2)
@@ -2368,7 +2401,8 @@
     else if (KIND_OF[it.type]) d.appendChild(el('p', 'note', L('Pasuje do komnaty: ' + KIND_INFO[KIND_OF[it.type]].name + ' (zakładka Loch, Komnaty). Tam ma cechę 3. poziomu bez ulepszania.', 'Fits a lair: ' + KIND_INFO[KIND_OF[it.type]].name + ' (Dungeon tab, Lairs). There it gets its level 3 trait without upgrading.')));
     if (it.dropped) d.appendChild(el('p', 'note', L('Łup po bohaterach nic Cię nie kosztował, więc zdjęcie nic nie zwraca. Możesz go przenieść.', 'Dropped loot cost you nothing, so removing it refunds nothing. You can move it.')));
     if (!up && innerHeight>=600) d.open = true;
-    if (!raid) card.appendChild(d);
+    card.appendChild(d);
+    if (block) { card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
     const row = el('div', 'row');
     if (up && lvl < 3) {
       const c = upgCost(it), next = lvl + 1;
@@ -2390,18 +2424,10 @@
         arow.appendChild(ab); card.appendChild(arow);
       }
     }
-    if (raid) {
-      if (!raidMoveBlock(it)) {
-        const mv = btn('', L('Przenieś', 'Move'), TRAPS[it.type] ? L('za darmo, uzbroi się po ', 'free, re-arms in ') + dec(ARM_TIME) + ' s' : L('za darmo, poziom zostaje', 'free, keeps level'), () => { closeModal(); selected = null; pickUp(it); updateTray(); });
-        mv.id = 'sheet-move'; row.appendChild(mv);
-      }
-      card.append(row, btn('', L('Zamknij', 'Close'), null, closeModal));
-      return;
-    }
-    const mb = btn('', L('Przenieś', 'Move'), L('za darmo, poziom zostaje', 'free, keeps level'), () => { closeModal(); pickUp(it); });
+    const mb = btn('', L('Przenieś', 'Move'), raid && TRAPS[it.type] ? L('za darmo, uzbroi się po ', 'free, re-arms in ') + dec(ARM_TIME) + ' s' : L('za darmo, poziom zostaje', 'free, keeps level'), () => { closeModal(); selected = null; pickUp(it); updateTray(); });
     mb.id = 'sheet-move'; row.appendChild(mb);
-    const back = it.spent != null ? it.spent : T.cost;
-    const rb = btn('', L('Usuń', 'Remove'), back ? '+' + back + L(' Esencji', ' Essence') : L('bez zwrotu', 'no refund'), () => { const got = removeItem(it); closeModal(); setHint(T.name + L(' zdjęte', ' removed') + (got ? ' (+' + got + L(' Esencji).', ' Essence).') : '.')); });
+    const back = itemBack(it);
+    const rb = btn('', L('Usuń', 'Remove'), back ? '+' + back + L(' Esencji', ' Essence') : L('bez zwrotu', 'no refund'), () => { const got = removeItem(it); closeModal(); updateUndoBtn(); setHint(T.name + L(' zdjęte', ' removed') + (got ? ' (+' + got + L(' Esencji).', ' Essence).') : '.')); });
     rb.id = 'sheet-remove'; row.appendChild(rb);
     card.appendChild(row);
     card.appendChild(btn('', L('Zamknij', 'Close'), null, closeModal));
@@ -2995,7 +3021,14 @@
   const HOLD_DEL = 0.55;
   const objOn = (x, y) => (fl && fl.objects.get(key(x, y))) || null;
   function cellOf(x, y) { const r = roomOf(x, y), R = r >= 0 ? fl.rooms[r] : null; return R && R.kind === 'room' ? run.layout.cells.get(R.key) || null : null; }
-  const itemBack = it => it.spent != null ? it.spent : ITEMS[it.type].cost;
+  // What taking a thing down gives back. In a wave a wounded monster returns only its healthy share, and treasure that has
+  // already raised Greed returns nothing.
+  function itemBack(it) {
+    const all = it.spent != null ? it.spent : ITEMS[it.type].cost;
+    if (fl.phase !== 'raid') return all;
+    if (isLoot(it.type) && it.seenWave === run.wave) return 0;
+    return MONSTERS[it.type] && it.max > 0 ? Math.floor(all * clamp(it.hp / it.max, 0, 1)) : all;
+  }
   const healLine = it => it.type === 'shaman' && it.lhl > 0 ? L(' Wyleczył potworom ' + it.lhl + ' HP.', ' Healed monsters for ' + it.lhl + ' HP.') : '';   // 1.24 (C, addendum 2): the shaman's heals of the last wave
   function itemInfo(it) {
     const T = ITEMS[it.type], lvl = it.lvl || 1, back = itemBack(it);
@@ -3009,19 +3042,27 @@
   const objBack = o => o.built ? ITEMS.crate.cost : 0;
   function objInfo(o) { if(PC())return objName(o)+L(' · Wskaż wolne pole w pokoju. Esc anuluje ruch.', ' · Click a free tile in a room. Esc cancels the move.');return objName(o) + L(' w ręce: stuknij wolne pole w pokoju (nie przy drzwiach). Stuknij ' + (o.built ? 'ją' : 'go') + ' jeszcze raz, żeby odłożyć.', ' in hand: tap a free spot in a room (not by a door), or tap it again to put it back.') + L(' Przytrzymaj, żeby ' + (o.built ? 'zdjąć (+' + ITEMS.crate.cost + ' Esencji).' : 'usunąć (bez zwrotu, to mebel lochu).'), ' Hold to remove it' + (o.built ? ' (+' + ITEMS.crate.cost + ' Essence).' : ' (no refund, it came with the dungeon).')) + (fl.items.get(key(o.x, o.y)) ? L(' To, co na ' + (o.built ? 'niej' : 'nim') + ' stoi, przeniesiesz razem z ' + (o.built ? 'nią' : 'nim') + '.', ' What stands on it moves with it.') : ''); }
   function pickUp(it) {
+    const shut = fl.phase === 'raid' && raidMoveBlock(it); if (shut) { note(shut, it.x, it.y); return; }
     movingObj = null; movingKey = key(it.x, it.y); carryCache = null;
     setHint(PC()?ITEMS[it.type].name+L(' · Wskaż podświetlone pole. Esc anuluje ruch.',' · Click a highlighted tile. Esc cancels the move.'):itemInfo(it));
   }
-  function pickUpObj(o) { movingKey = null; movingObj = key(o.x, o.y); carryCache = null; setHint(objInfo(o)); }
+  function raidObjBlock(o) {
+    if (fl.phase !== 'raid') return '';
+    if (heroesIn([roomOf(o.x, o.y)])) return RAID_BUSY();
+    const on = fl.items.get(key(o.x, o.y));
+    if (alive().some(h => h.smashIt?.ref === o)) return L('Bohater właśnie się tym zajmuje.', 'A hero is busy with it right now.');
+    return on ? raidMoveBlock(on) : '';
+  }
+  function pickUpObj(o) { const shut = raidObjBlock(o); if (shut) { note(shut, o.x, o.y); return; } movingKey = null; movingObj = key(o.x, o.y); carryCache = null; setHint(objInfo(o)); }
   function dropCarry(msg) { movingKey = null; movingObj = null; carryCache = null; if (msg) setHint(msg); }
   // furniture goes where a crate could stand: free floor of a room, not by a door or the heart, the room stays in one piece
   function objTargetOk(o, x, y) {
-    if (fl.phase !== 'build' || (x === o.x && y === o.y)) return false;
+    if (!editing() || (x === o.x && y === o.y) || (fl.phase === 'raid' && heroesIn([roomOf(x, y)]))) return false;
     const c0 = cellOf(o.x, o.y); if (!c0) return false;
     const idx = c0.objs.findIndex(q => q[0] === o.x && q[1] === o.y); if (idx < 0) return false;
     const saved = c0.objs.splice(idx, 1)[0]; fl.objects.delete(key(o.x, o.y));
     let ok = false;
-    try { ok = crateOk(x, y); } finally { c0.objs.splice(idx, 0, saved); fl.objects.set(key(o.x, o.y), o); }
+    try { ok = crateOk(x, y, true); } finally { c0.objs.splice(idx, 0, saved); fl.objects.set(key(o.x, o.y), o); }
     return ok;
   }
   function objTarget(o, wx, wy) {
@@ -3038,10 +3079,15 @@
     const idx = c0.objs.findIndex(q => q[0] === o.x && q[1] === o.y); if (idx < 0) return false;
     pushUndo(L('przeniesienie: ', 'move: ') + objName(o).toLowerCase());
     const e = c0.objs.splice(idx, 1)[0]; e[0] = x; e[1] = y; c1.objs.push(e);
-    const on = fl.items.get(key(o.x, o.y));   // powder, a mimic or a music box rides along
+    const on = fl.items.get(key(o.x, o.y)), fromX = o.x, fromY = o.y;   // powder, a mimic or a music box rides along
     if (on) { fl.items.delete(key(o.x, o.y)); on.x = x; on.y = y; on.gx = x + 0.5; on.gy = y + 0.5; fl.items.set(key(x, y), on); }
-    rebuildDungeon(true); fl.threatDirty = true;
-    floatTile(x, y, L('Przeniesione', 'Moved'), '#d8d2c4', 13, -0.6); updateTray(); saveRunSoon();
+    if (fl.phase === 'raid') {   // the map stays, only this piece changes its tile
+      fl.objects.delete(key(fromX, fromY)); o.x = x; o.y = y; fl.objects.set(key(x, y), o);
+      if (on && TRAPS[on.type]) on.cd = Math.max(on.cd || 0, ARM_TIME);
+      raidEdited('mv', o.kind, fromX, fromY, x, y);
+    } else { rebuildDungeon(true); saveRunSoon(); }
+    fl.threatDirty = true; dustAt(x, y);
+    floatTile(x, y, L('Przeniesione', 'Moved'), '#d8d2c4', 13, -0.6); updateTray();
     return true;
   }
   function removeObj(o) {
@@ -3051,7 +3097,9 @@
     if (on) { const b = itemBack(on); fl.items.delete(key(o.x, o.y)); back += b; if (!on.dropped) { bt(on.type).placed--; bt(on.type).spent -= b; } }
     const c = cellOf(o.x, o.y); if (c) c.objs = c.objs.filter(q => !(q[0] === o.x && q[1] === o.y));
     if (o.built) { back += ITEMS.crate.cost; bt('crate').placed--; bt('crate').spent -= ITEMS.crate.cost; }
-    fl.essence += back; rebuildDungeon(true); fl.threatDirty = true; updateTray(); saveRunSoon();
+    fl.essence += back;
+    if (fl.phase === 'raid') { fl.objects.delete(key(o.x, o.y)); raidEdited('rm', o.kind, o.x, o.y); } else { rebuildDungeon(true); saveRunSoon(); }
+    fl.threatDirty = true; updateTray();
     return back;
   }
   // what a finger is on: an element (exact tile, or right next to it when nothing is chosen), else a piece of furniture
@@ -3062,7 +3110,8 @@
     const o = objOn(x, y); return o ? { o, x: o.x, y: o.y } : null;
   }
   function holdRemove(t) {
-    if (!fl || fl.phase !== 'build') return;
+    if (!editing()) return;
+    const shut = t.it ? fl.phase === 'raid' && raidMoveBlock(t.it) : raidObjBlock(t.o); if (shut) { note(shut, t.x, t.y); return; }
     if (t.it) {
       if (fl.items.get(key(t.it.x, t.it.y)) !== t.it) return;
       if (movingKey === key(t.it.x, t.it.y)) dropCarry();
@@ -3078,7 +3127,7 @@
     }
     buzz(30); updateUndoBtn();
   }
-  // a tap between waves: true = handled here (pick up, put down, swap what is in hand)
+  // a tap while building: true = handled here (pick up, put down, swap what is in hand)
   function buildTap(wx, wy) {
     const x = Math.floor(wx), y = Math.floor(wy);
     let cur = movingKey && fl.items.get(movingKey), curO = movingObj && fl.objects.get(movingObj);
@@ -3091,7 +3140,7 @@
         const t = moveTarget(cur, wx, wy);
         if (t) { moveItem(cur, t[0], t[1]); dropCarry(ITEMS[cur.type].name + L(': przeniesione za darmo. Plotki o starym miejscu są już nieaktualne.', ': moved for free. Rumours about the old spot are now out of date.')); return true; }
         if (dirO) { pickUpObj(dirO); return true; }
-        note(L('Tu nie pasuje', 'Does not fit here')); if (0) setHint(ITEMS[cur.type].name + L(' tu nie pasuje: potrzebne miejsce typu ' + SLOT_LABEL[ITEMS[cur.type].slot] + ' w pokoju z wolnym miejscem. Stuknij ' + ITEMS[cur.type].name.toLowerCase() + ' jeszcze raz, żeby odłożyć.', ' does not fit here. Tap it again to put it back.'));
+        note(fl.phase === 'raid' && canPlace(cur.type, x, y, roomLoads(), true) ? RAID_BUSY() : L('Tu nie pasuje', 'Does not fit here')); if (0) setHint(ITEMS[cur.type].name + L(' tu nie pasuje: potrzebne miejsce typu ' + SLOT_LABEL[ITEMS[cur.type].slot] + ' w pokoju z wolnym miejscem. Stuknij ' + ITEMS[cur.type].name.toLowerCase() + ' jeszcze raz, żeby odłożyć.', ' does not fit here. Tap it again to put it back.'));
         return true;
       }
       if (dirO && dirO !== curO) { pickUpObj(dirO); return true; }
@@ -3143,7 +3192,7 @@
         if (wallType && fl.tiles[y * WW + x] === WALL && !it && canPlace(wallType, x, y, loads)) { const w = wallSpot({ x, y }); hit(x, y, W2S(w.x, w.y, w.z), T * 0.5, T * 0.5, -1000); }   // 1.24: free wall spots lose to anything standing there and, among themselves, the nearest wins (by depth a neighbouring low wall stole the tap: 15-30% of near-wall spots could not be tapped)
       }
       // A flying creature or a pursuing hound can stand far from its den.
-      if (!selected && (raidWorkshop()||fl.phase==='build'&&!movingKey&&!movingObj)) fl.items.forEach(it => {
+      if (!selected && editing() && !movingKey && !movingObj) fl.items.forEach(it => {
         if ((DRIFT[it.type] || it.walking) && it.gx != null && !it.down && !it.temp)
           hit(it.x, it.y, W2S(it.gx, it.gy, it.walking ? .55 : .75), T * .38, T * .5, it.gx + it.gy + 1);
       });
@@ -3166,9 +3215,12 @@
   function handleTap(wx, wy, mouse=false) {
     if (!fl || !run) return;
     const x = Math.floor(wx), y = Math.floor(wy); lastTapT = { x, y };
+    // In a wave the figure under the finger comes before the floor and the treasure it stands on.
+    const direct = fl.items.get(key(x, y)), hero = fl.phase === 'raid' && !selected && !movingKey && !movingObj && (!direct || isLoot(direct.type)) && TAP && heroAtScreen(TAP[0], TAP[1]);
+    const edit = editing() && !hero;
     // A placed object is its own mouse target. A pending move, a tool marker
     // and placing treasure on furniture take precedence over opening its sheet.
-    if(mouse && fl.phase==='build' && !movingKey && !movingObj){
+    if(mouse && edit && !movingKey && !movingObj){
       const k=key(x,y),it=fl.items.get(k),o=objOn(x,y);
       const marker=selected&&TOOLS[selected]&&toolMarkers(selected).some(m=>Math.hypot(wx-m.x,wy-m.y)<.7);
       if(!marker&&(it||(o&&ITEMS[selected]?.slot!=='object'))){
@@ -3176,7 +3228,7 @@
         openModal({type:'item',k,furniture:!it});return;
       }
     }
-    if (fl.phase === 'build') {   // Prototype 1.0: two quick taps on a placed element upgrade it (the first tap picked it up: put it back)
+    if (edit) {   // Prototype 1.0: two quick taps on a placed element upgrade it (the first tap picked it up: put it back)
       const tx = Math.floor(wx), ty = Math.floor(wy), now = performance.now(), it2 = fl.items.get(key(tx, ty)) || (!selected || MODES[selected] ? itemAt(wx, wy) : null);
       if (it2 && lastTap && lastTap.it === it2 && now - lastTap.t < DOUBLE_TAP_MS) { lastTap = null; if (movingKey === key(it2.x, it2.y)) dropCarry(); tapUpgrade(it2); return; }
       lastTap = it2 ? { it: it2, t: now } : null;
@@ -3189,8 +3241,8 @@
         lastEmptyTap = { t: now, wx, wy };
       } else lastEmptyTap = null;
     }
-    if (fl.phase === 'build' && selected === 'upgrade') { const it = itemAt(wx, wy); if (it) tapUpgrade(it); else setHint(L('Stuknij postawioną pułapkę albo potwora. Koszt ulepszenia widać nad nim.', 'Tap a placed trap or monster. The upgrade cost shows above it.')); return; }
-    if (fl.phase === 'build' && buildTap(wx, wy)) return;
+    if (edit && selected === 'upgrade') { const it = itemAt(wx, wy); if (it) tapUpgrade(it); else setHint(L('Stuknij postawioną pułapkę albo potwora. Koszt ulepszenia widać nad nim.', 'Tap a placed trap or monster. The upgrade cost shows above it.')); return; }
+    if (edit && buildTap(wx, wy)) return;
     if (fl.phase === 'build' && selected && TOOLS[selected]) {
       let best = null, bd = 1.8;
       toolMarkers(selected).forEach(m => { const d = Math.hypot(wx - m.x, wy - m.y); if (d < bd) { bd = d; best = m; } });
@@ -3209,31 +3261,6 @@
       return;
     }
     if (fl.phase !== 'raid') return;
-    if (raidWorkshop() && movingKey && fl.items.get(movingKey)) {   // 1.36.0: put down what is in hand
-      const cur = fl.items.get(movingKey);
-      if (x === cur.x && y === cur.y) { dropCarry(L('Odłożone.', 'Put back.')); return; }
-      const t = moveTarget(cur, wx, wy);
-      if (t && moveItem(cur, t[0], t[1])) { dropCarry(ITEMS[cur.type].name + L(': przeniesione za darmo.', ': moved for free.')); return; }
-      const loads = roomLoads();
-      note(canPlace(cur.type, x, y, loads, true) ? RAID_BUSY() : L('Tu nie pasuje', 'Does not fit here'));
-      return;
-    }
-    if (raidWorkshop() && it && !(selected && !TOOLS[selected] && !ACTIVE[it.type]) && !(isLoot(it.type) && TAP && heroAtScreen(TAP[0], TAP[1]))) {
-      openModal({ type: 'item', k });
-      // A touch on the canvas opens this sheet on pointerup. Some browsers
-      // then send that same touch's click to a button in its new position.
-      // Require a fresh press for touch controls; keep keyboard clicks valid.
-      $('#card').querySelectorAll('button').forEach(button => {
-        let pressed = false;
-        button.addEventListener('pointerdown', () => { pressed = true; }, { once: true });
-        button.addEventListener('click', e => {
-          if (!pressed && (e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents)) {
-            e.preventDefault(); e.stopImmediatePropagation();
-          }
-        }, { capture: true });
-      });
-      return;
-    }
     if (selected && !TOOLS[selected] && !outside) { const t = snapTile(selected, wx, wy) || [x, y]; tryPlace(selected, t[0], t[1]); return; }
     // v14: no more putting traps to sleep; a tap on a hero opens his full card (the game pauses)
     const fb = TAP ? fearBarAt(TAP[0], TAP[1]) : null; if (fb) noteFearUi('bar');   // 1.24 (B, P1-4): the fear bar looked at
@@ -3257,7 +3284,7 @@
       if (type === 'crate') { note(fl.phase !== 'build' ? L('Tylko między falami', 'Only between waves') : L('Tu nie pasuje', 'Does not fit here'), x, y); return false; }
       note(L('Tu nie pasuje', 'Does not fit here'), x, y); return false;
     }
-    if (fl.phase === 'build') pushUndo(L('postawienie: ', 'place: ') + T.name);
+    pushUndo(L('postawienie: ', 'place: ') + T.name);
     ydCountPlacement(type);
     lastPlaced = type;   // 1.27.5: two taps on a free spot put it down again
     if (type === 'crate') {
@@ -3271,6 +3298,10 @@
     }
     const hp = MONSTERS[type] ? ITEMS[type].hp * mods.monster : 0;
     fl.items.set(key(x, y), { type, x, y, cd: fl.phase === 'raid' && TRAPS[type] && !mods.quickArm ? ARM_TIME : 0, quick: fl.phase === 'raid' && !!TRAPS[type] && !!mods.quickArm, anim: 0,   /* 1.18 Szybki montaż: its first shot +50% */ disabled: false, hp, max: hp, power: mods.monster, shot: 0.5, flash: 0, preview: 1.4, gx: x + 0.5, gy: y + 0.5, lvl: 1, spent: cost });
+    if (fl.phase === 'raid' && TRAPS[type] && fl.cooling) {   // taken down a moment ago and built again: it goes on recovering
+      const i = fl.cooling.findIndex(q => q.type === type && q.until > fl.time), it = fl.items.get(key(x, y));
+      if (i >= 0) { it.cd = Math.max(it.cd, fl.cooling[i].until - fl.time); it.quick = false; fl.cooling.splice(i, 1); }
+    }
     { const ms = run.memSpots && run.memSpots[key(x, y)]; if (ms && ms[0] === type && ms[2] === 1) { const it = fl.items.get(key(x, y)); it.memRes = ms[1]; it.memLvl = 1; } }   // 1.09: put back on its spot, it remembers its answer
     fl.items.get(key(x, y)).popR = realNow; dustAt(x, y);   // 1.09: it lands with a pop
     fl.essence -= cost; bt(type).placed++; bt(type).spent += cost;
@@ -3286,8 +3317,7 @@
     }
     updateTray();
     if (fl.phase === 'raid' && isLoot(type)) replanAll();
-    if (ACTIVE[type] && fl.phase === 'raid') setHint(L('Stuknij ten element na mapie, aby go ulepszyć.', 'Tap this unit on the map to upgrade it.'));
-    else if (ACTIVE[type]) setHint(T.name + L(': podświetlony obszar to zasięg. Stuknij, żeby przenieść, stuknij dwa razy, żeby ulepszyć, przytrzymaj, żeby zdjąć.', ': the lit area is its range. Tap to move, double tap to upgrade, hold to remove.'));   // 1.05: it still said one tap upgrades
+    if (ACTIVE[type]) setHint(T.name + L(': podświetlony obszar to zasięg. Stuknij, żeby przenieść, stuknij dwa razy, żeby ulepszyć, przytrzymaj, żeby zdjąć.', ': the lit area is its range. Tap to move, double tap to upgrade, hold to remove.'));   // 1.05: it still said one tap upgrades
     else if (BUILDINGS[type]) { const d = T.desc; setHint(T.name + L(' stoi. ', ' placed. ') + d.charAt(0).toUpperCase() + d.slice(1)); }
     return true;
   }
@@ -3296,7 +3326,7 @@
   // right click on it within 3 s takes it down (as a held finger does). In a wave a right click does nothing.
   let rcMark = null;
   function rightClick(p) {
-    if (!fl || fl.phase !== 'build') return;
+    if (!editing()) return;
     const w = tapWorld(p.x, p.y), t = holdTarget(w.x, w.y);
     if (!t) { rcMark = null; return; }
     if (rcMark && rcMark.x === t.x && rcMark.y === t.y && realNow - rcMark.t < 3) { rcMark = null; holdRemove(t); return; }
@@ -3312,7 +3342,7 @@
     if (fl.phase !== 'build' && fl.phase !== 'raid') return null;
     const w = tapWorld(p.x, p.y), it = fl.items.get(key(Math.floor(w.x), Math.floor(w.y))) || itemAt(w.x, w.y);
     if (it && ITEMS[it.type]) return { k: 'i' + it.x + ',' + it.y, it };
-    const o = fl.phase === 'build' ? objOn(Math.floor(w.x), Math.floor(w.y)) : null;
+    const o = editing() ? objOn(Math.floor(w.x), Math.floor(w.y)) : null;
     return o ? { k: 'o' + o.x + ',' + o.y, o } : null;
   }
   function hoverAt(p, cx, cy) {
@@ -3343,8 +3373,7 @@
       if (I.tag) box.appendChild(el('div', 'hs', I.tag));
       if (lb.length || tagChips(it.type).length) box.appendChild(tagRow(it.type));   // 1.27.6: with place, reach, family
       const d = I.desc; box.appendChild(el('div', null, d.charAt(0).toUpperCase() + d.slice(1)));
-      if (fl.phase === 'build') box.appendChild(el('div', 'hk', L('Kliknij, aby ulepszyć, przenieść lub usunąć', 'Click to upgrade, move or remove')));
-      else if (raidWorkshop()) box.appendChild(el('div', 'hk', L('Kliknij, aby ulepszyć lub przenieść', 'Click to upgrade or move')));
+      if (editing()) box.appendChild(el('div', 'hk', L('Kliknij, aby ulepszyć, przenieść lub usunąć', 'Click to upgrade, move or remove')));
     } else if (w.o) {
       box.appendChild(el('b', null, objName(w.o)));
       box.appendChild(el('div', 'hk', L('Kliknij, aby przenieść lub usunąć', 'Click to move or remove')));
@@ -3393,11 +3422,11 @@
       }
       gesture = { type: 'pan', sx: p.x, sy: p.y, ox: cam.ox, oy: cam.oy, moved: false, handled: false };
       clearTimeout(holdTimer); holdInfo = null;
-      if (fl.phase === 'build' && e.pointerType!=='mouse') {   // v15.1: a finger held on something takes it down
+      if (editing() && e.pointerType!=='mouse') {   // v15.1: a finger held on something takes it down
         const w = tapWorld(p.x, p.y), t = holdTarget(w.x, w.y);
-        if (t) {
+        if (t && !(fl.phase === 'raid' && heroAtScreen(p.x, p.y))) {
           holdInfo = { x: t.x, y: t.y, t0: realNow, dur: HOLD_DEL };
-          holdTimer = setTimeout(() => { if (gesture && !gesture.moved && pointers.size === 1 && fl.phase === 'build' && !modalOpen) { gesture.handled = true; holdRemove(t); } holdInfo = null; }, HOLD_DEL * 1000);
+          holdTimer = setTimeout(() => { if (gesture && !gesture.moved && pointers.size === 1 && editing() && !modalOpen) { gesture.handled = true; holdRemove(t); } holdInfo = null; }, HOLD_DEL * 1000);
         }
       }
       if (fl.phase === 'raid' && (!paused || tutHoldOk())) holdTimer = setTimeout(() => {   // hold still = fast-forward (1.15.1: also the hold the guide asks for, which lets the game go)
@@ -3427,6 +3456,14 @@
       if (gesture.moved) { document.documentElement.classList.add('dragging'); cam.ox = gesture.ox - dx; cam.oy = gesture.oy - dy; clampCam(true); cam.manualUntil = realNow + 4; }
     }
   });
+  // A touch that opened a window: some browsers then send its click to whatever button now lies under the finger. Only a new
+  // press counts there; the keyboard's clicks have no pointer behind them and stay valid.
+  function freshPress() {
+    const box = $('#overlay'), stop = e => { if (e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents || e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } };
+    const done = () => { box.removeEventListener('click', stop, true); removeEventListener('pointerdown', done, true); clearTimeout(t); };
+    box.addEventListener('click', stop, true); addEventListener('pointerdown', done, true);
+    const t = setTimeout(done, 700);
+  }
   function endPointer(e) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId); if (!pointers.size) document.documentElement.classList.remove('dragging');
@@ -3436,6 +3473,7 @@
     if (gesture.type === 'pinch') { if (!pointers.size) gesture = null; return; }
     if (!gesture.moved && !gesture.handled && e.type === 'pointerup') {
       const w = tapWorld(gesture.sx, gesture.sy); TAP = [gesture.sx, gesture.sy]; try { handleTap(w.x, w.y, e.pointerType==='mouse'); } finally { TAP = null; }
+      if (modalOpen && e.pointerType !== 'mouse') freshPress();
     }
     gesture = null;
   }
@@ -3468,7 +3506,7 @@
     if (e.code === 'KeyP' && fl.phase === 'raid' && !tutPopNow) setTrayOpen(!trayIsOpen(), true);
     if (e.code === 'KeyF' && fl.phase === 'raid' && (!paused || tutHoldOk()) && !ff) { if (paused) { tutPausedIt = false; setPaused(false, true); } if (!paused) { ff = true; tutFlags.ffUsed = true; tl('ff', 1); } }
     if (e.code === 'Escape' && (selected || movingKey || movingObj)) { selected = null; movingKey = null; movingObj = null; updateTray(); setHint(L('Wybierz element i stuknij pasujące miejsce.', 'Pick an element and tap a spot where it fits.')); }
-    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && fl.phase === 'build') { e.preventDefault(); undo(); }
+    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && editing()) { e.preventDefault(); undo(); }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // 1.25: the keys (the list: Menu > Sterowanie)
     const k = e.code, game = !e.target || e.target === document.body || !!(e.target.closest && e.target.closest('#app'));

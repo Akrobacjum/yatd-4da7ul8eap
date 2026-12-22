@@ -2477,7 +2477,7 @@
     signText(L('Załataj · ' + price + ' Esencji', 'Patch · ' + price + ' Essence'), p[0], p[1] + T * 0.6, Math.max(9, T * 0.2), fl.essence >= price ? '#f2b94b' : '#9a90aa', 'center', 'top');
   }
   function drawHoldLabel(T) {
-    if (!holdInfo || fl.phase !== 'build') return;
+    if (!holdInfo || !editing()) return;
     const k = clamp((realNow - holdInfo.t0) / holdInfo.dur, 0, 1); if (k < 0.15) return;
     const p = W2S(holdInfo.x + 0.5, holdInfo.y + 0.5, 0);
     signText(L('zdejmij', 'remove'), p[0], p[1] - T * 0.75, Math.max(10, T * 0.3), '#ffd0d0', 'center', 'bottom');
@@ -2492,7 +2492,7 @@
   function drawCostLabels(T) {
     if (fl.phase !== 'build' && fl.phase !== 'raid') return;
     if (selected === 'upgrade') { fl.items.forEach(it => { if (ACTIVE[it.type] && (it.lvl || 1) < 3) costTag(it, T); }); return; }
-    const it = fl.phase === 'build' && movingKey && fl.items.get(movingKey);
+    const it = editing() && movingKey && fl.items.get(movingKey);
     if (it && ACTIVE[it.type] && (it.lvl || 1) < 3) costTag(it, T);
   }
   function drawDetected(T) {
@@ -3878,8 +3878,8 @@
   }
   const roomCap = R => (R.kind === 'hall' ? 1 : 2 + ((R.plotArea || R.tiles.length) >= 20 ? 1 : 0)) + (R.lvl || 0) + (mods && mods.heartRoom && fl && R.id === fl.heart.room ? mods.heartRoom : 0);   // 1.26 Komora serca
   // A crate: only on a room floor, never next to a door or the heart, and the room must stay one connected space.
-  function crateOk(x, y) {
-    if (fl.phase !== 'build' || slotOf(x, y) !== 'floor' || fl.items.has(key(x, y))) return false;
+  function crateOk(x, y, moving) {
+    if ((fl.phase !== 'build' && !moving) || slotOf(x, y) !== 'floor' || fl.items.has(key(x, y))) return false;
     const r = roomOf(x, y), R = fl.rooms[r];
     if (!R || R.kind !== 'room' || !run.layout.cells.get(R.key)) return false;
     if (R.doors.some(d => Math.abs(d.x - x) + Math.abs(d.y - y) <= 1) || Math.abs(fl.heart.x - x) + Math.abs(fl.heart.y - y) <= 1) return false;
@@ -3973,14 +3973,14 @@
     return true;   // (what a double tap would cost stands over the thing in hand: drawCostLabels)
   }
   function drawHold(T) {   // a ring fills while the finger stays on a thing; full = taken down (on the floor; the word over it: drawHoldLabel)
-    if (!holdInfo || fl.phase !== 'build') return;
+    if (!holdInfo || !editing()) return;
     const k = clamp((realNow - holdInfo.t0) / holdInfo.dur, 0, 1); if (k < 0.15) return;
     const cx = (holdInfo.x + 0.5) * T, cy = (holdInfo.y + 0.5) * T, r = T * 0.62;
     ctx.lineWidth = Math.max(3, T * 0.12); ctx.strokeStyle = 'rgba(16,17,20,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
   }
   function drawSlots(x0, y0, x1, y1, T) {
-    if ((movingKey || movingObj) && (fl.phase === 'build' || raidWorkshop()) && drawCarry(T)) return;
+    if ((movingKey || movingObj) && editing() && drawCarry(T)) return;
     if (!selected || TOOLS[selected] || (fl.phase !== 'build' && fl.phase !== 'raid')) return;
     if (selected === 'upgrade') return;   // 1.07: the costs stand over the things (drawCostLabels)
     if (selected === 'move') {
