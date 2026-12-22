@@ -133,6 +133,9 @@ def exercise(browser, name, url, touch, sizes):
             page.evaluate('office=>openOptionsQA(office)', office)
             page.evaluate('document.fonts.ready')
             page.wait_for_timeout(350)
+            # A busy machine can still be playing the card's entrance.
+            page.evaluate("""()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity)
+                .map(a=>a.finished.catch(()=>0)))""")
             for w, h in sizes:
                 page.set_viewport_size(dict(width=w, height=h))
                 page.wait_for_selector('#yd-reset-cancel', state='detached')

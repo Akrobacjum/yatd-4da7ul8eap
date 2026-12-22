@@ -1,3 +1,4 @@
+  // Reports are on until the player turns them off, the same in every build.
   // The local switch is independent of per-run report IDs. An explicit off
   // survives reload. Re-enabling starts a new epoch, never backfills past runs.
   const ydSharingKey='yatd-share-test-1';
@@ -15,7 +16,6 @@
       const value=localStorage.getItem(ydSharingKey);
       if(value==='off')return '';
       if(value)return value;
-      if(ydDesktopReports)return ''; // Windows players opt in explicitly.
       const key=crypto.randomUUID();
       localStorage.setItem(ydSharingKey,key);return key;
     }catch(_){return ''}
