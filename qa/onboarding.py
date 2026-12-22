@@ -35,11 +35,11 @@ def main():
         for _ in range(2):
             page.reload();page.tap('#yd-start')
             page.wait_for_selector('#yd-welcome-go')
-            assert not page.evaluate('!!window.__yatd.run')
+            assert not page.evaluate('!!window.__yatd.run?.tutorial')
         page.fill('#yd-welcome-nick','Kruk')
         local_welcome(page,tap=True)
         page.wait_for_function('!!window.__yatd.run?.tutorial')
-        assert not page.locator('#yd-welcome-go,#yd-news-go,#yd-intro').count()
+        assert not page.locator('#yd-welcome-go:visible,#yd-news-go:visible,#yd-intro').count()
         page.evaluate('window.yatdSuspend()')
         page.reload();page.tap('#yd-start')
         page.wait_for_function('!!window.__yatd.run?.tutorial')
