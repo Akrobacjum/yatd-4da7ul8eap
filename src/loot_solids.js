@@ -1,147 +1,190 @@
-  // 0.36.0: treasure and gear are solid things, built of the same small bodies
-  // as the furniture and lit the same way: top light, south face mid, east dark.
-  // Everything goes through W2S, so one model serves the dungeon, the pages and
-  // the previews.
-  const YD_OAK = ['#8f6239', '#71492e', '#4d3127'], YD_CHEST_TRIM = {
-    gear: ['#c3cbd3', '#7d8796', '#4c5466'], cursed: ['#b79ad6', '#775a9c', '#483463'], gold: ['#e9c27a', '#ad7639', '#6b4730'] };
-  // A flat outline (u along x, v up) with a thickness along y: cut iron, a shield.
-  function ydCutOut(x, y, z, pts, d, col, edge) {
-    const face = q => pts.map(p => W2S(x + p[0], q, z + p[1]));
-    for (let i = 0; i < 4; i++) poly(face(y - d / 2 + d * i / 4), edge || kSh(col, .58));
-    poly(face(y + d / 2), col);
-  }
-  // The lid of a chest: strips over a half circle, each as bright as it faces up.
-  function ydChestLid(x, y, z, w, r, h, ink, cap) {
-    const n = 6, at = (k, e) => { const a = Math.PI * k / n; return W2S(x + e * w / 2, y + Math.cos(a) * r, z + Math.sin(a) * h); };
-    for (let k = n - 1; k >= 0; k--) poly([at(k, -1), at(k, 1), at(k + 1, 1), at(k + 1, -1)], k > 3 ? kSh(ink[0], .8) : k > 1 ? ink[0] : k ? kSh(ink[1], 1.12) : ink[1]);
-    if (cap) { const side = []; for (let k = 0; k <= n; k++) side.push(at(k, 1)); poly(side, ink[2]); }
-  }
-  function ydChest(x, y, metal, gem) {
-    const w = .52, d = .38, h = .22;
-    isoBox(x, y, w, d, h, null, YD_OAK[1], YD_OAK[2]);
-    const seam = (z, c) => { pLine(W2S(x - w / 2, y + d / 2, z), W2S(x + w / 2, y + d / 2, z), c, Math.max(.8, cam.s * .016)); pLine(W2S(x + w / 2, y + d / 2, z), W2S(x + w / 2, y - d / 2, z), c, Math.max(.8, cam.s * .016)); };
-    if (cam.s >= 26) { seam(.075, '#3b2623'); seam(.145, '#3b2623'); }
-    ydChestLid(x, y, h, w, d / 2, .15, YD_OAK, true);
-    seam(h, '#2a1b1d');
-    for (const s of [-1, 1]) {   // bands that run up the front and over the lid
-      isoBox(x + s * .19, y + d / 2 + .006, .075, .022, h, null, metal[1], metal[2]);
-      ydChestLid(x + s * .19, y, h, .075, d / 2 + .016, .166, metal, s > 0);
-    }
-    for (const q of [-1, 1]) isoBox(x + w / 2 + .006, y + q * .155, .02, .05, h, null, metal[1], metal[2]);
-    isoBox(x, y + d / 2 + .015, .15, .04, .155, metal[0], metal[1], metal[2], .125);   // the lock
-    if (gem) { const g = W2S(x, y + d / 2 + .04, .2); pKnob(g[0], g[1], cam.s * .043, gem); }
-  }
-  function ydCoinPile(x, y, n) {
-    const put = (px, py, k, tall) => { for (let i = 0; i < tall; i++) pCyl(x + px, y + py, .082, .03, i % 2 ? '#a9712f' : '#8c5a2c', (k + i) % 2 ? '#f2cf74' : '#dfae4c', i * .034); };
-    const heap = n > 1 ? [[-.16, -.12, 2], [.03, -.17, 5], [-.2, .06, 4], [.17, -.05, 3], [-.03, .03, 6], [.07, .17, 2], [-.13, .2, 1], [.23, .13, 1]] : [[-.08, -.06, 3], [.12, -.02, 1], [-.04, .13, 1]];
-    heap.sort((a, b) => a[0] + a[1] - b[0] - b[1]).forEach((q, k) => put(q[0], q[1], k, q[2]));
-  }
-  const YD_SOLIDS = {
-    coins(x, y) { ydCoinPile(x, y, 1); },
-    hoard(x, y) { ydCoinPile(x, y, 7); },
-    gear(x, y) { ydChest(x, y, YD_CHEST_TRIM.gear, '#5b9fe0'); },
-    cursed(x, y) { ydChest(x, y, YD_CHEST_TRIM.cursed, '#d19bff'); },
-    relic(x, y) {   // a turned chalice: a foot, a stem with a knot, a deep cup
-      const T = cam.s;
-      pCyl(x, y, .15, .035, '#8d5c26', '#d99a3c'); pCyl(x, y, .1, .03, '#a8742c', '#efc068', .035);
-      pCyl(x, y, .035, .2, '#a8742c', '#d99a3c', .06); pBall(x, y, .12, .055, '#d99a3c', 'rgba(80,40,0,0.35)');
-      const m = lathe3D(x, y, [[.22, .035], [.26, .11], [.33, .162], [.42, .175], [.5, .162], [.56, .148]], '#d99a3c', null, null), ry = m[2] * SP;
-      ctx.fillStyle = '#4d2f12'; ctx.beginPath(); ctx.ellipse(m[0], m[1], m[2], ry, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = '#7a4e1a'; ctx.beginPath(); ctx.ellipse(m[0] - m[2] * .05, m[1] - ry * .2, m[2] * .86, ry * .62, 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = '#a8742c'; ctx.lineWidth = Math.max(1.2, T * .035); ctx.beginPath(); ctx.ellipse(m[0], m[1], m[2], ry, 0, 0, 7); ctx.stroke();
-      ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = Math.max(1, T * .02); ctx.beginPath(); ctx.ellipse(m[0], m[1], m[2], ry, 0, Math.PI * .55, Math.PI * 1.9); ctx.stroke();
-      pBall(x + .12, y + .12, .36, .04, '#e04a5a', 'rgba(60,0,10,0.4)');
-    },
-    potion(x, y) {   // a round flask of glass, red up to its shoulder, a cork
-      const T = cam.s, m = lathe3D(x, y, [[0, .1], [.04, .16], [.11, .185], [.19, .17], [.25, .12]], '#c23a48', null, null);
-      ctx.fillStyle = '#ee7f7a'; ctx.beginPath(); ctx.ellipse(m[0], m[1], m[2], m[2] * SP, 0, 0, 7); ctx.fill();
-      pCyl(x, y, .058, .12, '#8fb0c4', '#c7dde6', .27); pCyl(x, y, .078, .025, '#a9c6d6', '#e4f1f4', .38); pCyl(x, y, .046, .07, '#8a5d3a', '#c08d58', .4);
-      { const c = W2S(x + .13, y + .13, .13); ctx.fillStyle = '#fff1cf'; ctx.fillRect(c[0] - T * .07, c[1] - T * .022, T * .14, T * .044); ctx.fillRect(c[0] - T * .022, c[1] - T * .065, T * .044, T * .13); }
-      const g = W2S(x - .11, y + .06, .19); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(g[0], g[1], T * .02, T * .045, .3, 0, 7); ctx.fill();
-    },
-    weapon(x, y) {   // a sword driven into the floor
-      const c = '#c6d0da';
-      for (const [px, py] of [[-.07, -.02], [.06, .02], [.0, .08]]) isoBox(x + px, y + py, .1, .08, .03, '#6b6a7a', '#4d4b5b', '#373544');
-      ydCutOut(x, y, .0, [[-.05, 0], [.05, 0], [.05, .44], [-.05, .44]], .03, c, '#7c8798');
-      ydCutOut(x, y + .018, .02, [[-.012, 0], [.05, 0], [.05, .42], [-.012, .42]], .004, '#93a0b2');
-      isoBox(x, y, .3, .075, .05, '#efc873', '#b57f3a', '#74502f', .43);
-      for (const s of [-1, 1]) isoBox(x + s * .14, y, .05, .09, .075, '#efc873', '#b57f3a', '#74502f', .425);
-      pCap(x, y, .48, x, y, .62, .03, '#8a4a38'); pBall(x, y, .62, .045, '#e2ae55', 'rgba(80,40,0,.4)');
-    },
-    armor(x, y) {   // a breastplate on its stand
-      const S = ['#c5ced8', '#8592a3', '#566173'], G = ['#ecc677', '#b98440', '#74502f'];
-      isoBox(x, y, .32, .24, .04, ...YD_OAK); pCyl(x, y, .035, .1, '#5a3a2c', '#7a5136', .04);
-      pBox(x, y, .22, .17, .1, [S[0], S[1], S[2]], .1);
-      const lift = (w0, d0, w1, d1, z0, z1, ink) => { const B = (a, b) => W2S(x + a * w0 / 2, y + b * d0 / 2, z0), U = (a, b) => W2S(x + a * w1 / 2, y + b * d1 / 2, z1);
-        poly([B(-1, 1), B(1, 1), U(1, 1), U(-1, 1)], ink[1]); poly([B(1, -1), B(1, 1), U(1, 1), U(1, -1)], ink[2]); poly([U(-1, -1), U(1, -1), U(1, 1), U(-1, 1)], ink[0]); };
-      lift(.24, .19, .37, .23, .2, .42, S); lift(.37, .23, .27, .17, .42, .5, S);
-      isoBox(x, y, .262, .21, .06, null, G[1], G[2], .19);
-      { const a = W2S(x, y + .1, .21), b = W2S(x, y + .118, .42); pLine(a, b, '#5f6b7c', Math.max(1, cam.s * .02)); pLine([a[0] - cam.s * .02, a[1]], [b[0] - cam.s * .02, b[1]], '#dfe6ea', Math.max(.8, cam.s * .014)); }
-      for (const s of [-1, 1]) { pBall(x + s * .185, y, .36, .082, '#aab5c2', 'rgba(30,36,60,.42)'); }
-      { const c = W2S(x, y, .5); ctx.fillStyle = '#1d1a27'; ctx.beginPath(); ctx.ellipse(c[0], c[1], cam.s * .085, cam.s * .085 * SP, 0, 0, 7); ctx.fill(); }
-    },
-    boots(x, y) {
-      const L = ['#a9713f', '#83522f', '#573627'];
-      for (const [dx, dy] of [[-.125, -.05], [.125, .05]]) {
-        const a = x + dx, b = y + dy;
-        isoBox(a, b + .05, .135, .3, .03, null, '#3b3542', '#282430');
-        isoBox(a, b + .05, .13, .29, .075, ...L, .03);
-        pDome(...W2S(a, b + .12, .1), cam.s * .062, cam.s * .05 * SP, cam.s * .05 * CP + 1, L[0]);
-        pCyl(a, b - .04, .073, .1, '#8f5c34', L[0], .08); pCyl(a, b - .04, .08, .035, '#d39a4c', '#ecc677', .17); pCyl(a, b - .04, .073, .18, '#8f5c34', L[0], .205);
-        pCyl(a, b - .04, .09, .06, '#c69c69', '#ead0a0', .37); pCyl(a, b - .04, .06, .001, '#33222a', '#33222a', .432);
+  // 0.36.0: treasure and gear lying in the dungeon.
+  // The treasure itself is sculpted: see sculpt.js. Sizes are in tiles.
+  const ydRivet = (x, y, z, r, m) => ydUnite(sdBall(x, y, z, r), m);
+  function ydChestSdf(metal, gem) {
+    const M = YD_STUFF, W = .25, D = .175, H = .2;
+    return (x, y, z) => {
+      const ax = Math.abs(x), ay = Math.abs(y), swell = 1 + z * .28, qx = x / swell, qy = y / swell, aqx = Math.abs(qx);
+      // planks: a groove every so often, each board a little out of line
+      const n = Math.floor((z - .03) / .058), f = (z - .03) / .058 - n, groove = Math.max(0, .1 - Math.min(f, 1 - f)) * .075, off = (ydCell(n, 3, 1) - .5) * .008;
+      if (z < .27) {
+        ydUnite(Math.max(sdBox(qx, qy, z - .115, W + off, D + off, .088, .012) + groove, -9), M.oak);
+        for (const s of [.2]) ydUnite(sdBox(aqx - s - .02, Math.abs(qy) - .145, z - .018, .035, .035, .02, .008), metal);   // feet
+        ydUnite(sdBox(aqx - W + .012, Math.abs(qy) - D + .012, z - .115, .024, .024, .094, .008), metal);   // corner irons
+        ydUnite(sdBox(aqx - .115, qy, z - .115, .024, D + .014, .09, .006), metal);
+        ydUnite(sdBox(qx, qy, z - .037, W + .01, D + .01, .014, .006), metal);
+        for (const h of [.075, .15]) { ydRivet(aqx - .115, qy - D - .015, z - h, .011, metal); ydRivet(qx - W - .013, Math.abs(qy) - D + .014, z - h, .01, metal); }
       }
-    },
-    bomb(x, y) {
-      pBall(x, y, 0, .19, '#454b63', 'rgba(8,8,20,.45)'); pCyl(x, y, .066, .05, '#7a8598', '#aab4c0', .33);
-      const a = W2S(x, y, .38), b = W2S(x + .1, y - .1, .5), c = W2S(x, y, .54); pCurve(a, c, b, Math.max(1.4, cam.s * .03), '#d8a266');
-      if (GFX.lvl > 2) pKnob(b[0], b[1], cam.s * .04, '#ffb14a'); else ydFlame(b[0], b[1] + cam.s * .02, cam.s * .15, cam.s * .1, 3, ydInks('#ff7a3c', '#fff0ae'), realNow);
-    },
-    charm(x, y) {   // a small shield with a cross, leaning on nothing: it stands on a foot
-      const o = [[0, .03], [.12, .12], [.17, .26], [.17, .44], [0, .5], [-.17, .44], [-.17, .26], [-.12, .12]], sm = o.map(p => [p[0] * .78, .275 + (p[1] - .275) * .8]);
-      isoBox(x, y - .02, .2, .14, .04, ...YD_OAK);
-      ydCutOut(x, y, 0, o, .07, '#e2b35c', '#8a5a2e'); ydCutOut(x, y + .037, 0, sm, .006, '#3f78bd', '#27477c');
-      ydCutOut(x, y + .045, 0, [[-.025, .13], [.025, .13], [.025, .43], [-.025, .43]], .012, '#fff0c4', '#b18b58'); ydCutOut(x, y + .045, 0, [[-.1, .29], [.1, .29], [.1, .34], [-.1, .34]], .012, '#fff0c4', '#b18b58');
-    },
-    amulet(x, y) {   // on a cushion, its chain laid round it
-      pBox(x, y, .4, .36, .09, ['#7a4c93', '#563370', '#3b2450'], 0); for (const a of [-1, 1]) for (const b of [-1, 1]) pBall(x + a * .19, y + b * .17, .02, .035, '#e2b35c', 'rgba(80,40,0,.4)');
-      const c = W2S(x - .02, y - .04, .1); pRing(c[0], c[1], cam.s * .16, cam.s * .13 * SP, Math.max(1.4, cam.s * .028), '#e2b35c');
-      pCyl(x + .06, y + .06, .1, .035, '#a8742c', '#efc068', .09); pBall(x + .06, y + .06, .1, .065, '#b48cff', 'rgba(40,10,90,.45)');
-    },
-    lantern(x, y) {
-      const G = ['#ecc677', '#b98440', '#74502f'], p = W2S(x, y, .2), R = cam.s * .5;
-      ctx.save(); ctx.globalAlpha *= .55; ctx.drawImage(glowSprite('lamp', [[0, 'rgba(255,190,90,.9)'], [1, 'rgba(255,120,30,0)']]), p[0] - R, p[1] - R, R * 2, R * 2); ctx.restore();
-      isoBox(x, y, .26, .26, .05, ...G); isoBox(x, y, .18, .18, .22, '#ffd98a', '#ffcf6a', '#ef9440', .05);
-      { const a = W2S(x, y + .09, .07); if (GFX.lvl <= 2) ydFlame(a[0], a[1], cam.s * .13, cam.s * .08, 5, ydInks('#ff9a3c', '#fffbe0'), realNow); }
-      for (const [a, b] of [[-1, 1], [1, 1], [1, -1]]) isoBox(x + a * .1, y + b * .1, .035, .035, .22, null, G[1], G[2], .05);
-      isoBox(x, y, .27, .27, .035, ...G, .27);
-      const e = W2S(x, y, .42), q = (a, b) => W2S(x + a * .12, y + b * .12, .305); poly([q(-1, 1), q(1, 1), e], G[1]); poly([q(1, -1), q(1, 1), e], G[2]); poly([q(-1, -1), q(-1, 1), e], G[0]);
-      const r = W2S(x, y, .47); pRing(r[0], r[1], cam.s * .055, cam.s * .055, Math.max(1.2, cam.s * .025), '#e2b35c');
-    },
-    crowbar(x, y) {   // lying, both claws up
-      const w = Math.max(1.8, cam.s * .06), a = [x - .2, y + .16], b = [x + .16, y - .2];
-      const at = (t, z) => W2S(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z);
-      pCurve(at(0, .03), at(-.12, .03), at(-.1, .13), w, '#9fabb9'); pRod(at(0, .03), at(1, .03), w, '#9fabb9'); pRod(at(.3, .03), at(.7, .03), w * 1.12, '#c0424a');
-      pCurve(at(1, .03), at(1.24, .05), at(1.1, .2), w, '#9fabb9');
-    }
-  };
+      // the lid: boards round a barrel, bands with rivets, a rolled lip
+      const lz = z - .215, lr = Math.sqrt(y * y + (lz * 1.12) ** 2), la = Math.atan2(lz, y) / Math.PI * 9, lf = la - Math.floor(la), lg = Math.max(0, .1 - Math.min(lf, 1 - lf)) * .06, R = D * 1.07;
+      if (z > .16) {
+        const cut = -lz + .004, lid = r => Math.max(lr - r, cut);
+        ydUnite(Math.max(lid(R) + lg, ax - W * 1.065) * .85, M.oak);
+        ydUnite(Math.max(lid(R + .014), Math.abs(ax - .12) - .025) * .85, metal);
+        ydUnite(Math.max(lid(R + .009), Math.abs(ax - W * 1.065 + .008) - .017) * .85, metal);
+        ydUnite(sdBox(x, y, z - .222, W * 1.08, D * 1.1, .011, .005), metal);
+        for (const a of [.62, 1.15, 1.75]) ydRivet(ax - .12, y - Math.cos(a) * (R + .012), lz - Math.sin(a) * (R + .012) / 1.12, .012, metal);
+      }
+      // lock: a plate with a hasp, a keyhole and a stone; rings on the sides
+      const fy = y - D * 1.1;
+      let plate = sdBox(x, fy, z - .172, .062, .02, .062, .012); plate = Math.max(plate, -sdBox(x, fy - .024, z - .142, .008, .012, .018, .004)); ydUnite(plate, metal);
+      ydUnite(sdBox(x, fy - .012, z - .238, .03, .02, .036, .01), metal);
+      ydUnite(sdEgg(x, fy - .022, z - .186, .03, .02, .03), gem); { const q = Math.hypot(x, z - .186) - .033; ydUnite(Math.hypot(q, fy - .02) - .008, M.gold); }
+      const ex = x - W * 1.09; { const q = Math.hypot(y, (z - .118) * 1.2) - .045; ydUnite(Math.hypot(q, ex) - .01, metal); } ydUnite(sdBox(ex + .005, y, z - .165, .014, .024, .014, .005), metal);
+    };
+  }
+  // Coins: thick, with a milled edge and a raised rim; a stack is never straight.
+  function ydCoinSdf(piles, loose) {
+    const M = YD_STUFF, T = .031, R = .079;
+    const coin = (x, y, z) => { const r = Math.sqrt(x * x + y * y); if (r > .2 || Math.abs(z) > .12) return Math.max(r - R, Math.abs(z) - T / 2);
+      const a = Math.atan2(y, x), mill = Math.abs(((a * 7) % 1 + 1) % 1 - .5) * .006, face = r < R * .74 ? .005 - Math.max(0, .004 - Math.abs(r - R * .42 + Math.cos(a * 4) * .009) * .35) : 0;
+      return Math.max(r - R + mill, Math.abs(z) - T / 2 + .0025 + face) - .0025; };
+    return (x, y, z) => {
+      for (const [px, py, n, id] of piles) {
+        const dx = x - px, dy = y - py; if (dx * dx + dy * dy > .05) { ydUnite(Math.sqrt(dx * dx + dy * dy) - R - .03, M.gold); continue; }
+        const k = Math.round(z / T - .5); for (let i = Math.max(0, k - 1); i <= Math.min(n - 1, k + 1); i++) ydUnite(coin(dx - (ydCell(i, id, 1) - .5) * .034, dy - (ydCell(i, id, 2) - .5) * .034, z - (i + .5) * T) * .9, M.gold);
+        if (k > n) ydUnite(z - n * T, M.gold); 
+      }
+      for (const [px, py, pz, tx, ty] of loose) { const dx = x - px, dy = y - py, dz = z - pz, w = dz - dx * tx - dy * ty, l = Math.sqrt(1 + tx * tx + ty * ty); ydUnite(coin(dx + w * tx * .3, dy + w * ty * .3, w / l) * .85, M.gold); }
+    };
+  }
+  const ydLace = (q, a, b, w) => { const t = ((q - a) / (b - a)) * w, f = t - Math.floor(t); return Math.abs(f - .5) * 2; };   // 0..1 wave along a wound cord
+  Object.assign(ydSculptures, {
+    gear: { box: [.42, .5], sdf: ydChestSdf(YD_STUFF.iron, YD_STUFF.sapphire) },
+    gear2: { box: [.42, .5], sdf: ydChestSdf(YD_STUFF.brass, YD_STUFF.sapphire) },
+    cursed: { box: [.42, .5], sdf: ydChestSdf(YD_STUFF.violet, YD_STUFF.amethyst) },
+    cursed2: { box: [.42, .5], sdf: ydChestSdf(YD_STUFF.gold, YD_STUFF.amethyst) },
+    coins: { box: [.3, .2], sdf: ydCoinSdf([[-.09, -.07, 4, 1], [.09, -.09, 2, 2]], [[.02, .09, .03, .12, -.34], [.17, .05, .017, 0, .05], [-.13, .11, .017, .06, 0]]) },
+    hoard: { box: [.4, .32], sdf: ydCoinSdf([[-.17, -.13, 4, 1], [.02, -.18, 7, 2], [-.04, -.01, 8, 3], [.17, -.08, 5, 4], [-.21, .06, 3, 5], [.12, .1, 4, 6]], [[-.06, .17, .034, .1, -.4], [.24, .06, .035, -.45, .1], [.03, .24, .017, .03, .04], [-.17, .2, .017, 0, .06], [.25, .18, .017, -.05, 0], [.1, .1, .15, .22, -.2]]) },
+    relic: { box: [.34, .7], sdf(x, y, z) {   // a chalice: lobed foot and cup, a knot on the stem, a set of stones
+      const M = YD_STUFF, r = Math.sqrt(x * x + y * y), a = Math.atan2(y, x), lobe = Math.pow(Math.abs(Math.cos(a * 4)), .6);
+      ydUnite(sdDisc(x, y, z - .015, .16, .015, .008), M.gold); ydUnite(sdRing(x, y, z - .036, .145, .011), M.brass);
+      const foot = .03 + .115 * Math.pow(Math.max(0, 1 - (z - .03) / .13), 2.2) + (z < .11 ? lobe * .012 : 0); ydUnite(Math.max(r - foot, z - .2, .02 - z) * .7, M.gold);
+      ydUnite(Math.max(r - .024 - .005 * Math.abs(Math.sin(z * 90)), z - .32, .1 - z) * .8, M.brass);
+      ydUnite(sdEgg(x, y, z - .2, .058 + lobe * .008, .058 + lobe * .008, .036) * .8, M.gold); ydUnite(sdRing(x, y, z - .245, .03, .012), M.gold); ydUnite(sdRing(x, y, z - .155, .031, .011), M.gold);
+      const h = z - .27, cup = h < 0 ? 0 : .155 * Math.pow(Math.min(1, h / .13), .45) + (h > .2 ? (h - .2) * .22 : 0);
+      if (z > .24) { const shell = Math.max(r - cup - (h < .13 ? lobe * .013 : 0), z - .575, .272 - z) * .62; ydUnite(Math.max(shell, -(Math.max(r - cup + .02, .33 - z)) * .62), r < cup - .012 ? M.brass : M.gold); }
+      ydUnite(sdRing(x, y, z - .575, .17, .013), M.gold); ydUnite(sdRing(x, y, z - .515, .16, .007), M.brass); ydUnite(sdRing(x, y, z - .42, .157, .008), M.brass);
+      const s = Math.PI / 4, k = Math.round((a - s) / (s * 1.0)) * s + s, sx = x - Math.cos(k) * .162, sy = y - Math.sin(k) * .162, odd = Math.round((k - s) / s) & 1;
+      ydUnite(sdBall(sx, sy, (z - .468) * 1, odd ? .017 : .029), odd ? M.ivory : M.ruby); if (!odd) { const q = Math.hypot(z - .468, sx * Math.sin(k) - sy * Math.cos(k)) - .031; ydUnite(Math.hypot(q, sx * Math.cos(k) + sy * Math.sin(k)) - .008, M.gold); }
+    } },
+    potion: { box: [.3, .56], sdf(x, y, z) {
+      const M = YD_STUFF, r = Math.sqrt(x * x + y * y), [u, v] = ydFace(x, y);
+      let g = sdEgg(x, y, z - .155, .175, .175, .155); g = sdMelt(g, Math.max(r - .05, Math.abs(z - .33) - .075), .09); ydUnite(g * .9, z < .262 + Math.sin(u * 30) * .004 ? M.blood : M.glass);
+      ydUnite(sdRing(x, y, z - .4, .054, .016), M.glass); ydUnite(Math.max(r - .043 - (z - .4) * .12, Math.abs(z - .435) - .042) + (ydGrit(x * 40, y * 40, z * 40) - .5) * .006, M.cork);
+      ydUnite(sdRing(x, y, z - .302 - Math.sin(u * 40) * .003, .058, .0085), M.twine); ydUnite(sdRing(x, y, z - .32, .056, .0085), M.twine); ydUnite(sdRing(x, y, z - .338, .057, .0085), M.twine);
+      ydUnite(sdRing(x, y, z - .02, .1, .018), M.iron);   // an iron ring it stands in
+      const p = sdBox(u, v - .174 + (u * u + (z - .155) ** 2) * 2.9, z - .185, .056, .009, .018, .006), q = sdBox(u, v - .174 + (u * u + (z - .155) ** 2) * 2.9, z - .185, .018, .009, .054, .006); ydUnite(Math.min(p, q) * .7, M.ivory);
+      ydUnite(sdChain(u, v, z, [[.05, .035, .31], [.09, .07, .27], [.1, .1, .235]], .006), M.twine); ydUnite(sdBox(u - .105, v - .115, z - .2, .02, .006, .032, .004), M.suede);
+    } },
+    weapon: { box: [.34, .84], sdf(x, y, z) {   // a sword driven into the floor, leaning a little
+      const M = YD_STUFF; let [u, v] = ydFace(x, y); for (let i = 0; i < 5; i++) { const a = i * 1.26 + .4, q = .09 + ydCell(i, 7, 1) * .05, h = .03 + ydCell(i, 8, 1) * .035; ydUnite(sdBox((x - Math.cos(a) * q) * .8 + z * .25, y - Math.sin(a) * q, z - h * .4, h, h * .85, h * .7, .008) + (ydGrit(x * 24, y * 24, z * 24) - .5) * .022, M.stone); }
+      u -= (z - .3) * .13; const w = .046 + (z < .16 ? 0 : 0) - (.52 - z) * .012, nick = (ydGrit(z * 32, 2, u > 0 ? 3 : 8) - .62) * .03, blade = Math.max(Math.abs(u) + Math.abs(v) * 1.9 - w + Math.max(0, nick), z - .53, -z - .02) * .5;
+      if (z < .56) ydUnite(Math.max(blade, -sdRod(Math.abs(u), v - .024, z, [0, 0, .12], [0, 0, .56], .0125)), M.steel);
+      const bend = u * u * 1.5; ydUnite(sdBox(u, v, z - .525 + bend, .135, .022, .02, .012) * .9, M.brass); ydUnite(sdBall(Math.abs(u) - .14, v, z - .492, .029), M.brass); ydUnite(sdBox(u, v, z - .53, .045, .034, .034, .014), M.brass);
+      const e = z - .555; ydUnite(Math.max(Math.hypot(u, v) - .025 - ydLace(z + u * .35, .55, .71, 7) * .006, z - .705, .54 - z) * .85, M.hide); ydUnite(sdRing(u, v, z - .7, .022, .011), M.brass);
+      ydUnite(sdEgg(u, v, z - .745, .045, .034, .042), M.brass); ydUnite(sdBall(u, v - .03, z - .745, .02), M.ruby);
+    } },
+    armor: { box: [.38, .68], sdf(x, y, z) {   // a cuirass with its shoulders on a wooden stand
+      const M = YD_STUFF, [u, v] = ydFace(x, y), au = Math.abs(u), r = Math.hypot(u, v);
+      ydUnite(sdBox(u, v, z - .02, .16, .03, .02, .008), M.oak); ydUnite(sdBox(u, v, z - .02, .03, .13, .02, .008), M.oak); ydUnite(Math.max(Math.hypot(u, v) - .022, z - .3), M.post);
+      const t = z - .33, belly = .125 + .055 * Math.max(0, Math.min(1, (z - .2) / .2)) - Math.max(0, z - .43) * .35, deep = .095 + .035 * Math.max(0, 1 - ((z - .38) / .16) ** 2), ridge = Math.max(0, .03 - au) * .5;
+      const k = Math.sqrt((u / belly) ** 2 + (v / (deep + (v > 0 ? ridge : 0))) ** 2); let body = Math.max((k - 1) * .095, z - .53 + au * .16, .185 - z); body = sdCarve(body, sdRod(au, v, z, [.215, 0, .42], [.215, 0, .5], .07), .02);
+      ydUnite(body * .8, M.steel);
+      if (z > .4) ydUnite(Math.max(Math.abs(Math.sqrt((u / .078) ** 2 + (v / .07) ** 2) - 1) * .07 - .01, Math.abs(z - .535) - .028), M.steel); { const q = Math.hypot(Math.sqrt((u / .08) ** 2 + (v / .072) ** 2) * .075 - .075, z - .565) - .011; ydUnite(q, M.brass); }
+      ydUnite(Math.max(Math.hypot(u, v * 1.1) - .062, Math.abs(z - .545) - .004), M.dark);
+      for (let i = 0; i < 3; i++) {   // three plates over the hips
+        const zc = .195 - i * .034, w = .135 + i * .017, q = Math.sqrt((u / w) ** 2 + (v / (w * .82)) ** 2); ydUnite(Math.max(Math.abs(q - 1) * w * .82 - .008, Math.abs(z - zc) - .021) * .85, M.steel); ydRivet(au - w * .7, v - w * .82 * .714, z - zc, .009, M.brass); }
+      { const w = .143, q = Math.sqrt((u / w) ** 2 + (v / (w * .84)) ** 2); ydUnite(Math.max(Math.abs(q - 1) * w * .82 - .012, Math.abs(z - .222) - .017) * .85, M.hide); ydUnite(sdBox(u, v - .13, z - .222, .024, .01, .022, .005), M.brass); }
+      for (let i = 0; i < 3; i++) {   // and three over each shoulder
+        const px = au - .178 - i * .012, pz = z - .455 + i * .037, d = sdEgg(px, v, pz, .078 - i * .006, .088 - i * .005, .066); ydUnite(Math.max(d, -sdEgg(px, v, pz + .013, .07, .08, .06), -pz - .012 + (i ? 0 : 0)) * .85, M.steel); }
+      ydUnite(sdRod(au, v, z, [.105, .085, .505], [.13, -.02, .53], .014), M.hide); ydRivet(au - .108, v - .098, z - .498, .013, M.brass);
+      const d = Math.hypot(u, z - .4); if (v > 0 && d < .08) ydUnite(Math.max(Math.abs(d - .036) - .007, Math.abs(k - 1.03) * .1 - .01), M.brass);
+    } },
+    boots: { box: [.36, .56], sdf(x, y, z) {
+      const M = YD_STUFF;
+      for (const s of [-1, 1]) {
+        const c = s > 0 ? .1 : -.02, X = x - s * .1, Y = y - c, lean = s > 0 ? .1 : -.05, slouch = Math.max(0, z - .2) * lean, a = X - slouch, b = Y + .055 + (s > 0 ? 0 : Math.max(0, z - .22) * .1);
+        if (X * X + Y * Y > .13) { ydUnite(Math.sqrt(X * X + Y * Y) - .28, M.hide); continue; }
+        const foot = sdMelt(sdEgg(X, Y - .1, z - .062, .062, .095, .05), sdEgg(X, Y + .035, z - .075, .056, .085, .062), .05), crease = Math.sin(z * 95 + X * 24 + s) * .0045 * (z > .13 && z < .3 ? 1 : .2), leg = Math.max(Math.hypot(a, b) - .056 - (z - .1) * .055 + crease, z - .36, .06 - z);
+        let d = sdMelt(foot, leg, .075) + (Y > .02 && z > .07 ? Math.sin(Y * 105) * .0022 : 0);
+        d = Math.max(d, .018 - z); ydUnite(d * .82, M.hide);
+        ydUnite(Math.max(sdMelt(Math.hypot(X / .92, (Y - .1)) - .083, Math.hypot(X, Y + .04) - .07, .07), Math.abs(z - .014) - .013) * .85, M.black); ydUnite(sdBox(X, Y + .068, z - .02, .048, .04, .022, .01), M.black);   // sole and heel
+        const q = Math.hypot(a, b), cuff = Math.max(Math.abs(q - .076 + (z - .36) * .16) - .013, Math.abs(z - .352) - .036 - Math.sin(Math.atan2(b, a) * 3 + s) * .008); ydUnite(cuff * .8, M.suede);
+        if (z > .3) ydUnite(Math.max(q - .066, Math.abs(z - .352) - .004), M.dark);
+        ydUnite(Math.hypot(q - .064, (z - .165 - X * .1) * .55) - .0105, M.black); ydUnite(sdBox(a - .058, b - .032, z - .168, .012, .02, .02, .004), M.brass);   // a strap with a buckle
+        for (let i = 0; i < 3; i++) ydUnite(sdRod(X, Y, z, [-.024, .012 + i * .027, .128 - i * .012], [.024, .016 + i * .027, .124 - i * .012], .0065), M.suede);
+      }
+    } },
+    bomb: { box: [.32, .66], sdf(x, y, z) {
+      const M = YD_STUFF, [u, v] = ydFace(x, y), Z = z - .185, r = Math.sqrt(x * x + y * y + Z * Z);
+      let b = r - .185 + (ydGrit(x * 11, y * 11, z * 11) - .5) * .012; b = Math.min(b, Math.max(Math.abs(u * .94 + Z * .34) - .009, r - .193, v - .04));   // cast in two halves
+      ydUnite(b * .9, M.black); ydUnite(Math.hypot(Math.hypot(x, y) - .062, z - .366) - .013, M.iron); ydUnite(sdDisc(x, y, z - .372, .058, .03, .008), M.iron); ydUnite(sdDisc(x, y, z - .4, .04, .012, .004), M.dark);
+      for (let i = 0; i < 6; i++) { const a = i * 1.047 + .3; ydRivet(x - Math.cos(a) * .1, y - Math.sin(a) * .1, z - .34, .012, M.iron); }
+      ydUnite((sdChain(u, v, z, [[0, 0, .38], [.0, .0, .45], [.03, .0, .5], [.075, .01, .53], [.12, .02, .525]], .0155) + Math.sin(z * 130 + u * 130) * .003) * .8, M.twine);
+      const Zk = Z - .045, eye = Math.min(Math.hypot((Math.abs(u) - .038), Zk - .012) - .022, sdBox(u, 0, Zk + .034, .006, 1, .014, .002)); if (v > 0) { const skull = Math.min(Math.hypot(u, (Zk - .008) * 1.1) - .073, sdBox(u, 0, Zk + .066, .042, 1, .026, .008)); ydUnite(Math.max(skull, -eye, r - .1885), M.ivory); }
+    } },
+    charm: { box: [.34, .62], sdf(x, y, z) {   // a shield leaning on a block
+      const M = YD_STUFF; let [u, v] = ydFace(x, y); ydUnite(sdBox(u - .03, v + .1, z - .06, .1, .06, .06, .012) + (ydGrit(x * 22, y * 22, z * 22) - .5) * .02, M.stone);
+      v += (z - .02) * .24 - .06; const Z = z - .295, au = Math.abs(u), edge = q => { const low = Math.max(0, -Z - .02); return Math.max(au - .185 * Math.sqrt(Math.max(0, 1 - Math.pow(low / .27, 2.1))) - q + .001, Z - .225 + (au > .1 ? 0 : 0) + Math.sin(au * 17) * .012 - q, -Z - .275 - q); }, V = v + u * u * 1.4;
+      const f = edge(0) * .75; ydUnite(Math.max(f, Math.abs(V) - .017) * .85, M.blue); ydUnite(Math.max(f, Math.abs(V + .012) - .012) * .85, M.oak); ydUnite((Math.hypot(f + .008, Math.max(0, Math.abs(V - .003) - .014)) - .019) * .85, M.brass);
+      const c = Math.min(Math.max(au - .026 - Math.abs(Z + .01) * .07, Math.abs(Z + .02) - .19), Math.max(Math.abs(Z - .03) - .026 - au * .07, au - .135)); ydUnite(Math.max(c, Math.abs(V - .02) - .01, f + .03) * .85, M.ivory); ydUnite(sdEgg(u, V - .026, Z - .03, .045, .03, .045), M.brass);
+      for (const [a, b] of [[.15, .17], [.165, .04], [.12, -.115], [.05, .19]]) ydRivet(au - a, V - .02, Z - b, .012, M.iron);
+    } },
+    amulet: { box: [.36, .3], sdf(x, y, z) {   // on a cushion with piping and tassels, the chain round it
+      const M = YD_STUFF, ax = Math.abs(x), ay = Math.abs(y), pinch = Math.max(0, ax * ay * 5.4), h = .068 * Math.pow(Math.max(0, 1 - Math.pow(ax / .215, 3.4)), .5) * Math.pow(Math.max(0, 1 - Math.pow(ay / .2, 3.4)), .5) + .008, fold = Math.sin(Math.atan2(ay, ax) * 12) * .003 * Math.min(1, (ax + ay) * 4);
+      const sink = Math.max(0, .03 - Math.hypot(x - .03, y - .03) * .16); ydUnite(Math.max(Math.abs(z - .068) - h + fold + (z > .068 ? sink : 0), Math.max(ax - .214, ay - .2)) * .55, M.velvet);
+      const pi = Math.max(Math.abs(ax) - .205, Math.abs(ay) - .19); ydUnite(Math.hypot(Math.max(ax - .212, ay - .197) , z - .068 - pinch * .02) * .8 - .011 + Math.abs(Math.sin((x - y) * 75)) * .0025, M.gold);
+      { const tx = ax - .23, ty = ay - .213; ydUnite(sdBall(tx, ty, z - .066, .021), M.gold); ydUnite(sdRod(tx, ty, z, [.012, .012, .055], [.026, .026, .016], .012, .02) + Math.abs(Math.sin((x + y) * 160)) * .003, M.twine); }
+      const top = .128, a = Math.atan2((y + .035) / .115, (x + .02) / .135), n = 22, k = Math.round(a / (2 * Math.PI) * n), t = k / n * 2 * Math.PI, cx = -.02 + Math.cos(t) * .135, cy = -.035 + Math.sin(t) * .115, lz = z - top + .004 - (Math.cos(t) * Math.sin(t)) * .008;
+      { const dx = x - cx, dy = y - cy, l = Math.hypot(Math.sin(t) * .135, Math.cos(t) * .115), px = (-Math.sin(t) * .135 * dx + Math.cos(t) * .115 * dy) / l, py = (Math.cos(t) * .115 * dx + Math.sin(t) * .135 * dy) / l; ydUnite((k & 1 ? sdRing(px * .72, py, lz, .014, .0062) : sdRing(px * .72, lz, py, .014, .0062)) * .75, M.gold); }
+      const gx = x - .06, gy = y - .06, gz = z - top - .008, ga = Math.atan2(gy, gx), gr = Math.hypot(gx, gy); ydUnite(sdDisc(gx, gy, gz, .073 + Math.abs(Math.cos(ga * 4)) * .012, .013, .006), M.gold); ydUnite(sdRing(gx, gy, gz - .014, .05, .009), M.brass);
+      const fa = (ga / (Math.PI / 4) - Math.floor(ga / (Math.PI / 4)) - .5) * Math.PI / 4, fr = gr * Math.cos(fa); ydUnite(Math.max(fr + (gz - .02) * .75 - .044, gz - .042, -gz) * .75, M.amethyst); { const q = ga / (Math.PI / 4), kk = Math.round(q) * Math.PI / 4; ydRivet(gx - Math.cos(kk) * .067, gy - Math.sin(kk) * .067, gz - .014, .009, M.gold); }
+    } },
+    lantern: { box: [.32, .68], sdf(x, y, z) {
+      const M = YD_STUFF, ax = Math.abs(x), ay = Math.abs(y), m = Math.max(ax, ay);
+      ydUnite(sdBox(x, y, z - .02, .142, .142, .02, .008), M.brass); ydUnite(sdBox(x, y, z - .052, .12, .12, .016, .008), M.brass); ydUnite(sdBox(ax - .118, ay - .118, z - .012, .026, .026, .016, .01), M.brass);
+      const tw = Math.sin(z * 85 + Math.atan2(ay - .104, ax - .104)) * .0035; ydUnite((Math.max(Math.hypot(ax - .104, ay - .104) - .0165 + tw, Math.abs(z - .17) - .11)) * .85, M.brass);
+      ydUnite(sdBox(x, y, z - .165, .088, .088, .1, .004), M.lamp);
+      for (const h of [.19]) ydUnite(Math.max(Math.abs(m - .094) - .005, Math.abs(z - h) - .004, m - .1), M.brass); ydUnite(Math.max(Math.min(ax, ay) - .004, Math.abs(m - .094) - .006, Math.abs(z - .165) - .1), M.brass);
+      ydUnite(sdBox(x, y, z - .278, .128, .128, .016, .008), M.brass);
+      const k = Math.max(0, Math.min(1, (z - .29) / .12)), w = .112 * Math.pow(1 - k, 1.5) + .036; ydUnite(Math.max(m - w - Math.max(0, .02 - Math.abs(ax - ay)) * .5, z - .41, .285 - z) * .62, M.brass);
+      ydUnite(sdDisc(x, y, z - .425, .036, .02, .006), M.brass); ydUnite(sdDisc(x, y, z - .447, .05, .008, .004), M.brass); ydUnite(sdBall(x, y, z - .463, .02), M.brass);
+      const [u, v] = ydFace(x, y); ydUnite(Math.hypot(Math.hypot(u, z - .53) - .052, v) - .0115, M.iron);
+    } },
+    crowbar: { box: [.4, .34], sdf(x, y, z) {   // lying on a stone, claw up
+      const M = YD_STUFF, [u, v] = ydFace(x, y); ydUnite(sdBox(u - .13, v + .015, z - .035, .062, .055, .045, .01) + (ydGrit(x * 22, y * 22, z * 22) - .5) * .026, M.stone);
+      const w = v + u * .16, bar = (P, r) => { let d = 9; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], a = B[0] - A[0], b = B[1] - A[1], t = Math.max(0, Math.min(1, ((u - A[0]) * a + (z - A[1]) * b) / (a * a + b * b))), p = Math.hypot(u - A[0] - a * t, z - A[1] - b * t), q = Math.abs(w); d = Math.min(d, Math.max(p, q, (p + q) * .72) - r); } return d; };
+      ydUnite(bar([[-.29, .032], [.2, .115], [.255, .14], [.282, .185], [.27, .232], [.235, .25]], .029) * .85, M.iron);
+      const cu = u - .2, cz = z - .238; ydUnite(Math.max(sdBox(cu, w, cz, .055, .042 + (.03 - cu) * .1, .015 + (cu + .05) * .06, .005), -(Math.max(Math.abs(w) - .012 + (cu + .02) * .2, cu - .012))) * .75, M.iron);
+      ydUnite(sdBox(u + .31, w, z - .026, .045, .036, .012 + Math.max(0, u + .32) * .25, .005) * .8, M.iron);
+      const t = (u + .04) * .986 + (z - .075) * .167, q = (z - .075) * .986 - (u + .04) * .167, wrap = ydLace(t + w * .25, -.1, .1, 6) * .0055; ydUnite(Math.max(Math.hypot(w, q) - .037 - wrap, Math.abs(t) - .098 - Math.sin(w * 60) * .006) * .85, M.red);
+      ydUnite(sdRod(u, w, z, [.05, .03, .1], [.085, .055, .035], .013, .017), M.red);
+    } }
+  });
+  const YD_LOOT_NAMES = new Set(['weapon', 'armor', 'boots', 'bomb', 'charm', 'amulet', 'lantern', 'crowbar']);
   function ydLootName(it) {
     const kind = LOOT_KIND[it.type];
     if (kind === 'potion') return 'potion';
-    if (it.item && YD_SOLIDS[it.item.type] && it.item.type !== 'potion' && kind !== 'relic') return it.item.type;
-    return kind === 'cursed' ? 'cursed' : kind === 'relic' ? 'relic' : kind === 'gear' ? 'gear' : (it.gold || 1) > 1 ? 'hoard' : 'coins';
+    if (it.item && YD_LOOT_NAMES.has(it.item.type) && kind !== 'relic') return it.item.type;
+    const rich = !it.dropped && ydDecorLevel(it.x, it.y, it.type) >= 2 ? '2' : '';   // a high rank gilds the bands
+    return kind === 'cursed' ? 'cursed' + rich : kind === 'relic' ? 'relic' : kind === 'gear' ? 'gear' + rich : (it.gold || 1) > 1 ? 'hoard' : 'coins';
   }
-  // The same model with its foot at a screen point, a tile being s wide.
-  function ydSolidAt(name, px, foot, s) {
-    const o = W2S(0, 0, 0), k = s / cam.s;
-    ctx.save(); ctx.translate(px, foot); ctx.scale(k, k); ctx.translate(-o[0], -o[1]); YD_SOLIDS[name](0, 0); ctx.restore();
+  // The model with its foot on a point, a tile being s wide, and its live fire.
+  function ydLootAt(name, x, foot, s, live, u = ydUnit(), pitch = VIEW.p) {
+    if (name === 'lantern') { const R = s * .55, y = foot - s * .17 * CP; ctx.save(); ctx.globalAlpha *= .55; ctx.drawImage(glowSprite('lamp', [[0, 'rgba(255,190,90,.9)'], [1, 'rgba(255,120,30,0)']]), x - R, y - R, R * 2, R * 2); ctx.restore(); }
+    ydSculpt(name, x, foot, s, live, u, pitch);
+    if (u !== ydUnit()) return;
+    const cp = Math.cos(pitch * Math.PI / 180), sp = Math.sin(pitch * Math.PI / 180);
+    if (name === 'bomb') ydFlame(x + s * .125, foot - s * (.525 * cp - .02 * sp) + s * .01, s * .16, s * .1, 3, ydInks('#ff7a3c', '#fff0ae'), realNow);
+    if (name === 'lantern') for (const q of [-1, 1]) ydFlame(x + q * s * .064, foot - s * (.085 * cp - .064 * sp), s * .12, s * .06, 5 + q, ydInks('#ff9a3c', '#fffbe0'), realNow);
   }
   // A picture of it for the pages: the raid camera, 40 pixels.
   const ydSolidPics = new Map();
   function ydSolidPic(name) {
     let pic = ydSolidPics.get(name); if (pic) return pic;
     pic = document.createElement('canvas'); pic.width = pic.height = 40;
-    const keep = [ctx, cam.s, cam.ox, cam.oy], pitch = VIEW.p;
-    ctx = pic.getContext('2d'); cam.s = 56; cam.ox = cam.oy = 0; setPitchNow(PITCH_RAID);
-    try { ydSolidAt(YD_SOLIDS[name] ? name : 'gear', 20, 33, 56); } finally { [ctx, cam.s, cam.ox, cam.oy] = keep; setPitchNow(pitch); }
+    const keep = ctx; ctx = pic.getContext('2d');
+    try { ydLootAt(ydSculptures[name] ? name : 'gear', 20, 33, 52, false, 1, PITCH_RAID); } finally { ctx = keep; }
     ydSolidPics.set(name, pic); return pic;
   }

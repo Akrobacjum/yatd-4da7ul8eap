@@ -130,10 +130,7 @@
         for(let i=0;i<count;i++)pCyl(x+.184*s,y-.17,.078,.043,'#996238','#efca73',i*.047);
         if(high)ydFinial(x+.23*s,y+.041,0,.082,.172,s===1);
       }else if(kind==='gear'||kind==='cursed'){
-        if(!high)continue;   // the chest has iron bands of its own; a high rank gilds them
-        if(s<0)isoBox(x,y+.201,.53,.026,.045,...metal,.2);
-        isoBox(x+s*.19,y+.202,.085,.028,.215,null,metal[1],metal[2],0);
-        ydChestLid(x+s*.19,y,.22,.085,.212,.172,metal,s>0);
+        if(!high)continue;   // a high rank gilds the bands of the chest (ydLootName)
         ydFinial(x+s*.19,y,.385,.045,.13,true);
       }else{
         const r=kind==='relic'?.165:.128;
