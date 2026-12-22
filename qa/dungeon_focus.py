@@ -141,8 +141,9 @@ def scenario(browser, fixture, w, h, raid):
         for key in ('s', 'ox', 'oy'):
             assert abs(moving[key] - still[key]) < .001, (moving, still)
         # Allow small anti-aliasing differences between live paths and cached layers.
+        # A zoom in progress may lay the nearest wall pictures in a new size: at most 2%.
         ratio = moving['edge'] / still['edge']
-        assert abs(1 - ratio) < .01, (moving, still)
+        assert abs(1 - ratio) < (.02 if kind == 'zoom' else .01), (moving, still)
         print(f"{w}x{h} {start['phase']} {kind} s={moving['s']:.2f} edge ratio={ratio:.5f}", flush=True)
         return moving, still
 
