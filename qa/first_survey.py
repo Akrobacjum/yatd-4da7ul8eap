@@ -50,8 +50,8 @@ def play(browser,build,action):
     p.goto(BUILDS[build])
     click(p,'yd-start')
     toggle=p.locator('#yd-welcome-share')
-    assert (toggle.get_attribute('aria-checked')=='true')==(build!='desktop')
-    if (action=='off') != (build=='desktop'):toggle.click()
+    assert toggle.get_attribute('aria-checked')=='true'
+    if action=='off':toggle.click()
     p.fill('#yd-welcome-nick','AnonymousTester')
     local_welcome(p)
     click(p,'yd-skip-intro')

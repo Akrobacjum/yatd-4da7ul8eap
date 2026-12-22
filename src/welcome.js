@@ -185,7 +185,11 @@
     try{previous=localStorage.getItem(ydNoticeKey)}catch(_){}
     // Android builds through 1.35.7 had no sharing switch. Show it once
     // on upgrade, including when a nickname is already saved.
-    if(!existing&&previous&&!(android&&/^1\.35\.[0-7]$/.test(previous)))return ydNews(card,enter,android);
+    // Windows builds numbered 1.x started with reports off: an unchosen switch
+    // looks the same as one left off there, so show it before the first report.
+    const windows=typeof ydDesktopReports!=='undefined'&&ydDesktopReports;
+    const told=android?!/^1\.35\.[0-7]$/.test(previous):!windows||ydModernVersion(previous||'')===previous||!sharingSession();
+    if(!existing&&previous&&told)return ydNews(card,enter,android);
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
     const box=el('section','yd-welcome'),art=el('canvas'),copy=el('div','welcome-copy');
     box.setAttribute('aria-labelledby','welcome-title');
