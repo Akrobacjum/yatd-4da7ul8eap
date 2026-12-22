@@ -1,5 +1,5 @@
   // One ring on the floor under every figure. From the outside in: a white band
-  // for a cooldown or for work under way, life, fear and mana. A square with the
+  // for a monster's cooldown or a hero's work under way, life, fear and mana. A square with the
   // level stands in front and the status signs around it. The ring is made of the
   // figures' own pixels. The picture belongs to its owner and is painted again
   // only when something on it moves by a whole step, so a frame costs two
@@ -38,7 +38,6 @@
     if (a.manaMax > 0) bands.push(['mana', ydRingStep(a.mana / a.manaMax), 2]);
     const job = (left, all) => { work = true; done = ydRingStep(1 - left / all); };
     if (a.state === 'disarm' || a.state === 'loot' || a.state === 'free' || a.state === 'smash') job(a.timer, a.dur); else if (a.sip) job(a.sip.left, ACTION_SIP); else if (a.bombAim && a.state === 'fight') job(a.bombAim.left, ACTION_AIM);
-    else { let left = 0, all = 1; for (const x of a.inv) { const l = (x.cdUntil || 0) - fl.time; if (l > 0 && (!left || l < left)) { left = l; all = HITEMS[x.type].cd * (a.cursed ? 1.5 : 1); } } if (left) job(left, all); }   // the talisman, amulet or boots that will be ready first
     return { bands, work, done, rim: a.crystal ? '#ff6a5e' : a.split ? (inG2(a) ? '#e8b26a' : '#8ce0c8') : a.alone ? '#ffb35c' : '', ward: ydRingStep((a.shield || 0) / a.max), faith: a.type === 'priest' && a.faithMax ? Math.round(a.faith) : 0 };
   }
   function ydRingPicture(a, T, monster) {
