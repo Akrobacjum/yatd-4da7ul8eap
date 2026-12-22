@@ -162,6 +162,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału. W zakładce Talia leżą na niej Sklep i Rodziny. Test: `qa/deck_tray.py`.
 - Niska grafika nie przyspiesza już animacji bez końca, tylko je wyłącza. Wcześniej migotały co klatkę, między innymi liczba Esencji. Test: `qa/flashing.py`.
 - Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.
+- Zdarzenia między bohaterami oraz między bohaterami a potworami (kłótnie, zakłady, gubienie się, zemsta) pojawiają się częściej. Test: `qa/encounters.py`.
 - Oko plotek podczas budowy leży dokładnie na polu lub ścianie, o którym mówi gildia. Oko z krzyżykiem znaczy, że pułapki już tam nie ma. Test: `qa/rumor_eyes.py`.
 - Wahadło na niskiej ścianie ma własną ramę, z której ostrze zwisa nad pokojem, zamiast leżeć na murze.
 - 31 nowych zleceń i 137 zadań kariery związanych z nową zawartością.
