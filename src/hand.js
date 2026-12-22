@@ -221,13 +221,13 @@
     tip.style.left=clamp(horiz?(left?r.left-gap-w:r.right+gap):r.x+(r.width-w)/2,innerWidth-w)+'px';
     tip.style.top=clamp(horiz?r.y+(r.height-h)/2:(above?r.top-gap-h:r.bottom+gap),innerHeight-h)+'px';
   }
-  function ydCardTip(anchor,id,{rune=false,fused=false,badge='',sale=false,inDeck=false,extra=null}={}){
+  function ydCardTip(anchor,id,{rune=false,level=1,fused=false,badge='',sale=false,inDeck=false,extra=null}={}){
     const tip=el('div','yd-pop yd-hand-tip'),mount=el('span','yd-tip-card');
     const key=rune?'rune:'+id:id,u=rune?FAMILIES[id]:UPG[id];
     tip.dataset.card=key;
     tip.setAttribute('role','tooltip');
     const picture=rune?el('img','cardart tall runeart'):ART.cardImg(id,false,true,fused);
-    if(rune){picture.alt='';picture.draggable=false;picture.src=ART.runeTall(id,fused)}
+    if(rune){picture.alt='';picture.draggable=false;picture.src=ART.runeTall(id,level)}
     mount.append(picture);ydFoil(mount,key,anchor.classList.contains('yd-framed')||ydFramed(key));
     const name=(rune?L('Runa · ','Rune · '):fused?'★ ':'')+u.name;
     const tx=el('span','tx',rune?ydRuneBindingText(id):u.text);

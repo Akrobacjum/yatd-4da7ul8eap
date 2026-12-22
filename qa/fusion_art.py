@@ -48,7 +48,8 @@ window.fusionQA = {
       }
     }
     for(const k of Object.keys(FAMILIES)){
-      for(const url of [ART.runeTall(k),ART.runeTall(k,true),ART.rune(k),ART.rune(k,true)]){assert(!!url&&!unique.has(url),'rune '+k);unique.add(url)}
+      assert(ART.runeTall(k)===ART.runeTall(k,1)&&ART.runeTall(k,RUNE_MAX+1)===ART.runeTall(k,RUNE_MAX),'rune level range '+k);
+      for(let lv=1;lv<=RUNE_MAX;lv++)for(const url of [ART.runeTall(k,lv),ART.rune(k,lv)]){assert(!!url&&!unique.has(url),'rune '+k+' '+lv);unique.add(url)}
     }
     assert(Object.keys(groups).sort().join()==='ess,fear,greed,hero,named,power,shop','unexpected fusion group');
     return {groups,count:ids.size,renders:unique.size};

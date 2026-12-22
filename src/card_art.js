@@ -1151,7 +1151,7 @@
       // The fusion property is the same one used by fuseApply. Its motif
       // sits behind the subject and returns in the foreground, so it remains
       // recognisable after cropping a wide shop tile. Never roll gameplay RNG.
-      const fusion=!fused?'':rune?'named':fuseGroup(UPG[id]);   // a rune of the second level on
+      const fusion=!fused||rune?'':fuseGroup(UPG[id]);
       const tones={
         fear:['#7660ab','#d3c4ff'],greed:['#dd872a','#fff3ad'],ess:['#159b99','#adfff4'],
         hero:['#be2945','#ffe6ab'],named:['#ac6125','#ffd58a'],power:['#c84428','#ffdd8e'],shop:['#369b81','#fff0ad']
@@ -1261,6 +1261,54 @@
           star(0,-1,3.8,ivory);
         });
       }
+      // Family runes stack up to RUNE_MAX. Every level keeps the ornaments of
+      // the one below, adds its own, and counts itself in stars.
+      const level=rune&&fused||1;
+      function ascentScene(front){
+        const low=tall?41:29;
+        if(!front){
+          glow(0,-5,60+level*3,hot+'99');
+          if(level>4){
+            wheel(18,i=>{
+              const reach=i%2?53:62;
+              poly(ink,-7,-30,0,-reach-3,7,-30);poly(bronze,-5,-30,0,-reach,5,-30);
+              poly(gilt,-3,-30,0,-reach+3,1,-30);
+            });
+            oval(ink,0,0,41);oval(gilt,0,0,40,40,2);oval(mid,0,0,38);glow(0,0,38,hot+'99');
+          }
+          if(level>3)twin(()=>{
+            poly(ink,20,-45,49,-56,46,-6,51,20,32,7,23,14);
+            poly(mid,23,-43,46,-52,43,-7,47,15,32,3,25,9);
+            poly(hot,37,-48,46,-52,43,-7,47,15,38,8);
+            line(gilt,1.8,25,-39,44,-46);line(gilt,1.2,27,3,32,-1,44,8);
+            facet(35,-29,5,hot,ivory);
+          });
+          twin(()=>at(36,-10,.6,gear,-.28));
+          if(level>2)twin(()=>at(30,-3,.96,()=>weapon('sword'),.39));
+          return;
+        }
+        twin(()=>{
+          poly(ink,15,low+7,35,low-17,43,low,29,low+6);
+          poly(gilt,18,low+5,35,low-14,41,low-2,28,low+3);
+          poly(leaf,18,low+5,35,low-14,30,low-4);
+          facet(34,low-4,4,hot,ivory);
+          if(level>3){line(ink,5,44,low-6,49,17,43,2);line(gilt,2.4,44,low-6,49,17,43,2);facet(49,17,4,hot,ivory)}
+        });
+        if(level>4)at(0,tall?-52:-39,tall?.6:.5,crown);
+        line(bronze,3,-40,low+3,0,low+9,40,low+3);line(leaf,1,-40,low+2,0,low+8,40,low+2);
+        const step=level>4?16:18;
+        for(let i=0;i<level;i++){
+          const x=(i-(level-1)/2)*step;
+          at(x,low+8-Math.abs(x)/7,1,()=>{
+            for(const [r,c] of [[11,ink],[9,bronze],[7.8,gilt],[4.6,leaf]]){
+              const pts=[];
+              for(let k=0;k<10;k++){const a=k*pi/5-pi/2,q=k%2?r*.48:r;pts.push(Math.cos(a)*q,Math.sin(a)*q)}
+              poly(c,...pts)
+            }
+            rect(ivory,-1,-4,2,3);
+          });
+        }
+      }
       rect(ink,0,0,w,h);
       at(w/2,tall?68:h/2,tall?1:rune?.69:.96,()=>{
         glow(0,-10,95,mid);glow(0,-12,58,hot+'b9');
@@ -1272,6 +1320,7 @@
         glow(-4,-8,44,hot+'ae');
         if(rune){oval(ink,0,0,36);seal();glow(0,0,36,mid)}
         if(fusion)fusionScene(false);
+        if(level>1)ascentScene(false);
         if(id==='dfBleak')at(15,-3,1.4,()=>image(focus));
         else if(id==='dbShepherd')at(-3,-13,.86,()=>image(focus));
         else at(0,prop?-5:0,rune?.78:fusion?.91:1,subject);
@@ -1297,6 +1346,7 @@
           at(...position,()=>image(prop))
         }
         if(fusion)fusionScene(true);
+        if(level>1)ascentScene(true);
         for(let i=0;i<95;i++){
           const x=R()*160-80,y=R()*164-70;
           if(x*x+y*y>725){if(i%15===0)star(x,y,2+R()*3,light);else rect(i%3?hot:light,x,y,1,1+R()*2)}
@@ -1324,8 +1374,9 @@
     }
     function install(kind,isRune){
       function picture(id,tall,fused,canvas=false){
-        const upgrade=!!fused&&(isRune||UPG[id]?.kind==='card'&&!UPG[id].unique);
-        const key='cabinet:'+kind+(tall?'T:':':')+(upgrade?'fusion:':'')+id;
+        // For a rune the argument is the family's level, 1 to RUNE_MAX.
+        const upgrade=isRune?Math.max(1,Math.min(RUNE_MAX,+fused||1)):!!fused&&UPG[id]?.kind==='card'&&!UPG[id].unique;
+        const key='cabinet:'+kind+(tall?'T:':':')+(isRune?upgrade+':':upgrade?'fusion:':'')+id;
         const draw=()=>paint(id,tall,isRune,upgrade);
         return canvas?ART.keep(key,draw):ART.url(key,draw);
       }
