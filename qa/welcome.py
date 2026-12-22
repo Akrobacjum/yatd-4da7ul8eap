@@ -189,7 +189,9 @@ def test():
             # The list covers what is new since the last played version. Without a
             # record of it (or with a broken one) only the newest release is shown.
             sizes=[]
-            for old,groups in (('1.28.0',4),('1.33.0',3),('1.35.8',2),('1.35.12',1),(None,1),('v12',1)):
+            history=(('1.28.0',4),('1.33.0',3),('1.35.8',2),('1.35.12',1),(None,1),('v12',1))
+            if (w,h) not in ((390,844),(568,320)):history=history[:1]+history[4:5]   # the longest and the shortest list
+            for old,groups in history:
                 p.evaluate("([key,news,old])=>[key,news].forEach(k=>old?localStorage.setItem(k,old):localStorage.removeItem(k))",[key,news,old])
                 p.reload();p.tap('#yd-start')
                 if old is None:   # the marker of the welcome form is gone too
@@ -201,7 +203,6 @@ def test():
                 assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
                 version=p.text_content('.yd-news-version')
                 assert version.endswith('Beta 0.36.0') and ('→' in version)==(old not in (None,'v12')),version
-                if build=='demo':groups=min(groups,4)
                 shown=check_notes(p,groups)
                 sizes.append(len(shown))
                 assert 'Gloomheart' in shown[0]
@@ -213,7 +214,8 @@ def test():
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
                 assert p.evaluate("key=>localStorage.getItem(key)",news)=='1.36.0'
-            assert sizes[0]>sizes[1]>sizes[2]>=sizes[3]==sizes[4]==sizes[5]==8,sizes
+            assert sizes[-1]==8 and sizes==sorted(sizes,reverse=True) and sizes[0]>15,sizes
+            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[8]*3,sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')

@@ -98,6 +98,9 @@ def exercise(browser, url, w, h):
         box = item.bounding_box()
         x,y = box['x']+box['width']/2,box['y']+box['height']/2
         if not mobile:
+            # A window may open under the resting pointer and show its tip.
+            p.mouse.move(2,2)
+            p.locator('.yd-pop').wait_for(state='detached')
             p.mouse.move(x-7,y)
             p.wait_for_timeout(240)
             p.mouse.move(x,y)

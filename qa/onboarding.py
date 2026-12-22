@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 import local_play
 from local_play import local_welcome
 ROOT=Path(__file__).resolve().parents[1]
-TARGETS=['of-den','of-item-goblin','of-eat','yd-back','of-research','yd-back','yd-back','yd-contracts','yd-back','of-study','yd-setup']
+TARGETS=['of-den','of-item-goblin','yd-back','of-research','yd-back','yd-back','yd-contracts','yd-back','of-study']
 GEOMETRY="""id=>{
  const box=s=>document.querySelector(s).getBoundingClientRect();
  const r=box('#'+id), d=box('.yd-tour-note'), b=box('#yd-skip-intro');
@@ -67,13 +67,11 @@ def main():
             assert size == note_size(), (w,i,size,note_size())
             checks=page.evaluate(GEOMETRY,id)
             assert all(checks),(lang,w,i,checks)
-            if id=='yd-setup':
-                assert page.locator('#yd-setup').inner_text()==page.locator('#yd-intro-next').inner_text()
-                assert not page.locator('#start-tut').count()
             page.tap('#'+id if w==390 else '#yd-intro-next')
-        assert page.locator('#yd-begin').is_visible() and not page.locator('#yd-intro').count()
-        page.tap('#yd-begin')
-        page.wait_for_function('!!window.__yatd.run?.tutorial')
+        # The last step opens the study. The dungeon lesson came first.
+        assert not page.locator('#yd-intro').count()
+        page.tap('#yd-setup');page.tap('#yd-begin')
+        page.wait_for_function('!!window.__yatd.run')
         if w==390:
             page.evaluate('window.yatdSuspend()')
             page.reload();page.tap('#yd-start')
