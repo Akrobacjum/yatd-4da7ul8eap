@@ -135,7 +135,7 @@
 
   // The signs of a trap on its own plane (call with that plane's transform set): a band that fills while it rewinds, gold
   // when it is ready, its level as small lozenges, a cross when it was taken apart.
-  const YD_BAND = { wait: ['#0d0b14', '#9b8cbc', '#cdbfe6'], rest: ['#0d0b14', '#3b3548', '#4a4359'], ready: ['#0d0b14', '#c98f38', '#f6cf78'] };
+  const YD_BAND = { wait: ['#0d0b14', '#8f8ca0', '#f4f2ff'], rest: ['#0d0b14', '#26242e', '#33303d'], ready: ['#0d0b14', '#c98f38', '#f6cf78'] };
   function ydTrapSigns(it, T) {
     const raid = fl.phase === 'raid' && ACTIVE[it.type], up = (it.lvl || 1) - 1; if (!raid && !up) return;
     const m = ctx.getTransform(); ctx.save(); screenT();
