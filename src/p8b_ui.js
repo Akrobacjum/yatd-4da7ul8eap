@@ -1776,7 +1776,7 @@
 
   /* ----- the shop ----- */
   // 1.05 (a tester bought Chór potępionych without a single portrait): does the card work with what stands in the dungeon?
-  const MON_T = ['goblin', 'archer', 'spider', 'ogre', 'shaman', 'ghost', 'shade', 'bats'], LOOT_T = ['loot', 'lpotion', 'loot2', 'loot3', 'lcursed'];
+  const MON_T = Object.keys(MONSTERS), LOOT_T = ['loot', 'lpotion', 'loot2', 'loot3', 'lcursed', 'heavychest'];
   const CARD_NEEDS = { spikes: ['spikes'], walls: ['arrows', 'fire', 'portrait', 'eyes', 'mirror'], powder: ['powder'], arrows: ['arrows'], gate: ['gate'], web: ['web'], fire: ['fire'], mimic: ['mimic'],
     trapdoor: ['trapdoor'], cage: ['cage'], portrait: ['portrait'], spider: ['spider'], ghost: ['ghost'], monster: MON_T, loottrap: LOOT_T, sticky: ['spikes'], wildfire: ['fire', 'powder', 'arrows'],
     choir: ['portrait'], hgallery: ['ghost', 'portrait'], firepit: ['trapdoor'], cageghost: ['cage'], monsterroar: MON_T, sharp: ['spikes', 'arrows', 'archer', 'goblin', 'mimic', 'bats'], heavy: ['gate', 'ogre', 'trapdoor', 'boulder', 'junkheap', 'jailer', 'slaggolem', 'hoarder', 'bridgetroll'],

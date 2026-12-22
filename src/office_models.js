@@ -177,7 +177,7 @@
       if(!model){
         model=bake(id,phase);
         // Keep the set bounded even if every exhibit has animated variants.
-        if(faces.size>=112)faces.delete(faces.keys().next().value);
+        if(faces.size>=160)faces.delete(faces.keys().next().value);
         faces.set(tag,model);
       }
       c.save();c.imageSmoothingEnabled=false;

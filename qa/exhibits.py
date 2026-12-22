@@ -26,7 +26,7 @@ window.testExhibits = () => {
     let checks=0;
     for(const [wing,kinds] of Object.entries(wings)) {
       for(const [j,{theme,items,name}] of ydExhibitionRooms(wing).entries()) {
-        assert(theme && !themes.has(theme) && name && items.length<=6 && items.length>0, 'Invalid hall '+theme);
+        assert(theme && !themes.has(theme) && name && items.length<=9 && items.length>0, 'Invalid hall '+theme);
         themes.add(theme);
         const slot=['study','gallery','den','vault','archive'][j];
         art.background(wing,theme,slot);

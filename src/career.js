@@ -42,8 +42,8 @@
     const rank = new Map();
     for (const [i,ids] of [
       'goblin spikes arrows ambush fall cage chain alarm',
-      'appetite eviction archer rats spider guard restore imp powder swing timing shock blaze steam tinker ring nap slick',
-      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal',
+      'appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam tinker ring nap slick',
+      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper',
       'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis'
     ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
@@ -404,6 +404,23 @@
       L('Niech bohater opuści loch w trakcie ataku paniki {times}.','Drive a hero out during a panic attack {times}.'));
     series('return_ticket',[1,4,15,40],howMany(h=>survived(h)&&h.entry?.times>=1&&reached(h,15)),L('Bilet powrotny','Return ticket'),
       L('Przetrzymaj powracającego bohatera przez 15 s w bólu lub strachu i wypuść go bez Gloomhearta. Zrób to {times}.','Keep a returning hero wounded or afraid for 15 s and let them leave without the Gloomheart. Do this {times}.'),{ruby:true,full:true});
+    group='traps';
+    job('stone',5,6,L('Kamień z serca','A weight off'),L('Zabij toczącym się głazem 5 bohaterów.','Kill 5 heroes with rolling boulders.'),kills('boulder'));
+    job('pushed',10,5,L('Krok w tył','One step back'),L('Wepchnij bohaterów w zasięg innej pułapki 10 razy. Użyj przesuwnej podłogi.','Shove heroes into another trap 10 times with sliding floors.'),'ncPushed');
+
+    group='monsters';
+    job('gulp',10,6,L('Danie dnia','Dish of the day'),L('Połknij 10 bohaterów galaretą.','Swallow 10 heroes with jellies.'),'swallowed');
+    job('tolls',15,5,L('Opłata drogowa','Road tax'),L('Pobierz myto trollem 15 razy.','Collect a troll toll 15 times.'),'tolls');
+    job('temper',300,6,L('Hartowanie','Tempering'),L('Przywróć golemom 300 PŻ pułapkami ogniowymi.','Restore 300 golem HP with fire traps.'),'slagHeal');
+
+    group='fear';
+    job('nightmare',5,6,L('Śpij dobrze','Sleep tight'),L('Zakłóć odpoczynek bohaterów zmorą 5 razy.','Disturb resting heroes with nightmares 5 times.'),'maraRests');
+
+    group='supplies';
+    job('tandem',5,6,L('Robota dla dwojga','A two-hero job'),L('Niech bohaterowie otworzą 5 ciężkich skrzyń.','Have heroes open 5 heavy chests.'),'chests');
+
+    group='oddities';
+    job('epitaph',3,6,L('Znajome nazwisko','A familiar name'),L('Niech bohaterowie przeczytają nagrobek 3 razy.','Have heroes read a gravestone 3 times.'),'graves');
     return jobs;
   })();
 

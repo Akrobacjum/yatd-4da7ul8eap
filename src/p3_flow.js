@@ -892,7 +892,7 @@
     if (!best) return null;
     const counters = {
       fear: ['altar'], kill: ['acid'], traps: ['decoy'], monsters: ['rune'], lost: ['howl'],
-      block: ['shackles'], reactions: ['k_lab', 'flood'], holy: ['altar', 'siren'], flyers: ['veil', 'r_fog']
+      block: ['shackles'], reactions: ['k_lab', 'flood', 'stalealembic'], holy: ['altar', 'siren', 'brokenbanner', 'falseidol'], flyers: ['veil', 'r_fog', 'falsetracks']
     };
     const tools = counters[best.kind].filter(onbOk).map(id => ITEMS[id].name);
     if (tools.length) best.text += L(' Pomocne w obronie • ', ' Useful defenses • ') + tools.join(', ') + '.';

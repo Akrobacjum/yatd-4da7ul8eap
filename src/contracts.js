@@ -326,5 +326,32 @@
       L('Wszystko się zazębia','Clockwork'),
       L('Obroń fale. Zwab drużynę do pokoju z Zębatkami i osiągnij combo ×3 lub wyższe.',
         'Hold waves with a Gears room visited and a combo of ×3 or higher.'));
+    strike('boulder', 2, 30, L('Uwaga, toczy się','Mind the boulder'),
+      L('Trafiaj bohaterów toczącym się głazem.', 'Hit heroes with rolling boulders.'));
+    strike('frostbreath', 4, 85, L('Zimny wychów','A chilly reception'),
+      L('Trafiaj bohaterów mroźnym oddechem.', 'Catch heroes in frost breath.'));
+    strike('junkheap', 3, 45, L('Wiosenne porządki','Spring cleaning'),
+      L('Zasypuj bohaterów stertą gratów.', 'Bury heroes under junk heaps.'));
+    add('storm', 'stormjar flood', 1, 12, 4, () => hits('stormjar'),
+      L('Burza w słoiku','Storm in a jar'),
+      L('Raź mokrych bohaterów słojem burzy. Użyj zalewni.', 'Strike wet heroes with a storm jar. Try a floodgate.'));
+    scare('weepdoll', 40, 950, L('Mamusiu?','Mummy?'),
+      L('Wywołuj strach płaczącą lalką.', 'Inflict fear with weeping dolls.'));
+    scare('mourner', 40, 950, L('Cudze łzy','Borrowed tears'),
+      L('Wywołuj strach płaczką.', 'Inflict fear with mourners.'));
+    scare('mara', 50, 1250, L('Nieproszony sen','Uninvited dream'),
+      L('Wywołuj strach zmorą.', 'Inflict fear with nightmares.'));
+    add('lured', 'weepdoll', 2, 28, 4, 'ncLured',
+      L('Chodź tu, kochanie','Come here, dear'),
+      L('Odciągaj bohaterów od drużyny, np. płaczącą lalką.', 'Lure heroes away from the party, for example with a weeping doll.'));
+    add('toll_booth', 'bridgetroll', 1, 14, 4, 'tolls',
+      L('Mostowe','Bridge fee'),
+      L('Pobieraj myto trollem.', 'Collect tolls with a bridge troll.'));
+    add('gulp', 'jelly', 1, 12, 4, 'swallowed',
+      L('Połknięci w całości','Swallowed whole'),
+      L('Połykaj bohaterów galaretą.', 'Swallow heroes with a jelly.'));
+    add('shove', 'pushfloor spikes', 1, 12, 4, 'ncPushed',
+      L('Pan tu nie stał','Back of the queue'),
+      L('Wepchnij bohaterów przesuwną podłogą w zasięg innej pułapki, np. kolców.', 'Shove heroes into another trap, such as spikes, with a sliding floor.'));
     return rows;
   }

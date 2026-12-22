@@ -9,7 +9,8 @@
   const ydSpellInk={siren:'charm',imp:'fire',demon:'fire',warlord:'fire',barbarian:'fire',
     priest:'holy',paladin:'holy',bard:'holy',bellkeeper:'holy',shaman:'life',alchemist:'toxin',
     zombie:'toxin',lich:'spirit',cultist:'charm',shade:'spirit',ghost:'life',skeleton:'spirit',
-    spider:'iron',mage:'frost'};
+    spider:'iron',mage:'frost',mourner:'life',mara:'spirit',jailer:'iron',slaggolem:'fire',
+    bridgetroll:'fire',jelly:'toxin',hoarder:'holy'};
   const ydVfxGestures=new Set(['cast','aura','rally','rejoin','blink','help','bandage','drink','tonic','eat',
     'equip','throw','repair','disarm','fuse','archery','block','dodge','attack','chalk']);
   function ydActionPixels(g,type,x,y,h,face,o,progress,quality,density){
