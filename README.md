@@ -159,7 +159,13 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - 105 nowych kart. Pula liczy 457 kart, w tym 86 Darów. Każda runa rodziny ma osobny rysunek na każdy z pięciu poziomów.
 - Nowa nazwa gry i serca lochu: Gloomheart. Adresy, klucze zapisu i identyfikatory pakietów pozostają bez zmian.
 - Nowy gracz zaczyna w lochu. Biuro poznaje po pierwszej wyprawie. Ekran „Co nowego” pokazuje zmiany od ostatniej wersji, w którą dany gracz grał. Gdy jej nie zna, pokazuje tylko najnowszą.
-- Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału.
+- Podkategorie w menu budowy leżą na osobnej belce. Zostaje ona na miejscu także w kategoriach bez podziału. W zakładce Talia leżą na niej Sklep i Rodziny. Test: `qa/deck_tray.py`.
+- Niska grafika nie przyspiesza już animacji bez końca, tylko je wyłącza. Wcześniej migotały co klatkę, między innymi liczba Esencji. Test: `qa/flashing.py`.
+- Bohaterowie nie stoją bezczynnie i nie krążą między dwoma polami, a przy Gloomhearcie od razu zaczynają go wyrywać.
+- 31 nowych zleceń i 137 zadań kariery związanych z nową zawartością.
+- Anonimowe raporty są domyślnie włączone na Androidzie i Windows. Można je wyłączyć w ustawieniach.
+- Przy wczytywaniu zapisu z chmury pole tagu zmienia kolor na zielony, gdy serwer zna tego gracza.
+- „Lista zmian” w ustawieniach i pod numerem wersji pokazuje zmiany od wersji 0.29.0.
 - Pułapki, potwory i łupy można przenosić i ulepszać w trakcie fali. Pokój z bohaterami jest zablokowany.
 - Bohaterowie wchodzą pojedynczo. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
 - Statusy, reakcje, umiejętności, pułapki i potwory mają własne efekty cząsteczkowe. Łupy i ekwipunek mają nowe rysunki.

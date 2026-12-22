@@ -1,4 +1,4 @@
-:root{--yd-essence-text:#ff9294}
+:root{--yd-found:#8fe08a;--yd-essence-text:#ff9294}
 /* Player account next to the office exchange. The bar still fits a 320px phone. */
 #card .of-bar .of-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #card .of-bar .of-wallet{gap:9px;min-width:0;flex:0 1 auto}
@@ -225,3 +225,5 @@
 }
 
 #card textarea.profile-nick[readonly],#yd-welcome-tag{color:var(--yd-essence-text)}
+#card #yd-welcome-tag.yd-tag-found{color:var(--yd-found)}
+.welcome-nick:has(.yd-tag-found){border-color:#5f9a63}

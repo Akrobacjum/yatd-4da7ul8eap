@@ -174,7 +174,6 @@ details.testers > summary, details.older > summary { font-size: 13px; color: var
 .bossbox .omentx b { color: #ffcf9a; }
 .runerow.done { border-style: dashed; opacity: 0.6; grid-template-columns: 1fr; min-height: 58px; }   /* 1.27.1: a bought rune leaves its slot */
 .tray > .item.fam, .item.art.fam { border-bottom: 2px solid var(--fam) !important; }   /* 1.27.1: the family colour under the tile */
-.item.dslot.famtile { border-top-color: #a08ce8; } .item.dslot.famtile .dtag { color: #c9b8ff; }
 .famlist { display: grid; gap: 6px; max-height: 56vh; overflow: auto; }
 .famrow { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: rgba(20, 21, 25, 0.7); opacity: 0.75; }
 .famrow.on { opacity: 1; border-color: var(--line2); }
@@ -186,7 +185,6 @@ details.testers > summary, details.older > summary { font-size: 13px; color: var
 .np.fog { opacity: 0.8; } .np.fog .npi { display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: #9a93a8; }
 .runerow .rn { font-size: 13px; } .runerow .rn small { color: var(--muted); } .runerow .rt { grid-column: 1; font-size: 11.5px; color: var(--muted); line-height: 1.25; } .runerow .buy { grid-column: 2; grid-row: 1 / span 2; }
 .scr-foot .heartback { margin-bottom: 6px; color: #ffd27a; border-color: #a8781f; }
-.item.shoptile.heartgift .dtag { color: #ffd27a; }   /* 1.24 (D, P0-2): why a crystal went */
 label.askno { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 10px; }   /* 1.24 (D, P1-2) */
 .barrow { gap: 10px; }
 .barrow .bar { flex: 1; }
@@ -420,8 +418,6 @@ label.askno { display: flex; gap: 6px; align-items: center; font-size: 13px; col
 .item.dslot.rar-l { border-top-color: var(--ember); background-color: #221619; } .item.dslot.rar-l .dtag { color: var(--ember); }
 .item.dslot.empty { border-style: dashed; border-top-width: 1px; opacity: 0.5; cursor: default; justify-items: center; align-content: center; }
 .item.dslot.empty .dnm { color: var(--muted); font-size: 11px; }
-.item.dslot.shoptile { border-top-color: var(--gold); } .item.dslot.shoptile .dtag { color: var(--gold); }
-.item.dslot.shoptile.gift { background-color: rgba(196, 160, 82, 0.14); animation: tutpulse 1.4s ease-in-out infinite; outline: 2px solid rgba(196, 160, 82, 0.7); }
 .item.dslot.stash { border-style: dashed; opacity: 0.8; }
 .tray > .item.suggest { outline: 2px solid var(--gold); outline-offset: 1px; animation: tutpulse 1s ease-in-out infinite; }   /* 1.25.1: suggested by the unspent-Esencja question */
 .choices.sugg .btn b { font-size: 15px; } .choices.sugg .btn span { font-size: 12.5px; }

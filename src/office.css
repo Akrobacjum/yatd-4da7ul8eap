@@ -634,6 +634,8 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 .of-run-progress{display:block;color:#b1c8cc;margin-top:5px;font-weight:700}
 .of-refresh-note{position:absolute;inset:0;z-index:5;display:grid;align-content:center;justify-items:center;text-align:center;padding:8px;background:linear-gradient(145deg,#22222c,#15141c);border:1px solid #785935}
 .of-refresh-note>strong{font-size:1.2em;color:#ffdd97}
+.of-refresh-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;max-width:100%}
+#card .of-refresh-note .of-refresh-actions button{min-width:min(132px,40vw);text-align:center}
 .of-refresh-note p{max-width:42ch;margin:7px auto 16px;line-height:1.18;white-space:pre-line}
 @media(max-width:390px),(max-height:430px){
  #card .of-contracts .of-new-set{padding-inline:6px;font-size:14px}

@@ -45,7 +45,8 @@ def check_changelog(p,build,lang):
         assert p.inner_text('#yd-changes-title')==('Lista zmian' if lang=='pl' else 'Changelog')
         if close=='button':
             names=p.locator('#yd-changes .yd-news-series').all_text_contents()
-            assert names[0]=='Beta 0.36.0' and names[-1]=='Beta 0.29.0' and len(set(names))==len(names)>=9,names
+            assert names[0]=='Beta 0.36.0' and names[-1]=='Beta 0.29.0' and len(set(names))==len(names)>=19,names
+            assert {'Beta 0.35.12','Beta 0.35.0','Beta 0.31.0'}<=set(names),names
             assert not re.search('dawniej|formerly|was ',p.inner_text('#yd-changes'))
             assert p.evaluate("""()=>{const c=document.querySelector('#yd-changes .yd-news'),b=c.querySelector('.yd-news-body');
                 b.scrollTop=b.scrollHeight;
@@ -238,12 +239,17 @@ def test():
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
                 assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.0'
-            # 1.36.0 is the first build of Beta 0.36.0: the same notes, already read.
+            # 1.36.0 was the first build of Beta 0.36.0 and held only a part of it.
+            # Its players see the notes of the whole release, once.
             p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.36.0'))",[key,news])
+            p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
+            assert p.text_content('.yd-news-version')=='Beta 0.36.0' and len(check_notes(p,1))==sizes[-1]
+            p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
-            assert sizes[-1]==15 and sizes==sorted(sizes,reverse=True) and sizes[0]>15,sizes
-            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[15]*3,sizes
+            newest={'web':24,'android':24,'index':23,'demo':22}[build]
+            assert sizes[-1]==newest and sizes==sorted(sizes,reverse=True) and sizes[0]>newest,sizes
+            if len(sizes)==6:assert sizes[1]<sizes[0] and sizes[2]<sizes[1] and sizes[3:]==[newest]*3,sizes
             # APKs earlier than 1.35.8 also require a one-time report notice.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')

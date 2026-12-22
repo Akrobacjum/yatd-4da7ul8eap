@@ -2754,7 +2754,7 @@
     // geometry or removing any in-flight reward targets.
     function notice(origin,title,body,actions,error=false){
       if(panel.querySelector('.of-refresh-note'))return;
-      const note=el('section','of-refresh-note'),buttons=el('div','of-care');
+      const note=el('section','of-refresh-note'),buttons=el('div','of-refresh-actions');
       note.setAttribute('role',error?'alert':'group');note.setAttribute('aria-label',title);
       note.append(el('strong','',title),el('p',error?'of-warning':'',body),buttons);
       const cancel=()=>{
