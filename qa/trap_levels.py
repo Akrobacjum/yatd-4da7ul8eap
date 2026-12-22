@@ -50,7 +50,7 @@ window.tierSheet=async buildings=>{
     for(const [j,label] of versions.entries()){
       const rank=Math.min(3,j+1),B=j===3;
       r.lvl=rank-1;
-      const T=buildings?106:ITEMS[t].slot==='door'||WALL_3D[t]?75:88;
+      const T=buildings?({brokenbanner:86,signpost:98}[t]||106):ITEMS[t].slot==='door'||WALL_3D[t]?75:88;
       const ox=left+202+w*(j+.5),oy=top+(buildings?134:104);
       const it={x,y:WALL_3D[t]?y-1:y,type:t,lvl:buildings?1:rank,branch:B?'B':'A',anim:0,cd:0,uses:0};
       const o={kind:'crate',x,y};

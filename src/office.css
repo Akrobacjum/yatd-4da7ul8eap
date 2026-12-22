@@ -803,6 +803,12 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-player .of-panel .of-walk-name{text-align:center}
 #card .of-player .of-panel button.of-walk:has(.of-arrow-left) .of-walk-name{padding-right:0}
 #card .of-player .of-panel button.of-walk:has(.of-arrow-right) .of-walk-name{padding-left:0}
+@container room (max-height:314px){
+ /* Halls with more than two rows of cases keep the description in view. */
+ #card .of-frame .of-panel .of-tabs:has(button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #card .of-frame .of-panel .of-tabs:has(button:nth-child(7)) button{position:relative;font-size:12px;overflow-wrap:normal;hyphens:auto}
+ #card .of-frame .of-panel .of-tabs:has(button:nth-child(7)) svg{position:absolute;top:2px;right:2px;width:9px;height:9px}
+}
 @container room (max-height:250px){
  #card .of-frame .of-panel .of-pager button.of-walk{min-height:30px}
  #card .of-frame .of-panel .of-tabs button{min-height:31px}

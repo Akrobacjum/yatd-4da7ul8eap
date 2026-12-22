@@ -45,7 +45,8 @@ window.testActors = () => {
     goblin:['repair'],archer:['archery'],spider:['cast'],ogre:['block'],shaman:['cast'],
     ghost:['cast','aura'],shade:['cast','aura'],bats:['cast'],skeleton:['rejoin'],
     zombie:['attack'],lich:['cast'],imp:['cast','aura','blink'],hound:['attack'],
-    siren:['cast','aura'],demon:['attack'],sapper:['repair'],warlord:['rally'],rats:['attack']
+    siren:['cast','aura'],demon:['attack'],sapper:['repair'],warlord:['rally'],rats:['attack'],
+    jailer:['attack'],mourner:['cast'],jelly:['attack'],slaggolem:['attack','cast'],hoarder:['attack'],bridgetroll:['block'],mara:['cast']
   };
   for(const type of Object.keys(MONSTERS)){
     const poses=new Set(['idle','walk','sleep','eat','attack','hurt',...gestures[type]]);

@@ -12,15 +12,15 @@ window.monsterSheet = async () => {
   await document.fonts.load('bold 22px "Alegreya Sans"');
   await document.fonts.load('600 54px "Grenze Gotisch"');
   const variants=[[1,''],[2,''],[3,'A'],[3,'B']],types=Object.keys(MONSTERS);
-  if(types.length!==20)throw Error('Refresh the species count');
+  if(types.length!==27)throw Error('Refresh the species count');
   const cv=document.createElement('canvas'),g=cv.getContext('2d');
-  cv.width=1700;cv.height=1580;
+  cv.width=1700;cv.height=2156;
   g.fillStyle='#080b12';g.fillRect(0,0,cv.width,cv.height);
   g.fillStyle='#e7d6b7';g.font='600 54px "Grenze Gotisch"';
   g.fillText('Bestiariusz',42,61);
   g.fillStyle='#ac977e';g.font='bold 22px "Alegreya Sans"';
   g.fillText('ROZWÓJ POTWORÓW',311,56);
-  g.textAlign='right';g.fillText('20 GATUNKÓW     /     80 SYLWETEK',1655,56);
+  g.textAlign='right';g.fillText('27 GATUNKÓW     /     108 SYLWETEK',1655,56);
   for(const left of [24,864]){
     g.textAlign='center';g.fillStyle='#cba474';
     ['I','II','III   A','III   B'].forEach((label,i)=>g.fillText(label,left+251+i*158,105));
@@ -31,8 +31,8 @@ window.monsterSheet = async () => {
   let checks=0;
   for(const [idx,t] of types.entries()){
     if(!TRAITS[t]||!TRAITS_B[t])throw Error('Missing branch '+t);
-    const left=idx<10?24:864,top=120+144*(idx%10);
-    g.fillStyle=idx%10%2?'#0c101a':'#101520';g.fillRect(left,top,811,142);
+    const left=idx<14?24:864,top=120+144*(idx%14);
+    g.fillStyle=idx%14%2?'#0c101a':'#101520';g.fillRect(left,top,811,142);
     g.fillStyle='#d2c3ae';g.textAlign='left';g.font='bold 22px "Alegreya Sans"';
     g.fillText(ITEMS[t].name,left+14,top+77,165);
     for(const pose of ['idle','walk','run','panic','attack','cast','hurt','sleep','sit','eat','work','cheer']){

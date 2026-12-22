@@ -14,7 +14,7 @@
     {label:L('Pułapki','Traps'), trees:[
       ['spikes', ['web', 'k_spider', 'snare'], ['trapdoor', 'pushfloor', ['cage', ['gate', 'returngate', 'knobless'], 'k_prison']], 'pendulum'],
       ['arrows', 'k_armory', ['fire', ['powder', 'k_forge'], ['oilslick', 'tar']],
-        ['flood', ['bolt', 'stormjar'], 'frostbreath', ['miasma', 'k_lab']]]
+        ['flood', ['bolt', 'stormjar', 'frostbreath'], ['miasma', 'k_lab']]]
     ]},
     {label:L('Potwory','Monsters'), trees:[
       ['goblin', ['archer', ['skeleton', ['zombie', 'lich'], 'mourner', 'k_graveyard']],
@@ -30,9 +30,10 @@
       ['ghost', 'shade', 'mara', 'k_haunt']
     ]},
     {label:L('Skarbiec','Vault'), trees:[
-      ['loot', ['loot2', 'loot3', 'heavychest', 'hoarder', 'lcursed'], ['lpotion', 'bait']],
-      ['crate', ['mimic', 'junkheap', 'k_junk'], ['decoy', 'veil', 'falsetracks'], ['fortify', 'shackles', 'acid'],
-        ['rune', 'altar', 'howl'], ['signpost', 'gravestone'], ['stalealembic', 'brokenbanner', 'falseidol']]
+      ['loot', ['loot2', 'loot3', ['heavychest', 'junkheap'], 'hoarder', 'lcursed'], ['lpotion', 'bait']],
+      ['crate', ['mimic', 'k_junk'], ['decoy', 'veil'], ['fortify', 'shackles', 'acid'],
+        ['rune', 'altar', 'howl']],
+      ['signpost', 'gravestone', 'falsetracks', 'brokenbanner', ['stalealembic', 'falseidol']]
     ]},
     {label:L('Loch','Dungeon'), trees:[
       ['r_fog', ['r_swamp', 'r_ice', 'r_heat'], ['r_grotto', 'r_hush', 'r_crypt', 'r_dark']],

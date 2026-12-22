@@ -151,8 +151,8 @@
       const shelves=[];
       const wide=width>height*1.22;
       const starts=(wide
-        ? [[0,1],[0,2,2],[0,0,0,0],[0,1],[0,0,1]]
-        : [[0,2],height>=426?[0,3,4]:[0,2,3],[0,0,1,2],[0,3],[0,0,2]])[index];
+        ? [[0,1],[0,2,2],[0,0,0,0],[0,1,0],[0,0,1]]
+        : [[0,2],[0,3,3],[0,0,1,2],[0,3,0],[0,3,3]])[index];
       let root=-1;
       for(const node of YD_RESEARCH[index].nodes) {
         if(!node.parent)root++;
@@ -213,12 +213,13 @@
           if(b.dataset.shape==='wide')b.style.fontSize=Math.min(17,Math.floor(w*.106))+'px';
           else if(b.dataset.shape==='tall')b.style.fontSize=Math.max(11,Math.min(14,Math.floor(w*.16)))+'px';
           b.dataset.root=String(!parent);
+          b.dataset.slim=String(w<48);
 
           Object.assign(b.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
           const cost=el('span','tech-cost');
           const label=items.get(id).name;
           // Optional syllable breaks keep the last letter from wrapping on its own.
-          const narrow=label.replace('Laboratorium','Labora\u00adtorium').replace('Sanktuarium','Sanktu\u00adarium').replace('Nawiedzona','Nawie\u00addzona');
+          const narrow=label.replace('Laboratorium','Labora\u00adtorium').replace('Sanktuarium','Sanktu\u00adarium').replace('Nawiedzona','Nawie\u00addzona').replace('Drogowskaz','Drogo\u00adwskaz').replace('Zapomnienie','Zapom\u00adnienie');
           b.append(ydProjectIcon(id),el('span','tech-name',w<84?narrow:label),cost);
           if(ACTIVE[id]) {
             const pips=el('span','tech-pips');
