@@ -2371,6 +2371,9 @@
       const m = h.lootMemo.get(k);
       if ((m && m.body && !m.go && m.t > fl.time) || exiting(h) || panicking(h) || caged(h) || mateBody(h, it)) return false;   // 1.21: never his pair's
     }
+    // 0.36.0: what he has already left lying (no use for it, no room, told to leave it) he steps over; he used to stoop for it on
+    // every step across, and on a retreat two heroes shuffled over one dropped item for half a minute
+    if (startSearch && it.knocked !== h.id) { const m = h.lootMemo.get(k); if (m && !m.go && m.t > fl.time) return false; }
     if (startSearch || it.body != null) {
       if (exiting(h) || panicking(h) || caged(h)) return false;
       const quick = h.type === 'thief';

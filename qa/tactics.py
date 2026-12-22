@@ -61,9 +61,11 @@ window.testTactics = () => {
   ok(goblin.hp<goblin.max && mage.mana===6 && mage.actionCue==='cast', 'fireball spends mana');
   const ogre=put('ogre',spike.x,spike.y);
   goblin.hp=40; hurtMonster(goblin,20,war);
-  ok(near(goblin.hp,27) && near(ogre.hp,ogre.max-7) && ogre.actionCue==='block','ogre intercept');
-  ogre.hp=.3*ogre.max; hurtMonster(goblin,10,war);
-  ok(near(goblin.hp,17),'low HP guard withdraws');
+  // the ogre takes 35% of the whole blow, together with the warrior's vanguard bonus
+  const blow=vanguardAttack(war);
+  ok(near(goblin.hp,40-13*blow) && near(ogre.hp,ogre.max-7*blow) && ogre.actionCue==='block','ogre intercept');
+  ogre.hp=.3*ogre.max; const left=goblin.hp; hurtMonster(goblin,10,war);
+  ok(near(goblin.hp,left-10*blow),'low HP guard withdraws');
   setStatus(mage,'marked',8,'portrait'); war.crystal=true;
   ok(archerTarget(ogre,room)===mage,'marked hero targeted');
   clearStatus(mage,'marked');

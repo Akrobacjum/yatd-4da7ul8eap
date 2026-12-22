@@ -1,0 +1,74 @@
+"""Heroes must not stand about or block each other: one short scene per stall found before Beta 0.36.0.
+Run python build.py, then CHROMIUM=/path/to/chromium python qa/hero_flow.py [other.html]"""
+import os
+import sys
+import tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+HOOK = '  // An example dungeon sits behind'
+CHECK = r"""
+window.heroFlow=()=>{
+  const out=[]; let seed=4242;
+  Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const ok=(n,c,x)=>out.push((c?'ok   ':'FAIL ')+n+(x!==undefined?' ['+x+']':''));
+  const T=(n,f)=>{try{f()}catch(e){out.push('EXC  '+n+' '+(e.stack||e).toString().slice(0,300))}};
+  const run1=(s,each)=>{for(let i=0;i<s/.05;i++){if(fl.check){resolveCheck((fl.check.g0+fl.check.g1)/2);clearCheck();}realNow+=.05;step(.05);if(each&&each())return i*.05;}return -1;};
+  const put=(h,t)=>{h.x=h.tx=t[0];h.y=h.ty=t[1];h.nx=h.ny=null;h.prog=0;h.path=[];h.room=roomOf(...t);h.state='walk';h.lost=false;h.needPlan=true;h.hp=h.max;h.fear=0;h.trait=null;};
+  const fresh=(types)=>{   // an empty dungeon and a small party of the given classes, all of them inside
+    for(let i=0;modalKind&&i<30;i++)closeModal();
+    userStarted=true;window.YD.mode='auto';newRun(false);for(let i=0;modalKind&&i<30;i++)closeModal();
+    run.wave=3;run.items.clear();startBuild(true);for(let i=0;modalKind&&i<30;i++)closeModal();run.next=makeWave(3);
+    startWave();fl.queue=[];fl.heroes.length=0;fl.gateOpen=true;fl.time=5;
+    types.forEach(t=>spawnHero(makeHero(t,3,3,new Set())));
+    const P=fl.party;P.plan='explore';P.leaderId=fl.heroes[0].id;fl.heroes.forEach(h=>h.plan='explore');fl.tiles.forEach((v,i)=>{fl.known[i]=1;});
+    return fl.heroes;
+  };
+  const free=r=>fl.rooms[r].tiles.filter(t=>walkable(t[0],t[1])&&!fl.items.has(key(t[0],t[1]))&&!(t[0]===fl.heart.x&&t[1]===fl.heart.y));
+  const beside=()=>free(fl.heart.room).filter(t=>Math.abs(t[0]-fl.heart.x)+Math.abs(t[1]-fl.heart.y)===1);
+  const assault=hs=>{fl.party.plan='assault';fl.heartKnown=true;fl.party.heartSaid=true;hs.forEach(h=>h.plan='assault');};
+
+  T('heart',()=>{const hs=fresh(['warrior','barbarian']),q=beside();put(hs[0],q[0]);put(hs[1],q[1]);assault(hs);
+    const t=run1(4,()=>hs.every(h=>h.state==='boss'));ok('two already beside the heart take hold of it',t>=0,t);
+    hs.forEach(h=>{h.state='talk';h.talkUntil=fl.time+1;});const u=run1(5,()=>hs.some(h=>h.state==='boss'));ok('and again after a talk',u>=0,u);});
+  T('cultist',()=>{const hs=fresh(['warrior','cultist']),q=beside();put(hs[1],q[0]);hs[1].state='wait';hs[1].timer=.2;
+    const t=run1(3,()=>hs[1].state==='drink');ok('a cultist beside the heart drinks',t>=0,t);});
+  T('all explored',()=>{const hs=fresh(['warrior','ranger']);const r=fl.rooms.findIndex((R,i)=>R.kind==='room'&&i!==fl.heart.room);
+    hs.forEach((h,i)=>put(h,free(r)[i]));fl.rooms.forEach(R=>{R.visited=true;});fl.heartKnown=true;fl.heartBy=99;fl.party.heartSaid=false;fl.party.target=-1;
+    const t=run1(8,()=>fl.party.plan==='assault');ok('nothing left to explore: they go for the heart',t>=0&&t<7,t);});
+  T('errand tile',()=>{const hs=fresh(['barbarian','warrior']);const r=fl.rooms.findIndex((R,i)=>R.kind==='room'&&i!==fl.heart.room&&free(i).length>=6),f=free(r);
+    const a=f.find(t=>f.some(u=>Math.abs(u[0]-t[0])+Math.abs(u[1]-t[1])===1&&DIRS.filter(d=>f.some(w=>w[0]===u[0]+d[0]&&w[1]===u[1]+d[1])).length>=2)),
+      b=f.find(u=>Math.abs(u[0]-a[0])+Math.abs(u[1]-a[1])===1&&DIRS.filter(d=>f.some(w=>w[0]===u[0]+d[0]&&w[1]===u[1]+d[1])).length>=2);
+    put(hs[0],a);put(hs[1],b);const[h,o]=hs;o.state='wait';o.timer=9;o.needPlan=false;o.thinkT=9;h.intent='bomb';h.path=[b];h.needPlan=false;h.thinkT=9;
+    updateHero(h,.05);ok('a friend idling on the tile an errand needs steps aside',o.nx!==null,o.nx+','+o.ny);});
+  T('front line',()=>{const hs=fresh(['mage','warrior']);const w=hs[1];let R,d,m;
+    for(R of fl.rooms){if(R.kind!=='room'||R.id===fl.heart.room)continue;for(d of R.doors){m=free(R.id).find(t=>Math.max(Math.abs(t[0]-d.x),Math.abs(t[1]-d.y))===2);if(m&&!d.entrance&&roomOf(d.x,d.y)!==R.id)break;m=null;}if(m)break;}
+    if(!m){ok('front line scene (no door to stand in here)',true);return;}
+    const g={x:m[0],y:m[1],type:'goblin',max:900,hp:900,power:1,cd:0,anim:0,lvl:1,shot:0,flash:0};fl.items.set(key(...m),g);
+    put(w,[d.x,d.y]);put(hs[0],free(R.id).find(t=>Math.max(Math.abs(t[0]-m[0]),Math.abs(t[1]-m[1]))>=2));w.front=g;w.needPlan=true;planHero(w);
+    ok('a warrior in the doorway goes for the monster he holds',w.intent==='fight',w.intent);});
+  T('searching',()=>{let n=0;for(let i=0;i<20&&!n;i++){const hs=fresh(['thief','warrior']);const r=fl.rooms.findIndex((R,i)=>R.kind==='room'&&i!==fl.heart.room),q=free(r).find(t=>DIRS.some(d=>walkable(t[0]+d[0],t[1]+d[1])));const o={x:q[0],y:q[1],kind:'crate'};fl.objects.set(key(...q),o);
+      const t=DIRS.map(d=>[o.x+d[0],o.y+d[1]]).find(t=>walkable(t[0],t[1]));const it={x:o.x,y:o.y,type:'mimic',power:1,cd:0,anim:0,lvl:1,shot:0,flash:0};fl.items.set(key(o.x,o.y),it);
+      put(hs[0],t);hs[0].look={kind:'obj',sub:o.kind,x:o.x,y:o.y,st:[t[1]*WW+t[0]],it,dwell:.2,at:-1,done:false};
+      lookDone(hs[0],hs[0].look);n=fl.stats.lookTraps||0;}
+    ok('searching furniture can set off what hides in it',n>0,n);});
+  return out;
+};
+"""
+with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
+    path = Path(td) / 'test.html'
+    game = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / 'index.html').read_text(encoding='utf-8')
+    assert HOOK in game
+    path.write_text(game.replace(HOOK, CHECK + HOOK), encoding='utf-8')
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--no-sandbox'])
+    page = browser.new_page(locale='pl-PL')
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(path.as_uri())
+    rows = page.evaluate('heroFlow()')
+    browser.close()
+print('\n'.join(rows))
+bad = [r for r in rows if r.startswith(('FAIL', 'EXC'))]
+print(len(rows), 'facts.', len(bad), 'failed')
+assert not bad and not errors, (bad, errors)
