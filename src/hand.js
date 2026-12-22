@@ -227,7 +227,7 @@
     tip.dataset.card=key;
     tip.setAttribute('role','tooltip');
     const picture=rune?el('img','cardart tall runeart'):ART.cardImg(id,false,true,fused);
-    if(rune){picture.alt='';picture.draggable=false;picture.src=ART.runeTall(id)}
+    if(rune){picture.alt='';picture.draggable=false;picture.src=ART.runeTall(id,fused)}
     mount.append(picture);ydFoil(mount,key,anchor.classList.contains('yd-framed')||ydFramed(key));
     const name=(rune?L('Runa · ','Rune · '):fused?'★ ':'')+u.name;
     const tx=el('span','tx',rune?ydRuneBindingText(id):u.text);

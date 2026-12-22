@@ -36,7 +36,7 @@ window.popupQA={
     Object.assign(run,{won:false,over:true,recorded:true,result:'quit',reason:'Test',total:0,waves:[]});
     fl.phase='over';openModal({type:'end'});
   },
-  expected(id,fused){return id.startsWith('rune:')?ART.runeTall(id.slice(5)):ART.cardTall(id,fused)}
+  expected(id,fused){return id.startsWith('rune:')?ART.runeTall(id.slice(5),fused):ART.cardTall(id,fused)}
 };
 """
 # Distances come from the rendered card and tooltip, including any CSS transforms.
@@ -146,7 +146,7 @@ def exercise(browser, url, w, h):
     hold('.al-detail .al-frame','cooldown')
     p.click('#yd-back')
     p.click('#album-tab-1')
-    hold('button.al-face','rune:fire',shot='Album-runa')
+    hold('button.al-face','rune:fire',fused=True,shot='Album-runa')
     p.evaluate('popupQA.market()')
     p.wait_for_timeout(400)
     before=p.evaluate('popupQA.state()')

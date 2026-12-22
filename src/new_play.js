@@ -79,7 +79,7 @@
           (h.ncSeen || (h.ncSeen = new Set())).add('door' + key(it.x, it.y));
           const dur = (t3(it) ? 8 : 5) * Math.min(1.4, Math.max(1, pw));
           if (h.nx === it.x && h.ny === it.y) { h.nx = null; h.ny = null; h.prog = 0; }
-          h.ncHold = { x: it.x, y: it.y, until: fl.time + dur }; h.path = []; h.needPlan = true;
+          h.ncHold = { x: it.x, y: it.y, until: fl.time + dur }; ydDnEvent('held', h, it); h.path = []; h.needPlan = true;
           it.ncShut = Math.max(it.ncShut || 0, fl.time + dur);
           if (h.fleeing || panicking(h)) addFear(h, 10 * pw * cpow, 'knobless');
           if (t3B(it)) setStatus(h, 'bleed', 5, 'knobless');
@@ -103,7 +103,7 @@
         it.cd = cd; it.anim = 0.6; fxTiles(area, '170,225,255', 0.6);
         list.forEach(h => {
           const wet = statusOn(h, 'wet');
-          setStatus(h, 'slow', 2, 'frostbreath'); addFear(h, 5 * pw * cpow, 'frostbreath');
+          ydDnEvent('frost', h, it); setStatus(h, 'slow', 2, 'frostbreath'); addFear(h, 5 * pw * cpow, 'frostbreath');
           if (wet && setStatus(h, 'root', 1.25, 'frostbreath')) { clearStatus(h, 'wet'); h.frostUntil = h.rootUntil; reaction(h, 'frost'); }
           else floatHero(h, L('Mróz!', 'Frost!'), '#bfe8ff', 13, -0.6);
           if (t3B(it)) h.blindUntil = Math.max(h.blindUntil || -1, fl.time + 4);
@@ -113,7 +113,7 @@
       case 'stormjar': {
         it.cd = cd; it.anim = 0.5; it.ncQ = 0;
         const all = T && T.length ? T : list.filter(h => statusOn(h, 'wet')), struck = new Set(all);
-        shake = Math.max(shake, 0.12);
+        shake = Math.max(shake, 0.12); if (all.length) ydDnEvent('spark', null, it);
         all.slice().sort((a, b) => statusOn(b, 'wet') - statusOn(a, 'wet')).forEach(h => {
           const p = heroPos(h), wet = statusOn(h, 'wet');
           fxLine(it.x + 0.5, it.y + 0.5, p.x, p.y, 0.32, '170,215,255');
@@ -126,7 +126,7 @@
         (T || []).slice(0, 1).forEach(h => {
           const to = ydNcPushTo(h, it); if (!to) return;
           ydNcFreeHands(h);
-          h.ncPushImm = fl.time + 4; h.path = []; h.nx = to[0]; h.ny = to[1]; h.prog = 0; h.sliding = true; h.passing = null; h.ncLand = t3B(it) ? 2 : 1;
+          h.ncPushImm = fl.time + 4; h.path = []; h.nx = to[0]; h.ny = to[1]; h.prog = 0; h.sliding = true; h.passing = null; h.ncLand = t3B(it) ? 2 : 1; ydDnEvent('push', h, it);
           const pts = addPts(GZ.web * depthMult(h.room) * loneMult(h), 'dmgPts', h); bt('pushfloor').pts += pts;
           addFear(h, 6 * pw * cpow, 'pushfloor');
           floatHero(h, L('Z powrotem!', 'Back you go!'), '#e2c98f', 13, -0.7); say(h, pick(SAY.ncPush), 3, null, 'loud'); hit++;
@@ -154,7 +154,7 @@
         const h = (T || []).sort((a, b) => (b.crystal ? 1 : 0) - (a.crystal ? 1 : 0) || a.hp - b.hp)[0];
         if (h) {
           damage(h, 20 * D * base * pw, actSrc('jailer'), cpow); hit++;
-          if (!h.dead && setStatus(h, 'root', t3(it) ? 3.5 : 2, 'jailer')) { floatHero(h, L('Kajdany!', 'Manacles!'), '#c9d5e2', 13, -0.6); say(h, pick(SAY.ncCuffs), 3, null, 'loud'); }
+          if (!h.dead && setStatus(h, 'root', t3(it) ? 3.5 : 2, 'jailer')) { floatHero(h, L('Kajdany!', 'Manacles!'), '#c9d5e2', 13, -0.6); ydDnEvent('cuff', h, it); say(h, pick(SAY.ncCuffs), 3, null, 'loud'); }
         }
         break;
       }
@@ -188,7 +188,7 @@
         const h = (T || []).sort((a, b) => want(b) - want(a))[0];
         if (h) {
           (h.ncSeen || (h.ncSeen = new Set())).add('coins' + key(it.homeX ?? it.x, it.homeY ?? it.y));
-          ydNcLure(h, it.x, it.y, 'coins', 6, it, 1);
+          ydNcLure(h, it.x, it.y, 'coins', 6, it, 1); ydDnEvent('coins', h, it);
           greedOrbs(it.x, it.y, addGreed(0.06 * pw * mods.greedMult / (1 + 0.15 * (fl.stats.lootSeen || 0))));
           if (t3B(it)) setStatus(h, 'marked', 8, 'hoarder');
           burst(it.x + 0.5, it.y + 0.5, '#f2b94b', 10); say(h, pick(SAY.ncCoins), 3); hit++;
@@ -205,6 +205,7 @@
   // Another trap went off: the storm jars of its room charge, a golem and a jelly take what it was made of.
   function ydNcAfterFire(it, area) {
     if (!TRAPS[it.type]) return;
+    ydDnAfterFire(it);
     const r = slotRoom(it.type, it.x, it.y), dt = DMG_OF[it.type];
     const water = it.type === 'flood', fire = dt === 'fire', oil = it.type === 'oilslick' || it.type === 'tar', venom = it.type === 'miasma' || dt === 'poison';
     fl.items.forEach(o => {
@@ -284,7 +285,7 @@
   function ydNcLure(h, x, y, kind, dur, src, k) {
     h.ncLure = { x, y, kind, until: fl.time + dur, src: src || null, k: k || 1 };
     if (h.state === 'talk' || h.state === 'wait' || h.state === 'loot') h.state = 'walk';
-    h.lootIt = null; h.talkUntil = Math.min(h.talkUntil || -1, fl.time); h.path = []; h.needPlan = true; fl.stats.ncLured = (fl.stats.ncLured || 0) + 1; tl('nl', h.id, kind);
+    h.lootIt = null; h.talkUntil = Math.min(h.talkUntil || -1, fl.time); h.path = []; h.needPlan = true; fl.stats.ncLured = (fl.stats.ncLured || 0) + 1; ydDnEvent('lure', h); tl('nl', h.id, kind);
   }
   const ydNcLured = h => !!h.ncLure && fl.time < h.ncLure.until && !ydNcBusy(h) && h.state !== 'fight';
   function ydNcLureGoal(h) {   // the search to use and the tile next to what calls him
@@ -305,12 +306,12 @@
     if (q.kind === 'doll') {
       const it = q.src, prev = fl.firing;
       if (!it || it.disabled || fl.items.get(key(it.x, it.y)) !== it) return;
-      it.anim = 0.8; lookAt(h, q.x, q.y); h.state = 'wait'; h.timer = 1;
+      it.anim = 0.8; lookAt(h, q.x, q.y); h.state = 'wait'; h.timer = 1; ydDnEvent('doll', h, it);
       fl.firing = it; try { addFear(h, 18 * q.k, 'weepdoll'); } finally { fl.firing = prev; }
       bt('weepdoll').hits++; floatHero(h, L('Ona żyje!', 'It is alive!'), '#c3b2ff', 14, -0.8); say(h, pick(SAY.ncDollScare), 4, null, 'loud'); learnTrap(it, 'seen', h);
     } else if (q.kind === 'idol') {
       h.state = 'wait'; h.timer = 6; lookAt(h, q.x, q.y); tacticalCue(h, 'drink', 3); say(h, pick(SAY.ncIdol), 3);
-      floatHero(h, L('Pije... z kamienia', 'Drinking... from a stone'), '#ff9aa4', 13, -0.8); fl.stats.ncIdols = (fl.stats.ncIdols || 0) + 1;
+      floatHero(h, L('Pije... z kamienia', 'Drinking... from a stone'), '#ff9aa4', 13, -0.8); fl.stats.ncIdols = (fl.stats.ncIdols || 0) + 1; ydDnEvent('idol', h);
     } else if (q.kind === 'coins') { h.state = 'wait'; h.timer = 1.5; lookAt(h, q.x, q.y); }
   }
 
@@ -336,7 +337,7 @@
     if (k === 2) setStatus(h, 'dazed', 2, 'pushfloor');
     [...fl.items.values()].forEach(o => {
       if (h.dead || h.gone || !TRAPS[o.type] || o.type === 'pushfloor' || o.type === 'knobless' || o.type === 'weepdoll' || !areaOf(o).some(t => t[0] === h.x && t[1] === h.y) || !checkWanted(o)) return;
-      if (fire(o, memPw(o) || mods.okPw)) { fl.stats.ncPushed = (fl.stats.ncPushed || 0) + 1; }
+      if (fire(o, (memPw(o) || mods.okPw) * ydDnLand())) { fl.stats.ncPushed = (fl.stats.ncPushed || 0) + 1; ydDnEvent('land', h, o); }
     });
   }
   const YD_ROLL = 6.5;
@@ -350,7 +351,7 @@
         alive().forEach(h => {
           if (o.hit.has(h.id)) return;
           const p = heroPos(h); if (Math.abs(p.x - x - 0.5) > 0.62 || Math.abs(p.y - y - 0.5) > 0.62) return;
-          o.hit.add(h.id); damage(h, 40 * S.dmg * o.pw * (o.back ? 0.5 : 1), o.it, o.cpow); bt('boulder').hits++;
+          o.hit.add(h.id); damage(h, 40 * S.dmg * o.pw * (o.back ? 0.5 : 1) * ydDnRoll(o), o.it, o.cpow); bt('boulder').hits++;
           if (!h.dead && t3B(o.it)) setStatus(h, 'dazed', 3, 'boulder');
           const m = o.it.w; if (m) m.h++;
         });
@@ -369,7 +370,7 @@
     h.nx = null; h.ny = null; h.prog = 0; h.path = []; h.sliding = false; h.ncLure = null;
     h.gone = true; h.state = 'fallen'; h.outR = realNow; h.outKind = 'fall';
     h.swallow = { until: fl.time + (t3(m) ? 7 : 5), by: m }; h.fallUntil = h.swallow.until;
-    m.ncIn = h.id; m.ncSoak = m.ncSoak || 'poison'; fl.stats.swallowed = (fl.stats.swallowed || 0) + 1; tl('sw', h.id);
+    m.ncIn = h.id; m.ncSoak = m.ncSoak || 'poison'; fl.stats.swallowed = (fl.stats.swallowed || 0) + 1; ydDnEvent('gulp', h, m); tl('sw', h.id);
     if (h.crystal) crystalReturns(h);
     const P = fl.party; if (P.leaderId === h.id) P.leaderId = -1; if (P.scoutId === h.id) P.scoutId = -1; if (P.scoutMate === h.id) P.scoutMate = -1; h.split = false;
     addFear(h, 12, 'jelly'); say(h, pick(SAY.ncGulp), 4, null, 'loud'); floatTile(m.x, m.y, L('Mlask!', 'Gulp!'), '#a7d8a0', 15, -1);
@@ -382,7 +383,7 @@
     const free = DIRS8.map(d => [m.x + d[0], m.y + d[1]]).filter(t => walkable(t[0], t[1]) && !heroBlock(h, t[0], t[1]) && !(fl.items.get(key(t[0], t[1])) && MONSTERS[fl.items.get(key(t[0], t[1])).type]));
     const t = free.length ? pick(free) : [h.x, h.y];
     h.x = t[0]; h.y = t[1]; h.tx = t[0]; h.ty = t[1]; h.gone = false; h.state = 'walk'; h.needPlan = true; h.inR = realNow; h.outKind = null;
-    h.ncSwallowImm = fl.time + 8; h.lost = false; h.noPathT = 0;
+    h.ncSwallowImm = fl.time + 8; ydDnEvent('spit', h, m); h.lost = false; h.noPathT = 0;
     visitGuardRoom(h, roomOf(h.x, h.y)); reveal(h);
     if (soak === 'wet') setStatus(h, 'wet', 6, 'jelly'); else if (soak === 'oiled') setStatus(h, 'oiled', 6, 'jelly'); else if (soak === 'burn') setStatus(h, 'burn', 3, 'jelly'); else setStatus(h, 'poison', 1, 'jelly');
     if (t3B(m)) setStatus(h, 'poison', 2, 'jelly');
@@ -413,7 +414,7 @@
     (h.ncSeen || (h.ncSeen = new Set())).add(ydNcTollKey(m));
     h.ncPay = fl.time + dur; h.state = 'wait'; h.timer = dur; h.path = []; lookAt(h, m.x, m.y);
     tacticalCue(m, 'rally', 1); burst(m.x + 0.5, m.y + 0.5, '#f2b94b', 8);
-    floatTile(m.x, m.y, L('Myto!', 'Toll!'), '#f2b94b', 15, -1); say(h, pick(SAY.ncToll), 3); fl.stats.tolls = (fl.stats.tolls || 0) + 1; tl('tn', h.id);
+    floatTile(m.x, m.y, L('Myto!', 'Toll!'), '#f2b94b', 15, -1); say(h, pick(SAY.ncToll), 3); fl.stats.tolls = (fl.stats.tolls || 0) + 1; ydDnEvent('toll', h, m); tl('tn', h.id);
     const pts = addPts(GZ.web * depthMult(h.room), 'dmgPts', h); bt('bridgetroll').passivePts += pts;
     return 1;
   }
@@ -437,7 +438,7 @@
         const P = fl.party;
         if (h.napUntil > fl.time) h.napUntil += 4;
         if (P.restSince > 0 && P.ncMara !== P.retreatLock) { P.ncMara = P.retreatLock; P.restSince = Math.min(fl.time, P.restSince + 4); }
-        say(h, pick(SAY.ncMara), 2); fl.stats.maraRests = (fl.stats.maraRests || 0) + 1;
+        say(h, pick(SAY.ncMara), 2); fl.stats.maraRests = (fl.stats.maraRests || 0) + 1; ydDnEvent('mara', h, m);
       }
     } else if (dd <= 1.6 && !asleep) { sawAdd(h, itemTags(m)); addFear(h, 3.5 * dt, 'mara'); }
   }
@@ -466,7 +467,7 @@
         if (!tiles.length) return;
         fl.items.delete(key(it.x, it.y)); it.homeX = it.x; it.homeY = it.y; m.ncCarry = it; m.ncTo = pick(tiles); m.ncTry = 0; m.ncRuns = (m.ncRuns || 0) + 1;
         m.ncChase = alive().filter(h => h.room === r && !ydNcBusy(h) && !h.lost && h.state !== 'fight' && (h.trait === 'greedy' || h.type === 'thief')).map(h => h.id);
-        tacticalCue(m, 'repair', 0.5); floatTile(m.x, m.y, L('Moje!', 'Mine!'), '#f2b94b', 15, -0.9); fl.stats.hoards = (fl.stats.hoards || 0) + 1; tl('hd', m.x, m.y); replanAll();
+        tacticalCue(m, 'repair', 0.5); floatTile(m.x, m.y, L('Moje!', 'Mine!'), '#f2b94b', 15, -0.9); fl.stats.hoards = (fl.stats.hoards || 0) + 1; ydDnEvent('hoard', null, m); tl('hd', m.x, m.y); replanAll();
         const w = byId(m.ncChase[0]) || alive().find(h => h.room === r); if (w) say(w, pick(SAY.ncThief), 4, null, 'loud');
         return;
       }
@@ -505,7 +506,7 @@
   const ydNcHelper0 = (h, it) => alive().find(o => o !== h && o.ncLure && o.ncLure.kind === 'chest' && o.ncLure.src === it && hdist(o, h) <= 1.6) || null;
   const ydNcLootK = h => h.lootIt && h.lootIt.type === 'heavychest' && ydNcHelper0(h, h.lootIt) ? 2 : 1;
   function ydNcChestDone(h, o) {
-    fl.stats.chests = (fl.stats.chests || 0) + 1;
+    fl.stats.chests = (fl.stats.chests || 0) + 1; ydDnEvent('chest', h, o, h.room);
     if (!o || o.dead) return;
     o.ncLure = null; o.needPlan = true;
     if (Math.random() >= 0.5) return;
@@ -522,15 +523,15 @@
     if (L && !L.lost && L.room >= 0 && fl.rooms[L.room].kind === 'room' && !goingOut() && P.plan !== 'retreat') {
       const r = L.room;
       if (inB('signpost', r) && !done.has('sign' + r) && ydNcSigns().includes(r) && talk(6, [pick(SAY.ncSignA), pick(SAY.ncSignB), pick(SAY.ncSignC)])) {
-        done.add('sign' + r); fl.stats.signposts = (fl.stats.signposts || 0) + 1; floatHero(L, LL('Którędy?!', 'Which way?!'), '#ffd27a', 14, -0.9);
+        done.add('sign' + r); fl.stats.signposts = (fl.stats.signposts || 0) + 1; ydDnEvent('sign', L, null, r); floatHero(L, LL('Którędy?!', 'Which way?!'), '#ffd27a', 14, -0.9);
       }
       const G = run.ncGrave;
       if (inB('gravestone', r) && G && G.wave < run.wave && !done.has('grave') && talk(3, [nameFill(pick(SAY.ncGrave), G)])) {
-        done.add('grave'); fl.stats.graves = (fl.stats.graves || 0) + 1;
+        done.add('grave'); fl.stats.graves = (fl.stats.graves || 0) + 1; ydDnEvent('grave', L, null, r);
         alive().forEach(h => { if (h.room !== r) return; const knew = (G.mates || []).includes(h.nm[0]); addFear(h, knew ? 25 : 10, 'gravestone'); if (knew) say(h, nameFill(pick(SAY.ncKnew), G), 4); });
       }
       if (inB('falsetracks', r) && !done.has('tracks') && alive().some(h => h.type === 'ranger' && h.room === r && !h.lost) && maybeDetour(L, r, true)) {
-        done.add('tracks'); fl.stats.falseTracks = (fl.stats.falseTracks || 0) + 1;
+        done.add('tracks'); fl.stats.falseTracks = (fl.stats.falseTracks || 0) + 1; ydDnEvent('tracks', L, null, r);
         const o = alive().find(h => h.type === 'ranger' && h.room === r); if (o) say(o, pick(SAY.ncTracks), 4);
       }
     }
@@ -556,7 +557,7 @@
     R.visited = false; R.sensed = false;
     const P = fl.party; if (P.lookRolled) P.lookRolled.delete(R.id); if (P.aheadRoom === R.id) P.aheadRoom = -1;
     fl.items.forEach(it => { if (TRAPS[it.type] && it.detected && !it.disabled && slotRoom(it.type, it.x, it.y) === R.id) it.detected = false; else if (MONSTERS[it.type] && roomOf(it.x, it.y) === R.id) it.trackedW = 0; });
-    fl.knowDirty = true; fl.threatDirty = true; fl.stats.forgot = (fl.stats.forgot || 0) + 1; tl('ob', R.id);
+    fl.knowDirty = true; fl.threatDirty = true; fl.stats.forgot = (fl.stats.forgot || 0) + 1; ydDnEvent('forget', null, null, R.id); tl('ob', R.id);
     floatTile(Math.round((R.x0 + R.x1) / 2), Math.round((R.y0 + R.y1) / 2), L('Zapomniane', 'Forgotten'), '#b8c4e8', 15, -0.5);
     const h = alive().find(q => !panicking(q) && !exiting(q)); if (h) fl.party.queueSay.push({ id: h.id, text: pick(SAY.ncForgot), at: fl.time + 0.6, prio: 2, late: 5 });
     replanAll();
@@ -581,7 +582,7 @@
     if (!changed || r < 0 || h.dead || h.gone) return;
     const holy = h.type === 'priest' || h.type === 'paladin', seen = h.ncSeen || (h.ncSeen = new Set());
     if (h.type === 'paladin' && inB('brokenbanner', r) && !seen.has('banner')) { seen.add('banner'); addFear(h, 15, 'brokenbanner'); say(h, pick(SAY.ncBanner), 4); }
-    if (holy && inB('falseidol', r) && !seen.has('idol')) { seen.add('idol'); addFear(h, 10, 'falseidol'); say(h, pick(SAY.ncHoly), 3); }
+    if (holy && inB('falseidol', r) && !seen.has('idol')) { seen.add('idol'); addFear(h, 10, 'falseidol'); ydDnEvent('holy', h); say(h, pick(SAY.ncHoly), 3); }
   }
   function ydNcDeath(h) {   // the gravestone: the first to fall in a wave
     if (run.ncGrave && run.ncGrave.wave === run.wave) return;
@@ -601,7 +602,7 @@
     const on = ANTIDOTE_STATUSES.filter(k => statusOn(o, k));
     (inB('stalealembic', o.room) ? on.slice(0, 1) : on).forEach(k => clearStatus(o, k));
   }
-  const ydNcSip = h => inB('stalealembic', h.room) ? 0.75 : 1;
+  const ydNcSip = h => { if (!inB('stalealembic', h.room)) return 1; ydDnEvent('sip', h); return 0.75; };
   function ydNcReset(it) {   // between waves
     it.ncQ = 0; it.ncShut = 0; it.ncStop = 0; it.ncHot = 0; it.ncIn = null; it.ncSoak = null; it.ncRuns = 0; it.ncChase = null; it.ncSit = 0;
   }
