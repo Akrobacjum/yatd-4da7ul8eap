@@ -209,7 +209,7 @@ def pacing(browser, fixture, baseline):
             assert result['count'] == (30 if mode in ('low','auto30') else 60), result
             assert abs(result['elapsed'] - result['expected']) < .005, result
             assert result['cache'] == 0 and not result['errors'] and not errors, [result,errors]
-            assert result['dpr'] == {'auto':1.65,'ultra':2,'low':.75}[mode]
+            assert result['dpr'] == {'auto':1.65,'auto30':1.65,'ultra':2,'low':.75}[mode]
         context.close()
 
 
