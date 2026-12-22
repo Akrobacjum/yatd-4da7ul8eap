@@ -305,8 +305,8 @@ def test():
             p.tap('#yd-start')
             local_welcome(p, tap=True)
             if p.locator('#yd-skip-intro').count():p.tap('#yd-skip-intro')
-            p.tap('#of-gallery')
-            p.tap('#of-halls')
+            p.evaluate("document.querySelector('#of-club').click()");p.wait_for_timeout(480)
+            p.locator('#of-sites-list,#of-all-club').first.tap()
             def inspect(name):
                 issues=p.evaluate(GEOMETRY)
                 if shots:p.screenshot(path=str(Path(shots)/f'{name}-{lang}-{w}.png'))

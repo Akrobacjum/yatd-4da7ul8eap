@@ -45,6 +45,8 @@ def test():
                                  is_mobile=width < 1000, has_touch=width < 1000, locale='pl', offline=True)
             errors = []
             p.on('pageerror', lambda e: errors.append(e.stack))
+            # The labels settle on whole pixels when the map rests. That step is not part of a zoom.
+            p.add_init_script('const wait=setTimeout;window.setTimeout=(f,ms,...a)=>ms===160?0:wait(f,ms,...a)')
             p.goto((ROOT / 'index.html').as_uri())
             p.click('#yd-start')
             local_welcome(p)

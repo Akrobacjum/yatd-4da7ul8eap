@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
   both('title','#yd-start')
   p.evaluate('inspector.grant()')
   click('#yd-start');local_welcome(p, tap=True);click('#yd-skip-intro');both('office','#yd-store','#yd-contracts','#yd-settings','#yd-pass','#yd-exchange','#of-gallery','#of-den','#of-archive','#of-vault','#of-study')
-  click('#of-den');both('den','#yd-back','#of-next','#of-item-goblin','#of-research','#of-halls')
+  click('#of-den');both('den','#yd-back','#of-next','#of-item-goblin','#of-research')
   click('#of-next');click('#of-item-spider');both('spider','#of-item-spider','#of-research','#yd-back')
   click('#of-research');both('research','#yd-back','#tech-tab-1')
   click('#yd-back');click('#yd-back')

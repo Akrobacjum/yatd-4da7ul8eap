@@ -3649,7 +3649,10 @@
       const r=scene.getBoundingClientRect();
       magnify(b.d/a.d,a.x-r.left,a.y-r.top,dx,dy);
     });
-    for(const event of ['pointercancel','pointerup','lostpointercapture'])scene.addEventListener(event,e=>pointers.delete(e.pointerId));
+    for(const event of ['pointercancel','pointerup','lostpointercapture'])scene.addEventListener(event,e=>{
+      if(!pointers.delete(e.pointerId)||pointers.size)return;
+      clearTimeout(resting);resting=setTimeout(sharpenLabels,160);
+    });
     scene.addEventListener('wheel',e=>{
       e.preventDefault();const r=scene.getBoundingClientRect();
       magnify(Math.exp(clamp(-e.deltaY*.0025,-.4,.4)),e.clientX-r.left,e.clientY-r.top);
@@ -3872,7 +3875,6 @@
         const start=hall.items.find(i=>!owned.has(i))||hall.items[0];
         const actions=el('div','of-orders of-projects');panel.append(actions);
         ydButton(actions,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,start,()=>ydOffice(card,{room,page:node.page})),'yd-minor').prepend(glyph('tech'));
-        directoryButton(actions,'of-halls',L('Sale i warsztaty','Halls & workshops'),'hammer',node.wing);
       }
     }
     // Three small permanent upgrades per room, bought like album volumes.

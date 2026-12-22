@@ -299,7 +299,7 @@ W nowej wyprawie bronisz jednego Serca. Pierwsza fala daje czas na poznanie loch
 
 Głód rozlicza się po fali. Serce pobiera najpierw Esencję zdobywaną w walce, a brak z sakiewki. Jeśli nadal czegoś brakuje, przegrywasz nawet w finale. Serce umiera wtedy z głodu. Głód w falach 2 do 10 przed modyfikatorami wynosi kolejno 18, 28, 44, 66, 84, 108, 148, 185 i 225. Starsze wyprawy zachowują poprzednie zasady. Żarłoczne serce, Pakt, Odrost, Drugie serce i Kredyt krwi mają w nowych grach zmienione działanie.
 
-W komnatach z eksponatami wybierz „Drzewo rozwoju” lub „Sale i warsztaty”. Odległość zmienisz gestem dwóch palców lub kółkiem myszy. W spisie sal otwórz Pułapki, aby odwiedzić Kuźnię, albo Łupy, aby skorzystać z usług Jubilera. Potwory przenoszą między wybudowanymi salami posiłki, napoje, gry i przedmioty.
+W komnatach z eksponatami wybierz „Drzewo rozwoju”. Spis sal otworzysz w pokojach załogi i w pokojach, których jeszcze nie ma. Odległość zmienisz gestem dwóch palców lub kółkiem myszy. W spisie sal otwórz Pułapki, aby odwiedzić Kuźnię, albo Łupy, aby skorzystać z usług Jubilera. Potwory przenoszą między wybudowanymi salami posiłki, napoje, gry i przedmioty.
 
 | Zakup | Korony | Działanie od kolejnej wyprawy |
 |---|---|---|
