@@ -862,6 +862,7 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-player .of-panel:not(:has(.of-tabs))>.of-upgrade{margin-block:auto 4px}
  #card .of-player .of-panel:not(:has(.of-tabs))>.of-pager+*{margin-top:auto}
  #card .of-player .of-panel:not(:has(.of-tabs))>:is(:last-child,.of-expedition:last-child){margin-bottom:auto}
+ #card .of-player .of-panel:not(:has(.of-tabs))>.of-upgrade~:last-child{margin-bottom:0}
 }
 @container room (min-height:880px){
  #card .of-player .of-panel .of-tabs{grid-auto-rows:minmax(110px,390px)}
