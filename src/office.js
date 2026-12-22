@@ -4,30 +4,30 @@
     const hall=(theme,pl,en,ids)=>({theme,name:L(pl,en),items:ids.split(' ')});
     switch(wing) {
       case 'gallery': return [
-        hall('steel','Ostrza i bełty','Blades & bolts','spikes arrows pendulum bolt trapdoor alarmplate'),
-        hall('iron','Łapacze','Catchers','web cage gate snare mimic returngate'),
-        hall('alchemy','Laboratorium','Laboratory','fire powder oilslick tar miasma flood'),
+        hall('steel','Ostrza i bełty','Blades & bolts','spikes arrows pendulum bolt trapdoor alarmplate boulder'),
+        hall('iron','Łapacze','Catchers','web cage gate snare mimic returngate knobless pushfloor junkheap'),
+        hall('alchemy','Laboratorium','Laboratory','fire powder oilslick tar miasma flood frostbreath stormjar'),
         hall('mirrors','Sala luster','Hall of mirrors','portrait eyes mirror musicbox falsedoor'),
-        hall('relics','Relikwie','Relics','coffin bones creak bell')
+        hall('relics','Relikwie','Relics','coffin bones creak bell weepdoll')
       ];
       case 'den': return [
-        hall('green','Koszary goblinów','Goblin barracks','goblin archer shaman sapper ogre warlord'),
-        hall('beast','Gniazdo bestii','Beast nest','bats spider rats'),
-        hall('undead','Krypta nieumarłych','Undead crypt','skeleton zombie ghost shade lich'),
+        hall('green','Koszary goblinów','Goblin barracks','goblin archer shaman sapper ogre warlord bridgetroll'),
+        hall('beast','Gniazdo bestii','Beast nest','bats spider rats jelly hoarder'),
+        hall('undead','Krypta nieumarłych','Undead crypt','skeleton zombie ghost shade lich mourner mara'),
         hall('demons','Łaźnie demonów','Demon baths','imp hound siren demon'),
-        hall('watch','Izba alarmowa','Alarm post','bellkeeper tracker')
+        hall('watch','Izba alarmowa','Alarm post','bellkeeper tracker jailer slaggolem')
       ];
       case 'vault': return [
-        hall('hoard','Łupy i przynęty','Loot & bait','loot lpotion loot2 loot3 lcursed bait'),
-        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify'),
-        hall('ritual','Sanktuarium','Sanctuary','rune altar acid howl veil')
+        hall('hoard','Łupy i przynęty','Loot & bait','loot lpotion loot2 loot3 lcursed bait heavychest'),
+        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify signpost falsetracks brokenbanner'),
+        hall('ritual','Sanktuarium','Sanctuary','rune altar acid howl veil gravestone stalealembic falseidol')
       ];
       case 'archive': return [
-        hall('lairs','Legowiska','Lairs','k_goblin k_ogre k_spider k_bats k_nursery'),
+        hall('lairs','Legowiska','Lairs','k_goblin k_ogre k_spider k_bats k_nursery k_guard'),
         hall('workshop','Warsztaty','Workshops','k_armory k_forge k_prison k_junk k_lab'),
         hall('tombs','Katakumby','Catacombs','k_haunt k_gallery k_ossuary k_graveyard k_abyssgate'),
-        hall('grotto','Żywioły','Elements','r_fog r_swamp r_ice r_grotto r_crypt'),
-        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush')
+        hall('grotto','Żywioły','Elements','r_fog r_swamp r_ice r_grotto r_crypt r_heat r_dark'),
+        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush r_draft r_oblivion')
       ];
       default: return [];
     }
