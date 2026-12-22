@@ -1,6 +1,6 @@
-  // Seven species that joined with the fittings of new_content.js. Same grid, palettes, joints and light
-  // as the rest of the bestiary: characters.js calls ydNewFigure for the body, monster_levels.js calls
-  // ydNewFigureLevel for the equipment of levels II, III A and III B.
+  // Seven species that joined with the fittings of new_content.js. Same grid, palettes, joints and light as
+  // the rest of the bestiary. characters.js asks for ydNewDress and YD_NEW_TOOL while it draws the shared
+  // rig, monster_levels.js calls ydNewFigureLevel for the equipment of levels II, III A and III B.
   const YD_NEW_MON={jailer:1,mourner:1,jelly:1,slaggolem:1,hoarder:1,bridgetroll:1,mara:1};
   function ydNewFigure(t,v,pose,phase,q,blink,beat,a){
     const {at,poly,box,line,oval,gem,gleam,ring,link,potion,colors:C,ink,ember,mint}=a;
@@ -12,410 +12,328 @@
     const strike=pose==='attack'?q:0,wind=spell?a.crouchArc[beat]:0,send=spell?a.springArc[beat]:0,after=spell?a.sweepArc[beat]:0;
     const w=sin(phase),b=cos(phase),stride=walk?(run?11:7)*w:0;
     const shut=sleep||blink||hurt;
-    // Two legs with the same gait as the other walkers: the knee folds, the heel lands under the hip.
-    function legs(x,y,hip,p,boot,r,foot){
-      for(const s of [1,-1]){
-        const u=s*hip+(low?9:stride*s)+(work?s*2:0),k=64-(walk?max(0,s*b)*(run?10:5):0)-(low?2:0);
-        const kx=(x+u)*.5+(low?9:walk?max(0,s*b)*4:1),ky=low?51+s:(y+k)*.5+1;
-        link(p,x+s*(hip-2),y,kx,ky,r+1,r,s<0?1:0);link(p,kx,ky,u,k-3,r,r-1,s<0?1:0);
-        foot(u,k,s);
-      }
-    }
-    // The free hand and the working hand, relative to the chest. Every painter gets the same cues.
-    function wrists(reach,drop){
-      const lift=cheer?-20*q:0;
-      const near=[-reach+(walk?-stride*.5:w)+(spell?-6*wind:0)+strike*3,drop+b+lift*.8+(panic?-26:0)-(spell?4*send:0)];
-      const far=[reach+(walk?stride*.45:0)+strike*9+7*send-(low?4:0),drop+w+lift+(panic?-24:0)-(strike<0?-strike*52:strike*4)-16*send+6*wind+(talk?-9+w*2:0)];
-      if(eat){near[0]=9;near[1]=-3+w*2;}
-      if(work){far[0]=reach-2;far[1]=drop-6+R(7*w);near[0]=-2;near[1]=drop-4;}
-      if(sleep){near[0]=-5;near[1]=drop-3;far[0]=9;far[1]=drop-2;}
-      return {near:near.map(R),far:far.map(R)};
-    }
     const bob=walk?-abs(stride)*.34:w,wave=sleep?0:R(w*2),lag=sleep?0:R(b*2);
 
-    if(t==='jailer'){
-      // A warden: bucket helm with a barred visor, studded apron and one enormous key.
-      const coat=[K,L,D,A][v],apron=[L,D,L,K][v],trim=v%2?S:G,eye=[ember,mint,0xffd25e,0xff7a5e][v];
-      const x=R((walk?run?5:2:0)+strike*6-wind*4+after*5-(hurt?6:0)),y=R((sleep?17:sit?12:0)+bob+(hurt?4:0)+wind*7-send*5+max(0,strike)*3);
-      const waist=42+y,chest=20+y,hx=x+(sleep?6:3),head=9+y+(sleep?7:work?4:0),n=wrists(22,17);n.near[0]+=3;n.far[0]-=R(13*max(0,strike));
-      at();
-      legs(R(x*.4),waist,7,D,L,4,(u,k,s)=>{
-        poly(L[0],u-5,k-9,u+4,k-9,u+5,k-4,u+10,k-3,u+8,k+1,u-5,k+1);
-        poly(L[2],u-4,k-8,u+3,k-8,u+4,k-3,u+8,k-2,u+7,k,u-4,k);
-        line(S[2],u-4,k-8,u+3,k-8,2);line(S[3],u+4,k-2,u+8,k-1,2);
-      });
-      at(x,y);
-      // Short cloak and a coil of chain behind the shoulders.
-      const hem=low?44:53;
-      poly(coat[0],-12,18,8,18,3,hem-3,-6,hem,-13,hem-4,-21-(walk?6:0)-wave,hem-1,-17,32);
-      poly(coat[1],-12,20,2,24,-5,hem-5,-13,hem-7,-18-(walk?6:0)-wave,hem-4,-15,33);
-      line(coat[3],-13,23,-18-(walk?5:0)-wave,hem-6);
-      at();
-      // Far arm holds the key. Its bow is a trefoil and its bit has three teeth.
-      const kx=x+n.far[0],ky=chest+n.far[1],an=(sleep?1.35:low?.75:.34)+(strike<0?strike*2.1:strike*1.15)+send*-.55+wave*.03+(walk?.16*w:0);
-      const dx=sin(an),dy=-cos(an);
-      const K1=(d,s=0)=>[kx+dx*d+dy*-s,ky+dy*d+dx*s];
-      const shaft=(p,q0,q1,wd,c)=>{const e=K1(q0,p),f=K1(q1,p);line(c,e[0],e[1],f[0],f[1],wd);};
-      shaft(0,-17,27,6,ink);shaft(0,-17,27,4,S[1]);shaft(-1,-16,26,2,S[3]);
-      for(const d of [15,20,25]){
-        const e=K1(d,2),f=K1(d,d===20?9:12);line(ink,e[0],e[1],f[0],f[1],5);line(S[2],e[0],e[1],f[0],f[1],3);line(S[4],e[0],e[1],f[0],f[1]);
-      }
-      {const e=K1(28,0);oval(S[1],e[0],e[1],3,3);box(S[4],e[0]-1,e[1]-2,2,2);}
-      for(const s of [-5,5,0]){const e=K1(s?-20:-26,s);ring(ink,e[0],e[1],5);ring(trim[2],e[0],e[1],4);ring(trim[3],e[0]-1,e[1]-1,3);}
-      link(coat,x+11,chest+4,kx,ky,6,4,1);oval(L[1],kx,ky,4);oval(L[3],kx,ky-1,3,2);
-      // Barrel body, riveted apron and the belt with the small keys.
-      at(x,y);
-      poly(coat[0],-14,24,-8,16,9,16,15,24,12,44,-11,44);
-      poly(coat[2],-12,25,-7,17,7,17,3,43,-10,43);poly(coat[3],-11,25,-7,18,0,18,-6,26);
-      poly(apron[1],-5,22,11,21,13,hem-3,7,hem+1,-4,hem-2);
-      poly(apron[2],-4,23,7,22,8,hem-5,3,hem-2,-3,hem-4);line(apron[4],-3,24,5,23);
-      for(const u of [-3,3,9])for(const z of [27,35])box(trim[3],u,z,2,2);
-      line(L[0],-13,39,14,39,5);line(L[3],-13,38,14,38,2);
-      poly(trim[1],-2,36,6,36,6,43,-2,43);poly(trim[3],-1,37,5,37,5,40,-1,40);box(ink,1,39,2,3);
-      ring(trim[3],11,43,4,4);
-      for(let i=0;i<3;i++){const u=7+i*4+R(w*(i-1)),z=47+i%2;line(trim[2],u,z,u,z+6,2);box(trim[4],u,z+4,3);box(trim[3],u,z+6,3);}
-      for(const s of [-1,1]){oval(coat[0],s*12-1,21,6,6);oval(coat[2],s*12-2,20,5,4);line(trim[3],s*12-6,22,s*12+2,24,2);}
-      // Riveted bucket, five bars and two patient lights.
-      at(hx,head);
-      poly(ink,-11,-7,-7,-14,7,-14,11,-7,11,11,-9,12);
-      poly(S[1],-10,-7,-6,-13,6,-13,10,-7,10,10,-8,11);
-      poly(S[2],-10,-6,-6,-12,3,-12,5,-7,1,9,-8,10);poly(S[3],-9,-6,-6,-12,1,-12,-3,-7);
-      poly(ink,-4,-4,9,-5,9,6,-3,7);
-      if(!shut){oval(eye,1,1,2,2);oval(eye,7,0,1,2);box(0xfffbe0,1,0);box(0xfffbe0,7,-1);}
-      else{line(eye,-1,2,2,2);line(eye,5,1,7,1);}
-      for(const u of [-4,0,4,8]){line(S[1],u,-5,u,7,2);line(S[4],u,-4,u,4);}
-      line(trim[1],-11,-6,11,-7,3);line(trim[3],-10,-7,10,-8);line(trim[2],-9,9,10,8,3);line(trim[4],-8,8,3,8);
-      for(const u of [-8,-2,5])box(trim[4],u,-6,2,2);
-      ring(S[3],0,-17,3,3);line(S[2],-2,-14,3,-14,2);
-      // Near hand: a dangling shackle, or lunch.
-      at();const ux=x+n.near[0],uy=chest+n.near[1];
-      link(coat,x-12,chest+4,ux,uy,6,4,1);oval(L[1],ux,uy,4);oval(L[3],ux-1,uy-1,3,2);
-      if(eat){oval(U[1],ux+4,uy-2,5,4);oval(U[3],ux+3,uy-3,4,3);line(B[3],ux+8,uy,ux+12,uy+2,2);}
-      else if(!panic)for(let i=0;i<4;i++)ring(i===3?trim[2]:S[3],ux-R(w*i*.6),uy+4+i*4,i===3?4:2,i===3?4:2);
-      return {lean:x,chest,waist,head,hx,width:12,kx,ky,dx,dy,hem,y};
-    }
-
-    if(t==='bridgetroll'){
-      // Long-armed, damp and mossy. He carries a milestone and wears the toll box round his neck.
-      const skin=[T,A,O,C.rot][v],moss=[O,P,Y,P][v],eye=[0xffd35e,mint,0xffb14f,0xff8f69][v];
-      const x=R((walk?run?6:3:1)+strike*7-wind*4+after*6-(hurt?7:0)),y=R((sleep?16:sit?10:0)+bob+(hurt?4:0)+wind*8-send*6+max(0,strike)*4);
-      const waist=44+y,chest=22+y,hx=x+(sleep?12:13),head=17+y+(sleep?9:work?5:0),n=wrists(24,28);n.far[0]-=R(17*max(0,strike));
-      at();
-      legs(R(x*.4),waist,8,skin,skin,6,(u,k,s)=>{
-        oval(skin[0],u+2,k-1,9,4);oval(skin[1],u+2,k-2,8,3);
-        for(let i=0;i<3;i++){oval(skin[2],u+i*5-2,k-1,3,3);box(B[3],u+i*5-1,k+1,2,2);}
-        poly(moss[2],u-5,k-13,u+4,k-13,u+2,k-7,u,k-10,u-3,k-6);
-      });
-      // Hump with a small garden: moss, two mushrooms and an old signpost arrow.
-      at(x,y);
-      poly(skin[0],-19,30,-17,10,-6,2,8,4,16,16,14,45,-12,47);
-      poly(skin[1],-17,29,-16,11,-6,4,7,6,14,17,12,43,-10,45);
-      poly(skin[2],-15,27,-14,12,-6,5,5,7,7,20,2,41,-9,42);
-      poly(skin[3],-14,17,-11,9,-5,6,3,7,-4,13,-9,20);
-      poly(B[1],1,25,12,22,11,39,4,44,-3,42);poly(B[2],2,26,10,24,8,37,3,41,-1,39);
-      for(let i=0;i<3;i++)line(B[1],1,29+i*5,9,27+i*5);
-      poly(moss[1],-20,17,-18,7,-8,-1,6,1,3,8,-2,7,-4,12,-9,10,-11,17,-15,14);
-      poly(moss[2],-19,14,-17,7,-8,0,4,2,-2,5,-7,6,-10,11,-14,10);
-      line(moss[4],-16,7,-8,1,2);line(moss[3],-7,1,2,2);
-      for(const [u,z,r,p] of [[-15,4,4,V],[-10,-1,3,U]]){
-        line(B[2],u,z,u-1,z-6+lag*.3,2);poly(p[2],u-r-2,z-6,u-r+1,z-10,u+r-1,z-10,u+r+1,z-6);line(p[4],u-r,z-8,u,z-9);box(B[4],u,z-8,2);
-      }
-      // Loincloth of a stolen road banner.
-      poly(V[0],-12,41,13,40,12,46,8,57,2,51,-3,58,-10,49);
-      poly(V[2],-11,42,11,41,7,54,2,49,-3,55,-8,47);line(G[3],-11,45,11,44,2);
-      line(L[1],-13,41,14,40,4);line(L[3],-12,40,13,39,2);gem(G[3],4,41,3);
-      at();
-      // Milestone club: a hewn block on a stripped trunk.
-      const mx=x+n.far[0],my=chest+n.far[1],an=(sleep?1.4:low?.9:.32)+(strike<0?strike*2.3:strike*1.25)-send*.7+wave*.03+(walk?.15*w:0);
-      const dx=sin(an),dy=-cos(an),at2=(d,s)=>[mx+dx*d-dy*s,my+dy*d+dx*s];
-      const bar=(p0,p1,s,wd,c)=>{const e=at2(p0,s),f=at2(p1,s);line(c,e[0],e[1],f[0],f[1],wd);};
-      bar(-13,20,0,7,ink);bar(-13,20,0,5,L[1]);bar(-12,20,-1,2,L[3]);
-      const quad=(c,p0,p1,s0,s1)=>poly(c,...at2(p0,s0),...at2(p0,s1),...at2(p1,s1),...at2(p1,s0));
-      quad(ink,13,37,-10,10);quad(S[1],14,36,-9,9);quad(S[2],15,35,-8,4);quad(S[3],28,35,-8,1);
-      bar(14,36,7,2,S[0]);bar(17,24,-3,2,S[0]);bar(17,24,1,2,S[0]);bar(29,33,3,1,S[4]);
-      {const e=at2(35,-4);poly(moss[2],e[0]-5,e[1]+3,e[0]-2,e[1]-3,e[0]+6,e[1]-2,e[0]+2,e[1]+2,e[0]+3,e[1]+6);}
-      link(skin,x+12,chest,R((x+12+mx)/2)+5,R((chest+my)/2)+4,7,5,1);link(skin,R((x+12+mx)/2)+5,R((chest+my)/2)+4,mx,my,5,5,1);
-      oval(skin[1],mx,my,5);oval(skin[3],mx-1,my-2,4,2);
-      // Drooping nose, split ears, underbite and tiny lights under the brow.
-      at(hx,head);
-      for(const s of [-1,1]){at(hx,head,s);poly(skin[0],6,-4,20,-9-wave,17,-3-wave,19,2,8,5);poly(skin[2],7,-3,17,-7-wave,14,-2,9,3);line(skin[4],8,-3,16,-7-wave);if(s<0)ring(G[3],15,1,2,3);}
-      at(hx,head);
-      poly(skin[0],-11,3,-8,-9,2,-12,10,-8,13,2,11,13,3,17,-8,13);
-      poly(skin[1],-10,3,-7,-8,2,-11,9,-7,12,2,10,12,3,15,-7,12);
-      poly(skin[2],-9,2,-7,-7,1,-10,8,-6,10,1,5,8,-6,10);poly(skin[3],-8,-1,-6,-7,1,-9,3,-6,-3,-4);
-      poly(ink,-5,-2,3,1,10,-3,10,3,3,4,-4,3);
-      if(!shut){box(eye,-2,0,4,2);box(eye,6,0,3,2);box(0xfff8d8,0,0);box(0xfff8d8,7,0);}else{line(skin[1],-3,2,1,2);line(skin[1],6,2,9,1);}
-      poly(skin[1],1,1,7,0,13,9,12,16+(talk?1:0),7,16,4,9);poly(skin[2],2,1,6,1,11,9,10,14,7,13,5,8);line(skin[4],4,2,9,9);
-      line(ink,-6,10,9,11+(talk||cheer?wave:0),talk||cheer||pose==='attack'?4:2);
-      for(const u of [-4,1]){poly(B[1],u-1,12,u+3,12,u,4);poly(B[3],u,11,u+2,11,u,5);}
-      poly(moss[1],-11,1,-10,-9,-2,-14,7,-12,9,-6,2,-8,-4,-4,-7,4,-12,9);poly(moss[2],-10,0,-9,-8,-2,-12,4,-11,-3,-7,-7,0);line(moss[4],-8,-8,-2,-12);
-      // Toll box with a coin slot hangs from the near fist.
-      at();const ux=x+n.near[0],uy=chest+n.near[1];
-      link(skin,x-13,chest,R((x-13+ux)/2)-4,R((chest+uy)/2)+3,8,6,1);link(skin,R((x-13+ux)/2)-4,R((chest+uy)/2)+3,ux,uy,6,5,1);
-      oval(skin[1],ux,uy,5);oval(skin[3],ux-1,uy-2,4,2);
-      if(eat){oval(U[1],ux+5,uy-3,6,5);oval(U[3],ux+4,uy-4,5,3);line(B[3],ux+10,uy,ux+15,uy+2,3);}
-      else if(!panic&&!cheer){
-        const z=uy+9,u=ux-R(w);line(G[2],ux-3,uy+2,u-6,z,2);line(G[2],ux+3,uy+2,u+6,z,2);
-        poly(ink,u-9,z,u+9,z-1,u+9,z+11,u-9,z+12);poly(L[1],u-8,z+1,u+8,z,u+8,z+10,u-8,z+11);poly(L[2],u-8,z+1,u+3,z,u+3,z+9,u-8,z+10);
-        line(G[2],u-8,z+2,u+8,z+1,2);line(G[3],u-8,z+10,u+8,z+9,2);box(ink,u-3,z+4,6,2);gem(G[4],u+1,z-3,2);
-      }
-      return {lean:x,chest,waist,head,hx,width:14,mx,my,dx,dy,y};
-    }
-
-    if(t==='slaggolem'){
-      // Cooling slag over a furnace. Heat shows through the seams, the grate and the open crown.
-      const rock=[K,D,C.umber,A][v],hot=[[0x7a1b16,0xd0401f,0xff8a2f,0xffd36a,0xfff3b4],[0x701a2c,0xc53a2c,0xff7a3c,0xffc25c,0xfff0b0],[0x6d1d10,0xc94a18,0xff9a2a,0xffdf70,0xfffac8],[0x5f2038,0xb53640,0xf87848,0xffc872,0xfff2c0]][v];
-      const x=R((walk?run?5:2:0)+strike*6-wind*3+after*5-(hurt?6:0)),y=R((sleep?17:sit?12:0)+bob*.7+(hurt?3:0)+wind*7-send*5+max(0,strike)*5);
-      const waist=45+y,chest=22+y,hx=x+(sleep?8:5),head=9+y+(sleep?8:work?4:0),n=wrists(25,24);
-      const pulse=.5+.5*sin(phase),lit=sleep?hot[1]:pulse>.5?hot[3]:hot[2];
-      const slab=(p,...s)=>{poly(ink,...s);};
-      at();
-      legs(R(x*.4),waist,9,rock,rock,7,(u,k,s)=>{
-        poly(ink,u-9,k-14,u+7,k-15,u+12,k+1,u-10,k+1);poly(rock[1],u-8,k-13,u+6,k-14,u+11,k,u-9,k);poly(rock[2],u-8,k-12,u+1,k-13,u+2,k-2,u-8,k-1);
-        line(rock[4],u-7,k-12,u,k-13);line(hot[1],u-7,k-6,u+7,k-7,2);line(lit,u-3,k-6,u+4,k-7);
-      });
-      // Chimney on the back, with sparks above it.
-      at(x,y);
-      poly(S[0],-17,13,-16,-9,-5,-9,-4,12);poly(S[1],-16,13,-15,-8,-6,-8,-6,12);poly(S[2],-15,12,-14,-8,-11,-8,-11,12);
-      line(S[3],-17,-9,-4,-9,3);line(G[2],-16,0,-5,0,2);line(ink,-14,-11,-7,-11,2);line(lit,-13,-10,-8,-10,2);
-      if(!sleep)for(let i=0;i<4;i++){const l=((phase/6.283)+i/4)%1,u=-11+R(3*sin(phase+i*2)),z=-13-R(17*l);box(l<.5?hot[2]:D[3],u,z,l<.4?3:2,l<.4?3:2);}
-      // Torso of four blocks around a grate.
-      poly(ink,-19,30,-17,12,-7,5,9,5,19,13,20,31,13,48,-11,48);
-      poly(rock[1],-18,30,-16,13,-7,6,8,6,18,14,19,30,12,46,-10,46);
-      poly(rock[2],-17,28,-15,14,-7,7,0,7,-2,20,-7,34,-14,33);poly(rock[3],-15,17,-13,13,-7,8,-1,8,-6,13);
-      poly(rock[2],5,8,8,7,17,15,17,24,9,21);line(rock[4],-14,13,-7,8,2);line(rock[3],9,8,16,14,2);
-      line(hot[1],-7,8,-3,18,3);line(lit,-7,9,-3,18);line(hot[1],-17,31,-9,35,3);line(lit,-15,32,-10,34);line(hot[1],12,20,19,25,3);line(lit,13,21,17,24);
-      poly(ink,-9,21,10,20,12,39,-8,41);poly(hot[1],-7,23,8,22,10,37,-6,39);poly(hot[2],-5,27,7,26,8,37,-5,38);
-      poly(hot[3],-4,38,-3,31-wave,0,34,2,28+wave,4,33,7,30-wave,8,37);poly(hot[4],-1,38,1,34,3,36,5,33,6,37);
-      for(let i=0;i<4;i++){line(S[0],-6+i*5,21,-5+i*5,39,3);line(S[2],-6+i*5,21,-5+i*5,38);}
-      line(S[1],-9,21,10,20,3);line(S[3],-8,20,9,19);line(S[1],-8,40,12,38,3);line(G[3],-7,40,-3,40);box(G[3],8,30,3,3);
-      at();
-      const fist=(sx,sy,u,z,dir,shade)=>{
-        const ex=R((sx+u)/2)+dir*4,ey=R((sy+z)/2)+2;
-        link(rock,sx,sy,ex,ey,7,6,shade);line(lit,ex-3,ey,ex+3,ey-1,2);link(rock,ex,ey,u,z,6,6,shade);
-        poly(ink,u-9,z-5,u-4,z-9,u+6,z-8,u+10,z-1,u+7,z+9,u-6,z+10);
-        poly(rock[1],u-8,z-5,u-4,z-8,u+5,z-7,u+9,z-1,u+6,z+8,u-5,z+9);poly(rock[2],u-7,z-4,u-4,z-7,u+3,z-6,u+1,z+4,u-5,z+5);line(rock[4],u-6,z-4,u-3,z-7,2);
-        for(let i=0;i<3;i++)line(i===1?lit:hot[1],u-3+i*4,z+3,u-2+i*4,z+8,2);
-      };
-      fist(x+15,chest+1,x+n.far[0],chest+n.far[1],1,0);
-      // Low head between the shoulders: an iron hood, coal teeth, one crack.
-      at(hx,head);
-      poly(ink,-12,1,-9,-9,2,-13,11,-8,13,2,10,13,-8,14);
-      poly(rock[1],-11,1,-8,-8,2,-12,10,-7,12,2,9,12,-7,13);poly(rock[2],-10,0,-8,-7,1,-11,5,-7,1,1,-7,8);poly(rock[3],-8,-3,-7,-7,0,-10,1,-7);
-      poly(hot[1],-5,-11,-3,-16-wave,0,-13,2,-19+wave,5,-13,8,-15,8,-8,-1,-6);poly(hot[3],-3,-10,0,-13,2,-15+wave,4,-10,1,-8);
-      poly(ink,-6,-3,2,0,11,-4,11,3,3,4,-5,3);
-      if(!shut){poly(lit,-4,-1,1,1,1,3,-3,2);poly(lit,5,1,10,-2,9,2,6,3);box(hot[4],-1,1,2,2);box(hot[4],7,0,2,2);}
-      poly(hot[1],-5,7,9,6,8,10+(talk||cheer||strike>0?2:0),-4,11+(talk||cheer||strike>0?2:0));for(let i=0;i<4;i++)poly(ink,-5+i*4,6,-1+i*4,6,-3+i*4,10);
-      line(S[2],-12,-2,-10,8,2);line(S[2],12,-2,11,8,2);
-      at();
-      fist(x-15,chest+2,x+n.near[0],chest+n.near[1],-1,1);
-      if(eat){const u=x+n.near[0],z=chest+n.near[1]-9;poly(K[0],u-5,z,u,z-6,u+6,z-2,u+4,z+3);line(K[4],u-3,z-1,u,z-4);}
-      return {lean:x,chest,waist,head,hx,width:16,hot,rock,y,nx:x+n.near[0],ny:chest+n.near[1],fx:x+n.far[0],fy:chest+n.far[1]};
-    }
-
-    if(t==='hoarder'){
-      // The old spirit of the mine: a lamp on his cap, a white beard and a sack bigger than himself.
-      const coat=[V,P,T,L][v],cap=[L,K,V,P][v],skin=[C.pale,C.umber,A,C.pale][v],hair=[B,S,B,C.wheat][v];
-      const x=R((walk?run?7:4:2)+strike*7-wind*3+after*5-(hurt?5:0)),y=R((sleep?15:sit?10:0)+bob+(hurt?4:0)+wind*6-send*4+(run?2:0));
-      const waist=49+y,chest=31+y,hx=x+(sleep?10:9),head=22+y+(sleep?7:work?4:0),n=wrists(15,17);
-      at();
-      // The sack rides behind and swings a beat late.
-      const sx=x-15-R(stride*.12),sy=27+y+R(b*(walk?3:1));
-      poly(ink,sx-16,sy+4,sx-13,sy-13,sx-3,sy-21,sx+9,sy-18,sx+15,sy-3,sx+12,sy+18,sx-2,sy+23,sx-13,sy+18);
-      poly(L[1],sx-15,sy+4,sx-12,sy-12,sx-3,sy-19,sx+8,sy-17,sx+14,sy-3,sx+11,sy+17,sx-2,sy+21,sx-12,sy+17);
-      poly(L[2],sx-14,sy+3,sx-11,sy-11,sx-3,sy-17,sx+4,sy-15,sx+5,sy+2,sx-1,sy+16,sx-10,sy+14);
-      poly(L[3],sx-12,sy-2,sx-10,sy-10,sx-3,sy-16,sx+1,sy-14,sx-5,sy-6);line(L[1],sx-6,sy-14,sx-9,sy+12,2);line(L[1],sx+4,sy-14,sx+6,sy+14,2);
-      poly(coat[1],sx-10,sy+6,sx-2,sy+4,sx-1,sy+12,sx-9,sy+13);line(B[2],sx-10,sy+6,sx-2,sy+4);line(B[2],sx-9,sy+13,sx-1,sy+12);
-      // Coins, a goblet and a candlestick stick out of the mouth.
-      line(G[2],sx-4,sy-20,sx-8,sy-31,3);line(G[4],sx-5,sy-21,sx-8,sy-31);oval(G[2],sx-9,sy-32,4,2);box(G[4],sx-12,sy-33,4);
-      poly(G[1],sx+2,sy-29,sx+12,sy-30,sx+9,sy-22,sx+5,sy-21);poly(G[3],sx+3,sy-28,sx+8,sy-29,sx+6,sy-22);gem(V[3],sx+7,sy-26,2);
-      for(const [u,z] of [[-9,-19],[-2,-22],[4,-20],[10,-18],[0,-18],[7,-17]]){oval(G[1],sx+u,sy+z,4,3);oval(G[3],sx+u,sy+z-1,3,2);box(G[4],sx+u-1,sy+z-2,2);}
-      line(U[2],sx-12,sy-15,sx+12,sy-14,3);line(U[4],sx-10,sy-16,sx+4,sy-16);
-      legs(R(x*.5),waist,5,D,L,3,(u,k,s)=>{
-        poly(L[0],u-5,k-8,u+3,k-8,u+4,k-4,u+11,k-4,u+9,k+1,u-5,k+1);poly(L[2],u-4,k-7,u+2,k-7,u+3,k-3,u+9,k-3,u+7,k,u-4,k);line(G[3],u-4,k-7,u+2,k-7);
-      });
-      at();
-      const fx=x+n.far[0],fy=chest+n.far[1];
-      // A short pick with a gilded beak.
-      const an=(sleep?1.3:low?.8:.45)+(strike<0?strike*2.2:strike*1.2)-send*.8+(walk?.2*w:0),dx=sin(an),dy=-cos(an),pt=(d,s)=>[fx+dx*d-dy*s,fy+dy*d+dx*s];
-      {const e=pt(-7,0),f=pt(21,0);line(ink,e[0],e[1],f[0],f[1],5);line(L[2],e[0],e[1],f[0],f[1],3);line(L[4],e[0],e[1],f[0],f[1]);
-        const g=pt(15,13),h=pt(21,0),i=pt(16,-11);line(ink,g[0],g[1],h[0],h[1],6);line(ink,i[0],i[1],h[0],h[1],6);line(G[2],g[0],g[1],h[0],h[1],4);line(S[2],i[0],i[1],h[0],h[1],4);line(G[4],g[0],g[1],h[0],h[1]);line(S[4],i[0],i[1],h[0],h[1]);}
-      link(coat,x+7,chest+3,fx,fy,5,4,1);oval(skin[1],fx,fy,3);oval(skin[3],fx,fy-1,2,1);
-      at(x,y);
-      poly(coat[0],-10,34,-7,27,8,27,12,34,14,55,6,58,-3,55,-12,57);
-      poly(coat[1],-9,34,-6,28,7,28,11,34,12,53,6,56,-3,53,-10,55);poly(coat[2],-8,34,-6,29,2,29,1,52,-3,51,-9,53);
-      line(coat[3],-7,33,-9,51);line(G[2],4,30,6,54,2);for(let i=0;i<3;i++)box(G[4],4+i,34+i*6,2,2);
-      line(L[1],-10,46,13,45,4);line(L[3],-9,45,12,44,2);gem(G[3],5,46,3);
-      line(L[1],-8,29,11,41,3);
-      // Cap, lamp, brows, big nose and the beard over the belt.
-      at(hx,head);
-      poly(skin[0],-10,1,-17,-1,-14,6,-9,7);poly(skin[2],-10,2,-15,1,-13,5,-9,6);
-      poly(skin[1],-9,2,-6,-5,5,-5,9,1,8,10,-6,11);poly(skin[2],-8,2,-5,-4,4,-4,8,1,6,8,-5,9);
-      poly(hair[1],-10,5,-5,7,9,6,12,11,9,20+wave,4,27+wave,-1,22,-5,25,-9,16);
-      poly(hair[2],-9,6,-4,8,8,7,10,11,7,19+wave,4,25+wave,0,20,-4,22,-7,15);poly(hair[3],-7,8,-3,9,5,8,4,15,2,20,-3,17);line(hair[4],-4,10,-3,17);line(hair[4],2,10,3,18);line(hair[1],-1,13,0,19);
-      if(!shut){box(ink,-2,1,4,3);box(ink,5,1,3,3);box(v===2?mint:0xffe07a,0,1,2,2);box(v===2?mint:0xffe07a,6,1,2,2);}else{line(ink,-2,3,1,3);line(ink,5,3,7,3);}
-      line(hair[3],-4,-1,2,0,2);line(hair[3],4,0,9,-2,2);oval(skin[1],5,6,4,3);oval(skin[3],4,5,3,2);box(skin[4],3,4,2);
-      if(talk||cheer||strike>0)oval(ink,3,11,3,2);
-      poly(ink,-13,0,-10,-12,2,-17,10,-10,12,-3,3,-2,-6,1);poly(cap[1],-12,-1,-9,-11,2,-16,9,-10,11,-4,3,-3,-7,0);poly(cap[2],-11,-2,-8,-10,1,-14,5,-9,-1,-5);line(cap[4],-8,-9,0,-14);
-      line(G[2],-12,-1,-5,-1,3);line(G[2],-5,-1,12,-4,3);line(G[4],-11,-2,10,-5);
-      oval(ink,5,-9,5,5);oval(G[2],5,-9,4,4);oval(sleep?D[2]:ember,5,-9,3,3);if(!sleep){oval(0xfff0b8,5,-10,2,1);gleam(0xffe3a0,13,-11,2);}
-      at();
-      const ux=x+n.near[0],uy=chest+n.near[1];
-      link(coat,x-8,chest+3,ux,uy,5,4,1);oval(skin[1],ux,uy,3);oval(skin[3],ux,uy-1,2,1);
-      if(eat){oval(U[1],ux+3,uy-3,4,3);oval(U[3],ux+2,uy-4,3,2);}
-      else if(!panic){oval(G[1],ux+1,uy-4,4,4);oval(G[3],ux,uy-5,3,3);box(G[4],ux-1,uy-6,2,2);if(spell||cheer)gleam(G[4],ux+2,uy-10,2);}
-      return {lean:x,chest,waist,head,hx,width:9,sx,sy,fx,fy,dx,dy,y};
-    }
-
-    if(t==='mourner'){
-      // A widow under a long veil. Candles on the crown, a train that never touches the floor, tears of light.
-      const gown=[D,K,I,V][v],veil=[A,D,A,K][v],tear=[mint,0xa7d8ff,0xc9f4ff,0xffc6d8][v],skin=A;
-      const x=R((walk?run?5:3:0)+w*1.5+strike*6-wind*3+after*5-(hurt?6:0)),y=R(-3+2*b+(sleep?14:sit?9:0)+(hurt?4:0)+wind*6-send*7+(cheer?-5*q:0));
-      const chest=21+y,waist=36+y,hx=x+(sleep?6:4),head=10+y+(sleep?7:eat||work?3:0);
-      at();
-      // Bell of the gown: five gores, each trailing on its own beat.
-      const floor=min(65,62+y);
-      poly(gown[0],x-6,waist-3,x+6,waist-3,18-(walk?4:0)+wave,floor-6,-22-(walk?8:0)+wave,floor-6);
-      for(let i=-2;i<=2;i++){
-        const u=i*8-(walk?7+run*4:0)*(1-abs(i)*.1)+R(sin(phase+i)*2),z=floor-abs(i)*3+R(cos(phase+i*1.4)*2);
-        poly(gown[i%2?1:2],x+i*2-3,waist-4,x+i*2+4,waist-4,u+7,z-9,u+2,z,u-1,z-6,u-5,z+1,u-6,z-9);
-        line(gown[3],x+i*2-2,waist,u-5,z-7);if(i%2===0)gem(tear,u-1,z-10,1);
-      }
-      for(let i=0;i<5;i++)line(veil[2],-14+i*7-(walk?5:0)+wave,floor-13+abs(i-2)*-1,-10+i*7-(walk?5:0)+wave,floor-10,2);
-      // Back of the veil, wide as a cloak.
-      at(hx,head);
-      const len=low?34:42;
-      poly(veil[0],-6,-10,5,-10,8,10,-3,30,-12,len+4,-22-(walk?9:0)-lag,len,-27-(walk?9:0)-lag,len-9,-17,12);
-      poly(veil[1],-7,-8,2,-9,-3,16,-9,30,-14,len,-21-(walk?9:0)-lag,len-4,-16,13);
-      line(veil[3],-8,-6,-18,14);line(veil[3],-18,14,-25-(walk?8:0)-lag,len-9);line(veil[2],-4,-4,-10,22);line(veil[2],-10,22,-16-(walk?6:0)-lag,len-3);
-      for(let i=0;i<4;i++)box(veil[4],-24+i*4-(walk?8:0)-lag,len-7+i*2,2,2);
-      at();
-      // Corset, jet buttons, folded sleeves.
-      poly(gown[0],x-9,chest,x-4,chest-5,x+6,chest-5,x+10,chest+1,x+6,waist+1,x-6,waist+1);
-      poly(gown[1],x-8,chest,x-4,chest-4,x+5,chest-4,x+8,chest+1,x+5,waist,x-5,waist);poly(gown[2],x-7,chest,x-3,chest-4,x+2,chest-3,x+1,waist-1,x-4,waist-1);
-      line(veil[3],x-8,chest,x+2,chest+5);line(veil[3],x+2,chest+5,x+8,chest+1);for(let i=0;i<3;i++)box(tear,x+2,chest+6+i*4,1,2);
-      line(S[2],x-5,waist,x+5,waist,2);gem(S[4],x+2,waist,1);
-      // The far hand reaches when she wails, otherwise both hold a kerchief to the face.
-      const reach=spell||strike>0,ux=R(x+(reach?16+10*send+8*max(0,strike):panic?14:sleep?8:eat?10:11)),uy=R(chest+(reach?4-15*send-6*max(0,strike)+wind*8:panic?-14+w*3:sleep?12:cheer?-14*q+4:walk?8:-1+w));
-      link(gown,x+7,chest,R((x+7+ux)/2)+3,R((chest+uy)/2)+4,4,4,1);link(gown,R((x+7+ux)/2)+3,R((chest+uy)/2)+4,ux,uy,4,3,1);
-      poly(gown[1],ux-3,uy-2,ux+2,uy+1,ux-1,uy+11+wave,ux-6,uy+7);oval(skin[3],ux+1,uy-1,3,2);
-      if(reach)for(let i=-1;i<2;i++)line(skin[4],ux+2,uy-1,ux+6,uy-3+i*3);
-      // Face: pale mask in the dark of the hood, tears in two lines.
-      at(hx,head);
-      poly(ink,-7,-5,1,-10,8,-5,9,6,4,13,-4,10);
-      poly(A[1],-3,-4,2,-6,7,-3,7,5,3,10,-2,7);poly(A[3],-1,-4,2,-5,6,-3,6,4,3,8,0,5);poly(A[4],1,-3,4,-4,6,-1,4,3);
-      if(!shut){oval(ink,1,1,2,2);oval(ink,6,0,1,2);box(tear,1,1);box(tear,6,0);}else{line(ink,-1,1,2,2);line(ink,5,1,7,0);}
-      line(tear,1,3,1,7);line(tear,6,2,6,5);if(spell||cheer||talk||panic||strike>0)oval(ink,4,7,2,1+R(2*send+abs(w)));else line(D[1],3,7,5,7);
-      if(!sleep)for(let i=0;i<2;i++){const l=((phase/6.283)+i*.5)%1;box(tear,2+i*4,9+R(l*17),1,3);}
-      // Lace edge and the crown of candles.
-      poly(veil[1],-8,8,-10,-4,-4,-11,4,-12,10,-6,10,4,7,-3,2,-8,-3,-6,-5,2);poly(veil[2],-8,4,-9,-4,-4,-10,3,-11,8,-7,2,-9,-4,-6,-6,0);
-      line(veil[4],-4,-10,3,-11);for(let i=0;i<4;i++)box(veil[4],-6+i*3,-3-i*2+(i>2?2:0));
-      line(S[1],-9,-9,9,-10,3);line(S[3],-8,-10,8,-11);
-      for(let i=0;i<4;i++){const u=-7+i*5,z=-12-(i===1||i===2?3:0);line(B[2],u,-10,u,z-3,3);box(B[4],u-1,z-3,1,3);if(!sleep){poly(ember,u-1,z-4,u+R(w*.8),z-9,u+2,z-4);box(0xfff1b4,u,z-6,1,2);}}
-      at();
-      // Near sleeve crosses in front with a kerchief.
-      const vx=R(x+(panic?-12:cheer?-10:sleep?2:eat?9:walk?-7:7)),vy=R(chest+(panic?-12-w*3:cheer?6-16*q:sleep?13:eat?-4:walk?11:3+w));
-      link(gown,x-8,chest+1,R((x-8+vx)/2)-2,R((chest+vy)/2)+6,5,4,1);link(gown,R((x-8+vx)/2)-2,R((chest+vy)/2)+6,vx,vy,4,3,1);
-      poly(gown[2],vx-4,vy-1,vx+1,vy+2,vx-4,vy+13+wave,vx-9,vy+7);line(gown[4],vx-4,vy,vx-8,vy+6);oval(skin[3],vx+1,vy-1,3,2);
-      if(!eat&&!panic){poly(B[3],vx+1,vy-4,vx+6,vy-2,vx+4,vy+6+wave,vx+1,vy+3,vx-1,vy+8+wave);line(B[4],vx+2,vy-3,vx+3,vy+4);}
-      else if(eat){oval(U[2],vx+2,vy-3,3,2);box(U[4],vx+1,vy-4,2);}
-      return {lean:x,chest,waist,head,hx,width:8,tear,floor,y,veil,len,lag,walk};
-    }
-
-    if(t==='mara'){
-      // The night moth that sits on sleepers: crouched, all knees and hair, on dusty wings with eyespots.
-      const wing=[I,D,V,A][v],body=[A,A,C.rot,B][v],hair=[K,D,I,K][v],eye=[0xffe58a,0xff9ad2,mint,0xffb65a][v];
-      const x=R((walk?run?6:3:0)+w+strike*9-wind*4+after*7-(hurt?7:0)),y=R((low?10:0)+3*b+(hurt?4:0)+wind*6-send*10+(cheer?-6*q:0)+(sleep?5:0));
-      const chest=30+y,head=18+y+(sleep?6:work||eat?3:0),hx=x+(sleep?5:4),waist=42+y;
-      const beatW=low?.25:.6+.4*sin(phase)-(spell?.3*wind-.4*send:0);
-      // Moth wings: broad upper pair, ragged lower pair, one eyespot each. The tips lag.
-      for(const d of [1,-1]){
-        at(x-2,chest,d);
-        const s=low?-8:0,u=R(33+s+4*beatW),z=R(-28*beatW-(low?-9:2)),tip=R(4+10*beatW);
-        const mid=R((z+tip)/2);
-        poly(wing[0],2,0,8,z*.4,19,z*.86,u-6,z-4,u+3,z-1,u+7,z+7,u+3,mid-2,u+4,mid+5,u-2,tip+2,u-8,tip+1,19,16,4,9);
-        poly(wing[1],3,1,9,z*.4+1,20,z*.86+1,u-6,z-2,u+2,z+1,u+5,z+7,u+1,mid-2,u+2,mid+5,u-3,tip,u-9,tip-1,18,14,5,8);
-        poly(wing[2],6,1,12,z*.45+3,22,z*.86+4,u-8,z+2,u-1,z+6,u-6,mid-4,20,mid,12,5);
-        poly(wing[3],9,z*.4+2,20,z*.86+2,u-7,z,u-12,z+4,17,z*.5+5);
-        line(wing[4],9,z*.4+1,20,z*.86+1);line(wing[4],20,z*.86+1,u-6,z-2);line(wing[4],u-5,z-2,u+4,z+6);
-        for(const [m,k] of [[u-3,mid-3],[u-6,tip-2],[u-14,tip+1]])line(wing[0],6,3,m,k);
-        poly(wing[0],3,6,16,11,u-10,15+wave,u-4,22+wave,u-9,29+wave,u-14,26+wave,19,33+wave,14,25,9,29+wave,6,19);
-        poly(wing[1],4,8,15,13,u-11,17+wave,u-6,22+wave,u-10,27+wave,u-15,23+wave,18,30+wave,14,22,9,26+wave,7,18);
-        poly(wing[2],6,9,14,14,u-14,19+wave,17,23,11,20);line(wing[4],u-11,17+wave,u-6,22+wave);
-        const ex=u-10,ey=R((z+tip)/2);oval(wing[0],ex,ey,6,5);oval(B[2],ex,ey,5,4);oval(ink,ex,ey,3,3);box(eye,ex-1,ey-1,3,3);box(0xfffbe6,ex,ey-1);
-        for(let i=0;i<3;i++){box(wing[4],u-3-i*6,z+4+i*3,2);box(wing[3],20-i*4,22+i*2+wave,2);}
-      }
-      at();
-      // Folded legs: knees level with the chin, long toes hooked over the edge of a bed that is not there.
-      for(const s of [1,-1]){
-        const kx=x+(s>0?17:9)+(walk?s*3*w:0),ky=chest+(s>0?4:7)+R(s*w),tx=x+(s>0?11:3)+(walk?-s*5*w:0)+R(12*send),ty=R(chest+27+(s>0?0:2)-7*send+(sleep?-2:0));
-        link(body,x-2,waist,kx,ky,5,3,s>0?0:1);link(body,kx,ky,tx,ty,3,2,s>0?0:1);oval(body[s>0?1:2],kx,ky,3);
-        for(let i=0;i<3;i++){line(body[s>0?2:3],tx,ty,tx+4+i*2,ty+3-i,2);box(B[4],tx+5+i*2,ty+3-i,2);}
-      }
-      // Thin ribs under a rag of a nightshirt.
-      at(x,y);
-      poly(body[0],-8,30,-4,24,6,24,9,31,5,45,-5,46);poly(body[1],-7,31,-4,25,5,25,8,31,4,43,-4,44);poly(body[2],-6,31,-3,26,2,26,1,42,-3,42);
-      for(let i=0;i<3;i++)line(body[4],-5+i,31+i*3,3,33+i*3);
-      poly(wing[1],-9,36,6,35,9,45,5,53+wave,1,47,-3,56+wave,-8,48);poly(wing[2],-7,37,3,36,5,44,-1,46,-4,51+wave,-6,46);line(wing[4],-7,37,4,36);
-      at();
-      const fx=R(x+(cheer?17:15)+strike*10+12*send-(sleep?5:0)),fy=R(chest+(panic?-15:cheer?6-18*q:sleep?17:18)-15*send-(strike<0?-strike*24:strike*6)+4*wind);
-      link(body,x+7,chest-2,x+14,R((chest+fy)/2)+3,3,2,0);link(body,x+14,R((chest+fy)/2)+3,fx,fy,2,2,1);
-      for(let i=-1;i<2;i++){line(body[3],fx,fy,fx+5,fy+i*3+1,2);box(B[4],fx+6,fy+i*3+1,2);}
-      // Hair like spilled ink, a small pale face and two very large eyes.
-      at(hx,head);
-      poly(hair[0],-9,-6,2,-13,10,-7,11,3,3,4,-3,18,-8,30+lag,-13,22,-18,31+wave,-16,8);
-      poly(hair[1],-8,-5,2,-12,9,-7,9,1,-1,2,-5,17,-9,26+lag,-12,18,-16,26+wave,-14,7);poly(hair[2],-7,-5,0,-11,4,-9,-3,-3,-7,10,-11,17,-12,6);line(hair[3],-6,-6,1,-11,2);line(hair[3],-10,4,-14,20+wave);
-      poly(body[0],-5,-3,2,-6,9,-2,8,6,3,11,-3,7);poly(body[2],-4,-2,2,-5,8,-1,7,5,3,9,-2,6);poly(body[3],-2,-2,2,-4,6,-1,2,1);
-      if(!shut){poly(ink,-6,0,-1,-1,2,3,0,7,-4,6);poly(ink,4,2,8,-2,11,0,9,5,5,6);poly(eye,-4,1,-1,1,1,3,-1,5,-3,4);poly(eye,5,3,8,0,9,1,8,4,6,4);box(0xfffff0,-2,2,2,2);box(0xfffff0,7,2,1,2);}
-      else{line(ink,-4,3,1,4,2);line(ink,5,3,9,2,2);}
-      line(ink,1,8,5,7,spell||strike>0||cheer?3:1);
-      // Feathered antennae.
-      for(const s of [-1,1]){at(hx+1,head-9,s);line(hair[3],1,0,8,-9-lag,2);line(wing[4],8,-9-lag,15,-12-lag,1);for(let i=0;i<4;i++)line(wing[3],6+i*3,-7-i-lag,5+i*3,-11-i-lag);}
-      at();
-      const nx=R(x-(cheer?16:panic?14:5)-(strike<0?4:0)),ny=R(chest+(panic?-13:cheer?6-18*q:20)+w);
-      if(eat){potion(x+12,chest-3,0x8f7bd8);link(body,x-6,chest,x+4,chest+9,3,2,1);link(body,x+4,chest+9,x+11,chest,2,2,1);}
-      else{link(body,x-6,chest-1,R((x-6+nx)/2)-4,R((chest+ny)/2),3,2,1);link(body,R((x-6+nx)/2)-4,R((chest+ny)/2),nx,ny,2,2,1);for(let i=-1;i<2;i++){line(body[3],nx,ny,nx+i*2,ny+5,2);box(B[4],nx+i*2,ny+6);}}
-      if(spell||strike>0)for(let i=0;i<4;i++)gleam(i%2?wing[4]:eye,x-20+i*13,R(chest+26-((beat*4+i*9)%34)),1);
-      return {lean:x,chest,waist,head,hx,width:7,wing,eye,beatW,lowW:low,y};
-    }
-
-    // jelly: a slow cube of alchemical waste. Whatever it ate last still floats in it.
-    const slime=[
-      [0x10261f,0x1f5a41,0x36935a,0x6fcf6e,0xd2f59a],[0x122a30,0x1f5d63,0x338f8f,0x6cc9b4,0xcdf7dc],
-      [0x222a12,0x4c611f,0x7f9a33,0xb9d15a,0xf2f7a8],[0x1d2431,0x35566f,0x4f8b9e,0x86c5c4,0xdcf6ee]][v];
-    const squash=(walk?3*abs(w):sleep?7+b:sit?4:1.5*w)+(hurt?6*q:0)+6*wind+(strike<0?-strike*16:0)-(cheer?6*q:0)-(strike>0?4*strike:0);
-    const jump=R(6*send+(cheer?7*q:0)+(run?4*max(0,b):0)),x=R(strike*11+(walk?3*w:0)+after*4-(hurt?5:0));
-    const wide=R(25+squash*.9),tall=R(47-squash*1.7),base=65-jump,top=base-tall,tilt=R((strike>0?strike*8:walk?3*w:w)+wave*.4);
-    at(x,0);
-    // Outline, shell, lit slab and a pale upper lid: the same three-value modelling as stone, but wet.
-    poly(slime[0],-wide-2,base,-wide+1,top+9,-wide+8+tilt,top+1,wide-9+tilt,top,wide-1+tilt*.6,top+9,wide+3,base-4,wide-1,base+1);
-    poly(slime[1],-wide,base-1,-wide+3,top+10,-wide+9+tilt,top+2,wide-10+tilt,top+1,wide-2+tilt*.6,top+10,wide+1,base-4,wide-2,base);
-    poly(slime[2],-wide+4,base-4,-wide+6,top+12,wide-12+tilt*.7,top+11,wide-9,base-5);
-    poly(slime[3],-wide+6+tilt*.6,top+9,-wide+10+tilt,top+3,wide-11+tilt,top+2,wide-5+tilt*.6,top+9,wide-14+tilt*.7,top+12,-wide+8,top+13);
-    line(slime[4],-wide+10+tilt,top+4,wide-14+tilt,top+3,2);line(slime[3],-wide+4,top+14,-wide+3,base-8,2);line(slime[4],-wide+5,top+15,-wide+4,top+23);
-    // Swallowed: a skull, a broken sword, coins.
-    const dr=R(2*sin(phase+1)),ds=R(2*cos(phase));
-    line(S[1],8,top+19+ds,17,base-10+ds,3);line(S[3],8,top+19+ds,16,base-11+ds);line(G[2],5,top+23+ds,12,top+18+ds,2);
-    oval(slime[1],-7,base-13+dr,8,7);oval(B[1],-7,base-13+dr,6,6);oval(B[2],-8,base-14+dr,5,4);box(B[1],-9,base-9+dr,6,4);box(ink,-10,base-14+dr,3,3);box(ink,-5,base-14+dr,3,3);box(ink,-7,base-10+dr,1,2);
-    for(const [u,z] of [[-15,8],[3,6],[13,5]]){oval(G[1],u,base-z-ds,3,2);oval(G[3],u,base-z-1-ds,2,1);}
-    // Eyes swim near the front, one larger than the other. The mouth opens on the attack.
-    const ey=top+17+ds,gape=pose==='attack'?R(3+7*max(0,strike)):spell||eat||cheer||panic?5:talk?2+abs(wave):1;
-    for(const [u,r] of [[-8+tilt*.5,5],[7+tilt*.5,4]]){
-      const n=u>0?1:-1;
-      if(shut){line(slime[0],u-r+1,ey+1,u+r-1,ey+1,2);continue;}
-      poly(slime[0],u-r-2,ey-(n>0?1:4),u+r+2,ey-(n>0?4:1),u+r+1,ey+3,u,ey+5,u-r-1,ey+3);
-      poly(0xffc94d,u-r,ey-(n>0?0:2),u+r,ey-(n>0?2:0),u+r-1,ey+2,u,ey+3,u-r+1,ey+2);
-      box(0xfffbd0,u-1,ey,3,2);box(ink,u+(panic?2:1),ey-1,1,4);
-    }
-    poly(slime[0],-9+tilt*.4,ey+8,9+tilt*.4,ey+8,7+tilt*.4,ey+9+gape,-6+tilt*.4,ey+10+gape);
-    if(gape>3)for(let i=0;i<4;i++)poly(slime[4],-7+i*4+tilt*.4,ey+8,-4+i*4+tilt*.4,ey+8,-6+i*4+tilt*.4,ey+11);
-    // Bubbles, drips, foot.
-    for(let i=0;i<4;i++){const l=((phase/6.283)+i*.27)%1,u=[-17,15,-1,19][i],z=R(base-7-l*(tall-19));ring(slime[4],u,z,i%2?2:1);}
-    for(let i=0;i<5;i++){const u=-wide+4+i*(wide*2-8)/4;oval(slime[1],u,base,5,1);line(slime[3],u-3,base-1,u,base-1);}
-    if(eat){oval(U[2],0,ey+12,3,2);box(U[4],-1,ey+11,2);}
-    if(spell||pose==='attack'&&beat>=5&&beat<9)for(const s of [-1,1])for(let i=0;i<3;i++)oval(slime[3],s*(wide+4+i*4+send*4),R(base-8-i*7-10*send+8*after),2,2);
+    // The jelly: half a hero still inside it, and it is delighted.
+    const {atan2}=Math;
+    const s=[[0x0f2a30,0x1c5a4d,0x2f9160,0x6fd46a,0xe2ff9c],[0x2a1236,0x5a2268,0x9a3a8c,0xe566ac,0xffc7ec],[0x10263f,0x1d4c7a,0x2f86b0,0x5fd0dc,0xd8fff6],[0x3a1c14,0x7a3a1c,0xc06a26,0xf2ab42,0xffeea0]][v];
+    const base=65,squash=(sleep?10:sit?4:0)+(walk?abs(w)*5:w*1.2)+(hurt?6:0)-strike*7+wind*8-send*9,wide=R(23+squash*.55),top=R(18+squash*1.15),tilt=R(strike*8+after*4+(walk?w*3:lag*.6)),hgt=base-top;
+    const x=R(walk?w*2:0),yy=k=>R(base-hgt*k),dome=(m)=>[-wide+m,base-m*.6,-wide-1+m,yy(.22),-wide+2+m,yy(.48),R(-wide*.72)+tilt*.5+m*.8,yy(.74),R(-wide*.34)+tilt+m*.4,yy(.94)+m,tilt+1,top+m,R(wide*.42)+tilt-m*.4,yy(.93)+m,R(wide*.78)+tilt*.5-m*.8,yy(.72),wide-1-m,yy(.44),wide+2-m,yy(.2),wide+1-m,base-m*.6];
+    // Puddle and drips.
+    at(x,0);poly(ink,-wide-9,65,-wide-4,59,wide+3,59,wide+10,65);poly(s[1],-wide-7,64,-wide-3,60,wide+2,60,wide+8,64);line(s[3],-wide-5,62,-wide+3,61);line(s[2],wide-2,62,wide+6,63);
+    // The sword arm of the last guest still waves above the surface.
+    const wv=R(sin(phase*1.0)*3),ax=-11+tilt;
+    line(ink,ax,top+12,ax-7+wv*.5,top-9,8);line(S[1],ax,top+12,ax-7+wv*.5,top-9,6);line(S[3],ax-1,top+10,ax-7+wv*.5,top-8,2);line(G[3],ax-8,top+1,ax-1,top+3,2);
+    oval(ink,ax-8+wv*.5,top-11,5);oval(L[2],ax-8+wv*.5,top-11,4);oval(L[3],ax-9+wv*.5,top-12,2);
+    {const u=ax-8+wv*.5,z=top-12;line(ink,u-2,z+3,u-9+wv,z-20,6);line(S[2],u-2,z+2,u-9+wv,z-19,4);line(S[4],u-3,z,u-9+wv,z-18);line(G[2],u-8,z-3,u+5,z-6,3);line(G[4],u-8,z-4,u+5,z-7);}
+    poly(ink,...dome(-1));poly(s[1],...dome(0));poly(s[2],...dome(3));
+    // Inside: ribs, a surprised skull in a kettle hat, a boot, coins and bubbles.
+    const f=R(b*1.5),mx=(p,n=2)=>p[n];
+    at(x-9+tilt*.4,yy(.62)+f);
+    for(let i=0;i<3;i++){line(s[1],-5,13+i*4,6,12+i*4,3);line(B[2],-5,12+i*4,6,11+i*4,2);}line(B[1],1,9,2,23,2);
+    oval(s[1],0,2,8,8);oval(B[2],0,2,7,7);oval(B[3],-1,1,6,5);box(ink,-5,1,3,4);box(ink,1,1,3,4);box(mint,-4,3);box(mint,2,3);oval(ink,0,8,2,2);
+    poly(s[1],-11,-2,-6,-9,5,-9,10,-3);poly(S[2],-10,-3,-5,-8,4,-8,9,-4);line(S[4],-5,-8,3,-8);line(S[3],-11,-3,10,-4,2);
+    at(x+14+tilt*.2,yy(.2)-f);poly(s[1],-6,-8,1,-8,1,-1,8,0,8,5,-6,5);poly(L[2],-5,-7,0,-7,0,0,7,1,7,4,-5,4);line(L[3],-4,-7,-4,2);line(G[3],-5,-4,0,-4);
+    at(x,0);for(const [u,k] of [[-3,.1],[3,.06],[-14,.07]]){oval(s[1],u,yy(k),3,2);oval(G[3],u,yy(k),2,1);}
+    // Lit shell in front of it all.
+    poly(s[3],R(-wide*.62)+tilt*.6,yy(.78),R(-wide*.3)+tilt,yy(.92),tilt+2,top+4,R(wide*.4)+tilt,yy(.9),R(wide*.1)+tilt,yy(.88),R(-wide*.3)+tilt,yy(.85),R(-wide*.6)+tilt*.6,yy(.7));
+    line(s[4],R(-wide*.32)+tilt,yy(.93),tilt+2,top+3,2);line(s[3],-wide+4,yy(.5),-wide+3,yy(.14),2);box(s[4],-wide+4,yy(.42),2,5);
+    for(let i=0;i<4;i++){const n=(phase/6.283+i*.27)%1;ring(s[4],R(-wide*.5+i*wide*.34+tilt*n),R(base-6-(hgt-12)*n),i%2?2:1);}
+    // Face: slanted eyes, a grin wider than good manners allow and a tongue.
+    const e=x+6+tilt*.6,ez=yy(.56);at(e,ez);
+    if(shut){line(ink,-9,1,-2,3,3);line(ink,5,3,13,0,3);}
+    else{for(const d of [-1,1]){const u=d<0?-6:9;poly(ink,u-6,d<0?-6:-1,u+6,d<0?-1:-6,u+5,5,u-4,5);poly(0xffe45c,u-4,d<0?-3:0,u+4,d<0?0:-3,u+3,3,u-3,3);poly(0xfffbd0,u-3,d<0?-2:1,u+3,d<0?1:-2,u,1);line(ink,u+1,-2,u+1,3,2);}
+      line(ink,-13,-8,-1,-2,3);line(ink,4,-2,16,-8,3);}
+    const gape=spell||cheer||eat||strike>0?5:0;
+    poly(ink,-12,8,-4,10,8,10,17,6,15,14+gape,7,19+gape,-4,19+gape,-10,14+gape);poly(V[1],-9,11,-3,12,8,12,14,9,12,14+gape,6,17+gape,-3,17+gape,-8,14+gape);
+    poly(V[3],-2,17+gape,0,14+gape,7,13+gape,9,16+gape,5,18+gape);line(V[4],1,15+gape,6,14+gape);
+    for(let i=0;i<6;i++){const u=-9+i*4,z=i<1?9:i>4?8:10;poly(B[4],u-1,z,u+3,z,u+1,z+(i===1||i===4?6:4));}
+    for(let i=0;i<3;i++)poly(B[3],-5+i*5,19+gape,-2+i*5,19+gape,-3+i*5,16+gape);
+    line(s[4],-14,9,-12,7);line(s[4],18,8,16,5);
+    if(!sleep)gem(s[3],15,R(18+gape+((phase*2)%9)),1);
+    // One pseudopod with manners.
+    const px=wide-1,py=yy(.42)+R(cheer?-18*q:talk?-6+w*3:w*2)-R(max(0,strike)*8),qx=wide+10+R(max(0,strike)*13)+R(send*8);
+    at(x,0);link([s[0],s[1],s[2],s[3]],px-5,yy(.36),px+5,py+6,6,5,1);link([s[0],s[1],s[2],s[3]],px+5,py+6,qx,py-3,5,4,1);oval(ink,qx,py-4,5);oval(s[2],qx,py-4,4);oval(s[3],qx-1,py-5,2);
     at();
-    return {lean:x,chest:top+20,waist:base-10,head:top+10,hx:x+tilt,width:wide,slime,top,base,tilt,wide,ds};
+    return {lean:x,chest:top+20,waist:base-10,head:top+10,hx:x+tilt,width:wide,slime:s,top,base,tilt,wide,ds:f};
+  }
+
+  // Skin, weapon and costume of the newcomers. Six of them stand on the shared rig of characters.js, so
+  // they breathe, walk, strike and sleep exactly like the goblin, the ogre or the ghost. Only the jelly
+  // has a body of its own.
+  function ydNewSkin(t,v,C){
+    return {jailer:[C.ash,C.pale,C.ash,C.umber][v],mourner:C.coal,slaggolem:C.coal,hoarder:[C.ash,C.moss,C.ash,C.olive][v],
+      bridgetroll:[C.tide,C.mist,C.tide,C.iris][v],mara:C.mist}[t]||C.moss;
+  }
+  // Weapons live in the coordinates of the fist: up is away from the hand.
+  const YD_NEW_TOOL={
+    key({rod,shape,at,ring,gem,ink,ember,phase,colors:{brass:G,wine:V}}){
+      rod(ink,0,17,0,-31,6);rod(G[1],0,17,0,-30,4);rod(G[3],1,16,1,-29,2);
+      for(const d of [10,-6,-13])rod(G[4],-2,d,2,d,2);
+      // The bit is a cleaver with a keyhole maze cut into it.
+      shape(ink,1,-33,16,-34,18,-15,11,-13,1,-14);
+      shape(G[1],2,-32,15,-33,17,-16,12,-15,12,-19,8,-19,8,-16,2,-15);
+      shape(G[2],2,-31,14,-32,14,-27,9,-26,9,-22,2,-22);rod(G[4],3,-32,15,-33);rod(G[4],16,-31,17,-17);
+      rod(ink,6,-28,6,-24,2);rod(ink,11,-26,11,-22,2);
+      const [u,w]=at(0,22);ring(ink,u,w,8);ring(G[2],u,w,7);ring(G[3],u,w,6);gem(ember,u,w,2);
+      rod(V[3],-1,14,-5,20+(phase>3?1:0),2);
+    },
+    kerchief(){},
+    slag({rod,shape,at,gem,gleam,ink,ember,colors:{iron:S,coal:K,rust:F},garnet,wave}){
+      rod(ink,0,13,0,-20,6);rod(S[1],0,12,0,-20,4);rod(S[3],1,11,1,-18,2);for(const d of [8,2,-6])rod(F[2],-2,d,2,d,2);
+      // A ladle of slag that set solid around the haft, still glowing in the cracks.
+      shape(ink,-15,-18,-12,-32,-1,-37,13,-33,17,-22,12,-13,-9,-12);
+      shape(K[1],-14,-19,-11,-31,-1,-35,12,-32,15,-22,11,-15,-8,-14);
+      shape(K[2],-12,-22,-9,-30,0,-34,6,-31,1,-24);shape(K[3],-9,-29,-1,-33,3,-31,-4,-27);
+      rod(garnet[4],-12,-19,-4,-22,2);rod(ember,-4,-22,1,-17,2);rod(ember,1,-17,8,-25,2);rod(garnet[4],8,-25,14,-24,2);rod(ember,-1,-26,3,-29);
+      const [u,w]=at(1,-18);gem(0xfff0a8,u,w,2);const [m,n]=at(10,-36);gleam(ember,m,n-wave,1);
+    },
+    pick({rod,shape,at,gem,gleam,ink,mint,colors:{brass:G,hide:L,iron:S}}){
+      rod(ink,0,10,0,-22,5);rod(L[2],0,9,0,-21,3);rod(L[3],1,8,1,-19);for(const d of [6,0])rod(G[3],-1,d,2,d,2);
+      shape(ink,-16,-11,-13,-22,-3,-28,7,-27,18,-19,19,-14,6,-20,-3,-20,-11,-15);
+      shape(G[1],-15,-13,-12,-21,-3,-26,7,-25,17,-18,6,-22,-3,-22,-11,-17);
+      shape(G[3],-13,-18,-9,-23,-3,-26,6,-25,-3,-24);rod(G[4],-8,-23,6,-25);
+      const [u,w]=at(0,-23);gem(mint,u,w,3);const [m,n]=at(17,-19);gleam(G[4],m,n,1);
+    },
+    // The toll barrier, torn out of its hinge, with the plate still on it.
+    barrier({rod,shape,at,oval,ring,gem,line,ink,ember,colors:{bone:B,wine:V,brass:G,iron:S,hide:L}}){
+      rod(ink,0,20,0,-40,7);
+      for(let i=0;i<10;i++)rod(i%2?B[3]:V[2],0,19-i*6,0,14-i*6,5);
+      for(let i=0;i<10;i++)rod(i%2?B[4]:V[3],2,18-i*6,2,14-i*6);
+      rod(S[1],-3,20,3,20,4);rod(S[3],-3,18,3,18);
+      const [u,w]=at(0,-26);
+      oval(ink,u,w,11);oval(V[2],u,w,10);oval(V[3],u-1,w-1,8);oval(B[3],u,w,7);oval(G[2],u,w,5);oval(G[3],u-1,w-1,4);line(ink,u,w-3,u,w+3,2);line(ink,u-2,w-2,u+3,w-2);line(ink,u-2,w+2,u+3,w+2);
+      const [m,n]=at(0,-41);gem(ember,m,n,2);
+    },
+    // A crook for counting sheep. The sheep has been counted.
+    sheep({rod,shape,at,oval,box,ring,gem,line,ink,wave,colors:{bone:B,iris:I,brass:G,smoke:D}}){
+      rod(ink,0,27,0,-18,5);rod(I[1],0,26,0,-18,3);rod(I[3],1,25,1,-16);for(const d of [20,8,-4,-11])rod(G[3],-1,d,1,d,2);
+      const [u,w]=at(0,-26);
+      for(const [a,b,r] of [[-6,-5,5],[0,-8,5],[6,-5,5],[-8,1,4],[8,1,4]]){oval(ink,u+a,w+b,r+1);}
+      for(const [a,b,r] of [[-6,-5,5],[0,-8,5],[6,-5,5],[-8,1,4],[8,1,4]]){oval(D[3],u+a,w+b,r);oval(D[4],u+a-1,w+b-2,r-2);}
+      for(const d of [-1,1]){ring(B[1],u+d*8,w+1,5,4);ring(B[2],u+d*8,w,4,3);}
+      oval(ink,u,w,6,7);oval(B[2],u,w,5,6);oval(B[3],u,w-1,4,5);box(B[3],u-2,w+5,5,4);box(ink,u-1,w+7,1,2);box(ink,u+1,w+7,1,2);
+      for(const d of [-4,2]){box(ink,u+d,w-1,3,3);box(0xff8fd0,u+d+1,w,1,1);}
+      line(G[3],u-2,w+11,u-2,w+14);gem(G[4],u-2+wave,w+16,2);
+    }
+  };
+  // behind: spine ornaments, drawn before the legs. Otherwise the head and all that hangs from it.
+  function ydNewDress(t,behind,v,x,y,phase,pose,blink,beat,q,a){
+    const {at,poly,box,line,oval,gem,gleam,ring,plume,colors:C,ink,ember,mint,steel,garnet,opal,amber,plum,jade,vellum,midnight}=a;
+    const {iron:S,brass:G,bone:B,hide:L,wine:V,pine:P,mist:M,iris:I,copper:U,coal:K,smoke:D,ash:A,moss:O,olive:Y,tide:T,rust:F}=C;
+    const {sin,cos,abs,round:R,PI}=Math,b=pose==='sleep'||pose==='rest'?0:R(sin(phase)*2),shut=blink||pose==='sleep'||pose==='hurt';
+    const wide=pose==='attack'||pose==='cast'||pose==='cheer'||pose==='eat';
+    function torn(p,len,w){
+      const d=-w+b;
+      poly(p[0],5,0,-6,-5,-14,0,d-2,len-7,d+3,len-10,d,len,d+10,len-5,-8,len+3,-2,len-3,3,len);
+      poly(p[1],-6,-4,-12,1,d,len-10,d+8,len-16,d+4,len-5,-5,len-15,1,1);
+      poly(p[2],-5,-4,-13,1,d+2,len-11,-9,9,-6,16);
+      line(p[3],-8,-2,d+3,len-9);line(p[2],d+9,len-6,-9,len-2);
+    }
+    const key=(u,z,n=8)=>{ring(G[3],u,z,2);line(G[2],u,z+3,u,z+n,2);box(G[3],u,z+n-1,4,1);box(G[3],u,z+n-3,3,1);};
+    at(x,y);
+    if(t==='jailer'){
+      if(behind){
+        torn(garnet,39,27);
+        // The ring of every cell in the dungeon hangs behind him like a dark sun.
+        ring(ink,-9,-7,19,18);ring(G[1],-9,-7,18,17);ring(G[3],-9,-7,17,16);
+        for(let i=0;i<7;i++){
+          const n=PI*(.62+i*.17),u=-9+R(18*cos(n)),z=-7+R(17*sin(n));
+          key(u+(i%2?b:0),z,7+i%3*2);
+        }
+        for(let i=0;i<5;i++)ring(i%2?S[2]:S[3],-20-R(i*1.4)+b,12+i*4,2,3);
+        ring(S[3],-26+b,33,4,4);ring(S[1],-26+b,34,3,3);
+        return;
+      }
+      // Black executioner's hood over an iron face. The keyhole is the third eye.
+      poly(K[0],-11,14,-10,1,-6,-6,1,-14,6,-6,10,0,11,8,8,15,-4,17);
+      poly(garnet[1],-10,13,-9,1,-5,-5,1,-12,5,-6,9,0,4,-1,-2,1,-5,12);
+      poly(garnet[2],-9,8,-8,1,-4,-5,1,-11,0,-5,-5,3);line(garnet[3],-7,-1,0,-10);
+      poly(steel[0],-6,1,1,-3,10,1,10,11,6,17,0,17,-5,11);
+      poly(steel[2],-5,2,1,-1,9,2,9,8,-5,8);poly(steel[3],2,-1,8,2,9,5,3,5);line(S[4],2,-1,8,2);
+      poly(steel[1],-5,9,9,9,6,16,0,16);
+      for(let i=0;i<5;i++){box(ink,-3+i*2,10,1,5);box(steel[4],-4+i*2+1,10,1,wide?2:4);}
+      line(G[3],-5,8,9,8);line(ink,-5,4,1,6,3);line(ink,4,6,9,4,3);
+      if(!shut){line(ember,-3,5,0,6,2);line(ember,5,6,8,5,2);box(0xfff0b0,-1,6);box(0xfff0b0,5,6);}
+      oval(ink,2,1,1,1);box(ink,2,2,1,3);box(ember,2,1);
+      for(const d of [-1,1]){at(x,y,d);poly(ink,7,-2,13,-6,14,-14,18,-5,12,3);poly(steel[2],8,-2,13,-5,14,-12,16,-5,11,1);line(S[4],13,-6,14,-11);}
+      // Spiked pauldron with a hanging padlock.
+      at(x-13,y+16);
+      for(let i=2;i>=0;i--){poly(steel[1],-7,i*4,-2,i*4-6,6,i*4-4,7,i*4,-6,i*4+3);line(steel[3],-6,i*4,4,i*4-5,2);}
+      for(let i=0;i<3;i++)poly(S[3],i*4-7,0,i*4-12,-10+i,i*4-3,-3);
+      ring(S[3],-3,13,3,3);poly(ink,-8,14,2,14,2,22,-8,22);poly(G[2],-7,15,1,15,1,21,-7,21);line(G[4],-7,15,1,15);box(ink,-4,17,2,3);
+    }else if(t==='mourner'){
+      if(behind){
+        // A broken black sun, its rays ending in tears that never fall.
+        ring(ink,0,-9,20,19);ring(plum[2],0,-9,19,18);ring(garnet[3],0,-9,17,16,2);
+        for(let i=0;i<11;i++){
+          const n=PI*(.88+i*.124),c=cos(n),s=sin(n),l=i%2?5:9;
+          line(ink,R(18*c),-9+R(17*s),R((19+l)*c),-9+R((18+l)*s),3);line(i%2?plum[3]:garnet[3],R(18*c),-9+R(17*s),R((19+l)*c),-9+R((18+l)*s));
+          if(!(i%2))gem(mint,R((20+l)*c),-9+R((19+l)*s)+(i%4?b:0),2);
+        }
+        torn(K,43,27);
+        for(let i=0;i<3;i++){const u=-20-5*i,z=29+b-i*7;poly(garnet[1],-9,3,u,z,u-5,z-8,-17,z-1,-9,10);line(garnet[3],u,z,u-5,z-8);gem(mint,u-2,z-11,1);}
+        return;
+      }
+      const {lean,chest,waist}=a;
+      // Skirt front: crimson lining between the black strips, roses at the belt.
+      at(0,waist);
+      poly(garnet[1],-3,2,5,2,7+b,18,2+b,28,-2+b,19);poly(garnet[2],0,2,4,2,5+b,17,2+b,24);line(garnet[4],4,3,5+b,16);
+      for(const [u,z] of [[-5,1],[0,3],[6,1]]){oval(ink,u,z,4,3);oval(V[2],u,z,3,2);box(V[4],u-1,z-1,2,1);box(V[3],u+1,z);}
+      // The veil: a tall comb, black lace to the hip, a white porcelain face.
+      at(x,y);
+      poly(K[0],-11,4,-9,-7,-2,-12,7,-9,11,1,10,13,5,18,-4,16,-9,31+b,-15+b,35,-17+b,24);
+      poly(K[2],-10,4,-8,-6,-2,-10,1,-8,-5,2,-7,17,-13+b,28,-14+b,20);line(D[4],-9,2,-3,-9);
+      for(let i=0;i<4;i++)box(D[4],-9-i+R(b*i/4),8+i*5);
+      poly(ink,-5,1,2,-3,9,1,9,10,3,17,-3,11);
+      poly(B[2],-4,2,2,-2,8,2,8,9,3,15,-2,10);poly(B[4],-2,2,2,-1,7,2,7,8,3,13,-1,8);
+      line(ink,-3,3,0,2);line(ink,4,2,7,3);
+      if(shut){line(ink,-3,7,0,8,2);line(ink,4,8,7,7,2);}
+      else{poly(ink,-3,5,0,5,1,8,-2,8);poly(ink,4,5,7,5,7,8,4,8);box(mint,-1,6,2,2);box(mint,5,6,2,2);box(0xffffff,-1,6);box(0xffffff,5,6);}
+      // Mascara and two streams of tears.
+      line(garnet[2],-2,9,-2,11);line(mint,-1,9,-1,14+abs(b));line(garnet[2],6,9,6,10);line(mint,5,9,5,13+abs(b));box(0xffffff,-1,12);box(0xffffff,5,11);
+      wide?(oval(ink,2,12,2,3),box(V[3],1,13,2,1)):(line(ink,1,12,3,12),box(V[3],2,11));
+      poly(G[1],-8,-6,-9,-13,-4,-10,-2,-17,2,-11,6,-16,7,-9,9,-5,0,-9);poly(G[3],-7,-7,-7,-11,-3,-9,-2,-15,1,-10,5,-13,6,-8);
+      for(const [u,z] of [[-2,-17],[6,-16],[-9,-13]])gem(garnet[4],u,z,1);gem(mint,0,-9,2);
+      for(const [u,z] of [[-9,-3],[-5,-6]]){oval(ink,u,z,4,4);oval(V[2],u,z,3,3);box(V[4],u-1,z-2,2,1);box(V[3],u,z+1,2,1);}
+      // The famous handkerchief, wrung out for the ninth time tonight.
+      if(!/sleep|rest|hurt|work|fallen/.test(pose)){
+        const u=lean+20,z=chest+9+(pose==='cheer'?-16:0);at(u,z);
+        poly(ink,-5,-4,5,-5,9+b,12,5+b,10,3+b,17,-1+b,11,-5+b,15);poly(B[3],-4,-3,4,-4,7+b,10,4+b,8,2+b,14,-1+b,9,-4+b,12);poly(B[4],-3,-3,1,-4,2+b,8,-2+b,8);line(V[3],-4+b,10,-1+b,8);line(V[3],3+b,12,7+b,9);
+        for(let i=0;i<3;i++){const l=(phase/PI*.5+i/3)%1;box(mint,R(1+b+i*2-2),R(16+22*l),1,2);}
+      }
+    }else if(t==='slaggolem'){
+      if(behind){
+        // Two chimneys and a fan of slag that never quite cooled.
+        for(let i=0;i<4;i++){const u=-15-i*5,z=-4+i*8;poly(K[0],-5,z+2,u-5,z-9,u-3,z+3,-6,z+12);poly(K[2],-7,z+3,u-3,z-6,u-2,z);line(ember,u-1,z-2,-9,z+5);}
+        for(const [u,h] of [[-19,24],[-9,30]]){
+          poly(ink,u-6,4,u-5,-h,u+5,-h-1,u+6,4);poly(steel[1],u-5,4,u-4,-h+1,u+4,-h,u+5,4);line(steel[3],u-3,3,u-3,-h+3,2);
+          line(F[2],u-5,-h+9,u+5,-h+8,3);line(S[3],u-5,-h,u+5,-h-1,2);oval(ink,u,-h-1,4,1);box(ember,u-2,-h-1,4,1);
+          for(let i=0;i<3;i++){const l=(phase/PI*.5+i/3+u*.1)%1;oval(D[2+(i%2)],R(u-3*l-5*l*l),R(-h-4-15*l),R(2+3*l),R(2+2*l));if(i===1)box(ember,u+2,R(-h-3-18*l));}
+        }
+        return;
+      }
+      const {lean,chest,waist}=a;
+      // Furnace door in the chest.
+      at(lean+1,chest+11);
+      poly(ink,-11,-7,0,-10,11,-7,10,8,-10,8);poly(steel[1],-10,-6,0,-9,10,-6,9,7,-9,7);line(steel[3],-9,-6,0,-9);line(S[4],0,-9,8,-6);
+      poly(garnet[2],-7,-4,0,-6,7,-4,6,5,-6,5);poly(garnet[4],-5,5,-5,-1,-2,1,0,-4-abs(b),2,0,5,-2,5,5);poly(ember,-3,5,-3,2,0,-1-abs(b),2,2,4,1,3,5);box(0xfff3b0,-1,3,2,2);
+      for(let i=0;i<4;i++)line(ink,-6+i*4,-5,-6+i*4,5);box(G[3],-9,0,2,2);box(G[3],8,-1,2,2);
+      for(const d of [-1,1]){at(lean,chest,d);poly(ink,8,3,11,-9,20,-8,24,2,20,10,11,9);poly(K[1],9,3,12,-8,19,-7,22,2,19,8,12,8);poly(K[2],10,0,12,-7,18,-6,16,0);line(K[3],12,-7,18,-6);line(garnet[4],12,5,16,1,2);line(ember,16,1,21,3);}
+      // Head: a cracked crucible with a stolen anvil for a hat.
+      at(x,y+3);
+      poly(ink,-11,1,-8,-5,8,-5,12,1,11,15,5,20,-6,20,-11,12);
+      poly(K[1],-10,1,-7,-4,7,-4,10,1,10,14,4,18,-5,18,-10,11);poly(K[2],-8,1,-6,-4,2,-4,0,2,-4,8,-9,9);line(K[4],-8,-1,-5,-4);line(K[3],-8,10,-5,15,2);
+      line(garnet[4],-9,8,-5,10);line(ember,-5,10,-6,13);line(garnet[4],9,3,6,1);
+      line(ink,-7,2,0,6,3);line(ink,4,6,10,3,3);
+      if(!shut){poly(ember,-6,5,-1,7,-3,8,-6,7);poly(ember,5,7,10,4,9,7,6,8);box(0xfff3b0,-3,6,2,1);box(0xfff3b0,6,6,2,1);}
+      poly(ink,-8,11,1,10,10,10,8,17,0,19,-6,17);poly(garnet[4],-6,12,1,11,8,11,7,15,0,17,-5,16);poly(ember,-4,14,1,13,7,13,4,16,-2,16);
+      for(let i=0;i<4;i++){poly(steel[3],-6+i*4,11,-3+i*4,11,-4+i*4,14);if(i<3)poly(steel[2],-4+i*4,17,-1+i*4,17,-2+i*4,14);}
+      if(wide)gleam(ember,11,16,1);
+      at(x-1,y-6);
+      poly(ink,-10,6,-6,1,-6,-3,-20,-5,-12,-11,10,-12,15,-9,14,-4,7,-2,7,1,11,6);
+      poly(steel[1],-9,5,-5,1,-5,-4,-17,-6,-11,-10,9,-11,13,-8,13,-5,6,-3,6,1,9,5);poly(steel[2],-15,-6,-11,-10,9,-11,8,-7,-4,-6);line(S[4],-11,-10,9,-11);line(steel[3],-5,0,5,0);line(ember,-1,-8,5,-8);
+      gleam(S[4],-13,-10,b>0?2:1);
+    }else if(t==='hoarder'){
+      if(behind){
+        torn(I,27,18);
+        // A strongbox with teeth, worn like a rucksack and fed until it no longer shuts.
+        poly(ink,-34,-3,-13,-7,-7,-2,-7,21,-12,25,-32,23);poly(L[1],-33,-2,-13,-6,-8,-1,-8,20,-12,23,-31,21);poly(L[2],-32,0,-14,-4,-13,10,-31,13);
+        for(const u of [-28,-17])line(G[2],u,-3,u+1,22,3);line(G[3],-32,8,-9,5,3);line(G[4],-32,7,-10,4);line(G[2],-31,21,-12,23,2);
+        poly(ink,-24,5,-16,4,-16,13,-24,14);poly(G[2],-23,6,-17,5,-17,12,-23,13);gem(garnet[4],-20,8,1);
+        for(const [u,z,r] of [[-31,-5,4],[-26,-8,5],[-19,-9,5],[-13,-8,4],[-23,-13,4],[-16,-14,4]]){oval(ink,u,z,r+1,r);oval(G[2],u,z,r,r-1);oval(G[3],u-1,z-1,r-1,r-2);box(G[4],u-1,z-2,2,1);}
+        // A goblet, a sceptre and somebody's left arm in armour.
+        line(ink,-29,-9,-37,-25,4);line(S[2],-29,-9,-36,-24,2);gem(garnet[4],-37,-27,3);
+        poly(ink,-27,-15,-28,-25,-18,-26,-19,-16);poly(G[1],-26,-17,-27,-24,-19,-25,-20,-18);poly(G[3],-26,-19,-26,-24,-22,-24,-23,-18);gem(mint,-22,-21,1);
+        line(ink,-12,-13,-7,-30,7);line(steel[2],-12,-13,-8,-28,5);line(steel[4],-13,-13,-10,-27);line(G[3],-12,-24,-5,-22,2);for(let i=0;i<3;i++)line(S[3],-9+i*2,-29,-10+i*3,-34+b,2);
+        poly(ink,-34,-7,-37,-24,-33,-28,-30,-7);poly(L[1],-34,-8,-36,-22,-33,-25,-31,-8);line(G[3],-36,-22,-33,-25);
+        const n=(phase/PI*.5)%1;oval(G[3],R(-35-4*n),R(2+32*n),2,R(2*abs(cos(phase*2)))||1);gleam(G[4],-19,-15,1+(b>0?1:0));
+        return;
+      }
+      const {lean,chest,waist}=a;
+      at(lean,chest);poly(G[1],-9,-3,0,1,9,-3,7,5,0,8,-8,4);poly(G[3],-8,-3,0,2,8,-3,6,2,0,5,-6,2);for(const u of [-6,-1,4]){gem([garnet[4],mint,0xb58cff][(u+6)/5],u,3,1);}
+      at(0,waist);for(let i=0;i<3;i++){oval(ink,-6+i*2,4+i*2,3);oval(G[3],-6+i*2,4+i*2,2);box(G[4],-7+i*2,3+i*2);}
+      at(x,y);
+      // Long nose, a waxed moustache, one eye behind a loupe and a crown over the miner's hat.
+      const s=a.skin;
+      poly(s[1],-6,2,-3,-1,5,0,8,4,7,11,2,14,-3,12);poly(s[2],-4,2,3,0,7,4,6,10,1,12,-3,8);
+      line(ink,-3,4,1,6,2);if(!shut){box(ink,-2,6,3,2);box(ember,-1,6,2,2);}
+      oval(ink,6,6,4,4);oval(G[3],6,6,3,3);oval(shut?D[1]:mint,6,6,2,2);if(!shut){box(ink,6,6,1,2);box(0xffffff,5,5);}line(G[2],5,9,2,16);
+      poly(ink,1,7,6,8,13,12,11,15,4,13);poly(s[2],2,8,6,9,12,12,10,14,4,12);line(s[4],4,9,10,12);
+      poly(B[1],-6,12,0,10,4,13,8,14,13,19,6,18,2,15,-3,18,-10,18+b);poly(B[3],-5,12,0,11,3,13,-2,16,-9,17+b);poly(B[4],5,14,8,15,12,18,6,17);
+      poly(ink,-1,15,6,15,4,19,0,18);for(const [u,c] of [[0,B[4]],[2,G[3]],[4,B[4]]])box(c,u,15,1,2);
+      poly(ink,-12,1,-8,-6,-7,-14,5,-15,8,-6,12,0,2,2);poly(midnight[1],-11,1,-7,-6,-6,-13,4,-14,7,-6,11,-1,2,1);poly(midnight[2],-7,-5,-5,-12,0,-13,0,-6);
+      line(G[2],-8,-5,7,-6,3);line(G[4],-8,-6,6,-7);
+      poly(G[1],-8,-12,-10,-21,-5,-16,-2,-23,2,-16,7,-21,6,-13);poly(G[3],-7,-13,-8,-18,-4,-15,-2,-21,1,-15,5,-18,4,-13);gem(garnet[4],-1,-16,2);
+      oval(ink,3,-7,4);oval(G[3],3,-7,3);oval(0xfff3b0,3,-7,2);if(!shut)gleam(G[4],7,-9,1);
+    }else if(t==='bridgetroll'){
+      if(behind){
+        // He took the bridge with him: one arch, moss, a lamp and a stubborn crow.
+        poly(ink,-41,21,-41,-6,-34,-19,-18,-25,-3,-22,0,6,-6,9,-10,-3,-21,-8,-30,0,-31,22);
+        poly(S[1],-40,20,-40,-6,-33,-18,-18,-23,-4,-21,-1,4,-6,6,-10,-5,-21,-10,-32,-1,-32,20);
+        poly(S[2],-39,12,-39,-6,-32,-17,-18,-22,-14,-16,-28,-9,-34,0,-34,13);
+        for(const [p,q0,r,s0] of [[-40,8,-32,8],[-40,-4,-31,-2],[-34,-17,-28,-8],[-22,-23,-21,-11],[-9,-22,-11,-7]])line(S[0],p,q0,r,s0,1);line(S[3],-33,-18,-18,-23);line(S[3],-18,-23,-6,-21);
+        poly(P[1],-41,-4,-35,-19,-24,-24,-14,-25,-17,-19,-25,-20,-29,-13,-34,-13,-36,-3);poly(P[3],-38,-9,-34,-17,-24,-22,-19,-23,-26,-18,-31,-15,-34,-11);
+        for(let i=0;i<4;i++)line(P[2],-39+i*3,16-i*5,-39+i*3+R(b*.5),23-i*4);
+        line(G[2],-37,-4,-46,-6,2);line(ink,-46,-6,-46+b,0);poly(ink,-50+b,0,-42+b,0,-42+b,9,-50+b,9);box(ember,-48+b,2,5,6);box(0xfff3b0,-47+b,4,2,3);line(G[3],-50+b,0,-42+b,0,2);
+        poly(ink,-28,-23,-30,-30,-25,-34,-20,-30,-17,-22);poly(K[2],-27,-24,-28,-29,-25,-32,-21,-29,-19,-23);poly(G[2],-28,-30,-33,-28,-28,-28);box(ember,-26,-31);
+        return;
+      }
+      const {lean,chest,waist,skin:s}=a;
+      // Toll tin on the belly with a slot and a handwritten rate.
+      at(lean-2,chest+13);line(L[1],-11,-13,-5,-2,3);line(L[1],13,-12,7,-2,3);
+      poly(ink,-8,-4,8,-5,8,8,-8,9);poly(G[1],-7,-3,7,-4,7,7,-7,8);poly(G[2],-7,-3,7,-4,7,0,-7,1);line(G[4],-7,-3,7,-4);box(ink,-3,-2,7,2);poly(B[3],-4,2,4,2,4,6,-4,7);line(garnet[3],-2,4,2,4);line(garnet[3],0,3,0,6);
+      at(x,y);
+      // Heavy brow, a nose like a turnip, one tusk too many and a rust-red mane tied in a topknot.
+      poly(U[0],-13,14,-14,-1,-10,-10,-2,-13,6,-9,8,-2,-4,3,-7,16);
+      poly(s[0],-13,2,-9,-6,5,-6,13,2,12,15,7,22,-4,21,-11,12);
+      poly(s[1],-12,2,-8,-5,5,-5,12,2,11,14,6,20,-4,20,-10,11);poly(s[2],-9,2,-6,-5,5,-4,11,2,9,12,2,16,-7,10);poly(s[3],-7,0,-5,-4,4,-4,9,1,4,3);
+      line(U[1],-9,1,1,4,3);line(U[1],5,4,12,0,3);line(U[3],-8,0,0,3);line(U[3],6,3,11,0);
+      if(shut){line(ink,-5,6,0,7,2);line(ink,6,7,10,6,2);}else{box(ink,-6,4,6,4);box(ink,6,4,6,4);box(0xffe15a,-4,5,3,2);box(0xffe15a,7,5,3,2);box(ink,-3,5);box(ink,8,5);}
+      poly(ink,-10,13,0,14,11,12,10,18,3,21,-6,19);if(wide)poly(V[2],-5,16,4,17,8,15,4,19,-3,18);
+      for(const [u,h] of [[-7,8],[-2,4],[3,4],[9,10]]){poly(B[2],u-2,18,u+2,18,u+(u<0?-1:1),18-h);line(B[4],u-1,17,u+(u<0?-1:1),19-h);}box(G[3],3,15,2,2);
+      oval(s[0],6,11,6,5);oval(s[2],6,10,5,4);oval(s[3],5,9,4,3);box(s[4],3,7,3,1);box(ink,4,13,2,1);box(ink,9,12,2,1);oval(F[2],10,7,1,1);
+      poly(U[1],-12,-1,-12,-8,-6,-12,3,-10,8,-4,1,-6,-5,-4,-8,1);poly(U[2],-10,-4,-9,-9,-4,-11,3,-9,-3,-7);line(U[3],-9,-8,-4,-10);
+      poly(U[0],-5,-10,-9,-19,-17,-23+b,-7,-25,1,-21,5,-14,3,-9);poly(U[2],-4,-11,-7,-18,-13,-22+b,-5,-23,1,-19,3,-13);line(U[3],-1,-12,-4,-20);line(B[3],-5,-11,4,-12,3);box(ink,-1,-13,1,3);
+      at(x,y,-1);ring(G[3],15,12,3,4);
+      at(x,y);poly(F[1],-13,20,-3,21,8,21,3,26,-5,25);line(F[3],-11,20,5,21);
+    }else if(t==='mara'){
+      if(behind){
+        // Tattered moth wings. The eyes on them do not blink in unison.
+        for(const d of [-1,1]){
+          at(x,y,d);const f=b*2,u=pose==='sleep'?22:33;
+          poly(ink,3,3,u-9,-16+f,u+1,-15+f,u+3,-3+f,u-4,5,u-1,13,u-8,22+f,u-10,16,14,19,6,12);
+          poly(I[1],5,4,u-9,-14+f,u,-13+f,u+1,-4+f,u-6,5,8,9);poly(I[2],9,2,u-9,-13+f,u-3,-12+f,u-8,-2);line(I[4],u-9,-14+f,u,-13+f);
+          poly(plum[1],8,10,u-7,7,u-3,13,u-8,19+f,u-11,14,13,16);line(plum[4],u-6,8,u-4,13);
+          line(I[3],6,4,u-3,-8+f);line(I[3],7,8,u-9,12);
+          const e=[u-7,-5+f];oval(ink,e[0],e[1],4,4);oval(G[3],e[0],e[1],3,3);oval(ink,e[0],e[1],1,d<0&&b>0?0:2);
+        }
+        at(x,y);torn(midnight,41,20);return;
+      }
+      const {lean,chest,waist}=a,pink=0xff7fd0;
+      at(0,waist);line(G[3],-7,0,8,0,2);gem(pink,1,1,2);poly(plum[2],-1,3,4,3,6+b,20,2+b,25,-1+b,18);line(plum[4],3,4,5+b,19);
+      at(x,y);
+      // Ink-black hair past the waist, a paper-white face, one enormous eye and far too many teeth.
+      const h=[midnight,K,midnight,plum][v];
+      poly(h[0],-9,1,-5,-6,5,-6,10,2,10,16,13+b,28,7+b,24,5,14,-5,14,-8,33+b,-13+b,40,-14+b,27,-19+b,30,-13,12);
+      poly(h[2],-9,3,-7,-3,-4,4,-7,16,-10+b,30,-12+b,24);line(h[4],-10,8,-12+b,24);line(h[3],8,8,9+b,21);
+      poly(ink,-6,2,2,-2,9,2,9,10,4,16,-2,13);poly(M[3],-5,2,2,-1,8,2,8,9,4,14,-2,11);poly(M[4],-2,2,2,0,7,2,7,8,4,12,0,10);
+      if(shut)line(ink,2,6,8,6,2);
+      else{oval(ink,5,5,4,4);oval(pink,5,5,3,3);oval(0xffd9f2,5,5,1,3);box(ink,5,5,1,2);box(0xffffff,3,3,2,2);}
+      line(ink,1,1,8,0,2);
+      poly(ink,-3,10,8,9,7,13,3,15,-1,13);poly(V[2],-1,12,6,11,5,13,2,14);for(let i=0;i<4;i++)poly(0xffffff,-2+i*3,10,i*3,10,-1+i*3,wide?13:12);
+      box(V[4],7,8,2,1);
+      poly(h[0],-7,8,-8,0,-4,-5,4,-5,8,1,4,1,2,3,1,9,-2,5,-4,13);poly(h[2],-6,4,-6,0,-3,-4,3,-4,5,-1,1,1,0,5,-2,3,-4,8);line(h[4],-4,-2,2,-3);
+      // A stolen nightcap, horns through the seams, a bell so the sleeper knows.
+      for(const d of [-1,1]){at(x,y,d);poly(ink,5,-2,12,-6,12,-16,17,-6,10,3);poly(B[2],6,-2,12,-5,13,-13,15,-6,10,1);line(B[4],12,-6,13,-12);}
+      at(x,y);
+      poly(ink,-9,-1,-8,-9,-1,-17,-10,-22,-20,-16,-22+b,-5,-18+b,-5,-15,-13,-10,-13,3,-19,8,-10,10,-2);
+      poly(plum[2],-8,-3,-7,-9,1,-16,6,-9,8,-3);poly(plum[2],-1,-17,-10,-20,-18,-15,-20+b,-6,-16,-14,-10,-15,0,-13);poly(plum[3],-6,-5,-5,-9,1,-15,0,-8);line(plum[4],-17,-15,-10,-19);
+      for(const [u,z] of [[-3,-7],[4,-8],[-12,-17],[1,-12]])box(G[4],u,z);
+      line(B[1],-9,-2,9,-3,5);line(B[3],-9,-3,9,-4,3);line(B[4],-8,-4,8,-5);
+      ring(G[3],-20+b,-3,3,3);gem(G[4],-20+b,-3,2);
+    }
+    at();
   }
 
   // Equipment. Level II is one honest upgrade, level III picks a silhouette per path.
