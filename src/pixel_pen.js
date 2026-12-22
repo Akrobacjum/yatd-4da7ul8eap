@@ -181,9 +181,37 @@
     if (!film.done[n]) ydFireFrame(film, n);
     const old = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
     ctx.drawImage(film.pic, n * film.W, 0, film.W, film.H, ydSnapX(x - film.W * u / 2), ydSnapY(y) - film.H * u, film.W * u, film.H * u); ctx.imageSmoothingEnabled = old;
-    if (!reduceMotion && tall > 8 && GFX.lvl < 3) for (let i = 0; i < 2; i++) {   // sparks that part from it
-      const k = (time * 1.1 + i * .5 + seed * .37) % 1; ctx.fillStyle = ink[k > .55 ? 2 : 3]; if (k < .9) ydDot(x + Math.sin(k * 6 + i * 3 + seed) * w * .4, y - h * (.75 + k * .8), 1);
-    }
+    if (!reduceMotion && tall > 5 && GFX.lvl < 3) ydEmbers(x, y, h, w, seed, ink, time, tall);
+  }
+  // What a fire throws around it: glowing embers carried by the hot air, quick
+  // sparks that crackle out and fall, a flake of ash. No two flights are alike:
+  // each one draws new numbers. Fewer on the lower graphics levels.
+  function ydEmbers(x, y, h, w, seed, ink, time, tall) {
+    const u = ydUnit(), big = tall < 12 ? .4 : tall < 20 ? .75 : 1, own = Math.round(Math.abs(seed) * 131), lv = clamp(GFX.lvl, 0, 2), wide = w * .5 + u * 2;
+    const go = (n, salt, life, vary, paint) => {
+      for (let i = 0; i < Math.ceil(n * big); i++) {
+        const L = life + vary * ydCell(i, own, salt), t = time / L + ydCell(i, own, salt + 1), c = Math.floor(t);
+        paint(t - c, q => ydCell(i * 7 + q, own + c * 13, salt + 2));
+      }
+    };
+    go([11, 6, 3][lv], 11, 1.1, 1.5, (k, r) => {
+      if (r(0) < .15) return;
+      const rise = h * (.35 + r(1) * 1.5 + .35) * (1 - (1 - k) * (1 - k) * .55 - .45 * (1 - k)), curl = Math.sin(k * (3 + r(2) * 5) + r(3) * 6.3) * (.25 + k) + (r(4) - .5) * 2.6 * k;
+      if (k > .55 && ydCell(Math.floor(time * 14), own, Math.round(r(5) * 999)) < (k - .5) * 1.3) return;   // it glimmers before it goes out
+      const px = x + (r(6) - .5) * w * .8 + curl * wide, py = y - h * .22 - rise, fat = r(7) > .5 && k < .7 && tall > 14;
+      if (fat && lv < 2) { ctx.save(); ctx.globalAlpha *= .28; ctx.fillStyle = ink[2]; ydDot(px, py, 4, 2); ydDot(px, py, 2, 4); ctx.restore(); }   // the glow of a big one
+      ctx.fillStyle = ink[k < .22 ? 4 : k < .5 ? 3 : k < .78 ? 2 : 1]; ydDot(px, py, fat ? 2 : 1);
+    });
+    go([4, 2, 1][lv], 31, .8, 1.4, (k, r) => {
+      const q = k * 2.6; if (q > 1 || r(0) < .35) return;   // a crackle, then a pause
+      const vx = (r(1) - .5) * 5.2 * wide, vy = h * (1.1 + r(2) * 1.1), at = v => [x + vx * v, y - h * .4 - vy * v + h * 1.25 * v * v];
+      ctx.fillStyle = ink[q < .45 ? 4 : q < .75 ? 3 : 2]; ydDot(...at(q), 1);
+      if (q > .06 && q < .8) { ctx.fillStyle = ink[2]; ydDot(...at(q - .06), 1); }
+    });
+    if (lv < 1 && tall > 18) go(2, 51, 2.6, 2, (k, r) => {
+      ctx.save(); ctx.globalAlpha *= .75 * Math.sin(k * Math.PI); ctx.fillStyle = '#8b8590';
+      ydDot(x + (r(1) - .5) * w + Math.sin(k * 7 + r(2) * 6) * wide * .7 + (r(3) - .5) * wide * 3 * k, y - h * (.8 + k * 1.5), 1); ctx.restore();
+    });
   }
   const ydFireInk = (outer, inner) => [ydTint(ydHex(outer), -.35), ydHex(outer), ydMix(outer, inner, .5), ydHex(inner), ydTint(ydHex(inner), .6)];
   const ydInkSets = new Map();
