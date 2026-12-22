@@ -5,106 +5,6 @@
     ydExhibit(canvas.getContext('2d'),id,canvas.width/2,canvas.height/2,canvas.width);
     return canvas;
   }
-  function ydGoalName(id){
-    return (ydResearchKits.get(id)||ydResearchStock.get(id))?.name||'';
-  }
-  // Selecting a project here never buys it. Only the original buttons in the
-  // tree and the room have permission to change the wallet.
-  function ydGoalSheet(pane,selected,onClose){
-    const p=ydAlbumOwner(!!window.YD.demo), {glyph,money}=ydOfficeIcons();
-    const shade=el('div','goal-shade'), sheet=el('section','goal-sheet');
-    const title=L('Cel badań','Research goal');
-    sheet.setAttribute('role','dialog');
-    sheet.setAttribute('aria-modal','true');
-    sheet.setAttribute('aria-label',title);
-    const head=el('header'), choices=el('nav','goal-choices'), body=el('div','goal-body');
-    head.append(el('h2','',title),money(p.coins));
-    const note=el('div','goal-note'), cost=el('div','goal-cost'), bar=el('div','goal-progress');
-    bar.append(el('div'));
-    bar.setAttribute('role','progressbar');
-    bar.setAttribute('aria-label',L('Odblokowane kroki i zebrane korony','Unlocked steps and available crowns'));
-    const list=el('ol','goal-steps'), footer=el('footer'), message=el('div','goal-help');
-    body.append(note,cost,bar,list);
-    list.setAttribute('aria-label',L('Pozostałe zakupy','Remaining purchases'));
-    cost.setAttribute('aria-live','polite');
-    const controls=el('div','goal-buttons');
-    const exit=ydButton(controls,'goal-close',L('Wróć','Back'),()=>close());
-    const save=ydButton(controls,'goal-save','',()=>{
-      const id=choice===p.goal?'':choice;
-      if(!ydPinResearch(id)){
-        message.textContent=L('Odśwież drzewo, aby sprawdzić dostępność.','Reopen the tree to check availability.');
-        return;
-      }
-      close(id);
-    });
-    footer.append(message,controls);
-    sheet.append(head,choices,body,footer);
-    pane.inert=true;
-    shade.append(sheet);
-    pane.after(shade);
-    function close(id){
-      shade.remove();
-      pane.inert=false;
-      onClose(id);
-    }
-    shade.addEventListener('click',e=>{if(e.target===shade)close()});
-    let choice;
-    const buttons=new Map();
-    // Keep an earlier single-project goal reachable after browsing away.
-    const add=(id,name,icon)=>{
-      const b=ydButton(choices,'goal-'+id.replace(':','-'),'',()=>show(id));
-      b.append(ydProjectIcon(icon),el('span','',name));
-      b.setAttribute('aria-label',name+(ydResearchKits.has(id)?'':' · '+ydGoalName(id)));
-      if(id===p.goal)b.dataset.pinned='true';
-      buttons.set(id,b);
-    };
-    add(selected,L('Kafelek','Tile'),selected);
-    if(p.goal&&p.goal!==selected&&!ydResearchKits.has(p.goal))
-      add(p.goal,L('Cel','Goal'),p.goal);
-    for(const [id,kit] of ydResearchKits)add(id,kit.name,kit.ids[0]);
-    function show(id){
-      choice=id;
-      const kit=ydResearchKits.get(id), budget=ydResearchBudget(p,id);
-      const route=ydResearchRoute(p,id), current=p.goal===id;
-      for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(key===id));
-      note.replaceChildren(el('strong','',ydGoalName(id)),el('span','',kit?.tip||ydResearchStock.get(id).desc));
-      cost.replaceChildren();
-      bar.hidden=!budget;
-      list.replaceChildren();
-      if(budget){
-        const {cost:total,missing}=budget;
-        const amount=el('span','',L('Koszt','Cost'));
-        amount.append(money(total));
-        const gap=el('span','',missing?L('Brakuje','Short by'):L('Masz komplet koron','Fully funded'));
-        if(missing)gap.append(money(missing));
-        cost.append(amount,gap);
-        // Spending on a planned step should not make the progress bar regress.
-        const starter={owned:YD_KIT,halls:ydBuiltHalls([],YD_KIT),coins:0};
-        const base=ydResearchBudget(starter,id)?.cost||total;
-        bar.firstChild.style.width=(100*(1-missing/base))+'%';
-        bar.setAttribute('aria-valuenow',String(Math.round(100*(1-missing/base))));
-        bar.dataset.ready=String(!missing);
-        for(const row of route){
-          const item=el('li');
-          const room=row.type==='hall';
-          if(!room&&(kit?.ids||[id]).includes(row.id))item.dataset.key='true';
-          item.append(room?glyph('hammer'):ydProjectIcon(row.id),
-            el('span','',(room?L('Sala · ','Hall · '):'')+row.name),money(row.price));
-          list.append(item);
-        }
-      }else cost.append(el('span','',L('✓ Wszystko odblokowane','✓ All unlocked')));
-      save.disabled=!budget;
-      save.dataset.pinned=String(current);
-      save.textContent=current?L('Odepnij cel','Unpin goal'):!budget?L('Gotowe','Complete'):
-        p.goal?L('Zmień cel','Replace goal'):L('Przypnij cel','Pin goal');
-      if(!save.disabled)save.prepend(glyph('pin'));
-      message.textContent=p.goal?L('Przypięty cel · ','Pinned goal · ')+ydGoalName(p.goal)
-        :L('Przypięcie celu nie wydaje koron.','Pinning a goal spends no crowns.');
-    }
-    show(p.goal||selected);
-    buttons.get(choice).focus({preventScroll:true});
-    return ()=>exit.click();
-  }
   // Research is always outside the active run. Nothing here changes the run's
   // snapshot. Entering through a display case focuses its actual project.
   function ydTech(card, startItemId=null, onBack=()=>ydOffice(card)) {
@@ -127,7 +27,7 @@
     field.setAttribute('aria-label',title);
     status.setAttribute('role','status');
     const items=new Map(YD_STOCK.map(item=>[item.id,{...item,hall:ydProjectHall(item.id)}]));
-    let selected, chapter, layout, closeSheet, state=ydStore();
+    let selected, chapter, layout, state=ydStore();
     // A permit from an older save stays usable even without its exhibition hall.
     function missingHall(id) {
       const {hall}=items.get(id);
@@ -148,35 +48,12 @@
       }
     });
     ydButton(footer,'yd-back','‹ '+L('Wróć','Back'),()=>{
-      if(closeSheet)return closeSheet();
       observer.disconnect();
       stopHold();
       onBack();
     },'yd-back');
-    function nextProject(){
-      const p=ydReadProfile();
-      return p.goal?ydResearchRoute(p,p.goal)[0]?.project:null;
-    }
-    function goTo(id){
-      open(ydResearch.get(id).chapter,id);
-      buttons.get(id)?.focus({preventScroll:true});
-    }
-    const plan=ydButton(footer,'tech-goal',L('Cel badań','Set goal'),()=>{
-      stopHold();
-      closeSheet=ydGoalSheet(pane,selected,id=>{
-        closeSheet=null;
-        state=ydStore();
-        if(id&&nextProject())goTo(nextProject());
-        else {refresh();plan.focus({preventScroll:true})}
-        if(id!==undefined&&!state.persistent)
-          status.textContent=L('Brak zapisu. Cel tylko na tę sesję.','Storage unavailable. Goal kept this session only.');
-      });
-    });
-    plan.setAttribute('aria-haspopup','dialog');
     const action=ydButton(footer,'tech-action','',()=>{
       if(state.owned.includes(selected)){
-        const id=nextProject();
-        if(id)goTo(id);
         return;
       }
       const hall=missingHall(selected);
@@ -190,13 +67,13 @@
         select(ydResearch.get(selected).parent,true);
         return;
       }
-      const prior=ydReadProfile().goal,result=ydBuy(selected);
+      const result=ydBuy(selected);
       state=ydStore();
       refresh();
       if(!result.ok) status.textContent=result.reason;
       else {
         status.textContent=state.persistent
-          ? prior&&!ydReadProfile().goal?L('Cel osiągnięty!','Goal complete!'):L('Odblokowano na kolejne rozgrywki.','Unlocked for future runs.')
+          ? L('Odblokowano na kolejne rozgrywki.','Unlocked for future runs.')
           : L('Brak zapisu. Projekt dostępny w tej sesji.','Save failed. Available this session only.');
         buttons.get(selected).focus({preventScroll:true});
       }
@@ -386,13 +263,7 @@
         b.lastChild.textContent=nodes.filter(n=>have(n.id)).length+'/'+nodes.length;
       });
       const path=new Set();
-      const p=ydReadProfile(),budget=ydResearchBudget(p);
-      const planned=new Set(budget?ydResearchRoute(p,p.goal).map(row=>row.project):[]);
-      plan.dataset.active=String(!!budget);
-      plan.textContent=budget?L('Mój cel','My goal'):L('Cel badań','Set goal');
-      hint.textContent=!budget?(ydTouchTips()?L('Przytrzymaj kafelek, aby zobaczyć opis.','Hold a tile for details.'):L('Najedź na kafelek, aby zobaczyć opis.','Hover over a tile for details.')):
-        ydGoalName(p.goal)+' · '+(budget.missing?L('brakuje ','short by ')+budget.missing:L('wystarczy koron','fully funded'));
-      hint.classList.toggle('tech-progress',!!budget);
+      hint.textContent=ydTouchTips()?L('Przytrzymaj kafelek, aby zobaczyć opis.','Hold a tile for details.'):L('Najedź na kafelek, aby zobaczyć opis.','Hover over a tile for details.');
       for(let k=selected;k;k=ydResearch.get(k).parent)path.add(k);
       for(const [id,b] of buttons) {
         const item=items.get(id), {edge,cost}=layout.get(id);
@@ -402,7 +273,6 @@
         b.dataset.state=mode;
         b.dataset.hall=String(!!hall);
         b.dataset.route=String(path.has(id));
-        b.dataset.planned=String(planned.has(id));
         const large=b.dataset.shape==='wide';
         cost.textContent=have(id)?(large?'✓ '+L('Masz','Owned'):'✓'):(large?'♛ ':'')+item.price;
         if(large&&!have(id))ydCrownText(cost);
@@ -467,7 +337,7 @@
       e.preventDefault();
       select(next,true);
     });
-    const start=ydResearch.get(startItemId||nextProject());
+    const start=ydResearch.get(startItemId);
     open(start?.chapter||0,start?.id);
     observer.observe(field);
   }

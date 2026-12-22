@@ -104,8 +104,6 @@
   .of-detail{padding-top:5px}
   .of-frame button.of-buy{margin-top:9px}
 }
-.of-care{display:flex;gap:6px;margin-top:12px}
-.of-frame .of-care button{font-size:1em;padding:4px;line-height:1.04;flex:1;background:#392a28;color:#f8deb4;border:1px solid #90684d;min-height:44px}
 @media(max-height:680px) and (max-aspect-ratio:1/1){
   .of-frame{gap:4px;font-size:15px}
   .of-frame .of-bar .yd-back{min-height:40px}
@@ -113,13 +111,12 @@
   .of-frame button.of-list{min-height:35px}
   .of-price{margin:4px 0}
   .of-panel{height:56%;padding-top:8px}
-  .of-owned,.of-care{margin-top:7px}
+  .of-owned{margin-top:7px}
 }
 @media(max-aspect-ratio:1/1) and (min-height:681px){.of-panel{height:max(49%,calc(100% - 77vw))}}
 .of-footer{flex:none;padding-right:10px}
 .of-price{display:flex;gap:4px;align-items:center;margin-bottom:0}
 .of-price .of-cost{font-size:.98em}
-.of-frame .of-footer .of-care button{white-space:nowrap}
 @media(max-height:430px) and (min-aspect-ratio:1/1){
   .of-inspecting .of-heading{display:none}
   .of-inspecting.of-panel{padding-top:6px}
@@ -128,8 +125,7 @@
   .of-inspecting .of-detail canvas{width:21%}
   .of-inspecting .of-description{line-height:1.13}
   .of-inspecting .of-description strong{font-size:1.14em;margin-bottom:3px}
-  .of-inspecting .of-owned,.of-inspecting .of-price{margin-top:4px}
-  .of-inspecting .of-care,.of-frame .of-inspecting button.of-buy{margin-top:6px}
+  .of-inspecting .of-owned,.of-inspecting .of-price{margin-top:4px}.of-frame .of-inspecting button.of-buy{margin-top:6px}
   .of-frame .of-inspecting button.of-buy{min-height:43px}
 }@media(min-aspect-ratio:1/1) and (max-width:620px){
   .of-overview .of-content{flex-direction:row}
@@ -163,9 +159,6 @@
 .of-renewal strong{color:#fbdb99;font-variant-numeric:tabular-nums}
 .of-actions{margin-top:5px}
 .of-actions button{min-height:36px;font-size:.95em;color:#e3c28d;padding:4px 0}
-.of-actions .of-care{margin-top:0;flex-wrap:wrap}
-.of-actions .of-care button{display:flex;align-items:center;justify-content:center;min-height:40px;padding:5px;flex:auto}
-.of-actions .of-care button:disabled{opacity:.52}
 @media(min-aspect-ratio:1/1) and (min-height:460px){
   .of-intro{bottom:auto;left:50%;top:6%;transform:translateX(-50%);color:#ccac80}
 }
@@ -231,8 +224,7 @@
 .of-tabs button svg{width:13px;height:13px;color:#c1a06b}
 .of-panel .of-count{flex:1;text-align:center;align-content:center;margin:0;font-size:1.03em}
 .of-frame .of-panel .of-footer{padding:0}
-.of-frame .of-panel :is(.of-owned,.of-buy,.of-care){margin:0}
-.of-frame .of-panel .of-care+.of-owned{display:none}
+.of-frame .of-panel :is(.of-owned,.of-buy){margin:0}
 #card .of-frame.of-contracts{width:min(700px,100%);height:min(830px,100%);padding:10px}
 #card .of-contracts .of-panel{height:auto;min-height:0;flex:1;width:100%;box-shadow:none;background:none;border:0;justify-content:start;padding:4px}
 #card .of-contracts .of-heading>div{display:none}
@@ -470,25 +462,13 @@
  #card .of-sites .of-craft{min-height:40px}
  #card .of-craft small{display:inline;padding-left:9px}
 }
-/* Keep the pinned goal clear of the map and its touch targets. */
-.of-bar .of-goal{
-  display:flex;align-items:center;gap:5px;line-height:1.1;font-size:15px;min-width:0;
-  white-space:nowrap;color:#ebd6b9
-}
-.of-goal span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.of-goal b{color:#ffcb78;font-variant-numeric:tabular-nums;border-left:1px solid #977042;padding-left:6px}
-.of-goal[data-ready=true] b{color:#9edcbf}
-@media(max-width:620px){
- .of-bar:has(.of-goal){flex-wrap:wrap;row-gap:3px}
- .of-bar .of-goal{order:1;width:100%;font-size:14px}
-}
 
 /* Integer-grid UI sprites, sized independently of system emoji fonts. */
 svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-events:none;shape-rendering:crispEdges}
 #card .yd-crown-sign{position:relative;display:inline-block;width:1em;color:transparent;line-height:1;text-shadow:none;flex:none}
 #card .yd-crown-sign svg.yd-pixel{position:absolute;inset:0;width:1em;height:1em;display:inline}
 #card .al-book svg.yd-pixel{height:auto;width:100%}
-#card .yd-back>svg.yd-pixel,#card #of-close-sites>svg,#card #goal-close>svg,#card #of-open-album>svg{margin-right:.22em;width:1.1em;height:1.1em}
+#card .yd-back>svg.yd-pixel,#card #of-close-sites>svg,#card #of-open-album>svg{margin-right:.22em;width:1.1em;height:1.1em}
 #card .of-dock .of-nav button svg.yd-pixel:first-child{width:clamp(20px,1.8vw,26px);height:clamp(20px,1.8vw,26px)}
 #card .of-dock button svg.yd-pixel[data-sprite=lock]{width:14px;height:14px}
 #card .of-dock .of-extras button svg.yd-pixel{width:18px;height:18px}
@@ -500,22 +480,14 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 
 /* Permanent contracts keep their filters above the current page. */
-.of-career-bar{display:grid;grid-template-columns:1.28fr 1fr auto;gap:6px;flex-shrink:0}
-.of-career-bar select{appearance:auto;min-width:0;width:100%;margin:0;padding:4px 6px;min-height:40px;color:#edcf98;border:1px solid #645038;border-radius:4px;font:700 1em var(--font-body);background:#19171c;color-scheme:dark;cursor:pointer}
 .of-contracts article[data-career]{position:relative;padding-left:44px}
-.of-career-icon{position:absolute;left:2px;top:15px;width:34px;height:36px;display:grid;place-items:center;background:linear-gradient(145deg,#241e28,#0c0d15);box-shadow:inset 0 0 0 1px #61503b;border-radius:3px}
-.of-career-icon svg{width:26px;height:26px;image-rendering:pixelated}
 .of-contracts article[data-career] .of-row>span:last-child{flex-shrink:0;font-variant-numeric:tabular-nums}
 .of-contracts article[data-career]:not(.of-done) .of-strip>div{background:linear-gradient(to right,#97662d,#f9c571)}
 .of-contracts article[data-career].of-done{opacity:.83}
 @media(max-height:430px),(max-width:380px){
-  .of-career-bar select{padding:3px;min-height:34px;font-size:14px}
-  .of-career-icon{width:26px;height:28px;top:8px}
-  .of-career-icon svg{width:22px;height:22px}
   .of-contracts article[data-career]{padding-left:34px}
 }
-#card .of-labels :is(#of-vault,#of-den,#of-gallery,#of-archive) svg.yd-pixel {display:inline;width:16px;height:16px}
-#card .of-care button svg.yd-pixel,#card :is(#of-visit-album,#of-skit,#of-all-club,#of-research) svg.yd-pixel:first-child{width:18px;height:18px;margin-right:.22em}
+#card .of-labels :is(#of-vault,#of-den,#of-gallery,#of-archive) svg.yd-pixel {display:inline;width:16px;height:16px}#card :is(#of-visit-album,#of-all-club,#of-research) svg.yd-pixel:first-child{width:18px;height:18px;margin-right:.22em}
 #card #of-research .of-cost svg.yd-pixel{margin:0}
 
 /* Fixed purse, pages and footer independent of the number of rewards. */
@@ -565,7 +537,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts .of-quest .of-row+.of-row{margin-block:4px 7px;line-height:1.13}
 #card .of-contracts .of-quest .of-row+.of-row span:first-child{overflow-wrap:anywhere}
 #card .of-contracts .of-quest .of-strip{width:100%}
-#card .of-contracts .of-quest .of-career-icon{top:50%;transform:translateY(-50%)}
 #card .of-contracts #of-page-help{flex:none;width:40px;min-height:40px;padding:0;font:700 1em/1 var(--font-body);color:#e4c291;background:#181721;border:1px solid #6b523b;border-radius:3px}
 #card .of-contracts #of-page-help:is(:hover,:focus-visible){color:#ffe7b6;border-color:#dda861;background:#3b2a21}
 #card .of-contracts .of-renewal>span{margin-right:auto}
@@ -664,7 +635,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 .of-refresh-note{position:absolute;inset:0;z-index:5;display:grid;align-content:center;justify-items:center;text-align:center;padding:8px;background:linear-gradient(145deg,#22222c,#15141c);border:1px solid #785935}
 .of-refresh-note>strong{font-size:1.2em;color:#ffdd97}
 .of-refresh-note p{max-width:42ch;margin:7px auto 16px;line-height:1.18;white-space:pre-line}
-.of-refresh-note .of-care{justify-content:center;flex-wrap:wrap}
 @media(max-width:390px),(max-height:430px){
  #card .of-contracts .of-new-set{padding-inline:6px;font-size:14px}
  .of-rail{min-height:41px}
@@ -739,8 +709,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 @media (max-height:430px) and (min-width:480px){
  #card .of-frame.of-contracts .of-panel:has(.of-rail){display:grid;grid-template-columns:1fr minmax(250px,48%);grid-template-rows:36px 41px minmax(0,1fr)}
  #card .of-contracts .of-panel:has(.of-rail)>:is(.of-periods,.of-scroll){grid-column:1/-1}
- #card .of-contracts .of-career-bar{align-items:center;gap:3px}
- #card .of-contracts .of-career-bar select{font-size:14px;padding-inline:2px}
 }
 @media (min-width:480px) and (max-width:550px) and (max-height:400px){
  #card .of-contracts .yd-bar h2{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
@@ -834,4 +802,29 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 @container room (max-height:234px){
  #card .of-frame .of-panel .of-description{font-size:13px;line-height:1.06}
+}
+
+/* Room upgrades: name and pips, the bonus before and after, one button. */
+#card .of-upgrade{flex:none;margin-block:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:2px;padding:5px 7px;border:1px solid #5d4937;background:#15131b}
+.of-upgrade-head{grid-area:1/1;display:flex;align-items:center;flex-wrap:wrap;column-gap:9px}
+.of-upgrade-head strong{color:#efd4ad;font:700 clamp(15px,4.8cqw,19px)/1.1 var(--font-display)}
+.of-pips{display:inline-flex;gap:4px}
+.of-pips i{width:9px;height:9px;border:1px solid #a47a45;background:#17141b;rotate:45deg}
+.of-pips i.on{background:#f0b45c;border-color:#ffe2a6}
+.of-upgrade-line{grid-area:2/1;display:flex;flex-wrap:wrap;column-gap:7px;color:#d8cdbd;font-size:clamp(13px,4.2cqw,16px);line-height:1.12}
+.of-upgrade-line b{color:#a7dfbd;font-variant-numeric:tabular-nums;white-space:nowrap}
+#card p.of-upgrade-note{display:none;grid-area:3/1/4/3;margin:0;color:#b9afa6;font-size:15px;line-height:1.15;text-align:center;text-wrap:balance}
+#card .of-player .of-panel #of-upgrade-room{grid-area:1/2/3/3;display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;font-size:16px;padding:3px 9px;width:auto}
+#card .of-upgrade .of-owned{grid-area:1/2/3/3;font-size:15px}
+#card .of-upgrade #of-upgrade-room svg{width:16px;height:16px}
+@container room (min-height:330px){
+ #card p.of-upgrade-note{display:block;padding-top:5px;min-height:2.6em}
+ #card .of-upgrade{padding:10px}
+}
+#card .of-sites .of-site{grid-template-columns:24px minmax(0,1fr) auto auto}
+#card .of-sites .of-site small.of-site-level{color:#d9b77f;font-size:.8em;white-space:nowrap}
+@container room (max-height:290px){
+ #card .of-upgrade{gap:3px}
+ #card p.of-upgrade-note{min-height:0;font-size:.85em}
+ #card .of-player .of-panel #of-upgrade-room{min-height:36px}
 }

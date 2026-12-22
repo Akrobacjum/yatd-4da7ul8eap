@@ -274,58 +274,7 @@
     ydOfficeHalls(wing).map((h,page)=>({...h,wing,page,room:page?wing+'-'+page:wing,price:ydHallPrices[h.theme]})));
   const ydProjectRooms=new Map(ydHallPlans.flatMap(h=>h.items.map(id=>[id,h])));
   const ydProjectHall=id=>ydProjectRooms.get(id);
-  // A plan is a bookmark, never a reservation, discount or automatic purchase.
-  // Only its id persists. Rebuild the remaining route from actual permits and
-  // current prices so legacy ownership and purchases in other branches count.
-  const ydResearchKits = new Map([
-    ['kit:chase',{name:L('Pościg','Pursuit'), ids:['tracker','alarmplate','returngate','bellkeeper'],
-      tip:L('Płytę połącz z dzwonnikiem. Kratą oddziel nosiciela od eskorty, a ogara postaw po stronie wyjścia.',
-        'Pair the alarm plate with a bell keeper. Split the carrier from the party with a return gate. Place the hound on the exit side.')}],
-    ['kit:elements',{name:L('Żywioły','Elements'), ids:['flood','bolt'],
-      tip:L('Postaw zalewnię przy wejściu, a runę piorunów na ścianie tego samego pokoju. Piorun przeskoczy między mokrymi bohaterami.',
-        'Place the floodgate near the entrance and the lightning rune on the wall of the same room. Lightning jumps between wet heroes.')}],
-    ['kit:fort',{name:L('Garnizon','Garrison'), ids:['archer','shaman','ogre'],
-      tip:L('Ogr przy drzwiach zatrzyma drużynę. Ustaw szamana do dwóch pól za nim, a łucznika w głębi komnaty.',
-        'Hold the doorway with an ogre. Put a shaman within two tiles of the ogre and an archer at the back of the room.')}]
-  ]);
   const ydResearchStock = new Map(YD_STOCK.map(item=>[item.id,item]));
-  function ydResearchPath(p,ids){
-    const projects=new Set(p.owned), halls=new Set(p.halls), path=[];
-    function add(id){
-      if(projects.has(id)||!ydResearch.has(id))return;
-      const {parent}=ydResearch.get(id);
-      if(parent)add(parent);
-      const hall=ydProjectHall(id);
-      if(!halls.has(hall.theme)){
-        halls.add(hall.theme);
-        path.push({type:'hall',id:hall.theme,project:id,price:hall.price,name:hall.name});
-      }
-      const {price,name}=ydResearchStock.get(id);
-      projects.add(id);
-      path.push({type:'project',id,project:id,price,name});
-    }
-    for(const id of ids)add(id);
-    return path;
-  }
-  function ydResearchRoute(p,id){
-    return ydResearchPath(p,ydResearchKits.get(id)?.ids||[id]);
-  }
-  function ydResearchBudget(p,id=p.goal){
-    if(!id)return null;
-    const route=ydResearchRoute(p,id);
-    if(!route.length)return null;
-    const cost=route.reduce((n,row)=>n+row.price,0);
-    const {id:next,type}=route[0];
-    return {id,cost,missing:Math.max(0,cost-p.coins),next,type,steps:route.length};
-  }
-  function ydPinResearch(id){
-    if(userStarted&&run&&!run.over)return false;
-    const demo=!!window.YD.demo,p=ydAlbumOwner(demo);
-    if(id!==''&&!ydResearchBudget(p,id))return false;
-    p.goal=id;
-    ydSaveProfile(p,demo);
-    return true;
-  }
   function ydBuiltHalls(raw,owned){
     const built=new Set(Array.isArray(raw)?raw:[]);
     return ydHallPlans.filter(h=>!h.price||built.has(h.theme)||h.items.some(id=>owned.includes(id))).map(h=>h.theme);
@@ -383,7 +332,7 @@
     p.pending = ydReadPending(raw.pending,p);
     if (p.claimed.includes('kills')) p.tormentProgress = YD_TORMENT_GOAL;
     p.halls=ydBuiltHalls(raw.halls,p.owned);
-    p.goal=typeof raw.goal==='string'&&ydResearchBudget(p,raw.goal)?raw.goal:'';
+    p.goal='';   // Pinned research goals were removed. Older cloud copies still expect the field.
     ydMergeCollection(p.collection,raw.collection);
     if(raw.collection?.placements)p.collection.placements=ydAddPlacements({},raw.collection.placements);
     p.workshop=ydReadBenefits(raw.workshop,p.collection);
@@ -780,7 +729,6 @@
     if (p.coins < item.price) return {ok:false,reason:L('Za mało koron.', 'Not enough Crowns.')};
     p.coins -= item.price;
     p.owned.push(id);
-    if(p.goal&&!ydResearchBudget(p))p.goal='';
     ydObserve('unlock',{item:id,price:item.price,balance:p.coins});
     sfx('unlock');
     ydSaveProfile(p, !!window.YD.demo);

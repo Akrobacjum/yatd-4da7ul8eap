@@ -134,7 +134,7 @@
   }
   function addPts(g, stat, h) {
     if (!(g > 0) || !fl) return 0;
-    g = ydDcDread(g,stat,h);
+    g = ydDcDread(g,stat,h)*(1+ydRoomBonus(run.benefits?.rooms,'archive'));
     const cm = 1 + 0.25 * (comboNow() - 1), mx = essMultNow();
     const e = g * greedE(fl.greed) * cm * mods.regen * S.essK * mx;   // 1.26: the multipliers (essMultNow), Krezus (greedE)
     fl.base += g;
