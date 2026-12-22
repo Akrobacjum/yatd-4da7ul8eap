@@ -116,13 +116,15 @@
     if (!ydCombatTags.length) return;
     ctx.save(); ydCombatTags.sort((a, b) => !!a.actor.crystal - !!b.actor.crystal || a.feet - b.feet);   // the Gloomheart's carrier over all others
     for (const t of ydCombatTags) {
-      const a = t.actor, mob = t.monster; if (side !== undefined && !mob && (SPLIT.gid.get(a.id) || 0) !== side) continue;
+      const a = t.actor, mob = t.monster;
       ctx.globalAlpha = ydRingShown(a);
       const x = t.x, y = t.feet, o = ydRingHalf(a, x, y, T, mob, true), S = o.S, u = ydUnit() * o.n, w = (S.rx + 3) * u, h = (S.ry + 3) * u;
       const level = dip => { const p = ydRingPlate(String(a.lvl)); ydStamp(p, x - p.width * u / 2, y + (S.ry - dip) * u, o.n); };
       if (mob) { if (a.lvl > 1) level(5); continue; }
       ydOccupied.push({ x: x - w, y: y - h * .2, w: 2 * w, h: h * 1.2 + 6 * u });
-      const r = FEARR[fearRN] || (FEARR[fearRN] = { x: 0, y: 0, w: 0, h: 0, id: -1 }); fearRN++; r.x = x - w; r.y = y - h; r.w = 2 * w; r.h = 2 * h; r.id = a.id;
+      if (side === undefined || (SPLIT.gid.get(a.id) || 0) === side) {   // on a split screen a tap belongs to the half that follows the hero
+        const r = FEARR[fearRN] || (FEARR[fearRN] = { x: 0, y: 0, w: 0, h: 0, id: -1 }); fearRN++; r.x = x - w; r.y = y - h; r.w = 2 * w; r.h = 2 * h; r.id = a.id;
+      }
       let k = 0; const at = d => { const q = YD_RING_SPOTS[k++]; return [x + Math.sin(q) * (S.rx + 9) * u - d * u, y + Math.cos(q) * (S.ry + 10) * u - d * u]; };
       for (const id of heroStatuses(a, 5)) {
         const pic = ydRingSign(id), p = at(8.5), many = id === 'poison' ? a.poison : id === 'infected' ? a.plague : 0; ydStamp(pic, p[0], p[1], o.n);
