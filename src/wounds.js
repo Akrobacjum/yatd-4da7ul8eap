@@ -186,7 +186,11 @@
     goblin: ['gold', 10, 'spray', { r: .5 }], archer: ['steel', 6, 'spray', { r: .3 }], spider: ['web', 14, 'spray', { r: .6 }], ogre: ['dust', 26, 'ring', { r: 1.4, z: .05 }], shaman: ['life', 18, 'rise', { r: .7, glyph: 'skull' }],
     ghost: ['ecto', 20, 'ring', { r: 1.3, z: .6 }], shade: ['shade', 16, 'pull', { r: 1 }], bats: ['shade', 16, 'spray', { r: .8 }], skeleton: ['dust', 10, 'spray', { r: .5 }], zombie: ['plague', 14, 'spray', { r: .5 }],
     lich: ['hex', 24, 'pull', { r: 1.3, glyph: 'skull' }], imp: ['fire', 18, 'spray', { r: .6 }], demon: ['fire', 28, 'ring', { r: 1.5, z: .1 }], warlord: ['blood', 18, 'ring', { r: 1.6, z: .4 }], siren: ['charm', 14, 'rise', { r: .8, glyph: 'heart', life: 1.4 }],
-    hound: ['fire', 12, 'spray', { r: .5 }], tracker: ['dust', 10, 'ring', { r: .7, z: .05 }], rats: ['dust', 8, 'spray', { r: .4 }], sapper: ['fire', 14, 'spray', { r: .5 }], bellkeeper: ['gold', 20, 'ring', { r: 1.8, z: .7 }], alarmplate: ['gold', 14, 'ring', { r: 1.4, z: .1 }]
+    hound: ['fire', 12, 'spray', { r: .5 }], tracker: ['dust', 10, 'ring', { r: .7, z: .05 }], rats: ['dust', 8, 'spray', { r: .4 }], sapper: ['fire', 14, 'spray', { r: .5 }], bellkeeper: ['gold', 20, 'ring', { r: 1.8, z: .7 }], alarmplate: ['gold', 14, 'ring', { r: 1.4, z: .1 }],
+    knobless: ['dust', 14, 'ring', { r: .6, z: .05 }], weepdoll: ['hex', 14, 'rise', { r: .7, glyph: 'note', life: 1.3 }], frostbreath: ['frost', 28, 'spray', { r: 1.1, z: .4, life: 1.1 }],
+    stormjar: ['shock', 26, 'spray', { r: 1.1, glyph: 'bolt' }], pushfloor: ['dust', 14, 'spray', { r: .6, z: .05 }], boulder: ['dust', 24, 'spray', { r: .8, z: .1 }], junkheap: ['steel', 20, 'spray', { r: .9 }],
+    jailer: ['steel', 14, 'spray', { r: .5 }], mourner: ['ecto', 18, 'rise', { r: .9, life: 1.2 }], jelly: ['toxin', 18, 'spray', { r: .7, z: .1 }], slaggolem: ['fire', 26, 'ring', { r: 1.3, z: .05 }],
+    hoarder: ['gold', 14, 'spray', { r: .5 }], bridgetroll: ['dust', 26, 'ring', { r: 1.4, z: .05 }], mara: ['hex', 20, 'pull', { r: 1.2 }]
   };
   function ydActFx(it, area) {
     const fx = YD_ACT_FX[it.type] || ['dust', 8, 'spray', { r: .4 }], w = WALL_ITEM[it.type] ? wallSpot(it) : { x: it.gx ?? it.x + .5, y: it.gy ?? it.y + .5 };

@@ -15,7 +15,10 @@
       swamp:['rx_reeds','rx_stump','rx_toad'],ice:['rx_shard','rx_iceblock','rx_shard'],
       grotto:['rx_stalag','rx_gcrystal','rx_gcrystal'],crypt:['rx_tomb','rx_candlesV','rx_urn'],
       vault:['rx_chest','rx_bars','rx_coins'],haven:['rx_candlesH','rx_bedroll','rx_jug'],
-      gears:['rx_cog','rx_pipe','rx_lever'],hush:['rx_bell','rx_bale','rx_snuffed']
+      gears:['rx_cog','rx_pipe','rx_lever'],hush:['rx_bell','rx_bale','rx_snuffed'],
+      draft:['dr_vane','dr_leaves','dr_lamp'],oblivion:['ob_mirror','ob_book','ob_poppies'],
+      heat:['ht_bowl','ht_rock','ht_well'],dark:['dk_lantern','dk_thorn','dk_lump'],
+      guard:['gd_bell','gd_halberds','gd_brazier']
     };
     function miniatureRoom(id,T,R,t){
       const kind=R.rk||R.rt, a=ydInterior(R);
@@ -128,12 +131,13 @@
       const room=id==='plan'||id==='secret'||id.startsWith('r_')||id.startsWith('k_');
       const wall=!!WALL_3D[id], monster=!!MONSTERS[id];
       const T=room?42:monster?62:wall?75:TOP_ART[id]&&id!=='cage'?82:
-        ({lpotion:138,loot3:130,loot2:122,loot:124,lcursed:122,crate:106,cage:76,gate:63,returngate:65,falsedoor:67,tar:61,creak:65,bell:84,shackles:79,veil:79,howl:79,rune:86})[id]||89;
+        ({lpotion:138,loot3:130,loot2:122,loot:124,lcursed:122,crate:106,cage:76,gate:63,returngate:65,falsedoor:67,knobless:67,brokenbanner:78,tar:61,creak:65,bell:84,shackles:79,veil:79,howl:79,rune:86})[id]||89;
       const t=.36+phase*.18;
       const R={kind:'room',key:'cabinet:'+id,id:0,x0:3,y0:3,x1:4,y1:4,cx:4,cy:4,lvl:0,
         tiles:[[3,3],[4,3],[3,4],[4,4]],rk:id.startsWith('k_')?id.slice(2):null,rt:id.startsWith('r_')?id.slice(2):null};
       const area=new Uint8Array(64).fill(FLOOR), table=new Float32Array(64).fill(1);
       const restore=[ctx,rc,SP,CP,DPR,OX,OY,WW,WH,cam.s,cam.ox,cam.oy,realNow,fl,mods,WA.tiles,WA.cur,WA.ww,WA.wh];
+      ydForge.sync=true;
       try{
         ctx=rc=board.getContext('2d');SP=.5;CP=Math.sqrt(.75);DPR=1;OX=OY=0;WW=WH=8;
         realNow=t;cam.s=T;
@@ -158,6 +162,7 @@
           ctx.fillStyle=fade;ctx.fillRect(0,0,W,H);
         }
       }finally{
+        ydForge.sync=false;
         [ctx,rc,SP,CP,DPR,OX,OY,WW,WH,cam.s,cam.ox,cam.oy,realNow,fl,mods,WA.tiles,WA.cur,WA.ww,WA.wh]=restore;
       }
       return board;
@@ -165,14 +170,14 @@
     return function ydOfficeModel(c,id,x,y,width,t=0){
       if(!id||!(width>0))return false;
       if(id!=='secret'&&id!=='plan'&&!ITEMS[id]&&!plans[id.slice(2)])return false;
-      const active=!reduceMotion&&(/^(k_goblin|k_bats|k_haunt|k_forge|k_abyssgate|r_fog|r_gears|r_swamp|fire|bolt|eyes|altar|acid)$/.test(id)||!!MONSTERS[id]);
+      const active=!reduceMotion&&(/^(k_goblin|k_bats|k_haunt|k_forge|k_abyssgate|r_fog|r_gears|r_swamp|r_draft|r_heat|fire|bolt|eyes|altar|acid)$/.test(id)||!!MONSTERS[id]);
       const phase=active?Math.floor(Math.abs(t)*5)%6:0;
       const tag=id+':'+phase;
       let model=faces.get(tag);
       if(!model){
         model=bake(id,phase);
         // Keep the set bounded even if every exhibit has animated variants.
-        if(faces.size>=112)faces.delete(faces.keys().next().value);
+        if(faces.size>=160)faces.delete(faces.keys().next().value);
         faces.set(tag,model);
       }
       c.save();c.imageSmoothingEnabled=false;

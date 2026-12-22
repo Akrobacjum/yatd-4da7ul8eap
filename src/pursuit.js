@@ -376,7 +376,7 @@
           heroes.find(h => roomOf(h.tx, h.ty) === r && ydCanRing(m,h));
         if (intruder) ydRaiseAlarm(r, intruder, 8, 1, m);
       }
-      if ((YD_PATROL[m.type] || YD_HUNTER[m.type]) && !m.temp) movers.push(m);
+      if ((YD_PATROL[m.type] || YD_HUNTER[m.type] || m.type === 'hoarder') && !m.temp) movers.push(m);
     }
     for (const m of movers) {
       const s = m.ydMob || (m.ydMob = {});
@@ -390,6 +390,7 @@
         s.next = fl.time + .24;
         continue;
       }
+      if (m.type === 'hoarder') { ydNcHoard(m, s, occupied); continue; }
       if (m.cueUntil > fl.time && !s.hitAt) continue;
       if (ydMealPower(m) !== 1) continue;
       s.next = fl.time + .23;

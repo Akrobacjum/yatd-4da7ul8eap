@@ -541,6 +541,7 @@
       [L('opowieści o skarbach', 'treasure tales'), run.greedNext || 0]];   // v15.1: the scared ones told the tavern about the gold they saw (this wave only)
     ydDcGreedParts(parts);
     ydDhGreedParts(parts);
+    ydDnGreedParts(parts);
     return parts.filter(p => Math.abs(p[1]) > 0.001);
   }
   const greedBonusNow = () => greedBonusParts().reduce((a, p) => a + p[1], 0);
@@ -648,6 +649,7 @@
       knowDirty: false, newKnowAt: -9, threatDirty: true, silence: false, surprise: false, crystalLost: false, buildStart: realNow, rerolled: false,
       party: freshParty(), stats: newStats(), disarmKeys: null
     });
+    ydNcCarryHome();
     fl.items.forEach((it, k) => { if (it.temp) fl.items.delete(k); });   // 1.18 Wstający umarli: a risen ghost lasts its wave only (no refund)
     [...fl.items.values()].forEach(it => {   // Return patrolling units before validating the player's placements.
       if (MONSTERS[it.type]) {
@@ -661,7 +663,7 @@
     validateItems(true);
     fl.items.forEach(it => {   // between waves everything is repaired and re-armed; monsters lick their wounds
       if (it.memRes && !it.worn && (it.disabled || it.broken)) it.memRes = null;   // 1.09: put out of use by the heroes: it asks again
-      it.worn = false; it.cd = 0; it.disabled = false; it.bent = false; it.anim = 0; it.sleep = false; it.detected = false; it.rumored = false; it.uses = 0; it.seenWave = 0; it.preview = 0; it.noGreed = false; it.cursedKnown = false;
+      ydNcReset(it); it.worn = false; it.cd = 0; it.disabled = false; it.bent = false; it.anim = 0; it.sleep = false; it.detected = false; it.rumored = false; it.uses = 0; it.seenWave = 0; it.preview = 0; it.noGreed = false; it.cursedKnown = false;
       it.jamUntil = 0; it.skipUntil = 0; it.lastFire = null; it.broken = false; it.shown = false; it.ambushUntil = 0; it.quick = false; it.alarmed = false;   // 1.26 (14.5): the decoy alarms once a wave   // wave clocks restart at 0: stale timers from last wave would jam or mute a trap; smashed buildings stand again; 1.18: Zasadzka w norze hides again, Szybki montaż's first shot is spent
       if (MONSTERS[it.type]) { it.hp = it.max; it.gx = it.x + 0.5; it.gy = it.y + 0.5; it.foeT = 0; it.down = false; it.downR = null; it.flash = 0; it.healGot = 0; it.raised = 0; it.reN = 0; it.cueUntil = it.cueAt = it.furyUntil = 0; it.actionCue = null; it.reAt = 0; it.rangerHit = false; it.rewound = false; }   // 1.26: per-wave counters   // 1.26 Odrodzenie: knocked down, it stands again
     });
@@ -743,7 +745,7 @@
   function validateItems(silent) {
     let refund = 0;
     [...fl.items.values()].forEach(it => {
-      if (BUILDINGS[it.type] ? blockerOk(it.x, it.y) : slotOf(it.x, it.y) === ITEMS[it.type].slot) return;   // Prototype 1.0: a building in the way of a door (an older save) goes back as Esencja
+      if (BUILDINGS[it.type] && !SOFT_BUILD[it.type] ? blockerOk(it.x, it.y) : slotOf(it.x, it.y) === ITEMS[it.type].slot) return;   // Prototype 1.0: a building in the way of a door (an older save) goes back as Esencja
       fl.items.delete(key(it.x, it.y)); refund += it.spent ?? ITEMS[it.type].cost;
     });
     if (refund) { fl.essence += refund; if (!silent) floatTile(fl.ent.x, fl.ent.y + 1, '+' + refund + L(' Esencji', ' Essence'), '#ff7a86', 15); }
@@ -891,7 +893,7 @@
     if (!best) return null;
     const counters = {
       fear: ['altar'], kill: ['acid'], traps: ['decoy'], monsters: ['rune'], lost: ['howl'],
-      block: ['shackles'], reactions: ['k_lab', 'flood'], holy: ['altar', 'siren'], flyers: ['veil', 'r_fog']
+      block: ['shackles'], reactions: ['k_lab', 'flood', 'stalealembic'], holy: ['altar', 'siren', 'brokenbanner', 'falseidol'], flyers: ['veil', 'r_fog', 'falsetracks']
     };
     const tools = counters[best.kind].filter(onbOk).map(id => ITEMS[id].name);
     if (tools.length) best.text += L(' Pomocne w obronie • ', ' Useful defenses • ') + tools.join(', ') + '.';
@@ -1735,7 +1737,7 @@
     const F = h.phobia && PHOBIAS[h.phobia];
     if (!F) return false;
     return (attr && (F.attrs || []).includes(attr)) || (dtp && (F.types || []).includes(dtp)) || (src && (F.srcs || []).includes(src)) ||
-      (F.dark && (isRt(h.room, 'fog') || h.alone || h.lost));
+      (F.dark && (isRt(h.room, 'fog') || ydNcDark(h) || h.alone || h.lost));
   }
   function revealPhobia(h) {
     if (h.known.has('phobia')) return;
@@ -1894,7 +1896,7 @@
     if (dtp) { const tk = typeMult(h, dtp); amt *= tk; if (tk !== 1) revealPhys(h, dtp, tk); }
     if (dtp === 'pierce' && mods.tarSulfur && fl.time < (h.oilUntil || -1)) amt *= 1 + mods.tarSulfur;   // 1.26 Smoła i siarka
     if (dtp === 'shock') { const ar = gearR(h, 'armor'); if (ar) amt *= 1 + 0.05 * ar; }   // 1.26 (7.3): armour draws the lightning
-    amt = ydDbHit(h,amt,kind,src,dtp);
+    amt = ydDnHit(h,ydDbHit(h,amt,kind,src,dtp),kind,src,dtp);
     if (dtp === 'blunt' && amt > 0 && fl.firing && kind === 'trap' && fl.phase === 'raid') amt = ydBluntHit(h, amt);
     if (dtp === 'fire' || dtp === 'shock') { amt = reactHit(h, amt, dtp, kind, src, struck); if (h.dead) return; }   // 1.26: Pożar, Detonacja, Porażenie
     const attr = tkey || (kind === 'monster' ? src.type : kind === 'burn' ? (h.burnBy || 'fire') : kind === 'loot' ? 'loot' : null);
@@ -1955,7 +1957,7 @@
       if (fl.time - h.edgeAt > 1.5) { h.edgeAt = fl.time; floatHero(h, L('Na skraju!', 'On the edge!'), '#ff9a3c', 15, -0.9); }
     }
     if (pts > 0) {
-      const gz = tormentDread(h, ydDhDread(h,ydDfDread(h,pts,false),false)); pts = addPts(gz, null, h);
+      const gz = tormentDread(h, ydDnDread(h,ydDhDread(h,ydDfDread(h,pts,false),false),false)); pts = addPts(gz, null, h);
       if (attr) { const b = bt(attr); if (kind === 'monster') b.passivePts += pts; else b.pts += pts; }
       if (kind === 'trap' || kind === 'loot') { fl.stats.dmgPts += pts; h.accG = Math.max(0, (h.accG || 0) - gz); floatHero(h, '+' + fmtG(gz) + (h.alone ? L(h.female ? ' sama!' : ' sam!', ' alone!') : ''), h.alone ? '#e6dcff' : '#c3b2ff', 16); }   // 1.01: Groza over the hero; the Esencja comes when the combo ends
       else if (kind === 'burn') { fl.stats.dmgPts += pts; h.acc += pts; }
@@ -1971,7 +1973,7 @@
   function fearResist(h, attr) {
     let k = 1;
     if (attr && fl.knownTypes && fl.knownTypes.has(attr)) k *= 0.6;   // they knew about it: less of a shock
-    { const alt = inB('altar', h.room), pr = fl.heroes.some(o => o !== h && o.type === 'priest' && o.rank >= 1 && !o.dead && !o.fled && !o.gone && hdist(o, h) <= 3), pa = fl.heroes.some(o => o !== h && o.type === 'paladin' && !o.dead && !o.fled && !o.gone && hdist(o, h) <= 3);
+    { const alt = inB('altar', h.room), pr = fl.heroes.some(o => o !== h && o.type === 'priest' && o.rank >= 1 && !o.dead && !o.fled && !o.gone && hdist(o, h) <= 3), pa = fl.heroes.some(o => o !== h && o.type === 'paladin' && ydNcOath(o.room) && !o.dead && !o.fled && !o.gone && hdist(o, h) <= 3);
       k *= Math.min(pr ? (alt ? 0.875 : 0.75) : 1, pa ? (alt ? 0.9 : 0.8) : 1); }   // a priest calms those around him (half as well at the altar); 1.26: a paladin's oath, the stronger counts
     if (h.trait === 'superstitious' && attr && (SCARE[attr] || FAMILY_OF[attr] === 'haunt')) k *= 1.4;   // 1.26 Przesądny
     if (omenK(run.wave, 'fearK')) k *= omenK(run.wave, 'fearK');   // 1.26 Inkwizycja
@@ -2002,21 +2004,21 @@
     const raw = amt;
     if (h.crystal && attr && ACTIVE[attr]) amt *= 1 + .5 * crystalBurden(h);
     amt *= mods.fearMult * fearResist(h, attr) * (1 + 0.03 * (run.stacks.chronicle || 0) * mods.chronicle) * (isRt(h.room, 'fog') ? 1.15 : isRt(h.room, 'hush') ? 1.1 : 1);   // Mgła: +15%, 1.10 Głusza: +20% (1.27.4: +10%); Głusza: +20%
-    if (inB('altar', h.room)) amt *= 1.1; if (inB('howl', h.room)) amt *= 1.1;   // 1.26 (6.4): Ołtarz and Kamień wyjec: +10% fear in their room
+    if (inB('altar', h.room)) amt *= 1.1; if (inB('howl', h.room)) amt *= 1.1; amt *= ydNcFearK(h);   // 1.26 (6.4): Ołtarz and Kamień wyjec: +10% fear in their room
     if (raging(h)) amt *= 0.5;   // 1.05: fury dulls fear
     if (fl.time < (h.markUntil || -1)) amt *= 1.3;   // 1.26 Naznaczony
     if (fl.time < (h.reflectUntil || -1) && attr !== 'mirror' && amt >= 3) { amt *= 1.2; h.reflectUntil = -1; }   // 1.26 Lustro B: Odbicie (once, on a real scare; 1.26.1: not on a trickle)
     if (mods.deepsleep && attr && ACTIVE[attr] && h.state === 'rest' && isRt(h.room, 'haven')) amt *= 1 + mods.deepsleep;   // 1.18 Sen bez przebudzenia: from your traps and monsters, not his own nightmares
     amt *= phobiaMult(h, attr, src, dtp);   // v14: phobias (x2) and this wave's traumas (x1,5)
     amt = ydDfFear(h,amt,attr,src);
-    amt = ydDhFear(h,amt,attr,src);
+    amt = ydDnFear(h,ydDhFear(h,amt,attr,src));
     if (attr) h.fearBy[attr] = (h.fearBy[attr] || 0) + amt; else if (src) h.fearBy[src] = (h.fearBy[src] || 0) + amt;
     if (attr && fl.firing && fl.firing.type === attr) { feltBy(h, amt / h.courage); grudgeAdd(h, fl.firing, amt / h.courage); }   // 1.05: what scared him (told in the tavern); 1.23: and where (a grudge)
     const sk = src || attr || 'other'; fl.stats.fearSrc[sk] = (fl.stats.fearSrc[sk] || 0) + amt;
     const before = h.fear;
     h.fear += amt;
     if (attr && ACTIVE[attr] && amt >= 0.08 * h.courage && h.bond && h.bond.type === 'rival') rivalScare(h);   // 1.24: his rival saw him scared
-    const pts = addPts(tormentDread(h, ydDhDread(h,ydDfDread(h,amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h),true),true)), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
+    const pts = addPts(tormentDread(h, ydDnDread(h,ydDhDread(h,ydDfDread(h,amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h),true),true),true)), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
     if (attr) { const b = bt(attr); b.fear += amt; b.fearPts += pts; }
     // Grota: the scream echoes into the rooms and corridors next door (40%, and the echo does not echo again)
     if (src !== 'echo' && isRt(h.room, 'grotto')) { const nb = nbrRooms(h.room); alive().forEach(o => { if (o !== h && nb.includes(o.room)) addFear(o, raw * 0.4, attr, 'echo'); }); }
@@ -2046,6 +2048,7 @@
     h.fleeing = true; h.needPlan = true; fl.stats.flees++; tl('fl', h.id); tutPop('flee');
     ydDfFlee(h);
     ydDhFlee(h);
+    ydDnEvent('flee', h);
     if (mods.fleeShock) alive().forEach(o => { if (o !== h && !o.fleeing && canHearShout(o, h)) addFear(o, mods.fleeShock * o.courage, null, 'screams'); });   // Krzyki w ścianach (1.18: who hears his shout, as for every other shout since 1.17)
     if (h.state === 'rest' || h.state === 'talk' || h.state === 'wait' || h.state === 'boss' || h.state === 'disarm' || h.state === 'free' || h.state === 'loot') { h.state = 'walk'; h.item = null; h.lootIt = null; }   // 1.20: loot
     say(h, pick(h.trait === 'coward' ? SAY.cowardRun : SAY.flee), 4, 2);
@@ -2126,6 +2129,8 @@
     addFloat(p.x, p.y - 0.1, L('Śmierć +', 'Death +') + fmtE(pts), '#ff7a86', 15, -0.4);
     const P = fl.party;
     if (h.nemesis) nemesisKilled(h, p);   // 1.23: the bounty on his head is paid
+    ydNcDeath(h);
+    ydDnEvent('death', h);
     rememberFallen(h);   // 1.23: the tavern will know where he died
     if (h.crystal) crystalReturns(h);   // the crystal falls and rolls back to the heart
     // 1.18 Kocioł ogra: in a Jaskinia ogra nothing spills: 2 Esencji an item and 1 a coin (at most 8 a hero, times the copies)
@@ -2370,7 +2375,7 @@
       if (exiting(h) || panicking(h) || caged(h)) return false;
       const quick = h.type === 'thief';
       h.state = 'loot'; h.lootIt = it; h.path = [];
-      h.timer = h.dur = it.body != null ? (quick ? .8 : 1.15) : (quick ? .40 : .55);
+      h.timer = h.dur = it.body != null ? (quick ? .8 : 1.15) : it.type === 'heavychest' && !it.item ? ydNcChest(h, it) : (quick ? .40 : .55);
       return false;
     }
     noticeLoot(it, null);

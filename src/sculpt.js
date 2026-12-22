@@ -122,7 +122,7 @@
     pitch = pitch < (PITCH_BUILD + PITCH_RAID) / 2 ? PITCH_RAID : PITCH_BUILD; tile = Math.max(8, Math.min(320, Math.round(tile)));
     const id = name + '|' + pitch, own = ydCasts.get(id) || ydCasts.set(id, new Map()).get(id); let cast = own.get(tile);
     if (cast) {   // once nothing in sight is a stand-in: the other view's, before it is asked for
-      if (live && ydCastWants.size && ydCastTick !== realNow && !(realNow - ydCastLack < .2)) { FP.wake = true; const [k, w] = ydCastWants.entries().next().value; if (w[3] !== cam.s || ydCast(w[0], w[1], w[2], 2).tile === w[1]) ydCastWants.delete(k); }
+      if (live && live !== 2 && ydCastWants.size && ydCastTick !== realNow && !(realNow - ydCastLack < .2)) { FP.wake = true; const [k, w] = ydCastWants.entries().next().value; if (w[3] !== cam.s || ydCast(w[0], w[1], w[2], 2).tile === w[1]) ydCastWants.delete(k); }
       return cast;
     }
     const work = (job, until) => { while (ydSculptRow(job)) if (until && performance.now() > until) return false; return true; };

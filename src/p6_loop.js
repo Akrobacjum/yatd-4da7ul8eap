@@ -91,7 +91,8 @@
   const CHECK_DUR = 1.15;
   const CHECK_PREP = 0.5;
   const CHECK_SLOW = 0.25;   // 1.09: the world's speed under a check
-  const BASE_DMG = { alarmplate: 0, returngate: 18, bellkeeper: 9, tracker: 18, pendulum: 45, snare: 25, miasma: 0, oilslick: 0, bolt: 22, flood: 0, bell: 0, falsedoor: 0, tar: 25, skeleton: 20, zombie: 15, lich: 25, imp: 0, hound: 30, siren: 0, demon: 40, sapper: 0, warlord: 30, rats: 8,   // 1.26
+  const BASE_DMG = { alarmplate: 0, returngate: 18, bellkeeper: 9, tracker: 18, pendulum: 45, snare: 25, miasma: 0, oilslick: 0, bolt: 22, flood: 0, bell: 0, falsedoor: 0, tar: 25, knobless: 0, weepdoll: 0, frostbreath: 0, stormjar: 32, pushfloor: 0, boulder: 40, junkheap: 30, jailer: 20, mourner: 0, jelly: 6, slaggolem: 38, hoarder: 0, bridgetroll: 34, mara: 0,
+    skeleton: 20, zombie: 15, lich: 25, imp: 0, hound: 30, siren: 0, demon: 40, sapper: 0, warlord: 30, rats: 8,   // 1.26
     spikes: 35, arrows: 25, fire: 20, gate: 60, powder: 60, mimic: 40, trapdoor: 20, goblin: 35, archer: 22, spider: 30, ogre: 45, ghost: 5, web: 0, cage: 0, portrait: 0, shaman: 0,
     eyes: 0, bones: 0, mirror: 0, creak: 0, coffin: 0, musicbox: 0, shade: 0, bats: 6 };
   function predictedDmg(it, pw) {
@@ -110,6 +111,7 @@
   function heroesInArea(it) {
     if (it.type === 'returngate') { const h = ydReturnTarget(it); return h ? [h] : []; }
     if (it.type === 'ghost') { const r = roomOf(it.x, it.y); return alive().filter(h => h.room === r); }
+    const own = ydNcTargets(it); if (own) return own;
     const keys = areaKeys(areaOf(it)); return alive().filter(h => keys.has(h.ty * WW + h.tx) && (it.type !== 'trapdoor' || !tdSafe(h, it)));   // 1.24: not one it cannot take any more; 1.24 (C): numeric keys, kept with a remembered area
   }
   function checkWanted(it) {
@@ -129,7 +131,7 @@
     if (it.type === 'cage') return heroesInArea(it).some(h => !caged(h));   // v14.1: the one inside does not trigger it again
     return heroesInArea(it).length > 0;
   }
-  const NO_KILL = { alarmplate: 1, web: 1, shaman: 1, cage: 1, portrait: 1, eyes: 1, bones: 1, mirror: 1, creak: 1, coffin: 1, musicbox: 1, shade: 1 };
+  const NO_KILL = { knobless: 1, weepdoll: 1, frostbreath: 1, pushfloor: 1, mourner: 1, hoarder: 1, mara: 1, alarmplate: 1, web: 1, shaman: 1, cage: 1, portrait: 1, eyes: 1, bones: 1, mirror: 1, creak: 1, coffin: 1, musicbox: 1, shade: 1 };
   // what reaches the hero after his own protection: a talisman's ward, armour (acid halves both), a curse (+30%)
   function takenK(h, it) {
     const acid = inB('acid', h.room) ? 0.5 : 1, ar = gearR(h, 'armor');
@@ -142,7 +144,8 @@
   // (the strongest one in the area); an upgraded trap gets wider zones (level 2: +15%, level 3: +30%).
   // v14: seven shapes, every kind of element has its own: bar (blades and bars), dial (fire), fuse (powder: the spark speeds up),
   // double dial (scares: two chances), spiral (webs and spiders), closing ring (falls and cages), pendulum (monsters).
-  const CHECK_SHAPE = { alarmplate: 'pulse', returngate: 'bar', bellkeeper: 'double', tracker: 'swing', pendulum: 'swing', snare: 'pulse', miasma: 'spiral', oilslick: 'ring', bolt: 'double', flood: 'pulse', bell: 'fuse', falsedoor: 'double', tar: 'fuse',   // 1.26
+  const CHECK_SHAPE = { knobless: 'bar', weepdoll: 'double', frostbreath: 'ring', stormjar: 'fuse', pushfloor: 'bar', boulder: 'swing', junkheap: 'fuse',
+    jailer: 'bar', mourner: 'double', jelly: 'pulse', slaggolem: 'swing', hoarder: 'bar', bridgetroll: 'swing', mara: 'spiral', alarmplate: 'pulse', returngate: 'bar', bellkeeper: 'double', tracker: 'swing', pendulum: 'swing', snare: 'pulse', miasma: 'spiral', oilslick: 'ring', bolt: 'double', flood: 'pulse', bell: 'fuse', falsedoor: 'double', tar: 'fuse',   // 1.26
     skeleton: 'swing', zombie: 'swing', lich: 'double', imp: 'double', hound: 'swing', siren: 'double', demon: 'swing', sapper: 'bar', warlord: 'swing', rats: 'pulse',
     spikes: 'bar', arrows: 'bar', gate: 'bar', mimic: 'bar', powder: 'fuse', fire: 'ring', portrait: 'double', ghost: 'double', web: 'spiral', spider: 'spiral',
     trapdoor: 'pulse', cage: 'pulse', goblin: 'swing', archer: 'swing', ogre: 'swing', shaman: 'swing',
@@ -356,6 +359,7 @@
     carrier.crystal = true; carrier.fleeing = false; P.carrierId = carrier.id; P.plan = 'escape'; P.steal = 0;
     fl.stats.crystalTaken++; tl('ct', carrier.id); buzz(70); sfx('stolen');
     ydDhTheft(carrier);
+    ydDnEvent('theft', carrier);
     if (singleCampaign() && fl.stats.crystalTaken === 1) {
       // One six-second alarm from the Heart. Handoffs and subsequent thefts
       // do not refresh it, and disarmed or jammed devices stay that way.

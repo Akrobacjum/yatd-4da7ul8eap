@@ -40,7 +40,7 @@ FIXTURE = """
           require(!ydBuy(id).ok,'bypassed dependency '+id);
       }
       require(p.coins===250,'rejected purchases changed wallet');
-      require(YD_STOCK.reduce((s,o)=>s+o.price,0)===2738,'research prices');
+      require(YD_STOCK.reduce((s,o)=>s+o.price,0)===3673,'research prices');
       return ids.length;
     },
     prepareWeb() {

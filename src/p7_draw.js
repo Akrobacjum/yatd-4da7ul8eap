@@ -213,9 +213,17 @@
     ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.stroke(); ctx.restore();
     if (T >= 12) { const m = W2S(cx, cy + 0.5, h * 0.5); ctx.save(); ctx.globalAlpha *= fl.phase === 'build' ? 0.95 : 0.55; ydSay('?', m[0], m[1], '#cdb4ff'); ctx.restore(); }
   }
+  let SKIN_ON = false;   // set by surface.js once it stands
   function isoBox(cx, cy, w, d, h, top, south, east, z0) {
     z0 = z0 || 0;
     const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2, z1 = z0 + h;
+    if (SKIN_ON && ydSkin.on) {   // an item's box: its faces show what they are made of (surface.js)
+      const p = W2S(x0, y1, z0), q = W2S(x1, y1, z0), r = W2S(x1, y0, z0), a = W2S(x0, y1, z1), b = W2S(x1, y1, z1), c = W2S(x1, y0, z1);
+      if (south) ydSkin.face([a, b, q, p], south, true);
+      if (east) ydSkin.face([b, c, r, q], east, true);
+      if (top) ydSkin.face([W2S(x0, y0, z1), c, b, a], top, false);
+      return;
+    }
     if (south) poly([W2S(x0, y1, z0), W2S(x1, y1, z0), W2S(x1, y1, z1), W2S(x0, y1, z1)], south);
     if (east) poly([W2S(x1, y0, z0), W2S(x1, y1, z0), W2S(x1, y1, z1), W2S(x1, y0, z1)], east);
     if (top) poly([W2S(x0, y0, z1), W2S(x1, y0, z1), W2S(x1, y1, z1), W2S(x0, y1, z1)], top);
@@ -1431,6 +1439,7 @@
         const p=heroPos(h); SO.push([p.x+p.y,3,h,p.x,p.y,1.35]);
       }
     });
+    ydNcRollsSO(SO,seen);
     fl.fx.forEach(f => { if (f.kind === 'corpse') SO.push([f.x + f.y, 4, f, f.x, f.y, 1.2]); });   // 1.09: a monster falling
     fl.doors.forEach(d => { if (d.secret && seen(d.x, d.y)) SO.push([d.x + d.y + 1, 6, d, d.x + 0.5, d.y + 0.5, 1.1]); });   // 1.26.1 Ukryte przejście
     // The projected bounding box of a rotated map contains large offscreen
@@ -1441,7 +1450,7 @@
       SO[count++]=e;
     }
     SO.length=count;
-    const drawSO = e => { if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else drawHero(e[2], T); };
+    const drawSO = e => { if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
@@ -1674,7 +1683,7 @@
     const gh = DRIFT[it.type] && it.gx !== undefined;
     const px = (gh ? it.gx - 0.5 : it.x) * T, py = (gh ? it.gy - 0.5 : it.y) * T, cx = px + T / 2, cy = py + T / 2, s = T;
     if (it.broken) { rubble3D(it, T); return; }   // 1.05: smashed by a barbarian: rubble for the rest of the wave (1.27.5: solid stones, p7c_art.js)
-    if (BUILDINGS[it.type]) { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.ellipse(cx, py + s * 0.86, s * 0.38, s * 0.11, 0, 0, Math.PI * 2); ctx.fill(); }   // it stands: a shadow like the furniture
+    if (BUILDINGS[it.type] && !FLAT_ART[it.type]) { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.ellipse(cx, py + s * 0.86, s * 0.38, s * 0.11, 0, 0, Math.PI * 2); ctx.fill(); }   // it stands: a shadow like the furniture
     if (TOP_ART[it.type]) { TOP_ART[it.type](it, T, px, py, s); return; }   // 1.26: the new flat traps (p7c_art.js)
     switch (it.type) {
       // 1.27.5: the trapdoor, the set cage and the web are solid now (TOP_ART, p7c_art.js)
@@ -3926,7 +3935,7 @@
       const r = roomOf(x, y);
       if (r < 0 || fl.rooms[r].kind !== 'room') return false;
       for (const o of fl.items.values()) if (o.type === type && roomOf(o.x, o.y) === r) return false;
-      if (!blockerOk(x, y)) return false;
+      if (!SOFT_BUILD[type] && !blockerOk(x, y)) return false;
     }
     if (slotOf(x, y) !== T.slot) return false;
     if (MONSTERS[type] && fl.phase === 'raid' && alive().some(h => h.tx === x && h.ty === y)) return false;

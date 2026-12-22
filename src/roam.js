@@ -152,7 +152,7 @@
       for(const seat of pair?[-1,1]:[0]){
         if(!routes.has(seat))routes.set(seat,route.map(edge=>journey(edge,seat)));
         const id=duty?hands[seat>0&&hands.length>1?1:0]:kinds[(crew.length+Math.max(0,kinds.length-10))%kinds.length];
-        const size=['ogre','warlord','demon'].includes(id)?66:['bats','rats','spider','goblin'].includes(id)?46:55;
+        const size=['ogre','warlord','demon','slaggolem','bridgetroll'].includes(id)?66:['bats','rats','spider','goblin'].includes(id)?46:55;
         crew.push({id,size,seat,seed:crew.length+43,duty,legs:duty?duty.map(edge=>journey(edge,seat,true)):routes.get(seat),
           shift:duty?(i===3?0:.32):patrol[i]});
       }

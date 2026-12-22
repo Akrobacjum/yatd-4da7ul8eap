@@ -573,7 +573,9 @@
           break;
         default: {
           // Existing prop art is shared with the cards. Recompose only its subject.
-          if (MONSTERS[type] && typeof ydActor==='function') {
+          if (ydNewIcon(type,{P,g,rect,poly,line,oval,path,ring,rivet,gem,plate,tooth,flame,skull,eye,masonry,hatch,spark,coin,C:{ink,slate,iron,steel,edge,oak,wood,brass,gold,cream,red,orange,mint,lilac,blue}})) {
+            // 0.36.0: new_icons.js
+          } else if (MONSTERS[type] && typeof ydActor==='function') {
             ydActor(g,type,32,58,48,1,{seed:ART.hash(type),pose:'idle',t:.32,light:.97});
           } else {
             const draw=ART.EL[type]; if(!draw)return null;

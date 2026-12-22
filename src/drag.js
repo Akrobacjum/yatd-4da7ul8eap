@@ -36,7 +36,7 @@
       if(rune){
         const level=run.famLv[id]||0;
         const badge=L('Runa rodu ','Family rune ')+level+' → '+(level+1)+' · '+runePrice(level)+L(' Esencji',' Essence');
-        return ydCardTip(b,id,{rune,badge,extra:text=>{
+        return ydCardTip(b,id,{rune,level:level+1,badge,extra:text=>{
           const group=f.items.filter(t=>ITEMS[t]&&onbOk(t)).map(t=>ITEMS[t].name);
           text.append(el('em','',group.join(', ')),el('em','',L('Od razu, bez miejsca w talii.','Instant. Uses no deck slot.')));
         }});

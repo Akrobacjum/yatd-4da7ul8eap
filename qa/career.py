@@ -21,8 +21,8 @@ window.checkCareer=()=>{
     return ydReadProfile();
   };
   const raised=YD_CAREER.filter(q=>q.goal>q.legacyGoal);
-  check(raised.length===221&&raised.every(q=>q.difficulty>1&&!q.best&&q.legacyGoal>=7&&
-    q.goal>=q.legacyGoal*1.08&&q.goal<=q.legacyGoal*1.15+1e-8),'moderate cumulative increases only');
+  check(raised.length===287&&raised.every(q=>q.difficulty>1&&!q.best&&q.legacyGoal>=7&&
+    q.goal>=q.legacyGoal*1.08&&q.goal<=q.legacyGoal*1.15+1e-8),'moderate cumulative increases only '+raised.length);
   check(YD_CAREER.every(q=>!q.legacyGoal||q.goal>=q.legacyGoal),'no easier targets');
   const old=Object.fromEntries(raised.map(q=>[q.id,q.legacyGoal]));
   const upgraded=ydReadCareer(old,false),current=ydReadCareer(old,false,2);
@@ -41,7 +41,7 @@ window.checkCareer=()=>{
     'reloading at old target does not complete it again, pending ruby paid once');
   p=reset({coins:83,claimed:['first','champion'],runs:4,waves:9,bestWave:5,kills:6});
   const all=ydStore().quests,ids=all.map(q=>q.id),groups=ydCareerGroups();
-  check(all.length===461&&new Set(ids).size===all.length,'unique career ids');
+  check(all.length===598&&new Set(ids).size===all.length,'unique career ids');
   check(all.every(q=>groups[q.group]&&q.goal>0&&q.name&&q.desc&&![q.name,q.desc].some(t=>/[{}]|undefined|kryształ|crystal/i.test(t))),'localized definitions');
   check(new Set(all.map(q=>q.name)).size===all.length,'unique career names');
   check(all.every(q=>[1,2,3,4].includes(q.difficulty)&&(q.ruby?q.difficulty===4&&q.reward===0:q.reward>0)),'ranks and currencies');
@@ -125,8 +125,8 @@ window.checkCareer=()=>{
   // Exercise all 70 definitions with synthetic *input* events, not direct
   // assignments to progression. Opposing win conditions use separate waves.
   p=reset({});
-  fl.byType=Object.fromEntries(['goblin','archer','rats','spider','demon','spikes','arrows','powder','pendulum'].map(k=>[k,{kills:100}]));
-  const keys='scared houndHunt ogreGuard ogreThrows shamanHeal skelUp lichRaise impStole ambushes falls cages cageDeaths mimicAte lullNaps bellTolls checkCrit maxCombo goblinAssists coatedHits alarmPlates bellRelays wetTracks returnGates crystalSaved sharedMeals misreadTrails coinJams hushLost counterSongs sealTransfers lanternOut slips';
+  fl.byType=Object.fromEntries(['goblin','archer','rats','spider','demon','spikes','arrows','powder','pendulum','boulder'].map(k=>[k,{kills:100}]));
+  const keys='ncPushed swallowed tolls slagHeal maraRests chests graves scared houndHunt ogreGuard ogreThrows shamanHeal skelUp lichRaise impStole ambushes falls cages cageDeaths mimicAte lullNaps bellTolls checkCrit maxCombo goblinAssists coatedHits alarmPlates bellRelays wetTracks returnGates crystalSaved sharedMeals misreadTrails coinJams hushLost counterSongs sealTransfers lanternOut slips';
   fl.stats={...newStats(),...Object.fromEntries(keys.split(' ').map(k=>[k,999])),
     reactions:Object.fromEntries(Object.keys(REACTIONS).map(k=>[k,999]))};
   fl.hunger={fedWave:true};
@@ -149,7 +149,7 @@ window.checkCareer=()=>{
   // Drive the expanded ledger from counters and hero/room facts. Use a
   // separate ledger so none of the 70 original awards can mask a regression.
   p=reset({});
-  const original=fl,fields=`tormented tormentG loneTime fearDealt panics partyFlees phobiaFear traumas
+  const original=fl,fields=`ncPushed ncLocks quenched blownOut hoards ncLured signposts forgot falseTracks ncIdols lanternOut swallowed tolls slagHeal maraRests chests graves tormented tormentG loneTime fearDealt panics partyFlees phobiaFear traumas
     heartUp satietyGain ofiara essTithe gotLost lostTime splitTime gateSplits secretFound patched disarmFails
     rescues plagueJumps houndTrack reactN maxCombo crystalDropped chaseSeconds carrierStrikes ankleSnaps
     gateBrands calledMonsters trackerPins goldPicked baits lootRisked cursed itemsGot potions treasureTale
@@ -178,11 +178,11 @@ window.checkCareer=()=>{
   check(get('patience_1').ready&&get('release_1').progress===1,'simulation clock tolerance');
   check(p.career.c_terror_1===20.25&&get('terror_1').progress===20,'fractional fear survives reload');
   p=reset({});
-  fl={...original,time:60,hunger:{fedWave:true},careerScene:{},
-    rooms:Array.from({length:8},(_,i)=>({kind:'room',visited:true,rt:['fog','ice','vault','crypt'][i%4]})),
-    heroes:Array.from({length:5},(_,i)=>({...survivor,boss:i===0?'champion':null})),
-    stats:{...newStats(),...many(fields.split(/\s+/)),fearSrc:{echo:600},status:many(Object.keys(STATUS))},
-    byType:Object.fromEntries([...Object.keys(MONSTERS),...Object.keys(TRAPS)].map(k=>[k,{hits:10,fear:100}]))};
+  fl={...original,time:60,hunger:{fedWave:true},careerScene:{debtor:1,bowled:1,struck:1},
+    rooms:Array.from({length:8},(_,i)=>({kind:'room',visited:true,rk:i?null:'guard',rt:['fog','ice','vault','crypt','draft','oblivion','heat','dark'][i]})),
+    heroes:Array.from({length:5},(_,i)=>({...survivor,fearBy:{...survivor.fearBy,brokenbanner:9,falseidol:9},boss:i===0?'champion':null})),
+    stats:{...newStats(),...many(fields.split(/\s+/)),fearSrc:{echo:600},reactions:{shock:1},status:many(Object.keys(STATUS))},
+    byType:Object.fromEntries([...Object.keys(MONSTERS),...Object.keys(TRAPS)].map(k=>[k,{hits:10,fear:100,kills:2,dmg:100}]))};
   for(let i=0;i<300;i++){
     fl.stats.crystalTaken=fl.stats.crystalSaved=i%2;
     ydCreditCareer(p);
@@ -210,7 +210,7 @@ window.checkCareer=()=>{
     sums.coins+=paid.coins;sums.rubies+=paid.rubies;
   }
   ydProfiles.clear();p=ydReadProfile();
-  check(sums.coins===671&&sums.rubies===19&&p.coins===671&&p.earnedRubies===19,'expanded totals after reload');
+  check(sums.coins===990&&sums.rubies===23&&p.coins===990&&p.earnedRubies===23,'expanded totals after reload '+JSON.stringify(sums));
   check(!ydClaimQuest('quests','account_50').ok&&!ydClaimQuest('quests','account_45').ok,'account replay after reload');
   check(ydStore().quests.slice(75).every(q=>q.done&&!q.ready)&&!ydClaimQuest('quests','c_patience_4').ok,'no repeat after reload');
   return {checks:tests.length,total:all.length,groups:Object.fromEntries(Object.keys(groups).map(k=>[k,all.filter(q=>q.group===k).length])),cap,sums,

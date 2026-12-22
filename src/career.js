@@ -23,7 +23,10 @@
     if (attr==='goblin' && h.boss) add('promotion');
     if (attr==='spikes' && h.rootUntil>fl.time) add('pinned');
     if (h.type==='cultist' && h.drank>0) add('refund');
+    if (attr==='bridgetroll' && !(h.gold>0)) add('debtor');
     if (h.crystal) {
+      if (attr==='boulder') add('bowled');
+      if (attr==='stormjar') add('struck');
       if (attr==='tracker') add('fetch');
       if (attr==='returngate') add('bars');
       if (h.crystalSource==='handoff') add('relay');
@@ -42,9 +45,9 @@
     const rank = new Map();
     for (const [i,ids] of [
       'goblin spikes arrows ambush fall cage chain alarm',
-      'appetite eviction archer rats spider guard restore imp powder swing timing shock blaze steam tinker ring nap slick',
-      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal',
-      'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis'
+      'appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam tinker ring nap slick',
+      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
+      'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck'
     ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
       const count=typeof value==='function'?value:s=>s[value];
@@ -404,6 +407,109 @@
       L('Niech bohater opuści loch w trakcie ataku paniki {times}.','Drive a hero out during a panic attack {times}.'));
     series('return_ticket',[1,4,15,40],howMany(h=>survived(h)&&h.entry?.times>=1&&reached(h,15)),L('Bilet powrotny','Return ticket'),
       L('Przetrzymaj powracającego bohatera przez 15 s w bólu lub strachu i wypuść go bez Gloomhearta. Zrób to {times}.','Keep a returning hero wounded or afraid for 15 s and let them leave without the Gloomheart. Do this {times}.'),{ruby:true,full:true});
+    group='traps';
+    job('stone',5,6,L('Kamień z serca','A weight off'),L('Zabij toczącym się głazem 5 bohaterów.','Kill 5 heroes with rolling boulders.'),kills('boulder'));
+    job('pushed',10,5,L('Krok w tył','One step back'),L('Wepchnij bohaterów w zasięg innej pułapki 10 razy. Użyj cofającej posadzki.','Shove heroes into another trap 10 times with pushback floors.'),'ncPushed');
+
+    group='monsters';
+    job('gulp',10,6,L('Danie dnia','Dish of the day'),L('Połknij 10 bohaterów galaretą.','Swallow 10 heroes with jellies.'),'swallowed');
+    job('tolls',15,5,L('Opłata drogowa','Road tax'),L('Pobierz myto trolem mostowym 15 razy.','Collect a troll toll 15 times.'),'tolls');
+    job('temper',300,6,L('Hartowanie','Tempering'),L('Przywróć golemom 300 PŻ pułapkami ogniowymi.','Restore 300 golem HP with fire traps.'),'slagHeal');
+
+    group='fear';
+    job('nightmare',5,6,L('Śpij dobrze','Sleep tight'),L('Zakłóć odpoczynek bohaterów marą 5 razy.','Disturb resting heroes with maras 5 times.'),'maraRests');
+
+    group='supplies';
+    job('tandem',5,6,L('Robota dla dwojga','A two-hero job'),L('Niech bohaterowie otworzą 5 ciężkich kufrów.','Have heroes open 5 heavy chests.'),'chests');
+
+    group='oddities';
+    job('epitaph',3,6,L('Znajome nazwisko','A familiar name'),L('Niech bohaterowie przeczytają nagrobek 3 razy.','Have heroes read a gravestone 3 times.'),'graves');
+    const inRt=rt=>visited().some(r=>r.rt===rt);
+
+    group='traps';
+    job('buried',6,6,L('Bałagan zabija','Death by clutter'),L('Zabij chwiejnymi stertami 6 bohaterów.','Kill 6 heroes with wobbly heaps.'),kills('junkheap'));
+    job('locks',8,5,L('Zapomniałem klucza','Forgot my key'),L('Zatrzymaj uciekiniera drzwiami bez klamki, aż zamek puści. Zrób to 8 razy.','Hold a fleeing hero at a knobless door until the lock gives way. Do this 8 times.'),'ncLocks');
+    job('sweep',2,8,L('Z jednego rzutu','One good roll'),L('Zabij głazami 2 bohaterów w jednej fali.','Kill 2 heroes with boulders in one wave.'),kills('boulder'),'best');
+    series('boulders',[2,10,35,110],by('boulder','hits'),L('Kula śnieżna','Snowball effect'),
+      L('Potrąć bohaterów głazem {times}.','Run heroes over with boulders {times}.'));
+    series('no_handle',[2,12,45,140],by('knobless','hits'),L('Tylko do środka','Entry only'),
+      L('Zatrzaśnij drzwi bez klamki przed uciekinierem {times}.','Slam a knobless door on a fleeing hero {times}.'));
+    series('dolls',[2,12,45,140],by('weepdoll','hits'),L('Ktoś tu płacze','Someone is crying'),
+      L('Zwab bohaterów do płaczącej lalki {times}.','Lead heroes to a weeping doll {times}.'));
+    series('frostbite',[5,30,120,380],by('frostbreath','hits'),L('Zamknij okno','Shut the window'),
+      L('Owiej bohaterów mroźnym oddechem {times}.','Chill heroes with frost breath {times}.'));
+    series('jars',[2,12,45,150],by('stormjar','hits'),L('Nie odkręcać','Do not open'),
+      L('Poraź bohaterów słojem piorunów {times}.','Shock heroes with storm jars {times}.'));
+    series('pushback',[1,6,22,70],by('pushfloor','hits'),L('Jeszcze raz od początku','Once more from the top'),
+      L('Cofnij bohaterów cofającą posadzką {times}.','Send heroes back with pushback floors {times}.'));
+    series('clutter',[3,18,70,220],by('junkheap','hits'),L('Kto to tu postawił?','Who left this here?'),
+      L('Przysyp bohaterów chwiejną stertą {times}.','Bury heroes under wobbly heaps {times}.'));
+
+    group='monsters';
+    job('cuffed',5,6,L('Zgubiony klucz','The lost key'),L('Zabij klucznikami 5 bohaterów.','Kill 5 heroes with jailers.'),kills('jailer'));
+    job('smelted',8,6,L('Pełny wytop','Full smelt'),L('Zabij golemami żużlowymi 8 bohaterów.','Kill 8 heroes with slag golems.'),kills('slaggolem'));
+    job('bridge',8,6,L('Pod mostem','Under the bridge'),L('Zabij trolami mostowymi 8 bohaterów.','Kill 8 heroes with bridge trolls.'),kills('bridgetroll'));
+    job('debtor',3,7,L('Bez drobnych','No change'),L('Zabij trolem mostowym 3 bohaterów bez grosza przy duszy.','Kill 3 penniless heroes with bridge trolls.'),scene('debtor'));
+    job('bellyful',3,6,L('Z dokładką','Second helping'),L('Połknij galaretami 3 bohaterów w jednej fali.','Swallow 3 heroes with jellies in one wave.'),'swallowed','best');
+    job('doused',5,5,L('Zimny prysznic','Cold shower'),L('Ostudź golemy żużlowe wodą 5 razy.','Quench slag golems with water 5 times.'),'quenched');
+    series('manacles',[3,20,75,240],by('jailer','hits'),L('Pęk kluczy','A ring of keys'),
+      L('Dosięgnij bohaterów atakiem klucznika {times}.','Strike heroes with jailers {times}.'));
+    series('mourning',[60,300,1100,3600],by('mourner','fear'),L('Zawodowa żałoba','Professional grief'),
+      L('Wywołaj {n} pkt strachu dzięki płaczkom.','Inflict {n} fear with mourners.'),fraction);
+    series('digestion',[1,6,22,70],'swallowed',L('Dobrze przeżute','Well chewed'),
+      L('Połknij bohaterów galaretą {times}.','Swallow heroes with jellies {times}.'));
+    series('slag',[150,700,2600,8000],by('slaggolem','dmg'),L('Prosto z pieca','Straight from the furnace'),
+      L('Zadaj {n} obrażeń golemami żużlowymi.','Deal {n} damage with slag golems.'),fraction);
+    series('hoarding',[1,6,22,70],'hoards',L('Moje i tylko moje','Mine, all mine'),
+      L('Niech skarbnicy przeniosą łup do innego pokoju {times}.','Have hoarders carry loot to another room {times}.'));
+    series('bridge_toll',[2,10,38,120],'tolls',L('Szlaban','The barrier'),
+      L('Pobierz myto od bohaterów {times}.','Collect a toll from heroes {times}.'));
+    series('bad_sleep',[60,300,1200,4000],by('mara','fear'),L('Ciężka noc','A heavy night'),
+      L('Wywołaj {n} pkt strachu dzięki marom.','Inflict {n} fear with maras.'),fraction);
+    series('recruits',[1,2,3,4],()=>sources({jailer:1,mourner:1,jelly:1,slaggolem:1,hoarder:1,bridgetroll:1,mara:1},b=>b.hits>0||active(b)),L('Okres próbny','Probation period'),
+      L('Wykorzystaj {types} potworów w jednej fali. Liczą się klucznik, płaczka, galareta, golem żużlowy, skarbnik, trol mostowy i mara.','Use {types} of monster in one wave. Jailers, mourners, jellies, slag golems, hoarders, bridge trolls and maras count.'),record);
+
+    group='fear';
+    series('banner',[1,6,22,70],howMany(h=>h.fearBy?.brokenbanner>0),L('Upadły sztandar','The fallen banner'),
+      L('Przestrasz paladynów złamanym sztandarem {times}.','Frighten paladins with a broken banner {times}.'));
+    series('heresy',[1,6,20,60],howMany(h=>h.fearBy?.falseidol>0),L('Nie ten ołtarz','Wrong altar'),
+      L('Przestrasz kapłanów i paladynów fałszywym idolem {times}.','Frighten priests and paladins with a false idol {times}.'));
+    series('lights_out',[1,5,18,50],s=>held()&&inRt('dark')&&s.fearDealt>=80,L('Zgaś światło','Lights out'),
+      L('Obroń {waves}. W każdej zwab bohaterów do pokoju z Mrokiem i wywołaj co najmniej 80 pkt strachu.','Hold {waves}. In each, lead heroes into a Gloom room and inflict at least 80 fear.'));
+
+    group='rooms';
+    job('blown',10,5,L('Kto zostawił otwarte?','Who left it open?'),L('Zdmuchnij Przeciągiem ogień z bohaterów 10 razy.','Blow out burning heroes with a Draft 10 times.'),'blownOut');
+    series('crossroads',[1,5,18,55],'signposts',L('Którędy teraz?','Which way now?'),
+      L('Skłóć drużynę drogowskazem {times}.','Start an argument with a signpost {times}.'));
+    series('amnesia',[1,5,18,55],'forgot',L('Byliśmy tu już?','Have we been here?'),
+      L('Niech bohaterowie zapomną pokój z Zapomnieniem {times}.','Make heroes forget an Oblivion room {times}.'));
+    series('false_trail',[1,4,14,40],'falseTracks',L('Fachowa opinia','Expert opinion'),
+      L('Zmyl tropicieli fałszywymi śladami {times}.','Mislead rangers with false tracks {times}.'));
+    series('guardroom',[1,5,18,50],()=>held()&&visited().some(r=>r.rk==='guard'),L('Zmiana warty','Changing of the guard'),
+      L('Obroń {waves}, w których bohaterowie odwiedzą Wartownię.','Hold {waves} in which heroes visit a Guardroom.'));
+    series('snuffed',[1,5,18,55],'lanternOut',L('Oszczędzamy oliwę','Saving on oil'),
+      L('Zgaś Przeciągiem lampę bohatera {times}.','Blow out a hero’s lantern with a Draft {times}.'));
+    series('forecast',[1,2,3,4],()=>['draft','oblivion','heat','dark'].filter(inRt).length,L('Prognoza na dziś','Today’s forecast'),
+      L('Niech bohaterowie odwiedzą w jednej fali {types} klimatu. Liczą się Przeciąg, Zapomnienie, Skwar i Mrok.','Have heroes visit {types} of climate in one wave. Draft, Oblivion, Swelter and Gloom count.'),record);
+
+    group='combos';
+    job('crowd',4,6,L('Za głosem','Follow the voice'),L('Odciągnij bohaterów od drużyny 4 razy w jednej fali.','Lure heroes away from the party 4 times in one wave.'),'ncLured','best');
+    series('led_astray',[3,20,75,240],'ncLured',L('Nie idź tam sam','Don’t go alone'),
+      L('Odciągnij bohaterów od drużyny {times}. Pomogą lalka, skarbnik, ciężki kufer i fałszywy idol.','Lure heroes away from the party {times}. Dolls, hoarders, heavy chests and false idols all help.'));
+    series('heatstroke',[1,5,18,50],s=>held()&&inRt('heat')&&s.status?.burn>0,L('Udar cieplny','Heatstroke'),
+      L('Obroń {waves}. W każdej zwab bohaterów do pokoju ze Skwarem i podpal co najmniej jednego.','Hold {waves}. In each, lead heroes into a Swelter room and set at least one on fire.'));
+    series('live_wire',[1,4,14,40],s=>fl.byType?.stormjar?.hits>0&&s.reactions?.shock>0,L('Pod napięciem','Live wire'),
+      L('Traf słojem piorunów i wywołaj Porażenie w tej samej fali. Zrób to {times}.','Land a storm jar hit and trigger Shock in the same wave. Do this {times}.'),gem);
+
+    group='chase';
+    job('bowled',1,8,L('Do zera','Strike!'),L('Zabij nosiciela Gloomhearta głazem.','Kill the Gloomheart carrier with a boulder.'),scene('bowled'));
+    job('struck',1,8,L('Rażący błąd','A shocking mistake'),L('Zabij nosiciela Gloomhearta słojem piorunów.','Kill the Gloomheart carrier with a storm jar.'),scene('struck'));
+
+    group='supplies';
+    series('two_hands',[1,6,22,70],'chests',L('Na trzy, cztery','On three'),
+      L('Niech bohaterowie otworzą ciężki kufer {times}.','Have heroes open a heavy chest {times}.'));
+    series('idol_drink',[1,4,14,40],'ncIdols',L('Z pustego nie nalejesz','Drinking from stone'),
+      L('Zwab kultystów do fałszywego idola {times}.','Lure cultists to a false idol {times}.'),gem);
     return jobs;
   })();
 

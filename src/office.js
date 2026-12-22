@@ -4,30 +4,30 @@
     const hall=(theme,pl,en,ids)=>({theme,name:L(pl,en),items:ids.split(' ')});
     switch(wing) {
       case 'gallery': return [
-        hall('steel','Ostrza i bełty','Blades & bolts','spikes arrows pendulum bolt trapdoor alarmplate'),
-        hall('iron','Łapacze','Catchers','web cage gate snare mimic returngate'),
-        hall('alchemy','Laboratorium','Laboratory','fire powder oilslick tar miasma flood'),
+        hall('steel','Ostrza i bełty','Blades & bolts','spikes arrows pendulum bolt trapdoor alarmplate boulder'),
+        hall('iron','Łapacze','Catchers','web cage gate snare mimic returngate knobless pushfloor junkheap'),
+        hall('alchemy','Laboratorium','Laboratory','fire powder oilslick tar miasma flood frostbreath stormjar'),
         hall('mirrors','Sala luster','Hall of mirrors','portrait eyes mirror musicbox falsedoor'),
-        hall('relics','Relikwie','Relics','coffin bones creak bell')
+        hall('relics','Relikwie','Relics','coffin bones creak bell weepdoll')
       ];
       case 'den': return [
-        hall('green','Koszary goblinów','Goblin barracks','goblin archer shaman sapper ogre warlord'),
-        hall('beast','Gniazdo bestii','Beast nest','bats spider rats'),
-        hall('undead','Krypta nieumarłych','Undead crypt','skeleton zombie ghost shade lich'),
+        hall('green','Koszary goblinów','Goblin barracks','goblin archer shaman sapper ogre warlord bridgetroll'),
+        hall('beast','Gniazdo bestii','Beast nest','bats spider rats jelly hoarder'),
+        hall('undead','Krypta nieumarłych','Undead crypt','skeleton zombie ghost shade lich mourner mara'),
         hall('demons','Łaźnie demonów','Demon baths','imp hound siren demon'),
-        hall('watch','Izba alarmowa','Alarm post','bellkeeper tracker')
+        hall('watch','Izba alarmowa','Alarm post','bellkeeper tracker jailer slaggolem')
       ];
       case 'vault': return [
-        hall('hoard','Łupy i przynęty','Loot & bait','loot lpotion loot2 loot3 lcursed bait'),
-        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify'),
-        hall('ritual','Sanktuarium','Sanctuary','rune altar acid howl veil')
+        hall('hoard','Łupy i przynęty','Loot & bait','loot lpotion loot2 loot3 lcursed bait heavychest'),
+        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify signpost falsetracks brokenbanner'),
+        hall('ritual','Sanktuarium','Sanctuary','rune altar acid howl veil gravestone stalealembic falseidol')
       ];
       case 'archive': return [
-        hall('lairs','Legowiska','Lairs','k_goblin k_ogre k_spider k_bats k_nursery'),
+        hall('lairs','Legowiska','Lairs','k_goblin k_ogre k_spider k_bats k_nursery k_guard'),
         hall('workshop','Warsztaty','Workshops','k_armory k_forge k_prison k_junk k_lab'),
         hall('tombs','Katakumby','Catacombs','k_haunt k_gallery k_ossuary k_graveyard k_abyssgate'),
-        hall('grotto','Żywioły','Elements','r_fog r_swamp r_ice r_grotto r_crypt'),
-        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush')
+        hall('grotto','Żywioły','Elements','r_fog r_swamp r_ice r_grotto r_crypt r_heat r_dark'),
+        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush r_draft r_oblivion')
       ];
       default: return [];
     }
@@ -1623,7 +1623,7 @@
       samples=[];
       function exhibitCard(id,isRune=false){
         if(!id)return;
-        const image=isRune?ART.runeCanvas(id,true):ART.cardCanvas(id,true);
+        const image=isRune?ART.runeCanvas(id,true,known.runes[id]):ART.cardCanvas(id,true);
         if(image)samples.push(image);
       }
       exhibitCard(card);exhibitCard(rune,true);
@@ -1844,15 +1844,15 @@
     // The inn, nest, reliquary and bathhouse each have a service point and
     // permanent beds. An unclaimed bed is usable scenery, not a closed vitrine.
     const quarters={
-      watch:[[190,287],[452,287]],
-      green:[[252,233],[388,233],[173,282],[467,282],[264,350],[376,350]],
-      beast:[[320,228],[233,321],[407,321]],
-      undead:[[249,230],[391,230],[170,284],[470,284],[320,367]],
+      watch:[[190,287],[452,287],[320,232],[320,352]],
+      green:[[252,233],[388,233],[173,282],[467,282],[244,352],[396,352],[320,294]],
+      beast:[[320,228],[196,276],[444,276],[250,345],[390,345]],
+      undead:[[249,230],[391,230],[170,284],[470,284],[320,292],[238,352],[402,352]],
       demons:[[320,221],[188,295],[452,295],[320,370]]
     };
     function bunk(x,y,d,i){
       const dead=theme==='undead',m=ydOfficeMesh(c,x,y,1,d);
-      const cloth=['#933844','#456883','#986638','#536039','#823244','#514e69'][i];
+      const cloth=['#933844','#456883','#986638','#536039','#823244','#514e69','#7a5b2f'][i%7];
       oval(x,y+3,36,13,'#080914b5');
       if(dead){
         const stone=['#736d7a','#484357','#292438'];
@@ -1942,13 +1942,13 @@
         bedding(x-d*25,y+8,d,i);
         const a=x+d*45;
         if(theme==='beast'){
-          prop(i===0?'eggs':i===1?'silk':'meat',a+17*d,y+8,.86);
+          prop(['eggs','silk','meat','silk','meat'][i],a+17*d,y+8,.86);
           continue;
         }
         const high=theme==='demons';
         const copper=theme==='undead'?'#537676':high?'#934231':'#89603c';
         if(theme==='green' && (i<2||i>3)){
-          if(i%2===0) {
+          if(i%2===0&&i<6) {
             oakTable(320,y+8,49,49,19);
             wax(320,y-14,10);
           }
@@ -2373,7 +2373,10 @@
           [[320,228],[233,323],[407,323]],
           [[320,221],[188,295],[452,295],[320,370]],
           [[257,231],[383,231],[167,289],[473,289],[320,367]],
-          [[257,227],[383,227],[161,287],[479,287],[257,343],[383,343]]];
+          [[257,227],[383,227],[161,287],[479,287],[257,343],[383,343]],
+          [[250,222],[390,222],[166,270],[474,270],[320,280],[245,338],[395,338]],
+          [[250,221],[390,221],[320,253],[160,273],[480,273],[243,317],[397,317],[320,354]],
+          [[320,212],[238,247],[402,247],[156,283],[320,284],[484,283],[238,320],[402,320],[320,357]]];
         const positions=mode==='den'&&quarters[theme]?.length===items.length?quarters[theme]:points[items.length];
         if(!items.length){
           // An empty collection gets a surveyor's table and folded plans.

@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
     }
     return taken.size
   }""")
-  assert count==87
+  assert count==113
   tap('of-study');tap('yd-setup');tap('yd-begin');tap('item-spikes')
   assert not p.locator('#yd-selection,#btn-zoom,#of-plus,#of-minus').count()
   assert not errors,errors

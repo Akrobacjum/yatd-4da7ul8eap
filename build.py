@@ -25,13 +25,13 @@ if android:js+='window.YD.androidReports=true;\n'
 if desktop:js+='window.YD.desktopReports=true;\n'
 js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','wounds.js','pixel_world.js','pixel_pen.js','sculpt.js','loot_solids.js','p7c_art.js','pages.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])
 # Register the expansion before building the lookup table and localising cards.
-catalogue='\n'.join(read('cards_'+name+'.js') for name in ['expansion','fear','beasts','craft','heart'])
+catalogue='\n'.join(read('cards_'+name+'.js') for name in ['expansion','fear','beasts','craft','heart','fresh'])
 marker='  const UPG = Object.fromEntries('
 assert js.count(marker)==1
 js=js.replace(marker,catalogue+'\n'+marker)
 modules='\n'.join(read(x) for x in [
     'p9_meta.js','p9_combat.js','effects.js','p9_suspend.js','rooms.js','heartroom.js',
-    'level_art.js','trap_thumbs.js','monster_levels.js','hero_levels.js','action_art.js','characters.js','traps_art.js','office_mesh.js','office_models.js','office_door.js','office.js','profile_art.js','profile.js','career.js','contracts.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
+    'level_art.js','trap_thumbs.js','monster_levels.js','hero_levels.js','action_art.js','new_monsters.js','characters.js','model_forge.js','new_models.js','traps_art.js','surface.js','new_play.js','new_items.js','new_rooms.js','new_icons.js','office_mesh.js','office_models.js','office_door.js','office.js','profile_art.js','profile.js','career.js','contracts.js','meta_store.js','heritage.js','service.js','vault.js','album.js','roam.js',
     'title.js','reports.js','tech.js','card_art.js','hand.js','drag.js','encounters.js','alarms.js','pursuit.js','wave_preview.js','telemetry.js','onboarding.js','survey.js','welcome.js','mechanics.js','cloud_snapshot.js','cloud.js','friends.js','reset.js','release.js'])
 if not demo and '--no-archive' not in sys.argv:
     modules+='\n'+read('archive.js')

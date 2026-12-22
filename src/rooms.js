@@ -20,11 +20,13 @@
     lab:       ['#274b46','#bb8d58','#88e5b5','flasks'],
     graveyard: ['#32413c','#948775','#74d3bd','bones'],
     abyssgate: ['#561e2a','#bc825a','#fb8172','bars'],
+    guard:     ['#5e3227','#b98f58','#f2c06c','arms'],
     nursery:   ['#544160','#b99970','#f0b2ce','books']
   };
   const ydWards = {
     fog:'#b1c8d9', swamp:'#9dc773', grotto:'#799afe', crypt:'#c194ee',
-    vault:'#f5b25d', haven:'#ffe7a2', gears:'#d38154', hush:'#85a2c2', ice:'#83dcff'
+    vault:'#f5b25d', haven:'#ffe7a2', gears:'#d38154', hush:'#85a2c2', ice:'#83dcff',
+    draft:'#a9d6d0', oblivion:'#c7b6d9', heat:'#ff9350', dark:'#9a78d8'
   };
   const ydBaseRooms = ['library','cellar','sanctuary','barracks'];
   const ydLamps = { torch:'#ffb26d', heart:'#ff6c7d', flame:'#ffac67' };
@@ -454,7 +456,7 @@
     }
     g.restore();
     if(ward) {
-      const n={fog:5,swamp:3,grotto:6,crypt:4,vault:8,haven:12,gears:10,hush:2,ice:6}[R.rt];
+      const n={fog:5,swamp:3,grotto:6,crypt:4,vault:8,haven:12,gears:10,hush:2,ice:6,draft:7,oblivion:9,heat:11,dark:13}[R.rt];
       g.save();g.translate(W/2,H/2);g.globalAlpha=.5;g.rotate(v*Math.PI/12);medallion(n);g.restore();
     }
     // Border, soot and a scatter of torn paper, grit, splinters and dropped nails.
@@ -911,7 +913,7 @@
     library:'desk',cellar:'workbench',sanctuary:'altar',barracks:'bed',
     goblin:'broken',spider:'broken',ogre:'bed',haunt:'desk',bats:'broken',
     ossuary:'altar',armory:'workbench',forge:'pipe',prison:'cell',junk:'broken',
-    gallery:'desk',lab:'labdesk',graveyard:'altar',abyssgate:'cell',nursery:'bed'
+    gallery:'desk',lab:'labdesk',graveyard:'altar',abyssgate:'cell',nursery:'bed',guard:'bed'
   };
   const ydStandingFit=new Set(['bed','desk','workbench','altar','labdesk','broken']);
   function ydWallLoad(i,x,y) {
@@ -1069,7 +1071,7 @@
   };
   const ydMaterial={
     sanctuary:'chalk',ossuary:'chalk',haunt:'chalk',library:'basalt',
-    armory:'iron',lab:'iron',prison:'iron',forge:'brick',abyssgate:'brick',
+    armory:'iron',guard:'brick',lab:'iron',prison:'iron',forge:'brick',abyssgate:'brick',
     gallery:'marble',nursery:'marble',graveyard:'moss',cellar:'moss',
     goblin:'timber',ogre:'timber',junk:'timber'
   };
@@ -1569,7 +1571,7 @@
   // An effect's colour, symbol and placement accompany the room's expansion.
   function ydWardCut(F,h,a,m,T) {
     const L=a.level, color=a.ward, r=.051+.01*(L%5);
-    const n={fog:1,swamp:2,grotto:3,crypt:4,vault:5,haven:6,gears:7,hush:8,ice:9}[a.R.rt];
+    const n={fog:1,swamp:2,grotto:3,crypt:4,vault:5,haven:6,gears:7,hush:8,ice:9,draft:10,oblivion:11,heat:12,dark:13}[a.R.rt];
     const x=.5+.103*Math.sin(L+n), q=F.W(x,-.018);
     F.box(x,-.018,.291,.211,.052,h+.088,...m.metal);
     if(n===3||n===9) {
@@ -1588,6 +1590,18 @@
     } else if(n===2) {
       for(const u of [-.076,0,.076])
         pRod(F.P(x+u,0,h+.14),F.P(x+u*1.45,.055,h+.319),T*.036,color);
+    } else if(n===10) {   // three gusts, all leaning one way
+      for(let j=0;j<3;j++) pRod(F.P(x-.1+j*.03,0,h+.15+j*.07),F.P(x+.05+j*.03,0,h+.19+j*.07),T*.03,color);
+    } else if(n===11) {   // a ring that never closes
+      const p=F.P(x,-.018,h+.253);
+      ctx.strokeStyle=color;ctx.lineWidth=T*.032;ctx.beginPath();
+      ctx.arc(p[0],p[1],.1*T,-.4,Math.PI*1.35);ctx.stroke();
+    } else if(n===12) {
+      pCone(q[0],q[1],.075,r*4.4,color,kSh(color,.6),h+.135);
+      pCone(q[0],q[1],.036,r*2.3,'#ffe0a0','#ffb35c',h+.135);
+    } else if(n===13) {   // an eye in a lump of the dark
+      pBall(q[0],q[1],h+.137,r*1.5,'#2a2140');
+      const p=F.P(x,.045,h+.235);pKnob(p[0],p[1],T*.036,color);
     } else {
       pBall(q[0],q[1],h+.137,r*1.23,color);
       if(n===5) pCone(q[0],q[1],r*.87,.122,m.metal[0],m.metal[1],h+.279);

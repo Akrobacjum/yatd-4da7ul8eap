@@ -96,12 +96,12 @@ window.inspectPool = () => {
     const fields='tormentG panics scared loneTime crystalSaved roomsVisited loot goblinAssists '+
       'maxCombo fearDealt falls cages gateSplits baits cursed caltrops bellTolls lullNaps '+
       'ogreGuard ogreThrows shamanHeal skelUp lichRaise impStole batScatter alarmPlates '+
-      'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned';
+      'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned ncLured tolls swallowed ncPushed chests hoards signposts graves forgot slagHeal quenched';
     for (const field of fields.split(' ')) fl.stats[field]=125;
     Object.assign(fl.stats,{tormented:3,kills:0,monstersLost:0,
       reactions:{shock:2,blaze:3,steam:1,frost:1,seep:1,detonate:1,outbreak:1}});
     fl.hunger.fedWave=true;
-    for(const t of Object.keys(ACTIVE)) fl.byType[t]={hits:1,passiveDmg:50,fear:20.9};
+    for(const t of Object.keys(ACTIVE)) fl.byType[t]={hits:2,dmg:9,passiveDmg:50,fear:20.9};
     for(const type of ['warlord','goblin']) fl.items.set(type,{type,hp:3});
     for(const rt of Object.values(ROOMTYPES)) fl.rooms.push({rt,visited:true});
     for(const rk of Object.values(KINDS)) fl.rooms.push({rk,visited:true});

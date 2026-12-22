@@ -182,7 +182,7 @@ window.craftQA=(()=>{
     }
     const fixed=new Set(['dcRelay','dcDirge','dcAwl','dcBargain','dcDiscount','dcSpare','dcEtchedGate']);
     const extra=UPGRADES.filter(u=>u.addon&&u.kind==='card'&&!fixed.has(u.id));
-    check(extra.length===163,'expansion scaling count');
+    check(extra.length===268,'expansion scaling count');
     for(const u of extra)boosts[u.id]=u.id;
     const ids=Object.keys(boosts);
     check(Object.keys(ydScales).length===ids.length,'review new or removed scaling rules');

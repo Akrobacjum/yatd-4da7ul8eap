@@ -142,12 +142,12 @@
     'Klin po młocie','Hammer and Wedge','Obuch → ostrze','Blunt → pierce',
     'Po aktywnym ciosie obuchowym kolejne aktywne trafienie kłute w ciągu 5 s zadaje +22% obrażeń.',
     'After an active blunt hit, the next active piercing hit within 5 s deals 22% more damage.',
-    {theme:'pain',needs:['ogre','trapdoor','bellkeeper','warlord','returngate','lich','gate'],stage:2});
+    {theme:'pain',needs:['ogre','trapdoor','bellkeeper','warlord','returngate','lich','gate','boulder','junkheap','jailer','slaggolem','hoarder','bridgetroll'],stage:2});
   ydAddon('dbConcussion','r','hero','ash tower+storm ogre hammer',2.5,
     'Miękkie kolana','Weak Knees','Krwawienie → obuch','Bleed → blunt',
     'Aktywny cios obuchowy w krwawiącego oszałamia na 2,5 s i pozwala na Roztrzask. Raz na 8 s na cel.',
     'An active blunt hit on a bleeding hero dazes them for 2.5 s, enabling Shatter. Once per target every 8 s.',
-    {theme:'control',needs:['ogre','trapdoor','bellkeeper','warlord','returngate','lich','gate'],stage:3});
+    {theme:'control',needs:['ogre','trapdoor','bellkeeper','warlord','returngate','lich','gate','boulder','junkheap','jailer','slaggolem','hoarder','bridgetroll'],stage:3});
   ydAddon('dbKindling','c','fear','fire thorns+blaze flame mask',10,
     'Żar pod skórą','Smouldering Skin','Ogień → strach','Fire → fear',
     'Trafienie płonącego celu ogniem daje 10 strachu zamiast 20% obrażeń z tego trafienia. Raz na 4 s na cel.',
