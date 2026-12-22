@@ -2751,7 +2751,8 @@
         pix.fill(0); at();
         const anchors=t==='imp'?drawImp(v,pose,phase,q,blink,!!o.weak,beat):
           t==='siren'?drawTemptress(v,pose,phase,q,blink,!!o.weak,beat):
-          t==='bellkeeper'?drawBellkeeper(v,pose,phase,q,blink,beat):/^(bats|rats|hound|tracker|spider)$/.test(t)
+          t==='bellkeeper'?drawBellkeeper(v,pose,phase,q,blink,beat):
+          YD_NEW_MON[t]?ydNewFigure(t,v,pose,phase,q,blink,beat,{at,poly,box,line,oval,gem,gleam,ring,link,potion,colors,ink,ember,mint,crouchArc,springArc,sweepArc}):/^(bats|rats|hound|tracker|spider)$/.test(t)
           ? drawBeast(t,v,pose,phase,q,beat)
           : humanoid(t,v,!!o.female,lamp,pose,phase,q,blink,!!o.weak,level,drive,beat,boss);
         if(!order[t]&&typeof ydMonsterLevel==='function'){
