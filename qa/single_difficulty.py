@@ -69,7 +69,7 @@ AFTER = COMMON + r"""
     };
     const waiting=save=>{
       check(partyId()===save.party,'no reroll');
-      check(run.next.every((h,i)=>h.hp===h.max&&Math.abs(h.max-1.25*save.health[i])<=2),'waiting HP');
+      check(run.next.every((h,i)=>h.hp===h.max&&Math.abs(h.max-raidEndurance(run.nextFor)*save.health[i])<=2),'waiting HP');
       check(run.next.every(h=>{
         const hp=partyHeroHp(h.type,levelStats(h.lvl).hp,run.nextFor,h.boss);
         return h.max===(run.nextFor===8&&h.nemesis&&!h.returning?ydInquisitorHp(hp):hp);
