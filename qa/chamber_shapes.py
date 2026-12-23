@@ -36,7 +36,7 @@ window.testChambers=async()=>{
     for(const R of fl.rooms) {
       for(const [x,y] of R.tiles){
         ok(roomOf(x,y)===R.id && tileAt(x,y)===FLOOR,'tile mismatch');
-        if(walkable(x,y))ok(seen(x,y),'isolated floor');
+        if(walkable(x,y)&&!ydTaken(x,y))ok(seen(x,y),'isolated floor');
       }
       if(R.kind!=='room') continue;
       for(const d of R.doors) {

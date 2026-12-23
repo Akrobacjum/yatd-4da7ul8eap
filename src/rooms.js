@@ -1,6 +1,5 @@
   /* Architecture and light. Everything here is derived from the layout. No
-     gameplay random numbers, no extra save data and no invisible colliders. */
-  // Dye, old metal, glass and the contents of the wall cabinets.
+     gameplay random numbers and no extra save data. Footprints: furniture.js. */
   const ydInteriors = {
     library:   ['#6c2b3c','#be9862','#a5d8ff','books'],
     cellar:    ['#385658','#9d896b','#81cee1','flasks'],
@@ -150,6 +149,7 @@
 
         }
       }
+      ydTuck(R,a.props);
       a.shapes=R.rk?kindProps(R).filter(p=>roomOf(Math.floor(p.x),Math.floor(p.y))===R.id):a.props;
       a.fxShapes=R.rt && RFX_PLAN[R.rt]?rfxPlan(R).props:[];
       for(const p of a.shapes) {
