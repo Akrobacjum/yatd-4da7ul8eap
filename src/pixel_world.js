@@ -24,6 +24,20 @@
     ctx.drawImage(pic, ydSnapX(x), ydSnapY(y), pic.width * u, pic.height * u);
     ctx.imageSmoothingEnabled = old;
   }
+  // What lies on the floor and must not tremble while the camera glides: a picture made for one size, the number of its pixels
+  // on a tile, and laid down at the exact place and zoom instead of being cut anew to the grid in every frame. The size
+  // changes only when the zoom has moved far enough for its pixels to differ from the scene's.
+  let ydGlideTile = 0;
+  function ydGlideGrid(T) {
+    const want = T / (ydUnit() * ydGrain(T));
+    if (!(ydGlideTile > want * .87 && ydGlideTile < want * 1.15)) ydGlideTile = Math.max(6, Math.round(want));
+    return ydGlideTile;
+  }
+  // The same picture twice as big: laid down smoothly it keeps its square pixels, only their rims soften.
+  function ydDouble(pic, into) {
+    const c = into || document.createElement('canvas'); c.width = pic.width * 2; c.height = pic.height * 2;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(pic, 0, 0, c.width, c.height); return c;
+  }
   // Signs the font does not have. '#' is the text's colour, '+' its light, '-' its shade.
   const YD_SIGNS = {
     '♥': ['.##.##.', '#+####-', '#+####-', '######-', '.####-.', '..##-..', '...-...'],
