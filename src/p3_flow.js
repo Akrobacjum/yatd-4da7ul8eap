@@ -1999,7 +1999,7 @@
     feltBy(h, real / h.max);   // 1.05: what hurt him (told in the tavern)
     if ((kind === 'trap' || kind === 'monster') && src && src.x !== undefined) grudgeAdd(h, src, real / h.max);   // 1.23: and where it stood (a Nemezis' grudge)
     if (attr) { const b = bt(attr); if (kind === 'monster') b.passiveDmg += real; else b.dmg += real; }
-    ydRaidHit(h, real, kind, attr);   // 0.36.2: the raid map
+    ydRaidHit(h, real, kind, attr, dtp);   // 0.36.2: the raid map
     if (kind === 'trap') fl.party.morale = Math.max(0.15, fl.party.morale - 0.03);
     if (kind === 'trap' && real > 0 && src && src.x !== undefined) { const hm = fl.party.hurt || (fl.party.hurt = new Map()); (hm.get(src) || hm.set(src, new Set()).get(src)).add(h.id); }   // 1.22: who a trap hurt this wave (notThisWay)
     if (h.hp <= 0) { h.hp = 0; h.dead = true; h.killer = kind === 'monster' ? src : (src && MONSTERS[src.type] && fl.firing && fl.firing.type === src.type ? fl.firing : null); kill(h, kind, attr); return; }   // 1.26: a monster's ability (a check) is its kill too   // 1.21: killer

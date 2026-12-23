@@ -118,7 +118,10 @@
     function empty(box){box.append(el('div','rf-empty',L('Nikt jeszcze nie zdobył Esencji.','No Essence earned yet.')))}
     function openMap(wave,view){
       m.detail=card.classList.contains('rf-details');
-      ydOpenRaidMap(waves,wave,()=>openModal(m),view?{view}:{});
+      ydOpenRaidMap(waves,wave,()=>openModal(m),{...(view&&{view}),next:{
+        label:m.canContinue?L('Bez końca','Endless'):L('Jeszcze raz','Play again'),
+        go:()=>{m.detail=false;openModal(m);$(m.canContinue?'#vic-continue':'#end-again').click()}
+      }});
     }
     // Where a tip leads: the raid map, the research tree, the final deck or the office.
     function tipAction({id,help}){
@@ -235,6 +238,11 @@
         records.firstChild.append(b);
       }
       scroll.append(records,defense);
+      if(run.laws?.length){
+        const laws=block(L('Prawa głębi','Laws of the deep'));
+        for(const id of run.laws)if(YD_LAWS[id])laws.append(ydLawRow(id));
+        scroll.append(laws);
+      }
       if(run.ydQuests?.length){
         const jobs=block(L('Wypłacone premie','Bonuses paid'));
         for(const line of run.ydQuests)jobs.append(el('div','rf-line',line));

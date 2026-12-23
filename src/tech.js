@@ -171,8 +171,8 @@
       const shelves=[];
       const wide=width>height*1.22;
       const starts=(wide
-        ? [[0,1],[0,2,2],[0,0,0,0],[0,1,0],[0,0,1]]
-        : [[0,2],[0,3,3],[0,0,1,2],[0,3,0],[0,3,3]])[index];
+        ? [[0,1],[0,2,2],[0,0,0,0],[0,1,0],[0,0,1],[0,1]]
+        : [[0,2],[0,3,3],[0,0,1,2],[0,3,0],[0,3,3],[0,3]])[index];
       let root=-1;
       for(const node of YD_RESEARCH[index].nodes) {
         if(!node.parent)root++;

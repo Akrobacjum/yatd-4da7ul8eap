@@ -128,6 +128,8 @@
     }
     function bake(id,phase){
       const board=document.createElement('canvas');board.width=W;board.height=H;
+      // The chronicle of the guild keeps papers, a crystal ball and boards: their own pictures, standing in the case.
+      if(YD_GUILD[id]){const g=board.getContext('2d'),size=Math.round(H*.62),art=ydMiniature(id);if(art){g.imageSmoothingEnabled=false;g.drawImage(art,Math.round(W/2-size/2),Math.round(foot-size*.96),size,size)}return board}
       const room=id==='plan'||id==='secret'||id.startsWith('r_')||id.startsWith('k_');
       const wall=!!WALL_3D[id], monster=!!MONSTERS[id];
       const T=room?42:monster?62:wall?75:TOP_ART[id]&&id!=='cage'?82:

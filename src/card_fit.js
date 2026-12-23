@@ -28,7 +28,7 @@
     steady:'fever infamous glass wager bank risinglegend cursedcrown croesus heartgreed',
     early:'income tempered:traps essence heartcore',
     purse:'usurer',
-    react:'chainreact dhCrucible dhSpiral',
+    react:'chainreact dhCrucible dhSpiral dxRecipe',
     combo:'rhythm bloodflow dcHallClock dcWaltz dcRelay dcOverture dcLoom dcDrum dcEncore dcAmbit:upg dcArtificer:upg dhConduct dhChorus dhKeeper dhArtery dbRelay:both dbRelayBack:both dcAntiphon:both',
     // the dungeon
     traps:'cooldown echofire calm overload quickarm trails lure deaf:fear', elems:'heartguide heartpatience sharedmech:traps suicide:disarm', disarm:'disarm',

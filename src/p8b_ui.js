@@ -164,7 +164,7 @@
   function showTip(t, b, how) {
     if (tipFor === t && !$('#tip').hidden) return;   // 1.27.2: already up, do not play it again
     const box = $('#tip'), I = ITEMS[t]; box.innerHTML = '';
-    const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) { h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); const pic = ydProjectIcon(t); pic.setAttribute('aria-hidden', 'true'); h.prepend(pic); } box.appendChild(h);   // 0.36.2: the picture of the element, as on its tile
+    const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) { if (!I.guild) h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); const pic = ydProjectIcon(t); pic.setAttribute('aria-hidden', 'true'); h.prepend(pic); } box.appendChild(h);   // 0.36.2: the picture of the element, as on its tile
     if (I.tag) box.appendChild(el('div', 'tg', I.tag));
     if (tagChips(t).length) box.appendChild(tagRow(t, true));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
     box.appendChild(el('p', null, I.desc));

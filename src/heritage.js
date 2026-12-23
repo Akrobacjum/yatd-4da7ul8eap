@@ -28,7 +28,7 @@
     if(ydInExpedition())return fail('Kupuj między wyprawami.','Buy between runs.');
     const demo=!!window.YD.demo,p=ydAlbumOwner(demo),wing=ydRoomWing(theme),old=p.workshop;
     const level=old.rooms?.[theme]||0,cost=ydRoomPrices[wing]?.[level];
-    if(!cost||level!==expected||!p.halls.includes(theme))return fail('Zakup niedostępny.','Purchase unavailable.');
+    if(theme==='chronicle'||!cost||level!==expected||!p.halls.includes(theme))return fail('Zakup niedostępny.','Purchase unavailable.');
     if(p.coins<cost)return fail('Za mało koron.','Not enough Crowns.');
     p.workshop={...old,rooms:{...old.rooms,[theme]:level+1}};
     p.coins-=cost;

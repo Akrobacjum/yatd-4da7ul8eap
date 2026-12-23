@@ -110,3 +110,32 @@
 #card .lawtx b{font:700 17px/1.15 var(--font-body);color:#d9b8ff}
 #card .lawtx .good{color:#b6e07a}#card .lawtx .bad{color:#ff9a9a}
 .scout-notes .law{margin-top:6px}
+html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
+
+/* ---- the guild chronicle (0.36.2): collections opened in the office and the notes of scouting ---- */
+#card .guild-note>div{margin-top:3px}
+#card .guild-note .weak{color:#b6e07a}
+#card .guild-note .law{margin-top:6px}
+#card[data-page=chronicle] .yd-pane{width:min(760px,100%);height:min(720px,100%);overflow:hidden}
+#card .ch-body{flex:1;min-height:0;overflow-y:auto;display:grid;gap:8px;align-content:start}
+#card .ch-trophies{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:520px){#card .ch-trophies{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#card .ch-signs{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+#card .ch-tile{display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 6px;border:1px solid #4b4350;border-radius:4px;background:#16151d;text-align:center;font:400 14px/1.2 var(--font-body);color:#b9b2bd}
+#card .ch-tile b{font:700 16px/1.15 var(--font-body);color:#d6d0da;overflow-wrap:anywhere}
+#card .ch-tile.on{border-color:#a1814c;background:linear-gradient(180deg,rgba(120,84,40,.32),rgba(26,20,26,.8))}
+#card .ch-tile.on b{color:#f1ce95}
+#card .ch-tile canvas{width:100%;height:104px;object-fit:contain}
+#card .ch-tile .ch-sign{width:100%;height:58px;object-fit:cover;image-rendering:pixelated;border-radius:2px}
+#card .ch-tile:not(.on)>:first-child{filter:brightness(.16) saturate(0);opacity:.85}
+#card .ch-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border:1px solid #4b4350;border-radius:4px;background:#16151d}
+#card .ch-row canvas{width:72px;height:88px;object-fit:contain}
+#card .ch-row div{display:grid;gap:3px;font:400 16px/1.22 var(--font-body);color:#d6d6d6}
+#card .ch-row b{font:700 18px/1.15 var(--font-body);color:#f1ce95}
+#card .ch-row .weak{color:#b6e07a}
+#card .ch-lead{margin:0;font:400 17px/1.25 var(--font-body);color:#d6d6d6}
+#card .ch-rank{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid #4b4350;border-radius:4px;background:#16151d;font:400 16px/1.2 var(--font-body);color:#b9b2bd}
+#card .ch-rank i{font-style:normal;color:#b6e07a}
+#card .ch-rank.on b{color:#f1ce95}
+#card .ch-rank.now{border-color:#a1814c;background:linear-gradient(90deg,rgba(120,84,40,.4),rgba(26,20,26,.8))}
+#card .law .ch-n{color:#f1ce95}

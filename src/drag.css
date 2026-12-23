@@ -119,3 +119,4 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 #tip .th canvas+b{flex:1;min-width:0}
 #tip.yd-compact .th canvas{width:44px;height:44px}
 @media(max-height:460px){#tip:not(.side) .th canvas{width:44px;height:44px}}
+#tip .tg{margin:0;padding:0;border:0}

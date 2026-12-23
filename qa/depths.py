@@ -22,12 +22,12 @@ FIXTURE=r"""window.depthQA=(()=>{
     at(12);check(!ydLawDue(),'not at 12');
     // every law changes something, up and down, and lasts
     for(const id of Object.keys(YD_LAWS)){
-      at(11);const before={...mods},size=run.deckSize,party=(run.next||[]).length;
+      at(11);const before={...mods},size=run.deckSize;
       run.lawOffers={11:[id]};check(ydTakeLaw(id),'take '+id);
       const diff=Object.keys(mods).filter(k=>typeof mods[k]==='number'&&Math.abs(mods[k]-before[k])>1e-9);
-      check(diff.length+(run.deckSize-size)+(run.next.length-party)>=2,'two sides '+id+' '+diff);
+      check(diff.length+(run.deckSize-size)+(YD_LAWS[id].crowd||0)>=2,'two sides '+id+' '+diff);
       const was=JSON.stringify(mods);recomputeMods();check(was===JSON.stringify(mods),'stable '+id);
-      if(id==='crowd')check(run.next.length===Math.max(party,run.next.length)&&run.next.length>=party,'party');
+      if(id==='crowd')check(ydLawCrowd()===1&&run.next.length>=2,'party');
     }
     // all ten laws can be taken, then nothing is offered
     at(11);for(let w=11;w<=56;w+=5){run.wave=w;check(ydLawDue(),'due '+w);check(ydTakeLaw(ydLawOffer(w)[0]),'take at '+w)}

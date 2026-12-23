@@ -27,7 +27,8 @@
         hall('workshop','Warsztaty','Workshops','k_armory k_forge k_prison k_junk k_lab'),
         hall('tombs','Katakumby','Catacombs','k_haunt k_gallery k_ossuary k_graveyard k_abyssgate'),
         hall('grotto','Żywioły','Elements','r_fog r_swamp r_ice r_grotto r_crypt r_heat r_dark'),
-        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush r_draft r_oblivion')
+        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush r_draft r_oblivion'),
+        hall('chronicle','Kronika gildii','Guild chronicle',Object.keys(YD_GUILD).join(' '))
       ];
       default: return [];
     }
@@ -68,11 +69,11 @@
       armory:[-.95], ritual:[0,[[-3.4,0],[0,3.4]]], album:[0,apse],
       lairs:[.17,crags], workshop:[.6,[[-2.65,0],[-2.65,2.3],[0,2.3]]],
       tombs:[-.45,steps], grotto:[.25,[[-3.15,0],[-2.5,1.1],[-1.8,1.2],[-1.16,2],[-.88,2.9],[0,3.2]]],
-      blueprints:[0,steps]
+      blueprints:[0,steps], chronicle:[-.4,apse]
     })[theme]||[0];
     const wild=['beast','demons','lairs','grotto'].includes(theme);
     const chord=({beast:92,demons:81,lairs:71,grotto:94,kitchen:72,games:83,watch:75,undead:65,
-      ritual:97,relics:81,tombs:79,alchemy:60,blueprints:87,lounge:89})[theme]||0;
+      ritual:97,relics:81,tombs:79,alchemy:60,blueprints:87,lounge:89,chronicle:78})[theme]||0;
     const a=5+bias,b=5-bias,tile=29.2;
     const project=(u,v)=>[320+tile*(u-v),291+tile*(u+v)/2];
     const back=project(-a,-b),left=project(-a,b),right=project(a,-b);
@@ -657,7 +658,8 @@
       workshop:['forge',0,'arms','pipe','glass','mask'],
       tombs:['graveyard',1,'bones','banner','glass','mask'],
       grotto:['bats',2,'mask','glass','banner','flasks'],
-      blueprints:['library',1,'books','glass','banner','books']
+      blueprints:['library',1,'books','glass','banner','books'],
+      chronicle:['library',2,'banner','books','glass','relics']
     };
     function floorPath(){
       const {back:[x,y],chord:w}=foot;
@@ -900,7 +902,8 @@
         workshop:['anvil','brazier','ingots','tongs'],
         tombs:['gcross','headstone','bones','bonestack'],
         grotto:['stalag','shroom','silk','eggs'],
-        blueprints:['books','bust','chair','books']
+        blueprints:['books','bust','chair','books'],
+        chronicle:['bust','books','books','urn']
       }[theme]||[];
       for(let i=0;i<4;i++){
         const s=i%2?1:-1;
@@ -951,7 +954,7 @@
         alchemy:['#27534b','#a5d38c'],mirrors:['#4d315a','#b399eb'],relics:['#422735','#b79c99'],
         hoard:['#623232','#e1b063'],armory:['#2a414d','#8dd3ec'],ritual:['#4d2a4b','#b887c7'],
         lairs:['#45472e','#baca8b'],workshop:['#764132','#e6a658'],tombs:['#3b3046','#a18fab'],
-        grotto:['#224c51','#7bbecc'],blueprints:['#243f60','#91c9ef']
+        grotto:['#224c51','#7bbecc'],blueprints:['#243f60','#91c9ef'],chronicle:['#4a2c52','#d9b06a']
       })[theme]||['#672736','#81b5cf'];
       c=ground.getContext('2d');projectGrid(c);mode=next;seed=['study','den','gallery','vault','archive'].indexOf(mode)+8;
       for(const ch of theme)seed=(seed*31+ch.charCodeAt(0))>>>0;
@@ -2443,7 +2446,7 @@
       'club-3':[1,-3,6], 'club-4':[0,-4,4],
       vault:[-1,1,5], 'vault-1':[-2,0,5], 'vault-2':[-3,1,5], 'vault-3':[-2,2,4],
       archive:[1,1,5], 'archive-1':[2,2,6], 'archive-2':[1,3,5],
-      'archive-3':[0,4,6], 'archive-4':[-1,3,4]
+      'archive-3':[0,4,6], 'archive-4':[-1,3,4], 'archive-5':[-2,4,5]
     };
     const layout={},scales={},paths=[],doors={},floors={};
     let rx=0,ry=0;
@@ -3932,7 +3935,7 @@
     // Three small permanent upgrades per room, bought like album volumes.
     function hallUpgrade(hall,wing,about){
       const prices=ydRoomPrices[wing];
-      if(!prices||!store.halls.includes(hall.theme))return false;
+      if(!prices||hall.theme==='chronicle'||!store.halls.includes(hall.theme))return false;   // the chronicle gives knowledge, not power
       const level=ydReadProfile().workshop.rooms?.[hall.theme]||0,cost=prices[level];
       const base=wing==='club'?.006:0,rate=ydRoomRates[wing],pct=n=>ydBindingPercent(base+n*rate);
       const box=el('section','of-upgrade'),head=el('div','of-upgrade-head'),pips=el('span','of-pips'),line=el('div','of-upgrade-line');
@@ -4009,7 +4012,8 @@
             ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));
           },'of-buy');
           next.prepend(glyph('tech'));next.append(money(item.rankPrice));
-        }else footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
+        }else if(YD_CHRONICLE[item.id])ydButton(footer,'of-chronicle',L('Otwórz','Open'),()=>ydChronicle(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id})),'of-buy').prepend(glyph('archive'));
+        else footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
       } else {
         const b=ydButton(footer,'of-research',L('Pokaż w drzewie','Find in tree'),()=>{
           ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));

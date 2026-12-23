@@ -879,5 +879,11 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
   #card .of-panel .of-tabs button :is(canvas,.of-art){height:100%;align-self:center}
  }
 }
+/* Nine cases need the whole height: the count takes one line, and on a small phone all the ways out share one row. */
+#card .of-player .of-panel:has(.of-tabs button:nth-child(9))>.of-note.of-count{flex:none;padding:4px 0}
+@container room (max-height:314px){
+ #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)) button.of-walk{grid-area:auto!important;font-size:12px;hyphens:auto}
+}
 /* No height for every description: pictures and names stay, the words wait below the cards. */
 #card .of-player .of-panel .of-tabs.of-brief .of-tab-desc{display:none}
