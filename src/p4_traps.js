@@ -626,7 +626,7 @@
       case 'rats':
         it.cd = cdBase; it.anim = 0.4;
         fxTiles(roomTilesNear(it.x, it.y, 99, roomOf(it.x, it.y)), '120,100,80', 0.3);
-        alive().forEach(h => { if (h.room !== roomOf(it.x, it.y)) return; damage(h, ydFrenzy(it, h) * 8 * D * it.power * pw * ratsK(it), actSrc(it.type), cpow); if (t3(it) && !h.dead) setStatus(h, 'infected', 1, 'rats'); hit++; });
+        alive().forEach(h => { if (h.room !== roomOf(it.x, it.y)) return; damage(h, ydFrenzy(it, h) * 8 * D * it.power * pw * ratsK(it), actSrc(it.type), cpow); if (t3(it) && !h.dead) setStatus(h, 'infected', 1, 'rats'); if ((t3B(it) || it.nest) && !h.dead) setStatus(h, 'slow', 3.5, 'rats'); hit++; });   // B: they get under everyone's feet
         break;
       default: hit += ydNcFire(it, { list, pw, cpow, basePw, D, area, opt, cd: cdBase });   // new_play.js
     }
@@ -1372,6 +1372,13 @@
       m.plT = (m.plT || 0) + dt;
       if (m.plT >= 1.5) { m.plT = 0; fl.heroes.forEach(h => { if (!h.dead && !h.fled && h.state === 'fight' && h.foe === m) setStatus(h, 'infected', 1, 'zombie'); }); }
       if (t3(m)) { m.epT = (m.epT || 0) + dt; if (m.epT >= 4) { m.epT = 0; alive().forEach(h => { if (!(h.plague > 0)) return; alive().forEach(o => { if (o !== h && !(o.plague > 0) && hdist(o, h) <= 1.5) setStatus(o, 'infected', 1, 'zombie'); }); }); } }   // A: Epidemia
+    } else if (m.type === 'rats' && t3B(m) && !m.temp && m.nora !== run.wave && alive().some(h => h.room === room)) {   // B: Nora: once a wave three smaller swarms join it
+      m.nora = run.wave;
+      const R = fl.rooms[room], hp = Math.max(35, Math.round(m.max * .5)), power = Math.max(1, m.power * .6);
+      const free = R ? R.tiles.filter(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && !ydFloorBusy(t[0], t[1]) && slotOf(t[0], t[1]) === 'floor') : [];
+      free.sort((a, b) => Math.hypot(a[0] - m.x, a[1] - m.y) - Math.hypot(b[0] - m.x, b[1] - m.y)).slice(0, 3)
+        .forEach(t => fl.items.set(key(t[0], t[1]), { type: 'rats', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp, max: hp, power, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true, nest: true }));
+      if (free.length) { fl.threatDirty = true; floatTile(m.x, m.y, L('Z nory!', 'Out of the den!'), '#c9a97c', 13, -0.9); }
     } else if (m.type === 'lich') {
       alive().forEach(h => { if (h.room === room && Math.hypot(h.tx - m.x, h.ty - m.y) <= 2) addFear(h, 8 * dt, 'lich'); });
       const max = t3B(m) ? 2 : 1;
@@ -1390,11 +1397,6 @@
       m.reN = (m.reN || 0) + 1; m.reAt = fl.time + 5; return false;
     }
     if (m.type === 'zombie' && t3B(m)) fl.heroes.forEach(h => { if (!h.dead && !h.fled && h.state === 'fight' && h.foe === m) setStatus(h, 'poison', 3, 'zombie'); });   // B: Gnijące mięso
-    if (m.type === 'rats' && t3B(m) && !m.temp) {   // B: Nora: two small swarms for the rest of the wave
-      const R = fl.rooms[roomOf(m.x, m.y)], hp = Math.max(35, Math.round(m.max * .5)), power = Math.max(1, m.power * .6); let n = 0;   // half the swarm each
-      if (R) R.tiles.filter(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && !ydFloorBusy(t[0], t[1]) && slotOf(t[0], t[1]) === 'floor').slice(0, 6).sort(() => Math.random() - 0.5).forEach(t => { if (n >= 2) return; n++; fl.items.set(key(t[0], t[1]), { type: 'rats', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp, max: hp, power, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true }); });
-      if (n) floatTile(m.x, m.y, L('Rój się dzieli!', 'The swarm splits!'), '#9a8a70', 13, -0.9);
-    }
     if (m.type === 'goblin') fl.items.forEach(w => { if (w.type === 'warlord' && w.hp > 0 && roomOf(w.x, w.y) === roomOf(m.x, m.y)) { w.furyUntil = fl.time + 6; tacticalCue(w, 'rally', 1); } });   // the warlord's band goes berserk
     return true;
   }

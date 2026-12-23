@@ -207,6 +207,14 @@ FIXTURE = """
     setStatus(a,'bleed',5);ok(ydFrenzy(rat,a)===1.6&&fl.stats.reactions.frenzy===1&&ydFrenzy(rat,b)===1.6,'frenzy');
     fl.time+=5.1;ok(ydFrenzy(rat,b)===1&&fl.stats.reactions.frenzy===1,'frenzy ends');
     ok(ydFrenzy(put('ogre',x+1,y+1),a)===1,'only beasts and hounds');
+    // Level III traits: a den joins the swarm once a wave, an ogre hurls one hero a blow.
+    fresh();const den=Object.assign(put('rats',x,y+1),{lvl:3,branch:'B'});
+    newMonsterTick(den,r,.05);newMonsterTick(den,r,.05);
+    const nest=[...fl.items.values()].filter(i=>i.nest);
+    ok(nest.length>0&&nest.length<=3&&nest.every(i=>i.temp&&i.hp===50),'den once a wave '+nest.length);
+    den.cd=0;fire(den,1,{lock:[a,b]});ok(statusOn(a,'slow')&&!statusOn(a,'infected'),'den slows');
+    fresh();const brute=Object.assign(put('ogre',x,y+1),{lvl:3,branch:'B',cd:0}),thrown0=fl.stats.ogreThrows||0;
+    fire(brute,1,{lock:[a,b]});ok((fl.stats.ogreThrows||0)-thrown0<=1&&[a,b].filter(h=>h.hurledUntil>fl.time).length<=1,'one hero hurled a blow');
     // What works with what: the same table feeds the descriptions and the marks.
     for(const [id,sides] of Object.entries(YD_REACT_RECIPES))ok(REACTIONS[id]&&sides.every(s=>ydReactWho[s].size),'recipe '+id);
     ok(Object.keys(REACTIONS).every(id=>id==='rise'||YD_REACT_RECIPES[id]),'every reaction has a recipe');

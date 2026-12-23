@@ -101,9 +101,9 @@ window.testBeasts=()=>{
   const hit=(t,h=c,kind='trap')=>ydDbHit(h,10,kind,{type:t},DMG_OF[t]);
   use('Barbs');setStatus(c,'slow',2);hit('spikes');check(statusOn(c,'bleed'),'barbs');
   use('Quills','RedTrail','Numb');clearStatus(c,'slow');c.state='fight';
-  hit('arrows');near(c.poison,2,'seep from arrows');
+  hit('arrows');near(c.poison,3,'seep from arrows');
   check(statusOn(c,'marked')&&statusOn(c,'slow'),'blood trail and seep hook');
-  hit('arrows');near(c.poison,2,'quill cooldown');
+  hit('arrows');near(c.poison,3,'quill cooldown');
   use('Shepherd');clearStatus(c,'slow');hit('rats',c,'monster');check(statusOn(c,'slow'),'beast slow');
   use('Concussion','Hammer');hit('ogre');check(statusOn(c,'dazed'),'daze');
   near(hit('goblin',c,'monster'),10,'no breach on passive hit');
@@ -112,7 +112,7 @@ window.testBeasts=()=>{
   check(c.fear>0,'cinder fear');near(hit('fire'),10,'cinder cooldown');
   use('Sputter');clearStatus(c,'bleed');hit('bolt');check(statusOn(c,'bleed'),'lightning bleed');
   use('Sludge','Acid');clearStatus(c,'burn');setStatus(c,'wet',3);
-  near(hit('arrows'),11.4,'poison before the hit');near(c.poison,3,'wet poisoning');
+  near(hit('arrows'),12.1,'poison before the hit');near(c.poison,4,'wet poisoning');
   use('Oath');const bf=b.fear;hit('skeleton',a,'monster');check(b.fear>bf,'fear splash');
   const bf2=b.fear;hit('skeleton',a,'monster');near(b.fear,bf2,'no passive loop');
   use('Mercy');a.hp=100;near(hit('goblin',a,'monster'),5,'mercy contact');
@@ -140,7 +140,7 @@ window.testBeasts=()=>{
   sk.hp=55;
   clearStatus(b,'bleed');setStatus(b,'slow',.5);setStatus(b,'poison',1);
   check(fire(gear,1,{lock:[b]}),'live trap fired');
-  check(statusOn(b,'bleed')&&b.poison===2&&b.slowUntil>=fl.time+2,'live bleed to seep to slow');
+  check(statusOn(b,'bleed')&&b.poison===3&&b.slowUntil>=fl.time+2,'live bleed to seep to slow');
   check(fire(sk,1,{lock:[b]}),'live monster fired');
   near(sk.hp,67,'live relay');
   const current=run.wave;
