@@ -37,14 +37,16 @@
     let v=(seed>>>9)%4;
     if(used.size===4) used.clear();
     while(used.has(v)) v=(v+1)%4;
+    if(R.look>=0) v=R.look;   // a room of a raid keeps its furniture when others change (raid_digging.js)
     used.add(v);
+    const base=v;
     if(R.rk) v=(v+KIDS.indexOf(R.rk)+1)%4;
     const theme=R.rk || ydBaseRooms[v];
     const [dye,trim,glass,shelf]=ydInteriors[theme]||ydInteriors.library;
     const ward=ydWards[R.rt];
     // Office thumbnails reuse these carpets without a dungeon tile map.
     const stone=R.kind==='room' && Array.isArray(R.tiles) && ydCavePalette[R.rk||R.rt];
-    return {R,W,H,level:ydExpansion(R),seed,v,theme,dye,trim,glass:ward||glass,ward,shelf,props:[],stone};
+    return {R,W,H,level:ydExpansion(R),seed,v,base,theme,dye,trim,glass:ward||glass,ward,shelf,props:[],stone};
   }
   function ydPlan() {
     const A=ydArchitecture;
@@ -173,7 +175,7 @@
   }
   function ydPropFree(x,y) {
     const tx=Math.floor(x),ty=Math.floor(y),k=key(tx,ty);
-    return !fl.items.has(k) && !fl.objects.has(k) && !isHeart(tx,ty) && tileAt(tx,ty)===FLOOR;
+    return !fl.items.has(k) && !fl.objects.has(k) && !isHeart(tx,ty) && !(fl.gem && fl.gem.x===tx && fl.gem.y===ty) && tileAt(tx,ty)===FLOOR;
   }
   const ydFloorLamps={
     candelabra:['#ffbe74',.97,2.1],candlesB:['#81baff',.43,1.63],

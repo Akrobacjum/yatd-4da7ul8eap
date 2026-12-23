@@ -95,7 +95,6 @@
             return;
           }
           if (!isOpenT(t)) { nope(b, KINDS[t] && run.unlocked.has(t) ? L('brak rodziny', 'no family yet') : L('zablokowane', 'locked')); return; }
-          if ((TOOLS[t] || ITEMS[t].build) && fl.phase !== 'build') { nope(b, L('między falami', 'between waves')); return; }
           if (fl.essence < costOf(t)) { nope(b, L('za mało Esencji', 'need Essence')); return; }
           selected = selected === t ? null : t; movingKey = null; movingObj = null;   // choosing from the tray puts down what was in hand
           updateTray();
@@ -134,7 +133,7 @@
       const cst = b.querySelector('.cost');
       cst.textContent = MODES[t] ? '' : String(costOf(t)); cst.classList.toggle('nocost', !!MODES[t]);
       const locked = !run || !isOpenT(t);
-      const playable = fl && (fl.phase === 'build' || (fl.phase === 'raid' && !TOOLS[t] && !ITEMS[t].build));
+      const playable = fl && (fl.phase === 'build' || fl.phase === 'raid');
       const off = locked || !playable || fl.essence < costOf(t);
       if (off && selected === t) selected = null;
       b.classList.toggle('off', off);
@@ -734,13 +733,14 @@
   function raidUndo(label) {
     const copy = c => c && (c instanceof Map ? new Map(c) : new Set(c));
     return { label, raid: true, layout: cloneLayout(run.layout), items: [...fl.items].map(([k, it]) => [k, it, { ...it }, it.ydMob && { ...it.ydMob }]), objects: [...fl.objects].map(([k, o]) => [k, o, { ...o }]),
-      homes: copy(fl.ydHomes), transit: copy(fl.ydTransit), essence: fl.essence, placements: run.ydPlacements, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, cooling: (fl.cooling || []).slice(), mem: { ...run.memSpots } };
+      homes: copy(fl.ydHomes), transit: copy(fl.ydTransit), essence: fl.essence, placements: run.ydPlacements, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, cooling: (fl.cooling || []).slice(), mem: { ...run.memSpots },
+      map: raidMap(), freeDigs: run.freeDigs, rumorTiles: new Map(run.rumor.tiles) };
   }
   function undoRaid(u) {
     const back = (o, was) => { for (const k of Object.keys(o)) if (!(k in was)) delete o[k]; return Object.assign(o, was); };
     fl.items.clear(); u.items.forEach(([k, it, was, mob]) => { back(it, was); if (mob) back(it.ydMob, mob); fl.items.set(k, it); });
     fl.objects.clear(); u.objects.forEach(([k, o, was]) => fl.objects.set(k, back(o, was)));
-    run.layout = u.layout; fl.ydHomes = u.homes; fl.ydTransit = u.transit; fl.essence = u.essence; run.ydPlacements = u.placements;
+    run.layout = u.layout; raidMapBack(u.map); run.freeDigs = u.freeDigs; run.rumor.tiles = u.rumorTiles; fl.ydHomes = u.homes; fl.ydTransit = u.transit; fl.essence = u.essence; run.ydPlacements = u.placements;
     fl.byType = u.byType; fl.stats.built = u.built; fl.cooling = u.cooling; run.memSpots = u.mem; syncSecrets(); fl.bRooms = computeBRooms(); replanAll();
     if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
   }
@@ -926,7 +926,7 @@
      ['W A S D, strzałki', 'przesuwają mapę'], ['+ / -', 'przybliża i oddala'],
      ['1-9, 0', 'kafelki w pasku (numer w rogu kafelka)'], ['Q / E', 'poprzednia i następna zakładka'],
      ['Enter', 'wypuść falę'], ['Spacja', 'skill check'], ['F (przytrzymaj)', 'przyspieszenie w fali'],
-     ['B, P', 'pasek budowy (w fali: pauza)'], ['Ctrl+Z', 'cofnij (między falami)'], ['Esc', 'odłóż to, co masz w ręce']],
+     ['B, P', 'pasek budowy (w fali: pauza)'], ['Ctrl+Z', 'cofnij (także w zapauzowanej fali)'], ['Esc', 'odłóż to, co masz w ręce']],
      [['Left button', 'select, build, skill check'],
      ['Click an element', 'moves it: click a new tile, or the same element to put it back'],
      ['Double-click an element', 'upgrades it'], ['Hold an element', 'removes it and refunds Essence'],
@@ -937,7 +937,7 @@
      ['W A S D, arrows', 'move the map'], ['+ / -', 'zoom in and out'],
      ['1-9, 0', 'tiles in the bar (number in the tile corner)'], ['Q / E', 'previous and next tab'],
      ['Enter', 'release the wave'], ['Space', 'skill check'], ['F (hold)', 'speed up a wave'],
-     ['B, P', 'build bar (in a wave: pause)'], ['Ctrl+Z', 'undo (between waves)'], ['Esc', 'put down what you are holding']]).forEach(r => {
+     ['B, P', 'build bar (in a wave: pause)'], ['Ctrl+Z', 'undo (in a paused wave too)'], ['Esc', 'put down what you are holding']]).forEach(r => {
       const tr = el('tr'); const a = el('td'); r[0].split(', ').forEach((x, i) => { if (i) a.appendChild(document.createTextNode(', ')); a.appendChild(el('kbd', null, x)); }); tr.appendChild(a); tr.appendChild(el('td', null, r[1])); t.appendChild(tr); });
     if(combatMode()!=='classic') {
       t.querySelectorAll('tr').forEach(r=>{if(r.cells[1].textContent==='skill check')r.remove();else r.cells[1].textContent=r.cells[1].textContent.replace(', skill check','');});
@@ -2195,7 +2195,7 @@
   // a hero or a volley, nor let a stale sheet spend funds after resuming.
   const raidWorkshop = () => fl?.phase === 'raid' && paused && trayIsOpen() && !fl.finishing && fl.ending == null;
   // 0.36.0 (author): one edit mode. Whatever a tap, a click, a held finger, a key or the undo button does between waves, it does
-  // in a paused wave too. Only rooms with heroes stay closed, and digging and new buildings wait for the wave to end.
+  // in a paused wave too, digging and new objects included (raid_digging.js). Only rooms with heroes stay closed.
   const editing = () => fl?.phase === 'build' || raidWorkshop();
   // 1.36.0 (author): during a wave a room with heroes in it is closed for changes. A doorway counts for both of its sides.
   const editRooms = (type, x, y) => { const d = fl.doors.get(key(x, y)); return d ? [d.a, d.b] : [slotRoom(type, x, y)]; };
@@ -2689,7 +2689,7 @@
         : L('Bohaterowie odkryli to przejście. Do końca fali jest dla nich zwykłym skrótem.', 'The heroes have found this passage. It is an ordinary shortcut for them until the wave ends.')));
     if (shut) card.appendChild(el('p', 'note', shut));
     else {
-      const fill = build && onbOk('demolish') && canDemolishEdge(run.layout, m.edge), back = secretBack(m.edge);
+      const fill = onbOk('demolish') && canDemolishEdge(run.layout, m.edge) && !toolBlock({ tool: 'demolish', edge: m.edge }), back = secretBack(m.edge);
       card.appendChild(el('p', 'note', L('Po usunięciu ściany zostaje zwykły korytarz.', 'Removing the wall leaves an ordinary corridor.') + (fill ? L(' Zasypanie usuwa cały korytarz.', ' Filling it in removes the whole corridor.') : '')));
       if (build && found && onbOk('secret')) {
         const cost = ITEMS.secret.cost, hb = btn('', L('Ukryj znów', 'Hide again'), cost + L(' Esencji', ' Essence'), () => { closeModal(); applyTool({ tool: 'secret', edge: m.edge, has: true, known: true }); });
@@ -3313,7 +3313,7 @@
     }
     if (edit && selected === 'upgrade') { const it = itemAt(wx, wy); if (it) tapUpgrade(it); else setHint(L('Stuknij postawioną pułapkę albo potwora. Koszt ulepszenia widać nad nim.', 'Tap a placed trap or monster. The upgrade cost shows above it.')); return; }
     if (edit && buildTap(wx, wy)) return;
-    if (fl.phase === 'build' && selected && TOOLS[selected]) {
+    if (edit && selected && TOOLS[selected]) {
       let best = null, bd = 1.8;
       toolMarkers(selected).forEach(m => { const d = Math.hypot(wx - m.x, wy - m.y); if (d < bd) { bd = d; best = m; } });
       if (best) applyTool(best); else setHint(L('Stuknij jeden ze znaczników na mapie.', 'Tap one of the markers on the map.'));
@@ -3344,14 +3344,14 @@
     if (fl.essence < cost) { note(L('Za mało Esencji', 'Not enough Essence'), x, y); return false; }
     if (BUILDINGS[type] && !canPlace(type, x, y)) {
       const r = roomOf(x, y);
-      if (fl.phase !== 'build') { note(L('Tylko między falami', 'Only between waves'), x, y); return false; }
+      if (fl.phase === 'raid' && raidRoomBusy(r)) { note(RAID_BUSY(), x, y); return false; }
       if (r >= 0 && fl.rooms[r].kind !== 'room') { note(L('Tylko w pokoju', 'Only in a room'), x, y); return false; }
       if (r >= 0 && [...fl.items.values()].some(o => o.type === type && roomOf(o.x, o.y) === r)) { note(L('Już stoi w tym pokoju', 'Already in this room'), x, y); return false; }
       if (!fl.items.has(key(x, y)) && !blockerOk(x, y)) { note(L('Zablokuje przejście', 'Would block the way'), x, y); return false; }
     }
     if (!canPlace(type, x, y)) {
       if (slotOf(x, y) === T.slot && !fl.items.has(key(x, y)) && roomFull(type, x, y)) { const R = fl.rooms[slotRoom(type, x, y)]; note(L((R.kind === 'hall' ? 'Korytarz' : 'Pokój') + ' pełny (', (R.kind === 'hall' ? 'Corridor' : 'Room') + ' full (') + roomCap(R) + ')', x, y); if (0) setHint(L((R.kind === 'hall' ? 'Ten korytarz' : 'Ten pokój') + ' jest pełny (' + roomCap(R) + '). Rozbuduj go albo wykop nowy pokój (zakładka Loch), albo zdejmij coś stąd.', 'Full (' + roomCap(R) + '). Expand it, dig a new room (Dungeon tab) or remove something.')); return false; }
-      if (type === 'crate') { note(fl.phase !== 'build' ? L('Tylko między falami', 'Only between waves') : L('Tu nie pasuje', 'Does not fit here'), x, y); return false; }
+      if (type === 'crate') { note(fl.phase === 'raid' && raidRoomBusy(roomOf(x, y)) ? RAID_BUSY() : L('Tu nie pasuje', 'Does not fit here'), x, y); return false; }
       note(L('Tu nie pasuje', 'Does not fit here'), x, y); return false;
     }
     pushUndo(L('postawienie: ', 'place: ') + T.name);
@@ -3362,7 +3362,8 @@
       c.objs.push([x, y, 'crate', 1]);
       fl.essence -= T.cost; bt(type).placed++; bt(type).spent += T.cost; fl.stats.built++;
       sfx('build');
-      rebuildDungeon(); updateTray();
+      if (fl.phase === 'raid') { fl.objects.set(key(x, y), { kind: 'crate', x, y, built: true }); dustAt(x, y); raidEdited('bd', type, x, y); } else rebuildDungeon();
+      updateTray();
       setHint(L('Skrzynia stoi. Możesz postawić na niej Proch albo Mimika (zakładka Pułapki).', 'Crate placed. You can put Gunpowder or a Mimic on it (Traps tab).'));
       return true;
     }
@@ -3384,6 +3385,7 @@
       const witness = TRAPS[type] && alive().find(h => (r >= 0 && h.room === r && fl.rooms[r].kind === 'room') || Math.hypot(h.tx - x, h.ty - y) <= 3);
       if (witness) { learnTrap(it, 'seen', null); say(witness, pick(SAY.seenBuilt), 3); }
       if (MONSTERS[type]) fl.threatDirty = true;
+      if (BUILDINGS[type]) { fl.bRooms = computeBRooms(); fl.threatDirty = true; replanAll(); if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.')); }
     }
     updateTray();
     if (fl.phase === 'raid' && isLoot(type)) replanAll();
