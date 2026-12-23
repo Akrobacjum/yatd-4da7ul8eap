@@ -222,16 +222,23 @@
     if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return false;
     return !!makeEdge(L, ka, kb);
   }
+  // 0.36.1: filling something in may not leave a hidden passage as the only way to the heart. A save that already
+  // has no open way can still be dug and demolished as before.
+  function openWay(L, cells, edges) {
+    const open = new Map(); edges.forEach((e, k) => { if (!e.secret) open.set(k, e); });
+    return layoutDist({ entrance: L.entrance, cells, edges: open }).has(L.heartKey);
+  }
+  const keepsOpenWay = (L, cells, edges) => openWay(L, cells, edges) || !openWay(L, L.cells, L.edges);
   function canDemolishRoom(L, k) {
     if (k === L.entrance || k === L.heartKey || !L.cells.has(k)) return false;
     const cells = new Map(L.cells); cells.delete(k);
     const edges = new Map(); L.edges.forEach((e, ek) => { if (e.a !== k && e.b !== k) edges.set(ek, e); });
-    return allConnected(L, cells, edges);
+    return allConnected(L, cells, edges) && keepsOpenWay(L, cells, edges);
   }
   function canDemolishEdge(L, ek) {
     if (!L.edges.has(ek)) return false;
     const edges = new Map(L.edges); edges.delete(ek);
-    return allConnected(L, L.cells, edges);
+    return allConnected(L, L.cells, edges) && keepsOpenWay(L, L.cells, edges);
   }
   function demolishRoom(L, k) { L.cells.delete(k); [...L.edges.keys()].forEach(ek => { const e = L.edges.get(ek); if (e.a === k || e.b === k) L.edges.delete(ek); }); }
 
@@ -590,6 +597,11 @@
     if (t === FLOOR) return !isHeart(x, y) && !fl.objects.has(key(x, y)) && !blockerAt(x, y) && !ydTaken(x, y);   // 0.36.1: ydTaken
     if (t === DOOR) { const d = fl.doors.get(key(x, y)); return !d || (!doorClosed(d) && !secretShut(d)); }
     return false;
+  }
+  // 0.36.1 (author): a hidden passage is secret only for the heroes. The monsters know it: they walk and hear through it.
+  function monsterPass(x, y) {
+    if (tileAt(x, y) !== DOOR) return passable(x, y);
+    const d = fl.doors.get(key(x, y)); return !d || !doorClosed(d);
   }
   // Dijkstra. Heroes only walk where they know the way (known), and pay extra for danger they know about (avoid = how much they care).
   function bfs(sx, sy, opt) {

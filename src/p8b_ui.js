@@ -473,7 +473,7 @@
     }
     if (fl.phase === 'raid') {   // v14: no silence: the button only says how to speed up
       b.disabled = true;
-      if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), PC() ? L('Kliknij element, by go zmienić', 'Click an element to change it') : L('Stuknij: przenieś · 2×: ulepsz', 'Tap: move · 2×: upgrade')); return; }   // 1.08
+      if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), PC() ? L('Klik: przenieś · 2×: ulepsz', 'Click: move · 2×: upgrade') : L('Stuknij: przenieś · 2×: ulepsz', 'Tap: move · 2×: upgrade')); return; }   // 1.08
       if(ydChaseLabel(b))return;
       actLabel(b, L('Fala trwa', 'Wave running'), PC() ? L('przytrzymaj F albo mapę: szybciej', 'hold F or the map: faster') : L('przytrzymaj mapę: szybciej', 'hold the map: faster'));
       return;
@@ -741,7 +741,7 @@
     fl.items.clear(); u.items.forEach(([k, it, was, mob]) => { back(it, was); if (mob) back(it.ydMob, mob); fl.items.set(k, it); });
     fl.objects.clear(); u.objects.forEach(([k, o, was]) => fl.objects.set(k, back(o, was)));
     run.layout = u.layout; fl.ydHomes = u.homes; fl.ydTransit = u.transit; fl.essence = u.essence; run.ydPlacements = u.placements;
-    fl.byType = u.byType; fl.stats.built = u.built; fl.cooling = u.cooling; run.memSpots = u.mem; fl.bRooms = computeBRooms(); replanAll();
+    fl.byType = u.byType; fl.stats.built = u.built; fl.cooling = u.cooling; run.memSpots = u.mem; syncSecrets(); fl.bRooms = computeBRooms(); replanAll();
     if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
   }
   function pushUndo(label) {
@@ -793,7 +793,7 @@
     const card = $('#card'); delete card.dataset.dialog; delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
-    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, families: renderFamilies, item: renderItem, breach: renderBreach, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
+    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
     $('#overlay').hidden = false;
     ydDialogPages(card,m.type);
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
@@ -916,16 +916,20 @@
   function renderKeys(card, m) {
     card.appendChild(el('div', 'sub', 'Menu')); card.appendChild(el('h2', null, L('Sterowanie', 'Controls')));
     const t = el('table', 'keys');
-    L([['Lewy przycisk', 'wybór, budowa, skill check. Kliknij postawiony element, aby go ulepszyć, przenieść lub usunąć'],
+    L([['Lewy przycisk', 'wybór, budowa, skill check'],
+     ['Klik na elemencie', 'przenosi: kliknij nowe pole albo ten sam element, żeby go odłożyć'],
+     ['Dwuklik na elemencie', 'ulepsza'], ['Przytrzymanie elementu', 'usuwa ze zwrotem Esencji'],
      ['Przeciągnij', 'przesuwa mapę (lewym albo środkowym przyciskiem)'],
-     ['Prawy przycisk', 'na kafelku: opis; na postawionym elemencie: zdejmij (kliknij drugi raz, żeby potwierdzić)'],
+     ['Prawy przycisk', 'na kafelku: opis; na postawionym elemencie: usuń (kliknij drugi raz, żeby potwierdzić)'],
      ['Najechanie', 'opis kafelka, elementu na mapie albo bohatera'],
      ['Kółko', 'przybliża i oddala'], ['Touchpad', 'dwa palce przesuwają mapę, szczypanie przybliża'],
      ['W A S D, strzałki', 'przesuwają mapę'], ['+ / -', 'przybliża i oddala'],
      ['1-9, 0', 'kafelki w pasku (numer w rogu kafelka)'], ['Q / E', 'poprzednia i następna zakładka'],
      ['Enter', 'wypuść falę'], ['Spacja', 'skill check'], ['F (przytrzymaj)', 'przyspieszenie w fali'],
      ['B, P', 'pasek budowy (w fali: pauza)'], ['Ctrl+Z', 'cofnij (między falami)'], ['Esc', 'odłóż to, co masz w ręce']],
-     [['Left button', 'select, build, skill check. Click a placed element to upgrade, move or remove it'],
+     [['Left button', 'select, build, skill check'],
+     ['Click an element', 'moves it: click a new tile, or the same element to put it back'],
+     ['Double-click an element', 'upgrades it'], ['Hold an element', 'removes it and refunds Essence'],
      ['Drag', 'moves the map (left or middle button)'],
      ['Right button', 'on a tile: its description; on a placed item: remove it (click again to confirm)'],
      ['Hover', 'describes a tile, an item on the map or a hero'],
@@ -2674,6 +2678,31 @@
     row.appendChild(pb); row.appendChild(btn('', L('Zostaw', 'Leave it'), B.fresh ? L('wejdą tędy', 'they enter here') : L('niech wybierają', 'let them choose'), closeModal));
     card.appendChild(row);
   }
+  // 0.36.1: the sheet of a hidden passage: take the false wall down, hide a found one again, or fill the corridor in
+  function renderPassage(card, m) {
+    const e = run.layout.edges.get(m.edge);
+    if (!e || !e.secret || !editing()) { card.appendChild(el('p', null, L('Tego przejścia już tu nie ma.', 'This passage is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, closeModal)); return; }
+    const shut = secretBlock(m.edge), found = secretIsFound(m.edge), build = fl.phase === 'build', row = el('div', 'row');
+    card.appendChild(el('h2', null, ITEMS.secret.name));
+    card.appendChild(el('p', 'lead', !found ? L('Bohaterowie widzą tu ścianę, dopóki ktoś nie odkryje przejścia. Potwory znają je i chodzą nim swobodnie.', 'Heroes see a wall here until someone finds the passage. Monsters know it and walk through freely.')
+      : build ? L('Bohaterowie opowiedzieli o tym przejściu w gildii. Następna drużyna zna je od wejścia.', 'Heroes told the guild about this passage. The next party knows it from the start.')
+        : L('Bohaterowie odkryli to przejście. Do końca fali jest dla nich zwykłym skrótem.', 'The heroes have found this passage. It is an ordinary shortcut for them until the wave ends.')));
+    if (shut) card.appendChild(el('p', 'note', shut));
+    else {
+      const fill = build && onbOk('demolish') && canDemolishEdge(run.layout, m.edge), back = secretBack(m.edge);
+      card.appendChild(el('p', 'note', L('Po usunięciu ściany zostaje zwykły korytarz.', 'Removing the wall leaves an ordinary corridor.') + (fill ? L(' Zasypanie usuwa cały korytarz.', ' Filling it in removes the whole corridor.') : '')));
+      if (build && found && onbOk('secret')) {
+        const cost = ITEMS.secret.cost, hb = btn('', L('Ukryj znów', 'Hide again'), cost + L(' Esencji', ' Essence'), () => { closeModal(); applyTool({ tool: 'secret', edge: m.edge, has: true, known: true }); });
+        hb.id = 'sheet-hide'; hb.disabled = fl.essence < cost; row.appendChild(hb);
+      }
+      const gain = n => n ? '+' + n + L(' Esencji', ' Essence') : L('bez zwrotu', 'no refund');
+      const rb = btn('', L('Usuń ścianę', 'Remove wall'), gain(back), () => { closeModal(); const got = removeSecret(m.edge); if (got !== null) setHint(secretGone(got)); });
+      rb.id = 'sheet-unmask'; row.appendChild(rb);
+      if (fill) { const fb = btn('', L('Zasyp', 'Fill in'), gain(back + expandRefund(e.lvl || 0)), () => { closeModal(); applyTool({ tool: 'demolish', edge: m.edge }); }); fb.id = 'sheet-fill'; row.appendChild(fb); }
+    }
+    const cb = btn(shut ? 'primary' : '', L('Zamknij', 'Close'), null, closeModal); cb.id = 'sheet-close'; row.appendChild(cb);
+    card.appendChild(row);
+  }
   const fate = h => h.dead ? L(h.female ? 'zginęła' : 'zginął', 'died') : h.carriedOut ? L(h.female ? 'wyniosła Gloomheart' : 'wyniósł Gloomheart', 'escaped with the Gloomheart') : h.fled ? (h.fleeing ? L(h.female ? 'uciekła ze strachu' : 'uciekł ze strachu', 'fled in fear') : L(h.female ? 'wyszła' : 'wyszedł', 'left')) : '?';
   // where the fear came from, in plain words
   const FEAR_SRC = { dmg: L('rany', 'wounds'), death: L('śmierć towarzyszy', 'fallen friends'), lost: L('zgubienie', 'getting lost'), alone: L('samotność', 'being alone'), split: L('rozdzielenie (zwiad)', 'split up (scouting)'), echo: L('echo groty', 'grotto echo'), curse: L('klątwa', 'curse'), panic: L('panika', 'panic'), lowhp: L('ciężkie rany', 'bad wounds'), ambush: L('zasadzki', 'ambushes'),
@@ -3142,14 +3171,22 @@
     return back;
   }
   // what a finger is on: an element (exact tile, or right next to it when nothing is chosen), else a piece of furniture
+  const secretDoor = (x, y) => { const d = fl.doors.get(key(x, y)); return d && d.secret && !fl.items.has(key(x, y)) ? d : null; };   // its own trap comes first
   function holdTarget(wx, wy) {
-    const x = Math.floor(wx), y = Math.floor(wy);
+    const x = Math.floor(wx), y = Math.floor(wy), sd = secretDoor(x, y);
+    if (sd) return { edge: sd.secret, x, y };
     const it = fl.items.get(key(x, y)) || (!selected ? itemAt(wx, wy) : null);
     if (it) return { it, x: it.x, y: it.y };
     const o = objOn(x, y); return o ? { o, x: o.x, y: o.y } : null;
   }
   function holdRemove(t) {
     if (!editing()) return;
+    if (t.edge) {
+      const shut = secretBlock(t.edge); if (shut) { note(shut, t.x, t.y); return; }
+      const got = removeSecret(t.edge); if (got === null) return;
+      floatTile(t.x, t.y, got ? '+' + got + L(' Esencji', ' Essence') : L('Usunięte', 'Removed'), got ? '#ff7a86' : '#d8d2c4', 14, -0.6);
+      setHint(secretGone(got) + L(' Cofnij przywróci.', ' Undo brings it back.')); buzz(30); updateUndoBtn(); return;
+    }
     const shut = t.it ? fl.phase === 'raid' && raidMoveBlock(t.it) : raidObjBlock(t.o); if (shut) { note(shut, t.x, t.y); return; }
     if (t.it) {
       if (fl.items.get(key(t.it.x, t.it.y)) !== t.it) return;
@@ -3229,6 +3266,7 @@
           if (it.type === 'cage') hit(x, y, W2S(x + 0.5, y + 0.5, 0.47 + ydCageLift(it)), T * 0.5, T * 0.6, x + y + 0.8);   // the cage itself, up on its chain
         }
         if (o) hit(x, y, W2S(x + 0.5, y + 0.5, 0.4), T * 0.42, T * 0.5, x + y + 0.9);
+        if (!selected && !movingKey && !movingObj && editing() && secretDoor(x, y) && !secretIsFound(secretDoor(x, y).secret)) { const h = WA.cur?.[y * WW + x] || 0; hit(x, y, W2S(x + 0.5, y + 0.5, h * 0.5), T * 0.5, T * (0.35 + h * 0.4), x + y + 0.7); }   // 0.36.1: the false wall itself, as high as it stands
         if (wallType && fl.tiles[y * WW + x] === WALL && !it && canPlace(wallType, x, y, loads)) { const w = wallSpot({ x, y }); hit(x, y, W2S(w.x, w.y, w.z), T * 0.5, T * 0.5, -1000); }   // 1.24: free wall spots lose to anything standing there and, among themselves, the nearest wins (by depth a neighbouring low wall stole the tap: 15-30% of near-wall spots could not be tapped)
       }
       // A flying creature or a pursuing hound can stand far from its den.
@@ -3251,26 +3289,18 @@
     });
     return best;
   }
-  const DOUBLE_TAP_MS = 380; let lastTap = null, lastEmptyTap = null, lastPlaced = null;
+  const DOUBLE_TAP_MS = 380, DOUBLE_CLICK_MS = 500;   // 0.36.1: a mouse does what a finger does; its double click may be as slow as in Windows
+  let lastTap = null, lastEmptyTap = null, lastPlaced = null;
   function handleTap(wx, wy, mouse=false) {
     if (!fl || !run) return;
     const x = Math.floor(wx), y = Math.floor(wy); lastTapT = { x, y };
     // In a wave the figure under the finger comes before the floor and the treasure it stands on.
     const direct = fl.items.get(key(x, y)), hero = fl.phase === 'raid' && !selected && !movingKey && !movingObj && (!direct || isLoot(direct.type)) && TAP && heroAtScreen(TAP[0], TAP[1]);
     const edit = editing() && !hero;
-    // A placed object is its own mouse target. A pending move, a tool marker
-    // and placing treasure on furniture take precedence over opening its sheet.
-    if(mouse && edit && !movingKey && !movingObj){
-      const k=key(x,y),it=fl.items.get(k),o=objOn(x,y);
-      const marker=selected&&TOOLS[selected]&&toolMarkers(selected).some(m=>Math.hypot(wx-m.x,wy-m.y)<.7);
-      if(!marker&&(it||(o&&ITEMS[selected]?.slot!=='object'))){
-        lastTap=lastEmptyTap=rcMark=null; selected=null;updateTray();
-        openModal({type:'item',k,furniture:!it});return;
-      }
-    }
+    if (edit && !selected && !movingKey && !movingObj && secretDoor(x, y)) { lastTap = lastEmptyTap = rcMark = null; openModal({ type: 'passage', edge: secretDoor(x, y).secret }); return; }   // 0.36.1
     if (edit) {   // Prototype 1.0: two quick taps on a placed element upgrade it (the first tap picked it up: put it back)
       const tx = Math.floor(wx), ty = Math.floor(wy), now = performance.now(), it2 = fl.items.get(key(tx, ty)) || (!selected || MODES[selected] ? itemAt(wx, wy) : null);
-      if (it2 && lastTap && lastTap.it === it2 && now - lastTap.t < DOUBLE_TAP_MS) { lastTap = null; if (movingKey === key(it2.x, it2.y)) dropCarry(); tapUpgrade(it2); return; }
+      if (it2 && lastTap && lastTap.it === it2 && now - lastTap.t < (mouse ? DOUBLE_CLICK_MS : DOUBLE_TAP_MS)) { lastTap = null; if (movingKey === key(it2.x, it2.y)) dropCarry(); tapUpgrade(it2); return; }
       lastTap = it2 ? { it: it2, t: now } : null;
       // 1.27.5 (6.7 of the 1.26 plan: repeat the last action where you tap): with nothing in hand, two quick taps on a free spot
       // put the last placed element there again (if it fits and you can pay)
@@ -3297,7 +3327,7 @@
       if (fl.breach && !selected && Math.hypot(wx - (fl.breach.x + 0.5), wy - (fl.breach.y + 0.5)) <= 1.1) { openModal({ type: 'breach' }); return; }   // patch it?
       if (selected) { const t = snapTile(selected, wx, wy) || [x, y]; tryPlace(selected, t[0], t[1]); return; }
       const s = slotOf(x, y);
-      setHint((s ? L('To miejsce: ' + SLOT_LABEL[s] + '. Wybierz na pasku budowy coś, co tu pasuje.', 'This spot: ' + SLOT_LABEL[s] + '. Pick something from the build bar that fits here.') : L('Wybierz element na pasku budowy, a pasujące miejsca się podświetlą.', 'Pick an element from the build bar and the spots that fit will light up.')) + (PC()?L(' Kliknij element, żeby otworzyć jego opcje.', ' Click a placed element to open its actions.'):L(' Postawiony element: stuknij, żeby przenieść, przytrzymaj, żeby zdjąć.', ' Placed ones: tap to move, hold to remove.')));
+      setHint((s ? L('To miejsce: ' + SLOT_LABEL[s] + '. Wybierz na pasku budowy coś, co tu pasuje.', 'This spot: ' + SLOT_LABEL[s] + '. Pick something from the build bar that fits here.') : L('Wybierz element na pasku budowy, a pasujące miejsca się podświetlą.', 'Pick an element from the build bar and the spots that fit will light up.')) + (PC()?L(' Postawiony element: kliknij, żeby przenieść, przytrzymaj, żeby usunąć.', ' Placed ones: click to move, hold to remove.'):L(' Postawiony element: stuknij, żeby przenieść, przytrzymaj, żeby zdjąć.', ' Placed ones: tap to move, hold to remove.')));
       return;
     }
     if (fl.phase !== 'raid') return;
@@ -3371,7 +3401,7 @@
     if (!t) { rcMark = null; return; }
     if (rcMark && rcMark.x === t.x && rcMark.y === t.y && realNow - rcMark.t < 3) { rcMark = null; holdRemove(t); return; }
     rcMark = { x: t.x, y: t.y, t: realNow };
-    const back = t.it ? itemBack(t.it) : 0;
+    const back = t.it ? itemBack(t.it) : t.edge ? secretBack(t.edge) : 0;
     floatTile(t.x, t.y, L('Zdjąć' + (back ? ' za +' + back : '') + '? Prawy jeszcze raz', 'Remove' + (back ? ' for +' + back : '') + '? Right-click again'), '#d8d2c4', 13, -0.6);   // (the hint line is gone since 1.17: the question floats over the element)
   }
   // the tip over what rests under the mouse on the map: a hero (in a wave), an element, a piece of furniture
@@ -3379,7 +3409,7 @@
   function hideHov() { clearTimeout(hovT); hovT = 0; const h = $('#hov'); if (h && !h.hidden) h.hidden = true; hovKey = ''; document.documentElement.classList.remove('hovpt'); }
   function hovWhat(p) {
     if (fl.phase === 'raid') { const h = heroAtScreen(p.x, p.y); if (h) return { k: 'h' + h.id, h }; }
-    if (fl.phase !== 'build' && fl.phase !== 'raid') return null;
+    if ((fl.phase !== 'build' && fl.phase !== 'raid') || movingKey || movingObj) return null;   // with something in hand the tip would cover the lit tiles
     const w = tapWorld(p.x, p.y), it = fl.items.get(key(Math.floor(w.x), Math.floor(w.y))) || itemAt(w.x, w.y);
     if (it && ITEMS[it.type]) return { k: 'i' + it.x + ',' + it.y, it };
     const o = editing() ? objOn(Math.floor(w.x), Math.floor(w.y)) : null;
@@ -3400,6 +3430,7 @@
     const x = cx + 18 + bw > innerWidth - 8 ? cx - 14 - bw : cx + 18, y = Math.min(innerHeight - bh - 8, cy + 20);
     box.style.left = (Math.max(8, x) / z).toFixed(1) + 'px'; box.style.top = (Math.max(8, y) / z).toFixed(1) + 'px';
   }
+  const hovRemove = (box, back) => box.appendChild(el('div', 'hk', L('Przytrzymaj: usuń (', 'Hold: remove (') + (back ? '+' + back : L('bez zwrotu', 'no refund')) + ')'));
   function showHov(w, cx, cy) {
     const box = $('#hov'); box.innerHTML = '';
     if (w.h) {
@@ -3413,10 +3444,16 @@
       if (I.tag) box.appendChild(el('div', 'hs', I.tag));
       if (lb.length || tagChips(it.type).length) box.appendChild(tagRow(it.type));   // 1.27.6: with place, reach, family
       const d = I.desc; box.appendChild(el('div', null, d.charAt(0).toUpperCase() + d.slice(1)));
-      if (editing()) box.appendChild(el('div', 'hk', L('Kliknij, aby ulepszyć, przenieść lub usunąć', 'Click to upgrade, move or remove')));
+      if (editing()) {
+        const up = ACTIVE[it.type] && (it.lvl || 1) < ydLevelCap(it.type) ? upgCost(it) : 0;
+        box.appendChild(el('div', 'hk', L('Klik: przenieś', 'Click: move') + (up ? L(' · dwuklik: ulepsz (', ' · double-click: upgrade (') + up + ')' : '')));
+        hovRemove(box, itemBack(it));
+      }
     } else if (w.o) {
       box.appendChild(el('b', null, objName(w.o)));
-      box.appendChild(el('div', 'hk', L('Kliknij, aby przenieść lub usunąć', 'Click to move or remove')));
+      const on = fl.items.get(key(w.o.x, w.o.y));
+      box.appendChild(el('div', 'hk', L('Klik: przenieś', 'Click: move')));
+      hovRemove(box, objBack(w.o) + (on ? itemBack(on) : 0));
     }
     box.hidden = false; placeHov(box, cx, cy);
   }
@@ -3449,6 +3486,7 @@
   cv.addEventListener('pointerdown', e => {
     if (!fl || modalOpen) return;
     e.preventDefault(); hideHov();
+    if (e.button !== 2) rcMark = null;
     if (e.button === 2) { if (!pointers.size) rightClick(localXY(e)); return; }   // 1.25: a right click = a held finger, after asking
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     const p = localXY(e); pointers.set(e.pointerId, p);
@@ -3462,7 +3500,7 @@
       }
       gesture = { type: 'pan', sx: p.x, sy: p.y, ox: cam.ox, oy: cam.oy, moved: false, handled: false };
       clearTimeout(holdTimer); holdInfo = null;
-      if (editing() && e.pointerType!=='mouse') {   // v15.1: a finger held on something takes it down
+      if (editing()) {   // v15.1: a finger held on something takes it down (0.36.1: a mouse button too)
         const w = tapWorld(p.x, p.y), t = holdTarget(w.x, w.y);
         if (t && !(fl.phase === 'raid' && heroAtScreen(p.x, p.y))) {
           holdInfo = { x: t.x, y: t.y, t0: realNow, dur: HOLD_DEL };
@@ -3665,7 +3703,7 @@
       'Place loot past the spikes. Just seeing it raises Greed. From this wave, you feed the Gloomheart first.'), hl: ['#tab-loot'],
       prep: () => { pickTab('loot'); setTrayOpen(true); }, next: true },
     { id: 'monster', wave: 3, build: true, text: () => PC() ?
-      L('Postaw goblina przy kolcach. Najedź na jego kafelek, by poznać zdolności. Kliknij pułapkę i wybierz „Ulepsz”.', 'Put a goblin near spikes. Hover over its tile to see its skills. Click a trap and choose Upgrade.') :
+      L('Postaw goblina przy kolcach. Najedź na jego kafelek, by poznać zdolności. Kliknij pułapkę dwa razy, by ją ulepszyć.', 'Put a goblin near spikes. Hover over its tile to see its skills. Double-click a trap to upgrade it.') :
       L('Postaw goblina przy kolcach. Przytrzymaj jego kafelek, by poznać zdolności. Stuknij pułapkę dwa razy, by ją ulepszyć.', 'Put a goblin near spikes. Hold its tile to see its skills. Double-tap a trap to upgrade it.'),
       hl: ['#tab-monster'], prep: () => { pickTab('monster'); setTrayOpen(true); }, next: true }
   ];
