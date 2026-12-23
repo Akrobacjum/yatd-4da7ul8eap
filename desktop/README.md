@@ -18,7 +18,7 @@ Na ekranie powitalnym pełnej wersji możesz zacząć grę albo wczytać postęp
 
 **Zachowaj pełny tag dla siebie.** W prototypie każdy, kto go zna, może wczytać i zmienić Twój zapis w chmurze.
 
-W testowej wersji Windows raporty z rozgrywki są domyślnie włączone, tak samo jak na Androidzie i na stronie. Trafiają na Dysk Google twórcy bez nicku i identyfikatora urządzenia. Wyłączysz je przełącznikiem „Raporty dla twórcy” na powitaniu lub „Udostępnianie raportów testowych” w ustawieniach. To osobny wybór, niezależny od zapisu w chmurze. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Przy włączonych raportach po pierwszej rozgrywce możesz również przesłać odpowiedzi na pytania w ankiecie. Po wyłączeniu udostępniania gra usuwa kolejkę oczekujących raportów.
+W testowej wersji Windows raporty z rozgrywki są wysyłane tylko za zgodą gracza, który ma co najmniej 16 lat, tak samo jak na Androidzie i na stronie. Trafiają na Dysk Google twórcy bez nicku i identyfikatora urządzenia. Wyłączysz je przełącznikiem „Udostępnianie raportów testowych” w ustawieniach. To osobny wybór, niezależny od zapisu w chmurze. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Przy włączonych raportach po pierwszej rozgrywce możesz również przesłać odpowiedzi na pytania w ankiecie. Po wyłączeniu udostępniania gra usuwa kolejkę oczekujących raportów.
 
 Pełna wersja korzysta z usługi zapisu oraz, przy włączonych raportach, z pliku `web_config.json` na GitHub Pages i odbiornika Google Apps Script. Okno gry blokuje nawigację do zewnętrznych stron. Demo działa bez dostępu do sieci.
 

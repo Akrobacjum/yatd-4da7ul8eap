@@ -137,15 +137,16 @@
         empty.prepend(ydPixelIcon('gallery'));kit.append(empty);
       }
       view.append(portrait,stats,kit);
+      const foot=el('div','yf-foot');view.append(foot);
       if(contact.office){
-        const visit=ydButton(view,'yf-visit',L('Odwiedź biuro','Visit office'),()=>{
+        const visit=ydButton(foot,'yf-visit',L('Odwiedź biuro','Visit office'),()=>{
           if(!view.isConnected||!dialog.open||!data?.friends.includes(contact))return;
           if(ydCloudLink()?.tag!==identity)return linkChanged();
           ydVisitOffice(dialog,contact,visit);
         },'yf-main');
         visit.prepend(ydPixelIcon('study'));
       }
-      const report=ydButton(view,'yf-report',L('Zgłoś nick','Report nickname'),()=>ydReportNick(contact,report));
+      const report=ydButton(foot,'yf-report',L('Zgłoś nick','Report nickname'),()=>ydReportNick(contact,report));
       report.setAttribute('aria-haspopup','dialog');
       dialog.append(view);
       title.focus({preventScroll:true});

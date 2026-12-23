@@ -4,7 +4,7 @@ Pełna aplikacja ma identyfikator `pl.akrobacjum.yatd.preview.qa1354`, nazwę �
 
 Przy pierwszym uruchomieniu wybierz „Nowy gracz”, żeby zacząć grę od początku. Jeśli masz zapis w chmurze, wybierz „Mam już zapis” i wpisz swój identyfikator `Nick#1234`. Najpierw zobaczysz podgląd. Sprawdź, czy to Twoje postępy, i potwierdź wczytanie.
 
-Raporty dla twórcy są domyślnie włączone. Przełącznik jest dostępny na ekranie powitania i w ustawieniach. APK korzysta z tej samej konfiguracji GitHub Pages i tego samego odbiornika Google Apps Script co gra w przeglądarce. Nie wymaga podawania adresu ani logowania do Google. Raporty dotyczą nowych rozgrywek, pomijają nick i identyfikator urządzenia. Po przerwie w dostępie do sieci gra ponawia oczekujące wysyłki. Samo wysłanie nie potwierdza zapisu pliku na Dysku Google.
+Raporty dla twórcy gra wysyła tylko za zgodą gracza, który ma co najmniej 16 lat. Zgodę można zmienić w ustawieniach. APK korzysta z tej samej konfiguracji GitHub Pages i tego samego odbiornika Google Apps Script co gra w przeglądarce. Nie wymaga podawania adresu ani logowania do Google. Raporty dotyczą nowych rozgrywek, pomijają nick i identyfikator urządzenia. Po przerwie w dostępie do sieci gra ponawia oczekujące wysyłki. Samo wysłanie nie potwierdza zapisu pliku na Dysku Google.
 
 Zapis lokalny działa bez konfiguracji. Po włączeniu chmury każdy, kto zna identyfikator `Nick#1234`, może wczytać i zmienić ten zapis. W prototypie zachowaj swój identyfikator dla siebie.
 
