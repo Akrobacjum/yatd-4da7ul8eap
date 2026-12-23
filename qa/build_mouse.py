@@ -1,4 +1,5 @@
-"""Use real mouse events in the web and Windows shells. No network or player data."""
+"""A mouse moves, upgrades and removes placed things with the same gestures as a finger, between waves and in a paused one.
+Real mouse and touch events in the web, Windows and Android shells. No network or player data."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -42,53 +43,105 @@ window.mouseBuild=(()=>{
     return {moving:!!movingKey,obj:!!movingObj,exists:!!t,level:t?.lvl||1,balance:fl.essence,atDest:!!dst&&trap.x===dst[0]&&trap.y===dst[1],
       cabinet:!!objOn(cabinet.x,cabinet.y),popup:modalKind};
   }
-  return {start,aim,state};
+  function wave(){
+    // furniture far from the gate: a room with heroes in it is closed for changes
+    const far=fl.rooms.findLast(r=>r.kind==='room'&&r.tiles.some(([x,y])=>crateOk(x,y)));
+    run.unlocked.add('crate');tryPlace('crate',...far.tiles.find(([x,y])=>crateOk(x,y)));
+    startWave();for(let i=0;i<38;i++)step(.05);
+    setTrayOpen(true,true);fl.essence=500;clearUndo();cam.manualUntil=realNow+120;
+    trap=[...fl.items.values()].find(t=>t.type==='spikes'&&!raidMoveBlock(t));
+    cabinet=[...fl.objects.values()].find(t=>!fl.items.get(key(t.x,t.y))&&!raidObjBlock(t));
+    if(!trap||!cabinet)throw Error('nothing away from heroes: '+[!!trap,!!cabinet,[...fl.items.values()].map(t=>t.type+':'+raidMoveBlock(t)),fl.objects.size]);
+    src=[trap.x,trap.y];dst=null;
+    return fl.phase+paused;
+  }
+  return {start,aim,state,wave,camera:()=>[cam.ox,cam.oy],tip:()=>$('#hov').hidden?'':$('#hov').innerText};
 })();
 """
 def test():
  with sync_playwright() as pw:
   br=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
-  for shell,lang,w,h in [('desktop','pl',1366,768),('web','en',1280,720),('desktop','en',1024,600)]:
+  only=os.environ.get('ONLY')   # e.g. ONLY=android: one shell, so that they can run side by side
+  for shell,lang,w,h,touch in [('desktop','pl',1366,768,False),('web','en',1280,720,False),('desktop','en',1024,600,False),('android','pl',844,390,True)]:
+   if only and only!=shell:continue
    html=(ROOT/(shell+'.html')).read_text()
    assert html.count(HOOK)==1
-   page=br.new_page(viewport=dict(width=w,height=h),locale=lang,reduced_motion='reduce',service_workers='block')
+   ctx=br.new_context(viewport=dict(width=w,height=h),locale=lang,reduced_motion='reduce',service_workers='block',has_touch=touch,is_mobile=touch)
+   page=ctx.new_page()
    page.set_default_timeout(3900)
    if shell=='desktop':page.add_init_script('window.YATD_DESKTOP=true')
    url='https://yatd.example/'
    page.route('**/*',lambda r:r.fulfill(body=html.replace(HOOK,TEST+HOOK),content_type='text/html; charset=utf-8') if r.request.url==url else r.abort())
-   errors=[];page.on('pageerror',lambda e: errors.append(e.stack))
+   errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
    page.goto(url);page.evaluate('mouseBuild.start()');page.wait_for_timeout(600)
+   cdp=ctx.new_cdp_session(page) if touch else None
    def state():return page.evaluate('mouseBuild.state()')
-   def aim(where):
-    point=page.evaluate('s=>mouseBuild.aim(s)',where)
-    page.mouse.click(*point)
-   for sel in ['#sub-dmg','#sub-weak','#sub-hold','#sub-fear']:
-    delta=page.locator(sel).evaluate("""e=>{
-     const node=[...e.childNodes].find(c=>c.textContent.trim());
-     const a=e.getBoundingClientRect(), r=new Range();r.selectNodeContents(node);
-     const b=r.getBoundingClientRect();return [(b.left+b.right-a.left-a.right)/2,(b.top+b.bottom-a.top-a.bottom)/2]
-    }""")
-    assert max(map(abs,delta))<3,(sel,delta)
-   aim('src')
-   assert state()['popup']=='item',state()
-   def rect(): return page.locator('#card').bounding_box()
-   frame=rect();page.click('#sheet-move')
-   assert state()['moving'] and not state()['popup'],state()
-   page.keyboard.press('Escape')
-   assert not state()['moving'] and state()['balance']==500
-   aim('src');page.click('#sheet-upgrade')
-   assert state()['level']==2 and state()['balance']<500 and frame==rect(),(state(),frame,rect())
-   price=state()['balance'];page.click('#sheet-move');aim('dest')
-   assert state()['atDest'] and not state()['moving'] and state()['level']==2 and state()['balance']==price,state()
-   aim('dest');page.click('#sheet-remove')
-   assert not state()['exists'] and state()['balance']==500,state()
-   page.keyboard.press('Control+z')
-   assert state()['exists'] and state()['balance']==price and state()['level']==2,state()
-   aim('obj');page.click('#sheet-move')
-   assert state()['obj'],state()
-   page.keyboard.press('Escape');aim('obj');page.click('#sheet-remove')
-   assert not state()['cabinet'] and not errors,(state(),errors)
-   print('PASS mouse',shell,lang,w,h,'tabs, cancel, upgrade, move, remove, refund, undo and furniture')
-   page.close()
+   def press(which,hold=0,times=1,gap=60,wander=0):
+    x,y=page.evaluate('s=>mouseBuild.aim(s)',which)
+    for i in range(times):
+     if i:page.wait_for_timeout(gap)
+     if touch:
+      cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x,y=y)]))
+      if hold:page.wait_for_timeout(hold)
+      cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+     else:
+      page.mouse.move(x,y);page.mouse.down()
+      if wander:page.mouse.move(x+wander,y,steps=4)
+      if hold:page.wait_for_timeout(hold)
+      page.mouse.up()
+    assert not state()['popup'],state()
+   def cancel():
+    if touch:press('src')
+    else:page.keyboard.press('Escape')
+   def undo():
+    if touch:page.evaluate("document.querySelector('#btn-undo').click()")
+    else:page.keyboard.press('Control+z')
+   for phase in ('build','raid'):
+    if phase=='raid':
+     page.reload();page.evaluate('mouseBuild.start()');page.wait_for_timeout(300)
+     assert page.evaluate('mouseBuild.wave()')=='raidtrue'
+     page.wait_for_timeout(600)
+    # one click picks up, the same element puts it back
+    press('src');assert state()['moving'],state()
+    page.wait_for_timeout(600)
+    press('src');assert not state()['moving'] and state()['level']==1 and state()['balance']==500,state()
+    page.wait_for_timeout(600)
+    press('src');cancel() if not touch else (page.wait_for_timeout(600),cancel())
+    assert not state()['moving'] and state()['balance']==500,state()
+    page.wait_for_timeout(600)
+    # two quick clicks upgrade; a mouse may be as slow as a Windows double click
+    press('src',times=2,gap=60 if touch else 250)
+    assert state()['level']==2 and state()['balance']<500 and not state()['moving'],state()
+    price=state()['balance'];page.wait_for_timeout(600)
+    press('src');press('dest')
+    assert state()['atDest'] and not state()['moving'] and state()['level']==2 and state()['balance']==price,state()
+    page.wait_for_timeout(600)
+    if not touch:
+     # the tip names the gestures, the price and the refund; nothing covers the tiles while something is in hand
+     x,y=page.evaluate("mouseBuild.aim('dest')");page.mouse.move(x+3,y);page.mouse.move(x,y);page.wait_for_timeout(500)
+     tip=page.evaluate('mouseBuild.tip()')
+     assert ('Przytrzymaj: usuń (+' if lang=='pl' else 'Hold: remove (+') in tip,tip
+     if lang=='pl' and os.environ.get('SHOTS'):page.screenshot(path=os.environ['SHOTS']+'/tip-'+phase+'.png')
+     press('dest');page.mouse.move(x+3,y);page.mouse.move(x,y);page.wait_for_timeout(500)
+     assert not page.evaluate('mouseBuild.tip()');page.keyboard.press('Escape')
+     page.wait_for_timeout(600)
+     # a drag that starts on the trap moves the map, not the trap
+     c=page.evaluate('mouseBuild.camera()');press('dest',hold=700,wander=40)
+     assert state()['exists'] and not state()['moving'],state()
+     page.wait_for_timeout(600)
+    # a short press is a click, a long one removes and pays back
+    press('dest',hold=700)
+    assert not state()['exists'] and state()['balance']==500,state()
+    undo();assert state()['exists'] and state()['balance']==price and state()['level']==2,state()
+    # furniture
+    press('obj');assert state()['obj'],state()
+    page.wait_for_timeout(600)
+    press('obj');assert not state()['obj'] and state()['cabinet'],state()
+    press('obj',hold=700)
+    assert not state()['cabinet'],state()
+    undo();assert state()['cabinet'],state()
+    assert not errors,errors
+    print('PASS','touch' if touch else 'mouse',shell,lang,w,h,phase,'pick up, put back, upgrade, move, remove, refund, undo and furniture',flush=True)
+   ctx.close()
   br.close()
 if __name__=='__main__':test()

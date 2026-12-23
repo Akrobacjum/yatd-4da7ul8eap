@@ -628,7 +628,7 @@
       bt(type).placed++; n++;
     });
     run.essence = fl.essence; updateTray(); updateAction();
-    if (n && run.tut < 0) setHint(waveHint() + (PC()?L(' Kliknij postawiony element, żeby go przenieść, ulepszyć lub usunąć.', ' Click a placed element to move, upgrade or remove it.'):L(' Masz już obronę przy Gloomhearcie. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' The Gloomheart has a first line of defense. Add more. Tap an element to move it, hold to remove it.')));
+    if (n && run.tut < 0) setHint(waveHint() + (PC()?L(' Kliknij element, żeby go przenieść, kliknij dwa razy, żeby ulepszyć, przytrzymaj, żeby usunąć.', ' Click an element to move it, double-click to upgrade, hold to remove.'):L(' Masz już obronę przy Gloomhearcie. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' The Gloomheart has a first line of defense. Add more. Tap an element to move it, hold to remove it.')));
     saveRun('build');
   }
   function freshParty() {
