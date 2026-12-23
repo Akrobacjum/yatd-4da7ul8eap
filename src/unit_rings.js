@@ -12,6 +12,7 @@
   };
   const YD_RING_VOID = { hp: '#15251f', low: '#331319', mob: '#1c2114', moblow: '#2c1c14', mana: '#131d38', fear: '#1f1733', high: '#2b2146', wait: '#26242e', off: '#17151c' };
   const YD_RING_LEVEL = '#ffd98a';   // away from the violet of fear and from every band
+  const YD_RING_WAIT_ALPHA = 128;   // the white band is half see-through, like the cooldown rings under traps
   const YD_RING_STEPS = 28, ydRingShapes = new Map(), ydRingOf = new WeakMap(), ydRingInks = new Map();
   const ydRingInk = c => { let v = ydRingInks.get(c); if (v === undefined) { const q = ydColour(c); v = (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; ydRingInks.set(c, v); } return v; };
   // Every pixel near the ellipse once: how deep it lies under the rim and how far from the front, on either side.
@@ -59,7 +60,7 @@
         const L = lane[deep];
         if (L) { const C = YD_RING[L[0]]; c = ydRingInk(on >= L[1] ? YD_RING_VOID[L[0]] : L[1] - on < 1 && L[1] < N ? C[2] : C[L[2]]); if (deep === 0 && on < s.ward) c = ydRingInk(YD_RING.ward[1]); }
         else if (deep < lane.length) c = dark;
-      } else if (s.work) c = deep === -4 ? dark : ydRingInk(on < s.done ? YD_RING.wait[deep === -2 ? 1 : 0] : YD_RING_VOID.wait);
+      } else if (s.work) c = ((deep === -4 ? dark : ydRingInk(on < s.done ? YD_RING.wait[deep === -2 ? 1 : 0] : YD_RING_VOID.wait)) & 0xffffff | YD_RING_WAIT_ALPHA << 24) >>> 0;
       else if (s.rim && deep === -2 && (px[i + 3] & 3) < 2) c = ydRingInk(s.rim);
       if (c) o.ink[px[i]] = c;
     }
