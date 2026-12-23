@@ -116,23 +116,22 @@ window.inspectPool = () => {
     fl.items.get('goblin').down=true;
     check(!value('den') && !value('banner'), 'downed allies counted');
 
-    // Exhaust the quantity on the first wave. Repeat receipts and reloads
-    // must not let two runs complete a new weekly in any office tier.
-    for(const [permits,required] of [[0,4],[10,5],[30,6]]) {
+    // The amount alone completes a weekly, in a single run, in any office tier.
+    fl.heroes=[one];
+    for(const [permits,scale] of [[0,4],[10,5],[30,6]]) {
       const p={...fresh,owned:full.owned.slice(0,YD_KIT.length+permits),workshop:full.workshop};
       ydRotateBoards(p, Date.now(),demo);
       p.weekly.slots=['hours','twins','scar'].map(id=>ydNewSlot(p,'weekly',id));
       p.daily.slots=['panic','crossfire','flight'].map(id=>ydNewSlot(p,'daily',id));
       const goal=ydSlotGoal(p.weekly.slots[0],'weekly');
-      check(goal===Math.ceil(YD_JOBS.get('hours').weekly*required/4),'weekly tier');
-      one.tormentTime=goal;
-      for(let i=1;i<=required;i++) {
-        run.id='rotation'+i;
+      check(goal===Math.ceil(YD_JOBS.get('hours').weekly*scale/4),'weekly tier');
+      run.id='rotation';
+      for(const [time,ready] of [[goal-1,false],[1,true]]) {
+        one.tormentTime=time;
         ydCreditBoards(p,demo);
         p.weekly=ydReadBoard(JSON.parse(JSON.stringify(p.weekly)),'weekly');
-        ydCreditBoards(p,demo);
         const q=ydBoard(p,'weekly').quests[0];
-        check(q.progress===goal && q.runs===i && q.minRuns===required && q.ready===(i===required), 'weekly distinct runs');
+        check(q.progress===(ready?goal:goal-1) && q.ready===ready, 'weekly in one run');
       }
     }
     return {starter:starter.length, available:ids.filter(id=>eligible(id,full)).length,

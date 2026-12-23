@@ -689,22 +689,35 @@
           const stepper=el('div','vault-stepper');
           const set=n=>{
             count=Math.max(1,Math.min(n,available));
-            minus.disabled=count<=1;plus.disabled=count>=available;update();
+            minus.disabled=count<=1;plus.disabled=all.disabled=count>=available;
+            slider.value=count;
+            slider.style.setProperty('--part',(available>1?(count-1)/(available-1)*100:0)+'%');
+            slider.setAttribute('aria-valuetext',count+L(' rub. na ',' rubies for ')+count*YD_CROWNS_PER_RUBY+L(' kor.',' Crowns'));
+            update();
           };
           const minus=ydButton(stepper,'vault-less','−',()=>set(count-1));
           stepper.append(amounts);
           const plus=ydButton(stepper,'vault-more','+',()=>set(count+1));
           minus.setAttribute('aria-label',L('O jeden rubin mniej','Remove one ruby'));
           plus.setAttribute('aria-label',L('Dodaj rubin','Add one ruby'));
+          // The slider picks any amount at once, the buttons correct it by one.
+          const pick=el('div','vault-pick'),slider=el('input','vault-slider');
+          Object.assign(slider,{type:'range',id:'vault-count',min:1,max:Math.max(1,available),step:1});
+          slider.setAttribute('aria-label',L('Liczba rubinów do wymiany','Rubies to exchange'));
+          slider.addEventListener('input',()=>set(Number(slider.value)));
+          pick.append(slider);
+          const all=ydButton(pick,'vault-all',L('Wszystkie','All'),()=>set(available));
           set(count);
-          if(available>1)body.append(stepper);
+          const choice=available>1;
+          if(choice)body.append(stepper);
           else body.append(amounts);
-          if(store.premium>available)note(L('Rubiny ze zleceń do wymiany','Earned rubies available')+' · '+available);
+          if(choice&&store.persistent)feedback.append(pick);
+          if(store.premium>available&&!(choice&&message))note(L('Rubiny ze zleceń do wymiany','Earned rubies available')+' · '+available);
           if(!store.persistent) {
             message=L('Do wymiany potrzebny jest działający zapis.','Saving must be available to exchange.');
             failure=true;
           }
-          if(!message)note(store.bonusClaimed?
+          if(!message&&!choice)note(store.bonusClaimed?
             L('Tygodniowa premia odebrana. Kolejna w poniedziałek.','Weekly bonus collected. A new set arrives on Monday.'):
             L('Wykonaj trzy zlecenia tygodniowe i odbierz 1 rubin na tablicy.','Complete all three weekly contracts and claim 1 ruby on the board.'));
           if(available && store.persistent){

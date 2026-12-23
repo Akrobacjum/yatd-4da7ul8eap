@@ -2873,7 +2873,7 @@
           refresh(!!q);
           if(!result.ok)warning(result.reason);
         };
-        if(q&&!q.progress&&!q.runs)return apply();
+        if(q&&!q.progress)return apply();
         const text=q?L('Wymiana wyzeruje postęp tego zlecenia.','Swapping clears this contract’s progress.'):
           L('Wylosujesz trzy nowe zlecenia. Postęp niezakończonych zadań przepadnie. Gotowe nagrody zostaną.',
             'Draw three new contracts. Unfinished progress will be lost. Unclaimed rewards stay available.');
@@ -3024,14 +3024,12 @@
         }
         row.append(el('strong','',q.name));payment(row,line,q);
         const meta=el('div','of-row');meta.append(el('span','',q.desc),el('span','',q.progress+'/'+q.goal));
-        if(q.minRuns)meta.lastChild.prepend(el('small','of-runs-brief',L('gry ','runs ')+q.runs+'/'+q.minRuns+' · '));
         const strip=el('div','of-strip'),progress=el('div');progress.style.width=q.progress/q.goal*100+'%';strip.append(progress);
         if(interval&&free&&!q.ready&&!q.done){
           const actions=el('div','of-swap-actions');actions.append(row.lastChild);
           freeSwap(actions,interval,q);row.append(actions);
         }
         line.append(row,meta,strip);
-        if(q.minRuns)line.append(el('small','of-run-progress',L('Rozgrywki z postępem','Runs with progress')+' · '+q.runs+'/'+q.minRuns));
         if(!free)reroll(line,q,interval);
         return line;
       }
@@ -3041,8 +3039,8 @@
           'W prototypie wymiana jest darmowa. Gotowe nagrody czekają na odbiór także po odświeżeniu.',
           'Swaps are free in the prototype. Unclaimed rewards stay here after a refresh.'));
         if(cycle==='weekly')help.push(L(
-          'Każda rozgrywka, w której realizujesz cel, liczy się raz. Premię za komplet możesz odebrać raz w tygodniu.',
-          'Each run that contributes to a goal counts once. Claim the set bonus once a week.'));
+          'Postęp zbiera się ze wszystkich rozgrywek w tygodniu. Premię za komplet możesz odebrać raz w tygodniu.',
+          'Progress adds up over all runs in the week. Claim the set bonus once a week.'));
       }else help.push(L('Zlecenia kariery nie mają terminu. Przesuń pasek kategorii, by zobaczyć kolejne grupy.',
         'Career contracts have no deadline. Slide the category bar to browse more groups.'));
       const title=interval?panel.querySelector('#of-'+cycle).textContent:

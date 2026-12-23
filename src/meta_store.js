@@ -466,7 +466,6 @@
     if(kind==='weekly'){
       const permits=p.owned.length-YD_KIT.length;
       q.tier=permits>=30?2:permits>=10?1:0;
-      q.runIds=[];
     }
     return q;
   }
@@ -476,8 +475,9 @@
     if(q.tier==null && YD_WEEK_OLD[q.id])return YD_WEEK_OLD[q.id];
     return Math.ceil(job.weekly*(4+ydNat(q.tier))/4);
   }
-  const ydMinRuns = q => q.tier==null?0:4+q.tier;
-  const ydSlotReady = (q,kind) => q.progress>=ydSlotGoal(q,kind) && (q.runIds?.length||0)>=ydMinRuns(q);
+  // The amount alone completes a contract, in one run or in many. The run
+  // list in weekly boards saved before 0.36.2 is ignored.
+  const ydSlotReady = (q,kind) => q.progress>=ydSlotGoal(q,kind);
   function ydReadBoard(raw, kind) {
     if (!raw || !ydNat(raw.day) || raw.day > 99999990 || !Array.isArray(raw.slots) || raw.slots.length !== 3 ||
         (kind === 'weekly' && (raw.day + 3) % 7 !== 0)) return null;
@@ -485,11 +485,7 @@
     for (const q of raw.slots) {
       if (!YD_JOBS.has(q?.id) || seen.has(q.id)) return null;
       const slot={id:q.id,done:!!q.done,replaced:YD_JOBS.has(q.replaced)?q.replaced:''};
-      if(kind==='weekly' && (q.tier!=null || !YD_WEEK_OLD[q.id])){
-        slot.tier=Math.min(2,ydNat(q.tier));
-        const ids=Array.isArray(q.runIds)?q.runIds:[];
-        slot.runIds=[...new Set(ids.filter(id=>typeof id==='string' && id && id.length<=128))].slice(0,ydMinRuns(slot));
-      }
+      if(kind==='weekly' && (q.tier!=null || !YD_WEEK_OLD[q.id]))slot.tier=Math.min(2,ydNat(q.tier));
       const goal=ydSlotGoal(slot,kind);
       slot.progress=q.done?goal:Math.min(goal,ydNat(q.progress));
       slots.push(slot);
@@ -587,7 +583,7 @@
     const quests = slots.map(q => {
       const {id,progress,done} = q, job = YD_JOBS.get(id);
       return {id,kind,period,progress,done,ready:!done && ydSlotReady(q,kind),name:job.name,desc:job.desc,goal:ydSlotGoal(q,kind),
-        tier:q.tier,minRuns:ydMinRuns(q),runs:q.runIds?.length||0,
+        tier:q.tier,
         reward:job.reward*(kind === 'daily' ? 1 : 3),rerolled:!!q.replaced};
     });
     return {period,resetAt,quests};
@@ -600,10 +596,6 @@
         if (q.done || ydSlotReady(q,kind)) continue;
         const job=YD_JOBS.get(q.id), add=ydNat(job.count(fl.stats));
         if (!add) continue;
-        // A run can contribute once even across save/reload and endless
-        // waves. Once the amount is full, later qualifying runs still count.
-        if (ydMinRuns(q) && run.id && q.runIds.length < ydMinRuns(q) && !q.runIds.includes(run.id))
-          q.runIds.push(run.id);
         q.progress=Math.min(ydSlotGoal(q,kind),q.progress+add);
         if (ydSlotReady(q,kind)) run.ydReadyQuests.push(job.name);
       }
