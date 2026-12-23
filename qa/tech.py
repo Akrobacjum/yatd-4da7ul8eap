@@ -40,15 +40,15 @@ FIXTURE = """
           require(!ydBuy(id).ok,'bypassed dependency '+id);
       }
       require(p.coins===250,'rejected purchases changed wallet');
-      require(YD_STOCK.reduce((s,o)=>s+o.price,0)===3673,'research prices');
+      require(YD_STOCK.reduce((s,o)=>s+o.price,0)===3709,'research prices');
       return ids.length;
     },
     prepareWeb() {
       const p=ydReadProfile();
       if(!['web','k_spider'].every(id=>p.halls.includes(ydProjectHall(id).theme)))throw Error('missing starter hall');
-      p.coins=12;
-      if(ydBuy('web').ok||p.coins!==12)throw Error('price check at one below cost');
-      p.coins=13;
+      p.coins=15;
+      if(ydBuy('web').ok||p.coins!==15)throw Error('price check at one below cost');
+      p.coins=16;
       ydSaveProfile(p,!!window.YD.demo);
     },
     legacy() {

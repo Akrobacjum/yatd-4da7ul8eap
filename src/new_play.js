@@ -81,7 +81,7 @@
           if (h.nx === it.x && h.ny === it.y) { h.nx = null; h.ny = null; h.prog = 0; }
           h.ncHold = { x: it.x, y: it.y, until: fl.time + dur }; ydDnEvent('held', h, it); h.path = []; h.needPlan = true;
           it.ncShut = Math.max(it.ncShut || 0, fl.time + dur);
-          if (h.fleeing || panicking(h)) addFear(h, 10 * pw * cpow, 'knobless');
+          addFear(h, 24 * pw * cpow, 'knobless');
           if (t3B(it)) setStatus(h, 'bleed', 5, 'knobless');
           const pts = addPts(GZ.cage * 0.5 * depthMult(h.room), 'dmgPts', h); bt('knobless').pts += pts;
           floatHero(h, L('Zatrzaśnięte!', 'Slammed shut!'), '#e2c98f', 13, -0.7); say(h, pick(SAY.ncDoor), 4, null, 'loud'); hit++;
@@ -103,8 +103,8 @@
         it.cd = cd; it.anim = 0.6; fxTiles(area, '170,225,255', 0.6);
         list.forEach(h => {
           const wet = statusOn(h, 'wet');
-          ydDnEvent('frost', h, it); setStatus(h, 'slow', 2, 'frostbreath'); addFear(h, 5 * pw * cpow, 'frostbreath');
-          if (wet && setStatus(h, 'root', 1.25, 'frostbreath')) { clearStatus(h, 'wet'); h.frostUntil = h.rootUntil; reaction(h, 'frost'); }
+          ydDnEvent('frost', h, it); setStatus(h, 'slow', 2 * lvlDur(it), 'frostbreath'); addFear(h, 12 * pw * cpow, 'frostbreath');
+          if (wet && setStatus(h, 'root', 1.25 * lvlDur(it), 'frostbreath')) { clearStatus(h, 'wet'); h.frostUntil = h.rootUntil; reaction(h, 'frost'); }
           else floatHero(h, L('Mróz!', 'Frost!'), '#bfe8ff', 13, -0.6);
           if (t3B(it)) h.blindUntil = Math.max(h.blindUntil || -1, fl.time + 4);
           hit++;
@@ -117,8 +117,9 @@
         all.slice().sort((a, b) => statusOn(b, 'wet') - statusOn(a, 'wet')).forEach(h => {
           const p = heroPos(h), wet = statusOn(h, 'wet');
           fxLine(it.x + 0.5, it.y + 0.5, p.x, p.y, 0.32, '170,215,255');
-          if (wet || t3(it)) damage(h, 32 * D * pw * (wet ? 1 : 0.5), it, cpow, struck);
-          if (!h.dead) { setStatus(h, 'slow', 2.5, 'stormjar'); addFear(h, 10 * pw * cpow, 'stormjar'); } hit++;
+          const oily = statusOn(h, 'oiled');   // Iskra
+          if (wet || oily || t3(it)) damage(h, 32 * D * pw * (wet || oily ? 1 : 0.5), it, cpow, struck);
+          if (!h.dead) { setStatus(h, 'slow', 2.5 * lvlDur(it), 'stormjar'); addFear(h, 14 * pw * cpow, 'stormjar'); } hit++;
         });
         break;
       }
@@ -129,8 +130,8 @@
           ydNcFreeHands(h);
           h.ncPushImm = fl.time + 4; h.path = []; h.nx = to[0]; h.ny = to[1]; h.prog = 0; h.sliding = true; h.passing = null; h.ncLand = t3B(it) ? 2 : 1; ydDnEvent('push', h, it);
           const pts = addPts(GZ.web * depthMult(h.room) * loneMult(h), 'dmgPts', h); bt('pushfloor').pts += pts;
-          addFear(h, 6 * pw * cpow, 'pushfloor');
-          floatHero(h, L('Z powrotem!', 'Back you go!'), '#e2c98f', 13, -0.7); say(h, pick(SAY.ncPush), 3, null, 'loud'); hit++;
+          addFear(h, 16 * pw * cpow, 'pushfloor'); damage(h, BASE_DMG.pushfloor * D * pw, it, cpow); hit++; if (h.dead) return;
+          floatHero(h, L('Z powrotem!', 'Back you go!'), '#e2c98f', 13, -0.7); say(h, pick(SAY.ncPush), 3, null, 'loud');
         });
         break;
       case 'boulder':
@@ -144,7 +145,7 @@
         it.cd = cd; it.anim = 0.6; shake = Math.max(shake, 0.12); fxTiles(area, '176,150,110', 0.5);
         list.forEach(h => {
           damage(h, 30 * D * pw, it, cpow); hit++; if (h.dead) return;
-          setStatus(h, 'slow', 2.5, 'junkheap'); h.blindUntil = Math.max(h.blindUntil || -1, fl.time + 2.5);
+          setStatus(h, 'slow', 2.5 * lvlDur(it), 'junkheap'); h.blindUntil = Math.max(h.blindUntil || -1, fl.time + 2.5);
           if (t3(it)) setStatus(h, 'root', 1.5, 'junkheap');
           if (t3B(it)) { addFear(h, 15 * pw * cpow, 'junkheap'); floatHero(h, L('Szczur!', 'A rat!'), '#c9b48a', 12, -0.9); }
         });
@@ -308,7 +309,7 @@
       const it = q.src, prev = fl.firing;
       if (!it || it.disabled || fl.items.get(key(it.x, it.y)) !== it) return;
       it.anim = 0.8; lookAt(h, q.x, q.y); h.state = 'wait'; h.timer = 1; ydDnEvent('doll', h, it);
-      fl.firing = it; try { addFear(h, 18 * q.k, 'weepdoll'); } finally { fl.firing = prev; }
+      fl.firing = it; try { addFear(h, 28 * q.k, 'weepdoll'); } finally { fl.firing = prev; }
       bt('weepdoll').hits++; floatHero(h, L('Ona żyje!', 'It is alive!'), '#c3b2ff', 14, -0.8); say(h, pick(SAY.ncDollScare), 4, null, 'loud'); learnTrap(it, 'seen', h);
     } else if (q.kind === 'idol') {
       h.state = 'wait'; h.timer = 6; lookAt(h, q.x, q.y); tacticalCue(h, 'drink', 3); say(h, pick(SAY.ncIdol), 3);
@@ -514,9 +515,47 @@
     fl.party.morale = Math.max(0.15, fl.party.morale - 0.05); say(o, pick(SAY.ncOffended), 4); floatHero(o, L('Obraza!', 'Offended!'), '#ff9a9a', 13, -0.8);
   }
 
+  /* ---- Głodny gargulec: a bomb thrown in his room ends up in his mouth, and then back with whoever threw it ---- */
+  const YD_GULP = { eat: 0.35, chew: 1.1, land: 1.45 };   // seconds after the throw: it is in his mouth, he spits it out, it lands
+  const ydNcGargoyle = r => inB('gargoyle', r) ? [...fl.items.values()].find(o => o.type === 'gargoyle' && !o.broken && roomOf(o.x, o.y) === r) || null : null;
+  const ydNcBombShy = (h, r) => !!(h.ncSeen && h.ncSeen.has('gargoyle')) && inB('gargoyle', r);
+  function ydNcBombEaten(h, bomb, r) {
+    const it = ydNcGargoyle(r); if (!it) return false;
+    const a = heroPos(h);
+    afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c', d: 'bomb', m: 'gulp' });
+    (fl.ncBombs || (fl.ncBombs = [])).push({ x: it.x, y: it.y, room: r, h: h.id, tx: h.tx, ty: h.ty, k: Math.sqrt(Math.min(4, bomb.r || 1)), at: fl.time, fed: false, out: false });
+    fl.stats.bombsEaten = (fl.stats.bombsEaten || 0) + 1;
+    ydDnEvent('bomb', h, it, r);
+    alive().forEach(o => { if (o === h || o.room === r) (o.ncSeen || (o.ncSeen = new Set())).add('gargoyle'); });
+    return true;
+  }
+  function ydNcBombs() {
+    if (!fl.ncBombs || !fl.ncBombs.length) return;
+    fl.ncBombs = fl.ncBombs.filter(b => {
+      const t = fl.time - b.at, h = alive().find(o => o.id === b.h);
+      if (!b.fed && t >= YD_GULP.eat) { b.fed = true; floatTile(b.x, b.y, L('Połknięta!', 'Swallowed!'), '#ffcf8a', 14, -0.9); }
+      if (t < YD_GULP.chew) return true;
+      if (!b.out) {   // the aim is taken here; a hero gone in the meantime gets it where he last stood
+        b.out = true; if (h && !h.gone) { b.tx = h.tx; b.ty = h.ty; }
+        afx('throw', b.x + 0.5, b.y + 0.5, { x2: b.tx + 0.5, y2: b.ty + 0.5, col: '#ffb35c', d: 'bomb', z: 0.5 });
+      }
+      if (h && !h.gone && Math.max(Math.abs(h.tx - b.tx), Math.abs(h.ty - b.ty)) <= 2) { b.tx = h.tx; b.ty = h.ty; }   // a step aside does not save him
+      if (t < YD_GULP.land) return true;
+      const src = { kind: 'trap', type: 'gargoyle', x: b.x, y: b.y };
+      burst(b.tx + 0.5, b.ty + 0.5, '#ff9a3c', 18); shake = Math.max(shake, 0.14); floatTile(b.tx, b.ty, L('Zwrot!', 'Returned!'), '#ffb35c', 14, -0.7);
+      for (const o of alive()) {
+        if (o.gone || Math.max(Math.abs(o.tx - b.tx), Math.abs(o.ty - b.ty)) > 1) continue;
+        const own = o.id === b.h;
+        bt('gargoyle').hits++; damage(o, (own ? 40 : 20) * S.dmg * b.k, src);
+        if (own && !o.dead) { ydDnEvent('bombBack', o, null, b.room); say(o, pick(SAY.ncBombBack), 4); }
+      }
+      return false;
+    });
+  }
+
   /* ---- objects and room effects, every step ---- */
   function ydNcTick(dt) {
-    ydNcRolls(dt);
+    ydNcRolls(dt); ydNcBombs();
     fl.items.forEach(m => { if (m.ncCarry && m.hp <= 0) ydNcPutDown(m, null); if (m.type === 'knobless' && m.ncShut && fl.time >= m.ncShut) m.ncShut = 0; });
     fl.ncT = (fl.ncT || 0) - dt; if (fl.ncT > 0) return; fl.ncT = 0.5;
     if (fl.fearless) return;
@@ -591,7 +630,7 @@
   }
   const ydNcDark = h => isRt(h.room, 'dark') && !lanternNear(h);
   const ydNcCalm = h => (ydNcDark(h) ? 0 : 1) * (fl.time < (h.ncGrief || -1) ? 0.5 : 1);
-  const ydNcFearK = h => (ydNcDark(h) ? 1.1 : 1) * (inB('brokenbanner', h.room) ? 1.1 : 1);
+  const ydNcFearK = h => (ydNcDark(h) ? 1.1 : 1) * (inB('brokenbanner', h.room) ? 1.1 : 1) * (inB('gargoyle', h.room) ? 1.1 : 1);
   const ydNcOath = r => !inB('brokenbanner', r);
   // Przeciąg: against the wind, that is away from the exit
   function ydNcPace(h) {
@@ -645,6 +684,7 @@
     ncTracks: L(['Wszędzie tu pułapki. Idziemy naokoło.', 'Te ślady mi się nie podobają. Inną drogą.'], ['Traps everywhere here. We go around.', 'I do not like these tracks. Another way.']),
     ncIdol: L(['Mistrzu... jesteś mniejszy, niż myślał{em|am}.', 'Piję... czemu to smakuje jak kamień?'], ['Master... you are smaller than I thought.', 'I drink... why does it taste like stone?']),
     ncHoly: L(['Bluźnierstwo!', 'Zasłońcie oczy, to idol!'], ['Blasphemy!', 'Cover your eyes, it is an idol!']),
+    ncBombBack: L(['To była moja bomba!', 'On ją... odpluł?!', 'Zwroty bez paragonu?!'], ['That was my bomb!', 'Did it just... spit it back?!', 'Returns without a receipt?!']),
     ncBanner: L(['Nasz sztandar... kto go złamał?', 'Moja przysięga... nie czuję jej tutaj.'], ['Our banner... who broke it?', 'My oath... I cannot feel it here.']),
     ncForgot: L(['Gdzie my przed chwilą byliśmy?', 'Był tu jakiś pokój? Nie pamiętam.'], ['Where were we a moment ago?', 'Was there a room here? I cannot recall.'])
   });

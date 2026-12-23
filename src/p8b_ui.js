@@ -168,6 +168,7 @@
     if (I.tag) box.appendChild(el('div', 'tg', I.tag));
     if (tagChips(t).length) box.appendChild(tagRow(t, true));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
     box.appendChild(el('p', null, I.desc));
+    { const row = ydReactRow(t); if (row) box.appendChild(row); }
     // 1.27 (UI/UX, author: details in small print): numbers and exceptions (I.more), the family, the loot price step
     { const fine = [];
       if (I.more) fine.push(I.more);
@@ -549,7 +550,8 @@
     { const need = hungerNeed(run.wave), inW = fl.phase === 'raid' || fl.phase === 'summary', fed = inW ? Math.min(fl.fed || 0, need) : 0, ok = !!need && fed >= need - 0.001;
       const risk = !inW && hungerRisk(), last = run.waves[run.waves.length - 1], purse = Math.floor(fl.essence);
       const HL = run.heartLv || 0, s0 = heartLvAt(HL), s1 = heartLvAt(HL + 1), sf = clamp(((run.satiety || 0) - s0) / Math.max(1, s1 - s0), 0, 1);
-      const row = $('#h-hrow'), k = (run.oneHeart ? 1 : 0) + '|' + (need ? 1 : 0) + '|' + (ok ? 1 : 0) + '|' + Math.floor(fed) + '|' + need + '|' + (inW ? 1 : 0) + '|' + (risk ? 1 : 0) + '|' + HL + '|' + Math.floor(run.satiety || 0) + '|' + (inW ? 0 : purse) + '|' + (heartUpBlocked() ? 1 : 0);
+      const held = fl.phase === 'raid' ? Math.floor(fl.stats.titheHeld || 0) : 0;   // the Tithe the Heart collects after this wave
+      const row = $('#h-hrow'), k = (run.oneHeart ? 1 : 0) + '|' + (need ? 1 : 0) + '|' + (ok ? 1 : 0) + '|' + Math.floor(fed) + '|' + need + '|' + (inW ? 1 : 0) + '|' + (risk ? 1 : 0) + '|' + HL + '|' + Math.floor(run.satiety || 0) + '|' + (inW ? 0 : purse) + '|' + (heartUpBlocked() ? 1 : 0) + '|' + held;
       if (hudCache.hunger !== k) {
         hudCache.hunger = k;
         row.classList.toggle('off', !need); row.classList.toggle('fed', ok); row.classList.toggle('hungry', !!need && !ok && inW); row.classList.toggle('warn', !!risk);
@@ -562,7 +564,7 @@
         $('#h-sfill').style.width = (sf * 100).toFixed(1) + '%';
         { const wt = heartUpBlocked(); row.classList.toggle('waiting', wt); if (wt && !risk) row.title = L('Nasycenie pełne: następny poziom w kolejnej fali', 'Satiety full: next level next wave'); }   // 1.27.5 (brief A)
         $('#h-hlv').textContent = HL ? String(HL) : '';
-        $('#h-hlabel').textContent = !need ? (HL ? L('Gloomheart poz. ' + HL, 'Gloomheart lvl ' + HL) : L('Gloomheart głodny od fali 2', 'hungry from wave 2')) : ok ? L('syte · Danina ' + Math.round(titheNow() * 100) + '% → poz. ' + (HL + 1), 'full · Tithe ' + Math.round(titheNow() * 100) + '% → lvl ' + (HL + 1)) : inW ? L('Gloomheart ', 'Gloomheart ') + Math.floor(fed) + '/' + need
+        $('#h-hlabel').textContent = !need ? (HL ? L('Gloomheart poz. ' + HL, 'Gloomheart lvl ' + HL) : L('Gloomheart głodny od fali 2', 'hungry from wave 2')) : ok ? (held ? L('syte · Danina po fali: ' + held, 'full · Tithe after the wave: ' + held) : L('syte · Danina ' + Math.round(titheNow() * 100) + '% → poz. ' + (HL + 1), 'full · Tithe ' + Math.round(titheNow() * 100) + '% → lvl ' + (HL + 1))) : inW ? L('Gloomheart ', 'Gloomheart ') + Math.floor(fed) + '/' + need
           : purse >= need ? L('Gloomheart chce ' + need + ' · sakiewka ' + purse, 'Gloomheart wants ' + need + ' · purse ' + purse) : risk ? L('⚠ Głód ', '⚠ Hunger ') + need + L(' · zapas ', ' · reserve ') + purse : L('Gloomheart chce ' + need + ' · sakiewka ' + purse, 'Gloomheart wants ' + need + ' · purse ' + purse);
       }
     }
@@ -1094,7 +1096,7 @@
       const panel = sd.k==='topPad'?display:['volume','music','haptics'].includes(sd.k)?audio:game;
       panel.append(sliderRow(sd));
     }
-    if(typeof reportSettings==='function' && ydPublicTests())reportSettings(group('reports',L('Raporty','Reports')));
+    if(!ydDemo)ydPrivacySettings(group('reports',L('Dane','Data')));
     const data = group('data',L('Zapis','Save'));
     ydChangelogSettings(data);
     if(typeof ydArchiveSettings==='function')ydArchiveSettings(data);
@@ -1801,7 +1803,7 @@
       cell(L('Finał: eskorta / przekazania / ostatni bastion / poświęcenia / ty pierwszy / opukane / nie tędy / szyk', 'Finale: escort / hand-overs / last stand / sacrifices / you first / walls tapped / not this way / formation'),
         (s.escortForms || 0) + ' (' + (s.guardSoaks || 0) + ') / ' + (s.handOvers || 0) + ' / ' + (s.lastStands || 0) + ' / ' + (s.sacrifices || 0) + ' (' + (s.sacrificeFired || 0) + ') / ' + (s.youFirst || 0) + ' / ' +
         (s.taps || 0) + ' (' + (s.tapFound || 0) + ') / ' + (s.notThisWay || 0) + ' / ' + (s.frontLines || 0) + ', ' + (s.woundedBack || 0));   // 1.22
-      cell(L('Nemezis: w fali / nagrody (Esencja) / urazy (załatwione) / ostrzeżenia / pamięć poległych', 'Nemesis: in wave / bounties (Essence) / grudges (settled) / warnings / memory of the fallen'),
+      cell(L('Zawzięci: w fali / nagrody (Esencja) / urazy (załatwione) / ostrzeżenia / pamięć poległych', 'Vengeful: in wave / bounties (Essence) / grudges (settled) / warnings / memory of the fallen'),
         (s.nemeses || 0) + ' / ' + (s.bounties || 0) + ' (' + Math.round(s.essBounty || 0) + ') / ' + (s.grudgeHits || 0) + ' (' + (s.grudgeDone || 0) + ') / ' + (s.nemesisWarn || 0) + ' / ' + (s.fallenMemory || 0));   // 1.23
       cell(L('Kwestie o tym, co widzieli / zamienione / pominięte', 'Lines about what they saw / swapped / dropped'), (s.sawTalk || 0) + ' / ' + (s.lineSwap || 0) + ' / ' + (s.lineDrop || 0));   // 1.17.1
     }
@@ -1863,6 +1865,7 @@
       b.appendChild(o.art || el('div', 'cardart blank'));
       b.appendChild(el('b', null, o.name));
       b.appendChild(el('span', 'pr' + (o.ess ? ' ess' : ''), o.price));
+      if (o.theme) b.appendChild(ydThemeSign(o.theme));
       if (o.badge) b.appendChild(el('i', 'cbadge', o.badge));
       ydCardInput(b,o.pick,dragContext);
       og.appendChild(b); return b;
@@ -1875,14 +1878,14 @@
       hd.querySelector('.sub').textContent = L('Poziom ', 'Level ') + hk.lv;
       const bonus = head.querySelector('.free-count') || head.insertBefore(el('span', 'free-count'), head.lastChild);
       bonus.textContent = '♥ × ' + run.heartPicks.length;
-      hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', pick: { k: 'h', i } }); });
+      hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', theme: ydCardTheme(u), pick: { k: 'h', i } }); });
     } else {
       const view = ydFitView(), best = ydBestOffer(view);
       run.shop.ids.forEach((id, i) => {
         const u = UPG[id]; if (!u) { boughtTile('offer-' + i); return; }
         const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u, view);
         cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name,
-          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit?.state === 'no' ? '!' : id === best ? '✓' : '', pick: { k: 'o', i } });
+          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit?.state === 'no' ? '!' : id === best ? '✓' : '', theme: ydCardTheme(u), pick: { k: 'o', i } });
       });
       // 1.26 Runa rodu: one rune a shop, a card in its family's colour (1.27.1: once bought its place stays, empty)
       if (runeOn) {
@@ -1913,6 +1916,8 @@
     // the deck and the stash: every slot has its place, empty ones too
     const gifts = run.deck.length - deckUsed();
     const dk = panel(body, L('Talia ', 'Deck ') + deckUsed() + '/' + run.deckSize + (gifts ? '  ♥ ' + gifts : ''), L('Schowek ', 'Stash ') + run.stash.length + '/' + stashCap() + L(' · nieaktywne', ' · inactive'), 'deckp');
+    const themes = ydThemeCounter();
+    if (themes) dk.firstChild.firstChild.after(themes);
     const g = el('div', 'slots');
     const hand=el('div','hand-zone'),stash=el('div','stash-zone');
     hand.dataset.zone='d';stash.dataset.zone='s';
@@ -1929,6 +1934,7 @@
       if (u) {
         const image = ART.cardImg(u.id, false, true,isFused(u.id));
         if (image) b.appendChild(image);
+        if (ydCardTheme(u)) b.appendChild(ydThemeSign(ydCardTheme(u)));
         b.appendChild(el('b', null, label));
         if (isGift(u.id) || isFused(u.id)) b.appendChild(el('i', 'seal', isGift(u.id) ? '♥' : '★'));
       } else b.appendChild(el('span', 'vacant', k === 's' ? '◇' : '+'));
@@ -2403,6 +2409,7 @@
     head.append(el('h2',null,T.name+(up?' '+['','I','II','III'][lvl]+(lvl===3?' '+(it.branch||'A'):''):'')));
     card.append(head);
     if (tagChips(it.type).length) { const tr0 = tagRow(it.type); tr0.classList.add('sheettags'); card.appendChild(tr0); }   // 1.27.6
+    { const row = ydReactRow(it.type, it); if (row) card.appendChild(row); }
     const block = raid ? up ? raidUpgradeBlock(it) : raidMoveBlock(it) : '';
     if (raid) {
       const status = MONSTERS[it.type] ? Math.ceil(it.hp) + '/' + it.max + L(' PŻ · zachowuje procent życia', ' HP · keeps current HP percentage') :
@@ -2491,7 +2498,7 @@
     const raid = fl.phase === 'raid', s = fl.stats, cm = 1 + 0.25 * (comboNow() - 1);
     card.appendChild(el('div', 'sub', raid ? waveName() + L(' · fala trwa', ' · wave on') : waveName() + L(' · budowa', ' · building')));
     card.appendChild(el('h2', null, L('Skąd Esencja', 'Where Essence comes from')));
-    card.appendChild(el('p', null, L('Groza zbiera się przez całą serię. Chciwość i Combo mnożą ją przy wypłacie. Od drugiej fali najpierw karmisz Gloomheart, a część nadwyżki oddajesz jako Daninę.', 'Dread builds during a streak. Greed and Combo multiply it at payout. From wave two, you feed the Gloomheart first and pay a Tithe from the surplus.')));
+    card.appendChild(el('p', null, L('Groza zbiera się przez całą serię. Chciwość i Combo mnożą ją przy wypłacie. Od drugiej fali najpierw karmisz Gloomheart, a po fali oddajesz część nadwyżki jako Daninę.', 'Dread builds during a streak. Greed and Combo multiply it at payout. From wave two, you feed the Gloomheart first and pay a Tithe from the surplus after the wave.')));
     const example=el('section','pay-sample');
     example.append(el('strong','',L('Ta sama Groza, trzy wypłaty','Same Dread, three payouts')));
     const demo=el('table');
@@ -2541,7 +2548,7 @@
     if (!e) { card.appendChild(el('p', null, L('Tego bohatera już nie ma.', 'This hero is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, () => { closeModal(); if (m.unpause) setPaused(false); })); return; }
     const h = live || e, T = HEROES[e.type], R = levelStats(e.lvl), fem = e.female, known = live ? live.known : new Set(e.known || []);
     const all = mods.revealAll;
-    card.appendChild(el('div', 'sub', T.name[fem ? 1 : 0] + L(' · poz. ', ' · lvl ') + e.lvl + ' ' + (e.boss ? bossName(e) : R.name[fem ? 1 : 0]).toLowerCase() + [e.returning ? (e.nemesis ? L(' · nemezis', ' · nemesis') : L(fem ? ' · powracająca' : ' · powracający', ' · returning')) : '', e.hunter ? L(fem ? ' · łowczyni skarbów' : ' · łowca skarbów', ' · treasure hunter') : '', e.recruit ? L(' · rekrut', ' · recruit') : ''].join('')));
+    card.appendChild(el('div', 'sub', T.name[fem ? 1 : 0] + L(' · poz. ', ' · lvl ') + e.lvl + ' ' + (e.boss ? bossName(e) : R.name[fem ? 1 : 0]).toLowerCase() + [e.returning ? (e.nemesis ? L(fem ? ' · zawzięta' : ' · zawzięty', ' · vengeful') : L(fem ? ' · powracająca' : ' · powracający', ' · returning')) : '', e.hunter ? L(fem ? ' · łowczyni skarbów' : ' · łowca skarbów', ' · treasure hunter') : '', e.recruit ? L(' · rekrut', ' · recruit') : ''].join('')));
     const hh = el('h2', null, nemName(e)); hh.style.color = T.color; card.appendChild(hh);   // 1.23: with his title
     const tiles = el('div', 'statrow');
     statTile(tiles, Math.round(live ? live.hp : e.hp) + '/' + e.max, 'HP', live && live.hp < 0.35 * e.max ? 'bad' : '');
@@ -2589,7 +2596,7 @@
     if (e.scar) add(L('Blizna: ', 'Scar: ') + e.scar + (e.times > 1 && !e.nemesis ? L(' (wraca już po raz ' + e.times + '.)', ' (back for the ' + ordEn(e.times) + ' time)') : '') + '.');
     if (e.nemesis) {   // 1.23: what makes him a Nemezis
       const g = e.nemesis.grudge;
-      add(L('Nemezis: wraca ' + (e.times || 1) + '. raz (od fali ' + e.nemesis.since + '). Zna pokoje, w których był' + (fem ? 'a' : '') + ', i nie ucieka ze strachu, póki ma ponad 15% życia.', 'Nemesis: back for the ' + ordEn(e.times || 1) + ' time (since wave ' + e.nemesis.since + '). Knows the rooms they have seen and won\'t flee in fear above 15% HP.'));
+      add(L((fem ? 'Zawzięta' : 'Zawzięty') + ': wraca ' + (e.times || 1) + '. raz (od fali ' + e.nemesis.since + '). Zna pokoje, w których był' + (fem ? 'a' : '') + ', i nie ucieka ze strachu, póki ma ponad 15% życia.', 'Vengeful: back for the ' + ordEn(e.times || 1) + ' time (since wave ' + e.nemesis.since + '). Knows the rooms they have seen and won\'t flee in fear above 15% HP.'));
       if (g && ITEMS[g.type]) add(L('Uraza: ', 'Grudge: ') + ITEMS[g.type].name + (g.x != null ? '' : L(' (gdziekolwiek)', ' (anywhere)')) + '.');
       add(L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(e) + L(' Esencji', ' Essence') + (e.bountyPaid ? L(' (wypłacona)', ' (paid)') : '') + '.');
     }
@@ -2970,7 +2977,7 @@
           'After the wave, the Gloomheart takes ' + (mods.stoneHeart ? '75% of the shortfall' : 'the shortfall') + ' from your purse. If that is not enough, the Gloomheart will starve to death.')
       : L('Fala dała za mało? Po fali Gloomheart bierze brak z sakiewki' + (mods.stoneHeart ? ' (Kamienny Gloomheart: 75% braku)' : '') + '. Gdy sakiewka nie wystarczy, Gloomheart opróżnia ją i traci 1 PŻ.', 'Wave fell short? Afterwards the Gloomheart takes the rest from your purse' + (mods.stoneHeart ? ' (Stone Gloomheart: 75% of it)' : '') + '. If the purse is short too, the Gloomheart drains your purse and loses 1 HP.')));
     if (campaignPressure(n)) ul.appendChild(el('li', null, surplusRule(n)));
-    ul.appendChild(el('li', null, L('Syty Gloomheart bierze Daninę: ' + Math.round(titheNow() * 100) + '% dalszych wypłat idzie w Nasycenie (złoty pasek). Pełne Nasycenie to nowy poziom Gloomhearta.', 'A full Gloomheart takes a Tithe: ' + Math.round(titheNow() * 100) + '% of later payouts goes to Satiety (gold bar). Fill it to level up the Gloomheart.')));
+    ul.appendChild(el('li', null, L('Po fali syty Gloomheart zbiera Daninę: ' + Math.round(titheNow() * 100) + '% Esencji powyżej progu ' + surplusStart(n) + ' idzie w Nasycenie (złoty pasek). W trakcie fali Danina czeka przy nim, poza sakiewką. Pełne Nasycenie to nowy poziom Gloomhearta.', 'After the wave a full Gloomheart collects its Tithe: ' + Math.round(titheNow() * 100) + '% of the Essence above the limit of ' + surplusStart(n) + ' goes to Satiety (gold bar). During the wave the Tithe waits beside it, outside your purse. Fill it to level up the Gloomheart.')));
     ul.appendChild(el('li', null, run.oneHeart
       ? L('Gloomheart może awansować raz na falę. Każdy poziom daje darmową kartę poza limitem talii. Od poziomu 3 co drugi poziom możesz wybrać Odrost i obniżyć głód tej fali o 15.',
           'The Gloomheart can level up once per wave. Its free gift takes no deck slot. At levels 3, 5, 7 and so on, pick Regrowth to reduce hunger by 15 this wave.')
@@ -3442,6 +3449,7 @@
       if (I.tag) box.appendChild(el('div', 'hs', I.tag));
       if (lb.length || tagChips(it.type).length) box.appendChild(tagRow(it.type));   // 1.27.6: with place, reach, family
       const d = I.desc; box.appendChild(el('div', null, d.charAt(0).toUpperCase() + d.slice(1)));
+      { const row = ydReactRow(it.type, it); if (row) box.appendChild(row); }
       if (editing()) {
         const up = ACTIVE[it.type] && (it.lvl || 1) < ydLevelCap(it.type) ? upgCost(it) : 0;
         box.appendChild(el('div', 'hk', L('Klik: przenieś', 'Click: move') + (up ? L(' · dwuklik: ulepsz (', ' · double-click: upgrade (') + up + ')' : '')));
@@ -3718,7 +3726,7 @@
     phobia: L('Fobia! Ten bohater właśnie zobaczył to, czego boi się najbardziej. Stuknij go, żeby sprawdzić, co to.', "Phobia! This hero just saw the thing they fear most. Tap them to see what it is."),
     returner: L('Powracający! Ten bohater kiedyś Ci uciekł. Wraca silniejszy i pamięta Twój loch.', "A returner! This hero escaped you once. Now they are back, stronger, and they remember your dungeon."),
     // 1.26: the new rules explain themselves the first time they happen, in every run (once in this browser)
-    heartLv: L('Gloomheart rośnie! Każdy poziom daje darmową kartę w sklepie (Dar Gloomhearta). Złoty pasek to Nasycenie: napełnia go Danina, czyli część wypłat po tym, jak Gloomheart się naje. Najwyżej 1 poziom na falę.', "The Gloomheart grows! Each level gives a free card in the shop (Gloomheart's Gift). The gold bar is Satiety: the Tithe fills it with part of your payouts once the Gloomheart is full. At most 1 level per wave."),
+    heartLv: L('Gloomheart rośnie! Każdy poziom daje darmową kartę w sklepie (Dar Gloomhearta). Złoty pasek to Nasycenie: napełnia go Danina, czyli część nadwyżki, którą Gloomheart zbiera po fali. Najwyżej 1 poziom na falę.', "The Gloomheart grows! Each level gives a free card in the shop (Gloomheart's Gift). The gold bar is Satiety: the Tithe fills it with part of your surplus, collected after the wave. At most 1 level per wave."),
     heartCry: L('Gloomheart rani pierwszego napastnika i straszy zwykłych bohaterów, którzy próbują go wyrwać. Razem wyrwą go szybciej. Unieruchom jednego z nich, żeby przerwać jego próbę.', 'The Gloomheart wounds the first attacker and scares ordinary heroes trying to tear it free. They work faster together. Root a hero to interrupt their attempt.'),
     status: L('Status! Ikonka nad bohaterem to stan, np. Spowolniony albo Podpalony. Co nakłada pułapka, zobaczysz w jej opisie.', "Status! The icon over the hero is a status, like Slowed or Burning. A trap's description tells you what it applies."),
     reaction: L('Reakcja! Status i pasujące obrażenia dały coś mocniejszego, np. olej i ogień to Pożar. Reakcja daje Grozę i krok combo.', "Reaction! A status met the right damage and made something stronger, like oil and fire making a Blaze. Reactions give Dread and a combo step."),
@@ -3734,7 +3742,7 @@
   // Non-blocking discoveries. The player can review them in Tavern news,
   // instead of losing sight of a combo to a chain of mandatory popups.
   function tutPop(id) {
-    if (!run || !fl || fl.phase !== 'raid' || fl.finishing || !TUT_POP[id] || id === 'check') return false;
+    if (!run || !fl || fl.phase !== 'raid' || (fl.finishing && id !== 'heartLv') || !TUT_POP[id] || id === 'check') return false;
     const notes = run.guideNotes || (run.guideNotes = []);
     if (id === 'theft' && singleCampaign()) id = 'pursuit';
     if (!notes.includes(id)) notes.push(id);

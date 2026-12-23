@@ -1687,6 +1687,7 @@
       const i = it.y * WW + it.x; return b.dist[i] > 0 ? { intent: 'fight', goal: i } : null;
     }
     if (h.type === 'thief' && DISARMABLE[it.type]) {
+      if (disarmLocked(it)) return null;
       const g = nearestOf(b, disarmSpots(it).map(t => t[1] * WW + t[0]));
       if (g < 0) return null;
       if (b.dist[g] === 0) {
@@ -2786,10 +2787,10 @@
     }
     if (th) {   // the thief takes apart what he can reach from the doorway
       let k = 1 + Math.floor((th.lvl - 4) / 4);
-      fl.items.forEach(it => {
-        if (k <= 0 || !DISARMABLE[it.type] || !it.detected || it.disabled || slotRoom(it.type, it.x, it.y) !== r) return;
+      [...fl.items.values()].sort((a, c) => (c.type === 'decoy') - (a.type === 'decoy')).forEach(it => {   // the decoy first, as inside the room
+        if (k <= 0 || !DISARMABLE[it.type] || !it.detected || it.disabled || slotRoom(it.type, it.x, it.y) !== r || disarmLocked(it)) return;
         k--; fl.stats.prepDisarms++;
-        if (it.type === 'decoy') { decoyAlarm(it, th); return; }
+        if (it.type === 'decoy') { decoyAlarm(it, th, true); return; }
         if (Math.random() < th.R.fail && it.cd <= 0) { fl.stats.disarmFails++; fire(it, 1); return; }
         if (rigged(it)) return;
         if (Math.random() < th.R.sapper) { fl.items.delete(key(it.x, it.y)); fl.stats.sapped++; bt(it.type).sapped = (bt(it.type).sapped || 0) + 1; floatTile(it.x, it.y, LL('Rozmontowane!', 'Dismantled!'), '#ff9a9a', 14); }
@@ -3143,6 +3144,7 @@
       if (hits && hits.get(it) >= 2) return;
       if (it !== keep && !areaOf(it).some(t => way.has(key(t[0], t[1])))) return;
       if (fl.heroes.some(o => o !== h && o.disarmT === it && !o.dead)) return;
+      if (disarmLocked(it)) return;
       const bias = it.type === 'decoy' ? -4 : 0;   // the decoy looks like the juiciest mechanism in the room
       disarmSpots(it).forEach(t => { const i = t[1] * WW + t[0], d = b.dist[i]; if (d >= 0 && d + bias < tCost && (it !== keep || way.has(key(t[0], t[1])) || pathFrom(b, i).length <= 6)) { tCost = d + bias; tBest = it; tSpot = i; } });
     });
@@ -3214,7 +3216,9 @@
   function bombTrap(h, it) {
     const bomb = h.inv.find(i => i.type === 'bomb');
     if (!bomb || h.noItemUntil > fl.time || Math.hypot(it.x - h.tx, it.y - h.ty) > 3) return;
-    tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; { const a = heroPos(h); afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   // 1.24 (B): thrown
+    tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++;
+    if (ydNcBombEaten(h, bomb, slotRoom(it.type, it.x, it.y))) { say(h, pick(SAY.bomb), 3); return; }
+    { const a = heroPos(h); afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   // 1.24 (B): thrown
     if (it.type === 'powder') fire(it, 0.5);
     else { it.disabled = true; fl.threatDirty = true; bt(it.type).disarmed++; mimicSpill(it, h); }   // 1.20: a mimic spits out its belly
     burst(it.x + 0.5, it.y + 0.5, '#ffb35c', 14); floatTile(it.x, it.y, L('Zniszczone bombą', 'Bombed!'), '#ffb35c', 13, -0.5); say(h, pick(SAY.bomb), 3);
@@ -3232,6 +3236,7 @@
     h.bombT = null;
     for (const it of fl.items.values()) {
       if (!TRAPS[it.type] || !it.detected || it.disabled || it.type === 'gate' || it.type === 'returngate' || CURSED[it.type]) continue;
+      if (ydNcBombShy(h, slotRoom(it.type, it.x, it.y))) continue;
       if (h.disarmHits?.get(it) >= 2 || alive().some(o => o !== h && (o.state === 'disarm' && o.item === it || o.intent === 'bomb' && o.bombT === it))) continue;   // 0.36.0: one bomber a trap (five with bombs used to dance for the same tile)
       if (!areaOf(it).some(t => way.has(key(t[0], t[1])) || (it === keepT && wayK.has(key(t[0], t[1]))))) continue;
       if (Math.hypot(it.x - h.tx, it.y - h.ty) <= 3) {
@@ -3915,7 +3920,7 @@
     }
     potionTick(h, dt);
     heroAbilities(h, dt);
-    if (inZone(h.tx, h.ty)) h.slowUntil = Math.max(h.slowUntil, fl.time + 0.15);
+    if (inZone(h.tx, h.ty)) { h.slowUntil = Math.max(h.slowUntil, fl.time + 0.15); if (fl.zones.some(z => (z.src?.type === 'web' || z.src?.type === 'spider') && z.until > fl.time && z.keys.has(key(h.tx, h.ty)))) ydWebbed(h, 0.15); }
     if (mods.mire && h.slowUntil > fl.time && h.room >= 0 && isRt(h.room, 'swamp')) h.slowUntil += dt * (1 - 1 / (1 + mods.mire));   // 1.18 Grzęzawisko: a slow runs out half as fast in a Bagno (a third as fast with 2 copies)
     // v14: fear always fades by a steady amount (level-based), half as fast alone, lost or caged, slower right after a wound,
     // after a death (shaken) and under a curse
@@ -3942,7 +3947,7 @@
     }
     if (h.state === 'disarm') {
       const it = h.item;
-      if (exiting(h) || panicking(h) || !it || it.disabled || it.broken || fl.items.get(key(it.x, it.y)) !== it) {
+      if (exiting(h) || panicking(h) || !it || it.disabled || it.broken || fl.items.get(key(it.x, it.y)) !== it || h.intent === 'disarm' && disarmLocked(it)) {
         h.state = 'walk'; h.item = h.disarmT = null; h.needPlan = true; return;
       }
       if (!rooted(h)) { h.timer -= dt * (h.winded ? .65 : 1); if (h.intent !== 'bomb') tacticalCue(h, 'repair', .55); }
@@ -3951,7 +3956,7 @@
           h.state = 'walk'; h.item = h.disarmT = null; h.needPlan = true;
           bombTrap(h, it); return;
         }
-        if (it.type === 'decoy') { decoyAlarm(it, h); tl('ds', h.id, it.type, it.x, it.y, 0); }
+        if (it.type === 'decoy') { decoyAlarm(it, h, true); tl('ds', h.id, it.type, it.x, it.y, 0); }
         else {
           if (!CURSED[it.type] && Math.random() < h.R.fail && it.cd <= 0) {   // a rookie's hand slips
             fl.stats.disarmFails++; say(h, pick(SAY.disarmFail), 3); tl('df', h.id, it.type, it.x, it.y); fire(it, 1);
@@ -4006,7 +4011,7 @@
       if (!g || g.hp <= 0 || fl.items.get(key(g.x, g.y)) !== g || (exiting(h) && !standing(h) && !h.homeRun && !defending(h))) { h.state = 'walk'; h.foe = null; h.wayFoe = null; h.needPlan = true; }   // 1.22: a last stand fights on the way out
       else {
         const bomb = h.inv.find(x => x.type === 'bomb');
-        if (bomb && !h.sip && g.hp > 60 && !(h.noItemUntil > fl.time)) {
+        if (bomb && !h.sip && g.hp > 60 && !ydNcBombShy(h, roomOf(g.x, g.y)) && !(h.noItemUntil > fl.time)) {
           // 1.20: the blast hurts a friend next to the monster: a veteran holds it (not in a fury), a rookie throws anyway
           const near = alive().filter(o => o !== h && Math.max(Math.abs(o.tx - g.x), Math.abs(o.ty - g.y)) <= 1);
           if (near.length && h.rank >= 1 && !raging(h)) { h.bombAim = null; if (h.bombHeldFor !== g) { h.bombHeldFor = g; fl.stats.bombHeld = (fl.stats.bombHeld || 0) + 1; } }
@@ -4017,7 +4022,9 @@
             }
             if ((h.bombAim.left -= dt) > 1e-8) return;
             h.bombAim = null;
-            tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; say(h, pick(SAY.bomb), 3); burst(g.x + 0.5, g.y + 0.5, '#ffb35c', 16); { const a = heroPos(h); afx('throw', a.x, a.y, { x2: g.x + 0.5, y2: g.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   /* 1.24 (B): thrown */ hurtMonster(g, 80 * Math.pow(Math.min(4, bomb.r), 1.3) * itemPow(h));
+            tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; say(h, pick(SAY.bomb), 3);
+            if (ydNcBombEaten(h, bomb, roomOf(g.x, g.y))) return;
+            burst(g.x + 0.5, g.y + 0.5, '#ffb35c', 16); { const a = heroPos(h); afx('throw', a.x, a.y, { x2: g.x + 0.5, y2: g.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   /* 1.24 (B): thrown */ hurtMonster(g, 80 * Math.pow(Math.min(4, bomb.r), 1.3) * itemPow(h));
             near.forEach(o => damage(o, 20 * S.dmg * Math.sqrt(Math.min(4, bomb.r)), BURN));
             if (near.length) { fl.stats.bombFriendly = (fl.stats.bombFriendly || 0) + near.length; tl('bf2', h.id, near.length); P.queueSay.push({ id: near[0].id, text: pick(SAY.bombFriendly), at: fl.time + 0.4, prio: 3 }); }
           }

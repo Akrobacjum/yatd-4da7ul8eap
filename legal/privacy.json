@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-23",
+  "title": ["Informacja o danych", "Data and privacy"],
+  "sections": [
+    {
+      "id": "who",
+      "title": ["Kto odpowiada za dane", "Who is responsible"],
+      "text": [
+        ["Za dane odpowiada {controller}, twórca gry Gloomheart: Dungeon Roguelike.", "The controller of the data is {controller}, the creator of Gloomheart: Dungeon Roguelike."],
+        ["W każdej sprawie o danych pisz na {email}. Odpowiedź dostaniesz najpóźniej w ciągu miesiąca.", "Write to {email} about anything concerning your data. You will get a reply within one month."]
+      ]
+    },
+    {
+      "id": "reports",
+      "title": ["Raporty z rozgrywek", "Playtest reports"],
+      "text": [
+        ["Gra wysyła je tylko wtedy, gdy masz co najmniej 16 lat i wyrazisz zgodę. Bez zgody grasz tak samo.", "The game sends them only if you are at least 16 and agree. Without your consent the game plays the same."],
+        ["Co: wyniki, zdarzenia i czas rozgrywki, ekwipunek, układ lochu, stan biura, waluty, zlecenia, wybory, wydajność gry i rozdzielczość obrazu, losowy numer rozgrywki. Po pierwszej grze możesz też wysłać krótką ankietę.", "What: scores, events and playing time, equipment, dungeon layout, office progress, currencies, contracts, choices, game performance and picture resolution, and a random run number. After your first run you can also send a short survey."],
+        ["Czego nie ma: nicku, tagu zapisu, adresu e-mail ani modelu urządzenia.", "What is left out: your nickname, save tag, e-mail address and device model."],
+        ["Gdzie: na Dysk Google twórcy, przez usługę Google Apps Script. Po co: żeby poprawiać balans i usuwać błędy.", "Where: the creator’s Google Drive, through Google Apps Script. Why: to improve balance and fix bugs."],
+        ["Jak długo: najwyżej {months} miesięcy od wysłania. Podstawa: Twoja zgoda, którą wycofasz w ustawieniach w dowolnej chwili. Wycofanie zatrzymuje dalsze wysyłki.", "How long: no more than {months} months after sending. Legal basis: your consent, which you can withdraw in Settings at any time. Withdrawing it stops further transfers."]
+      ]
+    },
+    {
+      "id": "cloud",
+      "title": ["Zapis w chmurze i znajomi", "Cloud saves and friends"],
+      "text": [
+        ["Działają tylko po włączeniu chmury. Serwer trzyma tag zapisu, czyli nick i cztery cyfry, profil, biuro, kolekcje, rekordy, trwającą grę, trzy poprzednie wersje zapisu oraz listę znajomych i zaproszeń.", "These work only after you turn cloud saves on. The server keeps your save tag (nickname and four digits), profile, office, collections, records, current run, three previous versions of the save, and your friends and requests."],
+        ["Znajomi widzą Twój nick, awatar, poziom, wyniki, najczęściej używane rzeczy i biuro. Kto zna cały tag, może wczytać i zmienić zapis.", "Friends see your nickname, avatar, level, results, most used items and office. Anyone who knows your full tag can load and change the save."],
+        ["Po co: żeby przenosić postępy między urządzeniami i zapraszać znajomych. Podstawa: wykonanie usługi, którą włączasz. Dane są na serwerze do chwili usunięcia konta. Potem zostaje pusty wpis z nickiem, który usuwamy na prośbę.", "Why: to move your progress between devices and to invite friends. Legal basis: providing the service you turn on. The data stays on the server until you delete the account. An empty entry with your nickname is then left, which we remove on request."]
+      ]
+    },
+    {
+      "id": "nicks",
+      "title": ["Zgłoszenia nicków", "Nickname reports"],
+      "text": [
+        ["Gdy zgłosisz czyjś nick, na Dysk Google twórcy trafi ten nick, wybrany powód i Twój opis. Zgłoszenie nie zawiera Twojego nicku. Podstawa: uzasadniony interes, czyli ochrona graczy przed obraźliwymi nickami.", "When you report a nickname, the creator’s Google Drive receives that nickname, the reason you chose and your note. The report does not contain your own nickname. Legal basis: legitimate interest in protecting players from offensive nicknames."],
+        ["Zgłoszenia są usuwane najpóźniej po {months} miesiącach.", "These reports are deleted after {months} months at the latest."]
+      ]
+    },
+    {
+      "id": "device",
+      "title": ["Co zostaje na urządzeniu", "What stays on your device"],
+      "text": [
+        ["Zapisy, ustawienia, lokalne raporty z gier, numery wysłanych raportów i przedział wieku. Twojego roku urodzenia gra nie wysyła.", "Saves, settings, local run reports, the numbers of sent reports and your age range. The game does not send your year of birth."]
+      ]
+    },
+    {
+      "id": "age",
+      "title": ["Wiek", "Age"],
+      "text": [
+        ["Gra pyta o rok urodzenia, zanim zapyta o raporty. Osób poniżej 16 lat nie pyta o zgodę i nie wysyła od nich raportów z rozgrywek.", "The game asks for a year of birth before it asks about reports. It does not ask people under 16 for consent and sends no playtest reports from them."]
+      ]
+    },
+    {
+      "id": "ads",
+      "title": ["Reklamy i zakupy", "Ads and purchases"],
+      "text": [
+        ["W tej wersji nie ma reklam ani zakupów za pieniądze. Jeśli się pojawią, zmienimy tę informację przed ich włączeniem.", "This version has no ads and no purchases with real money. If they are added, this information will be updated first."]
+      ]
+    },
+    {
+      "id": "providers",
+      "title": ["Dostawcy usług", "Service providers"],
+      "text": [
+        ["Google (raporty i zgłoszenia), OpenAI (serwer zapisów w chmurze) i GitHub (strona gry i aktualizacje). Przy połączeniu widzą adres IP i mogą zapisać go w swoich dziennikach.", "Google (reports and nickname reports), OpenAI (cloud save server) and GitHub (game page and updates). They see your IP address when you connect and may keep it in their logs."],
+        ["Mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, między innymi w USA, na zasadach opisanych w swoich warunkach. Danych nie sprzedajemy.", "They may process data outside the European Economic Area, including in the USA, as described in their terms. We do not sell data."]
+      ]
+    },
+    {
+      "id": "delete",
+      "title": ["Jak usunąć dane", "How to delete your data"],
+      "text": [
+        ["Konto i zapis w chmurze: Ustawienia, Dane, „Usuń konto”. Bez gry zrobisz to na stronie {deletePage}. Znikają postępy, poprzednie wersje i znajomi, a zostaje pusty wpis z nickiem. Żeby usunąć i jego, napisz na {email}. Zrobimy to najpóźniej w ciągu miesiąca.", "Account and cloud save: Settings, Data, “Delete account”. Without the game, use the page {deletePage}. Your progress, previous versions and friends are removed, and an empty entry with your nickname is left. To remove it too, write to {email}. We will do it within one month."],
+        ["Wysłane raporty: skopiuj ich numery z tego okna w grze i wyślij na {email}. Bez numerów nie da się ustalić, które raporty są Twoje.", "Sent reports: copy their numbers from this window in the game and send them to {email}. Without the numbers there is no way to tell which reports are yours."],
+        ["Dane na urządzeniu: Ustawienia, Zapis, „Wyczyść zapis”, albo odinstalowanie gry.", "Data on your device: Settings, Save, “Clear save”, or uninstall the game."]
+      ]
+    },
+    {
+      "id": "rights",
+      "title": ["Twoje prawa", "Your rights"],
+      "text": [
+        ["Możesz poprosić o dostęp do danych, ich kopię, poprawienie, usunięcie lub ograniczenie przetwarzania, a także wnieść sprzeciw i wycofać zgodę. Wycofanie zgody nie zmienia oceny tego, co było wysłane wcześniej.", "You can ask for access to your data, a copy, correction, deletion or restriction, and you can object or withdraw consent. Withdrawing consent does not affect what was sent before."],
+        ["Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (uodo.gov.pl) albo do urzędu w swoim kraju. Gra nie podejmuje o Tobie automatycznych decyzji.", "You can also complain to the Polish data protection authority (uodo.gov.pl) or the one in your country. The game makes no automated decisions about you."]
+      ]
+    }
+  ]
+}

@@ -75,6 +75,13 @@
         plate(13, 49, 38, 9, steel, slate); plate(18, 43, 28, 7, iron, slate); poly([18, 44, 20, 26, 14, 16, 22, 17, 25, 5, 32, 12, 39, 5, 42, 17, 50, 16, 44, 26, 46, 44], ink); poly([20, 42, 22, 26, 18, 18, 24, 19, 26, 9, 32, 15, 38, 9, 40, 19, 46, 18, 42, 26, 44, 42], gold); poly([20, 42, 22, 26, 18, 18, 24, 19, 26, 9, 32, 15, 28, 42], cream);
         poly([22, 24, 42, 24, 41, 37, 32, 43, 23, 37], brass); oval(27, 28, 3.4, 3, ink).oval(37, 28, 3.4, 3, ink).oval(27, 28, 1.7, 1.7, red).oval(37, 28, 1.7, 1.7, red); path([25, 35, 29, 38, 35, 38, 39, 35], ink, 2.4); gem(32, 19, 4, red); path([42, 34, 39, 40, 42, 43], slate, 2); coin(15, 57, .8); line(54, 56, 54, 47, cream, 3); flame(54, 47, .22);
         return true;
+      case 'gargoyle':   // all mouth: a stone head with horns and a lit bomb between its teeth
+        for (const s of [-1, 1]) { const X = x => 32 + s * x; poly([X(12), 20, X(17), 5, X(28), 2, X(25), 9, X(24), 22], ink); poly([X(14), 19, X(18), 7, X(25), 4, X(22), 10, X(21), 20], cream); poly([X(20), 24, X(31), 18, X(29), 30, X(21), 34], ink); poly([X(20), 26, X(28), 21, X(27), 29, X(20), 32], slate); }
+        poly([10, 27, 14, 16, 23, 11, 41, 11, 50, 16, 54, 27, 54, 45, 47, 57, 38, 62, 26, 62, 17, 57, 10, 45], ink); poly([12, 28, 16, 18, 24, 13, 40, 13, 48, 18, 52, 28, 52, 44, 45, 55, 37, 60, 27, 60, 19, 55, 12, 44], steel); poly([12, 28, 16, 18, 24, 13, 32, 13, 22, 20, 17, 30, 17, 48, 12, 44], edge);
+        poly([13, 24, 28, 28, 28, 23, 17, 16], slate); poly([51, 24, 36, 28, 36, 23, 47, 16], slate); for (const x of [22, 42]) oval(x, 28, 4.6, 3.6, ink).oval(x, 28, 3, 2.3, orange).oval(x, 28, 1.2, 1.8, cream);
+        poly([15, 36, 49, 36, 48, 49, 40, 57, 24, 57, 16, 49], ink); oval(31, 47, 11.5, 10.5, ink); oval(31, 47, 10, 9, '#4a5478'); oval(28, 44, 4.6, 3.6, '#8a97b8'); oval(26.6, 42.8, 1.8, 1.4, cream); path([38, 41, 44, 39, 51, 43, 57, 40], ink, 5); path([38, 41, 44, 39, 51, 43, 57, 40], gold, 2.4); flame(58, 40, .34);
+        for (const x of [17, 23, 32, 41, 47]) poly([x - 2.6, 36, x + 2.6, 36, x, x === 23 || x === 41 ? 45 : 41], cream); for (const x of [21, 28, 36, 43]) poly([x - 2.6, 57, x + 2.6, 57, x, 51], cream);
+        return true;
       case 'r_draft':
         for (const [y, w, c, d] of [[17, 44, edge, 1], [30, 50, blue, 0], [43, 38, edge, 1]]) { const x = 5 + (d ? 4 : 0), e = x + w; path([x, y, x + w * .35, y - 2, x + w * .7, y + 1, e - 5, y, e, y - 5, e - 3, y - 10, e - 9, y - 8], ink, 7); path([x, y, x + w * .35, y - 2, x + w * .7, y + 1, e - 5, y, e, y - 5, e - 3, y - 10, e - 9, y - 8], c, 4); }
         for (const [x, y, a] of [[18, 52, .4], [44, 53, -.5], [55, 38, 1]]) { g.save(); g.translate(x, y); g.rotate(a); poly([-7, 0, 0, -4, 7, 0, 0, 4], ink); poly([-5.5, 0, 0, -3, 5.5, 0, 0, 3], orange); line(-5, 0, 5, 0, gold, 1); g.restore(); }
@@ -108,6 +115,6 @@
     const flameAtHeat = P => ART.flameAt && [8, 62].forEach(x => ART.flameAt(P, x, 27, 7));
     R.r_dark = P => { P.rect(0, 0, 72, 36, 'rgba(8,5,18,0.72)'); for (let k = 0; k < 9; k++) P.poly([k * 9 - 3, 0, k * 9 + 6, 0, k * 9 + 1, 9 + (k * 7) % 11], C.ink || C.void); P.after(() => [[9, 12], [58, 9], [63, 24], [6, 27]].forEach(([x, y]) => P.px(x, y, C.vi2).px(x + 3, y, C.vi2))); };
     R.k_guard = P => { P.rect(4, 22, 22, 3, C.wd2).rect(6, 25, 2, 8, C.wd1).rect(22, 25, 2, 8, C.wd1).rect(10, 18, 4, 4, C.bone).rect(18, 19, 3, 3, C.tan); [50, 57, 64].forEach(x => { P.line(x, 32, x, 6, C.wd2, 1); P.poly([x, 8, x + 5, 6, x + 5, 13, x, 12], C.steel); P.poly([x - 1, 7, x, 2, x + 1, 7], C.st4); }); P.after(() => P.glow(14, 16, 18, '#ffb35c', .4)); };
-    for (const t of ['knobless', 'weepdoll', 'frostbreath', 'stormjar', 'pushfloor', 'boulder', 'junkheap', 'heavychest', 'signpost', 'gravestone', 'brokenbanner', 'falsetracks', 'stalealembic', 'falseidol', 'jailer', 'mourner', 'jelly', 'slaggolem', 'hoarder', 'bridgetroll', 'mara'])
+    for (const t of ['knobless', 'weepdoll', 'frostbreath', 'stormjar', 'pushfloor', 'boulder', 'junkheap', 'heavychest', 'signpost', 'gravestone', 'brokenbanner', 'falsetracks', 'stalealembic', 'falseidol', 'gargoyle', 'jailer', 'mourner', 'jelly', 'slaggolem', 'hoarder', 'bridgetroll', 'mara'])
       EL[t] = (P, x, y) => P.g.drawImage(ydMiniature(t), x - 14, y - 28, 28, 28);
   })();

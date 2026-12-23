@@ -1,14 +1,15 @@
-"""Windows reports: on by default as on Android, an earlier refusal stays, and
-players of a 1.x build see the switch once more before anything is sent.
+"""Windows reports: off until the player agrees, whatever an earlier build did.
 CHROMIUM=/path/to/chromium python qa/windows_reports.py   (after build.py --desktop)
 """
 import os
+import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = 'https://yatd.example/index.html'
-KEY = 'yatd-share-test-1'
+OLD, KEY = 'yatd-share-test-1', 'yatd-share-test-2'
+UUID = '11111111-2222-3333-4444-555555555555'
 
 def start(browser, stored):
     sent, errors = [], []
@@ -26,35 +27,34 @@ def start(browser, stored):
                {'yatd-office-tour-v1': 'started' if stored else 'office', **stored})
     p.reload()
     p.click('#yd-start')
-    p.wait_for_selector('#yd-welcome-share,#yd-news-go,#yd-contracts')
     return p, sent, errors
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
     old = {'yatd-notice-v1': '1.35.12', 'yatd-news-v1': '1.35.12'}
-    for name, stored, switch, epoch in [
-        ('new player', {}, 'true', True),
-        ('1.35.12, never chosen', old, 'true', True),
-        ('first 0.36.0 build, never chosen', {k: '1.36.0' for k in old}, 'true', True),
-        ('1.35.12, turned off', {**old, KEY: 'off'}, None, 'off'),
-        ('told in 0.36.0', {**{k: '0.36.0' for k in old}, KEY: 'chosen'}, None, True),
-        ('already told', {k: '0.36.1' for k in old}, None, True)]:
-        p, sent, errors = start(browser, stored)
-        toggle = p.locator('#yd-welcome-share')
-        assert (toggle.get_attribute('aria-checked') if toggle.count() else None) == switch, name
-        value = p.evaluate('k=>localStorage.getItem(k)', KEY)
-        assert value == 'off' if epoch == 'off' else value and value != 'off', (name, value)
-        if switch:   # a refusal here survives the next start, without the question
-            toggle.click()
-            go = p.locator('#yd-welcome-go,#yd-welcome-local').last
-            if p.locator('#yd-welcome-nick').is_visible() and not p.input_value('#yd-welcome-nick'):
+    for name, stored, asked in [
+        ('new player', {}, True),
+        ('1.35.12, never chosen', old, True),
+        ('0.36.1, on by default', {**{k: '0.36.1' for k in old}, OLD: UUID}, True),
+        ('0.36.1, turned off', {**{k: '0.36.1' for k in old}, OLD: 'off'}, False),
+        ('agreed before', {**{k: '0.36.1' for k in old}, OLD: 'off', KEY: UUID, 'yatd-age-v1': 'adult'}, False)]:
+        for agree in ((False, True) if asked else (None,)):
+            p, sent, errors = start(browser, stored)
+            if not stored:
                 p.fill('#yd-welcome-nick', 'Tester')
-            go.click()
-            p.wait_for_function("()=>localStorage.getItem('yatd-notice-v1')==='0.36.1'")
+                p.click('#yd-welcome-local')
+            if asked:
+                p.select_option('#yd-birth-year', '1990')
+                p.click('#yd-age-next')
+                p.click('#yd-consent-yes' if agree else '#yd-consent-no')
+            p.wait_for_selector('#yd-news-go,#yd-contracts,#yd-skip-intro')
+            value = p.evaluate('k=>localStorage.getItem(k)', KEY)
+            if asked: assert re.fullmatch('[0-9a-f-]{36}' if agree else 'off', value), (name, value)
+            else: assert value == ('off' if stored[OLD] == 'off' and KEY not in stored else UUID), (name, value)
+            assert p.evaluate('k=>localStorage.getItem(k)', OLD) == 'off'   # older versions stay silent too
             p.reload(); p.click('#yd-start')
-            p.wait_for_selector('#yd-news-go,#yd-contracts')
-            assert not toggle.count() and p.evaluate('k=>localStorage.getItem(k)', KEY) == 'off', name
-        assert not sent and not errors, (name, sent, errors)
+            p.wait_for_selector('#yd-news-go,#yd-contracts,#yd-skip-intro')
+            assert not p.locator('.yd-consent').count() and not sent and not errors, (name, sent, errors)
+            p.close()
         print('PASS', name, flush=True)
-        p.close()
     browser.close()

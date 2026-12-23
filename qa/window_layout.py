@@ -136,6 +136,11 @@ OFFICE = [
     ('welcome', "localStorage.removeItem('yatd-notice-v1');ydWelcome($('#card'),()=>{})"),
     ('what is new', "localStorage.removeItem('yatd-news-v1');ydNews($('#card'),()=>{},false)"),
     ('survey', "ydSurvey(()=>{})"),
+    ('legal birth year', "localStorage.removeItem('yatd-age-v1');ydConsentSheet($('#yd-settings'),()=>{})"),
+    ('legal consent', "ydSetBirthYear(1990);ydConsentSheet($('#yd-settings'),()=>{})"),
+    ('legal data', "ydDataInfo($('#yd-settings'))"),
+    ('legal delete', "localStorage.setItem(ydCloudKey,JSON.stringify({tag:'Mrok#0042',revision:1}));ydDeleteAccount($('#yd-settings'));localStorage.removeItem(ydCloudKey);if(!$('#yd-delete-window'))throw Error('closed')"),
+    ('legal nick', "ydReportNick({id:'a',nick:'Kruk'},$('#yd-settings'))"),
 ]
 START = r"""
 closeModal();userStarted=true;

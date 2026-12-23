@@ -63,7 +63,7 @@ html.wide #app #tray.yd-hand{height:auto;flex:1}
 .yd-hand-tip .ct-head{grid-area:head;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
 .yd-hand-tip .ct-head b{margin:0;font-size:21px;line-height:1.05}
 .yd-hand-tip .ct-head small{font-size:15px;line-height:1.1}
-.yd-hand-tip .ct-motif{font-size:14px;line-height:1.1;color:#cdbfae}
+.yd-hand-tip .ct-motif{display:flex;align-items:center;gap:5px;font-size:14px;line-height:1.1;color:#cdbfae}
 .yd-hand-tip .tx{grid-area:text;min-height:0;border-top:1px solid #57483c;padding-top:8px;box-sizing:border-box}
 .yd-hand-tip .ct-fit{grid-area:fit;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:6px;border:1px solid #57483c;border-radius:3px;padding:2px 8px;font-size:14px;line-height:1.12;color:#d8cdb9}
 .yd-hand-tip .ct-fit i{font:700 17px/1 var(--font-body);text-align:center}

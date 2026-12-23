@@ -5,3 +5,4 @@ demo.html
 desktop/build/
 desktop/tests/bin/
 desktop/tests/obj/
+dist/*.html

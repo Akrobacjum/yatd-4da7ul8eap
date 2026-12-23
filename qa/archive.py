@@ -4,6 +4,7 @@ YATD_ALL_ARCHIVES=1 tests every version. A packed index.html activates offline c
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import answer_consent
 import local_play  # opens fresh profiles at the first return to the office
 ROOT=Path(__file__).resolve().parents[1]
 ORIGIN='https://yatd.test/game/'
@@ -18,6 +19,7 @@ def open_archive(p):
     p.tap('#yd-start')
     p.fill('#yd-welcome-nick','Archiwista')
     p.tap('#yd-welcome-local')
+    answer_consent(p)
     p.tap('#yd-skip-intro')
     p.tap('#yd-settings')
     p.tap('#yd-opt-data')

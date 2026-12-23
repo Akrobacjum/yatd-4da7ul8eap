@@ -49,6 +49,51 @@
   function ydDeckTab(tab) {
     tab.prepend(ydPixelIcon('deck'));
   }
+  // The same small sign marks a theme on every card, in the counter and in
+  // the description. The number of cards per theme sits above the deck.
+  function ydThemeSign(theme,cls='yd-theme'){
+    const sign=el('i',cls);
+    sign.dataset.theme=theme;
+    sign.setAttribute('aria-hidden','true');
+    sign.append(ydPixelIcon('theme_'+theme));
+    return sign;
+  }
+  function ydThemeCounter(max=4){
+    const counts=[...ydThemeCounts()];
+    if(!counts.length)return null;
+    const b=el('button','yd-themes');b.type='button';
+    const best=counts[0][1];
+    counts.slice(0,max).forEach(([theme,n])=>{
+      const chip=ydThemeSign(theme,'yd-theme-count');
+      chip.classList.toggle('lead',n===best&&best>1);
+      chip.append(el('span','',n));b.append(chip);
+    });
+    if(counts.length>max)b.append(el('span','yd-theme-more','+'+(counts.length-max)));
+    b.setAttribute('aria-label',L('Motywy w talii: ','Themes in the deck: ')+counts.map(([t,n])=>ydThemes[t]+' '+n).join(', '));
+    const show=()=>{
+      const tip=el('div','yd-pop yd-hand-tip yd-theme-tip');
+      tip.setAttribute('role','tooltip');
+      tip.append(el('b','',L('Motywy w talii','Themes in the deck')));
+      for(const [theme,n] of counts){
+        const row=el('span','yd-theme-row');
+        row.append(ydThemeSign(theme),el('span','',ydThemes[theme]),el('span','n',n));tip.append(row);
+      }
+      const lead=[...ydAffinities()],names=lead.filter(([,n])=>n===lead[0][1]).map(([t])=>ydThemes[t]);
+      tip.append(el('em','',L('Sklep i Dar najchętniej podsuwają: ','The shop and Gifts favour: ')+names.join(', ')+'.'));
+      document.body.append(tip);ydPlaceCardTip(tip,b);
+      return tip;
+    };
+    ydHoverTip(b,show);
+    b.addEventListener('click',()=>{
+      const open=document.querySelector('.yd-theme-tip');
+      if(open)return open.remove();
+      const tip=show(),ctl=new AbortController();
+      const stop=()=>{tip.remove();ctl.abort()};
+      // The press that opened it is over, so any later one closes it.
+      setTimeout(()=>{for(const type of ['pointerdown','keydown','resize','scroll'])window.addEventListener(type,stop,{capture:true,signal:ctl.signal})});
+    });
+    return b;
+  }
   function ydDeckSlot(zone,b,u) {
     b.classList.add('slot');
     const storage=b.dataset.ck==='s';
@@ -59,6 +104,7 @@
         b.setAttribute('aria-label',L('Schowek · ','Stash · ')+cardName(u.id)+'. '+u.text);
       }
       ydFoil(b,u.id);
+      if(ydCardTheme(u))b.append(ydThemeSign(ydCardTheme(u)));
       if(isGift(u.id)||isFused(u.id)){
         b.classList.toggle('giftslot',isGift(u.id));
         b.classList.toggle('fused',isFused(u.id));
@@ -77,6 +123,8 @@
       elm.setAttribute('role','group');elm.setAttribute('aria-label',label);
     }
     zone(hand,'d',L('Talia ','Deck ')+n+'/'+run.deckSize+(g?'  ♥ '+g:''));
+    const themes=ydThemeCounter();
+    if(themes){hand.append(themes);hand.classList.add('has-themes')}
     if(!raid)zone(stash,'s',L('Schowek ','Stash ')+run.stash.length+'/'+stashCap());
     const shop=$('#tile-shop'),fam=$('#tile-families');
     for(const btn of [shop,fam])if(btn){
@@ -236,7 +284,7 @@
     const head=el('div','ct-head'),motif=!rune&&ydCardMotif(u);
     head.append(el('b','',(rune?L('Runa · ','Rune · '):fused?'★ ':'')+u.name),
       el('small','',rune?L('Runa rodu','Family rune')+' · '+(inShop?level-1+' → ':L('poz. ','level '))+level:live&&inShop?kindShort(u):RAR_NAME[u.rar]+(u.unique?L(' · unikat',' · unique'):'')));
-    if(motif)head.append(el('span','ct-motif',L('Motyw · ','Theme · ')+motif));
+    if(motif){const line=el('span','ct-motif');line.append(ydThemeSign(ydCardTheme(u)),L('Motyw · ','Theme · ')+motif);head.append(line)}
     const tx=el('div','tx',rune?ydRuneBindingText(id):u.text);
     if(fused)tx.append(el('em','',fuseText(u)));
     if((inDeck||sale)&&u.grows)tx.append(el('em','',L('Zebrano ','Collected ')+(run.stacks[id]||0)));

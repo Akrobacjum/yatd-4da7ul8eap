@@ -18,10 +18,10 @@ window.levelCheck={
     ok(['spikes','arrows','goblin'].every(id=>rank(id)===3)&&rank('web')===0&&rank('loot')===0,'starting kit');
     ok(!ydBuyRank('web').ok&&!ydBuyRank('spikes').ok&&!ydBuyRank('loot').ok&&p.coins===500,'nothing to buy');
     ok(ydBuy('web').ok&&rank('web')===1,'level I with the project');
-    ok(!ydBuyRank('web',2).ok&&p.coins===487,'stale quote');
-    ok(ydBuyRank('web',1).ok&&rank('web')===2&&p.coins===483,'level II price');
-    ok(ydBuyRank('web',2).ok&&rank('web')===3&&p.coins===476,'level III price');
-    ok(!ydBuyRank('web').ok&&p.coins===476,'no level IV');
+    ok(!ydBuyRank('web',2).ok&&p.coins===484,'stale quote');
+    ok(ydBuyRank('web',1).ok&&rank('web')===2&&p.coins===480,'level II price');
+    ok(ydBuyRank('web',2).ok&&rank('web')===3&&p.coins===472,'level III price');
+    ok(!ydBuyRank('web').ok&&p.coins===472,'no level IV');
     ok(ydBuy('archer').ok,'archer');
     ydProfiles.clear();ok(rank('web')===3&&rank('archer')===1&&rank('goblin')===3,'kept over a reload');
     p=ydReadProfile();p.coins=3;ok(!ydBuyRank('archer').ok&&p.coins===3,'too few crowns');

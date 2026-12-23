@@ -35,7 +35,7 @@ TEST = """
       assert(read(0,{...profile,season:'other'}).xp===0,'season isolation');
       const p=ydReadProfile();
       assert(!p.earnedRubies && !ydReviewExchange(1),'empty');
-      ydRotateBoards(p);p.weekly.slots.forEach(q=>{q.progress=ydSlotGoal(q,'weekly');q.runIds=['a','b','c','d']});
+      ydRotateBoards(p);p.weekly.slots.forEach(q=>{q.progress=ydSlotGoal(q,'weekly')});
       run.ydReadyQuests=[];ydCreditBoards(p);ydCreditBoards(p);
       const period=ydStore().weekly.period;
       assert(!p.earnedRubies && ydStore().bonusReady,'bonus awaiting claim');
@@ -81,7 +81,7 @@ TEST = """
 """
 GEOMETRY = """() => {
   const issues=[];
-  for(const node of document.querySelectorAll('.vault,.vault-main,.vault-copy,.vault h2,.vault .yd-bar,.vault-wallet,.vault-footer,.vault-feedback,.vault-stepper,.vault-note,.vault-after,.vault-status,.vault button,.vault-reward,.vault-tiers,.vault-rewards,.vault-rail,.vault-offers,.vault-heading,.vault-token,.vault-casket')){
+  for(const node of document.querySelectorAll('.vault,.vault-main,.vault-copy,.vault h2,.vault .yd-bar,.vault-wallet,.vault-footer,.vault-feedback,.vault-stepper,.vault-pick,.vault-slider,.vault-note,.vault-after,.vault-status,.vault button,.vault-reward,.vault-tiers,.vault-rewards,.vault-rail,.vault-offers,.vault-heading,.vault-token,.vault-casket')){
     const r=node.getBoundingClientRect();
     if(r.left<0||r.right>innerWidth+1||r.top<0||r.bottom>innerHeight+1||node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1)
       issues.push([node.id||node.className,node.scrollWidth,node.clientWidth,node.scrollHeight,node.clientHeight]);
@@ -131,6 +131,16 @@ def test():
                 page.locator('#'+selector).tap()
             previous=page.evaluate(FRAME)
             tap('vault-more')
+            assert page.evaluate(FRAME)==previous
+            amounts=lambda:page.locator('.vault-amounts').inner_text().split()
+            slider=page.locator('#vault-count')
+            assert slider.input_value()=='2' and amounts()==['2','→','20'],amounts()
+            tap('vault-all')
+            assert slider.input_value()=='3' and amounts()==['3','→','30'],amounts()
+            assert page.locator('#vault-all').is_disabled() and page.locator('#vault-more').is_disabled()
+            box=slider.bounding_box()
+            page.touchscreen.tap(box['x']+box['width']/2,box['y']+box['height']/2)
+            assert slider.input_value()=='2' and amounts()==['2','→','20'],amounts()
             assert page.evaluate(FRAME)==previous
             tap('vault-review')
             assert page.evaluate(FRAME)==previous
@@ -182,18 +192,39 @@ def test():
                             assert art.count()==7
                             assert page.locator('.vault-pack:disabled').count()==7
                             assert page.locator('#vault-no-ads').is_disabled()
-                            assert page.locator('.vault-pack .of-gem').all_text_contents()==['5','28','60','130','280','500','20']
+                            assert page.locator('.vault-pack .of-gem').all_text_contents()==['5','28','60','130','280','500']
                         assert page.evaluate('mint.wallet()')==[1,49],(lang,page.evaluate('mint.wallet()'))
                     if os.environ.get('VAULT_SHOTS') and lang=='pl':
                         out=os.environ['VAULT_SHOTS']
                         page.screenshot(path=str(Path('/tmp' if out=='1' else out)/f'mint-{w}-{mode}.png'))
                     problems=page.evaluate(GEOMETRY)
                     if problems: issues.append((w,lang,mode,problems))
-            tap('vault-exchange')
+            # The amount picker, also under the message that follows an exchange.
+            for w,h in [(320,568),(568,320),(360,640),(640,360),(390,844),(844,390),(768,1024),(1280,768)]:
+                page.set_viewport_size({'width':w,'height':h})
+                page.evaluate("mint.set(137)")
+                page.evaluate("mint.open()")
+                page.wait_for_timeout(300)
+                for step in ['pick','message']:
+                    if step=='message':
+                        tap('vault-all');tap('vault-less');tap('vault-review');tap('vault-confirm')
+                        page.locator('#vault-review').wait_for()
+                        assert page.evaluate('mint.wallet()')[0]==1
+                        page.evaluate("mint.set(137)")
+                        page.evaluate("mint.open()")
+                        tap('vault-review');tap('vault-confirm')
+                        page.locator('.vault-status').wait_for()
+                        assert page.locator('#vault-count').get_attribute('max')=='136'
+                    if os.environ.get('VAULT_SHOTS') and lang=='pl':
+                        page.screenshot(path=str(Path(os.environ['VAULT_SHOTS'])/f'mint-{w}-{step}.png'))
+                    problems=page.evaluate(GEOMETRY)
+                    if problems: issues.append((w,lang,step,problems))
+            page.evaluate("mint.set(1)")
+            page.evaluate("mint.open()")
             tap('vault-review')
             tap('vault-confirm')
             page.locator('#vault-jobs').wait_for()
-            assert page.evaluate('mint.wallet()')==[0,59]
+            assert page.evaluate('mint.wallet()')==[0,28]
             tap('vault-jobs')
             assert page.locator('#of-weekly').get_attribute('aria-pressed')=='true'
             reveal(page,'.vault-week')
@@ -201,7 +232,7 @@ def test():
             assert not errors,errors
             page.close()
         assert not issues,issues
-        print('PASS weekly earnings, atomic exchange, 16 illustrations, preview locks, tier selection, event rollover, 64 layouts.')
+        print('PASS weekly earnings, atomic exchange, 16 illustrations, preview locks, tier selection, event rollover, 80 layouts.')
         b.close()
 
 if __name__=='__main__':test()

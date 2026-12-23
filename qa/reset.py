@@ -15,7 +15,7 @@ FIXTURE=r"""
   const alternate=ydDemo?'yatd-preview-v3':'yatd-demo-v3';
   const keep=[ydOfficeKey(!ydDemo),alternate,alternate+'-raid-v1',
     'yatd-office-tour-v1'+(ydDemo?'':'-demo'),'other-app','yatd-lang','yatd-gfx','yatd-title-volume',
-    'yatd-loadout-full','yatd-loadout-demo','yatd-noask-ess','yatd-share-test-1',ydDemo?'yatd-notice-v1':'yatd-notice-v1-demo',
+    'yatd-loadout-full','yatd-loadout-demo','yatd-noask-ess','yatd-share-test-2',ydDemo?'yatd-notice-v1':'yatd-notice-v1-demo',
     'yatd12-settings','yatd12-ui'];
   const wipe=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,SAVE_KEY,YD_RAID_KEY,'yatd15-records','yatd15-best',
     'yatd-medals-v1',POPS_KEY,ONB_KEY,COACH_KEY];
@@ -57,7 +57,7 @@ FIXTURE=r"""
     for(const [k,v] of Object.entries(data))localStorage.setItem(k,JSON.stringify(v));
     localStorage.setItem(ydTourKey,'done');localStorage.setItem('yatd-gfx','eco');
     localStorage.setItem('yatd-title-volume','0.37');localStorage.setItem('yatd-lang',LANG);
-    localStorage.setItem('yatd-noask-ess','1');localStorage.setItem('yatd-share-test-1','off');
+    localStorage.setItem('yatd-noask-ess','1');localStorage.setItem('yatd-share-test-2','off');
   };
   window.resetState=async()=>{
     await ydCardCollectionReady;

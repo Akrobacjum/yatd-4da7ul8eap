@@ -4,6 +4,7 @@ import base64
 import hashlib
 import os
 import re
+import sys
 import tempfile
 from pathlib import Path
 
@@ -12,6 +13,9 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 from check_page import check_page
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import legal_pages
 
 MAX_BYTES = 32 * 1024 * 1024
 NUMBER = r'(?:0|[1-9][0-9]{0,2})'
@@ -62,6 +66,8 @@ def main():
     parser.add_argument('--password-file', type=Path, required=True)
     parser.add_argument('--alias', default='yatd-preview')
     args = parser.parse_args()
+    # No update reaches players without the public data pages and a contact.
+    legal_pages.check()
     try:
         out = args.out.resolve()
         for path in (args.keystore, args.password_file):

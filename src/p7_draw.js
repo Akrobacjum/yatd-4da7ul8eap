@@ -1483,6 +1483,7 @@
     if (fl.breach && fl.phase === 'build') drawBreachLabel(T);
     drawHoldLabel(T);
     drawCostLabels(T);
+    ydReactDraw(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
     // Speech owns the space above its speaker. Health bars and floating
@@ -2498,6 +2499,7 @@
   const popK = it => { const t = (realNow - (it.popR || -9)) / 0.34; return t >= 1 || t < 0 || reduceMotion ? 1 : 0.55 + 0.45 * easeOutBack(t); };
   function drawItemUp(it, T) {
     if (MONSTERS[it.type] && it.down) { drawDowned(it, T); return; }   // 1.26 Odrodzenie: knocked down until the next build
+    if (it.type === 'powder' && fl.phase === 'raid' && (it.worn || it.cd > 0)) return;   // blown up: only the furniture stands until the next keg
     const gh = (DRIFT[it.type] || it.walking) && it.gx !== undefined, bx = gh ? it.gx : it.x + 0.5, by = gh ? it.gy : it.y + 0.5;   // 1.26.1: a hound on the trail
     const a = fogged(clamp(Math.floor(bx), 0, WW - 1), clamp(Math.floor(by), 0, WH - 1)) ? 0.94 : 1;
     ctx.save(); ctx.globalAlpha = a;
@@ -4063,9 +4065,11 @@
       return;
     }
     if (MODES[selected]) return;
-    const loads = roomLoads();
+    const loads = roomLoads(), hand = ydReactInHand(), rooms = hand ? ydReactRooms(hand) : null;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (canPlace(selected, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(242,185,75,0.75)', Math.max(1, T * 0.04), true);
+      if (!canPlace(selected, x, y, loads)) continue;
+      const link = rooms?.size && rooms.get(slotRoom(selected, x, y));   // a room where it would react with something
+      markTile(x, y, T, 0.12, link ? REACTIONS[link].color : 'rgba(242,185,75,0.75)', Math.max(link ? 2 : 1, T * (link ? 0.06 : 0.04)), true);
     }
   }
   // 1.05 (testers could not tell the heroes apart): a class icon on every hero disc instead of a letter

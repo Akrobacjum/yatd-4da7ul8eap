@@ -273,6 +273,16 @@
     reaction('outbreak', 'zombie ogre', 1, 5, L('Zaraźliwy cios','Contagious blow'),
       L('Wywołaj Rozprysk. Niech ogr uderzy zarażonego obok zdrowego bohatera.',
         'Trigger Outbreak. Have an ogre hit an infected hero near a healthy one.'));
+    reaction('spark', 'oilslick bolt', 1, 14, L('Prąd na tłusto','Greased lightning'),
+      L('Wywołaj Iskrę piorunem na oblanym bohaterze.', 'Trigger Spark with lightning on oiled heroes.'));
+    reaction('webfire', 'web fire', 1, 16, L('Pranie na sucho','Dry cleaning'),
+      L('Wywołaj Płonącą sieć ogniem na bohaterze złapanym w sieć.', 'Trigger Burning Web with fire on webbed heroes.'));
+    reaction('cornered', 'snare portrait', 1, 18, L('Rozmowa dyscyplinująca','Disciplinary meeting'),
+      L('Wywołaj Potrzask. Nastrasz unieruchomionego bohatera, np. portretem obok wnyków.',
+        'Trigger Cornered. Scare a rooted hero, for example with a portrait next to a snare.'));
+    reaction('frenzy', 'spikes rats upgrade', 1, 10, L('Obiad w biegu','Lunch on the run'),
+      L('Wywołaj Szał krwi. Niech bestia ugryzie krwawiącego, np. obok ulepszonych kolców.',
+        'Trigger Blood Frenzy. Have a beast bite a bleeding hero, for example near upgraded spikes.'));
     add('temper', 'goblin spikes fire', 1, 8, 5, 'coatedHits',
       L('Ręczna robota','Handcrafted'),
       L('Traf pułapką pokrytą przez goblina żarem lub jadem. Spróbuj połączyć kolce z ogniem.',
@@ -379,6 +389,13 @@
       L('Minuta ciszy','A minute of silence'),
       L('Niech bohaterowie przeczytają nagrobek poległego z wcześniejszej fali.',
         'Have heroes read the gravestone of someone who fell in an earlier wave.'));
+    add('bomb_lunch', 'gargoyle', 1, 6, 4, 'bombsEaten',
+      L('Podano do stołu','Dinner is served'),
+      L('Połykaj bomby bohaterów głodnym gargulcem.', 'Swallow heroes’ bombs with a hungry gargoyle.'));
+    add('house_rules', 'gargoyle', 1, 10, 4, held(s => s.fearDealt >= 60 && (fl.rooms || []).some(r => r.visited && inB('gargoyle', r.id))),
+      L('Pod czujnym okiem','Under a watchful eye'),
+      L('Obroń fale. W każdej zwab bohaterów do pokoju z głodnym gargulcem i wywołaj co najmniej 60 pkt strachu.',
+        'Hold waves. In each, lead heroes into a room with a hungry gargoyle and inflict at least 60 fear.'));
     add('blank', 'r_oblivion', 1, 12, 4, 'forgot',
       L('Czarna dziura','A blank page'),
       L('Niech bohaterowie wejdą do pokoju z Zapomnieniem, wyjdą i go zapomną.',

@@ -157,17 +157,20 @@
           outbreak:['infected','hammer',L('cios obuchowy','blunt hit')],
           blaze:['oiled','fire',L('ogień','fire')], detonate:['poison','fire',L('ogień','fire')],
           shock:['wet','bolt',L('piorun','lightning')], steam:['burn','wet',L('woda','water')],
-          frost:['wet','ice',L('lód','ice')], rise:['infected','skull',L('śmierć','death')]
+          frost:['wet','ice',L('lód','ice')], rise:['infected','skull',L('śmierć','death')],
+          spark:['oiled','bolt',L('piorun','lightning')], webfire:['slow','fire',L('ogień','fire'),L('sieć','web'),'web'],
+          cornered:['root','ghost',L('straszenie','a scare')], frenzy:['bleed','paw',L('bestia','a beast')]
         };
         for(const [key,r] of Object.entries(REACTIONS)){
-          const [first,second,label]=pairs[key];
+          const [first,second,label,firstName,firstBits]=pairs[key];
           const pic=ART.pic(25,9,1);
-          pic.g.drawImage(ART.status(first),0,0);
+          if(firstBits)ART.bits(pic,firstBits,1,1);
+          else pic.g.drawImage(ART.status(first),0,0);
           ART.bits(pic,'plus',9,1);
           if(STATUS[second])pic.g.drawImage(ART.status(second),16,0);
           else ART.bits(pic,second,17,1);
           pic.c.style.cssText='width:100%;image-rendering:pixelated';
-          row(r.name,sentence(r.desc),pic.c,STATUS[first].name+' + '+label);
+          row(r.name,sentence(r.desc),pic.c,(firstName?firstName[0].toUpperCase()+firstName.slice(1):STATUS[first].name)+' + '+label);
         }
         for(const [k,s] of Object.entries(STATUS)){
           const img=el('img');img.alt='';img.src=ART.statusUrl(k);img.width=36;img.height=36;
@@ -243,6 +246,9 @@
     });
   }
   window.yatdBack=()=>{
+    const sheet=[...document.querySelectorAll('dialog.yd-sheet[open]')].at(-1);
+    if(sheet){(sheet.querySelector('.yd-sheet-back')||{click:()=>sheet.close()}).click();return true}
+    if($('.yd-consent'))return false;   // back is neither an answer nor a consent
     if($('#yf-office-window')?.open){
       const map=$('#yf-map');
       if(map&&!map.parentElement.hidden)map.click();

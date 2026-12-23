@@ -44,8 +44,8 @@
       'Deck cards stay active, while instant cards take effect on pickup. A second copy of a regular card fuses with the first. Each Gloomheart level gives you a free Gift at the shop that takes no deck slot.'
     ),ydPixelIcon('deck'));
     row(L('Motywy kart','Card themes'),L(
-      'Przytrzymaj kartę, żeby sprawdzić jej motyw. W kampanii wśród ofert częściej trafisz na pasującą kartę lub fuzję. Wypróbuj Czułą ranę i Wahadło głodu. Po 10 s udręki bohater odzyska część PŻ, a jeśli wytrzyma 15 s, nakarmi Gloomheart.',
-      'Hold a card to see its theme. Campaign offers favour matching themes and fusions. Pair Tender Wound with Hunger Pendulum. A hero heals after 10 s of torment and feeds the Gloomheart if they last 15 s.'
+      'Znak na karcie pokazuje jej motyw, a licznik nad talią - ile kart masz z każdego. W kampanii jedna oferta w sklepie często pasuje do najmocniejszego motywu albo daje fuzję. Wypróbuj Czułą ranę i Wahadło głodu. Po 10 s udręki bohater odzyska część PŻ, a jeśli wytrzyma 15 s, nakarmi Gloomheart.',
+      'The sign on a card shows its theme, and the counter above the deck shows how many cards you hold of each. In the campaign one shop offer often matches your strongest theme or gives a fusion. Pair Tender Wound with Hunger Pendulum. A hero heals after 10 s of torment and feeds the Gloomheart if they last 15 s.'
     ),ydPixelIcon('deck'));
     row(L('Runy rodów','Family runes'),L(
       'Runa ze sklepu wzmacnia całą rodzinę od razu, aż do V poziomu. Runa Bestii przyda się zarówno pająkom, jak i Sieciom.',
@@ -96,9 +96,9 @@
         'Po dwóch lub trzech falach uciekinier może wrócić silniejszy, z dwoma najlepszymi trofeami. To, co go przepłoszyło, może stać się jego fobią. Ciężkie rany mogą go uodpornić.',
         'Two or three waves later a survivor may return stronger, carrying their two best trophies. What frightened them away may become a phobia. Severe wounds can build resistance.'
       ),ydPortrait({type:'ranger'}));
-      row(L('Nemezis','Nemesis'),L(
-        'Po drugiej udanej ucieczce bohater może stać się Twoją Nemezis. Pamięta odwiedzone komnaty i rozpoznaje znajome pułapki. Może nawet poprowadzić następną drużynę.',
-        'A hero who escapes twice may become your Nemesis. They remember rooms they visited, recognise familiar traps and can even lead the next party.'
+      row(L('Zawzięty bohater','Vengeful hero'),L(
+        'Po drugiej udanej ucieczce bohater może się na Ciebie zawziąć. Pamięta odwiedzone komnaty i rozpoznaje znajome pułapki. Może nawet poprowadzić następną drużynę.',
+        'A hero who escapes twice may turn vengeful. They remember rooms they visited, recognise familiar traps and can even lead the next party.'
       ),ydPixelIcon('chase'));
     }
     row(L('Gildia czyta raporty','The Guild studies reports'),L(

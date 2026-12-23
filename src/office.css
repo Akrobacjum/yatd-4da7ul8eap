@@ -553,10 +553,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts .of-board[data-fit~=tight] .of-quest .of-row:has(strong){min-height:32px}
 #card .of-contracts .of-board[data-fit~=tight] :is(.of-swap,.of-claim){min-height:32px;height:32px}
 #card .of-contracts .of-board[data-fit~=tight] .of-quest .of-row+.of-row{margin-block:1px 3px;font-size:.93em;line-height:1.05}
-#card .of-contracts .of-board[data-fit~=tight] .of-run-progress{margin-top:1px;font-size:.8em;line-height:1}
-#card .of-contracts .of-board[data-fit~=least] .of-run-progress{display:none}
-.of-runs-brief{display:none;color:#b1c8cc}
-.of-board[data-fit~=least] .of-runs-brief{display:inline}
 #card .of-contracts .of-quest[data-career]{padding-block:11px 12px}
 #card .of-contracts .of-board[data-fit~=least] .of-quest{border-top-width:0;padding-block:0}
 #card .of-contracts .of-rail button{flex:none;justify-content:center}
@@ -636,7 +632,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts .of-swap{width:40px;padding:0}
 #card .of-contracts .of-new-set{background:#33251e;color:#ffe1a3}
 #card .of-contracts :is(.of-swap,.of-new-set) svg{width:22px;height:22px}
-.of-run-progress{display:block;color:#b1c8cc;margin-top:5px;font-weight:700}
 .of-refresh-note{position:absolute;inset:0;z-index:5;display:grid;align-content:center;justify-items:center;text-align:center;padding:8px;background:linear-gradient(145deg,#22222c,#15141c);border:1px solid #785935}
 .of-refresh-note>strong{font-size:1.2em;color:#ffdd97}
 .of-refresh-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;max-width:100%}
@@ -661,7 +656,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-contracts .of-quest .of-row:has(strong){min-height:34px}
  #card .of-contracts .of-quest{padding-block:3px}
  #card .of-contracts .of-claim{min-height:34px}
- #card .of-contracts .of-run-progress{margin-top:3px}
  #card .of-frame.of-contracts{gap:3px}
  #card .of-contracts .of-new-set{min-height:32px}
  .of-refresh-note p{max-width:62ch;margin:3px auto 8px}

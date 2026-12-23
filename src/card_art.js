@@ -520,6 +520,22 @@
             line(ink,2,-3,-31,3,-20,-3,-15);
             for(const x of [-32,32]){band(x-4,16,8,21);fire(x,16,11)}
             facet(0,27,4);star(-15,-24,5);break;
+          case 'gargoyle':
+            // It has already swallowed one and would like another.
+            oval(ink,0,36,33,6);
+            twin(()=>{poly(ink,12,-20,17,-38,31,-42,28,-32,27,-17);poly(ivory,15,-21,19,-35,27,-39,24,-31,23,-19);poly(ink,24,-14,40,-22,37,-4,25,2);poly(steel,25,-12,36,-18,34,-5,25,-1)});
+            poly(ink,-29,-14,-22,-27,-10,-31,10,-31,22,-27,29,-14,29,14,19,31,8,37,-8,37,-19,31,-29,14);
+            poly(steel,-26,-13,-20,-25,-9,-28,9,-28,20,-25,26,-13,26,13,17,28,7,34,-7,34,-17,28,-26,13);
+            poly(silver,-26,-13,-20,-25,-9,-28,3,-28,-12,-20,-19,-9,-20,12,-26,13);
+            for(let i=0;i<16;i++)oval(i%2?umber+'88':silver+'88',R()*46-23,R()*20-26,.8+R()*1.8,.7+R());
+            twin(()=>{poly(ink,3,-13,24,-24,23,-13,5,-6);oval(ink,13,-10,7,5.4);oval(gilt,13,-10,4.8,3.6);oval(ink,12,-10,1.5,3.2)});
+            oval(ink,-3,-3,1.6,1.3);oval(ink,3,-3,1.6,1.3);
+            poly(ink,-24,2,24,2,23,17,13,30,-13,30,-23,17);glow(0,15,20,hot+'90');
+            oval(ink,-1,16,15,13.5);oval('#46506f',-1,16,13,11.6);oval(steel,-4,13,8,7);oval(silver,-6,10.5,4,3);oval(ivory,-7,9.5,1.7,1.3);
+            line(ink,5.5,8,9,15,5,24,10,33,5);line(gilt,2.6,8,9,15,5,24,10,33,5);fire(35,4,9);
+            for(const x of [-20,-12,-4,13,20]){const l=x===-12||x===13?13:7;poly(ivory,x-3.4,2,x+3.4,2,x,2+l)}
+            for(const x of [-14,-5,5,14])poly(ivory,x-3.4,30,x+3.4,30,x,22);
+            star(-20,-22,5);break;
           case 'gust':
             // The candle has just gone out.
             band(-17,31,34,8);rect(ink,-10,-5,20,38);rect(silver,-8,-4,16,36);rect(ivory,-8,-4,8,36);
@@ -1334,7 +1350,7 @@
             dnGravel:[24,27,.46],dnIndigestion:[27,-27,.44],dnStopThief:[0,34,.62],dnWrongTurn:[0,1,.6],
             dnDejaVu:[0,32,.42],dnHotHeart:[0,3,.4],dnCompress:[2,2,.47],dnStormfront:[0,11,.4],dnTwoStomachs:[0,24,.46],
             dnHush:[0,30,.44],dnSandman:[27,-29,.38],dnLastWill:[0,17,.36],dnTip:[-25,20,.4],dnEnvy:[0,-31,.44],dnShiny:[0,28,.42],
-            dnAllRoads:[0,36,.42],dnMemorial:[0,28,.4],dnWhiteFlag:[-13,-9,.42],dnOffering:[0,31,.4],dnSweet:[7,-15,.38],
+            dnAllRoads:[0,36,.42],dnMemorial:[0,28,.4],dnWhiteFlag:[-13,-9,.42],dnOffering:[0,31,.4],dnBuffet:[0,16,.5],dnRefund:[25,-27,.44],dnScorch:[-26,20,.55],dnSweet:[7,-15,.38],
             dnFever:[0,32,.42],dnEmber:[0,2,.36],dnReveille:[0,33,.4],dnSweat:[-25,27,.5],
             dfBleak:[-19,4,.93],dfHounds:[18,-29,.75],dfOperaGlass:[0,26,.88]
           }[id]||{
