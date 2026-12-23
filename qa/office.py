@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   tap('of-gallery');tap('of-next')
   tap('of-item-web');tap('of-research')
   tap('tech-action');tap('yd-back')
-  assert p.evaluate("auditOffice.owned().includes('web')&&auditOffice.stats()[0]===7")
+  assert p.evaluate("auditOffice.owned().includes('web')&&auditOffice.stats()[0]===4")
   assert p.locator('#of-item-web').get_attribute('aria-pressed')=='true'
   assert not p.locator('#of-item-web svg').count()
   tap('yd-back');tap('yd-back');tap('of-den');tap('of-item-goblin')
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   count=p.evaluate("""()=>{
     const check=(v,msg)=>{if(!v)throw Error(msg)};
     const taken=new Set();
-    for(const [wing,n] of [['gallery',5],['den',5],['vault',3],['archive',5]]) {
+    for(const [wing,n] of [['gallery',5],['den',5],['vault',3],['archive',7]]) {
       document.getElementById('of-'+wing).click();
       for(let j=0;j<n;j++){
         const ids=[...document.querySelectorAll('.of-tabs button')].map(e=>e.id);
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
           check(panel.scrollWidth-panel.clientWidth<=2,id+': panel width');
           check(layout()===original,id+': moved on select');
           const detail=panel.querySelector('.of-detail');
-          check(detail.scrollHeight<=detail.clientHeight+1 && detail.scrollWidth<=detail.clientWidth+1,id+': description overflow');
+          check(detail.scrollHeight<=detail.clientHeight+1 && detail.scrollWidth<=detail.clientWidth+1,id+': description overflow '+[detail.scrollHeight,detail.clientHeight,detail.textContent.length]);
           const heading=document.querySelector('.of-description strong').textContent,name=(b.querySelector('.of-tab-name')||b).textContent;
           // The Forge and the Jeweller add their level to the name.
           check(/-(forge|polish)$/.test(id)?/ [0-3][/]3$/.test(heading)&&heading.startsWith(name.split(/ *[0-9]/)[0]):heading===name,id+': '+heading+' | '+name);
@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
     }
     return taken.size
   }""")
-  assert count==115
+  assert count==130,count
   tap('of-study');tap('yd-setup');tap('yd-begin');tap('item-spikes')
   assert not p.locator('#yd-selection,#btn-zoom,#of-plus,#of-minus').count()
   assert not errors,errors

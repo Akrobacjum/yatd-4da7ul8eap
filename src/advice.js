@@ -1,4 +1,4 @@
-  // Advice after a run (0.36.2): which tips fit, which two are shown, what to place or research. The words are in advice_text.js.
+  // Advice after a run (0.37.0): which tips fit, which two are shown, what to place or research. The words are in advice_text.js.
   // The conditions of a wave are checked when it is settled, while the whole raid is still in memory. The wave keeps only the
   // numbers: w.tips = [[id, params], ...]. Names travel as ids ('spikes', '#mech', '%rusty') or as '@Wojtek' for a person.
   const YD_HOLD = ['snare','web','gate','cage','knobless','jelly','spider','trapdoor','frostbreath','pushfloor'];

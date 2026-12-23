@@ -1,6 +1,9 @@
-  // "Wyzwanie dnia" (0.36.2): one run a day that starts the same for everyone. The day (UTC) is the seed of the dungeon, the
+  // "Wyzwanie dnia" (0.37.0): one run a day that starts the same for everyone. The day (UTC) is the seed of the dungeon, the
   // starting deck, the card offers, the omens, the bosses and the parties. The fights themselves stay as random as always.
-  // Nothing here pays Crowns or EXP, and nothing the player owns helps: no office bonuses, one fixed set of elements.
+  // Nothing the player owns helps: no office bonuses, one fixed set of elements. The scored attempt pays Crowns for the waves
+  // held, about as much as an ordinary run of the same length. Practice pays nothing, and there is no EXP.
+  const YD_DAILY_WAVE = 5, YD_DAILY_ALL = 10;
+  const ydDailyPay = held => held * YD_DAILY_WAVE + (held >= RUN_WAVES ? YD_DAILY_ALL : 0);
   const YD_DAILY_KEY = 'yatd15-daily', YD_DAILY_KEEP = 60;
   const YD_DAILY_KIT = [...YD_KIT, ...('web snare cage creak trapdoor fire oilslick flood bolt portrait bones miasma ' +
     'archer shaman rats spider skeleton ogre ghost imp lpotion loot2 bait altar decoy rune secret r_fog k_goblin k_armory').split(' ')];
@@ -92,8 +95,20 @@
         book.streak = book.last === ydDayBefore(day) ? book.streak + 1 : 1; book.last = day; book.done++; book.best = Math.max(book.best,book.streak);
       }
     }
+    ydDailyPayout(row.held);
     ydDailySave(book);
     if (end && end !== 'quit') ydDailyCredit(book,row);
+  }
+  // The receipt in the profile holds what this attempt has already paid, so a reload cannot pay a wave twice.
+  function ydDailyPayout(held) {
+    const p = ydAlbumOwner(false), i = p.receipts.findIndex(r => r.id === run.id), paid = i < 0 ? 0 : ydNat(p.receipts[i].total), due = ydDailyPay(held);
+    run.ydCoins = Math.max(paid,due);
+    if (due <= paid) return;
+    if (i >= 0) p.receipts.splice(i,1);
+    p.receipts.push({id:run.id, wave:run.wave, total:due, xp:0});
+    if (p.receipts.length > 32) p.receipts.shift();
+    p.coins += run.ydWaveCoins = due - paid;
+    ydSaveProfile(p,false);
   }
   // The contracts read counters of the career. The Crowns wait in the office like for any other contract.
   function ydDailyCredit(book,row) {
@@ -120,7 +135,7 @@
     mark.append(pic,el('b','',streak),el('span','',L('seria dni','day streak'))); mark.title = L('Najdłuższa seria: ','Longest streak: ') + book.best;
     top.append(when,mark); body.append(top);
     const result = el('p','dy-result' + (row ? ' on' : ''));
-    result.textContent = !row ? L('Pierwsze podejście dnia liczy się do wyniku. Kolejne są treningiem.','The first attempt of the day counts. The next ones are practice.')
+    result.textContent = !row ? L('Pierwsze podejście dnia liczy się do wyniku i daje do ' + ydDailyPay(RUN_WAVES) + ' koron. Kolejne są treningiem.','The first attempt of the day counts and pays up to ' + ydDailyPay(RUN_WAVES) + ' Crowns. The next ones are practice.')
       : row.end || !sv ? L('Twój wynik: ','Your score: ') + row.held + '/' + RUN_WAVES + L(' fal, ',' waves, ') + row.total + L(' Esencji.',' Essence.') + ' ' + L('Możesz jeszcze trenować.','You can still practise.')
       : L('Liczone podejście trwa. Fale: ','The scored attempt is on. Waves: ') + row.held + '/' + RUN_WAVES + '.';
     body.append(result);
@@ -134,8 +149,9 @@
     const kit = el('div','dy-kit');
     for (const id of YD_DAILY_KIT) if (!YD_BASIC.includes(id)) { const i = ydProjectIcon(id); i.title = ITEMS[id].name; i.setAttribute('role','img'); i.setAttribute('aria-label',ITEMS[id].name); kit.append(i); }
     box(L('Dostępne w tym lochu','Available in this dungeon'),kit);
-    box(L('Zasady','Rules'),el('p','',L('Każdy dostaje ten sam loch, talię, oferty kart, bohaterów, omeny i bossów. Walki potoczą się różnie. Premie z biura nie działają, a pułapki odpalają się same. Za wynik nie ma koron ani EXP, ale liczą się zlecenia za ukończone wyzwania.',
-      'Everyone gets the same dungeon, deck, card offers, heroes, omens and bosses. The fights will differ. Office bonuses are off and traps fire on their own. The score pays no Crowns or EXP, but contracts for finished challenges count.')),
+    box(L('Zasady','Rules'),el('p','',L('Każdy dostaje ten sam loch, talię, oferty kart, bohaterów, omeny i bossów. Walki potoczą się różnie. Premie z biura nie działają, a pułapki odpalają się same. EXP nie ma, ale liczą się zlecenia za ukończone wyzwania.',
+      'Everyone gets the same dungeon, deck, card offers, heroes, omens and bosses. The fights will differ. Office bonuses are off and traps fire on their own. There is no EXP, but contracts for finished challenges count.')),
+      el('p','',L('Za każdą obronioną falę liczonego podejścia dostajesz ' + YD_DAILY_WAVE + ' koron, a za wszystkie ' + RUN_WAVES + ' jeszcze ' + YD_DAILY_ALL + '. Trening nie daje koron.','Every wave you hold in the scored attempt pays ' + YD_DAILY_WAVE + ' Crowns, and all ' + RUN_WAVES + ' pay ' + YD_DAILY_ALL + ' more. Practice pays none.')),
       el('p','',L('Wynik to obronione fale, a przy remisie zdobyta Esencja. Nowe wyzwanie jest o północy UTC, w Polsce o 1:00 zimą i o 2:00 latem.','The score is the waves you hold, then the Essence you earn. A new challenge comes at midnight UTC.')));
     const past = Object.keys(book.days).filter(k => k !== day).sort().reverse().slice(0,6);
     if (past.length) { const list = el('div','dy-past'); for (const k of past) { const r = book.days[k], d = el('div','rf-line'); d.append(el('span','',ydDayName(k)),el('b','',ydNat(r.held) + '/' + RUN_WAVES + ' · ' + ydNat(r.total))); list.append(d); } box(L('Poprzednie dni','Previous days'),list); }

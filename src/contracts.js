@@ -435,7 +435,7 @@
       L('Obroń fale. Zwab drużynę do Graciarni i przysyp bohatera chwiejną stertą.',
         'Hold waves with a Junk Room visited and a wobbly heap hit.'));
     // Credited by daily.js when the scored attempt ends.
-    add('challenge', '', 1, 3, 5, () => 0,
+    add('challenge', '', 1, 4, 5, () => 0,
       L('Wyzwanie dnia','Daily challenge'), L('Ukończ liczone podejście w wyzwaniu dnia.', 'Finish a scored attempt of the daily challenge.'), 6);
     add('omen_wave', '', 1, 4, 4, held(() => !!OMENS[run.omens?.[run.wave]]),
       L('Pod złym znakiem','Under a bad sign'), L('Obroń fale z omenem.','Hold waves under an omen.'), 3);

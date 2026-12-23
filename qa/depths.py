@@ -1,4 +1,4 @@
-"""The endless part (0.36.2): "Próg głębi" with ten laws, and the twelve cards of bosses, omens and the endless part.
+"""The endless part (0.37.0): "Próg głębi" with ten laws, and the twelve cards of bosses, omens and the endless part.
 After build.py run CHROMIUM=/path/to/chromium python qa/depths.py. YATD_SHOTS=folder saves screenshots of the choice."""
 from pathlib import Path
 import os, tempfile

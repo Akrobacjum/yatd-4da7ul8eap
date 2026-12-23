@@ -902,3 +902,4 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-frame .of-panel .of-memory .of-description :is(strong,div){display:block;margin:0 0 4px}
 #card .of-frame .of-panel .of-memory .of-description strong{font-size:18px}
 @media(max-height:660px){#card .of-frame .of-panel .of-memory canvas{flex-basis:64px;width:64px;height:64px}#card .of-frame .of-panel .of-memory .of-description{font-size:15px;line-height:1.12}#card .of-frame .of-panel .of-memory .of-description :is(strong,div){margin-bottom:2px}}
+@media(max-height:340px){#card .of-frame .of-panel .of-memory .of-description{font-size:14px;line-height:1.05}#card .of-frame .of-panel .of-memory .of-description strong{font-size:16px}}

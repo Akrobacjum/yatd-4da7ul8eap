@@ -112,7 +112,7 @@
 .scout-notes .law{margin-top:6px}
 html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
 
-/* ---- the guild chronicle (0.36.2): collections opened in the office and the notes of scouting ---- */
+/* ---- the guild chronicle (0.37.0): collections opened in the office and the notes of scouting ---- */
 #card .guild-note>div{margin-top:3px}
 #card .guild-note .weak{color:#b6e07a}
 #card .guild-note .law{margin-top:6px}
@@ -140,7 +140,7 @@ html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
 #card .ch-rank.now{border-color:#a1814c;background:linear-gradient(90deg,rgba(120,84,40,.4),rgba(26,20,26,.8))}
 #card .law .ch-n{color:#f1ce95}
 
-/* ---- the daily challenge (0.36.2) ---- */
+/* ---- the daily challenge (0.37.0) ---- */
 #card[data-page=daily] .yd-pane{width:min(760px,100%);height:min(820px,100%);overflow:hidden;display:flex;flex-direction:column}
 #card .dy-body{flex:1;min-height:0;overflow-y:auto;display:grid;gap:10px;align-content:start;font:400 17px/1.28 var(--font-body);color:#d6d6d6}
 #card .dy-top{display:flex;justify-content:space-between;align-items:center;gap:12px}

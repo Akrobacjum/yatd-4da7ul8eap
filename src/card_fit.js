@@ -1,4 +1,4 @@
-  // "Pasuje do Twojego lochu" (0.36.2): every card gets a rating with a reason, so every card can be recommended.
+  // "Pasuje do Twojego lochu" (0.37.0): every card gets a rating with a reason, so every card can be recommended.
   // Two sources: the elements the card works with (CARD_NEEDS, the card's own req / needs / all) and, for the cards that name no
   // element, a signal: a number the game already keeps about the last waves, the dungeon or the deck.
   // States: ok (fits), part (partly or weakly), any (works everywhere, nothing says more yet), no (nothing to work with now).

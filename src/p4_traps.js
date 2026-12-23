@@ -127,7 +127,7 @@
     return true;
   }
   // Wabik: taking it apart rings the alarm and every ready trap in its room goes off at once.
-  // 0.36.2: whoever took the bait also locked the other traps of the room: none can be disarmed till the end of the wave,
+  // 0.37.0: whoever took the bait also locked the other traps of the room: none can be disarmed till the end of the wave,
   // unless the decoy is smashed. Under the axe it only rings (lock = false).
   const decoyLocked = r => { for (const o of fl.items.values()) if (o.type === 'decoy' && o.locks && !o.broken && roomOf(o.x, o.y) === r) return true; return false; };
   const disarmLocked = it => it.type !== 'decoy' && decoyLocked(slotRoom(it.type, it.x, it.y));

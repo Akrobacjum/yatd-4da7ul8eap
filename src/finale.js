@@ -94,7 +94,7 @@
         L('Wygrana zostaje.','You keep the win.') : {
       hunger:hungerDeficit(last?.hunger||fl?.hunger),
       theft:L('Bohaterowie uciekli z Gloomheartem.','The heroes escaped with the Gloomheart.'),
-      quit:run.daily?L('To podejście jest zakończone.','This attempt is over.'):L('Zdobyte korony zostają w biurze.','You keep the crowns you earned.'),
+      quit:run.daily&&!run.daily.scored?L('To podejście jest zakończone.','This attempt is over.'):L('Zdobyte korony zostają w biurze.','You keep the crowns you earned.'),
       win:run.reason,
       demo:L('Gloomheart przetrwał 5 fal. W pełnej grze czeka 10.','The Gloomheart survived 5 waves. The full game has 10.')
     }[outcome];
@@ -150,7 +150,7 @@
       }
       const essence=metric(icon('heart',L('Esencja','Essence')),total,'rf-ess');
       if(run.ydXP)essence.append(el('small','profile-xp','+'+run.ydXP+' EXP'));
-      const crowns=run.daily?metric(icon('trophy',L('Wyzwanie dnia','Daily challenge')),run.daily.scored?L('Liczone','Scored'):L('Trening','Practice'),'rf-coins'):
+      const crowns=run.daily&&!run.daily.scored?metric(icon('trophy',L('Wyzwanie dnia','Daily challenge')),L('Trening','Practice'),'rf-coins'):
         metric(icon('crown',L('Korony','Crowns')),'+'+(run.ydCoins||0),'rf-coins');
       if(!run.daily&&rewards.jobs.length)crowns.append(ydUnclaimedLabel(rewards));
       metric(icon('trophy',L('Ranga','Rank')),rank.name,'rf-rank');

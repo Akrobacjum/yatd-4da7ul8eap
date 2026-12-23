@@ -1,4 +1,4 @@
-  // The ten omens added in 0.36.2: what does not fit a number read with omenK. The table is OMENS in p1_config.js.
+  // The ten omens added in 0.37.0: what does not fit a number read with omenK. The table is OMENS in p1_config.js.
   function ydOmenSpawn(h) {
     const wet = omenK(run.wave, 'soak');
     if (wet) setStatus(h, 'wet', wet, 'omen');   // Burza

@@ -1,4 +1,4 @@
-"""Raid map and run history (0.36.2): the record survives a save in the middle of a raid, fits its budget and opens at every size."""
+"""Raid map and run history (0.37.0): the record survives a save in the middle of a raid, fits its budget and opens at every size."""
 from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright

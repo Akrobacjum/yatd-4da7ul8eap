@@ -1,4 +1,4 @@
-  // "Próg głębi" (0.36.2): in the endless part the player picks one of three laws after wave 10 and then every 5 waves. A law
+  // "Próg głębi" (0.37.0): in the endless part the player picks one of three laws after wave 10 and then every 5 waves. A law
   // holds to the end of the run and always has a price. run.laws = the laws in force, run.lawOffers[wave] = what was offered.
   const YD_LAW_STEP = 5;
   const YD_LAWS = {

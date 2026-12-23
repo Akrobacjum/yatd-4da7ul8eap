@@ -1,4 +1,4 @@
-"""The daily challenge (0.36.2): two devices get the same day, one scored attempt, the streak, its own save, no Crowns.
+"""The daily challenge (0.37.0): two devices get the same day, one scored attempt, the streak, its own save, Crowns once.
 After build.py run CHROMIUM=/path/to/chromium python qa/daily.py. YATD_SHOTS=folder saves screenshots."""
 from pathlib import Path
 import os, tempfile
@@ -38,18 +38,18 @@ FIXTURE=r"""window.dailyQA=(()=>{
     const id=run.id,deck=run.deck.join(),omens=JSON.stringify(run.omens);
     run.wave=4;run.waves=held(3);ydHeldWave();check(ydDailyBook().days[day].held===3,'held '+JSON.stringify(ydDailyBook().days[day]));
     startBuild(true);shut();saveRun('build');run=null;check(resumeRun(true),'resume');shut();check(run.id===id&&run.daily.scored&&run.deck.join()===deck&&JSON.stringify(run.omens)===omens&&run.wave===4,'same run');
-    check(!run.ydCoins,'no crowns in the run');
+    check(run.ydCoins===15&&ydReadProfile().coins===coins+15,'crowns for the waves '+run.ydCoins);ydHeldWave();check(ydReadProfile().coins===coins+15&&run.ydWaveCoins===0,'not paid twice');
     endRun('x','end',false);
     let b=ydDailyBook();check(b.days[day].end==='end'&&b.done===1&&b.streak===1,'finished '+JSON.stringify(b));check(!localStorage.getItem(SAVE_KEY+'-daily'),'daily save cleared');check(localStorage.getItem(SAVE_KEY)===camp,'campaign still there');
-    check(ydReadProfile().coins===coins,'coins');const c=ydReadProfile().career;check(c.m_daily===1&&c.m_streak===1&&c.m_daywave===3,'counters '+JSON.stringify(c).slice(0,200));check(c.c_day_one===1,'job');
-    ydDailyStart();check(!run.daily.scored,'second is practice');run.waves=held(9);endRun('x','end',false);b=ydDailyBook();check(b.days[day].held===3&&b.done===1,'practice changes nothing');
+    check(ydReadProfile().coins===coins+15,'coins');const c=ydReadProfile().career;check(c.m_daily===1&&c.m_streak===1&&c.m_daywave===3,'counters '+JSON.stringify(c).slice(0,200));check(c.c_day_one===1,'job');
+    ydDailyStart();check(!run.daily.scored,'second is practice');run.waves=held(9);endRun('x','end',false);b=ydDailyBook();check(b.days[day].held===3&&b.done===1&&ydReadProfile().coins===coins+15,'practice changes nothing');
     // The streak: yesterday counts, a hole starts again, leaving does not count.
     const at=k=>ydDayKey(ydDayStart(day)-k*86400000);
     ydDailySave({v:1,done:4,streak:4,best:6,last:at(1),days:{}});check(ydDailyStreak()===4,'alive');ydDailyStart();endRun('x','end',false);b=ydDailyBook();check(b.streak===5&&b.best===6&&b.done===5,'streak '+JSON.stringify(b));
     ydDailySave({v:1,done:4,streak:4,best:6,last:at(2),days:{}});check(ydDailyStreak()===0,'broken');ydDailyStart();endRun('x','end',false);check(ydDailyBook().streak===1,'again');
     ydDailySave({v:1,done:4,streak:4,best:6,last:at(1),days:{}});ydDailyStart();endRun('x','quit',false);b=ydDailyBook();check(b.done===4&&b.days[day].end==='quit','quit does not count');
     // Wave 10 ends it: no endless.
-    localStorage.removeItem(YD_DAILY_KEY);ydDailyStart();shut();run.wave=10;run.waves=held(10);run.won=true;fl.phase='done';afterSummary();check(run.over&&run.result==='win','ten waves end it '+run.result);check(ydDailyBook().days[day].held===10,'ten held');
+    localStorage.removeItem(YD_DAILY_KEY);const before=ydReadProfile().coins;ydDailyStart();shut();run.wave=10;run.waves=held(10);run.won=true;fl.phase='done';afterSummary();check(run.over&&run.result==='win','ten waves end it '+run.result);check(ydDailyBook().days[day].held===10,'ten held');check(ydReadProfile().coins===before+60&&run.ydCoins===60,'sixty '+(ydReadProfile().coins-before));
     // Chance is given back, also after an error.
     const r=Math.random;try{ydSeeded('x',()=>{throw 1})}catch{}check(Math.random===r&&ydSeedLabel===null,'chance');
     // Other days differ.

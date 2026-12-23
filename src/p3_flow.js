@@ -149,7 +149,7 @@
     if (comboLive()) C.trap = true;
     if (h && h.id != null) { C.who.set(h.id, (C.who.get(h.id) || 0) + g); h.accG = (h.accG || 0) + g; grozaOrbs(h, g); }   // the numbers over the heroes show Groza now (violet); 1.02: violet orbs fly to the equation
     if (stat) fl.stats[stat] = (fl.stats[stat] || 0) + e;
-    ydRaidDread(h, g, e);   // 0.36.2: the raid map
+    ydRaidDread(h, g, e);   // 0.37.0: the raid map
     fl.prov = (fl.prov || 0) + e;   // 1.16.1: what the events were worth at the moment (an element's Esencja on its card)
     heartLive(e, C);
     return e;
@@ -473,7 +473,7 @@
       doubleEdge: 0, sharedMech: false, chainReact: 0, heartEcho: false, tarSulfur: 0, conduct: false, toxicCap: 0, toxicDet: 1, plagueAir: false, hellPack: false,
       bonesUp: 0, undyingArmy: false, abyssPact: 0, goldenDream: false, croesus: false, reactGz: 0,
       fuseLv: {},
-      lawGreed: 0, lawTrap: 1, lawMon: 1, lawLv: 0 };   // 0.36.2: the laws of the endless part (depths.js)   // 1.24: element type -> extra levels from a fused card (lvlPow)
+      lawGreed: 0, lawTrap: 1, lawMon: 1, lawLv: 0 };   // 0.37.0: the laws of the endless part (depths.js)   // 1.24: element type -> extra levels from a fused card (lvlPow)
   }
   // The deck decides the mods: start from scratch and lay every card on top (two copies = applied twice). Selling a card really removes it.
   // 1.24: a fused ★ card (run.fused) is laid on 2,5 times (2,75 or 3,125 by its group) and adds its property (fuseApply)
@@ -705,7 +705,7 @@
     setHint(waveHint());
     saveRun('build');
   }
-  // Only for a run saved before 0.36.2: a keg no longer takes its furniture with it (fireRaw).
+  // Only for a run saved before 0.37.0: a keg no longer takes its furniture with it (fireRaw).
   // 1.18 Beczki z kuźni: the powder that blew up in a Kuźnia (fireRaw keeps it in run.restock) is back for the next wave, with its
   // furniture, free and at its level, if its spot is still free (nothing changes the map between the wave and this)
   function restockForge() {
@@ -1571,7 +1571,7 @@
       crystalEvents: crystalEvTake(), essenceAtStart: run.essAtStart != null ? Math.round(run.essAtStart) : null, essenceAtWaveStart: fl.essW0 != null ? Math.round(fl.essW0) : null,   // 1.24 (D, P0-2, P0-6)
       itemsCount: fl.itemsW0 != null ? fl.itemsW0 : fl.items.size, roomsCount: fl.roomsW0 != null ? fl.roomsW0 : run.layout.cells.size, previewOpened: run.previewN || 0, previewVis: pvTake(), fearUi: Object.assign({ card: 0, bar: 0 }, fl.fearUi || {}),   // 1.24 (D, P0-6)
       satiety: Math.round(run.satiety || 0), satietyGain: Math.round(fl.stats.satietyGain || 0), heartLv: run.heartLv || 0, heartPick: fl.heartPick || null, heartPicks: fl.heartPicksLog || [], heartUpBlocked: (fl.stats.heartUpBlocked || heartUpBlocked()) ? 1 : 0, satietyOver: Math.max(0, Math.round((run.satiety || 0) - heartLvAt((run.heartLv || 0) + 1))), deckUsed: deckUsed(), giftCards: run.deck.length - deckUsed(), reserveAtGo: fl.reserveAtGo != null ? fl.reserveAtGo : null, reserveWarn: fl.reserveWarn ? 1 : 0,   /* 1.27.5 (LOG_VERSION 63) */ regrow: fl.stats.regrow || 0, feastPts: Math.round(fl.stats.feastPts || 0), tithePts: Math.round(fl.stats.essTithe || 0), ofiara: fl.stats.ofiara || 0, revived: fl.stats.revived || 0, stealMax: Math.round((fl.stats.stealMax || 0) * 10) / 10, omen: (run.omens || {})[run.wave] || null });   // 1.26 (4.11)
-    ydRaidSettle(run.waves.at(-1)); ydTipsSettle(run.waves.at(-1));   // 0.36.2: the raid map and the advice
+    ydRaidSettle(run.waves.at(-1)); ydTipsSettle(run.waves.at(-1));   // 0.37.0: the raid map and the advice
   }
   // Fresh endings and restored summary checkpoints use the same illustrated report.
   function afterSummary() {
@@ -2005,7 +2005,7 @@
     feltBy(h, real / h.max);   // 1.05: what hurt him (told in the tavern)
     if ((kind === 'trap' || kind === 'monster') && src && src.x !== undefined) grudgeAdd(h, src, real / h.max);   // 1.23: and where it stood (a Nemezis' grudge)
     if (attr) { const b = bt(attr); if (kind === 'monster') b.passiveDmg += real; else b.dmg += real; }
-    ydRaidHit(h, real, kind, attr, dtp);   // 0.36.2: the raid map
+    ydRaidHit(h, real, kind, attr, dtp);   // 0.37.0: the raid map
     if (kind === 'trap') fl.party.morale = Math.max(0.15, fl.party.morale - 0.03);
     if (kind === 'trap' && real > 0 && src && src.x !== undefined) { const hm = fl.party.hurt || (fl.party.hurt = new Map()); (hm.get(src) || hm.set(src, new Set()).get(src)).add(h.id); }   // 1.22: who a trap hurt this wave (notThisWay)
     if (h.hp <= 0) { h.hp = 0; h.dead = true; h.killer = kind === 'monster' ? src : (src && MONSTERS[src.type] && fl.firing && fl.firing.type === src.type ? fl.firing : null); kill(h, kind, attr); return; }   // 1.26: a monster's ability (a check) is its kill too   // 1.21: killer

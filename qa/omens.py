@@ -1,4 +1,4 @@
-"""The ten omens added in 0.36.2: each one is played in a real raid and its rule is measured.
+"""The ten omens added in 0.37.0: each one is played in a real raid and its rule is measured.
 After build.py run CHROMIUM=/path/to/chromium python qa/omens.py. YATD_SCREENSHOTS=dir keeps the pictures of the omen boxes."""
 from pathlib import Path
 import os, tempfile

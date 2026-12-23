@@ -1,4 +1,4 @@
-  // "Sala pamięci" (0.36.2): five keepsakes of the player's own runs in the office. They give nothing and cost nothing. The data
+  // "Sala pamięci" (0.37.0): five keepsakes of the player's own runs in the office. They give nothing and cost nothing. The data
   // starts with this version and stays on this device, like the run history.
   const YD_MEMORY_KEY = 'yatd15-memory';
   const YD_MEMORY = {

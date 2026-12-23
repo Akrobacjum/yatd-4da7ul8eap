@@ -164,7 +164,7 @@
   function showTip(t, b, how) {
     if (tipFor === t && !$('#tip').hidden) return;   // 1.27.2: already up, do not play it again
     const box = $('#tip'), I = ITEMS[t]; box.innerHTML = '';
-    const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) { if (!I.guild) h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); const pic = ydProjectIcon(t); pic.setAttribute('aria-hidden', 'true'); h.prepend(pic); } box.appendChild(h);   // 0.36.2: the picture of the element, as on its tile
+    const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) { if (!I.guild) h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); const pic = ydProjectIcon(t); pic.setAttribute('aria-hidden', 'true'); h.prepend(pic); } box.appendChild(h);   // 0.37.0: the picture of the element, as on its tile
     if (I.tag) box.appendChild(el('div', 'tg', I.tag));
     if (tagChips(t).length) box.appendChild(tagRow(t, true));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
     box.appendChild(el('p', null, I.desc));
@@ -1617,7 +1617,7 @@
       box.append(total,el('span',null,label));header.append(box);return box;
     };
     stat('wave-crystals',run.crystals?'heart':'lost',run.crystals+'/'+run.maxCrystals,run.oneHeart ? L('Gloomheart','Gloomheart') : L('PŻ Gloomhearta','Gloomheart HP'));
-    const crowns=run.daily?stat('wave-day','trophy',run.daily.scored?'✓':'-',run.daily.scored?L('Liczone','Scored'):L('Trening','Practice')):stat('wave-crowns','crown','+'+(run.ydWaveCoins||0),L('Korony','Crowns'));
+    const crowns=run.daily&&!run.daily.scored?stat('wave-day','trophy','-',L('Trening','Practice')):stat('wave-crowns','crown','+'+(run.ydWaveCoins||0),L('Korony','Crowns'));
     m.rewards??=ydReportRewards();
     if(!run.daily&&m.rewards.jobs.length)crowns.append(ydUnclaimedLabel(m.rewards));
     const body = el('div',m.details ? 'ws-detail' : 'ws-brief');
@@ -2876,7 +2876,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'0.36.2', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'0.37.0', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

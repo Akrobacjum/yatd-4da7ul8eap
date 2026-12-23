@@ -1,4 +1,4 @@
-"""The hall of memory (0.36.2): what is remembered, the five cases empty and full, its place in the office.
+"""The hall of memory (0.37.0): what is remembered, the five cases empty and full, its place in the office.
 After build.py run CHROMIUM=/path/to/chromium python qa/memory.py. YATD_SHOTS=folder saves screenshots."""
 from pathlib import Path
 import os, tempfile

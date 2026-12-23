@@ -44,10 +44,10 @@
     // individual objectives, independently of the campaign rules.
     const rank = new Map();
     for (const [i,ids] of [
-      'goblin spikes arrows ambush fall cage chain alarm',
-      'appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam spark webfire cornered tinker ring nap slick',
-      'b_bailiff b_tamer b_breaker b_clean o_ten l_five shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak frenzy coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
-      'b_exlord b_all w_twenty w_deep r_abyss o_all l_all hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck own_medicine'
+      'goblin spikes arrows ambush fall cage chain alarm day_one',
+      'day_seven streak_three appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam spark webfire cornered tinker ring nap slick',
+      'streak_seven day_ten b_bailiff b_tamer b_breaker b_clean o_ten l_five shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak frenzy coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
+      'day_thirty b_exlord b_all w_twenty w_deep r_abyss o_all l_all hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck own_medicine'
     ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
       const count=typeof value==='function'?value:s=>s[value];
@@ -518,7 +518,7 @@
     series('idol_drink',[1,4,14,40],'ncIdols',L('Z pustego nie nalejesz','Drinking from stone'),
       L('Zwab kultystów do fałszywego idola {times}.','Lure cultists to a false idol {times}.'),gem);
 
-    // 0.36.2: bosses, omens, the endless part
+    // 0.37.0: bosses, omens, the endless part
     group='defense';
     for(const [kind,reward,name,desc] of [
       ['bailiff',7,L('Bezskuteczna egzekucja','Failed seizure'),L('Zabij Komornika gildii.','Kill the Guild Bailiff.')],

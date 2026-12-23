@@ -1,4 +1,4 @@
-  // The last thirty runs on this device (0.36.2). They stay here: the cloud copy of an account has a fixed list of fields.
+  // The last thirty runs on this device (0.37.0). They stay here: the cloud copy of an account has a fixed list of fields.
   const YD_HISTORY_MAX = 30, YD_HISTORY_KEY = window.YD.demo ? 'yatd15-history-demo' : 'yatd15-history';
   let ydHistoryCache = null;
   function ydHistory() {

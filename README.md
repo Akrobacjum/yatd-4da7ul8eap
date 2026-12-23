@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.36.2
+# Gloomheart: Dungeon Roguelike - Beta 0.37.0
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -14,9 +14,9 @@ Mysz i dotyk działają tak samo, przed falą i po zatrzymaniu najazdu paskiem b
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 118 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czekają 624 zlecenia w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czekają 630 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
 
-Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 144. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
+Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 145. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
 
 Postęp zadania tygodniowego zbiera się ze wszystkich rozgrywek w tygodniu, a cel możesz osiągnąć nawet w jednej. Po zakupie 10 projektów nowe zadania mają 125% podstawowego celu, a po zakupie 30 - 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
 
@@ -88,7 +88,7 @@ Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzys
 
 Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
 
-Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Od 0.36.2 raporty z nowych rozgrywek wysyła tylko gracz, który ma co najmniej 16 lat i się na to zgodził. Gra pyta o to raz, na stronie, w APK i w aplikacji Windows tak samo. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Zakres danych jest wszędzie ten sam. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
+Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Od 0.37.0 raporty z nowych rozgrywek wysyła tylko gracz, który ma co najmniej 16 lat i się na to zgodził. Gra pyta o to raz, na stronie, w APK i w aplikacji Windows tak samo. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Zakres danych jest wszędzie ten sam. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
 
 Aplikacje na Androida i Windows korzystają z istniejącego pliku `web_config.json` na GitHub Pages. Pole `d.platform` ma wartość `android` lub `windows`. Przy błędzie sieci aplikacja ponawia wysyłkę. Przechowuje do 48 dokumentów o łącznym rozmiarze do 2 MiB. Wyłączenie wysyłki lub wyczyszczenie zapisu usuwa oczekujące raporty. Jeśli urządzenie nie udostępnia IndexedDB, kolejka działa tylko do zamknięcia gry.
 
@@ -152,7 +152,7 @@ Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach spra
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
 
-## Edycja 0.36.2
+## Edycja 0.37.0
 
 - Podsumowanie fali: mapa najazdu (`src/raid_map.js`), porady po porażce (`src/advice.js`, teksty w `src/advice_text.js`) i historia ostatnich 30 runów na urządzeniu (`src/run_history.js`). Testy: `qa/raid_map.py`, `qa/advice.py`.
 - Czterej nowi bossowie (`src/bosses.js`), 10 omenów (`src/omens.js`), trzy rangi powyżej Legendy i pakty „Progu głębi” co 5 fal po wygranej (`src/depths.js`). Testy: `qa/bosses.py`, `qa/omens.py`.

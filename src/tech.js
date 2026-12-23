@@ -37,7 +37,7 @@
     const rankOf=id=>state.projects.find(o=>o.id===id);
     const rankPower=(id,level)=>(TRAPS[id]?L('moc ×','power ×')+fmt2(LVL_POW[level]):L('PŻ i siła ×','HP and strength ×')+fmt2(LVL_MON[level]));
     const last=[], buttons=new Map();
-    // What the advice of the newest runs asked for (0.36.2). It leaves the row once it is unlocked.
+    // What the advice of the newest runs asked for (0.37.0). It leaves the row once it is unlocked.
     const wanted=el('div','tech-wanted');
     let missing=[];
     function pointAtMissing() {

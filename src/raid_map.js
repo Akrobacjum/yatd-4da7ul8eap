@@ -1,4 +1,4 @@
-  // What happened in a raid, room by room (0.36.2). The log of a raid lives in fl.raid, a plain object, so a raid saved in the
+  // What happened in a raid, room by room (0.37.0). The log of a raid lives in fl.raid, a plain object, so a raid saved in the
   // middle keeps it. When the wave is settled it becomes w.raid: a small drawing of the dungeon with pain, fear and time for
   // every room and corridor, who hit whom there, and the way of every hero. It also keeps the plan of the dungeon and what
   // happened on every tile, so the map below is the usual picture of the dungeon with the raid painted over it.

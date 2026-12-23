@@ -489,7 +489,7 @@
     return Math.ceil(job.weekly*(4+ydNat(q.tier))/4);
   }
   // The amount alone completes a contract, in one run or in many. The run
-  // list in weekly boards saved before 0.36.2 is ignored.
+  // list in weekly boards saved before 0.37.0 is ignored.
   const ydSlotReady = (q,kind) => q.progress>=ydSlotGoal(q,kind);
   function ydReadBoard(raw, kind) {
     if (!raw || !ydNat(raw.day) || raw.day > 99999990 || !Array.isArray(raw.slots) || raw.slots.length !== 3 ||
