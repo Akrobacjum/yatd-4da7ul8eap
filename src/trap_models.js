@@ -161,11 +161,11 @@
     const lay = pic => ctx.drawImage(pic, cx - pic.width * px / 4, cy - pic.height * px / 4, pic.width * px / 2, pic.height * px / 2);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
     if (raid && !it.disabled) {
-      const N = Math.min(300, Math.ceil(G * YD_TRAP_RING * 6.4)), done = it.cd > 0 ? Math.round(clamp(1 - it.cd / cdOf(it.type), 0, 1) * N) : -1;
+      const N = Math.min(150, Math.ceil(G * YD_TRAP_RING * 3.2)), done = it.cd > 0 ? Math.round(clamp(1 - it.cd / cdOf(it.type), 0, 1) * N) : -1;
       ctx.globalAlpha = was * YD_COOLDOWN_ALPHA;
       lay(ydTrapPicture(where + 'r' + G + ',' + done, ...side, YD_TRAP_RING, (g, at) => {
-        const pts = [];
-        for (let i = 0; i < N; i++) { const q = i / N * 6.2832 - 1.5708; pts.push([...at(Math.cos(q) * YD_TRAP_RING, Math.sin(q) * YD_TRAP_RING), done < 0 ? YD_BAND.ready : i < done ? YD_BAND.wait : YD_BAND.rest]); }
+        const pts = [], turn = -Math.atan2(side[1], side[3]), left = side[0] * Math.cos(turn) + side[2] * Math.sin(turn) < 0;   // where the circle crosses its middle on the screen
+        for (let i = 0; i < N; i++) { const k = (i + .5) / N, q = turn + Math.PI * (left ? k : 1 - k); pts.push([...at(Math.cos(q) * YD_TRAP_RING, Math.sin(q) * YD_TRAP_RING), done < 0 ? YD_BAND.ready : i < done ? YD_BAND.wait : YD_BAND.rest]); }
         for (const [x, y, k] of pts) { g.fillStyle = k[0]; g.fillRect(x - 2, y - 2, 4, 4); }
         for (const [x, y, k] of pts) { g.fillStyle = k[1]; g.fillRect(x - 1, y - 1, 2, 2); }
         for (const [x, y, k] of pts) { g.fillStyle = k[2]; g.fillRect(x - 1, y - 1, 2, 1); }
