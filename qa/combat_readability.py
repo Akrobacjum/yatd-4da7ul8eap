@@ -40,7 +40,7 @@ window.giveGem=()=>{
 };
 // What a ring says: its bands follow the numbers, it is painted again only when a step changes, and nobody but its owner moves it.
 window.ringCheck=()=>{
-  const h=fl.heroes[0],T=cam.s,bad=(c,m)=>{if(!c)throw Error('ring: '+m)},count=c=>{const v=ydRingInk(c);return ydRingPicture(h,T,false).ink.reduce((n,x)=>n+(x===v),0)};
+  const h=fl.heroes[0],T=cam.s,bad=(c,m)=>{if(!c)throw Error('ring: '+m)},count=c=>{const v=c===YD_RING.wait[1]?((ydRingInk(c)&0xffffff|YD_RING_WAIT_ALPHA<<24)>>>0):ydRingInk(c);return ydRingPicture(h,T,false).ink.reduce((n,x)=>n+(x===v),0)};
   Object.assign(h,{state:'wait',sip:null,bombAim:null,inv:[],shield:0,crystal:false,manaMax:80});
   const seen=(kind,set)=>{const row=[.2,.5,.9].map(f=>{set(f);return count(YD_RING[kind][1])});bad(row[0]<row[1]&&row[1]<row[2],kind+' does not grow '+row)};
   h.fear=0;h.mana=80;seen('hp',f=>{h.hp=h.max*(.36+f*.6)});h.hp=h.max;seen('mana',f=>{h.mana=80*f});seen('fear',f=>{h.fear=h.courage*f*.8});
@@ -49,6 +49,8 @@ window.ringCheck=()=>{
   const o=ydRingPicture(h,T,false),put=CanvasRenderingContext2D.prototype.putImageData;let paints=0;CanvasRenderingContext2D.prototype.putImageData=function(){paints++;return put.apply(this,arguments)};
   try{for(let i=0;i<20;i++)ydRingPicture(h,T,false);bad(!paints&&ydRingPicture(h,T,false)===o,'painted again without a change');h.hp=h.max*.5;ydRingPicture(h,T,false);bad(paints===1,'not painted after a change')}finally{CanvasRenderingContext2D.prototype.putImageData=put}
   for(const id of ST_PRIO)bad(ydRingSign(id),'no sign for '+id);
+  const giant=['ogre','demon','slaggolem','bridgetroll'];
+  for(const z of [12,30,62,72,94,164])for(const type in MONSTERS)if(!giant.includes(type)&&monH({type},z)>figH(z))throw Error(type+' is bigger than a hero at zoom '+z);
 };
 window.crowdCheck=([scale,image])=>{
   cam.s=scale;centerOn(19.5,6.5);

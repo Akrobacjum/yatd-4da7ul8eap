@@ -155,7 +155,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 ## Edycja 0.36.1
 
 - Pod postaciami leżą pierścienie zamiast ramek i pasków (`src/unit_rings.js`). Od zewnątrz: biały pas odnowienia potwora albo pracy bohatera, zdrowie, strach i mana. Biały pas znika, gdy bohater nic nie robi. Testy: `qa/combat_readability.py` i `qa/raid_camera.py`.
-- Korytarze mają na ścianie tabliczkę z mnożnikiem i liczbą miejsc, mniejszą niż w pokojach i bez nazwy. Test: `qa/hall_signs.py`.
+- Korytarze mają na ścianie tabliczkę z podpisem, mnożnikiem i liczbą miejsc, mniejszą niż w pokojach. Pokój bez typu ma podpis „Pokój”. Test: `qa/hall_signs.py`.
 - Ściany podczas zmiany zbliżenia korzystają z gotowych rysunków, a każda połowa podzielonego ekranu rysuje tylko swoją część. Automatyczna grafika zmienia poziom w spokojnej chwili i pamięta go między uruchomieniami. Test: `qa/smoothness.py`.
 - Blok tarczą, efekty pułapek i stany bohaterów mają gęstość pikseli postaci (`src/effect_style.js`, `src/trap_models.js`). Test: `qa/spells.py`.
 - Aplikacje pobierają wydanie o tym samym numerze, gdy ma inną zawartość niż zainstalowana paczka. Wymaga to paczki 0.36.1 lub nowszej.
@@ -186,7 +186,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - „Lista zmian” w ustawieniach i pod numerem wersji pokazuje zmiany od wersji 0.29.0.
 - Pułapki, potwory i łupy można przenosić i ulepszać w trakcie fali. Pokój z bohaterami jest zablokowany.
 - Bohater, któremu potwór zagrodzi drogę albo pułapka nie pozwala iść, oddaje Gloomheart towarzyszowi albo kładzie go na ziemi i walczy. Gloomheart leży tam, aż ktoś go podniesie, a po fali zawsze wraca do komnaty. Test: `qa/hero_flow.py`.
-- Fałszywą ścianę ukrytego przejścia usuniesz stuknięciem lub przytrzymaniem, także we wstrzymanym najeździe. Nieodkryta zwraca całą Esencję. Potwory znają przejście od początku, bohaterowie muszą je odkryć. Test: `qa/hidden_passage.py`.
+- Fałszywą ścianę ukrytego przejścia usuniesz stuknięciem lub przytrzymaniem, także we wstrzymanym najeździe. Nieodkryta zwraca całą Esencję. Potwory znają przejście od początku, bohaterowie muszą je odkryć. Test: `qa/passage_rules.py`.
 - Bohaterowie wchodzą pojedynczo, gdy przejście jest wolne, a do wyjścia ustawiają się w kolejce. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
 - Statusy, reakcje, umiejętności, pułapki i potwory mają własne efekty cząsteczkowe. Łupy i ekwipunek mają nowe rysunki.
 - Tryby grafiki: Oszczędny (auto, 30 kl./s), Płynny (auto, 60 kl./s) i Ręczny ze stałym poziomem: ultra, wysoki, średni albo niski. Tryby auto dobierają poziom do płynności gry. Wcześniejszy zapis `auto` działa jak Płynny, a na najsłabszych urządzeniach jak Oszczędny. Wybrany stały poziom zostaje jako Ręczny.
