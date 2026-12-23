@@ -41,7 +41,7 @@
       ['loot', ['loot2', 'loot3', ['heavychest', 'junkheap'], 'hoarder', 'lcursed'], ['lpotion', 'bait']],
       ['crate', ['mimic', 'k_junk'], ['decoy', 'veil'], ['fortify', 'shackles', 'acid'],
         ['rune', 'altar', 'howl']],
-      ['signpost', 'gravestone', 'falsetracks', 'brokenbanner', ['stalealembic', 'falseidol']]
+      ['signpost', 'gravestone', 'falsetracks', 'brokenbanner', ['stalealembic', ['falseidol', 'gargoyle']]]
     ]},
     {label:L('Loch','Dungeon'), trees:[
       ['r_fog', ['r_swamp', 'r_ice', 'r_heat'], ['r_grotto', 'r_hush', 'r_crypt', 'r_dark']],

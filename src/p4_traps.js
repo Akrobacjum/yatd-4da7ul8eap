@@ -127,11 +127,16 @@
     return true;
   }
   // Wabik: taking it apart rings the alarm and every ready trap in its room goes off at once.
-  function decoyAlarm(it, by) {
+  // 0.36.2: whoever took the bait also locked the other traps of the room: none can be disarmed till the end of the wave,
+  // unless the decoy is smashed. Under the axe it only rings (lock = false).
+  const decoyLocked = r => { for (const o of fl.items.values()) if (o.type === 'decoy' && o.locks && !o.broken && roomOf(o.x, o.y) === r) return true; return false; };
+  const disarmLocked = it => it.type !== 'decoy' && decoyLocked(slotRoom(it.type, it.x, it.y));
+  function decoyAlarm(it, by, lock) {
     if (!it || it.type !== 'decoy' || it.alarmed) return;
-    it.alarmed = true; it.disabled = true; fl.threatDirty = true;
+    it.alarmed = true; it.disabled = true; it.locks = !!lock; fl.threatDirty = true;
     const r = roomOf(it.x, it.y); let n = 0;
     floatTile(it.x, it.y, 'Alarm!', '#ff9a3c', 17, -1); shake = Math.max(shake, 0.18);
+    if (lock) floatTile(it.x, it.y, L('Pułapki zablokowane', 'Traps locked'), '#ffd27a', 13, -0.4);
     fl.items.forEach(o => { if (TRAPS[o.type] && slotRoom(o.type, o.x, o.y) === r && !o.disabled && o.cd <= 0 && fire(o, 1)) n++; });
     fl.stats.alarms = (fl.stats.alarms || 0) + 1; tl('al', it.x, it.y, n);
     const w = by && !by.dead ? by : alive().find(h => h.room === r); sawItem(it, w ? [w] : null, ['decoy']); if (w) { sayNow(['decoy'], () => say(w, pick(SAY.bDecoy), 4)); }

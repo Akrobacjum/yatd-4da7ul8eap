@@ -379,6 +379,13 @@
       L('Minuta ciszy','A minute of silence'),
       L('Niech bohaterowie przeczytają nagrobek poległego z wcześniejszej fali.',
         'Have heroes read the gravestone of someone who fell in an earlier wave.'));
+    add('bomb_lunch', 'gargoyle', 1, 6, 4, 'bombsEaten',
+      L('Podano do stołu','Dinner is served'),
+      L('Połykaj bomby bohaterów głodnym gargulcem.', 'Swallow heroes’ bombs with a hungry gargoyle.'));
+    add('house_rules', 'gargoyle', 1, 10, 4, held(s => s.fearDealt >= 60 && (fl.rooms || []).some(r => r.visited && inB('gargoyle', r.id))),
+      L('Pod czujnym okiem','Under a watchful eye'),
+      L('Obroń fale. W każdej zwab bohaterów do pokoju z głodnym gargulcem i wywołaj co najmniej 60 pkt strachu.',
+        'Hold waves. In each, lead heroes into a room with a hungry gargoyle and inflict at least 60 fear.'));
     add('blank', 'r_oblivion', 1, 12, 4, 'forgot',
       L('Czarna dziura','A blank page'),
       L('Niech bohaterowie wejdą do pokoju z Zapomnieniem, wyjdą i go zapomną.',

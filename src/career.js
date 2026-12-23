@@ -47,7 +47,7 @@
       'goblin spikes arrows ambush fall cage chain alarm',
       'appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam tinker ring nap slick',
       'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
-      'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck'
+      'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck own_medicine'
     ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
       const count=typeof value==='function'?value:s=>s[value];
@@ -483,6 +483,9 @@
       L('Skłóć drużynę drogowskazem {times}.','Start an argument with a signpost {times}.'));
     series('amnesia',[1,5,18,55],'forgot',L('Byliśmy tu już?','Have we been here?'),
       L('Niech bohaterowie zapomną pokój z Zapomnieniem {times}.','Make heroes forget an Oblivion room {times}.'));
+    series('bomb_menu',[1,5,18,50],'bombsEaten',L('Danie gorące','Served hot'),
+      L('Połknij bomby bohaterów głodnym gargulcem {times}.','Swallow heroes’ bombs with a hungry gargoyle {times}.'));
+    job('own_medicine',1,7,L('Kto bombą wojuje','Hoist by their own bomb'),L('Zabij bohatera bombą odplutą przez głodnego gargulca.','Kill a hero with a bomb spat back by a hungry gargoyle.'),kills('gargoyle'));
     series('false_trail',[1,4,14,40],'falseTracks',L('Fachowa opinia','Expert opinion'),
       L('Zmyl tropicieli fałszywymi śladami {times}.','Mislead rangers with false tracks {times}.'));
     series('guardroom',[1,5,18,50],()=>held()&&visited().some(r=>r.rk==='guard'),L('Zmiana warty','Changing of the guard'),
