@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright
+from local_play import answer_consent
 import local_play  # keeps the storage of a file:// page over a reload
 from auto_cloud import Sync, device, click, wait_link, state
 from cloud import preview_first, back_first
@@ -44,7 +45,7 @@ class Real(Sync):
 def setup(browser, server, build, nick, suffix, taken=False, host=False):
     p = device(browser, server, build)
     p.evaluate("""([nick,suffix,taken,host])=>{
-        localStorage.setItem('yatd-share-test-1','off');
+        localStorage.setItem('yatd-share-test-2','off');
         localStorage.setItem('yatd-office-tour-v1',taken?'pending':'done');
         const office = {coins:237,identity:{nick,avatar:3,frame:0}};
         if(host)Object.assign(office,{identity:{nick,avatar:11,frame:2},xp:18405,progressVersion:2,
@@ -200,6 +201,7 @@ def test(b, s):
     click(fresh, 'yd-start')
     fresh.fill('#yd-welcome-nick', 'DAWID')
     click(fresh, 'yd-welcome-go')
+    answer_consent(fresh)
     assert not fresh.locator('#yd-news-cloud,#yd-news-go').count()
     fresh.locator('#yc-local').wait_for()
     assert s.rejections[-1] == 'nickname_taken'

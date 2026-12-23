@@ -122,7 +122,7 @@
       for(const kind of YD_PERIODS) {
         const board=ydBoard(copy,kind);
         quests[kind]={day:copy[kind].day,slots:board.quests.map((q,i)=>({
-          id:safeCode(jobs,q.id),...values(q,'progress goal reward done rerolled runs minRuns'),
+          id:safeCode(jobs,q.id),...values(q,'progress goal reward done rerolled'),
           replaced:safeCode(jobs,copy[kind].slots[i].replaced)
         }))};
       }

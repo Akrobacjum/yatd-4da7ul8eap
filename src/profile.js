@@ -276,6 +276,9 @@
       cloud.setAttribute('aria-haspopup','dialog');
     }
     const save=ydButton(actions,'yd-profile-save',L('Zapisz','Save'),()=>{
+      if(!link&&!ydNickAllowed(name.value)){
+        guide.textContent=ydNickRefusal();guide.classList.add('nick-warning');name.focus();return;
+      }
       const changes={};
       const next={...draft,nick:link?draftStart.nick:ydNickname(name.value)};
       for(const key of ['nick','avatar','frame'])if(next[key]!==draftStart[key])changes[key]=next[key];

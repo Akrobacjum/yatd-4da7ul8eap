@@ -78,18 +78,17 @@ def verify(apk):
                 local = page.locator('#yd-welcome-local')
                 new_flow = local.is_visible()
                 assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
-                share = page.locator('#yd-welcome-share')
                 if demo:
-                    assert not share.count() and not new_flow
+                    assert not new_flow
                 else:
                     if b'yd-welcome-local' in html:
                         assert new_flow
                         page.fill('#yd-welcome-nick','OfflineTester')
-                    assert share.get_attribute('aria-checked') == 'true'
-                    share.tap()
-                    assert share.get_attribute('aria-checked') == 'false'
                 if new_flow:
                     local.tap()
+                    page.select_option('#yd-birth-year', '1990')
+                    page.tap('#yd-age-next')
+                    page.tap('#yd-consent-no')
                     page.wait_for_selector('#yd-news-go,#yd-skip-intro')
                     assert not page.locator('#yd-news-cloud').count()
                     assert page.evaluate('localStorage.getItem("yatd-cloud-v1")') is None

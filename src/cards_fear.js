@@ -142,9 +142,9 @@
     'Powracający bohater przyjmuje o 16% słabsze ciosy pułapek i potworów. Jego strach daje o 32% więcej Grozy.',
     'Returning heroes take 16% weaker trap and monster hits. Their fear yields 32% more Dread.',{theme:'dread',stage:3,req:()=>!!run.returners?.length});
   ydAddon('dfGrudge','r','power','ash catacomb warrior mask',.30,
-    'Osobista uraza','Vendetta','Nemezis','Nemesis',
-    'Rany i strach Nemezis dają o 30% więcej Grozy. Ten sam efekt działa na każdego powracającego z mniej niż 30% PŻ.',
-    'Wounds and fear yield 30% more Dread from a Nemesis or a returning hero below 30% HP.',{theme:'hunt',stage:3,req:()=>!!run.returners?.length});
+    'Osobista uraza','Vendetta','zawzięci','vengeful',
+    'Rany i strach zawziętych bohaterów dają o 30% więcej Grozy. Ten sam efekt działa na każdego powracającego z mniej niż 30% PŻ.',
+    'Wounds and fear yield 30% more Dread from a vengeful hero or a returning hero below 30% HP.',{theme:'hunt',stage:3,req:()=>!!run.returners?.length});
   ydAddon('dfRumour','c','fear','gold cave parchment bell',.24,
     'Karczemne plotki','Tavern Tales','znane zagrożenia','known threats',
     'Źródła strachu znane drużynie z poprzednich wypraw wywołują o 24% więcej strachu.',

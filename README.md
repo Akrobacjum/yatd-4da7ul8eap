@@ -18,7 +18,7 @@ W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub �
 
 Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 136. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
 
-Każde nowe zadanie tygodniowe wymaga postępu w co najmniej czterech różnych rozgrywkach. Po zakupie 10 projektów próg rośnie do pięciu rozgrywek i 125% podstawowego celu. Po zakupie 30 wymaga sześciu i 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
+Postęp zadania tygodniowego zbiera się ze wszystkich rozgrywek w tygodniu, a cel możesz osiągnąć nawet w jednej. Po zakupie 10 projektów nowe zadania mają 125% podstawowego celu, a po zakupie 30 - 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
 
 ## Znajomi
 
@@ -359,7 +359,7 @@ Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefi
 
 Przycisk Graj otwiera gabinet. Plan biura pokazuje 17 sal oraz gabinet, połączone 17 przejściami. Wybierz na mapie komnatę, potem drzwi lub nazwę sąsiedniej sali. Pokoje korzystają z kamienia, ornamentów, oświetlenia i mebli lochu. Potwory patrolują biuro, odpoczywają i jedzą. Zakładka Talia w lochu pokazuje wachlarze kart i schowek. Raport zwiadu prowadzi przyciskiem Do sklepu do jednej instancji sklepu. Własny zwiad można zamknąć krzyżykiem.
 
-Za wykonanie trzech zleceń tygodniowych czeka do odbioru jeden rubin na tydzień. Dotknij salda w prawym górnym rogu i zatwierdź wymianę jednego rubinu na 10 koron lub wielokrotność tej kwoty. Wymiana korzysta wyłącznie z lokalnie zdobytych rubinów. Sklep i przepustka pokazują przykładową ofertę bez zakupów, punktów doświadczenia i odbioru nagród. Model sezonu i kontrola uprawnień w podglądzie są w `src/vault.js`. Wersja produkcyjna wymaga autorytatywnego konta i weryfikacji po stronie serwera.
+Za wykonanie trzech zleceń tygodniowych czeka do odbioru jeden rubin na tydzień. Dotknij salda w prawym górnym rogu i suwakiem, przyciskami − i + lub przyciskiem „Wszystkie” wybierz, ile rubinów wymienić. Za każdy dostaniesz 10 koron. Wymiana korzysta wyłącznie z lokalnie zdobytych rubinów. Sklep i przepustka pokazują przykładową ofertę bez zakupów, punktów doświadczenia i odbioru nagród. Model sezonu i kontrola uprawnień w podglądzie są w `src/vault.js`. Wersja produkcyjna wymaga autorytatywnego konta i weryfikacji po stronie serwera.
 
 Goblin lub saper może przeszkodzić w rozbrojeniu. Sojusznik osłania bohatera, zużywając wytrzymałość. Postacie mogą opatrywać rany znalezionym materiałem i dzielić się jedzeniem. Kredowe kreski zastępują strzałki. Kampania na poziomach Normalnym i Trudnym wymaga więcej Esencji od szóstej fali. Na falach 8 do 10 powtórzenie tej samej pułapki w ciągu 5 s daje dodatkowe 20 punktów procentowych redukcji obrażeń przy skutecznej obronie gildii. Trafienie od potwora zakłóca obronę na 3 s. Wygrana bez kradzieży w dziesiątej fali daje dodatkowe 5 koron.
 

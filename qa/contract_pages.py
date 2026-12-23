@@ -55,7 +55,6 @@ window.openContracts=()=>{
     })));
     for(const kind of ['daily','weekly'])for(const q of p[kind].slots){
         q.progress=ydSlotGoal(q,kind);
-        if(kind==='weekly')q.runIds=Array.from({length:ydMinRuns(q)},(_,i)=>'run-'+i);
     }
     ydSaveProfile(p,false);
     ydOffice(document.getElementById('card'));

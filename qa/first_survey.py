@@ -49,11 +49,8 @@ def play(browser,build,action):
     p.route('**/*',mock)
     p.goto(BUILDS[build])
     click(p,'yd-start')
-    toggle=p.locator('#yd-welcome-share')
-    assert toggle.get_attribute('aria-checked')=='true'
-    if action=='off':toggle.click()
     p.fill('#yd-welcome-nick','AnonymousTester')
-    local_welcome(p)
+    local_welcome(p,agree=action!='off')
     click(p,'yd-skip-intro')
     def run():
         click(p,'of-study','yd-setup','yd-begin')

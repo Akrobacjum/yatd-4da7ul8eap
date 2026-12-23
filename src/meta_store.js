@@ -466,7 +466,6 @@
     if(kind==='weekly'){
       const permits=p.owned.length-YD_KIT.length;
       q.tier=permits>=30?2:permits>=10?1:0;
-      q.runIds=[];
     }
     return q;
   }
@@ -476,8 +475,9 @@
     if(q.tier==null && YD_WEEK_OLD[q.id])return YD_WEEK_OLD[q.id];
     return Math.ceil(job.weekly*(4+ydNat(q.tier))/4);
   }
-  const ydMinRuns = q => q.tier==null?0:4+q.tier;
-  const ydSlotReady = (q,kind) => q.progress>=ydSlotGoal(q,kind) && (q.runIds?.length||0)>=ydMinRuns(q);
+  // The amount alone completes a contract, in one run or in many. The run
+  // list in weekly boards saved before 0.36.2 is ignored.
+  const ydSlotReady = (q,kind) => q.progress>=ydSlotGoal(q,kind);
   function ydReadBoard(raw, kind) {
     if (!raw || !ydNat(raw.day) || raw.day > 99999990 || !Array.isArray(raw.slots) || raw.slots.length !== 3 ||
         (kind === 'weekly' && (raw.day + 3) % 7 !== 0)) return null;
@@ -485,11 +485,7 @@
     for (const q of raw.slots) {
       if (!YD_JOBS.has(q?.id) || seen.has(q.id)) return null;
       const slot={id:q.id,done:!!q.done,replaced:YD_JOBS.has(q.replaced)?q.replaced:''};
-      if(kind==='weekly' && (q.tier!=null || !YD_WEEK_OLD[q.id])){
-        slot.tier=Math.min(2,ydNat(q.tier));
-        const ids=Array.isArray(q.runIds)?q.runIds:[];
-        slot.runIds=[...new Set(ids.filter(id=>typeof id==='string' && id && id.length<=128))].slice(0,ydMinRuns(slot));
-      }
+      if(kind==='weekly' && (q.tier!=null || !YD_WEEK_OLD[q.id]))slot.tier=Math.min(2,ydNat(q.tier));
       const goal=ydSlotGoal(slot,kind);
       slot.progress=q.done?goal:Math.min(goal,ydNat(q.progress));
       slots.push(slot);
@@ -587,7 +583,7 @@
     const quests = slots.map(q => {
       const {id,progress,done} = q, job = YD_JOBS.get(id);
       return {id,kind,period,progress,done,ready:!done && ydSlotReady(q,kind),name:job.name,desc:job.desc,goal:ydSlotGoal(q,kind),
-        tier:q.tier,minRuns:ydMinRuns(q),runs:q.runIds?.length||0,
+        tier:q.tier,
         reward:job.reward*(kind === 'daily' ? 1 : 3),rerolled:!!q.replaced};
     });
     return {period,resetAt,quests};
@@ -600,10 +596,6 @@
         if (q.done || ydSlotReady(q,kind)) continue;
         const job=YD_JOBS.get(q.id), add=ydNat(job.count(fl.stats));
         if (!add) continue;
-        // A run can contribute once even across save/reload and endless
-        // waves. Once the amount is full, later qualifying runs still count.
-        if (ydMinRuns(q) && run.id && q.runIds.length < ydMinRuns(q) && !q.runIds.includes(run.id))
-          q.runIds.push(run.id);
         q.progress=Math.min(ydSlotGoal(q,kind),q.progress+add);
         if (ydSlotReady(q,kind)) run.ydReadyQuests.push(job.name);
       }
@@ -708,7 +700,12 @@
     ydObserve('reroll',{board:kind,method:'free',count:id?1:3,...(id?{id:ids[0],previous:id}:{})});
     return {ok:true,reason:''};
   }
-  async function ydReroll(method, period, id) {
+  // A paid swap is never a surprise: the player sees the next contract first.
+  function ydSwapFor(period) {
+    const p = ydAlbumOwner(!!window.YD.demo), kind = YD_PERIODS.find(k => ydBoard(p,k).period === period);
+    return kind ? ydCandidates(p,kind,p[kind].day)[0] || '' : '';
+  }
+  async function ydReroll(method, period, id, shown='') {
     const failed = reason => ({ok:false,reason});
     const unchanged = L('Nie zmieniono zadania.', 'The task was not changed.');
     const expired = L('Zestaw zadań się zmienił.', 'The task list has changed.');
@@ -720,6 +717,8 @@
     if (!q || q.done || q.ready || q.rerolled) return failed(unchanged);
     const opt = ydRefreshOptions();
     if (!opt[method] || (method === 'rubies' && store.premium < opt.cost)) return failed(unchanged);
+    // Never take a ruby for a contract other than the one on the screen.
+    if (method === 'rubies' && (!shown || ydSwapFor(period) !== shown)) return failed(expired);
     ydRerollBusy = true;
     try {
       if (await ydServices.refreshQuest(method,period,id) !== true) return failed(unchanged);
@@ -730,7 +729,7 @@
       if (ydBoard(p,kind).period !== period) return failed(expired);
       const slot = p[kind].slots.find(s => s.id === id);
       if (!slot || slot.done || slot.replaced || ydSlotReady(slot,kind)) return failed(expired);
-      const [replacement] = ydCandidates(p,kind,p[kind].day);
+      const next = ydCandidates(p,kind,p[kind].day), replacement = next.includes(shown) ? shown : next[0];
       if (!replacement) return failed(unchanged);
       Object.assign(slot,ydNewSlot(p,kind,replacement,id));
       ydSaveProfile(p,false);

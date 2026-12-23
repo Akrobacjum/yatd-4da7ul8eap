@@ -16,7 +16,6 @@ window.checkSwaps=()=>{
   const finish=(p,k)=>{
     for(const slot of p[k].slots){
       slot.progress=ydSlotGoal(slot,k);
-      if(k==='weekly')slot.runIds=Array.from({length:ydMinRuns(slot)},(_,i)=>'run-'+i);
     }
     ydSaveProfile(p,demo);
   };
@@ -79,7 +78,7 @@ window.checkSwaps=()=>{
 window.getBoard=()=>ydStore();
 window.withProgress=()=>{
   const p=ydReadProfile();
-  p.weekly.slots[0].progress=1;p.weekly.slots[0].runIds=['test1'];
+  p.weekly.slots[0].progress=1;
   p.career.c_patience_4=60;
   p.career.c_patience_1=10;
   ydSaveProfile(p,window.YD.demo);

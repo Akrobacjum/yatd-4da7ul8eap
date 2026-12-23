@@ -1,4 +1,4 @@
-# Mateusz's wave 2 (run mvh8nl1a0g9d): the real layout and the real party (thief 4, cowardly warrior 3, mage 3), played with
+# A tester's wave 2 (run mvh8nl1a0g9d): the real layout and the real party (thief 4, cowardly warrior 3, mage 3), played with
 # the check model; a per-0.5 s trace of every hero, and "dither" episodes: a hero who is not resting/talking/fighting/disarming
 # and for 6 s keeps stepping between at most 2 tiles.
 import asyncio, json, sys, os

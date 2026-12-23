@@ -92,7 +92,7 @@
         ['0.36.0','traps',L('Czytelne plotki','Clear rumours'),L('Małe oko oznacza pułapkę, o której wie gildia. Gdy stawiasz lub przenosisz pułapkę, przekreślone oko pokazuje miejsca, gdzie gildia spodziewa się jej na próżno.','A small eye marks a trap the guild knows about. While you place or move a trap, a struck out eye shows where the guild expects one in vain.')],
         ['0.36.0','sleep',L('Spokojny ekran','A calmer screen'),L('Na niskiej grafice liczba Esencji już nie migocze, a krótkie napisy nie znikają od razu. Przyciski w biurze nie drżą przy zmianie zbliżenia, a ekran nie miga przy otwieraniu okien. Za to Złodupiec znajduje czas, by umoczyć pióro w kałamarzu.','On low graphics the Essence number no longer flickers and short messages stay long enough to read. Office buttons no longer shake while you zoom, and opening a window no longer makes the screen blink. The Overlord, meanwhile, finds time to dip the quill.')],
         ['0.36.0','play',L('Gra na komputerze','Playing on a PC'),L('Program na Windows ma instalator i od razu otwiera się na pełnym ekranie.','The Windows app has an installer and opens in full screen.')],
-        ...(reports?[['0.36.0','jobs',L('Anonimowe raporty','Anonymous reports'),L('Pomagają poprawiać grę. Są domyślnie włączone na telefonie i komputerze. Wyłączysz je w ustawieniach.','They help improve the game. They are on by default on phones and PCs. Turn them off in Settings.')]]:[]),
+        ...(reports?[['0.36.0','jobs',L('Anonimowe raporty','Anonymous reports'),L('Pomagają poprawiać grę. Gra wysyła je tylko za Twoją zgodą. Zmienisz ją w ustawieniach.','They help improve the game. They are sent only with your consent, which you can change in Settings.')]]:[]),
         ['0.36.0','exchange',L('Podgląd sklepu z rubinami','Ruby shop preview'),L('Obejrzysz sześć zestawów. Zakupy są na razie wyłączone.','Have a look at six packs. Purchases are off for now.')],
         ...(ydCloudEnabled?[['0.36.0','lock',L('Zielony tag','A green tag'),L('Przy wczytywaniu zapisu z chmury tag zmienia kolor na zielony, gdy gra znajdzie gracza.','When you load a cloud save, the tag turns green once the game finds the player.')]]:[]),
         ['0.36.0','archive',L('Lista zmian','Changelog'),L('Otworzysz ją w ustawieniach albo numerem wersji na ekranie startu.','Open it in Settings or with the version number on the title screen.')],
@@ -252,13 +252,8 @@
     const android=typeof ydAndroidReports!=='undefined'&&ydAndroidReports;
     let previous='';
     try{previous=localStorage.getItem(ydNoticeKey)}catch(_){}
-    // Android builds through 1.35.7 had no sharing switch. Show it once
-    // on upgrade, including when a nickname is already saved.
-    // Windows builds numbered 1.x started with reports off: an unchosen switch
-    // looks the same as one left off there, so show it before the first report.
-    const windows=typeof ydDesktopReports!=='undefined'&&ydDesktopReports;
-    const told=android?!/^1\.35\.[0-7]$/.test(previous):!windows||ydModernVersion(previous||'')===previous||!sharingSession();
-    if(previous&&told)return ydNews(card,enter,android);
+    const proceed=()=>ydAskConsent(card,()=>ydNews(card,enter,android));
+    if(previous)return proceed();
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
     const box=el('section','yd-welcome'),art=el('canvas'),copy=el('div','welcome-copy');
     box.setAttribute('aria-labelledby','welcome-title');
@@ -290,37 +285,18 @@
     label.append(el('span','',link?L('Tag zapisu','Save tag'):L('Twój nick','Nickname')),ydNickWithNumber(nick,link));
     const note=el('div','welcome-report'),online=typeof ydPublicTests==='function' && ydPublicTests();
     copy.append(el('div','welcome-version',ydVersionName(ydNoticeVersion)),title,prompt);
-    if(online){
-      const toggle=ydButton(note,'yd-welcome-share','',()=>{
-        try{ydSetSharing(!sharingSession());show()}
-        catch(_){failure.textContent=L('Nie udało się zmienić ustawienia.','Could not save your preference.');status.classList.add('failed')}
-      });
-      toggle.setAttribute('role','switch');
-      // The on/off explanations share a grid cell. Reserve the longer
-      // translation even when the shorter one is currently shown.
-      const status=el('p');
-      const enabled=el('span','',L('Wyniki, układ lochu, postępy i wydajność trafiają na Dysk Google twórcy bez nicku i ID urządzenia.',
-        'Results, layouts, progress and performance go to the creator’s Google Drive without your nickname or device ID.'));
-      const disabled=el('span','',L('Gra nie wysyła raportów. Włączysz je też w ustawieniach.',
-        'Reports are off. You can also enable them in Settings.'));
-      const failure=el('span','');failure.setAttribute('role','alert');
-      status.append(enabled,disabled,failure);note.append(status);
-      function show(){
-        const on=!!sharingSession();
-        toggle.setAttribute('aria-checked',String(on));
-        toggle.replaceChildren(el('span','',L('Raporty dla twórcy','Playtest reports')),
-          el('b','',on?L('Włączone','On'):L('Wyłączone','Off')));
-        status.classList.remove('failed');failure.textContent='';
-        enabled.setAttribute('aria-hidden',String(!on));
-        disabled.setAttribute('aria-hidden',String(on));
-      }
-      show();
-    }else note.append(el('p','',L('W tej wersji raporty zostają na urządzeniu. Gra nie wysyła ich do twórcy.',
-      'Reports stay on this device. This version does not send them to the creator.')));
+    note.append(el('p','',online?L('Gra nie wysyła raportów z rozgrywek bez Twojej zgody.','The game sends no playtest reports without your consent.'):
+      L('W tej wersji raporty zostają na urządzeniu. Gra nie wysyła ich do twórcy.','Reports stay on this device. This version does not send them to the creator.')));
+    const privacy=ydButton(note,'yd-welcome-privacy',L('Informacja o danych','Data and privacy'),()=>ydDataInfo(privacy),'yd-consent-link');
+    privacy.setAttribute('aria-haspopup','dialog');
     const actions=el('div','welcome-actions');
     function next(useCloud){
       if(!box.isConnected||box.dataset.mode==='restore'||$('#yd-cloud-window'))return;
       nick.blur();
+      if(!nick.readOnly&&!ydNickAllowed(nick.value)){
+        const say=choose?hint:feedback;
+        say.textContent=ydNickRefusal();say.classList.add('nick-warning');nick.focus();return;
+      }
       if(!nick.readOnly&&nick.value!==original&&!ydUpdateIdentity({nick:nick.value})){
         (choose?hint:feedback).textContent=L('Brak miejsca na zapis na tym urządzeniu.','No space to save on this device.');return;
       }
@@ -331,7 +307,7 @@
         ydChooseCloud(useCloud);
       }
       try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
-      ydNews(card,enter,android);
+      proceed();
     }
     if(!choose){
       copy.append(label,note,actions);

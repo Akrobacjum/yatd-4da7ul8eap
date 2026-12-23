@@ -57,7 +57,17 @@ def _reload_keeping_storage(page, **kwargs):
 Page.reload = _reload_keeping_storage
 
 
-def local_welcome(page, *, tap=False):
+def answer_consent(page, agree=False):
+    # Public builds ask an adult once whether reports may be sent.
+    if not page.locator('.yd-consent').count():
+        return
+    if page.locator('#yd-birth-year').count():
+        page.select_option('#yd-birth-year', '1990')
+        page.click('#yd-age-next')
+    page.click('#yd-consent-yes' if agree else '#yd-consent-no')
+
+
+def local_welcome(page, *, tap=False, agree=False):
     # File-based tests don't normally mock requests. Keep cloud writes blocked
     # even if a future regression wires the wrong handler to the local button.
     if page.url.startswith('file:'):
@@ -71,3 +81,4 @@ def local_welcome(page, *, tap=False):
         button.tap()
     else:
         button.click()
+    answer_consent(page, agree)
