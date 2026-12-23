@@ -96,9 +96,9 @@
         'Po dwóch lub trzech falach uciekinier może wrócić silniejszy, z dwoma najlepszymi trofeami. To, co go przepłoszyło, może stać się jego fobią. Ciężkie rany mogą go uodpornić.',
         'Two or three waves later a survivor may return stronger, carrying their two best trophies. What frightened them away may become a phobia. Severe wounds can build resistance.'
       ),ydPortrait({type:'ranger'}));
-      row(L('Nemezis','Nemesis'),L(
-        'Po drugiej udanej ucieczce bohater może stać się Twoją Nemezis. Pamięta odwiedzone komnaty i rozpoznaje znajome pułapki. Może nawet poprowadzić następną drużynę.',
-        'A hero who escapes twice may become your Nemesis. They remember rooms they visited, recognise familiar traps and can even lead the next party.'
+      row(L('Zawzięty bohater','Vengeful hero'),L(
+        'Po drugiej udanej ucieczce bohater może się na Ciebie zawziąć. Pamięta odwiedzone komnaty i rozpoznaje znajome pułapki. Może nawet poprowadzić następną drużynę.',
+        'A hero who escapes twice may turn vengeful. They remember rooms they visited, recognise familiar traps and can even lead the next party.'
       ),ydPixelIcon('chase'));
     }
     row(L('Gildia czyta raporty','The Guild studies reports'),L(

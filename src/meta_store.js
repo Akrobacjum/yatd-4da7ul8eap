@@ -700,7 +700,12 @@
     ydObserve('reroll',{board:kind,method:'free',count:id?1:3,...(id?{id:ids[0],previous:id}:{})});
     return {ok:true,reason:''};
   }
-  async function ydReroll(method, period, id) {
+  // A paid swap is never a surprise: the player sees the next contract first.
+  function ydSwapFor(period) {
+    const p = ydAlbumOwner(!!window.YD.demo), kind = YD_PERIODS.find(k => ydBoard(p,k).period === period);
+    return kind ? ydCandidates(p,kind,p[kind].day)[0] || '' : '';
+  }
+  async function ydReroll(method, period, id, shown='') {
     const failed = reason => ({ok:false,reason});
     const unchanged = L('Nie zmieniono zadania.', 'The task was not changed.');
     const expired = L('Zestaw zadań się zmienił.', 'The task list has changed.');
@@ -712,6 +717,8 @@
     if (!q || q.done || q.ready || q.rerolled) return failed(unchanged);
     const opt = ydRefreshOptions();
     if (!opt[method] || (method === 'rubies' && store.premium < opt.cost)) return failed(unchanged);
+    // Never take a ruby for a contract other than the one on the screen.
+    if (method === 'rubies' && (!shown || ydSwapFor(period) !== shown)) return failed(expired);
     ydRerollBusy = true;
     try {
       if (await ydServices.refreshQuest(method,period,id) !== true) return failed(unchanged);
@@ -722,7 +729,7 @@
       if (ydBoard(p,kind).period !== period) return failed(expired);
       const slot = p[kind].slots.find(s => s.id === id);
       if (!slot || slot.done || slot.replaced || ydSlotReady(slot,kind)) return failed(expired);
-      const [replacement] = ydCandidates(p,kind,p[kind].day);
+      const next = ydCandidates(p,kind,p[kind].day), replacement = next.includes(shown) ? shown : next[0];
       if (!replacement) return failed(unchanged);
       Object.assign(slot,ydNewSlot(p,kind,replacement,id));
       ydSaveProfile(p,false);

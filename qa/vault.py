@@ -192,7 +192,7 @@ def test():
                             assert art.count()==7
                             assert page.locator('.vault-pack:disabled').count()==7
                             assert page.locator('#vault-no-ads').is_disabled()
-                            assert page.locator('.vault-pack .of-gem').all_text_contents()==['5','28','60','130','280','500','20']
+                            assert page.locator('.vault-pack .of-gem').all_text_contents()==['5','28','60','130','280','500']
                         assert page.evaluate('mint.wallet()')==[1,49],(lang,page.evaluate('mint.wallet()'))
                     if os.environ.get('VAULT_SHOTS') and lang=='pl':
                         out=os.environ['VAULT_SHOTS']

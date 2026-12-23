@@ -233,7 +233,7 @@ SAVE = r"""() => { const { G } = T, fails = [], out = {}; const ok = (c, m) => {
   ok(G.resumeRun(), 'resumed'); while (G.modalKind) G.closeModal();
   ok(G.run.fallen.length === 1 && G.run.returners[0].nemesis.title === 'Niezłomny' && G.run.next[0].nemesis && G.run.next[0].nemesis.rooms[0] === '1,1', 'resumed with the fields');
   try { G.openModal({ type: 'hero', entry: G.run.next[0] }); const tx = (document.querySelector('#card') || {}).textContent || ''; out.card = tx.slice(0, 400);
-    ok(tx.includes('Niezłomny') && tx.includes('Uraza: ') && tx.includes('Nagroda za głowę: 20 Esencji') && tx.includes('Nemezis: wraca 2. raz'), 'the hero card: title, Uraza, bounty, Nemezis line'); } catch (e) { fails.push('hero card: ' + e); }
+    ok(tx.includes('Niezłomny') && tx.includes('Uraza: ') && tx.includes('Nagroda za głowę: 20 Esencji') && /Zawzięt[ya]: wraca 2\. raz/.test(tx), 'the hero card: title, Uraza, bounty, Nemezis line'); } catch (e) { fails.push('hero card: ' + e); }
   while (G.modalKind) G.closeModal();
   // an old save without fallen and nemesis
   const raw = JSON.parse(localStorage.getItem('yatd12-save')); delete raw.run.fallen; raw.run.returners.forEach(r => { delete r.nemesis; }); (raw.run.next || []).forEach(e => { delete e.nemesis; });
@@ -285,7 +285,7 @@ WAVES = r"""(seeds) => { const { G } = T, fails = [], out = { waves: [] }; const
       ok(end > 0, 'the wave ends within 300 s: ' + JSON.stringify(o));
       // the summary (main and Liczby) and a Nemezis' card render
       try { const tx0 = (document.querySelector('#card') || {}).textContent || ''; if (f.heroes.some(h => h.nemesis) && !tx0.includes('Nagroda za głowę')) fails.push('wave ' + n + ': the summary shows no bounty');
-        while (G.modalKind) G.closeModal(); G.openModal({ type: 'wave', details: true, tab: 'nums', rr: 0, rt: 0, out: [] }); const tx = (document.querySelector('#card') || {}).textContent || ''; if (tx.includes('Nemezis: w fali')) out.nums = (out.nums || 0) + 1;
+        while (G.modalKind) G.closeModal(); G.openModal({ type: 'wave', details: true, tab: 'nums', rr: 0, rt: 0, out: [] }); const tx = (document.querySelector('#card') || {}).textContent || ''; if (tx.includes('Zawzięci: w fali')) out.nums = (out.nums || 0) + 1;
         while (G.modalKind) G.closeModal(); const ne = (G.run.next || []).find(e => e.nemesis); if (ne) { G.openModal({ type: 'hero', entry: ne }); const t2 = (document.querySelector('#card') || {}).textContent || ''; if (!t2.includes('Nagroda za głowę')) fails.push('the next Nemezis card'); out.cards = (out.cards || 0) + 1; } } catch (e) { fails.push('summary/card: ' + e); }
       while (G.modalKind) G.closeModal();
       if (G.run.crystals <= 0) break;

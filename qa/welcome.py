@@ -5,13 +5,13 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 OUT=os.environ.get('YATD_NOTICES')
 URL='https://akrobacjum.github.io/yatd-4da7ul8eap/'
-import local_play  # opens fresh profiles at the first return to the office
+from local_play import answer_consent  # opens fresh profiles at the first return to the office
 ANDROID_URL='https://appassets.androidplatform.net/index.html'
 def geometry(p):
     # Test the frame, the active field and each action row. Both tabs use the
     # same slots. The active button count inside the final row can differ.
     return p.evaluate("""()=>['.yd-welcome','.welcome-modes','.welcome-nick:not([hidden])',
-       '.welcome-actions:not([hidden])','.welcome-report','#yd-welcome-share',
+       '.welcome-actions:not([hidden])','.welcome-report','#yd-welcome-privacy',
        '.yd-news-body','#yd-news-go'].map(selector=>{
           const el=document.querySelector(selector);
           if(!el)return null;
@@ -179,25 +179,12 @@ def test():
             assert p.locator('#yd-welcome-go').is_visible()
             if w<=568:p.set_viewport_size(dict(width=w,height=h))
             assert geometry(p)==initial
-            switch=p.locator('#yd-welcome-share')
-            if online:
-                assert switch.get_attribute('aria-checked')=='true'
-                switch.tap()
-                assert switch.get_attribute('aria-checked')=='false'
-                assert geometry(p)==initial
-                assert p.evaluate("localStorage.getItem('yatd-share-test-1')")=='off'
-                if lang=='pl' and w==844:
-                    # At this width the longer switch label used to wrap the
-                    # report heading and move the entire panel by four pixels.
-                    p.set_viewport_size(dict(width=645,height=372))
-                    compact=geometry(p)
-                    for _ in range(2):
-                        switch.tap()
-                        assert geometry(p)==compact
-                    p.set_viewport_size(dict(width=w,height=h))
-                    assert geometry(p)==initial
-            else:assert not switch.count()
+            p.tap('#yd-welcome-privacy');p.wait_for_selector('#yd-data-info[open]')
+            assert p.evaluate('window.yatdBack()');p.wait_for_selector('#yd-data-info',state='detached')
+            assert geometry(p)==initial
             p.tap('#yd-welcome-go' if build=='demo' else '#yd-welcome-local')
+            assert p.locator('.yd-consent').count()==online
+            answer_consent(p)
             # Nothing is "new" to a first-time player, so the office tour comes next.
             p.wait_for_selector('#yd-skip-intro')
             assert not p.locator('#yd-news-go').count()
@@ -263,18 +250,13 @@ def test():
             assert min(sizes)==newest,sizes
             if len(sizes)==6:assert sizes[0]>sizes[1]>sizes[2]>sizes[3]==newest and sizes[4]==sizes[5]==sizes[0]+1,sizes
             else:assert sizes[0]==newest<sizes[1],sizes
-            # APKs earlier than 1.35.8 also require a one-time report notice.
+            # The answer about reports outlives an upgrade.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')
-            if android:
-                p.wait_for_selector('#yd-welcome-go')
-                assert nick.input_value()==value
-                assert switch.get_attribute('aria-checked')=='false'
-                p.tap('#yd-welcome-local')
             p.wait_for_selector('#yd-news-go')
             assert not p.locator('#yd-welcome-go').count()
             assert not p.locator('#yd-intro').count()
-            if online:assert p.evaluate("localStorage.getItem('yatd-share-test-1')")=='off'
+            if online:assert p.evaluate("localStorage.getItem('yatd-share-test-2')")=='off'
             p.evaluate('window.yatdBack()')
             p.wait_for_selector('#yd-contracts')
             assert p.locator('#yd-profile .profile-name').text_content()==tag

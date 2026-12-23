@@ -54,6 +54,8 @@
       }catch(_){return false}
       finally{busy=false}
     }
+    // Without a known age of 16 or more the host may show only ads that are
+    // not personalised.
     async function afterRun(r,result) {
       if(!host || host.platform!=='android' || !r?.over || r.yd?.demo || r.ydBenchmark ||
          r.adChecked || !['win','end'].includes(result) || !r.waves?.length)return false;
@@ -62,10 +64,16 @@
       // an interstitial inside a later run. Unknown account = suppress ads.
       try {
         if(!state || busy || state.noAds || host.adConsent()!==true || host.ready()!==true)return false;
-        return !!await host.interstitial({placement:'run_end',runId:r.id});
+        return !!await host.interstitial({placement:'run_end',runId:r.id,
+          underAge:typeof ydAgeBand!=='function'||ydAgeBand()!=='adult'});
       }catch(_){return false}
     }
-    return Object.freeze({sync,wallet,purchase,restore,catalogue,redeem,afterRun,refreshOptions,refreshQuest});
+    // The store's own price for an item, already written in the player's
+    // currency. It always wins over the planned prices of the game.
+    const priceOf=sku=>{
+      try{const text=host?.prices?.[sku];return typeof text==='string'&&text.length<24?text:''}catch(_){return ''}
+    };
+    return Object.freeze({priceOf,sync,wallet,purchase,restore,catalogue,redeem,afterRun,refreshOptions,refreshQuest});
   }
   const ydServices=ydCreateServices(window.YD.demo?null:window.yatdNativeStore);
   if(!window.YD.demo && window.yatdNativeStore)ydServices.sync();

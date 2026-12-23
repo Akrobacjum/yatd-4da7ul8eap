@@ -133,7 +133,7 @@
     job('promotion',1,9,L('Awans ponad stan','Punching above your weight'),L('Zabij bossa goblinem.','Finish a boss with a goblin.'),scene('promotion'));
     job('purse',4,5,L('Podatek od chciwości','Greed tax'),L('Zabij 4 bohaterów niosących po co najmniej 3 monety.','Kill 4 heroes carrying at least 3 coins each.'),scene('purse'));
     job('refund',1,7,L('Reklamacja','Chargeback'),L('Zabij kultystę, który zdążył napić się z Gloomhearta.','Kill a cultist after they drink from the Gloomheart.'),scene('refund'),'sum',true);
-    job('nemesis',3,8,L('Do trzech razy zemsta','Stay gone this time'),L('Zabij 3 Nemezis.','Kill 3 Nemeses.'),scene('nemesis'),'sum',true);
+    job('nemesis',3,8,L('Do trzech razy zemsta','Stay gone this time'),L('Zabij 3 zawziętych bohaterów.','Kill 3 vengeful heroes.'),scene('nemesis'),'sum',true);
     job('lunch',1,6,L('Po połowie','Half each'),L('Niech goblin podzieli się racją bohatera z rannym sąsiadem.','Have a goblin share a hero’s ration with a wounded neighbour.'),'sharedMeals');
     job('chalk',3,5,L('Objazd','Detour'),L('Nabierz bohaterów 3 razy na podrobione znaki z kredy.','Trick heroes with forged chalk marks 3 times.'),'misreadTrails');
     job('jam',3,5,L('Automat na monety','Coin operated'),L('Niech bohaterowie zatną mechanizmy monetami 3 razy.','Have heroes jam mechanisms with coins 3 times.'),'coinJams');

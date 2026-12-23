@@ -58,8 +58,8 @@ def test():
                 if n==3:
                     for part in (['overlordzi','gildia','bohaterowie','uciekinier','esencji'] if pl else ['overlords','guild','heroes','survivors','essence']):assert part in text(),part
                 if n==2:
-                    for part in (['chciwość','groza','combo','esencja','typy obrażeń','karty','potwory','obiekty','gildia','plotki','nemezis'] if pl else ['greed','dread','combo','essence','damage types','cards','monsters','objects','guild','rumours','nemesis']):assert part in text(),part
-                    p.fill('.yd-query','Nemezis' if pl else 'Nemesis')
+                    for part in (['chciwość','groza','combo','esencja','typy obrażeń','karty','potwory','obiekty','gildia','plotki','zawzięty'] if pl else ['greed','dread','combo','essence','damage types','cards','monsters','objects','guild','rumours','vengeful']):assert part in text(),part
+                    p.fill('.yd-query','Zawzięty' if pl else 'Vengeful')
                     assert p.locator('.yd-entry:visible').count()==1
                 if n==1:assert p.locator('.yd-entry').count()==10
             assert not errors,errors[:1]

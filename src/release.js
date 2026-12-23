@@ -241,6 +241,9 @@
     });
   }
   window.yatdBack=()=>{
+    const sheet=[...document.querySelectorAll('dialog.yd-sheet[open]')].at(-1);
+    if(sheet){(sheet.querySelector('.yd-sheet-back')||{click:()=>sheet.close()}).click();return true}
+    if($('.yd-consent'))return false;   // back is neither an answer nor a consent
     if($('#yf-office-window')?.open){
       const map=$('#yf-map');
       if(map&&!map.parentElement.hidden)map.click();

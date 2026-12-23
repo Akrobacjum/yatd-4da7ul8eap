@@ -4,7 +4,7 @@
     const week = 7 * 86400000;
     // Six steps from 5 to 500. The first sets the rate, 5 rubies for a dollar,
     // and every later one gives more for the same money (bonus, in percent).
-    // Planned prices in US cents. Nothing can be bought in this build.
+    // Planned prices in US cents, see ydPlannedPrice. Nothing can be bought in this build.
     const packs = [[5,99],[28,499],[60,999],[130,1999],[280,3999],[500,5999]].map(([rubies,cents],i)=>
       Object.freeze({sku:'rubies_'+rubies,rubies,cents,size:i,bonus:i?Math.round((rubies/(cents+1)*20-1)*100):0}));
     // Weekly objective, target and XP. Events share one 28-day pass.
@@ -34,9 +34,29 @@
           return {key,slot:t[track],ready:xp>=t.xp&&(track==='free'||data.plus===true)&&!receipts.has(key)};
         }))};
     }
-    // A proposed price, about 4 dollars. No local entitlement or debit.
-    return Object.freeze({noAdsCost:20,packs:Object.freeze(packs),tiers:Object.freeze(tiers),events:Object.freeze(events),project});
+    // Ads are removed for money, never for rubies. No local entitlement or debit.
+    return Object.freeze({noAdsCents:399,packs:Object.freeze(packs),tiers:Object.freeze(tiers),events:Object.freeze(events),project});
   })();
+
+  // Players see prices in their own currency: zloty in Poland, euro where it is
+  // used, dollars elsewhere. The planned zloty price is five times the dollars,
+  // rounded to an ending of 99. Google Play supplies the final amounts.
+  const ydCurrency=(()=>{
+    let region='',zone='';
+    try{region=new Intl.Locale(navigator.language).region||''}catch(_){}
+    try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}
+    if(region==='PL'||zone==='Europe/Warsaw'||(!region&&/^pl/i.test(navigator.language)))return 'PLN';
+    return 'AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' ').includes(region)?'EUR':'USD';
+  })();
+  const ydLocalCents=cents=>ydCurrency==='PLN'?(cents+1)*5-1:cents;
+  const ydMoney=cents=>(cents/100).toLocaleString(LANG==='en'?'en':'pl',{style:'currency',currency:ydCurrency});
+  const ydPlannedPrice=(sku,cents)=>ydServices.priceOf(sku)||ydMoney(ydLocalCents(cents));
+  // What a price in rubies means in money, by the smallest pack, which has the
+  // dearest rubies. Rounded up, so the real cost is never higher.
+  function ydRubyValue(count){
+    const [pack]=ydSeasonPlan.packs;
+    return ydMoney(Math.ceil(count*(ydLocalCents(pack.cents)+1)/pack.rubies/10)*10);
+  }
 
   const YD_CROWNS_PER_RUBY = 10;
   // A review is bound to the exact profile the player saw. Debit and credit
@@ -546,16 +566,15 @@
     if(shop){
       const offers=el('div','vault-offers');
       const labels=L(['Garść','Sakwa','Kufer','Skrzynia','Relikwiarz','Skarbiec'],['Handful','Pouch','Chest','Strongbox','Reliquary','Treasury']);
-      const dollars=cents=>LANG==='en'?'$'+(cents/100).toFixed(2):(cents/100).toFixed(2).replace('.',',')+' $';
       for(const pack of ydSeasonPlan.packs){
         const id=['handful','purse','chest','strongbox','reliquary','hoard'][pack.size];
         const tile=el('button','vault-pack');
         tile.type='button';tile.disabled=true;
         ydVaultOffer(tile,id,el('span','',labels[pack.size]),money(String(pack.rubies),true));
-        const cost=el('span','vault-cost',dollars(pack.cents));
+        const price=ydPlannedPrice(pack.sku,pack.cents),cost=el('span','vault-cost',price);
         if(pack.bonus)cost.append(el('em','','+'+pack.bonus+'%'));
         tile.append(cost);
-        tile.setAttribute('aria-label',labels[pack.size]+' · '+pack.rubies+L(' rubinów',' rubies')+' · '+dollars(pack.cents)+
+        tile.setAttribute('aria-label',labels[pack.size]+' · '+pack.rubies+L(' rubinów',' rubies')+' · '+price+
           (pack.bonus?L(' · o '+pack.bonus+'% korzystniej',' · '+pack.bonus+'% better value'):'')+L(' · Zablokowane',' · Locked'));
         offers.append(tile);
       }
@@ -564,13 +583,14 @@
       const title=L('Bez reklam','Ad removal');
       const desc=el('span','',title);
       desc.append(el('small','',L('Na stałe','Permanent')));
-      ydVaultOffer(mute,'no_ads',desc,money(ydSeasonPlan.noAdsCost,true));
+      const quiet=ydPlannedPrice('no_ads',ydSeasonPlan.noAdsCents);
+      ydVaultOffer(mute,'no_ads',desc,el('span','vault-cost',quiet));
       mute.setAttribute('aria-label',L('Wyłączenie reklam na stałe','Permanent ad removal')+
-        ' · '+ydSeasonPlan.noAdsCost+L(' rubinów · Zablokowane',' rubies · Locked'));
+        ' · '+quiet+L(' · Zablokowane',' · Locked'));
       offers.append(mute);
       main.append(offers,el('div','vault-note',L(
-        'Zakupy są wyłączone, ceny mogą się zmienić. Rubiny zdobędziesz za komplet tygodniowy i wybrane zlecenia mistrzowskie.',
-        'Purchases are disabled and prices may change. Earn rubies from the weekly set and selected Master contracts.')));
+        'Zakupy są wyłączone, ceny mogą się zmienić. Nic tu nie jest losowe. Rubiny zdobędziesz też za darmo w zleceniach.',
+        'Purchases are disabled and prices may change. Nothing here is random. You also earn free rubies from contracts.')));
       return;
     }
     const slots={

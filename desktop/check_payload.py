@@ -93,14 +93,6 @@ def main():
             page.locator('#yd-start').click(timeout=5000)
             if page.locator('#yd-welcome-go').is_visible():
                 assert page.locator('#yd-welcome-cloud').is_visible() == (not demo)
-                switch = page.locator('#yd-welcome-share')
-                if reports:
-                    assert switch.is_visible() and switch.get_attribute('aria-checked') == 'true'
-                    # Declined here, so nothing may leave the computer below.
-                    switch.click(timeout=5000)
-                    assert switch.get_attribute('aria-checked') == 'false'
-                else:
-                    assert not switch.count()
                 nick = page.locator('#yd-welcome-nick')
                 if not demo:
                     # Check invalid and pasted save tags without contacting the service.
@@ -119,6 +111,11 @@ def main():
                 nick.fill('OfflineTester')
                 choice = '#yd-welcome-go' if demo else '#yd-welcome-local'
                 page.locator(choice).click(timeout=5000)
+                if reports:   # nothing is sent before an answer, declined here
+                    page.select_option('#yd-birth-year', '1990', timeout=5000)
+                    page.locator('#yd-age-next').click(timeout=5000)
+                    page.locator('#yd-consent-no').click(timeout=5000)
+                assert not page.locator('.yd-consent').count()
                 assert not page.locator('#yd-news-cloud').count()
                 page.locator('#yd-skip-intro').wait_for(timeout=5000)
             if page.locator('#yd-skip-intro').count():page.locator('#yd-skip-intro').click()

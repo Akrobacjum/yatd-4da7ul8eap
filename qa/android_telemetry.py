@@ -125,9 +125,7 @@ with sync_playwright() as pw:
     });""")
     restart()
     click('yd-start')
-    assert page.locator('#yd-welcome-share').get_attribute('aria-checked') == 'true'
     page.fill('#yd-welcome-nick', NICK)
-    click('yd-welcome-share')
     local_welcome(page)
     if page.locator('#yd-news-go').count():
         click('yd-news-go')
@@ -207,10 +205,11 @@ with sync_playwright() as pw:
         click('yd-reset-confirm')
     pending(0)
     page.evaluate("localStorage.removeItem('mock-offline')")
-    # A cleared save meets the welcome screen again, with the choice on it.
+    # A cleared save meets the welcome screen again. The consent still holds.
     click('yd-start')
-    assert page.locator('#yd-welcome-share').get_attribute('aria-checked') == 'true'
-    assert page.evaluate("localStorage.getItem('yatd-share-test-1')") not in (epoch, 'off', None)
+    local_welcome(page)
+    assert not page.locator('.yd-consent').count()
+    assert page.evaluate("localStorage.getItem('yatd-share-test-2')") not in (epoch, 'off', None)
     assert len(sent) == 2 and len(attempts) == 3 and not errors, (attempts, errors)
     browser.close()
     print('PASS Android reports, local history, consent, redaction, bounded retry by ID, reset. Mock network only.')

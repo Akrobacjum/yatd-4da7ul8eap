@@ -74,9 +74,12 @@ CHECK = """
         assert(!(await ydReroll('ad',day.period,q.id)).ok && snapshot()===initial,mode);
       }
       host.mode='grant';
-      const [a,b]=await Promise.all([ydReroll('rubies',day.period,q.id),ydReroll('rubies',day.period,q.id)]);
+      const next=ydSwapFor(day.period);
+      assert(next&&!(await ydReroll('rubies',day.period,q.id,'hunt')).ok&&host.calls.length===2,'paid for an unseen contract');
+      const [a,b]=await Promise.all([ydReroll('rubies',day.period,q.id,next),ydReroll('rubies',day.period,q.id,next)]);
       assert(a.ok&&!b.ok&&host.calls.length===3&&ydStore().premium===30,'double spend');
       const replacement=ydStore().daily.quests[0];
+      assert(replacement.id===next,'another contract than shown');
       assert(replacement.rerolled&&replacement.progress===0&&!ids(before).includes(replacement.id),'new task');
       assert(!(await ydReroll('ad',day.period,replacement.id)).ok,'reroll already rerolled task');
       for(const kind of ['daily','weekly'])for(const x of before[kind].quests){

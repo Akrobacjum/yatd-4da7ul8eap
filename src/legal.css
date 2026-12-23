@@ -1,0 +1,71 @@
+/* Small windows about data, the account and nicknames, and the consent page. */
+.yd-sheet{box-sizing:border-box;width:min(560px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);margin:auto;overflow:clip;
+ padding:clamp(10px,min(3.6vw,2.6vh),22px);background:#16141e;color:#eddfce;border:1px solid #b27854;box-shadow:0 12px 64px #000b;
+ font:400 clamp(16px,min(4.6vw,4.4vh),18px)/1.24 var(--font-body);text-align:left;touch-action:manipulation}
+.yd-sheet[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(6px,1.6vh,14px)}
+.yd-sheet::backdrop{background:#05040ccb}
+.yd-sheet *{box-sizing:border-box}
+.yd-sheet h2{margin:0;color:#ffd7a4;font:700 1.55em/1.1 var(--font-display);outline:0}
+.yd-sheet-body{min-height:0;display:flex;flex-direction:column;gap:.55em}
+.yd-sheet-body>*{flex:none}
+.yd-sheet :is(p,h3,ul){margin:0;overflow-wrap:break-word}
+.yd-sheet h3{margin-top:.5em;color:#ffdaa4;font:700 1.08em/1.15 var(--font-body)}
+.yd-sheet h3:first-child{margin-top:0}
+.yd-sheet strong{color:#ffc892}
+#yd-data-info p{user-select:text;-webkit-user-select:text}
+.yd-sheet-date,.yd-sheet .yd-sent-reports{color:#b9aea6;font-size:.88em}
+.yd-sheet .yd-sent-reports{overflow-wrap:anywhere;max-height:6.2em;overflow:auto}
+.yd-sheet footer{display:flex;gap:8px}
+.yd-sheet .btn{flex:1;min-width:0;min-height:44px;display:grid;place-items:center;text-align:center;padding:5px 8px;color:#e8d2b2;
+ font:700 1em/1.1 var(--font-body)}
+.yd-sheet-body>.btn{flex:none;align-self:stretch}
+.yd-sheet .btn:disabled{opacity:.5;cursor:default}
+.yd-sheet .yd-sheet-main{border-color:#c99a57;color:#ffe9be}
+.yd-sheet .yd-sheet-danger{border-color:#ba6256;background:#702f30;color:#ffe4d5}
+.yd-sheet-name{display:block;padding:8px;text-align:center;color:#ffe8c4;background:#0d0e16;border:1px solid #6b523b;
+ font:700 1.25em/1.1 var(--font-body);overflow-wrap:anywhere;user-select:text}
+.yd-sheet-status{min-height:2.5em}
+.yd-sheet-error{color:#ffb4a1}
+.yd-sheet-choices{margin:0;padding:0;border:0;min-width:0;display:grid;gap:4px}
+.yd-sheet-choices legend{padding:0 0 4px;color:#ffdaa4;font-weight:700}
+.yd-sheet-choices label{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 10px;border:1px solid #514438;background:#0d0e16;cursor:pointer}
+.yd-sheet-choices label:has(:checked){border-color:#dda861;background:#2c2223}
+.yd-sheet-choices input{flex:none;width:20px;height:20px;margin:0;accent-color:#dda861}
+.yd-sheet-field{display:grid;gap:4px;color:#ffdaa4;font-weight:700}
+.yd-sheet-field input{width:100%;height:42px;padding:0 10px;border:1px solid #6b523b;background:#0d0e16;color:#f7e6cc;font:400 max(16px,1em) var(--font-body);user-select:text}
+
+/* The consent page on the start card and the same steps in a window. */
+#overlay.home #card[data-page=consent]{display:flex;align-items:center;justify-content:center}
+#card .yd-consent:not(.yd-sheet){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;justify-items:stretch;
+ width:min(520px,100%);height:auto;max-height:100%;padding:clamp(12px,min(4vw,3vh),26px);gap:clamp(8px,1.7vh,16px);
+ font:400 clamp(16px,min(4.7vw,4.6vh),19px)/1.24 var(--font-body);text-align:left}
+#card .yd-consent>svg{width:44px;height:44px;justify-self:center}
+#card .yd-consent h2{text-align:center;font:700 1.6em/1.1 var(--font-display);color:#fff0cd}
+.yd-consent-body{min-height:0;display:flex;flex-direction:column;gap:.7em}
+.yd-consent-body>*{flex:none}
+#card .yd-consent p{margin:0;line-height:1.24}
+.yd-consent ul{margin:0;padding:0;list-style:none;display:grid;gap:.5em}
+.yd-consent li{padding:8px 11px;border:1px solid #514438;background:#0d0e16}
+.yd-consent li strong{color:#ffdaa4}
+.yd-consent-year{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 11px;border:1px solid #514438;background:#0d0e16;color:#ffdaa4;font-weight:700}
+.yd-consent-year select{min-width:7.5em;height:44px;padding:0 10px;color:#ffe9be;background:#181721;border:1px solid #a57f4d;border-radius:3px;font:700 max(16px,1em) var(--font-body)}
+.yd-consent-link,#card .yd-consent-link{align-self:start;min-height:36px;padding:4px 0;border:0;background:none;box-shadow:none;color:#a6e8df;text-decoration:underline;
+ text-underline-offset:3px;font:400 1em/1.1 var(--font-body);letter-spacing:normal;text-align:left;cursor:pointer}
+.yd-consent :is(footer,.yd-consent-actions){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.yd-consent :is(footer,.yd-consent-actions) button{min-width:0;min-height:48px;padding:4px 8px;font:700 1.06em/1.05 var(--font-body);letter-spacing:normal;color:#ffe9be;cursor:pointer}
+/* Two equal answers. Neither looks like the expected one. */
+.yd-consent :is(footer,.yd-consent-actions) :is(.yd-choice,button){background:linear-gradient(#3b2f31,#241d26);border:1px solid #b98a50}
+.yd-consent :is(footer,.yd-consent-actions) button:is(:hover,:focus-visible):not(:disabled){border-color:#ffdc95;filter:brightness(1.15)}
+.yd-consent :is(footer,.yd-consent-actions) button:disabled{opacity:.45;cursor:default}
+.yd-consent-error{color:#ffb4a1}
+.welcome-report .yd-consent-link{min-height:30px;padding:2px 0}
+@media(max-height:480px){
+ #card .yd-consent>svg{display:none}
+ #card .yd-consent:not(.yd-sheet){width:min(820px,100%);grid-template-rows:auto minmax(0,1fr) auto}
+ .yd-sheet{width:min(760px,calc(100vw - 16px))}
+ .yd-consent ul{gap:.3em}
+ .yd-consent li{padding:4px 9px}
+}
+
+/* Friends: the report button stays quieter than the visit. */
+#yd-friends-window #yf-report{justify-self:center;min-height:40px;padding:4px 14px;font-size:16px;color:#cdbfae}

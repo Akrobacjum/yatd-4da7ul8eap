@@ -2924,14 +2924,19 @@
       const options=ydRefreshOptions();
       if(!options.ad&&!options.rubies)return;
       const box=el('div','of-actions');line.querySelector('.of-row').append(box);
-      const again=ydButton(box,'',L('Zmień zlecenie','Swap contract'),()=>notice(again,q.name,
-        L('Zamiana zeruje postęp tego zlecenia.','Swapping clears this contract’s progress.'),row=>{
+      const again=ydButton(box,'',L('Zmień zlecenie','Swap contract'),()=>{
+        const next=ydSwapFor(interval.period),job=YD_JOBS.get(next);
+        if(!job)return;
+        const text=L('Dostaniesz: ','You will get: ')+job.name+'. '+job.desc+' '+
+          L('Zamiana zeruje postęp obecnego zlecenia.','Swapping clears the progress of the current one.')+
+          (options.rubies?L(' Cena w rubinach to około ',' The price in rubies is about ')+ydRubyValue(options.cost)+'.':'');
+        notice(again,q.name,text,row=>{
         const doSwap=async method=>{
           if(busy)return;
           busy=true;
           for(const b of row.children)b.disabled=true;
           let result;
-          try{result=await ydReroll(method,interval.period,q.id)}
+          try{result=await ydReroll(method,interval.period,q.id,next)}
           catch(_){result={ok:false,reason:L('Nie udało się zmienić zlecenia.','Could not swap contract.')}}
           finally{busy=false}
           if(!frame.isConnected)return;
@@ -2943,7 +2948,7 @@
           const b=ydButton(row,'of-rubies-'+q.id,'',()=>doSwap('rubies'));b.append(money(options.cost,true));
           b.disabled=store.premium<options.cost;
         }
-      }));
+      });});
     }
     function contracts(place=0){
       const all=store.quests;
