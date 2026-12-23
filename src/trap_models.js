@@ -124,7 +124,7 @@
     }
     function cage(it, bx, by, near) {
       const z = height(it), sway = z >= HANG && !reduceMotion ? Math.sin((fl.phase === 'raid' ? fl.time : realNow) * 1.1 + it.x * 2 + it.y) * .014 : 0, o = { z }, r = rank(it), x = bx + sway, y = by - sway;
-      F.draw('cagebody', x, y, [...r, near ? 1 : 0], o); if (!near) return;
+      F.draw('cagebody', x, y, [...r, near ? 1 : 0], o); if (!near || ydForge.sync) return;   // no chain in its office case (sync): it would run out of the picture
       const was = ctx.globalAlpha; for (let i = 0; i < 4; i++) { ctx.globalAlpha = was * [1, .7, .38, .14][i]; F.draw('cagechain', x, y, [], { z: z + TALL + .33 + i * .36 }); } ctx.globalAlpha = was;
     }
     ISO_ART.cage = (it, bx, by) => cage(it, bx, by, false);
