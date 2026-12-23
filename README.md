@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.36.1
+# Gloomheart: Dungeon Roguelike - Beta 0.36.2
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -151,6 +151,18 @@ Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/pl
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 0.36.2
+
+- Podsumowanie fali: mapa najazdu (`src/raid_map.js`), porady po porażce (`src/advice.js`, teksty w `src/advice_text.js`) i historia ostatnich 30 runów na urządzeniu (`src/run_history.js`). Testy: `qa/raid_map.py`, `qa/advice.py`.
+- Czterej nowi bossowie (`src/bosses.js`), 10 omenów (`src/omens.js`), trzy rangi powyżej Legendy i prawa „Progu głębi” co 5 fal po wygranej (`src/depths.js`). Testy: `qa/bosses.py`, `qa/omens.py`.
+- Karty: ocena dopasowania do lochu (`src/card_fit.js`), znaki motywów i licznik nad talią. Pula liczy 478 kart.
+- Cztery reakcje między rodzinami. Kto z kim reaguje, mówi tabela `YD_REACT_ROLES` w `src/cards_react.js`.
+- Siła i ceny pułapek są wyrównane. Ceny w koronach stoją w jednej tabeli `YD_TRAP_PRICES` w `src/meta_store.js`.
+- Danina jest pobierana raz, po fali, i tylko z nadwyżki. Test: `qa/torment.py`.
+- Głodny gargulec połyka bomby, a rozbrojony Wabik blokuje rozbrajanie w swoim pokoju. Test: `qa/new_content.py`.
+- Półpierścienie pod postaciami i pułapkami. Test: `qa/ring_glide.py`.
+- Raporty tylko za zgodą, usuwanie konta, zgłaszanie nicków, ceny w walucie gracza. Teksty prawne są w `legal/`, po ich zmianie uruchom `python legal_pages.py`. Test: `qa/legal.py`.
 
 ## Edycja 0.36.1
 
