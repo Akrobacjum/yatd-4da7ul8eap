@@ -49,6 +49,9 @@ window.ringCheck=()=>{
   const o=ydRingPicture(h,T,false),put=CanvasRenderingContext2D.prototype.putImageData;let paints=0;CanvasRenderingContext2D.prototype.putImageData=function(){paints++;return put.apply(this,arguments)};
   try{for(let i=0;i<20;i++)ydRingPicture(h,T,false);bad(!paints&&ydRingPicture(h,T,false)===o,'painted again without a change');h.hp=h.max*.5;ydRingPicture(h,T,false);bad(paints===1,'not painted after a change')}finally{CanvasRenderingContext2D.prototype.putImageData=put}
   for(const id of ST_PRIO)bad(ydRingSign(id),'no sign for '+id);
+  const lab=c=>{const f=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,[r,g,b]=ydColour(c).map(f),q=v=>v>.008856?Math.cbrt(v):7.787*v+16/116,x=q((.4124*r+.3576*g+.1805*b)/.9505),y=q(.2126*r+.7152*g+.0722*b),z=q((.0193*r+.1192*g+.9505*b)/1.089);return[116*y-16,500*(x-y),200*(y-z)]},apart=(a,b)=>Math.hypot(...lab(a).map((v,i)=>v-lab(b)[i]));
+  let near=[999];for(const c of YD_RING_LEVEL)for(const k of ['hp','low','mana','fear','wait'])if(apart(c,YD_RING[k][1])<near[0])near=[apart(c,YD_RING[k][1]),c,k];
+  bad(near[0]>35,'a level colour too close to a band '+near);window.levelNear=near;
   const giant=['ogre','demon','slaggolem','bridgetroll'];
   for(const z of [12,30,62,72,94,164])for(const type in MONSTERS)if(!giant.includes(type)&&monH({type},z)>figH(z))throw Error(type+' is bigger than a hero at zoom '+z);
 };
