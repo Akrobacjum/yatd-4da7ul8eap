@@ -9,7 +9,7 @@
   const ydOnDuty = m => MONSTERS[m.type] && !DRIFT[m.type] && m.hp > 0 && !m.disabled && !m.down && !hiddenAmbush(m);
 
   // Count an intervening corridor as part of the same doorway. Closed grates
-  // and undiscovered secret doors stop both sound and scent.
+  // stop both sound and scent. A hidden passage does not: monsters know it.
   function ydHearing(start, radius) {
     const rooms = new Set([start]), todo = [[start, 0]];
     for (let i = 0; i < todo.length; ++i) {
@@ -17,7 +17,7 @@
       if (depth >= radius) continue;
       for (const d of fl.rooms[r]?.doors || []) {
         const to = d.a === r ? d.b : d.a;
-        if (to < 0 || rooms.has(to) || !passable(d.x, d.y)) continue;
+        if (to < 0 || rooms.has(to) || !monsterPass(d.x, d.y)) continue;
         rooms.add(to);
         todo.push([to, depth + (fl.rooms[to]?.kind === 'hall' ? 0 : 1)]);
       }
@@ -223,7 +223,7 @@
       }
       for (const [dx, dy] of DIRS) {
         const a = x + dx, b = y + dy, n = b * WW + a;
-        if (prev.has(n) || occupied.has(n) || (sameRoom && roomOf(a, b) !== r) || !passable(a, b)) continue;
+        if (prev.has(n) || occupied.has(n) || (sameRoom && roomOf(a, b) !== r) || !monsterPass(a, b)) continue;
         const k = key(a, b), it = fl.items.get(k);
         if (fl.ydTransit.has(k) ||
             (it && MONSTERS[it.type] && !DRIFT[it.type])) continue;
@@ -270,7 +270,7 @@
   }
   function ydAdvanceGround(m, s, dt, occupied) {
     let [x, y] = s.step[s.index];
-    if (!s.back && (!passable(x, y) || occupied.has(y * WW + x))) {
+    if (!s.back && (!monsterPass(x, y) || occupied.has(y * WW + x))) {
       // If the gate shuts during the approach, retrace the actual steps.
       s.back = true;
     }
