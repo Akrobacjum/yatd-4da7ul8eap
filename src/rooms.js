@@ -1,6 +1,5 @@
   /* Architecture and light. Everything here is derived from the layout. No
-     gameplay random numbers, no extra save data and no invisible colliders. */
-  // Dye, old metal, glass and the contents of the wall cabinets.
+     gameplay random numbers and no extra save data. Footprints: furniture.js. */
   const ydInteriors = {
     library:   ['#6c2b3c','#be9862','#a5d8ff','books'],
     cellar:    ['#385658','#9d896b','#81cee1','flasks'],
@@ -150,6 +149,7 @@
 
         }
       }
+      ydTuck(R,a.props);
       a.shapes=R.rk?kindProps(R).filter(p=>roomOf(Math.floor(p.x),Math.floor(p.y))===R.id):a.props;
       a.fxShapes=R.rt && RFX_PLAN[R.rt]?rfxPlan(R).props:[];
       for(const p of a.shapes) {
@@ -163,6 +163,11 @@
       const i=(y+dy)*WW+x+dx, old=A.rims.get(i);
       if(!old||old.level<a.level) A.rims.set(i,a);
     }
+    fl.doors.forEach(d=>{   // the face of a hidden passage that lies across it
+      if(!d.secret) return;
+      const i=d.y*WW+d.x, face=d.horiz?'E':'S', room=roomOf(d.x+(d.horiz?1:0),d.y+(d.horiz?0:1));
+      A.faces.set(ydFaceKey(i,face),{x:d.x,y:d.y,i,face,room,role:'false',a:A.byRoom[room]||A.halls[room]});
+    });
     if(fl.heart) A.lights.push({gx:fl.heart.x+.5,gy:fl.heart.y+.5,room:fl.heart.room,color:ydLamps.heart,radius:2.6,heart:true});
     return A;
   }
@@ -647,6 +652,7 @@
       const rock=ydArchitecture.byRoom[roomOf(x+(s?0:1),y+(s?1:0))]?.stone || ydCavePalette[KIDS[KW.top[i]-1]];
       if(rock) {
         ydCaveWall(F,h,i,rock,p?.role==='seam' && !WA.itemAt.has(i));
+        if(p?.role==='false') ydFalseSlab(x,y,face,h);
         continue;
       }
       if(!(s?KW.s[i]:KW.e[i])) {
@@ -656,7 +662,8 @@
       if(windowFace) ydGlass(F,h,p);
       if(wdT(T)>=12) ydStructure(i,x,y,h,F,p,T);
       if(windowFace && p.a.level) ydFitUpgrade(F,h,p,T);
-      if(!p || windowFace || p.role==='pillar' || WA.itemAt.has(i)) continue;
+      if(p?.role==='false') ydFalseSlab(x,y,face,h);
+      if(!p || p.role==='false' || windowFace || p.role==='pillar' || WA.itemAt.has(i)) continue;
       ctx.save();
       if(p.role==='banner') ydStandard(F,h,p);
       else if(p.role==='shelf') ydShelf(F,h,p);
@@ -1090,8 +1097,8 @@
   }
   // An engaged pier is sunk into its backing. A freestanding one has a
   // projecting square plinth, full shaft and a spreading stone capital.
-  function ydPier(F,u,h,m,T,full,fine) {
-    const r=full?.115:.077,d=full?.15:.04, q=F.W(u,d);
+  function ydPier(F,u,h,m,T,full,fine,d=full?.15:.04) {
+    const r=full?.115:.077, q=F.W(u,d);
     const sill=h*.142, spring=h*.686;
     const block=(z,H,b,C)=>F.box(u,d,r*b,r*b,H,z,...C);
     const ring=(z,H,b,C)=>pCyl(q[0],q[1],r*b,H,C[1],C[0],z);
@@ -1259,18 +1266,22 @@
         else if(motif===2) ydGargoyle(F,h,m,T);
       }
     }
-    const overlap=p && ['shelf','cell','pipe','window','bars'].includes(p.role);
-    if(!trapped && q>=13 && (full||!overlap||p.role==='window'||p.role==='bars')) ydArch(F,h,m,T,fine,!!overlap);
+    const overlap=p && ['shelf','cell','pipe','window','bars','false'].includes(p.role);
+    if(!trapped && q>=13 && (full||!overlap||p.role==='window'||p.role==='bars'||p.role==='false')) ydArch(F,h,m,T,fine,!!overlap);
     const corner=tileAt(x+(s?-1:1),y+(s?1:-1))===WALL;
     const prev=ydArchitecture.faces.get(ydFaceKey(i-(s?1:WW),s?'S':'E'));
     const adjacent=prev && prev.role==='pillar';
+    // Two faces meet at an outer corner and share one pier. It is drawn with the east face, the later of the two.
+    const other=ydArchitecture.faces.get(ydFaceKey(i,s?'E':'S')), round=isEnd && !ydArchitecture.byRoom[roomOf(x+(s?1:0),y+(s?0:1))]?.stone;
+    const bold=round && (full || !trapped && other?.role==='pillar');
     if(full) {
       if(!adjacent) ydPier(F,corner?.177:.093,h,m,T,true,fine);
-      ydPier(F,.907,h,m,T,true,fine);
+      if(!round) ydPier(F,.907,h,m,T,true,fine);
     } else if(q>=16 && !corner && !adjacent && (pos%2===0 || isEnd || exposed)) {
       ydPier(F,.043,h,m,T,false,fine);
     }
-    if(isEnd && !full && q>=18) ydPier(F,.93,h,m,T,false,fine);
+    if(round) { if(!s && (bold || q>=18)) ydPier(F,1,h,m,T,bold,fine,.012); }
+    else if(isEnd && !full && q>=18) ydPier(F,.93,h,m,T,false,fine);
     F.box(.5,.021,1.036,.138,.072,h-.038,...m.shadow);
     F.box(.5,.028,1.056,.195,.058,h+.029,...m.c);
     if(fine) {
@@ -1281,7 +1292,7 @@
     }
     if(fine) F.box(.5,.116,1.012,.037,.023,h+.026,...m.metal);
     if(a && a.level) ydTierWall(F,h,m,a,pos,T,fine,trapped);
-    else if(!exposed || isEnd) ydParapet(F,h,m,q>=16 && pos%3===1 && !trapped,fine);
+    else if(!exposed || isEnd) ydParapet(F,h,m,q>=16 && pos%3===1 && !trapped && !(round && s && y%3===1),fine);
     ctx.restore();
   }
   // Shadow masks are drawn in silhouette space, feet at y=0. The projection

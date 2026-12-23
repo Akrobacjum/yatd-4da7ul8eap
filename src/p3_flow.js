@@ -359,7 +359,7 @@
     let ox = 0, oy = 0;
     if (moving && h.passing != null) { const s = 0.24 * Math.sin(Math.PI * Math.min(1, h.prog)); ox = -(h.ny - h.y) * s; oy = (h.nx - h.x) * s; }
     else if (!moving && fl && fl.heroes.some(o => o !== h && !o.dead && !o.fled && !o.gone && o.nx === null && o.x === h.x && o.y === h.y)) { const off = (h.id % 3 - 1) * 0.14; ox = off; oy = off * 0.5; }
-    return { x: fx + 0.5 + ox, y: fy + 0.5 + oy };
+    return ydSmooth(h, { x: fx + 0.5 + ox, y: fy + 0.5 + oy });   // 0.36.1: round the furniture
   }
   function floatHero(h, text, color, size, dy) { const p = heroPos(h); addFloat(p.x, p.y, text, color, size, dy, undefined, 0.6); }
   function burst(x, y, color, n) {
@@ -628,7 +628,7 @@
       bt(type).placed++; n++;
     });
     run.essence = fl.essence; updateTray(); updateAction();
-    if (n && run.tut < 0) setHint(waveHint() + (PC()?L(' Kliknij postawiony element, żeby go przenieść, ulepszyć lub usunąć.', ' Click a placed element to move, upgrade or remove it.'):L(' Masz już obronę przy Gloomhearcie. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' The Gloomheart has a first line of defense. Add more. Tap an element to move it, hold to remove it.')));
+    if (n && run.tut < 0) setHint(waveHint() + (PC()?L(' Kliknij element, żeby go przenieść, kliknij dwa razy, żeby ulepszyć, przytrzymaj, żeby usunąć.', ' Click an element to move it, double-click to upgrade, hold to remove.'):L(' Masz już obronę przy Gloomhearcie. Dostaw więcej. Stuknij element, żeby go przenieść, przytrzymaj, żeby zdjąć.', ' The Gloomheart has a first line of defense. Add more. Tap an element to move it, hold to remove it.')));
     saveRun('build');
   }
   function freshParty() {
@@ -1656,9 +1656,37 @@
   }
   // 1.26.1: a passage may be hidden only if the entrance still reaches the heart through open ones
   function secretOk(L, ek) {
-    const edges = new Map(); L.edges.forEach((e, k) => { if (k !== ek && !e.secret) edges.set(k, e); });
-    return layoutDist({ entrance: L.entrance, cells: L.cells, edges }).has(L.heartKey);
+    const edges = new Map(L.edges); edges.delete(ek);
+    return openWay(L, L.cells, edges);
   }
+  // 0.36.1 (author): a false wall comes down like any other element, between waves and in a paused one. The corridor stays.
+  const secretIsFound = ek => { const e = run.layout.edges.get(ek); return !!(e && e.secretKnown) || !!(fl.phase === 'raid' && fl.secretFound && fl.secretFound.has(ek)); };
+  const secretBack = ek => secretIsFound(ek) ? 0 : ITEMS.secret.cost;   // one the heroes have found is worth nothing
+  // The doors and the corridor on the map follow the layout. In a wave the map is not built again.
+  function syncSecrets() {
+    fl.rooms.forEach(R => {
+      if (R.kind !== 'hall') return; const e = run.layout.edges.get(R.key), on = !!(e && e.secret);
+      R.secret = on; R.doors.forEach(d => { if (on) d.secret = R.key; else delete d.secret; });
+    });
+  }
+  function secretBlock(ek) {
+    if (fl.phase !== 'raid') return '';
+    if (!raidWorkshop()) return L('Najpierw wstrzymaj najazd.', 'Pause the raid first.');
+    const H = fl.rooms.find(r => r.key === ek);
+    return H && heroesIn(H.doors.flatMap(d => [d.a, d.b])) ? L('Bohaterowie są przy tym przejściu. Poczekaj, aż odejdą.', 'Heroes are by this passage. Wait until they leave.') : '';
+  }
+  function removeSecret(ek) {   // what came back, or null if it can't be done now
+    const e = run.layout.edges.get(ek), H = fl.rooms.find(r => r.key === ek);
+    if (!e || !e.secret || !H || !editing() || secretBlock(ek)) return null;
+    const back = secretBack(ek), raid = fl.phase === 'raid', at = H.doors.map(d => [d.x, d.y]);
+    pushUndo(L('usunięcie: ', 'remove: ') + ITEMS.secret.name);
+    e.secret = false; e.secretKnown = false; fl.essence += back; bt('secret').placed--; bt('secret').spent -= back;
+    if (raid) syncSecrets(); else rebuildDungeon(true);
+    at.forEach(t => dustAt(t[0], t[1])); fl.threatDirty = true; updateTray();
+    if (raid) raidEdited('rm', 'secret', at[0][0], at[0][1]); else saveRunSoon();
+    return back;
+  }
+  const secretGone = back => L('Fałszywa ściana usunięta', 'False wall removed') + (back ? ' (+' + back + L(' Esencji)', ' Essence)') : '') + L('. Zostało zwykłe przejście.', '. An ordinary passage remains.');
   function forgetTiles(tiles) { tiles.forEach(t => { run.rumor.tiles.delete(t[1] * WW + t[0]); }); }
   // The door position along a new passage is random. Reserve only the breached
   // side of that room, so a cheap tunnel cannot replace the guild entrance.
@@ -1678,6 +1706,7 @@
     const L = run.layout, cost = toolCost(m.tool, m);
     if (fl.phase !== 'build') { note(LL('Tylko między falami', 'Only between waves')); return false; }
     if (breachBlocks(m)) { openModal({ type: 'breach', blocked: m.tool }); return false; }
+    if (m.tool === 'secret' && m.has && !m.known) { const back = removeSecret(m.edge); if (back === null) return false; setHint(secretGone(back)); return true; }
     if (fl.essence < cost) { note(LL('Za mało Esencji (' + cost + ')', 'Not enough Essence (' + cost + ')')); return false; }
     pushUndo(ITEMS[m.tool].name.toLowerCase());
     let ok = false, refund = 0, msg = '';
@@ -1692,8 +1721,7 @@
       }
     } else if (m.tool === 'secret') {   // 1.26.1
       const e = L.edges.get(m.edge), H = fl.rooms.find(r => r.key === m.edge);
-      if (e && m.has && !m.known) { e.secret = false; e.secretKnown = false; ok = true; msg = LL('Przejście znów jest zwykłe.', 'The passage is ordinary again.'); }
-      else if (e && (m.has || secretOk(L, m.edge))) { e.secret = true; e.secretKnown = false; ok = true; if (H) forgetTiles(H.tiles); msg = LL('Ukryte przejście: bohaterowie widzą tu ścianę, dopóki go nie odkryją.', 'Secret Passage: the heroes see a wall here until they find it.'); fl.stats.secretMade = (fl.stats.secretMade || 0) + 1; }
+      if (e && (m.has || secretOk(L, m.edge))) { e.secret = true; e.secretKnown = false; ok = true; if (H) forgetTiles(H.tiles); msg = LL('Ukryte przejście: bohaterowie widzą tu ścianę, dopóki go nie odkryją.', 'Secret Passage: the heroes see a wall here until they find it.'); fl.stats.secretMade = (fl.stats.secretMade || 0) + 1; }
       else msg = LL('Do Gloomhearta musi prowadzić jawna droga.', 'An open way to the Gloomheart must remain.');
       if (ok) refund = rebuildDungeon(true);
     } else if (m.tool === 'tunnel') {
@@ -1706,7 +1734,7 @@
         fl.rooms.filter(r => r.kind === 'hall' && (r.key.split('|').includes(m.room))).forEach(hh => forgetTiles(hh.tiles));
         const back = 5 + expandRefund((L.cells.get(m.room) || {}).lvl || 0);
         demolishRoom(L, m.room); ok = true; fl.essence += back; msg = LL('Pokój zasypany (+' + back + ' Esencji).', 'Room filled in (+' + back + ' Essence).');
-      } else if (m.edge && canDemolishEdge(L, m.edge)) { const back = expandRefund((L.edges.get(m.edge) || {}).lvl || 0); L.edges.delete(m.edge); fl.essence += back; ok = true; msg = LL('Przejście zasypane' + (back ? ' (+' + back + ' Esencji).' : '.'), 'Passage filled in' + (back ? ' (+' + back + ' Essence).' : '.')); }
+      } else if (m.edge && canDemolishEdge(L, m.edge)) { const e = L.edges.get(m.edge), back = expandRefund(e.lvl || 0) + (e.secret ? secretBack(m.edge) : 0); L.edges.delete(m.edge); fl.essence += back; ok = true; msg = LL('Przejście zasypane' + (back ? ' (+' + back + ' Esencji).' : '.'), 'Passage filled in' + (back ? ' (+' + back + ' Essence).' : '.')); }
       if (ok) refund = rebuildDungeon();
     } else if (m.tool === 'expand') {
       const spec = m.room ? L.cells.get(m.room) : L.edges.get(m.edge), R = fl.rooms.find(r => r.key === (m.room || m.edge));
