@@ -237,11 +237,21 @@
   }
   // Esencja comes in: the hungry heart takes its share first, the rest goes to the purse (Obżarstwo: x1,25 once it is fed)
   // 1.26: the fed heart takes its Danina first (it goes to Nasycenie), Obżarstwo only grows what goes to the purse
-  const SURPLUS_START = 50, SURPLUS_SHARE = .9;
-  function surplusRule() {
-    const pct = Math.round(SURPLUS_SHARE * 100);
-    return L('Po rozliczeniu głodu i Daniny zatrzymujesz pierwsze ' + SURPLUS_START + ' Esencji z fali. Gloomheart pochłania ' + pct + '% nadwyżki bez zwiększania Nasycenia. Oszczędności i stały dochód są bezpieczne.',
-      'After Hunger and Tithe, keep the first ' + SURPLUS_START + ' Essence you earn each wave. The Gloomheart consumes ' + pct + '% of the excess without gaining Satiety. Savings and fixed income are safe.');
+  // The part of a wave you keep in full grows with the wave: 50 in wave 1, 95 in
+  // wave 10 and in every endless wave after it.
+  const SURPLUS_START = 50, SURPLUS_STEP = 5, SURPLUS_SHARE = .9;
+  const surplusStart = n => SURPLUS_START + SURPLUS_STEP * (clamp(n || 1, 1, RUN_WAVES) - 1);
+  // With a wave number the rule names that wave's amount, without one the whole scale.
+  function surplusRule(n) {
+    const pct = Math.round(SURPLUS_SHARE * 100), top = surplusStart(RUN_WAVES);
+    const keep = n
+      ? L('zatrzymujesz pierwsze ' + surplusStart(n) + ' Esencji z fali ' + n + '. Ten próg rośnie o ' + SURPLUS_STEP + ' co falę, do ' + top + ' w fali ' + RUN_WAVES + '.',
+        'keep the first ' + surplusStart(n) + ' Essence you earn in wave ' + n + '. This limit grows by ' + SURPLUS_STEP + ' each wave, up to ' + top + ' in wave ' + RUN_WAVES + '.')
+      : L('zatrzymujesz pierwsze ' + SURPLUS_START + ' Esencji z fali 1 i o ' + SURPLUS_STEP + ' więcej w każdej następnej, do ' + top + ' w fali ' + RUN_WAVES + '.',
+        'keep the first ' + SURPLUS_START + ' Essence you earn in wave 1 and ' + SURPLUS_STEP + ' more in each later wave, up to ' + top + ' in wave ' + RUN_WAVES + '.');
+    return L('Po rozliczeniu głodu i Daniny ', 'After Hunger and Tithe, ') + keep +
+      L(' Gloomheart pochłania ' + pct + '% nadwyżki bez zwiększania Nasycenia. Oszczędności i stały dochód są bezpieczne.',
+        ' The Gloomheart consumes ' + pct + '% of the excess without gaining Satiety. Savings and fixed income are safe.');
   }
   function essIn(e, who, tithed) {
     if (!(e > 0)) return;
@@ -261,7 +271,7 @@
     // Marginal share, independent of combo size or the number of payouts.
     // The Heart consumes the excess without granting extra levels or cards.
     if (campaignPressure() && rest > 0) {
-      const allowance = Math.max(0, SURPLUS_START - (fl.stats.essWave || 0));
+      const allowance = Math.max(0, surplusStart(run.wave) - (fl.stats.essWave || 0));
       const extra = Math.max(0, rest - allowance) * SURPLUS_SHARE;
       if (extra > 0) {
         rest -= extra;
