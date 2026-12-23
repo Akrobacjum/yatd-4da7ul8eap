@@ -118,7 +118,7 @@
           const p = heroPos(h), wet = statusOn(h, 'wet');
           fxLine(it.x + 0.5, it.y + 0.5, p.x, p.y, 0.32, '170,215,255');
           if (wet || t3(it)) damage(h, 32 * D * pw * (wet ? 1 : 0.5), it, cpow, struck);
-          if (!h.dead) { setStatus(h, 'slow', 2.5 * lvlDur(it), 'stormjar'); addFear(h, 10 * pw * cpow, 'stormjar'); } hit++;
+          if (!h.dead) { setStatus(h, 'slow', 2.5 * lvlDur(it), 'stormjar'); addFear(h, 14 * pw * cpow, 'stormjar'); } hit++;
         });
         break;
       }
@@ -308,7 +308,7 @@
       const it = q.src, prev = fl.firing;
       if (!it || it.disabled || fl.items.get(key(it.x, it.y)) !== it) return;
       it.anim = 0.8; lookAt(h, q.x, q.y); h.state = 'wait'; h.timer = 1; ydDnEvent('doll', h, it);
-      fl.firing = it; try { addFear(h, 18 * q.k, 'weepdoll'); } finally { fl.firing = prev; }
+      fl.firing = it; try { addFear(h, 28 * q.k, 'weepdoll'); } finally { fl.firing = prev; }
       bt('weepdoll').hits++; floatHero(h, L('Ona żyje!', 'It is alive!'), '#c3b2ff', 14, -0.8); say(h, pick(SAY.ncDollScare), 4, null, 'loud'); learnTrap(it, 'seen', h);
     } else if (q.kind === 'idol') {
       h.state = 'wait'; h.timer = 6; lookAt(h, q.x, q.y); tacticalCue(h, 'drink', 3); say(h, pick(SAY.ncIdol), 3);

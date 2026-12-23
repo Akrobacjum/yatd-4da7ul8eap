@@ -93,7 +93,7 @@
   const CHECK_SLOW = 0.25;   // 1.09: the world's speed under a check
   const BASE_DMG = { alarmplate: 0, returngate: 70, bellkeeper: 9, tracker: 18, pendulum: 32, snare: 25, miasma: 0, oilslick: 0, bolt: 22, flood: 0, bell: 0, falsedoor: 0, tar: 25, knobless: 0, weepdoll: 0, frostbreath: 0, stormjar: 32, pushfloor: 20, boulder: 40, junkheap: 30, jailer: 20, mourner: 0, jelly: 6, slaggolem: 38, hoarder: 0, bridgetroll: 34, mara: 0,
     skeleton: 20, zombie: 15, lich: 25, imp: 0, hound: 30, siren: 0, demon: 40, sapper: 0, warlord: 30, rats: 8,   // 1.26
-    spikes: 35, arrows: 25, fire: 20, gate: 60, powder: 90, mimic: 40, trapdoor: 20, goblin: 35, archer: 22, spider: 30, ogre: 45, ghost: 5, web: 0, cage: 0, portrait: 0, shaman: 0,
+    spikes: 35, arrows: 25, fire: 20, gate: 60, powder: 130, mimic: 40, trapdoor: 20, goblin: 35, archer: 22, spider: 30, ogre: 45, ghost: 5, web: 0, cage: 0, portrait: 0, shaman: 0,
     eyes: 0, bones: 0, mirror: 0, creak: 0, coffin: 0, musicbox: 0, shade: 0, bats: 6 };
   function predictedDmg(it, pw) {
     const D = S.dmg, burn = 18 * D;   // the skull counts the burn too

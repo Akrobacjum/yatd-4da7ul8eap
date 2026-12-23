@@ -3,10 +3,18 @@
   const YD_BASIC = ['dig', 'tunnel', 'expand', 'demolish', 'move', 'upgrade'];
   const YD_KIT = [...YD_BASIC, 'spikes', 'arrows', 'goblin', 'loot', 'crate'];
   const YD_PRICES = {
-    alarmplate: 6, returngate: 14, bellkeeper: 12, tracker: 16,
-    web: 5, trapdoor: 6, portrait: 5, fire: 8, snare: 7, powder: 7,
+    bellkeeper: 12, tracker: 16,
     archer: 6, skeleton: 6, rats: 7, ghost: 8, spider: 9, ogre: 13,
     demon: 28, lich: 24, warlord: 21, secret: 9, r_fog: 6, k_goblin: 8, k_armory: 8
+  };
+  // Traps, the whole price. It follows how strong a trap is (its price in a run, 3 to 5 Essence) and only a little how deep
+  // it is researched. The web, the alarm plate and the creaky hinges stay cheap, as first things to buy. The sum of all of
+  // them is what it was, so the office takes as long to fill.
+  const YD_TRAP_PRICES = {
+    alarmplate: 14, returngate: 30, web: 16, trapdoor: 36, cage: 27, fire: 36, portrait: 32, gate: 30, powder: 27,
+    mimic: 29, eyes: 29, bones: 32, mirror: 33, creak: 12, coffin: 36, musicbox: 29, pendulum: 36, snare: 27,
+    miasma: 39, oilslick: 33, bolt: 33, flood: 23, bell: 27, falsedoor: 30, tar: 37, knobless: 30, weepdoll: 27,
+    frostbreath: 37, stormjar: 30, pushfloor: 27, boulder: 33, junkheap: 37
   };
   // An array is [project, ...children]. The same edges drive the map and the
   // purchase check. Each lair follows a tool that actually benefits from it.
@@ -66,7 +74,7 @@
       const basePrice = YD_KIT.includes(id) ? 0 : YD_PRICES[id] || base + Math.min(10, Math.ceil(item.cost || 0));
       // Deeper research costs more. A new price never revokes a permit.
       const depth = ydResearch.get(id).depth;
-      const price = Math.ceil(basePrice * (2 + 0.5 * Math.min(depth,3)));
+      const price = YD_TRAP_PRICES[id] ?? Math.ceil(basePrice * (2 + 0.5 * Math.min(depth,3)));
       return {id, kind, basePrice, price, name: item.name, role: item.tag || '', desc: item.desc || ''};
     }));
   // Traps and monsters have three levels. The project itself brings level I,

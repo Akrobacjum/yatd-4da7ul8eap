@@ -264,12 +264,12 @@
       case 'eyes':
         it.cd = cdBase; it.anim = 0.7;
         fxTiles(area, '255,224,102', 0.3);
-        list.forEach(h => { const lone = h.alone || h.lost, k = lone ? (t3(it) ? 3 : 2) : 1; addFear(h, 14 * k * pw * cpow, 'eyes'); if (t3B(it)) setStatus(h, 'slow', 2, 'eyes'); floatHero(h, lone ? L('Patrzą na mnie!', "They're watching!") : L('Groza!', 'Dread!'), '#c3b2ff', 13, -0.5); hit++; });
+        list.forEach(h => { const lone = h.alone || h.lost, k = lone ? (t3(it) ? 3 : 2) : 1; addFear(h, 13 * k * pw * cpow, 'eyes'); if (t3B(it)) setStatus(h, 'slow', 2, 'eyes'); floatHero(h, lone ? L('Patrzą na mnie!', "They're watching!") : L('Groza!', 'Dread!'), '#c3b2ff', 13, -0.5); hit++; });
         break;
       case 'bones':
         it.cd = cdBase; it.anim = 0.5;
         fxTiles(area, '232,224,208', 0.3);
-        list.forEach(h => { addFear(h, 18 * (h.rank === 0 ? (t3B(it) ? 2 : 1.5) : 1) * pw * cpow, t3B(it) ? 'rattle' : 'bones'); floatHero(h, L('Grzechot!', 'Rattle!'), '#e8e0d0', 13, -0.5); hit++; });   // 1.26 B: Grzechot (fobia hałasu)
+        list.forEach(h => { addFear(h, 16 * (h.rank === 0 ? (t3B(it) ? 2 : 1.5) : 1) * pw * cpow, t3B(it) ? 'rattle' : 'bones'); floatHero(h, L('Grzechot!', 'Rattle!'), '#e8e0d0', 13, -0.5); hit++; });   // 1.26 B: Grzechot (fobia hałasu)
         break;
       case 'mirror':
         it.cd = cdBase; it.anim = 0.8;
@@ -287,7 +287,7 @@
         it.cd = cdBase; it.anim = 1;
         const crypt = isRt(roomOf(it.x, it.y), 'crypt') ? 1.5 : 1;
         let near = null, bd = 99; list.forEach(h => { const dd = Math.hypot(h.tx - it.x, h.ty - it.y); if (dd < bd) { bd = dd; near = h; } });
-        list.forEach(h => { const main = h === near; addFear(h, (main ? 50 * (t3(it) ? 1.5 : 1) : 20) * crypt * pw * cpow, 'coffin'); if (main && t3(it)) h.slowUntil = Math.max(h.slowUntil, fl.time + 3); hit++; });
+        list.forEach(h => { const main = h === near; addFear(h, (main ? 44 * (t3(it) ? 1.5 : 1) : 18) * crypt * pw * cpow, 'coffin'); if (main && t3(it)) h.slowUntil = Math.max(h.slowUntil, fl.time + 3); hit++; });
         if (near) floatHero(near, L('Trumna!', 'Coffin!'), '#c3b2ff', 15, -0.6);
         if (near && t3B(it)) setStatus(near, 'root', 2, 'coffin');   // 1.26 B: Wieko
         shake = Math.max(shake, 0.08);
@@ -344,7 +344,7 @@
         if (mods.restock && inKind(it) && it.uses < 2) { it.cd = 15; floatTile(it.x, it.y, L('Nowa beczka', 'A new keg'), '#ffd27a', 13, -1.1); }
         else { it.disabled = true; it.worn = true; }
         fl.threatDirty = true;
-        list.forEach(h => { damage(h, BASE_DMG.powder * D * pw, it, cpow); if (!h.dead) addFear(h, 25 * pw * cpow, 'powder'); if (t3(it) && !h.dead) setStatus(h, 'burn', 3, 'powder'); if (t3B(it) && !h.dead) setStatus(h, 'bleed', 3, 'powder'); hit++; });   // level 3: Ognisty proch; 1.26 B: Odłamki
+        list.forEach(h => { damage(h, BASE_DMG.powder * D * pw, it, cpow); if (!h.dead) addFear(h, 35 * pw * cpow, 'powder'); if (t3(it) && !h.dead) setStatus(h, 'burn', 3, 'powder'); if (t3B(it) && !h.dead) setStatus(h, 'bleed', 3, 'powder'); hit++; });   // level 3: Ognisty proch; 1.26 B: Odłamki
         burst(it.x + 0.5, it.y + 0.5, '#ff9a3c', 26); burst(it.x + 0.5, it.y + 0.5, '#ffd27a', 12);
         particles.push({ ring: true, x: it.x + 0.5, y: it.y + 0.5, r: 0.3, maxR: mods.powderR + 0.5, life: 0.35, color: '#ffb35c' });
         shake = 0.35;
@@ -455,7 +455,7 @@
         (fl.clouds || (fl.clouds = [])).push({ keys, tiles: area, until: fl.time + dur, src: it, kind: 'miasma', tear: t3B(it), seen: new Set(list.map(h => h.id)) });   // 1.26.1: the ones caught now are already in it
         list.forEach(h => { h.cloudT = 0; });
         fxTiles(area, '150,200,90', 0.6);
-        list.forEach(h => { ydMiasma(h, it); addFear(h, 10 * pw * cpow, 'miasma'); hit++; });
+        list.forEach(h => { ydCloudPoison(h, it); addFear(h, 10 * pw * cpow, 'miasma'); hit++; });
         break;
       }
       case 'oilslick':
@@ -1168,7 +1168,7 @@
   }
   // Wyziewy: the cloud alone gives at most 3 stacks (4 with trait A), and they leave the blood a while after the last breath of it.
   // Without that a single cloud kept hurting to the end of the wave. Poison from anything else stays as it was.
-  function ydMiasma(h, it) {
+  function ydCloudPoison(h, it) {
     if ((h.miasmaN || 0) < (t3(it) ? 4 : 3)) { const n0 = h.poison || 0; setStatus(h, 'poison', 1, 'miasma'); if ((h.poison || 0) > n0) h.miasmaN = (h.miasmaN || 0) + 1; }
     h.miasmaUntil = fl.time + 10 * lvlDur(it);
   }
@@ -1364,8 +1364,8 @@
       fl.clouds = fl.clouds.filter(c => c.until > fl.time);
       fl.clouds.forEach(c => alive().forEach(h => {
         if (!c.keys.has(key(h.tx, h.ty))) return;
-        if (!c.seen.has(h.id)) { c.seen.add(h.id); ydMiasma(h, c.src); addFear(h, 10, 'miasma'); h.cloudT = 0; }
-        h.cloudT = (h.cloudT || 0) + dt; if (h.cloudT >= 1.5) { h.cloudT = 0; ydMiasma(h, c.src); }
+        if (!c.seen.has(h.id)) { c.seen.add(h.id); ydCloudPoison(h, c.src); addFear(h, 10, 'miasma'); h.cloudT = 0; }
+        h.cloudT = (h.cloudT || 0) + dt; if (h.cloudT >= 1.5) { h.cloudT = 0; ydCloudPoison(h, c.src); }
         if (c.tear) h.blindUntil = Math.max(h.blindUntil || -1, fl.time + 0.6);   // B: Łzawiące
       }));
     }
