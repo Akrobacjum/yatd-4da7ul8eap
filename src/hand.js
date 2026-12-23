@@ -246,8 +246,8 @@
     if(inDeck&&isGift(id))tx.append(el('em','',L('Dar Gloomhearta pozostaje w talii.','Gloomheart gifts stay in the deck.')));
     if(extra)extra(tx);
     ydBindingTip(tx,key);
-    const fit=rune?ydRuneFit(id,live):live&&cardFit(u)||ydCardWorks(u),box=el('div','ct-fit '+fit.state);
-    box.append(el('i','',{ok:'✓',part:'●',any:'●',no:'!'}[fit.state]),el('span','',fit.text));
+    const fit=rune?ydRuneFit(id,live):live&&cardFit(u)||ydCardWorks(u),box=el('div','ct-fit '+fit.state),best=!rune&&live&&inShop&&fit.state==='ok'&&ydBestOffer()===id;
+    box.append(el('i','',{ok:'✓',part:'●',any:'●',no:'!'}[fit.state]),el('span','',best?fit.text.replace(L('Pasuje: ','Fits: '),L('Najlepsza dla Ciebie: ','Best for you: ')):fit.text));
     const foot=el('div','ct-foot');
     if(inShop)foot.append(el('span',warn?'caution':'',warn||L('Koszt','Cost')),el('strong','',cost));
     else foot.append(el('span','',badge),el('strong','',sale?L('Na Sklep: +','To Shop: +')+sellFor(id)+L(' Esencji',' Essence'):''));

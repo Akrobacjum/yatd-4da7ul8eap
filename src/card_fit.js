@@ -134,8 +134,8 @@
   function cardFit(u, v) {
     if (!u || u.kind !== 'card' || !fl || !run) return null;
     v ||= ydFitView();
-    const out = (state,text) => ({state:state === 'low' ? 'part' : state, ok:state !== 'no', text:({ok:L('Pasuje: ','Fits: '), part:L('Pasuje częściowo: ','Partly fits: '), any:'', low:L('Na razie słabo pasuje: ','A weak fit for now: '), no:L('Na razie nic nie da: ','No use yet: ')})[state] + text + '.'});
-    if (YD_FIT_ANY[u.id]) return needHas(YD_FIT_ANY[u.id]) ? out('ok',L('masz w lochu pokój, który podwaja jej działanie','your dungeon has the room that doubles its effect')) : out('any',L('Działa w każdym lochu, a w jednym rodzaju pokoju dwa razy mocniej: ','Works in any dungeon, twice as strong in one kind of room: ') + ITEMS[YD_FIT_ANY[u.id]].name);
+    const out = (state,text,score) => ({score:state === 'ok' ? score : 0, state:state === 'low' ? 'part' : state, ok:state !== 'no', text:({ok:L('Pasuje: ','Fits: '), part:L('Pasuje częściowo: ','Partly fits: '), any:'', low:L('Na razie słabo pasuje: ','A weak fit for now: '), no:L('Na razie nic nie da: ','No use yet: ')})[state] + text + '.'});
+    if (YD_FIT_ANY[u.id]) return needHas(YD_FIT_ANY[u.id]) ? out('ok',L('masz w lochu pokój, który podwaja jej działanie','your dungeon has the room that doubles its effect'),.7) : out('any',L('Działa w każdym lochu, a w jednym rodzaju pokoju dwa razy mocniej: ','Works in any dungeon, twice as strong in one kind of room: ') + ITEMS[YD_FIT_ANY[u.id]].name);
     const groups = ydFitGroups(u);
     if (groups.length) {
       const here = [], miss = [];
@@ -143,13 +143,20 @@
       const names = miss.map(m => typeof m === 'string' ? ITEMS[m].name : ydFitNames(m.ids)).join(L(' oraz ',' and ')), missing = miss.map(m => typeof m === 'string' ? m : m.ids.find(t => run.unlocked.has(t)) || m.ids[0]);
       if (miss.length) return Object.assign(here.length ? out('part',L('w lochu ','you have ') + ITEMS[here[0]].name + L(', potrzebujesz jeszcze: ',', still needed: ') + names) : out('no',L('potrzebujesz w lochu: ','your dungeon needs: ') + names),{missing,ok:false});
       const uniq = [...new Set(here)], n = t => v.count(t), top = uniq.sort((a,b) => (v.pts[b] || 0) - (v.pts[a] || 0) || n(b) - n(a))[0], label = ITEMS[top].name + (n(top) > 1 ? ' × ' + n(top) : '');
-      if (v.best.includes(top)) return out('ok',label + L(', najlepsze źródło Grozy w ostatnich falach',', your best source of Dread recently'));
+      const all = Object.values(v.pts).reduce((a,b) => a + b,0), share = all ? uniq.reduce((a,t) => a + (v.pts[t] || 0),0) / all : 0, score = .5 + Math.min(.4,share);
+      if (v.best.includes(top)) return out('ok',label + L(', najlepsze źródło Grozy w ostatnich falach',', your best source of Dread recently'),score);
       if (uniq.every(t => ACTIVE[t] && v.used.has(t) && !(v.pts[t] > 0))) return out('low',label + L(', ale w ostatnich falach bez Grozy',', but no Dread from it in recent waves'));
-      return out('ok',label + (uniq.length > 1 ? L(' i jeszcze rodzajów: ',' and more kinds: ') + (uniq.length - 1) : L(' w Twoim lochu',' in your dungeon')));
+      return out('ok',label + (uniq.length > 1 ? L(' i jeszcze rodzajów: ',' and more kinds: ') + (uniq.length - 1) : L(' w Twoim lochu',' in your dungeon')),score);
     }
     const sign = YD_FIT_RULES[ydSignOf[u.id]];
     if (!sign) return out('any',L('Działa w każdym lochu','Works in any dungeon'));
     const [n,enough,yes,not,played] = sign(v);
     if (played && !v.waves.length) return out('any',L('Działa w każdym lochu. Dokładniejszą ocenę dostaniesz po pierwszej fali','Works in any dungeon. You get a closer rating after the first wave'));
-    return out(n >= enough ? 'ok' : !n && YD_FIT_EMPTY.has(ydSignOf[u.id]) ? 'no' : 'low',(n >= enough ? yes : not).replace('{n}',n));
+    return out(n >= enough ? 'ok' : !n && YD_FIT_EMPTY.has(ydSignOf[u.id]) ? 'no' : 'low',(n >= enough ? yes : not).replace('{n}',n),.5 + Math.min(.4,(n / enough - 1) * .2));
+  }
+  // At most one offer is the best one: the highest score among those that fit. When none fits, none is marked.
+  function ydBestOffer(v) {
+    let best = null, top = 0;
+    for (const id of run?.shop?.ids || []) { const s = cardFit(UPG[id],v)?.score; if (s > top) { top = s; best = id; } }
+    return best;
   }

@@ -1877,12 +1877,12 @@
       bonus.textContent = '♥ × ' + run.heartPicks.length;
       hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', pick: { k: 'h', i } }); });
     } else {
-      const view = ydFitView();
+      const view = ydFitView(), best = ydBestOffer(view);
       run.shop.ids.forEach((id, i) => {
         const u = UPG[id]; if (!u) { boughtTile('offer-' + i); return; }
         const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u, view);
         cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name,
-          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit?.state === 'no' ? '!' : fit?.state === 'ok' ? '✓' : '', pick: { k: 'o', i } });
+          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit?.state === 'no' ? '!' : id === best ? '✓' : '', pick: { k: 'o', i } });
       });
       // 1.26 Runa rodu: one rune a shop, a card in its family's colour (1.27.1: once bought its place stays, empty)
       if (runeOn) {

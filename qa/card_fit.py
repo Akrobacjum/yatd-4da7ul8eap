@@ -38,7 +38,7 @@ FIXTURE=r"""window.fitQA=(()=>{
     full();const bad=[],a=document.createElement('button');a.style.cssText='position:fixed;left:0;top:0;width:90px;height:130px';document.body.append(a);
     for(const u of cards())for(const fused of [false,true]){
       if(fused&&(u.unique||!fuses(u)&&isGift(u.id)))continue;
-      const tip=ydCardTip(a,u.id,{fused,cost:'10 Esencji'});
+      run.shop.ids=[u.id];const tip=ydCardTip(a,u.id,{fused,cost:'10 Esencji'});   // alone in the shop it is the best one: the longer text
       for(const wide of [false,true]){
         tip.classList.toggle('yd-wide',wide);ydFitTipText(tip);
         const tx=tip.querySelector('.tx'),fit=tip.querySelector('.ct-fit'),head=tip.querySelector('.ct-head'),size=parseFloat(tx.style.fontSize);
@@ -48,7 +48,18 @@ FIXTURE=r"""window.fitQA=(()=>{
     }
     a.remove();return bad;
   }
-  return {windows,empty,poor,full,small,source:()=>cards().filter(u=>!YD_FIT_ANY[u.id]&&!ydFitGroups(u).length&&!YD_FIT_RULES[ydSignOf[u.id]]).map(u=>u.id),
+  // At most one offer is the best one, and none when nothing fits.
+  function best(){
+    const out=[],a=document.createElement('button');document.body.append(a);
+    for(const from of [full,small,start])for(let k=0;k<40;k++){
+      from();if(from===start)run.waves=[wave({},{},{heroes:[{out:'left'}],crystalLost:true,tithePts:0})],run.wave=10;
+      const c=cards();run.shop.ids=[...Array(4)].map((_,i)=>c[(k*37+i*101)%c.length].id);
+      const ok=run.shop.ids.filter(id=>cardFit(UPG[id]).state==='ok').length,says=run.shop.ids.filter(id=>{const t=ydCardTip(a,id,{cost:'10'}),r=/Najlepsza dla|Best for/.test(t.textContent);t.remove();return r}).length;
+      if(says!==Math.min(1,ok))out.push([from.name,run.shop.ids,ok,says]);
+    }
+    a.remove();return out;
+  }
+  return {best,windows,empty,poor,full,small,source:()=>cards().filter(u=>!YD_FIT_ANY[u.id]&&!ydFitGroups(u).length&&!YD_FIT_RULES[ydSignOf[u.id]]).map(u=>u.id),
     unknown:()=>Object.keys(ydSignOf).filter(id=>!UPG[id]).concat(Object.values(ydSignOf).filter(s=>!YD_FIT_RULES[s]),Object.keys(YD_FIT_RULES).filter(s=>!Object.values(ydSignOf).includes(s)).map(s=>'unused '+s))};
 })();
 """
@@ -73,6 +84,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as play:
                 assert len(text)<=150,(k,id,len(text),text)
         states={k:{s:sum(r[1]==s for r in rows) for s in ('ok','part','any','no')} for k,rows in got.items()}
         print(lang,len(got['full']),'cards',states); dump[lang]=got
+        bad=p.evaluate('fitQA.best()'); assert not bad,bad[:4]
         bad=p.evaluate('fitQA.windows()'); assert not bad,(len(bad),bad[:8])
         assert not errors,errors; p.close()
     b.close()

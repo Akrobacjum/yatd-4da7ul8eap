@@ -19,7 +19,7 @@
     I1:[5,['fire','flood','miasma']], I2:[4,['oilslick']], I3:[6,['fire']], I4:[6,['flood','r_swamp']], I5:[5,['frostbreath','bolt']], I6:[6], I7:[5,['stalealembic']], I8:[6], I9:[4], I10:[3], I11:[5], I12:[6],
     J1:[6,['altar']], J2:[4,['acid']], J3:[4,['shackles']], J4:[5,['falsetracks']], J5:[4,['imp']], J6:[5], J7:[5,['trapdoor','gate','r_fog']], J8:[4,['r_hush']], J9:[5], J10:[7], J11:[4], J12:[6,['shade','eyes']],
     K1:[6,['fire','miasma','flood']], K2:[6,YD_HOLD], K3:[6], K4:[7,['decoy']], K5:[6,['web','r_swamp']], K6:[6], K7:[6,['loot']], K8:[6], K9:[6], K10:[6], K11:[8], K12:[7], K13:[7],
-    K14:[6], K15:[6,YD_HOLD], K16:[6,['bolt','stormjar']], K17:[6], K18:[6], K19:[6], K20:[6], K21:[6], K22:[6], K23:[6],
+    K14:[6], K15:[6,YD_HOLD], K16:[6,['bolt','stormjar']], K17:[6], K18:[6], K19:[6], K20:[6], K21:[6], K22:[6], K23:[6], K24:[8], K25:[8], K26:[8], K27:[7],
     L1:[5], L2:[7], L3:[5], L4:[5], L5:[4], L6:[4], L7:[5], L9:[3],
     M1:[8,['web','snare','trapdoor','cage']], M2:[8,['portrait','creak','bones','ghost']], M3:[5,['fire','flood']], M4:[9,['snare','returngate','tracker']], M5:[9,['loot2','lpotion','heavychest','r_vault']],
     M6:[7], M7:[6], M9:[5], M10:[5], M11:[4], M12:[4], M13:[5], M14:[5], M15:[6]
@@ -245,9 +245,14 @@
       const omen = YD_OMEN_TIP[w.omen];
       tip(omen, omen && (omen !== 'K4' || s.disarmed), omen === 'K4' ? {n:s.disarmed} : {});
       const boss = heroes.find(h => h.boss), reached = boss && (boss === carrier || H(boss).heartHp != null);
-      tip('K11', boss?.boss === 'champion' && reached);
-      tip('K12', boss?.boss === 'final' && spooky && share < .3);
-      tip('K13', boss?.boss === 'final' && !boss.dead && boss.hp < .6 * boss.max);
+      const kind = boss && (boss.bossKind || boss.boss);
+      tip('K11', kind === 'champion' && reached);
+      tip('K12', kind === 'final' && spooky && share < .3);
+      tip('K13', kind === 'final' && !boss.dead && boss.hp < .6 * boss.max);
+      tip('K24', kind === 'bailiff' && !boss.dead, {want:'decoy'});
+      tip('K25', kind === 'tamer' && !boss.dead && mons.length);
+      tip('K26', kind === 'breaker' && !boss.dead);
+      tip('K27', kind === 'exlord' && !boss.dead);
     }
     for (const [,p] of out) for (const k of ['n','e','m']) if (k in p) p[k] = k === 'n' ? Math.round(p[k]) : Math.round(p[k] * 10) / 10;
     return out;
