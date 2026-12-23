@@ -149,6 +149,7 @@
     if (comboLive()) C.trap = true;
     if (h && h.id != null) { C.who.set(h.id, (C.who.get(h.id) || 0) + g); h.accG = (h.accG || 0) + g; grozaOrbs(h, g); }   // the numbers over the heroes show Groza now (violet); 1.02: violet orbs fly to the equation
     if (stat) fl.stats[stat] = (fl.stats[stat] || 0) + e;
+    ydRaidDread(h, g, e);   // 0.36.2: the raid map
     fl.prov = (fl.prov || 0) + e;   // 1.16.1: what the events were worth at the moment (an element's Esencja on its card)
     heartLive(e, C);
     return e;
@@ -1112,7 +1113,7 @@
         (fl.spawnAt === 'breach' ? L(' · wchodzą przez wyłom!', ' · coming through the breach!') : fl.breach ? L(' · wchodzą drzwiami', ' · coming through the door') : ''));
       if (run.wave === 1 && run.tut < 0 && typeof combatMode === 'function' && combatMode() !== 'classic') setHint(combatHint());
       else if (run.wave === 1 && run.tut < 0) setHint(PC() ? L('Kamera śledzi drużynę. Przytrzymaj F albo przycisk myszy na mapie, żeby przyspieszyć. Skill check: kliknij mapę albo naciśnij spację.', 'The camera follows the party. Hold F or the mouse button on the map to speed up. Skill check: click the map or press Space.') : L('Kamera śledzi drużynę. Przytrzymaj palec na mapie, żeby przyspieszyć. Skill check: stuknij mapę.', 'The camera follows the party. Hold the map to speed up. Skill check: tap the map.')); }
-    fl.tl = { ev: [], smp: [], smpT: 0 };
+    fl.tl = { ev: [], smp: [], smpT: 0 }; fl.raid = null;
     fl.essW0 = fl.essence; fl.itemsW0 = fl.items.size; fl.roomsW0 = run.layout.cells.size;   // 1.24 (D, P0-6): essenceAtWaveStart, itemsCount, roomsCount
     run.waveStart = snapshotLayout();
     if (fl.breach) { fl.stats.breachOpen = 1; if (fl.spawnAt === 'breach') { tl('br', fl.breach.x, fl.breach.y); fl.stats.breach = 1; } }
@@ -1339,7 +1340,7 @@
         fl.check=null;fl.ending=.75;
       }
       crystalEv(run.crystals - c0, 'stolen', h.type + ' ' + h.lvl);   // 1.24 (D, P0-2)
-      floatTile(fl.ent.x, fl.ent.y, L('Wynieśli Gloomheart!', 'Gloomheart stolen!'), '#ff6b6b', 18, -0.6); shake = Math.max(shake, 0.3); tl('cx', h.id); buzz([90, 60, 90]);
+      floatTile(fl.ent.x, fl.ent.y, L('Wynieśli Gloomheart!', 'Gloomheart stolen!'), '#ff6b6b', 18, -0.6); shake = Math.max(shake, 0.3); tl('cx', h.id); ydRaidMark('w', h); buzz([90, 60, 90]);
       if (P.carrierId === h.id) P.carrierId = -1;
       }
     } else if (h.fleeing) {
@@ -1562,6 +1563,7 @@
       crystalEvents: crystalEvTake(), essenceAtStart: run.essAtStart != null ? Math.round(run.essAtStart) : null, essenceAtWaveStart: fl.essW0 != null ? Math.round(fl.essW0) : null,   // 1.24 (D, P0-2, P0-6)
       itemsCount: fl.itemsW0 != null ? fl.itemsW0 : fl.items.size, roomsCount: fl.roomsW0 != null ? fl.roomsW0 : run.layout.cells.size, previewOpened: run.previewN || 0, previewVis: pvTake(), fearUi: Object.assign({ card: 0, bar: 0 }, fl.fearUi || {}),   // 1.24 (D, P0-6)
       satiety: Math.round(run.satiety || 0), satietyGain: Math.round(fl.stats.satietyGain || 0), heartLv: run.heartLv || 0, heartPick: fl.heartPick || null, heartPicks: fl.heartPicksLog || [], heartUpBlocked: (fl.stats.heartUpBlocked || heartUpBlocked()) ? 1 : 0, satietyOver: Math.max(0, Math.round((run.satiety || 0) - heartLvAt((run.heartLv || 0) + 1))), deckUsed: deckUsed(), giftCards: run.deck.length - deckUsed(), reserveAtGo: fl.reserveAtGo != null ? fl.reserveAtGo : null, reserveWarn: fl.reserveWarn ? 1 : 0,   /* 1.27.5 (LOG_VERSION 63) */ regrow: fl.stats.regrow || 0, feastPts: Math.round(fl.stats.feastPts || 0), tithePts: Math.round(fl.stats.essTithe || 0), ofiara: fl.stats.ofiara || 0, revived: fl.stats.revived || 0, stealMax: Math.round((fl.stats.stealMax || 0) * 10) / 10, omen: (run.omens || {})[run.wave] || null });   // 1.26 (4.11)
+    ydRaidSettle(run.waves.at(-1)); ydTipsSettle(run.waves.at(-1));   // 0.36.2: the raid map and the advice
   }
   // Fresh endings and restored summary checkpoints use the same illustrated report.
   function afterSummary() {
@@ -1991,6 +1993,7 @@
     feltBy(h, real / h.max);   // 1.05: what hurt him (told in the tavern)
     if ((kind === 'trap' || kind === 'monster') && src && src.x !== undefined) grudgeAdd(h, src, real / h.max);   // 1.23: and where it stood (a Nemezis' grudge)
     if (attr) { const b = bt(attr); if (kind === 'monster') b.passiveDmg += real; else b.dmg += real; }
+    ydRaidHit(h, real, kind, attr);   // 0.36.2: the raid map
     if (kind === 'trap') fl.party.morale = Math.max(0.15, fl.party.morale - 0.03);
     if (kind === 'trap' && real > 0 && src && src.x !== undefined) { const hm = fl.party.hurt || (fl.party.hurt = new Map()); (hm.get(src) || hm.set(src, new Set()).get(src)).add(h.id); }   // 1.22: who a trap hurt this wave (notThisWay)
     if (h.hp <= 0) { h.hp = 0; h.dead = true; h.killer = kind === 'monster' ? src : (src && MONSTERS[src.type] && fl.firing && fl.firing.type === src.type ? fl.firing : null); kill(h, kind, attr); return; }   // 1.26: a monster's ability (a check) is its kill too   // 1.21: killer
@@ -2095,7 +2098,7 @@
     if (attr && fl.firing && fl.firing.type === attr) { feltBy(h, amt / h.courage); grudgeAdd(h, fl.firing, amt / h.courage); }   // 1.05: what scared him (told in the tavern); 1.23: and where (a grudge)
     const sk = src || attr || 'other'; fl.stats.fearSrc[sk] = (fl.stats.fearSrc[sk] || 0) + amt;
     const before = h.fear;
-    h.fear += amt;
+    h.fear += amt; ydRaidFear(h, amt, attr, src);
     if (attr && ACTIVE[attr] && amt >= 0.08 * h.courage && h.bond && h.bond.type === 'rival') rivalScare(h);   // 1.24: his rival saw him scared
     const pts = addPts(tormentDread(h, ydDnDread(h,ydDhDread(h,ydDfDread(h,amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h),true),true),true)), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
     if (attr) { const b = bt(attr); b.fear += amt; b.fearPts += pts; }
@@ -2124,7 +2127,7 @@
   function startFlee(h) {
     if (nemHold(h)) return;   // 1.23: a Nemezis above 15% HP does not run from fear (nor from a heart that repels them)
     if (caged(h)) { freeCaged(h, false, 'panic'); say(h, pick(SAY.cageBreak), 4); }
-    h.fleeing = true; h.needPlan = true; fl.stats.flees++; tl('fl', h.id); tutPop('flee');
+    h.fleeing = true; h.needPlan = true; fl.stats.flees++; tl('fl', h.id); ydRaidMark('f', h); tutPop('flee');
     ydDfFlee(h);
     ydDhFlee(h);
     ydDnEvent('flee', h);
@@ -2169,7 +2172,7 @@
     sfx('saved');
     ydSendCrystal(h, null);
     const P = fl.party;
-    h.crystal = false; P.carrierId = -1; fl.stats.crystalSaved++; tl('cs', h.id); crystalEv(0, 'saved', h.type);   // 1.24 (D, P0-2)
+    h.crystal = false; P.carrierId = -1; fl.stats.crystalSaved++; tl('cs', h.id); ydRaidMark('b', h); crystalEv(0, 'saved', h.type);   // 1.24 (D, P0-2)
     const cp = addPts(GZ.crystal, 'crystalPts');
     floatTile(fl.heart.x, fl.heart.y, LL('Gloomheart wraca! +', 'Gloomheart recovered! +') + fmtE(cp), '#ff7a86', 17, -1);
     // 1.17: only those who see it or hear the cry shout and turn back; the decision is the leader's group's, and the others learn
@@ -2187,7 +2190,7 @@
     h.ydRemains={x:p.x,y:p.y,kit:h.inv.filter(it=>['armor','boots'].includes(it.type)).map(({type,r})=>({type,r}))};
     h.acc = 0; h.foe = null; h.bubble = null; h.outR = realNow; h.outKind = 'dead';   // 1.09: he tips over
     if (h.bet) betEnd(h, true);   // 1.21: a bet he did not live through
-    fl.stats.kills++; buzz(14); sfx('fall');
+    fl.stats.kills++; buzz(14); sfx('fall'); ydRaidMark('d', h, attr || kind);
     if(run.oneHeart && mods.bloodCredit)gainEssence(null,1,'bloodIncome');
     if (kind === 'heart') fl.stats.killsHeart++; else if (kind === 'monster') fl.stats.killsMon++; else fl.stats.killsTrap++;
     if (attr) bt(attr).kills++;

@@ -790,10 +790,10 @@
     if (fl && run && fl.phase === 'build' && (m.type === 'news' || (m.type === 'hero' && m.entry))) notePreview();   // 1.24 (D, P0-6): the next wave looked at
     if (fl && run && fl.phase === 'raid' && m.type === 'hero') noteFearUi('card');   // 1.24 (D, P0-6): a hero card in the wave (it shows his fear)
     modalOpen = true; modalKind = m.type; curModal = m; ff = false; updateAction(); hideToast(); hideTip();
-    const card = $('#card'); delete card.dataset.dialog; delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
+    const card = $('#card'); delete card.dataset.dialog; delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end' || m.type === 'raidmap' || m.type === 'runs', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
-    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
+    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
     $('#overlay').hidden = false;
     ydDialogPages(card,m.type);
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
@@ -1189,7 +1189,7 @@
     run.famLv = run.famLv || {};
     run.shop = { wave: run.wave, ids: shopRoll(), rerolls: same && !fresh ? run.shop.rerolls : 0, ad: same && !fresh ? run.shop.ad : false, rune: runeRoll() };
     if (fresh) run.shopOwed = 1;
-    run.stash = run.stash || [];
+    run.stash = run.stash || []; ydShopSeen();
   }
   function shopBuy(i, destination) {
     const id = run.shop.ids[i], u = UPG[id]; if (!u || !fl || fl.phase !== 'build') return 'no';
@@ -1244,12 +1244,12 @@
   function shopReroll(ad, heart) {
     if (!fl || fl.phase !== 'build') return false;
     if (ad) return false;
-    const c = rerollCost(); if (fl.essence < c) return false; fl.essence -= c; run.shop.rerolls++;
+    const c = rerollCost(); if (fl.essence < c) return false; fl.essence -= c; run.shop.rerolls++; run.ydRerolls = (run.ydRerolls || 0) + c;
     ydObserve('shop',{action:'reroll',cost:c,balance:fl.essence});
     // 1.27.4 (author: Refresh did nothing over the Heart's Gift): with the Heart's Gift open it draws new heart cards (the offers stay)
     const pk = heart && run.heartPicks && run.heartPicks[0];
     if (pk) { delete pk.ids; delete pk.regrow; heartOffer(); fl.stats.heartRerolls = (fl.stats.heartRerolls || 0) + 1; run.essence = fl.essence; updateTray(); saveRunSoon(); return true; }
-    run.shop.ids = shopRoll(); run.shop.rune = runeRoll(); run.shop.runeDone = null; run.essence = fl.essence; updateTray(); saveRunSoon(); return true;
+    run.shop.ids = shopRoll(); ydShopSeen(); run.shop.rune = runeRoll(); run.shop.runeDone = null; run.essence = fl.essence; updateTray(); saveRunSoon(); return true;
   }
   function toStash(i) {
     if (run.stash.length >= stashCap() || !run.deck[i] || isGift(run.deck[i])) return false;   // 1.27.5: a gift card frees no slot, it stays
@@ -1621,6 +1621,7 @@
     if (m.details) waveDetails(body,card,m);
     else waveBrief(body,card,m);
     if (H?.ate && !m.alarmed) { m.alarmed = true; setTimeout(() => { if (modalKind === 'wave') crystalAlarm(); }, reduceMotion ? 0 : 900); }
+    if (!m.details) ydWaveStrip(card,m);
     // the way on
     const foot = el('div', 'scr-foot'); card.appendChild(foot);
     const pu = run.pendingUpgrades, fp = pu.length + (run.freePicks || 0) + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0);

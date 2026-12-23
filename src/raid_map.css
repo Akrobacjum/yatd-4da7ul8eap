@@ -1,0 +1,47 @@
+/* The raid map: one frame, the map in the middle, what is tapped beside or below it. */
+#overlay #card.rm-root{width:min(660px,100%);height:min(965px,100%);max-height:100%;padding:0;zoom:1;overflow:hidden;display:block;--rm-text:clamp(14px,3.6vmin,18px)}
+.rm{display:grid;grid-template:auto auto minmax(0,1.25fr) minmax(0,1fr) auto/minmax(0,1fr);gap:clamp(5px,1.4vmin,12px);height:100%;padding:clamp(8px,2.2vmin,18px);color:#f0e2ca;font:400 var(--rm-text)/1.2 var(--font-body)}
+.rm-head{display:flex;align-items:center;gap:8px}
+.rm-head>div{flex:1;min-width:0;display:grid;gap:2px;text-align:left}
+.rm-head span{font-weight:700;color:#d8b782}
+#card .rm-head h2{margin:0;text-align:left;font:700 clamp(23px,6vmin,38px)/1 var(--font-display);color:#fae3c2}
+#card .rm button{font:700 var(--rm-text)/1 var(--font-body);color:#f0e2c8;background:var(--ui-button);border:1px solid var(--ui-rim-soft);border-radius:4px;box-shadow:inset 0 0 0 2px #100e15;cursor:pointer;touch-action:manipulation;min-height:40px;margin:0;padding:4px 10px}
+#card .rm button:disabled{opacity:.4;cursor:default}
+#card .rm button[hidden]{display:none}
+#card .rm .rm-step{width:44px;font-size:26px;padding:0 0 4px}
+#card .rm button:focus-visible,.rm canvas:focus-visible{outline:2px solid #ffe4a8;outline-offset:-2px}
+.rm-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#card .rm-views button[aria-pressed=true]{background:var(--ui-picked);border-color:#dda861;color:#ffe5ad}
+.rm-field{position:relative;min-height:0;min-width:0;border:1px solid #594736;border-radius:3px;background:#0b0a10;box-shadow:inset 0 0 0 2px #0e0e13}
+.rm-field>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
+.rm-info{min-height:0;min-width:0;border:1px solid #594736;border-radius:3px;background:linear-gradient(125deg,#22222bec,#121319ee);overflow:hidden}
+.rm-list{height:100%;overflow:hidden;padding:clamp(7px,2vmin,14px);display:flex;flex-direction:column;gap:6px}
+.rm-list>*{flex:none}
+#card .rm-list h3{margin:0;text-align:left;text-transform:none;letter-spacing:0;font:700 clamp(19px,4.9vmin,26px)/1.05 var(--font-display);color:#e3c697}
+#card .rm-list p{margin:0;color:#d5c9b6;text-align:left;font:inherit}
+.rm-line{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border-top:1px solid #5750577a;padding-top:5px}
+.rm-line b{color:#edd3a9;white-space:nowrap}
+#card .rm button.rm-go{background:none;border:0;border-top:1px solid #5750577a;box-shadow:none;border-radius:0;padding:4px 0;min-height:34px;font-weight:400}
+.rm-hero span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;background:var(--hero)}
+.rm-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center}
+.rm-facts div{display:grid;gap:1px;min-width:0}
+.rm-facts div+div{border-left:1px solid #594736}
+.rm-facts b{font:400 clamp(20px,5.4vmin,28px)/1 var(--font-num);color:#ffc86d}
+.rm-facts span{font-size:clamp(12px,3vmin,15px)}
+.rm-source{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid #5750577a;padding-top:5px;text-align:left}
+.rm-source canvas{width:34px;height:34px;object-fit:contain;image-rendering:pixelated}
+.rm-source div:not(.rm-sum){display:grid;gap:1px;min-width:0}
+.rm-source span{color:#cbbfae;overflow-wrap:anywhere}
+.rm-sum{display:grid;justify-items:end}
+.rm-sum b{font:400 clamp(18px,4.8vmin,24px)/1 var(--font-num)}
+.rm-pain{color:#ff9a8e}.rm-fear{color:#c9b5ff}
+.rm-foot{display:grid}
+@media(min-aspect-ratio:6/5){
+  #overlay #card.rm-root{width:min(1160px,100%);height:min(800px,100%)}
+  .rm{grid-template:auto minmax(0,1fr) auto/minmax(0,1.35fr) minmax(0,1fr)}
+  .rm-head{grid-area:1/1}.rm-views{grid-area:1/2;align-self:center}.rm-field{grid-area:2/1/4/2}.rm-info{grid-area:2/2}.rm-foot{grid-area:3/2}
+}
+@media(max-height:420px) and (orientation:landscape){
+  #overlay #card.rm-root{--rm-text:13px}
+  #card .rm button{min-height:34px}
+}

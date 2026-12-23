@@ -177,6 +177,8 @@
         const r=loadRecords(),p=ydProgress();
         row(L('Najlepszy wynik','High score'), Math.round(r.best)+L(' Esencji · ukończone fale: ',' Essence · best wave cleared: ')+p.bestWave);
         row(L('Zakończone gry','Finished runs'),r.runs+L(' · zwycięstwa: ',' · wins: ')+r.wins);
+        const from=curModal;
+        ydButton(body,'codex-runs',L('Historia runów','Run history')+' ›',()=>openModal({type:'runs',back:()=>{openModal(from);ydBook($('#card'));$('#section-4').click()}}),'yd-minor');
         const reports=el('section','yd-group');body.append(reports);reportList(reports);
         const earned=ydReadMedals();
         for(const [id,title,desc] of ydMilestones)row(title,desc,null,earned.has(id)?L('Zdobyte ✓','Earned ✓'):L('Do zdobycia','Locked'));
@@ -275,6 +277,7 @@
     if(modalKind==='menu'){$('#menu-back').click();return true}
     if(modalKind==='settings'){settingsBack(curModal)();return true}
     if(modalKind==='shop'){$('#shop-close')?.click();return true}
+    if(modalKind==='raidmap'||modalKind==='runs'){$('#rm-back,#rh-back')?.click();return true}
     if(modalKind==='end'){($('#end-back')||$('#end-office'))?.click();return true}
     if(modalKind==='keys'){$('#card .btn.primary')?.click();return true}
     if(['news','hero','item','heart','esencja','families','card'].includes(modalKind)){
