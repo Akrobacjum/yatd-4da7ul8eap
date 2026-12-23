@@ -92,7 +92,8 @@ FIXTURE=r"""window.adviceQA=(()=>{
     J7:x=>{fl.time=90;x.s.splits=x.s.gotLost=x.s.loneTime=0}, J8:x=>{x.s.bardCalls=3}, J9:x=>{Object.assign(x.h[0],{times:3,dead:false,nemesis:null})}, J10:x=>{lose(x).nemesis={}}, J11:()=>{run.wave=5;run.guild={kind:'fear'}},
     J12:x=>{const c=lose(x);c.boss=null;x.h.slice(1).forEach(h=>{h.dead=true;h.carriedOut=false})},
     K1:x=>omen(x,'siege'), K2:x=>omen(x,'elite'), K3:x=>omen(x,'inquisition'), K4:x=>{omen(x,'sappers');x.s.disarmed=5}, K5:x=>omen(x,'haste'), K6:x=>omen(x,'bloodmoon'), K7:x=>omen(x,'goldrush'), K8:x=>omen(x,'warfog'),
-    K9:x=>omen(x,'pilgrimage'), K10:x=>omen(x,'fearnight'), K11:x=>{lose(x).boss='champion'}, K12:x=>{lose(x).boss='final';put(x,'portrait');Object.assign(x.s,{dmgPts:50,fearPts:1,scarePts:0,killPts:0})}, K13:x=>{const h=lose(x);h.boss='final';h.hp=h.max*.3}
+    K9:x=>omen(x,'pilgrimage'), K10:x=>omen(x,'fearnight'), K11:x=>{lose(x).boss='champion'}, K12:x=>{lose(x).boss='final';put(x,'portrait');Object.assign(x.s,{dmgPts:50,fearPts:1,scarePts:0,killPts:0})}, K13:x=>{const h=lose(x);h.boss='final';h.hp=h.max*.3},
+    K14:x=>omen(x,'banquet'), K15:x=>omen(x,'loudheart'), K16:x=>omen(x,'storm'), K17:x=>omen(x,'darkness'), K18:x=>omen(x,'family'), K19:x=>omen(x,'apprentices'), K20:x=>omen(x,'inspection'), K21:x=>omen(x,'hush'), K22:x=>omen(x,'twoparties'), K23:x=>omen(x,'debtday')
   };
   const RUN={
     D13:()=>{run.waves=[1,2].map(n=>({...run.waves.at(-1),wave:n,stats:{crystalSaved:1}}));run.waves.push({...run.waves[0],wave:3,crystalLost:true,defeatCause:'theft'})},

@@ -410,6 +410,7 @@
       else {
         if (routed) regroupAtDoor();
         fl.spawnTimer -= dt;
+        ydOmenDoor();
         // 0.36.0: one after another, each as soon as the doorway is free. When somebody is held in it, the next one comes in
         // beside him after 4 s, and after 12 s whatever happens, so nobody can lock the others out. Nobody moves before the
         // gate opens, so that time does not count.
@@ -419,6 +420,7 @@
         }
       }
     }
+    ydOmenTick(dt);
     fl.items.forEach(it => {
       if (it.cd > 0) { it.cd = Math.max(0, it.cd - dt); if (it.detected && it.cd <= 0.3 && it.cd + dt > 0.3) fl.threatDirty = true; }
       if (it.jamUntil && it.jamUntil <= fl.time && it.jamUntil > fl.time - dt - 1e-6) fl.threatDirty = true;

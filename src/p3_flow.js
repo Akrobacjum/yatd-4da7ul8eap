@@ -40,7 +40,7 @@
     if (run.omens[n] !== undefined) return run.omens[n];
     let o = null;
     if (!run.tutorial && ((userStarted && stageOf() >= 4) || run.omenAlways) && (OMEN_WAVES.includes(n) || (n > RUN_WAVES && !bossOf(n)))) {   // (scripted runs: tests and bots, only when they ask)
-      const used = new Set(Object.values(run.omens)), pool = Object.keys(OMENS).filter(k => (OMENS[k].minW || 0) <= n);
+      const used = new Set(Object.values(run.omens)), pool = Object.keys(OMENS).filter(k => (OMENS[k].minW || 0) <= n && (!OMENS[k].debt || (run.returners || []).some(r => !r.used)));
       const fresh = pool.filter(k => !used.has(k)); o = pick(fresh.length ? fresh : pool);
     }
     run.omens[n] = o; return o;
@@ -185,7 +185,7 @@
   const greedE = g => mods.croesus && g > 1 ? g * g : g;   // Krezus: greed squared in the Esencja
   function essMultNow() {
     if (!fl) return 1;
-    let k = mods.cursedCrown * mods.heartCore;   // 1.26.1 Serce lochu
+    let k = mods.cursedCrown * mods.heartCore * (fl.phase === 'raid' && omenK(run.wave, 'essK') || 1);   // 1.26.1 Serce lochu
     if (mods.resonance) k *= 1 + Math.min(0.3, 0.03 * new Set(run.deck.filter(id => !isGift(id))).size);   // 1.26.1 Rezonans (1.27.5: ordinary cards only, the free gifts do not pump it)
     if (mods.lonewolf > 1 && fl.heroes.length > 1 && alive().length === 1) k *= mods.lonewolf;
     if (mods.palette > 1 && (fl.famN || 0) >= 5) k *= mods.palette;
@@ -692,7 +692,7 @@
       if (run.onbNews && run.onbNews.length) { queueModal({ type: 'onb', stages: run.onbNews.slice() }); run.onbNews = []; }   // 1.24 (B): what this wave of the first run opens
       if (mods.mole && run.wave % 2 === 0 && run.moleWave !== run.wave) { run.freeDigs += mods.mole; run.moleWave = run.wave; }   // Kret: a free room every second wave
       // a breach stays until you patch it; from wave 6 the guild may dig a new one (one at a time)
-      if (!run.layout.breach && run.wave >= BREACH_FIRST_WAVE && run.tut < 0 && Math.random() < BREACH_P && planBreach()) { rebuildDungeon(true); run.breachNew = run.wave; }
+      if (!run.layout.breach && run.wave >= BREACH_FIRST_WAVE && run.tut < 0 && (Math.random() < BREACH_P || omenK(run.wave, 'split')) && planBreach()) { rebuildDungeon(true); run.breachNew = run.wave; }
       if (run.layout.breach && !fl.breach) delete run.layout.breach;   // its wall is gone (dug over, demolished): nothing left to come through
       if (((run.omens && OMENS[run.omens[run.wave]]) || (run.next || []).some(e => e.boss)) && !resume && !run.tutorial && !ydScoutedParties.has(run.next)) queueModal({ type: 'news', omen: true });   // 1.27: a boss wave too (the champion's or the prophecy's card)   // 1.26 (15): a wave with an omen shows the tavern's news (the omen box) once
     }
@@ -808,6 +808,7 @@
     fl.spawnAt = 'ent';
     const B = run.layout.breach;
     if (!fl.breach || !B) return;
+    if (omenK(run.wave, 'split')) return;   // Dwie drużyny: the door first (ydOmenDoor)
     if (B.fresh) { fl.spawnAt = 'breach'; return; }
     rebuildThreat();
     let pB = 0.5;
@@ -986,8 +987,8 @@
     const base = waveBase(n), used = new Set();
     const hl = huntersLv() * (mods.croesus ? 1.5 : 1);   // 1.26 Krezus; greed: the leader is a seasoned treasure hunter (+hl), everybody else half that
     const list = classes.slice(0, size).map((t, i) => {
-      const isHunter = i >= size - hunters, isRecruit = recruit && !isHunter && i === size - hunters - 1 && i >= 2;
-      const bonus = i === 0 ? 1 + hl : isRecruit ? -3 : hl / 2;
+      const isHunter = i >= size - hunters, isRecruit = (recruit && !isHunter && i === size - hunters - 1 && i >= 2) || (om.rookies && !isHunter && i > 0 && i >= size - hunters - om.rookies);
+      const bonus = i === 0 ? 1 + hl + (om.leadAdd || 0) : isRecruit ? -3 : hl / 2;
       let L = Math.max(1, Math.round(base + bonus + Math.random() * 1.7 - 1.2) + (mods.crownLv || 0) + (om.lvAdd || 0));   // 1.26 Przeklęta korona, omen
       if (tutW1(n)) L = Math.min(L, 2);   // 1.24: only the tutorial's first wave keeps a cap (waves 1-2 had 4)
       else if (n <= 2 && run.tutorial) L = Math.min(L, 4);   // 1.25.1: the guided run keeps v58's cap of 4 in waves 1-2
@@ -997,11 +998,12 @@
       if (om.gear) e.inv = (e.inv || []).concat([rollItem(2, GEAR_POOL)].filter(Boolean));   // Elita
       if (om.fog) e.fog = true;   // Mgła wojny: the preview hides who he is
       if (isRecruit) e.recruit = true;
+      if (isRecruit && om.rookies) e.trait = 'coward';   // Praktykanci
       return e;
     });
     // v14: those who got away come back after 2-3 waves, with a name, what they remember and a scar (a phobia or a toughness)
     let back = 0;
-    (run.returners || []).filter(r => r.back <= n && (!r.used || r.used === n)).sort((a, b) => !!b.nemesis - !!a.nemesis).forEach(r => {   // 1.23: a Nemezis takes the first place
+    (run.returners || []).filter(r => (r.back <= n || om.debt) && (!r.used || r.used === n)).sort((a, b) => !!b.nemesis - !!a.nemesis).forEach(r => {   // 1.23: a Nemezis takes the first place
       if (back >= (n >= 8 ? 2 : 1)) return;
       // 1.05: no class twice: he takes the place of his own class (the leader's too: he knows the way), or of someone ordinary
       // when his class is not in the party. In a boss wave the boss leads: a returner of the boss's class waits for the next wave.
@@ -1023,6 +1025,7 @@
       const t = g.kind === 'fear' ? 'amulet' : 'charm', r = 1 + Math.floor(e.lvl / 6), cur = e.inv.find(x => x.type === t);
       if (cur) { cur.r = Math.max(cur.r, r); cur.charges = (cur.charges || 0) + 1; } else e.inv.push({ type: t, r, charges: 1, src: 'guild' });   // one power of a kind is enough (one use from the guild)
     });
+    if (om.issue) list.forEach((e, i) => { const t = i % 2 ? 'amulet' : 'charm'; if (!e.inv.some(x => x.type === 'charm' || x.type === 'amulet')) e.inv.push({ type: t, r: 1 + Math.floor(e.lvl / 6), charges: 1, src: 'guild' }); });   // Kontrola gildii
     // 1.20: the guild's tools, one of each a party, from wave 4 of the full game. A lantern for a party going where people got
     // lost (the guild's 'lost' answer), otherwise now and then when your dungeon has a Mgła (35%); a crowbar for a dungeon of
     // shut ways (its 'block' answer, the barbarian first), otherwise now and then when you have a gate (30%, a fighter first).
@@ -1052,8 +1055,9 @@
   function makeBonds(list, n) {
     if (tutW1(n) || list.length < 2) return;
     const tough = e => e.trait === 'greedy' || e.trait === 'brave' || e.hunter;
-    for (let k = 0; k < 2; k++) {
-      if (Math.random() >= (k ? 0.65 : 0.95)) break;   // 1.24: more pairs (was 55% and 30%): grief, rivals' jabs and bets were seldom seen
+    const kin = omenK(n, 'bonds');   // Rodzinna wyprawa: everybody who can be paired
+    for (let k = 0; k < (kin ? 4 : 2); k++) {
+      if (!kin && Math.random() >= (k ? 0.65 : 0.95)) break;   // 1.24: more pairs (was 55% and 30%): grief, rivals' jabs and bets were seldom seen
       const f = list.map((e, i) => i).filter(i => !list[i].bond && !list[i].returning);
       if (f.length < 2) break;
       const ment = [], riv = [];
@@ -1139,7 +1143,7 @@
       }
     });
     RU.traps.forEach((v, k) => {
-      if (Math.random() > uptake) return;
+      if (omenK(run.wave, 'hush') || Math.random() > uptake) return;
       const [x, y] = k.split(',').map(Number), it = fl.items.get(k);
       if (it && it.type === v.type) { it.detected = true; it.rumored = true; fl.stats.rumorTraps++; return; }
       if (slotOf(x, y) !== ITEMS[v.type].slot || it) return;
@@ -1204,6 +1208,7 @@
     h.inR = realNow;   // 1.09: pops in
     initHeroResources(h);
     fl.heroes.push(h);
+    ydOmenSpawn(h);
     if (h.bond && bondOf(h)) { const st = fl.stats, by = st.bondsBy || (st.bondsBy = {}); st.bonds = (st.bonds || 0) + 1; by[h.bond.type] = (by[h.bond.type] || 0) + 1; tl('bo', h.bond.id, h.id, h.bond.type); }   // 1.21: the pair is in
     if (h.returning) tutPop('returner');   // 1.12: the first returner in the first runs
     if (h.nemesis) nemesisSpawn(h, !(fl.heroes.length === 1 && fl.breach));   // 1.23: what he remembers; nemesisIntro instead of returnBack
@@ -1962,6 +1967,7 @@
     if (mods.deepsleep && (kind === 'trap' || kind === 'monster') && h.state === 'rest' && isRt(h.room, 'haven')) amt *= 1 + mods.deepsleep;   // 1.18 Sen bez przebudzenia
     // v14: the damage type against the hero's class, body and scars (a weakness shows the first time it bites)
     const dtp = kind === 'burn' ? (h.burnBy === 'spikes' ? 'pierce' : 'fire') : kind === 'bleed' ? 'pierce' : kind === 'poison' ? 'poison' : kind === 'react' ? src.dtp : kind === 'heart' ? null : DMG_OF[tkey || (src && src.type) || (kind === 'loot' ? 'loot' : '')] || null;
+    amt *= ydOmenHit(h, dtp, kind);
     if (dtp) { const tk = typeMult(h, dtp); amt *= tk; if (tk !== 1) revealPhys(h, dtp, tk); }
     if (dtp === 'pierce' && mods.tarSulfur && fl.time < (h.oilUntil || -1)) amt *= 1 + mods.tarSulfur;   // 1.26 Smoła i siarka
     if (dtp === 'shock') { const ar = gearR(h, 'armor'); if (ar) amt *= 1 + 0.05 * ar; }   // 1.26 (7.3): armour draws the lightning
@@ -2131,7 +2137,8 @@
     ydDfFlee(h);
     ydDhFlee(h);
     ydDnEvent('flee', h);
-    if (mods.fleeShock) alive().forEach(o => { if (o !== h && !o.fleeing && canHearShout(o, h)) addFear(o, mods.fleeShock * o.courage, null, 'screams'); });   // Krzyki w ścianach (1.18: who hears his shout, as for every other shout since 1.17)
+    if (h.returning) ydOmenDebt(h, heroPos(h));
+    if (mods.fleeShock && !omenK(run.wave, 'hush')) alive().forEach(o => { if (o !== h && !o.fleeing && canHearShout(o, h)) addFear(o, mods.fleeShock * o.courage, null, 'screams'); });   // Krzyki w ścianach (1.18: who hears his shout, as for every other shout since 1.17)
     if (h.state === 'rest' || h.state === 'talk' || h.state === 'wait' || h.state === 'boss' || h.state === 'disarm' || h.state === 'free' || h.state === 'loot') { h.state = 'walk'; h.item = null; h.lootIt = null; }   // 1.20: loot
     say(h, pick(h.trait === 'coward' ? SAY.cowardRun : SAY.flee), 4, 2);
     floatHero(h, LL('Ucieka!', 'Flees!'), '#c3b2ff', 14, -0.8);
@@ -2145,8 +2152,8 @@
     }
     const P = fl.party, L = leader(), crew = L ? groupOf(L) : alive();   // 1.17: "half of us run" counts the leader's group
     if (L && L !== h && L.R.coord && Math.random() < 0.6 && perceives(L, h)) say(L, pick(SAY.fleeShout), 2);
-    if (P.plan !== 'flee' && P.plan !== 'escape' && crew.filter(o => o.fleeing).length >= Math.max(2, Math.ceil(crew.length / 2))) partyFlee();
-    if (mods.panic) {   // Panika: a hero who bolts scares everyone close by (and they may bolt too)
+    if (!omenK(run.wave, 'hush') && P.plan !== 'flee' && P.plan !== 'escape' && crew.filter(o => o.fleeing).length >= Math.max(2, Math.ceil(crew.length / 2))) partyFlee();
+    if (mods.panic && !omenK(run.wave, 'hush')) {   // Panika: a hero who bolts scares everyone close by (and they may bolt too)
       fl.stats.panicked = (fl.stats.panicked || 0) + 1;
       alive().forEach(o => { if (o !== h && !o.fleeing && hdist(o, h) <= 3) addFear(o, 25 * mods.panic, null, 'panic'); });
     }
@@ -2211,6 +2218,7 @@
     addFloat(p.x, p.y - 0.1, L('Śmierć +', 'Death +') + fmtE(pts), '#ff7a86', 15, -0.4);
     const P = fl.party;
     if (h.nemesis) nemesisKilled(h, p);   // 1.23: the bounty on his head is paid
+    if (h.returning) ydOmenDebt(h, p);
     ydNcDeath(h);
     ydDnEvent('death', h);
     rememberFallen(h);   // 1.23: the tavern will know where he died
@@ -2240,10 +2248,10 @@
     if (nd) { say(nd, nameFill(pick(SAY.nemesisDown), h), 4, 2.4); fl.stats.nemesisDown = (fl.stats.nemesisDown || 0) + 1; }
     alive().forEach(o => {
       const near = canSee(o, h) && ydFallenVisible(o,h.tx,h.ty);
-      const hears = !near && canHearShout(o, h) && stepsWithin(h,o,shoutRange(h));
+      const hears = !near && !omenK(run.wave, 'hush') && canHearShout(o, h) && stepsWithin(h,o,shoutRange(h));
       if (!near && !hears) return;
       d.knows.add(o.id); if (near) { d.sawBody.add(o.id); sawAdd(o, ['blood']); } if (o === Lnow && !d.morale) { d.morale = true; P.morale = Math.max(0.15, P.morale - 0.25); }
-      const base = (near || echo ? Math.max(15 * o.R.panic, 0.12 * o.courage + 4) : 1.3 * Math.max(5 * o.R.panic, 0.05 * o.courage + 2) * (1 + mods.badnews)) * (crypt ? 2 : 1);   // v14: softer for rookies (was max(30 x panic, ...)); 1.18: Złe wieści x2 for one who only hears it, Niosące się echo
+      const base = (near || echo ? Math.max(15 * o.R.panic, 0.12 * o.courage + 4) : 1.3 * Math.max(5 * o.R.panic, 0.05 * o.courage + 2) * (1 + mods.badnews)) * (crypt ? 2 : 1) * (omenK(run.wave, 'griefK') || 1);   // v14: softer for rookies (was max(30 x panic, ...)); 1.18: Złe wieści x2 for one who only hears it, Niosące się echo
       o.shakenUntil = fl.time + (near ? 9 : 5);
       if (bondOf(o) === h) { griefOf(o, h, base, d, 0); return; }   // 1.21: his pair (he knows the voice too): grief, maybe a vow
       if (hears) {   // a cry from somewhere: no name, no fury

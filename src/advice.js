@@ -19,12 +19,14 @@
     I1:[5,['fire','flood','miasma']], I2:[4,['oilslick']], I3:[6,['fire']], I4:[6,['flood','r_swamp']], I5:[5,['frostbreath','bolt']], I6:[6], I7:[5,['stalealembic']], I8:[6], I9:[4], I10:[3], I11:[5], I12:[6],
     J1:[6,['altar']], J2:[4,['acid']], J3:[4,['shackles']], J4:[5,['falsetracks']], J5:[4,['imp']], J6:[5], J7:[5,['trapdoor','gate','r_fog']], J8:[4,['r_hush']], J9:[5], J10:[7], J11:[4], J12:[6,['shade','eyes']],
     K1:[6,['fire','miasma','flood']], K2:[6,YD_HOLD], K3:[6], K4:[7,['decoy']], K5:[6,['web','r_swamp']], K6:[6], K7:[6,['loot']], K8:[6], K9:[6], K10:[6], K11:[8], K12:[7], K13:[7],
+    K14:[6], K15:[6,YD_HOLD], K16:[6,['bolt','stormjar']], K17:[6], K18:[6], K19:[6], K20:[6], K21:[6], K22:[6], K23:[6],
     L1:[5], L2:[7], L3:[5], L4:[5], L5:[4], L6:[4], L7:[5], L9:[3],
     M1:[8,['web','snare','trapdoor','cage']], M2:[8,['portrait','creak','bones','ghost']], M3:[5,['fire','flood']], M4:[9,['snare','returngate','tracker']], M5:[9,['loot2','lpotion','heavychest','r_vault']],
     M6:[7], M7:[6], M9:[5], M10:[5], M11:[4], M12:[4], M13:[5], M14:[5], M15:[6]
   };
   const YD_CLASS_COUNTER = {warrior:['acid'], thief:['decoy'], priest:['altar'], mage:['rune'], bard:['howl','r_hush'], barbarian:['shackles'], paladin:['brokenbanner'], ranger:['falsetracks'], alchemist:['stalealembic'], cultist:['falseidol']};
-  const YD_OMEN_TIP = {siege:'K1', elite:'K2', inquisition:'K3', sappers:'K4', haste:'K5', bloodmoon:'K6', goldrush:'K7', warfog:'K8', pilgrimage:'K9', fearnight:'K10'};
+  const YD_OMEN_TIP = {siege:'K1', elite:'K2', inquisition:'K3', sappers:'K4', haste:'K5', bloodmoon:'K6', goldrush:'K7', warfog:'K8', pilgrimage:'K9', fearnight:'K10',
+    banquet:'K14', loudheart:'K15', storm:'K16', darkness:'K17', family:'K18', apprentices:'K19', inspection:'K20', hush:'K21', twoparties:'K22', debtday:'K23'};
 
   function ydShopSeen() {
     const seen = run.ydOffers ||= {};

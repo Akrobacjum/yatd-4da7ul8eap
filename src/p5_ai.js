@@ -3808,7 +3808,7 @@
   function scanTraps(h) {
     if (fl.time < (h.blindUntil || -1)) return;   // 1.26: blinded (Para, Łzawiące wyziewy)
     const am = h.inv.reduce((a, x) => x.type === 'amulet' && (x.charges === undefined || x.charges > 0) ? Math.max(a, x.r) : a, 0);   // 1.26 (14.5): an amulet with no charges left sees nothing
-    const R = (h.type === 'thief' || h.type === 'ranger' ? 2 : 0) + h.R.detect + Math.max(0, Math.round(am * itemPow(h))), lit = litLantern(h);   // 1.26: the ranger reads the floor
+    const R = (h.type === 'thief' || h.type === 'ranger' ? 2 : 0) + h.R.detect + Math.max(0, Math.round(am * itemPow(h))) - omenK(run.wave, 'scan'), lit = litLantern(h);   // 1.26: the ranger reads the floor
     if (R <= 0 && !lit) return;
     fl.items.forEach(it => {
       if (!LOOKS_TRAP(it.type) || it.detected || it.disabled) return;
