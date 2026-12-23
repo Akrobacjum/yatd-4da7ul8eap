@@ -359,7 +359,7 @@
     let ox = 0, oy = 0;
     if (moving && h.passing != null) { const s = 0.24 * Math.sin(Math.PI * Math.min(1, h.prog)); ox = -(h.ny - h.y) * s; oy = (h.nx - h.x) * s; }
     else if (!moving && fl && fl.heroes.some(o => o !== h && !o.dead && !o.fled && !o.gone && o.nx === null && o.x === h.x && o.y === h.y)) { const off = (h.id % 3 - 1) * 0.14; ox = off; oy = off * 0.5; }
-    return { x: fx + 0.5 + ox, y: fy + 0.5 + oy };
+    return ydSmooth(h, { x: fx + 0.5 + ox, y: fy + 0.5 + oy });   // 0.36.1: round the furniture
   }
   function floatHero(h, text, color, size, dy) { const p = heroPos(h); addFloat(p.x, p.y, text, color, size, dy, undefined, 0.6); }
   function burst(x, y, color, n) {

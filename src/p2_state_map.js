@@ -594,7 +594,7 @@
   const secretShut = d => !!d && !!d.secret && !(fl.secretFound && fl.secretFound.has(d.secret));   // 1.26.1: a hidden passage nobody has found yet
   function passable(x, y) {
     const t = tileAt(x, y);
-    if (t === FLOOR) return !isHeart(x, y) && !fl.objects.has(key(x, y)) && !blockerAt(x, y);
+    if (t === FLOOR) return !isHeart(x, y) && !fl.objects.has(key(x, y)) && !blockerAt(x, y) && !ydTaken(x, y);   // 0.36.1: ydTaken
     if (t === DOOR) { const d = fl.doors.get(key(x, y)); return !d || (!doorClosed(d) && !secretShut(d)); }
     return false;
   }
@@ -633,7 +633,7 @@
         if (nx < 0 || ny < 0 || nx >= WW || ny >= WH || !passable(nx, ny)) continue;
         const ni = ny * WW + nx;
         if (useKnown && !fl.known[ni]) continue;
-        const nc = c + 1 + (avoidK ? Math.min(12, fl.danger[ni] * 3 * avoidK) : 0) + (cR >= 0 && fl.roomAt[ni] === cR ? 20 : 0) + (ni === ncB ? 60 : 0);
+        const nc = c + 1 + (avoidK ? Math.min(12, fl.danger[ni] * 3 * avoidK) : 0) + (cR >= 0 && fl.roomAt[ni] === cR ? 20 : 0) + (ni === ncB ? 60 : 0) + (ydDear(nx, ny) ? YD_DETOUR : 0);
         if (dist[ni] < 0 || nc < dist[ni]) { dist[ni] = nc; prev[ni] = i; push(nc, ni); }
       }
     }

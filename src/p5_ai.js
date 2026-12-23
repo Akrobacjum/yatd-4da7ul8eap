@@ -1791,7 +1791,7 @@
     fl.rooms.forEach(R => {
       if (R.kind !== 'room' || R.visited || !R.seen || R.id === fl.heart.room) return;
       const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
-      const c = R.tiles.filter(t => walkable(t[0], t[1])).sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy))[0];
+      const c = R.tiles.filter(t => walkable(t[0], t[1]) && passable(t[0], t[1])).sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy))[0];
       if (c) out.push({ i: c[1] * WW + c[0], room: R.id });
     });
     return out;
@@ -1964,7 +1964,7 @@
       P.fogDone = P.fogDone || new Set();
       if (!P.fogDone.has(L.room)) {
         P.fogDone.add(L.room);
-        const R = fl.rooms[L.room], spots = R.tiles.filter(t => walkable(t[0], t[1]) && Math.hypot(t[0] - L.tx, t[1] - L.ty) >= 2);
+        const R = fl.rooms[L.room], spots = R.tiles.filter(t => walkable(t[0], t[1]) && passable(t[0], t[1]) && Math.hypot(t[0] - L.tx, t[1] - L.ty) >= 2);
         // 1.18 Błędne ogniki: the lights lead him onto the nearest tile in reach of a trap of this room the party does not know, and he gropes 2 s longer
         let wt = null;
         if (mods.wisps) { let bd = 1e9; fl.items.forEach(it => { if (!TRAPS[it.type] || it.detected || it.disabled || slotRoom(it.type, it.x, it.y) !== L.room) return; areaOf(it).forEach(t => { if (!walkable(t[0], t[1]) || roomOf(t[0], t[1]) !== L.room) return; const d = Math.hypot(t[0] - L.tx, t[1] - L.ty); if (d >= 1 && d < bd) { bd = d; wt = t; } }); }); }
@@ -2976,7 +2976,11 @@
         job = disarmJob(h, B());
         // 0.36.0: on his way to a treasure he finishes that first when it is closer than the lock (he went one step to each in turn)
         const it = job && job.goal >= 0 && h.intent === 'loot' && h.lootKey && h.lootMemo.get(h.lootKey)?.go ? fl.items.get(h.lootKey) : null, i = it && isLoot(it.type) ? it.y * WW + it.x : -1;
-        if (i >= 0 && B().dist[i] > 0 && pathFrom(B(), i).length < pathFrom(B(), job.goal).length) { job = null; h.disarmT = null; }
+        // 0.36.1: and when he turned back from it to a lock a moment ago, he does not turn again (the lock could be in reach from one
+        // tile and out of reach from the next: he went to and fro in a doorway for a minute)
+        const again = i >= 0 && fl.time - (h.lockTurn ?? -99) < 6;
+        if (i >= 0 && B().dist[i] > 0 && (again || pathFrom(B(), i).length < pathFrom(B(), job.goal).length)) { if (again) h.lockTurn = fl.time; job = null; h.disarmT = null; }
+        else if (i >= 0) h.lockTurn = fl.time;
       }
       if (!job && h.type === 'priest' && h.rank >= 1) job = blessJob(h, B());
       // 1.20 Łom: while the party waits at a shut gate, one with a crowbar (or a thief) goes up to it and levers it (partyThink)
