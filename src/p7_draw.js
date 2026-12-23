@@ -1476,7 +1476,7 @@
     // 4. signs over the world (upright, readable)
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); signText('?', p[0], p[1], T * .4, '#e6dcff'); } });
     if (fl.phase === 'build') drawRumorEyes(T);
-    if (fl.phase === 'build' && selected && TOOLS[selected]) drawToolMarkers(T);
+    if (selected && TOOLS[selected] && editing()) drawToolMarkers(T);
     if (fl.breach && fl.phase === 'build') drawBreachLabel(T);
     drawHoldLabel(T);
     drawCostLabels(T);
@@ -3936,8 +3936,10 @@
   }
   const roomCap = R => (R.kind === 'hall' ? 1 : 2 + ((R.plotArea || R.tiles.length) >= 20 ? 1 : 0)) + (R.lvl || 0) + (mods && mods.heartRoom && fl && R.id === fl.heart.room ? mods.heartRoom : 0);   // 1.26 Komora serca
   // A crate: only on a room floor, never next to a door or the heart, and the room must stay one connected space.
-  function crateOk(x, y, moving) {
-    if ((fl.phase !== 'build' && !moving) || slotOf(x, y) !== 'floor' || fl.items.has(key(x, y))) return false;
+  // In a raid nothing solid goes where heroes are, under a monster's feet or onto the Gloomheart lying on the floor.
+  const raidFloorFree = (x, y) => !raidRoomBusy(roomOf(x, y)) && !ydFloorBusy(x, y) && !(fl.gem && fl.gem.x === x && fl.gem.y === y);
+  function crateOk(x, y) {
+    if (slotOf(x, y) !== 'floor' || fl.items.has(key(x, y)) || (fl.phase === 'raid' && !raidFloorFree(x, y))) return false;
     const r = roomOf(x, y), R = fl.rooms[r];
     if (!R || R.kind !== 'room' || !run.layout.cells.get(R.key)) return false;
     if (R.doors.some(d => Math.abs(d.x - x) + Math.abs(d.y - y) <= 1) || Math.abs(fl.heart.x - x) + Math.abs(fl.heart.y - y) <= 1) return false;
@@ -3978,8 +3980,8 @@
     if (!T || T.tool || (!moving && !run.unlocked.has(type))) return false;
     if (type === 'crate') return crateOk(x, y);
     if (fl.items.has(key(x, y)) || ydFloorBusy(x, y)) return false;
-    if (BUILDINGS[type]) {   // counter-buildings: between waves, in a room (not a corridor), one of each kind per room
-      if (fl.phase !== 'build' && !moving) return false;
+    if (BUILDINGS[type]) {   // counter-buildings: in a room (not a corridor), one of each kind per room
+      if (fl.phase === 'raid' && !raidFloorFree(x, y)) return false;
       const r = roomOf(x, y);
       if (r < 0 || fl.rooms[r].kind !== 'room') return false;
       for (const o of fl.items.values()) if (o.type === type && roomOf(o.x, o.y) === r) return false;
@@ -5476,7 +5478,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const cost = toolCost(selected, m), afford = fl.essence >= cost, rk = KINDS[m.tool], rt = ROOMTYPES[m.tool], RI = rt || rk;
       const q = W2S(m.x, m.y, 0), side = T >= 30 ? 46 : T >= 20 ? 38 : 30, x = Math.round(q[0] - side / 2), y = Math.round(q[1] - side / 2);
       if (!onScreen(q, side)) return;
-      const blocked = breachBlocks(m), off = m.has && !m.known, bad = blocked || off || m.tool === 'demolish';
+      const blocked = breachBlocks(m) || !!toolBlock(m), off = m.has && !m.known, bad = blocked || off || m.tool === 'demolish';
       ydSignPlate(x, y, side, side, bad ? '#e65258' : afford ? '#ffd27b' : '#6d6472', bad ? 'rgba(58,16,26,0.95)' : afford ? 'rgba(38,29,35,0.95)' : 'rgba(22,21,29,0.95)');
       ctx.save(); if (!afford && !off) ctx.globalAlpha = 0.45;
       if (m.tool === 'expand') { ctx.imageSmoothingEnabled = side < 36; const k = side - 10; ctx.drawImage(ydExpansionIcon(afford), x + 5, y + 5, k, k); }

@@ -82,6 +82,15 @@
     if (run && (d || WW !== oldWW)) remapRunState(oldWW, d * CELL);
     if (wc) centerOn(wc.x + d * CELL, wc.y);
   }
+  // A raid never shifts: heroes, routes and the fog of war hold tile numbers. Digging down only adds rows at the bottom.
+  function growRaid(L) {
+    let maxCy = 0; L.cells.forEach(c => { maxCy = Math.max(maxCy, c.cy); });
+    setRaidHeight(Math.max(WH, (maxCy + 2) * CELL + 1));
+  }
+  function setRaidHeight(h) {
+    if (h === WH) return;
+    const wc = cw > 0 ? camCentre() : null; WH = h; if (wc) centerOn(wc.x, wc.y);
+  }
   function shiftLayout(L, d) {
     const dx = d * CELL, remap = k => { const p = parseCell(k); return cellKey(p[0] + d, p[1]); };
     const cells = new Map(), edges = new Map();
@@ -320,6 +329,11 @@
         if(BUILDINGS[it.type] && !SOFT_BUILD[it.type]) blocked|=bit(x,y);
       }
     }
+    if(fl.phase==='raid') {   // posts, steps under way and a drifting monster's place keep their floor
+      for(const s of [fl.ydHomes,fl.ydTransit]) for(const q of s||[]) keep|=bit(...q.split(',').map(Number));
+      for(const it of fl.items.values()) if(MONSTERS[it.type] && roomOf(Math.floor(it.gx),Math.floor(it.gy))===R.id) keep|=bit(Math.floor(it.gx),Math.floor(it.gy));
+      if(fl.gem) keep|=bit(fl.gem.x,fl.gem.y);
+    }
     keep|=blocked;
     // Long halls follow the original long axis or the entry axis on square plots.
     const vertical=plan && plan.length===3 && (w<h || (w===h && !R.doors[0]?.horiz));
@@ -372,8 +386,9 @@
       }
       const next={...c,x0,y0,x1,y1,plot,form:mask===rect?0:mask};
       L.cells.set(k,next);
-      const map=buildMap(L);
+      const map=buildMap(L,fl.phase==='raid'?fl.rooms:null);
       if(fl.breach && !map.breach) { L.cells.set(k,c); continue; }
+      if(fl.phase==='raid') { mergeRaid(map); return; }
       Object.assign(fl,map);
       fl.known=new Uint8Array(WW*WH);
       fl.danger=new Float32Array(WW*WH);
@@ -384,15 +399,20 @@
   }
 
   // Tile map from the layout. Deterministic: the same layout always gives the same tiles.
-  function buildMap(L) {
-    regrid(L);
+  // live: the rooms of a running raid. They keep their numbers, new ones come after them and a filled-in one leaves an empty
+  // slot (kind 'gone'), because heroes and monsters remember rooms by number.
+  function buildMap(L, live) {
+    if (live) growRaid(L); else regrid(L);
+    const slots = new Map(); if (live) live.forEach(r => { if (r.kind !== 'gone') slots.set(r.key, r.id); });
+    let fresh = live ? live.length : 0;
+    const slot = k => slots.has(k) ? slots.get(k) : fresh++;
     const tiles = new Uint8Array(WW * WH), roomAt = new Int16Array(WW * WH).fill(-1);
     const dist = layoutDist(L), maxD = Math.max(1, ...dist.values());
     const rooms = [], byCell = new Map();
     L.cells.forEach((c, k) => {
       const d = dist.has(k) ? dist.get(k) : maxD;
-      const r = { id: rooms.length, kind: 'room', key: k, cx: c.cx, cy: c.cy, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, dist: d, doors: [], tiles: [], color: tint(d / maxD), born: c.born, lvl: c.lvl || 0, rt: c.rt || null, rk: c.rk || null };
-      rooms.push(r); byCell.set(k, r);
+      const r = { id: slot(k), kind: 'room', key: k, cx: c.cx, cy: c.cy, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, dist: d, doors: [], tiles: [], color: tint(d / maxD), born: c.born, lvl: c.lvl || 0, rt: c.rt || null, rk: c.rk || null };
+      rooms[r.id] = r; byCell.set(k, r);
       if(c.form) r.form=c.form;
       if(c.plot) r.plotArea=(c.plot[2]-c.plot[0]+1)*(c.plot[3]-c.plot[1]+1);
       for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
@@ -414,7 +434,7 @@
     };
     L.edges.forEach(e => {
       const A = byCell.get(e.a), B = byCell.get(e.b);
-      const hall = { id: rooms.length, kind: 'hall', key: e.key, tiles: [], dist: (A.dist + B.dist) / 2, doors: [], x0: 1e9, y0: 1e9, x1: 0, y1: 0, born: e.born, lvl: e.lvl || 0 };
+      const hall = { id: slot(e.key), kind: 'hall', key: e.key, tiles: [], dist: (A.dist + B.dist) / 2, doors: [], x0: 1e9, y0: 1e9, x1: 0, y1: 0, born: e.born, lvl: e.lvl || 0 };
       const put = (x, y) => {
         const i = y * WW + x;
         if (tiles[i] === FLOOR && roomAt[i] === hall.id) return;
@@ -438,8 +458,9 @@
       if (e.secret) { dA.secret = dB.secret = e.key; hall.secret = true; }   // 1.26.1 Ukryte przejście: both ends look like a wall to the heroes
       A.doors.push(dA); B.doors.push(dB); hall.doors.push(dA, dB);
       hall.color = tint(hall.dist / maxD, true);
-      rooms.push(hall);
+      rooms[hall.id] = hall;
     });
+    for (let i = 0; i < fresh; i++) if (!rooms[i]) rooms[i] = { id: i, kind: 'gone', key: '', cx: 0, cy: 0, x0: 0, y0: 0, x1: 0, y1: 0, dist: 0, doors: [], tiles: [], color: '#000', born: 0, lvl: 0, rt: null, rk: null, seen: true, visited: true };
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {   // walls around everything walkable
       if (tiles[y * WW + x] !== ROCK) continue;
       for (const d of DIRS8) {

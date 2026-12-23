@@ -155,7 +155,7 @@
         f.roomAt instanceof Int16Array && f.known instanceof Uint8Array &&
         [f.tiles,f.roomAt,f.known,f.danger].every(a => ArrayBuffer.isView(a) && a.length === n) &&
         list(f.heroes,256) && list(f.queue,256) && list(f.rooms) && dict(f.stats) && list(s.orbs) &&
-        f.doors instanceof Map && f.objects instanceof Map && f.rooms.length === s.run.layout.cells.size+s.run.layout.edges.size &&
+        f.doors instanceof Map && f.objects instanceof Map && f.rooms.filter(room => room?.kind !== 'gone').length === s.run.layout.cells.size+s.run.layout.edges.size &&
         f.rooms.every(room => [room.x0,room.x1,room.y0,room.y1].every(nat) &&
           room.x0 <= room.x1 && room.x1 < s.WW && room.y0 <= room.y1 && room.y1 < s.WH && list(room.tiles)) &&
         [s.zoom,s.camCentre?.x,s.camCentre?.y,s.realNow,f.time,f.essence,f.score].every(Number.isFinite));

@@ -1618,6 +1618,7 @@
       L.cells.forEach((c, k) => DIRS.forEach(d => {
         const tx = c.cx + d[0], ty = c.cy + d[1];
         if (!inGrid(tx, ty) || L.cells.has(cellKey(tx, ty))) return;
+        if (fl.phase === 'raid' && (tx < 0 || (tx + 1) * CELL >= WW)) return;   // a raid's map grows downwards only; one free column waits on each side
         const [mx, my] = cellCenter(tx, ty);
         out.push({ tool, from: k, tx, ty, x: mx - d[0] * 2.2, y: my - d[1] * 2.2 });
       }));
@@ -1669,7 +1670,7 @@
       R.secret = on; R.doors.forEach(d => { if (on) d.secret = R.key; else delete d.secret; });
     });
   }
-  function secretBlock(ek) {
+  function secretBlock(ek) {   // the false wall coming down (toolBlock: everything else)
     if (fl.phase !== 'raid') return '';
     if (!raidWorkshop()) return L('Najpierw wstrzymaj najazd.', 'Pause the raid first.');
     const H = fl.rooms.find(r => r.key === ek);
@@ -1703,9 +1704,11 @@
   }
   function applyTool(m) {
     if (!m || !onbOk(m.tool)) return false;
-    const L = run.layout, cost = toolCost(m.tool, m);
-    if (fl.phase !== 'build') { note(LL('Tylko między falami', 'Only between waves')); return false; }
-    if (breachBlocks(m)) { openModal({ type: 'breach', blocked: m.tool }); return false; }
+    const L = run.layout, cost = toolCost(m.tool, m), raid = fl.phase === 'raid';
+    if (!raid && fl.phase !== 'build') return false;
+    if (raid && !(m.tool === 'secret' && m.has && !m.known)) { const shut = toolBlock(m); if (shut) { note(shut); return false; } }
+    const rebuild = quiet => { if (!raid) return rebuildDungeon(quiet); const back = rebuildRaid(); if (back === null) ok = false; return back || 0; };
+    if (!raid && breachBlocks(m)) { openModal({ type: 'breach', blocked: m.tool }); return false; }
     if (m.tool === 'secret' && m.has && !m.known) { const back = removeSecret(m.edge); if (back === null) return false; setHint(secretGone(back)); return true; }
     if (fl.essence < cost) { note(LL('Za mało Esencji (' + cost + ')', 'Not enough Essence (' + cost + ')')); return false; }
     pushUndo(ITEMS[m.tool].name.toLowerCase());
@@ -1714,19 +1717,20 @@
       ok = digRoom(L, m.from, m.tx, m.ty);
       if (ok) {
         if (run.freeDigs > 0) run.freeDigs--;
-        refund = rebuildDungeon();
+        refund = rebuild();
         const R = fl.rooms.find(r => r.key === cellKey(m.tx, m.ty)), H = fl.rooms.find(r => r.key === edgeKey(m.from, cellKey(m.tx, m.ty)));
         if (R) forgetTiles(R.tiles); if (H) forgetTiles(H.tiles);
-        msg = LL('Nowy pokój gotowy. Następna fala nic o nim nie wie.', 'New room dug. The next wave knows nothing about it.');
+        if (raid) fl.dugNow = new Set([...(fl.dugNow || []), cellKey(m.tx, m.ty), edgeKey(m.from, cellKey(m.tx, m.ty))]);   // not to be filled in again before the wave ends: digging and filling must not hold a party for good
+        msg = raid ? LL('Nowy pokój gotowy. Bohaterowie jeszcze o nim nie wiedzą.', 'New room dug. The heroes do not know about it yet.') : LL('Nowy pokój gotowy. Następna fala nic o nim nie wie.', 'New room dug. The next wave knows nothing about it.');
       }
     } else if (m.tool === 'secret') {   // 1.26.1
       const e = L.edges.get(m.edge), H = fl.rooms.find(r => r.key === m.edge);
       if (e && (m.has || secretOk(L, m.edge))) { e.secret = true; e.secretKnown = false; ok = true; if (H) forgetTiles(H.tiles); msg = LL('Ukryte przejście: bohaterowie widzą tu ścianę, dopóki go nie odkryją.', 'Secret Passage: the heroes see a wall here until they find it.'); fl.stats.secretMade = (fl.stats.secretMade || 0) + 1; }
       else msg = LL('Do Gloomhearta musi prowadzić jawna droga.', 'An open way to the Gloomheart must remain.');
-      if (ok) refund = rebuildDungeon(true);
+      if (ok) { fl.secretFound?.delete(m.edge); refund = rebuild(true); }
     } else if (m.tool === 'tunnel') {
       ok = addPassage(L, m.a, m.b);
-      if (ok) { refund = rebuildDungeon(); const H = fl.rooms.find(r => r.key === edgeKey(m.a, m.b)); if (H) forgetTiles(H.tiles); msg = LL('Nowe przejście. Więcej dróg, więcej błądzenia.', 'New passage. More ways, more wrong turns.'); }
+      if (ok) { refund = rebuild(); const H = fl.rooms.find(r => r.key === edgeKey(m.a, m.b)); if (H) forgetTiles(H.tiles); if (raid) fl.dugNow = new Set([...(fl.dugNow || []), edgeKey(m.a, m.b)]); msg = LL('Nowe przejście. Więcej dróg, więcej błądzenia.', 'New passage. More ways, more wrong turns.'); }
     } else if (m.tool === 'demolish') {
       const R = fl.rooms.find(r => r.key === (m.room || m.edge));
       if (R) forgetTiles(R.tiles);
@@ -1735,7 +1739,7 @@
         const back = 5 + expandRefund((L.cells.get(m.room) || {}).lvl || 0);
         demolishRoom(L, m.room); ok = true; fl.essence += back; msg = LL('Pokój zasypany (+' + back + ' Esencji).', 'Room filled in (+' + back + ' Essence).');
       } else if (m.edge && canDemolishEdge(L, m.edge)) { const e = L.edges.get(m.edge), back = expandRefund(e.lvl || 0) + (e.secret ? secretBack(m.edge) : 0); L.edges.delete(m.edge); fl.essence += back; ok = true; msg = LL('Przejście zasypane' + (back ? ' (+' + back + ' Esencji).' : '.'), 'Passage filled in' + (back ? ' (+' + back + ' Essence).' : '.')); }
-      if (ok) refund = rebuildDungeon();
+      if (ok) { refund = rebuild(); run.layout.edges.forEach((e, k) => { if (!e.secret) fl.secretFound?.delete(k); }); }
     } else if (m.tool === 'expand') {
       const spec = m.room ? L.cells.get(m.room) : L.edges.get(m.edge), R = fl.rooms.find(r => r.key === (m.room || m.edge));
       if (spec && R) { spec.lvl = (spec.lvl || 0) + 1; R.lvl = spec.lvl; ok = true; msg = LL((m.room ? 'Pokój' : 'Korytarz') + ' powiększony: mieści teraz ' + roomCap(R) + ' elementy.', (m.room ? 'Room' : 'Corridor') + ' expanded: it now holds ' + roomCap(R) + ' elements.'); }
@@ -1760,11 +1764,11 @@
         fl.threatDirty = true;
       }
     }
-    if (!ok) { undoStack.pop(); updateUndoBtn(); note(LL('Nie tutaj', 'Not here')); return false; }
+    if (!ok) { const u = undoStack.pop(); if (raid) undoRaid(u); updateUndoBtn(); note(LL('Nie tutaj', 'Not here')); return false; }
     if(KINDS[m.tool] || (ROOMTYPES[m.tool] && !L.cells.get(m.room).rk)) ydFitChamber(L,m.room);
     fl.essence -= cost;
     fl.stats.built++; bt(m.tool).placed++; bt(m.tool).spent += cost;
-    run.next = run.next || makeWave(run.wave);
+    if (raid) raidEdited('dg', m.tool, m.room || m.edge || (m.tool === 'dig' ? cellKey(m.tx, m.ty) : edgeKey(m.a, m.b))); else run.next = run.next || makeWave(run.wave);
     updateTray();
     setHint(msg + (refund ? LL(' Elementy bez miejsca wróciły jako ' + refund + ' Esencji.', ' Elements that lost their spot gave back ' + refund + ' Essence.') : ''));
     if (run.tut >= 0) tutEvent('tool');
