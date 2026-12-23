@@ -75,10 +75,11 @@
 /* run history */
 .rh{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:clamp(5px,1.4vmin,12px);height:100%;padding:clamp(8px,2.2vmin,18px);color:#f0e2ca;font:400 var(--rm-text)/1.2 var(--font-body)}
 #card .rh .rm-head h2{margin:0}
+#card .rh>*{grid-area:auto}
 .rh-list{display:flex;flex-direction:column;gap:7px;overflow:hidden;min-height:0}
 .rh-list>*{flex:none}
-.rh-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;border:1px solid #594736;border-radius:3px;background:#594736;overflow:hidden}
-.rh-stats div{display:grid;grid-template-columns:auto;align-content:center;justify-items:center;gap:3px;padding:8px 6px;background:#17171d;text-align:center;min-width:0}
+.rh-stats{display:flex;flex-wrap:wrap;gap:1px;border:1px solid #594736;border-radius:3px;background:#594736;overflow:hidden}
+.rh-stats div{flex:1 1 120px;display:grid;grid-template-columns:auto;align-content:center;justify-items:center;gap:3px;padding:8px 6px;background:#17171d;text-align:center;min-width:0}
 .rh-stats b{font:700 clamp(17px,4.6vmin,25px)/1.05 var(--font-display);color:#ffc86d}
 .rh-stats span{font-size:clamp(12px,3.2vmin,15px);color:#cfc3b1}
 .rh-stats canvas{width:34px;height:34px;object-fit:contain;image-rendering:pixelated}
@@ -89,11 +90,13 @@
 .rh-open>div:first-child{display:grid;gap:3px;min-width:0}
 .rh-open b{font:700 clamp(17px,4.4vmin,23px)/1 var(--font-display);color:#eed2a2}
 .rh-open span{font-weight:400;color:#cbbfae;overflow-wrap:anywhere}
-.rh-bars{display:flex;align-items:flex-end;gap:2px;height:32px}
+.rh-bars{display:flex;justify-content:flex-end;align-items:flex-end;gap:2px;height:32px}
 .rh-bars i{flex:1;max-width:14px;background:#a87843}.rh-bars i.lost{background:#c2565c}
 .rh-more{padding:2px 10px 10px;display:grid;gap:6px}
 .rh-more .rm-line b{white-space:normal;text-align:right}
 .rh-deck{display:flex;flex-wrap:wrap;gap:5px}
 .rh-deck .rf-card img{height:62px;width:44px}
 #card .rh .yd-back,#card .rh .rf-link{min-height:40px;background:var(--ui-button);border:1px solid var(--ui-rim-soft);border-radius:4px}
+@media(max-height:420px){.rh-stats canvas{display:none}.rh-stats div{padding-block:4px}}
 #card .rh-empty{margin:auto;color:#cbbfae}
+#card #codex-runs{width:auto;align-self:start;justify-self:start;padding-inline:26px}
