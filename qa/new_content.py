@@ -63,6 +63,25 @@ window.mech=()=>{
   T('troll',()=>{const {its:[d]}=fresh(['bridgetroll']);const h=alive()[0];h.gold=3;h.intent='';h.crystal=null;put(h,...by(d));ok('toll taken',ydNcToll(h,d)===1&&h.gold===2);h.ncPay=null;ok('then free to pass',ydNcToll(h,d)===2);ok('and not struck',!ydNcTargets(d).includes(h));});
   T('mara',()=>{const {its:[d]}=fresh(['mara']);const h=alive()[0];h.state='rest';h.restAt=1;const f=h.fear;ydNcDriftNear(d,h,.5,1);ok('mara sits on a sleeper',h.fear>f&&d.ncSit>fl.time,(h.fear-f).toFixed(1));});
   T('idol',()=>{const {its:[d],R}=fresh(['falseidol']);const h=alive()[0];h.type='cultist';h.ncSeen=new Set();put(h,...(by(d,2)||by(d)));let i=0,l=0;while(i++<400){run1(.05);if(h.ncLure&&h.ncLure.kind==='idol')l=1;if(fl.stats.ncIdols)break;}ok('cultist drinks from the idol',l&&fl.stats.ncIdols>0,i);});
+  // The decoy: whoever takes it apart sets the room off and locks its other traps till the wave ends, or till the decoy is smashed.
+  T('decoy',()=>{
+    const set=()=>{const {its:[d,a,b],R}=fresh(['decoy','spikes','fire']);const [h,o]=alive();fl.heroes.forEach(q=>{put(q,fl.ent.x,fl.ent.y);q.hp=q.max=1000;q.fear=0});
+      for(const q of [h,o]){q.type='thief';q.T=HEROES.thief;q.R={...q.R,fail:0,sapper:0};}for(const t of [d,a,b])t.detected=true;return {d,a,b,h,o,r:roomOf(d.x,d.y)}};
+    const near=t=>disarmSpots(t).find(p=>walkable(p[0],p[1]));
+    const work=(h,t)=>{put(h,...near(t));beginDisarm(h,t);let i=0;while(i++<400&&h.state==='disarm'){h.fear=0;updateHero(h,.05)}};
+    let {d,a,b,h,o,r}=set();
+    work(h,a);ok('without the alarm a trap is disarmed',a.disabled&&!disarmLocked(b));
+    ({d,a,b,h,o,r}=set());put(o,...near(b));beginDisarm(o,b);o.timer=99;
+    work(h,d);ok('the alarm locks the room',d.alarmed&&decoyLocked(r)&&disarmLocked(a)&&disarmLocked(b)&&!disarmLocked(d));
+    updateHero(o,.05);ok('a friend at work gives up',o.state!=='disarm'&&!b.disabled);
+    work(h,a);ok('and nothing else is disarmed',!a.disabled&&!b.disabled);
+    ok('nor picked as the next job',!disarmJob(h,bfs(h.tx,h.ty,{})));
+    h.grudgeOn=a;h.grudgeUntil=fl.time+99;ok('not even for a grudge',!grudgeJob(h,bfs(h.tx,h.ty,{})));h.grudgeOn=null;
+    ok('kept in a saved raid',ydUnpackGraph(JSON.parse(JSON.stringify(ydPackGraph({d})))).d.locks===true);
+    smashDone(h,{x:d.x,y:d.y,kind:'b',ref:d});ok('a smashed decoy lets go',d.broken&&!disarmLocked(a));work(h,a);ok('and the trap can be disarmed',a.disabled);
+    ({d,a,b,h,o,r}=set());smashDone(h,{x:d.x,y:d.y,kind:'b',ref:d});ok('the axe rings but locks nothing',d.alarmed&&!decoyLocked(r));
+    ({d,a,b,h,o,r}=set());h.lvl=12;fl.party.prep={room:r,th:h.id};finishPrep();ok('from the doorway too: the decoy first, then nothing',d.alarmed&&!a.disabled&&!b.disabled&&fl.stats.prepDisarms===1,fl.stats.prepDisarms);
+  });
   // The gargoyle: a bomb thrown at a trap or a monster of his room comes back to the thrower, once; elsewhere it works as before.
   T('gargoyle',()=>{
     for(const kind of ['trap','monster']){

@@ -1687,6 +1687,7 @@
       const i = it.y * WW + it.x; return b.dist[i] > 0 ? { intent: 'fight', goal: i } : null;
     }
     if (h.type === 'thief' && DISARMABLE[it.type]) {
+      if (disarmLocked(it)) return null;
       const g = nearestOf(b, disarmSpots(it).map(t => t[1] * WW + t[0]));
       if (g < 0) return null;
       if (b.dist[g] === 0) {
@@ -2786,10 +2787,10 @@
     }
     if (th) {   // the thief takes apart what he can reach from the doorway
       let k = 1 + Math.floor((th.lvl - 4) / 4);
-      fl.items.forEach(it => {
-        if (k <= 0 || !DISARMABLE[it.type] || !it.detected || it.disabled || slotRoom(it.type, it.x, it.y) !== r) return;
+      [...fl.items.values()].sort((a, c) => (c.type === 'decoy') - (a.type === 'decoy')).forEach(it => {   // the decoy first, as inside the room
+        if (k <= 0 || !DISARMABLE[it.type] || !it.detected || it.disabled || slotRoom(it.type, it.x, it.y) !== r || disarmLocked(it)) return;
         k--; fl.stats.prepDisarms++;
-        if (it.type === 'decoy') { decoyAlarm(it, th); return; }
+        if (it.type === 'decoy') { decoyAlarm(it, th, true); return; }
         if (Math.random() < th.R.fail && it.cd <= 0) { fl.stats.disarmFails++; fire(it, 1); return; }
         if (rigged(it)) return;
         if (Math.random() < th.R.sapper) { fl.items.delete(key(it.x, it.y)); fl.stats.sapped++; bt(it.type).sapped = (bt(it.type).sapped || 0) + 1; floatTile(it.x, it.y, LL('Rozmontowane!', 'Dismantled!'), '#ff9a9a', 14); }
@@ -3143,6 +3144,7 @@
       if (hits && hits.get(it) >= 2) return;
       if (it !== keep && !areaOf(it).some(t => way.has(key(t[0], t[1])))) return;
       if (fl.heroes.some(o => o !== h && o.disarmT === it && !o.dead)) return;
+      if (disarmLocked(it)) return;
       const bias = it.type === 'decoy' ? -4 : 0;   // the decoy looks like the juiciest mechanism in the room
       disarmSpots(it).forEach(t => { const i = t[1] * WW + t[0], d = b.dist[i]; if (d >= 0 && d + bias < tCost && (it !== keep || way.has(key(t[0], t[1])) || pathFrom(b, i).length <= 6)) { tCost = d + bias; tBest = it; tSpot = i; } });
     });
@@ -3945,7 +3947,7 @@
     }
     if (h.state === 'disarm') {
       const it = h.item;
-      if (exiting(h) || panicking(h) || !it || it.disabled || it.broken || fl.items.get(key(it.x, it.y)) !== it) {
+      if (exiting(h) || panicking(h) || !it || it.disabled || it.broken || fl.items.get(key(it.x, it.y)) !== it || h.intent === 'disarm' && disarmLocked(it)) {
         h.state = 'walk'; h.item = h.disarmT = null; h.needPlan = true; return;
       }
       if (!rooted(h)) { h.timer -= dt * (h.winded ? .65 : 1); if (h.intent !== 'bomb') tacticalCue(h, 'repair', .55); }
@@ -3954,7 +3956,7 @@
           h.state = 'walk'; h.item = h.disarmT = null; h.needPlan = true;
           bombTrap(h, it); return;
         }
-        if (it.type === 'decoy') { decoyAlarm(it, h); tl('ds', h.id, it.type, it.x, it.y, 0); }
+        if (it.type === 'decoy') { decoyAlarm(it, h, true); tl('ds', h.id, it.type, it.x, it.y, 0); }
         else {
           if (!CURSED[it.type] && Math.random() < h.R.fail && it.cd <= 0) {   // a rookie's hand slips
             fl.stats.disarmFails++; say(h, pick(SAY.disarmFail), 3); tl('df', h.id, it.type, it.x, it.y); fire(it, 1);
