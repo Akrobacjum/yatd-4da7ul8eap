@@ -50,18 +50,33 @@ html.wide #app #tray.yd-hand{height:auto;flex:1}
 #tray .yd-rack .slot .seal{font:700 13px/1 var(--font-body);padding:2px 2px 3px;background:#0c0914d9;border-radius:0 0 8px 8px}
 #tray .yd-rack .slot.giftslot .seal{color:#ff8c90}
 .yd-lifted.yd-moving-card{width:clamp(54px,19vmin,96px);aspect-ratio:5/7}
-.yd-hand-tip .cardart{float:left;width:26%;height:auto;margin:2px 10px 6px 0;border:1px solid #c5a26c;border-radius:4px;image-rendering:pixelated}
-.yd-hand-tip{display:flow-root;overflow-wrap:anywhere;transform-origin:top left;top:0;left:0}
+/* A card's window (0.36.2). Fixed places: picture and name, text, rating, cost. Lying down (.yd-wide) the picture keeps the left side. */
+.yd-pop.yd-hand-tip{
+  display:grid;width:315px;height:352px;gap:9px 12px;padding:13px 14px;transform-origin:top left;top:0;left:0;overflow-wrap:anywhere;
+  grid-template:"pic head" 112px "text text" minmax(0,1fr) "fit fit" 50px "foot foot" 22px/80px minmax(0,1fr);
+  font-size:16px;line-height:1.2
+}
+.yd-pop.yd-hand-tip.yd-wide{width:470px;height:248px;gap:7px 14px;padding:12px 14px;grid-template:"pic head" 48px "pic text" minmax(0,1fr) "fit fit" 36px "foot foot" 20px/80px minmax(0,1fr)}
 .yd-hand-tip[hidden]{display:none}
-.yd-hand-tip .yd-tip-card{aspect-ratio:112/156}
-.yd-hand-tip .yd-tip-card .cardart{height:100%;object-fit:cover}
-.yd-hand-tip.yd-narrow{font-size:14px;line-height:1.15;padding:9px 10px}
-.yd-hand-tip.yd-narrow b{font-size:18px;margin:3px 0 5px}
-.yd-hand-tip.yd-narrow .yd-tip-card{width:32%;margin-right:7px}
-/* A shallow description leaves room above the first few rows on a phone. */
-.yd-hand-tip.yd-compact{font-size:14px;line-height:1.14;padding:8px 10px}
-.yd-hand-tip.yd-compact b{font-size:18px;margin:2px 0 3px}
-.yd-hand-tip.yd-compact .yd-tip-card{width:48px;margin:0 8px 1px 0}
+.yd-hand-tip .yd-tip-card{grid-area:pic;position:relative;width:80px;height:112px;border-radius:4px}
+.yd-hand-tip .cardart{display:block;width:100%;height:100%;object-fit:cover;border:1px solid #c5a26c;border-radius:4px;image-rendering:pixelated;box-sizing:border-box}
+.yd-hand-tip .ct-head{grid-area:head;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+.yd-hand-tip .ct-head b{margin:0;font-size:21px;line-height:1.05}
+.yd-hand-tip .ct-head small{font-size:15px;line-height:1.1}
+.yd-hand-tip .ct-motif{font-size:14px;line-height:1.1;color:#cdbfae}
+.yd-hand-tip .tx{grid-area:text;min-height:0;border-top:1px solid #57483c;padding-top:8px;box-sizing:border-box}
+.yd-hand-tip .ct-fit{grid-area:fit;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:6px;border:1px solid #57483c;border-radius:3px;padding:2px 8px;font-size:14px;line-height:1.12;color:#d8cdb9}
+.yd-hand-tip .ct-fit i{font:700 17px/1 var(--font-body);text-align:center}
+.yd-hand-tip .ct-fit.ok{color:#bfe3a0;border-color:#5f7a49}
+.yd-hand-tip .ct-fit.part{color:#eacf8a}
+.yd-hand-tip .ct-fit:is(.part,.any) i{font-size:11px}
+.yd-hand-tip .ct-fit.no{color:#ffa392;border-color:#7a473f}
+.yd-hand-tip .ct-foot{grid-area:foot;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;font-weight:700;line-height:1.1;color:#e4be88}
+.yd-hand-tip .ct-foot .caution{color:#ffa392}
+.yd-hand-tip.yd-wide .ct-head{flex-flow:row wrap;align-content:center;justify-content:start;gap:2px 10px}
+.yd-hand-tip.yd-wide .ct-head b{width:100%;font-size:20px}
+.yd-hand-tip.yd-wide .ct-head :is(small,.ct-motif){font-size:14px}
+.yd-hand-tip.yd-wide .tx{padding-top:6px}
 #tip.yd-compact{gap:2px;padding:6px 8px}
 #tip.yd-compact .th b{font-size:18px}
 #tip.yd-compact .fine{line-height:1.16;margin-top:1px}
@@ -98,3 +113,9 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 #subs .shoptile.yd-selling.droptarget::after{
   content:attr(data-verb);font-size:clamp(13px,3.8vmin,16px);background:#451e1c
 }
+/* The picture of a trap, monster or room in its description (0.36.2) */
+#tip .th:has(canvas){align-items:center}
+#tip .th canvas{flex:none;width:64px;height:64px;padding:2px;border:1px solid #6b5638;border-radius:4px;background:radial-gradient(circle at 50% 40%,#2b2a3c,#100f19);image-rendering:pixelated}
+#tip .th canvas+b{flex:1;min-width:0}
+#tip.yd-compact .th canvas{width:44px;height:44px}
+@media(max-height:460px){#tip:not(.side) .th canvas{width:44px;height:44px}}

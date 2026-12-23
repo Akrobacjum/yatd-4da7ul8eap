@@ -77,7 +77,9 @@ CHECK=r"""details=>{
    const list=e.closest('.yd-scrolls'),inList=list&&list!==e;   // rows may wait below the edge of a scrolling list
    if((!inList&&(box.top < -1||box.bottom > innerHeight+1)||box.left < -1||box.right > innerWidth+1))
      bad.push([e.id||e.className,'outside viewport']);
-   if(e.matches('button')){
+   // A button scrolled out of its list can't be pressed, so it can't be covered either.
+   const view=inList&&list.getBoundingClientRect();
+   if(e.matches('button')&&(!view||box.top>=view.top-1&&box.bottom<=view.bottom+1)){
      if(!e.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))bad.push([e.id,'covered']);
      for(const [id,b] of buttons)if(box.left<b.right-1&&box.right>b.left+1&&box.top<b.bottom-1&&box.bottom>b.top+1)
        bad.push([e.id,'overlaps',id]);
@@ -85,6 +87,14 @@ CHECK=r"""details=>{
    }
  }
  if(!!card.querySelector('.rf-scroll')!==details)bad.push('details pages');
+ // Two packed columns end together, and tiles follow each other with one and the same gap.
+ const columns=[...card.querySelectorAll('.rf-column')].map(c=>c.getBoundingClientRect());
+ if(details&&innerWidth/innerHeight>=1.2&&columns.length!==2)bad.push('details are not packed');
+ if(columns.length&&Math.abs(columns[0].bottom-columns[1].bottom)>2)bad.push('uneven columns');
+ for(const c of card.querySelectorAll('.rf-column')){
+   const last=c.lastElementChild.getBoundingClientRect();
+   if(Math.abs(last.bottom-c.getBoundingClientRect().bottom)>2)bad.push('hole under a tile');
+ }
  return bad;
 }"""
 SIZES=[(320,568),(568,320),(390,844),(844,390),(1366,768)]
@@ -96,7 +106,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
     if OUT:Path(OUT).mkdir(exist_ok=True,parents=True)
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     failures=[]
-    for lang in ['pl','en']:
+    for lang in (os.getenv('YATD_LANG') or 'pl en').split():
         p=b.new_page(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True,locale=lang)
         p.set_default_timeout(4500)
         p.on('pageerror',lambda e:failures.append(e.stack or str(e)))
@@ -152,11 +162,12 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
             assert p.locator('.rf-grid .rf-card').count()==(6 if waves else 0)
             torment=p.locator('.rf-torment .rf-line b').all_text_contents()
             assert torment[:2]==[str(len(waves)//2),str(9+len(waves) if waves else 0)+' s'],torment
-            assert p.locator('.rf-scroll .rf-box:last-child .rf-line').count()==len(waves)
+            assert p.locator('.rf-history .rf-line').count()==len(waves)
             verify(outcome+'-details',True)
             p.locator('.rf-details .report-book').evaluate('''book=>{
                 const list=book.firstElementChild;list.scrollTop=1e6;
-                const last=book.querySelector('.rf-scroll>.rf-box:last-child').getBoundingClientRect(),view=list.getBoundingClientRect();
+                const row=book.querySelector('.rf-history');row.scrollIntoView({block:'end'});
+                const last=row.getBoundingClientRect(),view=list.getBoundingClientRect();
                 if(!last.height||last.bottom>view.bottom+2||last.bottom<view.top)
                     throw Error('Run history missing at the end of the list');
             }''')

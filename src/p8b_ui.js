@@ -164,7 +164,7 @@
   function showTip(t, b, how) {
     if (tipFor === t && !$('#tip').hidden) return;   // 1.27.2: already up, do not play it again
     const box = $('#tip'), I = ITEMS[t]; box.innerHTML = '';
-    const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); box.appendChild(h);
+    const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) { h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); const pic = ydProjectIcon(t); pic.setAttribute('aria-hidden', 'true'); h.prepend(pic); } box.appendChild(h);   // 0.36.2: the picture of the element, as on its tile
     if (I.tag) box.appendChild(el('div', 'tg', I.tag));
     if (tagChips(t).length) box.appendChild(tagRow(t, true));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
     box.appendChild(el('p', null, I.desc));
@@ -792,10 +792,10 @@
     if (fl && run && fl.phase === 'build' && (m.type === 'news' || (m.type === 'hero' && m.entry))) notePreview();   // 1.24 (D, P0-6): the next wave looked at
     if (fl && run && fl.phase === 'raid' && m.type === 'hero') noteFearUi('card');   // 1.24 (D, P0-6): a hero card in the wave (it shows his fear)
     modalOpen = true; modalKind = m.type; curModal = m; ff = false; updateAction(); hideToast(); hideTip();
-    const card = $('#card'); delete card.dataset.dialog; delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
+    const card = $('#card'); delete card.dataset.dialog; delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end' || m.type === 'raidmap' || m.type === 'runs', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
-    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
+    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch, law: renderLaw })[m.type](card, m);
     $('#overlay').hidden = false;
     ydDialogPages(card,m.type);
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
@@ -1191,7 +1191,7 @@
     run.famLv = run.famLv || {};
     run.shop = { wave: run.wave, ids: shopRoll(), rerolls: same && !fresh ? run.shop.rerolls : 0, ad: same && !fresh ? run.shop.ad : false, rune: runeRoll() };
     if (fresh) run.shopOwed = 1;
-    run.stash = run.stash || [];
+    run.stash = run.stash || []; ydShopSeen();
   }
   function shopBuy(i, destination) {
     const id = run.shop.ids[i], u = UPG[id]; if (!u || !fl || fl.phase !== 'build') return 'no';
@@ -1246,12 +1246,12 @@
   function shopReroll(ad, heart) {
     if (!fl || fl.phase !== 'build') return false;
     if (ad) return false;
-    const c = rerollCost(); if (fl.essence < c) return false; fl.essence -= c; run.shop.rerolls++;
+    const c = rerollCost(); if (fl.essence < c) return false; fl.essence -= c; run.shop.rerolls++; run.ydRerolls = (run.ydRerolls || 0) + c;
     ydObserve('shop',{action:'reroll',cost:c,balance:fl.essence});
     // 1.27.4 (author: Refresh did nothing over the Heart's Gift): with the Heart's Gift open it draws new heart cards (the offers stay)
     const pk = heart && run.heartPicks && run.heartPicks[0];
     if (pk) { delete pk.ids; delete pk.regrow; heartOffer(); fl.stats.heartRerolls = (fl.stats.heartRerolls || 0) + 1; run.essence = fl.essence; updateTray(); saveRunSoon(); return true; }
-    run.shop.ids = shopRoll(); run.shop.rune = runeRoll(); run.shop.runeDone = null; run.essence = fl.essence; updateTray(); saveRunSoon(); return true;
+    run.shop.ids = shopRoll(); ydShopSeen(); run.shop.rune = runeRoll(); run.shop.runeDone = null; run.essence = fl.essence; updateTray(); saveRunSoon(); return true;
   }
   function toStash(i) {
     if (run.stash.length >= stashCap() || !run.deck[i] || isGift(run.deck[i])) return false;   // 1.27.5: a gift card frees no slot, it stays
@@ -1623,6 +1623,7 @@
     if (m.details) waveDetails(body,card,m);
     else waveBrief(body,card,m);
     if (H?.ate && !m.alarmed) { m.alarmed = true; setTimeout(() => { if (modalKind === 'wave') crystalAlarm(); }, reduceMotion ? 0 : 900); }
+    if (!m.details) ydWaveStrip(card,m);
     // the way on
     const foot = el('div', 'scr-foot'); card.appendChild(foot);
     const pu = run.pendingUpgrades, fp = pu.length + (run.freePicks || 0) + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0);
@@ -1823,12 +1824,6 @@
     farecho: ['r_grotto'], risen: ['r_crypt'], vaultsnap: ['r_vault'], deepsleep: ['r_haven'], gearlink: ['r_gears'], body: ['r_hush'], blackice: ['r_ice'], tainted: ['lpotion'] };
   const CARD_ALL = { hgallery: true };   // 1.18: needs every one of them (a ghost in a room with a portrait), not just one
   const needHas = t => ITEMS[t] && ITEMS[t].tool && (KINDS[t] || ITEMS[t].rt) ? fl.rooms.some(R => KINDS[t] ? R.rk === KINDS[t] : R.rt === ITEMS[t].rt) : [...fl.items.values()].some(it => it.type === t && !it.temp);
-  function cardFit(u) {
-    const need = CARD_NEEDS[u.id]; if (!need || u.kind !== 'card' || !fl) return null;
-    const miss = need.filter(t => !needHas(t)), have = CARD_ALL[u.id] ? !miss.length : miss.length < need.length;
-    if (have) return { ok: true, text: L(' Pasuje do Twojego lochu.', ' Fits your dungeon.') };
-    return { ok: false, text: need === MON_T ? L(' Brak potworów w lochu.', ' No monsters in your dungeon.') : need === LOOT_T ? L(' Brak łupu w lochu.', ' No loot in your dungeon.') : L(' Brak w lochu: ', ' Not in your dungeon: ') + (CARD_ALL[u.id] ? miss : need).map(t => ITEMS[t] ? ITEMS[t].name : t).join(', ') + '.' };
-  }
   function kindShort(u) {
     if (u.kind === 'unlock') return L('odblokowanie', 'unlock') + effWords(u.unlock).map(w => ' · ' + w.toLowerCase()).join('');   // 1.24 (B, P1-4)
     if (u.kind === 'instant') return RAR_NAME[u.rar] + L(' · od razu', ' · instant');
@@ -1885,11 +1880,12 @@
       bonus.textContent = '♥ × ' + run.heartPicks.length;
       hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', theme: ydCardTheme(u), pick: { k: 'h', i } }); });
     } else {
+      const view = ydFitView(), best = ydBestOffer(view);
       run.shop.ids.forEach((id, i) => {
         const u = UPG[id]; if (!u) { boughtTile('offer-' + i); return; }
-        const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u);
+        const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u, view);
         cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name,
-          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit && !fit.ok ? '!' : '', theme: ydCardTheme(u), pick: { k: 'o', i } });
+          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit?.state === 'no' ? '!' : id === best ? '✓' : '', theme: ydCardTheme(u), pick: { k: 'o', i } });
       });
       // 1.26 Runa rodu: one rune a shop, a card in its family's colour (1.27.1: once bought its place stays, empty)
       if (runeOn) {
@@ -2552,7 +2548,7 @@
     if (!e) { card.appendChild(el('p', null, L('Tego bohatera już nie ma.', 'This hero is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, () => { closeModal(); if (m.unpause) setPaused(false); })); return; }
     const h = live || e, T = HEROES[e.type], R = levelStats(e.lvl), fem = e.female, known = live ? live.known : new Set(e.known || []);
     const all = mods.revealAll;
-    card.appendChild(el('div', 'sub', T.name[fem ? 1 : 0] + L(' · poz. ', ' · lvl ') + e.lvl + ' ' + (e.boss ? BOSS_NAME[e.boss][fem ? 1 : 0] : R.name[fem ? 1 : 0]).toLowerCase() + [e.returning ? (e.nemesis ? L(fem ? ' · zawzięta' : ' · zawzięty', ' · vengeful') : L(fem ? ' · powracająca' : ' · powracający', ' · returning')) : '', e.hunter ? L(fem ? ' · łowczyni skarbów' : ' · łowca skarbów', ' · treasure hunter') : '', e.recruit ? L(' · rekrut', ' · recruit') : ''].join('')));
+    card.appendChild(el('div', 'sub', T.name[fem ? 1 : 0] + L(' · poz. ', ' · lvl ') + e.lvl + ' ' + (e.boss ? bossName(e) : R.name[fem ? 1 : 0]).toLowerCase() + [e.returning ? (e.nemesis ? L(fem ? ' · zawzięta' : ' · zawzięty', ' · vengeful') : L(fem ? ' · powracająca' : ' · powracający', ' · returning')) : '', e.hunter ? L(fem ? ' · łowczyni skarbów' : ' · łowca skarbów', ' · treasure hunter') : '', e.recruit ? L(' · rekrut', ' · recruit') : ''].join('')));
     const hh = el('h2', null, nemName(e)); hh.style.color = T.color; card.appendChild(hh);   // 1.23: with his title
     const tiles = el('div', 'statrow');
     statTile(tiles, Math.round(live ? live.hp : e.hp) + '/' + e.max, 'HP', live && live.hp < 0.35 * e.max ? 'bad' : '');
@@ -2714,7 +2710,7 @@
   // where the fear came from, in plain words
   const FEAR_SRC = { dmg: L('rany', 'wounds'), death: L('śmierć towarzyszy', 'fallen friends'), lost: L('zgubienie', 'getting lost'), alone: L('samotność', 'being alone'), split: L('rozdzielenie (zwiad)', 'split up (scouting)'), echo: L('echo groty', 'grotto echo'), curse: L('klątwa', 'curse'), panic: L('panika', 'panic'), lowhp: L('ciężkie rany', 'bad wounds'), ambush: L('zasadzki', 'ambushes'),
     burden: L('ciężar Gloomhearta', 'weight of the Gloomheart'), carrier: L('klątwa Gloomhearta', 'Gloomheart curse'), roar: L('ryk potworów', 'monster roars'), haunt: L('nawiedzone klatki', 'haunted cages'), cageAlone: L('porzucenie w klatce', 'left in a cage'), lull: L('kołysanka', 'lullaby'), other: L('inne', 'other'),
-    heart: L('żar Gloomhearta', "Gloomheart's glow"), screams: L('krzyki uciekających', 'screams of the fleeing'), phobia: L('fobia', 'phobia'), nightmare: L('koszmary', 'nightmares'), heartcry: L('krzyk Gloomhearta', "Gloomheart's cry"), burn: L('płomienie', 'flames'), siren: L('zew kusicielki', "Temptress's call"), steam: L('para', 'steam'), bell: L('dzwon żałobny', 'Funeral Bell') };   // 1.26   // 1.12.1: these showed as raw keys
+    heart: L('żar Gloomhearta', "Gloomheart's glow"), screams: L('krzyki uciekających', 'screams of the fleeing'), phobia: L('fobia', 'phobia'), nightmare: L('koszmary', 'nightmares'), heartcry: L('krzyk Gloomhearta', "Gloomheart's cry"), burn: L('płomienie', 'flames'), siren: L('zew kusicielki', "Temptress's call"), steam: L('para', 'steam'), bell: L('dzwon żałobny', 'Funeral Bell'), example: L('los bossa', 'the boss in trouble') };   // 1.26   // 1.12.1: these showed as raw keys
   const fearSrcName = k => FEAR_SRC[k] || (ITEMS[k] ? ITEMS[k].name.toLowerCase() : k);
   function statTile(box, v, label, cls) { const d = el('div', 'stat' + (cls ? ' ' + cls : '')); d.appendChild(el('b', null, v)); d.appendChild(el('span', null, label)); box.appendChild(d); }
   function itemsTable(byType) {
@@ -2844,7 +2840,7 @@
     } else {
       startBuild(true);
       if (!sv.gv || sv.gv < 38) { run.next = makeWave(run.wave); setHint(waveHint()); saveRun('build'); }   // a run saved before v14: the next party by the new rules (bodies, phobias, returners)
-      tutResume(); if(run.ydShop)queueModal({type:'shop'});   // a tutorial run: the coach comes back at its step
+      tutResume(); if(ydLawDue())queueModal({type:'law'}); if(run.ydShop)queueModal({type:'shop'});   // a tutorial run: the coach comes back at its step
     }
     return true;
   }
@@ -2867,7 +2863,7 @@
     const L = run.layout;
     return { WW, WH, entrance: L.entrance, heart: L.heartKey, entX: L.entX, essence: Math.round(fl.essence), breach: L.breach ? Object.assign({}, L.breach) : null, greedKeep: Math.round(run.greedKeep * 100) / 100,
       cells: [...L.cells.values()].map(c => [c.cx, c.cy, c.x0, c.y0, c.x1, c.y1, c.lvl || 0, c.objs.map(o => [o[0], o[1], o[2], o[3] ? 1 : 0]), c.rt || null, c.rk || null]),   // 1.15: [9] the komnata
-      edges: [...L.edges.values()].map(e => [e.a, e.b, e.horiz ? 1 : 0, e.pa, e.pb, e.lvl || 0]),
+      edges: [...L.edges.values()].filter(e => !e.broken).map(e => [e.a, e.b, e.horiz ? 1 : 0, e.pa, e.pb, e.lvl || 0]),
       items: [...fl.items.values()].map(it => [it.type, it.x, it.y, it.lvl || 1, it.dropped ? 1 : 0]) };
   }
   // 1.24 (D, P0-1; two runs had status active with won true): one status: win (won at wave 10, also when it went on and fell later),
@@ -3444,7 +3440,7 @@
     const box = $('#hov'); box.innerHTML = '';
     if (w.h) {
       const h = w.h; box.appendChild(el('b', null, heroName(h)));
-      box.appendChild(el('div', 'hs', h.T.name[h.female ? 1 : 0] + L(' · poz. ', ' · lvl ') + h.lvl + (h.boss ? ' · ' + BOSS_NAME[h.boss][h.female ? 1 : 0] : '')));
+      box.appendChild(el('div', 'hs', h.T.name[h.female ? 1 : 0] + L(' · poz. ', ' · lvl ') + h.lvl + (h.boss ? ' · ' + bossName(h) : '')));
       box.appendChild(el('div', null, L('Życie ', 'HP ') + Math.max(0, Math.ceil(h.hp)) + '/' + Math.round(h.max) + L(' · strach ', ' · fear ') + Math.round(100 * clamp(h.fear / h.courage, 0, 1)) + '%' + (h.crystal ? L(' · niesie Gloomheart!', ' · has the Gloomheart!') : '')));
       box.appendChild(el('div', 'hk', L('Kliknij: karta bohatera', 'Click: hero card')));
     } else if (w.it) {
@@ -3774,12 +3770,12 @@
   function bossBox(e) {
     const d = el('div', 'omenbox bossbox'); if (!e || !e.boss) return d;
     const T = HEROES[e.type], fem = !!e.female, fin = e.boss === 'final';
-    const ic = el('div', 'bossimg' + (fin ? ' fin' : '')); ic.innerHTML = classIconSvg(e.type, fin ? '#ffd27a' : '#ffb07a', 'bossic'); d.appendChild(ic);
+    const ic = el('div', 'bossimg' + (fin ? ' fin' : '')); ic.appendChild(ydPortrait(e)); d.appendChild(ic);
     const t = el('div', 'omentx');
-    t.appendChild(el('b', null, BOSS_NAME[e.boss][fem ? 1 : 0] + (e.nm && e.nm[0] ? ': ' + e.nm[0] : '')));
-    t.appendChild(el('span', null, T.name[fem ? 1 : 0] + ', ' + L('poziom ', 'level ') + e.lvl + '. ' + (fin
-      ? L('Zna drogę do Gloomhearta i prowadzi drużynę prosto do niego. Gdy straci połowę zdrowia, wpada w szał, a kto idzie obok ' + (fem ? 'niej' : 'niego') + ', boi się mniej.', 'Knows the way to the Gloomheart and leads the party straight to it. At half health ' + (fem ? 'she' : 'he') + ' flies into a rage, and those beside ' + (fem ? 'her' : 'him') + ' fear less.')
-      : L('Prowadzi drużynę i nie ucieka z resztą. Gdy ktoś wpada w panikę, ' + (fem ? 'jej' : 'jego') + ' okrzyk dodaje innym odwagi.', 'Leads the party and does not run with the others. When someone panics, ' + (fem ? 'her' : 'his') + ' battle cry steadies the rest.'))));
+    const B = ydBossDef(e);
+    t.appendChild(el('b', null, bossName(e) + (e.nm && e.nm[0] ? ': ' + e.nm[0] : '')));
+    t.appendChild(el('span', null, T.name[fem ? 1 : 0] + ', ' + L('poziom ', 'level ') + e.lvl + '. ' + B.rule));
+    t.appendChild(el('span', 'weak', L('Słaby punkt: ', 'Weak spot: ') + B.weak));
     t.appendChild(el('span', 'good', fin ? L('Przetrwaj tę falę, a run jest wygrany.', 'Survive this wave and the run is won.') : L('Nagroda: po fali legendarna karta w ofercie.', 'Reward: a legendary card on offer after the wave.')));
     d.appendChild(t); return d;
   }

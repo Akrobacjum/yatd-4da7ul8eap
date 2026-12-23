@@ -1844,7 +1844,7 @@
       const search=pose==='search';
       const low=inspect||chalk||rummage||fuse||search, occupied=low||toss||wrap||social||fallen;
       const crouch=low||wrap?min(1,beat*.5,(12-beat)*.5):0;
-      const [outfit,trim,base]=dress[t]||dress.warrior;
+      const look=YD_BOSS_LOOK[boss],[outfit,trim,ownBase]=dress[t]||dress.warrior,base=look?.tool||ownBase;
       const troll=t==='bridgetroll', slag=t==='slaggolem', warden=t==='jailer', fresh=!!YD_NEW_MON[t];
       const hulk=t==='ogre'||troll||slag;
       const giant=hulk||t==='demon', elf=/^(goblin|shaman|sapper|warlord|archer|ogre|hoarder|bridgetroll)$/.test(t);
@@ -1855,7 +1855,7 @@
       const hood=/^(ranger|cultist|thief|lich|shade|ghost)$/.test(t);
       const robe=/^(priest|mage|shaman|lich|cultist|alchemist)$/.test(t);
       const plate=gear.armor?(temper[t]||S):helm?t==='paladin'?G:S:warden?steel:null;
-      const design=order[t]?livery(t,v):null;
+      const design=look?look.design(colors):order[t]?livery(t,v):null;
       const cloth=design?design[1]:colors[outfit], accent=design?design[0]:colors[v===0?trim:altTrim[(t.charCodeAt(1)+v*2)%altTrim.length]];
       const skin=fresh?ydNewSkin(t,v,colors):dead?B:airy?D:tail?colors.mist:t==='zombie'?colors.rot:t==='ogre'?(v%2?colors.moss:colors.olive):
         fiend?[colors.rust,garnet,colors.rust,colors.rust][v]:
@@ -1923,7 +1923,7 @@
       }
       if(fresh)ydNewDress(t,true,v,lean,chest,phase,pose,blink,beat,q,ornament);
       else if(!design)retinue(t,true,lean,chest,phase,pose,skin);
-      const honours=design&&ydHeroLevel(heroInk,t,level,boss,pose,phase,wave,design);
+      const honours=look?ydBossLook(heroInk,boss,pose,phase,wave):design&&ydHeroLevel(heroInk,t,level,boss,pose,phase,wave,design);
       if(design){
         if(honours.rank)train(t,lean,chest,head,waist,running?2:walk,wave,v,phase);
       }
@@ -2223,9 +2223,9 @@
             if(q>.65){gleam(ember,u+4,v+4,2);box(B[4],u+7,v+1);}
           }else{
           const angle=work?1.31:strike?.32+1.29*blade:shoot?0:guard?-.27:(design?design[4]:.16)+(motion?.angle||0)+wave*.025-(running?armArc[gait]*.32:swing*.08);
-          tool(work?(gear.crowbar?'bar':'dagger'):base,x,y,angle,q,gear.weapon,magic,phase,shoot,work?null:design?t:null,
+          tool(work?(gear.crowbar?'bar':'dagger'):base,x,y,angle,q,gear.weapon,magic,phase,shoot,work||look?.tool?null:design?t:null,
             t==='ranger'&&pose==='archery'&&beat>=6);
-          if(design&&gear.weapon&&!work)smith(t,x,y,angle,gear.weapon,level,phase);
+          if(design&&gear.weapon&&!work&&!look?.tool)smith(t,x,y,angle,gear.weapon,level,phase);
           }
         }
         at();oval(ink,x,y,3);oval(plate?plate[2]:skin[2],x,y,2);box(skin[4],x,y-1,2);
@@ -2756,7 +2756,7 @@
       const strength=R(max(glow?.9:0,min(1,src.strength||0))*4)/4;
       const level=max(1,Math.floor(Number(o.level??o.lvl)||1)),branch=o.branch||'';
       const team=o.team||0;
-      const boss=o.boss==='champion'||o.boss==='final'?o.boss:'';
+      const boss=o.boss==='champion'||o.boss==='final'||(order[t]&&YD_BOSS_LOOK[o.boss])?o.boss:'';
       const k=[t,v,level,boss,branch,team,+!!o.female,pose,frame,swing,drive,+blink,+!!o.weak,strength,side,tint,+!!o.flash,+stone,JSON.stringify(lamp)].join('/');
       let c=cache.get(k);
       if(!c){
@@ -2928,7 +2928,7 @@
     const turn=ydActionFace(h,pose,p.x,p.y);
     ydSides.set(h,(turn||h.face)<0?-1:1);
     return Object.assign(o,{
-      team:1,seed:h.id??h.lvl, level:h.lvl||1, boss:h.boss, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
+      team:1,seed:h.id??h.lvl, level:h.lvl||1, boss:h.bossKind||h.boss, female:h.female, inv:h.inv, weak:h.winded||h.hp<h.max*.3,
       tonics:h.tonics, rations:h.rations, simTime:fl.time,
       crystal:!!h.crystal, pose, t:reduceMotion?.28:fl.time,
       progress:pose===cue.pose||(cue.pose==='drink'&&(pose==='tonic'||pose==='eat'))?cue.progress:progress,

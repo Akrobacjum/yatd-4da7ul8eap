@@ -235,56 +235,58 @@
     tip.style.left=clamp(x,innerWidth-w)/zoom+'px';
     tip.style.top=clamp(y,innerHeight-h)/zoom+'px';
   }
-  // Anchor to the physical card, including a rotated hand.
+  // A card's window has two fixed shapes (0.36.2): upright, and lying down where there is little height. Anchor it to the
+  // physical card, including a rotated hand. It is scaled to the free space, the places inside never move.
   function ydPlaceCardTip(tip,anchor){
-    if(ydTouchTips())return ydPlaceTouchTip(tip,anchor);
-    const r=anchor.getBoundingClientRect(),edge=7,gap=13;
+    const r=anchor.getBoundingClientRect(),edge=7,touch=ydTouchTips(),gap=touch?15:13;
     const W=innerWidth-edge*2,H=innerHeight-edge*2;
-    const left=r.left>innerWidth-r.right,above=r.top>innerHeight-r.bottom;
-    const side=(left?r.left:innerWidth-r.right)-edge-gap;
-    const end=(above?r.top:innerHeight-r.bottom)-edge-gap;
     const clamp=(n,max)=>Math.max(edge,Math.min(n,max-edge));
-    const measure=width=>{
-      tip.classList.toggle('yd-narrow',width<236);
-      tip.style.width=Math.floor(width)+'px';
-      return tip.offsetHeight;
-    };
-    const full=Math.min(315,W),width=Math.min(full,side);
-    let horiz=width>=166,scale=1;
-    if(horiz)scale=Math.min(1,H/measure(width));
-    if(!horiz||scale<1){
-      // A central card on a narrow phone can have too little space on
-      // either side. Use the adjacent edge with enough room for all text.
-      const h=measure(full),verticalScale=Math.min(1,end/h);
-      if(horiz&&scale>verticalScale)measure(width);
-      else if(verticalScale>=.85||verticalScale>=side/full){
-        horiz=false;scale=verticalScale;
-      }else{
-        horiz=true;scale=Math.min(side/full,H/h);
-      }
+    const room={top:[W,r.top-edge-gap],bottom:[W,innerHeight-r.bottom-edge-gap],left:[r.left-edge-gap,H],right:[innerWidth-r.right-edge-gap,H]};
+    const near=r.left>innerWidth-r.right?['left','right']:['right','left'],high=r.top>innerHeight-r.bottom?['top','bottom']:['bottom','top'];
+    const order=touch?[['top'],['top',1],['left'],['right'],['left',1],['right',1],['bottom'],['bottom',1]]:
+      [[near[0]],[near[1]],[high[0]],[high[0],1],[near[0],1],[high[1]],[high[1],1]];
+    const size=[0,1].map(wide=>{tip.classList.toggle('yd-wide',!!wide);ydFitTipText(tip);return [tip.offsetWidth,tip.offsetHeight]});
+    let best;
+    for(const [side,wide=0] of order){
+      const [w,h]=size[wide],scale=Math.min(1,room[side][0]/w,room[side][1]/h);
+      if(scale>0&&(!best||scale>best.scale+.001))best={side,wide,scale};
+      if(scale>=.86)break;
     }
-    const w=tip.offsetWidth*scale,h=tip.offsetHeight*scale;
-    tip.dataset.side=horiz?(left?'left':'right'):(above?'top':'bottom');
+    const {side,wide,scale}=best;
+    tip.classList.toggle('yd-wide',!!wide);ydFitTipText(tip);
+    const w=tip.offsetWidth*scale,h=tip.offsetHeight*scale,flat=side==='top'||side==='bottom';
+    tip.dataset.side=side;
     tip.style.transform=scale===1?'':'scale('+scale+')';
-    tip.style.left=clamp(horiz?(left?r.left-gap-w:r.right+gap):r.x+(r.width-w)/2,innerWidth-w)+'px';
-    tip.style.top=clamp(horiz?r.y+(r.height-h)/2:(above?r.top-gap-h:r.bottom+gap),innerHeight-h)+'px';
+    tip.style.left=clamp(flat?touch?r.left+r.width*.65-w:r.x+(r.width-w)/2:side==='left'?r.left-gap-w:r.right+gap,innerWidth-w)+'px';
+    tip.style.top=clamp(side==='top'?r.top-gap-h:side==='bottom'?r.bottom+gap:touch?r.top+r.height*.4-h:r.y+(r.height-h)/2,innerHeight-h)+'px';
   }
-  function ydCardTip(anchor,id,{rune=false,level=1,fused=false,badge='',sale=false,inDeck=false,extra=null}={}){
+  // The text takes the size that fits its place. Only a text longer than any card has makes the window taller.
+  function ydFitTipText(tip){
+    const tx=tip.querySelector('.tx');
+    tip.style.height='';
+    for(let n=17;n>=13;n-=.5){tx.style.fontSize=n+'px';if(tx.scrollHeight<=tx.clientHeight+1)return}
+    tip.style.height=tip.offsetHeight+tx.scrollHeight-tx.clientHeight+'px';
+  }
+  // Outside a dungeon (album, finished run) the window says what the card works with, in the same place.
+  function ydCardWorks(u){
+    if(u.kind!=='card')return {state:'any',text:L('Działa od razu po zakupie.','Works at once when bought.')};
+    const ids=[...new Set(ydFitGroups(u).flatMap(g=>g.ids))];
+    return {state:'any',text:ids.length?L('Działa z: ','Works with: ')+ids.slice(0,3).map(t=>ITEMS[t].name).join(', ')+(ids.length>3?L(' i inne',' and others'):'')+'.':L('Działa w każdym lochu.','Works in any dungeon.')};
+  }
+  function ydCardTip(anchor,id,{rune=false,level=1,fused=false,badge='',cost='',warn='',sale=false,inDeck=false,extra=null}={}){
     const tip=el('div','yd-pop yd-hand-tip'),mount=el('span','yd-tip-card');
-    const key=rune?'rune:'+id:id,u=rune?FAMILIES[id]:UPG[id];
+    const key=rune?'rune:'+id:id,u=rune?FAMILIES[id]:UPG[id],inShop=!!cost,live=(inShop||inDeck||sale)&&!!fl&&!!run;
     tip.dataset.card=key;
     tip.setAttribute('role','tooltip');
     const picture=rune?el('img','cardart tall runeart'):ART.cardImg(id,false,true,fused);
     if(rune){picture.alt='';picture.draggable=false;picture.src=ART.runeTall(id,level)}
     mount.append(picture);ydFoil(mount,key,anchor.classList.contains('yd-framed')||ydFramed(key));
-    const name=(rune?L('Runa · ','Rune · '):fused?'★ ':'')+u.name;
-    const tx=el('span','tx',rune?ydRuneBindingText(id):u.text);
-    if(!rune&&ydCardMotif(u)){
-      const motif=el('em','yd-motif');
-      motif.append(ydThemeSign(ydCardTheme(u)),L('Motyw · ','Theme · ')+ydCardMotif(u));tx.append(motif);
-    }
+    const head=el('div','ct-head'),motif=!rune&&ydCardMotif(u);
+    head.append(el('b','',(rune?L('Runa · ','Rune · '):fused?'★ ':'')+u.name),
+      el('small','',rune?L('Runa rodu','Family rune')+' · '+(inShop?level-1+' → ':L('poz. ','level '))+level:live&&inShop?kindShort(u):RAR_NAME[u.rar]+(u.unique?L(' · unikat',' · unique'):'')));
+    if(motif){const line=el('span','ct-motif');line.append(ydThemeSign(ydCardTheme(u)),L('Motyw · ','Theme · ')+motif);head.append(line)}
+    const tx=el('div','tx',rune?ydRuneBindingText(id):u.text);
     if(fused)tx.append(el('em','',fuseText(u)));
-    if(sale)tx.append(el('em','',L('Przeciągnij na Sklep · +','Drop on Shop · +')+sellFor(id)+L(' Esencji',' Essence')));
     if((inDeck||sale)&&u.grows)tx.append(el('em','',L('Zebrano ','Collected ')+(run.stacks[id]||0)));
     if(inDeck&&['copyist','soulmirror'].includes(id)){
       const t=copyTarget(id);tx.append(el('em','',t?L('Kopiuje · ','Copies · ')+cardName(t):L('Nic nie kopiuje','No copy target')));
@@ -292,10 +294,22 @@
     if(inDeck&&isGift(id))tx.append(el('em','',L('Dar Gloomhearta pozostaje w talii.','Gloomheart gifts stay in the deck.')));
     if(extra)extra(tx);
     ydBindingTip(tx,key);
-    tip.append(mount,el('small','',badge),el('b','',name),tx);
+    const fit=rune?ydRuneFit(id,live):live&&cardFit(u)||ydCardWorks(u),box=el('div','ct-fit '+fit.state),best=!rune&&live&&inShop&&fit.state==='ok'&&ydBestOffer()===id;
+    box.append(el('i','',{ok:'✓',part:'●',any:'●',no:'!'}[fit.state]),el('span','',best?fit.text.replace(L('Pasuje: ','Fits: '),L('Najlepsza dla Ciebie: ','Best for you: ')):fit.text));
+    const foot=el('div','ct-foot');
+    if(inShop)foot.append(el('span',warn?'caution':'',warn||L('Koszt','Cost')),el('strong','',cost));
+    else foot.append(el('span','',badge),el('strong','',sale?L('Na Sklep: +','To Shop: +')+sellFor(id)+L(' Esencji',' Essence'):''));
+    tip.append(mount,head,tx,box,foot);
     document.body.append(tip);
     ydPlaceCardTip(tip,anchor);
     return tip;
+  }
+  function ydRuneFit(f,live){
+    const n=live?[...fl.items.values()].filter(it=>!it.temp&&FAMILY_OF[it.type]===f).length:0;
+    const names=FAMILIES[f].items.filter(t=>ITEMS[t]&&(!live||onbOk(t))).map(t=>ITEMS[t].name);
+    return !live?{state:'any',text:L('Działa z: ','Works with: ')+names.slice(0,3).join(', ')+(names.length>3?L(' i inne.',' and others.'):'.')}:
+      n?{state:'ok',text:L('Pasuje: elementy tego rodu w lochu: ','Fits: elements of this family in the dungeon: ')+n+'.'}:
+      {state:'no',text:L('Na razie nic nie da: brak elementów tego rodu w lochu.','No use yet: no elements of this family in the dungeon.')};
   }
   function ydDeckTip(button,id,k){
     return ydCardTip(button,id,{fused:isFused(id),inDeck:k==='d',sale:fl.phase==='build'&&!isGift(id),

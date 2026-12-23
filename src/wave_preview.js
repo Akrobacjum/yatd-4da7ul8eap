@@ -105,7 +105,7 @@
       art.append(portrait);
       b.style.setProperty('--s-tint',T.color);
       const badges=[];
-      if(e.boss)badges.push(BOSS_NAME[e.boss][sex]);
+      if(e.boss)badges.push(bossName(e));
       if(e.nemesis)badges.push(L(sex?'Zawzięta':'Zawzięty','Vengeful')+' · '+bountyOf(e)+' '+L('Esencji','Essence'));
       if(e.hunter)badges.push(L(sex?'Łowczyni skarbów':'Łowca skarbów','Treasure hunter'));
       if(e.recruit)badges.push(L('Rekrut','Recruit'));
@@ -169,6 +169,11 @@
       }
     }
     if(boss)notes.append(bossBox(boss));
+    if(run.laws?.length) {
+      const box=el('section','scout-note');
+      box.append(el('h3','',L('Prawa głębi','Laws of the deep')),...run.laws.map(id=>ydLawRow(id)));
+      notes.append(box);
+    }
     if(!fog) {
       const classes=new Set(party.map(e=>e.type));
       let advice;
@@ -178,6 +183,8 @@
       else if(classes.has('thief'))advice=L('Złodziej potrafi rozbroić pułapkę. Osłoń ją potworem lub drugą pułapką.','Thieves disarm traps. Cover one with a monster or a second trap.');
       else advice=L('Skup obronę na wspólnej trasie do Gloomhearta. Łącz pułapki z potworami, które zatrzymają drużynę.','Focus your defence on the shared route to the Gloomheart. Pair traps with monsters to hold the party in place.');
       block(L('Plan obrony','Defence plan'),advice);
+      const tip=ydWaveTip();
+      if(tip)notes.lastChild.append(ydTipRow(tip,ydStore(),run.wave));
     }
     if(need)block(L('Żądanie Gloomhearta','Gloomheart’s demand'),
       run.oneHeart ? L('Gloomheart potrzebuje '+need+' Esencji. Brak pobierze z sakiewki po fali. Jeśli i to nie wystarczy, Gloomheart umrze z głodu.',

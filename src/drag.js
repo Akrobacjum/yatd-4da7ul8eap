@@ -34,19 +34,13 @@
     function popup(){
       if(owned)return ydDeckTip(b,id,k);
       if(rune){
-        const level=run.famLv[id]||0;
-        const badge=L('Runa rodu ','Family rune ')+level+' → '+(level+1)+' · '+runePrice(level)+L(' Esencji',' Essence');
-        return ydCardTip(b,id,{rune,level:level+1,badge,extra:text=>{
-          const group=f.items.filter(t=>ITEMS[t]&&onbOk(t)).map(t=>ITEMS[t].name);
-          text.append(el('em','',group.join(', ')),el('em','',L('Od razu, bez miejsca w talii.','Instant. Uses no deck slot.')));
-        }});
+        const level=run.famLv[id]||0,price=runePrice(level);
+        return ydCardTip(b,id,{rune,level:level+1,cost:price+L(' Esencji',' Essence'),warn:fl.essence<price?L('Za mało Esencji','Not enough Essence'):'',
+          extra:text=>text.append(el('em','',L('Od razu, bez miejsca w talii.','Instant. Uses no deck slot.')))});
       }
-      const cost=gift||run.freePicks>0?L('gratis','free'):priceOf(u)+L(' Esencji',' Essence');
-      return ydCardTip(b,id,{fused:fuses(u),badge:kindShort(u)+' · '+cost,extra:text=>{
-        const fit=cardFit(u);
-        if(fit)text.append(el('em',fit.ok?'':'caution',fit.text));
-        if(!gift&&!run.freePicks&&fl.essence<priceOf(u))text.append(el('em','caution',L('Za mało Esencji','Not enough Essence')));
-      }});
+      const free=gift||run.freePicks>0;
+      return ydCardTip(b,id,{fused:fuses(u),cost:free?L('gratis','free'):priceOf(u)+L(' Esencji',' Essence'),
+        warn:!free&&fl.essence<priceOf(u)?L('Za mało Esencji','Not enough Essence'):''});
     }
     function commit(zone,target=-1){
       if(!active()||!zone)return false;

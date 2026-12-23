@@ -92,7 +92,7 @@
   const WALL_TRAP = { arrows: 1, fire: 1, portrait: 1, eyes: 1, mirror: 1, pendulum: 1, bolt: 1, frostbreath: 1, boulder: 1 };   // 1.26
   // Nawiedzona galeria: a ghost haunting a room that has a portrait scares (1 + copies) times harder
   const galleryK = g => mods.hauntedGallery && fl.portraitRooms && fl.portraitRooms.has(roomOf(g.x, g.y)) ? 1 + mods.hauntedGallery : 1;
-  const cdOf = type => ITEMS[type].cd * mods.cooldown * (WALL_TRAP[type] ? mods.wallCd : 1) * (1 - 0.04 * ydRunePower(type));   // 1.26: a Runa rodu -4% a level
+  const cdOf = type => ITEMS[type].cd * mods.cooldown * ydDqCool() * (WALL_TRAP[type] ? mods.wallCd : 1) * (1 - 0.04 * ydRunePower(type));   // 1.26: a Runa rodu -4% a level
   // Card boosts on a trap's power: Cisza przed burzą (idle 20 s or not fired yet this wave) and Krwawy rytuał (kills this wave).
   const calmReady = it => mods.calmStorm > 0 && TRAPS[it.type] && (it.lastFire == null || fl.time - it.lastFire >= 20);
   const heartFed = () => { if (!mods.heartbeat) return false; const n = hungerNeed(run.wave); return n > 0 && fl.fed >= n; };   // Bijące serce (1.01: the heart is fed in this wave)   // Bijące serce (v15: you hold enough to feed the heart)

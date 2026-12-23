@@ -155,6 +155,8 @@ ITEM = "[...fl.items.values()].find(t=>MONSTERS[t.type]||t.type==='spikes')"
 DUNGEON = [
     *[(k, f"openModal({{type:'{k}',e:500,stages:[2,3,4]}})") for k in
       ['menu', 'keys', 'tests', 'unspent', 'name', 'families', 'esencja', 'hungerTip', 'heart', 'onb', 'settings', 'news', 'shop']],
+    ('raid map', "run.waves=[{wave:1,time:9,raid:ydRaidRecord(),stats:{},heroes:[]}];ydOpenRaidMap(run.waves,1,()=>{})"),
+    ('runs', "openModal({type:'runs',back:()=>{}})"),
     ('menu, leave', "openModal({type:'menu'});$('#card .choices').lastElementChild.click()"),
     ('item', f"{{const t={ITEM};t.lvl=1;openModal({{type:'item',k:key(t.x,t.y)}})}}"),
     ('level 3 branch', f"{{const t={ITEM};t.lvl=2;openModal({{type:'branch',k:key(t.x,t.y)}})}}"),
