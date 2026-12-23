@@ -338,10 +338,10 @@
         break;
       }
       case 'powder': {
-        // The keg burns out and the furniture stays, so a new keg is there the next wave (startBuild clears "worn").
-        // Beczki z kuźni: in a Kuźnia a second keg is rolled in during the same wave.
+        // The keg burns out and the furniture stays. There are two kegs a wave, 15 s apart, and new ones the next wave (startBuild
+        // clears "worn"). Beczki z kuźni: a third one in a Kuźnia.
         it.uses = (it.uses || 0) + 1;
-        if (mods.restock && inKind(it) && it.uses < 2) { it.cd = 15; floatTile(it.x, it.y, L('Nowa beczka', 'A new keg'), '#ffd27a', 13, -1.1); }
+        if (it.uses < (mods.restock && inKind(it) ? 3 : 2)) { it.cd = 15; floatTile(it.x, it.y, L('Nowa beczka', 'A new keg'), '#ffd27a', 13, -1.1); }
         else { it.disabled = true; it.worn = true; }
         fl.threatDirty = true;
         list.forEach(h => { damage(h, BASE_DMG.powder * D * pw, it, cpow); if (!h.dead) addFear(h, 35 * pw * cpow, 'powder'); if (t3(it) && !h.dead) setStatus(h, 'burn', 3, 'powder'); if (t3B(it) && !h.dead) setStatus(h, 'bleed', 3, 'powder'); hit++; });   // level 3: Ognisty proch; 1.26 B: Odłamki
