@@ -99,6 +99,8 @@
   const heartFedNow = () => { const n = hungerNeed(run.wave); return n > 0 && fl.fed >= n - 1e-6; };   // 1.26
   const heartK = it => (mods.heartPulse && heartFedNow() && slotRoom(it.type, it.x, it.y) === fl.heart.room ? 1 + mods.heartPulse : 1) * (mods.lastBreath && run.lastBreathW === run.wave ? 1 + mods.lastBreath : 1);   // 1.26 Puls serca, Ostatni oddech
   const trapBoost = it => MONSTERS[it.type] ? kataK(it.type) * heartK(it) * (mods.warden && roomOf(it.x, it.y) === fl.heart.room ? 1 + mods.warden : 1) : !TRAPS[it.type] ? 1 : kataK(it.type) * heartK(it) * (heartFed() ? 1 + mods.heartbeat : 1) * (calmReady(it) ? 1 + mods.calmStorm : 1) * (1 + mods.bloodRite * fl.stats.kills) * (1 + 0.01 * Math.floor((run.stacks.tempered || 0) / 4) * mods.tempered);
+  // Levels stretch the slows, the oil, the water and the roots of a trap too: a trap that only slows would gain next to nothing.
+  const lvlDur = it => it && it.lvl > 1 ? [1, 1, 1.25, 1.5][Math.min(3, it.lvl)] : 1;
   const lvlAt = (T, L) => L < T.length ? T[L] : T[T.length - 1] * Math.pow(T[T.length - 1] / T[T.length - 2], L - T.length + 1);   // 1.24: past level 3 the last step again
   const lvlPow = it => { const f = (mods.fuseLv && mods.fuseLv[it.type]) || 0, L = it.lvl || 1; return TRAPS[it.type] ? lvlAt(LVL_POW, L + f) : f ? lvlAt(LVL_MON, L + f) / LVL_MON[L] : 1; };   // monsters grow through HP and power instead; 1.24: a fused ★ card for it: one level more
   // Setting a hero on fire; with Pożoga the flames jump to the heroes right next to him (one hop).
@@ -232,7 +234,7 @@
         break;
       case 'cage':
         it.cd = cdBase; it.anim = 0.4;
-        list.filter(h => !caged(h)).slice(0, 1).forEach(h => { cageHero(h, it, 6 * mods.cageTime * Math.max(1, pw), t3(it) ? 2 : 1); const pts = addPts(GZ.cage * depthMult(h.room), 'dmgPts', h); bt('cage').pts += pts; floatHero(h, '+' + fmtE(pts) + L(' klatka', ' cage'), '#ff7a86', 14); hit++; });
+        list.filter(h => !caged(h)).slice(0, 1).forEach(h => { cageHero(h, it, 6 * mods.cageTime * Math.max(1, pw), t3(it) ? 2 : 1); addFear(h, 30 * pw * cpow, 'cage'); const pts = addPts(GZ.cage * 2 * depthMult(h.room), 'dmgPts', h); bt('cage').pts += pts; floatHero(h, '+' + fmtE(pts) + L(' klatka', ' cage'), '#ff7a86', 14); hit++; });
         break;
       case 'arrows':
         it.cd = cdBase;
@@ -251,7 +253,7 @@
       case 'portrait':
         it.cd = cdBase; it.anim = 0.8;
         fxTiles(area, '170,120,255', 0.5);
-        list.forEach(h => { addFear(h, 22 * pw * mods.portraitFear * cpow, 'portrait'); if (t3B(it)) setStatus(h, 'marked', 8, 'portrait'); floatHero(h, t3B(it) ? L('Oczy śledzą!', 'The eyes follow!') : L('Groza!', 'Dread!'), '#c3b2ff', 14, -0.5); hit++; });   // 1.26 B
+        list.forEach(h => { addFear(h, 20 * pw * mods.portraitFear * cpow, 'portrait'); if (t3B(it)) setStatus(h, 'marked', 8, 'portrait'); floatHero(h, t3B(it) ? L('Oczy śledzą!', 'The eyes follow!') : L('Groza!', 'Dread!'), '#c3b2ff', 14, -0.5); hit++; });   // 1.26 B
         if (list.length) say(list[0], pickS(SAY.trap.portrait), 3);
         if (mods.choir && !opt.choir) {   // Chór potępionych: the other ready portraits in the room join in
           const r = slotRoom('portrait', it.x, it.y);
@@ -262,22 +264,22 @@
       case 'eyes':
         it.cd = cdBase; it.anim = 0.7;
         fxTiles(area, '255,224,102', 0.3);
-        list.forEach(h => { const lone = h.alone || h.lost, k = lone ? (t3(it) ? 3 : 2) : 1; addFear(h, 14 * k * pw * cpow, 'eyes'); if (t3B(it)) setStatus(h, 'slow', 2, 'eyes'); floatHero(h, lone ? L('Patrzą na mnie!', "They're watching!") : L('Groza!', 'Dread!'), '#c3b2ff', 13, -0.5); hit++; });
+        list.forEach(h => { const lone = h.alone || h.lost, k = lone ? (t3(it) ? 3 : 2) : 1; addFear(h, 13 * k * pw * cpow, 'eyes'); if (t3B(it)) setStatus(h, 'slow', 2, 'eyes'); floatHero(h, lone ? L('Patrzą na mnie!', "They're watching!") : L('Groza!', 'Dread!'), '#c3b2ff', 13, -0.5); hit++; });
         break;
       case 'bones':
         it.cd = cdBase; it.anim = 0.5;
         fxTiles(area, '232,224,208', 0.3);
-        list.forEach(h => { addFear(h, 20 * (h.rank === 0 ? (t3B(it) ? 2 : 1.5) : 1) * pw * cpow, t3B(it) ? 'rattle' : 'bones'); floatHero(h, L('Grzechot!', 'Rattle!'), '#e8e0d0', 13, -0.5); hit++; });   // 1.26 B: Grzechot (fobia hałasu)
+        list.forEach(h => { addFear(h, 16 * (h.rank === 0 ? (t3B(it) ? 2 : 1.5) : 1) * pw * cpow, t3B(it) ? 'rattle' : 'bones'); floatHero(h, L('Grzechot!', 'Rattle!'), '#e8e0d0', 13, -0.5); hit++; });   // 1.26 B: Grzechot (fobia hałasu)
         break;
       case 'mirror':
         it.cd = cdBase; it.anim = 0.8;
         fxTiles(area, '190,220,255', 0.4);
-        list.forEach(h => { const k = 1 + 1.5 * clamp(h.fear / h.courage, 0, 1); addFear(h, 16 * k * pw * cpow, 'mirror'); if (t3B(it)) h.reflectUntil = fl.time + 8; floatHero(h, k >= 1.75 ? L('Odbicie!', 'Reflection!') : L('Groza!', 'Dread!'), '#bfe0ff', 13, -0.5); hit++; });
+        list.forEach(h => { const k = 1 + 1.5 * clamp(h.fear / h.courage, 0, 1); addFear(h, 14 * k * pw * cpow, 'mirror'); if (t3B(it)) h.reflectUntil = fl.time + 8; floatHero(h, k >= 1.75 ? L('Odbicie!', 'Reflection!') : L('Groza!', 'Dread!'), '#bfe0ff', 13, -0.5); hit++; });
         if (list.length) say(list[0], pickS(SAY.trap.mirror), 3);
         break;
       case 'creak':
         it.cd = cdBase; it.anim = 0.7;
-        list.forEach(h => { const close = Math.abs(h.tx - it.x) + Math.abs(h.ty - it.y) <= 1; addFear(h, (close ? 30 : 15) * pw * cpow, 'creak'); if (close && t3(it)) h.slowUntil = Math.max(h.slowUntil, fl.time + 2); hit++; });
+        list.forEach(h => { const close = Math.abs(h.tx - it.x) + Math.abs(h.ty - it.y) <= 1; addFear(h, (close ? 27 : 13) * pw * cpow, 'creak'); if (close && t3(it)) h.slowUntil = Math.max(h.slowUntil, fl.time + 2); hit++; });
         if (t3B(it)) { const nb = nbrRooms(slotRoom('creak', it.x, it.y)); alive().forEach(h => { if (nb.includes(h.room) && !list.includes(h)) addFear(h, 7.5 * pw, 'creak'); }); }   // 1.26 B: Skrzyp nocy
         floatTile(it.x, it.y, L('Skrzyp!', 'Creak!'), '#d9c9a8', 14, -0.6);
         break;
@@ -285,7 +287,7 @@
         it.cd = cdBase; it.anim = 1;
         const crypt = isRt(roomOf(it.x, it.y), 'crypt') ? 1.5 : 1;
         let near = null, bd = 99; list.forEach(h => { const dd = Math.hypot(h.tx - it.x, h.ty - it.y); if (dd < bd) { bd = dd; near = h; } });
-        list.forEach(h => { const main = h === near; addFear(h, (main ? 50 * (t3(it) ? 1.5 : 1) : 20) * crypt * pw * cpow, 'coffin'); if (main && t3(it)) h.slowUntil = Math.max(h.slowUntil, fl.time + 3); hit++; });
+        list.forEach(h => { const main = h === near; addFear(h, (main ? 44 * (t3(it) ? 1.5 : 1) : 18) * crypt * pw * cpow, 'coffin'); if (main && t3(it)) h.slowUntil = Math.max(h.slowUntil, fl.time + 3); hit++; });
         if (near) floatHero(near, L('Trumna!', 'Coffin!'), '#c3b2ff', 15, -0.6);
         if (near && t3B(it)) setStatus(near, 'root', 2, 'coffin');   // 1.26 B: Wieko
         shake = Math.max(shake, 0.08);
@@ -307,13 +309,14 @@
         if (h) {
           if (t3B(it)) setStatus(h, 'marked', 6, 'alarmplate');
           ydSignalIntruder(it, h, roomOf(it.x, it.y), t3(it) ? 2 : 1);
-          addFear(h, 18 * pw * cpow, 'alarmplate'); setStatus(h, 'slow', 2.5, 'alarmplate'); hit++;
+          addFear(h, 40 * pw * cpow, 'alarmplate'); setStatus(h, 'slow', 2.5 * lvlDur(it), 'alarmplate'); hit++;
+          alive().forEach(o => { if (o !== h && o.room === h.room) { addFear(o, 15 * pw * cpow, 'alarmplate'); setStatus(o, 'slow', 1.5 * lvlDur(it), 'alarmplate'); } });   // the noise reaches everyone in the room
         }
         break;
       }
       case 'returngate': {
         const isolated = ydCloseReturnGate(it, carrier, cdBase);
-        damage(carrier, BASE_DMG.returngate * (isolated ? 2 : 1) * D * pw, it, cpow); hit++;
+        damage(carrier, BASE_DMG.returngate * (isolated ? 2 : 1) * D * pw, it, cpow); if (!carrier.dead) addFear(carrier, 30 * pw * cpow, 'returngate'); hit++;
         break;
       }
       case 'gate': {
@@ -329,20 +332,19 @@
         list.forEach(h => { damage(h, 60 * D * mods.gateCrush * pw * (t3B(it) ? 2 : 1), it, cpow); hit++; });   // 1.26 B: Gilotyna
         gateSplit(it, shut);   // 1.26 Rozdzielenie
         const near = alive().find(h => Math.abs(h.tx - it.x) + Math.abs(h.ty - it.y) <= 2);
-        if (near) { say(near, pick(SAY.gateBlocked), 3, null, 'loud'); addFear(near, 5, 'gate'); }
+        if (near) { say(near, pick(SAY.gateBlocked), 3, null, 'loud'); alive().forEach(o => { if (Math.abs(o.tx - it.x) + Math.abs(o.ty - it.y) <= 2) addFear(o, 16 * pw * cpow, 'gate'); }); }
         replanAll();
         shake = Math.max(shake, 0.12);
         break;
       }
       case 'powder': {
-        const forge = mods.restock && inKind(it);   // 1.18 Beczki z kuźni (asked before the furniture goes)
-        fl.items.delete(key(it.x, it.y));
-        fl.objects.delete(key(it.x, it.y)); fl.threatDirty = true;
-        const L = run.layout, c = L.cells.get(cellKey(Math.floor(it.x / CELL), Math.floor(it.y / CELL)));
-        const ob = c && c.objs.find(o => o[0] === it.x && o[1] === it.y);
-        if (forge && ob) (run.restock || (run.restock = [])).push({ x: it.x, y: it.y, obj: ob.slice(), lvl: it.lvl || 1, spent: it.spent });   // back next wave (startBuild)
-        if (c) c.objs = c.objs.filter(o => !(o[0] === it.x && o[1] === it.y));   // the furniture is gone for good (1.18: unless Beczki z kuźni bring it back)
-        list.forEach(h => { damage(h, 60 * D * pw, it, cpow); if (t3(it) && !h.dead) setStatus(h, 'burn', 3, 'powder'); if (t3B(it) && !h.dead) setStatus(h, 'bleed', 3, 'powder'); hit++; });   // level 3: Ognisty proch; 1.26 B: Odłamki
+        // The keg burns out and the furniture stays. There are two kegs a wave, 15 s apart, and new ones the next wave (startBuild
+        // clears "worn"). Beczki z kuźni: a third one in a Kuźnia.
+        it.uses = (it.uses || 0) + 1;
+        if (it.uses < (mods.restock && inKind(it) ? 3 : 2)) { it.cd = 15; floatTile(it.x, it.y, L('Nowa beczka', 'A new keg'), '#ffd27a', 13, -1.1); }
+        else { it.disabled = true; it.worn = true; }
+        fl.threatDirty = true;
+        list.forEach(h => { damage(h, BASE_DMG.powder * D * pw, it, cpow); if (!h.dead) addFear(h, 35 * pw * cpow, 'powder'); if (t3(it) && !h.dead) setStatus(h, 'burn', 3, 'powder'); if (t3B(it) && !h.dead) setStatus(h, 'bleed', 3, 'powder'); hit++; });   // level 3: Ognisty proch; 1.26 B: Odłamki
         burst(it.x + 0.5, it.y + 0.5, '#ff9a3c', 26); burst(it.x + 0.5, it.y + 0.5, '#ffd27a', 12);
         particles.push({ ring: true, x: it.x + 0.5, y: it.y + 0.5, r: 0.3, maxR: mods.powderR + 0.5, life: 0.35, color: '#ffb35c' });
         shake = 0.35;
@@ -433,14 +435,14 @@
       case 'pendulum':
         it.cd = cdBase; it.anim = 0.5;
         fxTiles(area, '210,220,235', 0.3);
-        list.forEach(h => { damage(h, 45 * D * pw, it, cpow); if (t3B(it) && !h.dead && (combatMode() === 'classic' ? basePw >= mods.critPw - 1e-6 : statusOn(h, 'slow') || rooted(h))) setStatus(h, 'bleed', 4, 'pendulum'); hit++; });   // B: Ścięcie
+        list.forEach(h => { damage(h, 32 * D * pw, it, cpow); if (t3B(it) && !h.dead && (combatMode() === 'classic' ? basePw >= mods.critPw - 1e-6 : statusOn(h, 'slow') || rooted(h))) setStatus(h, 'bleed', 4, 'pendulum'); hit++; });   // B: Ścięcie
         if (t3(it) && !opt.echo) (fl.echoQ = fl.echoQ || []).push({ it, at: fl.time + 0.6, pw: basePw * 0.5 });   // A: Podwójne
         break;
       case 'snare':
         it.cd = cdBase; it.anim = 0.4;
         list.slice(0, 1).forEach(h => {
           damage(h, 25 * D * pw, it, cpow); if (h.dead) return;
-          if (setStatus(h, 'root', basePw < 1 ? 3.5 : 5, 'snare')) floatHero(h, L('Wnyki!', 'Snared!'), '#e2c98f', 13, -0.6);
+          if (setStatus(h, 'root', (basePw < 1 ? 3.5 : 5) * lvlDur(it), 'snare')) floatHero(h, L('Wnyki!', 'Snared!'), '#e2c98f', 13, -0.6);
           if (t3(it)) setStatus(h, 'bleed', 3, 'snare');   // A: Zębate
           if (t3B(it)) { const o = alive().filter(q => q !== h && !q.gone).sort((a, b) => hdist(a, h) - hdist(b, h))[0]; if (o && hdist(o, h) <= 3 && setStatus(o, 'root', 2, 'snare')) floatHero(o, L('Łańcuch!', 'Chain!'), '#e2c98f', 12, -0.6); }   // B: Łańcuch
           if (!h.snareSaid) { h.snareSaid = true; say(h, pick(SAY.snare), 4, null, 'loud'); }
@@ -453,18 +455,18 @@
         (fl.clouds || (fl.clouds = [])).push({ keys, tiles: area, until: fl.time + dur, src: it, kind: 'miasma', tear: t3B(it), seen: new Set(list.map(h => h.id)) });   // 1.26.1: the ones caught now are already in it
         list.forEach(h => { h.cloudT = 0; });
         fxTiles(area, '150,200,90', 0.6);
-        list.forEach(h => { setStatus(h, 'poison', 1, 'miasma'); addFear(h, 10 * pw * cpow, 'miasma'); hit++; });
+        list.forEach(h => { ydCloudPoison(h, it); addFear(h, 10 * pw * cpow, 'miasma'); hit++; });
         break;
       }
       case 'oilslick':
         it.cd = cdBase; it.anim = 0.4;
         fxTiles(area, '200,170,80', 0.5);
         list.forEach(h => {
-          if (setStatus(h, 'oiled', 8, 'oilslick')) {
+          if (setStatus(h, 'oiled', 8 * lvlDur(it), 'oilslick')) {
             h.oilA = t3(it); h.oilSlipK = t3B(it) ? 0.5 : 0.25;
             floatHero(h, L(h.female ? 'Oblana' : 'Oblany', 'Oiled'), '#d6b25a', 12, -0.6);
           } else if (statusOn(h, 'wet')) floatHero(h, L('Olej spływa', 'Oil washed off'), '#9fd6ff', 12, -0.6);
-          setStatus(h, 'slow', 2.5, 'oilslick'); addFear(h, 6 * pw * cpow, 'oilslick'); hit++;
+          setStatus(h, 'slow', 2.5 * lvlDur(it), 'oilslick'); addFear(h, 6 * pw * cpow, 'oilslick'); hit++;
         });
         break;
       case 'bolt': {
@@ -499,7 +501,7 @@
         it.cd = cdBase; it.anim = 0.6;
         fxTiles(area, '90,150,230', 0.6);
         list.forEach(h => {
-          setStatus(h, 'wet', 8, 'flood'); setStatus(h, 'slow', 2, 'flood'); addFear(h, 6 * pw * cpow, 'flood'); hit++;
+          setStatus(h, 'wet', 8 * lvlDur(it), 'flood'); setStatus(h, 'slow', 2 * lvlDur(it), 'flood'); addFear(h, 6 * pw * cpow, 'flood'); hit++;
           if (t3B(it)) h.icyUntil = h.wetUntil;   // B: Lodowata woda
         });
         if (t3(it)) fl.zones.push({ keys, tiles: area, until: fl.time + 12, src: it });   // A: Topiel (the room slows while they are in it)
@@ -507,7 +509,7 @@
       }
       case 'bell': {
         it.cd = cdBase; it.anim = 0.8;
-        list.forEach(h => { addFear(h, 10 * pw * cpow, 'bell'); hit++; });
+        list.forEach(h => { addFear(h, 22 * pw * cpow, 'bell'); hit++; });
         if (t3B(it)) fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0) m.hp = Math.min(m.max, m.hp + 0.2 * m.max); });   // B: Namaszczenie
         floatTile(it.x, it.y, L('Bim... bom...', 'Ding... dong...'), '#c9d4b0', 14, -0.8);
         break;
@@ -517,7 +519,7 @@
         const h = list.find(q => !(q.fooled && q.fooled.has(it)) && !(q.type === 'mage' && q.lvl >= 8) && !q.boss);
         if (h) {
           (h.fooled || (h.fooled = new Set())).add(it); hit++;
-          addFear(h, 10 * pw * cpow, 'falsedoor');
+          addFear(h, 28 * pw * cpow, 'falsedoor');
           if (t3B(it) && h.ldx != null && (h.ldx || h.ldy)) {   // B: Pętla: back the way he came
             for (let k = 3; k >= 1; k--) { const tx = h.tx - h.ldx * k, ty = h.ty - h.ldy * k; if (walkable(tx, ty) && !heroBlock(h, tx, ty)) { h.x = h.tx = tx; h.y = h.ty = ty; h.nx = null; h.ny = null; h.prog = 0; h.path = []; visitGuardRoom(h, roomOf(tx, ty)); h.needPlan = true; break; } }
             floatHero(h, L('Pętla!', 'Loop!'), '#ecc65e', 13, -0.8);
@@ -531,7 +533,7 @@
         const h = list.slice().sort((a, b) => (Math.abs(a.tx - it.x) + Math.abs(a.ty - it.y)) - (Math.abs(b.tx - it.x) + Math.abs(b.ty - it.y)))[0];
         if (h) {
           damage(h, 25 * D * pw, it, cpow); hit++;
-          if (!h.dead) { setStatus(h, 'oiled', 8, 'tar'); setStatus(h, 'slow', t3B(it) ? 6 : 3, 'tar'); if (t3(it)) setStatus(h, 'burn', 4, 'tar'); floatHero(h, L('Smoła!', 'Tar!'), '#6a4a2a', 13, -0.6); }
+          if (!h.dead) { setStatus(h, 'oiled', 8 * lvlDur(it), 'tar'); setStatus(h, 'slow', t3B(it) ? 6 : 3 * lvlDur(it), 'tar'); if (t3(it)) setStatus(h, 'burn', 4, 'tar'); floatHero(h, L('Smoła!', 'Tar!'), '#6a4a2a', 13, -0.6); }
         }
         break;
       }
@@ -1132,7 +1134,7 @@
   function clearStatus(h, k) {
     switch (k) {
       case 'slow': h.slowUntil = fl.time; h.dazedUntil = -1; h.acidWebUntil = -1; break; case 'root': h.rootUntil = fl.time; h.frostUntil = -1; break; case 'burn': h.burnUntil = fl.time; break; case 'bleed': h.bleedUntil = fl.time; break;
-      case 'poison': h.poison = 0; break; case 'oiled': h.oilUntil = -1; h.oilA = false; h.oilSlipK = 0; h.oilSlipT = 0; break;
+      case 'poison': h.poison = 0; h.miasmaN = 0; break; case 'oiled': h.oilUntil = -1; h.oilA = false; h.oilSlipK = 0; h.oilSlipT = 0; break;
       case 'wet': h.wetUntil = -1; h.icyUntil = -1; break; case 'infected': h.plague = 0; break;
       case 'marked': h.markUntil = -1; break; case 'seduced': h.seduceUntil = -1; h.seducer = null; break; case 'dazed': h.dazedUntil = -1; break;
     }
@@ -1164,10 +1166,17 @@
       reaction(h, 'frost');
     }
   }
+  // Wyziewy: the cloud alone gives at most 3 stacks (4 with trait A), and they leave the blood a while after the last breath of it.
+  // Without that a single cloud kept hurting to the end of the wave. Poison from anything else stays as it was.
+  function ydCloudPoison(h, it) {
+    if ((h.miasmaN || 0) < (t3(it) ? 4 : 3)) { const n0 = h.poison || 0; setStatus(h, 'poison', 1, 'miasma'); if ((h.poison || 0) > n0) h.miasmaN = (h.miasmaN || 0) + 1; }
+    h.miasmaUntil = fl.time + 10 * lvlDur(it);
+  }
   // the ticks: bleeding (piercing), poison and plague (2 a second a stack), burning also scares (+2 fear a second)
   function statusTick(h, dt) {
     const t = fl.time;
     if (t < (h.bleedUntil || -1)) { damage(h, 6 * S.dmg * dt, BLEED); if (h.dead) return; }
+    if (h.miasmaN && t > h.miasmaUntil) { h.poison = Math.max(0, (h.poison || 0) - h.miasmaN); h.miasmaN = 0; }
     const st = (h.poison || 0) + (h.plague || 0);
     if (st > 0) { damage(h, 2 * st * S.dmg / 0.7 * dt, POISONT); if (h.dead) return; }
     if (t < h.burnUntil) addFear(h, 2 * dt, 'fire', 'burn');
@@ -1256,7 +1265,7 @@
         return amt;
       }
       if ((h.poison || 0) >= 2) {   // Detonacja
-        const n = h.poison, k = 1.25 * (mods.toxicDet || 1); h.poison = 0;
+        const n = h.poison, k = 1.25 * (mods.toxicDet || 1); h.poison = 0; h.miasmaN = 0;
         reaction(h, 'detonate');
         const p = heroPos(h);
         alive().forEach(o => { const q = heroPos(o); if (Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= 1.5) damage(o, 6 * S.dmg * n * k / 1.25, { kind: 'react', dtp: 'poison', type: 'detonate' }); });
@@ -1355,8 +1364,8 @@
       fl.clouds = fl.clouds.filter(c => c.until > fl.time);
       fl.clouds.forEach(c => alive().forEach(h => {
         if (!c.keys.has(key(h.tx, h.ty))) return;
-        if (!c.seen.has(h.id)) { c.seen.add(h.id); setStatus(h, 'poison', 1, 'miasma'); addFear(h, 10, 'miasma'); h.cloudT = 0; }
-        h.cloudT = (h.cloudT || 0) + dt; if (h.cloudT >= 1.5) { h.cloudT = 0; setStatus(h, 'poison', 1, 'miasma'); }
+        if (!c.seen.has(h.id)) { c.seen.add(h.id); ydCloudPoison(h, c.src); addFear(h, 10, 'miasma'); h.cloudT = 0; }
+        h.cloudT = (h.cloudT || 0) + dt; if (h.cloudT >= 1.5) { h.cloudT = 0; ydCloudPoison(h, c.src); }
         if (c.tear) h.blindUntil = Math.max(h.blindUntil || -1, fl.time + 0.6);   // B: Łzawiące
       }));
     }

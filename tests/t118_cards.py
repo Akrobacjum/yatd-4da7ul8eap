@@ -306,16 +306,16 @@ FUNC = r"""(only) => { const { G, key } = T, fails = [], out = {}; const ok = (c
     const h = G.alive()[1], w = T.walkT(R); T.put(h, w[0][0], w[0][1]); h.hp = 0; h.dead = true; G.kill(h, 'trap', 'spikes');
     out.skull = [k4, k30, G.run.stacks.skullwall]; ok(Math.abs(k4 - 1.2) < 1e-9 && k30 === 1.5 && G.run.stacks.skullwall === 1, 'skullwall: ' + out.skull);
   });
-  // restock: the powder of a Kuźnia comes back with its furniture
+  // restock: the powder of a Kuźnia blows up three times a wave, and the keg is back the next wave on its furniture
   S('restock', () => {
     T.fresh(7); let R = null, o = null; for (const Q of T.rooms()) { const s = T.objSpots(Q, 'powder'); if (s.length) { R = Q; o = s[0]; break; } }
     if (!R) { fails.push('restock: no furniture'); return; }
     R = T.setRoom(R, { rk: 'forge' }); const pw = T.place('powder', [o.x, o.y]); pw.lvl = 2; const sp0 = pw.spent;
     const f = T.raid(['warrior']); T.deck(['restock']); pw.cd = 0; G.fire(pw, 1);
-    const gone = !G.fl.items.has(key(o.x, o.y)) && !G.fl.objects.has(key(o.x, o.y)), kept = (G.run.restock || []).length;
+    const obj = G.fl.objects.has(key(o.x, o.y)), again = !pw.disabled && pw.cd > 0; pw.cd = 0; G.fire(pw, 1); pw.cd = 0; G.fire(pw, 1); const spent = pw.disabled && pw.worn;
     G.startBuild(); const back = G.fl.items.get(key(o.x, o.y));
-    out.restock = { gone, kept, back: back && back.type, lvl: back && back.lvl, obj: G.fl.objects.has(key(o.x, o.y)), spent: back && back.spent === sp0 };
-    ok(gone && kept === 1 && back && back.type === 'powder' && back.lvl === 2 && out.restock.obj && out.restock.spent, 'restock: back with its furniture: ' + JSON.stringify(out.restock));
+    out.restock = { obj, again, spent, back: back && back.type, ready: back && !back.disabled && !back.worn, lvl: back && back.lvl, cost: back && back.spent === sp0 };
+    ok(obj && again && spent && back && back.type === 'powder' && out.restock.ready && back.lvl === 2 && out.restock.cost, 'restock: three kegs a wave, one more the next: ' + JSON.stringify(out.restock));
   });
   // ambush: a goblin in its nora is no danger on the map until it strikes; the first blow x2
   S('ambush', () => {

@@ -2495,6 +2495,7 @@
   const popK = it => { const t = (realNow - (it.popR || -9)) / 0.34; return t >= 1 || t < 0 || reduceMotion ? 1 : 0.55 + 0.45 * easeOutBack(t); };
   function drawItemUp(it, T) {
     if (MONSTERS[it.type] && it.down) { drawDowned(it, T); return; }   // 1.26 Odrodzenie: knocked down until the next build
+    if (it.type === 'powder' && fl.phase === 'raid' && (it.worn || it.cd > 0)) return;   // blown up: only the furniture stands until the next keg
     const gh = (DRIFT[it.type] || it.walking) && it.gx !== undefined, bx = gh ? it.gx : it.x + 0.5, by = gh ? it.gy : it.y + 0.5;   // 1.26.1: a hound on the trail
     const a = fogged(clamp(Math.floor(bx), 0, WW - 1), clamp(Math.floor(by), 0, WH - 1)) ? 0.94 : 1;
     ctx.save(); ctx.globalAlpha = a;

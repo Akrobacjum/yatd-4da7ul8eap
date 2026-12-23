@@ -700,6 +700,7 @@
     setHint(waveHint());
     saveRun('build');
   }
+  // Only for a run saved before 0.36.2: a keg no longer takes its furniture with it (fireRaw).
   // 1.18 Beczki z kuźni: the powder that blew up in a Kuźnia (fireRaw keeps it in run.restock) is back for the next wave, with its
   // furniture, free and at its level, if its spot is still free (nothing changes the map between the wave and this)
   function restockForge() {
@@ -2268,7 +2269,7 @@
     const nb = Math.min(2, [...fl.items.values()].filter(b => b.type === 'bell' && !b.disabled).length);
     if (nb) {   // Dzwon żałobny: everyone alive hears the death (fobia hałasu); A Requiem: +0,5 Groza a hearer
       const req = [...fl.items.values()].some(b => b.type === 'bell' && !b.disabled && t3(b));
-      alive().forEach(o => { addFear(o, 24 * nb * famK('bell'), 'bell'); if (req) addPts(0.5, 'fearPts', o); });
+      alive().forEach(o => { addFear(o, 32 * nb * famK('bell'), 'bell'); if (req) addPts(0.5, 'fearPts', o); });
       const b = [...fl.items.values()].find(q => q.type === 'bell' && !q.disabled); if (b) { b.anim = 0.8; floatTile(b.x, b.y, L('Dzwon żałobny!', 'Funeral Bell!'), '#c9d4b0', 14, -1); }
       fl.stats.bellTolls = (fl.stats.bellTolls || 0) + 1;
     }
