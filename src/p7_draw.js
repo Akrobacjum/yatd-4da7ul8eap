@@ -176,9 +176,10 @@
       A.cur[i] = Math.max(WALL_LIP, A.from[i] + (A.to[i] - A.from[i]) * (up ? easeOutBack(p) : easeInBack(p)));
       A.pp[i] = p;
     });
+    ydFalseWalls(A);
   }
   function wallHeights() { return wallSetup().cur; }
-  const wallH = (x, y) => (x < 0 || y < 0 || x >= WW || y >= WH || fl.tiles[y * WW + x] !== WALL) ? 0 : wallHeights()[y * WW + x];
+  const wallH = (x, y) => (x < 0 || y < 0 || x >= WW || y >= WH ) ? 0 : wallHeights()[y * WW + x];   // (0 where no wall stands; a hidden passage counts as one)
   const wallUp = h => h > WALL_LIP + 0.01;   // a standing (or moving) block, not a lip
   // a standing wall in front of a point that would cover something hz high standing there (so it is drawn among the walls)
   function wallCovers(px, py, hz) {
@@ -188,7 +189,7 @@
       if ((s + dd) & 1) continue;
       const dx = (s + dd) / 2, dy = (s - dd) / 2, x = ox + dx, y = oy + dy;
       if (x < 0 || y < 0 || x >= WW || y >= WH) continue;
-      const i = y * WW + x; if (fl.tiles[i] !== WALL || !wallUp(A.cur[i])) continue;
+      const i = y * WW + x; if (!wallUp(A.cur[i])) continue;
       if (Math.abs(vX(x + 0.5, y + 0.5) - u0) > R2 + 0.45) continue;
       if (vY(x, y, A.cur[i]) < vb && vY(x + 1, y + 1, 0) > vt) return true;
     }
@@ -201,23 +202,6 @@
     ctx.setTransform(DPR * (B[0] - A[0]), DPR * (B[1] - A[1]), DPR * (C[0] - A[0]), DPR * (C[1] - A[1]), DPR * (A[0] + OX), DPR * (A[1] + OY));   // 1.24 (B): + OX, OY
   }
   // A box standing on the floor: footprint centred on (cx, cy), w along x, d along y, h high, from z0. Colours: top, south, east.
-  // 1.26.1 Ukryte przejście: a block of stone over the doorway while nobody has found it (with a faint mark for you: a violet seam
-  // and a "?"), a heap of broken stone once they have
-  function drawSecret(d, T) {
-    const found = fl.secretFound && fl.secretFound.has(d.secret), cx = d.x + 0.5, cy = d.y + 0.5;
-    if (found) {
-      [[-0.22, 0.12, 0.13], [0.18, -0.1, 0.11], [0.05, 0.2, 0.09], [-0.1, -0.18, 0.08]].forEach(([ox, oy, r]) => isoBox(cx + ox, cy + oy, r * 2, r * 2, r * 1.4, '#5a5e66', '#3a3d44', '#2e3036'));
-      return;
-    }
-    let h = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(q => { h = Math.max(h, wallH(d.x + q[0], d.y + q[1])); }); h = h || 1;
-    isoBox(cx, cy, 1, 1, h, '#4a4e57', '#33363d', '#2a2d33');
-    const a = W2S(cx - 0.3, cy + 0.5, h * 0.75), b = W2S(cx - 0.05, cy + 0.5, h * 0.45), c = W2S(cx + 0.15, cy + 0.5, h * 0.2);
-    ctx.strokeStyle = 'rgba(20,18,24,0.7)'; ctx.lineWidth = Math.max(1, T * 0.02); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
-    const p0 = W2S(cx - 0.5, cy + 0.5, 0), p1 = W2S(cx + 0.5, cy + 0.5, 0), p2 = W2S(cx + 0.5, cy + 0.5, h), p3 = W2S(cx - 0.5, cy + 0.5, h);
-    ctx.save(); ctx.setLineDash([Math.max(2, T * 0.06), Math.max(2, T * 0.05)]); ctx.strokeStyle = 'rgba(185,150,255,' + (fl.phase === 'build' ? 0.85 : 0.45) + ')'; ctx.lineWidth = Math.max(1, T * 0.03);
-    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.stroke(); ctx.restore();
-    if (T >= 12) { const m = W2S(cx, cy + 0.5, h * 0.5); ctx.save(); ctx.globalAlpha *= fl.phase === 'build' ? 0.95 : 0.55; ydSay('?', m[0], m[1], '#cdb4ff'); ctx.restore(); }
-  }
   let SKIN_ON = false;   // set by surface.js once it stands
   function isoBox(cx, cy, w, d, h, top, south, east, z0) {
     z0 = z0 || 0;
@@ -350,7 +334,7 @@
     const H = WA.cur, ups = [], lips = [];
     const quad = (a, b, c, d) => { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const i = y * WW + x; if (fl.tiles[i] !== WALL) continue;
+      const i = y * WW + x; if (fl.tiles[i] !== WALL && !H[i]) continue;
       // Include crown, cap, sconces and a margin for the falling blocks.
       // onScreen already expands its lower edge by 1.6 for upright art.
       const c = W2S(x + 0.5, y + 0.5, 0); if (!onScreen(c, T * 2)) continue;
@@ -365,7 +349,7 @@
     if (detT(T)>=18) {
       ctx.lineWidth=.024; ctx.strokeStyle='rgba(13,11,23,.54)'; ctx.stroke(LT);
     } ctx.restore(); ctx.fillStyle = LIP_TOP;
-    drawKindLips(lips, T); ydLipDetails(lips,T);   // 1.15
+    drawKindLips(lips, T); ydLipDetails(lips,T); ydFalseLips(lips, T);   // 1.15
     // a fine joint where a lip meets the floor, so the outline of the rooms stays readable
     ctx.save(); viewT(); ctx.strokeStyle = 'rgba(150,155,170,0.16)'; ctx.lineWidth = 1 / cam.s; ctx.stroke(LJ); ctx.restore(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(150,155,170,0.16)';   // (the state the old code left)
     wallItems.forEach(it => { if (!wallUp(wallH(it.x, it.y))) drawWallItem(it, T, false); });
@@ -398,7 +382,7 @@
       for (let k = a; k < b; k++) {
         const i = list[k].i;
         if (WA.moving.has(i) && WA.pp[i] > 0) { flush(); drawBlockPop(i, T); wallDressing(i, T); DRAWN.wl++; }
-        else if (wallUp(H[i])) { if (KWs.top[i] || KWs.s[i] || KWs.e[i]) { flush(); wcBlock(i, T, true); } else run.push(i); }   // 1.15: a komnata's block by itself (1.28.0: from the wall cache)
+        else if (wallUp(H[i])) { if (KWs.top[i] || KWs.s[i] || KWs.e[i] || fl.tiles[i] === DOOR) { flush(); wcBlock(i, T, true); } else run.push(i); }   // 1.15: a komnata's block by itself (1.28.0: from the wall cache)
       }
       flush();
     } finally { cam.ox = ox; cam.oy = oy; }
@@ -608,7 +592,7 @@
     const n = WW * WH, s = new Int8Array(n), e = new Int8Array(n), top = new Int8Array(n);
     const kAt = (x, y) => { if (tileAt(x, y) !== FLOOR) return 0; const r = roomOf(x, y), R = r >= 0 ? fl.rooms[r] : null; return R && R.kind === 'room' && R.rk ? KIDS.indexOf(R.rk) + 1 : 0; };
     if (sig) for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
-      const i = y * WW + x; if (fl.tiles[i] !== WALL) continue;
+      const i = y * WW + x; if (fl.tiles[i] !== WALL && !ydFalseAt(i)) continue;
       s[i] = kAt(x, y + 1) || (tileAt(x, y + 1) === WALL ? kAt(x, y + 2) : 0);   // across a lip too
       e[i] = kAt(x + 1, y) || (tileAt(x + 1, y) === WALL ? kAt(x + 2, y) : 0);
       top[i] = kAt(x, y + 1) || kAt(x + 1, y) || kAt(x, y - 1) || kAt(x - 1, y) || kAt(x + 1, y + 1) || kAt(x - 1, y - 1) || kAt(x + 1, y - 1) || kAt(x - 1, y + 1);
@@ -1462,7 +1446,7 @@
     if (fl.gem && fl.phase === 'raid') SO.push([fl.gem.x + fl.gem.y + 1.02, 11, fl.gem, fl.gem.x + 0.5, fl.gem.y + 0.5, 0.6]);
     ydNcRollsSO(SO,seen);
     fl.fx.forEach(f => { if (f.kind === 'corpse') SO.push([f.x + f.y, 4, f, f.x, f.y, 1.2]); });   // 1.09: a monster falling
-    fl.doors.forEach(d => { if (d.secret && seen(d.x, d.y)) SO.push([d.x + d.y + 1, 6, d, d.x + 0.5, d.y + 0.5, 1.1]); });   // 1.26.1 Ukryte przejście
+    fl.doors.forEach(d => { if (d.secret && seen(d.x, d.y) && ydFalseOpen(d)) for (const s of [0, 1]) SO.push([d.x + d.y + .56 + s * .88, 6, d, d.x + (d.horiz ? .5 : .06 + s * .88), d.y + (d.horiz ? .06 + s * .88 : .5), s ? .3 : .6, s]); });   // 1.26.1 Ukryte przejście
     // The projected bounding box of a rotated map contains large offscreen
     // triangles. Cull only static scenery here. Hero updates stay unchanged.
     let count=0;
@@ -1471,7 +1455,7 @@
       SO[count++]=e;
     }
     SO.length=count;
-    const drawSO = e => { if (e[1] === 11) drawGemFloor(e[2], T); else if (e[1] === 10) drawPendulumStand(e[2], T); else if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) drawSecret(e[2], T); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
+    const drawSO = e => { if (e[1] === 11) drawGemFloor(e[2], T); else if (e[1] === 10) drawPendulumStand(e[2], T); else if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) ydFalseRubble(e[2], e[6]); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
@@ -3860,8 +3844,8 @@
     out = [best(0, 0), best(1, 0), best(0, 1), best(1, 1)].filter(Boolean);
     ydSignRuns.runs.set(r.id, out); return out;
   }
-  // A corridor has the same tablet, smaller and without a name. It takes what the rooms' signs have left free.
-  const YD_SIGN_PX = .03, YD_HALL_PX = .019;   // one square of a letter, in tiles (less when the camera is close)
+  // A corridor has the same tablet, only smaller. It takes what the rooms' signs have left free.
+  const YD_SIGN_PX = .03, YD_HALL_PX = .019, YD_PLAIN_NAME = '#cfc4b4';   // one square of a letter, in tiles (less when the camera is close)
   const ydSignFont = '18.6667px "Jersey 10", monospace';
   const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
   const ydSignRow = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7), ydSignLength = rows => Math.max(...rows.map(ydSignRow));
@@ -3878,7 +3862,8 @@
       const names = [];
       if (r.rk) names.push([KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
       if (r.rt) names.push([RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
-      const rows = names.length ? [names, limit(r)] : [limit(r)], q = { rows, len: ydSignLength(rows) };
+      if (!names.length) names.push([L('Pokój', 'Room'), YD_PLAIN_NAME]);
+      const rows = [names, limit(r)], q = { rows, len: ydSignLength(rows) };
       const back = walls.filter(w => !w.front), left = walls.filter(w => w.front);
       // the shortest back wall that holds the words at full size, else the longest one
       const ok = back.filter(w => fit(w, q.len) >= YD_SIGN_PX).sort((a, b) => a.q - a.p - b.q + b.p)[0] || back.slice().sort((a, b) => b.q - b.p - a.q + a.p)[0];
@@ -3890,7 +3875,7 @@
     });
     fl.rooms.forEach(r => {
       if (r.kind !== 'hall') return;
-      const rows = [limit(r)], len = ydSignLength(rows); let top = null, best = 0;
+      const rows = [[[L('Korytarz', 'Corridor'), YD_PLAIN_NAME]], limit(r)], len = ydSignLength(rows); let top = null, best = 0;
       for (const w of ydRoomWalls(r)) for (let a = w.p; a <= w.q; a++) {
         if (used.has(at(w, a))) continue;
         let b = a; while (b < w.q && !used.has(at(w, b + 1))) b++;
@@ -4097,8 +4082,10 @@
   // with a class silhouette: helmet, shield and sword (warrior), hood and dagger (thief), halo, robe and cross (priest), pointed
   // hat and staff (mage), feathered cap and lute (bard), horned helmet and axe (barbarian). A figure is never smaller than
   // FIG_MIN px on screen, whatever the zoom; it looks the way it walks; a dark outline keeps it apart from the floor.
-  const FIG_MIN = 31, FIG_MAX = 68;
-  const figH = (T, boss) => clamp(T * 1.1, FIG_MIN, FIG_MAX) * (boss === 'final' ? 1.3 : boss ? 1.18 : 1);
+  // Heroes grow with the zoom exactly like monsters do, so an ordinary monster is never the bigger one, only the giants are
+  // (ogre, demon, slag golem, bridge troll). The thief walks bent, so the figure is drawn a little bigger to keep up.
+  const FIG_MIN = 31, YD_STATURE = { thief: 1.12 };
+  const figH = (T, boss, type) => Math.max(T * 1.1, FIG_MIN) * (boss === 'final' ? 1.3 : boss ? 1.18 : 1) * (YD_STATURE[type] || 1);
   const figFeet = T => T * 0.34;   // the feet stand a bit below the tile's centre (the figure rises from there)
   const SKIN = '#e8c39d', OUT = '#0c0a10';
   // Legacy icon and downed-figure canvases keep their original slot size.
@@ -4106,11 +4093,13 @@
   function sprite(type,frame,flash,panic) {
     return ydDolls().icon(type,frame,flash,panic);
   }
+  const YD_TALL=new Set(['mourner','mara','jelly','siren','jailer','lich']);   // hoods, hair and wings above the head
   function drawPixelFigure(type,x,feet,H,face,opt) {
     const group=ydMonsterGroup.current;
     const o=group ? Object.assign({},opt,group) : opt;
     if(group){
       if(type==='goblin'||type==='spider'||type==='rat'||type==='bat')H*=1.1;
+      else if(YD_TALL.has(type))H*=.9;
       const rel={bat:.63,rat:.4,spider:.9,hound:.93,tracker:.93,bellkeeper:1.26,demon:1.24,imp:1.23};
       group.headY=Math.min(group.headY,feet-H*(rel[type]||1.1));
       if(type==='rat'||type==='bat')o.seed+=(opt.frame||0)*4;
@@ -4498,7 +4487,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   const ydBodyPoint = h => h.ydRemains || {x:h.tx+.5,y:h.ty+.5};
   function drawFallenHero(h,T,k) {
     const p=ydBodyPoint(h),g=W2S(p.x,p.y,0),face=h.face||1;
-    const H=figH(T,h.boss)*1.15;
+    const H=figH(T,h.boss,h.type)*1.15;
     if(!onScreen(g,H*1.6))return;
     const t=Math.min(k/.68,1), fall=t*t, strike=k<.68||k>=1?0:Math.sin(Math.PI*(k-.68)/.32);
     const angle=(h.id%2===0?1:-1)*SP*(.28+.13*(h.id%3));
@@ -4537,7 +4526,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   }
   // Escapes and temporary falls through a pit do not leave a body.
   function drawHeroOut(h,T){
-    const p=heroPos(h),g=W2S(p.x,p.y,0),k=clamp((realNow-h.outR)/HERO_OUT,0,1),H=figH(T,h.boss)*1.15;
+    const p=heroPos(h),g=W2S(p.x,p.y,0),k=clamp((realNow-h.outR)/HERO_OUT,0,1),H=figH(T,h.boss,h.type)*1.15;
     const o=h.outKind==='fall'?{ky:1-k,kx:1-k*.3,alpha:1-k*.6}:{alpha:1-k};
     ctx.fillStyle='rgba(0,0,0,'+(.45*(1-k)).toFixed(2)+')';
     ctx.beginPath();ctx.ellipse(g[0],g[1],H*.3,H*.1,0,0,Math.PI*2);ctx.fill();
@@ -4566,11 +4555,11 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     if (!f || reduceMotion || f.age>=f.duration+.22) return;
     const target=f.to<0?null:byId(f.to);
     if(f.to>=0 && (!target?.crystal || target.crystalFrom!==f.from))return;
-    const palm=(p,face,boss)=>{
-      const q=W2S(p.x,p.y,0), h=1.15*figH(T,boss);
+    const palm=(p,face,boss,type)=>{
+      const q=W2S(p.x,p.y,0), h=1.15*figH(T,boss,type);
       return [q[0]+(face||1)*.15*h,q[1]-.67*h];
     };
-    const a=f.floor?W2S(f.x,f.y,.2):palm(f,f.face,f.boss),b=target?palm(heroPos(target),target.face,target.boss):ydHeartAnchor();
+    const a=f.floor?W2S(f.x,f.y,.2):palm(f,f.face,f.boss,byId(f.from)?.type),b=target?palm(heroPos(target),target.face,target.boss,target.type):ydHeartAnchor();
     const k=clamp(f.age/f.duration,0,1),height=T*(target ? .58:1.04);
     const point=u=>{
       const t=target?u:u*u*(3-2*u);
@@ -4677,7 +4666,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const d=(fl.heart.x-p.x)-(fl.heart.y-p.y);
       if(Math.abs(d)>.05)h.face=d>0?1:-1;
     }
-    const face = h.face || 1, H = figH(T, h.boss), x = g[0] + sm, feet = g[1], top = feet - H, mid = feet - H * 0.48, W = H * 0.36;
+    const face = h.face || 1, H = figH(T, h.boss, h.type), x = g[0] + sm, feet = g[1], top = feet - H, mid = feet - H * 0.48, W = H * 0.36;
     if (h.path.length && h.state !== 'boss') {
       ctx.fillStyle = h.T.color; ctx.globalAlpha = 0.45;
       h.path.slice(0, 6).forEach((t, k) => { const q = W2S(t[0] + 0.5, t[1] + 0.5, 0); ctx.beginPath(); ctx.ellipse(q[0], q[1], Math.max(1.5, T * (0.07 - k * 0.007)), Math.max(1, T * (0.07 - k * 0.007) * SP), 0, 0, Math.PI * 2); ctx.fill(); });
