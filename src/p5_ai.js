@@ -3915,7 +3915,7 @@
     }
     potionTick(h, dt);
     heroAbilities(h, dt);
-    if (inZone(h.tx, h.ty)) h.slowUntil = Math.max(h.slowUntil, fl.time + 0.15);
+    if (inZone(h.tx, h.ty)) { h.slowUntil = Math.max(h.slowUntil, fl.time + 0.15); if (fl.zones.some(z => (z.src?.type === 'web' || z.src?.type === 'spider') && z.until > fl.time && z.keys.has(key(h.tx, h.ty)))) ydWebbed(h, 0.15); }
     if (mods.mire && h.slowUntil > fl.time && h.room >= 0 && isRt(h.room, 'swamp')) h.slowUntil += dt * (1 - 1 / (1 + mods.mire));   // 1.18 Grzęzawisko: a slow runs out half as fast in a Bagno (a third as fast with 2 copies)
     // v14: fear always fades by a steady amount (level-based), half as fast alone, lost or caged, slower right after a wound,
     // after a death (shaken) and under a curse

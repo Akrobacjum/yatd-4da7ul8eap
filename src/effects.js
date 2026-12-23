@@ -96,6 +96,10 @@
       outbreak:[air(812,259,.65,0,1624),...roll([196,233,196,147],39,130)],
       blaze:[...scrape(5310,0,260),tri(131,171,.47,0,294),...thud(167,97,233)],
       detonate:[...thud(384,0,358),...scrape(3340,9,343),...thud(204,93,264)],
+      spark:[pulse(1630,71,.3,0,618),...scrape(5120,46,231),tri(262,149,.33,58,523)],
+      webfire:[air(3310,287,.44,0,690),...click(1911,37),...click(1530,83),...click(2207,136),...thud(171,102,190)],
+      cornered:[bell(196,381,.42,0,587),tri(311,203,.29,64,208),...chime(622,118,171)],
+      frenzy:[...thud(139,0,212),tri(178,241,.41,37,97),...scrape(1270,73,184)],
       rise:[...scrape(920,0,260),...click(338,119),...roll([110,147,220],69,203)],
       // Dungeon work, gestures, spoils and the campaign's turning points.
       build:[...click(253),...thud(216,32,115),...click(610,78)],

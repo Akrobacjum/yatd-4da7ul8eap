@@ -52,7 +52,7 @@ FIXTURE = """
     ok(!a.poison&&fl.stats.reactions.detonate===1,'dry poison detonates');
     reset();
     setStatus(a,'oiled',8,'oilslick');
-    ok(reactHit(a,10,'fire','trap')===16&&fl.stats.reactions.blaze===1,'blaze');
+    ok(reactHit(a,10,'fire','trap')===19&&fl.stats.reactions.blaze===1,'blaze');
     ydLandThrow({}, {kind:'tonic',from:b,to:a});
     gameLaterRun();
     ok(!statusOn(a,'burn')&&close(a.wetUntil,fl.time+3.5)&&fl.stats.reactions.steam===1,'thrown tonic creates steam and cancels queued burn');
@@ -96,7 +96,7 @@ FIXTURE = """
     reset();
     setStatus(a,'wet',8);setStatus(b,'wet',4);
     a.icyUntil=a.wetUntil;b.icyUntil=b.wetUntil;
-    ok(reactHit(a,10,'shock','trap')===16&&b.hp<500&&fl.stats.reactions.shock===1,'shock jumps once');
+    ok(reactHit(a,10,'shock','trap')===19&&b.hp<500&&fl.stats.reactions.shock===1,'shock jumps once');
     ok([a,b].every(h=>close(h.stunUntil,fl.time+.5)&&h.icyUntil<fl.time&&!statusOn(h,'wet')),'shock consumes wet and cold');
     reset();
     setStatus(a,'wet',8);setStatus(b,'slow',2);mods.conduct=true;
@@ -162,11 +162,11 @@ FIXTURE = """
       fl.items.set(key(x,y),it);return it;
     };
     fresh();setStatus(a,'bleed',4);setStatus(a,'poison',1);
-    ok(a.poison===2&&close(a.bleedUntil,fl.time+3)&&fl.stats.reactions.seep===1,'bleeding primes poison');
+    ok(a.poison===3&&close(a.bleedUntil,fl.time+3)&&fl.stats.reactions.seep===1,'bleeding primes poison');
     setStatus(a,'poison',1);
-    ok(a.poison===3&&fl.stats.reactions.seep===1,'seep cooldown');
+    ok(a.poison===4&&fl.stats.reactions.seep===1,'seep cooldown');
     fresh();setStatus(a,'poison',1);setStatus(a,'bleed',4);
-    ok(a.poison===2,'poison primes bleeding');
+    ok(a.poison===3,'poison primes bleeding');
     fresh();setStatus(a,'poison',POISON_CAP());setStatus(a,'bleed',4);
     ok(!fl.stats.reactions.seep&&close(a.bleedUntil,fl.time+4),'no charge at poison cap');
     fresh();setStatus(a,'marked',8);setStatus(a,'seduced',4,{type:'siren'});
@@ -178,13 +178,42 @@ FIXTURE = """
     damage(a,2,ogre);
     ok(!fl.stats.reactions.shatter&&!b.plague,'passive ticks cannot trigger blunt reactions');
     fire(ogre,1,{lock:[a,b]});
-    ok(fl.stats.reactions.shatter===1&&fl.stats.reactions.outbreak===1&&b.plague===1,'ogre triggers shatter and outbreak');
+    ok(fl.stats.reactions.shatter===1&&fl.stats.reactions.outbreak===1&&b.plague===2,'ogre triggers shatter and outbreak');
     clearStatus(b,'infected');
     ok(ydBluntHit(a,10)===10&&!b.plague,'no double shatter or new infection from same hero');
     fresh();room.rt='ice';setStatus(a,'wet',4);terrainStatus(a,r);
-    ok(ydBluntHit(a,10)===13&&ydBluntHit(a,10)===10,'frost shatters once');
+    ok(ydBluntHit(a,10)===15&&ydBluntHit(a,10)===10,'frost shatters once');
     fresh();setStatus(b,'infected',1);a.room=-1;
     ok(ydBluntHit(b,10)===10&&!a.plague,'outbreak cannot cross walls');
+    // Reactions between families.
+    fresh();setStatus(a,'oiled',8,'oilslick');setStatus(b,'oiled',8,'oilslick');
+    ok(reactHit(a,10,'shock','trap')===15&&fl.stats.reactions.spark===1&&!fl.stats.reactions.shock,'spark');
+    ok(!statusOn(a,'oiled')&&!statusOn(b,'oiled')&&statusOn(a,'burn')&&statusOn(b,'burn'),'spark burns every oiled hero');
+    fresh();const net=put('web',x,y);net.cd=0;fire(net,1,{lock:[a,b]});
+    ok(statusOn(a,'slow')&&a.webUntil>fl.time&&fl.zones.length>0,'web holds');
+    const held0=a.slowUntil;
+    ok(reactHit(a,10,'fire','trap')===15&&fl.stats.reactions.webfire===1,'webfire');
+    ok(statusOn(a,'burn')&&statusOn(b,'burn')&&a.slowUntil===held0&&!(a.webUntil>fl.time)&&!fl.zones.some(z=>z.src===net&&z.until>fl.time),'the web burns, the slow stays');
+    ok(reactHit(a,10,'fire','trap')===10&&fl.stats.reactions.webfire===1,'one fire per web');
+    fresh();const net2=put('web',x,y);net2.cd=0;fire(net2,1,{lock:[a]});setStatus(a,'poison',3);reactHit(a,10,'fire','trap');
+    ok(fl.stats.reactions.detonate===1&&!fl.stats.reactions.webfire,'poison goes before the web');
+    fresh();a.courage=b.courage=900;const pic=put('portrait',x,y+1);pic.cd=0;fire(pic,1,{lock:[a,b]});
+    ok(!fl.stats.reactions.cornered&&a.fear>0,'a scare alone corners nobody');
+    setStatus(a,'root',4,'snare');const f0=a.fear,g0=b.fear;pic.cd=0;fire(pic,1,{lock:[a,b]});
+    ok(fl.stats.reactions.cornered===1&&statusOn(a,'marked')&&!statusOn(b,'marked')&&a.fear-f0>b.fear-g0+11,'cornered');
+    pic.cd=0;fire(pic,1,{lock:[a,b]});ok(fl.stats.reactions.cornered===1,'cornered cooldown');
+    fresh();const rat=put('rats',x,y+1);rat.cd=0;
+    ok(ydFrenzy(rat,a)===1&&!fl.stats.reactions.frenzy,'no wound, no frenzy');
+    setStatus(a,'bleed',5);ok(ydFrenzy(rat,a)===1.6&&fl.stats.reactions.frenzy===1&&ydFrenzy(rat,b)===1.6,'frenzy');
+    fl.time+=5.1;ok(ydFrenzy(rat,b)===1&&fl.stats.reactions.frenzy===1,'frenzy ends');
+    ok(ydFrenzy(put('ogre',x+1,y+1),a)===1,'only beasts and hounds');
+    // What works with what: the same table feeds the descriptions and the marks.
+    for(const [id,sides] of Object.entries(YD_REACT_RECIPES))ok(REACTIONS[id]&&sides.every(s=>ydReactWho[s].size),'recipe '+id);
+    ok(Object.keys(REACTIONS).every(id=>id==='rise'||YD_REACT_RECIPES[id]),'every reaction has a recipe');
+    ok(ydReactLinks('fire').map(l=>l[0]).join()==='blaze,detonate,webfire,steam','fire links '+ydReactLinks('fire').map(l=>l[0]));
+    const oil1={type:'oilslick',x,y,lvl:1},sp1={type:'spikes',x,y,lvl:1},rt1={type:'rats',x,y,lvl:1};
+    ok(ydReactPair(oil1,{type:'fire',x,y,lvl:1})==='blaze'&&!ydReactPair(oil1,rt1),'pairs');
+    ok(!ydReactPair(sp1,rt1)&&ydReactPair({...sp1,lvl:3,branch:'A'},rt1)==='frenzy'&&!ydReactPair({...sp1,lvl:3,branch:'B'},rt1),'a trait has to be there');
     let s=fresh();a.type='paladin';setStatus(b,'marked',6);
     const expiry=b.markUntil;
     tickEncounters();fl.time+=.36;drawEncounters(38);
@@ -257,7 +286,7 @@ def test():
             local_welcome(p)
             for key in ['yd-skip-intro','yd-book','section-5']:
                 p.locator('#'+key).click()
-            assert p.locator('.yd-entry').count()==22
+            assert p.locator('.yd-entry').count()==26
             assert p.locator('.yd-index').evaluate('e=>e.scrollWidth<=e.clientWidth')
             p.locator('.yd-query').fill(term)
             assert any(term in row for row in p.locator('.yd-entry:visible').all_inner_texts())

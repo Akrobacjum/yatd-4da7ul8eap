@@ -41,7 +41,7 @@ window.checkCareer=()=>{
     'reloading at old target does not complete it again, pending ruby paid once');
   p=reset({coins:83,claimed:['first','champion'],runs:4,waves:9,bestWave:5,kills:6});
   const all=ydStore().quests,ids=all.map(q=>q.id),groups=ydCareerGroups();
-  check(all.length===598&&new Set(ids).size===all.length,'unique career ids');
+  check(all.length===602&&new Set(ids).size===all.length,'unique career ids');
   check(all.every(q=>groups[q.group]&&q.goal>0&&q.name&&q.desc&&![q.name,q.desc].some(t=>/[{}]|undefined|kryształ|crystal/i.test(t))),'localized definitions');
   check(new Set(all.map(q=>q.name)).size===all.length,'unique career names');
   check(all.every(q=>[1,2,3,4].includes(q.difficulty)&&(q.ruby?q.difficulty===4&&q.reward===0:q.reward>0)),'ranks and currencies');
@@ -181,7 +181,7 @@ window.checkCareer=()=>{
   fl={...original,time:60,hunger:{fedWave:true},careerScene:{debtor:1,bowled:1,struck:1},
     rooms:Array.from({length:8},(_,i)=>({kind:'room',visited:true,rk:i?null:'guard',rt:['fog','ice','vault','crypt','draft','oblivion','heat','dark'][i]})),
     heroes:Array.from({length:5},(_,i)=>({...survivor,fearBy:{...survivor.fearBy,brokenbanner:9,falseidol:9},boss:i===0?'champion':null})),
-    stats:{...newStats(),...many(fields.split(/\s+/)),fearSrc:{echo:600},reactions:{shock:1},status:many(Object.keys(STATUS))},
+    stats:{...newStats(),...many(fields.split(/\s+/)),fearSrc:{echo:600},reactions:{shock:1,spark:1,webfire:1,cornered:1,frenzy:1},status:many(Object.keys(STATUS))},
     byType:Object.fromEntries([...Object.keys(MONSTERS),...Object.keys(TRAPS)].map(k=>[k,{hits:10,fear:100,kills:2,dmg:100}]))};
   for(let i=0;i<300;i++){
     fl.stats.crystalTaken=fl.stats.crystalSaved=i%2;
@@ -210,7 +210,7 @@ window.checkCareer=()=>{
     sums.coins+=paid.coins;sums.rubies+=paid.rubies;
   }
   ydProfiles.clear();p=ydReadProfile();
-  check(sums.coins===990&&sums.rubies===23&&p.coins===990&&p.earnedRubies===23,'expanded totals after reload '+JSON.stringify(sums));
+  check(sums.coins===1011&&sums.rubies===23&&p.coins===1011&&p.earnedRubies===23,'expanded totals after reload '+JSON.stringify(sums));
   check(!ydClaimQuest('quests','account_50').ok&&!ydClaimQuest('quests','account_45').ok,'account replay after reload');
   check(ydStore().quests.slice(75).every(q=>q.done&&!q.ready)&&!ydClaimQuest('quests','c_patience_4').ok,'no repeat after reload');
   return {checks:tests.length,total:all.length,groups:Object.fromEntries(Object.keys(groups).map(k=>[k,all.filter(q=>q.group===k).length])),cap,sums,

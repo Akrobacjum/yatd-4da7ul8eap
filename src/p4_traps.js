@@ -218,7 +218,7 @@
         const dur = 3 * mods.webDur * pw;
         fl.zones.push({ keys, tiles: area, until: fl.time + dur, src: it });
         list.forEach(h => {
-          h.slowUntil = Math.max(h.slowUntil, fl.time + dur);
+          h.slowUntil = Math.max(h.slowUntil, fl.time + dur); ydWebbed(h, dur);
           if (t3(it)) h.acidWebUntil = Math.max(h.acidWebUntil || -1, fl.time + dur);   // Kwaśna sieć
           if (t3B(it)) h.noItemUntil = fl.time + 4;   // 1.26 B: Kokon
           const pts = addPts(GZ.web * depthMult(h.room) * loneMult(h), 'dmgPts', h); bt('web').pts += pts;
@@ -378,7 +378,7 @@
         const hold = mods.spiderNest ? 2 : 0;   // 1.18 Pajęcze gniazdo: a spider's web holds 2 s longer
         fl.zones.push({ keys, tiles: area, until: fl.time + 4 * pw + hold, src: it });
         fxTiles(area, '220,230,255', 0.35);
-        list.forEach(h => { h.slowUntil = Math.max(h.slowUntil, fl.time + 4 * pw + hold); damage(h, 30 * D * it.power * pw, actSrc(it.type), cpow); setStatus(h, 'poison', 1, 'spider'); if (t3B(it) && !h.dead) setStatus(h, 'root', 1.5, 'spider'); hit++; });   // 1.26: the bite poisons; B: Jad paraliżujący
+        list.forEach(h => { h.slowUntil = Math.max(h.slowUntil, fl.time + 4 * pw + hold); ydWebbed(h, 4 * pw + hold); damage(h, ydFrenzy(it, h) * 30 * D * it.power * pw, actSrc(it.type), cpow); setStatus(h, 'poison', 1, 'spider'); if (t3B(it) && !h.dead) setStatus(h, 'root', 1.5, 'spider'); hit++; });   // 1.26: the bite poisons; B: Jad paraliżujący
         break;
       case 'ogre':
         it.cd = cdBase; it.anim = 0.35; shake = Math.max(shake, 0.2);
@@ -578,7 +578,7 @@
           }
           fxLine(it.x + .5, it.y + .5, p.x, p.y, .26, bell ? '211,176,99' : '191,157,120');
           if (!bell) ydCarrierContact(it, tgt);
-          damage(tgt, (bell ? 9 : 18) * D * it.power * pw, actSrc(it.type), cpow);
+          damage(tgt, (bell ? 9 : 18 * ydFrenzy(it, tgt)) * D * it.power * pw, actSrc(it.type), cpow);
           if (bell && !tgt.dead) addFear(tgt, 7 * pw * cpow, 'bellkeeper');
           if (!bell) ydTrackerBite(it, tgt);
           hit++;
@@ -588,7 +588,7 @@
       case 'hound': {
         it.cd = cdBase; it.anim = 0.4;
         const r = roomOf(it.x, it.y), tgt = alive().filter(h => h.room === r && !h.gone).sort((a, b) => b.fear / b.courage - a.fear / a.courage)[0];
-        if (tgt) { const p = heroPos(tgt); fxLine(it.x + 0.5, it.y + 0.5, p.x, p.y, 0.25, '255,120,60'); damage(tgt, 30 * D * it.power * pw * houndK(it, tgt), actSrc(it.type), cpow); if (t3B(it) && !tgt.dead) setStatus(tgt, 'burn', 3, 'hound'); hit++; }
+        if (tgt) { const p = heroPos(tgt); fxLine(it.x + 0.5, it.y + 0.5, p.x, p.y, 0.25, '255,120,60'); damage(tgt, ydFrenzy(it, tgt) * 30 * D * it.power * pw * houndK(it, tgt), actSrc(it.type), cpow); if (t3B(it) && !tgt.dead) setStatus(tgt, 'burn', 3, 'hound'); hit++; }
         break;
       }
       case 'siren': {
@@ -625,7 +625,7 @@
       case 'rats':
         it.cd = cdBase; it.anim = 0.4;
         fxTiles(roomTilesNear(it.x, it.y, 99, roomOf(it.x, it.y)), '120,100,80', 0.3);
-        alive().forEach(h => { if (h.room !== roomOf(it.x, it.y)) return; damage(h, 8 * D * it.power * pw * ratsK(it), actSrc(it.type), cpow); if (t3(it) && !h.dead) setStatus(h, 'infected', 1, 'rats'); hit++; });
+        alive().forEach(h => { if (h.room !== roomOf(it.x, it.y)) return; damage(h, ydFrenzy(it, h) * 8 * D * it.power * pw * ratsK(it), actSrc(it.type), cpow); if (t3(it) && !h.dead) setStatus(h, 'infected', 1, 'rats'); hit++; });
         break;
       default: hit += ydNcFire(it, { list, pw, cpow, basePw, D, area, opt, cd: cdBase });   // new_play.js
     }
@@ -1029,6 +1029,7 @@
         const gd = h.crystal ? guardOf(h, m) : null;
         if (gd) { const k = gd.type === 'warrior' ? 0.7 : 0.5; damage(gd, d * k, m); d *= 1 - k; fl.stats.guardSoakDmg = (fl.stats.guardSoakDmg || 0) + d * k / (1 - k); }
         if (m.type === 'tracker') ydCarrierContact(m, h);
+        d *= ydFrenzy(m, h);
         damage(h, d, m); ydNcMelee(m, h, dt); if (m.type === 'tracker') ydTrackerBite(m, h); if (m.type === 'ogre' && t3(m)) addFear(h, 4 * dt, 'ogre'); if (m.type === 'hound' && t3B(m) && Math.random() < dt / 2) setStatus(h, 'burn', 3, 'hound'); if (m.type === 'rats' && t3(m) && Math.random() < dt / 2) setStatus(h, 'infected', 1, 'rats');
       });
       if (m.type === 'spider') {
@@ -1043,7 +1044,7 @@
           }
           const hold = mods.spiderNest ? 2 : 0;   // 1.18 Pajęcze gniazdo: 3x3 without the trait (as before) and every spider's web 2 s longer
           if (mods.spiderNest || t3(m)) { const tiles = areaOf(m); fl.zones.push({ keys: new Set(tiles.map(q => key(q[0], q[1]))), tiles, until: fl.time + 3 + hold, src: m }); }
-          if (t) { t.slowUntil = Math.max(t.slowUntil, fl.time + 2.5 + hold); sawAdd(t, ['web', 'spider', 'monster']); if (!t.spiderSaid) { t.spiderSaid = true; say(t, pick(SAY.spider), 2, null, 'loud'); } }
+          if (t) { t.slowUntil = Math.max(t.slowUntil, fl.time + 2.5 + hold); ydWebbed(t, 2.5 + hold); sawAdd(t, ['web', 'spider', 'monster']); if (!t.spiderSaid) { t.spiderSaid = true; say(t, pick(SAY.spider), 2, null, 'loud'); } }
         }
       }
       let dmgIn = 0;
@@ -1116,7 +1117,7 @@
     if (fl.phase === 'raid' && (k === 'bleed' || k === 'poison') && !(h.seepReady > t) &&
         h.poison > 0 && h.poison < POISON_CAP() && h.bleedUntil > t) {
       h.bleedUntil = Math.max(t, h.bleedUntil - 1);
-      h.poison++;
+      h.poison = Math.min(POISON_CAP(), h.poison + 2);
       h.seepReady = t + 7;
       reaction(h, 'seep');
     }
@@ -1125,13 +1126,13 @@
       clearStatus(h, 'marked');
       h.discordReady = h.seduceUntil;
       reaction(h, 'discord');
-      for (const o of alive()) if (o.room === h.room && hdist(o,h) <= 2) addFear(o, 12, 'siren');
+      for (const o of alive()) if (o.room === h.room && hdist(o,h) <= 2) addFear(o, 18, 'siren');
     }
     return true;
   }
   function clearStatus(h, k) {
     switch (k) {
-      case 'slow': h.slowUntil = fl.time; h.dazedUntil = -1; h.acidWebUntil = -1; break; case 'root': h.rootUntil = fl.time; h.frostUntil = -1; break; case 'burn': h.burnUntil = fl.time; break; case 'bleed': h.bleedUntil = fl.time; break;
+      case 'slow': h.slowUntil = fl.time; h.dazedUntil = -1; h.acidWebUntil = -1; h.webUntil = -1; break; case 'root': h.rootUntil = fl.time; h.frostUntil = -1; break; case 'burn': h.burnUntil = fl.time; break; case 'bleed': h.bleedUntil = fl.time; break;
       case 'poison': h.poison = 0; break; case 'oiled': h.oilUntil = -1; h.oilA = false; h.oilSlipK = 0; h.oilSlipT = 0; break;
       case 'wet': h.wetUntil = -1; h.icyUntil = -1; break; case 'infected': h.plague = 0; break;
       case 'marked': h.markUntil = -1; break; case 'seduced': h.seduceUntil = -1; h.seducer = null; break; case 'dazed': h.dazedUntil = -1; break;
@@ -1146,7 +1147,7 @@
       if (o.room !== h.room) continue;
       const q = heroPos(o);
       if (Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) > 1.5) continue;
-      addFear(o, 12, 'steam', 'steam');
+      addFear(o, 18, 'steam', 'steam');
       o.blindUntil = Math.max(o.blindUntil || -1, fl.time + 3);
     }
   }
@@ -1181,7 +1182,7 @@
     addFear(h, 30 * (s && s.pw30 || 1), 'siren'); floatHero(h, L('Co ja robię?!', 'What am I doing?!'), '#ff8ac8', 12, -0.7);
     h.cutUntil = Math.max(h.cutUntil || 0, fl.time + 4);
   }
-  // a reaction: the word, +0,3 Groza x depth (once a hero), an extra step of combo (once a firing)
+  // a reaction: the word, +0,9 Groza x depth (once a hero), an extra step of combo (once a firing)
   function reaction(h, k) {
     ydDbReaction(h,k);
     ydDnReaction(h,k);
@@ -1190,8 +1191,10 @@
     const R = REACTIONS[k], p = heroPos(h);
     addFloat(p.x, p.y - 0.4, R.name.toUpperCase() + '!', R.color, 18, -1.2);
     burst(p.x, p.y, R.color, 14);
-    addPts(0.3 * depthMult(h.room) * (1 + (mods.reactGz || 0)), 'reactPts', h);
-    const by = fl.stats.reactions || (fl.stats.reactions = {}); by[k] = (by[k] || 0) + 1; fl.stats.reactN = (fl.stats.reactN || 0) + 1; tl('re', k, h.id);
+    const by = fl.stats.reactions || (fl.stats.reactions = {}), kinds = new Set([...Object.keys(by), k]).size;
+    addPts(REACT_GZ * depthMult(h.room) * (1 + (mods.reactGz || 0) + (mods.dxRecipe || 0) * Math.min(5, kinds)), 'reactPts', h);
+    if (mods.dxWire && (k === 'shock' || k === 'spark') && fl.firing && TRAPS[fl.firing.type]) { const it = fl.firing; setTimeoutGame(() => ydDbRefresh(it, mods.dxWire)); }
+    by[k] = (by[k] || 0) + 1; fl.stats.reactN = (fl.stats.reactN || 0) + 1; tl('re', k, h.id);
     // A flooded icehouse can freeze a whole party on the same step. Count
     // each reaction, but award only one combo step for that room and tick.
     const fid = fl.firing || (k === 'frost' ? 'frost@' + h.room : null);
@@ -1210,7 +1213,7 @@
     if (end > t && !(h.shatteredUntil > t)) {
       h.shatteredUntil = end;
       reaction(h, 'shatter');
-      amt *= 1.3;
+      amt *= 1.5;
     }
     if (h.plague > 0 && h.room >= 0 && h.outbreakWave !== run.wave && h.infectedAt !== t) {
       let target = null, dist = 2;
@@ -1219,7 +1222,7 @@
         const d = hdist(h,o);
         if (d <= dist) { target = o; dist = d; }
       }
-      if (target && setStatus(target, 'infected', 1, 'outbreak')) {
+      if (target && setStatus(target, 'infected', 2, 'outbreak')) {
         h.outbreakWave = run.wave;
         target.infectedAt = t;
         const p = heroPos(h), q = heroPos(target);
@@ -1259,10 +1262,20 @@
         const n = h.poison, k = 1.25 * (mods.toxicDet || 1); h.poison = 0;
         reaction(h, 'detonate');
         const p = heroPos(h);
-        alive().forEach(o => { const q = heroPos(o); if (Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= 1.5) damage(o, 6 * S.dmg * n * k / 1.25, { kind: 'react', dtp: 'poison', type: 'detonate' }); });
+        alive().forEach(o => { const q = heroPos(o); if (Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= 1.5) damage(o, 8 * S.dmg * n * k / 1.25, { kind: 'react', dtp: 'poison', type: 'detonate' }); });
         particles.push({ ring: true, x: p.x, y: p.y, r: 0.3, maxR: 1.8, life: 0.35, color: '#b6e05a' });
         return amt;
       }
+      if (t < (h.webUntil || -1)) return ydWebfire(h, amt);
+    }
+    if (dtp === 'shock' && t < (h.oilUntil || -1)) {   // Iskra: oil and water never meet on one hero, so it cannot steal a Shock
+      reaction(h, 'spark');
+      for (const o of alive()) {
+        if (o.room !== h.room || !(t < (o.oilUntil || -1))) continue;
+        clearStatus(o, 'oiled'); ignite(o, 'fire', 4);
+        if (o !== h) { const p = heroPos(h), q = heroPos(o); fxLine(p.x, p.y, q.x, q.y, 0.25, '255,226,122'); }
+      }
+      return amt * 1.5;
     }
     if (dtp === 'shock' && t < (h.wetUntil || -1)) {   // Porażenie
       clearStatus(h, 'wet'); amt *= REACT_K; h.stunUntil = Math.max(h.stunUntil || -1, t + 0.5);
@@ -1279,6 +1292,42 @@
       return amt;
     }
     return amt;
+  }
+  // Płonąca sieć: the threads carry the flame to everyone they hold, and are gone. Whoever was caught stays slowed for the time left.
+  function ydWebbed(h, dur) { h.webUntil = Math.max(h.webUntil || -1, fl.time + dur); }
+  function ydWebfire(h, amt) {
+    const t = fl.time, p = heroPos(h), burnt = new Set([key(h.tx, h.ty)]);
+    fl.zones.forEach(z => {
+      if (!(z.src && (z.src.type === 'web' || z.src.type === 'spider')) || !z.keys.has(key(h.tx, h.ty)) || z.until <= t) return;
+      z.until = t; z.keys.forEach(q => burnt.add(q)); fxTiles(z.tiles, '255,140,60', 0.6);
+    });
+    reaction(h, 'webfire');
+    for (const o of alive()) {
+      const q = heroPos(o), near = Math.hypot(q.x - p.x, q.y - p.y) <= 1.5;
+      if (o !== h && (o.room !== h.room || !near && !burnt.has(key(o.tx, o.ty)))) continue;
+      o.webUntil = -1; ignite(o, 'fire', 4);
+    }
+    return amt * 1.5;
+  }
+  // Potrzask: a scare with nowhere to run. Called at the end of a real scare, never from its own fear.
+  function ydCornered(h, attr, src, raw) {
+    if (!fl.firing || fl.firing.type !== attr || !SCARES(attr) || src === 'echo' || raw < 3 || fl.phase !== 'raid') return;
+    if (h.dead || h.fled || h.fleeing || !(rooted(h) || caged(h)) || h.corneredReady > fl.time) return;
+    h.corneredReady = fl.time + 6;
+    reaction(h, 'cornered');
+    addFear(h, 12 + (mods.dxNowhere || 0), 'cornered', 'cornered');
+    setStatus(h, 'marked', 5, 'cornered');
+  }
+  // Szał krwi: the smell of a wound. A bite in a fight or a skill, for beasts and hounds.
+  function ydFrenzy(m, h) {
+    const t = fl.time;
+    if (FAMILY_OF[m.type] !== 'beast' && m.type !== 'hound') return 1;
+    if (statusOn(h, 'bleed') && !(h.frenzyReady > t) && !h.dead) {
+      h.frenzyReady = t + 8; m.frenzyUntil = t + 5 + (mods.dxScent || 0);
+      tacticalCue(m, 'rally', .8);
+      reaction(h, 'frenzy');
+    }
+    return t < (m.frenzyUntil || 0) ? 1.6 : 1;
   }
   // a small queue of things to do on the next step (the burn after Pożar must outlast the ignite of the same hit)
   let gameLater = [];

@@ -45,8 +45,8 @@
     const rank = new Map();
     for (const [i,ids] of [
       'goblin spikes arrows ambush fall cage chain alarm',
-      'appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam tinker ring nap slick',
-      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
+      'appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam spark webfire cornered tinker ring nap slick',
+      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak frenzy coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
       'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck'
     ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
@@ -493,6 +493,10 @@
       L('Niech bohaterowie odwiedzą w jednej fali {types} klimatu. Liczą się Przeciąg, Zapomnienie, Skwar i Mrok.','Have heroes visit {types} of climate in one wave. Draft, Oblivion, Swelter and Gloom count.'),record);
 
     group='combos';
+    job('spark',5,5,L('Instalacja olejowa','Oil heating'),L('Wywołaj Iskrę 5 razy, rażąc piorunem oblanego bohatera.','Trigger Spark 5 times with lightning on oiled heroes.'),react('spark'));
+    job('webfire',5,5,L('Lampion','Paper lantern'),L('Wywołaj Płonącą sieć 5 razy ogniem na bohaterze w sieci.','Trigger Burning Web 5 times with fire on webbed heroes.'),react('webfire'));
+    job('cornered',8,5,L('Pod ścianą','Back to the wall'),L('Wywołaj Potrzask 8 razy, strasząc unieruchomionych lub zamkniętych w klatce.','Trigger Cornered 8 times by scaring rooted or caged heroes.'),react('cornered'));
+    job('frenzy',4,6,L('Dokarmianie zwierząt','Do feed the animals'),L('Wywołaj Szał krwi 4 razy. Niech bestia lub ogar ugryzie krwawiącego.','Trigger Blood Frenzy 4 times by having a beast or hound bite a bleeding hero.'),react('frenzy'));
     job('crowd',4,6,L('Za głosem','Follow the voice'),L('Odciągnij bohaterów od drużyny 4 razy w jednej fali.','Lure heroes away from the party 4 times in one wave.'),'ncLured','best');
     series('led_astray',[3,20,75,240],'ncLured',L('Nie idź tam sam','Don’t go alone'),
       L('Odciągnij bohaterów od drużyny {times}. Pomogą lalka, skarbnik, ciężki kufer i fałszywy idol.','Lure heroes away from the party {times}. Dolls, hoarders, heavy chests and false idols all help.'));

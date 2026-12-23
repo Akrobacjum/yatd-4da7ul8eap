@@ -214,7 +214,8 @@
   };
   const YD_REACT_FX = {
     blaze: ['fire', 40, 'spray', { r: 1 }], detonate: ['toxin', 40, 'spray', { r: 1.2 }], shock: ['shock', 34, 'spray', { r: 1, glyph: 'bolt' }], steam: ['web', 30, 'rise', { r: .9, life: 1.5 }], frost: ['frost', 30, 'spray', { r: .7, glyph: 'star' }],
-    shatter: ['frost', 34, 'spray', { r: 1 }], outbreak: ['plague', 32, 'ring', { r: 1.8, z: .5 }], discord: ['charm', 26, 'ring', { r: 1.8, z: .5, glyph: 'note' }], seep: ['toxin', 22, 'pull', { r: .8 }], rise: ['plague', 26, 'rise', { r: .7 }]
+    shatter: ['frost', 34, 'spray', { r: 1 }], outbreak: ['plague', 32, 'ring', { r: 1.8, z: .5 }], discord: ['charm', 26, 'ring', { r: 1.8, z: .5, glyph: 'note' }], seep: ['toxin', 22, 'pull', { r: .8 }], rise: ['plague', 26, 'rise', { r: .7 }],
+    spark: ['shock', 30, 'spray', { r: 1.1, glyph: 'bolt' }], webfire: ['fire', 36, 'ring', { r: 1.6, z: .3 }], cornered: ['hex', 28, 'pull', { r: 1.1, glyph: 'skull' }], frenzy: ['blood', 30, 'spray', { r: .9 }]
   };
   function ydStatusBurst(h, k) { const fx = YD_STATUS_FX[k]; if (!fx || h.queued) return; const p = heroPos(h); ydBurst(p.x, p.y, ...fx); }
   // While a status lasts: a small sign of its own around the body.

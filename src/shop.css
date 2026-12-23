@@ -280,3 +280,9 @@ html:not(.wide) #tray .yd-rack .yd-theme-count svg{width:14px;height:14px}
 .yd-theme-row{display:flex;align-items:center;gap:8px;padding:2px 0}
 .yd-theme-row .n{margin-left:auto;font-weight:700;color:#ffe3a9}
 .al-kind .yd-theme{vertical-align:-3px;margin-right:4px}
+/* Reactions of an element: what works with what. The live ones already have a partner in the room. */
+.yd-reacts{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;margin:4px 0;font:400 12.5px/1.2 var(--font-body)}
+.yd-reacts small{flex-basis:100%;color:#cdbd9f;font:600 11.5px/1.1 var(--font-body)}
+.yd-reacts span{padding:1px 6px 2px;border-radius:2px;color:#d9d0c0;border:1px solid color-mix(in srgb,var(--react) 38%,transparent);background:#0a0a1255}
+.yd-reacts b,#tip .yd-reacts b,#hov .yd-reacts b{display:inline;font:700 12.5px/1.2 var(--font-body);color:var(--react);margin:0}
+.yd-reacts .live{border-color:var(--react);background:color-mix(in srgb,var(--react) 17%,transparent);color:#fff3dc}

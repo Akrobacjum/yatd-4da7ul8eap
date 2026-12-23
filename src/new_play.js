@@ -117,7 +117,8 @@
         all.slice().sort((a, b) => statusOn(b, 'wet') - statusOn(a, 'wet')).forEach(h => {
           const p = heroPos(h), wet = statusOn(h, 'wet');
           fxLine(it.x + 0.5, it.y + 0.5, p.x, p.y, 0.32, '170,215,255');
-          if (wet || t3(it)) damage(h, 32 * D * pw * (wet ? 1 : 0.5), it, cpow, struck);
+          const oily = statusOn(h, 'oiled');   // Iskra
+          if (wet || oily || t3(it)) damage(h, 32 * D * pw * (wet || oily ? 1 : 0.5), it, cpow, struck);
           if (!h.dead) { setStatus(h, 'slow', 2.5, 'stormjar'); addFear(h, 10 * pw * cpow, 'stormjar'); } hit++;
         });
         break;

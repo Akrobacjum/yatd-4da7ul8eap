@@ -168,6 +168,7 @@
     if (I.tag) box.appendChild(el('div', 'tg', I.tag));
     if (tagChips(t).length) box.appendChild(tagRow(t, true));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
     box.appendChild(el('p', null, I.desc));
+    { const row = ydReactRow(t); if (row) box.appendChild(row); }
     // 1.27 (UI/UX, author: details in small print): numbers and exceptions (I.more), the family, the loot price step
     { const fine = [];
       if (I.more) fine.push(I.more);
@@ -2411,6 +2412,7 @@
     head.append(el('h2',null,T.name+(up?' '+['','I','II','III'][lvl]+(lvl===3?' '+(it.branch||'A'):''):'')));
     card.append(head);
     if (tagChips(it.type).length) { const tr0 = tagRow(it.type); tr0.classList.add('sheettags'); card.appendChild(tr0); }   // 1.27.6
+    { const row = ydReactRow(it.type, it); if (row) card.appendChild(row); }
     const block = raid ? up ? raidUpgradeBlock(it) : raidMoveBlock(it) : '';
     if (raid) {
       const status = MONSTERS[it.type] ? Math.ceil(it.hp) + '/' + it.max + L(' PŻ · zachowuje procent życia', ' HP · keeps current HP percentage') :
@@ -3450,6 +3452,7 @@
       if (I.tag) box.appendChild(el('div', 'hs', I.tag));
       if (lb.length || tagChips(it.type).length) box.appendChild(tagRow(it.type));   // 1.27.6: with place, reach, family
       const d = I.desc; box.appendChild(el('div', null, d.charAt(0).toUpperCase() + d.slice(1)));
+      { const row = ydReactRow(it.type, it); if (row) box.appendChild(row); }
       if (editing()) {
         const up = ACTIVE[it.type] && (it.lvl || 1) < ydLevelCap(it.type) ? upgCost(it) : 0;
         box.appendChild(el('div', 'hk', L('Klik: przenieś', 'Click: move') + (up ? L(' · dwuklik: ulepsz (', ' · double-click: upgrade (') + up + ')' : '')));

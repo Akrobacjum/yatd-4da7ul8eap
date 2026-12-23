@@ -17,10 +17,10 @@ window.testExpansion=()=>{
   Object.assign(window.YD,{demo:false,mode:'auto'});
   newRun(false,4);dismiss();run.wave=2;startBuild();dismiss();run.omens={};
   const cards=UPGRADES.filter(u=>['card','instant'].includes(u.kind)),gifts=cards.filter(u=>u.group==='heart');
-  check(cards.length===457&&YD_COLLECTIBLE.size===457,'catalogue '+cards.length);
+  check(cards.length===462&&YD_COLLECTIBLE.size===462,'catalogue '+cards.length);
   check(gifts.length===86&&gifts.filter(u=>isGift(u.id)).length===77,'gift pool');
-  check(cards.filter(u=>u.kind==='card').length===445,'permanent cards');
-  check(cards.filter(u=>u.addon).length===281,'expansion size');
+  check(cards.filter(u=>u.kind==='card').length===450,'permanent cards');
+  check(cards.filter(u=>u.addon).length===286,'expansion size');
   for(const u of cards)check(!!ydCardMotif(u),'missing theme '+u.id);
   for(const u of cards.filter(u=>u.addon)){
     check(cards.filter(v=>v.name.toLowerCase()===u.name.toLowerCase()).length===1,'duplicate '+u.name);
