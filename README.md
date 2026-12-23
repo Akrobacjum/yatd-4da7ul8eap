@@ -155,7 +155,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 ## Edycja 0.36.1
 
 - Pod postaciami leżą pierścienie zamiast ramek i pasków (`src/unit_rings.js`). Od zewnątrz: biały pas odnowienia potwora albo pracy bohatera, zdrowie, strach i mana. Biały pas znika, gdy bohater nic nie robi. Testy: `qa/combat_readability.py` i `qa/raid_camera.py`.
-- Korytarze mają na ścianie tabliczkę z mnożnikiem i liczbą miejsc, mniejszą niż w pokojach i bez nazwy. Test: `qa/hall_signs.py`.
+- Korytarze mają na ścianie tabliczkę z podpisem, mnożnikiem i liczbą miejsc, mniejszą niż w pokojach. Pokój bez typu ma podpis „Pokój”. Test: `qa/hall_signs.py`.
 - Ściany podczas zmiany zbliżenia korzystają z gotowych rysunków, a każda połowa podzielonego ekranu rysuje tylko swoją część. Automatyczna grafika zmienia poziom w spokojnej chwili i pamięta go między uruchomieniami. Test: `qa/smoothness.py`.
 - Blok tarczą, efekty pułapek i stany bohaterów mają gęstość pikseli postaci (`src/effect_style.js`, `src/trap_models.js`). Test: `qa/spells.py`.
 - Aplikacje pobierają wydanie o tym samym numerze, gdy ma inną zawartość niż zainstalowana paczka. Wymaga to paczki 0.36.1 lub nowszej.

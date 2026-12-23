@@ -3860,8 +3860,8 @@
     out = [best(0, 0), best(1, 0), best(0, 1), best(1, 1)].filter(Boolean);
     ydSignRuns.runs.set(r.id, out); return out;
   }
-  // A corridor has the same tablet, smaller and without a name. It takes what the rooms' signs have left free.
-  const YD_SIGN_PX = .03, YD_HALL_PX = .019;   // one square of a letter, in tiles (less when the camera is close)
+  // A corridor has the same tablet, only smaller. It takes what the rooms' signs have left free.
+  const YD_SIGN_PX = .03, YD_HALL_PX = .019, YD_PLAIN_NAME = '#cfc4b4';   // one square of a letter, in tiles (less when the camera is close)
   const ydSignFont = '18.6667px "Jersey 10", monospace';
   const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
   const ydSignRow = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7), ydSignLength = rows => Math.max(...rows.map(ydSignRow));
@@ -3878,7 +3878,8 @@
       const names = [];
       if (r.rk) names.push([KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
       if (r.rt) names.push([RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
-      const rows = names.length ? [names, limit(r)] : [limit(r)], q = { rows, len: ydSignLength(rows) };
+      if (!names.length) names.push([L('Pokój', 'Room'), YD_PLAIN_NAME]);
+      const rows = [names, limit(r)], q = { rows, len: ydSignLength(rows) };
       const back = walls.filter(w => !w.front), left = walls.filter(w => w.front);
       // the shortest back wall that holds the words at full size, else the longest one
       const ok = back.filter(w => fit(w, q.len) >= YD_SIGN_PX).sort((a, b) => a.q - a.p - b.q + b.p)[0] || back.slice().sort((a, b) => b.q - b.p - a.q + a.p)[0];
@@ -3890,7 +3891,7 @@
     });
     fl.rooms.forEach(r => {
       if (r.kind !== 'hall') return;
-      const rows = [limit(r)], len = ydSignLength(rows); let top = null, best = 0;
+      const rows = [[[L('Korytarz', 'Corridor'), YD_PLAIN_NAME]], limit(r)], len = ydSignLength(rows); let top = null, best = 0;
       for (const w of ydRoomWalls(r)) for (let a = w.p; a <= w.q; a++) {
         if (used.has(at(w, a))) continue;
         let b = a; while (b < w.q && !used.has(at(w, b + 1))) b++;
