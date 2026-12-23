@@ -164,7 +164,7 @@
   function showTip(t, b, how) {
     if (tipFor === t && !$('#tip').hidden) return;   // 1.27.2: already up, do not play it again
     const box = $('#tip'), I = ITEMS[t]; box.innerHTML = '';
-    const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); box.appendChild(h);
+    const h = el('div', 'th'); h.appendChild(el('b', null, I.name)); if (!MODES[t]) { h.appendChild(el('span', null, costOf(t) + L(' Esencji', ' Essence'))); const pic = ydProjectIcon(t); pic.setAttribute('aria-hidden', 'true'); h.prepend(pic); } box.appendChild(h);   // 0.36.2: the picture of the element, as on its tile
     if (I.tag) box.appendChild(el('div', 'tg', I.tag));
     if (tagChips(t).length) box.appendChild(tagRow(t, true));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
     box.appendChild(el('p', null, I.desc));
@@ -793,7 +793,7 @@
     const card = $('#card'); delete card.dataset.dialog; delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end' || m.type === 'raidmap' || m.type === 'runs', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
-    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch })[m.type](card, m);
+    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch, law: renderLaw })[m.type](card, m);
     $('#overlay').hidden = false;
     ydDialogPages(card,m.type);
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
@@ -2703,7 +2703,7 @@
   // where the fear came from, in plain words
   const FEAR_SRC = { dmg: L('rany', 'wounds'), death: L('śmierć towarzyszy', 'fallen friends'), lost: L('zgubienie', 'getting lost'), alone: L('samotność', 'being alone'), split: L('rozdzielenie (zwiad)', 'split up (scouting)'), echo: L('echo groty', 'grotto echo'), curse: L('klątwa', 'curse'), panic: L('panika', 'panic'), lowhp: L('ciężkie rany', 'bad wounds'), ambush: L('zasadzki', 'ambushes'),
     burden: L('ciężar Gloomhearta', 'weight of the Gloomheart'), carrier: L('klątwa Gloomhearta', 'Gloomheart curse'), roar: L('ryk potworów', 'monster roars'), haunt: L('nawiedzone klatki', 'haunted cages'), cageAlone: L('porzucenie w klatce', 'left in a cage'), lull: L('kołysanka', 'lullaby'), other: L('inne', 'other'),
-    heart: L('żar Gloomhearta', "Gloomheart's glow"), screams: L('krzyki uciekających', 'screams of the fleeing'), phobia: L('fobia', 'phobia'), nightmare: L('koszmary', 'nightmares'), heartcry: L('krzyk Gloomhearta', "Gloomheart's cry"), burn: L('płomienie', 'flames'), siren: L('zew kusicielki', "Temptress's call"), steam: L('para', 'steam'), bell: L('dzwon żałobny', 'Funeral Bell') };   // 1.26   // 1.12.1: these showed as raw keys
+    heart: L('żar Gloomhearta', "Gloomheart's glow"), screams: L('krzyki uciekających', 'screams of the fleeing'), phobia: L('fobia', 'phobia'), nightmare: L('koszmary', 'nightmares'), heartcry: L('krzyk Gloomhearta', "Gloomheart's cry"), burn: L('płomienie', 'flames'), siren: L('zew kusicielki', "Temptress's call"), steam: L('para', 'steam'), bell: L('dzwon żałobny', 'Funeral Bell'), example: L('los bossa', 'the boss in trouble') };   // 1.26   // 1.12.1: these showed as raw keys
   const fearSrcName = k => FEAR_SRC[k] || (ITEMS[k] ? ITEMS[k].name.toLowerCase() : k);
   function statTile(box, v, label, cls) { const d = el('div', 'stat' + (cls ? ' ' + cls : '')); d.appendChild(el('b', null, v)); d.appendChild(el('span', null, label)); box.appendChild(d); }
   function itemsTable(byType) {
@@ -2833,7 +2833,7 @@
     } else {
       startBuild(true);
       if (!sv.gv || sv.gv < 38) { run.next = makeWave(run.wave); setHint(waveHint()); saveRun('build'); }   // a run saved before v14: the next party by the new rules (bodies, phobias, returners)
-      tutResume(); if(run.ydShop)queueModal({type:'shop'});   // a tutorial run: the coach comes back at its step
+      tutResume(); if(ydLawDue())queueModal({type:'law'}); if(run.ydShop)queueModal({type:'shop'});   // a tutorial run: the coach comes back at its step
     }
     return true;
   }

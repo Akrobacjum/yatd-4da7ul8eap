@@ -12,7 +12,7 @@ FIXTURE=r"""window.fitQA=(()=>{
   const wave=(stats,items={},more={})=>({wave:1,score:9,stats:{...newStats(),...stats},items,heroes:[{out:'dead'},{out:'dead'},{out:'scared'}],hunger:{need:9},tithePts:5,...more});
   const rich={fearPts:100,dmgPts:100,scared:3,killsMon:2,traumas:2,lostTime:30,crystalTaken:1,reactN:4,maxCombo:6,disarmed:2,itemsUsed:4,checkOk:9};
   const rate=(id)=>{const r=cardFit(UPG[id]);return [id,r.state,r.text,r.missing||[]]};
-  function start(){ydPlay(false);run.waves=[];fl.items.clear();run.deck=[];run.stash=[];run.famLv={};fl.essence=0;run.shop.rune=null}
+  function start(){ydPlay(false);run.waves=[];fl.items.clear();run.deck=[];run.stash=[];run.famLv={};fl.essence=0;run.shop.rune=null;run.omens={}}
   function empty(){start();return cards().map(u=>rate(u.id))}
   function poor(){start();run.wave=10;run.waves=[wave({},{},{heroes:[{out:'left'}],crystalLost:true,tithePts:0})];return cards().map(u=>rate(u.id))}
   // Everything stands in the dungeon and everything happened lately.
@@ -32,6 +32,11 @@ FIXTURE=r"""window.fitQA=(()=>{
   function small(){
     start();run.wave=2;add('spikes',0);run.waves=[wave(rich)];run.deck=['haunt','soul'];run.deckSize=2;fl.rooms.length=Math.min(fl.rooms.length,6);
     return cards().map(u=>rate(u.id));
+  }
+  // The endless part: bosses beaten, an omen now, a law in force.
+  function late(){
+    start();run.wave=13;add('spikes',0);run.waves=[wave(rich)];run.bossDown=2;run.laws=['deck'];run.omens={13:'fog',1:'fog'};
+    const out=cards().map(u=>rate(u.id));delete run.bossDown;run.laws=[];run.omens={};return out;
   }
   // The window has fixed places: every card's text must fit in both shapes, with the text no smaller than 14 px.
   function windows(){
@@ -59,7 +64,7 @@ FIXTURE=r"""window.fitQA=(()=>{
     }
     a.remove();return out;
   }
-  return {best,windows,empty,poor,full,small,source:()=>cards().filter(u=>!YD_FIT_ANY[u.id]&&!ydFitGroups(u).length&&!YD_FIT_RULES[ydSignOf[u.id]]).map(u=>u.id),
+  return {best,windows,empty,poor,full,small,late,source:()=>cards().filter(u=>!YD_FIT_ANY[u.id]&&!ydFitGroups(u).length&&!YD_FIT_RULES[ydSignOf[u.id]]).map(u=>u.id),
     unknown:()=>Object.keys(ydSignOf).filter(id=>!UPG[id]).concat(Object.values(ydSignOf).filter(s=>!YD_FIT_RULES[s]),Object.keys(YD_FIT_RULES).filter(s=>!Object.values(ydSignOf).includes(s)).map(s=>'unused '+s))};
 })();
 """
@@ -74,8 +79,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as play:
         p.goto(page.as_uri()); p.wait_for_timeout(1500); assert not errors,errors
         assert not p.evaluate('fitQA.source()'),p.evaluate('fitQA.source()')
         assert not p.evaluate('fitQA.unknown()'),p.evaluate('fitQA.unknown()')
-        got={k:p.evaluate(f'fitQA.{k}()') for k in ('empty','poor','full','small')}
-        fits={r[0] for k in ('full','small') for r in got[k] if r[1]=='ok'}
+        got={k:p.evaluate(f'fitQA.{k}()') for k in ('empty','poor','full','small','late')}
+        fits={r[0] for k in ('full','small','late') for r in got[k] if r[1]=='ok'}
         never=[r[:3] for r in got['full'] if r[0] not in fits]
         assert not never,(len(never),never[:12])
         for k,rows in got.items():

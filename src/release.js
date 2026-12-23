@@ -274,6 +274,7 @@
     if(modalKind==='start' && $('#of-cancel-hall')){$('#of-cancel-hall').click();return true}
     if(modalKind==='start' && $('.of-return:not([hidden]) #yd-back')){$('#yd-back').click();return true}
     if(modalKind==='start'){if(['title','office'].includes($('#card').dataset.page))return false;const b=$('#yd-back');if(b)b.click();else renderStart($('#card'));return true}
+    if(modalKind==='law')return true;   // one has to be picked
     if(modalKind==='menu'){$('#menu-back').click();return true}
     if(modalKind==='settings'){settingsBack(curModal)();return true}
     if(modalKind==='shop'){$('#shop-close')?.click();return true}

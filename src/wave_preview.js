@@ -169,6 +169,11 @@
       }
     }
     if(boss)notes.append(bossBox(boss));
+    if(run.laws?.length) {
+      const box=el('section','scout-note');
+      box.append(el('h3','',L('Prawa głębi','Laws of the deep')),...run.laws.map(id=>ydLawRow(id)));
+      notes.append(box);
+    }
     if(!fog) {
       const classes=new Set(party.map(e=>e.type));
       let advice;

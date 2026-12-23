@@ -39,13 +39,15 @@
     // the deck, the shop, the runes
     slots:'broker luckydraw darklore patron dcBargain dcAwl:pairs', full:'pawnshop deepstash', stash:'hoard dcOverbook', check:'gambler heartmem',
     cards:'resonance copyist soulmirror', commons:'dcCommoner', stars:'dcBinder dhGlass', order:'dcBookends dcTriptych', noble:'dhSilence',
-    runes:'dcEcho dcEtchedGate dcTapestry dhGems dcTwinned dcEtch dcBlank dcOnly', runebuy:'dcDiscount dcSpare', monrune:'dbRunic dhBloodline'
+    runes:'dcEcho dcEtchedGate dcTapestry dhGems dcTwinned dcEtch dcBlank dcOnly', runebuy:'dcDiscount dcSpare', monrune:'dbRunic dhBloodline',
+    // bosses, omens and the endless part
+    boss:'dqBounty dqKneel dqExample', bossdown:'dqWall', omen:'dqSign dqAlmanac dqSuperstition dqAugur', clear:'dqClear', late:'dqDeeper', laws:'dqLawbook', held:'dqVeteran'
   };
   const ydSignOf = {};
   for (const [sign,ids] of Object.entries(YD_FIT_SIGNS)) for (const x of ids.split(' ')) { const [id,other] = x.split(':'); ydSignOf[id] = other || sign; }
 
   // With none of these the card does nothing at all.
-  const YD_FIT_EMPTY = new Set(['traps','mons','greens','elems','both','guard','loot','arrows','runes','monrune','stash','stars','themed','upg','cards']);
+  const YD_FIT_EMPTY = new Set(['traps','mons','greens','elems','both','guard','loot','arrows','runes','monrune','stash','stars','themed','upg','cards','laws']);
 
   // One picture of the run for all cards on the screen: the last three waves, the dungeon, the deck.
   function ydFitView() {
@@ -112,6 +114,13 @@
     order:v => [v.cards.length,3,L('karty w talii: {n}, ułóż je w odpowiedniej kolejności','cards in your deck: {n}, put them in the right order'),L('karty w talii: {n}, potrzeba co najmniej 3','cards in your deck: {n}, at least 3 are needed')],
     runes:v => [v.fam.length,1,L('rody z runą: {n}','families with a rune: {n}'),L('nie masz jeszcze żadnej runy','you have no rune yet')],
     runebuy:v => [run.shop?.rune ? 1 : 0,1,L('sklep ma teraz runę do kupienia','the shop has a rune on offer now'),L('sklep nie ma teraz runy','the shop has no rune now')],
+    boss:v => { const next = Math.ceil(run.wave / 5) * 5; return [next - run.wave <= 3 ? 1 : 0,1,next === run.wave ? L('w tej fali idzie boss','a boss leads this wave') : L('boss przyjdzie w fali ','a boss comes in wave ') + next,L('następny boss dopiero w fali ','the next boss comes only in wave ') + next]; },
+    bossdown:v => [run.bossDown || 0,1,L('bossowie zabici w tym runie: {n}','bosses killed this run: {n}'),L('w tym runie nie zabito jeszcze bossa','no boss killed this run yet')],
+    omen:v => { const n = v.waves.filter(w => run.omens?.[w.wave]).length + (run.omens?.[run.wave] ? 1 : 0); return [n,1,L('ostatnie i nadchodząca fala z omenem: {n}','recent and coming waves with an omen: {n}'),L('ostatnio nie było omenu','no omen recently')]; },
+    clear:v => { const n = v.waves.filter(w => !run.omens?.[w.wave]).length + (run.omens?.[run.wave] ? 0 : 1); return [n,2,L('ostatnie i nadchodząca fala bez omenu: {n}','recent and coming waves without an omen: {n}'),L('teraz często są omeny','omens come often now')]; },
+    late:v => [run.wave,8,L('premia działa od 8. fali, a to fala {n}','the bonus works from wave 8, and this is wave {n}'),L('premia zacznie działać dopiero od 8. fali','the bonus starts only from wave 8')],
+    laws:v => [(run.laws || []).length,1,L('prawa głębi: {n}','laws of the deep: {n}'),L('nie masz jeszcze prawa głębi','you have no law of the deep yet')],
+    held:v => [Math.max(0,run.wave - 1),5,L('obronione fale: {n}','waves held: {n}'),L('obronione fale: {n}, z czasem da więcej','waves held: {n}, it will give more later')],
     monrune:v => { const n = v.mons.filter(it => run.famLv?.[FAMILY_OF[it.type]] > 0).length; return [n,1,L('potwory z runą rodu: {n}','monsters with a family rune: {n}'),L('żaden Twój potwór nie ma runy rodu','none of your monsters has a family rune')]; }
   };
   const ydFitHeart = it => ydRaidPlace(it) === fl.heart.room;

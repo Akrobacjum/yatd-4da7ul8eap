@@ -100,3 +100,13 @@
 @media(max-height:420px){.rh-stats canvas{display:none}.rh-stats div{padding-block:4px}}
 #card .rh-empty{margin:auto;color:#cbbfae}
 #card #codex-runs{width:auto;align-self:start;justify-self:start;padding-inline:26px}
+/* Próg głębi: the laws of the endless part */
+.lawlist{display:grid;gap:8px;margin:10px 0 4px}
+#card .law{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;text-align:left;margin:0;padding:10px;border:1px solid #6c4a8a;border-radius:4px;background:linear-gradient(180deg,rgba(60,30,80,.45),rgba(20,16,28,.7));min-width:0;box-shadow:none;width:100%}
+#card button.law{cursor:pointer}
+#card button.law:hover,#card button.law:focus-visible{border-color:#d9b8ff;background:linear-gradient(180deg,rgba(86,44,112,.6),rgba(30,22,42,.8));outline:none}
+#card .law canvas{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
+#card .lawtx{display:grid;gap:3px;min-width:0;font:400 15px/1.2 var(--font-body)}
+#card .lawtx b{font:700 17px/1.15 var(--font-body);color:#d9b8ff}
+#card .lawtx .good{color:#b6e07a}#card .lawtx .bad{color:#ff9a9a}
+.scout-notes .law{margin-top:6px}

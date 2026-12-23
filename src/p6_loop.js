@@ -420,7 +420,7 @@
         }
       }
     }
-    ydOmenTick(dt); ydBossTick();
+    ydOmenTick(dt); ydBossTick(); ydDqTick();
     fl.items.forEach(it => {
       if (it.cd > 0) { it.cd = Math.max(0, it.cd - dt); if (it.detected && it.cd <= 0.3 && it.cd + dt > 0.3) fl.threatDirty = true; }
       if (it.jamUntil && it.jamUntil <= fl.time && it.jamUntil > fl.time - dt - 1e-6) fl.threatDirty = true;

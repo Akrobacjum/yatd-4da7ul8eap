@@ -73,7 +73,8 @@
     { k: 'topPad', label: 'Odstęp od góry (gdy aparat albo róg ucina ekran)', en: { label: 'Top margin (if the camera or a corner cuts the screen)' }, min: 0, max: 48, step: 4, fmt: v => v ? '+' + v + ' px' : 'auto' }
   ];
   // Points are the measure of HOW WELL a run went (surviving the waves is the measure of success): the rank at the end.
-  const RANKS = [[0, L('Nora', 'Burrow')], [150, L('Piwnica', 'Cellar')], [400, L('Loch', 'Dungeon')], [1000, L('Labirynt', 'Labyrinth')], [2500, L('Twierdza grozy', 'Fortress of Dread')], [6000, L('Legenda', 'Legend')]];   // v15: Esencja harvested in the run
+  const RANKS = [[0, L('Nora', 'Burrow')], [150, L('Piwnica', 'Cellar')], [400, L('Loch', 'Dungeon')], [1000, L('Labirynt', 'Labyrinth')], [2500, L('Twierdza grozy', 'Fortress of Dread')], [6000, L('Legenda', 'Legend')],
+    [12000, L('Otchłań', 'Abyss')], [25000, L('Koszmar Gildii', "Guild's Nightmare")], [50000, L('Wieczny loch', 'Eternal Dungeon')]   /* 0.36.2: the endless part */ ];   // v15: Esencja harvested in the run
   const rankOf = pts => { let i = 0; RANKS.forEach((r, k) => { if (pts >= r[0]) i = k; }); return { i, name: RANKS[i][1], next: RANKS[i + 1] || null }; };
   const SLOT_LABEL = L({ floor: 'podłoga', wall: 'ściana', door: 'drzwi', object: 'mebel', dig: 'skała przy lochu', tunnel: 'dwa sąsiednie pokoje', hall: 'przejście między pokojami', demolish: 'pokój albo przejście', expand: 'pokój albo korytarz', roomtype: 'cały pokój', roomkind: 'cały pokój' }, { floor: 'floor', wall: 'wall', door: 'door', object: 'furniture', dig: 'rock next to the dungeon', tunnel: 'two neighbouring rooms', hall: 'a passage between rooms', demolish: 'a room or a passage', expand: 'a room or a corridor', roomtype: 'the whole room', roomkind: 'the whole room' });
   const ITEMS = {

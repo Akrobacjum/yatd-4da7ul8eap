@@ -113,3 +113,9 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 #subs .shoptile.yd-selling.droptarget::after{
   content:attr(data-verb);font-size:clamp(13px,3.8vmin,16px);background:#451e1c
 }
+/* The picture of a trap, monster or room in its description (0.36.2) */
+#tip .th:has(canvas){align-items:center}
+#tip .th canvas{flex:none;width:64px;height:64px;padding:2px;border:1px solid #6b5638;border-radius:4px;background:radial-gradient(circle at 50% 40%,#2b2a3c,#100f19);image-rendering:pixelated}
+#tip .th canvas+b{flex:1;min-width:0}
+#tip.yd-compact .th canvas{width:44px;height:44px}
+@media(max-height:460px){#tip:not(.side) .th canvas{width:44px;height:44px}}
