@@ -60,7 +60,7 @@
     return p;
   }
   const hungerNeed = n => { if (fl && fl.needFor === n && fl.phase !== 'build') return fl.needNow; const p = hungerParts(n); return p ? p.need : 0; };
-  // 1.26 Danina (4.3): a fed heart keeps taking 40% of every payout into Nasycenie (cards add, 60% at most); Nasycenie raises the
+  // 1.26 Danina (4.3): a fed heart takes 40% of the Esencja above the wave's limit (surplusStart) into Nasycenie (cards add, 60% at most); Nasycenie raises the
   // heart's level (4.5): every level a free card from the "Dar Gloomhearta" row in the shop, levels 2, 4 and 6 a slot in the deck, levels
   // 3, 5, 7 (and every second after) an Odrost card in that row when a crystal is missing
   const titheNow = () => Math.min(0.6, Math.max(0, (S.tithe != null ? S.tithe : 0.4) + (mods.titheAdd || 0) + (omenK(run.wave, 'tithe') || 0)));
@@ -237,9 +237,9 @@
         'keep the first ' + surplusStart(n) + ' Essence you earn in wave ' + n + '. This limit grows by ' + SURPLUS_STEP + ' each wave, up to ' + top + ' in wave ' + RUN_WAVES + '.')
       : L('zatrzymujesz pierwsze ' + SURPLUS_START + ' Esencji z fali 1 i o ' + SURPLUS_STEP + ' więcej w każdej następnej, do ' + top + ' w fali ' + RUN_WAVES + '.',
         'keep the first ' + SURPLUS_START + ' Essence you earn in wave 1 and ' + SURPLUS_STEP + ' more in each later wave, up to ' + top + ' in wave ' + RUN_WAVES + '.');
-    return L('Po rozliczeniu głodu i Daniny ', 'After Hunger and Tithe, ') + keep +
-      L(' Gloomheart pochłania ' + pct + '% nadwyżki bez zwiększania Nasycenia. Oszczędności i stały dochód są bezpieczne.',
-        ' The Gloomheart consumes ' + pct + '% of the excess without gaining Satiety. Savings and fixed income are safe.');
+    return L('Po rozliczeniu głodu ', 'After Hunger, you ') + keep +
+      L(' Z nadwyżki Gloomheart bierze ' + pct + '%: Danina zwiększa Nasycenie, reszta nie. Oszczędności i stały dochód są bezpieczne.',
+        ' The Gloomheart takes ' + pct + '% of the excess: the Tithe part adds Satiety, the rest does not. Savings and fixed income are safe.');
   }
   function essIn(e, who) {
     if (!(e > 0)) return;
@@ -250,20 +250,17 @@
       if (fl.fed >= need - 1e-6) heartFull(need);
     }
     let rest = e - heart;
-    if (rest > 0 && need > 0 && fl.fed >= need - 1e-6) {
-      tithe = rest * titheNow(); rest -= tithe;
-      if (mods.storeK > 1) { const x = rest * (mods.storeK - 1); rest += x; fl.stats.essGlut = (fl.stats.essGlut || 0) + x; }
-    }
-    // Marginal share, independent of combo size or the number of payouts.
-    // The Heart consumes the excess without granting extra levels or cards.
-    if (campaignPressure() && rest > 0) {
-      const allowance = Math.max(0, surplusStart(run.wave) - (fl.stats.essWave || 0));
-      const extra = Math.max(0, rest - allowance) * SURPLUS_SHARE;
-      if (extra > 0) {
-        rest -= extra;
-        heart += extra;
-        fl.stats.essSurplus = (fl.stats.essSurplus || 0) + extra;
-      }
+    const fed = need > 0 && fl.fed >= need - 1e-6, glut = fed && mods.storeK > 1 ? mods.storeK : 1;
+    if (rest > 0 && glut > 1) { fl.stats.essGlut = (fl.stats.essGlut || 0) + rest * (glut - 1); rest *= glut; }
+    // The first part of a wave is yours in full. Above it the Heart takes one marginal
+    // share, the same for any combo size or number of payouts. The Tithe is a part of
+    // that share and gives Satiety; the remainder is consumed without levels or cards.
+    const over = Math.max(0, rest - Math.max(0, surplusStart(run.wave) - (fl.stats.essWave || 0)));
+    if (over > 0) {
+      if (fed) tithe = over / glut * titheNow();   // Obżarstwo grows only the purse
+      const extra = campaignPressure() ? over * SURPLUS_SHARE - tithe : 0;
+      rest -= tithe + extra; heart += extra;
+      if (extra > 0) fl.stats.essSurplus = (fl.stats.essSurplus || 0) + extra;
     }
     fl.stats.essHeart = (fl.stats.essHeart || 0) + heart;
     gainEssence('eq', rest, 'essWave', heart);   // 1.02: the Esencja leaves the equation's result box
@@ -1403,7 +1400,7 @@
     fl.items.forEach(m => { if (m.type === 'rats' && !m.temp) { m.baseMax = m.baseMax || m.max; if (m.down) m.grow = 0; else m.grow = Math.min(3, (m.grow || 0) + 1); m.max = Math.round(m.baseMax * (1 + 0.8 * m.grow)); } });   // 1.26 Rój szczurów: grows a wave it was not knocked down
     { let dn = 0; fl.items.forEach(m => { if (MONSTERS[m.type] && m.down && !m.temp && !(m.type === 'lich' && t3b(m, 'A'))) dn++; }); run.revive = dn ? { w: run.wave + 1, n: dn } : null; fl.stats.revived = dn; }   // 1.26 Odrodzenie: +1 hunger next wave a monster knocked down
     feedHeart(); collectTithe();
-    if (mods.pantry && fl.hunger && (fl.stats.sat_tithe || 0) >= 0.5 * fl.hunger.need) { run.stacks.pantry = Math.min(5 * mods.pantry, (run.stacks.pantry || 0) + 1); fl.stats.pantryUp = 1; }   // 1.26 Spiżarnia: +2 income for good (at most +10)
+    if (mods.pantry && fl.hunger && (fl.stats.sat_tithe || 0) >= 0.25 * fl.hunger.need) { run.stacks.pantry = Math.min(5 * mods.pantry, (run.stacks.pantry || 0) + 1); fl.stats.pantryUp = 1; }   // 1.26 Spiżarnia: +2 income for good (at most +10)
     run.lastBreathW = mods.lastBreath && fl.hunger && fl.essence <= 0.5 ? run.wave + 1 : 0;   // 1.26 Ostatni oddech
     if (mods.risingLegend) run.stacks.risinglegend = fl.crystalLost || (fl.hunger && (fl.hunger.ate||fl.hunger.starved)) ? 0 : (run.stacks.risinglegend || 0) + 1;   // 1.26 Rosnąca legenda
     if (run.wave === RUN_WAVES && !ydDefeated() && !run.won) { run.won = true; fl.victory = true; }   // the prophecy hero is beaten (and the heart fed): the run is won
