@@ -11,7 +11,7 @@ window.testExhibits = () => {
     const assert=(ok,msg)=>{if(!ok)throw new Error(msg)};
     const seen=new Set(),themes=new Set(),poses=new Map();
     const expected=new Map(YD_STOCK.map(o=>[o.id, o.kind]));
-    const wings={den:['monster'],gallery:['trap'],vault:['loot','object'],archive:['dungeon']};
+    const wings={den:['monster'],gallery:['trap'],vault:['loot','object'],archive:['dungeon','guild']};
     const c=document.createElement('canvas'),art=ydOfficeArt(c);
     const original=ydActor;
     ydActor=(ctx,type,x,y,height,face,options)=>{

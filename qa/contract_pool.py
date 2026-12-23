@@ -106,7 +106,7 @@ window.inspectPool = () => {
     for(const rt of Object.values(ROOMTYPES)) fl.rooms.push({rt,visited:true});
     for(const rk of Object.values(KINDS)) fl.rooms.push({rk,visited:true});
     for (const [id] of rows) {
-      run.wave=id==='fifth_wave'?5:7;
+      run.wave=id==='fifth_wave'?5:7; run.omens={7:Object.keys(OMENS)[0]}; (fl.careerScene||={}).boss=1;
       check(Number.isSafeInteger(value(id)) && value(id)>0, id+' count');
     }
     check(value('react_shock')===2 && value('react_blaze')===3 && value('fear_mirror')===20, 'source attribution');

@@ -238,6 +238,11 @@
         records.firstChild.append(b);
       }
       scroll.append(records,defense);
+      if(run.laws?.length){
+        const laws=block(L('Prawa głębi','Laws of the deep'));
+        for(const id of run.laws)if(YD_LAWS[id])laws.append(ydLawRow(id));
+        scroll.append(laws);
+      }
       if(run.ydQuests?.length){
         const jobs=block(L('Wypłacone premie','Bonuses paid'));
         for(const line of run.ydQuests)jobs.append(el('div','rf-line',line));
