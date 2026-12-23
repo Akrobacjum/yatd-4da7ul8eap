@@ -276,6 +276,7 @@
 #tray .yd-rack [data-zone].has-themes::after{text-align:left;left:4px}
 html:not(.wide) #tray .yd-rack .yd-themes{height:15px;font-size:12px;gap:5px}
 html:not(.wide) #tray .yd-rack .yd-theme-count svg{width:14px;height:14px}
+@media (max-width:340px){html:not(.wide) #tray .yd-rack .yd-themes,#card .yd-themes{gap:3px;padding:0}.yd-themes .yd-theme-count{gap:1px}}
 .yd-hand-tip .yd-motif{display:flex;align-items:center;gap:5px}
 .yd-theme-row{display:flex;align-items:center;gap:8px;padding:2px 0}
 .yd-theme-row .n{margin-left:auto;font-weight:700;color:#ffe3a9}

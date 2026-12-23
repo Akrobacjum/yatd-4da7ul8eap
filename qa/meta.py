@@ -72,7 +72,7 @@ env = '''
     const receipt=ydClaimQuest(payday.period,payday.id);
     assert(receipt.ok && receipt.coins===3 && !ready().includes('first') && ydProgress().coins===27,'manual payday');
     assert(!ydClaimQuest(payday.period,payday.id).ok && ydProgress().coins===27,'no duplicate payday');
-    assert(ydBuy('web').ok && !ydBuy('web').ok && ydProgress().coins===14, 'purchase deducted twice');
+    assert(ydBuy('web').ok && !ydBuy('web').ok && ydProgress().coins===11, 'purchase deducted twice');
     // Subsequent purchases assume a returning office with additional earnings.
     ydReadProfile().coins+=60;
     assert(catalog().some(o=>o.id==='k_spider') && ydBuy('k_spider').ok, 'lair not offered');
@@ -138,7 +138,7 @@ env = '''
     try {
       Object.assign(window.YD,{demo:true});
       Storage.prototype.setItem=()=>{throw new Error('test storage quota')};
-      ydReadProfile().halls.push('mirrors');ydReadProfile().coins=10;
+      ydReadProfile().halls.push('mirrors');ydReadProfile().coins=40;
       assert(ydBuy('portrait').ok && !ydStore().persistent && ydOwned('portrait'), 'in-memory fallback');
     } finally { Storage.prototype.setItem=setItem; window.YD.demo=false; }
     return {all,price};

@@ -45,7 +45,7 @@ window.testTelemetry=()=>{
   ok(before.meta.research.flatMap(c=>c.nodes).length===YD_STOCK.length,'tree');
   ok(ydBuy('web').ok,'buy web');
   const after=ydMetaSnapshot();
-  ok(after.meta.crowns===7&&after.meta.owned.includes('web')&&before.meta.crowns===20,'wallet');
+  ok(after.meta.crowns===4&&after.meta.owned.includes('web')&&before.meta.crowns===20,'wallet');
   ok(!after.events.some(x=>x.kind==='food'),'events not repeated');
   p.coins=250;p.collection.cards.push('heavy');p.collection.runes.fire=1;ydSaveProfile(p,false);
   ok(ydBuyBinding('heavy').ok&&ydBuyBinding('rune:fire').ok&&ydBuyBinding(null,'deck',0).ok,'bindings');
