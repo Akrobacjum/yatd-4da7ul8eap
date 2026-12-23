@@ -157,6 +157,8 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - Podsumowanie fali: mapa najazdu (`src/raid_map.js`), porady po porażce (`src/advice.js`, teksty w `src/advice_text.js`) i historia ostatnich 30 runów na urządzeniu (`src/run_history.js`). Testy: `qa/raid_map.py`, `qa/advice.py`.
 - Czterej nowi bossowie (`src/bosses.js`), 10 omenów (`src/omens.js`), trzy rangi powyżej Legendy i pakty „Progu głębi” co 5 fal po wygranej (`src/depths.js`). Testy: `qa/bosses.py`, `qa/omens.py`.
 - Gałąź „Gildia” w drzewku rozwoju (`src/guild.js`): 9 projektów, które dają wiedzę o bossach, omenach i głębi. Test: `qa/guild.py`.
+- Wyzwanie dnia (`src/daily.js`): jeden dzienny loch z tym samym zestawem kart, omenów, bossów i drużyn dla wszystkich, nowy o północy UTC. Liczone podejście daje 5 koron za obronioną falę i 10 za wszystkie. Nie ma go w demo. Test: `qa/daily.py`.
+- Sala pamięci w biurze (`src/memory.js`): pięć pamiątek z rozgrywek na tym urządzeniu. Test: `qa/memory.py`.
 - Karty: ocena dopasowania do lochu (`src/card_fit.js`), znaki motywów i licznik nad talią. Pula liczy 478 kart.
 - Cztery reakcje między rodzinami. Kto z kim reaguje, mówi tabela `YD_REACT_ROLES` w `src/cards_react.js`.
 - Siła i ceny pułapek są wyrównane. Ceny w koronach stoją w jednej tabeli `YD_TRAP_PRICES` w `src/meta_store.js`.
