@@ -1740,7 +1740,7 @@
       if (H && H.ate) frow(list, L('Gloomheart chciał ' + H.need + ' Esencji. Fala dała ' + fmtE(fl.score) + ', z sakiewki wzięło ' + fmtE(H.tookPurse || 0) + '. Zabrakło Esencji. Gloomheart stracił 1 PŻ.', 'The Gloomheart wanted ' + H.need + ' Essence. The wave gave ' + fmtE(fl.score) + ', your purse ' + fmtE(H.tookPurse || 0) + '. Not enough Essence. The Gloomheart lost 1 HP.'), 'heart');
       else if (H && !H.fedWave) frow(list, L('Gloomheart chciał ' + H.need + ' Esencji, fala dała ' + fmtE(fl.score) + '. Brakujące ' + fmtE(H.tookPurse || 0) + ' wzięło z Twojej sakiewki' + (H.credit ? ' (Kredyt krwi: Głód następnej fali +' + H.credit + ')' : '') + '.', 'The Gloomheart wanted ' + H.need + ' Essence, the wave gave ' + fmtE(fl.score) + '. It took the missing ' + fmtE(H.tookPurse || 0) + ' from your purse' + (H.credit ? ' (Blood Credit: next Hunger +' + H.credit + ')' : '') + '.'), 'heart');
       else if (H) frow(list, L('Gloomheart wziął pierwsze ' + H.need + ' Esencji' + (H.fedAt != null ? ' (syte w ' + mmss(H.fedAt) + ')' : '') + ', potem Daninę ' + fmtE(H.tithe || 0) + ' do Nasycenia.', 'The Gloomheart took the first ' + H.need + ' Essence' + (H.fedAt != null ? ' (full at ' + mmss(H.fedAt) + ')' : '') + ', then a Tithe of ' + fmtE(H.tithe || 0) + ' for Satiety.'), 'heart');
-      if (s.essSurplus > 0) frow(list, surplusRule(), 'heart');
+      if (s.essSurplus > 0) frow(list, surplusRule(run.wave), 'heart');
       frow(list, L('Esencja: +' + run.lastIncome + ' po fali' + (run.lastInterest ? ' (odsetki ' + run.lastInterest + ')' : '') + ', masz ' + Math.floor(run.essence) + '.', 'Essence: +' + run.lastIncome + ' after the wave' + (run.lastInterest ? ' (interest ' + run.lastInterest + ')' : '') + ', you have ' + Math.floor(run.essence) + '.'), 'ess');
       frow(list, m.out ? L('Plotki: uciekinierzy opowiedzą o ' + nWord(m.rr, 'pokoju', 'pokojach', 'pokojach') + ' i ' + nWord(m.rt, 'pułapce', 'pułapkach', 'pułapkach') + ', które ich zraniły albo przestraszyły. Przestaw je albo postaw Zasłonę.', 'Rumours: runaways will tell of ' + nWord(m.rr, '', '', '', 'room', 'rooms') + ' and ' + nWord(m.rt, '', '', '', 'trap', 'traps') + ' that hurt or scared them. Move them or place a Veil.') : L('Nikt nie wyszedł żywy: Twoje sekrety są bezpieczne.', 'Nobody got out alive: your secrets are safe.'));
       if (s.treasureTale) frow(list, L('Opowieści o skarbach: następna fala zaczyna z Chciwością +', 'Treasure tales: the next wave starts with Greed +') + fmt2(s.treasureTale) + '.', 'ess');
@@ -2514,7 +2514,7 @@
     if (campaignPressure()) {
       card.appendChild(el('p','note', L('Tarcza chroni przed bólem. Rany dają od 50% bazowej Grozy przy pełnym szyku do 80% po jego rozbiciu. Strach zachowuje pełną wartość.',
         'Shields prevent pain. Wounds earn 50% of their base Dread at full guard, rising to 80% as guard fades. Fear keeps its full value.')));
-      card.appendChild(el('p','note',surplusRule()));
+      card.appendChild(el('p','note',surplusRule(run.wave)));
     }
     card.appendChild(el('p','note',L('Zdarzenia w głębi lochu dają więcej Grozy. Mnożnik w rogu komnaty rośnie od ×1 przy wejściu do ×','Earn more Dread deep in the dungeon. The multiplier in the corner rises from ×1 near the entrance to ×')+fmtE(S.depthMax)+L(' przy Gloomhearcie.',' near the Gloomheart.')));
     const gt = el('table', 'stats');
@@ -2973,7 +2973,7 @@
       ? L('Po fali Gloomheart pobiera z sakiewki ' + (mods.stoneHeart ? '75% brakującej Esencji' : 'brakującą Esencję') + '. Jeśli i to nie wystarczy, Gloomheart umrze z głodu.',
           'After the wave, the Gloomheart takes ' + (mods.stoneHeart ? '75% of the shortfall' : 'the shortfall') + ' from your purse. If that is not enough, the Gloomheart will starve to death.')
       : L('Fala dała za mało? Po fali Gloomheart bierze brak z sakiewki' + (mods.stoneHeart ? ' (Kamienny Gloomheart: 75% braku)' : '') + '. Gdy sakiewka nie wystarczy, Gloomheart opróżnia ją i traci 1 PŻ.', 'Wave fell short? Afterwards the Gloomheart takes the rest from your purse' + (mods.stoneHeart ? ' (Stone Gloomheart: 75% of it)' : '') + '. If the purse is short too, the Gloomheart drains your purse and loses 1 HP.')));
-    if (campaignPressure(n)) ul.appendChild(el('li', null, surplusRule()));
+    if (campaignPressure(n)) ul.appendChild(el('li', null, surplusRule(n)));
     ul.appendChild(el('li', null, L('Syty Gloomheart bierze Daninę: ' + Math.round(titheNow() * 100) + '% dalszych wypłat idzie w Nasycenie (złoty pasek). Pełne Nasycenie to nowy poziom Gloomhearta.', 'A full Gloomheart takes a Tithe: ' + Math.round(titheNow() * 100) + '% of later payouts goes to Satiety (gold bar). Fill it to level up the Gloomheart.')));
     ul.appendChild(el('li', null, run.oneHeart
       ? L('Gloomheart może awansować raz na falę. Każdy poziom daje darmową kartę poza limitem talii. Od poziomu 3 co drugi poziom możesz wybrać Odrost i obniżyć głód tej fali o 15.',

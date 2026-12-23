@@ -80,23 +80,29 @@ window.testTorment=()=>{
   near(fl.score,136,'conversion');
   near(fl.fed,36,'heart first');
   near(fl.stats.essTithe,40,'tithe on surplus once');
-  near(fl.essence-start,51,'purse');
-  near(fl.stats.essSurplus,9,'Heart takes 90 percent above 50');
-  near(fl.stats.essHeart,45,'hunger and excess');
+  near(fl.essence-start,55.5,'purse');
+  near(fl.stats.essSurplus,4.5,'Heart takes 90 percent above 55 in wave 2');
+  near(fl.stats.essHeart,40.5,'hunger and excess');
   near(fl.stats.essHeart+fl.stats.essWave+fl.stats.essTithe,fl.score,'no double charge');
   near(fl.stats.satietyGain,40,'no level from excess');
   raid();fl.greed=1;
   for(let i=0;i<34;i++){addPts(4,'fearPts',null);payChain()}
-  near(fl.stats.essWave,51,'same net with many small payouts');
+  near(fl.stats.essWave,55.5,'same net with many small payouts');
   check(ydSaveRaid() && ydRestoreRaid(loadSave()),'resume after surplus');
   const budget=fl.essence;
   essIn(100);near(fl.essence-budget,6,'allowance persists on resume');
   raid();fl.fed=36;mods.storeK=1.25;
-  essIn(100);near(fl.stats.essWave,52.5,'gluttony before excess share');
+  essIn(100);near(fl.stats.essWave,57,'gluttony before excess share');
   near(fl.stats.essGlut,15,'gluttony tracked');
-  near(fl.stats.essSurplus,22.5,'bonus adjusted');
+  near(fl.stats.essSurplus,18,'bonus adjusted');
   raid();run.wave=1;fl.needFor=-1;
   essIn(100);near(fl.stats.essWave,55,'opening wave');
+  for(const [n,keep] of [[5,70],[10,95],[14,95]]){
+    raid();run.wave=n;fl.needFor=n;fl.needNow=10;fl.fed=10;
+    essIn(500);near(fl.stats.essWave,keep+.1*(300-keep),'kept share grows, wave '+n);
+    check(surplusRule(n).includes(String(keep)),'rule names the amount, wave '+n);
+  }
+  check(surplusRule().includes('50')&&surplusRule().includes('95'),'rule without a wave');
   raid();
   const g=warrior();
   g.room=roomOf(fl.ent.ix,fl.ent.iy);fl.spawnAt='ent';
