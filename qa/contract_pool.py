@@ -96,7 +96,7 @@ window.inspectPool = () => {
     const fields='tormentG panics scared loneTime crystalSaved roomsVisited loot goblinAssists '+
       'maxCombo fearDealt falls cages gateSplits baits cursed caltrops bellTolls lullNaps '+
       'ogreGuard ogreThrows shamanHeal skelUp lichRaise impStole batScatter alarmPlates '+
-      'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned ncLured tolls swallowed ncPushed chests hoards signposts graves forgot slagHeal quenched';
+      'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned ncLured tolls swallowed ncPushed chests hoards signposts graves forgot slagHeal quenched bombsEaten';
     for (const field of fields.split(' ')) fl.stats[field]=125;
     Object.assign(fl.stats,{tormented:3,kills:0,monstersLost:0,
       reactions:{shock:2,blaze:3,steam:1,frost:1,seep:1,detonate:1,outbreak:1}});
@@ -105,6 +105,7 @@ window.inspectPool = () => {
     for(const type of ['warlord','goblin']) fl.items.set(type,{type,hp:3});
     for(const rt of Object.values(ROOMTYPES)) fl.rooms.push({rt,visited:true});
     for(const rk of Object.values(KINDS)) fl.rooms.push({rk,visited:true});
+    fl.rooms.push({id:99,visited:true});fl.bRooms={gargoyle:new Set([99])};
     for (const [id] of rows) {
       run.wave=id==='fifth_wave'?5:7;
       check(Number.isSafeInteger(value(id)) && value(id)>0, id+' count');

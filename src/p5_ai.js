@@ -3214,7 +3214,9 @@
   function bombTrap(h, it) {
     const bomb = h.inv.find(i => i.type === 'bomb');
     if (!bomb || h.noItemUntil > fl.time || Math.hypot(it.x - h.tx, it.y - h.ty) > 3) return;
-    tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; { const a = heroPos(h); afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   // 1.24 (B): thrown
+    tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++;
+    if (ydNcBombEaten(h, bomb, slotRoom(it.type, it.x, it.y))) { say(h, pick(SAY.bomb), 3); return; }
+    { const a = heroPos(h); afx('throw', a.x, a.y, { x2: it.x + 0.5, y2: it.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   // 1.24 (B): thrown
     if (it.type === 'powder') fire(it, 0.5);
     else { it.disabled = true; fl.threatDirty = true; bt(it.type).disarmed++; mimicSpill(it, h); }   // 1.20: a mimic spits out its belly
     burst(it.x + 0.5, it.y + 0.5, '#ffb35c', 14); floatTile(it.x, it.y, L('Zniszczone bombą', 'Bombed!'), '#ffb35c', 13, -0.5); say(h, pick(SAY.bomb), 3);
@@ -3232,6 +3234,7 @@
     h.bombT = null;
     for (const it of fl.items.values()) {
       if (!TRAPS[it.type] || !it.detected || it.disabled || it.type === 'gate' || it.type === 'returngate' || CURSED[it.type]) continue;
+      if (ydNcBombShy(h, slotRoom(it.type, it.x, it.y))) continue;
       if (h.disarmHits?.get(it) >= 2 || alive().some(o => o !== h && (o.state === 'disarm' && o.item === it || o.intent === 'bomb' && o.bombT === it))) continue;   // 0.36.0: one bomber a trap (five with bombs used to dance for the same tile)
       if (!areaOf(it).some(t => way.has(key(t[0], t[1])) || (it === keepT && wayK.has(key(t[0], t[1]))))) continue;
       if (Math.hypot(it.x - h.tx, it.y - h.ty) <= 3) {
@@ -4006,7 +4009,7 @@
       if (!g || g.hp <= 0 || fl.items.get(key(g.x, g.y)) !== g || (exiting(h) && !standing(h) && !h.homeRun && !defending(h))) { h.state = 'walk'; h.foe = null; h.wayFoe = null; h.needPlan = true; }   // 1.22: a last stand fights on the way out
       else {
         const bomb = h.inv.find(x => x.type === 'bomb');
-        if (bomb && !h.sip && g.hp > 60 && !(h.noItemUntil > fl.time)) {
+        if (bomb && !h.sip && g.hp > 60 && !ydNcBombShy(h, roomOf(g.x, g.y)) && !(h.noItemUntil > fl.time)) {
           // 1.20: the blast hurts a friend next to the monster: a veteran holds it (not in a fury), a rookie throws anyway
           const near = alive().filter(o => o !== h && Math.max(Math.abs(o.tx - g.x), Math.abs(o.ty - g.y)) <= 1);
           if (near.length && h.rank >= 1 && !raging(h)) { h.bombAim = null; if (h.bombHeldFor !== g) { h.bombHeldFor = g; fl.stats.bombHeld = (fl.stats.bombHeld || 0) + 1; } }
@@ -4017,7 +4020,9 @@
             }
             if ((h.bombAim.left -= dt) > 1e-8) return;
             h.bombAim = null;
-            tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; say(h, pick(SAY.bomb), 3); burst(g.x + 0.5, g.y + 0.5, '#ffb35c', 16); { const a = heroPos(h); afx('throw', a.x, a.y, { x2: g.x + 0.5, y2: g.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   /* 1.24 (B): thrown */ hurtMonster(g, 80 * Math.pow(Math.min(4, bomb.r), 1.3) * itemPow(h));
+            tacticalCue(h, 'strike'); h.inv.splice(h.inv.indexOf(bomb), 1); fl.stats.bombs++; fl.stats.itemsUsed++; say(h, pick(SAY.bomb), 3);
+            if (ydNcBombEaten(h, bomb, roomOf(g.x, g.y))) return;
+            burst(g.x + 0.5, g.y + 0.5, '#ffb35c', 16); { const a = heroPos(h); afx('throw', a.x, a.y, { x2: g.x + 0.5, y2: g.y + 0.5, col: '#ffb35c', d: 'bomb' }); }   /* 1.24 (B): thrown */ hurtMonster(g, 80 * Math.pow(Math.min(4, bomb.r), 1.3) * itemPow(h));
             near.forEach(o => damage(o, 20 * S.dmg * Math.sqrt(Math.min(4, bomb.r)), BURN));
             if (near.length) { fl.stats.bombFriendly = (fl.stats.bombFriendly || 0) + near.length; tl('bf2', h.id, near.length); P.queueSay.push({ id: near[0].id, text: pick(SAY.bombFriendly), at: fl.time + 0.4, prio: 3 }); }
           }
