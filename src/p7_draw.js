@@ -3844,8 +3844,8 @@
     out = [best(0, 0), best(1, 0), best(0, 1), best(1, 1)].filter(Boolean);
     ydSignRuns.runs.set(r.id, out); return out;
   }
-  // A corridor has the same tablet, smaller and without a name. It takes what the rooms' signs have left free.
-  const YD_SIGN_PX = .03, YD_HALL_PX = .019;   // one square of a letter, in tiles (less when the camera is close)
+  // A corridor has the same tablet, only smaller. It takes what the rooms' signs have left free.
+  const YD_SIGN_PX = .03, YD_HALL_PX = .019, YD_PLAIN_NAME = '#cfc4b4';   // one square of a letter, in tiles (less when the camera is close)
   const ydSignFont = '18.6667px "Jersey 10", monospace';
   const ydSignPart = q => typeof q[0] === 'string' ? ydWord(q[0], q[1], '').ink : q[0].cap * 10 - 3;
   const ydSignRow = parts => parts.reduce((a, q) => a + ydSignPart(q) + 7, -7), ydSignLength = rows => Math.max(...rows.map(ydSignRow));
@@ -3862,7 +3862,8 @@
       const names = [];
       if (r.rk) names.push([KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
       if (r.rt) names.push([RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
-      const rows = names.length ? [names, limit(r)] : [limit(r)], q = { rows, len: ydSignLength(rows) };
+      if (!names.length) names.push([L('Pokój', 'Room'), YD_PLAIN_NAME]);
+      const rows = [names, limit(r)], q = { rows, len: ydSignLength(rows) };
       const back = walls.filter(w => !w.front), left = walls.filter(w => w.front);
       // the shortest back wall that holds the words at full size, else the longest one
       const ok = back.filter(w => fit(w, q.len) >= YD_SIGN_PX).sort((a, b) => a.q - a.p - b.q + b.p)[0] || back.slice().sort((a, b) => b.q - b.p - a.q + a.p)[0];
@@ -3874,7 +3875,7 @@
     });
     fl.rooms.forEach(r => {
       if (r.kind !== 'hall') return;
-      const rows = [limit(r)], len = ydSignLength(rows); let top = null, best = 0;
+      const rows = [[[L('Korytarz', 'Corridor'), YD_PLAIN_NAME]], limit(r)], len = ydSignLength(rows); let top = null, best = 0;
       for (const w of ydRoomWalls(r)) for (let a = w.p; a <= w.q; a++) {
         if (used.has(at(w, a))) continue;
         let b = a; while (b < w.q && !used.has(at(w, b + 1))) b++;
@@ -4081,8 +4082,10 @@
   // with a class silhouette: helmet, shield and sword (warrior), hood and dagger (thief), halo, robe and cross (priest), pointed
   // hat and staff (mage), feathered cap and lute (bard), horned helmet and axe (barbarian). A figure is never smaller than
   // FIG_MIN px on screen, whatever the zoom; it looks the way it walks; a dark outline keeps it apart from the floor.
-  const FIG_MIN = 31, FIG_MAX = 68;
-  const figH = (T, boss) => clamp(T * 1.1, FIG_MIN, FIG_MAX) * (boss === 'final' ? 1.3 : boss ? 1.18 : 1);
+  // Heroes grow with the zoom exactly like monsters do, so an ordinary monster is never the bigger one, only the giants are
+  // (ogre, demon, slag golem, bridge troll). The thief walks bent, so the figure is drawn a little bigger to keep up.
+  const FIG_MIN = 31, YD_STATURE = { thief: 1.12 };
+  const figH = (T, boss, type) => Math.max(T * 1.1, FIG_MIN) * (boss === 'final' ? 1.3 : boss ? 1.18 : 1) * (YD_STATURE[type] || 1);
   const figFeet = T => T * 0.34;   // the feet stand a bit below the tile's centre (the figure rises from there)
   const SKIN = '#e8c39d', OUT = '#0c0a10';
   // Legacy icon and downed-figure canvases keep their original slot size.
@@ -4090,11 +4093,13 @@
   function sprite(type,frame,flash,panic) {
     return ydDolls().icon(type,frame,flash,panic);
   }
+  const YD_TALL=new Set(['mourner','mara','jelly','siren','jailer','lich']);   // hoods, hair and wings above the head
   function drawPixelFigure(type,x,feet,H,face,opt) {
     const group=ydMonsterGroup.current;
     const o=group ? Object.assign({},opt,group) : opt;
     if(group){
       if(type==='goblin'||type==='spider'||type==='rat'||type==='bat')H*=1.1;
+      else if(YD_TALL.has(type))H*=.9;
       const rel={bat:.63,rat:.4,spider:.9,hound:.93,tracker:.93,bellkeeper:1.26,demon:1.24,imp:1.23};
       group.headY=Math.min(group.headY,feet-H*(rel[type]||1.1));
       if(type==='rat'||type==='bat')o.seed+=(opt.frame||0)*4;
@@ -4482,7 +4487,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   const ydBodyPoint = h => h.ydRemains || {x:h.tx+.5,y:h.ty+.5};
   function drawFallenHero(h,T,k) {
     const p=ydBodyPoint(h),g=W2S(p.x,p.y,0),face=h.face||1;
-    const H=figH(T,h.boss)*1.15;
+    const H=figH(T,h.boss,h.type)*1.15;
     if(!onScreen(g,H*1.6))return;
     const t=Math.min(k/.68,1), fall=t*t, strike=k<.68||k>=1?0:Math.sin(Math.PI*(k-.68)/.32);
     const angle=(h.id%2===0?1:-1)*SP*(.28+.13*(h.id%3));
@@ -4521,7 +4526,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   }
   // Escapes and temporary falls through a pit do not leave a body.
   function drawHeroOut(h,T){
-    const p=heroPos(h),g=W2S(p.x,p.y,0),k=clamp((realNow-h.outR)/HERO_OUT,0,1),H=figH(T,h.boss)*1.15;
+    const p=heroPos(h),g=W2S(p.x,p.y,0),k=clamp((realNow-h.outR)/HERO_OUT,0,1),H=figH(T,h.boss,h.type)*1.15;
     const o=h.outKind==='fall'?{ky:1-k,kx:1-k*.3,alpha:1-k*.6}:{alpha:1-k};
     ctx.fillStyle='rgba(0,0,0,'+(.45*(1-k)).toFixed(2)+')';
     ctx.beginPath();ctx.ellipse(g[0],g[1],H*.3,H*.1,0,0,Math.PI*2);ctx.fill();
@@ -4550,11 +4555,11 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     if (!f || reduceMotion || f.age>=f.duration+.22) return;
     const target=f.to<0?null:byId(f.to);
     if(f.to>=0 && (!target?.crystal || target.crystalFrom!==f.from))return;
-    const palm=(p,face,boss)=>{
-      const q=W2S(p.x,p.y,0), h=1.15*figH(T,boss);
+    const palm=(p,face,boss,type)=>{
+      const q=W2S(p.x,p.y,0), h=1.15*figH(T,boss,type);
       return [q[0]+(face||1)*.15*h,q[1]-.67*h];
     };
-    const a=f.floor?W2S(f.x,f.y,.2):palm(f,f.face,f.boss),b=target?palm(heroPos(target),target.face,target.boss):ydHeartAnchor();
+    const a=f.floor?W2S(f.x,f.y,.2):palm(f,f.face,f.boss,byId(f.from)?.type),b=target?palm(heroPos(target),target.face,target.boss,target.type):ydHeartAnchor();
     const k=clamp(f.age/f.duration,0,1),height=T*(target ? .58:1.04);
     const point=u=>{
       const t=target?u:u*u*(3-2*u);
@@ -4661,7 +4666,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const d=(fl.heart.x-p.x)-(fl.heart.y-p.y);
       if(Math.abs(d)>.05)h.face=d>0?1:-1;
     }
-    const face = h.face || 1, H = figH(T, h.boss), x = g[0] + sm, feet = g[1], top = feet - H, mid = feet - H * 0.48, W = H * 0.36;
+    const face = h.face || 1, H = figH(T, h.boss, h.type), x = g[0] + sm, feet = g[1], top = feet - H, mid = feet - H * 0.48, W = H * 0.36;
     if (h.path.length && h.state !== 'boss') {
       ctx.fillStyle = h.T.color; ctx.globalAlpha = 0.45;
       h.path.slice(0, 6).forEach((t, k) => { const q = W2S(t[0] + 0.5, t[1] + 0.5, 0); ctx.beginPath(); ctx.ellipse(q[0], q[1], Math.max(1.5, T * (0.07 - k * 0.007)), Math.max(1, T * (0.07 - k * 0.007) * SP), 0, 0, Math.PI * 2); ctx.fill(); });

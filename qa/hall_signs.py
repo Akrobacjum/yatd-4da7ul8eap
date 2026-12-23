@@ -1,4 +1,4 @@
-"""Every corridor has a small sign with its multiplier and places, also in a large, looped dungeon.
+"""Every room and corridor has a sign with its name, multiplier and places (a corridor's is smaller), also in a large, looped dungeon.
 CHROMIUM=/path/to/chromium python qa/hall_signs.py   (after build.py)   HALL_SHOTS=dir keeps pictures.
 """
 import os
@@ -25,7 +25,8 @@ window.hallQA = seed => {
   const small = seen.filter(s => s.most), halls = fl.rooms.filter(r => r.kind === 'hall');
   return { rooms: fl.rooms.length - halls.length, halls: halls.length, signs: small.length, big: seen.length - small.length, twice,
     want: halls.map(r => '×' + dec(depthMult(r.id).toFixed(1)) + ' ' + roomCap(r)).sort(),
-    got: small.map(s => s.rows.length === 1 && s.rows[0].length === 2 ? s.rows[0][0][0] + ' ' + s.rows[0][1][0].cap : 'wrong').sort(),
+    got: small.map(s => s.rows.length === 2 && s.rows[0][0][0] === 'Korytarz' ? s.rows[1][0][0] + ' ' + s.rows[1][1][0].cap : 'wrong').sort(),
+    plain: seen.filter(s => !s.most && s.rows[0][0][0] === 'Pokój').length, bare: fl.rooms.filter(r => r.kind === 'room' && !r.rk && !r.rt).length,
     size: Math.min(...small.map(s => Math.min(s.most, (s.w.q - s.w.p + 1 - .3) / (ydSignLength(s.rows) + 13)))) };
 };
 """
@@ -49,7 +50,8 @@ def main():
             if shots: p.screenshot(path=f'{shots}/halls-{seed}.png')
             assert not errors, errors
             assert r['halls'] >= 5 and r['signs'] == r['halls'] and r['got'] == r['want'], r
-            assert r['big'] and not r['twice'], 'signs share a wall'
+            assert r['big'] == r['rooms'] and r['plain'] == r['bare'] > 0, r
+            assert not r['twice'], 'signs share a wall'
             assert r['size'] >= .015, 'a sign too small to read'
             p.close()
         browser.close()
