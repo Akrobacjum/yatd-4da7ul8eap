@@ -274,7 +274,7 @@
     const free = run.deckSize - deckUsed(), cards = run.deck.filter(id => UPG[id]?.kind === 'card');
     tip('L1', waves.length >= 3 && free > 0, {n:free});
     tip('L2', lost && run.heartPicks?.length > 0);
-    const unmet = cards.filter(id => cardFit(UPG[id])?.ok === false), kind = unmet.map(id => [id, CARD_NEEDS[id].find(t => ITEMS[t])]).find(x => x[1]);
+    const view = ydFitView(), unmet = cards.filter(id => cardFit(UPG[id],view)?.ok === false), kind = unmet.map(id => [id, cardFit(UPG[id],view).missing?.[0]]).find(x => x[1]);
     tip('L3', kind, kind && {a:'$' + kind[0], b:kind[1]});
     tip('L4', unmet.length >= 3, {n:unmet.length});
     tip('L5', waves.length >= 6 && !(run.fused || []).length);

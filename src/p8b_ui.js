@@ -1822,12 +1822,6 @@
     farecho: ['r_grotto'], risen: ['r_crypt'], vaultsnap: ['r_vault'], deepsleep: ['r_haven'], gearlink: ['r_gears'], body: ['r_hush'], blackice: ['r_ice'], tainted: ['lpotion'] };
   const CARD_ALL = { hgallery: true };   // 1.18: needs every one of them (a ghost in a room with a portrait), not just one
   const needHas = t => ITEMS[t] && ITEMS[t].tool && (KINDS[t] || ITEMS[t].rt) ? fl.rooms.some(R => KINDS[t] ? R.rk === KINDS[t] : R.rt === ITEMS[t].rt) : [...fl.items.values()].some(it => it.type === t && !it.temp);
-  function cardFit(u) {
-    const need = CARD_NEEDS[u.id]; if (!need || u.kind !== 'card' || !fl) return null;
-    const miss = need.filter(t => !needHas(t)), have = CARD_ALL[u.id] ? !miss.length : miss.length < need.length;
-    if (have) return { ok: true, text: L(' Pasuje do Twojego lochu.', ' Fits your dungeon.') };
-    return { ok: false, text: need === MON_T ? L(' Brak potworów w lochu.', ' No monsters in your dungeon.') : need === LOOT_T ? L(' Brak łupu w lochu.', ' No loot in your dungeon.') : L(' Brak w lochu: ', ' Not in your dungeon: ') + (CARD_ALL[u.id] ? miss : need).map(t => ITEMS[t] ? ITEMS[t].name : t).join(', ') + '.' };
-  }
   function kindShort(u) {
     if (u.kind === 'unlock') return L('odblokowanie', 'unlock') + effWords(u.unlock).map(w => ' · ' + w.toLowerCase()).join('');   // 1.24 (B, P1-4)
     if (u.kind === 'instant') return RAR_NAME[u.rar] + L(' · od razu', ' · instant');
@@ -1883,11 +1877,12 @@
       bonus.textContent = '♥ × ' + run.heartPicks.length;
       hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', pick: { k: 'h', i } }); });
     } else {
+      const view = ydFitView();
       run.shop.ids.forEach((id, i) => {
         const u = UPG[id]; if (!u) { boughtTile('offer-' + i); return; }
-        const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u);
+        const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u, view);
         cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name,
-          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit && !fit.ok ? '!' : '', pick: { k: 'o', i } });
+          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit?.state === 'no' ? '!' : fit?.state === 'ok' ? '✓' : '', pick: { k: 'o', i } });
       });
       // 1.26 Runa rodu: one rune a shop, a card in its family's colour (1.27.1: once bought its place stays, empty)
       if (runeOn) {
