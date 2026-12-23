@@ -105,7 +105,7 @@
       art.append(portrait);
       b.style.setProperty('--s-tint',T.color);
       const badges=[];
-      if(e.boss)badges.push(BOSS_NAME[e.boss][sex]);
+      if(e.boss)badges.push(bossName(e));
       if(e.nemesis)badges.push(L('Nemezis','Nemesis')+' · '+bountyOf(e)+' '+L('Esencji','Essence'));
       if(e.hunter)badges.push(L(sex?'Łowczyni skarbów':'Łowca skarbów','Treasure hunter'));
       if(e.recruit)badges.push(L('Rekrut','Recruit'));

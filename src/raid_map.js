@@ -53,7 +53,7 @@
     const room = ydRaidRoom(h.room);
     if (room) { room.g += dread; room.e += essence; }
   }
-  // d died, f ran away in fear, o walked out, c took the Gloomheart, b lost it again, w got out with it.
+  // d died, f ran away in fear, o walked out, c took the Gloomheart, b lost it again, w got out with it, s a boss used the ability.
   function ydRaidMark(code, h, by=null) {
     if (fl.phase !== 'raid') return;
     const log = ydRaidLog();
@@ -198,12 +198,13 @@
       }
     };
     const SKULL = ['.#####.','#######','#..#..#','#..#..#','###.###','.#####.','.#.#.#.'], DOOR = ['..###..','.#...#.','#.....#','#.....#','#...#.#','#.....#','#######'],
-      HEART = ['.##.##.','#######','#######','#######','.#####.','..###..','...#...'], RUN = ['...#...','....#..','.....#.','######.','.....#.','....#..','...#...'];
+      STAR = ['...#...','...#...','.#####.','..###..','.##.##.','.#...#.','.......'], HEART = ['.##.##.','#######','#######','#######','.#####.','..###..','...#...'], RUN = ['...#...','....#..','.....#.','######.','.....#.','....#..','...#...'];
     sprite(DOOR, raid.ent[0], raid.ent[1], '#f0d7a4');
     sprite(HEART, raid.heart[0], raid.heart[1], '#ff6b72');
     for (const [code,hero,x,y] of raid.ev) {
       if (code === 'd') sprite(SKULL, x, y, '#fff2dc');
       else if (code === 'f') sprite(RUN, x, y, '#cdb8ff');
+      else if (code === 's') sprite(STAR, x, y, '#ffcf6b');
       else if (code === 'c' || code === 'b') sprite(HEART, x, y, code === 'c' ? '#ffb35c' : '#7fe0a0');
     }
     return (cx,cy) => {

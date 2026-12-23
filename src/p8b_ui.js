@@ -2541,7 +2541,7 @@
     if (!e) { card.appendChild(el('p', null, L('Tego bohatera już nie ma.', 'This hero is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, () => { closeModal(); if (m.unpause) setPaused(false); })); return; }
     const h = live || e, T = HEROES[e.type], R = levelStats(e.lvl), fem = e.female, known = live ? live.known : new Set(e.known || []);
     const all = mods.revealAll;
-    card.appendChild(el('div', 'sub', T.name[fem ? 1 : 0] + L(' · poz. ', ' · lvl ') + e.lvl + ' ' + (e.boss ? BOSS_NAME[e.boss][fem ? 1 : 0] : R.name[fem ? 1 : 0]).toLowerCase() + [e.returning ? (e.nemesis ? L(' · nemezis', ' · nemesis') : L(fem ? ' · powracająca' : ' · powracający', ' · returning')) : '', e.hunter ? L(fem ? ' · łowczyni skarbów' : ' · łowca skarbów', ' · treasure hunter') : '', e.recruit ? L(' · rekrut', ' · recruit') : ''].join('')));
+    card.appendChild(el('div', 'sub', T.name[fem ? 1 : 0] + L(' · poz. ', ' · lvl ') + e.lvl + ' ' + (e.boss ? bossName(e) : R.name[fem ? 1 : 0]).toLowerCase() + [e.returning ? (e.nemesis ? L(' · nemezis', ' · nemesis') : L(fem ? ' · powracająca' : ' · powracający', ' · returning')) : '', e.hunter ? L(fem ? ' · łowczyni skarbów' : ' · łowca skarbów', ' · treasure hunter') : '', e.recruit ? L(' · rekrut', ' · recruit') : ''].join('')));
     const hh = el('h2', null, nemName(e)); hh.style.color = T.color; card.appendChild(hh);   // 1.23: with his title
     const tiles = el('div', 'statrow');
     statTile(tiles, Math.round(live ? live.hp : e.hp) + '/' + e.max, 'HP', live && live.hp < 0.35 * e.max ? 'bad' : '');
@@ -2856,7 +2856,7 @@
     const L = run.layout;
     return { WW, WH, entrance: L.entrance, heart: L.heartKey, entX: L.entX, essence: Math.round(fl.essence), breach: L.breach ? Object.assign({}, L.breach) : null, greedKeep: Math.round(run.greedKeep * 100) / 100,
       cells: [...L.cells.values()].map(c => [c.cx, c.cy, c.x0, c.y0, c.x1, c.y1, c.lvl || 0, c.objs.map(o => [o[0], o[1], o[2], o[3] ? 1 : 0]), c.rt || null, c.rk || null]),   // 1.15: [9] the komnata
-      edges: [...L.edges.values()].map(e => [e.a, e.b, e.horiz ? 1 : 0, e.pa, e.pb, e.lvl || 0]),
+      edges: [...L.edges.values()].filter(e => !e.broken).map(e => [e.a, e.b, e.horiz ? 1 : 0, e.pa, e.pb, e.lvl || 0]),
       items: [...fl.items.values()].map(it => [it.type, it.x, it.y, it.lvl || 1, it.dropped ? 1 : 0]) };
   }
   // 1.24 (D, P0-1; two runs had status active with won true): one status: win (won at wave 10, also when it went on and fell later),
@@ -3433,7 +3433,7 @@
     const box = $('#hov'); box.innerHTML = '';
     if (w.h) {
       const h = w.h; box.appendChild(el('b', null, heroName(h)));
-      box.appendChild(el('div', 'hs', h.T.name[h.female ? 1 : 0] + L(' · poz. ', ' · lvl ') + h.lvl + (h.boss ? ' · ' + BOSS_NAME[h.boss][h.female ? 1 : 0] : '')));
+      box.appendChild(el('div', 'hs', h.T.name[h.female ? 1 : 0] + L(' · poz. ', ' · lvl ') + h.lvl + (h.boss ? ' · ' + bossName(h) : '')));
       box.appendChild(el('div', null, L('Życie ', 'HP ') + Math.max(0, Math.ceil(h.hp)) + '/' + Math.round(h.max) + L(' · strach ', ' · fear ') + Math.round(100 * clamp(h.fear / h.courage, 0, 1)) + '%' + (h.crystal ? L(' · niesie Gloomheart!', ' · has the Gloomheart!') : '')));
       box.appendChild(el('div', 'hk', L('Kliknij: karta bohatera', 'Click: hero card')));
     } else if (w.it) {
@@ -3762,12 +3762,12 @@
   function bossBox(e) {
     const d = el('div', 'omenbox bossbox'); if (!e || !e.boss) return d;
     const T = HEROES[e.type], fem = !!e.female, fin = e.boss === 'final';
-    const ic = el('div', 'bossimg' + (fin ? ' fin' : '')); ic.innerHTML = classIconSvg(e.type, fin ? '#ffd27a' : '#ffb07a', 'bossic'); d.appendChild(ic);
+    const ic = el('div', 'bossimg' + (fin ? ' fin' : '')); ic.appendChild(ydPortrait(e)); d.appendChild(ic);
     const t = el('div', 'omentx');
-    t.appendChild(el('b', null, BOSS_NAME[e.boss][fem ? 1 : 0] + (e.nm && e.nm[0] ? ': ' + e.nm[0] : '')));
-    t.appendChild(el('span', null, T.name[fem ? 1 : 0] + ', ' + L('poziom ', 'level ') + e.lvl + '. ' + (fin
-      ? L('Zna drogę do Gloomhearta i prowadzi drużynę prosto do niego. Gdy straci połowę zdrowia, wpada w szał, a kto idzie obok ' + (fem ? 'niej' : 'niego') + ', boi się mniej.', 'Knows the way to the Gloomheart and leads the party straight to it. At half health ' + (fem ? 'she' : 'he') + ' flies into a rage, and those beside ' + (fem ? 'her' : 'him') + ' fear less.')
-      : L('Prowadzi drużynę i nie ucieka z resztą. Gdy ktoś wpada w panikę, ' + (fem ? 'jej' : 'jego') + ' okrzyk dodaje innym odwagi.', 'Leads the party and does not run with the others. When someone panics, ' + (fem ? 'her' : 'his') + ' battle cry steadies the rest.'))));
+    const B = ydBossDef(e);
+    t.appendChild(el('b', null, bossName(e) + (e.nm && e.nm[0] ? ': ' + e.nm[0] : '')));
+    t.appendChild(el('span', null, T.name[fem ? 1 : 0] + ', ' + L('poziom ', 'level ') + e.lvl + '. ' + B.rule));
+    t.appendChild(el('span', 'weak', L('Słaby punkt: ', 'Weak spot: ') + B.weak));
     t.appendChild(el('span', 'good', fin ? L('Przetrwaj tę falę, a run jest wygrany.', 'Survive this wave and the run is won.') : L('Nagroda: po fali legendarna karta w ofercie.', 'Reward: a legendary card on offer after the wave.')));
     d.appendChild(t); return d;
   }

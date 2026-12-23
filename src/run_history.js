@@ -24,7 +24,7 @@
     const entry = {v:1, key, at:Date.now(), end, won:!!run.won, held:waves.filter(w => !w.partial && !ydWaveLost(w)).length, total:Math.round(run.total),
       rank:rankOf(run.total).i, sec:Math.round(waves.reduce((n,w) => n + (w.time || 0),0)), scared:waves.reduce((n,w) => n + (w.stats?.scared || 0),0), kills:waves.reduce((n,w) => n + (w.stats?.kills || 0),0),
       cls:last.crystalLost && last.heroes.find(h => h.out === 'crystal')?.type || null, deck:run.deck.slice(0,16), fused:(run.fused || []).slice(0,16),
-      waves:waves.slice(-20).map(w => [w.wave, Math.round(w.score || 0), ydWaveLost(w) ? 1 : 0, w.omen || 0, w.heroes.find(h => h.boss)?.boss || 0]),
+      waves:waves.slice(-20).map(w => [w.wave, Math.round(w.score || 0), ydWaveLost(w) ? 1 : 0, w.omen || 0, (b => b?.bossKind || b?.boss || 0)(w.heroes.find(h => h.boss))]),
       best:Object.entries(scores).sort((a,b) => b[1] - a[1]).slice(0,5).map(([id,n]) => [id,Math.round(n)]), tips, miss,
       maps:waves.filter(w => w.raid).slice(-3).map(w => ({wave:w.wave, time:w.time, raid:w.raid}))};
     ydHistorySave([entry, ...ydHistory().filter(r => r.key !== key)]);

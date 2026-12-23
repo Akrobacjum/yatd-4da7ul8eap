@@ -1413,6 +1413,7 @@
     if (fl.phase === 'raid') ydDrawChalk(T);
     if (fl.breach && fl.phase === 'build') drawBreachMark(T);
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid' && !WALL_ITEM[it.type]) { ctx.fillStyle = 'rgba(150,100,255,0.38)'; ctx.fillRect(it.x * T, it.y * T, T, T); } });
+    ydDrawTaken(T);
     if (run.tut >= 0) drawTutTarget(T);
     ydPixels(() => { ydMagicFloor(T); ydDrawStains(T); drawParticles(T, true); });
     screenT(); if (gfxHas.air()) ydPixels(() => drawKindLife(T));   // 1.15: the life of the komnaty, under the walls in front
@@ -1425,6 +1426,7 @@
     const SO = [];
     wallItems.forEach(it => { if (it.type === 'pendulum' && hangsFree(it)) SO.push([it.x + it.y + 1, 10, it, it.x + 0.5, it.y + 0.5, 1.2]); });
     fl.objects.forEach(o => { if (seen(o.x, o.y)) SO.push([o.x + o.y + 1, 0, o, o.x + 0.5, o.y + 0.5, 0.95]); });
+    fl.pets?.forEach(m => { if (seen(Math.floor(m.gx), Math.floor(m.gy))) SO.push([m.gx + m.gy, 1, m, m.gx, m.gy, 1.3]); });   // the Tamer's pet walks behind her
     stand.forEach(it => {
       const px = it.walking ? it.gx : it.x + .5, py = it.walking ? it.gy : it.y + .5;
       SO.push([px + py + (ON_OBJECT[it.type] ? 0.02 : 0), 1, it, px, py, MONSTERS[it.type] ? 1.3 : 1.0]); if (it.type === 'cage') SO.push([it.x + it.y + 1.05, 7, it, it.x + 0.5, it.y + 0.5, 1.0]); });   // 1.27.5: a shut cage's near bars go over the one caught in it
@@ -1474,7 +1476,7 @@
     ydDrawScene(T, seen, x0, y0, x1, y1);
     ctx.save();
     // 4. signs over the world (upright, readable)
-    fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); signText('?', p[0], p[1], T * .4, '#e6dcff'); } });
+    fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); if (it.sealUntil === it.jamUntil) ydDrawSeal(it, p, T); else signText('?', p[0], p[1], T * .4, '#e6dcff'); } });
     if (fl.phase === 'build') drawRumorEyes(T);
     if (selected && TOOLS[selected] && editing()) drawToolMarkers(T);
     if (fl.breach && fl.phase === 'build') drawBreachLabel(T);
@@ -4511,7 +4513,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     // Keep the class silhouette, original livery, boots and plate. A
     // fixed last key prevents breathing, idle glints or a lingering spell.
     ydActor(ctx,h.type,offset,-height*(bounce+.035*fall),height,face,{
-      pose:'fallen',frameIndex:0,progress:k,level:h.lvl||1,boss:h.boss,seed:h.id,team:1,
+      pose:'fallen',frameIndex:0,progress:k,level:h.lvl||1,boss:h.bossKind||h.boss,seed:h.id,team:1,
       female:h.female,inv:p.kit,light,
       rot:face*(fall*Math.PI*.5-bounce*3.1-.12*Math.sin(Math.PI*t)),
       kx:1-fall*(.4-.31*SP)-bounce*3,alpha:1-fall*.1

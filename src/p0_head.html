@@ -168,10 +168,11 @@ details.testers > summary, details.older > summary { font-size: 13px; color: var
 .omenbox .omentx { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; } .omenbox .omentx b { color: #d9b8ff; font-size: 13px; }
 .omenbox .good { color: #b6e07a; } .omenbox .bad { color: #ff9a9a; } .omenbox .unk { color: #9a93a8; }
 .bossbox { border-color: #8a5a2a; background: linear-gradient(180deg, rgba(90, 50, 20, 0.45), rgba(24, 18, 14, 0.6)); }   /* 1.27 */
-.bossbox .bossimg { width: 64px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 3px; background: radial-gradient(circle at 50% 45%, rgba(255, 176, 122, 0.35), transparent 70%); }
+.bossbox .bossimg canvas { height: 92px; width: auto; image-rendering: pixelated; }
+.bossbox .bossimg { width: 80px; height: 92px; flex: none; display: grid; place-items: center; border-radius: 3px; background: radial-gradient(circle at 50% 45%, rgba(255, 176, 122, 0.35), transparent 70%); }
 .bossbox .bossimg.fin { background: radial-gradient(circle at 50% 45%, rgba(255, 210, 122, 0.45), transparent 70%); }
 .bossbox .bossic { width: 40px; height: 40px; filter: drop-shadow(0 2px 2px #000); }
-.bossbox .omentx b { color: #ffcf9a; }
+.bossbox .omentx b { color: #ffcf9a; } .bossbox .omentx .weak { color: #a8dcf0; }
 .runerow.done { border-style: dashed; opacity: 0.6; grid-template-columns: 1fr; min-height: 58px; }   /* 1.27.1: a bought rune leaves its slot */
 .tray > .item.fam, .item.art.fam { border-bottom: 2px solid var(--fam) !important; }   /* 1.27.1: the family colour under the tile */
 .famlist { display: grid; gap: 6px; max-height: 56vh; overflow: auto; }

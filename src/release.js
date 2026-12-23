@@ -320,7 +320,7 @@
     const cue=h.cueUntil>fl?.time?h.actionCue:null;
     const pose=({strike:'attack',cast:'cast',repair:'work',drink:'eat',help:'cast'})[cue]||'idle';
     const c=ydDollPanel(h.type,{
-      seed:h.id??h.lvl??2, level:h.lvl||1, boss:h.boss, female:!!h.female, inv:h.inv||[], tonics:h.tonics, rations:h.rations, t:.8, pose,light:.87,crystal:h.crystal
+      seed:h.id??h.lvl??2, level:h.lvl||1, boss:h.bossKind||h.boss, female:!!h.female, inv:h.inv||[], tonics:h.tonics, rations:h.rations, t:.8, pose,light:.87,crystal:h.crystal
     },true);
     c.className='yd-person';
     return c;
