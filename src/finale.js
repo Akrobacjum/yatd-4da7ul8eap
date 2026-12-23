@@ -118,7 +118,10 @@
     function empty(box){box.append(el('div','rf-empty',L('Nikt jeszcze nie zdobył Esencji.','No Essence earned yet.')))}
     function openMap(wave,view){
       m.detail=card.classList.contains('rf-details');
-      ydOpenRaidMap(waves,wave,()=>openModal(m),view?{view}:{});
+      ydOpenRaidMap(waves,wave,()=>openModal(m),{...(view&&{view}),next:{
+        label:m.canContinue?L('Bez końca','Endless'):L('Jeszcze raz','Play again'),
+        go:()=>{m.detail=false;openModal(m);$(m.canContinue?'#vic-continue':'#end-again').click()}
+      }});
     }
     // Where a tip leads: the raid map, the research tree, the final deck or the office.
     function tipAction({id,help}){

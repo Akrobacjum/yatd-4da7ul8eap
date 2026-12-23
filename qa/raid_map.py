@@ -26,7 +26,13 @@ FIXTURE=r"""window.mapQA=(()=>{
     const w=run.waves.at(-1),size=JSON.stringify(w.raid).length;
     ok(!PERF.errs.length,JSON.stringify(PERF.errs));
     ok(w.raid&&w.tips,'no record');
-    ok(size<6000,'record of '+size);
+    ok(size<14000,'record of '+size);
+    ok(w.raid.v===2&&w.raid.plan.cells.length===run.layout.cells.size&&w.raid.heat.t&&w.raid.heat.f,'no plan or tiles');
+    const all=[...ydRaidSum(w.raid,'pain').values()].reduce((a,b)=>a+b,0),rooms=w.raid.rooms.reduce((a,r)=>a+r[3],0);
+    ok(Math.abs(all-rooms)<=Math.max(6,rooms*.05),'tiles '+all+' rooms '+rooms);
+    const was=[run,fl,WW,WH,ctx,cam.s,cam.ox,VIEW.p,DPR,JSON.stringify([...run.layout.cells])];ydRaidGlow(w.raid,'pain');const D=ydRaidFloor(w.raid);
+    ok(was.every((v,i)=>v===[run,fl,WW,WH,ctx,cam.s,cam.ox,VIEW.p,DPR,JSON.stringify([...run.layout.cells])][i]),'the game changed');
+    ok(D.fl!==fl&&D.fl.items.size===w.raid.items.length&&D.fl.heart.x===fl.heart.x&&D.fl.tiles.join()===fl.tiles.join(),'another dungeon');
     const pain=w.raid.rooms.reduce((n,r)=>n+r[3],0);
     ok(pain>0,'no pain');
     ok(saveRun('summary')!==false,'save summary');
@@ -52,7 +58,18 @@ FIXTURE=r"""window.mapQA=(()=>{
     ydHistorySave(Array.from({length:7},(_,i)=>({...structuredClone(one),key:i+1,end:i%2?'theft':'win'})));
     return localStorage.getItem(YD_HISTORY_KEY).length;
   }
-  return {play,history,map:()=>ydOpenRaidMap(run.waves,run.waves.at(-1).wave,()=>mapQA.runs()),runs:()=>openModal({type:'runs',back:()=>{window.left=true}})};
+  // A late dungeon: eighteen rooms, a hundred things, a room dug to the left during the raid.
+  function late(){
+    perfTest();while(modalKind)closeModal();startWave();while(modalKind)closeModal();
+    for(let i=0;i<900&&fl.ending===null;i++){realNow+=.05;step(.05)}
+    const raid=ydRaidRecord(),size=JSON.stringify(raid).length,n=fl.items.size,ww=WW;
+    const plan=raid.plan;ok(size<26000,'late record '+size);
+    const one=structuredClone(raid),left=Math.min(...one.plan.cells.map(c=>c.cx));one.plan.cells.forEach(c=>{if(c.cx===left)c.moved=1});
+    const D=ydRaidFloor(raid);ok(D.dx===(1-left)*CELL&&D.fl.items.size===n&&WW===ww,'late floor');
+    window.__late=raid;ydOpenRaidMap([{wave:17,time:45,raid}],17,()=>{});return [size,n];
+  }
+  const cost=()=>{const r=window.__late,v={g:document.createElement('canvas').getContext('2d'),w:390,h:500,k:2,cam:{s:12,ox:0,oy:0}};v.g.canvas.width=780;v.g.canvas.height=1000;const t=[];for(let i=0;i<20;i++){const a=performance.now();ydRaidPicture(r,v,{view:'pain',room:null});t.push(performance.now()-a)}return t.slice(8).sort((a,b)=>a-b)[6]};
+  return {late,cost,play,history,map:()=>ydOpenRaidMap(run.waves,run.waves.at(-1).wave,()=>mapQA.runs(),{next:{label:'Dalej',go:()=>{window.gone=true}}}),inked:()=>{const c=document.querySelector('.rm-field canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const s=new Set();for(let i=0;i<d.length;i+=404)s.add(d[i]>>4|d[i+1]>>4<<4|d[i+2]>>4<<8);return s.size},runs:()=>openModal({type:'runs',back:()=>{window.left=true}})};
 })();
 """
 CHECK=r"""()=>{
@@ -94,9 +111,18 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
                 if OUT:
                     Path(OUT).mkdir(exist_ok=True,parents=True);p.screenshot(path=f'{OUT}/{name}-{lang}-{w}.png')
         p.evaluate('mapQA.map()')
-        for view in ['pain','fear','time']:
+        p.wait_for_timeout(400)
+        assert p.evaluate('mapQA.inked()')>60,'the map is empty'
+        for view in ['pain','fear','essence','time']:
             p.locator('#rm-'+view).click();sizes('map-'+view)
-        p.locator('.rm-go').first.click();sizes('map-room')
+        p.locator('#rm-ways').click();assert p.locator('.rm-hero').first.is_disabled();p.locator('#rm-ways').click()
+        p.locator('.rm-hero').first.click()
+        p.locator('.rm-field canvas').focus();p.keyboard.press('ArrowRight');assert p.locator('.rm-info h3').is_visible();sizes('map-room')
+        box=p.locator('.rm-field canvas').bounding_box()
+        p.locator('#rm-shut').click();p.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);p.mouse.wheel(0,-900);p.wait_for_timeout(300)
+        p.mouse.down();p.mouse.move(box['x']+box['width']/2+60,box['y']+box['height']/2+30,steps=4);p.mouse.up();sizes('map-zoom')
+        assert not p.locator('.rm-info').is_visible(),'a drag picked a room'
+        p.locator('#rm-go').click();assert p.evaluate('window.gone')
         p.locator('#rm-back').click()
         sizes('runs')
         p.locator('.rh-open').first.click()
@@ -108,6 +134,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
         assert p.locator('.rh-more').count()==1,'the open run closed behind the map'
         p.locator('#rh-back').click()
         assert p.evaluate('window.left')
+        print(lang,'late',p.evaluate('mapQA.late()'));p.wait_for_timeout(500);sizes('map-late');print('picture ms',round(p.evaluate('mapQA.cost()'),1))
         p.close()
     b.close()
     assert not failures,failures

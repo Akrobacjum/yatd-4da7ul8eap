@@ -55,7 +55,7 @@
   }
   const YD_CHRONICLE = {
     g_dossier:(body) => { for (const [kind,B] of Object.entries(YD_BOSSES)) body.append(ydChronicleRow(ydBossFigure(kind),B.name[0],B.rule,L('Słaby punkt: ','Weak spot: ') + B.weak)); },
-    g_trophies:(body,c) => { for (const [kind,B] of Object.entries(YD_BOSSES)) { const n = ydNat(c['m_boss_' + kind]); body.append(ydChronicleTile(ydBossFigure(kind),n ? B.name[0] : '?',n,L('Zabity: ','Killed: ') + n)); } },
+    g_trophies:(body,c) => { for (const [kind,B] of Object.entries(YD_BOSSES)) { const n = ydNat(c['m_boss_' + kind]); body.append(ydChronicleTile(ydBossFigure(kind),n ? B.name[0] : '?',n,L('Pokonania: ','Defeats: ') + n)); } },
     g_signs:(body,c) => { for (const [id,O] of Object.entries(OMENS)) { const n = ydNat(c['m_omen_' + id]), im = el('img','ch-sign'); im.src = ART.omen(id); im.alt = ''; body.append(ydChronicleTile(im,n ? O.name : '?',n,L('Obronione fale: ','Waves held: ') + n)); } },
     g_depths:(body,c) => { for (const id of Object.keys(YD_LAWS)) { const row = ydLawRow(id), n = ydNat(c['m_law_' + id]); if (n) row.lastChild.append(el('span','ch-n',L('Wybrane: ','Chosen: ') + n)); body.append(row); } },
     g_ranks:(body,c) => {

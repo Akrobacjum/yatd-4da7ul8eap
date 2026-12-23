@@ -55,7 +55,7 @@ FIXTURE=r"""window.guildQA=(()=>{
     check(ydReadProfile().career.m_boss_champion===5&&ydReadProfile().career.m_rank===13400,'saved');
     return n;
   }
-  const office=id=>{userStarted=false;document.querySelector('#overlay').classList.add('home');document.querySelector('#overlay').hidden=false;ydOffice(document.querySelector('#card'),{room:'archive',id})};
+  const office=id=>{userStarted=false;document.querySelector('#overlay').classList.add('home');document.querySelector('#overlay').hidden=false;ydOffice(document.querySelector('#card'),{room:ydProjectHall(id).room,page:ydProjectHall(id).page,id})};
   const book=id=>{office(id);ydChronicle(document.querySelector('#card'),id,()=>{window.backed=(window.backed||0)+1})};
   const tree=id=>{userStarted=false;document.querySelector('#overlay').classList.add('home');document.querySelector('#overlay').hidden=false;ydTech(document.querySelector('#card'),id,()=>{})};
   const scout=()=>{at(9);document.querySelector('#overlay').classList.remove('home');run.returners=[{type:'warrior',lvl:3,back:10}];queueModal({type:'news'});return modalKind};

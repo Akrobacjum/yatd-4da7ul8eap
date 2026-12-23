@@ -438,6 +438,6 @@
     if (!tip && !map) return;
     const strip = el('section','ws-strip'); card.classList.add('ws-has-strip');
     if (tip) strip.append(ydTipRow(tip,ydStore(),run.wave));
-    if (map) ydButton(strip,'wave-map',L('Mapa najazdu','Raid map') + ' ›',() => ydOpenRaidMap(run.waves,wave.wave,() => openModal(m)),'ad-go');
+    if (map) ydButton(strip,'wave-map',L('Mapa najazdu','Raid map') + ' ›',() => ydOpenRaidMap(run.waves,wave.wave,() => openModal(m),{next:{label:ydShopCta(), go:() => { closeModal(); afterSummary(); }}}),'ad-go');
     card.append(strip);
   }
