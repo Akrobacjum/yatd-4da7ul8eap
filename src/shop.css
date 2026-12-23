@@ -286,4 +286,4 @@ html:not(.wide) #tray .yd-rack .yd-theme-count svg{width:14px;height:14px}
 .yd-reacts span{padding:1px 6px 2px;border-radius:2px;color:#d9d0c0;border:1px solid color-mix(in srgb,var(--react) 38%,transparent);background:#0a0a1255}
 .yd-reacts b,#tip .yd-reacts b,#hov .yd-reacts b{display:inline;font:700 12.5px/1.2 var(--font-body);color:var(--react);margin:0}
 .yd-reacts .live{border-color:var(--react);background:color-mix(in srgb,var(--react) 17%,transparent);color:#fff3dc}
-@media(max-width:480px){.yd-reacts span{flex:1 1 auto}}
+@media(max-width:480px){.yd-reacts span{flex:1 1 auto}#card .yd-reading>.yd-reacts{margin:0 -6px 0 0}}
