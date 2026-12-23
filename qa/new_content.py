@@ -85,7 +85,7 @@ window.mech=()=>{
   // The gargoyle: a bomb thrown at a trap or a monster of his room comes back to the thrower, once; elsewhere it works as before.
   T('gargoyle',()=>{
     for(const kind of ['trap','monster']){
-      const {its:[d,t]}=fresh(['gargoyle',kind==='trap'?'spikes':'ogre']);const hs=alive(),h=hs[0],mate=hs[1];
+      const {its:[d,t]}=fresh(['gargoyle',kind==='trap'?'spikes':'ogre']);const hs=alive().sort((a,b)=>(a.type==='mage')-(b.type==='mage')),h=hs[0],mate=hs[1];   // a mage's spell would hurt the ogre too
       hs.forEach(o=>{put(o,fl.ent.x,fl.ent.y);o.inv=o.inv.filter(i=>i.type!=='bomb');o.ncSeen=new Set();o.hp=o.max=1000;o.shield=0});
       const p=by(t);put(h,...p);h.rank=0;h.inv.push({type:'bomb',r:1});const hp=h.hp,mhp=t.hp;
       if(kind==='trap')bombTrap(h,t);else{h.state='fight';h.foe=t;let i=0;while(i++<60&&h.inv.some(b=>b.type==='bomb')){h.state='fight';h.foe=t;updateHero(h,.05)}}
