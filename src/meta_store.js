@@ -39,6 +39,10 @@
       ['r_fog', ['r_swamp', 'r_ice', 'r_heat'], ['r_grotto', 'r_hush', 'r_crypt', 'r_dark']],
       ['secret', ['r_vault', 'r_gears'], 'r_haven', ['r_draft', 'r_oblivion']],
       ['alarmplate', ['bellkeeper', 'jailer'], 'tracker', 'k_guard']
+    ]},
+    {label:L('Gildia','Guild'), knowledge:true, trees:[
+      ['g_calendar', ['g_bounty', 'g_dossier', 'g_trophies'], ['g_seer', 'g_signs', 'g_debts']],
+      ['g_depths', 'g_ranks']
     ]}
   ];
   const ydResearch = new Map();
@@ -68,7 +72,8 @@
       const depth = ydResearch.get(id).depth;
       const price = Math.ceil(basePrice * (2 + 0.5 * Math.min(depth,3)));
       return {id, kind, basePrice, price, name: item.name, role: item.tag || '', desc: item.desc || ''};
-    }));
+    })).concat(Object.entries(YD_GUILD).map(([id,G]) => ({id, kind:'guild', basePrice:G.base, price:Math.ceil(G.base * (2 + 0.5 * ydResearch.get(id).depth)),
+      name:ITEMS[id].name, role:ITEMS[id].tag, desc:ITEMS[id].desc})));
   // Traps and monsters have three levels. The project itself brings level I,
   // levels II and III are bought on the same tile, each for a share of the
   // project's own price. The starting kit has all of them.
@@ -295,7 +300,7 @@
     steel:0, iron:0, alchemy:24, mirrors:24, relics:30,
     green:0, beast:18, undead:28, demons:42, watch:32,
     hoard:0, armory:0, ritual:32, album:0,
-    lairs:0, workshop:24, tombs:36, grotto:22, blueprints:38,
+    lairs:0, workshop:24, tombs:36, grotto:22, blueprints:38, chronicle:45,
     kitchen:45, lounge:55, games:70, sports:90, tavern:110
   };
   const ydHallPlans=['gallery','den','vault','archive','club'].flatMap(wing=>

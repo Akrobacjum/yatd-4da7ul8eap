@@ -16,7 +16,7 @@
     if (fl.phase !== 'raid') return;
     const scene=fl.careerScene ||= {};
     function add(k){ scene[k]=(scene[k]||0)+1; }
-    if (h.boss) add('boss');
+    if (h.boss) { add('boss'); add('boss_'+(h.bossKind||h.boss)); }
     if (h.nemesis) add('nemesis');
     if (h.gold >= 3) add('purse');
     if (h.type==='thief' && TRAPS[attr]) add('burglar');
@@ -46,8 +46,8 @@
     for (const [i,ids] of [
       'goblin spikes arrows ambush fall cage chain alarm',
       'appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam tinker ring nap slick',
-      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
-      'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck'
+      'b_bailiff b_tamer b_breaker b_clean o_ten l_five shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
+      'b_exlord b_all w_twenty w_deep r_abyss o_all l_all hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck'
     ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
       const count=typeof value==='function'?value:s=>s[value];
@@ -510,6 +510,35 @@
       L('Niech bohaterowie otworzą ciężki kufer {times}.','Have heroes open a heavy chest {times}.'));
     series('idol_drink',[1,4,14,40],'ncIdols',L('Z pustego nie nalejesz','Drinking from stone'),
       L('Zwab kultystów do fałszywego idola {times}.','Lure cultists to a false idol {times}.'),gem);
+
+    // 0.36.2: bosses, omens, the endless part
+    group='defense';
+    for(const [kind,reward,name,desc] of [
+      ['bailiff',7,L('Bezskuteczna egzekucja','Failed seizure'),L('Zabij Komornika gildii.','Kill the Guild Bailiff.')],
+      ['tamer',7,L('Kto tu kogo tresuje','Who is training whom'),L('Zabij Pogromczynię.','Kill the Beast Tamer.')],
+      ['breaker',7,L('Ściana miała rację','The wall was right'),L('Zabij Burzyciela.','Kill the Wallbreaker.')],
+      ['exlord',10,L('Ze skutkiem natychmiastowym','Effective immediately'),L('Zabij Byłego Overlorda.','Kill the Former Overlord.')]
+    ])job('b_'+kind,1,reward,name,desc,scene('boss_'+kind),'sum',true);
+    job('b_clean',1,8,L('Pełny stan osobowy','Full headcount'),L('Obroń falę z bossem, mając w lochu co najmniej 3 potwory i nie tracąc żadnego.','Hold a boss wave with at least 3 monsters in the dungeon and lose none of them.'),()=>{
+      const own=[...fl.items?.values()||[]].filter(it=>MONSTERS[it.type]&&!it.temp);
+      return held()&&!!bossOf(run.wave)&&own.length>=3&&own.every(it=>it.hp>0&&!it.down);
+    });
+    job('b_all',6,12,L('Galeria sław','Hall of fame'),L('Zabij każdego z 6 bossów.','Kill each of the 6 bosses.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'boss');
+    job('w_twenty',1,14,L('Dwudziesta zmiana','The twentieth shift'),L('Obroń falę 20. w trybie bez końca.','Hold wave 20 in endless mode.'),()=>held()&&run.wave===20,'sum',true);
+    job('w_deep',1,18,L('Bez dna','Bottomless'),L('Obroń falę 25. w trybie bez końca.','Hold wave 25 in endless mode.'),()=>held()&&run.wave===25,'sum',true);
+    job('r_abyss',1,10,L('Witaj w Otchłani','Welcome to the Abyss'),L('Osiągnij w jednym runie rangę Otchłań.','Reach the rank of Abyss in a single run.'),()=>run.total>=12000,'sum',true);
+    group='oddities';
+    series('omened',[1,6,20,60],()=>held()&&!!OMENS[run.omens?.[run.wave]],L('Zły znak','A bad sign'),
+      L('Obroń {waves} z omenem.','Hold {waves} under an omen.'));
+    job('o_ten',10,8,L('Niebo pełne znaków','A sky full of signs'),L('Obroń fale pod 10 różnymi omenami.','Hold waves under 10 different omens.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'omen');
+    job('o_all',20,12,L('Encyklopedia omenów','Encyclopedia of omens'),L('Obroń falę pod każdym z 20 omenów.','Hold a wave under each of the 20 omens.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'omen');
+    job('l_five',5,8,L('Własna konstytucja','A constitution of your own'),L('Wybierz 5 różnych praw głębi.','Choose 5 different laws of the deep.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'law');
+    job('l_all',10,12,L('Pełny kodeks','The full code'),L('Wybierz każde z 10 praw głębi.','Choose each of the 10 laws of the deep.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'law');
     return jobs;
   })();
 
@@ -525,6 +554,7 @@
       // without claiming them. Partial counters retain their exact value.
       if (n) saved[q.id]=legacy&&q.legacyGoal&&n>=q.legacyGoal?q.goal:Math.min(q.goal,n);
     }
+    for (const [k,v] of Object.entries(raw||{})) if (ydLedgerKey(k)&&ydNat(v)) saved[k]=v;   // the counters of the chronicle (guild.js)
     return saved;
   }
   function ydCareerCounts() {
@@ -541,7 +571,9 @@
   }
   function ydCreditCareer(p) {
     const counts=ydCareerCounts(),claimed=new Set(p.claimed);
+    ydCreditLedger(p);
     for (const q of YD_CAREER) {
+      if (q.ledger&&!claimed.has(q.id)&&!(run.yd.demo&&q.full)) { const kinds=q.ledger(p.career); if (kinds) p.career[q.id]=Math.min(q.goal,kinds); continue; }
       const n=counts[q.id];
       if (!n||claimed.has(q.id)) continue;
       const before=p.career[q.id]||0;

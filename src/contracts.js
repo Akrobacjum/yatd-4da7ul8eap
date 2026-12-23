@@ -417,6 +417,10 @@
       L('Kiedyś się przyda','It might come in handy'),
       L('Obroń fale. Zwab drużynę do Graciarni i przysyp bohatera chwiejną stertą.',
         'Hold waves with a Junk Room visited and a wobbly heap hit.'));
+    add('omen_wave', '', 1, 4, 4, held(() => !!OMENS[run.omens?.[run.wave]]),
+      L('Pod złym znakiem','Under a bad sign'), L('Obroń fale z omenem.','Hold waves under an omen.'), 3);
+    add('boss_hunt', '', 1, 4, 5, () => fl.careerScene?.boss,
+      L('Polowanie na bossa','Boss hunt'), L('Zabij bossów, którzy prowadzą drużyny.','Kill the bosses who lead the parties.'), 5);
     add('cell_block', 'jailer cage', 1, 12, 4, held(s => s.cages > 0 && hits('jailer') > 0),
       L('Oddział zamknięty','Cell block'),
       L('Obroń fale. Złap bohatera w klatkę i dosięgnij kogoś klucznikiem.',

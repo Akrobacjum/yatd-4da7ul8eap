@@ -2,16 +2,16 @@
   // holds to the end of the run and always has a price. run.laws = the laws in force, run.lawOffers[wave] = what was offered.
   const YD_LAW_STEP = 5;
   const YD_LAWS = {
-    deck:{icon:'eyes', name:['Prawo długiej talii','Law of the Long Deck'], good:['Talia ma 1 miejsce więcej.','Your deck has 1 more slot.'], bad:['Gloomheart chce o 10% więcej.','The Gloomheart wants 10% more.'], take:() => { run.deckSize++; }, apply:m => { m.hungerK *= 1.1; }},
-    crowd:{icon:'goldtrail', name:['Prawo tłumu','Law of the Crowd'], good:['Chciwość +0,15.','Greed +0.15.'], bad:['W każdej fali przychodzi 1 bohater więcej.','1 more hero comes in every wave.'], party:true, crowd:1, apply:m => { m.lawGreed += .15; }},
-    gears:{icon:'spikes', name:['Prawo ciężkich zębatek','Law of Heavy Gears'], good:['Pułapki ranią o 20% mocniej.','Traps deal 20% more damage.'], bad:['Odnawiają się o 15% dłużej.','They recharge 15% slower.'], apply:m => { m.lawTrap *= 1.2; m.cooldown *= 1.15; }},
-    pack:{icon:'goblin', name:['Prawo stada','Law of the Pack'], good:['Ciosy potworów są o 25% mocniejsze.','Monster hits are 25% stronger.'], bad:['Karty w sklepie są o 15% droższe.','Shop cards cost 15% more.'], apply:m => { m.lawMon *= 1.25; m.shopDisc -= .15; }},
-    whispers:{icon:'portrait', name:['Prawo szeptów','Law of Whispers'], good:['Strach rośnie o 20% szybciej.','Fear grows 20% faster.'], bad:['Pułapki i potwory ranią o 10% słabiej.','Traps and monsters deal 10% less damage.'], apply:m => { m.fearMult *= 1.2; m.lawTrap *= .9; m.lawMon *= .9; }},
-    market:{icon:'loot', name:['Prawo targu','Law of the Market'], good:['Karty w sklepie są o 20% tańsze.','Shop cards cost 20% less.'], bad:['Ulepszenia pułapek i potworów są o 15% droższe.','Trap and monster upgrades cost 15% more.'], apply:m => { m.shopDisc += .2; m.upgDisc -= .15; }},
-    masons:{icon:'dig', name:['Prawo kamieniarzy','Law of the Masons'], good:['Kopanie pokojów i korytarzy jest tańsze o 6 Esencji.','Digging rooms and tunnels costs 6 Essence less.'], bad:['Złodziej rozbraja pułapki o 25% szybciej.','Thieves disarm traps 25% faster.'], apply:m => { m.digDiscount += 6; m.disarm *= .75; }},
-    vault:{icon:'heavychest', name:['Prawo skarbca','Law of the Vault'], good:['Po każdej fali dostajesz 12 Esencji.','You get 12 Essence after every wave.'], bad:['Bohaterowie mają o 1 poziom więcej.','Heroes are 1 level higher.'], party:true, apply:m => { m.income += 12; m.lawLv += 1; }},
-    feast:{icon:'altar', name:['Prawo uczty','Law of the Feast'], good:['Danina daje o 40% więcej Nasycenia.','The Tithe gives 40% more Satiety.'], bad:['Gloomheart chce o 8% więcej.','The Gloomheart wants 8% more.'], apply:m => { m.satietyK *= 1.4; m.hungerK *= 1.08; }},
-    locks:{icon:'gate', name:['Prawo zardzewiałych zamków','Law of Rusty Locks'], good:['Złodziej rozbraja pułapki o połowę wolniej.','Thieves disarm traps 50% slower.'], bad:['Strach rośnie o 10% wolniej.','Fear grows 10% slower.'], apply:m => { m.disarm *= 1.5; m.fearMult *= .9; }}
+    deck:{name:['Prawo długiej talii','Law of the Long Deck'], good:['Talia ma 1 miejsce więcej.','Your deck has 1 more slot.'], bad:['Gloomheart chce o 10% więcej.','The Gloomheart wants 10% more.'], take:() => { run.deckSize++; }, apply:m => { m.hungerK *= 1.1; }},
+    crowd:{name:['Prawo tłumu','Law of the Crowd'], good:['Chciwość +0,15.','Greed +0.15.'], bad:['W każdej fali przychodzi 1 bohater więcej.','1 more hero comes in every wave.'], party:true, crowd:1, apply:m => { m.lawGreed += .15; }},
+    gears:{name:['Prawo ciężkich zębatek','Law of Heavy Gears'], good:['Pułapki ranią o 20% mocniej.','Traps deal 20% more damage.'], bad:['Odnawiają się o 15% dłużej.','They recharge 15% slower.'], apply:m => { m.lawTrap *= 1.2; m.cooldown *= 1.15; }},
+    pack:{name:['Prawo stada','Law of the Pack'], good:['Ciosy potworów są o 25% mocniejsze.','Monster hits are 25% stronger.'], bad:['Karty w sklepie są o 15% droższe.','Shop cards cost 15% more.'], apply:m => { m.lawMon *= 1.25; m.shopDisc -= .15; }},
+    whispers:{name:['Prawo szeptów','Law of Whispers'], good:['Strach rośnie o 20% szybciej.','Fear grows 20% faster.'], bad:['Pułapki i potwory ranią o 10% słabiej.','Traps and monsters deal 10% less damage.'], apply:m => { m.fearMult *= 1.2; m.lawTrap *= .9; m.lawMon *= .9; }},
+    market:{name:['Prawo targu','Law of the Market'], good:['Karty w sklepie są o 20% tańsze.','Shop cards cost 20% less.'], bad:['Ulepszenia pułapek i potworów są o 15% droższe.','Trap and monster upgrades cost 15% more.'], apply:m => { m.shopDisc += .2; m.upgDisc -= .15; }},
+    masons:{name:['Prawo kamieniarzy','Law of the Masons'], good:['Kopanie pokojów i korytarzy jest tańsze o 6 Esencji.','Digging rooms and tunnels costs 6 Essence less.'], bad:['Złodziej rozbraja pułapki o 25% szybciej.','Thieves disarm traps 25% faster.'], apply:m => { m.digDiscount += 6; m.disarm *= .75; }},
+    vault:{name:['Prawo skarbca','Law of the Vault'], good:['Po każdej fali dostajesz 12 Esencji.','You get 12 Essence after every wave.'], bad:['Bohaterowie mają o 1 poziom więcej.','Heroes are 1 level higher.'], party:true, apply:m => { m.income += 12; m.lawLv += 1; }},
+    feast:{name:['Prawo uczty','Law of the Feast'], good:['Danina daje o 40% więcej Nasycenia.','The Tithe gives 40% more Satiety.'], bad:['Gloomheart chce o 8% więcej.','The Gloomheart wants 8% more.'], apply:m => { m.satietyK *= 1.4; m.hungerK *= 1.08; }},
+    locks:{name:['Prawo zardzewiałych zamków','Law of Rusty Locks'], good:['Złodziej rozbraja pułapki o połowę wolniej.','Thieves disarm traps 50% slower.'], bad:['Strach rośnie o 10% wolniej.','Fear grows 10% slower.'], apply:m => { m.disarm *= 1.5; m.fearMult *= .9; }}
   };
   for (const [id,W] of Object.entries(YD_LAWS)) { W.id = id; for (const k of ['name','good','bad']) W[k] = L(...W[k]); }
   const ydLawMods = m => { for (const id of run?.laws || []) YD_LAWS[id]?.apply(m); };
@@ -38,7 +38,7 @@
   }
 
   function ydLawRow(id, tag = 'div') {
-    const W = YD_LAWS[id], b = el(tag,'law'), t = el('span','lawtx'), icon = ydProjectIcon(W.icon);
+    const W = YD_LAWS[id], b = el(tag,'law'), t = el('span','lawtx'), icon = ydProjectIcon('law_' + id);
     icon.setAttribute('aria-hidden','true');
     t.append(el('b','',W.name),el('span','good',W.good),el('span','bad',W.bad)); b.append(icon,t);
     return b;

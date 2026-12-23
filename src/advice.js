@@ -307,7 +307,7 @@
     tip('M10', pay.amount > 0, {n:pay.amount});
     const job = [...store.quests, ...store.weekly.quests].filter(q => !q.ready && !q.done && q.goal > 1 && q.progress >= .75 * q.goal && q.progress < q.goal).sort((a,b) => (a.goal - a.progress) / a.goal - (b.goal - b.progress) / b.goal)[0];
     tip('M11', job, job && {a:'@' + job.name, n:Math.ceil(job.goal - job.progress)});
-    const runs = past.length + 1, empty = YD_RESEARCH.find(g => !g.nodes.some(n => owned.has(n.id) && !YD_KIT.includes(n.id)));
+    const runs = past.length + 1, empty = YD_RESEARCH.find(g => !g.knowledge && !g.nodes.some(n => owned.has(n.id) && !YD_KIT.includes(n.id)));
     tip('M12', runs >= 5 && empty, empty && {a:'@' + empty.label, n:runs, want:empty.nodes.find(n => !owned.has(n.id) && ydOfferable(n.id,store.owned))?.id});
     const used = ydReadProfile()?.collection?.placements || {}, dusty = store.owned.find(id => !YD_KIT.includes(id) && ydDisplayItems.has(id) && !used[id]);
     tip('M13', dusty, {a:dusty});
