@@ -207,7 +207,7 @@
         it.cd = cdBase; it.anim = 0.45;
         list.forEach(h => {
           damage(h, 35 * D * mods.spikeDmg * (1 + 0.04 * (run.stacks.hunger || 0) * mods.hunger) * pw, it, cpow); hit++;
-          if (t3(it) && !h.dead) { setStatus(h, 'bleed', 3, 'spikes'); floatHero(h, L('Krwawi', 'Bleeding'), '#ff6b6b', 12, -0.4); }   // Krwawienie (1.26: a status of its own)
+          if (t3(it) && !h.dead) { setStatus(h, 'bleed', 7, 'spikes'); floatHero(h, L('Krwawi', 'Bleeding'), '#ff6b6b', 12, -0.4); }   // Krwawienie (1.26: a status of its own)
           if (t3B(it) && !h.dead && setStatus(h, 'root', 1, 'spikes')) floatHero(h, L('Zadziory!', 'Barbs!'), '#e2c98f', 12, -0.7);   // 1.26 B: Zadziory
           if (mods.doubleEdge && !h.dead && (rooted(h) || fl.time < h.slowUntil)) { damage(h, 35 * D * mods.spikeDmg * pw * mods.doubleEdge, it, cpow); floatHero(h, L('Drugi cios!', 'Second hit!'), '#ffd27a', 12, -0.9); fl.stats.doubleEdge = (fl.stats.doubleEdge || 0) + 1; }   // 1.26 Podwójne ostrze
           stripGear(h, it);   // 1.18
@@ -240,7 +240,7 @@
           let k = 1; while (walkable(it.x + d[0] * k, it.y + d[1] * k)) k++;
           if (k > 1) fxLine(it.x + 0.5, it.y + 0.5, it.x + d[0] * (k - 1) + 0.5, it.y + d[1] * (k - 1) + 0.5, 0.28, '235,225,200');
         });
-        list.forEach(h => { damage(h, 25 * D * pw, it, cpow); if (mods.arrowBurn && !h.dead) ignite(h, 'arrows'); if (t3B(it) && !h.dead) setStatus(h, 'poison', 1, 'arrows'); stripGear(h, it); hit++; });   // 1.26 B: Zatrute groty   // level 3: piercing (trapMult, talismans); 1.18: Zdarte pancerze
+        list.forEach(h => { damage(h, 25 * D * pw * (t3(it) ? 1.3 : 1), it, cpow); if (mods.arrowBurn && !h.dead) ignite(h, 'arrows'); if (t3B(it) && !h.dead) setStatus(h, 'poison', 1, 'arrows'); stripGear(h, it); hit++; });   // 1.26 B: Zatrute groty   // level 3: piercing (trapMult, talismans); 1.18: Zdarte pancerze
         break;
       case 'fire':
         it.cd = cdBase;
@@ -383,7 +383,8 @@
       case 'ogre':
         it.cd = cdBase; it.anim = 0.35; shake = Math.max(shake, 0.2);
         fxTiles(area, '200,180,140', 0.35);
-        list.forEach(h => { damage(h, 45 * D * it.power * pw, actSrc(it.type), cpow); if (t3(it) && !h.dead) addFear(h, 15 * pw, 'ogre'); if (t3B(it) && !h.dead) ogreThrow(it, h); hit++; });   // Grzmot; 1.26 B: Rzut
+        list.forEach(h => { damage(h, 45 * D * it.power * pw, actSrc(it.type), cpow); if (t3(it) && !h.dead) addFear(h, 22 * pw, 'ogre'); hit++; });
+        if (t3B(it)) { const h = list.find(h => !h.dead && !(h.hurledUntil > fl.time)); if (h) ogreThrow(it, h); }   // one hero a blow, and nobody twice in 10 s   // Grzmot; 1.26 B: Rzut
         break;
       case 'shaman': {
         it.cd = cdBase;
@@ -970,6 +971,7 @@
     const R = fl.rooms[pick(nb)], spots = R.tiles.filter(t => walkable(t[0], t[1]) && !heroBlock(h, t[0], t[1]));
     if (!spots.length) return;
     const t = pick(spots);
+    h.hurledUntil = fl.time + 10;
     h.x = t[0]; h.y = t[1]; h.tx = t[0]; h.ty = t[1]; h.nx = null; h.ny = null; h.prog = 0; h.path = []; h.state = 'walk'; h.needPlan = true; visitGuardRoom(h, roomOf(t[0], t[1])); h.foe = null;
     if (h !== leader() && Math.random() < (h.rank === 0 ? 0.7 : 0.4)) { h.lost = true; h.noPathT = 0; fl.stats.gotLost++; tl('lo', h.id, 'ogre'); }
     reveal(h); addFear(h, 12, 'ogre'); floatHero(h, L('Rzut!', 'Hurled!'), '#d99a6c', 14, -0.9); fl.stats.ogreThrows = (fl.stats.ogreThrows || 0) + 1;
@@ -1389,8 +1391,8 @@
     }
     if (m.type === 'zombie' && t3B(m)) fl.heroes.forEach(h => { if (!h.dead && !h.fled && h.state === 'fight' && h.foe === m) setStatus(h, 'poison', 3, 'zombie'); });   // B: Gnijące mięso
     if (m.type === 'rats' && t3B(m) && !m.temp) {   // B: Nora: two small swarms for the rest of the wave
-      const R = fl.rooms[roomOf(m.x, m.y)]; let n = 0;
-      if (R) R.tiles.filter(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && !ydFloorBusy(t[0], t[1]) && slotOf(t[0], t[1]) === 'floor').slice(0, 6).sort(() => Math.random() - 0.5).forEach(t => { if (n >= 2) return; n++; fl.items.set(key(t[0], t[1]), { type: 'rats', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp: 35, max: 35, power: 1, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true }); });
+      const R = fl.rooms[roomOf(m.x, m.y)], hp = Math.max(35, Math.round(m.max * .5)), power = Math.max(1, m.power * .6); let n = 0;   // half the swarm each
+      if (R) R.tiles.filter(t => walkable(t[0], t[1]) && !fl.items.has(key(t[0], t[1])) && !ydFloorBusy(t[0], t[1]) && slotOf(t[0], t[1]) === 'floor').slice(0, 6).sort(() => Math.random() - 0.5).forEach(t => { if (n >= 2) return; n++; fl.items.set(key(t[0], t[1]), { type: 'rats', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp, max: hp, power, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true }); });
       if (n) floatTile(m.x, m.y, L('Rój się dzieli!', 'The swarm splits!'), '#9a8a70', 13, -0.9);
     }
     if (m.type === 'goblin') fl.items.forEach(w => { if (w.type === 'warlord' && w.hp > 0 && roomOf(w.x, w.y) === roomOf(m.x, m.y)) { w.furyUntil = fl.time + 6; tacticalCue(w, 'rally', 1); } });   // the warlord's band goes berserk
