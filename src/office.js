@@ -3880,13 +3880,13 @@
         ydButton(panel,'of-open-album',L('Otwórz album','Open album'),showAlbum,'yd-major').prepend(glyph('deck'));
         return;
       }
-      const tabs=el('nav','of-tabs');
+      const tabs=el('nav','of-tabs');tallPanel=innerHeight>=800;
       for(const id of hall.items){
         const item=items.get(id);
         const b=ydButton(tabs,'of-item-'+id,item.name,()=>{if(id!==chosen)inspect(id)});
         if(!item.owned)b.prepend(glyph('lock'));
         b.setAttribute('aria-pressed',String(id===chosen));
-        if(innerHeight>=800){   // a tall panel has room to show what each one is
+        if(tallPanel){   // a tall panel has room to show what each one is
           const name=el('span','of-tab-name');name.append(...b.childNodes);
           const art=ydProjectIcon(id);art.setAttribute('aria-hidden','true');
           b.append(art,name,el('small','of-tab-desc',item.desc));b.setAttribute('aria-label',item.name);
@@ -3898,7 +3898,7 @@
         const name=el('span','of-tab-name'),art=ydProjectIcon(craft.id);
         name.append(glyph(craft.id==='forge'?'hammer':'gem'),craft.name);art.setAttribute('aria-hidden','true');
         b.append(name);
-        if(innerHeight>=800){b.prepend(art);b.append(el('small','of-tab-desc',craft.desc))}
+        if(tallPanel){b.prepend(art);b.append(el('small','of-tab-desc',craft.desc))}
         b.setAttribute('aria-label',craft.name);b.setAttribute('aria-pressed',String(chosen===craft.id));
       }
       panel.append(tabs);
@@ -3912,7 +3912,20 @@
         const actions=el('div','of-orders of-projects');panel.append(actions);
         ydButton(actions,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,start,()=>ydOffice(card,{room,page:node.page})),'yd-minor').prepend(glyph('tech'));
       }
+      fitTabs();
     }
+    // A description is shown whole or not at all: a card never cuts it.
+    let tallPanel=false;
+    function fitTabs(){
+      const tabs=panel.querySelector('.of-tabs');
+      if(!tabs||!tabs.clientHeight)return;
+      tabs.classList.remove('of-brief');
+      tabs.classList.toggle('of-brief',tabs.scrollHeight>tabs.clientHeight+1);
+    }
+    if(!guest&&typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{
+      if(!frame.isConnected||overview||!panel.querySelector('.of-tabs'))return;
+      if(tallPanel!==(innerHeight>=800))drawPanel();else fitTabs();
+    }).observe(panel);
     // Three small permanent upgrades per room, bought like album volumes.
     function hallUpgrade(hall,wing,about){
       const prices=ydRoomPrices[wing];
