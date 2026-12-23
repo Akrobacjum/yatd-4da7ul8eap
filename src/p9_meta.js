@@ -10,9 +10,10 @@
   function ydDefeated(r=run){return ydStarved(r)||r?.crystals<=0}
   function ydBeginRun() {
     run.yd = ydControls(window.YD);
-    run.benefits=ydStartBenefits(ydReadProfile(run.yd.demo));
+    run.benefits=ydStartBenefits(run.daily?{workshop:{},collection:ydEmptyCollection(),halls:[]}:ydReadProfile(run.yd.demo));
+    if(run.daily)delete run.benefits.levels;   // all three levels, for everyone
     run.essence = Math.max(0, run.essence + YD_CAMPAIGN.essence);
-    if(userStarted&&typeof sharingSession==='function'){
+    if(userStarted&&!run.daily&&typeof sharingSession==='function'){
       run.reportConsent=sharingSession();
       if(run.reportConsent)try{run.officeAtStart=ydMetaSnapshot()}catch(_){}
     }
@@ -27,6 +28,7 @@
     run.ydWaveXP = 0;
     run.ydQuests = [];
     if (!userStarted || !run.yd || run.ydBenchmark) return;
+    if (run.daily) return ydDailyScore();
     ydRecordWave();
   }
   function ydDemoEnd() {

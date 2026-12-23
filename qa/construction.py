@@ -24,8 +24,8 @@ window.construction=()=>{
  }finally{Storage.prototype.setItem=write}
  ydProfiles.clear();
  valid(!ydReadProfile(true).halls.includes('beast')&&ydReadProfile().halls.includes('beast'),'profile isolation');
- valid(ydHallPlans.length===24&&ydHallPlans.filter(h=>h.price).length===17,'permits');
- valid(ydHallPlans.reduce((a,h)=>a+h.price,0)===720,'total');
+ valid(ydHallPlans.length===25&&ydHallPlans.filter(h=>h.price).length===18,'permits '+ydHallPlans.length+' '+ydHallPlans.filter(h=>h.price).length);
+ valid(ydHallPlans.reduce((a,h)=>a+h.price,0)===765,'total');
  localStorage.removeItem(k);ydProfiles.clear();
  const fresh=ydReadProfile();
  valid(fresh.halls.length===7&&fresh.halls.includes('album'),'starters');

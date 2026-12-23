@@ -119,7 +119,7 @@
     omen:v => { const n = v.waves.filter(w => run.omens?.[w.wave]).length + (run.omens?.[run.wave] ? 1 : 0); return [n,1,L('ostatnie i nadchodząca fala z omenem: {n}','recent and coming waves with an omen: {n}'),L('ostatnio nie było omenu','no omen recently')]; },
     clear:v => { const n = v.waves.filter(w => !run.omens?.[w.wave]).length + (run.omens?.[run.wave] ? 0 : 1); return [n,2,L('ostatnie i nadchodząca fala bez omenu: {n}','recent and coming waves without an omen: {n}'),L('teraz często są omeny','omens come often now')]; },
     late:v => [run.wave,8,L('premia działa od 8. fali, a to fala {n}','the bonus works from wave 8, and this is wave {n}'),L('premia zacznie działać dopiero od 8. fali','the bonus starts only from wave 8')],
-    laws:v => [(run.laws || []).length,1,L('prawa głębi: {n}','laws of the deep: {n}'),L('nie masz jeszcze prawa głębi','you have no law of the deep yet')],
+    laws:v => [(run.laws || []).length,1,L('pakty głębi: {n}','pacts of the deep: {n}'),L('nie masz jeszcze paktu głębi','you have no pact of the deep yet')],
     held:v => [Math.max(0,run.wave - 1),5,L('obronione fale: {n}','waves held: {n}'),L('obronione fale: {n}, z czasem da więcej','waves held: {n}, it will give more later')],
     monrune:v => { const n = v.mons.filter(it => run.famLv?.[FAMILY_OF[it.type]] > 0).length; return [n,1,L('potwory z runą rodu: {n}','monsters with a family rune: {n}'),L('żaden Twój potwór nie ma runy rodu','none of your monsters has a family rune')]; }
   };

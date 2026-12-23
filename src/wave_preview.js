@@ -172,7 +172,7 @@
     notes.append(...ydGuildNotes(wave));
     if(run.laws?.length) {
       const box=el('section','scout-note');
-      box.append(el('h3','',L('Prawa głębi','Laws of the deep')),...run.laws.map(id=>ydLawRow(id)));
+      box.append(el('h3','',L('Pakty głębi','Pacts of the deep')),...run.laws.map(id=>ydLawRow(id)));
       notes.append(box);
     }
     if(!fog) {

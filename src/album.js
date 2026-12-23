@@ -171,6 +171,7 @@
     const byKey=Object.fromEntries(groups.map(g=>[g.key,g]));
     for(const u of UPGRADES){
       if(u.kind!=='card'&&u.kind!=='instant')continue;
+      if(YD_JOINED[u.id]&&!seen.has(u.id))continue;   // joined with another card, kept only for those who have it
       byKey[ydBindingCategory(u.id)].list.push({
         ...u,owned:seen.has(u.id),fused:fused.has(u.id),color:RAR_COLOR[u.rar]
       });

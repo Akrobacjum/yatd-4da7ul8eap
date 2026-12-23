@@ -11,7 +11,7 @@ TEST = """
 window.albumTest=(empty=false)=>{
   userStarted=false;
   document.querySelector('#overlay').classList.add('home');
-  const deck=UPGRADES.filter(u=>u.kind==='card'&&u.group!=='heart');
+  const deck=UPGRADES.filter(u=>u.kind==='card'&&u.group!=='heart'&&!YD_JOINED[u.id]);
   const ids=['cooldown','web','fire','arrows','gate','walls','powder'].filter(id=>deck.some(u=>u.id===id));
   const gift=UPGRADES.find(u=>u.group==='heart'&&u.kind==='card');
   const profile=ydReadProfile();

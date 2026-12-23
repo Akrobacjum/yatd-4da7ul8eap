@@ -70,7 +70,7 @@
     return e;
   }
   function ydBossMet(h) {
-    if (!h.boss || !userStarted) return;
+    if (!h.boss || !userStarted || run.daily) return;
     const last = ydBossLast(); last[h.boss] = h.bossKind || h.boss;
     try { localStorage.setItem(YD_BOSS_KEY, JSON.stringify(last)); } catch {}
   }

@@ -29,7 +29,7 @@ window.inspectPool = () => {
     check(j.name && j.desc && !/kryształ|crystal|undefined/i.test(j.name+j.desc), id+' translation');
     check([j.daily,j.weekly,j.reward].every(n=>Number.isSafeInteger(n)&&n>0), id+' target');
     check(j.weekly > j.daily && j.weekly >= 4, id+' weekly scale');
-    check(eligible(id,full) === !(demo && id==='resolute'), id+' impossible with full permits');
+    check(eligible(id,full) === !(demo && ['resolute','challenge'].includes(id)), id+' impossible with full permits');
   }
   check(!eligible('fifth_wave',fresh) && eligible('fifth_wave',{...fresh,bestWave:4}), 'fifth wave');
   check(!eligible('resolute',{...full,bestWave:5}), 'seventh wave too early');
@@ -108,6 +108,7 @@ window.inspectPool = () => {
     for(const rk of Object.values(KINDS)) fl.rooms.push({rk,visited:true});
     fl.rooms.push({id:99,visited:true});fl.bRooms={gargoyle:new Set([99])};
     for (const [id] of rows) {
+      if(id==='challenge')continue;   // credited at the end of a scored attempt, see qa/daily.py
       run.wave=id==='fifth_wave'?5:7; run.omens={7:Object.keys(OMENS)[0]}; (fl.careerScene||={}).boss=1;
       check(Number.isSafeInteger(value(id)) && value(id)>0, id+' count');
     }

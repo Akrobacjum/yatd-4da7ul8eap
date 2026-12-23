@@ -27,10 +27,16 @@ window.testFresh=()=>{
   const of=u=>u.req||(u.all||u.needs)[0];
   for(const t of els)check(cards.filter(u=>of(u)===t&&u.id!=='dnStayAWhile').length===4,'four for '+t);
   run.stage=4;run.unlocked=new Set(Object.keys(ITEMS));
-  check(cards.every(reqOk),'all reachable');
+  // 0.37.0: a card of a chamber waits for the chamber, and the joined one is not offered any more
+  const placed=cards.filter(u=>u.place),standing=t=>{for(const R of fl.rooms){R.rt=R.rk=null}const R=fl.rooms.find(R=>true);if(t[0]==='r')R.rt=t.slice(2);else if(t)R.rk=t.slice(2)};
+  const was=fl.rooms.map(R=>[R,R.rt,R.rk]);standing('');
+  check(placed.length===16&&placed.every(u=>!reqOk(u)),'16 chamber cards wait '+placed.length);
+  for(const u of placed){standing(u.place);check(reqOk(u),u.id+' with its chamber')}
+  for(const [R,a,b] of was){R.rt=a;R.rk=b}
+  check(cards.filter(u=>!u.place).every(u=>reqOk(u)===!YD_JOINED[u.id])&&!reqOk(UPG.dnScorch)&&!reqOk(UPG.dfVigil)&&!reqOk(UPG.doubleedge),'the rest reachable, joined ones not');
   for(const t of els){
     run.unlocked=new Set(Object.keys(ITEMS).filter(k=>k!==t));
-    for(const u of cards)if(of(u)===t&&u.id!=='dnStayAWhile')check(!reqOk(u),u.id+' needs '+t);
+    for(const u of cards)if(of(u)===t&&!['dnStayAWhile','dnCinders'].includes(u.id))check(!reqOk(u),u.id+' needs '+t);
   }
   run.unlocked=new Set(Object.keys(ITEMS).filter(k=>!els.includes(k)));
   check(!cards.some(reqOk),'nothing without the new elements');

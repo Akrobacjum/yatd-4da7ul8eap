@@ -13,7 +13,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)window.yatdSuspend()});
   window.addEventListener('pagehide',window.yatdSuspend);
   function ydPlay(guide){
-    closeModal(); userStarted=true; ydClearRaid();
+    closeModal(); userStarted=true; ydClearRaid(false);
     if(guide){
       setOnb(1); try{localStorage.removeItem(COACH_KEY)}catch(_){}
       startGuided();
@@ -317,7 +317,7 @@
   function ydReadMedals(){try{const a=JSON.parse(localStorage.getItem('yatd-medals-v1'));return new Set(Array.isArray(a)?a:[])}catch(_){return new Set()}}
   function ydAwards(){
     run.ydAwards=[];
-    if(!userStarted||!run.yd||ydDefeated())return;
+    if(!userStarted||!run.yd||run.daily||ydDefeated())return;
     const medals=ydReadMedals();
     for(const [id,title,desc,test] of ydMilestones)if(!medals.has(id)&&test()){medals.add(id);run.ydAwards.push(title)}
     if(run.ydAwards.length)try{localStorage.setItem('yatd-medals-v1',JSON.stringify([...medals]));ydCloudMark()}catch(_){}

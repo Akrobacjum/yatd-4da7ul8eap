@@ -39,8 +39,8 @@
     'Od 8. fali pułapki i potwory zadają o 3% większe obrażenia za każdą kolejną falę. Liczy się do 8 fal.',
     'From wave 8 on, traps and monsters deal 3% more damage for each wave, counting up to 8 waves.',()=>run.wave>=6);
   ydDeepCard('Lawbook','l','greed','gold vault book balance',.2,'loot',
-    'Kodeks głębi','Code of the Deep','Chciwość za prawa','Greed per law',
-    'Każde prawo głębi daje na początku fali +0,2 Chciwości.','Each law of the deep adds +0.2 Greed at the start of a wave.',()=>run.laws?.length>0);
+    'Kodeks głębi','Code of the Deep','Chciwość za pakty','Greed per pact',
+    'Każdy pakt głębi daje na początku fali +0,2 Chciwości.','Each pact of the deep adds +0.2 Greed at the start of a wave.',()=>run.laws?.length>0);
   ydDeepCard('Veteran','c','ess','steel forge chalice coin',.5,'craft',
     'Stary wyjadacz','Old Hand','Esencja za obronione fale','Essence for held waves',
     'Po każdej obronionej fali dostajesz pół Esencji za każdą falę obronioną w tym runie. Najwyżej 8 Esencji.',

@@ -194,4 +194,3 @@
   ydHeartCopy('regrow','Głód Gloomhearta w tej fali spada o 15, do minimum 1.','Reduce hunger by 15 this wave, to a minimum of 1.');
   ydHeartCopy('bloodcredit','Każdy zabity bohater daje dodatkowo 1 Esencję do sakiewki.','Gain 1 extra Essence in your purse for each hero killed.','+1 za zabójstwo','+1 per kill');
   ydHeartCopy('secondheart','Pierwszy nosiciel Gloomhearta w każdej fali stoi w miejscu przez 2,5 s. Odporny nosiciel zostaje spowolniony.','Root the first carrier each wave for 2.5 s. Slow them if immune.','więzy na 2,5 s','root for 2.5 s');
-  ydHeartCopy('infamous','Na początku fali zyskujesz 0,15 chciwości.','Gain 0.15 Greed at the start of each wave.','+0,15 chciwości','+0.15 Greed');

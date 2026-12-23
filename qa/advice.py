@@ -52,11 +52,11 @@ FIXTURE=r"""window.adviceQA=(()=>{
   const CASES={
     A1:x=>{const e=x.raid.ent,r=x.rooms[0][1];x.raid.ev=[['d',0,r[0],r[1],5,0],['d',1,r[0],r[1],6,0]]},
     A2:x=>{run.wave=3;x.rooms.forEach((r,i)=>r[7]=i?0:9);while(x.rooms.filter(r=>!r[0]).length<4)x.rooms.push([0,[60,60,64,64],240,0,0,0,0,0,0,0])},
-    A3:x=>{walk(x);x.rooms.forEach((r,i)=>{r[3]=i?0:200})}, A4:x=>{x.raid.items=[];for(let i=0;i<4;i++)item(x,x.heart)},
+    A3:x=>{walk(x);const low=x.rooms.filter(r=>!r[0]).sort((a,b)=>a[2]-b[2])[0];x.rooms.forEach(r=>{r[3]=r===low?200:0;r[4]=0})}, A4:x=>{x.raid.items=[];for(let i=0;i<4;i++)item(x,x.heart)},
     A5:x=>{walk(x);x.raid.items=[];x.rooms.push([0,[60,60,64,64],140,0,0,0,0,9,0,0])}, A6:x=>{x.rooms.forEach((r,i)=>r[7]=i===x.heart?9:0);x.raid.items=[];for(let i=0;i<4;i++)item(x,0)},
     A7:x=>{run.wave=2}, A8:x=>{x.s.breach=2;x.rooms.forEach(r=>r[7]=0);x.raid.items=[];item(x,0);item(x,far(x))},
     A9:x=>{run.wave=5;run.layout.breach={born:3}}, A10:()=>{fl.secretFound=new Set(['x'])},
-    A11:x=>{walk(x);x.rooms.forEach((r,i)=>r[3]=i?5:300);for(let i=0;i<4;i++)item(x,0)}, A12:x=>{x.rooms.forEach(r=>r[7]=r[0]?30:10);x.raid.items=[]},
+    A11:x=>{walk(x);x.rooms.forEach((r,i)=>{r[3]=i?1:300;r[4]=0});for(let i=0;i<4;i++)item(x,0)}, A12:x=>{x.rooms.forEach(r=>r[7]=r[0]?30:10);x.raid.items=[]},
     A13:x=>{walk(x);fl.essence=60;for(const R of fl.rooms)if(R.kind==='room')R.tiles.slice(0,12).forEach(([a,b])=>x.add('spikes',a,b))},
     B1:x=>x.h.slice(0,2).forEach(h=>{h.dead=true;h.tormentTime=4}), B2:x=>{run.wave=2;fl.time=40},
     B3:x=>{x.h[0].dead=true;x.log.heroes[x.h[0].id].blow=.9;x.raid.ev=[['d',0,1,1,5,'boulder']]}, B4:x=>{x.log.heroes[x.h[0].id].rests=5},

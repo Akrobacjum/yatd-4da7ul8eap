@@ -75,14 +75,14 @@ window.testCraftCards = () => {
   const oldDist=last.dist,oldDoors=last.doors;
   last.dist=3;last.doors=[{}];
   deck(['dcBasement']);near('dcBasement',dread(),1.14);
-  deck(['dcBlackMap']);near('dcBlackMap',dread('lostPts'),1.55);
+  deck(['dcBlackMap']);near('dcBlackMap',dread('lostPts'),2.2);
   near('dcBlackMap',dread('splitPts',{room:first.id}),.85);
   deck(['dcBackWall']);near('dcBackWall',shot().power,1.30);near('dcBackWall',shot().power,1);
   deck(['dcTwinDoor']);
   check(!reqOk(UPG.dcTwinDoor),'lair missing');
   last.rk='goblin';last.rt='fog';check(reqOk(UPG.dcTwinDoor),'lair and climate');
   near('dcTwinDoor',shot().power,1.16);last.rk=null;last.rt=null;
-  deck(['dcHallClock']);near('dcHallClock',shot('spikes',hall).time,.65);
+  deck(['dcHallClock']);near('dcHallClock',shot('spikes',hall).time,1.5);
   deck(['dcFork']);const initial=greed('dcFork');
   last.doors=[{},{},{entrance:true}];near('dcFork',greed('dcFork'),initial);
   last.doors.push({});near('dcFork',greed('dcFork'),initial+.06);
@@ -135,8 +135,8 @@ window.testCraftCards = () => {
   deck(['spikes','dcBinder','dcTriptych']);near('dcTriptych',greed('dcTriptych'),.38);
   deck(['dcAwl','dcBinder']);run.shop={rerolls:0};
   near('dcAwl',priceOf(UPG.dcBinder),7);near('dcAwl',priceOf(UPG.dcOverbook),9);
-  deck(['dcBargain']);run.shop.rerolls=2;near('dcBargain',priceOf(UPG.spikes),4);
-  near('dcBargain',priceOf(UPG.income),SHOP_PRICE[UPG.income.rar]-1);
+  deck(['dcBargain']);run.shop.rerolls=2;near('dcBargain',priceOf(UPG.spikes),2);
+  near('dcBargain',priceOf(UPG.income),SHOP_PRICE[UPG.income.rar]-3);
   deck(['dcCommoner','spikes','greed','heartcry'],['spikes']);near('dcCommoner',greed('dcCommoner'),.08);
   deck(['spikes','dcBinder','greed'],['spikes','greed']);near('dcBinder',shot().power,1.20);
   deck(['dcOverbook'],[],['spikes','greed','dcBinder']);near('dcOverbook',greed('dcOverbook'),.16);

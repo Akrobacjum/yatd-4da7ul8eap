@@ -372,7 +372,8 @@
       if (recent.has(t.id)) t.score *= .3;
       t.score *= 1 + .3 * ((ydTipSeed(t.id) * 31 + past.length * 57) % 100) / 100;   // equal tips take turns from run to run
     }
-    return [...found.values()].sort((a,b) => b.score - a.score || (a.id < b.id ? -1 : 1));
+    // In the daily challenge nothing from the office helps, so tips about buying have no use there.
+    return [...found.values()].filter(t => !run.daily || t.id[0] !== 'M' && !ydTipHelp(t.id,t.p,store)?.tree).sort((a,b) => b.score - a.score || (a.id < b.id ? -1 : 1));
   }
   // The first one explains the end, the second says what to develop, from another group.
   function ydPickTips(cause,store,past) {
@@ -396,7 +397,7 @@
     if (past[0] && held > past[0].held) all.push(['N10',{n:held - past[0].held}]);
     if (H?.shortfall > 0 && H.shortfall <= .1 * H.need) all.push(['N8',{}]);
     if (waves.some(w => !ydWaveLost(w) && w.heroes.some(h => h.boss && h.out !== 'crystal'))) all.push(['N6',{}]);
-    if (!past.length || held < 1) all.push(['N9',{}]);
+    if (!run.daily && (!past.length || held < 1)) all.push(['N9',{}]);
     if (sum('crystalSaved') > 1) all.push(['N3',{n:sum('crystalSaved')}]);
     if (sum('scared') > 3) all.push(['N5',{n:sum('scared')}]);
     if (hero?.[1] >= 45) all.push(['N2',{a:'@' + hero[0], n:hero[1]}]);
