@@ -9,7 +9,8 @@ OUT=os.getenv('YATD_SCREENSHOTS')
 MARKER='  // An example dungeon sits behind'
 FIXTURE=r"""window.mapQA=(()=>{
   const ok=(x,k)=>{if(!x)throw Error(k)};
-  const go=(n,stop=()=>false)=>{for(let i=0;i<n&&fl.ending===null&&!stop();i++){realNow+=.05;step(.05);const c=carrierOf();if(c)dropCrystal(c)}};
+  const go=(n,stop=()=>false)=>{for(let i=0;i<n&&fl.ending===null&&!stop();i++){realNow+=.05;step(.05);const c=carrierOf();if(c&&fl.time-(c.carriedSince??=fl.time)>carryFor){c.carriedSince=null;dropCrystal(c)}}};
+  let carryFor=4.5;   // long enough to see the way of the Gloomheart, short enough to keep the run
   function play(){
     fl.essence=400;
     for(const [x,y] of shortestPath().slice(1)){const t=['spikes','goblin','arrows'][fl.items.size%3];if(canPlace(t,x,y)&&fl.items.size<9)tryPlace(t,x,y)}
@@ -28,6 +29,8 @@ FIXTURE=r"""window.mapQA=(()=>{
     ok(w.raid&&w.tips,'no record');
     ok(size<14000,'record of '+size);
     ok(w.raid.v===2&&w.raid.plan.cells.length===run.layout.cells.size&&w.raid.heat.t&&w.raid.heat.f,'no plan or tiles');
+    const heart=w.raid.heart,far=w.raid.ev.filter(e=>'bg'.includes(e[0])&&Math.hypot(e[2]-heart[0],e[3]-heart[1])>2);
+    ok(!w.raid.ev.some(e=>e[0]==='b')||far.length&&w.raid.carry.length&&w.raid.carry[0].length>6,'the Gloomheart was won back at the heart: '+JSON.stringify([heart,w.raid.ev,w.raid.carry]));
     const all=[...ydRaidSum(w.raid,'pain').values()].reduce((a,b)=>a+b,0),rooms=w.raid.rooms.reduce((a,r)=>a+r[3],0);
     ok(Math.abs(all-rooms)<=Math.max(6,rooms*.05),'tiles '+all+' rooms '+rooms);
     const was=[run,fl,WW,WH,ctx,cam.s,cam.ox,VIEW.p,DPR,JSON.stringify([...run.layout.cells])];ydRaidGlow(w.raid,'pain');const D=ydRaidFloor(w.raid);

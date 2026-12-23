@@ -155,7 +155,7 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 ## Edycja 0.36.2
 
 - Podsumowanie fali: mapa najazdu (`src/raid_map.js`), porady po porażce (`src/advice.js`, teksty w `src/advice_text.js`) i historia ostatnich 30 runów na urządzeniu (`src/run_history.js`). Testy: `qa/raid_map.py`, `qa/advice.py`.
-- Czterej nowi bossowie (`src/bosses.js`), 10 omenów (`src/omens.js`), trzy rangi powyżej Legendy i prawa „Progu głębi” co 5 fal po wygranej (`src/depths.js`). Testy: `qa/bosses.py`, `qa/omens.py`.
+- Czterej nowi bossowie (`src/bosses.js`), 10 omenów (`src/omens.js`), trzy rangi powyżej Legendy i pakty „Progu głębi” co 5 fal po wygranej (`src/depths.js`). Testy: `qa/bosses.py`, `qa/omens.py`.
 - Gałąź „Gildia” w drzewku rozwoju (`src/guild.js`): 9 projektów, które dają wiedzę o bossach, omenach i głębi. Test: `qa/guild.py`.
 - Karty: ocena dopasowania do lochu (`src/card_fit.js`), znaki motywów i licznik nad talią. Pula liczy 478 kart.
 - Cztery reakcje między rodzinami. Kto z kim reaguje, mówi tabela `YD_REACT_ROLES` w `src/cards_react.js`.

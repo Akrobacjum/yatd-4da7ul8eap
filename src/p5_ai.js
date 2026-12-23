@@ -1265,7 +1265,7 @@
     const P = fl.party, t = gemSpot(h);
     ydFinishChase(false);
     h.crystal = false; h.escort = false; h.needPlan = true; h.gemStuck = 0; P.carrierId = -1; P.steal = 0;
-    fl.gem = { x: t[0], y: t[1], at: fl.time, why, fx: foe ? foe.x : -1, fy: foe ? foe.y : -1, by: -1, since: -9, last: -9 };
+    fl.gem = { x: t[0], y: t[1], at: fl.time, why, fx: foe ? foe.x : -1, fy: foe ? foe.y : -1, by: -1, since: -9, last: -9 }; ydRaidMark('g', h);
     fl.stats.gemDrops = (fl.stats.gemDrops || 0) + 1; tl('gd', h.id, t[0], t[1], why);
     sfx('relay'); say(h, pick(why === 'foe' ? SAY.gemDown : SAY.gemHeld), 4, 2.2, 'loud');
     floatTile(t[0], t[1], L('Gloomheart na ziemi!', 'Gloomheart on the floor!'), '#ff9ab0', 15, -1);

@@ -60,11 +60,16 @@
     const room = ydRaidRoom(h.room);
     if (room) { room.g += dread; room.e += essence; if (essence > 0) ydRaidHeat('e',h,essence); }
   }
-  // d died, f ran away in fear, o walked out, c took the Gloomheart, b lost it again, w got out with it, s a boss used the ability.
+  // d died, f ran away in fear, o walked out, c took the Gloomheart, g put it on the floor, b lost it and it went home, w got out
+  // with it, s a boss used the ability. The place is where the hero stood at that moment, also between two tiles.
+  const ydRaidAt = h => { const p = heroPos(h); return [Math.round(10 * p.x - 5) / 10, Math.round(10 * p.y - 5) / 10]; };
   function ydRaidMark(code, h, by=null) {
     if (fl.phase !== 'raid') return;
     const log = ydRaidLog();
-    if (log.ev.length < 60) log.ev.push([code, h.id, h.tx, h.ty, Math.round(fl.time), by]);
+    const at = ydRaidAt(h);
+    if (log.ev.length < 60) log.ev.push([code, h.id, at[0], at[1], Math.round(fl.time), by]);
+    if (code === 'c') { log.carry ||= []; if (log.carry.length < 12) log.carry.push([fl.heart.x, fl.heart.y]); }
+    if ('cgbw'.includes(code)) log.carry?.at(-1)?.push(...at);
     if (code === 'c' && log.ev.filter(e => e[0] === 'c').length === 1) {
       const traps = [...fl.items.values()].filter(it => TRAPS[it.type] && !it.temp);
       log.steal = {near:log.atHeart, cooling:traps.length ? traps.filter(it => it.cd > .5 || it.disabled).length / traps.length : 0,
@@ -82,6 +87,7 @@
       const H = ydRaidHero(h), room = ydRaidRoom(h.room), n = H.way.length;
       if (room && room.at !== log.next) { room.at = log.next; room.s++; }   // seconds with anyone inside, not hero-seconds
       if (h.state === 'boss') near++;
+      if (h.crystal && log.carry?.at(-1)?.length < 240) log.carry.at(-1).push(...ydRaidAt(h));   // the way of the Gloomheart itself
       ydRaidHeat('t',h,1);
       if (!n || Math.abs(H.way[n-2] - h.tx) + Math.abs(H.way[n-1] - h.ty) >= 2) if (n < 480) H.way.push(h.tx, h.ty);
       if (h.room === fl.heart.room && H.heartHp == null) H.heartHp = Math.round(100 * h.hp / h.max) / 100;
@@ -124,7 +130,7 @@
       const list = Object.entries(at).map(([i,n]) => [+i, k === 'e' ? round(n) : Math.round(n)]).filter(q => q[1] > 0).flat();
       if (list.length) heat[k] = list;
     }
-    return {v:2, W:WW, plan:ydRaidPlan(run.layout), heat, rooms, by, items, heroes, ev:log.ev.filter(e => ids.has(e[1])).map(e => [e[0], ids.get(e[1]), e[2], e[3], e[4], e[5] || 0]),
+    return {v:2, W:WW, plan:ydRaidPlan(run.layout), heat, rooms, by, items, heroes, ev:log.ev.filter(e => ids.has(e[1])).map(e => [e[0], ids.get(e[1]), e[2], e[3], e[4], e[5] || 0]), carry:log.carry || [],
       doors:[...fl.doors.values()].filter(d => d.x !== fl.ent.x || d.y !== fl.ent.y).flatMap(d => [d.x,d.y]), ent:[fl.ent.x, fl.ent.y], heart:[fl.heart.x, fl.heart.y]};
   }
   // The layout without what the picture does not need. Maps become lists.
@@ -251,7 +257,7 @@
       // Figures keep a readable size on a small map and would hide the gradient, so it shines through them once more.
       if (glow) { ctx.save(); floorT(0); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = clamp(1.05 - T / 45,.2,.62); ctx.drawImage(glow.canvas,0,0,D.WW * T,D.WH * T); ctx.restore(); }
       screenT();
-      ydRaidWays(raid,D,T,m); ydRaidSigns(raid,D,T);
+      ydRaidWays(raid,D,T,m); ydRaidCarry(raid,D,T); ydRaidSigns(raid,D,T);
     });
   }
   // The way of every hero: dots of the class colour, each hero a little aside, always over the walls.
@@ -268,11 +274,26 @@
       for (const [grow,colour] of [[1.1,'#0b0a10'],[0,HEROES[h[2]].color]]) { ctx.fillStyle = colour; ctx.beginPath(); for (const [x,y] of dots) { ctx.moveTo(x + r + grow,y); ctx.arc(x,y,r + grow,0,7); } ctx.fill(); }
     });
   }
+  // The way of the stolen Gloomheart: larger red dots over the ways of the heroes.
+  function ydRaidCarry(raid,D,T) {
+    const r = Math.max(2.2,T * .13), dots = [];
+    for (const way of raid.carry || []) {
+      let left = 0;
+      for (let j = 0; j + 3 < way.length; j += 2) {
+        const a = W2S(way[j] + D.dx + .5,way[j+1] + .5,.04), b = W2S(way[j+2] + D.dx + .5,way[j+3] + .5,.04), len = Math.hypot(b[0] - a[0],b[1] - a[1]), gap = r * 3.4;
+        for (; left <= len && len; left += gap) dots.push([a[0] + (b[0] - a[0]) * left / len,a[1] + (b[1] - a[1]) * left / len]);
+        left -= len;
+      }
+    }
+    for (const [grow,colour] of [[1.3,'#0b0a10'],[0,'#ff5a6e']]) { ctx.fillStyle = colour; ctx.beginPath(); for (const [x,y] of dots) { ctx.moveTo(x + r + grow,y); ctx.arc(x,y,r + grow,0,7); } ctx.fill(); }
+  }
   const YD_RAID_SIGNS = {
     d:[['.#####.','#######','#..#..#','#..#..#','###.###','.#####.','.#.#.#.'],'#fff2dc',L('śmierć','death')],
     f:[['...#...','....#..','.....#.','######.','.....#.','....#..','...#...'],'#cdb8ff',L('ucieczka','flight')],
     s:[['...#...','...#...','.#####.','..###..','.##.##.','.#...#.','.......'],'#ffcf6b',L('zdolność bossa','boss ability')],
-    c:[['.##.##.','#######','#######','#######','.#####.','..###..','...#...'],'#ffb35c',L('kradzież','theft')],
+    // Every theft begins at the heart itself, so the map shows where it ended: carried out, dropped on the way or won back.
+    w:[['.##.##.','#######','#######','#######','.#####.','..###..','...#...'],'#ff6b5e',L('wyniesiony Gloomheart','Gloomheart carried out')],
+    g:[['.##.##.','###.###','##.####','###.###','.##.##.','..###..','...#...'],'#ffb35c',L('upuszczony Gloomheart','Gloomheart dropped')],
     b:[['.##.##.','#######','#######','#######','.#####.','..###..','...#...'],'#7fe0a0',L('odzyskany Gloomheart','Gloomheart back')]
   };
   function ydRaidSign(g,code,x,y,s) {
@@ -283,10 +304,20 @@
     }
   }
   function ydRaidSigns(raid,D,T) {
-    const s = Math.max(1.5,Math.round(T * .13)), used = new Map();
+    const s = Math.max(1.5,Math.round(T * .1)), spots = [];
+    // Signs closer than a tile share one spot: each kind once, with a number, in a small block over the place.
     for (const [code,,x,y] of raid.ev) if (YD_RAID_SIGNS[code]) {
-      const n = used.get(x + ',' + y) || 0, p = W2S(x + D.dx + .5,y + .5,.55); used.set(x + ',' + y,n + 1);   // several on one tile stand in a row
-      ydRaidSign(ctx,code,p[0] + n * s * 9,p[1],s);
+      let spot = spots.find(o => Math.hypot(o.x - x,o.y - y) < 1);
+      if (!spot) spots.push(spot = {x, y, codes:new Map()});
+      spot.codes.set(code,(spot.codes.get(code) || 0) + 1);
+    }
+    for (const {x,y,codes} of spots) {
+      const p = W2S(x + D.dx + .5,y + .5,.55), list = [...codes], wide = list.length === 4 ? 2 : 3;
+      list.forEach(([code,n],i) => {
+        const row = Math.floor(i / wide), inRow = Math.min(wide,list.length - row * wide), px = p[0] + (i % wide - (inRow - 1) / 2) * s * 10, py = p[1] + (row - (Math.ceil(list.length / wide) - 1) / 2) * s * 10;
+        ydRaidSign(ctx,code,px,py,s);
+        if (n > 1) { ctx.font = '700 ' + Math.max(11,Math.round(s * 5.5)) + 'px "Alegreya Sans",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#0b0a10'; ctx.fillStyle = '#fff'; ctx.strokeText(n,px + s * 4,py + s * 3.5); ctx.fillText(n,px + s * 4,py + s * 3.5); }
+      });
     }
   }
 
@@ -373,6 +404,7 @@
       for (const code of new Set(R.ev.map(e => e[0]))) if (YD_RAID_SIGNS[code]) {
         const s = el('span','rm-sign'), c = el('canvas'); c.width = c.height = 18 * k; ydRaidSign(c.getContext('2d'),code,9 * k,9 * k,2 * k); c.setAttribute('aria-hidden','true'); s.append(c,YD_RAID_SIGNS[code][2]); party.append(s);
       }
+      if (R.carry?.some(way => way.length > 4)) { const s = el('span','rm-sign rm-carry'); s.append(el('i'),L('droga Gloomhearta','way of the Gloomheart')); party.append(s); }
       canvas.setAttribute('aria-label',L('Loch po fali ','The dungeon after wave ') + w.wave + '. ' + V.name);
       if (focus) document.getElementById(focus)?.focus({preventScroll:true});
       describe(); size(); if (!view.cam && view.w) fitEye(); ask();

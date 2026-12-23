@@ -4,10 +4,10 @@
     'Blady płomień','Pale Flame','nowe sale','new rooms',
     'Pierwszy strach w każdej sali poza wejściem daje +0,12 Grozy. Do 4 sal na bohatera.',
     'The first scare in each room past the entrance grants +0.12 Dread. Up to 4 rooms per hero.',{theme:'depth'});
-  ydAddon('dcHallClock','c','power','steel catacomb hourglass',.65,
+  ydAddon('dcHallClock','c','power','steel catacomb hourglass',1.5,
     'Długie przejście','Long Passage','korytarze','corridors',
-    'Aktywacja w korytarzu wydłuża czas na kolejny ruch combo o 0,65 s.',
-    'A trigger in a corridor adds 0.65 s to the next combo window.',{theme:'depth'});
+    'Aktywacja w korytarzu wydłuża czas na kolejny ruch combo o 1,5 s.',
+    'A trigger in a corridor adds 1.5 s to the next combo window.',{theme:'depth'});
   ydAddon('dcFork','c','greed','gold tower+roots compass',.06,
     'Rozstaje','Crossroads','rozwidlenia','junctions',
     'Każda sala połączona z co najmniej 3 innymi daje +0,06 Chciwości na start. Do 3 sal.',
@@ -28,10 +28,10 @@
     'Podwójna pieczęć','Double Seal','wystrój sali','room decor',
     'W pokoju z komnatą i klimatem każda aktywacja ma +16% mocy.',
     'Every trigger in a room with both a lair and a mood gets +16% power.',{theme:'depth',stage:3,req:()=>fl?.rooms?.some(r=>r.rk&&r.rt)});
-  ydAddon('dcBlackMap','l','ess','toxic forest+thorns parchment compass',.55,
+  ydAddon('dcBlackMap','l','ess','toxic forest+thorns parchment compass',1.2,
     'Fałszywa mapa','False Map','zgubieni','lost heroes',
-    'Zgubienie i rozdzielenie dają o 55% więcej Grozy od 2. przejścia w głąb lochu, wcześniej o 15% mniej.',
-    'Being lost or split up yields +55% Dread at least 2 links in, but −15% closer to the entrance.',{theme:'depth',unique:true,stage:3});
+    'Zgubienie i rozdzielenie dają o 120% więcej Grozy od 2. przejścia w głąb lochu, wcześniej o 15% mniej.',
+    'Being lost or split up yields +120% Dread at least 2 links in, but −15% closer to the entrance.',{theme:'depth',unique:true,stage:3});
 
   // Timing. Bonuses are measured on the combo clock, including quiet rooms.
   ydAddon('dcAntiphon','c','power','fire forge+chains ogre spikes',.18,
@@ -124,10 +124,10 @@
     'Złoty szew','Golden Stitch','tańsza fuzja','cheaper fusion',
     'W sklepie karta rzadka lub legendarna, która od razu połączy się w ★, kosztuje o 2 Esencje mniej.',
     'A rare or legendary shop card that will immediately fuse into a ★ costs 2 less Essence.',{theme:'craft',unique:true,fixed:true,stage:2});
-  ydAddon('dcBargain','c','shop','ash vault balance coins',1,
+  ydAddon('dcBargain','c','shop','ash vault balance coins',3,
     'Ostatnia cena','Final Offer','po odświeżeniu','after rerolls',
-    'Po 2 odświeżeniach oferty w tej fali karty w sklepie kosztują o 1 Esencję mniej.',
-    'After 2 rerolls this wave, shop cards cost 1 less Essence.',{theme:'craft',unique:true,fixed:true,stage:2});
+    'Po 2 odświeżeniach oferty w tej fali karty w sklepie kosztują o 3 Esencje mniej.',
+    'After 2 rerolls this wave, shop cards cost 3 less Essence.',{theme:'craft',unique:true,fixed:true,stage:2});
   ydAddon('dcCommoner','c','greed','steel tower drawers parchment',.04,
     'Tani nakład','Cheap Print','zwykłe karty','common cards',
     'Każda zwykła karta w talii bez ★ daje +0,04 Chciwości. Do 4 kart, bez darów.',

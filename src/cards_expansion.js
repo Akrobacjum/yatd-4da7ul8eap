@@ -5,7 +5,7 @@
   function ydAddon(id,rar,fusion,plate,value,name,enName,tag,enTag,text,enText,opts={}){
     const u={id,rar,plate,name,text,tag,kind:opts.instant?'instant':'card',addon:true,
       en:{name:enName,text:enText,tag:enTag},theme:opts.theme,fusion,req:opts.req,
-      needs:opts.needs,all:opts.all,unique:!!opts.unique,stage:Math.min(ONB_FULL,opts.stage||1)};
+      needs:opts.needs,all:opts.all,place:opts.place,unique:!!opts.unique,stage:Math.min(ONB_FULL,opts.stage||1)};
     if(opts.heart)u.group='heart';
     if(opts.instant)u.apply=opts.instant;
     else{
@@ -15,6 +15,11 @@
     }
     UPGRADES.push(u);
   }
+  // 0.37: three cards that did the same as another one, only weaker, joined it. They still work where a player has them (a saved
+  // run, the album), but no shop offers them any more.
+  const YD_JOINED={dfVigil:'isolation',doubleedge:'sticky',dnScorch:'dnCinders'};
+  // A card of a chamber comes only while the chamber stands. Without a dungeon (the album, the plan of the day) nothing is checked.
+  const ydPlaceStands=place=>!place||!fl?.rooms||fl.rooms.some(R=>(place[0]==='r'?R.rt:R.rk)===place.slice(2));
   // Existing favourites seed the same offer themes as the new cards.
   const ydThemes={
     dread:L('Strach','Fear'),pain:L('Ból','Pain'),hunt:L('Pościg','Pursuit'),combo:'Combo',

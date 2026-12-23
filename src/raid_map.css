@@ -27,6 +27,7 @@
 .rm-bar{flex:0 1 150px;height:10px;border:1px solid #594736;border-radius:2px;background:linear-gradient(90deg,rgba(var(--tone),.1),rgb(var(--tone)) 68%,#fff4e0)}
 .rm-sign{display:inline-flex;align-items:center;gap:4px;color:#cbbfae;font-size:.92em}
 .rm-sign canvas{width:18px;height:18px}
+.rm-carry i{width:10px;height:10px;margin:4px;border-radius:50%;background:#ff5a6e;box-shadow:0 0 0 1.5px #0b0a10}
 .rm-info{position:absolute;left:8px;right:8px;bottom:8px;max-width:420px;padding:8px 10px;display:grid;gap:5px;border:1px solid #a1814c;border-radius:4px;background:#121319f2;max-height:calc(100% - 16px);overflow:hidden}
 .rm-info[hidden]{display:none}
 .rm-top{display:flex;align-items:center;gap:8px}

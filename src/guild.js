@@ -8,7 +8,7 @@
     g_seer:{base:10, name:['Szklana kula','Crystal Ball'], tag:['następny omen','next omen'], desc:['Zwiad pokazuje następny omen do 3 fal wcześniej.','Scouting shows the next omen up to 3 waves ahead.']},
     g_signs:{base:8, name:['Księga znaków','Book of Signs'], tag:['kolekcja','collection'], desc:['Zbiór omenów, pod którymi udało Ci się obronić falę.','A collection of the omens under which you held a wave.']},
     g_debts:{base:9, name:['Księga długów','Ledger of Debts'], tag:['kto wróci','who returns'], desc:['Zwiad pokazuje bohaterów, którzy uciekli i wrócą, oraz najbliższą falę ich powrotu.','Scouting lists the heroes who got away and will return, with the earliest wave of their return.']},
-    g_depths:{base:14, name:['Sonda głębin','Depth Probe'], tag:['prawa głębi','laws of the deep'], desc:['Od 8. fali zwiad pokazuje, jakie prawa głębi dostaniesz do wyboru. Tu przeczytasz wszystkie 10.','From wave 8 scouting shows which laws of the deep you will choose from. Read all 10 of them here.']},
+    g_depths:{base:14, name:['Sonda głębin','Depth Probe'], tag:['pakty głębi','pacts of the deep'], desc:['Od 8. fali zwiad pokazuje, jakie pakty głębi dostaniesz do wyboru. Pakt to stała zasada z zyskiem i ceną, wybierana co 5 fal po wygranej. Tu przeczytasz wszystkie 10.','From wave 8 scouting shows which pacts of the deep you will choose from. A pact is a lasting rule with a gain and a price, picked every 5 waves after a victory. Read all 10 of them here.']},
     g_ranks:{base:9, name:['Tablica rang','Board of Ranks'], tag:['rangi','ranks'], desc:['Pokazuje wszystkie rangi lochu, Twój rekord i ile brakuje do następnej.','Shows every dungeon rank, your record and what is missing to the next one.']}
   };
   for (const [id,G] of Object.entries(YD_GUILD)) {
@@ -43,7 +43,7 @@
 
   /* ----- the chronicle: collections shown in the office ----- */
   // p.career also keeps plain counters: m_boss_<kind>, m_omen_<id>, m_law_<id> and m_rank (the best total of a run).
-  const ydLedgerKey = key => { const [,kind,id] = /^m_(boss|omen|law)_(\w+)$/.exec(key) || []; return key === 'm_rank' || kind === 'boss' && !!YD_BOSSES[id] || kind === 'omen' && !!OMENS[id] || kind === 'law' && !!YD_LAWS[id]; };
+  const ydLedgerKey = key => { const [,kind,id] = /^m_(boss|omen|law)_(\w+)$/.exec(key) || []; return ['m_rank','m_daily','m_streak','m_daywave'].includes(key) || kind === 'boss' && !!YD_BOSSES[id] || kind === 'omen' && !!OMENS[id] || kind === 'law' && !!YD_LAWS[id]; };
   const ydLedgerKinds = (career,kind) => Object.keys(career).filter(k => k.startsWith('m_' + kind + '_') && career[k] > 0).length;
   function ydCreditLedger(p) {
     if (!run || run.testGrant) return;
@@ -57,7 +57,7 @@
     g_dossier:(body) => { for (const [kind,B] of Object.entries(YD_BOSSES)) body.append(ydChronicleRow(ydBossFigure(kind),B.name[0],B.rule,L('Słaby punkt: ','Weak spot: ') + B.weak)); },
     g_trophies:(body,c) => { for (const [kind,B] of Object.entries(YD_BOSSES)) { const n = ydNat(c['m_boss_' + kind]); body.append(ydChronicleTile(ydBossFigure(kind),n ? B.name[0] : '?',n,L('Pokonania: ','Defeats: ') + n)); } },
     g_signs:(body,c) => { for (const [id,O] of Object.entries(OMENS)) { const n = ydNat(c['m_omen_' + id]), im = el('img','ch-sign'); im.src = ART.omen(id); im.alt = ''; body.append(ydChronicleTile(im,n ? O.name : '?',n,L('Obronione fale: ','Waves held: ') + n)); } },
-    g_depths:(body,c) => { for (const id of Object.keys(YD_LAWS)) { const row = ydLawRow(id), n = ydNat(c['m_law_' + id]); if (n) row.lastChild.append(el('span','ch-n',L('Wybrane: ','Chosen: ') + n)); body.append(row); } },
+    g_depths:(body,c) => { for (const id of Object.keys(YD_LAWS)) { const row = ydLawRow(id), n = ydNat(c['m_law_' + id]); if (n) row.lastChild.append(el('span','ch-n',L('Zawarte: ','Made: ') + n)); body.append(row); } },
     g_ranks:(body,c) => {
       const best = ydNat(c.m_rank), at = rankOf(best);
       body.append(el('p','ch-lead',L('Najlepszy run: ','Best run: ') + best + L(' Esencji',' Essence') + (at.next ? L('. Do następnej rangi brakuje: ','. Missing to the next rank: ') + (at.next[0] - best) + '.' : '.')));
@@ -72,7 +72,7 @@
   function ydChronicleRow(pic,name,...lines) { const row = el('article','ch-row'), t = el('div'); t.append(el('b','',name),...lines.map((x,i) => el('span',i ? 'weak' : '',x))); row.append(pic,t); return row; }
   function ydChronicleTile(pic,name,n,note) { const d = el('div','ch-tile' + (n ? ' on' : '')); d.append(pic,el('b','',name),el('span','',n ? note : L('Jeszcze nieznane','Not met yet'))); return d; }
   function ydChronicle(card,id,back) {
-    const pane = ydPane(card,'chronicle',ITEMS[id].name), body = el('div','yd-scroll ch-body ch-' + id.slice(2)), button = pane.querySelector('#yd-back'), fresh = button.cloneNode(true);
+    const pane = ydPane(card,'chronicle',(ITEMS[id] || YD_MEMORY[id]).name), body = el('div','yd-scroll ch-body ch-' + id.slice(2)), button = pane.querySelector('#yd-back'), fresh = button.cloneNode(true);
     fresh.addEventListener('click',back); button.replaceWith(fresh);
     YD_CHRONICLE[id](body,ydReadProfile().career || {}); pane.insertBefore(body,fresh); ydScroller(body); fresh.focus({preventScroll:true});
   }

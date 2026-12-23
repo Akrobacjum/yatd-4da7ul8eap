@@ -3,7 +3,7 @@
   // (seconds of fl.time), so a raid saved half way comes back with them.
   function ydFresh(el,id,rar,group,plate,value,theme,name,enName,tag,enTag,text,enText,opts={}){
     ydAddon('dn'+id,rar,group,plate,value,name,enName,tag,enTag,text,enText,
-      {stage:2,...(el?{req:el}:{}),...opts,theme});
+      {stage:2,...(el?{req:el}:{}),...(/^[rk]_/.test(el||'')&&!opts.heart?{place:el}:{}),...opts,theme});
   }
 
   // --- Mechanisms
@@ -93,18 +93,18 @@
     'The first hero shackled in each wave grants 2 Essence.');
 
   // --- Fire
-  ydFresh('slaggolem','Furnace','r','power','fire forge+blaze slaggolem',.18,'fire',
+  ydFresh('slaggolem','Furnace','r','power','fire forge+blaze slaggolem',.3,'fire',
     'Wielki piec','Blast Furnace','naczelnik Ognia','lord of Fire',
-    'Elementy Ognia w komnacie Golema żużlowego działają o 18% mocniej.',
-    'Fire elements in the Slag Golem’s room work 18% harder.');
+    'Elementy Ognia w komnacie Golema żużlowego działają o 30% mocniej.',
+    'Fire elements in the Slag Golem’s room work 30% harder.');
   ydFresh('slaggolem','Tempered','c','hero','steel storm+forge slaggolem',.2,'pack',
     'Zahartowany','Tempered','osłona po zgaszeniu','guard when quenched',
     'Ostudzony Golem żużlowy otrzymuje o 20% mniej obrażeń, dopóki stoi w miejscu.',
     'A quenched Slag Golem takes 20% less damage while it stands still.');
-  ydFresh('slaggolem','Cinders','c','fear','rose blaze slaggolem flame',.2,'fire',
+  ydFresh(null,'Cinders','c','fear','rose blaze slaggolem flame',.2,'fire',
     'Swąd spalenizny','Smell of Burning','strach płonących','fear of the burning',
-    'Płonący bohaterowie w komnacie Golema żużlowego odczuwają o 20% więcej strachu.',
-    'Burning heroes in the Slag Golem’s room suffer 20% more fear.');
+    'Płonący bohaterowie w komnacie z Golemem żużlowym lub Głodnym gargulcem odczuwają o 20% więcej strachu.',
+    'Burning heroes in a room with a Slag Golem or a Hungry Gargoyle suffer 20% more fear.',{needs:['slaggolem','gargoyle']});
   ydFresh('slaggolem','HotHeart','r','power','fire eclipse+forge slaggolem heart',.2,'fire',
     'Gorące serce','Hot Heart','głodny ogień','hungry fire',
     'Dopóki Gloomheart jest głodny, Golemy żużlowe i pułapki Ognia działają o 20% mocniej.',
@@ -701,7 +701,7 @@
     if(m.dnWhoAreYou&&ydDnSince('forget',10))k+=m.dnWhoAreYou;
     if(m.dnWrongTurn&&h.lost)k+=m.dnWrongTurn;
     if(m.dnManacles&&ydDnTight(h)&&ydNcRoomHas('jailer',r))k+=m.dnManacles;
-    if(m.dnCinders&&statusOn(h,'burn')&&ydNcRoomHas('slaggolem',r))k+=m.dnCinders;
+    if(m.dnCinders&&statusOn(h,'burn')&&(ydNcRoomHas('slaggolem',r)||inB('gargoyle',r)))k+=m.dnCinders;
     if(m.dnNotFunny&&!h.swallow&&ydNcRoomHas('jelly',r,o=>o.ncIn!=null))k+=m.dnNotFunny;
     if(m.dnNoChange&&!(h.gold>0)&&ydNcRoomHas('bridgetroll',r))k+=m.dnNoChange;
     if(m.dnCarved&&run.ncGrave&&inB('gravestone',r))k+=m.dnCarved;

@@ -542,10 +542,18 @@
     jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'omen');
     job('o_all',20,12,L('Encyklopedia omenów','Encyclopedia of omens'),L('Obroń falę pod każdym z 20 omenów.','Hold a wave under each of the 20 omens.'),()=>0,'best',true);
     jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'omen');
-    job('l_five',5,8,L('Własna konstytucja','A constitution of your own'),L('Wybierz 5 różnych praw głębi.','Choose 5 different laws of the deep.'),()=>0,'best',true);
+    job('l_five',5,8,L('Układy z głębią','Deals with the deep'),L('Zawrzyj 5 różnych paktów głębi.','Make 5 different pacts of the deep.'),()=>0,'best',true);
     jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'law');
-    job('l_all',10,12,L('Pełny kodeks','The full code'),L('Wybierz każde z 10 praw głębi.','Choose each of the 10 laws of the deep.'),()=>0,'best',true);
+    job('l_all',10,12,L('Podpis pod wszystkim','Signed them all'),L('Zawrzyj każdy z 10 paktów głębi.','Make each of the 10 pacts of the deep.'),()=>0,'best',true);
     jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'law');
+    // The daily challenge (daily.js) keeps its own counters and credits them when a scored attempt ends.
+    const day=(id,goal,reward,name,desc,key)=>{job(id,goal,reward,name,desc,()=>0,'best',true);jobs[jobs.length-1].ledger=c=>ydNat(c[key])};
+    day('day_one',1,4,L('Wyzwanie przyjęte','Challenge accepted'),L('Ukończ liczone podejście w wyzwaniu dnia.','Finish a scored attempt of the daily challenge.'),'m_daily');
+    day('day_seven',7,8,L('Tydzień na posterunku','A week on duty'),L('Ukończ wyzwanie dnia w 7 różnych dniach.','Finish the daily challenge on 7 different days.'),'m_daily');
+    day('day_thirty',30,14,L('Stały bywalec','A regular'),L('Ukończ wyzwanie dnia w 30 różnych dniach.','Finish the daily challenge on 30 different days.'),'m_daily');
+    day('streak_three',3,6,L('Trzy z rzędu','Three in a row'),L('Ukończ wyzwanie dnia 3 dni z rzędu.','Finish the daily challenge 3 days in a row.'),'m_streak');
+    day('streak_seven',7,12,L('Bez dnia przerwy','Not a day off'),L('Ukończ wyzwanie dnia 7 dni z rzędu.','Finish the daily challenge 7 days in a row.'),'m_streak');
+    day('day_ten',10,10,L('Wyzwanie do końca','The whole challenge'),L('Obroń wszystkie 10 fal w liczonym podejściu wyzwania dnia.','Hold all 10 waves in a scored attempt of the daily challenge.'),'m_daywave');
     return jobs;
   })();
 

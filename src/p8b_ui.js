@@ -1138,7 +1138,7 @@
   }
   // Three cards to choose from. Rarity follows the source: a wave gives mostly common cards (a rare one now and then),
   // Office purchases are frozen for this raid. Only compatible boosts can roll.
-  const reqOk = u => ydCardVisible(u) && (!u.addon || (stageOf()>=u.stage && (!run.tutorial || run.wave>4))) && (!u.req || (typeof u.req === 'function' ? u.req() : run.unlocked.has(u.req)));
+  const reqOk = u => !YD_JOINED[u.id] && ydPlaceStands(u.place) && ydCardVisible(u) && (!u.addon || (stageOf()>=u.stage && (!run.tutorial || run.wave>4))) && (!u.req || (typeof u.req === 'function' ? u.req() : run.unlocked.has(u.req)));
   function upgradePicks(r) {
     const has = id => run.deck.includes(id) || (run.stash || []).includes(id);
 
@@ -1164,7 +1164,8 @@
   const unfuse = id => { if (run.fused) run.fused = run.fused.filter(x => x !== id); };   // 1.24: sold: the ★ goes with it
   const cardName = id => (isFused(id) ? '★ ' : '') + (UPG[id] ? UPG[id].name : id);   // 1.24
   const rerollCost = () => run.shop && run.shop.rerolls < (mods.freeReroll || 0) ? 0 : 4 + Math.ceil((run.wave || 1) / 2) + 2 * (run.shop ? run.shop.rerolls - (mods.freeReroll || 0) : 0);   // 1.26: 2, 3, 4... 1.28.2 (author: dearer, like Balatro's 5 a reroll): the first one about a common card (5 in waves 1-2, 6 in 3-4... 9 in 9-10), then +2 each
-  function shopRoll() {
+  function shopRoll(refresh = 0) {
+    if (run.daily) return ydDailyOffer(refresh);
     const owed = run.shopOwed || 1, ids = upgradePicks(owed).map(u => u.id);
     const n = 4 + (mods.shopPlus || 0);   // 1.26 Wiedza mroku: one more
     for (let k = 0; k < 6 && ids.length < n; k++) { const more = upgradePicks(1).map(u => u.id).filter(id => !ids.includes(id)); if (more.length) ids.push(more[0]); }
@@ -1172,6 +1173,7 @@
   }
   // 1.26 (10.2) Runa rodu: one in every shop, a family weighted 3 when one of its elements stands in the dungeon (else 1), never one at 5
   function runeRoll() {
+    if (run.daily) return ydDailyRune();
     const has = new Set(); if (fl) fl.items.forEach(it => { if (FAMILY_OF[it.type] && !it.temp && !it.dropped) has.add(FAMILY_OF[it.type]); });
     const fs = Object.keys(FAMILIES).filter(f => FAMILIES[f].items.some(x=>run.unlocked.has(x)) && (run.famLv[f] || 0) < RUNE_MAX && (stageOf() >= 2 || has.has(f))), w = fs.map(f => has.has(f) ? 3 : 1), tot = w.reduce((a, b) => a + b, 0);
     let x = Math.random() * tot; for (let i = 0; i < fs.length; i++) { x -= w[i]; if (x <= 0) return fs[i]; }
@@ -1189,7 +1191,7 @@
   function shopRefresh(fresh) {
     const same = run.shop && run.shop.wave === run.wave;
     run.famLv = run.famLv || {};
-    run.shop = { wave: run.wave, ids: shopRoll(), rerolls: same && !fresh ? run.shop.rerolls : 0, ad: same && !fresh ? run.shop.ad : false, rune: runeRoll() };
+    run.shop = { wave: run.wave, ids: shopRoll(same && !fresh ? run.shop.rerolls : 0), rerolls: same && !fresh ? run.shop.rerolls : 0, ad: same && !fresh ? run.shop.ad : false, rune: runeRoll() };
     if (fresh) run.shopOwed = 1;
     run.stash = run.stash || []; ydShopSeen();
   }
@@ -1218,8 +1220,8 @@
     if (pk.ids && (pk.regrow === regrow)) return pk;
     const has = id => run.deck.includes(id) || (run.stash || []).includes(id);
     const pool = UPGRADES.filter(u => u.group === 'heart' && !u.heartOnly && u.kind !== 'unlock' && reqOk(u) && !(u.unique && has(u.id)) && !isFused(u.id) && !(u.id === 'crystal' && (run.heartCards || []).includes('crystal')));   // 1.27.5 (brief C): Żarłoczne serce once a run
-    const n = 3 + (mods.titheChoice || 0), ids = [];
-    for (let k = 0; k < n; k++) {
+    const n = 3 + (mods.titheChoice || 0), ids = run.daily ? ydDailyGifts(pk, n) : [];
+    if (!run.daily) for (let k = 0; k < n; k++) {
       const r = Math.random(), want = r < 0.7 ? 'r' : 'l';   // 1.26.1: rare 70%, legendary 30% (the Serce cards are only here)
       const left = pool.filter(u => !ids.includes(u.id)), of = left.filter(u => u.rar === want);
       const choices=of.length?of:left;
@@ -1250,8 +1252,8 @@
     ydObserve('shop',{action:'reroll',cost:c,balance:fl.essence});
     // 1.27.4 (author: Refresh did nothing over the Heart's Gift): with the Heart's Gift open it draws new heart cards (the offers stay)
     const pk = heart && run.heartPicks && run.heartPicks[0];
-    if (pk) { delete pk.ids; delete pk.regrow; heartOffer(); fl.stats.heartRerolls = (fl.stats.heartRerolls || 0) + 1; run.essence = fl.essence; updateTray(); saveRunSoon(); return true; }
-    run.shop.ids = shopRoll(); ydShopSeen(); run.shop.rune = runeRoll(); run.shop.runeDone = null; run.essence = fl.essence; updateTray(); saveRunSoon(); return true;
+    if (pk) { pk.refresh = (pk.refresh || 0) + 1; delete pk.ids; delete pk.regrow; heartOffer(); fl.stats.heartRerolls = (fl.stats.heartRerolls || 0) + 1; run.essence = fl.essence; updateTray(); saveRunSoon(); return true; }
+    run.shop.ids = shopRoll(run.shop.rerolls); ydShopSeen(); run.shop.rune = runeRoll(); run.shop.runeDone = null; run.essence = fl.essence; updateTray(); saveRunSoon(); return true;
   }
   function toStash(i) {
     if (run.stash.length >= stashCap() || !run.deck[i] || isGift(run.deck[i])) return false;   // 1.27.5: a gift card frees no slot, it stays
@@ -1615,9 +1617,9 @@
       box.append(total,el('span',null,label));header.append(box);return box;
     };
     stat('wave-crystals',run.crystals?'heart':'lost',run.crystals+'/'+run.maxCrystals,run.oneHeart ? L('Gloomheart','Gloomheart') : L('PŻ Gloomhearta','Gloomheart HP'));
-    const crowns=stat('wave-crowns','crown','+'+(run.ydWaveCoins||0),L('Korony','Crowns'));
+    const crowns=run.daily?stat('wave-day','trophy',run.daily.scored?'✓':'-',run.daily.scored?L('Liczone','Scored'):L('Trening','Practice')):stat('wave-crowns','crown','+'+(run.ydWaveCoins||0),L('Korony','Crowns'));
     m.rewards??=ydReportRewards();
-    if(m.rewards.jobs.length)crowns.append(ydUnclaimedLabel(m.rewards));
+    if(!run.daily&&m.rewards.jobs.length)crowns.append(ydUnclaimedLabel(m.rewards));
     const body = el('div',m.details ? 'ws-detail' : 'ws-brief');
     card.append(header,body);
     if (m.details) waveDetails(body,card,m);
@@ -2758,6 +2760,7 @@
   // Saved when a build phase starts, while you build, right before a wave and after each wave. A tab closed mid-wave
   // comes back to the build before that wave. The wave timelines stay out of the save (they are in the database).
   const SAVE_KEY = window.YD.demo ? 'yatd-demo-v3' : 'yatd-preview-v3', SAVE_VER = 1;
+  const ydSaveKey = daily => daily ? SAVE_KEY + '-daily' : SAVE_KEY;   // the daily challenge never touches the campaign
   let saveTimer = null, userStarted = false;   // the demo dungeon behind the start screen never saves
   function saveRunSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveRun('build'), 700); }
   function saveRunSoonSummary() { if (fl && fl.phase === 'summary') { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveRun('summary'), 300); } }
@@ -2775,21 +2778,21 @@
         if (v instanceof Set) return { __s: [...v] };
         return v;
       });
-      localStorage.setItem(SAVE_KEY, data);
-      ydCloudMark();
+      localStorage.setItem(ydSaveKey(run.daily), data);
+      if (!run.daily) ydCloudMark();
       return true;
     } catch (e) { return false; }
   }
-  function loadSave() {
+  function loadSave(daily = false) {
     try {
-      const raw = localStorage.getItem(SAVE_KEY); if (!raw) return null;
+      const raw = localStorage.getItem(ydSaveKey(daily)); if (!raw) return null;
       const sv = JSON.parse(raw, (k, v) => v && typeof v === 'object' && v.__m ? new Map(v.__m) : v && typeof v === 'object' && v.__s ? new Set(v.__s) : v);
       return sv && sv.v === SAVE_VER && sv.run && sv.run.layout ? sv : null;
     } catch (e) { return null; }
   }
-  function clearSave() { ydClearRaid(); clearTimeout(saveTimer); try { localStorage.removeItem(SAVE_KEY); ydCloudMark(); } catch (e) {} }
-  function resumeRun() {
-    const sv = loadSave(); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
+  function clearSave(daily = !!run?.daily) { ydClearRaid(daily); clearTimeout(saveTimer); try { localStorage.removeItem(ydSaveKey(daily)); if (!daily) ydCloudMark(); } catch (e) {} }
+  function resumeRun(daily = false) {
+    const sv = loadSave(daily); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();
     run = sv.run;
     const legacyParty = !sv.entryGuard || !run.yd || run.yd.difficulty != null;
@@ -2989,7 +2992,7 @@
       if (P.regrowth) parts.push('−' + P.regrowth + L(' Odrost', ' Regrowth'));
       if (P.granary) parts.push('−' + P.granary + L(' Spichlerz dusz', ' Soul Granary')); if (P.blood) parts.push('−' + P.blood + L(' Głód krwi', ' Bloodlust'));
       if (run.oneHeart && run.ravenous) parts.push(L('Żarłoczny Gloomheart −8% w podstawie', 'Ravenous Gloomheart −8% in base'));
-      if (run.oneHeart && run.pactDebt) parts.push(L('Pakt +', 'Pact +') + 5 * run.pactDebt + L('% w podstawie', '% in base'));
+      if (run.oneHeart && run.pactDebt) parts.push(L('Cyrograf +', 'Soul Contract +') + 5 * run.pactDebt + L('% w podstawie', '% in base'));
       const info = parts.length > 1 ? [parts.join(' · ') + '.'] : [];
       if (build) {
         const rate = mods.stoneHeart ? .75 : 1;

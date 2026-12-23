@@ -245,7 +245,7 @@
         it.type === 'spikes' && inA.some(held) ? L('stoi: ×', 'standing: ×') + dec(1.5) : '',
         inA.some(caged) ? L('w klatce +50%', 'caged +50%') : '',
         inA.some(webbed) && it.type !== 'web' ? L('w sieci +30%', 'webbed +30%') : '',
-        it.type === 'spikes' && mods.stickySpikes && inA.some(webbed) ? L('lepkie kolce ×', 'sticky spikes ×') + dec(1 + mods.stickySpikes) : '',
+        it.type === 'spikes' && mods.stickySpikes && inA.some(h => webbed(h) || rooted(h)) ? L('lepkie kolce ×', 'sticky spikes ×') + dec(1 + mods.stickySpikes) : '',
         calmReady(it) ? L('cisza ×', 'calm ×') + dec(1 + mods.calmStorm) : '',
         TRAPS[it.type] && mods.bloodRite && fl.stats.kills ? L('krew ×', 'blood ×') + fmt2(1 + mods.bloodRite * fl.stats.kills) : '',
         inA.some(h => h.type === 'warrior' && fl.time < h.shieldUpUntil) ? L('tarcza -', 'shield -') + Math.round((1 - Math.min(...inA.filter(h => h.type === 'warrior' && fl.time < h.shieldUpUntil).map(h => h.R.shield))) * 100) + '%' : '',

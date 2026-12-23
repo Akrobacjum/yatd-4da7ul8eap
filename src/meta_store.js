@@ -169,7 +169,7 @@
   const YD_COLLECTIBLE = new Set(UPGRADES.filter(u => u.kind === 'card' || u.kind === 'instant').map(u => u.id));
   const ydEmptyCollection = () => ({cards:[], fused:[], runes:{}});
   function ydMergeCollection(album, source) {
-    if (!source || typeof source !== 'object' || source.ydBenchmark) return false;
+    if (!source || typeof source !== 'object' || source.ydBenchmark || source.daily) return false;
     let changed = false;
     function take(id, fused = false) {
       if (!YD_COLLECTIBLE.has(id)) return;
@@ -202,7 +202,7 @@
     return {cards:album.cards.slice(),fused:album.fused.slice(),runes:{...album.runes}};
   }
   function ydCollectionReport(r) {
-    if (r.ydBenchmark) return {ydBenchmark:true};
+    if (r.ydBenchmark || r.daily) return {ydBenchmark:true};
     const known = ids => Array.isArray(ids) ? ids.filter(id => YD_COLLECTIBLE.has(id)) : [];
     const famLv = {};
     for (const id of Object.keys(FAMILIES)) {
@@ -223,7 +223,7 @@
     return p;
   }
   function ydRecordCollection() {
-    if (!userStarted || !run?.yd || run.over || run.ydBenchmark || !!run.yd.demo !== !!window.YD.demo) return;
+    if (!userStarted || !run?.yd || run.over || run.ydBenchmark || run.daily || !!run.yd.demo !== !!window.YD.demo) return;
     const demo = !!run.yd.demo, p = ydAlbumOwner(demo);
     if (ydMergeCollection(p.collection,run)) ydSaveProfile(p,demo);
   }
@@ -312,7 +312,7 @@
     kitchen:45, lounge:55, games:70, sports:90, tavern:110
   };
   const ydHallPlans=['gallery','den','vault','archive','club'].flatMap(wing=>
-    ydOfficeHalls(wing).map((h,page)=>({...h,wing,page,room:page?wing+'-'+page:wing,price:ydHallPrices[h.theme]})));
+    ydOfficeHalls(wing).filter(h=>h.theme!=='memory').map((h,page)=>({...h,wing,page,room:page?wing+'-'+page:wing,price:ydHallPrices[h.theme]})));
   const ydProjectRooms=new Map(ydHallPlans.flatMap(h=>h.items.map(id=>[id,h])));
   const ydProjectHall=id=>ydProjectRooms.get(id);
   const ydResearchStock = new Map(YD_STOCK.map(item=>[item.id,item]));
@@ -868,7 +868,7 @@
   // CARD_NEEDS drives the existing "not placed yet" hint. Reject offers
   // whose requirements cannot be met with this particular run's permits.
   const YD_EXTRA_NEEDS = {
-    sticky:['web','spider'], heavyair:['r_fog','r_crypt'], restock:['powder'],
+    sticky:['web','spider','snare','creak'], heavyair:['r_fog','r_crypt'], restock:['powder'],
     cell:['trapdoor'], tarsulfur:['oilslick','tar'], toxicfume:['miasma','zombie','rats','lcursed'],
     plague:['zombie','rats'], undyingarmy:['skeleton','zombie','lich'], abysspact:['imp','hound','siren','demon']
   };

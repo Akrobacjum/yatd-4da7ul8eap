@@ -139,3 +139,38 @@ html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
 #card .ch-rank.on b{color:#f1ce95}
 #card .ch-rank.now{border-color:#a1814c;background:linear-gradient(90deg,rgba(120,84,40,.4),rgba(26,20,26,.8))}
 #card .law .ch-n{color:#f1ce95}
+
+/* ---- the daily challenge (0.36.2) ---- */
+#card[data-page=daily] .yd-pane{width:min(760px,100%);height:min(820px,100%);overflow:hidden;display:flex;flex-direction:column}
+#card .dy-body{flex:1;min-height:0;overflow-y:auto;display:grid;gap:10px;align-content:start;font:400 17px/1.28 var(--font-body);color:#d6d6d6}
+#card .dy-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#card .dy-top>div:first-child{display:grid;gap:2px}
+#card .dy-top>div:first-child b{font:700 24px/1.1 var(--font-body);color:#f1ce95}
+#card .dy-streak{display:grid;grid-template-columns:44px auto;column-gap:8px;align-items:center;color:#b9b2bd}
+#card .dy-streak canvas{grid-row:1/3;width:44px;height:44px;object-fit:contain;filter:grayscale(1) brightness(.6)}
+#card .dy-streak b{font:700 24px/1 var(--font-body)}
+#card .dy-streak span{font-size:15px;line-height:1}
+#card .dy-streak.on canvas{filter:none}
+#card .dy-streak.on b{color:#f1ce95}
+#card .dy-result{margin:0;padding:8px 10px;border:1px solid #4b4350;border-radius:4px;background:#16151d}
+#card .dy-result.on{border-color:#a1814c}
+#card .dy-box{min-width:0}
+#card .dy-box h3{margin:0 0 6px;font:700 18px/1.15 var(--font-body);color:#f1ce95;text-align:left}
+#card .dy-box p{margin:0 0 6px;text-align:left}
+#card .dy-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px}
+#card .dy-cards .rf-card{position:relative;width:auto;display:grid;gap:4px;cursor:pointer;text-align:center;font:400 15px/1.15 var(--font-body)}
+#card .dy-cards .rf-card :is(img,canvas){width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:4px}
+#card .dy-signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#card .dy-sign{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;align-items:center;padding:5px;border:1px solid #4b4350;border-radius:4px;background:#16151d}
+#card .dy-sign>:is(img,canvas){width:50px;height:50px;object-fit:contain;image-rendering:pixelated}
+#card .dy-sign img{object-fit:cover;border-radius:2px}
+#card .dy-sign div{display:grid;gap:2px;font-size:15px;line-height:1.1;min-width:0;overflow-wrap:anywhere}
+#card .dy-sign b{color:#d6d0da}
+#card .dy-sign span{color:#b9b2bd}
+#card .dy-kit{display:flex;flex-wrap:wrap;gap:6px}
+#card .dy-kit canvas{width:40px;height:40px;padding:2px;border:1px solid #4b4350;border-radius:4px;background:#16151d}
+#card .dy-past .rf-line{display:flex;justify-content:space-between;gap:8px}
+#card .dy-foot{display:flex;gap:8px;margin-top:8px}
+#card .dy-foot button{flex:1;margin:0;min-height:46px}
+#card .dy-foot #yd-back{flex:0 0 auto;border:1px solid #6f563c;background:#13141c;padding:5px 16px}
+@media(max-width:520px){#card .dy-foot:has(#dy-resume){flex-wrap:wrap}#card .dy-foot #dy-resume{order:-1;flex:1 0 100%}}

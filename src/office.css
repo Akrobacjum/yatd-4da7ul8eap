@@ -887,3 +887,18 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 }
 /* No height for every description: pictures and names stay, the words wait below the cards. */
 #card .of-player .of-panel .of-tabs.of-brief .of-tab-desc{display:none}
+/* The daily challenge is the fourth button: on low screens the two least used ones share a row. */
+@media(max-height:700px){
+ #card .of-frame .of-panel .of-expedition:has(#yd-daily){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+ #card .of-expedition:has(#yd-daily)>:is(.yd-major,#yd-daily){grid-column:1/-1}
+ #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily){order:1;gap:5px;font-size:15px}
+ #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily) :is(svg,canvas){display:none}
+}
+/* The hall of memory has no upgrade below, so a keepsake keeps its picture and its lines on every screen. */
+#card .of-frame .of-panel .of-memory{height:auto;overflow:hidden}
+#card .of-frame .of-panel .of-memory .of-row{justify-content:flex-start;align-items:center;gap:14px}
+#card .of-frame .of-panel .of-memory canvas{display:block;flex:0 0 84px;width:84px;max-width:84px;height:84px;object-fit:contain}
+#card .of-frame .of-panel .of-memory .of-description{font-size:16px;line-height:1.2}
+#card .of-frame .of-panel .of-memory .of-description :is(strong,div){display:block;margin:0 0 4px}
+#card .of-frame .of-panel .of-memory .of-description strong{font-size:18px}
+@media(max-height:660px){#card .of-frame .of-panel .of-memory canvas{flex-basis:64px;width:64px;height:64px}#card .of-frame .of-panel .of-memory .of-description{font-size:15px;line-height:1.12}#card .of-frame .of-panel .of-memory .of-description :is(strong,div){margin-bottom:2px}}

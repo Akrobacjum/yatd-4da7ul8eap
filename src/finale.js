@@ -62,12 +62,12 @@
     const rec=loadRecords();
     // This counter belongs to the account, follows cloud imports and is
     // updated once per result. Never store the survey answers in a save.
-    m.firstResult??=(!run.recorded && !rec.runs) ||
-      (run.victoryDone && run.recorded && rec.runs===1);
+    m.firstResult??=!run.daily&&((!run.recorded && !rec.runs) ||
+      (run.victoryDone && run.recorded && rec.runs===1));
     m.wasBest??=run.bestBeforeVictory??rec.best??0;
     m.duration??=mmss(Math.max(0,(Date.now()-run.startedAt)/1000));
     // Wave ten and its eventual endless ending share one record, even on reload.
-    if(!run.recorded||total>rec.best||held>rec.wave){
+    if(!run.daily&&(!run.recorded||total>rec.best||held>rec.wave)){
       if(!run.recorded){run.recorded=true;rec.runs++;if(won)rec.wins++}
       rec.best=Math.max(rec.best||0,total);rec.wave=Math.max(rec.wave||0,held);saveRecords(rec);
     }
@@ -75,11 +75,11 @@
       run.bestBeforeVictory=m.wasBest;
       saveRun('summary');
     }
-    const record=total>m.wasBest;
+    const record=!run.daily&&total>m.wasBest;
     // The advice is chosen once. The history gets the run with the tips it was shown.
     if(!m.advice){
       const ending=['hunger','theft'].includes(outcome)?outcome:null;
-      const past=ydHistory().filter(r=>r.key!==(run.startedAt||0));
+      const past=run.daily?[]:ydHistory().filter(r=>r.key!==(run.startedAt||0)&&!r.daily);
       const picked=ydPickTips(ending,store,past);
       m.advice={...picked,turn:past.length,praise:ydPraise(record,past)};
       if(waves.length)ydHistoryAdd(outcome,picked.top.map(t=>t.id),ydMissing(picked,store));
@@ -94,7 +94,7 @@
         L('Wygrana zostaje.','You keep the win.') : {
       hunger:hungerDeficit(last?.hunger||fl?.hunger),
       theft:L('Bohaterowie uciekli z Gloomheartem.','The heroes escaped with the Gloomheart.'),
-      quit:L('Zdobyte korony zostają w biurze.','You keep the crowns you earned.'),
+      quit:run.daily?L('To podejście jest zakończone.','This attempt is over.'):L('Zdobyte korony zostają w biurze.','You keep the crowns you earned.'),
       win:run.reason,
       demo:L('Gloomheart przetrwał 5 fal. W pełnej grze czeka 10.','The Gloomheart survived 5 waves. The full game has 10.')
     }[outcome];
@@ -119,7 +119,7 @@
     function openMap(wave,view){
       m.detail=card.classList.contains('rf-details');
       ydOpenRaidMap(waves,wave,()=>openModal(m),{...(view&&{view}),next:{
-        label:m.canContinue?L('Bez końca','Endless'):L('Jeszcze raz','Play again'),
+        label:m.canContinue?L('Bez końca','Endless'):run.daily?L('Trening','Practice'):L('Jeszcze raz','Play again'),
         go:()=>{m.detail=false;openModal(m);$(m.canContinue?'#vic-continue':'#end-again').click()}
       }});
     }
@@ -150,8 +150,9 @@
       }
       const essence=metric(icon('heart',L('Esencja','Essence')),total,'rf-ess');
       if(run.ydXP)essence.append(el('small','profile-xp','+'+run.ydXP+' EXP'));
-      const crowns=metric(icon('crown',L('Korony','Crowns')),'+'+(run.ydCoins||0),'rf-coins');
-      if(rewards.jobs.length)crowns.append(ydUnclaimedLabel(rewards));
+      const crowns=run.daily?metric(icon('trophy',L('Wyzwanie dnia','Daily challenge')),run.daily.scored?L('Liczone','Scored'):L('Trening','Practice'),'rf-coins'):
+        metric(icon('crown',L('Korony','Crowns')),'+'+(run.ydCoins||0),'rf-coins');
+      if(!run.daily&&rewards.jobs.length)crowns.append(ydUnclaimedLabel(rewards));
       metric(icon('trophy',L('Ranga','Rank')),rank.name,'rf-rank');
       const stats=el('div','rf-stats');
       for(const [name,value] of [
@@ -239,7 +240,7 @@
       }
       scroll.append(records,defense);
       if(run.laws?.length){
-        const laws=block(L('Prawa głębi','Laws of the deep'));
+        const laws=block(L('Pakty głębi','Pacts of the deep'));
         for(const id of run.laws)if(YD_LAWS[id])laws.append(ydLawRow(id));
         scroll.append(laws);
       }
@@ -302,7 +303,7 @@
         card.querySelector(detail?'#end-details':'#end-back').focus({preventScroll:true});
       });
       toggle.setAttribute('aria-expanded',String(detail));
-      action('end-again',L('Jeszcze raz','Play again'),()=>finish(()=>{leave();if(onbStage()<=4)startGuided();else newRun(false)}),!m.canContinue);
+      action('end-again',run.daily?L('Trening','Practice'):L('Jeszcze raz','Play again'),()=>finish(()=>{leave();if(run.daily)ydDailyStart();else if(onbStage()<=4)startGuided();else newRun(false)}),!m.canContinue);
       if(m.canContinue){
         const go=action('vic-continue',L('Bez końca','Endless'),()=>{
           run.victoryDone=true;delete run.reason;

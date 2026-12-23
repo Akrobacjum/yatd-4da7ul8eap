@@ -21,7 +21,7 @@
     if (!waves.length || run.testGrant) return;
     const scores = {}; for (const w of waves) for (const [id,n] of ydWavePts(w)) if (n > 0) scores[id] = (scores[id] || 0) + n;
     const last = waves.at(-1);
-    const entry = {v:1, key, at:Date.now(), end, won:!!run.won, held:waves.filter(w => !w.partial && !ydWaveLost(w)).length, total:Math.round(run.total),
+    const entry = {v:1, key, at:Date.now(), end, won:!!run.won, ...(run.daily && {daily:run.daily.day, scored:!!run.daily.scored}), held:waves.filter(w => !w.partial && !ydWaveLost(w)).length, total:Math.round(run.total),
       rank:rankOf(run.total).i, sec:Math.round(waves.reduce((n,w) => n + (w.time || 0),0)), scared:waves.reduce((n,w) => n + (w.stats?.scared || 0),0), kills:waves.reduce((n,w) => n + (w.stats?.kills || 0),0),
       cls:last.crystalLost && last.heroes.find(h => h.out === 'crystal')?.type || null, deck:run.deck.slice(0,16), fused:(run.fused || []).slice(0,16),
       waves:waves.slice(-20).map(w => [w.wave, Math.round(w.score || 0), ydWaveLost(w) ? 1 : 0, w.omen || 0, (b => b?.bossKind || b?.boss || 0)(w.heroes.find(h => h.boss))]),
@@ -33,7 +33,7 @@
   const ydMissing = ({top,rest},store) => [...new Set([...top,...rest].map(t => ydTipHelp(t.id,t.p,store)?.tree).filter(Boolean))].slice(0,4);
   function ydWanted(store=ydStore()) {
     const votes = {};
-    ydHistory().slice(0,5).forEach((r,i) => (r.miss || []).forEach((id,j) => { if (!store.owned.includes(id) && ydOfferable(id,store.owned)) votes[id] = (votes[id] || 0) + (5 - i) * (4 - j); }));
+    ydHistory().filter(r => !r.daily).slice(0,5).forEach((r,i) => (r.miss || []).forEach((id,j) => { if (!store.owned.includes(id) && ydOfferable(id,store.owned)) votes[id] = (votes[id] || 0) + (5 - i) * (4 - j); }));
     return Object.keys(votes).sort((a,b) => votes[b] - votes[a]).slice(0,3);
   }
 
@@ -67,7 +67,7 @@
       list.forEach((r,i) => {
         const row = el('article','rh-run' + (r.won ? ' rh-won' : '')), open = el('button','rh-open'), text = el('div'), bars = el('div','rh-bars');
         open.type = 'button'; row.dataset.end = r.end;
-        text.append(el('b','',L('Fala ','Wave ') + (r.waves.at(-1)?.[0] || 0) + ' · ' + ydRunEnd(r)), el('span','',new Date(r.at).toLocaleDateString(L('pl-PL','en-GB'),{day:'numeric',month:'short'}) + ' · ' + r.total + L(' Esencji',' Essence') + ' · ' + (RANKS[r.rank]?.[1] || '')));
+        text.append(el('b','',(r.daily ? L('Wyzwanie, ','Challenge, ') : '') + L('Fala ','Wave ') + (r.waves.at(-1)?.[0] || 0) + ' · ' + ydRunEnd(r)), el('span','',new Date(r.at).toLocaleDateString(L('pl-PL','en-GB'),{day:'numeric',month:'short'}) + ' · ' + r.total + L(' Esencji',' Essence') + ' · ' + (RANKS[r.rank]?.[1] || '')));
         for (const w of r.waves) { const b = el('i',w[2] ? 'lost' : ''); b.style.height = Math.max(6,100 * w[1] / top) + '%'; bars.append(b); }
         bars.setAttribute('aria-hidden','true');
         open.append(text,bars); row.append(open); body.append(row);
