@@ -1,5 +1,5 @@
 # 1.04: tutorial wave 1 (2 rookies) with the two start traps placed in different ways: how often is the crystal carried out?
-# Player models: 'graze' = taps every check on the outline (never a crit, like tester Mateusz), 'none' = never taps.
+# Player models: 'graze' = taps every check on the outline (never a crit, like one tester), 'none' = never taps.
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 SC = '/tmp/claude-0/-home-claude/fb891867-3494-5a36-92d3-9beb0ec01e2f/scratchpad/'
