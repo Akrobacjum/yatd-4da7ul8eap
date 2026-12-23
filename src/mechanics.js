@@ -44,8 +44,8 @@
       'Deck cards stay active, while instant cards take effect on pickup. A second copy of a regular card fuses with the first. Each Gloomheart level gives you a free Gift at the shop that takes no deck slot.'
     ),ydPixelIcon('deck'));
     row(L('Motywy kart','Card themes'),L(
-      'Przytrzymaj kartę, żeby sprawdzić jej motyw. W kampanii wśród ofert częściej trafisz na pasującą kartę lub fuzję. Wypróbuj Czułą ranę i Wahadło głodu. Po 10 s udręki bohater odzyska część PŻ, a jeśli wytrzyma 15 s, nakarmi Gloomheart.',
-      'Hold a card to see its theme. Campaign offers favour matching themes and fusions. Pair Tender Wound with Hunger Pendulum. A hero heals after 10 s of torment and feeds the Gloomheart if they last 15 s.'
+      'Znak na karcie pokazuje jej motyw, a licznik nad talią - ile kart masz z każdego. W kampanii jedna oferta w sklepie często pasuje do najmocniejszego motywu albo daje fuzję. Wypróbuj Czułą ranę i Wahadło głodu. Po 10 s udręki bohater odzyska część PŻ, a jeśli wytrzyma 15 s, nakarmi Gloomheart.',
+      'The sign on a card shows its theme, and the counter above the deck shows how many cards you hold of each. In the campaign one shop offer often matches your strongest theme or gives a fusion. Pair Tender Wound with Hunger Pendulum. A hero heals after 10 s of torment and feeds the Gloomheart if they last 15 s.'
     ),ydPixelIcon('deck'));
     row(L('Runy rodów','Family runes'),L(
       'Runa ze sklepu wzmacnia całą rodzinę od razu, aż do V poziomu. Runa Bestii przyda się zarówno pająkom, jak i Sieciom.',

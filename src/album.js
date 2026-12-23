@@ -271,7 +271,9 @@
         const sub=u.kind==='rune'?L('Rekord','Best level')+' '+u.level+' / '+RUNE_MAX:RAR_NAME[u.rar];
         const description=u.kind==='rune'?ydRuneBindingText(u.id):u.text;
         const motif=u.kind==='rune'?'':ydCardMotif(u);
-        heading.append(el('b','al-kind',kind+' · '+sub+(motif?' · '+motif:'')),el('h3','',u.name));
+        const kindLine=el('b','al-kind',kind+' · '+sub);
+        if(motif)kindLine.append(' · ',ydThemeSign(ydCardTheme(u)),motif);
+        heading.append(kindLine,el('h3','',u.name));
         details.append(el('p','',description));
         if(u.fused){
           const toggle=el('button','al-compare'),effect=el('p','al-fused',fuseText(u));

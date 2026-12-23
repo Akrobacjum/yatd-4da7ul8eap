@@ -1868,6 +1868,7 @@
       b.appendChild(o.art || el('div', 'cardart blank'));
       b.appendChild(el('b', null, o.name));
       b.appendChild(el('span', 'pr' + (o.ess ? ' ess' : ''), o.price));
+      if (o.theme) b.appendChild(ydThemeSign(o.theme));
       if (o.badge) b.appendChild(el('i', 'cbadge', o.badge));
       ydCardInput(b,o.pick,dragContext);
       og.appendChild(b); return b;
@@ -1880,13 +1881,13 @@
       hd.querySelector('.sub').textContent = L('Poziom ', 'Level ') + hk.lv;
       const bonus = head.querySelector('.free-count') || head.insertBefore(el('span', 'free-count'), head.lastChild);
       bonus.textContent = '♥ × ' + run.heartPicks.length;
-      hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', pick: { k: 'h', i } }); });
+      hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', theme: ydCardTheme(u), pick: { k: 'h', i } }); });
     } else {
       run.shop.ids.forEach((id, i) => {
         const u = UPG[id]; if (!u) { boughtTile('offer-' + i); return; }
         const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u);
         cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name,
-          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit && !fit.ok ? '!' : '', pick: { k: 'o', i } });
+          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit && !fit.ok ? '!' : '', theme: ydCardTheme(u), pick: { k: 'o', i } });
       });
       // 1.26 Runa rodu: one rune a shop, a card in its family's colour (1.27.1: once bought its place stays, empty)
       if (runeOn) {
@@ -1917,6 +1918,8 @@
     // the deck and the stash: every slot has its place, empty ones too
     const gifts = run.deck.length - deckUsed();
     const dk = panel(body, L('Talia ', 'Deck ') + deckUsed() + '/' + run.deckSize + (gifts ? '  ♥ ' + gifts : ''), L('Schowek ', 'Stash ') + run.stash.length + '/' + stashCap() + L(' · nieaktywne', ' · inactive'), 'deckp');
+    const themes = ydThemeCounter();
+    if (themes) dk.firstChild.firstChild.after(themes);
     const g = el('div', 'slots');
     const hand=el('div','hand-zone'),stash=el('div','stash-zone');
     hand.dataset.zone='d';stash.dataset.zone='s';
@@ -1933,6 +1936,7 @@
       if (u) {
         const image = ART.cardImg(u.id, false, true,isFused(u.id));
         if (image) b.appendChild(image);
+        if (ydCardTheme(u)) b.appendChild(ydThemeSign(ydCardTheme(u)));
         b.appendChild(el('b', null, label));
         if (isGift(u.id) || isFused(u.id)) b.appendChild(el('i', 'seal', isGift(u.id) ? '♥' : '★'));
       } else b.appendChild(el('span', 'vacant', k === 's' ? '◇' : '+'));
