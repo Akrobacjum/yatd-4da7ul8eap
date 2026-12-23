@@ -46,7 +46,8 @@ window.rd = (() => {
     need([fl.tiles, fl.roomAt, fl.known, fl.danger].every(a => a.length === WW * WH), at + ': array sizes');
     fl.rooms.forEach((r, i) => need(r && r.id === i, at + ': room number ' + i));
     fl.roomAt.forEach(r => need(r < 0 || fl.rooms[r].kind !== 'gone', at + ': a tile of a filled-in room'));
-    fl.heroes.forEach(h => { if (h.dead || h.fled || h.gone) return; need(f(h.x, h.y) && f(h.tx, h.ty), at + ': hero in rock ' + [h.x, h.y]); need(h.nx == null || f(h.nx, h.ny), at + ': step into rock'); need(h.room < 0 || fl.rooms[h.room].kind !== 'gone', at + ': hero in a gone room'); });
+    fl.heroes.forEach(h => { if (h.dead || h.fled || h.gone) return; need(f(h.x, h.y) && f(h.tx, h.ty), at + ': hero in rock ' + [h.x, h.y]); need(h.nx == null || f(h.nx, h.ny), at + ': step into rock'); need(h.room < 0 || fl.rooms[h.room].kind !== 'gone', at + ': hero in a gone room'); need(!ydTaken(h.x, h.y) || h.nx != null, at + ': furniture on a hero ' + [h.x, h.y]); });
+    need(!fl.gem || !ydTaken(fl.gem.x, fl.gem.y), at + ': furniture on the Gloomheart');
     fl.items.forEach((it, k) => { need(k === key(it.x, it.y), at + ': item key'); const t = tileAt(it.x, it.y); need(t !== ROCK && (ITEMS[it.type].slot === 'wall') === (t === WALL), at + ': ' + it.type + ' lost its tile');
       if (MONSTERS[it.type] && !DRIFT[it.type]) need(f(Math.floor(it.gx), Math.floor(it.gy)), at + ': ' + it.type + ' walks in rock'); });
     fl.objects.forEach(o => need(tileAt(o.x, o.y) === FLOOR, at + ': furniture in rock'));
@@ -54,16 +55,17 @@ window.rd = (() => {
     need(allConnected(run.layout, run.layout.cells, run.layout.edges), at + ': cut in two');
     need(fl.rooms.filter(r => r.kind !== 'gone').length === run.layout.cells.size + run.layout.edges.size, at + ': rooms and layout differ');
   }
-  const heroesOut = () => { const ex = new Map(); exitGoals().forEach(g => ex.set(g, 1)); const q = [...ex.keys()]; for (let i = 0; i < q.length; i++) for (const d of DIRS) { const x = q[i] % WW + d[0], y = (q[i] / WW | 0) + d[1], j = y * WW + x, D = fl.doors.get(key(x, y)); if (!ex.has(j) && (tileAt(x, y) === FLOOR && !fl.objects.has(key(x, y)) || D && !secretShut(D))) { ex.set(j, 1); q.push(j); } } return alive().filter(h => !ex.has(h.y * WW + h.x)).length; };
+  const heroesOut = () => { const ex = new Map(); exitGoals().forEach(g => ex.set(g, 1)); const q = [...ex.keys()]; for (let i = 0; i < q.length; i++) for (const d of DIRS) { const x = q[i] % WW + d[0], y = (q[i] / WW | 0) + d[1], j = y * WW + x, D = fl.doors.get(key(x, y)); if (!ex.has(j) && (tileAt(x, y) === FLOOR && passable(x, y) || D && !secretShut(D))) { ex.set(j, 1); q.push(j); } } return alive().filter(h => !ex.has(h.y * WW + h.x)).length; };
+  const around = () => { const A = ydPlan(), in_ = new Set(alive().map(h => roomOf(h.x, h.y))); return JSON.stringify(A.rooms.filter(a => in_.has(a.R.id)).map(a => [a.R.key, a.theme, a.shapes.map(p => [p.t, p.x, p.y])])); };
   // One random edit, as a player could make it. Returns the tool, or null when nothing could be done.
   function edit() {
     const groups = [['dig'], ['tunnel'], ['demolish'], ['secret'], ['expand'], rtTools, rkTools, objects], g = groups[rnd() * groups.length | 0], t = g[rnd() * g.length | 0];
     if (TOOLS[t]) {
       const list = toolMarkers(t); if (!list.length) return null;
-      const m = list[rnd() * list.length | 0], shut = toolBlock(m), was = sig(), stuck = heroesOut();
+      const m = list[rnd() * list.length | 0], shut = toolBlock(m), was = sig(), stuck = heroesOut(), decor = around();
       const unmask = t === 'secret' && m.has && !m.known, ok = applyTool(m);
       if (shut && !unmask) need(!ok && sig() === was, 'refused ' + t + ' changed something: ' + shut);
-      if (ok) need(heroesOut() <= stuck, t + ' cut a hero off');
+      if (ok) { need(heroesOut() <= stuck, t + ' cut a hero off'); need(around() === decor, t + ' moved the furniture round a hero: ' + decor + ' -> ' + around() + ' m ' + JSON.stringify(m)); }
       return ok ? t : null;
     }
     for (let i = 0; i < 400; i++) { const x = rnd() * WW | 0, y = rnd() * WH | 0; if (canPlace(t, x, y)) { need(!raidRoomBusy(roomOf(x, y)), 'object next to a hero'); return tryPlace(t, x, y) ? t : null; } }
@@ -204,7 +206,7 @@ def test():
             n, first, total, bad = int(os.environ.get('FUZZ', 16)), int(os.environ.get('SEED', 1)), {}, []
             for s in range(first, first + n):
                 try: r = p.evaluate('s => rd.fuzz(s)', s)
-                except Exception as e: bad.append((s, str(e)[:600])); print('FAIL', bad[-1], flush=True); continue
+                except Exception as e: bad.append((s, str(e)[:1500])); print('FAIL', bad[-1], flush=True); continue
                 for k, v in r['did'].items(): total[k] = total.get(k, 0) + v
                 total['raids'] = total.get('raids', 0) + 1; total['undone'] = total.get('undone', 0) + r['undone']; total['resumed'] = total.get('resumed', 0) + r['resumed']; total['longest'] = max(total.get('longest', 0), r['sec'])
             print('fuzz', json.dumps(total)); assert not bad and not errs, (len(bad), errs)

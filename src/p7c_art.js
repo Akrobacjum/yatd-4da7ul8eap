@@ -1854,7 +1854,7 @@
     const p = { pools: [], spots: [], props: [], set, lite };
     const out = [];
     if (RFX_PLAN[R.rt]) RFX_PLAN[R.rt](R, p, out, lite, taken);
-    p.props = out.map(([t, x, y, s, v, h]) => ({ t, x, y, s, v, h, seed: (x * 7.3 + y * 3.1) % 10 }));
+    p.props = ydTuck(R, out.map(([t, x, y, s, v, h]) => ({ t, x, y, s, v, h, seed: (x * 7.3 + y * 3.1) % 10 })));
     p.bits = []; if (RFX_BITS[R.rt]) { RFX_BITS[R.rt](R, p, p.bits, lite); p.bits.sort((a, b) => (a[0] === 'rug' ? -1e9 : a[1] + a[2]) - (b[0] === 'rug' ? -1e9 : b[1] + b[2])); }   // 1.27.5: the small solid things on its floor
     if (RFP.size > 80) RFP.clear(); RFP.set(R.key, { k, p }); return p;
   }

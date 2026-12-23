@@ -2602,7 +2602,9 @@
   const hexA = (hex, a) => 'rgba(' + parseInt(hex.slice(1, 3), 16) + ',' + parseInt(hex.slice(3, 5), 16) + ',' + parseInt(hex.slice(5, 7), 16) + ',' + a + ')';
   const kindRooms = () => fl.rooms.filter(R => R.kind === 'room' && R.rk);
   const edgeTile = (R, tx, ty) => tx === R.x0 || tx === R.x1 || ty === R.y0 || ty === R.y1 || (R.form && DIRS.some(([dx,dy])=>roomOf(tx+dx,ty+dy)!==R.id));
-  const roomMid = R => [(R.x0 + R.x1 + 1) / 2, (R.y0 + R.y1 + 1) / 2];
+  // 0.36.1: in a room of an odd and an even side it would lie on the line between two tiles, right in the way: there it is half a
+  // tile aside, in the middle of a tile, so the fire or the grave can be walked round
+  const roomMid = R => { const w = R.x1 - R.x0 + 1, h = R.y1 - R.y0 + 1, o = (w + h) % 2 ? .5 : 0; return [R.x0 + w / 2 - (w % 2 ? 0 : o), R.y0 + h / 2 - (h % 2 ? 0 : o)]; };
   function blob(c, cx, cy, r, n, seed, fill) {   // an uneven splash: a few circles around a point
     c.fillStyle = fill; c.beginPath();
     for (let k = 0; k < n; k++) { const a = kH(seed, k, 3) * Math.PI * 2, d = r * 0.6 * kH(seed, k, 4); c.moveTo(cx + Math.cos(a) * d + r * 0.5, cy + Math.sin(a) * d); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * (0.35 + 0.4 * kH(seed, k, 5)), 0, Math.PI * 2); }
@@ -3070,7 +3072,7 @@
     const k = R.rk + '|' + rfxBox(R); let e = KPROP.get(R.key);
     if (e && e.key === k) return e.list;
     const raw = []; if (PROP_PLAN[R.rk]) PROP_PLAN[R.rk](R, raw);
-    const list = raw.map(([t, x, y, s, v, h]) => ({ t, x, y, s, v, h, seed: (x * 7.3 + y * 3.1) % 10 }));
+    const list = ydTuck(R, raw.map(([t, x, y, s, v, h]) => ({ t, x, y, s, v, h, seed: (x * 7.3 + y * 3.1) % 10 })));
     if (KPROP.size > 80) KPROP.clear(); KPROP.set(R.key, { key: k, list }); return list;
   }
   // the props on screen join what stands (drawWorld step 3)

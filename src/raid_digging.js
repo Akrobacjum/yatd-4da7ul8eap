@@ -86,7 +86,8 @@
   const RAID_GEOM = new Set(['form', 'plotArea', 'left', 'front', 'nbrs', 'secret']), RAID_DOOR = new Set(['secret', 'breach']);
   function mergeRaid(map) {
     const N = WW * WH, was = { tiles: fl.tiles, roomAt: fl.roomAt, objects: fl.objects, doors: fl.doors }, old = new Map(), changed = new Set();
-    fl.rooms.forEach(R => { if (R.kind !== 'gone') old.set(R.key, R); });
+    ydField();   // the furniture as it stands now: the other rooms keep theirs, people walk round it
+    fl.rooms.forEach(R => { if (R.kind !== 'gone') old.set(R.key, R); if (R.kind === 'room') R.look ??= ydArchitecture.byRoom[R.id]?.base; });
     const keep = (to, from, not) => { for (const k of Object.keys(from)) if (!(k in to) && !not.has(k)) to[k] = from[k]; };
     map.rooms.forEach(R => { const o = R.kind !== 'gone' && old.get(R.key); if (o) keep(R, o, RAID_GEOM); });
     map.doors.forEach((d, k) => { const o = was.doors.get(k); if (o) { d.closedUntil = o.closedUntil; d.wasClosed = o.wasClosed; keep(d, o, RAID_DOOR); } });
