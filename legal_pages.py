@@ -101,8 +101,8 @@ def delete_page(values):
     version = re.search(r'YD_PROGRESS_VERSION\s*=\s*(\d+)', '\n'.join(p.read_text(encoding='utf8') for p in (R / 'src').glob('*.js')))[1]
     mail = filled('{email}', values)
     body = SWITCH + both('h1', ['Usuń konto - Gloomheart: Dungeon Roguelike', 'Delete your account - Gloomheart: Dungeon Roguelike']) + both('p', [
-        'Tu usuniesz z serwera zapis w chmurze, jego poprzednie wersje, listę znajomych i zaproszenia. Gra na Twoim urządzeniu zostanie. Usuniesz ją w ustawieniach przyciskiem „Wyczyść zapis” albo odinstalowując aplikację.',
-        'This page deletes your cloud save, its previous versions, your friends and requests from the server. The game on your device stays. Remove it with “Clear save” in Settings or by uninstalling the app.'])
+        'Tu usuniesz z serwera zapis w chmurze, jego poprzednie wersje, listę znajomych i zaproszenia. Na serwerze zostanie pusty wpis z nickiem, który usuniemy na prośbę wysłaną e-mailem. Gra na Twoim urządzeniu zostanie. Usuniesz ją w ustawieniach przyciskiem „Wyczyść zapis” albo odinstalowując aplikację.',
+        'This page deletes your cloud save, its previous versions, your friends and requests from the server. An empty entry with your nickname stays there until you ask us by e-mail to remove it. The game on your device stays. Remove it with “Clear save” in Settings or by uninstalling the app.'])
     body += '<form id="form"><label for="tag">' + both('span', ['Pełny tag zapisu, np. Mrok#0042', 'Full save tag, e.g. Shade#0042']) + \
         '<input type="text" id="tag" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="520"></label>' + \
         '<label class="check"><input type="checkbox" id="sure"><span>' + both('span', ['To mój tag. Wiem, że usunięcia nie można cofnąć.', 'This is my tag. I know this cannot be undone.']) + '</span></label>' + \

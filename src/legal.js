@@ -159,8 +159,8 @@
     const name=el('bdi','yd-sheet-name',tag);name.dir='ltr';
     const status=el('p','yd-sheet-status');status.setAttribute('role','status');
     body.append(name,
-      el('p','',L('Usuniesz z serwera zapis w chmurze, jego poprzednie wersje, listę znajomych i zaproszenia. Innym urządzeniom z tym tagiem też zabraknie zapisu.',
-        'This deletes your cloud save, its previous versions, friends and requests from the server. Other devices using this tag lose the cloud save too.')),
+      el('p','',L('Usuniesz z serwera zapis w chmurze, jego poprzednie wersje, listę znajomych i zaproszenia. Innym urządzeniom z tym tagiem też zabraknie zapisu. Na serwerze zostanie pusty wpis z nickiem, który usuniemy na prośbę.',
+        'This deletes your cloud save, its previous versions, friends and requests from the server. Other devices using this tag lose the cloud save too. An empty entry with your nickname stays on the server until you ask us to remove it.')),
       el('p','',L('Gra na tym urządzeniu zostanie. Usuniesz ją osobno przyciskiem „Wyczyść zapis”.','The game on this device stays. Use “Clear save” to delete it.')),
       el('strong','',L('Tej operacji nie można cofnąć.','This cannot be undone.')),status);
     let busy=false,unlinked=false;

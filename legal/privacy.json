@@ -27,7 +27,7 @@
       "text": [
         ["Działają tylko po włączeniu chmury. Serwer trzyma tag zapisu, czyli nick i cztery cyfry, profil, biuro, kolekcje, rekordy, trwającą grę, trzy poprzednie wersje zapisu oraz listę znajomych i zaproszeń.", "These work only after you turn cloud saves on. The server keeps your save tag (nickname and four digits), profile, office, collections, records, current run, three previous versions of the save, and your friends and requests."],
         ["Znajomi widzą Twój nick, awatar, poziom, wyniki, najczęściej używane rzeczy i biuro. Kto zna cały tag, może wczytać i zmienić zapis.", "Friends see your nickname, avatar, level, results, most used items and office. Anyone who knows your full tag can load and change the save."],
-        ["Po co: żeby przenosić postępy między urządzeniami i zapraszać znajomych. Podstawa: wykonanie usługi, którą włączasz. Dane są na serwerze do chwili usunięcia konta.", "Why: to move your progress between devices and to invite friends. Legal basis: providing the service you turn on. The data stays on the server until you delete the account."]
+        ["Po co: żeby przenosić postępy między urządzeniami i zapraszać znajomych. Podstawa: wykonanie usługi, którą włączasz. Dane są na serwerze do chwili usunięcia konta. Potem zostaje pusty wpis z nickiem, który usuwamy na prośbę.", "Why: to move your progress between devices and to invite friends. Legal basis: providing the service you turn on. The data stays on the server until you delete the account. An empty entry with your nickname is then left, which we remove on request."]
       ]
     },
     {
@@ -71,7 +71,7 @@
       "id": "delete",
       "title": ["Jak usunąć dane", "How to delete your data"],
       "text": [
-        ["Konto i zapis w chmurze: Ustawienia, Dane, „Usuń konto”. Bez gry zrobisz to na stronie {deletePage}.", "Account and cloud save: Settings, Data, “Delete account”. Without the game, use the page {deletePage}."],
+        ["Konto i zapis w chmurze: Ustawienia, Dane, „Usuń konto”. Bez gry zrobisz to na stronie {deletePage}. Znikają postępy, poprzednie wersje i znajomi, a zostaje pusty wpis z nickiem. Żeby usunąć i jego, napisz na {email}. Zrobimy to najpóźniej w ciągu miesiąca.", "Account and cloud save: Settings, Data, “Delete account”. Without the game, use the page {deletePage}. Your progress, previous versions and friends are removed, and an empty entry with your nickname is left. To remove it too, write to {email}. We will do it within one month."],
         ["Wysłane raporty: skopiuj ich numery z tego okna w grze i wyślij na {email}. Bez numerów nie da się ustalić, które raporty są Twoje.", "Sent reports: copy their numbers from this window in the game and send them to {email}. Without the numbers there is no way to tell which reports are yours."],
         ["Dane na urządzeniu: Ustawienia, Zapis, „Wyczyść zapis”, albo odinstalowanie gry.", "Data on your device: Settings, Save, “Clear save”, or uninstall the game."]
       ]
