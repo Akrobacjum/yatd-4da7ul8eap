@@ -140,18 +140,30 @@
   // The signs of a trap on its own plane (call with that plane's transform set): a band that fills while it rewinds, gold
   // when it is ready, its level as small lozenges, a cross when it was taken apart.
   const YD_BAND = { wait: ['#0d0b14', '#8f8ca0', '#f4f2ff'], rest: ['#0d0b14', '#26242e', '#33303d'], ready: ['#0d0b14', '#c98f38', '#f6cf78'] };
+  // Every cooldown ring, under traps and under figures, lets the floor through.
+  const YD_COOLDOWN_ALPHA = .5, YD_TRAP_RING = .63, ydTrapRings = new Map();
+  // The whole ring as one picture, so that its layers do not add up when it is laid down half transparent. Traps in the same
+  // state share it, and a rewinding one changes it only when another dot of it fills.
+  function ydTrapRing(m, b, share, T) {
+    const n = ydGrain(T), u = ydUnit() * n, N = Math.min(300, Math.ceil(T * YD_TRAP_RING * 6.4 / u)), done = share > 1 ? -1 : Math.round(share * N);
+    const ax = m.a / b.a, ay = m.b / b.d, bx = m.c / b.a, by = m.d / b.d, id = [ax, ay, bx, by, u, DPR].map(v => v.toFixed(3)).join() + ',' + done;
+    let pic = ydTrapRings.get(id); if (pic) return pic;
+    const R = YD_TRAP_RING, half = v => Math.ceil((v * R + u * 4) / u) * u, w = half(Math.hypot(ax, bx)) * 2, h = half(Math.hypot(ay, by)) * 2;
+    let c; if (ydTrapRings.size > 90) { const old = ydTrapRings.keys().next().value; c = ydTrapRings.get(old).c; ydTrapRings.delete(old); } else c = document.createElement('canvas');
+    c.width = Math.round(w / u); c.height = Math.round(h / u); const g = c.getContext('2d'), X = c.width / 2, Y = c.height / 2, pts = [];
+    for (let i = 0; i < N; i++) { const q = i / N * 6.2832 - 1.5708, e = Math.cos(q) * R, f = Math.sin(q) * R; pts.push([Math.round(X + (ax * e + bx * f) / u), Math.round(Y + (ay * e + by * f) / u), done < 0 ? YD_BAND.ready : i < done ? YD_BAND.wait : YD_BAND.rest]); }
+    for (const [x, y, k] of pts) { g.fillStyle = k[0]; g.fillRect(x - 2, y - 2, 4, 4); }
+    for (const [x, y, k] of pts) { g.fillStyle = k[1]; g.fillRect(x - 1, y - 1, 2, 2); }
+    for (const [x, y, k] of pts) { g.fillStyle = k[2]; g.fillRect(x - 1, y - 1, 2, 1); }
+    pic = { c, w: c.width * u, h: c.height * u }; ydTrapRings.set(id, pic); return pic;
+  }
   function ydTrapSigns(it, T) {
     const raid = fl.phase === 'raid' && ACTIVE[it.type], up = (it.lvl || 1) - 1; if (!raid && !up) return;
     const m = ctx.getTransform(); ctx.save(); screenT();
     const b = ctx.getTransform(), P = (x, y) => [(m.a * x + m.c * y + m.e - b.e) / b.a, (m.b * x + m.d * y + m.f - b.f) / b.d], n = ydGrain(T), u = ydUnit() * n;
     if (raid && !it.disabled) {
-      const share = it.cd > 0 ? clamp(1 - it.cd / cdOf(it.type), 0, 1) : 1, N = Math.min(240, Math.ceil(T * 2.75 / u)), pts = [], C = P(.5, .5);
-      for (let i = 0; i < N; i++) { const q = (i + .5) / N, a = q * 6.2832 - 1.5708, p = P(.5 + Math.cos(a) * .43, .5 + Math.sin(a) * .43); pts.push([p[0], p[1], it.cd > 0 ? q < share ? YD_BAND.wait : YD_BAND.rest : YD_BAND.ready, p[1] < C[1]]); }
-      const was = ctx.globalAlpha; ctx.globalAlpha = was * .8;
-      for (const [x, y, c] of pts) { ctx.fillStyle = c[0]; ydDot(x, y, n * 4); }
-      ctx.globalAlpha = was;
-      for (const [x, y, c] of pts) { ctx.fillStyle = c[1]; ydDot(x, y, n * 2); }
-      for (const [x, y, c] of pts) { ctx.fillStyle = c[2]; ydDot(x, y - u / 2, n * 2, n); }
+      const share = it.cd > 0 ? clamp(1 - it.cd / cdOf(it.type), 0, 1) : 2, C = P(.5, .5), was = ctx.globalAlpha, pic = ydTrapRing(m, b, share, T);
+      ctx.globalAlpha = was * YD_COOLDOWN_ALPHA; ctx.imageSmoothingEnabled = false; ctx.drawImage(pic.c, ydSnapX(C[0], u) - pic.w / 2, ydSnapY(C[1], u) - pic.h / 2, pic.w, pic.h); ctx.globalAlpha = was;
     } else if (raid) {
       for (const [w, c, dy] of [[4, '#0d0b14', 0], [2, '#857a99', 0], [1, '#b5aac8', -.5]]) { ctx.fillStyle = c; for (let i = 0; i <= 26; i++) for (const s of [0, 1]) { const t = .3 + .4 * i / 26, p = P(t, s ? 1 - t : t); ydDot(p[0], p[1] + dy * u, n * w); } }
     }
