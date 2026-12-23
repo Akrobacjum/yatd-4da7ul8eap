@@ -48,7 +48,7 @@ window.testExhibits = () => {
         check(1,new Set(items));
         assert(c.toDataURL()!==locked,'Nothing revealed in '+theme);
         for(const [i,id] of items.entries()){
-          assert(kinds.includes(expected.get(id))||id==='junkheap', 'Wrong room '+id);   // the heap stands with the weapons (0.36.2)
+          assert(kinds.includes(expected.get(id))||id==='junkheap', 'Wrong room '+id);   // the heap stands with the weapons (0.37.0)
           assert(!seen.has(id),'Duplicate '+id);seen.add(id);
           if(wing!=='den')assert(ydMiniature(id),'Missing miniature '+id);
         }

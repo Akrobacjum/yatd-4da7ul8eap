@@ -518,7 +518,7 @@
     series('idol_drink',[1,4,14,40],'ncIdols',L('Z pustego nie nalejesz','Drinking from stone'),
       L('Zwab kultystów do fałszywego idola {times}.','Lure cultists to a false idol {times}.'),gem);
 
-    // 0.36.2: bosses, omens, the endless part
+    // 0.37.0: bosses, omens, the endless part
     group='defense';
     for(const [kind,reward,name,desc] of [
       ['bailiff',7,L('Bezskuteczna egzekucja','Failed seizure'),L('Zabij Komornika gildii.','Kill the Guild Bailiff.')],

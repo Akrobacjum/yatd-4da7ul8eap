@@ -1408,7 +1408,7 @@
       if (MONSTERS[it.type]) drawItemStatus(it, T);
     });
     drift.forEach(it => { if (it.gx === undefined) return; ctx.save(); tileMap(it.gx - 0.5, it.gy - 0.5, 0, null); statusUnit(it, T); ctx.restore(); });   // what floats: its signs on the floor under it
-    ydMapPaint?.();   // 0.36.2: the raid map paints its gradients here
+    ydMapPaint?.();   // 0.37.0: the raid map paints its gradients here
     drawSlots(x0, y0, x1, y1, T);
     drawHold(T);
     if (fl.phase === 'raid') ydDrawChalk(T);

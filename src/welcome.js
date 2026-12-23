@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.36.2';
+  const ydNoticeVersion='0.37.0';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -25,7 +25,7 @@
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.36.2';
+  const ydNotesVersion='0.37.0';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -58,19 +58,21 @@
   function ydReleaseNotes(android,since=ydPlayedVersion,all=false){
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
+      ['Beta 0.37',[
+        ['0.37.0','map',L('Mapa najazdu i porady','Raid map and advice'),L('Podsumowanie fali pokazuje na mapie lochu, którędy szli bohaterowie i co zadziałało. Po porażce dostaniesz porady dopasowane do tego, co się stało.','The wave summary shows on the dungeon map where the heroes went and what worked. After a defeat you get advice that fits what happened.')],
+        ['0.37.0','chase',L('Nowi mistrzowie i finał','New champions and a new finale'),L('Komornik gildii, Pogromczyni i Burzyciel przychodzą na zmianę z Czempionem, a Były Overlord czeka w finale. Każdy ma zdolność i słaby punkt.','The Guild Bailiff, the Beast Tamer and the Wallbreaker take turns with the Champion, and a Former Overlord may wait in the finale. Each has an ability and a weak spot.')],
+        ['0.37.0','play',L('Gra bez końca','Endless play'),L('Po wygranej co 5 fal wybierasz jedno z trzech praw „Progu głębi”. Doszły trzy rangi powyżej Legendy, 10 omenów i gałąź „Gildia” w drzewku rozwoju.','After a victory you pick one of three laws of the Threshold of the Deep every 5 waves. There are three new ranks above Legend, 10 omens and a Guild branch in the research tree.')],
+        ['0.37.0','deck',L('Karty łatwiej ocenić','Cards are easier to judge'),L('Znak na karcie pokazuje jej motyw, licznik nad talią - motywy w talii, a okno karty wyjaśnia, czy pasuje do lochu. Doszło 21 kart.','A sign on each card shows its theme, a counter above the deck shows the themes in it, and the card window explains whether it fits your dungeon. There are 21 new cards.')],
+        ['0.37.0','traps',L('Wyrównane pułapki','Evened-out traps'),L('Najsłabsze są mocniejsze, Wahadło i Wyziewy słabsze, a ceny w Esencji i Koronach odpowiadają sile. Proch nie niszczy już mebla i wybucha dwa razy na falę.','The weakest are stronger, Pendulum and Miasma weaker, and prices in Essence and Crowns match their strength. Gunpowder no longer destroys the furniture and explodes twice a wave.')],
+        ['0.37.0','combos',L('Nowe reakcje','New reactions'),L('Iskra, Płonąca sieć, Potrzask i Szał krwi. Wszystkie reakcje są mocniejsze, a przy stawianiu widać, co z czym zadziała w pokoju.','Spark, Burning Web, Cornered and Blood Frenzy. All reactions are stronger, and while placing you see what works together in the room.')],
+        ['0.37.0','gallery',L('Głodny gargulec','Hungry Gargoyle'),L('Połyka bomby rzucone w jego pokoju i odpluwa je w rzucającego. Rozbrojony Wabik chroni do końca fali pozostałe pułapki w pokoju.','It swallows bombs thrown in its room and spits them back at the thrower. A disarmed Decoy protects the other traps in its room until the wave ends.')],
+        ['0.37.0','heart',L('Danina po fali','The Tithe after the wave'),L('Gloomheart pobiera ją raz, po fali, i tylko z nadwyżki. Poziomy serca też przychodzą po fali.','The Gloomheart takes it once, after the wave, and only from the surplus. Heart levels come after the wave as well.')],
+        ['0.37.0','defense',L('Półpierścienie','Half rings'),L('Pierścienie postaci i pułapek leżą od strony kamery i już nie drżą. Tabliczka z poziomem wisi pod nimi.','The rings of figures and traps lie on the camera’s side and no longer tremble. The level plate hangs below them.')],
+        ['0.37.0','jobs',L('Prostsze zlecenia tygodniowe','Simpler weekly contracts'),L('Nie wymagają już postępu w kilku rozgrywkach. Liczy się tylko cel.','They no longer need progress in several runs. Only the goal counts.')],
+        ['0.37.0','exchange',L('Wymiana rubinów i ceny','Ruby exchange and prices'),L('Suwakiem albo przyciskiem „Wszystkie” wybierzesz, ile rubinów zamienić na korony. Sklep pokazuje ceny w Twojej walucie.','Use the slider or “All” to choose how many rubies to trade for Crowns. The shop shows prices in your currency.')],
+        ['0.37.0','lock',L('Prywatność','Privacy'),L('Raporty z gier wysyłasz tylko za swoją zgodą. W ustawieniach usuniesz konto w chmurze, a obraźliwy nick możesz zgłosić. Nemezis to teraz Zawzięty.','Game reports are sent only with your consent. You can delete your cloud account in the settings and report an offensive nickname. The Nemesis is now called Vengeful.')]
+      ]],
       ['Beta 0.36',[
-        ['0.36.2','map',L('Mapa najazdu i porady','Raid map and advice'),L('Podsumowanie fali pokazuje na mapie lochu, którędy szli bohaterowie i co zadziałało. Po porażce dostaniesz porady dopasowane do tego, co się stało.','The wave summary shows on the dungeon map where the heroes went and what worked. After a defeat you get advice that fits what happened.')],
-        ['0.36.2','chase',L('Nowi mistrzowie i finał','New champions and a new finale'),L('Komornik gildii, Pogromczyni i Burzyciel przychodzą na zmianę z Czempionem, a Były Overlord czeka w finale. Każdy ma zdolność i słaby punkt.','The Guild Bailiff, the Beast Tamer and the Wallbreaker take turns with the Champion, and a Former Overlord may wait in the finale. Each has an ability and a weak spot.')],
-        ['0.36.2','play',L('Gra bez końca','Endless play'),L('Po wygranej co 5 fal wybierasz jedno z trzech praw „Progu głębi”. Doszły trzy rangi powyżej Legendy, 10 omenów i gałąź „Gildia” w drzewku rozwoju.','After a victory you pick one of three laws of the Threshold of the Deep every 5 waves. There are three new ranks above Legend, 10 omens and a Guild branch in the research tree.')],
-        ['0.36.2','deck',L('Karty łatwiej ocenić','Cards are easier to judge'),L('Znak na karcie pokazuje jej motyw, licznik nad talią - motywy w talii, a okno karty wyjaśnia, czy pasuje do lochu. Doszło 21 kart.','A sign on each card shows its theme, a counter above the deck shows the themes in it, and the card window explains whether it fits your dungeon. There are 21 new cards.')],
-        ['0.36.2','traps',L('Wyrównane pułapki','Evened-out traps'),L('Najsłabsze są mocniejsze, Wahadło i Wyziewy słabsze, a ceny w Esencji i Koronach odpowiadają sile. Proch nie niszczy już mebla i wybucha dwa razy na falę.','The weakest are stronger, Pendulum and Miasma weaker, and prices in Essence and Crowns match their strength. Gunpowder no longer destroys the furniture and explodes twice a wave.')],
-        ['0.36.2','combos',L('Nowe reakcje','New reactions'),L('Iskra, Płonąca sieć, Potrzask i Szał krwi. Wszystkie reakcje są mocniejsze, a przy stawianiu widać, co z czym zadziała w pokoju.','Spark, Burning Web, Cornered and Blood Frenzy. All reactions are stronger, and while placing you see what works together in the room.')],
-        ['0.36.2','gallery',L('Głodny gargulec','Hungry Gargoyle'),L('Połyka bomby rzucone w jego pokoju i odpluwa je w rzucającego. Rozbrojony Wabik chroni do końca fali pozostałe pułapki w pokoju.','It swallows bombs thrown in its room and spits them back at the thrower. A disarmed Decoy protects the other traps in its room until the wave ends.')],
-        ['0.36.2','heart',L('Danina po fali','The Tithe after the wave'),L('Gloomheart pobiera ją raz, po fali, i tylko z nadwyżki. Poziomy serca też przychodzą po fali.','The Gloomheart takes it once, after the wave, and only from the surplus. Heart levels come after the wave as well.')],
-        ['0.36.2','defense',L('Półpierścienie','Half rings'),L('Pierścienie postaci i pułapek leżą od strony kamery i już nie drżą. Tabliczka z poziomem wisi pod nimi.','The rings of figures and traps lie on the camera’s side and no longer tremble. The level plate hangs below them.')],
-        ['0.36.2','jobs',L('Prostsze zlecenia tygodniowe','Simpler weekly contracts'),L('Nie wymagają już postępu w kilku rozgrywkach. Liczy się tylko cel.','They no longer need progress in several runs. Only the goal counts.')],
-        ['0.36.2','exchange',L('Wymiana rubinów i ceny','Ruby exchange and prices'),L('Suwakiem albo przyciskiem „Wszystkie” wybierzesz, ile rubinów zamienić na korony. Sklep pokazuje ceny w Twojej walucie.','Use the slider or “All” to choose how many rubies to trade for Crowns. The shop shows prices in your currency.')],
-        ['0.36.2','lock',L('Prywatność','Privacy'),L('Raporty z gier wysyłasz tylko za swoją zgodą. W ustawieniach usuniesz konto w chmurze, a obraźliwy nick możesz zgłosić. Nemezis to teraz Zawzięty.','Game reports are sent only with your consent. You can delete your cloud account in the settings and report an offensive nickname. The Nemesis is now called Vengeful.')],
         ['0.36.1','defense',L('Pierścienie pod postaciami','Rings under the figures'),L('Zastępują ramki i paski. Biały pokazuje odnowienie potwora albo pracę bohatera, dalej są zdrowie, strach i mana. Tabliczka z przodu, np. lv03, pokazuje poziom bohatera i ma kolor zależny od jego wysokości. Statusy są wokół pierścienia. Bohaterowie rosną razem z przybliżeniem i nie są już mniejsi od zwykłych potworów.','They replace the frames and bars. White shows a monster’s cooldown or a hero’s work, then come health, fear and mana. A plate in front, such as lv03, shows a hero’s level and is coloured by its height. The statuses are around the ring. Heroes grow with the zoom and are no longer smaller than ordinary monsters.')],
         ['0.36.1','map',L('Tabliczki w korytarzach','Corridor signs'),L('Mnożnik i liczbę miejsc korytarza przeczytasz na szczycie jego ściany, tak jak w pokojach. Zwykły pokój też jest podpisany.','Read a corridor’s multiplier and number of places on top of its wall, as in rooms. A plain room has its caption too.')],
         ['0.36.1','map',L('Ukryte przejście','Secret Passage'),L('Ma nową grafikę: ścianę z fioletowym okiem. Stuknij ją, żeby ją usunąć albo zasypać korytarz. Potwory znają przejście od początku i chodzą nim swobodnie, a bohaterowie nadal muszą je odkryć.','It has a new look: a wall with a violet eye. Tap it to remove it or fill the corridor in. Monsters know the passage from the start and walk through freely, while heroes still have to find it.')],
@@ -177,7 +179,7 @@
       }
       return [...releases].sort(([a],[b])=>ydNewerVersion(a,b)?-1:1).map(([version,rows])=>[ydVersionName(version),rows]);
     }
-    const list=groups.map(([name,rows],i)=>[name,rows.filter(row=>since?ydNewerVersion(row[0],since):!i||!ydPlayedPreview).map(row=>row.slice(1))])
+    const list=groups.map(([name,rows],i)=>[name,rows.filter(row=>since?ydNewerVersion(row[0],since):i<2||!ydPlayedPreview).map(row=>row.slice(1))])
       .filter(([,rows])=>rows.length);
     // Whatever the markers say, the window is never empty.
     return list.length?list:groups.slice(0,1).map(([name,rows])=>[name,rows.map(row=>row.slice(1))]);

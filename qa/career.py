@@ -185,7 +185,7 @@ window.checkCareer=()=>{
     byType:Object.fromEntries([...Object.keys(MONSTERS),...Object.keys(TRAPS),'gargoyle'].map(k=>[k,{hits:10,fear:100,kills:2,dmg:100}]))};
   for(let i=0;i<300;i++){
     fl.stats.crystalTaken=fl.stats.crystalSaved=i%2;
-    // 0.36.2: bosses, omens, waves 20 and 25, laws of the deep and the first new rank
+    // 0.37.0: bosses, omens, waves 20 and 25, laws of the deep and the first new rank
     const kinds=Object.keys(YD_BOSSES),kind=kinds[i%kinds.length],omens=Object.keys(OMENS),laws=Object.keys(YD_LAWS);
     if(!i)Object.assign(run,{total:12000});
     run.wave=[5,20,25][i%3];run.omens={[run.wave]:omens[i%omens.length]};run.lawTaken={[run.wave]:laws[i%laws.length]};

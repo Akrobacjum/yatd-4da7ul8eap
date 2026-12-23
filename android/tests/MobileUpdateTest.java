@@ -128,6 +128,13 @@ public final class MobileUpdateTest {
             old.manifest = header(key, APP, "preview-1", "0.36.1", A.length, A);
             require("updated".equals(fresh.checkForUpdate().state));
             require(old.downloads == 1 && new File(dir, "game-beta.bin").delete());
+            // An installed 0.36.1 takes 0.37.0, and 0.37.0 does not go back.
+            old.manifest = header(key, APP, "preview-1", "0.37.0", A.length, A);
+            require("updated".equals(new MobileUpdate(dir, key.getPublic(), APP, "0.36.1", old, null).checkForUpdate().state));
+            require(old.downloads == 2 && new File(dir, "game-beta.bin").delete());
+            old.manifest = header(key, APP, "preview-1", "0.36.1", A.length, A);
+            require("current".equals(new MobileUpdate(dir, key.getPublic(), APP, "0.37.0", old, null).checkForUpdate().state));
+            require(old.downloads == 2 && dir.list().length == 0);
             net.manifest = header(key, APP, "preview-1", "1.35.9", A.length, A);
             first.checkForUpdate();
             require(net.downloads == 1 && dir.list().length == 1);

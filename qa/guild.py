@@ -1,4 +1,4 @@
-"""The guild branch (0.36.2): nine entries of knowledge, the chronicle hall, pictures, scouting notes, the ledger and its contracts.
+"""The guild branch (0.37.0): nine entries of knowledge, the chronicle hall, pictures, scouting notes, the ledger and its contracts.
 After build.py run CHROMIUM=/path/to/chromium python qa/guild.py. YATD_SHOTS=folder saves screenshots."""
 from pathlib import Path
 import os, tempfile

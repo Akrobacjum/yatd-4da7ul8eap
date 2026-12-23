@@ -112,7 +112,7 @@
 .scout-notes .law{margin-top:6px}
 html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
 
-/* ---- the guild chronicle (0.36.2): collections opened in the office and the notes of scouting ---- */
+/* ---- the guild chronicle (0.37.0): collections opened in the office and the notes of scouting ---- */
 #card .guild-note>div{margin-top:3px}
 #card .guild-note .weak{color:#b6e07a}
 #card .guild-note .law{margin-top:6px}

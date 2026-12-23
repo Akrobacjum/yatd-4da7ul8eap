@@ -1,4 +1,4 @@
-"""The four bosses added in 0.36.2: who is chosen, what each of them does in a raid, what is left after the wave.
+"""The four bosses added in 0.37.0: who is chosen, what each of them does in a raid, what is left after the wave.
 After build.py run CHROMIUM=/path/to/chromium python qa/bosses.py. YATD_SCREENSHOTS=dir keeps the pictures of the boss boxes."""
 from pathlib import Path
 import os, tempfile

@@ -1,4 +1,4 @@
-  // 0.36.2: more bosses. The champion and the hero of the prophecy stay as they were (h.boss says which wave it is, as before);
+  // 0.37.0: more bosses. The champion and the hero of the prophecy stay as they were (h.boss says which wave it is, as before);
   // a new one also has h.bossKind, an ability of its own and a weakness that Scouting always shows.
   const YD_BOSSES = {
     champion: { of: 'champion', name: BOSS_NAME.champion,

@@ -1,4 +1,4 @@
-  // Costumes of the bosses added in 0.36.2, drawn over the shared rig of characters.js like the hero ranks of hero_levels.js.
+  // Costumes of the bosses added in 0.37.0, drawn over the shared rig of characters.js like the hero ranks of hero_levels.js.
   // Head coordinates: the face looks right, the eye is near 5,6, the crown of the head near -5.
   Object.assign(YD_NEW_TOOL,{
     // the bailiff's gavel, as big as a war hammer, with the guild's seal on its face

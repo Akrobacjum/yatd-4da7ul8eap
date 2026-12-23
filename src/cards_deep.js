@@ -1,4 +1,4 @@
-  // Twelve cards for the bosses, the omens and the endless part (0.36.2). `dq` ids. Every one can be fused.
+  // Twelve cards for the bosses, the omens and the endless part (0.37.0). `dq` ids. Every one can be fused.
   function ydDeepCard(id,rar,group,plate,value,theme,name,enName,tag,enTag,text,enText,req,opts={}){
     ydAddon('dq'+id,rar,group,plate,value,name,enName,tag,enTag,text,enText,{stage:4,req,...opts,theme});
   }

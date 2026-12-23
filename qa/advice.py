@@ -1,4 +1,4 @@
-"""Every advice condition and every wording (0.36.2). A real raid is settled once, then each case changes only what its tip looks at."""
+"""Every advice condition and every wording (0.37.0). A real raid is settled once, then each case changes only what its tip looks at."""
 from pathlib import Path
 import os, tempfile
 from playwright.sync_api import sync_playwright

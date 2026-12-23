@@ -1,4 +1,4 @@
-  // The words of the advice (0.36.2). Each entry: three Polish and three English wordings of the same tip, so it does not sound
+  // The words of the advice (0.37.0). Each entry: three Polish and three English wordings of the same tip, so it does not sound
   // the same after every run. {n} is a number, {n|one|few|many} a number with its noun (English: {n|one|many}), {a} a name.
   // Which tip fits is decided in advice.js. What to place or research is added there, with the price, so no text names it.
   const YD_TIP_TEXT = {

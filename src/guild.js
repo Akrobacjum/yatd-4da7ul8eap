@@ -1,4 +1,4 @@
-  // "Gildia" (0.36.2): the sixth branch of the research tree. It gives knowledge about bosses, omens, returning heroes and the
+  // "Gildia" (0.37.0): the sixth branch of the research tree. It gives knowledge about bosses, omens, returning heroes and the
   // endless part, never power. Nothing here is placed in the dungeon, so an entry is a tool nobody can select.
   const YD_GUILD = {
     g_calendar:{base:8, name:['Kalendarz wypraw','Raid Calendar'], tag:['następne fale','coming waves'], desc:['Zwiad pokazuje wielkość drużyny i głód Gloomhearta na 3 następne fale.','Scouting shows the party size and the hunger of the Gloomheart for the next 3 waves.']},

@@ -235,7 +235,7 @@
     tip.style.left=clamp(x,innerWidth-w)/zoom+'px';
     tip.style.top=clamp(y,innerHeight-h)/zoom+'px';
   }
-  // A card's window has two fixed shapes (0.36.2): upright, and lying down where there is little height. Anchor it to the
+  // A card's window has two fixed shapes (0.37.0): upright, and lying down where there is little height. Anchor it to the
   // physical card, including a rotated hand. It is scaled to the free space, the places inside never move.
   function ydPlaceCardTip(tip,anchor){
     const r=anchor.getBoundingClientRect(),edge=7,touch=ydTouchTips(),gap=touch?15:13;

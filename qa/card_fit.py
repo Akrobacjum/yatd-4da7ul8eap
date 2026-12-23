@@ -1,4 +1,4 @@
-"""The rating "Pasuje do Twojego lochu" (0.36.2): every card must have a source for its rating and be able to get "fits".
+"""The rating "Pasuje do Twojego lochu" (0.37.0): every card must have a source for its rating and be able to get "fits".
 After build.py run CHROMIUM=/path/to/chromium python qa/card_fit.py. YATD_DUMP=file writes every text for reading."""
 from pathlib import Path
 import json, os, tempfile

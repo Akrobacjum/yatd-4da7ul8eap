@@ -444,7 +444,7 @@
         fl.tl.smp.push(row);
       }
     }
-    ydRaidTick();   // 0.36.2: the raid map
+    ydRaidTick();   // 0.37.0: the raid map
     fl.disarmKeys = null;
     fl.heroes.forEach(h => { if (h.state === 'disarm' && h.item && !h.dead && h.item.detected) { fl.disarmKeys = fl.disarmKeys || new Set(); areaOf(h.item).forEach(t => fl.disarmKeys.add(key(t[0], t[1]))); } });
     // 1.04: the party gathers at the door while "Fala N" shows, then goes in (testers met the first check 0,1-0,9 s after
