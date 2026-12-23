@@ -86,7 +86,7 @@ window.raidUpgradeTest = (() => {
     expect(upgradeAll(t)===2 && a.cd===2.3,'upgrade room');
     expect(!upgradeAll(t) && !upgradeItem(t),'branch required');
     const cost=upgradeAllCost([a,t]), money=fl.essence;
-    handleTap(t.x+.5,t.y+.5,true);
+    openModal({type:'item',k:key(t.x,t.y)});
     $('#sheet-upgrade-all').click();
     expect(modalKind==='branch','group branch');
     $('#card .branch .btn').click();
@@ -146,8 +146,8 @@ window.raidUpgradeTest = (() => {
       const money=fl.essence,back=at().spent;
       holdRemove(holdTarget(from[0]+.5,from[1]+.5)); say('removed',!at()&&fl.essence===money+back);
       undo(); say('back again',at().lvl===2&&fl.essence===money);
-      tap(...from,true); say('click opens',modalKind==='item'&&['upgrade','move','remove'].every(k=>$('#sheet-'+k)));
-      $('#sheet-remove').click(); say('sheet removes',!at()); undo(); closeModal();
+      tap(...from,true); say('click picks',movingKey===key(...from)&&!modalKind);
+      tap(...from,true); say('click puts back',movingKey===null&&!modalKind);
       const box=objOn(...seat);
       {
         const a=[box.x,box.y],b=fl.rooms[roomOf(...a)].tiles.find(t=>objTargetOk(box,...t));
@@ -202,13 +202,10 @@ def test():
                 p.touchscreen.tap(*spot); p.touchscreen.tap(*spot)
                 p.wait_for_timeout(500)
                 p.touchscreen.tap(*spot); p.touchscreen.tap(*spot)
-            else:   # a mouse: the sheet with the same three actions as between waves
-                p.mouse.click(*spot)
-                p.locator('#sheet-upgrade').wait_for()
-                for locator in ('#sheet-move','#sheet-remove'):
-                    assert p.locator(locator).is_enabled(),locator
-                p.locator('#sheet-upgrade').click()
-                p.locator('#sheet-upgrade').click()
+            else:   # a mouse: two quick clicks do the same
+                p.mouse.dblclick(*spot)
+                p.wait_for_timeout(600)
+                p.mouse.dblclick(*spot)
             p.locator('#card .branch .gold').click()
             p.reload()
             p.evaluate('raidUpgradeTest.restoreUI',money)

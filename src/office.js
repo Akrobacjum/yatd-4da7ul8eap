@@ -3341,6 +3341,7 @@
     // Rebuilding a sharp crop costs several frames. While the camera flies,
     // keep the crops that exist and put a coarse view under their edges.
     // The destination is prepared before the first step, the rest on landing.
+    let rebuilt=false,drawnAt=0,movedAt=-1e4,effort=12;
     let flying=false,landing=false,landed=false,unsettled=false,flights=0;
     function coarseRoom(id,t){
       const n=wings[id];
@@ -3379,9 +3380,16 @@
         }
         // A partial neighbour needs the very same sampling as the active
         // room. Replace its crop as soon as the next frame leaves the margin.
-        if(!g||g.scale<scale||g.scale>scale*1.55||
-           g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
-           g.x+g.width<x1*g.scale||g.y+g.height<y1*g.scale){
+        const cut=!g||g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
+           g.x+g.width<x1*g.scale||g.y+g.height<y1*g.scale;
+        // One new crop a frame while a hand moves the camera: at one zoom
+        // step four or five rooms used to need theirs in the same frame. A
+        // crop that still covers its room, or the small picture where it is
+        // nearly fine enough, waits its turn.
+        const waits=rebuilt&&!still&&performance.now()-movedAt<500&&
+          (g?!cut&&g.scale>scale*.88:n.ready&&scale<previewGrid.scale*1.3);
+        if(!waits&&(cut||g.scale<scale||g.scale>scale*1.55)){
+          rebuilt=true;
           // Spread crop rebuilds over successive pinch steps without ever
           // sampling below the same shared world grid.
           const ahead=1.15+.05*((roomIds.indexOf(id)+2)%6);
@@ -3413,7 +3421,7 @@
       // ResizeObserver may report a zero-sized scene during a view change.
       // Leave the shared world surface intact until both dimensions are valid.
       if(!lastWidth||!lastHeight||!frame.isConnected||!stonework)return;
-      landed=unsettled=false;
+      landed=unsettled=rebuilt=false;drawnAt=performance.now();
       const device=displayDevice=DPR,w=Math.ceil(lastWidth*device),h=Math.ceil(lastHeight*device);
       if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h}
       else target.clearRect(0,0,w,h);
@@ -3455,7 +3463,7 @@
       }
       // Budget the floor plan across frames. Prioritize newly visible rooms.
       queue.sort((a,b)=>b.due-a.due);
-      const limit=eco?4:6;
+      const limit=performance.now()-movedAt<120?2:eco?4:6;
       for(let j=0;j<Math.min(limit,queue.length);j++)renderRoom(queue[j].id,t);
     }
     scene.append(world,surface,labels,stage,caption);
@@ -3622,6 +3630,7 @@
         cancelAnimationFrame(flight);travelStep=null;flying=landing=false;
         flight=requestAnimationFrame(()=>{
           const target=pendingCamera;pendingCamera=null;
+          movedAt=performance.now();
           if(frame.isConnected && target)setCamera(target);
         });
       }
@@ -3725,7 +3734,8 @@
         if(!wings.study.ready)renderRoom('study',t);
       }else hits=renderRoom(room,t,chosen,visitor);
       if(camera&&!still&&!flying)updateRooms(t);
-      if(camera)drawOffice(t);
+      // A moving camera draws the office itself in every frame.
+      if(camera&&!((pointers.size||flying)&&!still&&performance.now()-drawnAt<20))drawOffice(t);
       for(const h of hits) {
         const m=markers.get(h.id);if(!m||m.dataset.xy===h.x+'/'+h.y)continue;
         m.dataset.xy=h.x+'/'+h.y;
@@ -3870,13 +3880,13 @@
         ydButton(panel,'of-open-album',L('Otwórz album','Open album'),showAlbum,'yd-major').prepend(glyph('deck'));
         return;
       }
-      const tabs=el('nav','of-tabs');
+      const tabs=el('nav','of-tabs');tallPanel=innerHeight>=800;
       for(const id of hall.items){
         const item=items.get(id);
         const b=ydButton(tabs,'of-item-'+id,item.name,()=>{if(id!==chosen)inspect(id)});
         if(!item.owned)b.prepend(glyph('lock'));
         b.setAttribute('aria-pressed',String(id===chosen));
-        if(innerHeight>=800){   // a tall panel has room to show what each one is
+        if(tallPanel){   // a tall panel has room to show what each one is
           const name=el('span','of-tab-name');name.append(...b.childNodes);
           const art=ydProjectIcon(id);art.setAttribute('aria-hidden','true');
           b.append(art,name,el('small','of-tab-desc',item.desc));b.setAttribute('aria-label',item.name);
@@ -3888,7 +3898,7 @@
         const name=el('span','of-tab-name'),art=ydProjectIcon(craft.id);
         name.append(glyph(craft.id==='forge'?'hammer':'gem'),craft.name);art.setAttribute('aria-hidden','true');
         b.append(name);
-        if(innerHeight>=800){b.prepend(art);b.append(el('small','of-tab-desc',craft.desc))}
+        if(tallPanel){b.prepend(art);b.append(el('small','of-tab-desc',craft.desc))}
         b.setAttribute('aria-label',craft.name);b.setAttribute('aria-pressed',String(chosen===craft.id));
       }
       panel.append(tabs);
@@ -3902,7 +3912,20 @@
         const actions=el('div','of-orders of-projects');panel.append(actions);
         ydButton(actions,'of-research',L('Drzewo rozwoju','Research tree'),()=>ydTech(card,start,()=>ydOffice(card,{room,page:node.page})),'yd-minor').prepend(glyph('tech'));
       }
+      fitTabs();
     }
+    // A description is shown whole or not at all: a card never cuts it.
+    let tallPanel=false;
+    function fitTabs(){
+      const tabs=panel.querySelector('.of-tabs');
+      if(!tabs||!tabs.clientHeight)return;
+      tabs.classList.remove('of-brief');
+      tabs.classList.toggle('of-brief',tabs.scrollHeight>tabs.clientHeight+1);
+    }
+    if(!guest&&typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{
+      if(!frame.isConnected||overview||!panel.querySelector('.of-tabs'))return;
+      if(tallPanel!==(innerHeight>=800))drawPanel();else fitTabs();
+    }).observe(panel);
     // Three small permanent upgrades per room, bought like album volumes.
     function hallUpgrade(hall,wing,about){
       const prices=ydRoomPrices[wing];
@@ -4056,8 +4079,12 @@
       still=reduceMotion||UI.calmTitle;
       if(!camera){focusCamera(false);if(camera&&still)paint()}
       if(camera&&displayDevice!==DPR)drawOffice(time());
-      if(!still&&!document.hidden&&camera)paint();
-      const cadence=overview?(camera?.k>.29?44:62):(['den','club'].includes(wings[room].wing)||room==='study')?42:65;
+      if(!still&&!document.hidden&&camera){
+        const began=performance.now();paint();effort+=(performance.now()-began-effort)*.12;
+      }
+      // Thirty frames a second, as in the dungeon while building, wherever
+      // the office costs little. A slower device keeps the longer pause.
+      const cadence=GFX.lvl<2&&effort<8?33:overview?(camera?.k>.29?44:62):(['den','club'].includes(wings[room].wing)||room==='study')?42:65;
       const delay=still||document.hidden?600:cadence*[1,1,1.5,2.6][GFX.lvl];
       setTimeout(()=>requestAnimationFrame(frameTick),Math.max(0,delay-12));
     }

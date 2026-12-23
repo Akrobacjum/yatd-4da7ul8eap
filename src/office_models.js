@@ -131,7 +131,7 @@
       const room=id==='plan'||id==='secret'||id.startsWith('r_')||id.startsWith('k_');
       const wall=!!WALL_3D[id], monster=!!MONSTERS[id];
       const T=room?42:monster?62:wall?75:TOP_ART[id]&&id!=='cage'?82:
-        ({lpotion:138,loot3:130,loot2:122,loot:124,lcursed:122,crate:106,cage:76,gate:63,returngate:65,falsedoor:67,knobless:67,brokenbanner:78,tar:61,creak:65,bell:84,shackles:79,veil:79,howl:79,rune:86})[id]||89;
+        ({lpotion:138,loot3:130,loot2:122,loot:124,lcursed:122,crate:106,cage:72,gate:63,returngate:65,falsedoor:67,knobless:67,brokenbanner:78,tar:61,creak:65,bell:84,shackles:79,veil:79,howl:79,rune:86})[id]||89;
       const t=.36+phase*.18;
       const R={kind:'room',key:'cabinet:'+id,id:0,x0:3,y0:3,x1:4,y1:4,cx:4,cy:4,lvl:0,
         tiles:[[3,3],[4,3],[3,4],[4,4]],rk:id.startsWith('k_')?id.slice(2):null,rt:id.startsWith('r_')?id.slice(2):null};

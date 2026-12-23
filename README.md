@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.36.0
+# Gloomheart: Dungeon Roguelike - Beta 0.36.1
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -10,7 +10,7 @@ Chroń Gloomheart, serce lochu, i karm go Esencją. Przetrzymaj bohaterów przy 
 
 Po wczytaniu naciśnij Start. Nowy gracz zobaczy ekran „Witaj w prototypie”. Wybierz na nim „Nowy gracz” i wpisz nick albo „Mam już zapis” i wpisz pełny tag. Po podaniu nicku zaczyna się samouczek w lochu, a po pierwszej wyprawie otworzy się biuro. Wczytany zapis prowadzi od razu do biura. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Po aktualizacji ekran „Co nowego?” pokazuje zmiany od ostatniej wersji, w którą grano na tym urządzeniu. Na nowej instalacji z wczytanym zapisem obejmuje wydania od 0.28. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
 
-Przed falą i w jej trakcie kliknij myszą postawioną pułapkę, potwora lub obiekt. Wybierz „Przenieś” i kliknij podświetlone pole, aby zachować poziom bez dopłaty. Esc anuluje ruch. Przycisk „Usuń” pokazuje zwrot Esencji. Ctrl+Z cofa ostatnią zmianę. Przy sterowaniu dotykowym nadal możesz stuknąć element, aby go przenieść, lub przytrzymać, aby go zdjąć.
+Mysz i dotyk działają tak samo, przed falą i po zatrzymaniu najazdu paskiem budowy. Stuknij lub kliknij postawioną pułapkę, potwora lub obiekt, a potem podświetlone pole, aby go przenieść z zachowaniem poziomu i bez dopłaty. Ten sam element lub Esc anuluje ruch. Dwa szybkie stuknięcia lub kliknięcia ulepszają, a przytrzymanie usuwa ze zwrotem Esencji. Ctrl+Z cofa ostatnią zmianę. Po najechaniu myszą podpowiedź pokazuje koszt ulepszenia i zwrot.
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 108 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
@@ -152,6 +152,14 @@ Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach spra
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
 
+## Edycja 0.36.1
+
+- Pod postaciami leżą pierścienie zamiast ramek i pasków (`src/unit_rings.js`). Od zewnątrz: biały pas odnowienia potwora albo pracy bohatera, zdrowie, strach i mana. Biały pas znika, gdy bohater nic nie robi. Testy: `qa/combat_readability.py` i `qa/raid_camera.py`.
+- Korytarze mają na ścianie tabliczkę z podpisem, mnożnikiem i liczbą miejsc, mniejszą niż w pokojach. Pokój bez typu ma podpis „Pokój”. Test: `qa/hall_signs.py`.
+- Ściany podczas zmiany zbliżenia korzystają z gotowych rysunków, a każda połowa podzielonego ekranu rysuje tylko swoją część. Automatyczna grafika zmienia poziom w spokojnej chwili i pamięta go między uruchomieniami. Test: `qa/smoothness.py`.
+- Blok tarczą, efekty pułapek i stany bohaterów mają gęstość pikseli postaci (`src/effect_style.js`, `src/trap_models.js`). Test: `qa/spells.py`.
+- Aplikacje pobierają wydanie o tym samym numerze, gdy ma inną zawartość niż zainstalowana paczka. Wymaga to paczki 0.36.1 lub nowszej.
+
 ## Edycja 0.36.0 (Playtest Update)
 
 - Poziomy II i III pułapek i potworów odblokowuje się za korony na tym samym kafelku drzewa rozwoju: II za 25%, III za 50% ceny projektu (`YD_RANK_SHARE` w `src/meta_store.js`), razem 1466 koron za 58 elementów. W rozgrywce ulepszenie nadal kosztuje Esencję. Kolce, Strzały i Goblin mają wszystkie poziomy od początku, a zapisy sprzed zmiany zachowują poziomy posiadanych elementów. Rozgrywka zapamiętuje odblokowane poziomy na starcie (`run.benefits.levels`), a jej starszy zapis nie ma żadnego limitu. Test: `qa/levels.py`.
@@ -178,6 +186,8 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 - „Lista zmian” w ustawieniach i pod numerem wersji pokazuje zmiany od wersji 0.29.0.
 - Pułapki, potwory i łupy można przenosić i ulepszać w trakcie fali. Pokój z bohaterami jest zablokowany.
 - Bohater, któremu potwór zagrodzi drogę albo pułapka nie pozwala iść, oddaje Gloomheart towarzyszowi albo kładzie go na ziemi i walczy. Gloomheart leży tam, aż ktoś go podniesie, a po fali zawsze wraca do komnaty. Test: `qa/hero_flow.py`.
+- Fałszywą ścianę ukrytego przejścia usuniesz stuknięciem lub przytrzymaniem, także we wstrzymanym najeździe. Nieodkryta zwraca całą Esencję. Potwory znają przejście od początku, bohaterowie muszą je odkryć. Test: `qa/passage_rules.py`.
+- Zakładki Kopanie, Komnaty, Klimat i Obiekty działają także we wstrzymanym najeździe. Zamknięte są pokoje z bohaterami i zmiany tuż obok nich. Nie da się odciąć bohaterom wyjścia, zasypać pokoju wykopanego w tej samej fali ani niczego zasypać lub ukryć, gdy Gloomheart jest poza komnatą. Kod: `src/raid_digging.js`, test: `qa/raid_digging.py`.
 - Bohaterowie wchodzą pojedynczo, gdy przejście jest wolne, a do wyjścia ustawiają się w kolejce. Paski zdrowia i strachu są pod postaciami, a panel drużyny w rogu zniknął.
 - Statusy, reakcje, umiejętności, pułapki i potwory mają własne efekty cząsteczkowe. Łupy i ekwipunek mają nowe rysunki.
 - Tryby grafiki: Oszczędny (auto, 30 kl./s), Płynny (auto, 60 kl./s) i Ręczny ze stałym poziomem: ultra, wysoki, średni albo niski. Tryby auto dobierają poziom do płynności gry. Wcześniejszy zapis `auto` działa jak Płynny, a na najsłabszych urządzeniach jak Oszczędny. Wybrany stały poziom zostaje jako Ręczny.
@@ -327,7 +337,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 103 wcześniejsze wydania, od v1 do 1.35.12. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 104 wcześniejsze wydania, od v1 do 0.36.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Lista zmian z każdej wersji otwiera się przyciskiem w Ustawieniach (Zapis) oraz numerem wersji na ekranie startu. Korzysta z tych samych wpisów w `src/welcome.js`, co okno „Co nowego?”.
 

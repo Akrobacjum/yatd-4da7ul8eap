@@ -657,7 +657,7 @@
     const runs = !!(fl && fl.phase === 'raid' && !paused && !modalOpen);
     if (runs && !FP.runs && now - lastT > IV_CALM + 5) { realNow += (now - lastT - IV_FAST) / 1000; lastT = now - IV_FAST; }   // the raid goes on after a still stretch: the clock gets the real gap, the world one frame (as when every frame ran)
     FP.runs = runs;
-    if (GQ.pending != null) {
+    if (GQ.pending != null && gfxCalm(now)) {
       const level = GQ.pending;
       GQ.pending = null;
       if (GFX.auto && !FP.still) gfxSet(level);
@@ -674,11 +674,11 @@
   // and running (no pause, no card open). An error in a frame no longer stops the game (the next frame is always asked for) and
   // the first few go to the log too.
   // 1.05: also how long the world stood still under a skill check (ms of frames with a check up) and the wave's real running time
-  const PERF = { gaps: [], js: [], last: 0, made0: 0, direct: 0, split: 0, errs: [], fz: 0, ms: 0, sim: [], drw: [], steps: [], T: [], walls: [], so: [], wc: [0, 0, 0] };
+  const PERF = { gaps: [], js: [], last: 0, made0: 0, direct: 0, split: 0, errs: [], fz: 0, ms: 0, sim: [], drw: [], steps: [], T: [], walls: [], so: [], wc: [0, 0, 0], long: [] };
   // 1.28.0 (analysis 26.10: telemetry first): per frame the simulation's and the drawing's own time, the steps, the tile size on
   // screen, how many wall blocks and depth-sorted things were drawn
   const DRAWN = { w: 0, so: 0, T: 0, wh: 0, wb: 0, wl: 0 }, FRAME = { sim: 0, drw: 0, steps: 0 };
-  function perfReset() { PERF.sim = []; PERF.drw = []; PERF.steps = []; PERF.T = []; PERF.walls = []; PERF.so = []; PERF.wc = [0, 0, 0]; PERF.gaps = []; PERF.js = []; PERF.last = 0; PERF.made0 = TC.made || 0; PERF.direct = 0; PERF.split = 0; PERF.fz = 0; PERF.ms = 0; PERF.gl = [0, 0, 0, 0]; PERF.gch = 0; }
+  function perfReset() { PERF.sim = []; PERF.drw = []; PERF.steps = []; PERF.T = []; PERF.walls = []; PERF.so = []; PERF.wc = [0, 0, 0]; PERF.gaps = []; PERF.js = []; PERF.last = 0; PERF.made0 = TC.made || 0; PERF.direct = 0; PERF.split = 0; PERF.fz = 0; PERF.ms = 0; PERF.gl = [0, 0, 0, 0]; PERF.gch = 0; PERF.long = []; }
   const perfErr = e => {   // the message and where: the function and the line of the built file
     if (PERF.errs.length >= 8) return;
     const at = /at (?:(\S+) \()?.*?:(\d+):\d+\)?/.exec(String((e && e.stack) || '').split('\n')[1] || '');
@@ -696,7 +696,21 @@
       if (TC.direct) PERF.direct++;
       if (SPLIT.k > 0.5) PERF.split++;
     }
+    if (on && PERF.last && PERF.prev && now - PERF.last > 40) longNote(now - PERF.last, PERF.prev);
     PERF.last = on ? now : 0;
+    PERF.prev = { js, sim: FRAME.sim, drw: FRAME.drw, model: TOOK.model, wall: TOOK.wall, cast: TOOK.cast, T: DRAWN.T, lvl: GFX.lvl, on: (SPLIT.k > 0 ? 's' : '') + (WC.still ? '' : 'z') + (PERF.lvl === GFX.lvl ? '' : 'l') };
+    PERF.lvl = GFX.lvl; TOOK.model = TOOK.wall = TOOK.cast = 0;
+  }
+  // The longest gaps between frames of a wave and what the game did in the frame before each (its work is what the gap waits for):
+  // when (s of the wave), the gap, that frame's JS, simulation and drawing, the pictures it made (ms: models, walls, carved
+  // things), the tile size, the heroes, the level, and marks: s split screen, z the camera zooming, l the level just changed.
+  // Nothing about the player.
+  const TOOK = { model: 0, wall: 0, cast: 0 }, LONG_MOST = 12, r1 = x => Math.round((x || 0) * 10) / 10;
+  function longNote(gap, p) {
+    const L = PERF.long; let k = L.length;
+    if (k >= LONG_MOST) { k = 0; for (let i = 1; i < L.length; i++) if (L[i].gap < L[k].gap) k = i; if (L[k].gap >= gap) return; }
+    L[k] = { t: r1(fl.time), gap: r1(gap), js: r1(p.js), sim: r1(p.sim), drw: r1(p.drw), model: r1(p.model), wall: r1(p.wall), cast: r1(p.cast),
+      T: Math.round(p.T), n: fl.heroes.length, lvl: p.lvl, on: p.on };
   }
   const med = (a, k) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * k))]; };   // 1.28.0
   function devInfo() {   // 1.28.0: what the device is (cores, memory in GB where the browser tells, the phone model from the user agent)
@@ -710,6 +724,7 @@
     return { frames: n, fps: Math.round(n / sum * 10000) / 10, gapMed: q(g, 0.5), gapP90: q(g, 0.9), gapMax: g[n - 1], slow: Math.round(g.filter(x => x > 50).length / n * 1000) / 10,
       jsMed: q(j, 0.5), jsP90: q(j, 0.9), jsMax: j[n - 1], realSec: Math.round(PERF.ms / 100) / 10, frozen: PERF.ms > 0 ? Math.round(PERF.fz / PERF.ms * 1000) / 10 : 0, dpr: DPR, w: Math.round(cw), h: Math.round(ch), direct: Math.round(PERF.direct / n * 100), split: Math.round(PERF.split / n * 100), chunks: (TC.made || 0) - PERF.made0,
       simMed: med(PERF.sim, 0.5), simP90: med(PERF.sim, 0.9), drawMed: med(PERF.drw, 0.5), drawP90: med(PERF.drw, 0.9), stepsMed: med(PERF.steps, 0.5), stepsMax: med(PERF.steps, 1), tileMed: med(PERF.T, 0.5), tileMin: med(PERF.T, 0), wallsMed: med(PERF.walls, 0.5), soMed: med(PERF.so, 0.5), soMax: med(PERF.so, 1), wcHit: PERF.wc ? Math.round(PERF.wc[0] / Math.max(1, PERF.wc[0] + PERF.wc[2]) * 1000) / 10 : null, wcMade: PERF.wc ? PERF.wc[1] : null, wcLive: PERF.wc ? PERF.wc[2] : null, wcMB: Math.round(WC.px * 4 / 1e5) / 10, dev: devInfo(),   // 1.28.0
+      long: PERF.long.slice().sort((a, b) => a.t - b.t),
       gfxMode: GFX.mode, gfxLvl: GFX.lvl, gfxScale: GFX.scale, gfxSec: (PERF.gl || [0, 0, 0, 0]).map(x => Math.round(x / 100) / 10), gfxCh: PERF.gch || 0 };   // 1.28.0: graphics: the mode, the level and resolution now, seconds at levels 0/1/2/3, level changes in the wave
   }
   // 1.28.0 (analysis 26.10, proposal 4): automatic graphics quality. Only frames the game really draws are watched: the running raid,
@@ -720,9 +735,15 @@
   // the device fell from after coming back up to it waits twice as long the next time (no flapping). Settings: 'auto60' or 'auto30'
   // (this, with the frame rate it aims for) or one fixed level: 'ultra' 0, 'high' 1, 'medium' 2, 'low' 3. Saved per device ('yatd-gfx').
   // By frame rate: [JS ms too long, fps too low, JS ms with room to spare, fps good enough].
-  const GQ_LIMITS = { 60: [12, 45, 7, 53], 30: [24, 25, 14, 28] };
+  // A step up costs at most about a quarter more JS time (measured 0.36.0), so the third number stays that much under the first:
+  // at 7 a phone that held 60 frames with 7-9 ms never came back from the lowest level.
+  const GQ_LIMITS = { 60: [12, 45, 9.5, 53], 30: [24, 25, 18, 28] };
   const GQ_UP0 = 20, GQ_UPMAX = 160, GQ_SCALE = 0.75;
-  const GQ = { js: [], t: 0, bad: 0, good: 0, skip: 0, up: GQ_UP0, rose: -1, last: 0, ch: 0, hud: null, hn: 0, hjs: [], ht: 0, pending: null };
+  const GQ = { js: [], t: 0, bad: 0, good: 0, skip: 0, up: GQ_UP0, rose: -1, last: 0, ch: 0, hud: null, hn: 0, hjs: [], ht: 0, pending: null, since: 0 };
+  // A change of level costs a slower frame (new sizes, other layers), so it waits for a moment when nobody sees it: the camera
+  // rests and no skill check is up. A device that cannot keep up waits at most GQ_WAIT ms, except for the check.
+  const GQ_WAIT = 4000;
+  const gfxCalm = now => !(fl && fl.phase === 'raid') || !fl.check && ((WC.drift < 8e-4 && SPLIT.k <= 0) || GQ.pending > GFX.lvl && now - GQ.since > GQ_WAIT);
   // A device that reports little memory starts lower and can still climb.
   const gfxStart = () => { const m = navigator.deviceMemory || 8, c = navigator.hardwareConcurrency || 8; return m <= 2 || c <= 2 ? 3 : m <= 3 || c <= 4 && m <= 4 ? 2 : 0; };
   // The weakest devices ran at 30 frames in the single auto mode of earlier versions, the others at up to 60.
@@ -736,7 +757,10 @@
   GFX.mode = gfxAutoMode();
   try { GFX.mode = gfxMode(localStorage.getItem('yatd-gfx')) || GFX.mode; } catch (e) {}
   GFX.auto = gfxAutoRate(GFX.mode);
-  GFX.lvl = GFX.auto ? gfxStart() : GFX_LEVELS[GFX.mode];
+  // The level the automatic mode worked out is kept for the next start, so the first wave does not search for it again.
+  const gfxKeep = () => { if (GFX.auto) try { localStorage.setItem('yatd-gfx-auto', GFX.mode + ':' + GFX.lvl); } catch (e) {} };
+  const gfxKept = () => { try { const m = /^(auto\d+):([0-3])$/.exec(localStorage.getItem('yatd-gfx-auto') || ''); return m && m[1] === GFX.mode ? +m[2] : null; } catch (e) { return null; } };
+  GFX.lvl = GFX.auto ? gfxKept() ?? gfxStart() : GFX_LEVELS[GFX.mode];
   GFX.det = gfxDetail(); gfxMark();
   // Auto reduces particles and layers under load and keeps the bitmap size
   // while panning or zooming. Only its last step lowers the resolution.
@@ -758,7 +782,7 @@
   function gfxSet(lvl) {
     lvl = clamp(lvl, 0, 3); if (lvl === GFX.lvl) return;
     if (GFX.auto) { if (lvl > GFX.lvl && GQ.rose === GFX.lvl) GQ.up = Math.min(GQ_UPMAX, GQ.up * 2); GQ.rose = lvl < GFX.lvl ? lvl : -1; }   // falling again from a level it came back up to: twice as long a wait next time
-    GFX.lvl = lvl; GFX.det = gfxDetail(); gfxMark(); GQ.ch++; PERF.gch = (PERF.gch || 0) + 1; GQ.bad = GQ.good = 0; GQ.skip = 1; GQ.js = []; GQ.t = 0;
+    GFX.lvl = lvl; GFX.det = gfxDetail(); gfxMark(); gfxKeep(); GQ.ch++; PERF.gch = (PERF.gch || 0) + 1; GQ.bad = GQ.good = 0; GQ.skip = 1; GQ.js = []; GQ.t = 0;
     FP.wake = true;
     if (fl && gfxScaleFor(gfxBase()) !== GFX.scale) resize();
   }
@@ -768,10 +792,11 @@
     GQ.up = GQ_UP0; GQ.rose = -1; GQ.pending = null;
     GQ.bad = GQ.good = GQ.t = GQ.js.length = GQ.last = 0;
     gfxSet(GFX.auto ? gfxStart() : GFX_LEVELS[m]);
-    GFX.det = gfxDetail();
+    GFX.det = gfxDetail(); gfxKeep();
     TC.tiles = null; wcClear();
     if (fl) resize();
   }
+  const gfxAsk = (lvl, now) => { if (GQ.pending !== lvl) { GQ.pending = lvl; GQ.since = now; } };
   function gfxNote(now, js, drew, runs) {
     if (drew && GQ.hud) { GQ.hn++; GQ.hjs.push(js); }
     if (GQ.hud && now - GQ.ht >= 500) {   // the test's fps counter (#perf): frames drawn a second, the median JS ms, the level
@@ -790,12 +815,12 @@
     // Apply effect changes at the start of the next painted frame.
     const [jsBad, fpsBad, jsGood, fpsGood] = GQ_LIMITS[GFX.auto];
     if (jm > jsBad || fps < fpsBad) {
-      GQ.good = 0;
-      if (++GQ.bad >= 2 && GFX.lvl < 3) GQ.pending = GFX.lvl + 1;
+      GQ.good = 0; if (GQ.pending < GFX.lvl) GQ.pending = null;   // (a way up that no longer holds)
+      if (++GQ.bad >= 2 && GFX.lvl < 3) gfxAsk(GFX.lvl + 1, now);
     } else {
-      GQ.bad = 0;
+      GQ.bad = 0; if (GQ.pending > GFX.lvl) GQ.pending = null;   // (it went well again before the calm moment came)
       if (jm < jsGood && fps >= fpsGood) {
-        if (++GQ.good >= GQ.up && GFX.lvl > 0) GQ.pending = GFX.lvl - 1;
+        if (++GQ.good >= GQ.up && GFX.lvl > 0) gfxAsk(GFX.lvl - 1, now);
       } else GQ.good = Math.max(0, GQ.good - 2);
     }
   }

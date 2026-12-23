@@ -116,6 +116,12 @@ internal static class SessionTests
         now += 60000;
         await app.Tick();
         expect(reads == 7 && swaps == 2, "title update installs automatically");
+        // The final release over a test package that carries the same number.
+        app = new SessionUpdates(new Game("1.35.10", null, "bundled"), () => now, Notify, Read, g => swaps++, true);
+        await app.Loaded();
+        now += 60000;
+        await app.Tick();
+        expect(reads == 8 && swaps == 3, "same number, new content installs on the title");
         await app.Loaded();
         await app.Foreground(false);
         transfer = new TaskCompletionSource<Game>();
@@ -123,7 +129,7 @@ internal static class SessionTests
         app.Close();
         transfer.SetResult(update);
         await quitting;
-        expect(reads == 8 && swaps == 2, "closed window ignores late result");
+        expect(reads == 9 && swaps == 3, "closed window ignores late result");
         Console.WriteLine("OK in-session updates, resume, timeouts, retries, document replacement and deferred install");
     }
 }

@@ -1,6 +1,6 @@
 # Gloomheart: Dungeon Roguelike na Androidzie
 
-Pełna aplikacja ma identyfikator `pl.akrobacjum.yatd.preview.qa1354`, nazwę „Gloomheart”, kod 13601 oraz wersję 0.36.0-preview. Kod musi rosnąć z każdym APK, niezależnie od numeru wersji. Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Cała gra jest w APK i działa bez sieci. Aplikacja korzysta z wibracji. Pełna wersja korzysta z internetu do aktualizacji gry, raportów z rozgrywki oraz opcjonalnego zapisu w chmurze. Demo pozostaje bez uprawnienia do sieci.
+Pełna aplikacja ma identyfikator `pl.akrobacjum.yatd.preview.qa1354`, nazwę „Gloomheart”, kod 13602 oraz wersję 0.36.1-preview. Kod musi rosnąć z każdym APK, niezależnie od numeru wersji. Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Cała gra jest w APK i działa bez sieci. Aplikacja korzysta z wibracji. Pełna wersja korzysta z internetu do aktualizacji gry, raportów z rozgrywki oraz opcjonalnego zapisu w chmurze. Demo pozostaje bez uprawnienia do sieci.
 
 Przy pierwszym uruchomieniu wybierz „Nowy gracz”, żeby zacząć grę od początku. Jeśli masz zapis w chmurze, wybierz „Mam już zapis” i wpisz swój identyfikator `Nick#1234`. Najpierw zobaczysz podgląd. Sprawdź, czy to Twoje postępy, i potwierdź wczytanie.
 
@@ -32,7 +32,7 @@ Przy pełnym uruchomieniu aplikacja otwiera najnowszą zweryfikowaną grę z pry
 
 Na ekranie startowym gotowa aktualizacja uruchamia się automatycznie. Jeśli gracz jest już w biurze lub w lochu, gra czeka na wybranie przycisku „Uruchom aktualizację” na głównym widoku biura albo na ponowne otwarcie aplikacji. Zmiana języka zachowuje działającą wersję. Aplikacja dołącza `native/title-update.js` do dokumentu gry w pamięci, za regułami CSP. Plik podpisanej gry pozostaje bez zmian.
 
-Aplikacja sprawdza pakiet, kanał `preview-1`, numer wydania, podpis RSA SHA-256 z certyfikatu zainstalowanego APK, rozmiar i skrót SHA-256. Po pełnej weryfikacji zapisuje plik atomowo i sprawdza go ponownie przy odczycie. Niepełne pobranie pozostawia poprzednią kopię. Zapis znajduje się pod stałym lokalnym adresem WebView. Aktualizacje obejmują stronę gry, grafikę i archiwum. Zmiany kodu Androida, uprawnień lub adresów dozwolonych w WebView wymagają kolejnego APK.
+Aplikacja sprawdza pakiet, kanał `preview-1`, numer wydania, podpis RSA SHA-256 z certyfikatu zainstalowanego APK, rozmiar i skrót SHA-256. Przy równym numerze pobiera wydanie tylko wtedy, gdy jego zawartość różni się od zainstalowanej, np. po wcześniejszej paczce testowej. Po pełnej weryfikacji zapisuje plik atomowo i sprawdza go ponownie przy odczycie. Niepełne pobranie pozostawia poprzednią kopię. Zapis znajduje się pod stałym lokalnym adresem WebView. Aktualizacje obejmują stronę gry, grafikę i archiwum. Zmiany kodu Androida, uprawnień lub adresów dozwolonych w WebView wymagają kolejnego APK.
 
 ### Przygotowanie publikacji
 
@@ -40,7 +40,7 @@ Generator wymaga Pythona z `cryptography` od wersji 36, prywatnego klucza RSA z 
 
 ```bash
 python3 build.py --android --pack-archive
-python3 android/sign_update.py --page android.html --version 0.36.0 \
+python3 android/sign_update.py --page android.html --version 0.36.1 \
   --package pl.akrobacjum.yatd.preview.qa1354 --out mobile \
   --keystore "$YATD_QA_KEY" --password-file "$YATD_QA_PASSWORD_FILE" \
   --alias yatd-preview

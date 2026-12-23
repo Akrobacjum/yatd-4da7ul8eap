@@ -122,7 +122,7 @@
           row(L('Alarm Gloomhearta','Gloomheart alarm'), L('Pierwsze wyrwanie Gloomhearta w fali alarmuje pobliskie potwory na 6 s. Czas pozostały do odnowienia pułapek podłogowych skraca się o połowę. Rozbrojone pułapki pozostają rozbrojone. Przekazanie Gloomhearta nie powtarza alarmu.',
             'The first theft each wave alerts nearby monsters for 6 seconds and halves the remaining cooldown of floor traps. Disarmed traps stay disarmed. Handing off the Gloomheart does not repeat the alarm.'));
         }
-        row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Myszą kliknij element, żeby go przenieść, usunąć lub ulepszyć. Palcem stuknij raz, by przenieść, dwa razy, by ulepszyć. Przytrzymaj kafelek, aby przeczytać opis. Otwórz Zwiad, żeby poznać drużynę. Tak samo budujesz w trakcie najazdu, poza pokojami, w których są bohaterowie.', 'Choose an item and a highlighted tile. Click to move, remove or upgrade. On touchscreens tap once to move, twice to upgrade. Hold a tile for its description. Scout the next party by tapping the wave number. Building works the same way during a raid, except in rooms with heroes.'));
+        row(L('Buduj i eksperymentuj','Build and experiment'),L('Wybierz element i podświetlone pole. Postawiony element stuknij lub kliknij raz, by przenieść, dwa razy, by ulepszyć, a przytrzymaj, by usunąć. Opis kafelka zobaczysz po przytrzymaniu go palcem lub najechaniu myszą. Otwórz Zwiad, żeby poznać drużynę. Tak samo budujesz w trakcie najazdu, poza pokojami, w których są bohaterowie.', 'Choose an item and a highlighted tile. Tap or click a placed element once to move it, twice to upgrade it, hold it to remove it. Hold a tile, or hover over it, for its description. Scout the next party by tapping the wave number. Building works the same way during a raid, except in rooms with heroes.'));
         row(L('Zarządzanie talią','Managing your deck'),L('Przytrzymaj kartę, by poznać efekt. Przeciągnij ją do talii lub nieaktywnego schowka. Przekładaj karty, by zmienić cel Kopisty. Między falami przeciągnij swoją kartę na oferty lub kafelek Sklep, by ją sprzedać. Darów Gloomhearta nie można sprzedać.', 'Hold to inspect. Drag a card into your deck or inactive stash. Reorder to change the Copyist target. Between waves, drag an owned card onto the offers or the Shop tile to sell. Gloomheart gifts cannot be sold.'));
         if (!legacy && !ydDemo) {
           row(L('Szyk bohaterów','Hero guard'),vanguardRule() + ' ' + vanguardStats() +
@@ -234,7 +234,7 @@
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.36.0':'PREVIEW   /   0.36.0'),()=>ydChangelog(version),'yd-version');
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.36.1':'PREVIEW   /   0.36.1'),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}

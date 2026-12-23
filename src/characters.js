@@ -3007,37 +3007,3 @@
     }
     ctx.restore();
   }
-  // Bars always hang under the actor's feet, centred on the body. In a crowd
-  // a bar only drops a row lower, so its place never jumps around the hero.
-  const ydTagLanes=new WeakMap(),ydTagBoxes=[];
-  function ydLabelSlot(unit,w,h,side){
-    const {actor,x,feet,monster}=unit, prior=ydTagLanes.get(actor)||0;
-    const nx=Math.cos(SPLIT.ang),ny=Math.sin(SPLIT.ang);
-    const a=Math.round(clamp(x-w/2,4,cw-w-4));
-    const place=(row,force,up=0)=>{
-      const b=Math.floor(clamp(feet+3+row*(h+2),4,ch-h-4))-up*(h+2);
-      if(b<4)return;
-      if(side!==undefined){
-        const d=((a+w*.5-cw*.5)*nx+(b+h*.5-ch*.5)*ny)*(side?1:-1);
-        if(d<6+(Math.abs(nx)*w+Math.abs(ny)*h)*.5)return;
-      }
-      if(!force)for(const q of ydTagBoxes)
-        if(a<q.x+q.w+1&&a+w+1>q.x&&b<q.y+q.h+1&&b+h+1>q.y)return;
-      ydTagLanes.set(actor,row);
-      const box={x:a,y:b,w,h};
-      ydTagBoxes.push(box);ydOccupied.push(box);
-      return box;
-    };
-    // Step back up as soon as there is room. Otherwise keep the same row.
-    for(const row of [0,prior,1,2,3,4,5]){
-      const box=place(row);
-      if(box)return box;
-    }
-    if(monster)return;
-    // At the bottom edge of the view the rows run out: stack upwards from there.
-    for(let up=1;up<6;up++){
-      const box=place(5,false,up);
-      if(box)return box;
-    }
-    return place(0,true);
-  }

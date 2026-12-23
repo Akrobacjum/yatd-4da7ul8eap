@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 HOOK = '  // An example dungeon sits behind'
 PROBE = r"""
 window.spellsQA={
+ // a cage hangs, falls on whoever it catches and is wound up again
+ cage(){fl.items.clear();const h=fl.heroes[0],it={x:h.tx,y:h.ty,type:'cage',lvl:1,branch:'A',anim:0,cd:0,uses:0};fl.items.set(key(it.x,it.y),it);const z=()=>+ydCageLift(it).toFixed(2),was=[h.state,h.cageIt,h.gone,fl.time],out=[z()];
+  h.gone=false;h.state='caged';h.cageIt=it;for(let i=0;i<10;i++){fl.time+=.05;z()}out.push(z());h.state='wait';h.cageIt=null;for(let i=0;i<60;i++){fl.time+=.05;z()}out.push(z());fl.items.clear();[h.state,h.cageIt,h.gone,fl.time]=was;return out},
  init(){
   while(modalKind)closeModal();userStarted=true;S.volume=0;S.music=0;let seed=7110;
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -32,6 +35,13 @@ window.spellsQA={
   for(const k of ['heal','ward','exorcism','rage','shield','smash','dodge','charm','boots','light','notes'])L.push(['hero '+k,()=>heroFx(k,h,{x2:x+1,y2:y,col:'#ffe9a8'})]);
   for(const d of ['bomb','flask','potion'])L.push(['throw '+d,()=>afx('throw',x-1,y,{x2:x+1,y2:y,d,col:'#ffb35c'})]);
   for(const type of [...new Set([...Object.keys(TRAP_FX),...Object.keys(MONSTERS)])])L.push(['ability '+type,()=>{const it={x:this.x,y:this.y,type,lvl:2,branch:'A',anim:.5,cd:9,uses:0,hp:100,max:100,power:1,flash:0};if(DRIFT[type]){it.gx=x;it.gy=y}fl.items.set(key(it.x,it.y),it);trapFx(it,area)}]);
+  for(const [k,o] of [['throw',{x2:x+1,y2:y,col:'#9dcbff'}],['potion',{h}],['pry',{}],['resonance',{x2:x-2,y2:y,z:.2,d:.2,dur:.46,col:'#ffcd72'}],['caltrop',{}]])L.push(['other '+k,()=>afx(k,x,y,{...o})]);
+  L.push(['wave on the floor',()=>particles.push({ring:true,x,y,r:.25,maxR:1.5,life:.6,color:'#ff8b38'})]);
+  L.push(['bad air',()=>{(fl.clouds=fl.clouds||[]).push({tiles:area,keys:new Set(),until:fl.time+1})}]);
+  // What stays on a hero for a while. Each ends by itself before the next one starts.
+  for(const k of ['wardUntil','calmUntil','sprintUntil','rootUntil','stunUntil','wetUntil','oilUntil'])L.push(['state '+k,()=>{h[k]=fl.time+1.2}]);
+  L.push(['state frost',()=>{h.frostUntil=h.rootUntil=fl.time+1.2}]);
+  L.push(['state shield up',()=>{h.type='warrior';h.T=HEROES.warrior;h.shieldUpUntil=fl.time+1.2}]);
   return L},
  // Every effect at one level: no error, the canvas state comes back, no dice thrown.
  all(l){this.level(l);this.clear();draw();let n=0;for(const [name,go] of this.list()){this.clear();go();n++;
@@ -97,6 +107,8 @@ def test():
         assert not [r for r in rows if r[1] > 2], ('flashes', [r for r in rows if r[1] > 2])
         for level in range(4):
             print('level', level, 'ms a frame, quiet and with 16 effects:', p.evaluate('l=>spellsQA.crowd(l)', level), flush=True)
+        hung = p.evaluate('spellsQA.cage()')
+        assert hung[0] > 1 and hung[1] == 0 and hung[2] == hung[0], ('the cage', hung)
         assert not errors, errors
         b.close()
     print('spells PASS')

@@ -59,8 +59,8 @@
       rune:[.21,.17,.95],howl:[.25,.21,.82],veil:[.4,.04,.95],
       fortify:[.4,.4,.55],shackles:[.08,.08,.9],altar:[.38,.27,.43],acid:[.28,.28,.42],
       coffin:[.22,.42,.3],bones:[.23,.16,.19],spikes:[.4,.4,.1],decoy:[.4,.4,.1],
-      trapdoor:[.4,.4,.09],flood:[.3,.3,.06],miasma:[.3,.3,.06],web:[.34,.34,.15],
-      cage:[.42,.42,.95],snare:[.31,.31,.16],bait:[.34,.34,.16],
+      trapdoor:[.4,.4,.09],flood:[.3,.3,.06],miasma:[.3,.3,.06],
+      snare:[.31,.31,.16],bait:[.34,.34,.16],
       lpotion:[.12,.12,.33],loot:[.22,.18,.1],loot2:[.27,.23,.33],loot3:[.15,.15,.54],lcursed:[.27,.23,.33],
       gate:[.45,.04,1.22],creak:[.42,.04,1.13],tar:[.46,.04,1.19],falsedoor:[.45,.05,1.19]
     };
@@ -70,10 +70,8 @@
       const m=forge(it,T);
       if(m.shade<.025||!(m.sx||m.sy))return;
       const door=ITEMS[it.type].slot==='door',type=it.type;
-      const cage=type==='cage',openCage=cage&&!cageShut(it);
-      let a=f[0],b=f[1],h=openCage?.08:f[2],ux=m.sx,uy=m.sy;
+      let a=f[0],b=f[1],h=f[2],ux=m.sx,uy=m.sy;
       if(door&&!doorAlongX(it.x,it.y)) [a,b]=[b,a];
-      if(type==='web'&&!m.full)return;
       // Clip the projected length, not the sprite, when a wall blocks the ray.
       if(tileAt(it.x+Math.sign(ux),it.y)===WALL)ux=Math.sign(ux)*Math.min(.5-a,Math.abs(ux)*h)/h;
       if(tileAt(it.x,it.y+Math.sign(uy))===WALL)uy=Math.sign(uy)*Math.min(.5-b,Math.abs(uy)*h)/h;
@@ -81,12 +79,12 @@
       ctx.save();ctx.translate(m.x*T,(m.y+(type==='veil'?.1:0))*T);ctx.scale(T,T);
       ctx.globalAlpha*=Math.min(.69,.98*m.shade);
       ctx.fillStyle=ctx.strokeStyle='#050510';
-      if(type==='gate'||type==='returngate'||type==='tar'||(cage&&!openCage)||type==='web'){
+      if(type==='gate'||type==='returngate'||type==='tar'){
         // Gaps remain visible between the bars of a shut portcullis or cage.
         const d=(type==='gate'||type==='returngate')&&fl.doors.get(key(it.x,it.y));
         const base=d&&!doorClosed(d)?.72:0;
-        const n=type==='tar'||type==='web'?1:m.full?5:3;
-        ctx.beginPath();ctx.lineWidth=type==='web'?.026:.048;
+        const n=type==='tar'?1:m.full?5:3;
+        ctx.beginPath();ctx.lineWidth=.048;
         for(let k=0;k<=n;k++){
           const u=2*k/n-1;
           if(a>=b){
@@ -98,7 +96,7 @@
             if(!door){ctx.moveTo(a,b*u);ctx.lineTo(x+a,b*u+y);}
           }
         }
-        if(type!=='web')ctx.rect(x-a,y-b,a*2,b*2);
+        ctx.rect(x-a,y-b,a*2,b*2);
         ctx.stroke();
       } else {
         // Silhouette of an extrusion swept away from the dominant light.
@@ -326,7 +324,7 @@
     ISO_ART.decoy=(it,x,y,T)=>needles(it,x,y,T,true);
 
     // Low traps are drawn on the floor pass so a walking hero occludes them.
-    for(const type of ['trapdoor','snare','bait','web','cage','flood','miasma','oilslick']) {
+    for(const type of ['trapdoor','snare','bait','flood','miasma']) {
       const original=TOP_ART[type];
       if(!original)continue;
       TOP_ART[type]=function(it,T,px,py,s) {
@@ -340,20 +338,14 @@
         });
         original(it,T,px,py,s);
         trapOnFloor(it,()=>{
-          if(m.fine&&m.strong>.12&&type!=='oilslick') {
+          if(m.fine&&m.strong>.12) {
             const r=type==='miasma'||type==='flood'?.27:.36;
-            const p=W2S(x+(m.left?-r:r),y+(m.left?r:-r),type==='web'?.19:.06);
+            const p=W2S(x+(m.left?-r:r),y+(m.left?r:-r),.06);
             glint(p,m,.19,m.shine,.66*m.strong);
           }
           if(type==='snare'||type==='bait') {
             cog(m,x+.37,y,.068,.103,it);
             cap(m,x-.365,y,.063,.065,true);
-          } else if(type==='web') {
-            pins(m,.36,.19);
-            if(m.fine)for(let i=0;i<3;i++) {
-              const u=(m.clock*.32+i*.34)%1, p=W2S(x+.32*u,y-.32*u,.036+.089*u*u);
-              ctx.fillStyle=m.shine;ctx.fillRect(p[0],p[1],T*.024,T*.024);
-            }
           } else if(type==='trapdoor') {
             pins(m,.38,.07);
             for(const i of [-1,1]) for(const j of [-1,1]) {
@@ -372,14 +364,6 @@
               ctx.arc(p[0],p[1],Math.max(1,T*.045*u),0,TAU);ctx.stroke();ctx.restore();
             }
             glint(W2S(x,y,.12),m,.31,c,m.hot?.56:.19);
-          } else if(type==='oilslick') {
-            const u=(m.clock*.23)%1;
-            for(let i=0;i<3;i++) {
-              const a=x-.17+i*.085,b=y-.165+.19*u;
-              line2(W2S(a,b,.014),W2S(a+.11,b-.035,.014),i?m.tint:m.shine,.87);
-            }
-          } else if(type==='cage') {
-            for(let i=0;i<4;i++)cap(m,x+.33*Math.cos(i*TAU/4),y+.33*Math.sin(i*TAU/4),.065,.047,true);
           }
         });
       };
@@ -627,15 +611,6 @@
         }
         if(high&&B)for(const d of sides)chain(-.31,d*.36,.31,d*.36,.15);
         else if(high)for(const i of sides)for(const j of sides)stone(i*.115,j*.115,.13,.06,t==='decoy'?'#d296df':'#cc5142');
-      }else if(t==='web'){
-        for(const i of sides)for(const j of sides){
-          post(i*.36,j*.36,.15,high?.21:.11,.042);
-          rod(i*.36,j*.36,high?.37:.27,0,0,.048,.021,'#b0c2d7');
-        }
-        if(high&&B){
-          pCyl(x,y,.147,.21,'#b5b4bb','#eae5da',.064);
-          for(const z of [.08,.17,.24])circle(0,0,z,.145,'#ebe2d5');
-        }else if(high)for(const i of sides)for(const j of sides)stone(i*.36,j*.36,.44,.066,'#9acf67');
       }else if(t==='trapdoor'){
         for(const i of sides){
           block(i*.38,0,.056,.091,.87,.054);
@@ -647,17 +622,6 @@
           block(0,0,.075,.17,.18,.042);
           if(high)stone(0,0,.148,.066,B?cobalt:'#b499ee');
         }
-      }else if(t==='cage'){
-        const raised=cageShut(it),z=raised?.97:.025;
-        for(const i of sides)for(const j of sides){
-          post(i*.413,j*.413,z,.124,.066);
-          if(high&&!B)barb(i*.413,j*.413,z+.15,.205,.078,pearl);
-          if(B)circle(i*.31,j*.31,z+.155,.096,cobalt);
-        }
-        if(high)for(const i of sides){
-          if(B)chain(-.37,i*.42,.37,i*.42,z+.17);
-          else for(let j=-1;j<=1;j++)barb(i*.41,j*.199,z+.05,.143);
-        }
       }else if(t==='snare'||t==='bait'){
         for(const i of sides){
           post(i*.38,0,.032,.13,.081);
@@ -666,15 +630,14 @@
           else rod(i*.38,0,.164,i*.36,.29,.04,.063);
         }
         if(t==='bait')for(let k=0;k<n;k++)stud(.017,0,.126+k*.033,.093,brass);
-      }else if(t==='miasma'||t==='flood'||t==='oilslick'){
-        const fluid=t==='flood'?'#75c6ed':t==='miasma'?'#a2c46a':'#aa88c8';
+      }else if(t==='miasma'||t==='flood'){
+        const fluid=t==='flood'?'#75c6ed':'#a2c46a';
         for(const i of sides) {
           post(i*.29,-.31,.04,.181,.086);
           rod(i*.29,-.31,.22,i*.19,-.17,.205,.084);
           if(B)stone(i*.29,-.31,.33,.111,fluid);
           else if(high) {
-            if(t==='oilslick')candle(i*.29,-.31,.258);
-            else {post(i*.29,-.31,.253,.16,.069);stud(i*.29,-.31,.415,.088,fluid);}
+            {post(i*.29,-.31,.253,.16,.069);stud(i*.29,-.31,.415,.088,fluid);}
           }
         }
         if(high) {
@@ -837,14 +800,6 @@
       if(t==='eyes'||t==='portrait'||t==='mirror'){
         if(B)eye(.5,top-.029,.135);
         else {for(const u of [.31,.5,.69])gem(u,top-.067,.062,'#dc8060');}
-      } else if(t==='pendulum'){
-        if(B){
-          const q=K.P(.5,.655,.45);   // on the blade, which hangs out in the room
-          crystal3D(q[0],q[1],T*.1,'#99bddd','#424f66');
-        }else for(const i of [-1,1]){
-          const a=K.P(.5,.1,.45),b=K.P(.5+i*.17,.24,.45),c=K.P(.5,.36,.45);
-          poly([a,b,c],metal);line2(b,c,pearl,T*.02);
-        }
       } else if(t==='fire'){
         for(const u of B?[.31,.69]:[.5]) {
           const v=B?.431:.197;

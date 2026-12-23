@@ -9,7 +9,7 @@
   const ydOnDuty = m => MONSTERS[m.type] && !DRIFT[m.type] && m.hp > 0 && !m.disabled && !m.down && !hiddenAmbush(m);
 
   // Count an intervening corridor as part of the same doorway. Closed grates
-  // and undiscovered secret doors stop both sound and scent.
+  // stop both sound and scent. A hidden passage does not: monsters know it.
   function ydHearing(start, radius) {
     const rooms = new Set([start]), todo = [[start, 0]];
     for (let i = 0; i < todo.length; ++i) {
@@ -17,7 +17,7 @@
       if (depth >= radius) continue;
       for (const d of fl.rooms[r]?.doors || []) {
         const to = d.a === r ? d.b : d.a;
-        if (to < 0 || rooms.has(to) || !passable(d.x, d.y)) continue;
+        if (to < 0 || rooms.has(to) || !monsterPass(d.x, d.y)) continue;
         rooms.add(to);
         todo.push([to, depth + (fl.rooms[to]?.kind === 'hall' ? 0 : 1)]);
       }
@@ -223,7 +223,7 @@
       }
       for (const [dx, dy] of DIRS) {
         const a = x + dx, b = y + dy, n = b * WW + a;
-        if (prev.has(n) || occupied.has(n) || (sameRoom && roomOf(a, b) !== r) || !passable(a, b)) continue;
+        if (prev.has(n) || occupied.has(n) || (sameRoom && roomOf(a, b) !== r) || !monsterPass(a, b)) continue;
         const k = key(a, b), it = fl.items.get(k);
         if (fl.ydTransit.has(k) ||
             (it && MONSTERS[it.type] && !DRIFT[it.type])) continue;
@@ -264,27 +264,31 @@
     m.walking = true;
     m.ydMotion = mode;
     m.hunt = mode === 'patrol' || mode === 'return' ? null : { id: target?.id };
-    m.gx = m.x + .5; m.gy = m.y + .5;
+    m.gx = s.lx = m.x + .5; m.gy = s.ly = m.y + .5;
     m.face = Math.sign(path[0][0] - m.x - path[0][1] + m.y) || m.face;
     return true;
   }
   function ydAdvanceGround(m, s, dt, occupied) {
     let [x, y] = s.step[s.index];
-    if (!s.back && (!passable(x, y) || occupied.has(y * WW + x))) {
+    if (!s.back && (!monsterPass(x, y) || occupied.has(y * WW + x))) {
       // If the gate shuts during the approach, retrace the actual steps.
       s.back = true;
     }
     if (s.back) [x, y] = s.index ? s.step[s.index - 1] : [m.x, m.y];
-    const dx = x + .5 - m.gx, dy = y + .5 - m.gy, d = Math.hypot(dx, dy);
+    // 0.36.1: s.lx, s.ly is the line from tile to tile, m.gx, m.gy where it really goes, round the furniture
+    s.lx ??= m.gx; s.ly ??= m.gy;
+    const dx = x + .5 - s.lx, dy = y + .5 - s.ly, d = Math.hypot(dx, dy);
     const speed = m.hunt ? YD_HUNTER[m.type] || 2.35 : YD_PATROL[m.type] || 1.7;
     const distance = speed * dt;
     if (d > 0) m.face = Math.sign(dx - dy) || m.face;
     if (d > distance) {
-      m.gx += dx * distance / d;
-      m.gy += dy * distance / d;
+      s.lx += dx * distance / d;
+      s.ly += dy * distance / d;
+      const p = ydSmooth(m, { x: s.lx, y: s.ly });
+      m.gx = p.x; m.gy = p.y;
       return;
     }
-    m.gx = x + .5; m.gy = y + .5;
+    m.gx = s.lx = x + .5; m.gy = s.ly = y + .5;
     if (s.back) {
       if (s.index-- > 0) return;
       s.next = fl.time + .25;
@@ -457,7 +461,7 @@
         for (let i = 0; i < 4; ++i) {
           const d = DIRS[(s.round + i) % 4], x = m.x + d[0], y = m.y + d[1];
           if (roomOf(x, y) !== roomOf(hx, hy) || Math.abs(hx - x) + Math.abs(hy - y) > 2 ||
-              !walkable(x, y) || fl.items.has(key(x, y)) || ydFloorBusy(x, y) ||
+              !walkable(x, y) || fl.items.has(key(x, y)) || ydFloorBusy(x, y) || ydDear(x, y) ||
               (s.prevX === x && s.prevY === y) || occupied.has(y * WW + x)) continue;
           s.prevX = m.x; s.prevY = m.y;
           --s.roundLeft;

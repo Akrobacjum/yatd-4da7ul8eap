@@ -184,6 +184,37 @@ internal static class Program
         Run(folder, release, newerGame, "older");
         release.CheckCache(folder);
 
+        // A test package with the number of the final release must still get
+        // the final content, and must keep it offline. The same content must not
+        // be downloaded again.
+        string desk = Path.Combine(folder, "test package");
+        Directory.CreateDirectory(desk);
+        string packaged = Path.Combine(desk, "index.html"), store = Path.Combine(desk, "Updates");
+        string final = Encoding.UTF8.GetString(release.Page)
+            .Replace("window.YD.androidReports=true;", "window.YD.desktopReports=true;");
+        int pages = 0;
+        byte[] Serve(string url, int size, Action<int> received, CancellationToken token)
+        {
+            if (size != 0) pages++;
+            return size == 0 ? release.Header : release.Page;
+        }
+        GameUpdate Package() => new GameUpdate(store, release.Version, Serve, packaged);
+        Game Ask(Game game) => Package().Check(game, (s,v,n,t) => {}, CancellationToken.None);
+        File.WriteAllText(packaged, final);
+        Expect(Ask(Package().Local()).State == "current" && pages == 0, "the final package is current");
+        File.WriteAllText(packaged, final + "<!-- earlier build -->");
+        var early = Package().Local();
+        Expect(early.State == "bundled", "an earlier package starts with its own game");
+        var fresh = Ask(early);
+        Expect(fresh.State == "updated" && fresh.Name == release.Version && pages == 1 &&
+            Encoding.UTF8.GetString(fresh.Page) == final, "an earlier package with the same number gets the final game");
+        Expect(Ask(fresh).State == "current" && pages == 1, "the final game is downloaded once");
+        var again = Package().Local();
+        Expect(again.State == "cached" && Encoding.UTF8.GetString(again.Page) == final, "the final game stays after a restart");
+        Expect(Ask(again).State == "current" && pages == 1, "a restart needs no download");
+        File.WriteAllText(packaged, final);
+        Expect(Package().Local().State == "bundled", "the final installer uses its own game");
+
         using (var file = File.OpenWrite(cache)) file.Write(new byte[] { 0xff, 0xff, 0xff, 0xff });
         Expect(updater.Local().State == "bundled", "invalid cache length falls back to bundled");
         using (var file = new BinaryWriter(File.Create(cache)))

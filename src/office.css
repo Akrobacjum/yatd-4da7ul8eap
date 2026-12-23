@@ -854,7 +854,11 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 @container room (min-height:500px){
  #card .of-player .of-panel .of-tabs{flex:1 1 0;grid-auto-rows:minmax(44px,92px);align-content:start;gap:7px;min-height:0}
  #card .of-player .of-panel .of-tabs button{min-height:0}
- #card .of-player .of-panel :is(.of-upgrade,.of-detail){margin-block:6px 0;padding:10px 12px;box-sizing:border-box;height:108px;flex:none;overflow:hidden}
+ #card .of-player .of-panel :is(.of-upgrade,.of-detail){margin-block:6px 0;padding:10px 12px;box-sizing:border-box;height:136px;flex:none;overflow:hidden}
+ /* The longest description of an exhibit fits here, also in the narrowest panel. */
+ #card .of-player .of-panel .of-detail canvas{max-width:76px}
+ #card .of-player .of-panel .of-description{font-size:16px;line-height:1.14}
+ #card .of-player .of-panel .of-description strong{margin-bottom:3px}
  #card .of-player .of-panel :is(.of-orders,.of-footer){margin-top:4px}
  /* Rooms without exhibits: everything they say stays together in the middle.
     The upgrade keeps its place at the bottom, as in every other room. */
@@ -865,9 +869,21 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-player .of-panel:not(:has(.of-tabs))>:is(:last-child,.of-expedition:last-child){margin-bottom:auto}
  #card .of-player .of-panel:not(:has(.of-tabs))>.of-upgrade~:last-child{margin-bottom:0}
 }
-@container room (min-height:880px){
- #card .of-player .of-panel .of-tabs{grid-auto-rows:minmax(110px,390px)}
- #card .of-player .of-panel .of-tabs button{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:8px 10px;overflow:hidden}
- #card .of-panel .of-tabs button :is(canvas,.of-art){display:block;width:auto;height:min(15cqh,calc(33cqh - 232px),170px);aspect-ratio:1;image-rendering:pixelated;flex:none}
- #card .of-panel .of-tabs button :is(small,.of-tab-desc){display:block;flex:none;font:400 15px/1.2 var(--font-body);color:#c5bbae;text-wrap:balance;white-space:normal}
+@container room (min-height:500px) and (min-width:330px){
+ #card .of-player .of-panel :is(.of-upgrade,.of-detail){height:118px}
 }
+@container room (min-height:880px){
+ /* The name and the whole description come first, the picture takes what is left. */
+ #card .of-player .of-panel .of-tabs{grid-auto-rows:minmax(min-content,350px)}
+ #card .of-player .of-panel .of-tabs button{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:8px 10px;overflow:hidden}
+ #card .of-panel .of-tabs button :is(canvas,.of-art){display:block;width:100%;height:auto;flex:1 1 40px;min-height:0;max-height:170px;object-fit:contain;image-rendering:pixelated}
+ #card .of-panel .of-tabs button :is(small,.of-tab-desc){display:block;flex:none;font:400 15px/1.2 var(--font-body);color:#c5bbae;text-wrap:balance;white-space:normal}
+ /* Cards in one row share the lines of the picture, the name and the description. */
+ @supports (grid-template-rows:subgrid){
+  #card .of-player .of-panel .of-tabs:has(.of-tab-desc){grid-auto-rows:minmax(40px,230px) auto auto}
+  #card .of-player .of-panel .of-tabs:has(.of-tab-desc) button{display:grid;grid-row:span 3;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);align-items:start;justify-items:center;row-gap:5px}
+  #card .of-panel .of-tabs button :is(canvas,.of-art){height:100%;align-self:center}
+ }
+}
+/* No height for every description: pictures and names stay, the words wait below the cards. */
+#card .of-player .of-panel .of-tabs.of-brief .of-tab-desc{display:none}
