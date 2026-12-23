@@ -1480,6 +1480,7 @@
     if (fl.breach && fl.phase === 'build') drawBreachLabel(T);
     drawHoldLabel(T);
     drawCostLabels(T);
+    ydReactDraw(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
     // Speech owns the space above its speaker. Health bars and floating
@@ -4061,9 +4062,11 @@
       return;
     }
     if (MODES[selected]) return;
-    const loads = roomLoads();
+    const loads = roomLoads(), hand = ydReactInHand(), rooms = hand ? ydReactRooms(hand) : null;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (canPlace(selected, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(242,185,75,0.75)', Math.max(1, T * 0.04), true);
+      if (!canPlace(selected, x, y, loads)) continue;
+      const link = rooms?.size && rooms.get(slotRoom(selected, x, y));   // a room where it would react with something
+      markTile(x, y, T, 0.12, link ? REACTIONS[link].color : 'rgba(242,185,75,0.75)', Math.max(link ? 2 : 1, T * (link ? 0.06 : 0.04)), true);
     }
   }
   // 1.05 (testers could not tell the heroes apart): a class icon on every hero disc instead of a letter

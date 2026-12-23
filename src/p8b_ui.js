@@ -168,6 +168,7 @@
     if (I.tag) box.appendChild(el('div', 'tg', I.tag));
     if (tagChips(t).length) box.appendChild(tagRow(t, true));   // 1.24 (B, P1-4) Rani / Straszy; 1.27.6: place, reach, family
     box.appendChild(el('p', null, I.desc));
+    { const row = ydReactRow(t); if (row) box.appendChild(row); }
     // 1.27 (UI/UX, author: details in small print): numbers and exceptions (I.more), the family, the loot price step
     { const fine = [];
       if (I.more) fine.push(I.more);
@@ -1869,6 +1870,7 @@
       b.appendChild(o.art || el('div', 'cardart blank'));
       b.appendChild(el('b', null, o.name));
       b.appendChild(el('span', 'pr' + (o.ess ? ' ess' : ''), o.price));
+      if (o.theme) b.appendChild(ydThemeSign(o.theme));
       if (o.badge) b.appendChild(el('i', 'cbadge', o.badge));
       ydCardInput(b,o.pick,dragContext);
       og.appendChild(b); return b;
@@ -1881,13 +1883,13 @@
       hd.querySelector('.sub').textContent = L('Poziom ', 'Level ') + hk.lv;
       const bonus = head.querySelector('.free-count') || head.insertBefore(el('span', 'free-count'), head.lastChild);
       bonus.textContent = '♥ × ' + run.heartPicks.length;
-      hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', pick: { k: 'h', i } }); });
+      hk.ids.forEach((id, i) => { const u = UPG[id]; cardTile({ id: 'heart-offer-' + i, cls: 'Gloomheart rar-' + u.rar, art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name, price: L('za darmo', 'free'), badge: fuses(u) ? '★' : '', theme: ydCardTheme(u), pick: { k: 'h', i } }); });
     } else {
       run.shop.ids.forEach((id, i) => {
         const u = UPG[id]; if (!u) { boughtTile('offer-' + i); return; }
         const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u);
         cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name,
-          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit && !fit.ok ? '!' : '', pick: { k: 'o', i } });
+          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit && !fit.ok ? '!' : '', theme: ydCardTheme(u), pick: { k: 'o', i } });
       });
       // 1.26 Runa rodu: one rune a shop, a card in its family's colour (1.27.1: once bought its place stays, empty)
       if (runeOn) {
@@ -1918,6 +1920,8 @@
     // the deck and the stash: every slot has its place, empty ones too
     const gifts = run.deck.length - deckUsed();
     const dk = panel(body, L('Talia ', 'Deck ') + deckUsed() + '/' + run.deckSize + (gifts ? '  ♥ ' + gifts : ''), L('Schowek ', 'Stash ') + run.stash.length + '/' + stashCap() + L(' · nieaktywne', ' · inactive'), 'deckp');
+    const themes = ydThemeCounter();
+    if (themes) dk.firstChild.firstChild.after(themes);
     const g = el('div', 'slots');
     const hand=el('div','hand-zone'),stash=el('div','stash-zone');
     hand.dataset.zone='d';stash.dataset.zone='s';
@@ -1934,6 +1938,7 @@
       if (u) {
         const image = ART.cardImg(u.id, false, true,isFused(u.id));
         if (image) b.appendChild(image);
+        if (ydCardTheme(u)) b.appendChild(ydThemeSign(ydCardTheme(u)));
         b.appendChild(el('b', null, label));
         if (isGift(u.id) || isFused(u.id)) b.appendChild(el('i', 'seal', isGift(u.id) ? '♥' : '★'));
       } else b.appendChild(el('span', 'vacant', k === 's' ? '◇' : '+'));
@@ -2408,6 +2413,7 @@
     head.append(el('h2',null,T.name+(up?' '+['','I','II','III'][lvl]+(lvl===3?' '+(it.branch||'A'):''):'')));
     card.append(head);
     if (tagChips(it.type).length) { const tr0 = tagRow(it.type); tr0.classList.add('sheettags'); card.appendChild(tr0); }   // 1.27.6
+    { const row = ydReactRow(it.type, it); if (row) card.appendChild(row); }
     const block = raid ? up ? raidUpgradeBlock(it) : raidMoveBlock(it) : '';
     if (raid) {
       const status = MONSTERS[it.type] ? Math.ceil(it.hp) + '/' + it.max + L(' PŻ · zachowuje procent życia', ' HP · keeps current HP percentage') :
@@ -3447,6 +3453,7 @@
       if (I.tag) box.appendChild(el('div', 'hs', I.tag));
       if (lb.length || tagChips(it.type).length) box.appendChild(tagRow(it.type));   // 1.27.6: with place, reach, family
       const d = I.desc; box.appendChild(el('div', null, d.charAt(0).toUpperCase() + d.slice(1)));
+      { const row = ydReactRow(it.type, it); if (row) box.appendChild(row); }
       if (editing()) {
         const up = ACTIVE[it.type] && (it.lvl || 1) < ydLevelCap(it.type) ? upgCost(it) : 0;
         box.appendChild(el('div', 'hk', L('Klik: przenieś', 'Click: move') + (up ? L(' · dwuklik: ulepsz (', ' · double-click: upgrade (') + up + ')' : '')));

@@ -260,3 +260,30 @@
 #card .report-options .btn {padding:6px 10px;display:grid;justify-items:center}
 #card .report-options .btn span {font-size:15px;line-height:1.2}
 #card .report-options .btn span.ck {font-size:12px}
+/* Theme signs. One size per place, whole pixels where the card allows it. */
+.yd-theme{display:inline-grid;place-items:center;width:16px;height:16px;flex-shrink:0;font-style:normal;pointer-events:none}
+.yd-theme svg,.yd-theme-count svg{width:100%;height:100%;display:block}
+#card.market .offers.cards .ccard .yd-theme{position:absolute;top:3px;left:3px;z-index:1;width:clamp(16px,19cqw,32px);height:auto;aspect-ratio:1;padding:1px;background:#0b0910c7;border-radius:4px}
+#card.market .offers.cards .ccard .yd-theme ~ .cbadge{left:calc(clamp(16px,19cqw,32px) + 6px)}
+:is(#card.market,#tray.yd-hand) .slot .yd-theme{position:absolute;left:1px;bottom:1px;z-index:1;width:clamp(12px,34%,20px);height:auto;aspect-ratio:1;background:#0b0910c7;border-radius:3px}
+.yd-themes{display:inline-flex;align-items:center;gap:6px;min-width:0;margin:0;padding:0 2px;border:0;background:none;color:#f3dcb0;font:700 13px/1 var(--font-body);font-variant-numeric:lining-nums;cursor:help;-webkit-tap-highlight-color:transparent}
+.yd-theme-count{display:inline-flex;align-items:center;gap:2px;font-style:normal;opacity:.8}
+.yd-theme-count svg{width:16px;height:16px}
+.yd-theme-count.lead{opacity:1;color:#ffdf8f}
+.yd-theme-count.lead span{text-decoration:underline;text-underline-offset:2px}
+.yd-theme-more{opacity:.7}
+#tray .yd-rack .yd-themes{position:absolute;right:0;bottom:100%;height:19px;z-index:2}
+#tray .yd-rack [data-zone].has-themes::after{text-align:left;left:4px}
+html:not(.wide) #tray .yd-rack .yd-themes{height:15px;font-size:12px;gap:5px}
+html:not(.wide) #tray .yd-rack .yd-theme-count svg{width:14px;height:14px}
+.yd-hand-tip .yd-motif{display:flex;align-items:center;gap:5px}
+.yd-theme-row{display:flex;align-items:center;gap:8px;padding:2px 0}
+.yd-theme-row .n{margin-left:auto;font-weight:700;color:#ffe3a9}
+.al-kind .yd-theme{vertical-align:-3px;margin-right:4px}
+/* Reactions of an element: what works with what. The live ones already have a partner in the room. */
+.yd-reacts{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;margin:4px 0;font:400 12.5px/1.2 var(--font-body)}
+.yd-reacts small{flex-basis:100%;color:#cdbd9f;font:600 11.5px/1.1 var(--font-body)}
+.yd-reacts span{padding:1px 6px 2px;border-radius:2px;color:#d9d0c0;border:1px solid color-mix(in srgb,var(--react) 38%,transparent);background:#0a0a1255}
+.yd-reacts b,#tip .yd-reacts b,#hov .yd-reacts b{display:inline;font:700 12.5px/1.2 var(--font-body);color:var(--react);margin:0}
+.yd-reacts .live{border-color:var(--react);background:color-mix(in srgb,var(--react) 17%,transparent);color:#fff3dc}
+@media(max-width:480px){.yd-reacts span{flex:1 1 auto}#card .yd-reading>.yd-reacts{margin:0 -6px 0 0}}

@@ -25,7 +25,7 @@ if android:js+='window.YD.androidReports=true;\n'
 if desktop:js+='window.YD.desktopReports=true;\n'
 js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','wounds.js','pixel_world.js','pixel_pen.js','sculpt.js','loot_solids.js','p7c_art.js','pages.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])
 # Register the expansion before building the lookup table and localising cards.
-catalogue='\n'.join(read('cards_'+name+'.js') for name in ['expansion','fear','beasts','craft','heart','fresh'])
+catalogue='\n'.join(read('cards_'+name+'.js') for name in ['expansion','fear','beasts','craft','heart','fresh','react'])
 marker='  const UPG = Object.fromEntries('
 assert js.count(marker)==1
 js=js.replace(marker,catalogue+'\n'+marker)

@@ -37,6 +37,7 @@ window.inspectPool = () => {
     hit_fire:'fire', fear_mirror:'mirror', revive:'lich', temper:'goblin spikes fire',
     relay:'alarmplate bellkeeper', wet_trail:'tracker flood', pursuit:'tracker',
     react_shock:'flood bolt', react_frost:'flood r_ice', react_outbreak:'zombie ogre',
+    react_spark:'oilslick bolt', react_webfire:'web fire', react_cornered:'snare portrait', react_frenzy:'spikes rats upgrade',
     react_seep:'spikes upgrade miasma', react_detonate:'miasma fire', arsenal:'k_armory arrows spikes',
     den:'k_goblin goblin', prison:'k_prison cage', burial:'r_crypt coffin', exhibition:'k_gallery portrait'
   };
@@ -99,7 +100,7 @@ window.inspectPool = () => {
       'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned ncLured tolls swallowed ncPushed chests hoards signposts graves forgot slagHeal quenched bombsEaten';
     for (const field of fields.split(' ')) fl.stats[field]=125;
     Object.assign(fl.stats,{tormented:3,kills:0,monstersLost:0,
-      reactions:{shock:2,blaze:3,steam:1,frost:1,seep:1,detonate:1,outbreak:1}});
+      reactions:{shock:2,blaze:3,steam:1,frost:1,seep:1,detonate:1,outbreak:1,spark:1,webfire:1,cornered:1,frenzy:1}});
     fl.hunger.fedWave=true;
     for(const t of Object.keys(ACTIVE)) fl.byType[t]={hits:2,dmg:9,passiveDmg:50,fear:20.9};
     for(const type of ['warlord','goblin']) fl.items.set(type,{type,hp:3});

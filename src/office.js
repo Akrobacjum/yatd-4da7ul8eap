@@ -5,10 +5,10 @@
     switch(wing) {
       case 'gallery': return [
         hall('steel','Ostrza i bełty','Blades & bolts','spikes arrows pendulum bolt trapdoor alarmplate boulder'),
-        hall('iron','Łapacze','Catchers','web cage gate snare mimic returngate knobless pushfloor junkheap'),
+        hall('iron','Łapacze','Catchers','web cage gate creak snare mimic returngate knobless pushfloor'),
         hall('alchemy','Laboratorium','Laboratory','fire powder oilslick tar miasma flood frostbreath stormjar'),
         hall('mirrors','Sala luster','Hall of mirrors','portrait eyes mirror musicbox falsedoor'),
-        hall('relics','Relikwie','Relics','coffin bones creak bell weepdoll')
+        hall('relics','Relikwie','Relics','coffin bones bell weepdoll')
       ];
       case 'den': return [
         hall('green','Koszary goblinów','Goblin barracks','goblin archer shaman sapper ogre warlord bridgetroll'),
@@ -19,7 +19,7 @@
       ];
       case 'vault': return [
         hall('hoard','Łupy i przynęty','Loot & bait','loot lpotion loot2 loot3 lcursed bait heavychest'),
-        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify signpost falsetracks brokenbanner gargoyle'),
+        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify signpost falsetracks brokenbanner junkheap gargoyle'),
         hall('ritual','Sanktuarium','Sanctuary','rune altar acid howl veil gravestone stalealembic falseidol')
       ];
       case 'archive': return [
