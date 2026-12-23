@@ -44,7 +44,7 @@
     return { bands, work, done, rim: a.crystal ? '#ff6a5e' : a.split ? (inG2(a) ? '#e8b26a' : '#8ce0c8') : a.alone ? '#ffb35c' : '', ward: ydRingStep((a.shield || 0) / a.max), faith: a.type === 'priest' && a.faithMax ? Math.round(a.faith) : 0 };
   }
   function ydRingPicture(a, T, monster) {
-    const n = ydGrain(T), big = a.boss === 'final' ? 1.3 : a.boss ? 1.18 : 1, tile = T * big / (ydUnit() * n);
+    const G = ydGlideGrid(T), big = a.boss === 'final' ? 1.3 : a.boss ? 1.18 : 1, tile = G * big;
     const rx = Math.max(9, Math.round(tile * (monster ? .4 : .48) / 2) * 2), ry = Math.max(5, Math.round(rx * SP));
     const gap = monster ? 0 : a.crystal ? 7 : Math.min(Math.round(rx * .5), ydRingPlate(a.lvl).width >> 1);   // the bands begin beside the plate, not behind it
     const s = ydRingState(a, monster), key = [rx, ry, gap, ...Object.values(s)].join();
@@ -52,7 +52,7 @@
     const S = ydRingShape(rx, ry, gap);
     if (!o) { o = { cv: document.createElement('canvas') }; ydRingOf.set(a, o); }
     if (o.cv.width !== S.w || o.cv.height !== S.h || !o.img) { o.cv.width = S.w; o.cv.height = S.h; o.img = o.cv.getContext('2d').createImageData(S.w, S.h); o.ink = new Uint32Array(o.img.data.buffer); }
-    o.key = key; o.S = S; o.n = n; o.ink.fill(0);
+    o.key = key; o.S = S; o.G = G; o.ink.fill(0);
     const N = YD_RING_STEPS, dark = ydRingInk('#07060b'), px = S.px, lane = [];   // lane: what lies at each depth
     s.bands.forEach(([kind, step, wide], k) => { if (k < 2 && k) lane.push(null); for (let d = 0; d < wide; d++) lane.push([kind, step, d === 0 ? (wide > 2 ? 2 : 1) : d === wide - 1 ? (wide > 2 ? 0 : 1) : 1]); }); lane.push(null);
     // A band grows from the front to both sides at once, so its end is never lost behind the legs.
@@ -71,13 +71,13 @@
       const q = 1.25 + k * .22, x = Math.round(S.rx + S.pad + Math.sin(q) * (S.rx + 1)), y = Math.round(S.ry + S.pad + Math.cos(q) * (S.ry + 1));
       for (let j = -1; j < 3; j++) for (let l = -1; l < 3; l++) { if ((j < 0 || j > 1) && (l < 0 || l > 1)) continue; const at = (y + j) * S.w + x + l; if (at >= 0 && at < o.ink.length) o.ink[at] = j < 0 || j > 1 || l < 0 || l > 1 ? dark : ydRingInk(YD_RING.faith[j + l ? 1 : 2]); }
     }
-    o.cv.getContext('2d').putImageData(o.img, 0, 0); return o;
+    o.cv.getContext('2d').putImageData(o.img, 0, 0); o.big = ydDouble(o.cv, o.big); return o;
   }
-  function ydRingHalf(a, x, feet, T, monster, front) {
-    const o = ydRingPicture(a, T, monster), S = o.S, u = ydUnit() * o.n, mid = S.ry + S.pad, x0 = ydSnapX(x - (S.rx + S.pad + .5) * u), y0 = ydSnapY(feet - (mid + .5) * u), old = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    if (front) ctx.drawImage(o.cv, 0, mid, S.w, S.h - mid, x0, y0 + mid * u, S.w * u, (S.h - mid) * u); else ctx.drawImage(o.cv, 0, 0, S.w, mid, x0, y0, S.w * u, mid * u);
-    ctx.imageSmoothingEnabled = old; return o;
+  function ydRingHalf(a, x, feet, T, monster, front) {   // it glides with its figure, not cut to the grid anew in every frame; the halves share a row, so that no gap shows between them
+    const o = ydRingPicture(a, T, monster), S = o.S, px = T / o.G, mid = S.ry + S.pad, x0 = x - S.w * px / 2, y0 = feet - S.h * px / 2, old = ctx.imageSmoothingEnabled, fine = ctx.imageSmoothingQuality;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
+    if (front) ctx.drawImage(o.big, 0, mid * 2, S.w * 2, (S.h - mid) * 2, x0, y0 + mid * px, S.w * px, (S.h - mid) * px); else ctx.drawImage(o.big, 0, 0, S.w * 2, mid * 2 + 2, x0, y0, S.w * px, (mid + 1) * px);
+    ctx.imageSmoothingEnabled = old; ctx.imageSmoothingQuality = fine; return o;
   }
   const ydRingShown = a => reduceMotion ? 1 : clamp((realNow - (a.inR || -9)) / .15, 0, 1);   // it comes with its figure
   const ydRingBack = (a, x, feet, T, monster) => { if (fl.phase !== 'raid' && a.hp >= a.max) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * ydRingShown(a); ydRingHalf(a, x, feet, T, monster, false); ctx.globalAlpha = was; };
@@ -122,20 +122,20 @@
     for (const t of ydCombatTags) {
       const a = t.actor, mob = t.monster;
       ctx.globalAlpha = ydRingShown(a);
-      const x = t.x, y = t.feet, o = ydRingHalf(a, x, y, T, mob, true), S = o.S, u = ydUnit() * o.n, w = (S.rx + 3) * u, h = (S.ry + 3) * u;
+      const x = t.x, y = t.feet, o = ydRingHalf(a, x, y, T, mob, true), S = o.S, n = ydGrain(T), u = ydUnit() * n, px = T / o.G, rx = S.rx * px, ry = S.ry * px, w = rx + 3 * u, h = ry + 3 * u;
       if (mob) continue;
       ydOccupied.push({ x: x - w, y: y - h * .2, w: 2 * w, h: h * 1.2 + 6 * u });
       if (side === undefined || (SPLIT.gid.get(a.id) || 0) === side) {   // on a split screen a tap belongs to the half that follows the hero
         const r = FEARR[fearRN] || (FEARR[fearRN] = { x: 0, y: 0, w: 0, h: 0, id: -1 }); fearRN++; r.x = x - w; r.y = y - h; r.w = 2 * w; r.h = 2 * h; r.id = a.id;
       }
-      let k = 0; const at = d => { const q = YD_RING_SPOTS[k++], side = Math.sin(q) * (S.rx + 9); return [x + (Math.abs(q) < 1 ? Math.sign(q) * Math.max(Math.abs(side), 25) : side) * u - d * u, y + Math.cos(q) * (S.ry + 10) * u - d * u]; };
+      let k = 0; const at = d => { const q = YD_RING_SPOTS[k++], side = Math.sin(q) * (S.rx * px / u + 9); return [x + (Math.abs(q) < 1 ? Math.sign(q) * Math.max(Math.abs(side), 25) : side) * u - d * u, y + Math.cos(q) * (ry + 10 * u) - d * u]; };
       for (const id of heroStatuses(a, 5)) {
-        const pic = ydRingSign(id), p = at(8.5), many = id === 'poison' ? a.poison : id === 'infected' ? a.plague : 0; ydStamp(pic, p[0], p[1], o.n);
-        if (many > 1) ydSay(String(many), p[0] + 16 * u, p[1] + 18 * u, '#f2f0e6', 'left', 'bottom', o.n);
+        const pic = ydRingSign(id), p = at(8.5), many = id === 'poison' ? a.poison : id === 'infected' ? a.plague : 0; ydStamp(pic, p[0], p[1], n);
+        if (many > 1) ydSay(String(many), p[0] + 16 * u, p[1] + 18 * u, '#f2f0e6', 'left', 'bottom', n);
       }
-      const mark = fl.time < a.panicUntil ? '!!' : a.lost ? '?' : a.state === 'rest' ? 'z' : ''; if (mark) { const p = at(0); ydSay(mark, p[0], p[1], mark === '!!' ? '#ff826e' : '#ffe6ad', 'center', 'middle', o.n); }
-      if (a.crystal) ydHeartChip(x, y + S.ry * u, 6 * u);
-      else { const p = ydRingPlate(a.lvl); ydStamp(p, x - p.width * u / 2, y + (S.ry - Math.min(6, Math.round(S.ry * .3) - 1)) * u, o.n); }   // on a small ring it hangs lower, so that the bands stay in sight
+      const mark = fl.time < a.panicUntil ? '!!' : a.lost ? '?' : a.state === 'rest' ? 'z' : ''; if (mark) { const p = at(0); ydSay(mark, p[0], p[1], mark === '!!' ? '#ff826e' : '#ffe6ad', 'center', 'middle', n); }
+      if (a.crystal) ydHeartChip(x, y + ry, 6 * u);
+      else { const p = ydRingPlate(a.lvl); ydStamp(p, x - p.width * u / 2, y + ry - Math.min(6, Math.round(S.ry * .3) - 1) * u, n); }   // on a small ring it hangs lower, so that the bands stay in sight
     }
     ctx.restore();
   }

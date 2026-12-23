@@ -143,30 +143,39 @@
   // Every cooldown ring, under traps and under figures, lets the floor through.
   const YD_COOLDOWN_ALPHA = .5, YD_TRAP_RING = .63, ydTrapRings = new Map();
   // The whole ring as one picture, so that its layers do not add up when it is laid down half transparent. Traps in the same
-  // state share it, and a rewinding one changes it only when another dot of it fills.
-  function ydTrapRing(m, b, share, T) {
-    const n = ydGrain(T), u = ydUnit() * n, N = Math.min(300, Math.ceil(T * YD_TRAP_RING * 6.4 / u)), done = share > 1 ? -1 : Math.round(share * N);
-    const ax = m.a / b.a, ay = m.b / b.d, bx = m.c / b.a, by = m.d / b.d, id = [ax, ay, bx, by, u, DPR].map(v => v.toFixed(3)).join() + ',' + done;
+  // state share it, and a rewinding one changes it only when another dot of it fills. Zooming scales it, so it holds still on
+  // the floor (ydGlideGrid). ax..by: the tile's two sides in the picture's own pixels.
+  function ydTrapPicture(id, ax, ay, bx, by, reach, paint) {
     let pic = ydTrapRings.get(id); if (pic) return pic;
-    const R = YD_TRAP_RING, half = v => Math.ceil((v * R + u * 4) / u) * u, w = half(Math.hypot(ax, bx)) * 2, h = half(Math.hypot(ay, by)) * 2;
-    let c; if (ydTrapRings.size > 90) { const old = ydTrapRings.keys().next().value; c = ydTrapRings.get(old).c; ydTrapRings.delete(old); } else c = document.createElement('canvas');
-    c.width = Math.round(w / u); c.height = Math.round(h / u); const g = c.getContext('2d'), X = c.width / 2, Y = c.height / 2, pts = [];
-    for (let i = 0; i < N; i++) { const q = i / N * 6.2832 - 1.5708, e = Math.cos(q) * R, f = Math.sin(q) * R; pts.push([Math.round(X + (ax * e + bx * f) / u), Math.round(Y + (ay * e + by * f) / u), done < 0 ? YD_BAND.ready : i < done ? YD_BAND.wait : YD_BAND.rest]); }
-    for (const [x, y, k] of pts) { g.fillStyle = k[0]; g.fillRect(x - 2, y - 2, 4, 4); }
-    for (const [x, y, k] of pts) { g.fillStyle = k[1]; g.fillRect(x - 1, y - 1, 2, 2); }
-    for (const [x, y, k] of pts) { g.fillStyle = k[2]; g.fillRect(x - 1, y - 1, 2, 1); }
-    pic = { c, w: c.width * u, h: c.height * u }; ydTrapRings.set(id, pic); return pic;
+    const half = (v, w) => Math.ceil(Math.hypot(v, w) * reach + 4), flat = ydTrapPicture.pad || (ydTrapPicture.pad = document.createElement('canvas'));
+    let c; if (ydTrapRings.size > 90) { const old = ydTrapRings.keys().next().value; c = ydTrapRings.get(old); ydTrapRings.delete(old); }
+    flat.width = half(ax, bx) * 2; flat.height = half(ay, by) * 2; const X = flat.width / 2, Y = flat.height / 2;
+    paint(flat.getContext('2d'), (e, f) => [Math.round(X + ax * e + bx * f), Math.round(Y + ay * e + by * f)]);
+    pic = ydDouble(flat, c); ydTrapRings.set(id, pic); return pic;
   }
   function ydTrapSigns(it, T) {
     const raid = fl.phase === 'raid' && ACTIVE[it.type], up = (it.lvl || 1) - 1; if (!raid && !up) return;
     const m = ctx.getTransform(); ctx.save(); screenT();
-    const b = ctx.getTransform(), P = (x, y) => [(m.a * x + m.c * y + m.e - b.e) / b.a, (m.b * x + m.d * y + m.f - b.f) / b.d], n = ydGrain(T), u = ydUnit() * n;
+    const b = ctx.getTransform(), G = ydGlideGrid(T), px = T / G, side = [m.a / b.a / px, m.b / b.d / px, m.c / b.a / px, m.d / b.d / px], where = side.map(v => v.toFixed(2)).join();
+    const cx = (m.a * .5 + m.c * .5 + m.e - b.e) / b.a, cy = (m.b * .5 + m.d * .5 + m.f - b.f) / b.d, was = ctx.globalAlpha;
+    const lay = pic => ctx.drawImage(pic, cx - pic.width * px / 4, cy - pic.height * px / 4, pic.width * px / 2, pic.height * px / 2);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
     if (raid && !it.disabled) {
-      const share = it.cd > 0 ? clamp(1 - it.cd / cdOf(it.type), 0, 1) : 2, C = P(.5, .5), was = ctx.globalAlpha, pic = ydTrapRing(m, b, share, T);
-      ctx.globalAlpha = was * YD_COOLDOWN_ALPHA; ctx.imageSmoothingEnabled = false; ctx.drawImage(pic.c, ydSnapX(C[0], u) - pic.w / 2, ydSnapY(C[1], u) - pic.h / 2, pic.w, pic.h); ctx.globalAlpha = was;
-    } else if (raid) {
-      for (const [w, c, dy] of [[4, '#0d0b14', 0], [2, '#857a99', 0], [1, '#b5aac8', -.5]]) { ctx.fillStyle = c; for (let i = 0; i <= 26; i++) for (const s of [0, 1]) { const t = .3 + .4 * i / 26, p = P(t, s ? 1 - t : t); ydDot(p[0], p[1] + dy * u, n * w); } }
+      const N = Math.min(300, Math.ceil(G * YD_TRAP_RING * 6.4)), done = it.cd > 0 ? Math.round(clamp(1 - it.cd / cdOf(it.type), 0, 1) * N) : -1;
+      ctx.globalAlpha = was * YD_COOLDOWN_ALPHA;
+      lay(ydTrapPicture(where + 'r' + G + ',' + done, ...side, YD_TRAP_RING, (g, at) => {
+        const pts = [];
+        for (let i = 0; i < N; i++) { const q = i / N * 6.2832 - 1.5708; pts.push([...at(Math.cos(q) * YD_TRAP_RING, Math.sin(q) * YD_TRAP_RING), done < 0 ? YD_BAND.ready : i < done ? YD_BAND.wait : YD_BAND.rest]); }
+        for (const [x, y, k] of pts) { g.fillStyle = k[0]; g.fillRect(x - 2, y - 2, 4, 4); }
+        for (const [x, y, k] of pts) { g.fillStyle = k[1]; g.fillRect(x - 1, y - 1, 2, 2); }
+        for (const [x, y, k] of pts) { g.fillStyle = k[2]; g.fillRect(x - 1, y - 1, 2, 1); }
+      }));
+      ctx.globalAlpha = was;
     }
-    for (let k = 0; k < up; k++) { const p = P(.86 - k * .17, .9), ink = it.lvl > 2 ? ['#ff9a3c', '#ffd08a'] : ['#f2b94b', '#ffe6a0']; for (const [r, c] of [[4, '#0d0b14'], [3, ink[0]]]) { ctx.fillStyle = c; for (let j = -r; j <= r; j++) ydDot(p[0], p[1] + j * u, n * ((r - Math.abs(j)) * 2 + 1), n); } ctx.fillStyle = ink[1]; ydDot(p[0] - u, p[1] - u, n * 2, n); }
+    const off = raid && it.disabled;
+    if (off || up > 0) lay(ydTrapPicture(where + 'm' + G + ',' + up + (off ? 'x' : ''), ...side, .75, (g, at) => {
+      if (off) for (const [w, c, dy] of [[4, '#0d0b14', 0], [2, '#857a99', 0], [1, '#b5aac8', -1]]) { g.fillStyle = c; for (let i = 0; i <= 26; i++) for (const s of [-1, 1]) { const t = -.2 + .4 * i / 26, p = at(t, s * t); g.fillRect(p[0] - (w >> 1), p[1] - (w >> 1) + (w === 1 ? dy : 0), w, w); } }
+      for (let k = 0; k < up; k++) { const p = at(.36 - k * .17, .4), ink = it.lvl > 2 ? ['#ff9a3c', '#ffd08a'] : ['#f2b94b', '#ffe6a0']; for (const [r, c] of [[4, '#0d0b14'], [3, ink[0]]]) { g.fillStyle = c; for (let j = -r; j <= r; j++) g.fillRect(p[0] - r + Math.abs(j), p[1] + j, (r - Math.abs(j)) * 2 + 1, 1); } g.fillStyle = ink[1]; g.fillRect(p[0] - 1, p[1] - 1, 2, 1); }
+    }));
     ctx.restore();
   }
