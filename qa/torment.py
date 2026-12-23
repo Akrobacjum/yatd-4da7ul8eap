@@ -79,8 +79,11 @@ window.testTorment=()=>{
   fl.greed=1;addPts(136,'fearPts',warrior());payChain();
   near(fl.score,136,'conversion');
   near(fl.fed,36,'heart first');
-  near(fl.stats.essTithe,40,'tithe on surplus once');
-  near(fl.essence-start,55.5,'purse');
+  near(fl.stats.titheHeld,40,'tithe on surplus once');
+  check(!fl.stats.essTithe&&!fl.stats.satietyGain,'no tithe during the raid');
+  near(fl.essence-start,55.5,'the waiting tithe is not in the purse');
+  collectTithe();
+  near(fl.essence-start,55.5,'purse');near(fl.stats.essTithe,40,'tithe collected at the end');
   near(fl.stats.essSurplus,4.5,'Heart takes 90 percent above 55 in wave 2');
   near(fl.stats.essHeart,40.5,'hunger and excess');
   near(fl.stats.essHeart+fl.stats.essWave+fl.stats.essTithe,fl.score,'no double charge');
@@ -91,6 +94,12 @@ window.testTorment=()=>{
   check(ydSaveRaid() && ydRestoreRaid(loadSave()),'resume after surplus');
   const budget=fl.essence;
   essIn(100);near(fl.essence-budget,6,'allowance persists on resume');
+  near(fl.stats.titheHeld,80,'held tithe persists on resume');fl.essence=0;
+  collectTithe();collectTithe();near(fl.stats.essTithe,80,'the whole tithe is collected once');near(fl.stats.satietyGain,80,'Satiety once');near(fl.essence,0,'purse untouched');
+  raid();run.heartLv=0;run.satiety=0;run.heartPicks=[];run.heartUpWave=0;fl.fed=hungerNeed(run.wave);fl.stats.titheHeld=60;
+  finishWave();
+  near(run.satiety,60,'finishWave collects the tithe');check(run.heartLv===1&&run.heartPicks.length===1,'level and gift after the wave');
+  check(fl.hunger.tithe===60&&fl.hunger.satiety===60&&fl.hunger.heartLv===1,'summary shows the collected tithe');
   raid();fl.fed=36;mods.storeK=1.25;
   essIn(100);near(fl.stats.essWave,57,'gluttony before excess share');
   near(fl.stats.essGlut,15,'gluttony tracked');

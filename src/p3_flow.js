@@ -160,24 +160,13 @@
   function heartLive(e, C) {
     const need = hungerNeed(run.wave);
     if (!(e > 0) || !(need > 0) || fl.phase !== 'raid') return;
-    let left = e;
     if (fl.fed < need) {
-      const take = Math.min(e, need - fl.fed); left -= take;
+      const take = Math.min(e, need - fl.fed);
       fl.fed += take; C.fedLive = (C.fedLive || 0) + take; fl.score += take; fl.stats.essHeart = (fl.stats.essHeart || 0) + take;
       fl.heartOrb = (fl.heartOrb || 0) + take;
       const full = fl.fed >= need - 1e-6;
       if (fl.heartOrb >= 0.6 || full) { gainEssence('eq', 0, 'essWave', fl.heartOrb); fl.heartOrb = 0; }   // red orbs from the equation to the heart, a few, not one per event
       if (full) heartFull(need);
-    }
-    // 1.27.1 (author: the Danina bar should fill like the hunger bar, not wait for the combo to end): the fed heart takes its
-    // Danina from every event as it comes; the payout at the chain's end only adds what the combo made on top (essIn, tithed)
-    if (left > 1e-9 && fl.fed >= need - 1e-6) {
-      const t = left * titheNow(); if (!(t > 0)) return;
-      C.titheLive = (C.titheLive || 0) + t; fl.score += t; fl.stats.essTithe = (fl.stats.essTithe || 0) + t;
-      satietyAdd(t * (mods.satietyK || 1), 'tithe');
-      fl.titheOrb = (fl.titheOrb || 0) + t;
-      if (fl.titheOrb >= 0.6) { gainEssence('eq', 0, 'essWave', fl.titheOrb); fl.titheOrb = 0; }
-      if (fl.time - (fl.titheFloatT || -9) > 2.5) { fl.titheFloatT = fl.time; floatTile(fl.heart.x, fl.heart.y, L('Danina +', 'Tithe +') + fmtE(Math.max(t, 0.1)), '#ffd27a', 13, -1.3); }
     }
   }
   // 1.26 (13.2): the Esencja multipliers of this moment (they multiply each other; nothing caps them, like Balatro's xMult)
@@ -225,11 +214,10 @@
     if (crown > 1) { fl.stats.crownPays = (fl.stats.crownPays || 0) + 1; floatTile(fl.heart.x, fl.heart.y, L('Koronacja strachu ×', 'Coronation of Fear ×') + fmt2(crown), '#ffd27a', 13, -1.6); }
     fl.stats.comboPts = (fl.stats.comboPts || 0) + Math.max(0, e - C.prov);
     const pre = Math.min(e, C.fedLive || 0);   // 1.16.1: the heart's share it already ate as the chain went
-    const tLive = Math.min(Math.max(0, e - pre), C.titheLive || 0);   // 1.27.1: the Danina it already took as the chain went
-    fl.score += e - pre - tLive;
+    fl.score += e - pre;
     fl.lastPay = { g: C.g, greed: C.greed, cm: C.cm, e, t: fl.time, n: ++payN };
     if (C.cm > 1 || e >= 1) tl('cp', Math.round(C.g * 100) / 100, Math.round(C.cm * 100) / 100, Math.round(e * 10) / 10);
-    essIn(e - pre, C.who, tLive);
+    essIn(e - pre, C.who);
     ydDhChain(C,e);
     if (mods.bloodflow && C.cm >= 2 - 1e-9 && hungerNeed(run.wave) > 0 && fl.fed >= hungerNeed(run.wave) - 1e-6) satietyAdd(mods.bloodflow, 'bloodflow');   // 1.26 Krwiobieg
     if (e >= 1) tutPop('pay');
@@ -253,9 +241,8 @@
       L(' Gloomheart pochłania ' + pct + '% nadwyżki bez zwiększania Nasycenia. Oszczędności i stały dochód są bezpieczne.',
         ' The Gloomheart consumes ' + pct + '% of the excess without gaining Satiety. Savings and fixed income are safe.');
   }
-  function essIn(e, who, tithed) {
+  function essIn(e, who) {
     if (!(e > 0)) return;
-    tithed = tithed || 0;   // 1.27.1: Danina already taken live from this chain (heartLive)
     const need = hungerNeed(run.wave);
     let heart = 0, tithe = 0;
     if (need > 0 && fl.fed < need) {
@@ -264,8 +251,7 @@
     }
     let rest = e - heart;
     if (rest > 0 && need > 0 && fl.fed >= need - 1e-6) {
-      tithe = Math.max(0, rest * titheNow() - tithed); rest -= tithe + Math.min(tithed, rest);
-      if (tithe > 0) { fl.stats.essTithe = (fl.stats.essTithe || 0) + tithe; satietyAdd(tithe * (mods.satietyK || 1), 'tithe'); if (fl.time - (fl.titheFloatT || -9) > 2.5) { fl.titheFloatT = fl.time; floatTile(fl.heart.x, fl.heart.y, L('Danina +', 'Tithe +') + fmtE(tithe), '#ffd27a', 13, -1.3); } }
+      tithe = rest * titheNow(); rest -= tithe;
       if (mods.storeK > 1) { const x = rest * (mods.storeK - 1); rest += x; fl.stats.essGlut = (fl.stats.essGlut || 0) + x; }
     }
     // Marginal share, independent of combo size or the number of payouts.
@@ -280,7 +266,18 @@
       }
     }
     fl.stats.essHeart = (fl.stats.essHeart || 0) + heart;
-    gainEssence('eq', rest, 'essWave', heart + tithe);   // 1.02: the Esencja leaves the equation's result box
+    gainEssence('eq', rest, 'essWave', heart);   // 1.02: the Esencja leaves the equation's result box
+    // The Tithe waits by the Heart until the wave ends (collectTithe). It is not in the
+    // purse: spending it during a raid would dodge it, and lost raids fell by a third.
+    if (tithe > 0) fl.stats.titheHeld = (fl.stats.titheHeld || 0) + tithe;
+  }
+  // The end of the wave: the Heart collects the Tithe of the whole wave at once.
+  function collectTithe() {
+    const t = fl.stats.titheHeld || 0; if (!(t > 0)) return;
+    fl.stats.titheHeld = 0; fl.stats.essTithe = (fl.stats.essTithe || 0) + t;
+    satietyAdd(t * (mods.satietyK || 1), 'tithe');
+    floatTile(fl.heart.x, fl.heart.y, L('Danina +', 'Tithe +') + fmtE(t), '#ffd27a', 13, -1.3);
+    if (fl.hunger) Object.assign(fl.hunger, { tithe: Math.round(fl.stats.essTithe), satiety: Math.round(run.satiety || 0), heartLv: run.heartLv || 0 });
   }
   // A monster kill still grants a small Feast. It bypasses Greed and combo
   // (the hunger first, then the Danina and the purse) and counts in the wave's score
@@ -1405,7 +1402,7 @@
     fl.stats.wavePts = 0;   // v15: no bonus for the wave itself; a small flat income comes after it
     fl.items.forEach(m => { if (m.type === 'rats' && !m.temp) { m.baseMax = m.baseMax || m.max; if (m.down) m.grow = 0; else m.grow = Math.min(3, (m.grow || 0) + 1); m.max = Math.round(m.baseMax * (1 + 0.8 * m.grow)); } });   // 1.26 Rój szczurów: grows a wave it was not knocked down
     { let dn = 0; fl.items.forEach(m => { if (MONSTERS[m.type] && m.down && !m.temp && !(m.type === 'lich' && t3b(m, 'A'))) dn++; }); run.revive = dn ? { w: run.wave + 1, n: dn } : null; fl.stats.revived = dn; }   // 1.26 Odrodzenie: +1 hunger next wave a monster knocked down
-    feedHeart();
+    feedHeart(); collectTithe();
     if (mods.pantry && fl.hunger && (fl.stats.sat_tithe || 0) >= 0.5 * fl.hunger.need) { run.stacks.pantry = Math.min(5 * mods.pantry, (run.stacks.pantry || 0) + 1); fl.stats.pantryUp = 1; }   // 1.26 Spiżarnia: +2 income for good (at most +10)
     run.lastBreathW = mods.lastBreath && fl.hunger && fl.essence <= 0.5 ? run.wave + 1 : 0;   // 1.26 Ostatni oddech
     if (mods.risingLegend) run.stacks.risinglegend = fl.crystalLost || (fl.hunger && (fl.hunger.ate||fl.hunger.starved)) ? 0 : (run.stacks.risinglegend || 0) + 1;   // 1.26 Rosnąca legenda

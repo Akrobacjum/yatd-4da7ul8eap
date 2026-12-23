@@ -549,7 +549,8 @@
     { const need = hungerNeed(run.wave), inW = fl.phase === 'raid' || fl.phase === 'summary', fed = inW ? Math.min(fl.fed || 0, need) : 0, ok = !!need && fed >= need - 0.001;
       const risk = !inW && hungerRisk(), last = run.waves[run.waves.length - 1], purse = Math.floor(fl.essence);
       const HL = run.heartLv || 0, s0 = heartLvAt(HL), s1 = heartLvAt(HL + 1), sf = clamp(((run.satiety || 0) - s0) / Math.max(1, s1 - s0), 0, 1);
-      const row = $('#h-hrow'), k = (run.oneHeart ? 1 : 0) + '|' + (need ? 1 : 0) + '|' + (ok ? 1 : 0) + '|' + Math.floor(fed) + '|' + need + '|' + (inW ? 1 : 0) + '|' + (risk ? 1 : 0) + '|' + HL + '|' + Math.floor(run.satiety || 0) + '|' + (inW ? 0 : purse) + '|' + (heartUpBlocked() ? 1 : 0);
+      const held = fl.phase === 'raid' ? Math.floor(fl.stats.titheHeld || 0) : 0;   // the Tithe the Heart collects after this wave
+      const row = $('#h-hrow'), k = (run.oneHeart ? 1 : 0) + '|' + (need ? 1 : 0) + '|' + (ok ? 1 : 0) + '|' + Math.floor(fed) + '|' + need + '|' + (inW ? 1 : 0) + '|' + (risk ? 1 : 0) + '|' + HL + '|' + Math.floor(run.satiety || 0) + '|' + (inW ? 0 : purse) + '|' + (heartUpBlocked() ? 1 : 0) + '|' + held;
       if (hudCache.hunger !== k) {
         hudCache.hunger = k;
         row.classList.toggle('off', !need); row.classList.toggle('fed', ok); row.classList.toggle('hungry', !!need && !ok && inW); row.classList.toggle('warn', !!risk);
@@ -562,7 +563,7 @@
         $('#h-sfill').style.width = (sf * 100).toFixed(1) + '%';
         { const wt = heartUpBlocked(); row.classList.toggle('waiting', wt); if (wt && !risk) row.title = L('Nasycenie pełne: następny poziom w kolejnej fali', 'Satiety full: next level next wave'); }   // 1.27.5 (brief A)
         $('#h-hlv').textContent = HL ? String(HL) : '';
-        $('#h-hlabel').textContent = !need ? (HL ? L('Gloomheart poz. ' + HL, 'Gloomheart lvl ' + HL) : L('Gloomheart głodny od fali 2', 'hungry from wave 2')) : ok ? L('syte · Danina ' + Math.round(titheNow() * 100) + '% → poz. ' + (HL + 1), 'full · Tithe ' + Math.round(titheNow() * 100) + '% → lvl ' + (HL + 1)) : inW ? L('Gloomheart ', 'Gloomheart ') + Math.floor(fed) + '/' + need
+        $('#h-hlabel').textContent = !need ? (HL ? L('Gloomheart poz. ' + HL, 'Gloomheart lvl ' + HL) : L('Gloomheart głodny od fali 2', 'hungry from wave 2')) : ok ? (held ? L('syte · Danina po fali: ' + held, 'full · Tithe after the wave: ' + held) : L('syte · Danina ' + Math.round(titheNow() * 100) + '% → poz. ' + (HL + 1), 'full · Tithe ' + Math.round(titheNow() * 100) + '% → lvl ' + (HL + 1))) : inW ? L('Gloomheart ', 'Gloomheart ') + Math.floor(fed) + '/' + need
           : purse >= need ? L('Gloomheart chce ' + need + ' · sakiewka ' + purse, 'Gloomheart wants ' + need + ' · purse ' + purse) : risk ? L('⚠ Głód ', '⚠ Hunger ') + need + L(' · zapas ', ' · reserve ') + purse : L('Gloomheart chce ' + need + ' · sakiewka ' + purse, 'Gloomheart wants ' + need + ' · purse ' + purse);
       }
     }
@@ -2495,7 +2496,7 @@
     const raid = fl.phase === 'raid', s = fl.stats, cm = 1 + 0.25 * (comboNow() - 1);
     card.appendChild(el('div', 'sub', raid ? waveName() + L(' · fala trwa', ' · wave on') : waveName() + L(' · budowa', ' · building')));
     card.appendChild(el('h2', null, L('Skąd Esencja', 'Where Essence comes from')));
-    card.appendChild(el('p', null, L('Groza zbiera się przez całą serię. Chciwość i Combo mnożą ją przy wypłacie. Od drugiej fali najpierw karmisz Gloomheart, a część nadwyżki oddajesz jako Daninę.', 'Dread builds during a streak. Greed and Combo multiply it at payout. From wave two, you feed the Gloomheart first and pay a Tithe from the surplus.')));
+    card.appendChild(el('p', null, L('Groza zbiera się przez całą serię. Chciwość i Combo mnożą ją przy wypłacie. Od drugiej fali najpierw karmisz Gloomheart, a po fali oddajesz część nadwyżki jako Daninę.', 'Dread builds during a streak. Greed and Combo multiply it at payout. From wave two, you feed the Gloomheart first and pay a Tithe from the surplus after the wave.')));
     const example=el('section','pay-sample');
     example.append(el('strong','',L('Ta sama Groza, trzy wypłaty','Same Dread, three payouts')));
     const demo=el('table');
@@ -2974,7 +2975,7 @@
           'After the wave, the Gloomheart takes ' + (mods.stoneHeart ? '75% of the shortfall' : 'the shortfall') + ' from your purse. If that is not enough, the Gloomheart will starve to death.')
       : L('Fala dała za mało? Po fali Gloomheart bierze brak z sakiewki' + (mods.stoneHeart ? ' (Kamienny Gloomheart: 75% braku)' : '') + '. Gdy sakiewka nie wystarczy, Gloomheart opróżnia ją i traci 1 PŻ.', 'Wave fell short? Afterwards the Gloomheart takes the rest from your purse' + (mods.stoneHeart ? ' (Stone Gloomheart: 75% of it)' : '') + '. If the purse is short too, the Gloomheart drains your purse and loses 1 HP.')));
     if (campaignPressure(n)) ul.appendChild(el('li', null, surplusRule(n)));
-    ul.appendChild(el('li', null, L('Syty Gloomheart bierze Daninę: ' + Math.round(titheNow() * 100) + '% dalszych wypłat idzie w Nasycenie (złoty pasek). Pełne Nasycenie to nowy poziom Gloomhearta.', 'A full Gloomheart takes a Tithe: ' + Math.round(titheNow() * 100) + '% of later payouts goes to Satiety (gold bar). Fill it to level up the Gloomheart.')));
+    ul.appendChild(el('li', null, L('Po fali syty Gloomheart zbiera Daninę: ' + Math.round(titheNow() * 100) + '% Esencji zebranej, odkąd się najadł, idzie w Nasycenie (złoty pasek). W trakcie fali Danina czeka przy nim, poza sakiewką. Pełne Nasycenie to nowy poziom Gloomhearta.', 'After the wave a full Gloomheart collects its Tithe: ' + Math.round(titheNow() * 100) + '% of the Essence gained since it was full goes to Satiety (gold bar). During the wave the Tithe waits beside it, outside your purse. Fill it to level up the Gloomheart.')));
     ul.appendChild(el('li', null, run.oneHeart
       ? L('Gloomheart może awansować raz na falę. Każdy poziom daje darmową kartę poza limitem talii. Od poziomu 3 co drugi poziom możesz wybrać Odrost i obniżyć głód tej fali o 15.',
           'The Gloomheart can level up once per wave. Its free gift takes no deck slot. At levels 3, 5, 7 and so on, pick Regrowth to reduce hunger by 15 this wave.')
@@ -3722,7 +3723,7 @@
     phobia: L('Fobia! Ten bohater właśnie zobaczył to, czego boi się najbardziej. Stuknij go, żeby sprawdzić, co to.', "Phobia! This hero just saw the thing they fear most. Tap them to see what it is."),
     returner: L('Powracający! Ten bohater kiedyś Ci uciekł. Wraca silniejszy i pamięta Twój loch.', "A returner! This hero escaped you once. Now they are back, stronger, and they remember your dungeon."),
     // 1.26: the new rules explain themselves the first time they happen, in every run (once in this browser)
-    heartLv: L('Gloomheart rośnie! Każdy poziom daje darmową kartę w sklepie (Dar Gloomhearta). Złoty pasek to Nasycenie: napełnia go Danina, czyli część wypłat po tym, jak Gloomheart się naje. Najwyżej 1 poziom na falę.', "The Gloomheart grows! Each level gives a free card in the shop (Gloomheart's Gift). The gold bar is Satiety: the Tithe fills it with part of your payouts once the Gloomheart is full. At most 1 level per wave."),
+    heartLv: L('Gloomheart rośnie! Każdy poziom daje darmową kartę w sklepie (Dar Gloomhearta). Złoty pasek to Nasycenie: napełnia go Danina, czyli część nadwyżki, którą Gloomheart zbiera po fali. Najwyżej 1 poziom na falę.', "The Gloomheart grows! Each level gives a free card in the shop (Gloomheart's Gift). The gold bar is Satiety: the Tithe fills it with part of your surplus, collected after the wave. At most 1 level per wave."),
     heartCry: L('Gloomheart rani pierwszego napastnika i straszy zwykłych bohaterów, którzy próbują go wyrwać. Razem wyrwą go szybciej. Unieruchom jednego z nich, żeby przerwać jego próbę.', 'The Gloomheart wounds the first attacker and scares ordinary heroes trying to tear it free. They work faster together. Root a hero to interrupt their attempt.'),
     status: L('Status! Ikonka nad bohaterem to stan, np. Spowolniony albo Podpalony. Co nakłada pułapka, zobaczysz w jej opisie.', "Status! The icon over the hero is a status, like Slowed or Burning. A trap's description tells you what it applies."),
     reaction: L('Reakcja! Status i pasujące obrażenia dały coś mocniejszego, np. olej i ogień to Pożar. Reakcja daje Grozę i krok combo.', "Reaction! A status met the right damage and made something stronger, like oil and fire making a Blaze. Reactions give Dread and a combo step."),
@@ -3738,7 +3739,7 @@
   // Non-blocking discoveries. The player can review them in Tavern news,
   // instead of losing sight of a combo to a chain of mandatory popups.
   function tutPop(id) {
-    if (!run || !fl || fl.phase !== 'raid' || fl.finishing || !TUT_POP[id] || id === 'check') return false;
+    if (!run || !fl || fl.phase !== 'raid' || (fl.finishing && id !== 'heartLv') || !TUT_POP[id] || id === 'check') return false;
     const notes = run.guideNotes || (run.guideNotes = []);
     if (id === 'theft' && singleCampaign()) id = 'pursuit';
     if (!notes.includes(id)) notes.push(id);
