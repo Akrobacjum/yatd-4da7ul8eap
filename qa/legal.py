@@ -38,8 +38,8 @@ class Server:
         request = route.request
         name = request.url.split('?')[0]
         if request.method == 'GET':
-            path = {SITE: ROOT / 'web.html', SITE + 'usun-konto.html': ROOT / 'dist/usun-konto.html',
-                    SITE + 'prywatnosc.html': ROOT / 'dist/prywatnosc.html'}.get(name)
+            path = {SITE: ROOT / 'web.html', SITE + 'usun-konto.html': ROOT / 'usun-konto.html',
+                    SITE + 'prywatnosc.html': ROOT / 'prywatnosc.html'}.get(name)
             if path:
                 return route.fulfill(path=path, content_type='text/html; charset=utf-8')
             if name.endswith('web_config.json'):
