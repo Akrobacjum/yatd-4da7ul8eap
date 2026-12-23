@@ -11,7 +11,9 @@
     faith: ['#8a6a2c', '#ffe08a', '#fff8d8'], wait: ['#8f8ca0', '#f4f2ff', '#ffffff'], off: ['#3a3644', '#5c5668', '#857a99']
   };
   const YD_RING_VOID = { hp: '#15251f', low: '#331319', mob: '#1c2114', moblow: '#2c1c14', mana: '#131d38', fear: '#1f1733', high: '#2b2146', wait: '#26242e', off: '#17151c' };
-  const YD_RING_LEVEL = '#ffd98a';   // away from the violet of fear and from every band
+  // The plate shows how high the level is, by the hero's rank (levels 1-2, 3-5, 6-9 and 10 up): sand, yellow, orange, and a
+  // plate all of orange at the top. No band of a hero's ring uses these: they are green, red, violet, blue and white.
+  const YD_RING_LEVEL = ['#c2a878', '#ffe44d', '#ff9420', '#ff9420'];
   const YD_RING_WAIT_ALPHA = 128;   // the white band is half see-through, like the cooldown rings under traps
   const YD_RING_STEPS = 28, ydRingShapes = new Map(), ydRingOf = new WeakMap(), ydRingInks = new Map();
   const ydRingInk = c => { let v = ydRingInks.get(c); if (v === undefined) { const q = ydColour(c); v = (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; ydRingInks.set(c, v); } return v; };
@@ -44,9 +46,10 @@
   function ydRingPicture(a, T, monster) {
     const n = ydGrain(T), big = a.boss === 'final' ? 1.3 : a.boss ? 1.18 : 1, tile = T * big / (ydUnit() * n);
     const rx = Math.max(9, Math.round(tile * (monster ? .4 : .48) / 2) * 2), ry = Math.max(5, Math.round(rx * SP));
-    const s = ydRingState(a, monster), key = [rx, ry, a.lvl > 9 ? 1 : 0, ...Object.values(s)].join();
+    const gap = a.crystal ? 7 : monster && !(a.lvl > 1) ? 0 : Math.min(Math.round(rx * .5), ydRingPlate(a.lvl, ydRingRank(a.lvl, monster)).width >> 1);   // the bands begin beside the plate, not behind it
+    const s = ydRingState(a, monster), key = [rx, ry, gap, ...Object.values(s)].join();
     let o = ydRingOf.get(a); if (o && o.key === key) return o;
-    const S = ydRingShape(rx, ry, monster ? 0 : a.lvl > 9 ? 8 : 6);
+    const S = ydRingShape(rx, ry, gap);
     if (!o) { o = { cv: document.createElement('canvas') }; ydRingOf.set(a, o); }
     if (o.cv.width !== S.w || o.cv.height !== S.h || !o.img) { o.cv.width = S.w; o.cv.height = S.h; o.img = o.cv.getContext('2d').createImageData(S.w, S.h); o.ink = new Uint32Array(o.img.data.buffer); }
     o.key = key; o.S = S; o.n = n; o.ink.fill(0);
@@ -78,13 +81,14 @@
   }
   const ydRingShown = a => reduceMotion ? 1 : clamp((realNow - (a.inR || -9)) / .15, 0, 1);   // it comes with its figure
   const ydRingBack = (a, x, feet, T, monster) => { if (fl.phase !== 'raid' && a.hp >= a.max) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * ydRingShown(a); ydRingHalf(a, x, feet, T, monster, false); ctx.globalAlpha = was; };
-  // The square with the level, in one colour for everybody.
-  const ydRingPlates = new Map();
-  function ydRingPlate(text, colour = YD_RING_LEVEL) {
-    const id = text + colour; let pic = ydRingPlates.get(id); if (pic) return pic;
-    const word = ydWord(text, colour, null), w = Math.max(13, word.ink + 6), h = 14, g = (pic = document.createElement('canvas')).getContext('2d'); pic.width = w; pic.height = h;
-    g.fillStyle = '#07060b'; g.fillRect(0, 0, w, h); g.fillStyle = ydTint(colour, -.35); g.fillRect(1, 1, w - 2, h - 2); g.fillStyle = '#17141f'; g.fillRect(2, 2, w - 4, h - 4);
-    g.drawImage(word, Math.round((w - word.ink) / 2) - 1, 12 - YD_PX_UP);
+  // The plate with the level: "lv" and at least two digits. Monsters have three levels, so their second is yellow, the third full.
+  const ydRingPlates = new Map(), ydRingRank = (lvl, monster) => monster ? (lvl > 2 ? 3 : 1) : tierOf(lvl);
+  function ydRingPlate(lvl, rank) {
+    const id = lvl * 4 + rank; let pic = ydRingPlates.get(id); if (pic) return pic;
+    const colour = YD_RING_LEVEL[rank], full = rank === 3, ink = full ? '#1d0f08' : colour, sign = ydWord('lv', full ? '#5a2c0c' : ydTint(colour, -.3), null), word = ydWord(String(lvl).padStart(2, '0'), ink, null);
+    const w = sign.ink + word.ink + 8, h = 14, g = (pic = document.createElement('canvas')).getContext('2d'); pic.width = w; pic.height = h;
+    g.fillStyle = '#07060b'; g.fillRect(0, 0, w, h); g.fillStyle = full ? ydTint(colour, .45) : ydTint(colour, -.35); g.fillRect(1, 1, w - 2, h - 2); g.fillStyle = full ? colour : '#17141f'; g.fillRect(2, 2, w - 4, h - 4);
+    g.drawImage(sign, 3, 12 - YD_PX_UP); g.drawImage(word, 4 + sign.ink, 12 - YD_PX_UP);
     if (document.fonts && !document.fonts.check(YD_PX_FONT)) return pic;
     if (ydRingPlates.size > 80) ydRingPlates.clear(); ydRingPlates.set(id, pic); return pic;
   }
@@ -119,13 +123,13 @@
       const a = t.actor, mob = t.monster;
       ctx.globalAlpha = ydRingShown(a);
       const x = t.x, y = t.feet, o = ydRingHalf(a, x, y, T, mob, true), S = o.S, u = ydUnit() * o.n, w = (S.rx + 3) * u, h = (S.ry + 3) * u;
-      const level = dip => { const p = ydRingPlate(String(a.lvl)); ydStamp(p, x - p.width * u / 2, y + (S.ry - dip) * u, o.n); };
+      const level = dip => { const p = ydRingPlate(a.lvl, ydRingRank(a.lvl, mob)); ydStamp(p, x - p.width * u / 2, y + (S.ry - Math.min(dip, Math.round(S.ry * .3) - 1)) * u, o.n); };   // on a small ring it hangs lower, so that the bands stay in sight
       if (mob) { if (a.lvl > 1) level(5); continue; }
       ydOccupied.push({ x: x - w, y: y - h * .2, w: 2 * w, h: h * 1.2 + 6 * u });
       if (side === undefined || (SPLIT.gid.get(a.id) || 0) === side) {   // on a split screen a tap belongs to the half that follows the hero
         const r = FEARR[fearRN] || (FEARR[fearRN] = { x: 0, y: 0, w: 0, h: 0, id: -1 }); fearRN++; r.x = x - w; r.y = y - h; r.w = 2 * w; r.h = 2 * h; r.id = a.id;
       }
-      let k = 0; const at = d => { const q = YD_RING_SPOTS[k++]; return [x + Math.sin(q) * (S.rx + 9) * u - d * u, y + Math.cos(q) * (S.ry + 10) * u - d * u]; };
+      let k = 0; const at = d => { const q = YD_RING_SPOTS[k++], side = Math.sin(q) * (S.rx + 9); return [x + (Math.abs(q) < 1 ? Math.sign(q) * Math.max(Math.abs(side), 25) : side) * u - d * u, y + Math.cos(q) * (S.ry + 10) * u - d * u]; };
       for (const id of heroStatuses(a, 5)) {
         const pic = ydRingSign(id), p = at(8.5), many = id === 'poison' ? a.poison : id === 'infected' ? a.plague : 0; ydStamp(pic, p[0], p[1], o.n);
         if (many > 1) ydSay(String(many), p[0] + 16 * u, p[1] + 18 * u, '#f2f0e6', 'left', 'bottom', o.n);
