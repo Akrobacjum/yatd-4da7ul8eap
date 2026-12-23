@@ -128,6 +128,8 @@
     }
     function bake(id,phase){
       const board=document.createElement('canvas');board.width=W;board.height=H;
+      // The chronicle of the guild keeps papers, a crystal ball and boards: their own pictures, standing in the case.
+      if(YD_GUILD[id]||YD_MEMORY[id]){const g=board.getContext('2d'),size=Math.round(H*.62),art=ydMiniature(id);if(art){g.imageSmoothingEnabled=false;g.drawImage(art,Math.round(W/2-size/2),Math.round(foot-size*.96),size,size)}return board}
       const room=id==='plan'||id==='secret'||id.startsWith('r_')||id.startsWith('k_');
       const wall=!!WALL_3D[id], monster=!!MONSTERS[id];
       const T=room?42:monster?62:wall?75:TOP_ART[id]&&id!=='cage'?82:
@@ -169,7 +171,7 @@
     }
     return function ydOfficeModel(c,id,x,y,width,t=0){
       if(!id||!(width>0))return false;
-      if(id!=='secret'&&id!=='plan'&&!ITEMS[id]&&!plans[id.slice(2)])return false;
+      if(id!=='secret'&&id!=='plan'&&!ITEMS[id]&&!YD_MEMORY[id]&&!plans[id.slice(2)])return false;
       const active=!reduceMotion&&(/^(k_goblin|k_bats|k_haunt|k_forge|k_abyssgate|r_fog|r_gears|r_swamp|r_draft|r_heat|fire|bolt|eyes|altar|acid)$/.test(id)||!!MONSTERS[id]);
       const phase=active?Math.floor(Math.abs(t)*5)%6:0;
       const tag=id+':'+phase;

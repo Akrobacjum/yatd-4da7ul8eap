@@ -1,4 +1,4 @@
-"""The 105 cards of the 0.36 dungeon elements: each one alone, doubled, and quiet when its condition is missing. Run after build.py."""
+"""The 109 cards of the 0.36 dungeon elements: each one alone, doubled, and quiet when its condition is missing. Run after build.py."""
 from pathlib import Path
 import os
 import tempfile
@@ -18,19 +18,25 @@ window.testFresh=()=>{
   const cards=UPGRADES.filter(u=>u.id.startsWith('dn'));
 
   // The set: how many, of what kind, for which element, and who may be offered what.
-  check(cards.length===105,'size '+cards.length);
+  check(cards.length===109,'size '+cards.length);
   const count=(f,v)=>cards.filter(u=>u[f]===v).length;
-  check(count('rar','c')===40&&count('rar','r')===51&&count('rar','l')===14,'rarities');
-  check(count('group','heart')===20&&cards.every(u=>u.kind==='card'&&!u.unique),'kinds');
+  check(count('rar','c')===42&&count('rar','r')===52&&count('rar','l')===15,'rarities');
+  check(count('group','heart')===21&&cards.every(u=>u.kind==='card'&&!u.unique),'kinds');
   const els=['knobless','pushfloor','boulder','junkheap','jailer','slaggolem','frostbreath','stormjar','jelly','weepdoll','mara','mourner','bridgetroll',
-    'heavychest','hoarder','signpost','gravestone','brokenbanner','falsetracks','stalealembic','falseidol','r_draft','r_oblivion','r_heat','r_dark','k_guard'];
+    'heavychest','hoarder','signpost','gravestone','brokenbanner','falsetracks','stalealembic','falseidol','gargoyle','r_draft','r_oblivion','r_heat','r_dark','k_guard'];
   const of=u=>u.req||(u.all||u.needs)[0];
   for(const t of els)check(cards.filter(u=>of(u)===t&&u.id!=='dnStayAWhile').length===4,'four for '+t);
   run.stage=4;run.unlocked=new Set(Object.keys(ITEMS));
-  check(cards.every(reqOk),'all reachable');
+  // 0.37.0: a card of a chamber waits for the chamber, and the joined one is not offered any more
+  const placed=cards.filter(u=>u.place),standing=t=>{for(const R of fl.rooms){R.rt=R.rk=null}const R=fl.rooms.find(R=>true);if(t[0]==='r')R.rt=t.slice(2);else if(t)R.rk=t.slice(2)};
+  const was=fl.rooms.map(R=>[R,R.rt,R.rk]);standing('');
+  check(placed.length===16&&placed.every(u=>!reqOk(u)),'16 chamber cards wait '+placed.length);
+  for(const u of placed){standing(u.place);check(reqOk(u),u.id+' with its chamber')}
+  for(const [R,a,b] of was){R.rt=a;R.rk=b}
+  check(cards.filter(u=>!u.place).every(u=>reqOk(u)===!YD_JOINED[u.id])&&!reqOk(UPG.dnScorch)&&!reqOk(UPG.dfVigil)&&!reqOk(UPG.doubleedge),'the rest reachable, joined ones not');
   for(const t of els){
     run.unlocked=new Set(Object.keys(ITEMS).filter(k=>k!==t));
-    for(const u of cards)if(of(u)===t&&u.id!=='dnStayAWhile')check(!reqOk(u),u.id+' needs '+t);
+    for(const u of cards)if(of(u)===t&&!['dnStayAWhile','dnCinders'].includes(u.id))check(!reqOk(u),u.id+' needs '+t);
   }
   run.unlocked=new Set(Object.keys(ITEMS).filter(k=>!els.includes(k)));
   check(!cards.some(reqOk),'nothing without the new elements');
@@ -84,6 +90,7 @@ window.testFresh=()=>{
   scale('dnCarved',()=>{obj('gravestone');run.ncGrave={wave:1}},fear,()=>{run.ncGrave=null});
   scale('dnTatters',()=>{obj('brokenbanner');put('ogre')},fear,bare);
   scale('dnHeresy',()=>{obj('falseidol');h.type='priest'},fear,()=>{h.type='mage'});
+  scale('dnScorch',()=>{obj('gargoyle');h.burnUntil=fl.time+3},fear,noObj);
   scale('dnWhistle',()=>{room.rt='draft'},fear,noMood);
   scale('dnHoldHands',()=>{room.rt='dark';h.alone=true},fear,()=>{h.alone=false});
   // Dread
@@ -108,6 +115,7 @@ window.testFresh=()=>{
   pow('dnBowling','ogre',()=>put('boulder'),other('boulder'));pow('dnBowling','boulder',()=>put('ogre'),other('ogre'));
   pow('dnScrapyard','mimic',()=>put('junkheap'),other('junkheap'));pow('dnScrapyard','junkheap',()=>put('mimic'),other('mimic'));
   pow('dnFurnace','fire',()=>put('slaggolem'),other('slaggolem'));
+  pow('dnHeartburn','fire',()=>obj('gargoyle'),noObj);
   pow('dnHotHeart','slaggolem',()=>{fl.needNow=20},()=>{fl.needNow=0;fl.fed=99});
   pow('dnBadDream','portrait',()=>put('mara'),other('mara'));
   pow('dnHowl','portrait',()=>{room.rt='draft'},noMood);
@@ -180,6 +188,7 @@ window.testFresh=()=>{
   once('dnNail',null,()=>ydDnHit(h,1,'trap',{type:'junkheap'},'blunt'),left('bleedUntil'),3,9);
   once('dnAmber',null,()=>ydDnHit(h,1,'trap',{type:'stormjar'},'shock'),left('dazedUntil'),1.2,3.5);
   once('dnFingers',null,ev('chest',null,room.id),left('bleedUntil'),4,12);
+  once('dnBuffet',null,four('bomb'),sat,15,41.25);once('dnRefund',null,ev('bombBack'),left('markUntil'),8,16);
   once('dnBranded',null,ev('holy'),left('markUntil'),5,15.625);
   once('dnGlacier',null,()=>ydDnReaction(g,'frost'),left('slowUntil'),2,6);
   once('dnWake',()=>{g.markUntil=fl.time+5},()=>ydDnEvent('death',g),left('markUntil'),4,12);

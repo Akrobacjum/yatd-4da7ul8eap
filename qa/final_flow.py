@@ -133,6 +133,9 @@ def test():
                 click('#vic-continue')
                 if state()['modal'] == 'news':
                     click('#news-close')
+                # The endless part opens with a choice of a law, then comes the shop.
+                assert state()['modal'] == 'law', state()
+                click('[data-law] >> nth=0')
                 s = state()
                 assert s['wave'] == 11 and s['modal'] == 'shop' and not s['finalLogs'], s
                 assert s['free'] >= win['free'] + win['owed'] and s['checkpoint'] == 'build', s

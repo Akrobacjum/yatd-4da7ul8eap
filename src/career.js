@@ -16,7 +16,7 @@
     if (fl.phase !== 'raid') return;
     const scene=fl.careerScene ||= {};
     function add(k){ scene[k]=(scene[k]||0)+1; }
-    if (h.boss) add('boss');
+    if (h.boss) { add('boss'); add('boss_'+(h.bossKind||h.boss)); }
     if (h.nemesis) add('nemesis');
     if (h.gold >= 3) add('purse');
     if (h.type==='thief' && TRAPS[attr]) add('burglar');
@@ -44,10 +44,10 @@
     // individual objectives, independently of the campaign rules.
     const rank = new Map();
     for (const [i,ids] of [
-      'goblin spikes arrows ambush fall cage chain alarm',
-      'appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam tinker ring nap slick',
-      'shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
-      'hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck'
+      'goblin spikes arrows ambush fall cage chain alarm day_one',
+      'day_seven streak_three appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam spark webfire cornered tinker ring nap slick',
+      'streak_seven day_ten b_bailiff b_tamer b_breaker b_clean o_ten l_five shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak frenzy coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
+      'day_thirty b_exlord b_all w_twenty w_deep r_abyss o_all l_all hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck own_medicine'
     ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
       const count=typeof value==='function'?value:s=>s[value];
@@ -133,7 +133,7 @@
     job('promotion',1,9,L('Awans ponad stan','Punching above your weight'),L('Zabij bossa goblinem.','Finish a boss with a goblin.'),scene('promotion'));
     job('purse',4,5,L('Podatek od chciwości','Greed tax'),L('Zabij 4 bohaterów niosących po co najmniej 3 monety.','Kill 4 heroes carrying at least 3 coins each.'),scene('purse'));
     job('refund',1,7,L('Reklamacja','Chargeback'),L('Zabij kultystę, który zdążył napić się z Gloomhearta.','Kill a cultist after they drink from the Gloomheart.'),scene('refund'),'sum',true);
-    job('nemesis',3,8,L('Do trzech razy zemsta','Stay gone this time'),L('Zabij 3 Nemezis.','Kill 3 Nemeses.'),scene('nemesis'),'sum',true);
+    job('nemesis',3,8,L('Do trzech razy zemsta','Stay gone this time'),L('Zabij 3 zawziętych bohaterów.','Kill 3 vengeful heroes.'),scene('nemesis'),'sum',true);
     job('lunch',1,6,L('Po połowie','Half each'),L('Niech goblin podzieli się racją bohatera z rannym sąsiadem.','Have a goblin share a hero’s ration with a wounded neighbour.'),'sharedMeals');
     job('chalk',3,5,L('Objazd','Detour'),L('Nabierz bohaterów 3 razy na podrobione znaki z kredy.','Trick heroes with forged chalk marks 3 times.'),'misreadTrails');
     job('jam',3,5,L('Automat na monety','Coin operated'),L('Niech bohaterowie zatną mechanizmy monetami 3 razy.','Have heroes jam mechanisms with coins 3 times.'),'coinJams');
@@ -483,6 +483,9 @@
       L('Skłóć drużynę drogowskazem {times}.','Start an argument with a signpost {times}.'));
     series('amnesia',[1,5,18,55],'forgot',L('Byliśmy tu już?','Have we been here?'),
       L('Niech bohaterowie zapomną pokój z Zapomnieniem {times}.','Make heroes forget an Oblivion room {times}.'));
+    series('bomb_menu',[1,5,18,50],'bombsEaten',L('Danie gorące','Served hot'),
+      L('Połknij bomby bohaterów głodnym gargulcem {times}.','Swallow heroes’ bombs with a hungry gargoyle {times}.'));
+    job('own_medicine',1,7,L('Kto bombą wojuje','Hoist by their own bomb'),L('Zabij bohatera bombą odplutą przez głodnego gargulca.','Kill a hero with a bomb spat back by a hungry gargoyle.'),kills('gargoyle'));
     series('false_trail',[1,4,14,40],'falseTracks',L('Fachowa opinia','Expert opinion'),
       L('Zmyl tropicieli fałszywymi śladami {times}.','Mislead rangers with false tracks {times}.'));
     series('guardroom',[1,5,18,50],()=>held()&&visited().some(r=>r.rk==='guard'),L('Zmiana warty','Changing of the guard'),
@@ -493,6 +496,10 @@
       L('Niech bohaterowie odwiedzą w jednej fali {types} klimatu. Liczą się Przeciąg, Zapomnienie, Skwar i Mrok.','Have heroes visit {types} of climate in one wave. Draft, Oblivion, Swelter and Gloom count.'),record);
 
     group='combos';
+    job('spark',5,5,L('Instalacja olejowa','Oil heating'),L('Wywołaj Iskrę 5 razy, rażąc piorunem oblanego bohatera.','Trigger Spark 5 times with lightning on oiled heroes.'),react('spark'));
+    job('webfire',5,5,L('Lampion','Paper lantern'),L('Wywołaj Płonącą sieć 5 razy ogniem na bohaterze w sieci.','Trigger Burning Web 5 times with fire on webbed heroes.'),react('webfire'));
+    job('cornered',8,5,L('Pod ścianą','Back to the wall'),L('Wywołaj Potrzask 8 razy, strasząc unieruchomionych lub zamkniętych w klatce.','Trigger Cornered 8 times by scaring rooted or caged heroes.'),react('cornered'));
+    job('frenzy',4,6,L('Dokarmianie zwierząt','Do feed the animals'),L('Wywołaj Szał krwi 4 razy. Niech bestia lub ogar ugryzie krwawiącego.','Trigger Blood Frenzy 4 times by having a beast or hound bite a bleeding hero.'),react('frenzy'));
     job('crowd',4,6,L('Za głosem','Follow the voice'),L('Odciągnij bohaterów od drużyny 4 razy w jednej fali.','Lure heroes away from the party 4 times in one wave.'),'ncLured','best');
     series('led_astray',[3,20,75,240],'ncLured',L('Nie idź tam sam','Don’t go alone'),
       L('Odciągnij bohaterów od drużyny {times}. Pomogą lalka, skarbnik, ciężki kufer i fałszywy idol.','Lure heroes away from the party {times}. Dolls, hoarders, heavy chests and false idols all help.'));
@@ -510,6 +517,43 @@
       L('Niech bohaterowie otworzą ciężki kufer {times}.','Have heroes open a heavy chest {times}.'));
     series('idol_drink',[1,4,14,40],'ncIdols',L('Z pustego nie nalejesz','Drinking from stone'),
       L('Zwab kultystów do fałszywego idola {times}.','Lure cultists to a false idol {times}.'),gem);
+
+    // 0.37.0: bosses, omens, the endless part
+    group='defense';
+    for(const [kind,reward,name,desc] of [
+      ['bailiff',7,L('Bezskuteczna egzekucja','Failed seizure'),L('Zabij Komornika gildii.','Kill the Guild Bailiff.')],
+      ['tamer',7,L('Kto tu kogo tresuje','Who is training whom'),L('Zabij Pogromczynię.','Kill the Beast Tamer.')],
+      ['breaker',7,L('Ściana miała rację','The wall was right'),L('Zabij Burzyciela.','Kill the Wallbreaker.')],
+      ['exlord',10,L('Ze skutkiem natychmiastowym','Effective immediately'),L('Zabij Byłego Overlorda.','Kill the Former Overlord.')]
+    ])job('b_'+kind,1,reward,name,desc,scene('boss_'+kind),'sum',true);
+    job('b_clean',1,8,L('Pełny stan osobowy','Full headcount'),L('Obroń falę z bossem, mając w lochu co najmniej 3 potwory i nie tracąc żadnego.','Hold a boss wave with at least 3 monsters in the dungeon and lose none of them.'),()=>{
+      const own=[...fl.items?.values()||[]].filter(it=>MONSTERS[it.type]&&!it.temp);
+      return held()&&!!bossOf(run.wave)&&own.length>=3&&own.every(it=>it.hp>0&&!it.down);
+    });
+    job('b_all',6,12,L('Galeria sław','Hall of fame'),L('Zabij każdego z 6 bossów.','Kill each of the 6 bosses.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'boss');
+    job('w_twenty',1,14,L('Dwudziesta zmiana','The twentieth shift'),L('Obroń falę 20. w trybie bez końca.','Hold wave 20 in endless mode.'),()=>held()&&run.wave===20,'sum',true);
+    job('w_deep',1,18,L('Bez dna','Bottomless'),L('Obroń falę 25. w trybie bez końca.','Hold wave 25 in endless mode.'),()=>held()&&run.wave===25,'sum',true);
+    job('r_abyss',1,10,L('Witaj w Otchłani','Welcome to the Abyss'),L('Osiągnij w jednym runie rangę Otchłań.','Reach the rank of Abyss in a single run.'),()=>run.total>=12000,'sum',true);
+    group='oddities';
+    series('omened',[1,6,20,60],()=>held()&&!!OMENS[run.omens?.[run.wave]],L('Zły znak','A bad sign'),
+      L('Obroń {waves} z omenem.','Hold {waves} under an omen.'));
+    job('o_ten',10,8,L('Niebo pełne znaków','A sky full of signs'),L('Obroń fale pod 10 różnymi omenami.','Hold waves under 10 different omens.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'omen');
+    job('o_all',20,12,L('Encyklopedia omenów','Encyclopedia of omens'),L('Obroń falę pod każdym z 20 omenów.','Hold a wave under each of the 20 omens.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'omen');
+    job('l_five',5,8,L('Układy z głębią','Deals with the deep'),L('Zawrzyj 5 różnych paktów głębi.','Make 5 different pacts of the deep.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'law');
+    job('l_all',10,12,L('Podpis pod wszystkim','Signed them all'),L('Zawrzyj każdy z 10 paktów głębi.','Make each of the 10 pacts of the deep.'),()=>0,'best',true);
+    jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'law');
+    // The daily challenge (daily.js) keeps its own counters and credits them when a scored attempt ends.
+    const day=(id,goal,reward,name,desc,key)=>{job(id,goal,reward,name,desc,()=>0,'best',true);jobs[jobs.length-1].ledger=c=>ydNat(c[key])};
+    day('day_one',1,4,L('Wyzwanie przyjęte','Challenge accepted'),L('Ukończ liczone podejście w wyzwaniu dnia.','Finish a scored attempt of the daily challenge.'),'m_daily');
+    day('day_seven',7,8,L('Tydzień na posterunku','A week on duty'),L('Ukończ wyzwanie dnia w 7 różnych dniach.','Finish the daily challenge on 7 different days.'),'m_daily');
+    day('day_thirty',30,14,L('Stały bywalec','A regular'),L('Ukończ wyzwanie dnia w 30 różnych dniach.','Finish the daily challenge on 30 different days.'),'m_daily');
+    day('streak_three',3,6,L('Trzy z rzędu','Three in a row'),L('Ukończ wyzwanie dnia 3 dni z rzędu.','Finish the daily challenge 3 days in a row.'),'m_streak');
+    day('streak_seven',7,12,L('Bez dnia przerwy','Not a day off'),L('Ukończ wyzwanie dnia 7 dni z rzędu.','Finish the daily challenge 7 days in a row.'),'m_streak');
+    day('day_ten',10,10,L('Wyzwanie do końca','The whole challenge'),L('Obroń wszystkie 10 fal w liczonym podejściu wyzwania dnia.','Hold all 10 waves in a scored attempt of the daily challenge.'),'m_daywave');
     return jobs;
   })();
 
@@ -525,6 +569,7 @@
       // without claiming them. Partial counters retain their exact value.
       if (n) saved[q.id]=legacy&&q.legacyGoal&&n>=q.legacyGoal?q.goal:Math.min(q.goal,n);
     }
+    for (const [k,v] of Object.entries(raw||{})) if (ydLedgerKey(k)&&ydNat(v)) saved[k]=v;   // the counters of the chronicle (guild.js)
     return saved;
   }
   function ydCareerCounts() {
@@ -541,7 +586,9 @@
   }
   function ydCreditCareer(p) {
     const counts=ydCareerCounts(),claimed=new Set(p.claimed);
+    ydCreditLedger(p);
     for (const q of YD_CAREER) {
+      if (q.ledger&&!claimed.has(q.id)&&!(run.yd.demo&&q.full)) { const kinds=q.ledger(p.career); if (kinds) p.career[q.id]=Math.min(q.goal,kinds); continue; }
       const n=counts[q.id];
       if (!n||claimed.has(q.id)) continue;
       const before=p.career[q.id]||0;

@@ -37,6 +37,26 @@
     const rankOf=id=>state.projects.find(o=>o.id===id);
     const rankPower=(id,level)=>(TRAPS[id]?L('moc ×','power ×')+fmt2(LVL_POW[level]):L('PŻ i siła ×','HP and strength ×')+fmt2(LVL_MON[level]));
     const last=[], buttons=new Map();
+    // What the advice of the newest runs asked for (0.37.0). It leaves the row once it is unlocked.
+    const wanted=el('div','tech-wanted');
+    let missing=[];
+    function pointAtMissing() {
+      const list=ydWanted(state);
+      if(wanted.isConnected&&list.join()===missing.join())return;
+      missing=list;
+      wanted.replaceChildren(el('span','',L('Czego Ci brakuje','What you are missing')));
+      for(const id of missing) {
+        const b=ydButton(wanted,'',' '+items.get(id).name,()=>{
+          const at=ydResearch.get(id).chapter;
+          if(at!==chapter)open(at,id);else select(id);
+          buttons.get(id).focus({preventScroll:true});
+        });
+        b.dataset.item=id;b.prepend(ydProjectIcon(id));
+      }
+      wanted.hidden=!missing.length;
+      field.dataset.wanted=String(!!missing.length);
+      if(!wanted.isConnected)field.prepend(wanted);
+    }
     const tabButtons=YD_RESEARCH.map((group,i)=>{
       const b=ydButton(tabs,'tech-tab-'+i,group.label,()=>{if(chapter!==i)open(i)});
       b.append(el('span'));
@@ -92,7 +112,7 @@
       chapter=index;
       const nodes=YD_RESEARCH[index].nodes;
       const available=nodes.filter(n=>!state.owned.includes(n.id)&&ydOfferable(n.id,state.owned));
-      selected=id || last[index] || available.find(n=>!missingHall(n.id))?.id || available[0]?.id || nodes[0].id;
+      selected=id || last[index] || available.find(n=>missing.includes(n.id))?.id || available.find(n=>!missingHall(n.id))?.id || available[0]?.id || nodes[0].id;
       last[index]=selected;
       draw();
     }
@@ -151,8 +171,8 @@
       const shelves=[];
       const wide=width>height*1.22;
       const starts=(wide
-        ? [[0,1],[0,2,2],[0,0,0,0],[0,1,0],[0,0,1]]
-        : [[0,2],[0,3,3],[0,0,1,2],[0,3,0],[0,3,3]])[index];
+        ? [[0,1],[0,2,2],[0,0,0,0],[0,1,0],[0,0,1],[0,1]]
+        : [[0,2],[0,3,3],[0,0,1,2],[0,3,0],[0,3,3],[0,3]])[index];
       let root=-1;
       for(const node of YD_RESEARCH[index].nodes) {
         if(!node.parent)root++;
@@ -162,7 +182,8 @@
       return shelves;
     }
     function draw() {
-      const width=field.clientWidth,height=field.clientHeight;
+      pointAtMissing();
+      const width=map.clientWidth,height=map.clientHeight;
       if(!width||!height)return;
       stopHold();
       const sets=YD_RESEARCH.map((_,i)=>ranks(width,height,i));
@@ -268,6 +289,9 @@
       refresh();
     }
     function refresh() {
+      const count=missing.length;
+      pointAtMissing();
+      if(count&&!missing.length&&map.clientHeight)return draw();
       const {coins,owned}=state;
       const have=id=>owned.includes(id);
       tally.textContent=YD_STOCK.filter(o=>have(o.id)).length+' / '+YD_STOCK.length;
@@ -289,6 +313,7 @@
         b.dataset.state=mode;
         b.dataset.hall=String(!!hall);
         b.dataset.route=String(path.has(id));
+        b.dataset.wanted=String(missing.includes(id));
         const large=b.dataset.shape==='wide';
         const {rank,rankPrice}=rankOf(id);
         b.dataset.next=String(rankPrice>0);
@@ -370,7 +395,8 @@
       e.preventDefault();
       select(next,true);
     });
-    const start=ydResearch.get(startItemId);
+    pointAtMissing();
+    const start=ydResearch.get(startItemId||missing[0]);
     open(start?.chapter||0,start?.id);
     observer.observe(field);
   }

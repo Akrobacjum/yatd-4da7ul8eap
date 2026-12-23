@@ -5,10 +5,10 @@
     switch(wing) {
       case 'gallery': return [
         hall('steel','Ostrza i bełty','Blades & bolts','spikes arrows pendulum bolt trapdoor alarmplate boulder'),
-        hall('iron','Łapacze','Catchers','web cage gate snare mimic returngate knobless pushfloor junkheap'),
+        hall('iron','Łapacze','Catchers','web cage gate creak snare mimic returngate knobless pushfloor'),
         hall('alchemy','Laboratorium','Laboratory','fire powder oilslick tar miasma flood frostbreath stormjar'),
         hall('mirrors','Sala luster','Hall of mirrors','portrait eyes mirror musicbox falsedoor'),
-        hall('relics','Relikwie','Relics','coffin bones creak bell weepdoll')
+        hall('relics','Relikwie','Relics','coffin bones bell weepdoll')
       ];
       case 'den': return [
         hall('green','Koszary goblinów','Goblin barracks','goblin archer shaman sapper ogre warlord bridgetroll'),
@@ -19,7 +19,7 @@
       ];
       case 'vault': return [
         hall('hoard','Łupy i przynęty','Loot & bait','loot lpotion loot2 loot3 lcursed bait heavychest'),
-        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify signpost falsetracks brokenbanner'),
+        hall('armory','Zbrojownia','Armoury','crate decoy shackles fortify signpost falsetracks brokenbanner junkheap gargoyle'),
         hall('ritual','Sanktuarium','Sanctuary','rune altar acid howl veil gravestone stalealembic falseidol')
       ];
       case 'archive': return [
@@ -27,7 +27,8 @@
         hall('workshop','Warsztaty','Workshops','k_armory k_forge k_prison k_junk k_lab'),
         hall('tombs','Katakumby','Catacombs','k_haunt k_gallery k_ossuary k_graveyard k_abyssgate'),
         hall('grotto','Żywioły','Elements','r_fog r_swamp r_ice r_grotto r_crypt r_heat r_dark'),
-        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush r_draft r_oblivion')
+        hall('blueprints','Sekrety lochu','Dungeon secrets','secret r_vault r_haven r_gears r_hush r_draft r_oblivion'),
+        hall('chronicle','Kronika gildii','Guild chronicle',Object.keys(YD_GUILD).join(' '))
       ];
       default: return [];
     }
@@ -43,6 +44,8 @@
       ['lounge','Świetlica','Common room','Tu odpoczywa załoga. Wstęp bohaterom wzbroniony.','A quiet spot for the crew. No heroes allowed.']
     ].map(([theme,pl,en,a,b])=>({theme,name:L(pl,en),desc:L(a,b),items:[]}));
     const halls=ydExhibitionRooms(wing);
+    // The hall of memory costs nothing and is always open. It is not in the profile's list of halls.
+    if(wing==='archive')halls.push({theme:'memory',name:L('Sala pamięci','Hall of memory'),items:[],relics:Object.keys(YD_MEMORY)});
     if(wing==='vault')halls.push({theme:'album',name:L('Kolekcja kart','Card collection'),items:[]});
     return halls;
   }
@@ -68,11 +71,11 @@
       armory:[-.95], ritual:[0,[[-3.4,0],[0,3.4]]], album:[0,apse],
       lairs:[.17,crags], workshop:[.6,[[-2.65,0],[-2.65,2.3],[0,2.3]]],
       tombs:[-.45,steps], grotto:[.25,[[-3.15,0],[-2.5,1.1],[-1.8,1.2],[-1.16,2],[-.88,2.9],[0,3.2]]],
-      blueprints:[0,steps]
+      blueprints:[0,steps], chronicle:[-.4,apse], memory:[.3,apse]
     })[theme]||[0];
     const wild=['beast','demons','lairs','grotto'].includes(theme);
     const chord=({beast:92,demons:81,lairs:71,grotto:94,kitchen:72,games:83,watch:75,undead:65,
-      ritual:97,relics:81,tombs:79,alchemy:60,blueprints:87,lounge:89})[theme]||0;
+      ritual:97,relics:81,tombs:79,alchemy:60,blueprints:87,lounge:89,chronicle:78,memory:70})[theme]||0;
     const a=5+bias,b=5-bias,tile=29.2;
     const project=(u,v)=>[320+tile*(u-v),291+tile*(u+v)/2];
     const back=project(-a,-b),left=project(-a,b),right=project(a,-b);
@@ -657,7 +660,9 @@
       workshop:['forge',0,'arms','pipe','glass','mask'],
       tombs:['graveyard',1,'bones','banner','glass','mask'],
       grotto:['bats',2,'mask','glass','banner','flasks'],
-      blueprints:['library',1,'books','glass','banner','books']
+      blueprints:['library',1,'books','glass','banner','books'],
+      chronicle:['library',2,'banner','books','glass','relics'],
+      memory:['gallery',3,'banner','relics','glass','arms']
     };
     function floorPath(){
       const {back:[x,y],chord:w}=foot;
@@ -900,7 +905,9 @@
         workshop:['anvil','brazier','ingots','tongs'],
         tombs:['gcross','headstone','bones','bonestack'],
         grotto:['stalag','shroom','silk','eggs'],
-        blueprints:['books','bust','chair','books']
+        blueprints:['books','bust','chair','books'],
+        chronicle:['bust','books','books','urn'],
+        memory:['bust','candelabra','vase','shield']
       }[theme]||[];
       for(let i=0;i<4;i++){
         const s=i%2?1:-1;
@@ -951,7 +958,7 @@
         alchemy:['#27534b','#a5d38c'],mirrors:['#4d315a','#b399eb'],relics:['#422735','#b79c99'],
         hoard:['#623232','#e1b063'],armory:['#2a414d','#8dd3ec'],ritual:['#4d2a4b','#b887c7'],
         lairs:['#45472e','#baca8b'],workshop:['#764132','#e6a658'],tombs:['#3b3046','#a18fab'],
-        grotto:['#224c51','#7bbecc'],blueprints:['#243f60','#91c9ef']
+        grotto:['#224c51','#7bbecc'],blueprints:['#243f60','#91c9ef'],chronicle:['#4a2c52','#d9b06a'],memory:['#5a2f2c','#f0c27a']
       })[theme]||['#672736','#81b5cf'];
       c=ground.getContext('2d');projectGrid(c);mode=next;seed=['study','den','gallery','vault','archive'].indexOf(mode)+8;
       for(const ch of theme)seed=(seed*31+ch.charCodeAt(0))>>>0;
@@ -2270,6 +2277,7 @@
         glow(x,y-28-h*.46,w*1.1,beam+'43',1.18);
         oval(x,y-27,w*.78,w*.32,'#070612b0');
         if(mode==='study'&&MONSTERS[id])ydStudyFigurine(c,id,x,y-28,w);
+        else if(id==='mem_monster'&&ydMemoryStatue)ydStudyFigurine(c,ydMemoryStatue,x,y-28,w);
         else ydOfficeModel(c,id,x,y-28,(w-3)*1.95,t);
       }
       for(const i of [1,2])panel(i,3,true);
@@ -2443,7 +2451,7 @@
       'club-3':[1,-3,6], 'club-4':[0,-4,4],
       vault:[-1,1,5], 'vault-1':[-2,0,5], 'vault-2':[-3,1,5], 'vault-3':[-2,2,4],
       archive:[1,1,5], 'archive-1':[2,2,6], 'archive-2':[1,3,5],
-      'archive-3':[0,4,6], 'archive-4':[-1,3,4]
+      'archive-3':[0,4,6], 'archive-4':[-1,3,4], 'archive-5':[-2,4,5], 'archive-6':[-3,3,4]
     };
     const layout={},scales={},paths=[],doors={},floors={};
     let rx=0,ry=0;
@@ -2873,7 +2881,7 @@
           refresh(!!q);
           if(!result.ok)warning(result.reason);
         };
-        if(q&&!q.progress&&!q.runs)return apply();
+        if(q&&!q.progress)return apply();
         const text=q?L('Wymiana wyzeruje postęp tego zlecenia.','Swapping clears this contract’s progress.'):
           L('Wylosujesz trzy nowe zlecenia. Postęp niezakończonych zadań przepadnie. Gotowe nagrody zostaną.',
             'Draw three new contracts. Unfinished progress will be lost. Unclaimed rewards stay available.');
@@ -2924,14 +2932,19 @@
       const options=ydRefreshOptions();
       if(!options.ad&&!options.rubies)return;
       const box=el('div','of-actions');line.querySelector('.of-row').append(box);
-      const again=ydButton(box,'',L('Zmień zlecenie','Swap contract'),()=>notice(again,q.name,
-        L('Zamiana zeruje postęp tego zlecenia.','Swapping clears this contract’s progress.'),row=>{
+      const again=ydButton(box,'',L('Zmień zlecenie','Swap contract'),()=>{
+        const next=ydSwapFor(interval.period),job=YD_JOBS.get(next);
+        if(!job)return;
+        const text=L('Dostaniesz: ','You will get: ')+job.name+'. '+job.desc+' '+
+          L('Zamiana zeruje postęp obecnego zlecenia.','Swapping clears the progress of the current one.')+
+          (options.rubies?L(' Cena w rubinach to około ',' The price in rubies is about ')+ydRubyValue(options.cost)+'.':'');
+        notice(again,q.name,text,row=>{
         const doSwap=async method=>{
           if(busy)return;
           busy=true;
           for(const b of row.children)b.disabled=true;
           let result;
-          try{result=await ydReroll(method,interval.period,q.id)}
+          try{result=await ydReroll(method,interval.period,q.id,next)}
           catch(_){result={ok:false,reason:L('Nie udało się zmienić zlecenia.','Could not swap contract.')}}
           finally{busy=false}
           if(!frame.isConnected)return;
@@ -2943,7 +2956,7 @@
           const b=ydButton(row,'of-rubies-'+q.id,'',()=>doSwap('rubies'));b.append(money(options.cost,true));
           b.disabled=store.premium<options.cost;
         }
-      }));
+      });});
     }
     function contracts(place=0){
       const all=store.quests;
@@ -3024,14 +3037,12 @@
         }
         row.append(el('strong','',q.name));payment(row,line,q);
         const meta=el('div','of-row');meta.append(el('span','',q.desc),el('span','',q.progress+'/'+q.goal));
-        if(q.minRuns)meta.lastChild.prepend(el('small','of-runs-brief',L('gry ','runs ')+q.runs+'/'+q.minRuns+' · '));
         const strip=el('div','of-strip'),progress=el('div');progress.style.width=q.progress/q.goal*100+'%';strip.append(progress);
         if(interval&&free&&!q.ready&&!q.done){
           const actions=el('div','of-swap-actions');actions.append(row.lastChild);
           freeSwap(actions,interval,q);row.append(actions);
         }
         line.append(row,meta,strip);
-        if(q.minRuns)line.append(el('small','of-run-progress',L('Rozgrywki z postępem','Runs with progress')+' · '+q.runs+'/'+q.minRuns));
         if(!free)reroll(line,q,interval);
         return line;
       }
@@ -3041,8 +3052,8 @@
           'W prototypie wymiana jest darmowa. Gotowe nagrody czekają na odbiór także po odświeżeniu.',
           'Swaps are free in the prototype. Unclaimed rewards stay here after a refresh.'));
         if(cycle==='weekly')help.push(L(
-          'Każda rozgrywka, w której realizujesz cel, liczy się raz. Premię za komplet możesz odebrać raz w tygodniu.',
-          'Each run that contributes to a goal counts once. Claim the set bonus once a week.'));
+          'Postęp zbiera się ze wszystkich rozgrywek w tygodniu. Premię za komplet możesz odebrać raz w tygodniu.',
+          'Progress adds up over all runs in the week. Claim the set bonus once a week.'));
       }else help.push(L('Zlecenia kariery nie mają terminu. Przesuń pasek kategorii, by zobaczyć kolejne grupy.',
         'Career contracts have no deadline. Slide the category bar to browse more groups.'));
       const title=interval?panel.querySelector('#of-'+cycle).textContent:
@@ -3165,6 +3176,9 @@
     }
     const showcase=guest?guest.topUses:ydTopUses();
     const owned=new Set(store.projects.filter(i=>i.owned).map(i=>i.id));
+    // A case in the hall of memory is uncovered once it holds something.
+    const remember=()=>{const m=ydMemory();ydMemoryStatue=m.monster?.type||null;if(!guest)for(const id of Object.keys(YD_MEMORY))if(ydMemoryHas(id,m))owned.add(id)};
+    remember();
     const title=el('div','of-title',L('Biuro Złodupca','Overlord’s office'));
     const dock=el('nav','of-dock'), nav=el('div','of-nav'),extras=el('div','of-extras');
     if(guest){
@@ -3299,16 +3313,16 @@
       const label=ydButton(labels,(guest?'yf-room-':'of-')+id,text,()=>enter(id),'of-door');
       label.prepend(glyph(wing==='study'?(guest?'study':'play'):hall?.theme==='album'?'deck':wing));
       label.setAttribute('aria-label',text);
-      const unbuilt=!!hall&&!store.halls.includes(hall.theme);
+      const unbuilt=!!hall&&hall.theme!=='memory'&&!store.halls.includes(hall.theme);
       if(unbuilt){
         label.prepend(glyph('lock'));
         label.setAttribute('aria-label',hall.name+' · '+(guest?L('W budowie','Under construction'):ydHallPrices[hall.theme]+L(' koron',' Crowns')));
-      }else if(halls.length && hall.theme!=='album'&&wing!=='club'){
+      }else if(halls.length && !['album','memory'].includes(hall.theme)&&wing!=='club'){
         const ids=page?hall.items:halls.flatMap(h=>h.items);
         label.append(el('small','',ids.filter(k=>owned.has(k)).length+'/'+ids.length));
       }
       const clock=wing==='den'?(guest?{schedules:new Map(),cue:4.2+page*4.9,cut:Infinity}:ydResidentClock(hall,page)):null;
-      wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.items||[],label,canvas,preview,clock,unbuilt,last:-Infinity};
+      wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.relics||hall?.items||[],label,canvas,preview,clock,unbuilt,last:-Infinity};
     }
     // Room materials are private to the renderer. The low zoom material is
     // valid only at or below its native size. Above that we sample a crop
@@ -3760,7 +3774,7 @@
       for(const h of hits){
         const project=h.model&&items.get(h.model),destination=project&&ydProjectHall(h.model);
         const label=project?project.name+(h.count?' · '+L('Postawiono','Placed')+' ×'+h.count:''):
-          h.model==='plan'?rooms.archive[0]:h.id==='album'?L('Otwórz album','Open album'):h.id==='desk'?L('Zagadnij Złodupca','Ask the Overlord'):rooms[h.id]?.[0]||items.get(h.id)?.name;
+          h.model==='plan'?rooms.archive[0]:h.id==='album'?L('Otwórz album','Open album'):h.id==='desk'?L('Zagadnij Złodupca','Ask the Overlord'):rooms[h.id]?.[0]||items.get(h.id)?.name||YD_MEMORY[h.id]?.name;
         const b=ydButton(stage,'','',()=>{
           if(h.id==='album')showAlbum();
           else if(h.id==='desk'){
@@ -3828,6 +3842,10 @@
         const fresh=ydButton(play,'yd-setup',L('Nowa gra','New game'),()=>ydSetup(card),sv?'yd-minor':'yd-major');
         fresh.prepend(glyph('play'));
         if(!sv)play.prepend(fresh);
+        if(!ydDemo&&onbStage()>4){
+          const daily=ydButton(play,'yd-daily',L('Wyzwanie dnia','Daily challenge'),()=>ydDailyPane(card),'yd-minor');
+          daily.prepend(glyph('trophy'));daily.append(el('small','',ydDailyLabel()));
+        }
         const tutor=ydButton(play,'start-tut',L('Powtórz samouczek','Replay tutorial'),()=>{
           enter(null,false);ydGuideOffice(card,true);
         },'yd-minor');
@@ -3880,6 +3898,7 @@
         ydButton(panel,'of-open-album',L('Otwórz album','Open album'),showAlbum,'yd-major').prepend(glyph('deck'));
         return;
       }
+      if(hall.theme==='memory')return ydMemoryPanel();
       const tabs=el('nav','of-tabs');tallPanel=innerHeight>=800;
       for(const id of hall.items){
         const item=items.get(id);
@@ -3914,6 +3933,27 @@
       }
       fitTabs();
     }
+    // Five keepsakes: a name on every tab, the story of the chosen one below.
+    function ydMemoryPanel(){
+      const tabs=el('nav','of-tabs'),data=ydMemory();tallPanel=innerHeight>=800;
+      for(const [id,M] of Object.entries(YD_MEMORY)){
+        const b=ydButton(tabs,'of-item-'+id,'',()=>{if(id!==chosen)inspect(id)}),name=el('span','of-tab-name',M.name);
+        b.setAttribute('aria-label',M.name);b.setAttribute('aria-pressed',String(id===chosen));
+        if(tallPanel){const art=ydProjectIcon(id);art.setAttribute('aria-hidden','true');b.append(art,name,el('small','of-tab-desc',M.desc))}
+        else b.append(name);
+      }
+      panel.append(tabs);
+      if(!chosen)panel.append(el('div','of-note of-count',L('Pamiątki z Twoich runów na tym urządzeniu, od wersji 0.37.','Keepsakes from your runs on this device, since version 0.37.')));
+      else{
+        const box=el('div','of-detail of-memory'),body=el('div','of-description'),info=el('div','of-row'),footer=el('div','of-footer');
+        body.append(el('strong','',YD_MEMORY[chosen].name),...ydMemoryLines(chosen,data).map(t=>el('div','',t)));
+        info.append(ydMemoryPicture(chosen,data),body);box.append(info);panel.append(box,footer);
+        const back=()=>ydOffice(card,{room,id:chosen});
+        if(chosen==='mem_trophies'&&ydMemoryHas(chosen,data))ydButton(footer,'of-chronicle',L('Otwórz','Open'),()=>ydChronicle(card,chosen,()=>ydOffice(card,{room,id:'mem_trophies'})),'of-buy').prepend(glyph('archive'));
+        if(chosen==='mem_days'&&!ydDemo)ydButton(footer,'of-daily',L('Wyzwanie dnia','Daily challenge'),()=>ydDailyPane(card,()=>ydOffice(card,{room,id:'mem_days'})),'of-buy').prepend(glyph('play'));
+      }
+      fitTabs();
+    }
     // A description is shown whole or not at all: a card never cuts it.
     let tallPanel=false;
     function fitTabs(){
@@ -3929,7 +3969,7 @@
     // Three small permanent upgrades per room, bought like album volumes.
     function hallUpgrade(hall,wing,about){
       const prices=ydRoomPrices[wing];
-      if(!prices||!store.halls.includes(hall.theme))return false;
+      if(!prices||hall.theme==='chronicle'||!store.halls.includes(hall.theme))return false;   // the chronicle gives knowledge, not power
       const level=ydReadProfile().workshop.rooms?.[hall.theme]||0,cost=prices[level];
       const base=wing==='club'?.006:0,rate=ydRoomRates[wing],pct=n=>ydBindingPercent(base+n*rate);
       const box=el('section','of-upgrade'),head=el('div','of-upgrade-head'),pips=el('span','of-pips'),line=el('div','of-upgrade-line');
@@ -4006,7 +4046,8 @@
             ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));
           },'of-buy');
           next.prepend(glyph('tech'));next.append(money(item.rankPrice));
-        }else footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
+        }else if(YD_CHRONICLE[item.id])ydButton(footer,'of-chronicle',L('Otwórz','Open'),()=>ydChronicle(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id})),'of-buy').prepend(glyph('archive'));
+        else footer.append(el('div','of-owned',L('✓ Dostępne w każdej nowej grze','✓ Available in every new run')));
       } else {
         const b=ydButton(footer,'of-research',L('Pokaż w drzewie','Find in tree'),()=>{
           ydTech(card,item.id,()=>ydOffice(card,{room,page:wings[room].page,id:item.id}));
@@ -4039,6 +4080,7 @@
         for(const item of current.projects){
           items.set(item.id,item);if(item.owned)owned.add(item.id);
         }
+        remember();
         refreshMoney();
         ydClaimBadge(nav.querySelector('#yd-contracts'),store.readyCount);
         for(const node of Object.values(wings)){

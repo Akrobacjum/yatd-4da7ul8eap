@@ -136,6 +136,11 @@ OFFICE = [
     ('welcome', "localStorage.removeItem('yatd-notice-v1');ydWelcome($('#card'),()=>{})"),
     ('what is new', "localStorage.removeItem('yatd-news-v1');ydNews($('#card'),()=>{},false)"),
     ('survey', "ydSurvey(()=>{})"),
+    ('legal birth year', "localStorage.removeItem('yatd-age-v1');ydConsentSheet($('#yd-settings'),()=>{})"),
+    ('legal consent', "ydSetBirthYear(1990);ydConsentSheet($('#yd-settings'),()=>{})"),
+    ('legal data', "ydDataInfo($('#yd-settings'))"),
+    ('legal delete', "localStorage.setItem(ydCloudKey,JSON.stringify({tag:'Mrok#0042',revision:1}));ydDeleteAccount($('#yd-settings'));localStorage.removeItem(ydCloudKey);if(!$('#yd-delete-window'))throw Error('closed')"),
+    ('legal nick', "ydReportNick({id:'a',nick:'Kruk'},$('#yd-settings'))"),
 ]
 START = r"""
 closeModal();userStarted=true;
@@ -150,6 +155,8 @@ ITEM = "[...fl.items.values()].find(t=>MONSTERS[t.type]||t.type==='spikes')"
 DUNGEON = [
     *[(k, f"openModal({{type:'{k}',e:500,stages:[2,3,4]}})") for k in
       ['menu', 'keys', 'tests', 'unspent', 'name', 'families', 'esencja', 'hungerTip', 'heart', 'onb', 'settings', 'news', 'shop']],
+    ('raid map', "run.waves=[{wave:1,time:9,raid:ydRaidRecord(),stats:{},heroes:[]}];ydOpenRaidMap(run.waves,1,()=>{})"),
+    ('runs', "openModal({type:'runs',back:()=>{}})"),
     ('menu, leave', "openModal({type:'menu'});$('#card .choices').lastElementChild.click()"),
     ('item', f"{{const t={ITEM};t.lvl=1;openModal({{type:'item',k:key(t.x,t.y)}})}}"),
     ('level 3 branch', f"{{const t={ITEM};t.lvl=2;openModal({{type:'branch',k:key(t.x,t.y)}})}}"),
@@ -205,7 +212,7 @@ def main():
             page.route('https://**', lambda route: route.abort())
             page.set_default_timeout(5000)
             page.goto(file.as_uri())
-            page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.36.1');localStorage.setItem('yatd-news-v1','0.36.1');localStorage.setItem('yatd-office-tour-v1','imported')}")
+            page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.37.0');localStorage.setItem('yatd-news-v1','0.37.0');localStorage.setItem('yatd-office-tour-v1','imported')}")
             page.reload()
             page.wait_for_selector('#yd-start:enabled')
             page.evaluate('document.fonts.ready')
@@ -243,7 +250,7 @@ def main():
                             found.setdefault(name, []).append((lang, w, h, issues))
             if not os.environ.get('ONLY') or 'rooms' in os.environ['ONLY'].split(','):
                 page.evaluate("()=>localStorage.clear()")
-                page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.36.1');localStorage.setItem('yatd-news-v1','0.36.1');localStorage.setItem('yatd-office-tour-v1','imported')}")
+                page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.37.0');localStorage.setItem('yatd-news-v1','0.37.0');localStorage.setItem('yatd-office-tour-v1','imported')}")
                 page.reload()
                 page.wait_for_selector('#yd-start:enabled')
                 page.evaluate('document.fonts.ready')

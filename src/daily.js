@@ -1,0 +1,170 @@
+  // "Wyzwanie dnia" (0.37.0): one run a day that starts the same for everyone. The day (UTC) is the seed of the dungeon, the
+  // starting deck, the card offers, the omens, the bosses and the parties. The fights themselves stay as random as always.
+  // Nothing the player owns helps: no office bonuses, one fixed set of elements. The scored attempt pays Crowns for the waves
+  // held, about as much as an ordinary run of the same length. Practice pays nothing, and there is no EXP.
+  const YD_DAILY_WAVE = 5, YD_DAILY_ALL = 10;
+  const ydDailyPay = held => held * YD_DAILY_WAVE + (held >= RUN_WAVES ? YD_DAILY_ALL : 0);
+  const YD_DAILY_KEY = 'yatd15-daily', YD_DAILY_KEEP = 60;
+  const YD_DAILY_KIT = [...YD_KIT, ...('web snare cage creak trapdoor fire oilslick flood bolt portrait bones miasma ' +
+    'archer shaman rats spider skeleton ogre ghost imp lpotion loot2 bait altar decoy rune secret r_fog k_goblin k_armory').split(' ')];
+  const ydDayKey = (t = Date.now()) => new Date(t).toISOString().slice(0,10);
+  const ydDayStart = key => Date.parse(key + 'T00:00:00Z');
+  const ydDayBefore = key => ydDayKey(ydDayStart(key) - 86400000);
+  const ydDayName = (key,long) => new Date(ydDayStart(key)).toLocaleDateString(L('pl-PL','en-GB'),{day:'numeric',month:long ? 'long' : 'short',timeZone:'UTC'});
+  const ydDailyLeft = () => { const m = Math.max(1,Math.ceil((ydDayStart(ydDayKey()) + 86400000 - Date.now()) / 60000)); return (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + m % 60 + ' min'; };
+
+  /* ----- the shared chance ----- */
+  // While a seeded part runs, Math.random gives the numbers of the day. A step inside it starts a fresh row of numbers, so one
+  // card that changes a hero cannot shift the heroes after him.
+  let ydSeedLabel = null;
+  function ydDayRandom(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i),16777619);
+    return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15,1 | h); t = t + Math.imul(t ^ t >>> 7,61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function ydSeeded(label,fn) {
+    if (!run?.daily) return fn();
+    const random = Math.random, outer = ydSeedLabel;
+    ydSeedLabel = run.daily.day + '|' + label; Math.random = ydDayRandom(ydSeedLabel);
+    try { return fn(); } finally { Math.random = random; ydSeedLabel = outer; }
+  }
+  function ydSeedStep(step) { if (ydSeedLabel) Math.random = ydDayRandom(ydSeedLabel + '|' + step); }
+
+  /* ----- what the day brings ----- */
+  // The pool of cards is judged once against an empty dungeon, so it does not depend on what the player has built.
+  function ydDailyPlan(day) {
+    const live = run, raid = fl, started = userStarted, mode = window.YD.mode;
+    try {
+      window.YD.mode = 'auto'; userStarted = true; fl = null;
+      run = {daily:{day}, wave:1, waves:[], omens:{}, bosses:{}, returners:[], deck:[], stash:[], fused:[], unlocked:new Set(YD_DAILY_KIT), items:new Map(), layout:{cells:new Map(), edges:new Map()}, yd:{mode:'auto',demo:false}, stage:ONB_FULL, famLv:{}};
+      const back = new Set(['survivors']), fits = UPGRADES.filter(u => u.kind !== 'unlock' && !u.heartOnly && !back.has(u.id) && reqOk(u) && (ONB_CARD[u.id] || 1) <= ONB_FULL);
+      const pool = fits.filter(u => u.group !== 'heart').map(u => u.id), gifts = fits.filter(u => u.group === 'heart').map(u => u.id);
+      ydSeeded('omens',() => { for (let n = 1; n <= RUN_WAVES; n++) omenOf(n); });
+      ydSeeded('bosses',() => { for (let n = 5; n <= RUN_WAVES; n += 5) run.bosses[n] = pick(Object.keys(YD_BOSSES).filter(k => YD_BOSSES[k].of === bossOf(n))); });
+      const deck = ydSeeded('deck',() => { const of = (rar,n) => shuffle(pool.filter(id => UPG[id].kind === 'card' && UPG[id].rar === rar)).slice(0,n); return [...of('c',2),...of('r',1)]; });
+      return {day, pool, gifts, deck, omens:run.omens, bosses:run.bosses};
+    } finally { run = live; fl = raid; userStarted = started; window.YD.mode = mode; }
+  }
+  // One order of cards for a shop and a refresh. A card you can no longer take gives its place to the next one.
+  const ydDailyFree = u => ydPlaceStands(u.place) && !(u.unique && (run.deck.includes(u.id) || (run.stash || []).includes(u.id))) && !isFused(u.id);
+  function ydDailyOffer(refresh) {
+    const f = .75 * Math.max(0,run.wave - 1), owed = run.shopOwed || 1, n = 4 + (mods.shopPlus || 0), ids = [];
+    const chance = r => ({c:1, r:r >= 2 ? 1 : Math.min(.6,.15 + .02 * f), l:r >= 3 ? 1 : r >= 2 ? Math.min(.4,.15 + .01 * f) : Math.min(.15,.03 + .005 * f)});
+    const order = ydSeeded('shop:' + run.wave + ':' + refresh,() => shuffle(run.daily.pool.slice()).map(id => ({u:UPG[id], x:Math.random()}))).filter(e => e.u);
+    const take = test => { const i = order.findIndex(e => ydDailyFree(e.u) && test(e)); if (i < 0) return false; ids.push(order.splice(i,1)[0].u.id); return true; };
+    if (owed >= 3) take(e => e.u.rar === 'l');
+    while (ids.length < n && take(e => e.x < chance(ids.length < 3 ? owed : 1)[e.u.rar])) {}
+    return ids;
+  }
+  function ydDailyGifts(pk,n) {
+    const order = ydSeeded('gift:' + pk.lv + ':' + (pk.refresh || 0),() => ({cards:shuffle(run.daily.gifts.slice()).map(id => UPG[id]).filter(Boolean), want:Array.from({length:n},() => Math.random() < .7 ? 'r' : 'l')}));
+    const left = order.cards.filter(u => ydDailyFree(u) && !(u.id === 'crystal' && (run.heartCards || []).includes('crystal'))), ids = [];
+    for (const rar of order.want) { const u = left.find(c => c.rar === rar) || left[0]; if (u) { ids.push(u.id); left.splice(left.indexOf(u),1); } }
+    return ids;
+  }
+  function ydDailyRune() {
+    return ydSeeded('rune:' + run.wave + ':' + (run.shop?.wave === run.wave ? run.shop.rerolls : 0),() => shuffle(Object.keys(FAMILIES).filter(f => FAMILIES[f].items.some(x => run.unlocked.has(x))))).find(f => (run.famLv[f] || 0) < RUNE_MAX) || null;
+  }
+
+  /* ----- the book of days ----- */
+  function ydDailyBook() {
+    let b = null; try { b = JSON.parse(localStorage.getItem(YD_DAILY_KEY)); } catch {}
+    return {v:1, done:ydNat(b?.done), streak:ydNat(b?.streak), best:ydNat(b?.best), last:typeof b?.last === 'string' ? b.last : '', days:b?.days && typeof b.days === 'object' ? b.days : {}};
+  }
+  function ydDailySave(b) {
+    for (const k of Object.keys(b.days).sort().slice(0,-YD_DAILY_KEEP)) delete b.days[k];
+    try { localStorage.setItem(YD_DAILY_KEY,JSON.stringify(b)); return true; } catch { return false; }
+  }
+  // A streak lives until a whole day is missed.
+  const ydDailyStreak = (b = ydDailyBook()) => b.last === ydDayKey() || b.last === ydDayBefore(ydDayKey()) ? b.streak : 0;
+  function ydDailyStart() {
+    closeModal(); userStarted = true; ydClearRaid(true); window.YD.mode = 'auto';
+    const day = ydDayKey(), book = ydDailyBook(), scored = !book.days[day] && SLIDERS.every(s => S[s.k] === DEFAULTS[s.k]);
+    newRun(false,ONB_FULL,{...ydDailyPlan(day),scored});
+    if (scored) { book.days[day] = {id:run.id, held:0, total:0, end:'', at:Date.now()}; ydDailySave(book); }
+    saveRun('build');
+  }
+  function ydDailyScore(end) {
+    if (!run.daily.scored) return;
+    const book = ydDailyBook(), day = run.daily.day, row = book.days[day];
+    if (!row || row.id !== run.id || row.end) return;
+    Object.assign(row,{held:run.waves.filter(w => !w.partial && !ydWaveLost(w)).length, total:Math.round(run.total), at:Date.now()});
+    if (end) {
+      row.end = end;
+      if (end !== 'quit' && day > book.last) {
+        book.streak = book.last === ydDayBefore(day) ? book.streak + 1 : 1; book.last = day; book.done++; book.best = Math.max(book.best,book.streak);
+      }
+    }
+    ydDailyPayout(row.held);
+    ydDailySave(book);
+    if (end && end !== 'quit') ydDailyCredit(book,row);
+  }
+  // The receipt in the profile holds what this attempt has already paid, so a reload cannot pay a wave twice.
+  function ydDailyPayout(held) {
+    const p = ydAlbumOwner(false), i = p.receipts.findIndex(r => r.id === run.id), paid = i < 0 ? 0 : ydNat(p.receipts[i].total), due = ydDailyPay(held);
+    run.ydCoins = Math.max(paid,due);
+    if (due <= paid) return;
+    if (i >= 0) p.receipts.splice(i,1);
+    p.receipts.push({id:run.id, wave:run.wave, total:due, xp:0});
+    if (p.receipts.length > 32) p.receipts.shift();
+    p.coins += run.ydWaveCoins = due - paid;
+    ydSaveProfile(p,false);
+  }
+  // The contracts read counters of the career. The Crowns wait in the office like for any other contract.
+  function ydDailyCredit(book,row) {
+    const p = ydAlbumOwner(false), c = p.career, claimed = new Set(p.claimed);
+    c.m_daily = Math.max(ydNat(c.m_daily),book.done); c.m_streak = Math.max(ydNat(c.m_streak),book.best); c.m_daywave = Math.max(ydNat(c.m_daywave),row.held);
+    for (const q of YD_CAREER) if (q.ledger && !claimed.has(q.id)) { const n = q.ledger(c); if (n) c[q.id] = Math.min(q.goal,n); }
+    ydRotateBoards(p,Date.now(),false);
+    for (const kind of YD_PERIODS) for (const q of p[kind].slots) if (q.id === 'challenge' && !q.done) q.progress = Math.min(ydSlotGoal(q,kind),q.progress + 1);
+    ydSaveProfile(p,false);
+  }
+
+  /* ----- the window in the office ----- */
+  function ydDailyLabel() {
+    const b = ydDailyBook(), row = b.days[ydDayKey()], sv = loadSave(true);
+    return sv ? L('w toku, fala ','in progress, wave ') + sv.run.wave : row ? L('wynik ','score ') + row.held + '/' + RUN_WAVES : L('nowe, zostało ','new, ') + ydDailyLeft() + L('',' left');
+  }
+  function ydDailyPane(card,back = () => ydOffice(card,{room:'study'})) {
+    const day = ydDayKey(), plan = ydDailyPlan(day), book = ydDailyBook(), row = book.days[day], sv = loadSave(true), streak = ydDailyStreak(book);
+    const pane = ydPane(card,'daily',L('Wyzwanie dnia','Daily challenge')), body = el('div','yd-scroll dy-body'), foot = el('div','dy-foot'), button = pane.querySelector('#yd-back'), fresh = button.cloneNode(true);
+    fresh.addEventListener('click',back); button.replaceWith(fresh);
+    const box = (title,...kids) => { const s = el('section','dy-box'); s.append(el('h3','',title),...kids); body.append(s); return s; };
+    const top = el('div','dy-top'), when = el('div'); when.append(el('b','',ydDayName(day,true)),el('span','',L('Następne za ','Next one in ') + ydDailyLeft()));
+    const mark = el('div','dy-streak' + (streak ? ' on' : '')), pic = ydProjectIcon('mem_days'); pic.setAttribute('aria-hidden','true');
+    mark.append(pic,el('b','',streak),el('span','',L('seria dni','day streak'))); mark.title = L('Najdłuższa seria: ','Longest streak: ') + book.best;
+    top.append(when,mark); body.append(top);
+    const result = el('p','dy-result' + (row ? ' on' : ''));
+    result.textContent = !row ? L('Pierwsze podejście dnia liczy się do wyniku i daje do ' + ydDailyPay(RUN_WAVES) + ' koron. Kolejne są treningiem.','The first attempt of the day counts and pays up to ' + ydDailyPay(RUN_WAVES) + ' Crowns. The next ones are practice.')
+      : row.end || !sv ? L('Twój wynik: ','Your score: ') + row.held + '/' + RUN_WAVES + L(' fal, ',' waves, ') + row.total + L(' Esencji.',' Essence.') + ' ' + L('Możesz jeszcze trenować.','You can still practise.')
+      : L('Liczone podejście trwa. Fale: ','The scored attempt is on. Waves: ') + row.held + '/' + RUN_WAVES + '.';
+    body.append(result);
+    const deck = el('div','dy-cards');
+    for (const id of plan.deck) { const d = el('div','rf-card'); ydInspectCard(d,id,() => ({badge:L('Talia na start','Starting deck')})); d.append(ART.cardImg(id,false,true,false),el('span','',UPG[id].name)); deck.append(d); }
+    box(L('Talia na start','Starting deck'),deck);
+    const signs = el('div','dy-signs');
+    for (const [n,id] of Object.entries(plan.omens)) if (OMENS[id]) { const im = el('img','ch-sign'); im.src = ART.omen(id); im.alt = ''; const t = el('div'); t.append(el('b','',OMENS[id].name),el('span','',L('fala ','wave ') + n)); const d = el('div','dy-sign'); d.append(im,t); d.title = OMENS[id].text; signs.append(d); }
+    for (const [n,id] of Object.entries(plan.bosses)) { const t = el('div'); t.append(el('b','',YD_BOSSES[id].name[0]),el('span','',L('boss, fala ','boss, wave ') + n)); const d = el('div','dy-sign'); d.append(ydBossFigure(id),t); d.title = YD_BOSSES[id].rule; signs.append(d); }
+    box(L('Omeny i bossowie','Omens and bosses'),signs);
+    const kit = el('div','dy-kit');
+    for (const id of YD_DAILY_KIT) if (!YD_BASIC.includes(id)) { const i = ydProjectIcon(id); i.title = ITEMS[id].name; i.setAttribute('role','img'); i.setAttribute('aria-label',ITEMS[id].name); kit.append(i); }
+    box(L('Dostępne w tym lochu','Available in this dungeon'),kit);
+    box(L('Zasady','Rules'),el('p','',L('Każdy dostaje ten sam loch, talię, oferty kart, bohaterów, omeny i bossów. Walki potoczą się różnie. Premie z biura nie działają, a pułapki odpalają się same. EXP nie ma, ale liczą się zlecenia za ukończone wyzwania.',
+      'Everyone gets the same dungeon, deck, card offers, heroes, omens and bosses. The fights will differ. Office bonuses are off and traps fire on their own. There is no EXP, but contracts for finished challenges count.')),
+      el('p','',L('Za każdą obronioną falę liczonego podejścia dostajesz ' + YD_DAILY_WAVE + ' koron, a za wszystkie ' + RUN_WAVES + ' jeszcze ' + YD_DAILY_ALL + '. Trening nie daje koron.','Every wave you hold in the scored attempt pays ' + YD_DAILY_WAVE + ' Crowns, and all ' + RUN_WAVES + ' pay ' + YD_DAILY_ALL + ' more. Practice pays none.')),
+      el('p','',L('Wynik to obronione fale, a przy remisie zdobyta Esencja. Nowe wyzwanie jest o północy UTC, w Polsce o 1:00 zimą i o 2:00 latem.','The score is the waves you hold, then the Essence you earn. A new challenge comes at midnight UTC.')));
+    const past = Object.keys(book.days).filter(k => k !== day).sort().reverse().slice(0,6);
+    if (past.length) { const list = el('div','dy-past'); for (const k of past) { const r = book.days[k], d = el('div','rf-line'); d.append(el('span','',ydDayName(k)),el('b','',ydNat(r.held) + '/' + RUN_WAVES + ' · ' + ydNat(r.total))); list.append(d); } box(L('Poprzednie dni','Previous days'),list); }
+    const go = ydButton(foot,'dy-go',row || book.days[day] ? L('Trening','Practice') : L('Rozpocznij','Begin'),() => {
+      if (sv && !go.dataset.sure) { go.dataset.sure = '1'; go.textContent = L('Porzuć obecne i zacznij','Drop the current one and start'); return; }
+      if (sv) ydDailyDrop(sv); ydDailyStart();
+    },sv ? 'yd-minor' : 'yd-major');
+    if (sv) { const on = ydButton(foot,'dy-resume',L('Kontynuuj, fala ','Continue, wave ') + sv.run.wave + (sv.run.daily.day === day ? '' : ' (' + ydDayName(sv.run.daily.day) + ')'),() => { closeModal(); userStarted = true; if (!resumeRun(true)) openModal({type:'start'}); },'yd-major'); go.before(on); }
+    pane.insertBefore(body,fresh); pane.insertBefore(foot,fresh); foot.prepend(fresh); ydScroller(body); (foot.querySelector('.yd-major') || fresh).focus({preventScroll:true});
+  }
+  // Left for another attempt: what it held so far stays as its score, but the day does not join the streak.
+  function ydDailyDrop(sv) {
+    const book = ydDailyBook(), row = book.days[sv.run.daily.day];
+    if (sv.run.daily.scored && row?.id === sv.run.id && !row.end) { row.end = 'quit'; ydDailySave(book); }
+    clearSave(true);
+  }

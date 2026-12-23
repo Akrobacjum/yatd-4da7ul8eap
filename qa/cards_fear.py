@@ -105,7 +105,7 @@ window.testFearDeck=()=>{
   near(pace(),1,'memory expires');
   deck('dfLegends');const next=run.next;run.next=Array(4).fill({returning:true});
   near(pts(),121,'three survivors');run.next=next;
-  deck('dfChain');h.crystal=true;h.fear=60;near(pace(),.88,'carrier');
+  deck('dfChain');h.crystal=true;h.fear=60;near(pace(),1,'the carrier keeps the pace');
   deck('dfHounds');hit(10,'monster');near(fear(),13.2,'marked');fl.time+=4;near(fear(),10,'mark ends');
   h.crystal=false;
   deck('dfGold');h.gold=10;near(pace(),.9,'gold capped');

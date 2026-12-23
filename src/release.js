@@ -13,7 +13,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)window.yatdSuspend()});
   window.addEventListener('pagehide',window.yatdSuspend);
   function ydPlay(guide){
-    closeModal(); userStarted=true; ydClearRaid();
+    closeModal(); userStarted=true; ydClearRaid(false);
     if(guide){
       setOnb(1); try{localStorage.removeItem(COACH_KEY)}catch(_){}
       startGuided();
@@ -157,17 +157,20 @@
           outbreak:['infected','hammer',L('cios obuchowy','blunt hit')],
           blaze:['oiled','fire',L('ogień','fire')], detonate:['poison','fire',L('ogień','fire')],
           shock:['wet','bolt',L('piorun','lightning')], steam:['burn','wet',L('woda','water')],
-          frost:['wet','ice',L('lód','ice')], rise:['infected','skull',L('śmierć','death')]
+          frost:['wet','ice',L('lód','ice')], rise:['infected','skull',L('śmierć','death')],
+          spark:['oiled','bolt',L('piorun','lightning')], webfire:['slow','fire',L('ogień','fire'),L('sieć','web'),'web'],
+          cornered:['root','ghost',L('straszenie','a scare')], frenzy:['bleed','paw',L('bestia','a beast')]
         };
         for(const [key,r] of Object.entries(REACTIONS)){
-          const [first,second,label]=pairs[key];
+          const [first,second,label,firstName,firstBits]=pairs[key];
           const pic=ART.pic(25,9,1);
-          pic.g.drawImage(ART.status(first),0,0);
+          if(firstBits)ART.bits(pic,firstBits,1,1);
+          else pic.g.drawImage(ART.status(first),0,0);
           ART.bits(pic,'plus',9,1);
           if(STATUS[second])pic.g.drawImage(ART.status(second),16,0);
           else ART.bits(pic,second,17,1);
           pic.c.style.cssText='width:100%;image-rendering:pixelated';
-          row(r.name,sentence(r.desc),pic.c,STATUS[first].name+' + '+label);
+          row(r.name,sentence(r.desc),pic.c,(firstName?firstName[0].toUpperCase()+firstName.slice(1):STATUS[first].name)+' + '+label);
         }
         for(const [k,s] of Object.entries(STATUS)){
           const img=el('img');img.alt='';img.src=ART.statusUrl(k);img.width=36;img.height=36;
@@ -177,6 +180,8 @@
         const r=loadRecords(),p=ydProgress();
         row(L('Najlepszy wynik','High score'), Math.round(r.best)+L(' Esencji · ukończone fale: ',' Essence · best wave cleared: ')+p.bestWave);
         row(L('Zakończone gry','Finished runs'),r.runs+L(' · zwycięstwa: ',' · wins: ')+r.wins);
+        const from=curModal;
+        ydButton(body,'codex-runs',L('Historia runów','Run history')+' ›',()=>openModal({type:'runs',back:()=>{openModal(from);ydBook($('#card'));$('#section-4').click()}}),'yd-minor');
         const reports=el('section','yd-group');body.append(reports);reportList(reports);
         const earned=ydReadMedals();
         for(const [id,title,desc] of ydMilestones)row(title,desc,null,earned.has(id)?L('Zdobyte ✓','Earned ✓'):L('Do zdobycia','Locked'));
@@ -234,13 +239,16 @@
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.36.1':'PREVIEW   /   0.36.1'),()=>ydChangelog(version),'yd-version');
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.0':'PREVIEW   /   0.37.0'),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
     });
   }
   window.yatdBack=()=>{
+    const sheet=[...document.querySelectorAll('dialog.yd-sheet[open]')].at(-1);
+    if(sheet){(sheet.querySelector('.yd-sheet-back')||{click:()=>sheet.close()}).click();return true}
+    if($('.yd-consent'))return false;   // back is neither an answer nor a consent
     if($('#yf-office-window')?.open){
       const map=$('#yf-map');
       if(map&&!map.parentElement.hidden)map.click();
@@ -272,9 +280,11 @@
     if(modalKind==='start' && $('#of-cancel-hall')){$('#of-cancel-hall').click();return true}
     if(modalKind==='start' && $('.of-return:not([hidden]) #yd-back')){$('#yd-back').click();return true}
     if(modalKind==='start'){if(['title','office'].includes($('#card').dataset.page))return false;const b=$('#yd-back');if(b)b.click();else renderStart($('#card'));return true}
+    if(modalKind==='law')return true;   // one has to be picked
     if(modalKind==='menu'){$('#menu-back').click();return true}
     if(modalKind==='settings'){settingsBack(curModal)();return true}
     if(modalKind==='shop'){$('#shop-close')?.click();return true}
+    if(modalKind==='raidmap'||modalKind==='runs'){$('#rm-back,#rh-back')?.click();return true}
     if(modalKind==='end'){($('#end-back')||$('#end-office'))?.click();return true}
     if(modalKind==='keys'){$('#card .btn.primary')?.click();return true}
     if(['news','hero','item','heart','esencja','families','card'].includes(modalKind)){
@@ -307,7 +317,7 @@
   function ydReadMedals(){try{const a=JSON.parse(localStorage.getItem('yatd-medals-v1'));return new Set(Array.isArray(a)?a:[])}catch(_){return new Set()}}
   function ydAwards(){
     run.ydAwards=[];
-    if(!userStarted||!run.yd||ydDefeated())return;
+    if(!userStarted||!run.yd||run.daily||ydDefeated())return;
     const medals=ydReadMedals();
     for(const [id,title,desc,test] of ydMilestones)if(!medals.has(id)&&test()){medals.add(id);run.ydAwards.push(title)}
     if(run.ydAwards.length)try{localStorage.setItem('yatd-medals-v1',JSON.stringify([...medals]));ydCloudMark()}catch(_){}
@@ -317,7 +327,7 @@
     const cue=h.cueUntil>fl?.time?h.actionCue:null;
     const pose=({strike:'attack',cast:'cast',repair:'work',drink:'eat',help:'cast'})[cue]||'idle';
     const c=ydDollPanel(h.type,{
-      seed:h.id??h.lvl??2, level:h.lvl||1, boss:h.boss, female:!!h.female, inv:h.inv||[], tonics:h.tonics, rations:h.rations, t:.8, pose,light:.87,crystal:h.crystal
+      seed:h.id??h.lvl??2, level:h.lvl||1, boss:h.bossKind||h.boss, female:!!h.female, inv:h.inv||[], tonics:h.tonics, rations:h.rations, t:.8, pose,light:.87,crystal:h.crystal
     },true);
     c.className='yd-person';
     return c;

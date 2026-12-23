@@ -14,8 +14,8 @@
     // transaction also waits for earlier report writes on this profile.
     await ydCardCollectionReady;
     const db=await reportDB();
-    const keys=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,ydSuffixKey,SAVE_KEY,YD_RAID_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
-      'yatd15-records','yatd15-best','yatd-medals-v1'];
+    const keys=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,ydSuffixKey,SAVE_KEY,YD_RAID_KEY,ydSaveKey(true),ydRaidKey(true),YD_DAILY_KEY,YD_MEMORY_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
+      'yatd15-records','yatd15-best',YD_HISTORY_KEY,'yatd-medals-v1'];
     if(!ydDemo)keys.push('yatd-origins-v1',ydCloudKey,ydCloudChoiceKey);
     const before=new Map();
     await new Promise((resolve,reject)=>{
@@ -59,7 +59,7 @@
         'Settings will stay. Reports already sent to the creator will remain with them.'));
       if(typeof ydPublicTests!=='function'||!ydPublicTests())
         keep.textContent=L('Ustawienia gry zostaną zachowane.','Game settings will stay.');
-      if(!ydDemo && ydCloudLink())keep.textContent+=L(' Odłączysz chmurę. Kopia na serwerze pozostanie dostępna po wpisaniu tagu.',' Cloud sync will disconnect. You can still load the online copy with your tag.');
+      if(!ydDemo && ydCloudLink())keep.textContent+=L(' Odłączysz chmurę. Kopia na serwerze zostanie. Usuniesz ją w ustawieniach, w zakładce Dane, przyciskiem „Usuń konto”, zanim wyczyścisz zapis.',' Cloud sync will disconnect. The online copy stays. To delete it, first use “Delete account” in Settings, Data.');
       const warning=el('strong','',L('Tej operacji nie można cofnąć.','This cannot be undone.'));
       const controls=el('div','row'),error=el('p');error.hidden=true;error.setAttribute('role','alert');
       const cancel=ydButton(controls,'yd-reset-cancel',L('Anuluj','Cancel'),()=>dialog.close(),'btn');

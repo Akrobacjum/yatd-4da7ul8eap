@@ -91,9 +91,9 @@
   const CHECK_DUR = 1.15;
   const CHECK_PREP = 0.5;
   const CHECK_SLOW = 0.25;   // 1.09: the world's speed under a check
-  const BASE_DMG = { alarmplate: 0, returngate: 18, bellkeeper: 9, tracker: 18, pendulum: 45, snare: 25, miasma: 0, oilslick: 0, bolt: 22, flood: 0, bell: 0, falsedoor: 0, tar: 25, knobless: 0, weepdoll: 0, frostbreath: 0, stormjar: 32, pushfloor: 0, boulder: 40, junkheap: 30, jailer: 20, mourner: 0, jelly: 6, slaggolem: 38, hoarder: 0, bridgetroll: 34, mara: 0,
+  const BASE_DMG = { alarmplate: 0, returngate: 70, bellkeeper: 9, tracker: 18, pendulum: 32, snare: 25, miasma: 0, oilslick: 0, bolt: 22, flood: 0, bell: 0, falsedoor: 0, tar: 25, knobless: 0, weepdoll: 0, frostbreath: 0, stormjar: 32, pushfloor: 20, boulder: 40, junkheap: 30, jailer: 20, mourner: 0, jelly: 6, slaggolem: 38, hoarder: 0, bridgetroll: 34, mara: 0,
     skeleton: 20, zombie: 15, lich: 25, imp: 0, hound: 30, siren: 0, demon: 40, sapper: 0, warlord: 30, rats: 8,   // 1.26
-    spikes: 35, arrows: 25, fire: 20, gate: 60, powder: 60, mimic: 40, trapdoor: 20, goblin: 35, archer: 22, spider: 30, ogre: 45, ghost: 5, web: 0, cage: 0, portrait: 0, shaman: 0,
+    spikes: 35, arrows: 25, fire: 20, gate: 60, powder: 130, mimic: 40, trapdoor: 20, goblin: 35, archer: 22, spider: 30, ogre: 45, ghost: 5, web: 0, cage: 0, portrait: 0, shaman: 0,
     eyes: 0, bones: 0, mirror: 0, creak: 0, coffin: 0, musicbox: 0, shade: 0, bats: 6 };
   function predictedDmg(it, pw) {
     const D = S.dmg, burn = 18 * D;   // the skull counts the burn too
@@ -245,7 +245,7 @@
         it.type === 'spikes' && inA.some(held) ? L('stoi: ×', 'standing: ×') + dec(1.5) : '',
         inA.some(caged) ? L('w klatce +50%', 'caged +50%') : '',
         inA.some(webbed) && it.type !== 'web' ? L('w sieci +30%', 'webbed +30%') : '',
-        it.type === 'spikes' && mods.stickySpikes && inA.some(webbed) ? L('lepkie kolce ×', 'sticky spikes ×') + dec(1 + mods.stickySpikes) : '',
+        it.type === 'spikes' && mods.stickySpikes && inA.some(h => webbed(h) || rooted(h)) ? L('lepkie kolce ×', 'sticky spikes ×') + dec(1 + mods.stickySpikes) : '',
         calmReady(it) ? L('cisza ×', 'calm ×') + dec(1 + mods.calmStorm) : '',
         TRAPS[it.type] && mods.bloodRite && fl.stats.kills ? L('krew ×', 'blood ×') + fmt2(1 + mods.bloodRite * fl.stats.kills) : '',
         inA.some(h => h.type === 'warrior' && fl.time < h.shieldUpUntil) ? L('tarcza -', 'shield -') + Math.round((1 - Math.min(...inA.filter(h => h.type === 'warrior' && fl.time < h.shieldUpUntil).map(h => h.R.shield))) * 100) + '%' : '',
@@ -357,7 +357,7 @@
     fl.chaseAt=fl.time;
     carrier.crystalAt = fl.time; carrier.crystalSource = 'heart';
     carrier.crystal = true; carrier.fleeing = false; P.carrierId = carrier.id; P.plan = 'escape'; P.steal = 0;
-    fl.stats.crystalTaken++; tl('ct', carrier.id); buzz(70); sfx('stolen');
+    fl.stats.crystalTaken++; tl('ct', carrier.id); ydRaidMark('c', carrier); buzz(70); sfx('stolen');
     ydDhTheft(carrier);
     ydDnEvent('theft', carrier);
     if (singleCampaign() && fl.stats.crystalTaken === 1) {
@@ -410,6 +410,7 @@
       else {
         if (routed) regroupAtDoor();
         fl.spawnTimer -= dt;
+        ydOmenDoor();
         // 0.36.0: one after another, each as soon as the doorway is free. When somebody is held in it, the next one comes in
         // beside him after 4 s, and after 12 s whatever happens, so nobody can lock the others out. Nobody moves before the
         // gate opens, so that time does not count.
@@ -419,6 +420,7 @@
         }
       }
     }
+    ydOmenTick(dt); ydBossTick(); ydDqTick();
     fl.items.forEach(it => {
       if (it.cd > 0) { it.cd = Math.max(0, it.cd - dt); if (it.detected && it.cd <= 0.3 && it.cd + dt > 0.3) fl.threatDirty = true; }
       if (it.jamUntil && it.jamUntil <= fl.time && it.jamUntil > fl.time - dt - 1e-6) fl.threatDirty = true;
@@ -442,6 +444,7 @@
         fl.tl.smp.push(row);
       }
     }
+    ydRaidTick();   // 0.37.0: the raid map
     fl.disarmKeys = null;
     fl.heroes.forEach(h => { if (h.state === 'disarm' && h.item && !h.dead && h.item.detected) { fl.disarmKeys = fl.disarmKeys || new Set(); areaOf(h.item).forEach(t => fl.disarmKeys.add(key(t[0], t[1]))); } });
     // 1.04: the party gathers at the door while "Fala N" shows, then goes in (testers met the first check 0,1-0,9 s after

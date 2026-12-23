@@ -280,5 +280,47 @@
       if (n === 3) { m.group([move(-.03, -.03, .67), turn('z', PI / 4)], () => { m.ring(-.05, 0, .0, .25, .018, met, { turn: [turn('y', PI / 2)], seg: 30 }); for (let i = 0; i < 9; i++) { const a = i * PI / 8; m.group([move(-.05, Math.cos(a) * .25, Math.sin(a) * .25), turn('x', a - PI / 2)], () => m.lathe(0, 0, 0, [[0, .025], [.03, .022], [i % 2 ? .1 : .15, .001]], met, { seg: 6 })); } }); m.skull(.24, .24, 0, .06, PI / 4); }
     };
 
+    // Głodny gargulec: squats on a scorched block with a napkin round his neck. With `fed` a lit bomb sits between his teeth.
+    M.gargoyle = (m, n, fed) => {
+      const met = trim(n, false), st = 'slate|#6d7286', dk = 'basalt|#4a4c5e', eye = F.glow(fed ? '#ffd24a' : '#ff8a3a', .95);
+      m.box(0, 0, 0, .64, .64, .09, 'basalt', { rough: .02, bevel: .02 }); m.box(0, 0, .09, .5, .5, .12, 'stone', { rough: .02 }); m.box(0, 0, .21, .58, .58, .06, 'basalt', { rough: .015, bevel: .015 });
+      if (n > 1) for (const [x, y, w, d] of [[0, .252, .52, .02], [.252, 0, .02, .52]]) m.box(x, y, .125, w, d, .045, met);
+      m.debris([[.26, .28, .035], [.29, .22, .022], [-.27, .27, .028]], 'stone');
+      m.group([move(-.02, -.02, .27), turn('z', PI / 4)], () => {
+        for (const s of S) {   // wings folded behind him, three fingers each
+          const tip = [[-.2, s * .4, .62], [-.17, s * .47, .4], [-.12, s * .4, .16]], root = [-.13, s * .1, .3];
+          for (const [i, q] of tip.entries()) m.tube([root, [(root[0] + q[0]) / 2 - .03, (root[1] + q[1]) / 2, (root[2] + q[2]) / 2 + .05], q], [.03, .021, i ? .008 : .012], dk, { rough: .05 });
+          m.sheet((u, v) => { const k = u * 2, i = Math.min(1, Math.floor(k)), f = k - i, q = tip[i].map((c, j) => c + (tip[i + 1][j] - c) * f), sag = 1 - .22 * Math.sin(f * PI) * v; return [0, 1, 2].map(j => root[j] + (q[j] - root[j]) * v * sag); }, 12, 5, st);
+          m.lathe(-.2, s * .4, .6, [[0, .016], [.07, .001]], 'bone|#b8a68b', { seg: 6 });
+          // haunches, feet and the hands that hold the edge of the block
+          m.ball(-.0, s * .165, .12, [.15, .085, .125], st, { seg: 16, rough: .06 }); m.tube([[.07, s * .19, .16], [.15, s * .19, .07], [.18, s * .19, .02]], [.06, .045, .04], st, { rough: .06 });
+          m.tube([[-.02, s * .165, .34], [.09, s * .185, .22], [.17, s * .085, .06]], [.058, .046, .038], st, { rough: .06 });
+          for (let k = 0; k < 3; k++) { m.tube([[.17, s * (.155 + k * .034), .02], [.235, s * (.15 + k * .038), .018], [.262, s * (.15 + k * .04), -.02]], [.02, .016, .004], k % 2 ? st : dk); m.tube([[.17, s * (.05 + k * .03), .04], [.22, s * (.048 + k * .032), .035], [.243, s * (.048 + k * .032), -.005]], [.017, .013, .004], st); }
+        }
+        m.ball(-.02, 0, .2, [.165, .165, .19], st, { seg: 20, rough: .05 }); m.ball(.06, 0, .15, [.13, .135, .13], 'stone|#868798', { seg: 18, rough: .04 });
+        for (let i = 0; i < 5; i++) m.lathe(-.17 + i * .012, 0, .16 + i * .065, [[-.02, .024], [.035, .001]], dk, { seg: 5, turn: [turn('y', -1.1)] });
+        // the napkin: tied behind, a red check, crumbs of soot
+        m.sheet((u, v) => { const a = (u - .5) * 2.2, w = 1 - v * .72; return [.115 + .055 * Math.sin(v * 2.4) + .01 * Math.sin(u * 11) + (1 - Math.abs(a) * .3) * .03, a * .115 * w, .36 - v * .21]; }, 12, 8, n === 3 ? 'cloth|#a5353f' : 'linen|#d6cbb2');
+        m.ring(-.0, 0, .355, .125, .02, n === 3 ? 'cloth|#a5353f' : 'linen|#d6cbb2', { seg: 20 });
+        // the head: more mouth than anything else
+        m.ball(-.0, 0, .52, [.175, .19, .15], st, { seg: 24, rough: .05 });
+        m.ball(.085, 0, .555, [.13, .165, .07], st, { seg: 18, rough: .05 });
+        m.tube(range(9, i => { const a = (i - 4) / 4 * 1.25; return [.03 + .165 * Math.cos(a), .185 * Math.sin(a), (fed ? .385 : .37) + .035 * Math.abs(i - 4) / 4]; }), [.026, .036, .042, .046, .048, .046, .042, .036, .026], st, { rough: .06 });
+        m.ball(.075, 0, .455, [.115, .15, .075], 'coal|#1a0f16', { seg: 18 }); m.tube([[.05, 0, .405], [.15, .01, .42], [.215, .025, .395], [.225, .03, .355]], [.05, .046, .036, .012], 'cloth|#a8434f', { seg: 10 });
+        for (let i = 0; i < 7; i++) { const a = (i - 3) / 3 * 1.02, c = Math.cos(a), q = Math.sin(a), big = i === 1 || i === 5; m.lathe(.035 + .165 * c, .172 * q, .515, [[big ? -.075 : -.045, .001], [0, big ? .021 : .015]], 'bone', { seg: 6 }); if (i !== 3) m.lathe(.038 + .165 * c, .178 * q, .415, [[0, big ? .015 : .018], [big ? .035 : .055, .001]], 'bone', { seg: 6 }); }
+        for (const s of S) {
+          m.ball(.15, s * .085, .6, [.032, .045, .034], 'coal', { seg: 12 }); m.ball(.17, s * .085, .6, [.018, .029, .021], eye, { seg: 10 }); m.ball(.187, s * .08, .602, [.006, .008, .014], 'coal', { seg: 6 });
+          m.tube([[.19, s * .02, .618], [.175, s * .09, .655], [.1, s * .165, .64]], [.022, .03, .016], dk, { rough: .08 }); m.ball(.208, s * .022, .572, [.018, .014, .013], 'coal', { seg: 7 });
+          m.tube([[-.01, s * .11, .64], [-.04, s * .2, .72], [-.01, s * .235, .84], [.05, s * .21, .9]], [.046, .036, .02, .003], 'bone|#a9987f', { seg: 10 }); m.ring(-.028, s * .165, .685, .042, .007, met, { turn: [turn('x', s * -.9)], seg: 12 });
+          m.sheet((u, v) => [-.03 - v * .05, s * (.17 + v * .16), .56 + (u - .5) * .13 * (1 - v) + v * .06], 5, 5, st);
+          if (fed) m.ball(.05, s * .175, .47, [.075, .05, .06], st, { seg: 12 });
+        }
+        if (fed) { m.ball(.215, 0, .462, [.1, .105, .1], 'black|#4d5470', { seg: 22 }); m.ring(.25, 0, .462, .08, .008, 'iron', { turn: [turn('y', PI / 2)], seg: 20 }); m.cyl(.255, .07, .535, .026, .028, 'steel', { seg: 10 }); m.tube([[.255, .07, .56], [.27, .11, .6], [.29, .16, .595]], [.011, .01, .008], 'rope', { seg: 6 }); m.ball(.296, .172, .6, [.026, .026, .03], F.glow('#ffe07a', 1), { seg: 8 }); for (const q of [[.03, .0, .045], [.0, .045, .02], [.02, -.03, .035]]) m.ball(.296 + q[0], .172 + q[1], .6 + q[2], .012, F.glow('#ff8a3a', 1), { seg: 6 }); }
+        if (n > 1) { m.ring(0, 0, .335, .15, .017, met, { seg: 24 }); m.gem(.165, 0, .33, .02, '#ffb35c'); }
+      });
+      if (n > 1) { m.ball(.24, -.22, .315, [.045, .045, .043], 'black|#2f3142', { seg: 14 }); m.cyl(.24, -.22, .35, .014, .018, 'iron', { seg: 8 }); m.tube([[.24, -.22, .37], [.255, -.21, .395], [.275, -.215, .4]], .005, 'rope', { seg: 5 }); }
+      if (n === 3) { m.lathe(-.24, .24, .27, [[0, .03], [.012, .07], [.02, .078], [.014, .05]], met, { seg: 18 }); m.tube([[-.27, .25, .3], [-.21, .23, .3]], [.013, .01], 'bone', { seg: 7 }); for (const x of [-.275, -.205]) m.ball(x, .24, .302, [.016, .02, .014], 'bone', { seg: 7 }); m.box(0, .252, .125, .16, .035, .06, met); m.skull(0, .275, .125, .045, PI / 2); }
+    };
+
     return { rank: n => Math.min(3, Math.max(1, n | 0 || 1)) };
   })();

@@ -3,10 +3,18 @@
   const YD_BASIC = ['dig', 'tunnel', 'expand', 'demolish', 'move', 'upgrade'];
   const YD_KIT = [...YD_BASIC, 'spikes', 'arrows', 'goblin', 'loot', 'crate'];
   const YD_PRICES = {
-    alarmplate: 6, returngate: 14, bellkeeper: 12, tracker: 16,
-    web: 5, trapdoor: 6, portrait: 5, fire: 8, snare: 7, powder: 7,
+    bellkeeper: 12, tracker: 16,
     archer: 6, skeleton: 6, rats: 7, ghost: 8, spider: 9, ogre: 13,
     demon: 28, lich: 24, warlord: 21, secret: 9, r_fog: 6, k_goblin: 8, k_armory: 8
+  };
+  // Traps, the whole price. It follows how strong a trap is (its price in a run, 3 to 5 Essence) and only a little how deep
+  // it is researched. The web, the alarm plate and the creaky hinges stay cheap, as first things to buy. The sum of all of
+  // them is what it was, so the office takes as long to fill.
+  const YD_TRAP_PRICES = {
+    alarmplate: 14, returngate: 30, web: 16, trapdoor: 36, cage: 27, fire: 36, portrait: 32, gate: 30, powder: 27,
+    mimic: 29, eyes: 29, bones: 32, mirror: 33, creak: 12, coffin: 36, musicbox: 29, pendulum: 36, snare: 27,
+    miasma: 39, oilslick: 33, bolt: 33, flood: 23, bell: 27, falsedoor: 30, tar: 37, knobless: 30, weepdoll: 27,
+    frostbreath: 37, stormjar: 30, pushfloor: 27, boulder: 33, junkheap: 37
   };
   // An array is [project, ...children]. The same edges drive the map and the
   // purchase check. Each lair follows a tool that actually benefits from it.
@@ -33,12 +41,16 @@
       ['loot', ['loot2', 'loot3', ['heavychest', 'junkheap'], 'hoarder', 'lcursed'], ['lpotion', 'bait']],
       ['crate', ['mimic', 'k_junk'], ['decoy', 'veil'], ['fortify', 'shackles', 'acid'],
         ['rune', 'altar', 'howl']],
-      ['signpost', 'gravestone', 'falsetracks', 'brokenbanner', ['stalealembic', 'falseidol']]
+      ['signpost', 'gravestone', 'falsetracks', 'brokenbanner', ['stalealembic', ['falseidol', 'gargoyle']]]
     ]},
     {label:L('Loch','Dungeon'), trees:[
       ['r_fog', ['r_swamp', 'r_ice', 'r_heat'], ['r_grotto', 'r_hush', 'r_crypt', 'r_dark']],
       ['secret', ['r_vault', 'r_gears'], 'r_haven', ['r_draft', 'r_oblivion']],
       ['alarmplate', ['bellkeeper', 'jailer'], 'tracker', 'k_guard']
+    ]},
+    {label:L('Gildia','Guild'), knowledge:true, trees:[
+      ['g_calendar', ['g_bounty', 'g_dossier', 'g_trophies'], ['g_seer', 'g_signs', 'g_debts']],
+      ['g_depths', 'g_ranks']
     ]}
   ];
   const ydResearch = new Map();
@@ -66,9 +78,10 @@
       const basePrice = YD_KIT.includes(id) ? 0 : YD_PRICES[id] || base + Math.min(10, Math.ceil(item.cost || 0));
       // Deeper research costs more. A new price never revokes a permit.
       const depth = ydResearch.get(id).depth;
-      const price = Math.ceil(basePrice * (2 + 0.5 * Math.min(depth,3)));
+      const price = YD_TRAP_PRICES[id] ?? Math.ceil(basePrice * (2 + 0.5 * Math.min(depth,3)));
       return {id, kind, basePrice, price, name: item.name, role: item.tag || '', desc: item.desc || ''};
-    }));
+    })).concat(Object.entries(YD_GUILD).map(([id,G]) => ({id, kind:'guild', basePrice:G.base, price:Math.ceil(G.base * (2 + 0.5 * ydResearch.get(id).depth)),
+      name:ITEMS[id].name, role:ITEMS[id].tag, desc:ITEMS[id].desc})));
   // Traps and monsters have three levels. The project itself brings level I,
   // levels II and III are bought on the same tile, each for a share of the
   // project's own price. The starting kit has all of them.
@@ -156,7 +169,7 @@
   const YD_COLLECTIBLE = new Set(UPGRADES.filter(u => u.kind === 'card' || u.kind === 'instant').map(u => u.id));
   const ydEmptyCollection = () => ({cards:[], fused:[], runes:{}});
   function ydMergeCollection(album, source) {
-    if (!source || typeof source !== 'object' || source.ydBenchmark) return false;
+    if (!source || typeof source !== 'object' || source.ydBenchmark || source.daily) return false;
     let changed = false;
     function take(id, fused = false) {
       if (!YD_COLLECTIBLE.has(id)) return;
@@ -189,7 +202,7 @@
     return {cards:album.cards.slice(),fused:album.fused.slice(),runes:{...album.runes}};
   }
   function ydCollectionReport(r) {
-    if (r.ydBenchmark) return {ydBenchmark:true};
+    if (r.ydBenchmark || r.daily) return {ydBenchmark:true};
     const known = ids => Array.isArray(ids) ? ids.filter(id => YD_COLLECTIBLE.has(id)) : [];
     const famLv = {};
     for (const id of Object.keys(FAMILIES)) {
@@ -210,7 +223,7 @@
     return p;
   }
   function ydRecordCollection() {
-    if (!userStarted || !run?.yd || run.over || run.ydBenchmark || !!run.yd.demo !== !!window.YD.demo) return;
+    if (!userStarted || !run?.yd || run.over || run.ydBenchmark || run.daily || !!run.yd.demo !== !!window.YD.demo) return;
     const demo = !!run.yd.demo, p = ydAlbumOwner(demo);
     if (ydMergeCollection(p.collection,run)) ydSaveProfile(p,demo);
   }
@@ -295,11 +308,11 @@
     steel:0, iron:0, alchemy:24, mirrors:24, relics:30,
     green:0, beast:18, undead:28, demons:42, watch:32,
     hoard:0, armory:0, ritual:32, album:0,
-    lairs:0, workshop:24, tombs:36, grotto:22, blueprints:38,
+    lairs:0, workshop:24, tombs:36, grotto:22, blueprints:38, chronicle:45,
     kitchen:45, lounge:55, games:70, sports:90, tavern:110
   };
   const ydHallPlans=['gallery','den','vault','archive','club'].flatMap(wing=>
-    ydOfficeHalls(wing).map((h,page)=>({...h,wing,page,room:page?wing+'-'+page:wing,price:ydHallPrices[h.theme]})));
+    ydOfficeHalls(wing).filter(h=>h.theme!=='memory').map((h,page)=>({...h,wing,page,room:page?wing+'-'+page:wing,price:ydHallPrices[h.theme]})));
   const ydProjectRooms=new Map(ydHallPlans.flatMap(h=>h.items.map(id=>[id,h])));
   const ydProjectHall=id=>ydProjectRooms.get(id);
   const ydResearchStock = new Map(YD_STOCK.map(item=>[item.id,item]));
@@ -466,7 +479,6 @@
     if(kind==='weekly'){
       const permits=p.owned.length-YD_KIT.length;
       q.tier=permits>=30?2:permits>=10?1:0;
-      q.runIds=[];
     }
     return q;
   }
@@ -476,8 +488,9 @@
     if(q.tier==null && YD_WEEK_OLD[q.id])return YD_WEEK_OLD[q.id];
     return Math.ceil(job.weekly*(4+ydNat(q.tier))/4);
   }
-  const ydMinRuns = q => q.tier==null?0:4+q.tier;
-  const ydSlotReady = (q,kind) => q.progress>=ydSlotGoal(q,kind) && (q.runIds?.length||0)>=ydMinRuns(q);
+  // The amount alone completes a contract, in one run or in many. The run
+  // list in weekly boards saved before 0.37.0 is ignored.
+  const ydSlotReady = (q,kind) => q.progress>=ydSlotGoal(q,kind);
   function ydReadBoard(raw, kind) {
     if (!raw || !ydNat(raw.day) || raw.day > 99999990 || !Array.isArray(raw.slots) || raw.slots.length !== 3 ||
         (kind === 'weekly' && (raw.day + 3) % 7 !== 0)) return null;
@@ -485,11 +498,7 @@
     for (const q of raw.slots) {
       if (!YD_JOBS.has(q?.id) || seen.has(q.id)) return null;
       const slot={id:q.id,done:!!q.done,replaced:YD_JOBS.has(q.replaced)?q.replaced:''};
-      if(kind==='weekly' && (q.tier!=null || !YD_WEEK_OLD[q.id])){
-        slot.tier=Math.min(2,ydNat(q.tier));
-        const ids=Array.isArray(q.runIds)?q.runIds:[];
-        slot.runIds=[...new Set(ids.filter(id=>typeof id==='string' && id && id.length<=128))].slice(0,ydMinRuns(slot));
-      }
+      if(kind==='weekly' && (q.tier!=null || !YD_WEEK_OLD[q.id]))slot.tier=Math.min(2,ydNat(q.tier));
       const goal=ydSlotGoal(slot,kind);
       slot.progress=q.done?goal:Math.min(goal,ydNat(q.progress));
       slots.push(slot);
@@ -587,7 +596,7 @@
     const quests = slots.map(q => {
       const {id,progress,done} = q, job = YD_JOBS.get(id);
       return {id,kind,period,progress,done,ready:!done && ydSlotReady(q,kind),name:job.name,desc:job.desc,goal:ydSlotGoal(q,kind),
-        tier:q.tier,minRuns:ydMinRuns(q),runs:q.runIds?.length||0,
+        tier:q.tier,
         reward:job.reward*(kind === 'daily' ? 1 : 3),rerolled:!!q.replaced};
     });
     return {period,resetAt,quests};
@@ -600,10 +609,6 @@
         if (q.done || ydSlotReady(q,kind)) continue;
         const job=YD_JOBS.get(q.id), add=ydNat(job.count(fl.stats));
         if (!add) continue;
-        // A run can contribute once even across save/reload and endless
-        // waves. Once the amount is full, later qualifying runs still count.
-        if (ydMinRuns(q) && run.id && q.runIds.length < ydMinRuns(q) && !q.runIds.includes(run.id))
-          q.runIds.push(run.id);
         q.progress=Math.min(ydSlotGoal(q,kind),q.progress+add);
         if (ydSlotReady(q,kind)) run.ydReadyQuests.push(job.name);
       }
@@ -708,7 +713,12 @@
     ydObserve('reroll',{board:kind,method:'free',count:id?1:3,...(id?{id:ids[0],previous:id}:{})});
     return {ok:true,reason:''};
   }
-  async function ydReroll(method, period, id) {
+  // A paid swap is never a surprise: the player sees the next contract first.
+  function ydSwapFor(period) {
+    const p = ydAlbumOwner(!!window.YD.demo), kind = YD_PERIODS.find(k => ydBoard(p,k).period === period);
+    return kind ? ydCandidates(p,kind,p[kind].day)[0] || '' : '';
+  }
+  async function ydReroll(method, period, id, shown='') {
     const failed = reason => ({ok:false,reason});
     const unchanged = L('Nie zmieniono zadania.', 'The task was not changed.');
     const expired = L('Zestaw zadań się zmienił.', 'The task list has changed.');
@@ -720,6 +730,8 @@
     if (!q || q.done || q.ready || q.rerolled) return failed(unchanged);
     const opt = ydRefreshOptions();
     if (!opt[method] || (method === 'rubies' && store.premium < opt.cost)) return failed(unchanged);
+    // Never take a ruby for a contract other than the one on the screen.
+    if (method === 'rubies' && (!shown || ydSwapFor(period) !== shown)) return failed(expired);
     ydRerollBusy = true;
     try {
       if (await ydServices.refreshQuest(method,period,id) !== true) return failed(unchanged);
@@ -730,7 +742,7 @@
       if (ydBoard(p,kind).period !== period) return failed(expired);
       const slot = p[kind].slots.find(s => s.id === id);
       if (!slot || slot.done || slot.replaced || ydSlotReady(slot,kind)) return failed(expired);
-      const [replacement] = ydCandidates(p,kind,p[kind].day);
+      const next = ydCandidates(p,kind,p[kind].day), replacement = next.includes(shown) ? shown : next[0];
       if (!replacement) return failed(unchanged);
       Object.assign(slot,ydNewSlot(p,kind,replacement,id));
       ydSaveProfile(p,false);
@@ -856,7 +868,7 @@
   // CARD_NEEDS drives the existing "not placed yet" hint. Reject offers
   // whose requirements cannot be met with this particular run's permits.
   const YD_EXTRA_NEEDS = {
-    sticky:['web','spider'], heavyair:['r_fog','r_crypt'], restock:['powder'],
+    sticky:['web','spider','snare','creak'], heavyair:['r_fog','r_crypt'], restock:['powder'],
     cell:['trapdoor'], tarsulfur:['oilslick','tar'], toxicfume:['miasma','zombie','rats','lcursed'],
     plague:['zombie','rats'], undyingarmy:['skeleton','zombie','lich'], abysspact:['imp','hound','siren','demon']
   };

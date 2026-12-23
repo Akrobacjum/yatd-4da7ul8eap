@@ -168,9 +168,6 @@ def exercise(browser, html, version, script, android, lang, width, height, scena
     click('yd-start')
     page.wait_for_selector('#yd-welcome-go')
     probe('away')
-    share = page.locator('#yd-welcome-share')
-    if share.count() and share.get_attribute('aria-checked') == 'true':
-        click('yd-welcome-share')
     local_welcome(page, tap=android)
     page.wait_for_selector('#yd-skip-intro')
     probe('away')

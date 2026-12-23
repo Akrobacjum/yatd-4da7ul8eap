@@ -5,13 +5,13 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 OUT=os.environ.get('YATD_NOTICES')
 URL='https://akrobacjum.github.io/yatd-4da7ul8eap/'
-import local_play  # opens fresh profiles at the first return to the office
+from local_play import answer_consent  # opens fresh profiles at the first return to the office
 ANDROID_URL='https://appassets.androidplatform.net/index.html'
 def geometry(p):
     # Test the frame, the active field and each action row. Both tabs use the
     # same slots. The active button count inside the final row can differ.
     return p.evaluate("""()=>['.yd-welcome','.welcome-modes','.welcome-nick:not([hidden])',
-       '.welcome-actions:not([hidden])','.welcome-report','#yd-welcome-share',
+       '.welcome-actions:not([hidden])','.welcome-report','#yd-welcome-privacy',
        '.yd-news-body','#yd-news-go'].map(selector=>{
           const el=document.querySelector(selector);
           if(!el)return null;
@@ -45,8 +45,8 @@ def check_changelog(p,build,lang):
         assert p.inner_text('#yd-changes-title')==('Lista zmian' if lang=='pl' else 'Changelog')
         if close=='button':
             names=p.locator('#yd-changes .yd-news-series').all_text_contents()
-            assert names[0]=='Beta 0.36.1' and names[-1]=='Alpha 0.28.0' and len(set(names))==len(names)>=20,names
-            assert {'Beta 0.36.0','Beta 0.35.12','Beta 0.35.0','Beta 0.31.0'}<=set(names),names
+            assert names[0]=='Beta 0.37.0' and names[-1]=='Alpha 0.28.0' and len(set(names))==len(names)>=20,names
+            assert {'Beta 0.36.1','Beta 0.36.0','Beta 0.35.12','Beta 0.35.0','Beta 0.31.0'}<=set(names),names
             assert not re.search('dawniej|formerly|was ',p.inner_text('#yd-changes'))
             assert p.evaluate("""()=>{const c=document.querySelector('#yd-changes .yd-news'),b=c.querySelector('.yd-news-body');
                 b.scrollTop=b.scrollHeight;
@@ -96,7 +96,7 @@ def test():
             p.wait_for_selector('#yd-start:enabled')
             p.wait_for_timeout(200)
             shot('title')
-            assert '0.36.1' in p.inner_text('.yd-version')
+            assert '0.37.0' in p.inner_text('.yd-version')
             check_changelog(p,build,lang)
             assert p.evaluate("""()=>{const c=document.querySelector('.yd-scene canvas');
                 return c.width===528 && c.height===297 && c.getContext('2d').getImageData(240,130,1,1).data[3]===255}""")
@@ -179,31 +179,18 @@ def test():
             assert p.locator('#yd-welcome-go').is_visible()
             if w<=568:p.set_viewport_size(dict(width=w,height=h))
             assert geometry(p)==initial
-            switch=p.locator('#yd-welcome-share')
-            if online:
-                assert switch.get_attribute('aria-checked')=='true'
-                switch.tap()
-                assert switch.get_attribute('aria-checked')=='false'
-                assert geometry(p)==initial
-                assert p.evaluate("localStorage.getItem('yatd-share-test-1')")=='off'
-                if lang=='pl' and w==844:
-                    # At this width the longer switch label used to wrap the
-                    # report heading and move the entire panel by four pixels.
-                    p.set_viewport_size(dict(width=645,height=372))
-                    compact=geometry(p)
-                    for _ in range(2):
-                        switch.tap()
-                        assert geometry(p)==compact
-                    p.set_viewport_size(dict(width=w,height=h))
-                    assert geometry(p)==initial
-            else:assert not switch.count()
+            p.tap('#yd-welcome-privacy');p.wait_for_selector('#yd-data-info[open]')
+            assert p.evaluate('window.yatdBack()');p.wait_for_selector('#yd-data-info',state='detached')
+            assert geometry(p)==initial
             p.tap('#yd-welcome-go' if build=='demo' else '#yd-welcome-local')
+            assert p.locator('.yd-consent').count()==online
+            answer_consent(p)
             # Nothing is "new" to a first-time player, so the office tour comes next.
             p.wait_for_selector('#yd-skip-intro')
             assert not p.locator('#yd-news-go').count()
             p.tap('#yd-skip-intro')
-            assert p.evaluate("key=>localStorage.getItem(key)",key)=='0.36.1'
-            assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.1'
+            assert p.evaluate("key=>localStorage.getItem(key)",key)=='0.37.0'
+            assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.37.0'
             digits=p.evaluate("key=>localStorage.getItem(key)",suffix)
             assert digits and re.fullmatch(r'#[0-9]{4}',digits)
             tag=value+digits
@@ -214,7 +201,7 @@ def test():
             # The list covers what is new since the last played version. Without a
             # record of it (or with a broken one) it covers everything since 0.28.
             sizes=[]
-            history=(('1.28.0',5),('1.33.0',3),('1.35.8',2),('1.35.12',1),(None,5),('v12',5))
+            history=(('1.28.0',6),('1.33.0',4),('1.35.8',3),('1.35.12',2),(None,6),('v12',6))
             if (w,h) not in ((390,844),(568,320)):history=history[3:5]   # the shortest and the longest list
             for old,groups in history:
                 p.evaluate("([key,news,old])=>[key,news].forEach(k=>old?localStorage.setItem(k,old):localStorage.removeItem(k))",[key,news,old])
@@ -227,54 +214,49 @@ def test():
                 assert not p.locator('#yd-welcome-go,#yd-intro,#yd-news-cloud').count()
                 assert p.inner_text('#yd-news-title')==('Co nowego?' if lang=='pl' else 'What’s new?')
                 version=p.text_content('.yd-news-version')
-                assert version.endswith('Beta 0.36.1') and version.startswith('Alpha 0.28.0 →' if old in (None,'v12') else 'Beta 0.' if old!='1.28.0' else 'Alpha 0.28.0 →'),version
+                assert version.endswith('Beta 0.37.0') and version.startswith('Alpha 0.28.0 →' if old in (None,'v12') else 'Beta 0.' if old!='1.28.0' else 'Alpha 0.28.0 →'),version
                 shown=check_notes(p,groups)
                 sizes.append(len(shown))
-                assert ('Pierścienie' if lang=='pl' else 'Rings') in shown[0] and any('Gloomheart' in n for n in shown)
+                assert ('Mapa najazdu' if lang=='pl' else 'Raid map') in shown[0] and any('Gloomheart' in n for n in shown)
                 assert p.locator('.yd-news-list svg').count()==len(shown)
                 friends='Znajomi' if lang=='pl' else 'Friends'
-                assert any(friends in n for n in shown)==(build!='demo' and groups>1)
+                assert any(friends in n for n in shown)==(build!='demo' and groups>2)
                 shot('news-'+str(old))
                 print('News',lang,w,h,build,old,len(shown),errors,flush=True)
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
-                assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.36.1'
-            newest={'web':38,'android':38,'index':37,'demo':36}[build]
+                assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.37.0'
+            newest={'web':52,'android':52,'index':51,'demo':49}[build]
             # Loading a cloud save on a new installation leaves only this marker.
-            p.evaluate("([key,news])=>{localStorage.setItem(key,'0.36.1');localStorage.removeItem(news)}",[key,news])
+            p.evaluate("([key,news])=>{localStorage.setItem(key,'0.37.0');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
-            assert p.text_content('.yd-news-version')=='Alpha 0.28.0 → Beta 0.36.1' and len(check_notes(p,5))==max(sizes)
+            assert p.text_content('.yd-news-version')=='Alpha 0.28.0 → Beta 0.37.0' and len(check_notes(p,6))==max(sizes)
             shot('news-loaded')
             p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             # A patch shows only its own notes.
-            p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'0.36.0'))",[key,news])
+            p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'0.36.1'))",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
-            assert p.text_content('.yd-news-version')=='Beta 0.36.0 → Beta 0.36.1' and len(check_notes(p,1))==9
+            assert p.text_content('.yd-news-version')=='Beta 0.36.1 → Beta 0.37.0' and len(check_notes(p,1))==(13 if build=='demo' else 14)
             shot('news-patch')
             p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             # 1.36.0 was the first build of Beta 0.36.0 and held only a part of it.
             # Its players see the notes of the whole release, once.
             p.evaluate("([key,news])=>[key,news].forEach(k=>localStorage.setItem(k,'1.36.0'))",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
-            assert p.text_content('.yd-news-version')=='Beta 0.36.1' and len(check_notes(p,1))==newest
+            assert p.text_content('.yd-news-version')=='Beta 0.37.0' and len(check_notes(p,2))==newest
             p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-contracts')
             assert not p.locator('#yd-welcome-go,#yd-news-go').count()
             assert min(sizes)==newest,sizes
             if len(sizes)==6:assert sizes[0]>sizes[1]>sizes[2]>sizes[3]==newest and sizes[4]==sizes[5]==sizes[0]+1,sizes
             else:assert sizes[0]==newest<sizes[1],sizes
-            # APKs earlier than 1.35.8 also require a one-time report notice.
+            # The answer about reports outlives an upgrade.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'1.35.7');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start')
-            if android:
-                p.wait_for_selector('#yd-welcome-go')
-                assert nick.input_value()==value
-                assert switch.get_attribute('aria-checked')=='false'
-                p.tap('#yd-welcome-local')
             p.wait_for_selector('#yd-news-go')
             assert not p.locator('#yd-welcome-go').count()
             assert not p.locator('#yd-intro').count()
-            if online:assert p.evaluate("localStorage.getItem('yatd-share-test-1')")=='off'
+            if online:assert p.evaluate("localStorage.getItem('yatd-share-test-2')")=='off'
             p.evaluate('window.yatdBack()')
             p.wait_for_selector('#yd-contracts')
             assert p.locator('#yd-profile .profile-name').text_content()==tag

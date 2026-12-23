@@ -6,6 +6,7 @@ import os
 import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import answer_consent
 
 import local_play  # opens fresh profiles at the first return to the office
 
@@ -122,7 +123,7 @@ def state(page):
         collection:office?.collection, claimed:office?.claimed,
         medals:read('yatd-medals-v1'), best:read('yatd15-best'), records:read('yatd15-records'),
         run:read('yatd-preview-v3')?.run.id, raid:raid?.id,
-        sharing:localStorage.getItem('yatd-share-test-1'), device:localStorage.getItem('yatd-device')};
+        sharing:localStorage.getItem('yatd-share-test-2'), device:localStorage.getItem('yatd-device')};
     }""")
 
 
@@ -131,7 +132,7 @@ def returning_player(phone):
         const put = (k,v) => localStorage.setItem(k, JSON.stringify(v));
         localStorage.setItem('yatd-office-tour-v1','done');
         localStorage.setItem('yatd-device',marker+'phone');
-        localStorage.setItem('yatd-share-test-1',marker+'reports');
+        localStorage.setItem('yatd-share-test-2',marker+'reports');
         put('yatd-office-v1', {xp:6750, coins:237, earnedRubies:8, identity:{nick,avatar:7,frame:2},
           collectionImported:true, collection:{cards:['cooldown'],fused:['cooldown'],runes:{fire:3}},
           claimed:['first'], runs:15, waves:42, bestWave:12, wins:3});
@@ -141,7 +142,9 @@ def returning_player(phone):
         put('yatd15-best',9000);
     }""", [NICK, PRIVATE])
     phone.reload()
-    click(phone, 'yd-start', 'yd-welcome-local','yd-news-go', 'of-study', 'yd-setup', 'yd-begin')
+    click(phone, 'yd-start', 'yd-welcome-local')
+    answer_consent(phone)
+    click(phone, 'yd-news-go', 'of-study', 'yd-setup', 'yd-begin')
     phone.evaluate("""() => {
       const t=__yatd;
       t.startWave();
@@ -160,6 +163,7 @@ def returning_player(phone):
 
 def enter(page):
     click(page, 'yd-start')
+    answer_consent(page)
     if page.locator('#yd-news-go').is_visible():click(page, 'yd-news-go')
     assert not page.locator('#yd-skip-intro').count()
     assert page.locator('#yd-profile .profile-name').text_content() == TAG
@@ -241,6 +245,7 @@ def first_visit(browser):
     click(phone, 'yd-welcome-new')
     assert phone.input_value('#yd-welcome-nick') == NICK
     click(phone, 'yd-welcome-go')
+    answer_consent(phone)
     assert not phone.locator('#yd-news-cloud,#yd-news-go').count()
     wait_link(phone, tag=TAG)
     assert [action for _,action in cloud.calls if action in ('create','save')] == ['create']
@@ -290,7 +295,7 @@ def test():
 
         desktop = device(browser, cloud, 'desktop')
         desktop.evaluate("""marker => {
-            localStorage.setItem('yatd-share-test-1','off');
+            localStorage.setItem('yatd-share-test-2','off');
             localStorage.setItem('yatd-device',marker+'desktop');
             localStorage.setItem('yatd-office-v1',JSON.stringify({
               coins:71,earnedRubies:4,identity:{nick:'Local',avatar:2,frame:0}}));

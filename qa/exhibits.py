@@ -11,7 +11,7 @@ window.testExhibits = () => {
     const assert=(ok,msg)=>{if(!ok)throw new Error(msg)};
     const seen=new Set(),themes=new Set(),poses=new Map();
     const expected=new Map(YD_STOCK.map(o=>[o.id, o.kind]));
-    const wings={den:['monster'],gallery:['trap'],vault:['loot','object'],archive:['dungeon']};
+    const wings={den:['monster'],gallery:['trap'],vault:['loot','object'],archive:['dungeon','guild']};
     const c=document.createElement('canvas'),art=ydOfficeArt(c);
     const original=ydActor;
     ydActor=(ctx,type,x,y,height,face,options)=>{
@@ -48,7 +48,7 @@ window.testExhibits = () => {
         check(1,new Set(items));
         assert(c.toDataURL()!==locked,'Nothing revealed in '+theme);
         for(const [i,id] of items.entries()){
-          assert(kinds.includes(expected.get(id)), 'Wrong room '+id);
+          assert(kinds.includes(expected.get(id))||id==='junkheap', 'Wrong room '+id);   // the heap stands with the weapons (0.37.0)
           assert(!seen.has(id),'Duplicate '+id);seen.add(id);
           if(wing!=='den')assert(ydMiniature(id),'Missing miniature '+id);
         }

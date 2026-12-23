@@ -5,7 +5,7 @@
   function ydAddon(id,rar,fusion,plate,value,name,enName,tag,enTag,text,enText,opts={}){
     const u={id,rar,plate,name,text,tag,kind:opts.instant?'instant':'card',addon:true,
       en:{name:enName,text:enText,tag:enTag},theme:opts.theme,fusion,req:opts.req,
-      needs:opts.needs,all:opts.all,unique:!!opts.unique,stage:Math.min(ONB_FULL,opts.stage||1)};
+      needs:opts.needs,all:opts.all,place:opts.place,unique:!!opts.unique,stage:Math.min(ONB_FULL,opts.stage||1)};
     if(opts.heart)u.group='heart';
     if(opts.instant)u.apply=opts.instant;
     else{
@@ -15,6 +15,11 @@
     }
     UPGRADES.push(u);
   }
+  // 0.37: three cards that did the same as another one, only weaker, joined it. They still work where a player has them (a saved
+  // run, the album), but no shop offers them any more.
+  const YD_JOINED={dfVigil:'isolation',doubleedge:'sticky',dnScorch:'dnCinders'};
+  // A card of a chamber comes only while the chamber stands. Without a dungeon (the album, the plan of the day) nothing is checked.
+  const ydPlaceStands=place=>!place||!fl?.rooms||fl.rooms.some(R=>(place[0]==='r'?R.rt:R.rk)===place.slice(2));
   // Existing favourites seed the same offer themes as the new cards.
   const ydThemes={
     dread:L('Strach','Fear'),pain:L('Ból','Pain'),hunt:L('Pościg','Pursuit'),combo:'Combo',
@@ -42,18 +47,31 @@
     const t=ydCardTheme(u);
     return t?ydThemes[t]:'';
   }
-  function ydAffinities(){
-    const affinities=new Set();
-    for(const id of run.deck){const theme=ydCardTheme(UPG[id]);if(theme)affinities.add(theme)}
-    if(Object.values(run.famLv||{}).some(v=>v>0))affinities.add('runes');
-    for(const it of fl?.items?.values()||[]){
-      if(it.temp||it.dropped)continue;
-      const theme=ydOldThemes[it.type];
-      if(theme)affinities.add(theme);
-      if(MONSTERS[it.type])affinities.add('pack');
-      if(LOOT_KIND[it.type])affinities.add('loot');
+  // Cards in the deck, Gifts included. The stash is inactive and stays out.
+  function ydThemeCounts(){
+    const counts=new Map();
+    for(const id of run.deck){
+      const theme=ydCardTheme(UPG[id]);
+      if(theme)counts.set(theme,(counts.get(theme)||0)+1);
     }
-    return affinities;
+    return new Map([...counts].sort((a,b)=>b[1]-a[1]));
+  }
+  // How strongly the run leans towards each theme. Cards are deliberate
+  // choices, so one counts for two kinds of traps. A fused card counts twice.
+  // Repeated copies of the same trap add nothing.
+  function ydAffinities(){
+    const score=new Map(),add=(theme,n)=>{if(theme)score.set(theme,(score.get(theme)||0)+n)};
+    for(const id of run.deck)add(ydCardTheme(UPG[id]),isFused(id)?4:2);
+    add('runes',Math.min(4,2*Object.values(run.famLv||{}).filter(v=>v>0).length));
+    const placed=new Set();
+    for(const it of fl?.items?.values()||[])if(!it.temp&&!it.dropped)placed.add(it.type);
+    for(const type of placed){
+      add(ydOldThemes[type],1);
+      if(MONSTERS[type]&&ydOldThemes[type]!=='pack')add('pack',1);
+      if(LOOT_KIND[type]&&ydOldThemes[type]!=='loot')add('loot',1);
+    }
+    for(const [theme,n] of score)if(!n)score.delete(theme);
+    return new Map([...score].sort((a,b)=>b[1]-a[1]));
   }
   // Bias at most one draw. Keep rarity, unlocks, fixed gifts and the
   // remaining random choices intact. No ghost offers for absent cards.
@@ -65,8 +83,10 @@
       if(pairs.length)return pick(pairs);
     }
     if(r<.78){
-      const affinities=ydAffinities(),fits=pool.filter(u=>affinities.has(ydCardTheme(u)));
-      if(fits.length)return pick(fits);
+      // Follow the strongest theme this pool can serve. Ties share the draw.
+      const affinities=ydAffinities(),power=u=>affinities.get(ydCardTheme(u))||0;
+      const top=Math.max(...pool.map(power));
+      if(top>0)return pick(pool.filter(u=>power(u)===top));
     }
     return pick(pool);
   }

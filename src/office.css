@@ -553,10 +553,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts .of-board[data-fit~=tight] .of-quest .of-row:has(strong){min-height:32px}
 #card .of-contracts .of-board[data-fit~=tight] :is(.of-swap,.of-claim){min-height:32px;height:32px}
 #card .of-contracts .of-board[data-fit~=tight] .of-quest .of-row+.of-row{margin-block:1px 3px;font-size:.93em;line-height:1.05}
-#card .of-contracts .of-board[data-fit~=tight] .of-run-progress{margin-top:1px;font-size:.8em;line-height:1}
-#card .of-contracts .of-board[data-fit~=least] .of-run-progress{display:none}
-.of-runs-brief{display:none;color:#b1c8cc}
-.of-board[data-fit~=least] .of-runs-brief{display:inline}
 #card .of-contracts .of-quest[data-career]{padding-block:11px 12px}
 #card .of-contracts .of-board[data-fit~=least] .of-quest{border-top-width:0;padding-block:0}
 #card .of-contracts .of-rail button{flex:none;justify-content:center}
@@ -636,7 +632,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 #card .of-contracts .of-swap{width:40px;padding:0}
 #card .of-contracts .of-new-set{background:#33251e;color:#ffe1a3}
 #card .of-contracts :is(.of-swap,.of-new-set) svg{width:22px;height:22px}
-.of-run-progress{display:block;color:#b1c8cc;margin-top:5px;font-weight:700}
 .of-refresh-note{position:absolute;inset:0;z-index:5;display:grid;align-content:center;justify-items:center;text-align:center;padding:8px;background:linear-gradient(145deg,#22222c,#15141c);border:1px solid #785935}
 .of-refresh-note>strong{font-size:1.2em;color:#ffdd97}
 .of-refresh-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;max-width:100%}
@@ -661,7 +656,6 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
  #card .of-contracts .of-quest .of-row:has(strong){min-height:34px}
  #card .of-contracts .of-quest{padding-block:3px}
  #card .of-contracts .of-claim{min-height:34px}
- #card .of-contracts .of-run-progress{margin-top:3px}
  #card .of-frame.of-contracts{gap:3px}
  #card .of-contracts .of-new-set{min-height:32px}
  .of-refresh-note p{max-width:62ch;margin:3px auto 8px}
@@ -885,5 +879,27 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
   #card .of-panel .of-tabs button :is(canvas,.of-art){height:100%;align-self:center}
  }
 }
+/* Nine cases need the whole height: the count takes one line, and on a small phone all the ways out share one row. */
+#card .of-player .of-panel:has(.of-tabs button:nth-child(9))>.of-note.of-count{flex:none;padding:4px 0}
+@container room (max-height:314px){
+ #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)) button.of-walk{grid-area:auto!important;font-size:12px;hyphens:auto}
+}
 /* No height for every description: pictures and names stay, the words wait below the cards. */
 #card .of-player .of-panel .of-tabs.of-brief .of-tab-desc{display:none}
+/* The daily challenge is the fourth button: on low screens the two least used ones share a row. */
+@media(max-height:700px){
+ #card .of-frame .of-panel .of-expedition:has(#yd-daily){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+ #card .of-expedition:has(#yd-daily)>:is(.yd-major,#yd-daily){grid-column:1/-1}
+ #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily){order:1;gap:5px;font-size:15px}
+ #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily) :is(svg,canvas){display:none}
+}
+/* The hall of memory has no upgrade below, so a keepsake keeps its picture and its lines on every screen. */
+#card .of-frame .of-panel .of-memory{height:auto;overflow:hidden}
+#card .of-frame .of-panel .of-memory .of-row{justify-content:flex-start;align-items:center;gap:14px}
+#card .of-frame .of-panel .of-memory canvas{display:block;flex:0 0 84px;width:84px;max-width:84px;height:84px;object-fit:contain}
+#card .of-frame .of-panel .of-memory .of-description{font-size:16px;line-height:1.2}
+#card .of-frame .of-panel .of-memory .of-description :is(strong,div){display:block;margin:0 0 4px}
+#card .of-frame .of-panel .of-memory .of-description strong{font-size:18px}
+@media(max-height:660px){#card .of-frame .of-panel .of-memory canvas{flex-basis:64px;width:64px;height:64px}#card .of-frame .of-panel .of-memory .of-description{font-size:15px;line-height:1.12}#card .of-frame .of-panel .of-memory .of-description :is(strong,div){margin-bottom:2px}}
+@media(max-height:340px){#card .of-frame .of-panel .of-memory .of-description{font-size:14px;line-height:1.05}#card .of-frame .of-panel .of-memory .of-description strong{font-size:16px}}

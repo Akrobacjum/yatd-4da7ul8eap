@@ -1,7 +1,7 @@
-  // Reports are on until the player turns them off, the same in every build.
-  // The local switch is independent of per-run report IDs. An explicit off
+  // Reports are off until a player of 16 or more agrees, the same in every
+  // build. The local switch is independent of per-run report IDs. An answer
   // survives reload. Re-enabling starts a new epoch, never backfills past runs.
-  const ydSharingKey='yatd-share-test-1';
+  const ydSharingKey='yatd-share-test-2';
   // Capture the build flag before loading a saved run replaces window.YD.
   const ydAndroidReports=window.YD.androidReports===true&&!ydDemo&&
     location.origin==='https://appassets.androidplatform.net'&&location.pathname==='/index.html';
@@ -13,12 +13,22 @@
   function sharingSession(){
     if(!ydPublicTests())return '';
     try{
-      const value=localStorage.getItem(ydSharingKey);
-      if(value==='off')return '';
-      if(value)return value;
-      const key=crypto.randomUUID();
-      localStorage.setItem(ydSharingKey,key);return key;
+      const value=localStorage.getItem(ydSharingKey)||'';
+      return /^[0-9a-f-]{36}$/.test(value)&&ydAgeBand()==='adult'?value:'';
     }catch(_){return ''}
+  }
+  // Up to 0.36.1 reports ran without asking. That is no consent, so its key
+  // carries over only a refusal, and "off" there also silences older versions
+  // that share this storage.
+  try{
+    const old='yatd-share-test-1';
+    if(ydPublicTests()&&localStorage.getItem(ydSharingKey)===null){
+      localStorage.setItem(ydSharingKey,localStorage.getItem(old)==='off'?'off':'ask');
+      localStorage.setItem(old,'off');
+    }
+  }catch(_){}
+  function ydConsentOpen(){
+    try{return localStorage.getItem(ydSharingKey)==='ask'&&['','adult'].includes(ydAgeBand())}catch(_){return false}
   }
   let pendingTest=Promise.resolve(), lastTransfer='';
   const ydOutbox=ydPublicTests()?ydReportOutbox():null;
@@ -57,7 +67,7 @@
     await ydOutbox.clear();
   }
   function ydSetSharing(on){
-    if(!ydPublicTests() || !!sharingSession()===on)return;
+    if(!ydPublicTests() || on&&(ydAgeBand()!=='adult'||sharingSession()))return;
     localStorage.setItem(ydSharingKey,on?crypto.randomUUID():'off');
     if(!on)ydOutbox?.clear();
     if(!on && run){delete run.officeAtStart;delete run.reportConsent}
@@ -65,12 +75,14 @@
   }
   function reportSettings(card){
     if(!ydPublicTests())return;
-    const desc=L('Autor otrzymuje na Dysk Google wyniki, zdarzenia, ekwipunek, układ lochu, stan biura, waluty, odkrycia, zlecenia, wybory i wydajność. Bez nicku i identyfikatora urządzenia. Wyłączenie zatrzymuje dalsze wysyłki. Ponowne włączenie dotyczy nowych gier.',
-      'The author receives scores, events, equipment, dungeon layout, office progress, currencies, unlocks, contracts, choices and performance via Google Drive. No nickname or device ID. Turning off stops further transfers. Re-enabling applies to new runs.');
-    const queued=ydNativeReports?L(' Po powrocie sieci gra ponowi wysyłkę. Wyłączenie usuwa oczekujące raporty.',
-      ' Pending reports retry when online. Turning off removes them.'):'';
-    const toggle=btn('','',desc+queued,()=>{
+    if(ydAgeBand()==='child'){
+      card.append(el('p','note',L('Raporty z gier są wyłączone.','Playtest reports are off.')));return;
+    }
+    const desc=L('Wyniki, przebieg gier, układ lochu, postępy i wydajność trafiają na Dysk Google twórcy, bez nicku. Włączenie dotyczy nowych gier, a wyłączenie zatrzymuje wysyłki.',
+      'Results, course of runs, dungeon layout, progress and performance go to the creator’s Google Drive, without your nickname. Turning on applies to new runs, turning off stops transfers.');
+    const toggle=btn('','',desc,()=>{
       try{
+        if(!sharingSession()&&ydAgeBand()!=='adult')return ydConsentSheet(toggle,show);
         ydSetSharing(!sharingSession());show();
       }catch(_){note.textContent=L('Nie udało się zmienić ustawienia.', 'Could not change setting.')}
     });
@@ -79,7 +91,7 @@
     function show(){
       const on=!!sharingSession();
       toggle.setAttribute('aria-pressed',String(on));
-      toggle.querySelector('b').textContent=L('Udostępnianie raportów testowych','Share playtest reports')+' · '+(on?L('włączone','on'):L('wyłączone','off'));
+      toggle.querySelector('b').textContent=L('Raporty z gier','Playtest reports')+' · '+(on?L('włączone','on'):L('wyłączone','off'));
       note.textContent=lastTransfer;
     }
     show();card.append(toggle,note);
@@ -91,6 +103,7 @@
     // projection to the wave rather than storing it in every checkpoint.
     const r={...snapshot.run},docs=[];
     if(ydNativeReports)r.platform=ydReportPlatform;
+    r.agreed=ydPrivacy.date;   // which notice the player agreed to
     let detail;
     try{detail=ydGameSnapshot(owner)}catch(_){r.telemetryMissing=true}
     if(detail){
@@ -122,6 +135,7 @@
       for(const doc of JSON.parse(packets)){
         if(session!==sharingSession())return;
         await ydPostReport(config,doc,AbortSignal.timeout(20000));
+        if(doc[0]==='runs')ydRememberReport(doc[1]);
       }
       if(session===sharingSession())ydReportSubmitted();
     }).catch(()=>{lastTransfer=L('Błąd połączenia. Raport znajdziesz w Kronice.', 'Connection failed. Check Records for a local copy.')});
@@ -224,6 +238,7 @@
           const row=rows.values().next().value;
           if(row.session!==session)break;
           await request(20000,signal=>ydPostReport(config,row.doc,signal));
+          if(row.doc[0]!=='waves')ydRememberReport(row.doc[1]);
           // A newer wave may have replaced this run while the POST was in flight.
           if(rows.get(row.key)===row){
             remove(row.key);await persist([row.key]);

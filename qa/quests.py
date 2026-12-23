@@ -74,9 +74,12 @@ CHECK = """
         assert(!(await ydReroll('ad',day.period,q.id)).ok && snapshot()===initial,mode);
       }
       host.mode='grant';
-      const [a,b]=await Promise.all([ydReroll('rubies',day.period,q.id),ydReroll('rubies',day.period,q.id)]);
+      const next=ydSwapFor(day.period);
+      assert(next&&!(await ydReroll('rubies',day.period,q.id,'hunt')).ok&&host.calls.length===2,'paid for an unseen contract');
+      const [a,b]=await Promise.all([ydReroll('rubies',day.period,q.id,next),ydReroll('rubies',day.period,q.id,next)]);
       assert(a.ok&&!b.ok&&host.calls.length===3&&ydStore().premium===30,'double spend');
       const replacement=ydStore().daily.quests[0];
+      assert(replacement.id===next,'another contract than shown');
       assert(replacement.rerolled&&replacement.progress===0&&!ids(before).includes(replacement.id),'new task');
       assert(!(await ydReroll('ad',day.period,replacement.id)).ok,'reroll already rerolled task');
       for(const kind of ['daily','weekly'])for(const x of before[kind].quests){
@@ -108,9 +111,8 @@ CHECK = """
       const n=ydNat(job.count(fl.stats));
       assert(n>0&&n*waves>=Math.max(job.daily,job.weekly),'legacy wave fixture '+id);
     }
-    // A long run alone may reach a counter target. Reopening its save,
-    // replaying waves, or starting runs without progress must not bypass
-    // the weekly requirement for four to six independent contributing runs.
+    // A single long run may complete a weekly. Only the amount matters, and
+    // it grows with the number of projects bought before the draw.
     const lastId=run.id;
     const permits=YD_STOCK.filter(item=>item.price).map(item=>item.id);
     for(const [n,tier] of [[0,0],[9,0],[10,1],[29,1],[30,2]]) {
@@ -119,7 +121,7 @@ CHECK = """
       sample.weekly=null;
       ydRotateBoards(sample);
       const tasks=()=>ydBoard(sample,'weekly').quests;
-      const match=q=>q.minRuns===need&&q.goal===Math.ceil(YD_JOBS.get(q.id).weekly*need/4);
+      const match=q=>!('minRuns' in q)&&q.goal===Math.ceil(YD_JOBS.get(q.id).weekly*need/4);
       assert(tasks().every(match),'weekly scale '+n);
       // Unlocks after a draw must not change its terms.
       sample.owned=YD_KIT.concat(permits);
@@ -129,16 +131,17 @@ CHECK = """
         real.forEach(job=>job.count=()=>0);
         run.id='weekly-empty';
         ydCreditBoards(sample,false);
-        assert(tasks().every(q=>!q.progress&&!q.runs),'empty run');
+        assert(tasks().every(q=>!q.progress&&!q.ready),'empty run');
       } finally {real.forEach((job,i)=>job.count=saved[i])}
-      for(let i=1;i<=need;i++) {
-        run.id='weekly-sample-'+i;
-        for(let j=0;j<waves*need/4;j++)ydCreditBoards(sample,false);
-        run.id='weekly-sample-1';
-        ydCreditBoards(sample,false);
-        sample.weekly=ydReadBoard(JSON.parse(JSON.stringify(sample.weekly)),'weekly');
-        assert(tasks().every(q=>match(q)&&q.runs===i&&q.progress===q.goal&&q.ready===(i===need))
-          &&ydWeekReady(sample)===(i===need),'weekly run gate '+i+'/'+need);
+      run.id='weekly-single-run';
+      for(let j=0;j<waves*need/4;j++)ydCreditBoards(sample,false);
+      // A board from 0.36.1, full but stopped at one run of four, is ready too.
+      const old=JSON.parse(JSON.stringify(sample.weekly));
+      old.slots.forEach(q=>q.runIds=['weekly-single-run']);
+      for(const board of [sample.weekly,old]){
+        sample.weekly=ydReadBoard(JSON.parse(JSON.stringify(board)),'weekly');
+        assert(tasks().every(q=>match(q)&&q.progress===q.goal&&q.ready)&&ydWeekReady(sample)&&
+          sample.weekly.slots.every(q=>!('runIds' in q)),'weekly in one run '+n);
       }
     }
     run.id=lastId;
@@ -224,7 +227,7 @@ CHECK = """
       const progress=(permanent,rotating,done=false)=>{
         const store=ydStore(),one=store.quests.find(q=>q.id==='kills'),hunt=store[kind].quests.find(q=>q.id==='hunt');
         assert(one.goal===10&&one.reward===7&&one.progress===permanent&&one.done===done,'career migration');
-        assert(!hunt.minRuns&&hunt.goal===goal&&hunt.reward===reward&&hunt.progress===rotating&&hunt.done===done,kind+' migration');
+        assert(hunt.goal===goal&&hunt.reward===reward&&hunt.progress===rotating&&hunt.done===done,kind+' migration');
         assert(one.desc.includes('15')&&hunt.desc.includes('15'),'stay requirement');
       };
       restore();progress(6,goal-4);

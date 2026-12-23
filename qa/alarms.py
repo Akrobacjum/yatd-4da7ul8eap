@@ -83,6 +83,7 @@ window.testAlarms=()=>{
   {
     const s=start(), {x,y,door,h}=s;
     const it=install('returngate',x,y,3,'A');
+    h.hp=h.max=5000;  // he has to outlive the critical hit
     window.YD.mode='classic';depart(s,true);checkTick();
     const c=fl.check;
     check(c?.it===it&&c.lock.get(it)[0]===h&&c.shape==='bar','manual lock after ice slide');

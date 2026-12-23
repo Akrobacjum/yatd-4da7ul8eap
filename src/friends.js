@@ -137,14 +137,17 @@
         empty.prepend(ydPixelIcon('gallery'));kit.append(empty);
       }
       view.append(portrait,stats,kit);
+      const foot=el('div','yf-foot');view.append(foot);
       if(contact.office){
-        const visit=ydButton(view,'yf-visit',L('Odwiedź biuro','Visit office'),()=>{
+        const visit=ydButton(foot,'yf-visit',L('Odwiedź biuro','Visit office'),()=>{
           if(!view.isConnected||!dialog.open||!data?.friends.includes(contact))return;
           if(ydCloudLink()?.tag!==identity)return linkChanged();
           ydVisitOffice(dialog,contact,visit);
         },'yf-main');
         visit.prepend(ydPixelIcon('study'));
       }
+      const report=ydButton(foot,'yf-report',L('Zgłoś nick','Report nickname'),()=>ydReportNick(contact,report));
+      report.setAttribute('aria-haspopup','dialog');
       dialog.append(view);
       title.focus({preventScroll:true});
     }
@@ -170,6 +173,8 @@
         action('keep',L('Anuluj','Cancel'),'',()=>{confirming='';render(true)});
         action('remove',L('Usuń','Remove'),'yf-main');
       }else action('confirm',L('Usuń','Remove'),'',()=>{confirming=id;render(true)});
+      // A friend's profile has its own button for this.
+      if(!known&&confirming!==id)action('report',L('Zgłoś nick','Report nickname'),'',e=>ydReportNick(contact,e.currentTarget));
       row.classList.toggle('yf-pair',actions.childElementCount>1);
       if(known&&confirming!==id){
         const open=ydButton(row,'','',()=>inspect(contact,open),'yf-open');
@@ -250,6 +255,7 @@
       const name=nicknameOnly(nick.value).trim().normalize('NFC').replace(/\s+/gu,' ');
       if(!name){nick.focus();note(L('Wpisz nick.','Enter a nickname.'),true);return}
       if(name.includes('#')||name!==ydNickname(name)){note(messages.invalid,true);return}
+      if(data.socialNick===''&&!ydNickAllowed(name)){note(ydNickRefusal(),true);return}
       nick.value=name;nick.blur();
       send(data.socialNick===''?'choose':'invite',{target:name});
     }

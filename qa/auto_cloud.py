@@ -5,6 +5,7 @@ import re
 import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from local_play import answer_consent
 import local_play  # keeps the storage of a file:// page over a reload
 from cloud import Cloud, ROOT, NICK, TAG, SITE, click, state, wait_link, restore_new, outfit
 
@@ -58,7 +59,7 @@ def device(browser, server, build):
 def upgrade(browser, server, build, suffix):
     page = device(browser, server, build)
     page.evaluate("""([nick,suffix])=>{
-        localStorage.setItem('yatd-share-test-1','off');
+        localStorage.setItem('yatd-share-test-2','off');
         localStorage.setItem('yatd-office-tour-v1','done');
         localStorage.setItem('yatd-office-v1',JSON.stringify({coins:237,identity:{nick,avatar:3,frame:0}}));
         for(const k of ['notice','news'])localStorage.setItem('yatd-'+k+'-v1','1.35.8');
@@ -81,6 +82,7 @@ def local(browser):
     p.fill('#yd-welcome-nick','akrobacjum')
     assert p.inner_text('#yd-welcome-local').strip() == 'Tylko lokalnie'
     click(p,'yd-welcome-local')
+    answer_consent(p)
     assert not p.locator('#yd-news-cloud,#yd-news-go').count()
     click(p,'yd-skip-intro')
     p.reload()
@@ -114,6 +116,7 @@ def new_player(browser):
     assert p.input_value('#yd-welcome-nick') == NICK
     assert not server.calls and not server.created and not state(p)['link']
     click(p,'yd-welcome-go')
+    answer_consent(p)
     assert not p.locator('#yd-news-cloud,#yd-news-go').count()
     click(p,'yd-skip-intro')
     wait_link(p,tag=TAG)

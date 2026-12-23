@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.36.1
+# Gloomheart: Dungeon Roguelike - Beta 0.37.0
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -12,13 +12,13 @@ Po wczytaniu naciśnij Start. Nowy gracz zobaczy ekran „Witaj w prototypie”.
 
 Mysz i dotyk działają tak samo, przed falą i po zatrzymaniu najazdu paskiem budowy. Stuknij lub kliknij postawioną pułapkę, potwora lub obiekt, a potem podświetlone pole, aby go przenieść z zachowaniem poziomu i bez dopłaty. Ten sam element lub Esc anuluje ruch. Dwa szybkie stuknięcia lub kliknięcia ulepszają, a przytrzymanie usuwa ze zwrotem Esencji. Ctrl+Z cofa ostatnią zmianę. Po najechaniu myszą podpowiedź pokazuje koszt ulepszenia i zwrot.
 
-Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 108 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
+Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 118 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czeka 598 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czekają 630 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
 
-Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 136. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
+Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 145. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
 
-Każde nowe zadanie tygodniowe wymaga postępu w co najmniej czterech różnych rozgrywkach. Po zakupie 10 projektów próg rośnie do pięciu rozgrywek i 125% podstawowego celu. Po zakupie 30 wymaga sześciu i 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
+Postęp zadania tygodniowego zbiera się ze wszystkich rozgrywek w tygodniu, a cel możesz osiągnąć nawet w jednej. Po zakupie 10 projektów nowe zadania mają 125% podstawowego celu, a po zakupie 30 - 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
 
 ## Znajomi
 
@@ -88,7 +88,7 @@ Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzys
 
 Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
 
-Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Raporty z nowych rozgrywek są domyślnie włączone na stronie, w APK i w aplikacji Windows. Zakres danych jest wszędzie ten sam. Wybór jest dostępny również na ekranie powitalnym. Gracz, który przechodzi z aplikacji Windows o numerze 1.x, zobaczy to powitanie jeszcze raz, bo tam raporty były domyślnie wyłączone. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
+Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Od 0.37.0 raporty z nowych rozgrywek wysyła tylko gracz, który ma co najmniej 16 lat i się na to zgodził. Gra pyta o to raz, na stronie, w APK i w aplikacji Windows tak samo. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Zakres danych jest wszędzie ten sam. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
 
 Aplikacje na Androida i Windows korzystają z istniejącego pliku `web_config.json` na GitHub Pages. Pole `d.platform` ma wartość `android` lub `windows`. Przy błędzie sieci aplikacja ponawia wysyłkę. Przechowuje do 48 dokumentów o łącznym rozmiarze do 2 MiB. Wyłączenie wysyłki lub wyczyszczenie zapisu usuwa oczekujące raporty. Jeśli urządzenie nie udostępnia IndexedDB, kolejka działa tylko do zamknięcia gry.
 
@@ -151,6 +151,21 @@ Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/pl
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 0.37.0
+
+- Podsumowanie fali: mapa najazdu (`src/raid_map.js`), porady po porażce (`src/advice.js`, teksty w `src/advice_text.js`) i historia ostatnich 30 runów na urządzeniu (`src/run_history.js`). Testy: `qa/raid_map.py`, `qa/advice.py`.
+- Czterej nowi bossowie (`src/bosses.js`), 10 omenów (`src/omens.js`), trzy rangi powyżej Legendy i pakty „Progu głębi” co 5 fal po wygranej (`src/depths.js`). Testy: `qa/bosses.py`, `qa/omens.py`.
+- Gałąź „Gildia” w drzewku rozwoju (`src/guild.js`): 9 projektów, które dają wiedzę o bossach, omenach i głębi. Test: `qa/guild.py`.
+- Wyzwanie dnia (`src/daily.js`): jeden dzienny loch z tym samym zestawem kart, omenów, bossów i drużyn dla wszystkich, nowy o północy UTC. Liczone podejście daje 5 koron za obronioną falę i 10 za wszystkie. Nie ma go w demo. Test: `qa/daily.py`.
+- Sala pamięci w biurze (`src/memory.js`): pięć pamiątek z rozgrywek na tym urządzeniu. Test: `qa/memory.py`.
+- Karty: ocena dopasowania do lochu (`src/card_fit.js`), znaki motywów i licznik nad talią. Pula liczy 478 kart.
+- Cztery reakcje między rodzinami. Kto z kim reaguje, mówi tabela `YD_REACT_ROLES` w `src/cards_react.js`.
+- Siła i ceny pułapek są wyrównane. Ceny w koronach stoją w jednej tabeli `YD_TRAP_PRICES` w `src/meta_store.js`.
+- Danina jest pobierana raz, po fali, i tylko z nadwyżki. Test: `qa/torment.py`.
+- Głodny gargulec połyka bomby, a rozbrojony Wabik blokuje rozbrajanie w swoim pokoju. Test: `qa/new_content.py`.
+- Półpierścienie pod postaciami i pułapkami. Test: `qa/ring_glide.py`.
+- Raporty tylko za zgodą, usuwanie konta, zgłaszanie nicków, ceny w walucie gracza. Teksty prawne są w `legal/`, po ich zmianie uruchom `python legal_pages.py`. Test: `qa/legal.py`.
 
 ## Edycja 0.36.1
 
@@ -359,7 +374,7 @@ Testy nowych funkcji są w `qa/heart_rules.py`, `qa/one_heart_ui.py`, `qa/benefi
 
 Przycisk Graj otwiera gabinet. Plan biura pokazuje 17 sal oraz gabinet, połączone 17 przejściami. Wybierz na mapie komnatę, potem drzwi lub nazwę sąsiedniej sali. Pokoje korzystają z kamienia, ornamentów, oświetlenia i mebli lochu. Potwory patrolują biuro, odpoczywają i jedzą. Zakładka Talia w lochu pokazuje wachlarze kart i schowek. Raport zwiadu prowadzi przyciskiem Do sklepu do jednej instancji sklepu. Własny zwiad można zamknąć krzyżykiem.
 
-Za wykonanie trzech zleceń tygodniowych czeka do odbioru jeden rubin na tydzień. Dotknij salda w prawym górnym rogu i zatwierdź wymianę jednego rubinu na 10 koron lub wielokrotność tej kwoty. Wymiana korzysta wyłącznie z lokalnie zdobytych rubinów. Sklep i przepustka pokazują przykładową ofertę bez zakupów, punktów doświadczenia i odbioru nagród. Model sezonu i kontrola uprawnień w podglądzie są w `src/vault.js`. Wersja produkcyjna wymaga autorytatywnego konta i weryfikacji po stronie serwera.
+Za wykonanie trzech zleceń tygodniowych czeka do odbioru jeden rubin na tydzień. Dotknij salda w prawym górnym rogu i suwakiem, przyciskami − i + lub przyciskiem „Wszystkie” wybierz, ile rubinów wymienić. Za każdy dostaniesz 10 koron. Wymiana korzysta wyłącznie z lokalnie zdobytych rubinów. Sklep i przepustka pokazują przykładową ofertę bez zakupów, punktów doświadczenia i odbioru nagród. Model sezonu i kontrola uprawnień w podglądzie są w `src/vault.js`. Wersja produkcyjna wymaga autorytatywnego konta i weryfikacji po stronie serwera.
 
 Goblin lub saper może przeszkodzić w rozbrojeniu. Sojusznik osłania bohatera, zużywając wytrzymałość. Postacie mogą opatrywać rany znalezionym materiałem i dzielić się jedzeniem. Kredowe kreski zastępują strzałki. Kampania na poziomach Normalnym i Trudnym wymaga więcej Esencji od szóstej fali. Na falach 8 do 10 powtórzenie tej samej pułapki w ciągu 5 s daje dodatkowe 20 punktów procentowych redukcji obrażeń przy skutecznej obronie gildii. Trafienie od potwora zakłóca obronę na 3 s. Wygrana bez kradzieży w dziesiątej fali daje dodatkowe 5 koron.
 

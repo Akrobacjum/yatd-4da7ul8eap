@@ -34,6 +34,7 @@
     if(ydCloudStarting()!==op)return;
     if(navigator.onLine===false)throw Error('network');
     const data=ydCloudSnapshot(),nick=data.office.identity.nick,preferredSuffix=ydPlayerSuffix();
+    if(!ydNickAllowed(nick))throw Error('nickname_taken');   // the same window asks for another
     ydCloudNotify(L('Pierwszy zapis…','First sync…'));
     const r=await ydCloudRequest({action:'create',op,nick,data,preferredSuffix});
     // A reset, import or explicit cancellation wins over a late response.
@@ -93,7 +94,7 @@
       });
       const r=await response.json();
       if(!response.ok||!r.ok)throw Error(r.error||'network');
-      if(message.action==='friends')return r;
+      if(message.action==='friends'||message.action==='delete')return r;
       if(!ydValidTag(r.tag) || !Number.isSafeInteger(r.revision) || r.revision<1 || !Number.isSafeInteger(r.at) ||
         (message.tag && message.tag.toLowerCase()!==r.tag.toLowerCase()) ||
         (message.nick && r.tag.slice(0,-5)!==message.nick) || (message.op && r.op!==message.op))throw Error('invalid');
@@ -171,7 +172,8 @@
         if(!item||typeof item.id!=='string'||!/^[0-9a-f]{32}$/.test(item.id)||ids.has(item.id)||
            !item.nick||ydNickname(item.nick)!==item.nick)throw Error('invalid');
         ids.add(item.id);
-        const contact={id:item.id,nick:item.nick};
+        const contact={id:item.id,nick:ydShownNick(item.nick)};
+        if(contact.nick!==item.nick)contact.raw=item.nick;   // only for a report
         // A legacy list and all pending invitations carry a name only.
         // Never forward the source object to the profile or office renderer.
         if(key!=='friends'||!Number.isSafeInteger(item.xp)||item.xp<0)return contact;
@@ -395,6 +397,7 @@
     async function create(nick){
       await idle();
       if(ydCloudLink())throw Error('conflict');
+      if(!ydNickAllowed(nick)){draft=nick;rename(false);return}
       const data=ydCloudSnapshot();data.office.identity.nick=nick;
       ydCheckSnapshot(data);
       page(L('Włączyć chmurę?','Enable cloud saves?'));
@@ -479,7 +482,8 @@
     }
     document.addEventListener('yd-cloud-change',refreshStatus);
     function rename(automatic){
-      page(L('Nick jest zajęty','Name taken'));
+      const refused=draft&&!ydNickAllowed(draft);
+      page(refused?L('Wybierz inny nick','Choose another name'):L('Nick jest zajęty','Name taken'));
       note(L('Wybierz inny nick do zapisu w chmurze i zaproszeń. Twoje postępy są na tym urządzeniu.',
         'Choose another name for your cloud save and invitations. Your progress is on this device.'));
       const input=field(details,'yc-nick',L('Nowy nick','New name'),draft,'Overlord');
@@ -490,6 +494,7 @@
         if(!next||input.value.includes('#')||next!==input.value.normalize('NFC').trim().replace(/\s+/gu,' ')){
           error.textContent=L('Wpisz od 1 do 16 znaków bez #.','Enter 1 to 16 characters without #.');return;
         }
+        if(!ydNickAllowed(next)){error.textContent=ydNickRefusal();return}
         draft=next;
         if(!automatic)return create(next);
         if(ydCloudLink()||ydCloudChoice()!=='taken')throw Error('conflict');

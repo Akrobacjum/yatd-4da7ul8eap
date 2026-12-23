@@ -276,3 +276,19 @@
 
 #card .tech-node[data-slim=true] .tech-cost{padding-inline:2px;font-size:12px}
 #card .tech-node[data-slim=true] .tech-pips{left:2px;padding:1px}
+/* What the advice of the newest runs asked for: a row over the map and a mark on the tiles. */
+.tech-wanted{position:absolute;inset:0 0 auto;z-index:2;height:40px;display:flex;align-items:center;gap:6px;padding:0 8px;background:#15161e;border-bottom:1px solid #49433e;font-size:15px;color:#d6b783}
+.tech-wanted[hidden]{display:none}
+.tech-wanted span{flex:0 1 auto;line-height:1}
+#card .tech-wanted button{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:4px;min-height:32px;padding:1px 7px 1px 3px;font:700 15px/1 var(--font-body);color:#fdd38c;background:#2b2529;border:1px solid #70553f;border-radius:3px}
+.tech-wanted canvas{width:26px;height:26px;object-fit:contain;image-rendering:pixelated;flex:none}
+.tech-field[data-wanted=true] .tech-map{top:41px}
+#card .tech-node[data-wanted=true]:after{content:'!';position:absolute;inset:auto auto 3px 3px;transform:none;clip-path:none;width:15px;height:15px;border:0;border-radius:50%;background:#ffce73;color:#2a1a10;font:700 13px/15px var(--font-body);text-align:center;z-index:2;filter:none}
+#card .tech-node[data-wanted=true][data-shape=tall]:after{bottom:21px}
+@media(max-width:700px){
+  .tech-wanted{gap:4px;padding:0 5px;font-size:13px;height:36px}
+  .tech-wanted span{max-width:62px;font-size:12px}
+  #card .tech-wanted button{font-size:13px;flex:1 1 0;padding-right:4px;justify-content:center}
+  .tech-wanted canvas{width:20px;height:20px}
+  .tech-field[data-wanted=true] .tech-map{top:37px}
+}

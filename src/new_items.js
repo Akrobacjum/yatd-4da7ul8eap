@@ -50,6 +50,7 @@
       ['signpost', .2, it => [ydNcTier(it)]], ['brokenbanner', .26, it => [ydNcTier(it)]], ['stalealembic', .3, it => [ydNcTier(it)]],
       ['gravestone', .34, it => [ydNcTier(it), typeof run !== 'undefined' && run && run.ncGrave && run.ncGrave.wave < run.wave ? 1 : 0]],
       ['falseidol', .33, it => [ydNcTier(it), it.anim > 0 || ydNcRaid() && fl.heroes.some(h => h.state === 'wait' && Math.max(Math.abs(h.x - it.x), Math.abs(h.y - it.y)) <= 1) ? 1 : 0]],
+      ['gargoyle', .33, it => [ydNcTier(it), ydNcRaid() && (fl.ncBombs || []).some(b => b.fed && !b.out && b.x === it.x && b.y === it.y) ? 1 : 0]],
       ['heavychest', .46, () => [0]]]) ISO_ART[t] = stand(t, r, state);
 
     // ---- monsters ----

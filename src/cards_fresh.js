@@ -1,9 +1,9 @@
-  // Four cards for each of the 26 elements added in 0.36, plus one for the whole set.
+  // Four cards for each of the 27 elements added in 0.36, plus one for the whole set.
   // None is unique or one-time, so every one of them can be fused. Timers and counters of a wave are plain data on fl.dn and h.dn
   // (seconds of fl.time), so a raid saved half way comes back with them.
   function ydFresh(el,id,rar,group,plate,value,theme,name,enName,tag,enTag,text,enText,opts={}){
     ydAddon('dn'+id,rar,group,plate,value,name,enName,tag,enTag,text,enText,
-      {stage:2,...(el?{req:el}:{}),...opts,theme});
+      {stage:2,...(el?{req:el}:{}),...(/^[rk]_/.test(el||'')&&!opts.heart?{place:el}:{}),...opts,theme});
   }
 
   // --- Mechanisms
@@ -93,18 +93,18 @@
     'The first hero shackled in each wave grants 2 Essence.');
 
   // --- Fire
-  ydFresh('slaggolem','Furnace','r','power','fire forge+blaze slaggolem',.18,'fire',
+  ydFresh('slaggolem','Furnace','r','power','fire forge+blaze slaggolem',.3,'fire',
     'Wielki piec','Blast Furnace','naczelnik Ognia','lord of Fire',
-    'Elementy Ognia w komnacie Golema żużlowego działają o 18% mocniej.',
-    'Fire elements in the Slag Golem’s room work 18% harder.');
+    'Elementy Ognia w komnacie Golema żużlowego działają o 30% mocniej.',
+    'Fire elements in the Slag Golem’s room work 30% harder.');
   ydFresh('slaggolem','Tempered','c','hero','steel storm+forge slaggolem',.2,'pack',
     'Zahartowany','Tempered','osłona po zgaszeniu','guard when quenched',
     'Ostudzony Golem żużlowy otrzymuje o 20% mniej obrażeń, dopóki stoi w miejscu.',
     'A quenched Slag Golem takes 20% less damage while it stands still.');
-  ydFresh('slaggolem','Cinders','c','fear','rose blaze slaggolem flame',.2,'fire',
+  ydFresh(null,'Cinders','c','fear','rose blaze slaggolem flame',.2,'fire',
     'Swąd spalenizny','Smell of Burning','strach płonących','fear of the burning',
-    'Płonący bohaterowie w komnacie Golema żużlowego odczuwają o 20% więcej strachu.',
-    'Burning heroes in the Slag Golem’s room suffer 20% more fear.');
+    'Płonący bohaterowie w komnacie z Golemem żużlowym lub Głodnym gargulcem odczuwają o 20% więcej strachu.',
+    'Burning heroes in a room with a Slag Golem or a Hungry Gargoyle suffer 20% more fear.',{needs:['slaggolem','gargoyle']});
   ydFresh('slaggolem','HotHeart','r','power','fire eclipse+forge slaggolem heart',.2,'fire',
     'Gorące serce','Hot Heart','głodny ogień','hungry fire',
     'Dopóki Gloomheart jest głodny, Golemy żużlowe i pułapki Ognia działają o 20% mocniej.',
@@ -371,6 +371,23 @@
     'Ból w komnacie z Fałszywym idolem daje o 18% więcej Grozy.',
     'Pain in the False Idol’s room yields 18% more Dread.',{heart:true});
 
+  ydFresh('gargoyle','Heartburn','c','power','gold blaze gargoyle',.22,'fire',
+    'Zgaga','Heartburn','mocniejszy ogień','stronger fire',
+    'Elementy Ognia w komnacie z Głodnym gargulcem działają o 22% mocniej.',
+    'Fire elements in the Hungry Gargoyle’s room work 22% harder.',{needs:['fire','powder','oilslick','tar','slaggolem']});
+  ydFresh('gargoyle','Scorch','c','fear','violet tower gargoyle flame',.2,'dread',
+    'Osmalone brwi','Singed Eyebrows','strach płonących','fear of the burning',
+    'Płonący bohaterowie w komnacie z Głodnym gargulcem odczuwają o 20% więcej strachu.',
+    'Burning heroes in the Hungry Gargoyle’s room suffer 20% more fear.',{needs:['fire','powder','tar','slaggolem','hound']});
+  ydFresh('gargoyle','Refund','r','hero','rose storm gargoyle target',8,'hunt',
+    'Reklamacja uznana','Refund Approved','znak od bomby','Mark from a bomb',
+    'Bohater trafiony bombą odplutą przez Głodnego gargulca dostaje Naznaczenie na 8 s.',
+    'A hero hit by a bomb the Hungry Gargoyle spat back is Marked for 8 s.');
+  ydFresh('gargoyle','Buffet','l','power','rose nave gargoyle heart',5,'pain',
+    'Szwedzki stół','All You Can Eat','sytość z bomb','satiety from bombs',
+    'Gdy Głodny gargulec połknie bombę, Gloomheart dostaje 5 Nasycenia. Najwyżej 3 razy na falę.',
+    'When the Hungry Gargoyle swallows a bomb, the Gloomheart gains 5 Satiety, up to 3 times per wave.',{heart:true});
+
   // --- Moods of a room
   ydFresh('r_draft','Whistle','c','fear','ice tower+moon gust',.16,'dread',
     'Gwizd w szczelinach','Whistling Cracks','strach na wietrze','fear in the wind',
@@ -467,7 +484,7 @@
 
   // The new elements steer the offer like the older ones do.
   for(const [theme,ids] of Object.entries({
-    control:'knobless jailer frostbreath',combo:'pushfloor signpost falsetracks',pain:'boulder junkheap falseidol',fire:'slaggolem stormjar r_heat',
+    control:'knobless jailer frostbreath',combo:'pushfloor signpost falsetracks',pain:'boulder junkheap falseidol',fire:'slaggolem stormjar r_heat gargoyle',
     venom:'jelly stalealembic',dread:'weepdoll mara gravestone brokenbanner r_dark r_draft',pack:'mourner bridgetroll k_guard',loot:'heavychest hoarder',depth:'r_oblivion'
   }))for(const id of ids.split(' '))ydOldThemes[id]=theme;
 
@@ -538,6 +555,8 @@
         satietyAdd(m.dnMemorial,'dnMemorial');break;
       case 'tracks':ydDhCool(m.dnDetour);break;
       case 'holy':if(m.dnBranded)setStatus(h,'marked',Math.min(16,m.dnBranded),'falseidol');break;
+      case 'bomb':if(m.dnBuffet&&ydDnTimes('Buffet',3))satietyAdd(m.dnBuffet,'dnBuffet');break;
+      case 'bombBack':if(m.dnRefund)setStatus(h,'marked',Math.min(16,m.dnRefund),'gargoyle');break;
       case 'forget':
         ydDnMark('forget');(fl.dn.rooms||(fl.dn.rooms={}))[r]=1;
         if(m.dnAgain&&ydDnTimes('Again',4)){const t=fl.rooms[r].tiles[0];ydDnGreed(m.dnAgain,t[0],t[1])}
@@ -594,6 +613,7 @@
     if(m.dnScrapyard&&(t==='mimic'&&other('junkheap')||t==='junkheap'&&other('mimic')))k+=m.dnScrapyard;
     if(family==='fire'){
       if(m.dnFurnace&&has('slaggolem'))k+=m.dnFurnace;
+      if(m.dnHeartburn&&inB('gargoyle',r))k+=m.dnHeartburn;
       if(m.dnHotHeart&&(trap||t==='slaggolem')&&ydDhHungry())k+=m.dnHotHeart;
     }
     if(family==='haunt'){
@@ -681,12 +701,13 @@
     if(m.dnWhoAreYou&&ydDnSince('forget',10))k+=m.dnWhoAreYou;
     if(m.dnWrongTurn&&h.lost)k+=m.dnWrongTurn;
     if(m.dnManacles&&ydDnTight(h)&&ydNcRoomHas('jailer',r))k+=m.dnManacles;
-    if(m.dnCinders&&statusOn(h,'burn')&&ydNcRoomHas('slaggolem',r))k+=m.dnCinders;
+    if(m.dnCinders&&statusOn(h,'burn')&&(ydNcRoomHas('slaggolem',r)||inB('gargoyle',r)))k+=m.dnCinders;
     if(m.dnNotFunny&&!h.swallow&&ydNcRoomHas('jelly',r,o=>o.ncIn!=null))k+=m.dnNotFunny;
     if(m.dnNoChange&&!(h.gold>0)&&ydNcRoomHas('bridgetroll',r))k+=m.dnNoChange;
     if(m.dnCarved&&run.ncGrave&&inB('gravestone',r))k+=m.dnCarved;
     if(m.dnTatters&&inB('brokenbanner',r)&&[...fl.items.values()].some(o=>MONSTERS[o.type]&&ydNcAct(o)&&roomOf(o.x,o.y)===r))k+=m.dnTatters;
     if(m.dnHeresy&&(h.type==='priest'||h.type==='paladin')&&inB('falseidol',r))k+=m.dnHeresy;
+    if(m.dnScorch&&statusOn(h,'burn')&&inB('gargoyle',r))k+=m.dnScorch;
     if(m.dnWhistle&&rt==='draft')k+=m.dnWhistle;
     if(m.dnHoldHands&&h.alone&&rt==='dark')k+=m.dnHoldHands;
     return a*ydDnSum(1.1,k);

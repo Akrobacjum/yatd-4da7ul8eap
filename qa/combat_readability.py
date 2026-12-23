@@ -48,6 +48,10 @@ window.ringCheck=()=>{
   h.manaMax=0;bad(!count(YD_RING.mana[1])&&!count(YD_RING_VOID.mana),'mana shown for a hero without it');
   const o=ydRingPicture(h,T,false),put=CanvasRenderingContext2D.prototype.putImageData;let paints=0;CanvasRenderingContext2D.prototype.putImageData=function(){paints++;return put.apply(this,arguments)};
   try{for(let i=0;i<20;i++)ydRingPicture(h,T,false);bad(!paints&&ydRingPicture(h,T,false)===o,'painted again without a change');h.hp=h.max*.5;ydRingPicture(h,T,false);bad(paints===1,'not painted after a change')}finally{CanvasRenderingContext2D.prototype.putImageData=put}
+  // Half a ring on the camera's side, filled from the left; the plate hangs under every band, the white one too.
+  {Object.assign(h,{hp:h.max*.5,shield:0});const q=ydRingPicture(h,T,false),S=q.S,mid=S.ry+S.pad,green=ydRingInk(YD_RING.hp[1]);q.ink.forEach((c,i)=>{const x=i%S.w,y=i/S.w|0;bad(!c||y>=mid-1,'something behind the figure');bad(c!==green||x<=S.w/2+2,'life does not fill from the left')});
+   const stamp=ydStamp,u=ydUnit()*ydGrain(T);let top=0,feet=0;const was=[h.state,h.timer,h.dur];Object.assign(h,{state:'disarm',timer:.4,dur:1});draw();ydStamp=(p,x,y,n)=>{if(p===ydRingPlate(h.lvl,true)&&!top)top=y+YD_RING_LINK*u;return stamp(p,x,y,n)};
+   try{for(const t of [...ydCombatTags])if(t.actor===h){ydCombatTags.length=0;ydCombatTags.push(t);feet=t.feet;ydDrawRings(T)}}finally{ydStamp=stamp;[h.state,h.timer,h.dur]=was}bad(top>=feet+(S.ry+3)*T/q.G-.01,'the plate covers the ring '+[top,feet,S.ry])}
   for(const id of ST_PRIO)bad(ydRingSign(id),'no sign for '+id);
   const lab=c=>{const f=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,[r,g,b]=ydColour(c).map(f),q=v=>v>.008856?Math.cbrt(v):7.787*v+16/116,x=q((.4124*r+.3576*g+.1805*b)/.9505),y=q(.2126*r+.7152*g+.0722*b),z=q((.0193*r+.1192*g+.9505*b)/1.089);return[116*y-16,500*(x-y),200*(y-z)]},apart=(a,b)=>Math.hypot(...lab(a).map((v,i)=>v-lab(b)[i]));
   let near=[999];for(const c of YD_RING_LEVEL)for(const k of ['hp','low','mana','fear','wait'])if(apart(c,YD_RING[k][1])<near[0])near=[apart(c,YD_RING[k][1]),c,k];

@@ -17,10 +17,10 @@ window.testExpansion=()=>{
   Object.assign(window.YD,{demo:false,mode:'auto'});
   newRun(false,4);dismiss();run.wave=2;startBuild();dismiss();run.omens={};
   const cards=UPGRADES.filter(u=>['card','instant'].includes(u.kind)),gifts=cards.filter(u=>u.group==='heart');
-  check(cards.length===457&&YD_COLLECTIBLE.size===457,'catalogue '+cards.length);
-  check(gifts.length===86&&gifts.filter(u=>isGift(u.id)).length===77,'gift pool');
-  check(cards.filter(u=>u.kind==='card').length===445,'permanent cards');
-  check(cards.filter(u=>u.addon).length===281,'expansion size');
+  check(cards.length===478&&YD_COLLECTIBLE.size===478,'catalogue '+cards.length);
+  check(gifts.length===87&&gifts.filter(u=>isGift(u.id)).length===78,'gift pool');
+  check(cards.filter(u=>u.kind==='card').length===466,'permanent cards');
+  check(cards.filter(u=>u.addon).length===302,'expansion size');
   for(const u of cards)check(!!ydCardMotif(u),'missing theme '+u.id);
   for(const u of cards.filter(u=>u.addon)){
     check(cards.filter(v=>v.name.toLowerCase()===u.name.toLowerCase()).length===1,'duplicate '+u.name);
@@ -114,6 +114,17 @@ window.testExpansion=()=>{
   use('Gems','Glass','Silence','Bloodline');run.deck=['dfPortions','dhBloodline'];run.fused=['dfPortions'];
   run.famLv={beast:3,fire:1};const parts=[];ydDhGreedParts(parts);near(parts.reduce((v,p)=>v+p[1],0),.58,'greed');
   near(ydDhCast({type:'spider'}),1.18,'rune strength');
+  // Themes: a sign for each, a counter, and the related offer follows the leader.
+  for(const t of Object.keys(ydThemes))check(ydPixelIcon('theme_'+t)?.childNodes.length>1,'theme sign '+t);
+  run.famLv={};run.fused=[];fl.items.clear();run.deck=['deaf','badnews','pact'];run.stash=['venom'];
+  check(JSON.stringify([...ydThemeCounts()])==='[["dread",2],["pain",1]]','theme counter');
+  check([...ydAffinities()][0].join()==='dread,4'&&!ydAffinities().has('venom'),'leading theme');
+  const themed=['echo','suicide','plague','maze'].map(id=>UPG[id]),seen={dread:0,pain:0,venom:0,depth:0};
+  for(let i=0;i<4000;i++)seen[ydCardTheme(ydRelatedChoice(themed))]++;
+  check(seen.dread>2400&&seen.pain<700&&seen.pain>50,'related offer '+JSON.stringify(seen));
+  run.fused=['pact'];check([...ydAffinities()].every(([,v])=>v===4),'fused card counts twice');
+  run.deck=[];check(!ydAffinities().size&&!ydThemeCounter(),'empty deck');
+  check(!!ydRelatedChoice(themed),'offer without a theme');
   return n;
 };
 """

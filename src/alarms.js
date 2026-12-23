@@ -1,7 +1,7 @@
   // Both alarms use the same path check and bell keeper relay. A return gate
   // rings on the escape side, with the gate already closed to pursuers.
   function ydSignalIntruder(it, h, room, radius) {
-    const n = ydRaiseAlarm(room, h, 6, radius);
+    const n = ydRaiseAlarm(room, h, it.type === 'alarmplate' && t3(it) ? 10 : 6, radius);
     if (it.type === 'alarmplate') fl.stats.alarmPlates = (fl.stats.alarmPlates || 0) + 1;
     fl.stats.calledMonsters = (fl.stats.calledMonsters || 0) + n;
     tl('alarm', it.type, h.id, room, radius, n);

@@ -40,9 +40,8 @@ with sync_playwright() as pw:
  if p.locator('#yd-skip-intro').count():click('yd-skip-intro')
  assert p.locator('.profile-name').text_content()=='SilentGargoyle'+p.evaluate("localStorage.getItem('yatd-player-suffix-v1')")
  click('yd-settings');click('yd-opt-reports')
- assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='true'
+ assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='false'
  assert not settings and not sent
- click('yd-share-tests')
  p.reload();click('yd-start');click('yd-settings');click('yd-opt-reports')
  assert p.locator('#yd-share-tests').get_attribute('aria-pressed')=='false'
  p.keyboard.press('Escape')
@@ -65,8 +64,9 @@ with sync_playwright() as pw:
  assert data['status']=='active' and data['mode']=='auto' and sent[0]['d']['timeline']
  assert 'SilentGargoyle' not in json.dumps(sent)
  assert not any('"'+k+'":' in json.dumps(sent) for k in ('reportConsent','device','playerId','player','dev','screen','settings'))
+ assert p.evaluate("localStorage.getItem('yatd-sent-reports-v1')")==json.dumps([sent[-1]['id']]) and data['agreed']
  p.reload();click('yd-start');click('yd-settings');click('yd-opt-reports');click('yd-share-tests');p.keyboard.press('Escape')
  begin();wave();p.wait_for_timeout(200)
  assert len(sent)==2 and len(settings)==1 and not errors,(len(settings),len(sent),errors)
- print('PASS web default on, persisted off, re-enable, new run, wave + summary, field redaction, opt-out. Intercepted locally.')
+ print('PASS web refusal kept, enabled later, new run, wave + summary, field redaction, opt-out. Intercepted locally.')
  b.close()

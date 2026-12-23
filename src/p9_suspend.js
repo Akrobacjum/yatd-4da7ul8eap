@@ -1,7 +1,7 @@
   // Mid-wave checkpoints. Keep the existing pre-wave save as an independent
   // fallback. The simulation owns a graph, not a JSON tree: a hero can hold a
   // reference to a trap that is also a Map key in the pending skill check.
-  const YD_RAID_KEY = SAVE_KEY + '-raid-v1';
+  const YD_RAID_KEY = SAVE_KEY + '-raid-v1', ydRaidKey = daily => ydSaveKey(daily) + '-raid-v1';
   const YD_ARRAY_TYPES = new Map([
     Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array,
     Float32Array, Float64Array
@@ -73,13 +73,13 @@
     return objects[0];
   }
 
-  function ydClearRaid() {
-    try { localStorage.removeItem(YD_RAID_KEY); } catch (_) {}
+  function ydClearRaid(daily = !!run?.daily) {
+    try { localStorage.removeItem(ydRaidKey(daily)); } catch (_) {}
   }
 
   function ydReadRaid(sv) {
     if (!sv || sv.stage !== 'build' || !sv.run) return null;
-    const packet = JSON.parse(localStorage.getItem(YD_RAID_KEY) || 'null');
+    const packet = JSON.parse(localStorage.getItem(ydRaidKey(sv.run.daily)) || 'null');
     if (!packet || packet.gv !== LOG_VERSION || packet.at !== sv.at ||
         packet.id !== sv.run.id || packet.wave !== sv.run.wave ||
         packet.demo !== !!sv.run.yd?.demo || packet.demo !== !!window.YD.demo) return null;
@@ -92,17 +92,17 @@
   function ydSaveRaid() {
     if (!userStarted || !run || run.over || fl?.phase !== 'raid' || fl.finishing) return false;
     try {
-      const sv = loadSave();
+      const sv = loadSave(!!run.daily);
       if (!sv || sv.stage !== 'build' || sv.run.id !== run.id || sv.run.wave !== run.wave) return false;
       // Apply pending next-step operations (hound movement, burn extension).
       // Never persist closures or execute data as code during restoration.
       gameLaterRun();
       const nodes = ydPackGraph({run, fl, WW, WH, realNow, payN, orbs,
         tutFlags, tutT, camCentre: camCentre(), zoom: cam.s});
-      localStorage.setItem(YD_RAID_KEY, JSON.stringify({
+      localStorage.setItem(ydRaidKey(run.daily), JSON.stringify({
         gv: LOG_VERSION, id: run.id, wave: run.wave, at: sv.at, demo: !!run.yd?.demo, nodes
       }));
-      ydCloudMark();
+      if (!run.daily) ydCloudMark();
       return true;
     } catch (e) {
       console.warn('Raid checkpoint unavailable; retaining previous checkpoint.', e);
@@ -150,7 +150,7 @@
       console.warn('Returning to pre-wave checkpoint.', e);
       ({run, fl, WW, WH, mods, realNow, payN, orbs} = old);
       ydRestoreControls();
-      ydClearRaid();
+      ydClearRaid(!!sv.run.daily);
       return false;
     }
   }

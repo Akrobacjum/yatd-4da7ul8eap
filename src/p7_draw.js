@@ -1408,11 +1408,13 @@
       if (MONSTERS[it.type]) drawItemStatus(it, T);
     });
     drift.forEach(it => { if (it.gx === undefined) return; ctx.save(); tileMap(it.gx - 0.5, it.gy - 0.5, 0, null); statusUnit(it, T); ctx.restore(); });   // what floats: its signs on the floor under it
+    ydMapPaint?.();   // 0.37.0: the raid map paints its gradients here
     drawSlots(x0, y0, x1, y1, T);
     drawHold(T);
     if (fl.phase === 'raid') ydDrawChalk(T);
     if (fl.breach && fl.phase === 'build') drawBreachMark(T);
     fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid' && !WALL_ITEM[it.type]) { ctx.fillStyle = 'rgba(150,100,255,0.38)'; ctx.fillRect(it.x * T, it.y * T, T, T); } });
+    ydDrawTaken(T);
     if (run.tut >= 0) drawTutTarget(T);
     ydPixels(() => { ydMagicFloor(T); ydDrawStains(T); drawParticles(T, true); });
     screenT(); if (gfxHas.air()) ydPixels(() => drawKindLife(T));   // 1.15: the life of the komnaty, under the walls in front
@@ -1425,6 +1427,7 @@
     const SO = [];
     wallItems.forEach(it => { if (it.type === 'pendulum' && hangsFree(it)) SO.push([it.x + it.y + 1, 10, it, it.x + 0.5, it.y + 0.5, 1.2]); });
     fl.objects.forEach(o => { if (seen(o.x, o.y)) SO.push([o.x + o.y + 1, 0, o, o.x + 0.5, o.y + 0.5, 0.95]); });
+    fl.pets?.forEach(m => { if (seen(Math.floor(m.gx), Math.floor(m.gy))) SO.push([m.gx + m.gy, 1, m, m.gx, m.gy, 1.3]); });   // the Tamer's pet walks behind her
     stand.forEach(it => {
       const px = it.walking ? it.gx : it.x + .5, py = it.walking ? it.gy : it.y + .5;
       SO.push([px + py + (ON_OBJECT[it.type] ? 0.02 : 0), 1, it, px, py, MONSTERS[it.type] ? 1.3 : 1.0]); if (it.type === 'cage') SO.push([it.x + it.y + 1.05, 7, it, it.x + 0.5, it.y + 0.5, 1.0]); });   // 1.27.5: a shut cage's near bars go over the one caught in it
@@ -1474,12 +1477,13 @@
     ydDrawScene(T, seen, x0, y0, x1, y1);
     ctx.save();
     // 4. signs over the world (upright, readable)
-    fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); signText('?', p[0], p[1], T * .4, '#e6dcff'); } });
+    fl.items.forEach(it => { if (it.jamUntil > fl.time && fl.phase === 'raid') { const p = itemAnchor(it); if (it.sealUntil === it.jamUntil) ydDrawSeal(it, p, T); else signText('?', p[0], p[1], T * .4, '#e6dcff'); } });
     if (fl.phase === 'build') drawRumorEyes(T);
     if (selected && TOOLS[selected] && editing()) drawToolMarkers(T);
     if (fl.breach && fl.phase === 'build') drawBreachLabel(T);
     drawHoldLabel(T);
     drawCostLabels(T);
+    ydReactDraw(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
     // Speech owns the space above its speaker. Health bars and floating
@@ -2495,6 +2499,7 @@
   const popK = it => { const t = (realNow - (it.popR || -9)) / 0.34; return t >= 1 || t < 0 || reduceMotion ? 1 : 0.55 + 0.45 * easeOutBack(t); };
   function drawItemUp(it, T) {
     if (MONSTERS[it.type] && it.down) { drawDowned(it, T); return; }   // 1.26 Odrodzenie: knocked down until the next build
+    if (it.type === 'powder' && fl.phase === 'raid' && (it.worn || it.cd > 0)) return;   // blown up: only the furniture stands until the next keg
     const gh = (DRIFT[it.type] || it.walking) && it.gx !== undefined, bx = gh ? it.gx : it.x + 0.5, by = gh ? it.gy : it.y + 0.5;   // 1.26.1: a hound on the trail
     const a = fogged(clamp(Math.floor(bx), 0, WW - 1), clamp(Math.floor(by), 0, WH - 1)) ? 0.94 : 1;
     ctx.save(); ctx.globalAlpha = a;
@@ -4060,9 +4065,11 @@
       return;
     }
     if (MODES[selected]) return;
-    const loads = roomLoads();
+    const loads = roomLoads(), hand = ydReactInHand(), rooms = hand ? ydReactRooms(hand) : null;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (canPlace(selected, x, y, loads)) markTile(x, y, T, 0.12, 'rgba(242,185,75,0.75)', Math.max(1, T * 0.04), true);
+      if (!canPlace(selected, x, y, loads)) continue;
+      const link = rooms?.size && rooms.get(slotRoom(selected, x, y));   // a room where it would react with something
+      markTile(x, y, T, 0.12, link ? REACTIONS[link].color : 'rgba(242,185,75,0.75)', Math.max(link ? 2 : 1, T * (link ? 0.06 : 0.04)), true);
     }
   }
   // 1.05 (testers could not tell the heroes apart): a class icon on every hero disc instead of a letter
@@ -4511,7 +4518,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     // Keep the class silhouette, original livery, boots and plate. A
     // fixed last key prevents breathing, idle glints or a lingering spell.
     ydActor(ctx,h.type,offset,-height*(bounce+.035*fall),height,face,{
-      pose:'fallen',frameIndex:0,progress:k,level:h.lvl||1,boss:h.boss,seed:h.id,team:1,
+      pose:'fallen',frameIndex:0,progress:k,level:h.lvl||1,boss:h.bossKind||h.boss,seed:h.id,team:1,
       female:h.female,inv:p.kit,light,
       rot:face*(fall*Math.PI*.5-bounce*3.1-.12*Math.sin(Math.PI*t)),
       kx:1-fall*(.4-.31*SP)-bounce*3,alpha:1-fall*.1

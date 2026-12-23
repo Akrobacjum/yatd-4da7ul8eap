@@ -17,7 +17,6 @@ window.allRewardsFixture=()=>{
   for(const q of YD_CAREER)p.career[q.id]=q.goal;
   for(const kind of ['daily','weekly'])for(const slot of p[kind].slots){
     slot.progress=ydSlotGoal(slot,kind);
-    if(kind==='weekly')slot.runIds=Array.from({length:ydMinRuns(slot)},(_,i)=>'run-'+i);
   }
   // Old rounds and days can repeat the same ID. One new job is unfinished.
   p.daily.round=2;

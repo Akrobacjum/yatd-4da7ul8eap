@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.36.1';
+  const ydNoticeVersion='0.37.0';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -25,7 +25,7 @@
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.36.1';
+  const ydNotesVersion='0.37.0';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -58,6 +58,22 @@
   function ydReleaseNotes(android,since=ydPlayedVersion,all=false){
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
+      ['Beta 0.37',[
+        ['0.37.0','map',L('Mapa najazdu i porady','Raid map and advice'),L('Podsumowanie fali pokazuje na mapie lochu, którędy szli bohaterowie, co zadziałało i gdzie wędrował Gloomheart. Po porażce dostaniesz porady dopasowane do tego, co się stało.','The wave summary shows on the dungeon map where the heroes went, what worked and where the Gloomheart wandered. After a defeat you get advice that fits what happened.')],
+        ['0.37.0','chase',L('Nowi mistrzowie i finał','New champions and a new finale'),L('Komornik gildii, Pogromczyni i Burzyciel przychodzą na zmianę z Czempionem, a w finale może czekać Były Overlord. Każdy ma zdolność i słaby punkt.','The Guild Bailiff, the Beast Tamer and the Wallbreaker take turns with the Champion, and a Former Overlord may wait in the finale. Each has an ability and a weak spot.')],
+        ['0.37.0','play',L('Gra bez końca','Endless play'),L('Po wygranej co 5 fal wybierasz jeden z trzech Paktów „Progu głębi”. Doszły trzy rangi powyżej Legendy, 10 omenów i gałąź „Gildia” w drzewku rozwoju.','After a victory you pick one of three Pacts of the Threshold of the Deep every 5 waves. There are three new ranks above Legend, 10 omens and a Guild branch in the research tree.')],
+        ...(window.YD.demo?[]:[['0.37.0','trophy',L('Wyzwanie dnia','Daily challenge'),L('Codziennie nowy loch, taki sam dla wszystkich. Pierwsza próba daje wynik i Korony za obronione fale, następne są treningiem.','A new dungeon every day, the same for everyone. The first attempt gives a score and Crowns for the waves you hold, the next ones are training.')]]),
+        ['0.37.0','gallery',L('Sala pamięci','Memory hall'),L('Pięć gablot w biurze pamięta między innymi zabitych bossów, złodzieja z Gloomheartem i najlepszego potwora, który stoi tam jako figurka. Zapisuje rozgrywki od tej wersji.','Five display cases in the office remember, among others, the bosses you killed, the thief with the Gloomheart and your best monster, which stands there as a figurine. They record runs from this version on.')],
+        ['0.37.0','deck',L('Karty łatwiej ocenić','Cards are easier to judge'),L('Znak na karcie pokazuje jej motyw, licznik nad talią - motywy w talii, a okno karty wyjaśnia, czy pasuje do lochu. Karty komnat trafiają się dopiero, gdy masz taką komnatę. Doszło 20 kart.','A sign on each card shows its theme, a counter above the deck shows the themes in it, and the card window explains whether it fits your dungeon. Chamber cards are offered only once you have that chamber. There are 20 new cards.')],
+        ['0.37.0','traps',L('Wyrównane pułapki','Evened-out traps'),L('Najsłabsze są mocniejsze, Wahadło i Wyziewy słabsze, a ceny w Esencji i Koronach odpowiadają sile. Proch nie niszczy już mebla i wybucha dwa razy na falę.','The weakest are stronger, Pendulum and Miasma weaker, and prices in Essence and Crowns match their strength. Gunpowder no longer destroys the furniture and explodes twice a wave.')],
+        ['0.37.0','combos',L('Nowe reakcje','New reactions'),L('Iskra, Płonąca sieć, Potrzask i Szał krwi. Wszystkie reakcje są mocniejsze, a przy stawianiu widać, co z czym zadziała w pokoju.','Spark, Burning Web, Cornered and Blood Frenzy. All reactions are stronger, and while placing you see what works together in the room.')],
+        ['0.37.0','gallery',L('Głodny gargulec','Hungry Gargoyle'),L('Połyka bomby rzucone w jego pokoju i odpluwa je w rzucającego. Rozbrojony Wabik chroni do końca fali pozostałe pułapki w pokoju.','It swallows bombs thrown in its room and spits them back at the thrower. A disarmed Decoy protects the other traps in its room until the wave ends.')],
+        ['0.37.0','heart',L('Danina po fali','The Tithe after the wave'),L('Gloomheart pobiera ją raz, po fali, i tylko z nadwyżki. Poziomy serca też przychodzą po fali.','The Gloomheart takes it once, after the wave, and only from the surplus. Heart levels come after the wave as well.')],
+        ['0.37.0','defense',L('Półpierścienie','Half rings'),L('Pierścienie postaci i pułapek leżą od strony kamery i już nie drżą. Tabliczka z poziomem wisi pod nimi.','The rings of figures and traps lie on the camera’s side and no longer tremble. The level plate hangs below them.')],
+        ['0.37.0','jobs',L('Prostsze zlecenia tygodniowe','Simpler weekly contracts'),L('Nie wymagają już postępu w kilku rozgrywkach. Liczy się tylko cel.','They no longer need progress in several runs. Only the goal counts.')],
+        ['0.37.0','exchange',L('Wymiana rubinów i ceny','Ruby exchange and prices'),L('Suwakiem albo przyciskiem „Wszystkie” wybierzesz, ile rubinów zamienić na Korony. Sklep pokazuje ceny w Twojej walucie.','Use the slider or “All” to choose how many rubies to trade for Crowns. The shop shows prices in your currency.')],
+        ['0.37.0','lock',L('Prywatność','Privacy'),L('Raporty z gier wysyłasz tylko za swoją zgodą. W ustawieniach usuniesz konto w chmurze, a obraźliwy nick możesz zgłosić. Nemezis to teraz Zawzięty.','Game reports are sent only with your consent. You can delete your cloud account in the settings and report an offensive nickname. The Nemesis is now called Vengeful.')]
+      ]],
       ['Beta 0.36',[
         ['0.36.1','defense',L('Pierścienie pod postaciami','Rings under the figures'),L('Zastępują ramki i paski. Biały pokazuje odnowienie potwora albo pracę bohatera, dalej są zdrowie, strach i mana. Tabliczka z przodu, np. lv03, pokazuje poziom bohatera i ma kolor zależny od jego wysokości. Statusy są wokół pierścienia. Bohaterowie rosną razem z przybliżeniem i nie są już mniejsi od zwykłych potworów.','They replace the frames and bars. White shows a monster’s cooldown or a hero’s work, then come health, fear and mana. A plate in front, such as lv03, shows a hero’s level and is coloured by its height. The statuses are around the ring. Heroes grow with the zoom and are no longer smaller than ordinary monsters.')],
         ['0.36.1','map',L('Tabliczki w korytarzach','Corridor signs'),L('Mnożnik i liczbę miejsc korytarza przeczytasz na szczycie jego ściany, tak jak w pokojach. Zwykły pokój też jest podpisany.','Read a corridor’s multiplier and number of places on top of its wall, as in rooms. A plain room has its caption too.')],
@@ -92,7 +108,7 @@
         ['0.36.0','traps',L('Czytelne plotki','Clear rumours'),L('Małe oko oznacza pułapkę, o której wie gildia. Gdy stawiasz lub przenosisz pułapkę, przekreślone oko pokazuje miejsca, gdzie gildia spodziewa się jej na próżno.','A small eye marks a trap the guild knows about. While you place or move a trap, a struck out eye shows where the guild expects one in vain.')],
         ['0.36.0','sleep',L('Spokojny ekran','A calmer screen'),L('Na niskiej grafice liczba Esencji już nie migocze, a krótkie napisy nie znikają od razu. Przyciski w biurze nie drżą przy zmianie zbliżenia, a ekran nie miga przy otwieraniu okien. Za to Złodupiec znajduje czas, by umoczyć pióro w kałamarzu.','On low graphics the Essence number no longer flickers and short messages stay long enough to read. Office buttons no longer shake while you zoom, and opening a window no longer makes the screen blink. The Overlord, meanwhile, finds time to dip the quill.')],
         ['0.36.0','play',L('Gra na komputerze','Playing on a PC'),L('Program na Windows ma instalator i od razu otwiera się na pełnym ekranie.','The Windows app has an installer and opens in full screen.')],
-        ...(reports?[['0.36.0','jobs',L('Anonimowe raporty','Anonymous reports'),L('Pomagają poprawiać grę. Są domyślnie włączone na telefonie i komputerze. Wyłączysz je w ustawieniach.','They help improve the game. They are on by default on phones and PCs. Turn them off in Settings.')]]:[]),
+        ...(reports?[['0.36.0','jobs',L('Anonimowe raporty','Anonymous reports'),L('Pomagają poprawiać grę. Gra wysyła je tylko za Twoją zgodą. Zmienisz ją w ustawieniach.','They help improve the game. They are sent only with your consent, which you can change in Settings.')]]:[]),
         ['0.36.0','exchange',L('Podgląd sklepu z rubinami','Ruby shop preview'),L('Obejrzysz sześć zestawów. Zakupy są na razie wyłączone.','Have a look at six packs. Purchases are off for now.')],
         ...(ydCloudEnabled?[['0.36.0','lock',L('Zielony tag','A green tag'),L('Przy wczytywaniu zapisu z chmury tag zmienia kolor na zielony, gdy gra znajdzie gracza.','When you load a cloud save, the tag turns green once the game finds the player.')]]:[]),
         ['0.36.0','archive',L('Lista zmian','Changelog'),L('Otworzysz ją w ustawieniach albo numerem wersji na ekranie startu.','Open it in Settings or with the version number on the title screen.')],
@@ -165,7 +181,7 @@
       }
       return [...releases].sort(([a],[b])=>ydNewerVersion(a,b)?-1:1).map(([version,rows])=>[ydVersionName(version),rows]);
     }
-    const list=groups.map(([name,rows],i)=>[name,rows.filter(row=>since?ydNewerVersion(row[0],since):!i||!ydPlayedPreview).map(row=>row.slice(1))])
+    const list=groups.map(([name,rows],i)=>[name,rows.filter(row=>since?ydNewerVersion(row[0],since):i<2||!ydPlayedPreview).map(row=>row.slice(1))])
       .filter(([,rows])=>rows.length);
     // Whatever the markers say, the window is never empty.
     return list.length?list:groups.slice(0,1).map(([name,rows])=>[name,rows.map(row=>row.slice(1))]);
@@ -252,13 +268,8 @@
     const android=typeof ydAndroidReports!=='undefined'&&ydAndroidReports;
     let previous='';
     try{previous=localStorage.getItem(ydNoticeKey)}catch(_){}
-    // Android builds through 1.35.7 had no sharing switch. Show it once
-    // on upgrade, including when a nickname is already saved.
-    // Windows builds numbered 1.x started with reports off: an unchosen switch
-    // looks the same as one left off there, so show it before the first report.
-    const windows=typeof ydDesktopReports!=='undefined'&&ydDesktopReports;
-    const told=android?!/^1\.35\.[0-7]$/.test(previous):!windows||ydModernVersion(previous||'')===previous||!sharingSession();
-    if(previous&&told)return ydNews(card,enter,android);
+    const proceed=()=>ydAskConsent(card,()=>ydNews(card,enter,android));
+    if(previous)return proceed();
     card.replaceChildren();card.dataset.page='welcome';card.scrollTop=0;
     const box=el('section','yd-welcome'),art=el('canvas'),copy=el('div','welcome-copy');
     box.setAttribute('aria-labelledby','welcome-title');
@@ -290,37 +301,18 @@
     label.append(el('span','',link?L('Tag zapisu','Save tag'):L('Twój nick','Nickname')),ydNickWithNumber(nick,link));
     const note=el('div','welcome-report'),online=typeof ydPublicTests==='function' && ydPublicTests();
     copy.append(el('div','welcome-version',ydVersionName(ydNoticeVersion)),title,prompt);
-    if(online){
-      const toggle=ydButton(note,'yd-welcome-share','',()=>{
-        try{ydSetSharing(!sharingSession());show()}
-        catch(_){failure.textContent=L('Nie udało się zmienić ustawienia.','Could not save your preference.');status.classList.add('failed')}
-      });
-      toggle.setAttribute('role','switch');
-      // The on/off explanations share a grid cell. Reserve the longer
-      // translation even when the shorter one is currently shown.
-      const status=el('p');
-      const enabled=el('span','',L('Wyniki, układ lochu, postępy i wydajność trafiają na Dysk Google twórcy bez nicku i ID urządzenia.',
-        'Results, layouts, progress and performance go to the creator’s Google Drive without your nickname or device ID.'));
-      const disabled=el('span','',L('Gra nie wysyła raportów. Włączysz je też w ustawieniach.',
-        'Reports are off. You can also enable them in Settings.'));
-      const failure=el('span','');failure.setAttribute('role','alert');
-      status.append(enabled,disabled,failure);note.append(status);
-      function show(){
-        const on=!!sharingSession();
-        toggle.setAttribute('aria-checked',String(on));
-        toggle.replaceChildren(el('span','',L('Raporty dla twórcy','Playtest reports')),
-          el('b','',on?L('Włączone','On'):L('Wyłączone','Off')));
-        status.classList.remove('failed');failure.textContent='';
-        enabled.setAttribute('aria-hidden',String(!on));
-        disabled.setAttribute('aria-hidden',String(on));
-      }
-      show();
-    }else note.append(el('p','',L('W tej wersji raporty zostają na urządzeniu. Gra nie wysyła ich do twórcy.',
-      'Reports stay on this device. This version does not send them to the creator.')));
+    note.append(el('p','',online?L('Gra nie wysyła raportów z rozgrywek bez Twojej zgody.','The game sends no playtest reports without your consent.'):
+      L('W tej wersji raporty zostają na urządzeniu. Gra nie wysyła ich do twórcy.','Reports stay on this device. This version does not send them to the creator.')));
+    const privacy=ydButton(note,'yd-welcome-privacy',L('Informacja o danych','Data and privacy'),()=>ydDataInfo(privacy),'yd-consent-link');
+    privacy.setAttribute('aria-haspopup','dialog');
     const actions=el('div','welcome-actions');
     function next(useCloud){
       if(!box.isConnected||box.dataset.mode==='restore'||$('#yd-cloud-window'))return;
       nick.blur();
+      if(!nick.readOnly&&!ydNickAllowed(nick.value)){
+        const say=choose?hint:feedback;
+        say.textContent=ydNickRefusal();say.classList.add('nick-warning');nick.focus();return;
+      }
       if(!nick.readOnly&&nick.value!==original&&!ydUpdateIdentity({nick:nick.value})){
         (choose?hint:feedback).textContent=L('Brak miejsca na zapis na tym urządzeniu.','No space to save on this device.');return;
       }
@@ -331,7 +323,7 @@
         ydChooseCloud(useCloud);
       }
       try{localStorage.setItem(ydNoticeKey,ydNoticeVersion)}catch(_){}
-      ydNews(card,enter,android);
+      proceed();
     }
     if(!choose){
       copy.append(label,note,actions);

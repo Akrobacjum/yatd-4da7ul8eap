@@ -29,7 +29,7 @@ window.inspectPool = () => {
     check(j.name && j.desc && !/kryształ|crystal|undefined/i.test(j.name+j.desc), id+' translation');
     check([j.daily,j.weekly,j.reward].every(n=>Number.isSafeInteger(n)&&n>0), id+' target');
     check(j.weekly > j.daily && j.weekly >= 4, id+' weekly scale');
-    check(eligible(id,full) === !(demo && id==='resolute'), id+' impossible with full permits');
+    check(eligible(id,full) === !(demo && ['resolute','challenge'].includes(id)), id+' impossible with full permits');
   }
   check(!eligible('fifth_wave',fresh) && eligible('fifth_wave',{...fresh,bestWave:4}), 'fifth wave');
   check(!eligible('resolute',{...full,bestWave:5}), 'seventh wave too early');
@@ -37,6 +37,7 @@ window.inspectPool = () => {
     hit_fire:'fire', fear_mirror:'mirror', revive:'lich', temper:'goblin spikes fire',
     relay:'alarmplate bellkeeper', wet_trail:'tracker flood', pursuit:'tracker',
     react_shock:'flood bolt', react_frost:'flood r_ice', react_outbreak:'zombie ogre',
+    react_spark:'oilslick bolt', react_webfire:'web fire', react_cornered:'snare portrait', react_frenzy:'spikes rats upgrade',
     react_seep:'spikes upgrade miasma', react_detonate:'miasma fire', arsenal:'k_armory arrows spikes',
     den:'k_goblin goblin', prison:'k_prison cage', burial:'r_crypt coffin', exhibition:'k_gallery portrait'
   };
@@ -96,17 +97,19 @@ window.inspectPool = () => {
     const fields='tormentG panics scared loneTime crystalSaved roomsVisited loot goblinAssists '+
       'maxCombo fearDealt falls cages gateSplits baits cursed caltrops bellTolls lullNaps '+
       'ogreGuard ogreThrows shamanHeal skelUp lichRaise impStole batScatter alarmPlates '+
-      'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned ncLured tolls swallowed ncPushed chests hoards signposts graves forgot slagHeal quenched';
+      'bellRelays wetTracks carrierHunts returnGates coatedHits slips hushUnlearned ncLured tolls swallowed ncPushed chests hoards signposts graves forgot slagHeal quenched bombsEaten';
     for (const field of fields.split(' ')) fl.stats[field]=125;
     Object.assign(fl.stats,{tormented:3,kills:0,monstersLost:0,
-      reactions:{shock:2,blaze:3,steam:1,frost:1,seep:1,detonate:1,outbreak:1}});
+      reactions:{shock:2,blaze:3,steam:1,frost:1,seep:1,detonate:1,outbreak:1,spark:1,webfire:1,cornered:1,frenzy:1}});
     fl.hunger.fedWave=true;
     for(const t of Object.keys(ACTIVE)) fl.byType[t]={hits:2,dmg:9,passiveDmg:50,fear:20.9};
     for(const type of ['warlord','goblin']) fl.items.set(type,{type,hp:3});
     for(const rt of Object.values(ROOMTYPES)) fl.rooms.push({rt,visited:true});
     for(const rk of Object.values(KINDS)) fl.rooms.push({rk,visited:true});
+    fl.rooms.push({id:99,visited:true});fl.bRooms={gargoyle:new Set([99])};
     for (const [id] of rows) {
-      run.wave=id==='fifth_wave'?5:7;
+      if(id==='challenge')continue;   // credited at the end of a scored attempt, see qa/daily.py
+      run.wave=id==='fifth_wave'?5:7; run.omens={7:Object.keys(OMENS)[0]}; (fl.careerScene||={}).boss=1;
       check(Number.isSafeInteger(value(id)) && value(id)>0, id+' count');
     }
     check(value('react_shock')===2 && value('react_blaze')===3 && value('fear_mirror')===20, 'source attribution');
@@ -116,23 +119,22 @@ window.inspectPool = () => {
     fl.items.get('goblin').down=true;
     check(!value('den') && !value('banner'), 'downed allies counted');
 
-    // Exhaust the quantity on the first wave. Repeat receipts and reloads
-    // must not let two runs complete a new weekly in any office tier.
-    for(const [permits,required] of [[0,4],[10,5],[30,6]]) {
+    // The amount alone completes a weekly, in a single run, in any office tier.
+    fl.heroes=[one];
+    for(const [permits,scale] of [[0,4],[10,5],[30,6]]) {
       const p={...fresh,owned:full.owned.slice(0,YD_KIT.length+permits),workshop:full.workshop};
       ydRotateBoards(p, Date.now(),demo);
       p.weekly.slots=['hours','twins','scar'].map(id=>ydNewSlot(p,'weekly',id));
       p.daily.slots=['panic','crossfire','flight'].map(id=>ydNewSlot(p,'daily',id));
       const goal=ydSlotGoal(p.weekly.slots[0],'weekly');
-      check(goal===Math.ceil(YD_JOBS.get('hours').weekly*required/4),'weekly tier');
-      one.tormentTime=goal;
-      for(let i=1;i<=required;i++) {
-        run.id='rotation'+i;
+      check(goal===Math.ceil(YD_JOBS.get('hours').weekly*scale/4),'weekly tier');
+      run.id='rotation';
+      for(const [time,ready] of [[goal-1,false],[1,true]]) {
+        one.tormentTime=time;
         ydCreditBoards(p,demo);
         p.weekly=ydReadBoard(JSON.parse(JSON.stringify(p.weekly)),'weekly');
-        ydCreditBoards(p,demo);
         const q=ydBoard(p,'weekly').quests[0];
-        check(q.progress===goal && q.runs===i && q.minRuns===required && q.ready===(i===required), 'weekly distinct runs');
+        check(q.progress===(ready?goal:goal-1) && q.ready===ready, 'weekly in one run');
       }
     }
     return {starter:starter.length, available:ids.filter(id=>eligible(id,full)).length,

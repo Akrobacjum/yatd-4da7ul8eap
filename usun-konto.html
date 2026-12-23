@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><link rel="icon" href="icon-192.png">
+<title>Gloomheart: Dungeon Roguelike</title><style>:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0d0c14;color:#eddfce;font:17px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 18px 64px}
+h1{font-size:1.75em;line-height:1.2;color:#ffe4b9}h2{font-size:1.2em;margin:1.7em 0 .3em;color:#ffd08d}
+p{margin:.5em 0}a{color:#9fe2d8}nav{display:flex;gap:18px;flex-wrap:wrap}
+[lang][hidden]{display:none}button,input{font:inherit}
+.lang{background:none;border:1px solid #7a6145;color:#ffe4b9;padding:6px 14px;cursor:pointer}
+form{display:grid;gap:14px;margin:20px 0;padding:18px;border:1px solid #7a6145;background:#16141e}
+form label{display:grid;gap:6px;font-weight:700}
+form .check{display:flex;gap:10px;align-items:start;font-weight:400}.check input{width:20px;height:20px;flex:none;margin:3px 0 0}
+input[type=text]{width:100%;min-height:46px;padding:8px 12px;background:#0b0c14;color:#fff4db;border:1px solid #876845}
+form button{min-height:48px;background:#702f30;border:1px solid #ba6256;color:#ffe4d5;font-weight:700;cursor:pointer}
+form button:disabled{opacity:.5;cursor:default}[role=status]{min-height:1.5em}.bad{color:#ffb4a1}.good{color:#a6e8bd}
+</style></head>
+<body><main>
+<button class="lang" type="button" data-lang="pl" data-to="en">English</button><button class="lang" type="button" data-lang="en" data-to="pl">Polski</button><h1 data-lang="pl">Usuń konto - Gloomheart: Dungeon Roguelike</h1>
+<h1 data-lang="en">Delete your account - Gloomheart: Dungeon Roguelike</h1>
+<p data-lang="pl">Tu usuniesz z serwera zapis w chmurze, jego poprzednie wersje, listę znajomych i zaproszenia. Na serwerze zostanie pusty wpis z nickiem, który usuniemy na prośbę wysłaną e-mailem. Gra na Twoim urządzeniu zostanie. Usuniesz ją w ustawieniach przyciskiem „Wyczyść zapis” albo odinstalowując aplikację.</p>
+<p data-lang="en">This page deletes your cloud save, its previous versions, your friends and requests from the server. An empty entry with your nickname stays there until you ask us by e-mail to remove it. The game on your device stays. Remove it with “Clear save” in Settings or by uninstalling the app.</p>
+<form id="form"><label for="tag"><span data-lang="pl">Pełny tag zapisu, np. Mrok#0042</span>
+<span data-lang="en">Full save tag, e.g. Shade#0042</span>
+<input type="text" id="tag" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="520"></label><label class="check"><input type="checkbox" id="sure"><span><span data-lang="pl">To mój tag. Wiem, że usunięcia nie można cofnąć.</span>
+<span data-lang="en">This is my tag. I know this cannot be undone.</span>
+</span></label><button id="go" disabled><span data-lang="pl">Usuń konto</span>
+<span data-lang="en">Delete account</span>
+</button><p id="status" role="status"></p></form><h2 data-lang="pl">Nie pamiętasz tagu albo chcesz usunąć raporty z gier?</h2>
+<h2 data-lang="en">Forgot your tag, or want your playtest reports deleted?</h2>
+<p data-lang="pl">Napisz na <a href="mailto:theludolens@gmail.com">theludolens@gmail.com</a>. Podaj nick, jeśli chodzi o konto. Jeśli chodzi o raporty, podaj ich numery: w grze otwórz Ustawienia, Dane, Informacja o danych i wybierz „Kopiuj numery raportów”.</p>
+<p data-lang="en">Write to <a href="mailto:theludolens@gmail.com">theludolens@gmail.com</a>. For an account, give your nickname. For reports, give their numbers: in the game open Settings, Data, Data and privacy and select “Copy report numbers”.</p>
+<nav><a data-lang="pl" href="prywatnosc.html">Polityka prywatności</a>
+<a data-lang="en" href="prywatnosc.html">Privacy policy</a>
+</nav>
+</main><script>const pick=lang=>{document.documentElement.lang=lang;
+for(const n of document.querySelectorAll('[data-lang]'))n.hidden=n.dataset.lang!==lang;document.title=document.querySelector('h1:not([hidden])').textContent};
+const first=new URLSearchParams(location.search).get('lang')||navigator.language;
+pick(/^pl/i.test(first)?'pl':'en');
+for(const b of document.querySelectorAll('.lang'))b.onclick=()=>pick(b.dataset.to);
+  // Deleting a cloud account. Shared by the game and usun-konto.html, so it
+  // talks to the server only through the request function it is given.
+  function ydBlankSnapshot(nick,progressVersion){
+    return {v:1,office:{coins:0,xp:0,identity:{nick,avatar:0,frame:0},collection:{cards:[],fused:[],runes:{}},
+      earnedRubies:0,bonusDay:0,daily:null,weekly:null,owned:[],bestWave:0,wins:0,runs:0,waves:0,kills:0,fled:0,
+      tormentProgress:0,career:{},claimed:[],receipts:[],pending:[],halls:[],goal:'',workshop:{},progressVersion},
+      medals:[],records:{best:0,wave:0,wins:0,runs:0},best:0,save:null,raid:null};
+  }
+  // A server that knows "delete" removes everything at once. An older one keeps
+  // the current save and three previous versions, so four empty saves push all
+  // of them out. Only the tag with an empty save is left there.
+  // begun() runs once the server copy has changed for the first time.
+  async function ydEraseAccount(request,tag,makeOp,progressVersion,begun=()=>{}){
+    try{
+      const r=await request({action:'delete',tag,op:makeOp()});
+      if(r.deleted===true){begun();return {state:'deleted',left:0}}
+    }catch(e){
+      if(e.message==='not_found')return {state:'missing',left:0};
+      if(e.message==='limited')throw e;
+    }
+    const nick=tag.slice(0,-5);
+    let head;
+    try{head=await request({action:'head',tag})}
+    catch(e){
+      // The answer to "delete" was lost on the way.
+      if(e.message==='not_found'){begun();return {state:'deleted',left:0}}
+      throw e;
+    }
+    let first=head.revision,done=0,retries=0;
+    while(done<4){
+      try{
+        const r=await request({action:'save',tag,base:head.revision,op:makeOp(),data:ydBlankSnapshot(nick,progressVersion)});
+        head=r;done++;begun();
+      }catch(e){
+        // Another device saved in between. Start over from its version.
+        if(e.message!=='conflict'||++retries>3)throw e;
+        head=await request({action:'head',tag});first=head.revision;done=0;
+      }
+    }
+    head=await request({action:'head',tag});
+    if([head,...(head.versions||[])].some(v=>v.revision<=first))throw Error('left');
+    let left=0;
+    const list=await request({action:'friends',tag,command:'list'}).catch(()=>null);
+    if(!list)return {state:'emptied',left:-1};
+    for(const [key,command] of [['friends','remove'],['incoming','decline'],['outgoing','cancel']])
+      for(const {id} of list[key]||[])
+        try{await request({action:'friends',tag,command,id})}catch(_){left++}
+    return {state:'emptied',left};
+  }
+
+const $=id=>document.getElementById(id),say=(pl,en,cls='')=>{$('status').className=cls;$('status').textContent=document.documentElement.lang==='pl'?pl:en};
+const op=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+async function request(message){
+  const response=await fetch('https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(message),
+    signal:AbortSignal.timeout(20000),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  const r=await response.json();
+  if(!response.ok||!r.ok)throw Error(r.error||'network');
+  return r;
+}
+const ready=()=>{$('go').disabled=!$('sure').checked||!$('tag').value.trim()};
+$('tag').oninput=$('sure').onchange=ready;
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const tag=$('tag').value.trim().normalize('NFC');
+  if(!/^[^#]+#\d{4}$/.test(tag))return say('Wpisz cały tag razem z # i czterema cyframi.','Enter the whole tag with # and four digits.','bad');
+  for(const id of ['go','tag','sure'])$(id).disabled=true;
+  say('Usuwanie z serwera…','Deleting from the server…');
+  let begun=false;
+  try{
+    const {tag:known}=await request({action:'head',tag});
+    const {state,left}=await ydEraseAccount(request,known||tag,op,2,()=>{begun=true});
+    if(state!=='emptied')say('Konta nie ma już na serwerze.','The account is no longer on the server.','good');
+    else say('Serwer nie ma już Twoich postępów ani ich poprzednich wersji. Został pusty wpis z nickiem'+(left?' i część znajomych':'')+'. Żeby usunąć i to, napisz na theludolens@gmail.com.',
+      'The server no longer has your progress or its previous versions. An empty entry with your nickname'+(left?' and some friends':'')+' is left. To remove it too, write to theludolens@gmail.com.','good');
+    $('tag').value='';$('sure').checked=false;
+  }catch(e){
+    if(e.message==='not_found'&&!begun)say('Nie ma takiego konta. Sprawdź tag.','No such account. Check the tag.','bad');
+    else if(e.message==='limited')say('Za dużo prób. Spróbuj ponownie za kilka minut.','Too many attempts. Try again in a few minutes.','bad');
+    else say(begun?'Nie dokończono usuwania. Spróbuj ponownie.':'Brak połączenia z serwerem. Nic nie usunięto.',begun?'Deletion is not finished. Try again.':'Could not reach the server. Nothing was deleted.','bad');
+  }finally{for(const id of ['tag','sure'])$(id).disabled=false;ready()}
+};
+</script></body></html>

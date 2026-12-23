@@ -122,7 +122,7 @@
       for(const kind of YD_PERIODS) {
         const board=ydBoard(copy,kind);
         quests[kind]={day:copy[kind].day,slots:board.quests.map((q,i)=>({
-          id:safeCode(jobs,q.id),...values(q,'progress goal reward done rerolled runs minRuns'),
+          id:safeCode(jobs,q.id),...values(q,'progress goal reward done rerolled'),
           replaced:safeCode(jobs,copy[kind].slots[i].replaced)
         }))};
       }
@@ -135,7 +135,7 @@
       }));
       const office={study:[]};
       for(const wing of rooms) {
-        office[wing]=ydOfficeHalls(wing).map(hall=>({
+        office[wing]=ydOfficeHalls(wing).filter(hall=>hall.theme!=='memory').map(hall=>({
           theme:hall.theme,built:p.halls.includes(hall.theme),cost:ydHallPrices[hall.theme],cases:hall.items.slice(),displayed:hall.items.filter(k=>have.has(k))
         }));
       }

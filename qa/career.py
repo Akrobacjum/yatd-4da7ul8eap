@@ -21,7 +21,7 @@ window.checkCareer=()=>{
     return ydReadProfile();
   };
   const raised=YD_CAREER.filter(q=>q.goal>q.legacyGoal);
-  check(raised.length===287&&raised.every(q=>q.difficulty>1&&!q.best&&q.legacyGoal>=7&&
+  check(raised.length===291&&raised.every(q=>q.difficulty>1&&!q.best&&q.legacyGoal>=7&&
     q.goal>=q.legacyGoal*1.08&&q.goal<=q.legacyGoal*1.15+1e-8),'moderate cumulative increases only '+raised.length);
   check(YD_CAREER.every(q=>!q.legacyGoal||q.goal>=q.legacyGoal),'no easier targets');
   const old=Object.fromEntries(raised.map(q=>[q.id,q.legacyGoal]));
@@ -41,10 +41,10 @@ window.checkCareer=()=>{
     'reloading at old target does not complete it again, pending ruby paid once');
   p=reset({coins:83,claimed:['first','champion'],runs:4,waves:9,bestWave:5,kills:6});
   const all=ydStore().quests,ids=all.map(q=>q.id),groups=ydCareerGroups();
-  check(all.length===598&&new Set(ids).size===all.length,'unique career ids');
+  check(all.length===630&&new Set(ids).size===all.length,'unique career ids '+all.length);
   check(all.every(q=>groups[q.group]&&q.goal>0&&q.name&&q.desc&&![q.name,q.desc].some(t=>/[{}]|undefined|kryształ|crystal/i.test(t))),'localized definitions');
   check(new Set(all.map(q=>q.name)).size===all.length,'unique career names');
-  check(all.every(q=>[1,2,3,4].includes(q.difficulty)&&(q.ruby?q.difficulty===4&&q.reward===0:q.reward>0)),'ranks and currencies');
+  const odd=all.filter(q=>!([1,2,3,4].includes(q.difficulty)&&(q.ruby?q.difficulty===4&&q.reward===0:q.reward>0)));check(!odd.length,'ranks and currencies '+odd.map(q=>q.id));
   check(all.slice(75,451).every((q,i)=>q.difficulty===i%4+1&&q.reward<=3&&(i%4===0||q.goal>all[75+i-1].goal)),'graduated awards');
   check(Object.keys(groups).length===13&&Object.keys(groups).filter(g=>g!=="account").every(g=>[1,2,3,4].every(n=>all.some(q=>q.group===g&&q.difficulty===n))),'category ranks');
   check(Object.keys(groups).every(k=>all.some(q=>q.group===k)),'empty category');
@@ -149,7 +149,7 @@ window.checkCareer=()=>{
   // Drive the expanded ledger from counters and hero/room facts. Use a
   // separate ledger so none of the 70 original awards can mask a regression.
   p=reset({});
-  const original=fl,fields=`ncPushed ncLocks quenched blownOut hoards ncLured signposts forgot falseTracks ncIdols lanternOut swallowed tolls slagHeal maraRests chests graves tormented tormentG loneTime fearDealt panics partyFlees phobiaFear traumas
+  const original=fl,fields=`ncPushed ncLocks quenched blownOut hoards ncLured signposts forgot falseTracks ncIdols bombsEaten lanternOut swallowed tolls slagHeal maraRests chests graves tormented tormentG loneTime fearDealt panics partyFlees phobiaFear traumas
     heartUp satietyGain ofiara essTithe gotLost lostTime splitTime gateSplits secretFound patched disarmFails
     rescues plagueJumps houndTrack reactN maxCombo crystalDropped chaseSeconds carrierStrikes ankleSnaps
     gateBrands calledMonsters trackerPins goldPicked baits lootRisked cursed itemsGot potions treasureTale
@@ -181,13 +181,19 @@ window.checkCareer=()=>{
   fl={...original,time:60,hunger:{fedWave:true},careerScene:{debtor:1,bowled:1,struck:1},
     rooms:Array.from({length:8},(_,i)=>({kind:'room',visited:true,rk:i?null:'guard',rt:['fog','ice','vault','crypt','draft','oblivion','heat','dark'][i]})),
     heroes:Array.from({length:5},(_,i)=>({...survivor,fearBy:{...survivor.fearBy,brokenbanner:9,falseidol:9},boss:i===0?'champion':null})),
-    stats:{...newStats(),...many(fields.split(/\s+/)),fearSrc:{echo:600},reactions:{shock:1},status:many(Object.keys(STATUS))},
-    byType:Object.fromEntries([...Object.keys(MONSTERS),...Object.keys(TRAPS)].map(k=>[k,{hits:10,fear:100,kills:2,dmg:100}]))};
+    stats:{...newStats(),...many(fields.split(/\s+/)),fearSrc:{echo:600},reactions:{shock:1,spark:1,webfire:1,cornered:1,frenzy:1},status:many(Object.keys(STATUS))},
+    byType:Object.fromEntries([...Object.keys(MONSTERS),...Object.keys(TRAPS),'gargoyle'].map(k=>[k,{hits:10,fear:100,kills:2,dmg:100}]))};
   for(let i=0;i<300;i++){
     fl.stats.crystalTaken=fl.stats.crystalSaved=i%2;
+    // 0.37.0: bosses, omens, waves 20 and 25, laws of the deep and the first new rank
+    const kinds=Object.keys(YD_BOSSES),kind=kinds[i%kinds.length],omens=Object.keys(OMENS),laws=Object.keys(YD_LAWS);
+    if(!i){Object.assign(run,{total:12000});Object.assign(p.career,{m_daily:30,m_streak:7,m_daywave:10})}   // daily.js writes the challenge counters
+    run.wave=[5,20,25][i%3];run.omens={[run.wave]:omens[i%omens.length]};run.lawTaken={[run.wave]:laws[i%laws.length]};
+    fl.careerScene['boss_'+kind]=1;Object.assign(fl.heroes[0],{boss:YD_BOSSES[kind].of,bossKind:kind,dead:i<60});
+    fl.items=new Map([1,2,3].map(k=>[k,{type:'goblin',hp:5}]));
     ydCreditCareer(p);
   }
-  fl=original;
+  fl=original;run.wave=5;run.omens={};run.lawTaken={};
   for(let goal=5;goal<=50;goal+=5){
     const milestone=()=>ydQuests(p,false).find(q=>q.id==='account_'+goal);
     p.xp=300*goal*(goal-1)/2-1;
@@ -210,7 +216,7 @@ window.checkCareer=()=>{
     sums.coins+=paid.coins;sums.rubies+=paid.rubies;
   }
   ydProfiles.clear();p=ydReadProfile();
-  check(sums.coins===990&&sums.rubies===23&&p.coins===990&&p.earnedRubies===23,'expanded totals after reload '+JSON.stringify(sums));
+  check(sums.coins===1219&&sums.rubies===23&&p.coins===1219&&p.earnedRubies===23,'expanded totals after reload '+JSON.stringify(sums));
   check(!ydClaimQuest('quests','account_50').ok&&!ydClaimQuest('quests','account_45').ok,'account replay after reload');
   check(ydStore().quests.slice(75).every(q=>q.done&&!q.ready)&&!ydClaimQuest('quests','c_patience_4').ok,'no repeat after reload');
   return {checks:tests.length,total:all.length,groups:Object.fromEntries(Object.keys(groups).map(k=>[k,all.filter(q=>q.group===k).length])),cap,sums,
