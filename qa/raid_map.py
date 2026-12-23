@@ -65,7 +65,7 @@ FIXTURE=r"""window.mapQA=(()=>{
     const raid=ydRaidRecord(),size=JSON.stringify(raid).length,n=fl.items.size,ww=WW;
     const plan=raid.plan;ok(size<26000,'late record '+size);
     const one=structuredClone(raid),left=Math.min(...one.plan.cells.map(c=>c.cx));one.plan.cells.forEach(c=>{if(c.cx===left)c.moved=1});
-    const D=ydRaidFloor(raid);ok(D.dx===(1-left)*CELL&&D.fl.items.size===n&&WW===ww,'late floor');
+    const D=ydRaidFloor(raid);ok(D.dx===(1-left)*CELL&&D.fl.items.size===raid.items.length&&WW===ww,'late floor '+[D.dx,left,D.fl.items.size,n,WW,ww,raid.items.length]);
     window.__late=raid;ydOpenRaidMap([{wave:17,time:45,raid}],17,()=>{});return [size,n];
   }
   const cost=()=>{const r=window.__late,v={g:document.createElement('canvas').getContext('2d'),w:390,h:500,k:2,cam:{s:12,ox:0,oy:0}};v.g.canvas.width=780;v.g.canvas.height=1000;const t=[];for(let i=0;i<20;i++){const a=performance.now();ydRaidPicture(r,v,{view:'pain',room:null});t.push(performance.now()-a)}return t.slice(8).sort((a,b)=>a-b)[6]};

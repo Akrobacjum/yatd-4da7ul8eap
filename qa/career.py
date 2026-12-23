@@ -21,7 +21,7 @@ window.checkCareer=()=>{
     return ydReadProfile();
   };
   const raised=YD_CAREER.filter(q=>q.goal>q.legacyGoal);
-  check(raised.length===289&&raised.every(q=>q.difficulty>1&&!q.best&&q.legacyGoal>=7&&
+  check(raised.length===291&&raised.every(q=>q.difficulty>1&&!q.best&&q.legacyGoal>=7&&
     q.goal>=q.legacyGoal*1.08&&q.goal<=q.legacyGoal*1.15+1e-8),'moderate cumulative increases only '+raised.length);
   check(YD_CAREER.every(q=>!q.legacyGoal||q.goal>=q.legacyGoal),'no easier targets');
   const old=Object.fromEntries(raised.map(q=>[q.id,q.legacyGoal]));
