@@ -1,6 +1,6 @@
   // One ring on the floor under every figure. From the outside in: a white band
-  // for a monster's cooldown or a hero's work under way, life, fear and mana. A square with the
-  // level stands in front and the status signs around it. The ring is made of the
+  // for a monster's cooldown or a hero's work under way, life, fear and mana. A hero's
+  // level stands on a plate in front, the status signs around it. The ring is made of the
   // figures' own pixels. The picture belongs to its owner and is painted again
   // only when something on it moves by a whole step, so a frame costs two
   // stamps a figure. The half behind the legs is drawn with the figure, the
@@ -46,7 +46,7 @@
   function ydRingPicture(a, T, monster) {
     const n = ydGrain(T), big = a.boss === 'final' ? 1.3 : a.boss ? 1.18 : 1, tile = T * big / (ydUnit() * n);
     const rx = Math.max(9, Math.round(tile * (monster ? .4 : .48) / 2) * 2), ry = Math.max(5, Math.round(rx * SP));
-    const gap = a.crystal ? 7 : monster && !(a.lvl > 1) ? 0 : Math.min(Math.round(rx * .5), ydRingPlate(a.lvl, ydRingRank(a.lvl, monster)).width >> 1);   // the bands begin beside the plate, not behind it
+    const gap = monster ? 0 : a.crystal ? 7 : Math.min(Math.round(rx * .5), ydRingPlate(a.lvl).width >> 1);   // the bands begin beside the plate, not behind it
     const s = ydRingState(a, monster), key = [rx, ry, gap, ...Object.values(s)].join();
     let o = ydRingOf.get(a); if (o && o.key === key) return o;
     const S = ydRingShape(rx, ry, gap);
@@ -81,16 +81,16 @@
   }
   const ydRingShown = a => reduceMotion ? 1 : clamp((realNow - (a.inR || -9)) / .15, 0, 1);   // it comes with its figure
   const ydRingBack = (a, x, feet, T, monster) => { if (fl.phase !== 'raid' && a.hp >= a.max) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * ydRingShown(a); ydRingHalf(a, x, feet, T, monster, false); ctx.globalAlpha = was; };
-  // The plate with the level: "lv" and at least two digits. Monsters have three levels, so their second is yellow, the third full.
-  const ydRingPlates = new Map(), ydRingRank = (lvl, monster) => monster ? (lvl > 2 ? 3 : 1) : tierOf(lvl);
-  function ydRingPlate(lvl, rank) {
-    const id = lvl * 4 + rank; let pic = ydRingPlates.get(id); if (pic) return pic;
-    const colour = YD_RING_LEVEL[rank], full = rank === 3, ink = full ? '#1d0f08' : colour, sign = ydWord('lv', full ? '#5a2c0c' : ydTint(colour, -.3), null), word = ydWord(String(lvl).padStart(2, '0'), ink, null);
+  // The plate with a hero's level: "lv" and at least two digits. Monsters have none.
+  const ydRingPlates = new Map();
+  function ydRingPlate(lvl) {
+    let pic = ydRingPlates.get(lvl); if (pic) return pic;
+    const rank = tierOf(lvl), colour = YD_RING_LEVEL[rank], full = rank === 3, ink = full ? '#1d0f08' : colour, sign = ydWord('lv', full ? '#5a2c0c' : ydTint(colour, -.3), null), word = ydWord(String(lvl).padStart(2, '0'), ink, null);
     const w = sign.ink + word.ink + 8, h = 14, g = (pic = document.createElement('canvas')).getContext('2d'); pic.width = w; pic.height = h;
     g.fillStyle = '#07060b'; g.fillRect(0, 0, w, h); g.fillStyle = full ? ydTint(colour, .45) : ydTint(colour, -.35); g.fillRect(1, 1, w - 2, h - 2); g.fillStyle = full ? colour : '#17141f'; g.fillRect(2, 2, w - 4, h - 4);
     g.drawImage(sign, 3, 12 - YD_PX_UP); g.drawImage(word, 4 + sign.ink, 12 - YD_PX_UP);
     if (document.fonts && !document.fonts.check(YD_PX_FONT)) return pic;
-    if (ydRingPlates.size > 80) ydRingPlates.clear(); ydRingPlates.set(id, pic); return pic;
+    if (ydRingPlates.size > 80) ydRingPlates.clear(); ydRingPlates.set(lvl, pic); return pic;
   }
   // The status signs, drawn anew for the ring: '+' is lit, '#' the colour, '-' its shade.
   const YD_RING_ART = {
@@ -123,8 +123,7 @@
       const a = t.actor, mob = t.monster;
       ctx.globalAlpha = ydRingShown(a);
       const x = t.x, y = t.feet, o = ydRingHalf(a, x, y, T, mob, true), S = o.S, u = ydUnit() * o.n, w = (S.rx + 3) * u, h = (S.ry + 3) * u;
-      const level = dip => { const p = ydRingPlate(a.lvl, ydRingRank(a.lvl, mob)); ydStamp(p, x - p.width * u / 2, y + (S.ry - Math.min(dip, Math.round(S.ry * .3) - 1)) * u, o.n); };   // on a small ring it hangs lower, so that the bands stay in sight
-      if (mob) { if (a.lvl > 1) level(5); continue; }
+      if (mob) continue;
       ydOccupied.push({ x: x - w, y: y - h * .2, w: 2 * w, h: h * 1.2 + 6 * u });
       if (side === undefined || (SPLIT.gid.get(a.id) || 0) === side) {   // on a split screen a tap belongs to the half that follows the hero
         const r = FEARR[fearRN] || (FEARR[fearRN] = { x: 0, y: 0, w: 0, h: 0, id: -1 }); fearRN++; r.x = x - w; r.y = y - h; r.w = 2 * w; r.h = 2 * h; r.id = a.id;
@@ -135,7 +134,8 @@
         if (many > 1) ydSay(String(many), p[0] + 16 * u, p[1] + 18 * u, '#f2f0e6', 'left', 'bottom', o.n);
       }
       const mark = fl.time < a.panicUntil ? '!!' : a.lost ? '?' : a.state === 'rest' ? 'z' : ''; if (mark) { const p = at(0); ydSay(mark, p[0], p[1], mark === '!!' ? '#ff826e' : '#ffe6ad', 'center', 'middle', o.n); }
-      if (a.crystal) ydHeartChip(x, y + S.ry * u, 6 * u); else level(6);
+      if (a.crystal) ydHeartChip(x, y + S.ry * u, 6 * u);
+      else { const p = ydRingPlate(a.lvl); ydStamp(p, x - p.width * u / 2, y + (S.ry - Math.min(6, Math.round(S.ry * .3) - 1)) * u, o.n); }   // on a small ring it hangs lower, so that the bands stay in sight
     }
     ctx.restore();
   }
