@@ -2780,7 +2780,7 @@
         return v;
       });
       localStorage.setItem(ydSaveKey(run.daily), data);
-      if (!run.daily) ydCloudMark();
+      ydCloudMark();
       return true;
     } catch (e) { return false; }
   }
@@ -2791,7 +2791,7 @@
       return sv && sv.v === SAVE_VER && sv.run && sv.run.layout ? sv : null;
     } catch (e) { return null; }
   }
-  function clearSave(daily = !!run?.daily) { ydClearRaid(daily); clearTimeout(saveTimer); try { localStorage.removeItem(ydSaveKey(daily)); if (!daily) ydCloudMark(); } catch (e) {} }
+  function clearSave(daily = !!run?.daily) { ydClearRaid(daily); clearTimeout(saveTimer); try { localStorage.removeItem(ydSaveKey(daily)); ydCloudMark(); } catch (e) {} }
   function resumeRun(daily = false) {
     const sv = loadSave(daily); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();

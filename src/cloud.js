@@ -36,7 +36,7 @@
     const data=ydCloudSnapshot(),nick=data.office.identity.nick,preferredSuffix=ydPlayerSuffix();
     if(!ydNickAllowed(nick))throw Error('nickname_taken');   // the same window asks for another
     ydCloudNotify(L('Pierwszy zapis…','First sync…'));
-    const r=await ydCloudRequest({action:'create',op,nick,data,preferredSuffix});
+    const r=await ydCloudSend({action:'create',op,nick,data,preferredSuffix});
     // A reset, import or explicit cancellation wins over a late response.
     if(ydCloudStarting()!==op)return;
     const link=ydCloudMeta(r,data.fallback);
@@ -105,6 +105,24 @@
       }
       return r;
     }finally{clearTimeout(timer)}
+  }
+  // The server's own checks are not known here. When it refuses a save with the challenge inside, the save goes without the
+  // attempt in progress, then without the whole book: the rest of the progress must always get through.
+  async function ydCloudSend(message){
+    let part='';
+    for(;;){
+      try{
+        const r=await ydCloudRequest(message);
+        if(part)ydDailyCloudPart=part;
+        return r;
+      }catch(e){
+        const career=message.data.office.career,run=career[YD_DAILY_RUN]!==undefined;
+        const kept=Object.fromEntries(Object.entries(career).filter(([k])=>run?k!==YD_DAILY_RUN:!ydDailyCloudKey(k)));
+        if(!['invalid','size'].includes(e.message)||Object.keys(kept).length===Object.keys(career).length)throw e;
+        part=run?'book':'none';
+        message={...message,data:{...message.data,office:{...message.data.office,career:kept}}};
+      }
+    }
   }
   function ydCloudSchedule(ms=1200,check=false){
     clearTimeout(ydCloudTimer);
@@ -218,7 +236,7 @@
     ydCloudStore({...a,sent:a.dirty,pendingFallback:!!data.fallback});
     ydCloudNotify(L('Zapisywanie…','Saving…'));
     try{
-      const r=await ydCloudRequest({action:'save',tag:a.tag,base:a.revision,op:a.dirty,data});
+      const r=await ydCloudSend({action:'save',tag:a.tag,base:a.revision,op:a.dirty,data});
       ydCloudAck(a,r);
     }catch(e){
       const live=ydCloudLink();
@@ -388,6 +406,8 @@
       const save=data.save;
       if(save)box.append(el('span','',L('Fala ','Wave ')+save.run.wave+' · '+(data.raid?L('Najazd','Raid'):
         save.stage==='summary'?L('Podsumowanie','Summary'):L('Budowa','Build'))));
+      const day=p.career[YD_DAILY_RUN]?.save.run;
+      if(day)box.append(el('span','',L('Wyzwanie dnia: fala ','Daily challenge: wave ')+day.wave));
       if(data.fallback)box.append(el('span','yc-alert',L('Duży najazd. Wrócisz do początku fali.','Large raid. Resume at wave start.')));
       details.append(box);
     }
@@ -409,7 +429,7 @@
       ask(L('Włącz chmurę','Enable cloud saves'),async()=>{
         if(ydCloudLink())throw Error('conflict');
         const preferredSuffix=ydPlayerSuffix();
-        const r=await ydCloudRequest({action:'create',op:createOp,nick,data,preferredSuffix});
+        const r=await ydCloudSend({action:'create',op:createOp,nick,data,preferredSuffix});
         page(L('Twój tag zapisu','Your save tag'));
         const label=tagLabel(r.tag);
         if(nick+preferredSuffix!==r.tag)note(L('Poprzedni numer był zajęty. Zapisz nowy tag powyżej.',
@@ -447,7 +467,7 @@
       if(!before)note(risk,'',options);
       ask(old?L('Przywróć','Restore'):L('Wczytaj','Load'),async()=>{
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
-        const latest=old?await ydCloudRequest({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data:r.data}):r;
+        const latest=old?await ydCloudSend({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data:r.data}):r;
         ydCloudReady=false;clearTimeout(ydCloudTimer);
         try{
           await ydApplySnapshot(r.data,ydCloudMeta(latest,r.data.fallback));
@@ -457,11 +477,13 @@
     }
     async function push(){
       await idle();
-      const a=ydCloudLink(),data=ydCloudSnapshot(),before=localStorage.getItem(ydCloudKey);
+      const a=ydCloudLink(),before=localStorage.getItem(ydCloudKey);
       const r=await ydCloudRequest({action:'load',tag:a.tag});
+      ydDailyLearn(r.data.office.career);
+      const data=ydCloudSnapshot();
       async function send(){
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
-        const saved=await ydCloudRequest({action:'save',tag:a.tag,op:ydCloudOp(),base:r.revision,data});
+        const saved=await ydCloudSend({action:'save',tag:a.tag,op:ydCloudOp(),base:r.revision,data});
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
         ydCloudStore(ydCloudMeta(saved,data.fallback));home();
       }

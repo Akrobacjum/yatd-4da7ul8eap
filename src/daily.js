@@ -73,7 +73,74 @@
   }
   function ydDailySave(b) {
     for (const k of Object.keys(b.days).sort().slice(0,-YD_DAILY_KEEP)) delete b.days[k];
-    try { localStorage.setItem(YD_DAILY_KEY,JSON.stringify(b)); return true; } catch { return false; }
+    try { localStorage.setItem(YD_DAILY_KEY,JSON.stringify(b)); ydCloudMark(); return true; } catch { return false; }
+  }
+
+  /* ----- the challenge in the cloud ----- */
+  // It travels inside the career counters: older versions of the game and the server take a career with unknown counters, and an
+  // older version leaves them out. The book is plain numbers, one a day. The attempt in progress is the only object there.
+  const YD_DAILY_RUN = 'm_dayrun', YD_DAILY_ENDS = ['','end','win','quit'];
+  const ydDailyCloudKey = k => /^m_day(_\d{8}|run|book|id|last|streak)$/.test(k);
+  let ydDailyCloudPart = 'raid';   // what the server takes: raid, save or book, and none after a refusal of all of them
+  const ydDailyHash = id => { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0),16777619); return h >>> 0; };
+  function ydDailyCloud(part) {
+    const order = ['none','book','save','raid'], level = Math.min(order.indexOf(part),order.indexOf(ydDailyCloudPart));
+    if (!level) return {};
+    const b = ydDailyBook(), num = day => +day.replace(/-/g,''), days = Object.keys(b.days).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort(), out = {m_daybook:1};
+    for (const d of days) { const r = b.days[d]; out['m_day_' + num(d)] = Math.min(15,ydNat(r.held)) + 16 * (r.end ? Math.max(1,YD_DAILY_ENDS.indexOf(r.end)) : 0) + 128 * Math.min(1e9,ydNat(r.total)); }
+    if (days.length) { const r = b.days[days.at(-1)]; out.m_dayid = r.mark ?? ydDailyHash(r.id); }
+    if (b.last) { out.m_daylast = num(b.last); out.m_daystreak = b.streak; }
+    // The counters of the career follow the book.
+    const c = ydReadProfile(false).career; if (b.done) out.m_daily = Math.max(ydNat(c.m_daily),b.done); if (b.best) out.m_streak = Math.max(ydNat(c.m_streak),b.best);
+    if (level > 1) try {
+      const save = JSON.parse(localStorage.getItem(ydSaveKey(true)) || 'null',(k,v) => ydSnapshotLocal.has(k) ? undefined : v);
+      if (save) { let raid = null; if (level > 2 && save.stage === 'build') try { raid = ydSnapshotRaid(save); } catch {} out[YD_DAILY_RUN] = {save,raid}; }
+    } catch {}
+    return out;
+  }
+  // The book as it came. No id of an attempt but the last one, and that one only as its hash.
+  function ydDailyReadCloud(career) {
+    if (!ydNat(career?.m_daybook)) return null;
+    // A date that is not one (a changed save) is passed over.
+    const text = n => { const d = String(n).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3'), at = Date.parse(d + 'T00:00:00Z'); return d.length === 10 && at && ydDayKey(at) === d ? d : ''; }, days = {};
+    for (const k of Object.keys(career).filter(k => /^m_day_\d{8}$/.test(k)).sort()) {
+      const n = ydNat(career[k]), d = text(k.slice(6)); if (d) days[d] = {id:'', held:n % 16, total:Math.floor(n / 128), end:YD_DAILY_ENDS[Math.floor(n / 16) % 8] ?? 'end', at:0};
+    }
+    const newest = Object.keys(days).at(-1), run = career[YD_DAILY_RUN]?.save?.run, mark = ydNat(career.m_dayid);
+    if (newest) { days[newest].mark = mark; if (run?.daily.day === newest && ydDailyHash(run.id) === mark) { days[newest].id = run.id; delete days[newest].mark; } }
+    return {v:1, done:ydNat(career.m_daily), streak:ydNat(career.m_daystreak), best:ydNat(career.m_streak), last:ydNat(career.m_daylast) ? text(career.m_daylast) : '', days};
+  }
+  // Two devices, one book. A day used on either is used. The same attempt keeps its end, two attempts leave the one of the chosen side.
+  function ydDailyMerge(chosen,other) {
+    const days = {...other.days,...chosen.days}, over = r => !!r?.end && r.end !== 'quit';
+    for (const d of Object.keys(chosen.days)) {
+      const a = chosen.days[d], b = other.days[d], same = b && (a.mark ?? ydDailyHash(a.id)) === (b.mark ?? ydDailyHash(b.id));
+      if (same) days[d] = {...(b.end && !a.end ? b : a), id:a.id || b.id};
+    }
+    for (const d of Object.keys(days)) { days[d] = {...days[d]}; if (days[d].id) delete days[d].mark; }   // the mark stands in for an id that did not come along
+    const late = chosen.last >= other.last ? chosen : other, last = late.last;
+    let streak = chosen.last === other.last ? Math.max(chosen.streak,other.streak) : late.streak, n = 0;
+    for (let d = last; d && over(days[d]); d = ydDayBefore(d)) n++;
+    // The older book may go on where the days of the newer one begin.
+    const old = late === chosen ? other : chosen; let gap = 0;
+    for (let d = last; d > old.last && over(days[d]); d = ydDayBefore(d)) if (ydDayBefore(d) === old.last) gap = n && Math.round((ydDayStart(last) - ydDayStart(old.last)) / 86400000) + old.streak;
+    streak = Math.max(streak,n,gap);
+    return {v:1, last, streak, best:Math.max(chosen.best,other.best,streak), done:Math.max(chosen.done,other.done,Object.values(days).filter(over).length), days};
+  }
+  // What a loaded save does to the challenge here. Null leaves everything as it is.
+  function ydDailyArrives(career,mine) {
+    const cloud = ydDailyReadCloud(career), here = loadSave(true), packet = career[YD_DAILY_RUN];
+    if (!cloud) return mine ? null : {book:null, save:null, raid:null};   // a save of 0.37.0 or older knows nothing about it
+    const book = mine ? ydDailyMerge(cloud,ydDailyBook()) : ydDailyMerge(cloud,{days:{}, last:'', streak:0, best:0, done:0});
+    const open = run => { const row = book.days[run.daily.day]; return !run.daily.scored || !!row && row.id === run.id && !row.end; };
+    if (packet && open(packet.save.run)) return {book, save:packet.save, raid:packet.raid};
+    if (mine && here?.run.daily.scored && open(here.run)) return {book, keep:true};
+    return {book, save:null, raid:null};
+  }
+  // This device replaces the cloud: the days used elsewhere stay used.
+  function ydDailyLearn(career) {
+    const cloud = ydDailyReadCloud(career);
+    if (cloud) localStorage.setItem(YD_DAILY_KEY,JSON.stringify(ydDailyMerge(ydDailyBook(),cloud)));
   }
   // A streak lives until a whole day is missed.
   const ydDailyStreak = (b = ydDailyBook()) => b.last === ydDayKey() || b.last === ydDayBefore(ydDayKey()) ? b.streak : 0;
