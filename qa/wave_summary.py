@@ -60,6 +60,8 @@ layout = """()=>{
  const bad=[];
  if(document.querySelector('.ws-brief')) {
    const chart=document.querySelector('#wave-history'), run=window.__yatd.run;
+   const tip=document.querySelector('#card>.ws-advice p');
+   if (!tip || !tip.innerText || !tip.checkVisibility() || tip.getBoundingClientRect().bottom>innerHeight) bad.push('missing advice');
    if(!chart)return ['missing wave chart'];
    const r=chart.getBoundingClientRect();
    const top=document.elementFromPoint(r.left+r.width*.5,r.top+r.height*.5);
@@ -74,7 +76,7 @@ layout = """()=>{
      if(w.wave===run.wave && node.querySelector('em')?.textContent!==String(w.score))bad.push(['current wave',w.wave]);
    }
  }
- for(const node of document.querySelectorAll('#card,.ws-brief,.ws-history,.ws-chart-label,#wave-history,.ws-head,.ws-ledger,.ws-tale,.ws-event,.ws-story,.ws-book,.ws-heart,.ws-total,.ws-counts,.ws-forecast,.scr-foot,.minirow,.ws-detail,.flist,button')) {
+ for(const node of document.querySelectorAll('#card,.ws-advice,.ws-advice .ad-tip,.ws-brief,.ws-history,.ws-chart-label,#wave-history,.ws-head,.ws-ledger,.ws-tale,.ws-event,.ws-story,.ws-book,.ws-heart,.ws-total,.ws-counts,.ws-forecast,.scr-foot,.minirow,.ws-detail,.flist,button')) {
    if(!node.closest('#card')||!node.clientWidth) continue;
    if(node.scrollWidth>node.clientWidth+2||!node.matches('.yd-scrolls')&&node.scrollHeight>node.clientHeight+2)
      bad.push([node.id||node.className,node.scrollWidth-node.clientWidth,node.scrollHeight-node.clientHeight]);
@@ -108,6 +110,10 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
                     folder=Path(OUT)
                     folder.mkdir(parents=True,exist_ok=True)
                     p.screenshot(path=str(folder/f'{lang}-{w}-wave-{stage}.png'))
+                if stage in ('ledger','items','nums'):
+                    edges=p.locator('.ws-detail, .ws-detail .flist, .flist>.ws-advice').evaluate_all("""nodes=>nodes.map(node=>{
+                        const r=node.getBoundingClientRect();return [r.left,r.right]})""")
+                    assert len(edges)>=2 and all(pair==edges[0] for pair in edges),(stage,w,edges)
                 bad=p.evaluate(layout)
                 if bad:
                     failures.append((lang,stage,w,bad))
@@ -125,23 +131,53 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         verify('normal')
         assert p.locator('#wave-crowns b').inner_text()=='+4'
         assert p.locator('#wave-crowns .yd-unclaimed').count()==1
-        # The layout from before 0.37 (0.37.2): no strip, the picture tile opens the raid map, the tip is in the details in full.
+        # The primary advice has its own persistent space, independent of the map.
         assert not p.locator('.ws-strip').count() and p.locator('button.ws-event#wave-map .ws-link').is_visible()
         rows=p.evaluate("getComputedStyle(document.querySelector('#card')).gridTemplateRows.split(' ').length")
-        assert rows==3,rows
+        assert rows==4,rows
         click('#wave-map')
         p.locator('.rm-head').wait_for()
         assert p.evaluate('summaryState()')[2]=='raidmap'
         p.keyboard.press('Escape')
         p.locator('#wave-map').wait_for()
-        tip=p.locator('.ws-hint').text_content()
+        tip=p.locator('.ws-advice p').inner_text()
+        expected=p.evaluate("()=>{const {tip,more}=window.__yatd.run.ydWaveTip;return [tip,...more].map(t=>t.id)}")
+        assert len(expected)>1 and len(expected)==len(set(expected)),expected
         click('#wave-details')
         assert p.locator('.ws-unclaimed').count()==1
-        assert tip and p.locator('.flist>.ws-tip:first-child p').inner_text()==tip
-        for tab in ['ledger','heroes','items','nums']:
+        assert tip and p.locator('.flist>.ws-advice:first-child p').inner_text()==tip
+        assert p.locator('.flist .ad-tip').evaluate_all('rows=>rows.map(r=>r.dataset.tip)')==expected
+        assert p.locator('.rf-more .ad-tip').count()==len(expected)-1
+        segments=p.locator('.srcbar i').evaluate_all('nodes=>nodes.map(i=>[i.title,i.style.background])')
+        labels=p.locator('.srclg span').evaluate_all("nodes=>nodes.map(n=>[n.textContent.trim(),n.querySelector('i').style.background])")
+        assert segments and len(segments)==len(labels)
+        assert all(text.startswith(name+' ') and color==dot for (name,color),(text,dot) in zip(segments,labels))
+        if OUT and lang=='pl':
+            p.set_viewport_size(dict(width=390,height=844))
+            p.locator('.srcbar').evaluate("n=>n.parentElement.scrollIntoView({block:'center'})")
+            p.wait_for_timeout(350)
+            p.screenshot(path=str(Path(OUT)/'essence.png'))
+        for tab in ['ledger','items','nums']:
             click('#wtab-'+tab)
-            verify(tab,False)
+            verify(tab,True)
         assert not p.locator('#wtab-next').count()
+        assert not p.locator('#wtab-heroes').count()
+        p.set_viewport_size(dict(width=390,height=844))
+        group=p.locator('details.ws-stats').first
+        group.locator('summary').click()
+        group.locator('.ws-value').last.scroll_into_view_if_needed()
+        p.wait_for_timeout(150)
+        position=p.locator('.flist').evaluate('n=>n.scrollTop')
+        assert position>0
+        click('#wtab-map')
+        assert p.locator('.rm-hero .rm-fate').count()==p.locator('.rm-hero').count()>0
+        if OUT and lang=='pl':
+            p.wait_for_timeout(500)
+            p.screenshot(path=str(Path(OUT)/'pl-390-wave-map.png'))
+        click('#rm-back')
+        assert group.evaluate('n=>n.open')
+        assert abs(p.locator('.flist').evaluate('n=>n.scrollTop')-position)<3
+        assert p.locator('#wtab-nums.on').count()==1
         click('#wtab-scout')
         assert p.locator('.scout-head h2').inner_text().endswith('2/10')
         click('.scout-unit:first-child')

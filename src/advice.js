@@ -419,35 +419,43 @@
     return row;
   }
   // The one tip of a held wave. Office advice waits for the end of the run, and a tip does not return at once.
-  function ydWaveTip() {
+  function ydWaveAdviceSet() {
     const last = run.waves.at(-1);
     if (!last?.tips || (run.tut >= 0 && last.wave < 2)) return null;
-    if (run.ydWaveTip?.wave === last.wave) return run.ydWaveTip.tip;
+    if (run.ydWaveTip?.wave === last.wave && run.ydWaveTip.more) return run.ydWaveTip;
     const store = ydStore(), shown = run.ydTipsShown ||= {};
     const list = ydRankTips(null,store).filter(t => t.id[0] !== 'M' && t.id !== 'L2').map(t => {
       const age = last.wave - (shown[t.id] ?? -99), help = ydTipHelp(t.id,t.p,store);
       return {t, s:t.score * (age < 4 ? .2 : 1) * (help?.tree ? .55 : help ? 1.15 : 1)};
     }).sort((a,b) => b.s - a.s);
-    const tip = list[0]?.t || null;
+    // Retain the old primary tip when resuming a 0.37.2 save. Only the
+    // featured tip affects repetition penalties for subsequent waves.
+    const tip = (run.ydWaveTip?.wave === last.wave && run.ydWaveTip.tip) || list[0]?.t || null;
     if (tip) shown[tip.id] = last.wave;
-    run.ydWaveTip = {wave:last.wave, tip};
-    return tip;
+    const more = list.filter(({t}) => t.id !== tip?.id).slice(0,6).map(({t}) => t);
+    return run.ydWaveTip = {wave:last.wave, tip, more};
   }
-  // The wave summary keeps its layout from before 0.37. Its picture tile leads to the raid map, like the next wave's tile leads
-  // to the scout report, and tells the tip when there is room. The details always hold the tip in full.
+  function ydWaveTip() { return ydWaveAdviceSet()?.tip || null; }
   function ydWaveAdvice(card,m) {
-    const tip = ydWaveTip(), wave = run.waves.at(-1), tile = card.querySelector('.ws-event');
-    if (m.details) {
-      if (tip && m.tab === 'ledger') { const row = ydTipRow(tip,ydStore(),run.wave); row.classList.add('ws-tip'); card.querySelector('.flist').prepend(row); }
-      return;
+    const wave = run.waves.at(-1), advice = ydWaveAdviceSet(), tip = advice?.tip;
+    card.classList.toggle('ws-guided',!!tip && !m.details);
+    if (m.details && m.tab && m.tab !== 'ledger') return;
+    if (tip) {
+      const store = ydStore(), box = el('section','rf-box ws-advice');
+      const heading = el('h3','',L('Co poprawić','What to improve'));
+      box.append(heading,ydTipRow(tip,store,wave.wave));
+      if (m.details) {
+        if (advice.more.length) {
+          const more = el('section','rf-box rf-more ws-advice');
+          more.append(el('h3','',L('Więcej porad','More advice')));
+          for (const extra of advice.more) more.append(ydTipRow(extra,store,wave.wave));
+          card.querySelector('.flist').prepend(more);
+        }
+        card.querySelector('.flist').prepend(box);
+      } else card.append(box);
     }
-    const tale = tile.querySelector('.ws-tale'), hint = tip && el('span','ws-hint',ydTipText(tip.id,tip.p,run.wave));
-    if (hint) {
-      tale.append(hint);
-      const fit = new ResizeObserver(() => { if (!tale.isConnected) return fit.disconnect(); hint.hidden = false; hint.hidden = tale.scrollHeight > tale.parentNode.clientHeight; });
-      fit.observe(card);
-    }
-    if (!wave?.raid) return;
+    if (m.details || !wave?.raid) return;
+    const tile = card.querySelector('.ws-event'), tale = tile.querySelector('.ws-tale');
     const open = el('button','ws-event'); open.type = 'button'; open.id = 'wave-map';
     tale.append(el('span','ws-link',L('Mapa najazdu','Raid map') + ' ›')); open.append(...tile.childNodes); tile.replaceWith(open);
     open.addEventListener('click',() => ydOpenRaidMap(run.waves,wave.wave,() => openModal(m),{next:{label:ydShopCta(), go:() => { closeModal(); afterSummary(); }}}));

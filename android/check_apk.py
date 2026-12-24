@@ -26,7 +26,7 @@ def verify(apk):
             assert 'pl.akrobacjum.yatd.preview.qa1354'.encode('utf-16le') in manifest
             assert 'Gloomheart'.encode('utf-16le') in manifest
             assert b'title-update.js' in dex and b'ydNativeUpdate' in dex
-            future = '0.37.3' if b"release:'0.37.2'" in html else '0.37.2'
+            future = '0.37.4' if b"release:'0.37.3'" in html else '0.37.3'
             controls=z.read('assets/title-update.js')
             assert b'window.ydNativeUpdate' in controls and b'</script' not in controls.lower()
             policy=html.index(b'<meta http-equiv="Content-Security-Policy"')

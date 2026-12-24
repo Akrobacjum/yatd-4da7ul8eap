@@ -134,6 +134,9 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
             for w,h in SIZES:
                 p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(90)
                 bad=p.evaluate(CHECK)
+                buttons=p.locator('#rm-ways,.rm-hero').evaluate_all('nodes=>nodes.map(n=>[n.offsetWidth,n.offsetHeight])')
+                if buttons:
+                    assert all(max(axis)-min(axis)<=1 for axis in zip(*buttons)),(lang,name,w,buttons)
                 if bad:failures.append((lang,name,w,bad));print(failures[-1],flush=True)
                 if OUT:
                     Path(OUT).mkdir(exist_ok=True,parents=True);p.screenshot(path=f'{OUT}/{name}-{lang}-{w}.png')

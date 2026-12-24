@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pl.akrobacjum.yatd.preview.qa1354"
-    android:versionCode="13702" android:versionName="0.37.2-preview">
+    android:versionCode="13703" android:versionName="0.37.3-preview">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />

@@ -58,3 +58,11 @@
   #card .rm-side button{min-height:26px;padding:1px 5px;font-size:12px}#card .rm-side button::before{margin-right:4px;width:8px;height:8px}
   .rm-side{gap:4px}.rm-views,.rm-party{gap:3px}.rm-sign,.rm-legend span{display:none}.rm-legend b{white-space:normal;text-align:right}
 }
+
+/* Keep the dungeon usable even with a large party. */
+.rm-side{grid-auto-rows:max-content;min-height:0}
+@media(max-aspect-ratio:6/5){.rm-side{max-height:43vh}}
+.rm-controls{display:grid;flex:0 0 100%;min-width:0;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));grid-auto-rows:1fr;gap:inherit}
+#card .rm-side button.rm-hero{min-width:0;overflow-wrap:anywhere;white-space:normal;padding:5px 6px}
+.rm-hero small,.rm-hero .rm-fate{display:block;font:400 max(12px,.91em)/1.12 var(--font-body);margin-top:2px}
+.rm-hero .rm-fate{color:#ffd799}

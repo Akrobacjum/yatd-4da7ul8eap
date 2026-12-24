@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.37.2';
+  const ydNoticeVersion='0.37.3';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -25,7 +25,7 @@
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.37.2';
+  const ydNotesVersion='0.37.3';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -59,6 +59,7 @@
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.37',[
+        ['0.37.3','map',L('Porady po fali','Wave advice'),L('Po fali zobaczysz pełną podpowiedź. W Bilansie znajdziesz więcej porad, a na mapie najazdu sprawdzisz trasy i losy bohaterów.','The wave summary shows a full tip. Open the ledger for more tips or check the raid map for hero routes and outcomes.')],
         ['0.37.2','map',L('Podsumowanie fali','Wave summary'),L('Wrócił układ sprzed 0.37. Stuknij ilustrację, żeby otworzyć mapę najazdu. Pełną poradę znajdziesz w szczegółach.','The pre-0.37 layout returns. Tap the illustration to open the raid map. See Details for the full tip.')],
         ...(window.YD.demo?[]:[['0.37.2','trophy',L('Seria w wyzwaniu dnia','Daily challenge streak'),L('Znak serii zobaczysz przy nicku, w profilu i na liście znajomych. Trening po północy nie zużywa nowej próby.','Look for the streak badge by your name, in your profile and on your friends list. Practice after midnight keeps your scored attempt available.')]]),
         ['0.37.2','hammer',L('Zapisy i rozliczenia','Saves and scoring'),L('Gra pamięta postawione i ulepszone obiekty po wczytaniu. Cofnięte ulepszenia nie liczą się do zleceń.','Resuming a game keeps the build and upgrade counts. Undone upgrades no longer count towards contracts.')],

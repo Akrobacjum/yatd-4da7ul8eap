@@ -29,7 +29,7 @@ window.reportQA = mode=>{
     run.ydWaveXP=762;run.ydReadyQuests=Array.from({length:24},(_,i)=>'Świeżo zdobyty władca lochów '+i);
     fl.hunger={need:125,fed:true,ate:false,fedWave:false,fedAmt:25,tookPurse:100,purse0:100};
     const sample=run.waves[0];
-    run.waves=Array.from({length:23},(_,i)=>({...sample,wave:i+1,score:i*25+50}));
+    run.waves=Array.from({length:23},(_,i)=>({...sample,raid:null,wave:i+1,score:i*25+50}));
     openModal({type:'wave',out:1,rr:2,rt:4});
   }else if(mode==='ledger'){
     $('#wave-details').click();
@@ -84,7 +84,7 @@ CHECK = """()=>{
    if(!book.offsetWidth)continue;
    // The report is one scrolling list: walk it and see every row inside the view.
    const list=book.firstElementChild,start=list.scrollTop;
-   const seen=new Set(),rows=[...list.querySelectorAll('.scout-unit,.scout-note,li,.rf-card,.rf-line,.cell,.frow,.irow,.hrow,.ws-unclaimed>div,.cardpick')].filter(row=>row.offsetWidth);
+   const seen=new Set(),rows=[...list.querySelectorAll('.scout-unit,.scout-note,li,.rf-card,.rf-line,.ws-value,.rf-defender,.cell,.frow,.irow,.hrow,.ws-unclaimed>div,.cardpick')].filter(row=>row.offsetWidth);
    let count=0;
    for(let top=0;count<200;top+=list.clientHeight*.6){
      list.scrollTop=top;count++;
@@ -122,6 +122,11 @@ def test():
             for mode in ['scout','hero','shop','pick','replace','summary','ledger','nums','heroes','items','final']:
                 p.evaluate('reportQA',mode)
                 p.wait_for_timeout(160)
+                if mode=='nums':
+                    # Exercise every row, including groups collapsed by default.
+                    for summary in p.locator('details.ws-stats summary').all():
+                        summary.click()
+                    assert p.locator('details.ws-stats[open]').count()==5
                 if mode=='items':
                     p.evaluate("document.getElementById('wave-retire').click()")
                 for w,h in (SIZES[:5] if mobile else SIZES[5:]):

@@ -3394,8 +3394,8 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 #card.ws .seg button { font:700 var(--text)/1 var(--font-body);min-height:35px;color:#c3b9ae }
 #card.ws .seg button.on { color:#ffdd9c;background:#483629 }
 #card.ws .seg button.on::after { background:#dbaf71 }
-#card.ws .segpanel { display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);min-height:0;padding:5px;border-color:#54473f }
-#card.ws .flist { gap:8px;overflow:hidden;padding:7px;font-size:var(--text);line-height:1.22;grid-template-columns:minmax(0,1fr) }
+#card.ws .segpanel { display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);min-height:0;padding:0;border:0;background:none;box-shadow:none }
+#card.ws .flist { gap:8px;overflow:hidden;padding:0;font-size:var(--text);line-height:1.22;grid-template-columns:minmax(0,1fr) }
 #card.ws .flist .nplist, #card.ws .flist .nextp { overflow:visible;flex:none;min-height:0;height:auto;max-height:none }
 #card.ws .flist .grid2, #card.ws .flist.grid2 { grid-template-columns:repeat(2,minmax(0,1fr)) }
 #card.ws .flist .cell { display:grid;gap:6px;padding:8px;border:1px solid #403c3d;background:#13141a;min-width:0 }
@@ -3520,11 +3520,28 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 /* A short landscape window uses the space beside the tabs for paging. */
 @media (min-width:500px) and (max-height:520px) {
   #card.ws .ws-detail {position:relative}
-  #card.ws .segpanel {padding:3px}
-  #card.ws .flist {padding:3px;gap:5px}
+  #card.ws .flist {gap:5px}
   #card.ws .flist .wchart {height:56px}
   #card.ws .flist .cell {padding:5px}
 }
+
+.ws-nav{display:flex;align-items:stretch;gap:4px}
+.ws-nav .seg{flex:1}
+#card.ws .ws-jump{margin:0;padding:0 7px;background:var(--ui-button);border:1px solid var(--edge-w);border-radius:3px;color:var(--golden);font:700 var(--text)/1 var(--font-body);cursor:pointer}
+#card.ws .ws-stats{--gap:var(--g);--edge:var(--edge-w);--in:var(--frame);padding:10px 12px;gap:8px;text-align:left}
+#card.ws .ws-stats h3{margin:0;font:700 clamp(18px,3vmin,25px)/1.05 var(--font-display);color:var(--golden);text-align:left;text-transform:none;letter-spacing:0}
+.ws-stats .rf-defender{min-height:48px}
+.ws-stats .rf-defender canvas{max-height:48px}
+.ws-stats .rf-defender div:last-child{text-align:right}
+.ws-stats .rf-defender b{font-size:clamp(20px,4vmin,28px)}
+.ws-stats .rf-defender small{font:400 max(13px,var(--caption))/1 var(--font-body)}
+.ws-value{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;border-top:1px solid #5750577a;padding-top:7px;overflow-wrap:anywhere}
+.ws-value b{color:#efd4a6;font:700 max(16px,var(--text))/1.18 var(--font-body)}
+@media(max-width:355px){#card.ws .ws-jump{font-size:12px;padding:0 4px}}
+
+#card.ws details.ws-stats{display:block}
+.ws-stats summary{cursor:pointer;color:var(--golden);font:700 clamp(18px,3vmin,25px)/1.15 var(--font-display)}
+details.ws-stats .ws-value{margin-top:8px}
 /* One scouting control, drawn outside the map and its camera transform. */
 #app .hud #h-wave[role="button"] {
   display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 8px;
@@ -4288,6 +4305,14 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
   #card .rm-side button{min-height:26px;padding:1px 5px;font-size:12px}#card .rm-side button::before{margin-right:4px;width:8px;height:8px}
   .rm-side{gap:4px}.rm-views,.rm-party{gap:3px}.rm-sign,.rm-legend span{display:none}.rm-legend b{white-space:normal;text-align:right}
 }
+
+/* Keep the dungeon usable even with a large party. */
+.rm-side{grid-auto-rows:max-content;min-height:0}
+@media(max-aspect-ratio:6/5){.rm-side{max-height:43vh}}
+.rm-controls{display:grid;flex:0 0 100%;min-width:0;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));grid-auto-rows:1fr;gap:inherit}
+#card .rm-side button.rm-hero{min-width:0;overflow-wrap:anywhere;white-space:normal;padding:5px 6px}
+.rm-hero small,.rm-hero .rm-fate{display:block;font:400 max(12px,.91em)/1.12 var(--font-body);margin-top:2px}
+.rm-hero .rm-fate{color:#ffd799}
 /* Advice rows, the tip strip under a wave, the additions to run details and the list of past runs. */
 .ad-tip{display:grid;grid-template-columns:clamp(24px,7vmin,38px) minmax(0,1fr) auto;gap:clamp(6px,1.8vmin,12px);align-items:center;text-align:left;min-width:0}
 .ad-tip:not(:has(>canvas,>i)){grid-template-columns:minmax(0,1fr) auto}
@@ -4347,13 +4372,38 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 }
 /* wave summary */
 #card.ws button.ws-event{width:100%;height:100%;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;touch-action:manipulation}
-#card.ws .ws-tale .ws-hint{color:#d9c7a6;border-top:1px solid #5750577a;padding-top:clamp(2px,1.2cqh,6px)}
-#card.ws .ws-tale .ws-hint[hidden]{display:none}
 #card.ws .ws-tale .ws-link{color:#ffc86d;font-weight:700}
 @media(max-height:365px),(max-width:355px){#card.ws button.ws-event .ws-tale{gap:1px;padding-block:0}#card.ws button.ws-event .ws-tale span{line-height:1}}
-#card.ws .ws-tip{--ad-text:var(--text);padding:4px 6px 8px;border-bottom:1px solid #5750577a}
-#card.ws .ws-tip>canvas{max-height:34px}
+#card.ws .ws-advice{--gap:var(--g);--edge:var(--edge-w);--in:var(--frame);--ad-text:clamp(14px,2.4vmin,17px);gap:5px;padding:8px 12px;overflow-wrap:anywhere}
+#card.ws .ws-advice h3{margin:0;font:700 clamp(18px,3vmin,25px)/1.04 var(--font-display);color:var(--golden);text-align:left;text-transform:none;letter-spacing:0}
+#card.ws .ws-advice .ad-tip>canvas{max-height:34px}
+#overlay #card.ws.ws-guided{grid-template-rows:auto minmax(0,1fr) auto auto}
+@media(orientation:landscape) and (min-width:500px){
+  #overlay #card.ws.ws-guided:not(.ws-report){grid-template-rows:clamp(60px,19vh,138px) minmax(0,1fr) auto auto}
+  #card.ws.ws-guided>.ws-advice{grid-area:3/1/4/3}
+  #card.ws.ws-guided>.scr-foot{grid-area:4/1/5/3}
+}
+@media(max-height:520px),(max-width:355px){
+  #card.ws.ws-guided>.ws-advice{padding:4px 8px;--ad-text:13px;gap:2px}
+  #card.ws.ws-guided>.ws-advice h3{font-size:16px}
+  #card.ws.ws-guided>.ws-advice .ad-tip>div{display:block}
+  #card.ws.ws-guided>.ws-advice .ad-tip :is(p,small){display:inline;line-height:1.06}
+  #card.ws.ws-guided>.ws-advice .ad-tip small:before{content:' '}
+}
 .scout-note .ad-tip{margin-top:8px;padding-top:8px;border-top:1px solid #5750577a;--ad-text:15px}
+@media(max-height:365px),(max-width:355px){
+  #overlay #card.ws.ws-guided{--g:4px;padding:5px}
+  #card.ws.ws-guided .ws-head{padding-bottom:0}
+  #card.ws.ws-guided .ws-counts b{font-size:17px}
+  #card.ws.ws-guided .ws-counts span{font-size:11px}
+  #card.ws.ws-guided .ws-tale b,#card.ws.ws-guided .ws-forecast b,#card.ws.ws-guided .ws-book b{font-size:15px}
+  #card.ws.ws-guided .ws-tale span{font-size:12px}
+  #card.ws.ws-guided .ws-event>:is(img,canvas){width:26%}
+  #card.ws.ws-guided .ws-forecast>div:first-child{gap:1px}
+  #card.ws.ws-guided>.ws-advice{display:flex;flex-direction:row;align-items:center;gap:6px}
+  #card.ws.ws-guided>.ws-advice h3{flex:0 0 64px}
+}
+#card.ws.ws-report .ws-head h2{font-size:clamp(18px,5.5vmin,40px)}
 /* run history */
 .rh{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:clamp(5px,1.4vmin,12px);height:100%;padding:clamp(8px,2.2vmin,18px);color:#f0e2ca;font:400 var(--rm-text)/1.2 var(--font-body)}
 #card .rh .rm-head h2{margin:0}
@@ -35825,7 +35875,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     card.classList.toggle('ws-loss',!!fl.crystalLost || ate);
     const title = fl.crystalLost ? L('Gloomheart traci 1 PŻ','Gloomheart loses 1 HP') : ate ? L('Gloomheart osłabł','Gloomheart weakened') : L('Fala odparta','Wave held');
     const header = el('header','ws-head'), left = el('div');
-    left.append(el('span',null,waveName()+'  ·  '+mmss(fl.time)),el('h2',null,title));
+    left.append(el('span',null,waveName()+'  ·  '+mmss(Math.round(fl.time))+(m.details?' · '+title:'')),el('h2',null,m.details?L('Szczegóły fali','Wave details'):title));
     if(run.ydWaveXP){
       const up=run.ydLevelAfter>run.ydLevelBefore;
       const earned=el('small','profile-xp'+(up?' is-level':''),'+'+run.ydWaveXP+' EXP'+(up?' · ↑ '+ydLevelLabel(run.ydLevelAfter):''));
@@ -35926,24 +35976,29 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   }
   function waveDetails(body, card, m) {
     const s = fl.stats, H = fl.hunger;
-    const TABS_W = [['ledger',L('Bilans','Ledger')], ['heroes', L('Herosi', 'Heroes')], ['items', L('Obrona', 'Defense')], ['nums', L('Liczby', 'Numbers')]], cur = m.tab || 'ledger';
-    const seg = el('div', 'seg');
-    if (ydNextParty().length) TABS_W.splice(1,0,['scout',L('Zwiad','Scout')]);
-    TABS_W.forEach(([id, label]) => {
-      const b = el('button', id === cur ? 'on' : '', label);
-      b.type = 'button'; b.id = 'wtab-' + id;
-      if (id === 'scout') {
-        b.setAttribute('aria-haspopup','dialog');
-        b.setAttribute('aria-label',L('Raport zwiadu','Scout report'));
-        b.addEventListener('click',()=>ydSummaryScout(m));
-      } else {
-        b.setAttribute('aria-pressed',String(cur===id));
-        b.addEventListener('click', () => { if (m.tab === id) return; m.tab = id; card.classList.remove('enter'); card.innerHTML = ''; renderWave(card, m); });
-      }
-      seg.appendChild(b);
-    });
-    body.appendChild(seg);
-    const box = el('div', 'panel segpanel'), list = el('div', 'flist' + (cur === 'nums' ? ' grid2' : '')); box.appendChild(list); body.appendChild(box);
+    const wave=run.waves.at(-1), hasMap=wave && ydRaidMaps([wave]).length>0;
+    const tabs=[['ledger',L('Bilans','Ledger')],['items',L('Obrona','Defense')],['nums',L('Liczby','Numbers')]];
+    // Older saves without a playable map still need a roster.
+    if (!hasMap) tabs.push(['heroes',L('Herosi','Heroes')]);
+    if (!tabs.some(([id])=>id===m.tab)) m.tab='ledger';
+    const cur=m.tab, seg=el('div','seg'), nav=el('div','ws-nav');
+    for (const [id,label] of tabs) {
+      const b=ydButton(seg,'wtab-'+id,label,()=>{
+        if (m.tab===id) return;
+        m.tab=id; card.classList.remove('enter'); card.replaceChildren(); renderWave(card,m);
+      },id===cur?'on':'');
+      b.setAttribute('aria-pressed',String(cur===id));
+    }
+    nav.append(seg);
+    const link=(id,text,label,go)=>{
+      const b=ydButton(nav,'wtab-'+id,text+' ›',go,'ws-jump');
+      b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-label',label);
+    };
+    if (hasMap) link('map',L('Mapa','Map'),L('Mapa najazdu i losy bohaterów','Raid map and hero outcomes'),
+      ()=>ydOpenRaidMap(run.waves,wave.wave,()=>openModal(m)));
+    if (ydNextParty().length) link('scout',L('Zwiad','Scout'),L('Zwiad następnej fali','Scout next wave'),()=>ydSummaryScout(m));
+    body.append(nav);
+    const box = el('div', 'panel segpanel'), list = el('div', 'flist'); box.appendChild(list); body.appendChild(box);
     if (cur === 'ledger') {
       const src = [[L('Rany', 'Wounds'), s.dmgPts, '#ff8a7a'], [L('Strach', 'Fear'), s.fearPts, '#c3b2ff'], [L('Ucieczki', 'Fled'), s.scarePts, '#8a6fe0'], [L('Zabici', 'Kills'), s.killPts, '#d8434f'], [L('Łup', 'Loot'), s.lootPts, '#f2b94b'],
         ['Combo', s.comboPts || 0, '#a9d4da'], [L('Reakcje', 'Reactions'), s.reactPts || 0, '#ff9a3c'], [L('Uczta', 'Feast'), s.feastPts || 0, '#ff9aa4'], [L('Inne', 'Other'), (s.crystalPts || 0) + (s.lostPts || 0) + (s.lonePts || 0) + (s.splitPts || 0) + (s.healPts || 0), '#7d7590']].filter(r => r[1] > 0.05);
@@ -35951,7 +36006,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const ps = panel(list, L('Skąd Esencja', 'Where Essence came from'), L('Groza ', 'Dread ') + fmtE(fl.base) + L(' × średnio ', ' × avg ') + fmt2(fl.base > 0 ? fl.score / fl.base : 1));
       const sb = el('div', 'srcbar'); src.forEach(r => { const i = el('i'); i.style.width = (100 * r[1] / tot).toFixed(1) + '%'; i.style.background = r[2]; i.title = r[0]; sb.appendChild(i); }); ps.appendChild(sb);
       const lg = el('div', 'srclg');
-      src.slice().sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(r => { const d = el('span'), dot = el('i'); dot.style.background = r[2]; d.appendChild(dot); d.appendChild(document.createTextNode(r[0] + ' ' + fmtE(r[1]))); lg.appendChild(d); });
+      src.forEach(r => { const d = el('span'), dot = el('i'); dot.style.background = r[2]; d.appendChild(dot); d.appendChild(document.createTextNode(r[0] + ' ' + fmtE(r[1]))); lg.appendChild(d); });
       if (!src.length) lg.appendChild(el('span', null, L('Ta fala nic nie dała.', 'This wave earned nothing.')));
       ps.appendChild(lg);
       frow(list,L('Premia Grozy za czas w bólu lub strachu · +','Bonus Dread for time spent wounded or afraid · +') + fmtG(s.tormentG || 0) +
@@ -35961,8 +36016,6 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
         (s.bodiesAfterNews?L('  (w tym po usłyszeniu wieści · ','  (after hearing the news · ')+s.bodiesAfterNews+')':''));
       if (!ydNextParty().length) { list.tabIndex=0; return; }
       // Last wave's accounting stays in the ledger. Scouting uses one shared report.
-      const items = [s.swaps ? L('wymiany: ', 'swaps: ') + s.swaps : '', s.potionsGiven ? L('podane mikstury: ', 'potions given: ') + s.potionsGiven : '', s.charms ? L('talizmany: ', 'charms: ') + s.charms : '', s.amulets ? L('amulety: ', 'amulets: ') + s.amulets : '', s.boots ? L('buty: ', 'boots: ') + s.boots : '',
-        s.gearGiven ? L('przekazane: ', 'handed over: ') + s.gearGiven : '', s.bodyLoot ? L('z ciał: ', 'from bodies: ') + s.bodyLoot : '', s.gearKnocked ? L('wybite: ', 'knocked away: ') + s.gearKnocked : '', s.lanternOut ? L('zgaszone latarnie: ', 'lanterns out: ') + s.lanternOut : '', s.bombCook ? L('bomby w ogniu: ', 'bombs in fire: ') + s.bombCook : ''].filter(Boolean);   // 1.20
       if (H && H.ate) frow(list, L('Gloomheart chciał ' + H.need + ' Esencji. Fala dała ' + fmtE(fl.score) + ', z sakiewki wzięło ' + fmtE(H.tookPurse || 0) + '. Zabrakło Esencji. Gloomheart stracił 1 PŻ.', 'The Gloomheart wanted ' + H.need + ' Essence. The wave gave ' + fmtE(fl.score) + ', your purse ' + fmtE(H.tookPurse || 0) + '. Not enough Essence. The Gloomheart lost 1 HP.'), 'heart');
       else if (H && !H.fedWave) frow(list, L('Gloomheart chciał ' + H.need + ' Esencji, fala dała ' + fmtE(fl.score) + '. Brakujące ' + fmtE(H.tookPurse || 0) + ' wzięło z Twojej sakiewki' + (H.credit ? ' (Kredyt krwi: Głód następnej fali +' + H.credit + ')' : '') + '.', 'The Gloomheart wanted ' + H.need + ' Essence, the wave gave ' + fmtE(fl.score) + '. It took the missing ' + fmtE(H.tookPurse || 0) + ' from your purse' + (H.credit ? ' (Blood Credit: next Hunger +' + H.credit + ')' : '') + '.'), 'heart');
       else if (H) frow(list, L('Gloomheart wziął pierwsze ' + H.need + ' Esencji' + (H.fedAt != null ? ' (syte w ' + mmss(H.fedAt) + ')' : '') + ', potem Daninę ' + fmtE(H.tithe || 0) + ' do Nasycenia.', 'The Gloomheart took the first ' + H.need + ' Essence' + (H.fedAt != null ? ' (full at ' + mmss(H.fedAt) + ')' : '') + ', then a Tithe of ' + fmtE(H.tithe || 0) + ' for Satiety.'), 'heart');
@@ -35980,7 +36033,6 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       if (s.preps) frow(list, L('Drużyna szykowała się ' + s.preps + '× przed groźnym pokojem. Przeciw temu: Runa, Ołtarz, Wabik.', 'The party got ready ' + s.preps + '× before a dangerous room. Counters: Rune, Altar, Decoy.'));
       if (s.runeBlocks || s.altarBlocks || s.alarms) frow(list, L('Budowle zadziałały: ', 'Buildings worked: ') + [s.runeBlocks ? L('runa ', 'rune ') + s.runeBlocks + '×' : '', s.altarBlocks ? L('ołtarz ', 'altar ') + s.altarBlocks + '×' : '', s.alarms ? L('wabik ', 'decoy ') + s.alarms + '×' : ''].filter(Boolean).join(', ') + '.');
       if (s.detours || s.gotLost) frow(list, L('Błądzenie: złe skręty ' + s.detours + ', zgubieni ' + s.gotLost + '.', 'Wandering: wrong turns ' + s.detours + ', got lost ' + s.gotLost + '.'));
-      if (items.length) frow(list, L('Przedmioty bohaterów: ', 'Hero items: ') + items.join(', ') + '.');
       if (s.faithOut) frow(list, L('Kapłanowi zabrakło wiary ' + s.faithOut + '×.', 'The priest ran out of faith ' + s.faithOut + '×.'));
       if (s.sapped) frow(list, L('Saperzy rozmontowali na dobre: ', 'Sappers took apart for good: ') + s.sapped + '.');
       { const rk = rankOf(run.total); frow(list, L('Ranga runu: ', 'Run rank: ') + rk.name + ' (' + Math.round(run.total) + L(' Esencji', ' Essence') + (rk.next ? L(', następna: ' + rk.next[1] + ' od ' + rk.next[0], ', next: ' + rk.next[1] + ' at ' + rk.next[0]) : '') + ').'); }
@@ -35996,39 +36048,127 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     } else if (cur === 'items') {
       const rows = Object.keys(fl.byType).filter(k => !TOOLS[k] && ITEMS[k]).map(k => ({ k, b: fl.byType[k], pts: fl.byType[k].pts + fl.byType[k].passivePts + fl.byType[k].fearPts })).filter(r => r.pts > 0.05 || r.b.placed > 0).sort((a, b) => b.pts - a.pts);
       const mx = Math.max(0.01, ...rows.map(r => r.pts));
-      rows.forEach(r => { const d = el('div', 'irow'), bar = el('i'); bar.style.width = Math.max(2, Math.round(100 * r.pts / mx)) + '%'; const bw = el('span', 'bw'); bw.appendChild(bar); d.appendChild(el('span', null, ITEMS[r.k].name)); d.appendChild(bw); d.appendChild(el('b', null, fmtE(r.pts) + ' · ' + r.b.hits + L(' traf.', ' hits'))); list.appendChild(d); });
+      const defense=el('section','rf-box ws-stats');
+      defense.append(el('h3','',L('Esencja z obrony','Defense earnings')));
+      list.append(defense);
+      for (const {k,b,pts} of rows) {
+        const row=el('div','rf-defender'), text=el('div'), bar=el('i'), score=el('div');
+        bar.style.width=(pts>0?Math.max(2,100*pts/mx):0)+'%';
+        text.append(el('span','',ITEMS[k].name),bar);
+        score.append(el('b','',fmtE(pts)),el('small','',L('Trafienia: ','Hits: ')+b.hits));
+        row.append(ydProjectIcon(k),text,score);
+        defense.append(row);
+      }
       if (!rows.length) frow(list, L('Żaden element nic nie dał w tej fali.', 'No element earned anything this wave.'));
     } else if (cur === 'nums') {
-      const cell = (label, v) => { const c = el('div', 'cell'); c.appendChild(el('span', null, label)); c.appendChild(el('b', null, String(v))); list.appendChild(c); };
+      let section;
+      // Preserve expanded groups together with the scroll position on return from the map.
+      const group=(id,title)=>{
+        section=el(id?'details':'section','rf-box ws-stats');
+        section.append(el(id?'summary':'h3','',title));
+        if (id) {
+          m.statGroups??={};
+          section.open=!!m.statGroups[id];
+          const node=section;
+          node.addEventListener('toggle',()=>{if(node.isConnected)m.statGroups[id]=node.open});
+        }
+        list.append(section);
+      };
+      const cell=(label,v)=>{
+        const row=el('div','ws-value');
+        row.append(el('span','',label),el('b','',String(v))); section.append(row);
+      };
+      group(null,L('Przebieg fali','Wave events'));
       if (combatMode()==='classic') {
-      cell(L('Krytyk / draśn. / pudło', 'Crit / graze / miss'), s.checkCrit + ' / ' + s.checkOk + ' / ' + s.checkMiss);
-      cell(L('Ciosy z pamięci', 'Hits from memory'), String(s.memFires || 0));
-      } else {
-        cell(L('Automatyczne aktywacje', 'Automatic triggers'), s.autoFires||0);
-
-      }
-      cell(L('Najwyższe combo', 'Top combo'), '×' + fmt2(1 + 0.25 * (s.maxCombo - 1)));
-      cell(L('Łup: zobaczony / zabrany', 'Loot: seen / taken'), s.lootSeen + ' / ' + s.loot);
-      cell(L('Rozbrojone / odczynione', 'Disarmed / dispelled'), s.disarmed + ' / ' + s.blessed);
-      cell(L('Plotki: pokoje / pułapki', 'Rumours: rooms / traps'), s.rumorRooms + ' / ' + s.rumorTraps);
-      cell(L('Zapadnie / klatki', 'Trapdoors / cages'), s.falls + ' / ' + s.cages);
-      cell(L('Gloomheart / dla Ciebie', 'Gloomheart / yours'), fmtE(waveAmounts().heart + waveAmounts().tithe) + ' / ' + fmtE(waveAmounts().mine));
-      cell(L('Czas / przyspieszenie', 'Time / fast-forward'), mmss(fl.time) + ' / ' + Math.round(s.ffTime) + ' s');
-      cell(L('Osobno: zwiad / sam / zgubiony (s)', 'Apart: scouting / alone / lost (s)'), Math.round(s.splitTime || 0) + ' / ' + Math.round(s.loneTime || 0) + ' / ' + Math.round(s.lostTime || 0));   // 1.17: these rows were only in the unused statsTable
-      cell(L('Rozglądania / monety / pułapki z szukania', 'Look-arounds / coins / traps found searching'), (s.looks || 0) + ' / ' + (s.goldFound || 0) + ' / ' + (s.lookTraps || 0));
-      cell(L('Narada: dom / szturm / chwila · sami do domu', 'Council: home / attack / wait · went home alone'), (s.councilHome || 0) + ' / ' + (s.councilStorm || 0) + ' / ' + (s.councilMore || 0) + ' · ' + (s.goHome || 0));
-      cell(L('Słyszane zza ściany / wieści o śmierci', 'Heard through walls / news of deaths'), (s.heard || 0) + ' / ' + (s.newsDeaths || 0));
-      cell(L('Rozłam: grupy / bunty (udane) / obrażeni / powroty', 'Rifts: groups / mutinies (won) / sulking / rejoined'), (s.rifts || 0) + ' / ' + (s.mutinies || 0) + ' (' + (s.mutinyWins || 0) + ') / ' + (s.sulks || 0) + ' / ' + (s.merges || 0));   // 1.19
-      cell(L('Ekwipunek: z ciał / podane (amulety) / przydział / oferty / za ciężkie / latarnia ratuje / łom', 'Gear: from bodies / given (amulets) / assigned / offers / too heavy / lantern saves / crowbar'), (s.bodyLoot || 0) + ' / ' + (s.gearGiven || 0) + ' (' + (s.amuletGiven || 0) + ') / ' + (s.lootAssign || 0) + ' / ' + (s.lootOffer || 0) + ' / ' + (s.tooHeavy || 0) + ' / ' + (s.lanternSaves || 0) + ' / ' + ((s.crowbarGate || 0) + (s.crowbarCage || 0)));   // 1.20
-      cell(L('Więzi: pary / żałoba (zemsta) / nie zostawię (uratowani) / mistrz: uwagi, pochwały / kpiny / kłótnie (przerwane) / sprzeciw nad ciałem / zakłady: wygrane-przegrane', 'Bonds: pairs / grief (revenge) / leave no one (saved) / mentor: notes, praise / mockery / quarrels (stopped) / protest over a body / bets: won-lost'),
-        (s.bonds || 0) + ' / ' + (s.griefs || 0) + ' (' + (s.revengeVows || 0) + ') / ' + (s.noLeave || 0) + ' (' + (s.noLeaveSaved || 0) + ') / ' + (s.mentorWatch || 0) + ', ' + (s.mentorProud || 0) + ' / ' + (s.rivalMock || 0) + ' / ' +
-        (s.quarrels || 0) + ' (' + (s.quarrelStops || 0) + ') / ' + (s.lootDeadObject || 0) + ' / ' + (s.betsWon || 0) + '-' + (s.betsLost || 0));   // 1.21
-      cell(L('Finał: eskorta / przekazania / ostatni bastion / poświęcenia / ty pierwszy / opukane / nie tędy / szyk', 'Finale: escort / hand-overs / last stand / sacrifices / you first / walls tapped / not this way / formation'),
-        (s.escortForms || 0) + ' (' + (s.guardSoaks || 0) + ') / ' + (s.handOvers || 0) + ' / ' + (s.lastStands || 0) + ' / ' + (s.sacrifices || 0) + ' (' + (s.sacrificeFired || 0) + ') / ' + (s.youFirst || 0) + ' / ' +
-        (s.taps || 0) + ' (' + (s.tapFound || 0) + ') / ' + (s.notThisWay || 0) + ' / ' + (s.frontLines || 0) + ', ' + (s.woundedBack || 0));   // 1.22
-      cell(L('Zawzięci: w fali / nagrody (Esencja) / urazy (załatwione) / ostrzeżenia / pamięć poległych', 'Vengeful: in wave / bounties (Essence) / grudges (settled) / warnings / memory of the fallen'),
-        (s.nemeses || 0) + ' / ' + (s.bounties || 0) + ' (' + Math.round(s.essBounty || 0) + ') / ' + (s.grudgeHits || 0) + ' (' + (s.grudgeDone || 0) + ') / ' + (s.nemesisWarn || 0) + ' / ' + (s.fallenMemory || 0));   // 1.23
-      cell(L('Kwestie o tym, co widzieli / zamienione / pominięte', 'Lines about what they saw / swapped / dropped'), (s.sawTalk || 0) + ' / ' + (s.lineSwap || 0) + ' / ' + (s.lineDrop || 0));   // 1.17.1
+        cell(L('Ciosy krytyczne','Critical hits'),s.checkCrit);
+        cell(L('Draśnięcia','Grazes'),s.checkOk);
+        cell(L('Pudła','Misses'),s.checkMiss);
+        cell(L('Ciosy z pamięci','Hits from memory'),s.memFires||0);
+      } else cell(L('Automatyczne aktywacje','Automatic triggers'),s.autoFires||0);
+      cell(L('Najwyższe combo','Top combo'),'×'+fmt2(1+0.25*(s.maxCombo-1)));
+      cell(L('Czas na przyspieszeniu','Time in fast-forward'),Math.round(s.ffTime)+' s');
+      cell(L('Zauważone łupy','Loot spotted'),s.lootSeen||0);
+      cell(L('Zabrane łupy','Loot taken'),s.loot||0);
+      cell(L('Rozbrojenia','Disarms'),s.disarmed||0);
+      cell(L('Odczynienia','Dispels'),s.blessed||0);
+      cell(L('Zapadnie','Trapdoors'),s.falls||0);
+      cell(L('Klatki','Cages'),s.cages||0);
+      group('party',L('Zachowanie drużyny','Party behavior'));
+      cell(L('Czas na zwiadzie','Time scouting'),Math.round(s.splitTime||0)+' s');
+      cell(L('Czas w pojedynkę','Time alone'),Math.round(s.loneTime||0)+' s');
+      cell(L('Czas po zgubieniu drogi','Time lost'),Math.round(s.lostTime||0)+' s');
+      cell(L('Rozglądania','Look-arounds'),s.looks||0);
+      cell(L('Znalezione monety','Coins found'),s.goldFound||0);
+      cell(L('Wypatrzone pułapki','Traps spotted'),s.lookTraps||0);
+      cell(L('Narady za powrotem','Votes to go home'),s.councilHome||0);
+      cell(L('Narady za szturmem','Votes to attack'),s.councilStorm||0);
+      cell(L('Narady za czekaniem','Votes to wait'),s.councilMore||0);
+      cell(L('Samodzielne powroty','Went home alone'),s.goHome||0);
+      cell(L('Odgłosy zza ściany','Sounds through walls'),s.heard||0);
+      cell(L('Wieści o śmierci','News of deaths'),s.newsDeaths||0);
+      cell(L('Rozłamy drużyny','Party splits'),s.rifts||0);
+      cell(L('Bunty','Mutinies'),s.mutinies||0);
+      cell(L('Udane bunty','Successful mutinies'),s.mutinyWins||0);
+      cell(L('Obrażeni','Sulking heroes'),s.sulks||0);
+      cell(L('Ponowne połączenia','Reunions'),s.merges||0);
+      group('gear',L('Ekwipunek','Equipment'));
+      cell(L('Wymiany','Swaps'),s.swaps||0);
+      cell(L('Podane mikstury','Potions given'),s.potionsGiven||0);
+      cell(L('Talizmany','Charms'),s.charms||0);
+      cell(L('Amulety','Amulets'),s.amulets||0);
+      cell(L('Buty','Boots'),s.boots||0);
+      cell(L('Przedmioty z ciał','Items from bodies'),s.bodyLoot||0);
+      cell(L('Przekazane przedmioty','Items passed'),s.gearGiven||0);
+      cell(L('W tym amulety','Including amulets'),s.amuletGiven||0);
+      cell(L('Wybite przedmioty','Items knocked away'),s.gearKnocked||0);
+      cell(L('Zgaszone latarnie','Lanterns put out'),s.lanternOut||0);
+      cell(L('Bomby w ogniu','Bombs in fire'),s.bombCook||0);
+      cell(L('Przydziały łupu','Loot assignments'),s.lootAssign||0);
+      cell(L('Oferty łupu','Loot offers'),s.lootOffer||0);
+      cell(L('Zbyt ciężkie łupy','Overweight loot'),s.tooHeavy||0);
+      cell(L('Ratunki latarnią','Lantern saves'),s.lanternSaves||0);
+      cell(L('Łom przy bramie','Crowbar at gate'),s.crowbarGate||0);
+      cell(L('Łom przy klatce','Crowbar at cage'),s.crowbarCage||0);
+      group('bonds',L('Więzi i konflikty','Bonds and conflicts'));
+      cell(L('Pary','Pairs'),s.bonds||0);
+      cell(L('Żałoba','Grief'),s.griefs||0);
+      cell(L('Przysięgi zemsty','Revenge vows'),s.revengeVows||0);
+      cell(L('Próby ratunku','Rescue attempts'),s.noLeave||0);
+      cell(L('Uratowani','Rescued'),s.noLeaveSaved||0);
+      cell(L('Uwagi mistrza','Mentor notes'),s.mentorWatch||0);
+      cell(L('Pochwały mistrza','Mentor praise'),s.mentorProud||0);
+      cell(L('Kpiny','Mockery'),s.rivalMock||0);
+      cell(L('Kłótnie','Quarrels'),s.quarrels||0);
+      cell(L('Przerwane kłótnie','Quarrels stopped'),s.quarrelStops||0);
+      cell(L('Sprzeciwy nad ciałem','Protests over bodies'),s.lootDeadObject||0);
+      cell(L('Wygrane zakłady','Bets won'),s.betsWon||0);
+      cell(L('Przegrane zakłady','Bets lost'),s.betsLost||0);
+      group('final',L('Finał najazdu','Raid finale'));
+      cell(L('Eskorty','Escorts'),s.escortForms||0);
+      cell(L('Ciosy przyjęte przez straż','Hits absorbed by guards'),s.guardSoaks||0);
+      cell(L('Przekazania','Handovers'),s.handOvers||0);
+      cell(L('Ostatnie bastiony','Last stands'),s.lastStands||0);
+      cell(L('Poświęcenia','Sacrifices'),s.sacrifices||0);
+      cell(L('Aktywowane poświęcenia','Sacrifices triggered'),s.sacrificeFired||0);
+      cell(L('Ty pierwszy','You first'),s.youFirst||0);
+      cell(L('Opukane ściany','Walls tapped'),s.taps||0);
+      cell(L('Odkrycia po opukaniu','Discoveries by tapping'),s.tapFound||0);
+      cell(L('Odrzucone drogi','Paths rejected'),s.notThisWay||0);
+      cell(L('Pierwsze szeregi','Front lines'),s.frontLines||0);
+      cell(L('Ranni z tyłu','Wounded in the rear'),s.woundedBack||0);
+      group('memory',L('Pamięć i plotki','Memory and rumours'));
+      cell(L('Plotki o pokojach','Room rumours'),s.rumorRooms||0);
+      cell(L('Plotki o pułapkach','Trap rumours'),s.rumorTraps||0);
+      cell(L('Zawzięci w fali','Vengeful heroes'),s.nemeses||0);
+      cell(L('Nagrody za głowę','Bounties'),s.bounties||0);
+      cell(L('Esencja z nagród','Bounty Essence'),Math.round(s.essBounty||0));
+      cell(L('Urazy','Grudges'),s.grudgeHits||0);
+      cell(L('Rozliczone urazy','Settled grudges'),s.grudgeDone||0);
+      cell(L('Ostrzeżenia','Warnings'),s.nemesisWarn||0);
+      cell(L('Pamięć poległych','Memory of the fallen'),s.fallenMemory||0);
+      cell(L('Kwestie o tym, co widzieli','Lines about sightings'),s.sawTalk||0);
+      cell(L('Zamienione kwestie','Lines swapped'),s.lineSwap||0);
+      cell(L('Pominięte kwestie','Lines dropped'),s.lineDrop||0);
     }
     list.tabIndex = 0;
   }
@@ -37099,7 +37239,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'0.37.2', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'0.37.3', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -64218,7 +64358,7 @@ aa..0346c44334
       [it.type, it.x, it.y, it.lvl || 1, it.lf || 0, Math.round(it.lp || 0), order.get(fl.rooms[ydRaidPlace(it)]?.key) ?? -1]);
     const heroes = fl.heroes.map(h => {
       const H = log.heroes[h.id] || {way:[]};
-      return [h.nm[0], h.female ? 1 : 0, h.type, h.lvl, h.boss || 0, h.dead ? 'd' : h.carriedOut ? 'w' : h.fleeing ? 'f' : h.fled ? 'o' : 'i', H.way.slice()];
+      return [heroName(h), h.female ? 1 : 0, h.type, h.lvl, h.boss || 0, h.dead ? 'd' : h.carriedOut ? 'w' : h.fleeing ? 'f' : h.fled ? 'o' : 'i', H.way.slice()];
     });
     const heat = {};
     // One list of tiles per hero. What has no hero (a raid saved before 0.37.1) goes to the last list, one past the heroes.
@@ -64497,7 +64637,7 @@ aa..0346c44334
     m.view = YD_RAID_LAYERS[m.view] ? m.view : 'pain'; m.room ??= null; m.off ||= [];
     views.setAttribute('aria-label',L('Co pokazuje mapa','What the map shows')); party.setAttribute('aria-label',L('Bohaterowie na mapie','Heroes on the map'));
     canvas.tabIndex = 0; canvas.setAttribute('role','img'); info.hidden = true;
-    field.append(canvas,info); side.append(views,legend,party); page.append(head,field,side,foot); card.append(page);
+    field.append(canvas,info); side.append(views,legend,party); page.append(head,field,side,foot); card.append(page); ydScroller(side);
     ydButton(foot,'rm-back',m.next ? L('Podsumowanie','Summary') : L('Wróć','Back'),m.back,'yd-back');
     if (m.next) { const b = ydButton(foot,'rm-go',m.next.label,m.next.go); b.classList.add('rm-next-step'); }
     const view = {g:canvas.getContext('2d'), w:0, h:0, k:1, cam:null};
@@ -64569,10 +64709,13 @@ aa..0346c44334
       for (const id of have) { const b = ydButton(views,'rm-' + id,YD_RAID_LAYERS[id].name,() => { m.view = id; draw(); }); b.style.setProperty('--tone',YD_RAID_LAYERS[id].tone.join()); b.setAttribute('aria-pressed',String(m.view === id)); }
       const bar = el('i','rm-bar'); bar.style.setProperty('--tone',V.tone.join());
       legend.append(el('span','',L('mało','little')),bar,el('span','',L('dużo','much')),el('b','',(m.view === 'time' ? L('Suma bohaterów: ','All heroes: ') : L('Razem: ','Total: ')) + (m.view === 'essence' ? fmtE(sum(m.view,m.off)) : Math.round(sum(m.view,m.off))) + V.unit));
-      const ways = ydButton(party,'rm-ways',L('Trasy','Routes'),() => { m.ways = m.ways === false; draw(); }); ways.setAttribute('aria-pressed',String(m.ways !== false));
+      const controls = el('div','rm-controls');
+      party.append(controls);
+      const ways = ydButton(controls,'rm-ways',L('Trasy','Routes'),() => { m.ways = m.ways === false; draw(); }); ways.setAttribute('aria-pressed',String(m.ways !== false));
       R.heroes.forEach((h,j) => {
-        const b = ydButton(party,'rm-hero-' + j,h[0],() => { m.off = m.off.includes(j) ? m.off.filter(x => x !== j) : [...m.off,j]; draw(); }); b.classList.add('rm-hero'); b.style.setProperty('--hero',HEROES[h[2]].color);
-        b.setAttribute('aria-pressed',String(!m.off.includes(j))); b.title = h[0] + ' ' + ydRaidEnd[h[5]][h[1]];
+        const b = ydButton(controls,'rm-hero-' + j,h[0],() => { m.off = m.off.includes(j) ? m.off.filter(x => x !== j) : [...m.off,j]; draw(); }); b.classList.add('rm-hero'); b.style.setProperty('--hero',HEROES[h[2]].color);
+        b.setAttribute('aria-pressed',String(!m.off.includes(j))); const role=HEROES[h[2]].name[h[1]]+' '+h[3]+(h[4]?' · Boss':'');
+        b.append(el('small','',role),el('span','rm-fate',ydRaidEnd[h[5]][h[1]]));
       });
       const k = Math.max(1,Math.round(devicePixelRatio || 1));
       for (const code of new Set(R.ev.map(e => e[0]))) if (YD_RAID_SIGNS[code]) {
@@ -65740,35 +65883,43 @@ aa..0346c44334
     return row;
   }
   // The one tip of a held wave. Office advice waits for the end of the run, and a tip does not return at once.
-  function ydWaveTip() {
+  function ydWaveAdviceSet() {
     const last = run.waves.at(-1);
     if (!last?.tips || (run.tut >= 0 && last.wave < 2)) return null;
-    if (run.ydWaveTip?.wave === last.wave) return run.ydWaveTip.tip;
+    if (run.ydWaveTip?.wave === last.wave && run.ydWaveTip.more) return run.ydWaveTip;
     const store = ydStore(), shown = run.ydTipsShown ||= {};
     const list = ydRankTips(null,store).filter(t => t.id[0] !== 'M' && t.id !== 'L2').map(t => {
       const age = last.wave - (shown[t.id] ?? -99), help = ydTipHelp(t.id,t.p,store);
       return {t, s:t.score * (age < 4 ? .2 : 1) * (help?.tree ? .55 : help ? 1.15 : 1)};
     }).sort((a,b) => b.s - a.s);
-    const tip = list[0]?.t || null;
+    // Retain the old primary tip when resuming a 0.37.2 save. Only the
+    // featured tip affects repetition penalties for subsequent waves.
+    const tip = (run.ydWaveTip?.wave === last.wave && run.ydWaveTip.tip) || list[0]?.t || null;
     if (tip) shown[tip.id] = last.wave;
-    run.ydWaveTip = {wave:last.wave, tip};
-    return tip;
+    const more = list.filter(({t}) => t.id !== tip?.id).slice(0,6).map(({t}) => t);
+    return run.ydWaveTip = {wave:last.wave, tip, more};
   }
-  // The wave summary keeps its layout from before 0.37. Its picture tile leads to the raid map, like the next wave's tile leads
-  // to the scout report, and tells the tip when there is room. The details always hold the tip in full.
+  function ydWaveTip() { return ydWaveAdviceSet()?.tip || null; }
   function ydWaveAdvice(card,m) {
-    const tip = ydWaveTip(), wave = run.waves.at(-1), tile = card.querySelector('.ws-event');
-    if (m.details) {
-      if (tip && m.tab === 'ledger') { const row = ydTipRow(tip,ydStore(),run.wave); row.classList.add('ws-tip'); card.querySelector('.flist').prepend(row); }
-      return;
+    const wave = run.waves.at(-1), advice = ydWaveAdviceSet(), tip = advice?.tip;
+    card.classList.toggle('ws-guided',!!tip && !m.details);
+    if (m.details && m.tab && m.tab !== 'ledger') return;
+    if (tip) {
+      const store = ydStore(), box = el('section','rf-box ws-advice');
+      const heading = el('h3','',L('Co poprawić','What to improve'));
+      box.append(heading,ydTipRow(tip,store,wave.wave));
+      if (m.details) {
+        if (advice.more.length) {
+          const more = el('section','rf-box rf-more ws-advice');
+          more.append(el('h3','',L('Więcej porad','More advice')));
+          for (const extra of advice.more) more.append(ydTipRow(extra,store,wave.wave));
+          card.querySelector('.flist').prepend(more);
+        }
+        card.querySelector('.flist').prepend(box);
+      } else card.append(box);
     }
-    const tale = tile.querySelector('.ws-tale'), hint = tip && el('span','ws-hint',ydTipText(tip.id,tip.p,run.wave));
-    if (hint) {
-      tale.append(hint);
-      const fit = new ResizeObserver(() => { if (!tale.isConnected) return fit.disconnect(); hint.hidden = false; hint.hidden = tale.scrollHeight > tale.parentNode.clientHeight; });
-      fit.observe(card);
-    }
-    if (!wave?.raid) return;
+    if (m.details || !wave?.raid) return;
+    const tile = card.querySelector('.ws-event'), tale = tile.querySelector('.ws-tale');
     const open = el('button','ws-event'); open.type = 'button'; open.id = 'wave-map';
     tale.append(el('span','ws-link',L('Mapa najazdu','Raid map') + ' ›')); open.append(...tile.childNodes); tile.replaceWith(open);
     open.addEventListener('click',() => ydOpenRaidMap(run.waves,wave.wave,() => openModal(m),{next:{label:ydShopCta(), go:() => { closeModal(); afterSummary(); }}}));
@@ -66862,7 +67013,7 @@ aa..0346c44334
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.37.2';
+  const ydNoticeVersion='0.37.3';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -66886,7 +67037,7 @@ aa..0346c44334
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.37.2';
+  const ydNotesVersion='0.37.3';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -66920,6 +67071,7 @@ aa..0346c44334
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.37',[
+        ['0.37.3','map',L('Porady po fali','Wave advice'),L('Po fali zobaczysz pełną podpowiedź. W Bilansie znajdziesz więcej porad, a na mapie najazdu sprawdzisz trasy i losy bohaterów.','The wave summary shows a full tip. Open the ledger for more tips or check the raid map for hero routes and outcomes.')],
         ['0.37.2','map',L('Podsumowanie fali','Wave summary'),L('Wrócił układ sprzed 0.37. Stuknij ilustrację, żeby otworzyć mapę najazdu. Pełną poradę znajdziesz w szczegółach.','The pre-0.37 layout returns. Tap the illustration to open the raid map. See Details for the full tip.')],
         ...(window.YD.demo?[]:[['0.37.2','trophy',L('Seria w wyzwaniu dnia','Daily challenge streak'),L('Znak serii zobaczysz przy nicku, w profilu i na liście znajomych. Trening po północy nie zużywa nowej próby.','Look for the streak badge by your name, in your profile and on your friends list. Practice after midnight keeps your scored attempt available.')]]),
         ['0.37.2','hammer',L('Zapisy i rozliczenia','Saves and scoring'),L('Gra pamięta postawione i ulepszone obiekty po wczytaniu. Cofnięte ulepszenia nie liczą się do zleceń.','Resuming a game keeps the build and upgrade counts. Undone upgrades no longer count towards contracts.')],
@@ -68965,7 +69117,7 @@ aa..0346c44334
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.2':'PREVIEW   /   0.37.2'),()=>ydChangelog(version),'yd-version');
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.3':'PREVIEW   /   0.37.3'),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
@@ -69086,7 +69238,7 @@ aa..0346c44334
   // Optional 1.34 preview module. Exclude with --no-archive.
   // This is a fixed list of published builds, never a user-supplied URL.
   const ydArchiveVersions=[
-    ['Beta','0.37.1 0.37.0 0.36.1 0.36.0 1.35.12 1.35.11 1.35.10 1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
+    ['Beta','0.37.2 0.37.1 0.37.0 0.36.1 0.36.0 1.35.12 1.35.11 1.35.10 1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
     ['Alpha','1.28.2 1.28.1 1.28.0 1.27.8 1.27.7 1.27.6 1.27.5 1.27.4 1.27.3 1.27.2 1.27.1 1.27 1.26.1 1.26 1.25.1 1.25 1.24 1.23 1.22 1.21 1.20 1.19 1.18 1.17.1 1.17 1.16.1 1.16 1.15.1 1.15 1.14 1.13.4 1.13.3 1.13.2 1.13.1 1.13 1.12.1 1.12 1.11.1 1.11 1.10 1.09.1 1.09 1.08 1.07 1.06 1.05 1.04 1.03 1.02 1.01 1.0'],
     ['Pre-Alpha','v15.2 v15.1 v15 v14.1 v14 v13 v12.1 v12 v11 v10 v9 v8 v7 v6.1 v6 v5.5 v5.4 v5.3 v5.2 v5.1a v5.1 v5 v4.4 v4.3 v4.2 v4.1 v4 v3 v2.2 v2.1 v2 v1']
   ].map(([label,ids])=>[label,ids.split(' ')]);

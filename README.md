@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.37.2
+# Gloomheart: Dungeon Roguelike - Beta 0.37.3
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -151,6 +151,11 @@ Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/pl
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 0.37.3
+
+- Po fali wraca widoczna porada. Bilans pokazuje dodatkowe wskazówki i pełną legendę w kolejności segmentów paska Esencji.
+- Obrona pokazuje wkład poszczególnych obiektów. Liczby grupują statystyki. Mapa najazdu łączy trasy z losami bohaterów, a Zwiad pokazuje następną falę. Starsze zapisy bez mapy zachowują listę bohaterów.
 
 ## Edycja 0.37.2
 

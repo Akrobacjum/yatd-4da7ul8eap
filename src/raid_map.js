@@ -124,7 +124,7 @@
       [it.type, it.x, it.y, it.lvl || 1, it.lf || 0, Math.round(it.lp || 0), order.get(fl.rooms[ydRaidPlace(it)]?.key) ?? -1]);
     const heroes = fl.heroes.map(h => {
       const H = log.heroes[h.id] || {way:[]};
-      return [h.nm[0], h.female ? 1 : 0, h.type, h.lvl, h.boss || 0, h.dead ? 'd' : h.carriedOut ? 'w' : h.fleeing ? 'f' : h.fled ? 'o' : 'i', H.way.slice()];
+      return [heroName(h), h.female ? 1 : 0, h.type, h.lvl, h.boss || 0, h.dead ? 'd' : h.carriedOut ? 'w' : h.fleeing ? 'f' : h.fled ? 'o' : 'i', H.way.slice()];
     });
     const heat = {};
     // One list of tiles per hero. What has no hero (a raid saved before 0.37.1) goes to the last list, one past the heroes.
@@ -403,7 +403,7 @@
     m.view = YD_RAID_LAYERS[m.view] ? m.view : 'pain'; m.room ??= null; m.off ||= [];
     views.setAttribute('aria-label',L('Co pokazuje mapa','What the map shows')); party.setAttribute('aria-label',L('Bohaterowie na mapie','Heroes on the map'));
     canvas.tabIndex = 0; canvas.setAttribute('role','img'); info.hidden = true;
-    field.append(canvas,info); side.append(views,legend,party); page.append(head,field,side,foot); card.append(page);
+    field.append(canvas,info); side.append(views,legend,party); page.append(head,field,side,foot); card.append(page); ydScroller(side);
     ydButton(foot,'rm-back',m.next ? L('Podsumowanie','Summary') : L('Wróć','Back'),m.back,'yd-back');
     if (m.next) { const b = ydButton(foot,'rm-go',m.next.label,m.next.go); b.classList.add('rm-next-step'); }
     const view = {g:canvas.getContext('2d'), w:0, h:0, k:1, cam:null};
@@ -475,10 +475,13 @@
       for (const id of have) { const b = ydButton(views,'rm-' + id,YD_RAID_LAYERS[id].name,() => { m.view = id; draw(); }); b.style.setProperty('--tone',YD_RAID_LAYERS[id].tone.join()); b.setAttribute('aria-pressed',String(m.view === id)); }
       const bar = el('i','rm-bar'); bar.style.setProperty('--tone',V.tone.join());
       legend.append(el('span','',L('mało','little')),bar,el('span','',L('dużo','much')),el('b','',(m.view === 'time' ? L('Suma bohaterów: ','All heroes: ') : L('Razem: ','Total: ')) + (m.view === 'essence' ? fmtE(sum(m.view,m.off)) : Math.round(sum(m.view,m.off))) + V.unit));
-      const ways = ydButton(party,'rm-ways',L('Trasy','Routes'),() => { m.ways = m.ways === false; draw(); }); ways.setAttribute('aria-pressed',String(m.ways !== false));
+      const controls = el('div','rm-controls');
+      party.append(controls);
+      const ways = ydButton(controls,'rm-ways',L('Trasy','Routes'),() => { m.ways = m.ways === false; draw(); }); ways.setAttribute('aria-pressed',String(m.ways !== false));
       R.heroes.forEach((h,j) => {
-        const b = ydButton(party,'rm-hero-' + j,h[0],() => { m.off = m.off.includes(j) ? m.off.filter(x => x !== j) : [...m.off,j]; draw(); }); b.classList.add('rm-hero'); b.style.setProperty('--hero',HEROES[h[2]].color);
-        b.setAttribute('aria-pressed',String(!m.off.includes(j))); b.title = h[0] + ' ' + ydRaidEnd[h[5]][h[1]];
+        const b = ydButton(controls,'rm-hero-' + j,h[0],() => { m.off = m.off.includes(j) ? m.off.filter(x => x !== j) : [...m.off,j]; draw(); }); b.classList.add('rm-hero'); b.style.setProperty('--hero',HEROES[h[2]].color);
+        b.setAttribute('aria-pressed',String(!m.off.includes(j))); const role=HEROES[h[2]].name[h[1]]+' '+h[3]+(h[4]?' · Boss':'');
+        b.append(el('small','',role),el('span','rm-fate',ydRaidEnd[h[5]][h[1]]));
       });
       const k = Math.max(1,Math.round(devicePixelRatio || 1));
       for (const code of new Set(R.ev.map(e => e[0]))) if (YD_RAID_SIGNS[code]) {
