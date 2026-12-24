@@ -226,7 +226,7 @@ def test():
                 p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
                 assert p.locator('#yd-profile .profile-name').text_content()==tag
                 assert p.evaluate("key=>localStorage.getItem(key)",news)=='0.37.1'
-            newest={'web':55,'android':55,'index':54,'demo':52}[build]
+            newest={'web':56,'android':56,'index':55,'demo':53}[build]
             # Loading a cloud save on a new installation leaves only this marker.
             p.evaluate("([key,news])=>{localStorage.setItem(key,'0.37.1');localStorage.removeItem(news)}",[key,news])
             p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
@@ -234,7 +234,7 @@ def test():
             shot('news-loaded')
             p.tap('#yd-news-go');p.wait_for_selector('#yd-contracts')
             # A patch shows only its own notes.
-            for played,count in (('0.36.1',16 if build=='demo' else 17),('0.37.0',3)):
+            for played,count in (('0.36.1',17 if build=='demo' else 18),('0.37.0',4)):
                 p.evaluate("([key,news,played])=>[key,news].forEach(k=>localStorage.setItem(k,played))",[key,news,played])
                 p.reload();p.tap('#yd-start');p.wait_for_selector('#yd-news-go')
                 assert p.text_content('.yd-news-version')==f'Beta {played} → Beta 0.37.1' and len(check_notes(p,1))==count

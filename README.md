@@ -155,7 +155,8 @@ Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/
 ## Edycja 0.37.1
 
 - Sala pamięci stoi w Gabinecie, a osobna komnata zniknęła. Biuro ma 26 sal. Testy: `qa/memory.py`, `qa/study_cases.py`.
-- Mapa najazdu (`src/raid_map.js`) nie rysuje lochu od nowa przy każdym ruchu, a pętla gry stoi pod nią. Przyciski bohaterów chowają trasę i znaki postaci. Test: `qa/raid_map.py`.
+- Mapa najazdu (`src/raid_map.js`) nie rysuje lochu od nowa przy każdym ruchu, a pętla gry stoi pod nią. Przyciski bohaterów chowają trasę, znaki i udział postaci w gradientach (zapis fali w wersji 3, osobno dla każdego bohatera). Test: `qa/raid_map.py`.
+- Szczegóły runu mają układ z 0.36.1 i dane z 0.37. Test: `qa/finale.py`.
 - Poprawki wyglądu: ilustracje kart „Znak na niebie” i „Almanach mechanika”, opis Sondy głębin, okno zwiadu z Paktami, przyciski przejść w biurze na małym telefonie.
 
 ## Edycja 0.37.0
