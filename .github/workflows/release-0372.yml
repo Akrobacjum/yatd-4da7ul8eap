@@ -23,7 +23,7 @@ jobs:
           d9a0c89728e699034d4e489513e8baa03aacd71c352e107835053df16dad96e8  Gloomheart-Windows-0.37.2.zip
           SUMS
           git bundle verify Gloomheart-0.37.2.bundle
-          git fetch ./Gloomheart-0.37.2.bundle refs/heads/codex/gloomheart-0.37.2
+          git fetch "$PWD/Gloomheart-0.37.2.bundle" refs/heads/codex/gloomheart-0.37.2
           test "$(git rev-parse FETCH_HEAD)" = f6157894e3368dfa7390278a2b6b95c9f1cfbc8f
           test "$(git rev-parse FETCH_HEAD^{tree})" = c730a55967ad871fc5f7e533acc2243a1bcd5c58
           test "$(git rev-parse origin/main)" = e684011f01a688e12f949136b2d2f9b6142ff1af
