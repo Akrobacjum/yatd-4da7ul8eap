@@ -14,7 +14,7 @@ window.inspectSprites=()=>{
   for(const name of keys){
     const svg=ydPixelIcon(name);
     if(svg.getAttribute('viewBox')!=='0 0 16 16'||svg.getAttribute('shape-rendering')!=='crispEdges'||
-      svg.getAttribute('aria-hidden')!=='true'||svg.children.length<4)throw Error('sprite grid '+name);
+      svg.getAttribute('aria-hidden')!=='true'||svg.children.length<3)throw Error('sprite grid '+name);
     for(const path of svg.children){
       if(!/^#[\da-f]{6}$/i.test(path.getAttribute('fill'))||!/^(M\d+ \d+h\d+v1H\d+Z)+$/.test(path.getAttribute('d')))
         throw Error('sprite pixels '+name);

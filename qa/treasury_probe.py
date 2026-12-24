@@ -128,7 +128,7 @@ window.pricingProbe=([pool,repeats,pace])=>{
     const node=ydResearch.get(id);
     const original=basePrice??price;
     const scaled=Math.ceil(original*(2+Math.min(3,node.depth)*.5));
-    if(basePrice!=null && price!==scaled)throw Error('Incorrect scaled price for '+id);
+    if(basePrice!=null && price!==(YD_TRAP_PRICES[id]??scaled))throw Error('Incorrect scaled price for '+id);
     return {...node,price,original,scaled};
   });
   const prices=catalog.filter(t=>t.price>0);

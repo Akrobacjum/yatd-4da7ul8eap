@@ -18,10 +18,10 @@
     'Ściana trofeów','Wall of Trophies','Chciwość za bossów','Greed per boss',
     'Każdy boss zabity w tym runie daje na początku fali +0,25 Chciwości.','Each boss killed this run adds +0.25 Greed at the start of a wave.',ydDqBossy);
   // --- Omens
-  ydDeepCard('Sign','c','greed','violet moon eclipse coin',.25,'loot',
+  ydDeepCard('Sign','c','greed','violet eclipse coin',.25,'loot',
     'Znak na niebie','Sign in the Sky','Chciwość pod omenem','Greed under an omen',
     'W fali z omenem Chciwość rośnie o 0,25.','Greed rises by 0.25 in a wave with an omen.',ydDqOmens);
-  ydDeepCard('Almanac','r','power','steel gears book moon',.12,'combo',
+  ydDeepCard('Almanac','r','power','steel gears book',.12,'combo',
     'Almanach mechanika',"Mechanic's Almanac",'odnowienie pod omenem','recharge under an omen',
     'W fali z omenem pułapki odnawiają się o 12% szybciej.','In a wave with an omen, traps recharge 12% faster.',ydDqOmens);
   ydDeepCard('Superstition','c','fear','violet eclipse gaze',.15,'dread',

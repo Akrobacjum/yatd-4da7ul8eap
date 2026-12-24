@@ -8,7 +8,7 @@
     g_seer:{base:10, name:['Szklana kula','Crystal Ball'], tag:['następny omen','next omen'], desc:['Zwiad pokazuje następny omen do 3 fal wcześniej.','Scouting shows the next omen up to 3 waves ahead.']},
     g_signs:{base:8, name:['Księga znaków','Book of Signs'], tag:['kolekcja','collection'], desc:['Zbiór omenów, pod którymi udało Ci się obronić falę.','A collection of the omens under which you held a wave.']},
     g_debts:{base:9, name:['Księga długów','Ledger of Debts'], tag:['kto wróci','who returns'], desc:['Zwiad pokazuje bohaterów, którzy uciekli i wrócą, oraz najbliższą falę ich powrotu.','Scouting lists the heroes who got away and will return, with the earliest wave of their return.']},
-    g_depths:{base:14, name:['Sonda głębin','Depth Probe'], tag:['pakty głębi','pacts of the deep'], desc:['Od 8. fali zwiad pokazuje, jakie pakty głębi dostaniesz do wyboru. Pakt to stała zasada z zyskiem i ceną, co 5 fal po wygranej. Tu przeczytasz wszystkie 10.','From wave 8 scouting shows which pacts of the deep await: lasting rules with a gain and a price. Read all 10 here.']},
+    g_depths:{base:14, name:['Sonda głębin','Depth Probe'], tag:['pakty głębi','pacts of the deep'], desc:['Od 8. fali zwiad pokazuje, jakie pakty głębi dostaniesz do wyboru: stałe zasady z zyskiem i ceną. Tu przeczytasz wszystkie 10.','From wave 8 scouting shows which pacts of the deep await: lasting rules with a gain and a price. Read all 10 here.']},
     g_ranks:{base:9, name:['Tablica rang','Board of Ranks'], tag:['rangi','ranks'], desc:['Pokazuje wszystkie rangi lochu, Twój rekord i ile brakuje do następnej.','Shows every dungeon rank, your record and what is missing to the next one.']}
   };
   for (const [id,G] of Object.entries(YD_GUILD)) {

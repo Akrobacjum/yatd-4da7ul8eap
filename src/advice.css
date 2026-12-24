@@ -111,6 +111,7 @@
 #card .lawtx .good{color:#b6e07a}#card .lawtx .bad{color:#ff9a9a}
 .scout-notes .law{margin-top:6px}
 html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
+@media (min-width:700px) and (min-height:511px){#card .scout-notes .scout-note:has(>.law){padding-right:8px}}
 
 /* ---- the guild chronicle (0.37.0): collections opened in the office and the notes of scouting ---- */
 #card .guild-note>div{margin-top:3px}

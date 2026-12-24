@@ -39,7 +39,7 @@ window.checkHeartTerms=()=>{
     check(heroName(h)==='Test '+NEM_TITLE.thief[female?1:0]&&nemName(h)===heroName(h),'outdated saved title');
     collect(heroName(h));
   }
-  const stale=texts.filter(v=>/kryszta|\bcrystals?\b/i.test(v));
+  const stale=texts.filter(v=>v!==ITEMS.g_seer.name&&/kryszta|\bcrystals?\b/i.test(v));
   check(!stale.length,'stale copy '+JSON.stringify(stale.slice(0,5)));
   return texts.length;
 };

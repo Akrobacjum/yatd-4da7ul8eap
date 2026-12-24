@@ -147,7 +147,7 @@ closeModal();userStarted=true;
 {const rand=Math.random;let seed=7110;
 Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 try{newRun(false)}finally{Math.random=rand}}
-closeModal();fl.essence=500;run.wave=9;run.waves.push({});run.pactDebt=2;run.nextFor=9;
+closeModal();fl.essence=500;run.wave=9;run.waves.push({heroes:[]});run.pactDebt=2;run.nextFor=9;
 for(const t of Object.keys(ITEMS))run.unlocked.add(t);
 resize();
 """
