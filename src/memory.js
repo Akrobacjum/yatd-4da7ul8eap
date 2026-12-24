@@ -1,4 +1,5 @@
-  // "Sala pamięci" (0.37.0): five keepsakes of the player's own runs in the office. They give nothing and cost nothing. The data
+  // "Sala pamięci" (0.37.0): five keepsakes of the player's own runs. Since 0.37.1 the hall is the front of the
+  // Overlord's study (ydMemoryHall in office.js), together with the four cases of the most used projects. The keepsakes give nothing and cost nothing. The data
   // starts with this version and stays on this device, like the run history.
   const YD_MEMORY_KEY = 'yatd15-memory';
   const YD_MEMORY = {
@@ -34,7 +35,7 @@
     m.last = stamp; try { localStorage.setItem(YD_MEMORY_KEY,JSON.stringify(m)); } catch {}
   }
 
-  /* ----- the hall ----- */
+  /* ----- the keepsakes ----- */
   let ydMemoryStatue = null;   // the monster cast for the case, set when the office opens
   const ydMemoryHas = (id,m = ydMemory()) => id === 'mem_trophies' ? Object.keys(m.bosses).length > 0 : id === 'mem_return' ? !!m.back : id === 'mem_thief' ? !!m.thief : id === 'mem_monster' ? !!m.monster : ydDailyBook().done > 0;
   const ydMemoryDay = at => at ? new Date(at).toLocaleDateString(L('pl-PL','en-GB'),{day:'numeric',month:'short'}) : '';

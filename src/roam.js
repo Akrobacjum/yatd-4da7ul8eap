@@ -44,10 +44,9 @@
         const y0={kitchen:355,tavern:368,games:351,sports:344,lounge:373}[room.theme];
         return [home(y0),point(88,328),point(125,front?337:256)];
       }
-      // Stay in the aisle between the desk and the study cases. At the
-      // lower exits follow the carpet in front of the smaller plinths.
+      // Stay in the aisle between the desk and the hall of memory.
       if(room.wing==='study'){
-        if(front)return [home(),point(14,339),point(56,379),point(105,381)];
+        if(front)return [home(),point(72,322)];
         return [home(),point(80,264),point(95,241)];
       }
       if(front&&n===6&&!room.site&&room.wing!=='den')
@@ -76,13 +75,12 @@
       // Same anchors, profiles and door angles as the room renderer.
       const gate=(room,[x,y])=>({room,x,y,scale:room.scale,front:y>room.y+291,side:x<room.x+320?-1:1});
       const entry=gate(a,start),exit=gate(b,end);
-      const glass=a.wing==='study'?a:b.wing==='study'?b:null;
       return function(step){
         const u=(step-out)/(7.3-out-wait);
         if(u<=0||u>=1){
           const room=u<=0?a:b;
           const [x,y]=p[u<=0?0:p.length-1];
-          return {x,y,room,inside:room,glass};
+          return {x,y,room,inside:room};
         }
         // Short ease at either end. Maintain speed through intermediate tiles.
         const m=.12;
@@ -97,7 +95,7 @@
         const from=(d-distances[first])/entry.scale,to=(distances[last]-d)/exit.scale;
         const near=entry.front?entry:exit,far=entry.front?exit:entry;
         const front=entry.front?from:to,back=entry.front?to:from;
-        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,glass,inside:i<=first?a:i>last?b:null,
+        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,inside:i<=first?a:i>last?b:null,
           jamb:front>-95&&front<88?near:null,wall:back>=-15&&back<190?far:null,back,
           bridge:i>first&&i<=last,run:!!seat&&lead&&u>.16&&u<.52};
       };
@@ -140,7 +138,7 @@
     // Keep pairs on opposite grid parities, with solos half a step out of
     // phase. Evenly spaced patrols otherwise sit on the very same seats.
     const teams=Math.min(6,Math.ceil(route.length/5.6));
-    const patrol=Array.from({length:teams},(_,i)=>i*route.length/teams-[0,1.5,1][i%3]);
+    const patrol=Array.from({length:teams},(_,i)=>i*route.length/teams-[0,1.5,-1][i%3]);
     for(let i=0;i<teams;i++){
       const pair=i%3!==1;
       const jobs=i===3?rounds('den',['kitchen','tavern']):
@@ -295,20 +293,6 @@
         mark(a-9,y-9,3,9,'#feebad');mark(a+3,y-6,4,4,'#9b3930');
       }
     }
-    function clipCases(g,p){
-      const room=p.glass;
-      if(!room)return;
-      const scale=room.scale;
-      for(const {x,y,w} of ydStudyCases){
-        const dx=room.x+320+(x-320)*scale-p.x,dy=room.y+291+(y-291)*scale-p.y;
-        if(dy<=0||dy>115*scale||abs(dx)>64+w*scale)continue;
-        const u=64+dx,v=101+dy,r=w*scale,top=v-(31+round(w*1.48))*scale;
-        g.beginPath();g.rect(-48,-48,224,216);
-        g.moveTo(u-r,top);g.lineTo(u,top-r/2);g.lineTo(u+r,top);
-        g.lineTo(u+r,v);g.lineTo(u,v+r/2);g.lineTo(u-r,v);
-        g.closePath();g.clip('evenodd');
-      }
-    }
     // Draw walking sprites directly on the same grid as the architecture.
     // Only at a gate do we need an isolated alpha mask. Both scratch buffers
     // are reused and cover exactly the actor bounds at the current pixel scale.
@@ -334,7 +318,6 @@
     function paint(target,worker,p,t,phase,detail,idx){
       target.save();target.translate(p.x-64,p.y-101);
       try{
-        clipCases(target,p);
         if(!p.wall&&!p.jamb){act(target,worker,p,t,phase,detail,idx);return}
         const m=target.getTransform(),left=Math.floor(m.e-16*m.a),top=Math.floor(m.f-24*m.d);
         cutout=scratch(cutout,Math.ceil(160*m.a)+1,Math.ceil(152*m.d)+1);

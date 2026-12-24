@@ -74,7 +74,7 @@ window.testExhibits = () => {
     const residents=YD_STOCK.filter(o=>o.kind==='monster').length;
     assert(poses.size===residents&&[...poses.keys()].every(id=>expected.get(id)==='monster'),'Missing residents');
     art.background('study');
-    assert(art.paint(0,[],null,0).map(o=>o.id).sort().join(',')==='archive,den,desk,gallery,vault','Study navigation');
+    assert(art.paint(0,[],null,0).map(o=>o.id).sort().join(',')==='archive,den,desk,gallery,mem_days,mem_monster,mem_return,mem_thief,mem_trophies,vault','Study navigation');
     ydActor=original;
     return {rooms:themes.size,residents,stock:seen.size,checks};
 };

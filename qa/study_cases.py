@@ -104,18 +104,23 @@ window.studyQA = {
   },
   cases(ids) {
     const c=el('canvas'),plan=ydOfficePlan(2),k=2;
-    const art=ydOfficeArt(c,null,{scale:k,x:0,y:0,width:640*k,height:480*k});
+    const art=ydOfficeArt(c,null,{scale:k,x:0,y:0,width:640*k,height:plan.floors.study.height*k});
     art.background('study',null,plan.doors.study,plan.floors.study,ids.map((id,i)=>({id,count:20-i})));
     const hits=art.paint(.63,[],null,0).filter(h=>h.model);
     if(hits.length!==4||new Set(hits.map(h=>h.model)).size!==4)throw Error('Need four distinct models');
     hits.forEach(({x,y,r,model,count},i)=>{
       if(i<ids.length?(model!==ids[i]||count!==20-i):count!=null)throw Error('Incorrect sample or rank');
-      const pair=hits[i^1];
-      if(pair.y!==y||pair.x+x!==640)throw Error('Asymmetric cabinets');
       for(const h of hits)if(h.model!==model && Math.hypot(x-h.x,y-h.y)<r+h.r)throw Error('Overlapping cases');
       const p=ydStudyCases[i];
-      if(p.y+p.w/2>plan.floors.study.edge(x))throw Error('Unsupported plinth');
+      if(p.x!==x||p.y-43!==y)throw Error('Case off its spot');
     });
+    // All nine stand on the floor of the hall, mirrored, and never touch.
+    const floor=plan.floors.study;
+    for(const a of ydMemoryCases){
+      if(!ydMemoryCases.some(b=>Math.abs(a.x+b.x-640)<2&&a.y===b.y))throw Error('Asymmetric cabinets');
+      for(const [u,v] of [[-1,0],[1,0],[0,-.5],[0,.5]])if(!floor.contains(a.x+u*a.w,a.y+v*a.w))throw Error('Unsupported plinth '+a.id);
+      for(const b of ydMemoryCases)if(b!==a&&Math.abs(a.x-b.x)<a.w*2+4&&Math.abs(a.y-b.y)<60)throw Error('Crowded cases '+[a.id,b.id]);
+    }
     return c.toDataURL();
   }
 };

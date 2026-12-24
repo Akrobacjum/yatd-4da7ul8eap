@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   count=p.evaluate("""()=>{
     const check=(v,msg)=>{if(!v)throw Error(msg)};
     const taken=new Set();
-    for(const [wing,n] of [['gallery',5],['den',5],['vault',3],['archive',7]]) {
+    for(const [wing,n] of [['gallery',5],['den',5],['vault',3],['archive',6]]) {
       document.getElementById('of-'+wing).click();
       for(let j=0;j<n;j++){
         const ids=[...document.querySelectorAll('.of-tabs button')].map(e=>e.id);
@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
     }
     return taken.size
   }""")
-  assert count==130,count
+  assert count==125,count
   tap('of-study');tap('yd-setup');tap('yd-begin');tap('item-spikes')
   assert not p.locator('#yd-selection,#btn-zoom,#of-plus,#of-minus').count()
   assert not errors,errors

@@ -58,7 +58,7 @@ def main():
               }
               return [Object.keys(rooms).length,count];
             }""")
-            assert stats==[25,60] and not errors,(stats,errors[:1])
+            assert stats==[26,62] and not errors,(stats,errors[:1])
             print('PASS',lang,w,h,stats,flush=True)
             p.close()
         browser.close()
