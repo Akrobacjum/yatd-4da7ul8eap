@@ -14,7 +14,7 @@
     // transaction also waits for earlier report writes on this profile.
     await ydCardCollectionReady;
     const db=await reportDB();
-    const keys=[ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,ydSuffixKey,SAVE_KEY,YD_RAID_KEY,ydSaveKey(true),ydRaidKey(true),YD_DAILY_KEY,YD_MEMORY_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
+    const keys=[ydOfficeKey(ydDemo)+'-tales38','yd_lastDen38',ydRepertoireKey38,ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,ydSuffixKey,SAVE_KEY,YD_RAID_KEY,ydSaveKey(true),ydRaidKey(true),YD_DAILY_KEY,YD_MEMORY_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
       'yatd15-records','yatd15-best',YD_HISTORY_KEY,'yatd-medals-v1'];
     if(!ydDemo)keys.push('yatd-origins-v1',ydCloudKey,ydCloudChoiceKey);
     const before=new Map();

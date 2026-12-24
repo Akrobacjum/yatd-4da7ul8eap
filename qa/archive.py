@@ -11,7 +11,7 @@ ORIGIN='https://yatd.test/game/'
 ARCHIVE=ROOT/'archiwum'
 WEB=ROOT/'web.html'
 if not WEB.is_file(): WEB=ROOT/'index.html'
-RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10','1.35.11','1.35.12','0.36.0','0.36.1','0.37.0','0.37.1','0.37.2')
+RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10','1.35.11','1.35.12','0.36.0','0.36.1','0.37.0','0.37.1','0.37.2','0.37.3')
 SAMPLES=['v1','1.28.2','1.33.0',*RECENT]
 
 def open_archive(p):
@@ -81,7 +81,7 @@ def main():
     p.goto(ORIGIN)
     open_archive(p)
     ids=p.locator('#yd-archive-list button').evaluate_all('els=>els.map(e=>e.dataset.version)')
-    assert len(set(ids))==len(ids)==108,len(ids)
+    assert len(set(ids))==len(ids)==109,len(ids)
     assert ids[:len(RECENT)]==list(reversed(RECENT))
     assert set(ids)=={e.stem for e in ARCHIVE.glob('*.html')}
     assert p.locator('#yd-archive-heading').inner_text()=='Archiwum gry'

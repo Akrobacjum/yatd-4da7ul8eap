@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.37.3';
+  const ydNoticeVersion='0.38.0';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -25,7 +25,7 @@
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.37.3';
+  const ydNotesVersion='0.38.0';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -58,6 +58,15 @@
   function ydReleaseNotes(android,since=ydPlayedVersion,all=false){
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
+      ['Beta 0.38',[
+        ['0.38.0','manual',L('Długi i przysługi','Debts and favours'),L('Bohaterowie pamiętają, kto podał im miksturę, a kto zostawił ich w klatce. W ich kartach znajdziesz plany i powody sporów.','Remember who handed over a potion or left you in a cage? Heroes do. Check their cards for plans and grudges.')],
+        ['0.38.0','gallery',L('Po godzinach','Off duty'),L('Potwory odgryzają się bohaterom w walce. Po służbie plotkują o najeździe w biurze.','Monsters trade blows and words with heroes, then swap raid stories at the office.')],
+        ['0.38.0','map',L('Rozkazy gildii','Guild orders'),L('Ocaleni składają raporty. Sprawdź w Zwiadzie, kogo gildia przyśle i po co. Podczas kopania możesz znaleźć ukryte miejsce.','Survivors tell tales. Scout the guild’s next move and watch for discoveries as you dig.')],
+        ['0.38.0','manual',L('Esencja od razu','Instant Essence'),L('Swoją część Esencji możesz wydać w trakcie Combo. Na końcu serii zobaczysz cały wynik.','Spend your share of Essence while the Combo is active. The full score appears at the end.')],
+        ['0.38.0','defense',L('Co ma przy sobie?','What are they carrying?'),L('Na karcie bohatera dotknij przedmiotu przy sylwetce albo w plecaku, żeby sprawdzić, co daje.','Tap an item by the hero or in the pack to see its effects.')],
+        ['0.38.0','map',L('Śladami skarbów','Treasure trail'),L('Każdy zebrany skarb daje drużynie 2 s cierpliwości, do 10 s na falę. Na mapie sprawdzisz, gdzie zebrano łupy i co zraniło bohaterów.','Each treasure adds 2 s of party patience, up to 10 s per wave. Check the raid map for pickups and sources of damage.')],
+        ['0.38.0','trophy',L('Nowe twarze','New faces'),L('Szlachcic płaci, kucharz karmi, a kronikarz pisze. Zajrzyj do Kroniki w szczegółach fali.','The noble pays, the cook feeds and the chronicler writes. Open the Chronicle in wave details.')],
+      ]],
       ['Beta 0.37',[
         ['0.37.3','map',L('Porady po fali','Wave advice'),L('Po fali zobaczysz pełną podpowiedź. W Bilansie znajdziesz więcej porad, a na mapie najazdu sprawdzisz trasy i losy bohaterów.','The wave summary shows a full tip. Open the ledger for more tips or check the raid map for hero routes and outcomes.')],
         ['0.37.2','map',L('Podsumowanie fali','Wave summary'),L('Wrócił układ sprzed 0.37. Stuknij ilustrację, żeby otworzyć mapę najazdu. Pełną poradę znajdziesz w szczegółach.','The pre-0.37 layout returns. Tap the illustration to open the raid map. See Details for the full tip.')],
@@ -190,7 +199,7 @@
       }
       return [...releases].sort(([a],[b])=>ydNewerVersion(a,b)?-1:1).map(([version,rows])=>[ydVersionName(version),rows]);
     }
-    const list=groups.map(([name,rows],i)=>[name,rows.filter(row=>since?ydNewerVersion(row[0],since):i<2||!ydPlayedPreview).map(row=>row.slice(1))])
+    const list=groups.map(([name,rows],i)=>[name,rows.filter(row=>since?ydNewerVersion(row[0],since):i<3||!ydPlayedPreview).map(row=>row.slice(1))])
       .filter(([,rows])=>rows.length);
     // Whatever the markers say, the window is never empty.
     return list.length?list:groups.slice(0,1).map(([name,rows])=>[name,rows.map(row=>row.slice(1))]);

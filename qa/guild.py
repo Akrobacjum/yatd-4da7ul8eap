@@ -1,4 +1,4 @@
-"""The guild branch (0.37.0): nine entries of knowledge, the chronicle hall, pictures, scouting notes, the ledger and its contracts.
+"""The guild branch (0.38): fourteen entries of knowledge, the chronicle hall, pictures, scouting notes, the ledger and its contracts.
 After build.py run CHROMIUM=/path/to/chromium python qa/guild.py. YATD_SHOTS=folder saves screenshots."""
 from pathlib import Path
 import os, tempfile
@@ -15,8 +15,8 @@ FIXTURE=r"""window.guildQA=(()=>{
   const filled=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=3;i<d.length;i+=4)if(d[i]>40)k++;return k/(c.width*c.height)};
   function shop(){
     n=0;const group=YD_RESEARCH.find(g=>g.knowledge);
-    check(YD_RESEARCH.length===6&&group.nodes.length===9&&group.nodes.every(x=>YD_GUILD[x.id]),'tree group');
-    const sum=ids.reduce((s,id)=>s+YD_STOCK.find(o=>o.id===id).price,0);check(sum>=180&&sum<=300,'prices '+sum);
+    check(YD_RESEARCH.length===6&&group.nodes.length===14&&group.nodes.every(x=>YD_GUILD[x.id]),'tree group');
+    const sum=ids.reduce((s,id)=>s+YD_STOCK.find(o=>o.id===id).price,0);check(sum>=280&&sum<=450,'prices '+sum);
     for(const id of ids){check(filled(ydProjectIcon(id))>.12,'picture '+id);check(ydProjectHall(id)?.theme==='chronicle','hall '+id);check(ITEMS[id].desc.length>30,'text '+id)}
     const pics=Object.keys(YD_LAWS).map(id=>{const c=ydProjectIcon('law_'+id);check(filled(c)>.12,'law picture '+id+' '+filled(c));return c.toDataURL()});check(new Set(pics).size===10,'ten different pictures');
     userStarted=false;profile(p=>{p.coins=900});
@@ -29,7 +29,7 @@ FIXTURE=r"""window.guildQA=(()=>{
   }
   function notes(){
     n=0;at(3);const heads=w=>ydGuildNotes(w).map(x=>x.querySelector('h3').textContent),text=w=>ydGuildNotes(w).map(x=>x.textContent).join('|');
-    check(heads(3)[0]===ITEMS.g_calendar.name&&heads(3).includes(ITEMS.g_bounty.name),'notes '+heads(3));
+    check(heads(3).includes(ITEMS.g_calendar.name)&&heads(3).includes(ITEMS.g_bounty.name),'notes '+heads(3));
     const b=ydBossKind(5);check(text(3).includes(YD_BOSSES[b].name[0])&&text(3).includes(YD_BOSSES[b].weak),'boss of wave 5');
     check(!!omenOf(6)||!!omenOf(3),'omens');at(4);const o=run.omens[6]||(omenOf(6),run.omens[6]);check(text(4).includes(OMENS[o].name),'omen of wave 6');
     check(!heads(4).includes(ITEMS.g_debts.name),'no debts');run.returners=[{type:'warrior',lvl:3,back:6}];check(text(4).includes(ITEMS.g_debts.name),'debts');
@@ -55,12 +55,110 @@ FIXTURE=r"""window.guildQA=(()=>{
     check(ydReadProfile().career.m_boss_champion===5&&ydReadProfile().career.m_rank===13400,'saved');
     return n;
   }
+  function story(){
+    n=0;at(4);run.unlocked=new Set(Object.keys(ITEMS));fl.essence=500;
+    const r=fl.rooms.find(r=>r.kind==='room'),tile=r.tiles.find(t=>canPlace('goblin',...t));
+    check(!!tile&&tryPlace('goblin',...tile),'goblin');
+    const m=fl.items.get(key(...tile));
+    const ids=Object.keys(UPG).filter(x=>x.startsWith('story'));
+    run.finds38={[cellKey(1,1)]:{kind:3}};
+    check(ids.length===33&&ids.every(id=>ydBindingCategory(id)==='deck'&&UPG[id].req()),'33 eligible cards '+ids.filter(id=>!UPG[id].req()));
+    for(const [family,count] of Object.entries({order:6,rumor:6,goal:6,veteran:6,find:9}))
+      check(ids.filter(id=>id.startsWith('story'+family)).length===count,'family '+family);
+    check(new Set(ids.map(id=>ART.card(id))).size===33,'unique story pictures');
+    check(ydGuildNotes(4).some(x=>x.querySelector('h3').textContent===ITEMS.g_find.name),'journal hint');
+    const strength=()=>ids.map(id=>ydCard38(id.slice(5)));
+    run.deck=[...ids];run.fused=[];run.benefits.frames=[];recomputeMods();
+    check(strength().every(n=>n===1),'deck '+strength());
+    run.wave=1;
+    check(ids.every(id=>!UPG[id].req())&&strength().every(n=>!n),'wave 1 has no story offers or effects');
+    run.wave=4;
+    run.fused=[...ids];recomputeMods();const fused=strength();
+    check(fused.every(n=>n>1),'fused '+fused);
+    run.benefits.frames=[...ids];recomputeMods();
+    check(strength().every((n,i)=>n>fused[i]),'framed '+strength());
+    run.deck=[];run.fused=[];recomputeMods();check(strength().every(n=>!n),'sold');
+    run.finds38={a:{kind:1,seen:true,buried:true}};
+    check(![1,2,3,4,5,6,7,8,9].some(i=>UPG['storyfind'+i].req()),'filled in');
+    run.finds38.a.buried=false;check(!UPG.storyfind1.req()&&UPG.storyfind3.req(),'kept');
+    run.finds38=Object.fromEntries(ydSiteNames38.map((name,kind)=>[kind,{kind,seen:true}]));
+    m.history38=['cut','iron'];fl.stats.stopped38=fl.stats.falseOrder38=1;
+    for(const id of Object.keys(ydGoalNames38))fl.stats['prevent38'+id]=1;
+    const p={career:{},claimed:[]};ydCreditCareer(p);
+    const c=ydReadCareer({...p.career,m_site38_24:2,m_goal38_unknown:8},false,2);
+    check(!c.m_site38_24&&!c.m_goal38_unknown,'bounded collections');
+    const jobs=YD_CAREER.filter(q=>q.id.startsWith('c_story_'));
+    check(jobs.length===5&&jobs.every(q=>c[q.id]===q.goal),'jobs '+JSON.stringify(c));
+    for(const [id,count] of Object.entries({order:1,rumor:1,goal:12,find:24,veteran:1})){
+      const box=document.createElement('div');YD_CHRONICLE['g_'+id](box,c);
+      check(box.querySelectorAll('.ch-tile.on').length===count&&[...box.querySelectorAll('canvas')].every(x=>filled(x)>.01),'collection '+id);
+    }
+    at(4);run.deck=ids.slice();run.fused=[];run.benefits.frames=[];recomputeMods();startWave();shut();
+    while(alive().length<2&&fl.queue.length)spawnHero(fl.queue.shift());
+    const [a,b]=alive(),room=fl.rooms.find(r=>r.kind==='room'&&r.tiles.length>3),[x,y]=room.tiles[0];
+    check(!!b,'two raiders');
+    Object.assign(fl,{time:10,fearless:false,gateOpen:true});
+    fl.party.plan='explore';fl.party.council=null;
+    for(const h of [a,b])Object.assign(h,{x,y,tx:x,ty:y,room:room.id,stamina:60,staminaMax:100,fear:0,courage:200,
+      mana:30,manaMax:40,noItemUntil:0,markUntil:0,slowUntil:0,orders38:true,gold:2});
+    const money=fl.essence;
+    run.plan38={step:4,last:4,adjust:true};a.entry.agent38=true;
+    ydStoryOrders38([a,b]);
+    check(a.slowUntil>=12&&a.markUntil===18&&b.markUntil===0,'courier and specialist');
+    check(a.stamina===53&&b.stamina===53&&a.fear>0&&b.fear>0,'forced march and bell');
+    const before=a.fear;ydStoryOrders38([a,b]);check(a.fear===before&&a.stamina===53,'one muster');
+    const reports=[{type:'spikes',trust:65},{type:'goblin',trust:48,n:3},{type:'goblin',trust:96,false:true,n:5},
+      {type:'spikes',trust:12},{type:'spikes',trust:30,false:true}];
+    ydStoryReport38(reports);
+    check(reports[0].trust===51&&reports[1].n===2&&reports[1].trust===48,'smudge and undercount');
+    check(reports[2].trust===100&&reports[2].n===5&&reports[3].trust===5&&reports[4].trust===46,'lie limits');
+    ydStoryLie38(a);ydStoryLie38(b);check(a.noItemUntil===15&&!b.noItemUntil,'first disprover');
+    const trap={type:'spikes',x,y,cd:5};fl.items.set(key(x,y),trap);
+    b.room=-1;a.noItemUntil=0;fl.fearless=false;
+    const goal=run.goal38={id:'atlas',room:room.key,label:'A'};
+    ydGoalTick38([a],.2);
+    check(a.noItemUntil===14&&a.stamina===43&&a.fear>before&&trap.cd===3,'objective effects');
+    goal.work=0;ydGoalTick38([a],.2);
+    check(a.stamina===43&&trap.cd===3,'no retrigger after dialogue');
+    for(const id of Object.keys(ydGoalNames38)){
+      const g=run.goal38={id,room:room.key,label:'B',denId:812};
+      run.prison38={name:'B'};a.stamina=80;a.fear=0;a.state='walk';a.fleeing=false;a.goHome=false;
+      if(id==='veteran'){
+        fl.items.set('qa-veteran',{type:'goblin',hp:0,watch38:{},denId:812});
+        ydGoalTick38([a],.1);check(g.done&&a.stamina===80,'veteran hunt has no work');
+        fl.items.delete('qa-veteran');continue;
+      }
+      ydGoalTick38([a],(ydTasks38[id]?.seconds||3)+.9);
+      check(!g.done&&a.stamina===70,'extra second '+id);
+      ydGoalTick38([a],.2);check(g.done,'mission completes '+id);
+      if(id==='treasure')check(g.stolen===Math.floor(money*(.15-.04)),'vault cut');
+    }
+    const spent=fl.essence;
+    const beast={type:'goblin',x,y,hp:10,max:10};ydDenInit(beast);beast.history38=['cut'];beast.fame=3;
+    a.stamina=75;a.crystal=false;a.slowUntil=0;
+    ydDenAttack(beast,a);
+    check(beast.watch38.focus===14&&beast.watch38.mark===a.id&&beast.watch38.cover===15&&a.stamina===69,'old enemy and cover');
+    a.crystal=true;ydDenAttack(beast,a);check(a.stamina===69&&a.slowUntil>=12,'oath on later hit');
+    a.slowUntil=0;ydDenAttack(beast,a);check(!a.slowUntil,'once per carrier');
+    a.crystal=false;b.room=room.id;a.markUntil=0;b.markUntil=0;
+    for(const h of [a,b])Object.assign(h,{state:'walk',stamina:50,mana:25,blindUntil:0,fear:0});
+    const site={kind:4};ydSiteTick38(a,b,site,.25);ydSiteTick38(a,b,site,.25);
+    check(a.stamina===42&&a.mana===16&&a.blindUntil===13&&a.wetUntil===16&&a.slowUntil>=11,'first visitor');
+    check(a.fear>0&&site.visitors.length===1,'one contact');
+    ydSiteTick38(b,a,site,.25);
+    check(b.stamina===42&&b.mana===25&&b.markUntil===16&&!b.blindUntil&&b.fear>a.fear,'second visitor');
+    const late={kind:4};a.manaMax=0;b.markUntil=0;b.fear=0;
+    ydSiteTick38(a,b,late,.25);fl.time+=5;ydSiteTick38(b,a,late,.25);
+    check(b.mana===16&&b.markUntil===21&&b.fear<9,'late mage, no echo');
+    check(fl.essence===spent,'no direct income from new effects');
+    return n;
+  }
   const office=id=>{userStarted=false;document.querySelector('#overlay').classList.add('home');document.querySelector('#overlay').hidden=false;ydOffice(document.querySelector('#card'),{room:ydProjectHall(id).room,page:ydProjectHall(id).page,id})};
   const book=id=>{office(id);ydChronicle(document.querySelector('#card'),id,()=>{window.backed=(window.backed||0)+1})};
   const tree=id=>{userStarted=false;document.querySelector('#overlay').classList.add('home');document.querySelector('#overlay').hidden=false;ydTech(document.querySelector('#card'),id,()=>{})};
   const scout=()=>{at(9);document.querySelector('#overlay').classList.remove('home');run.returners=[{type:'warrior',lvl:3,back:10}];queueModal({type:'news'});return modalKind};
   const sheet=()=>{const d=document.createElement('div');d.id='sheet';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#1b1922;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:16px;color:#eee;font:16px sans-serif;text-align:center';for(const id of [...ids,...Object.keys(YD_LAWS).map(k=>'law_'+k)]){const b=document.createElement('div'),c=ydProjectIcon(id);c.style.cssText='width:96px;height:96px;image-rendering:pixelated;display:block;margin:auto';b.append(c,ITEMS[id]?.name||YD_LAWS[id.slice(4)].name);d.append(b)}document.body.append(d)};
-  return {shop,notes,ledger,office,book,tree,scout,sheet,ids,unsheet:()=>document.querySelector('#sheet').remove()};
+  return {shop,notes,ledger,story,office,book,tree,scout,sheet,ids,unsheet:()=>document.querySelector('#sheet').remove()};
 })();
 """
 html=(ROOT/'index.html').read_text(); assert html.count(MARKER)==1
@@ -76,12 +174,12 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as play:
         p.goto(page.as_uri()); p.wait_for_timeout(1200)
         shot=lambda name:shots and p.screenshot(path=f'{shots}/{name}-{lang}-{w}.png')
         w=390
-        print(lang,'shop',p.evaluate('guildQA.shop()'),'notes',p.evaluate('guildQA.notes()'),'ledger',p.evaluate('guildQA.ledger()'))
+        print(lang,'shop',p.evaluate('guildQA.shop()'),'notes',p.evaluate('guildQA.notes()'),'ledger',p.evaluate('guildQA.ledger()'),'story',p.evaluate('guildQA.story()'),flush=True)
         assert not errors,errors
         if shots and lang=='pl': p.set_viewport_size({'width':900,'height':700}); p.evaluate('guildQA.sheet()'); p.screenshot(path=f'{shots}/pictures.png'); p.evaluate('guildQA.unsheet()')
         for w,h in ((390,844),(844,390),(1440,900)):
             p.set_viewport_size({'width':w,'height':h})
-            for id in ('g_dossier','g_trophies','g_signs','g_depths','g_ranks'):
+            for id in ('g_dossier','g_trophies','g_signs','g_depths','g_ranks','g_order','g_goal','g_rumor','g_find','g_veteran'):
                 p.evaluate(f"guildQA.book('{id}')"); p.wait_for_timeout(350); shot(id)
                 bad=p.evaluate("""()=>{const box=document.querySelector('.ch-body'),r=box.getBoundingClientRect(),out=[];
                   if(r.height<120||r.right>innerWidth+1||box.scrollWidth>box.clientWidth+1)out.push(['box',r.width,r.height,box.scrollWidth,box.clientWidth]);

@@ -179,6 +179,7 @@
         const recovery=I.cd?' · −'+ydBindingNumber(4*scale)+L('% odnowy','% cooldown'):'';
         fine.push(FAMILIES[family].glyph+' '+FAMILIES[family].name+L(' · poz. ',' · lv. ')+level+' · '+effect+recovery+'.');
       }
+      if(LOOT_KIND[t]&&t!=='bait')fine.push(L('Po zebraniu +'+LOOT_STAY38+' s cierpliwości drużyny, do +'+LOOT_STAY_CAP38+' s na falę.','On pickup, +'+LOOT_STAY38+' s of party patience, up to +'+LOOT_STAY_CAP38+' s per wave.'));
       if (LOOT_KIND[t]) { const n = lootCount(t); fine.push(L('Każdy kolejny taki łup jest o 15% droższy' + (n ? ' (w lochu już: ' + n + ')' : '') + '.', 'Each extra one costs 15% more' + (n ? ' (placed: ' + n + ')' : '') + '.')); }
       if (fine.length) box.appendChild(el('div', 'fine', fine.join(' '))); }
 
@@ -496,7 +497,7 @@
   function tickScore() {
     const target = Math.floor(fl.essence), now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - SC.t) / 1000)), e = $('#h-score');
     SC.t = now;
-    if (SC.shown === null || reduceMotion) SC.shown = target;
+    if (SC.shown === null || reduceMotion || (fl.phase==='raid'&&paused)) SC.shown = target;
     if (SC.last !== null && target !== SC.last) {
       const d = target - SC.last;
       if (d > 0) { SC.acc += d; SC.upTo = now + 420; } else { SC.downTo = now + 450; floater(String(d), true); }
@@ -593,8 +594,8 @@
       heart.setAttribute('aria-label', heart.title);
     }
     { const c = 2 * run.crystals - out; if (SC.cry != null && c < SC.cry && fl.phase !== 'build') crystalAlarm(); SC.cry = c; }   // stolen or eaten: the crystals shake, the map flashes red
-    setText('h-time', fl.phase === 'build' ? L('budowa', 'build') : fl.phase === 'raid' ? (paused ? L('pauza', 'paused') : fl.fearless ? (fl.storm ? L('szturm!', 'assault!') : L('odwrót', 'retreat')) : fl.party && fl.party.council ? L('narada', 'council') : mmss(Math.max(0, S.waveTime - (fl.patT || 0)))) : L('koniec', 'over'));
-    { const bw = (fl.phase === 'raid' ? Math.min(1, (fl.patT || 0) / S.waveTime) * 100 : 0).toFixed(1) + '%'; if (hudCache.bar !== bw) { hudCache.bar = bw; const bar = $('#h-bar'); bar.style.width = bw; bar.classList.toggle('ok', false); } }   // 1.24 (C): written only when it changes (a style written every frame made the browser lay the page out again)
+    setText('h-time', fl.phase === 'build' ? L('budowa', 'build') : fl.phase === 'raid' ? (paused ? L('pauza', 'paused') : fl.fearless ? (fl.storm ? L('szturm!', 'assault!') : L('odwrót', 'retreat')) : fl.pauseReason38 ? 'Ⅱ '+fl.pauseReason38 : fl.party && fl.party.council ? L('narada', 'council') : mmss(Math.max(0, ydPatienceLimit38() - (fl.patT || 0)))) : L('koniec', 'over'));
+    { const bw = (fl.phase === 'raid' ? Math.min(1, (fl.patT || 0) / ydPatienceLimit38()) * 100 : 0).toFixed(1) + '%'; if (hudCache.bar !== bw) { hudCache.bar = bw; const bar = $('#h-bar'); bar.style.width = bw; bar.classList.toggle('ok', false); } }   // 1.24 (C): written only when it changes (a style written every frame made the browser lay the page out again)
     const pipsOn = fl.phase !== 'raid';
     if (hudCache.pipsOn !== pipsOn) { hudCache.pipsOn = pipsOn; $('#h-barwrap').hidden = pipsOn; $('#h-pips').hidden = !pipsOn; }
     if (pipsOn) renderPips();
@@ -734,7 +735,7 @@
   // values into the same things and never swaps them for copies. Playing on clears these steps.
   function raidUndo(label) {
     const copy = c => c && (c instanceof Map ? new Map(c) : new Set(c));
-    return { label, raid: true, layout: cloneLayout(run.layout), items: [...fl.items].map(([k, it]) => [k, it, { ...it }, it.ydMob && { ...it.ydMob }]), objects: [...fl.objects].map(([k, o]) => [k, o, { ...o }]),
+    return { label, dig38:ydDigSnapshot38(), raid: true, layout: cloneLayout(run.layout), items: [...fl.items].map(([k, it]) => [k, it, { ...it }, it.ydMob && { ...it.ydMob }]), objects: [...fl.objects].map(([k, o]) => [k, o, { ...o }]),
       homes: copy(fl.ydHomes), transit: copy(fl.ydTransit), essence: fl.essence, placements: run.ydPlacements, byType: JSON.parse(JSON.stringify(fl.byType)), counts: ydEditCounts(), cooling: (fl.cooling || []).slice(), mem: { ...run.memSpots },
       map: raidMap(), freeDigs: run.freeDigs, rumorTiles: new Map(run.rumor.tiles) };
   }
@@ -742,14 +743,18 @@
     const back = (o, was) => { for (const k of Object.keys(o)) if (!(k in was)) delete o[k]; return Object.assign(o, was); };
     fl.items.clear(); u.items.forEach(([k, it, was, mob]) => { back(it, was); if (mob) back(it.ydMob, mob); fl.items.set(k, it); });
     fl.objects.clear(); u.objects.forEach(([k, o, was]) => fl.objects.set(k, back(o, was)));
+    if(u.dig38)run.finds38=u.dig38;
     run.layout = u.layout; raidMapBack(u.map); run.freeDigs = u.freeDigs; run.rumor.tiles = u.rumorTiles; fl.ydHomes = u.homes; fl.ydTransit = u.transit; fl.essence = u.essence; run.ydPlacements = u.placements;
     fl.byType = u.byType; Object.assign(fl.stats, u.counts); fl.cooling = u.cooling; run.memSpots = u.mem; syncSecrets(); fl.bRooms = computeBRooms(); replanAll();
     if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
   }
+  // The chosen discovery and the purse rewind together. Re-digging never
+  // rolls another site. Only the two small site records are copied per edit.
+  const ydDigSnapshot38=()=>run.finds38&&JSON.parse(JSON.stringify(run.finds38));
   function pushUndo(label) {
     if (!editing() || !run) return;
     if (fl.phase === 'raid') { undoStack.push(raidUndo(label)); if (undoStack.length > 30) undoStack.shift(); updateUndoBtn(); return; }
-    undoStack.push({ label, layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence, placements:run.ydPlacements,
+    undoStack.push({ label, dig38:ydDigSnapshot38(), layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence, placements:run.ydPlacements,
       freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), counts: ydEditCounts(), mem: { ...run.memSpots }, rumorTiles: new Map(run.rumor.tiles) });
     if (undoStack.length > 30) undoStack.shift();
     updateUndoBtn();
@@ -761,6 +766,7 @@
       if (fl.phase !== 'raid') { clearUndo(); return; }
       undoRaid(u); fl.threatDirty = true; dropCarry(); updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); return;
     }
+    if(u.dig38)run.finds38=u.dig38;
     run.layout = u.layout; run.ydPlacements=u.placements; run.items.clear(); u.items.forEach(([k, it]) => run.items.set(k, it));
     fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; Object.assign(fl.stats, u.counts); run.memSpots = u.mem; run.rumor.tiles = u.rumorTiles;
     rebuildDungeon(true); fl.threatDirty = true; movingKey = null; movingObj = null; carryCache = null;
@@ -797,7 +803,7 @@
     const card = $('#card'); delete card.dataset.dialog; delete card.dataset.page; delete card.dataset.outcome; card.innerHTML = ''; const scr = m.type === 'shop' || m.type === 'wave' || m.type === 'end' || m.type === 'raidmap' || m.type === 'runs', top = m.type === 'breach'; card.className = 'card enter' + (scr ? ' screen' : '') + (top ? ' topsheet' : '');
     card.scrollTop = 0; $('#overlay').classList.toggle('screenbg', scr); $('#overlay').classList.toggle('top', top);   // 1.01: the breach sheet sits at the top, the map stays in view
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
-    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch, law: renderLaw })[m.type](card, m);
+    ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch, find38: ydRenderSite38, law: renderLaw })[m.type](card, m);
     $('#overlay').hidden = false;
     if (FP.parked) fpSync();   // from the raid map back to another card the overlay itself does not change
     ydDialogPages(card,m.type);
@@ -1699,6 +1705,7 @@
     const s = fl.stats, H = fl.hunger;
     const wave=run.waves.at(-1), hasMap=wave && ydRaidMaps([wave]).length>0;
     const tabs=[['ledger',L('Bilans','Ledger')],['items',L('Obrona','Defense')],['nums',L('Liczby','Numbers')]];
+    if(wave?.moments38?.length)tabs.push(["chronicle",L("Kronika","Chronicle")]);
     // Older saves without a playable map still need a roster.
     if (!hasMap) tabs.push(['heroes',L('Herosi','Heroes')]);
     if (!tabs.some(([id])=>id===m.tab)) m.tab='ledger';
@@ -1720,6 +1727,7 @@
     if (ydNextParty().length) link('scout',L('Zwiad','Scout'),L('Zwiad następnej fali','Scout next wave'),()=>ydSummaryScout(m));
     body.append(nav);
     const box = el('div', 'panel segpanel'), list = el('div', 'flist'); box.appendChild(list); body.appendChild(box);
+    if(cur==='chronicle')return ydReadMoments38(list,wave.moments38);
     if (cur === 'ledger') {
       const src = [[L('Rany', 'Wounds'), s.dmgPts, '#ff8a7a'], [L('Strach', 'Fear'), s.fearPts, '#c3b2ff'], [L('Ucieczki', 'Fled'), s.scarePts, '#8a6fe0'], [L('Zabici', 'Kills'), s.killPts, '#d8434f'], [L('Łup', 'Loot'), s.lootPts, '#f2b94b'],
         ['Combo', s.comboPts || 0, '#a9d4da'], [L('Reakcje', 'Reactions'), s.reactPts || 0, '#ff9a3c'], [L('Uczta', 'Feast'), s.feastPts || 0, '#ff9aa4'], [L('Inne', 'Other'), (s.crystalPts || 0) + (s.lostPts || 0) + (s.lonePts || 0) + (s.splitPts || 0) + (s.healPts || 0), '#7d7590']].filter(r => r[1] > 0.05);
@@ -1810,6 +1818,7 @@
       cell(L('Czas na przyspieszeniu','Time in fast-forward'),Math.round(s.ffTime)+' s');
       cell(L('Zauważone łupy','Loot spotted'),s.lootSeen||0);
       cell(L('Zabrane łupy','Loot taken'),s.loot||0);
+      if(s.lootTime38)cell(L('Cierpliwość za łupy','Patience from loot'),'+'+s.lootTime38+' s');
       cell(L('Rozbrojenia','Disarms'),s.disarmed||0);
       cell(L('Odczynienia','Dispels'),s.blessed||0);
       cell(L('Zapadnie','Trapdoors'),s.falls||0);
@@ -2493,6 +2502,9 @@
     if(preview)head.append(preview);
     head.append(el('h2',null,T.name+(up?' '+['','I','II','III'][lvl]+(lvl===3?' '+(it.branch||'A'):''):'')));
     card.append(head);
+    if (MONSTERS[it.type] && !it.temp) {
+      const bio=el('div','yd-den-card'); bio.innerHTML=ydDenCard(it); card.append(bio);
+    }
     if (tagChips(it.type).length) { const tr0 = tagRow(it.type); tr0.classList.add('sheettags'); card.appendChild(tr0); }   // 1.27.6
     { const row = ydReactRow(it.type, it); if (row) card.appendChild(row); }
     const block = raid ? up ? raidUpgradeBlock(it) : raidMoveBlock(it) : '';
@@ -2583,7 +2595,9 @@
     const raid = fl.phase === 'raid', s = fl.stats, cm = 1 + 0.25 * (comboNow() - 1);
     card.appendChild(el('div', 'sub', raid ? waveName() + L(' · fala trwa', ' · wave on') : waveName() + L(' · budowa', ' · building')));
     card.appendChild(el('h2', null, L('Skąd Esencja', 'Where Essence comes from')));
-    card.appendChild(el('p', null, L('Groza zbiera się przez całą serię. Chciwość i Combo mnożą ją przy wypłacie. Od drugiej fali najpierw karmisz Gloomheart, a po fali oddajesz część nadwyżki jako Daninę.', 'Dread builds during a streak. Greed and Combo multiply it at payout. From wave two, you feed the Gloomheart first and pay a Tithe from the surplus after the wave.')));
+    card.appendChild(el('p',null,L('Combo pokazuje całą wartość serii. Swoją część Esencji możesz wydawać od razu. Licznik u góry uwzględnia już głód Gloomhearta, nadwyżkę i Daninę. Wydatki nie przerywają Combo.',
+      'Combo shows the full streak value. You can spend your share of Essence immediately. The top counter already accounts for Hunger, surplus and Tithe. Spending keeps the Combo going.')));
+    if(raid&&fl.chain)card.appendChild(el('p','note',L('Z tej serii do sakiewki trafiło już ','Already credited from this streak · ')+fmtE(fl.chain.purse38||0)+L(' Esencji.',' Essence.')));
     const example=el('section','pay-sample');
     example.append(el('strong','',L('Ta sama Groza, trzy wypłaty','Same Dread, three payouts')));
     const demo=el('table');
@@ -2627,103 +2641,7 @@
     }
     card.appendChild(btn('primary', L('Zamknij', 'Close'), null, () => { closeModal(); if (m.unpause) setPaused(false); }));
   }
-  function renderHero(card, m) {
-    tutFlags.heroCard = true;
-    const live = m.id != null ? fl.heroes[m.id] : null, e = live ? live.entry : m.entry;
-    if (!e) { card.appendChild(el('p', null, L('Tego bohatera już nie ma.', 'This hero is gone.'))); card.appendChild(btn('primary', L('Zamknij', 'Close'), null, () => { closeModal(); if (m.unpause) setPaused(false); })); return; }
-    const h = live || e, T = HEROES[e.type], R = levelStats(e.lvl), fem = e.female, known = live ? live.known : new Set(e.known || []);
-    const all = mods.revealAll;
-    card.appendChild(el('div', 'sub', T.name[fem ? 1 : 0] + L(' · poz. ', ' · lvl ') + e.lvl + ' ' + (e.boss ? bossName(e) : R.name[fem ? 1 : 0]).toLowerCase() + [e.returning ? (e.nemesis ? L(fem ? ' · zawzięta' : ' · zawzięty', ' · vengeful') : L(fem ? ' · powracająca' : ' · powracający', ' · returning')) : '', e.hunter ? L(fem ? ' · łowczyni skarbów' : ' · łowca skarbów', ' · treasure hunter') : '', e.recruit ? L(' · rekrut', ' · recruit') : ''].join('')));
-    const hh = el('h2', null, nemName(e)); hh.style.color = T.color; card.appendChild(hh);   // 1.23: with his title
-    const tiles = el('div', 'statrow');
-    statTile(tiles, Math.round(live ? live.hp : e.hp) + '/' + e.max, 'HP', live && live.hp < 0.35 * e.max ? 'bad' : '');
-    const cou = live ? live.courage : e.courage;
-    statTile(tiles, live ? Math.round(100 * live.fear / cou) + '%' : '0%', L('strach · odwaga ', 'fear · courage ') + Math.round(cou), live && live.fear > 0.6 * cou ? 'bad' : '');
-    if (e.type === 'priest' && live) statTile(tiles, live.faith + '/' + live.faithMax, L('wiara', 'faith'));
-    else statTile(tiles, String((live ? live.inv : e.inv).length), L('przedmioty', 'items'));
-    card.appendChild(tiles);
-    ydInspect(card,h);
-    const exit=ydButton(card,'yd-hero-close','×',()=>window.yatdBack(),'yd-x');exit.setAttribute('aria-label',L('Zamknij','Close'));
-    const ul = el('ul', 'conseq');
-    const add = t => { if (t) ul.appendChild(el('li', null, t)); };
-    if (live) {
-      const st = live.dead ? L(fem ? 'Zginęła.' : 'Zginął.', 'Dead.') : live.fled ? (live.carriedOut ? L((fem ? 'Wyniosła' : 'Wyniósł') + ' Gloomheart.', 'Carried out the Gloomheart.') : live.fleeing ? L((fem ? 'Uciekła' : 'Uciekł') + ' ze strachu.', 'Fled in fear.') : L((fem ? 'Wyszła' : 'Wyszedł') + ' z lochu.', 'Left the dungeon.')) :
-        [live.fleeing ? L('UCIEKA', 'FLEEING') : '', live.crystal ? L('NIESIE GLOOMHEART', 'CARRYING THE GLOOMHEART') : '', caged(live) ? L('w klatce', 'caged') : '', live.lost ? L(fem ? 'zgubiona' : 'zgubiony', 'lost') : live.goHome ? L(live.female ? 'wraca sama do domu' : 'wraca sam do domu', 'going home alone') : inG2(live) ? (fl.party.g2.leaderId === live.id ? L('prowadzi drugą grupę', 'leads the second group') : L('w drugiej grupie', 'in the second group')) : live.split ? L('na zwiadzie', 'scouting') : live.look && !live.look.done ? L('rozgląda się', 'looking around') : live.alone ? L(fem ? 'sama' : 'sam', 'alone') : '', fl.time < live.burnUntil ? (live.burnBy === 'spikes' ? L('krwawi', 'bleeding') : L('płonie', 'burning')) : '', live.cursed ? L(fem ? 'przeklęta' : 'przeklęty', 'cursed') : '', fl.time < live.shakenUntil ? L(fem ? 'wstrząśnięta śmiercią' : 'wstrząśnięty śmiercią', 'shaken by a death') : '', STATE_TEXT[live.state] || ''].filter(Boolean).join(', ');
-      add(L('Teraz: ', 'Now: ') + st + '.');
-      if (!live.dead && !live.fled) {
-        add(L('Ból i strach · ', 'Pain and fear · ') + Math.floor((live.tormentTime || 0) + 1e-8) +
-          ' s · +' + Math.floor(100 * tormentBonus(live) + 1e-6) + L('% Grozy za kolejne rany i strach.', '% Dread from further wounds and scares.'));
-        if (campaignPressure()) { add(vanguardStats(vanguard(live))); add(vanguardRule()); }
-        const remaining = t => dec((Math.ceil((t - fl.time) * 10) / 10).toFixed(1)) + ' s';
-        const expiry = {slow:live.slowUntil, root:Math.max(live.rootUntil || -1, live.stunUntil || -1),
-          burn:live.burnUntil, bleed:live.bleedUntil, oiled:live.oilUntil, wet:live.wetUntil, marked:live.markUntil,
-          seduced:live.seduceUntil, dazed:live.dazedUntil};
-        for (const k of statusList(live)) {
-          const s = STATUS[k], stacks = k === 'poison' ? live.poison : k === 'infected' ? live.plague : 0;
-          const name = k === 'root' && live.frostUntil > fl.time ? REACTIONS.frost.name : s.name;
-          const label = el('strong', '', name + (stacks ? ' ×' + stacks : ' · ' + remaining(expiry[k])));
-          label.style.color = s.color;
-          const row = el('li');
-          row.append(label, document.createTextNode(' · ' + s.desc + '.'));
-          ul.append(row);
-        }
-        if (live.blindUntil > fl.time) add(L('Oślepienie · ', 'Blinded · ') + remaining(live.blindUntil) + L(' · nie wykrywa nowych pułapek.', ' · cannot spot new traps.'));
-      }
-      if (live.type === 'cultist' && live.drank > 0) add(L('Wypił' + (fem ? 'a' : '') + ' z Gloomhearta ' + fmtE(live.drank) + ' Esencji (' + (fem ? 'zabita' : 'zabity') + ' odda połowę).', 'Drank ' + fmtE(live.drank) + ' Essence from the Gloomheart (gives back half if killed).'));
-    }
-    add(L('Charakter: ', 'Character: ') + (e.trait ? HERO_TRAITS[e.trait].name[fem ? 1 : 0] + ' (' + TRAIT_TEXT[e.trait] + ')' : L(fem ? 'zwyczajna' : 'zwyczajny', 'ordinary')) + '.');
-    { const bm = bondMate(e, live); if (bm) add(bondLabel(e.bond, bm) + (bm.dead ? L(bm.female ? ' (zginęła)' : ' (zginął)', ' (dead)') : '') + '.'); }   // 1.21: his bond
-    add(L('Umie: ', 'Skills: ') + CLASS_SKILL[e.type] + '.');
-    add(L('Klasa: ', 'Class: ') + CLASS_RES_TEXT[e.type] + '.');
-    if (e.hunter) add(L((fem ? 'Łowczyni' : 'Łowca') + ' skarbów: idzie po łup, nawet gdy to groźne (znak sakiewki).', 'Treasure hunter: goes for loot even when it is dangerous (bag icon).'));
-    add(L('Ciało: ', 'Body: ') + (e.phys && (known.has('phys') || all) ? PHYS[e.phys].name[fem ? 1 : 0] + ' (' + PHYS[e.phys].text + ')' : L('nie wiadomo', 'unknown')) + '.');
-    add(L('Fobia: ', 'Phobia: ') + (e.phobia && (known.has('phobia') || all) ? PHOBIAS[e.phobia].name + L(' (straszy 2 razy mocniej)', ' (scares 2× more)') : L('nie wiadomo', 'unknown')) + '.');
-    if (e.scar) add(L('Blizna: ', 'Scar: ') + e.scar + (e.times > 1 && !e.nemesis ? L(' (wraca już po raz ' + e.times + '.)', ' (back for the ' + ordEn(e.times) + ' time)') : '') + '.');
-    if (e.nemesis) {   // 1.23: what makes him a Nemezis
-      const g = e.nemesis.grudge;
-      add(L((fem ? 'Zawzięta' : 'Zawzięty') + ': wraca ' + (e.times || 1) + '. raz (od fali ' + e.nemesis.since + '). Zna pokoje, w których był' + (fem ? 'a' : '') + ', i nie ucieka ze strachu, póki ma ponad 15% życia.', 'Vengeful: back for the ' + ordEn(e.times || 1) + ' time (since wave ' + e.nemesis.since + '). Knows the rooms they have seen and won\'t flee in fear above 15% HP.'));
-      if (g && ITEMS[g.type]) add(L('Uraza: ', 'Grudge: ') + ITEMS[g.type].name + (g.x != null ? '' : L(' (gdziekolwiek)', ' (anywhere)')) + '.');
-      add(L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(e) + L(' Esencji', ' Essence') + (e.bountyPaid ? L(' (wypłacona)', ' (paid)') : '') + '.');
-    }
-    { const n = live ? (live.tdFalls || 0) : 0, cap = tdCap(h); if (n || [...fl.items.values()].some(it => it.type === 'trapdoor')) add(L('Zapadnie: ', 'Trapdoors: ') + n + '/' + cap + (n >= cap ? L(fem ? ' (już jej nie grożą)' : ' (już mu nie grożą)', ' (no longer a threat)') : cap === 1 ? L(' (elita albo poz. 12+: spada raz)', ' (elite or lvl 12+: falls only once)') : '') + '.'); }   // 1.24
-    if (live && live.trauma && Object.keys(live.trauma).length) add(L('Trauma w tej fali: ', 'Trauma this wave: ') + Object.keys(live.trauma).map(k => DMG_TYPES[k]).join(', ') + L(' (straszy 1,5 raza mocniej).', ' (scares 1.5× more).'));
-    card.appendChild(ul);
-    card.appendChild(el('h2', 'h2small', L('Ekwipunek', 'Gear')));
-    const inv = live ? live.inv : e.inv, il = el('ul', 'conseq');
-    if (!inv.length) il.appendChild(el('li', null, L('Nic przy sobie.', 'Carries nothing.')));
-    inv.forEach(it => { const H = HITEMS[it.type]; const cd = live && fl.time < (it.cdUntil || 0) ? L(', odnowienie ', ', cooldown ') + Math.ceil(it.cdUntil - fl.time) + ' s' : '';
-      const nm = H.tool ? capFirst(H.name) + (live && it.type === 'lantern' && fl.time < (it.outUntil || 0) ? L(' (zgaszona)', ' (out)') : '') : capFirst(adj(H.g, it.r) + ' ' + H.name) + L(' (moc ', ' (power ') + it.r + (it.charges != null ? L(', użycia: ', ', uses: ') + it.charges : '') + cd + ')';
-      const li = el('li', 'yd-carried'), pic = document.createElement('canvas'); pic.width = pic.height = 40; pic.setAttribute('aria-hidden', 'true');
-      pic.getContext('2d').drawImage(ydSolidPic(it.type), 0, 0);
-      li.append(pic, el('span', null, nm + srcText(it, h) + (it.cursed ? L(', przeklęty', ', cursed') : ''))); il.appendChild(li); });   // 1.20: where it comes from
-    if (live && live.gold) il.appendChild(el('li', null, L('Sakwa: ' + live.gold + ' ' + plural(live.gold, 'moneta', 'monety', 'monet') + ' (spowalnia).', 'Pouch: ' + live.gold + (live.gold === 1 ? ' coin' : ' coins') + ' (slows them down).')));
-    { const ld = loadOf(h), cy = carryOf(h), f1 = v => dec(v.toFixed(1)); il.appendChild(el('li', null, L('Ciężar: ', 'Load: ') + f1(ld) + ' / ' + f1(cy) + ' kg' + (burden(h) < 1 ? L(' (zwalnia)', ' (slowed)') : '') + '.')); }   // 1.20 Udźwig
-    if (live && live.fled && !live.dead && (live.loot || live.gold)) il.appendChild(el('li', null, L((fem ? 'Zabrała' : 'Zabrał') + ' z lochu: ' + (live.loot || 0) + ' łupu, ' + (live.gold || 0) + ' monet.', 'Took from the dungeon: ' + (live.loot || 0) + ' loot, ' + (live.gold || 0) + ' coins.')));
-    il.classList.add('yd-gear');card.appendChild(il);
-    if (live && !live.queued) {
-      const db = Object.entries(live.dmgBy || {}).filter(x => x[1] >= 1).map(x => DMG_TYPES[x[0]] + ' ' + Math.round(x[1])).join(', ');
-      const fb = Object.entries(live.fearBy || {}).filter(x => x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => fearSrcName(x[0]) + ' ' + Math.round(x[1])).join(', ');
-      const sw = sawNames(live);   // 1.17.1: what he has seen (what he can talk about)
-      if (db || fb || sw) { const dl = el('ul', 'conseq'); if (db) dl.appendChild(el('li', null, L('Rany w tej fali: ', 'Wounds this wave: ') + db + '.')); if (fb) dl.appendChild(el('li', null, L('Strach w tej fali: ', 'Fear this wave: ') + fb + '.')); if (sw) dl.appendChild(el('li', null, L((fem ? 'Widziała' : 'Widział') + ' w tej fali: ', 'Saw this wave: ') + sw + '.')); card.appendChild(el('h2', 'h2small', L('Ta fala', 'This wave'))); card.appendChild(dl); }
-    }
-    card.appendChild(el('p', 'note', L('Ciało i fobię poznajesz, gdy się zdradzą (dymek), z plotek z karczmy albo gdy bohater wraca z blizną.', 'You learn body and phobia when they show (speech bubble), from tavern rumours, or when a hero comes back with a scar.')));
-    card.dataset.page='hero';
-    const list=el('div','hero-report');
-    let section;
-    for(const node of [...card.children]){
-      if(node===hh||node===exit)continue;
-      if(node.matches('h2')){
-        section=el('section','report-section');
-        section.append(node);list.append(section);
-      }else if(node.matches('ul')){
-        if(!section){section=el('section','report-section');list.append(section)}
-        section.append(node);section=null;
-      }else list.append(node);
-    }
-    card.append(list);
-    card.appendChild(btn('primary', m.back ? L('Wróć', 'Back') : L('Zamknij', 'Close'), null, () => { closeModal(); if (m.back) { openModal(m.back); $('#card').classList.remove('enter'); } else if (m.unpause) setPaused(false); }));
-    ydReportPages(list,'hero-report',hh.textContent,m);
-  }
+
   // The first hungry wave explains itself, only in the tutorial.
   function ydTeachHunger(){
     if(run.wave!==2||run.hungerTip||!run.guided||/^quit/.test(run.tutLog?.ended||''))return;
@@ -2852,7 +2770,7 @@
     try {
       ydNcCarryHome();
       if (fl && fl.phase === 'build' && stage === 'build') run.essence = fl.essence;
-      const prim = o => { const c = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function') c[k] = v; } if (o.item) c.item = Object.assign({}, o.item); if (o.fromNm) c.fromNm = o.fromNm.slice(); if (o.belly) c.belly = o.belly.map(x => Object.assign({}, x)); return c; };   // loot left by a hero keeps its exact item (1.20: and whose it was; a mimic its belly)
+      const prim = o => { const c = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function') c[k] = v; } if (o.item) c.item = Object.assign({}, o.item); if (o.fromNm) c.fromNm = o.fromNm.slice(); if (o.den) {c.den = o.den; c.mood = o.mood; c.history38 = o.history38;} if (o.belly) c.belly = o.belly.map(x => Object.assign({}, x)); return c; };   // loot left by a hero keeps its exact item (1.20: and whose it was; a mimic its belly)
       const checkpoint = stage === 'build' ? {...run, ydBuildEdits:ydBuildEdits()} : run;
       const data = JSON.stringify({ v: SAVE_VER, gv: LOG_VERSION, entryGuard: true, stage, at: Date.now(), run:checkpoint }, function (k, v) {
         if (k === 'afterModals' || k === 'lastLog') return undefined;
@@ -2960,7 +2878,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'0.37.3', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'0.38.0', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -3460,6 +3378,7 @@
     }
     const hp = MONSTERS[type] ? ITEMS[type].hp * mods.monster : 0;
     fl.items.set(key(x, y), { type, x, y, cd: fl.phase === 'raid' && TRAPS[type] && !mods.quickArm ? ARM_TIME : 0, quick: fl.phase === 'raid' && !!TRAPS[type] && !!mods.quickArm, anim: 0,   /* 1.18 Szybki montaż: its first shot +50% */ disabled: false, hp, max: hp, power: mods.monster, shot: 0.5, flash: 0, preview: 1.4, gx: x + 0.5, gy: y + 0.5, lvl: 1, spent: cost });
+    if (MONSTERS[type]) ydDenInit(fl.items.get(key(x,y)));
     if (fl.phase === 'raid' && TRAPS[type] && fl.cooling) {   // taken down a moment ago and built again: it goes on recovering
       const i = fl.cooling.findIndex(q => q.type === type && q.until > fl.time), it = fl.items.get(key(x, y));
       if (i >= 0) { it.cd = Math.max(it.cd, fl.cooling[i].until - fl.time); it.quick = false; fl.cooling.splice(i, 1); }
@@ -3760,7 +3679,7 @@
     for(const [term,rule] of [
       [L('Groza','Dread'), L(' rośnie od ran i strachu.', ' rises with pain and fear.')],
       [L('Chciwość','Greed'), L(' rośnie przy łupie i mnoży Grozę.', ' multiplies Dread. Loot raises Greed.')],
-      [L('Esencja','Essence'), L(' za serię rośnie z Combo.', ' pays per streak. Combo boosts it.')]
+      [L('Esencja','Essence'), L(' z Combo jest od razu do wydania.', ' from Combo is spendable right away.')]
     ]){
       const row=el('div');row.append(el('b','',term),rule);list.append(row);
     }

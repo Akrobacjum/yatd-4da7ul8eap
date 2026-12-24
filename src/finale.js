@@ -116,6 +116,7 @@
     }
     function overview(){
       const body=el('div','rf-summary');
+      body.tabIndex=0;body.setAttribute('role','region');body.setAttribute('aria-label',L('Podsumowanie rozgrywki','Run summary'));
       const metrics=el('div','rf-metrics');
       function metric(name,value,color){
         const d=el('div',color);d.append(name,el('b','',value));metrics.append(d);return d;
@@ -205,6 +206,17 @@
         records.firstChild.append(b);
       }
       scroll.append(records,defense);
+      const scenes=waves.flatMap(w=>(w.moments38||[]).filter(e=>e.fact38).map(e=>[w.wave,e]));
+      if(scenes.length){
+        const chronicle=block(L('Z kroniki wyprawy','From the chronicle'));
+        chronicle.classList.add('rf-row','rf-chronicle');
+        for(const [number,e] of scenes.slice(-5)){
+          const row=el('div','rf-memory');
+          row.append(el('strong','',L('Fala ','Wave ')+number+' · '+mmss(e.time)+' · '+e.title),el('div','',e.detail));
+          chronicle.append(row);
+        }
+        scroll.append(chronicle);
+      }
       if(run.laws?.length){
         const laws=block(L('Pakty głębi','Pacts of the deep'));
         for(const id of run.laws)if(YD_LAWS[id])laws.append(ydLawRow(id));

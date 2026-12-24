@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.37.3
+# Gloomheart: Dungeon Roguelike - Beta 0.38.0
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -14,7 +14,7 @@ Mysz i dotyk działają tak samo, przed falą i po zatrzymaniu najazdu paskiem b
 
 Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 118 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
 
-W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czekają 630 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czekają 620 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
 
 Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 145. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
 
@@ -80,7 +80,11 @@ Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks
 
 ## Modele i rozwój
 
-Wszystkie 10 klas ma osobne kroje wyposażenia. Na wygląd wpływa aktualny ekwipunek, jego ranga i poziom bohatera. 27 typów pułapek i 20 gatunków potworów mają warianty I, II, III A i III B. Karta elementu pokazuje bieżący wygląd, a wybór III poziomu pozwala porównać obie specjalizacje. Runy rodziny zaznaczają się kamieniami na posadzce.
+[Pipeline sytuacji i dialogów 0.38](docs/Gloomheart-038-Pipeline.md) prowadzi od zdarzenia i obsady do testu skutków, zapisu i powtórek w pięciu grach.
+
+[Standard dodawania treści w wersji 0.38](docs/content-guide-038.md) opisuje rejestrację kart, potworów, pułapek, obiektów, bohaterów i sal biura oraz testy tłumaczeń, zapisu i synchronizacji.
+
+Wszystkie 13 klas ma osobne kroje wyposażenia. Na wygląd wpływa aktualny ekwipunek, jego ranga i poziom bohatera. 34 typy pułapek i 27 gatunków potworów mają warianty I, II, III A i III B. Karta elementu pokazuje bieżący wygląd, a wybór III poziomu pozwala porównać obie specjalizacje. Runy rodziny zaznaczają się kamieniami na posadzce.
 
 Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzystają z poziomu miejsca, w którym stoją. Serce rośnie wraz z Nasyceniem. Dla poziomów bez limitu silnik wylicza kolejne ornamenty i sylwetki. Ilustracje pułapek w interfejsie po zmianach ich modeli można odświeżyć przez `TRAP_THUMBS=src/trap_thumbs.js python qa/trap_levels.py` i ponowne zbudowanie gry.
 
@@ -151,6 +155,20 @@ Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/pl
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 0.38.0
+
+* Karta pokazuje stan bohatera, wyposażenie przy sylwetce i zawartość plecaka. Wybierz przedmiot, by sprawdzić szczegóły. Przycisk postaci na mapie najazdu włącza lub wyłącza jej udział w wybranej warstwie.
+* Mapa rozróżnia typ obrażeń i ich źródło, pokazuje też Grozę oraz zebrane skarby. Łup zebrany podczas poszukiwań dodaje 2 s do cierpliwości drużyny, łącznie do 10 s na falę.
+* Gra zawiera 352 pary kwestii bojowych. Historia na urządzeniu wyklucza warianty z czterech poprzednich gier. Dymki pokazują imię i wskazują postać.
+* Esencja należna graczowi jest dostępna w trakcie Combo. Podsumowanie końcowe przewija się, a mieszkańcy i pracownicy biura mają wspólną skalę.
+
+* Bohaterowie i potwory losują niezależnie jedną z 48 cech, 90 dziwactw i 36 motywacji. Przybyli szlachcic, kucharz i kronikarz.
+* Gildia planuje kolejne fale w oparciu o relacje ocalałych. Drużyny mogą realizować 12 pobocznych celów. Na mapie są dwa stałe miejsca z puli 24 odkryć.
+* 33 karty współpracują z nowymi mechanikami. Potwory zyskują historię i znajomości. W biurze mieszkańcy wspominają zdarzenia z całej ostatniej rozgrywki. W 10 pokojach poznasz 30 historii z dwoma zakończeniami każda.
+* Reżyser pamięta ostatnie teksty podczas gry. Lokalnie zostają też identyfikatory odegranych scen i liczby ich wystąpień. Wyczyszczenie postępu usuwa tę historię.
+* Bohaterowie rozmawiają w tym samym pomieszczeniu lub przez otwarte drzwi między pokojem a korytarzem. Krzyk zdradza ostatnią pozycję. Przy ciele liczą się świadkowie i więzi. Możliwe są m.in. pogodzenie się ze stratą, przysięga i odwrót.
+* Zbuduj lokalnie przez `python build.py --no-archive`. Przed wydaniem wykonaj [listę kontrolną](docs/content-guide-038.md).
 
 ## Edycja 0.37.3
 

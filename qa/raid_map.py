@@ -9,7 +9,7 @@ OUT=os.getenv('YATD_SCREENSHOTS')
 MARKER='  // An example dungeon sits behind'
 FIXTURE=r"""window.mapQA=(()=>{
   const ok=(x,k)=>{if(!x)throw Error(k)};
-  const go=(n,stop=()=>false)=>{for(let i=0;i<n&&fl.ending===null&&!stop();i++){realNow+=.05;step(.05);const c=carrierOf();if(c&&fl.time-(c.carriedSince??=fl.time)>carryFor){c.carriedSince=null;dropCrystal(c)}}};
+  const go=(n,stop=()=>false)=>{for(let i=0;i<n&&fl.ending===null&&!stop();i++){realNow+=.05;step(.05);const c=carrierOf();if(c&&fl.time-(c.carriedSince??=fl.time)>carryFor&&Math.hypot(c.x-fl.heart.x,c.y-fl.heart.y)>2.8){c.carriedSince=null;dropCrystal(c)}}};
   let carryFor=4.5;   // long enough to see the way of the Gloomheart, short enough to keep the run
   function play(){
     fl.essence=400;

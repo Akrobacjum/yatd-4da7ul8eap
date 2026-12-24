@@ -1,13 +1,13 @@
   // Workers on their rounds are separate from the named residents of a hall.
   // Run on the office clock, with no simulation, save writes or extra frame loop.
-  function ydOfficeRoam(world,plan,owned,halls=null) {
+  function ydOfficeRoam(world,plan,owned,halls=null,wings=null) {
     const kinds=ydExhibitionRooms('den').flatMap(h=>h.items).filter(k=>owned.has(k));
     const rooms=new Map(),route=[],seen=new Set();
     for(const [id,[x,y]] of Object.entries(plan.layout)){
       const [wing,index]=id.split('-');
       const hall=ydOfficeHalls(wing)[Number(index)||0];
       const stop=hall?.theme==='beast'?330:hall?.items.length===4?263:hall?.items.length===5?257:290;
-      rooms.set(id,{x,y,scale:plan.scales[id],wing,site:halls&&hall&&!halls.includes(hall.theme),stop,theme:hall?.theme,n:hall?.items.length,edges:[]});
+      rooms.set(id,{id,foot:plan.floors[id],doors:plan.doors[id].map(d=>[d.x,d.y]),x,y,scale:plan.scales[id],wing,site:halls&&hall&&!halls.includes(hall.theme),stop,theme:hall?.theme,n:hall?.items.length,edges:[]});
     }
     for(const road of plan.paths){
       const a=rooms.get(road.from),b=rooms.get(road.id);
@@ -29,42 +29,33 @@
     if(!kinds.length||!route.length)return ()=>{};
     const {abs,round,cos,sin,PI}=Math;
     const clamp=n=>Math.min(1,Math.max(0,n));
-    // Walk between display plinths. Each path stops on the carpet rather than
-    // on an exhibit. Companions file through the door, then sit face to face.
-    function inside(room,door,seat,staff) {
-      const {x,y,n,stop,scale}=room,s=door[0]<x+320?-1:1,front=door[1]>y+291;
-      // Furniture follows the room's scale. Keep the two workers a fixed
-      // arm's reach apart so passing a bowl works on every size of carpet.
-      const point=(dx,v)=>[x+320+s*dx*scale,y+291+(v-291)*scale];
-      const home=(v=stop)=>[x+320+seat*27,y+291+(v-291)*scale];
-      // Meet in front of the communal furniture, leaving the cook and
-      // seated players visible. The central corridor is free on the pitch.
-      let lane;
-      if(staff&&room.wing==='club'&&!room.site){
-        const y0={kitchen:355,tavern:368,games:351,sports:344,lounge:373}[room.theme];
-        return [home(y0),point(88,328),point(125,front?337:256)];
-      }
-      // Stay in the aisle between the desk and the hall of memory.
-      if(room.wing==='study'){
-        if(front)return [home(),point(72,322)];
-        return [home(),point(80,264),point(95,241)];
-      }
-      if(front&&n===6&&!room.site&&room.wing!=='den')
-        return [home(),point(14,335),point(56,369),point(103,378)];
-      if(n===3)lane=front?[82,372]:[109,277];
-      else if(n===4)lane=front?[74,335]:[74,246];
-      else lane=front?[105,321]:[110,258];
-      return [home(),point(...lane)];
+    function inside(room,door,member) {
+      const {x,y,stop,scale,doors}=room,{seat,duty,seed,id}=member;
+      const key=seed-43,wide=ydWide38(id);
+      const local=[320+(door[0]-x-320)/scale,291+(door[1]-y-291)/scale];
+      // Snap to the actual portal centre before testing against the mesh.
+      const gate=doors.find(d=>Math.hypot(d[0]-local[0],d[1]-local[1])<.01)||local;
+      const {theme,site}=room;
+      const target=!site&&duty&&room.wing==='club'?
+        {kitchen:355,tavern:368,games:363,sports:344,lounge:373}[theme]:stop;
+      // The place belongs to one worker for the whole shift. A second
+      // courier, even coming in through a different door, gets another.
+      const seats=room.large??=ydWalk38(room,true);
+      const routes=wide?seats:(room.small??=ydWalk38(room));
+      const point=seats.seat(key,[320+seat*27/scale,target],doors);
+      const path=point&&routes.from(gate)(point);
+      return (path||[gate]).map(([u,v])=>[x+320+(u-320)*scale,y+291+(v-291)*scale]);
     }
-    function journey({road,a,b,reverse},seat,staff=false) {
+    function journey({road,a,b,reverse},member) {
+      const {seat}=member;
       const at=q=>road.at(reverse?road.length-q:q);
       const start=at(0),end=at(road.length);
-      const p=inside(a,start,seat,staff);
+      const p=inside(a,start,member);
       const first=p.length;
       for(let j=0;j<road.length;j++)p.push(at(j));
       p.push(end);
       const last=p.length-1;
-      p.push(...inside(b,end,seat,staff).reverse());
+      p.push(...inside(b,end,member).reverse());
       const distances=[0];
       for(let i=1;i<p.length;i++){
         distances.push(distances[i-1]+Math.hypot(p[i][0]-p[i-1][0],2*(p[i][1]-p[i-1][1])));
@@ -133,7 +124,7 @@
       if(hubId==='den')loop.unshift(loop.pop());
       return loop;
     }
-    const routes=new Map();
+
     const crew=[];
     // Keep pairs on opposite grid parities, with solos half a step out of
     // phase. Evenly spaced patrols otherwise sit on the very same seats.
@@ -148,14 +139,21 @@
       const hands=jobs&&workers.filter(id=>kinds.includes(id));
       const duty=hands?.length?jobs:null;
       for(const seat of pair?[-1,1]:[0]){
-        if(!routes.has(seat))routes.set(seat,route.map(edge=>journey(edge,seat)));
+
         const id=duty?hands[seat>0&&hands.length>1?1:0]:kinds[(crew.length+Math.max(0,kinds.length-10))%kinds.length];
-        const size=['ogre','warlord','demon','slaggolem','bridgetroll'].includes(id)?66:['bats','rats','spider','goblin'].includes(id)?46:55;
-        crew.push({id,size,seat,seed:crew.length+43,duty,legs:duty?duty.map(edge=>journey(edge,seat,true)):routes.get(seat),
-          shift:duty?(i===3?0:.32):patrol[i]});
+        const size=ydOfficeHeight38();
+        const member={id,size,seat,team:i,seed:crew.length+43,duty,shift:duty?(i===3?0:.32):patrol[i]};
+        // Defer route construction to first use, then reuse the whole leg.
+        const legs=duty||route;
+        member.legs=legs.map((edge,j)=>step=>{
+          const move=journey(edge,member);
+          member.legs[j]=move;
+          return move(step);
+        });
+        crew.push(member);
       }
     }
-    // All vignettes are pantomime, so they also work at reduced map scale.
+    // Errands stay legible in silhouette on the distant map.
     function pause(room,seat,phase) {
       const takesTurn=seat===0||(phase<.5)===(seat<0);
       if(room.site)return takesTurn?'repair':'walk';
@@ -255,7 +253,7 @@
       const task=worker.duty?routine(worker,p,phase,idx):null;
       const pose=task?.pose||(p.room?pause(p.room,seat,phase):p.run?'run':'walk');
       const face=p.face||-seat||(seed%2?-1:1);
-      const h=p.bridge?round(size*.9):size;
+      const h=size;
       const x=64,y=101;
 
       g.fillStyle='#0808119d';g.beginPath();g.ellipse(x,y+1,h*.36,h*.105,0,0,7);g.fill();
@@ -268,7 +266,7 @@
       if(pose==='sleep'){
         const f=(t*.85)%1,a=x+5+9*f,b=head+17-17*f;
         mark(a,b,6,2,'#d7cba8');mark(a+2,b+2,2,2,'#d7cba8');mark(a,b+4,6,2,'#d7cba8');
-      }else if(pose==='talk'){
+      }else if(pose==='talk'&&!p.words){
         // A little three-dot speech balloon. The listener takes the next line.
         const a=x-11,b=head-6+sin(t*4);
         mark(a-1,b-1,24,12,'#100d17');mark(a,b,22,10,'#eee0bc');
@@ -318,24 +316,35 @@
     function paint(target,worker,p,t,phase,detail,idx){
       target.save();target.translate(p.x-64,p.y-101);
       try{
-        if(!p.wall&&!p.jamb){act(target,worker,p,t,phase,detail,idx);return}
+        const room=p.inside,node=wings?.[room?.id],art=node?.detail?.art||node?.art;
+        const x=room?320+(p.x-room.x-320)/room.scale:0,y=room?291+(p.y-room.y-291)/room.scale:0;
+        const covered=art?.inFront(x,y,room.scale);
+        if(!p.wall&&!p.jamb&&!covered){act(target,worker,p,t,phase,detail,idx);return}
         const m=target.getTransform(),left=Math.floor(m.e-16*m.a),top=Math.floor(m.f-24*m.d);
         cutout=scratch(cutout,Math.ceil(160*m.a)+1,Math.ceil(152*m.d)+1);
         cutout.setTransform(m.a,0,0,m.d,m.e-left,m.f-top);
         act(cutout,worker,p,t,phase,detail,idx);
+        if(covered){
+          cutout.save();
+          cutout.translate(64,101);cutout.scale(room.scale,room.scale);cutout.translate(-x,-y);
+          cutout.globalCompositeOperation='destination-out';
+          art.shield(cutout,x,y,room.scale);
+          cutout.restore();
+        }
         if(p.wall)occlude(cutout,p.wall,p,clamp((p.back+15)/20));
         if(p.jamb)occlude(cutout,p.jamb,p,1);
         target.resetTransform();target.drawImage(cutout.canvas,left,top);
       }finally{target.restore()}
     }
-    return function(t,camera,w,h,objects) {
+    const draw=function(t,camera,w,h,objects) {
+      draw.chat=[];
       if(!camera||!w||!h)return;
       if(reduceMotion||UI.calmTitle)t=0;
       const detail=camera.k>.29;
       const pad=96*camera.k;
       for(const member of crew){
         const pauseFor=member.duty?6.7:4.6,period=pauseFor+7.3;
-        const tick=t/period+member.shift,idx=Math.floor(tick)%member.legs.length;
+        const tick=t/period+member.shift,idx=(Math.floor(tick)%member.legs.length+member.legs.length)%member.legs.length;
         const elapsed=(tick%1)*period,phase=clamp(elapsed/pauseFor);
         const p=member.legs[idx](elapsed-pauseFor);
         const sx=p.x*camera.k+camera.x,sy=p.y*camera.k+camera.y;
@@ -343,8 +352,22 @@
         // A room is one static batch. Keep walkers ahead of its floor up to
         // the arch, then let the corridor rail and light posts occlude them.
         const room=p.inside||p.wall?.room;
+        if(p.room&&member.seat){
+          const words=ydErrands38[room.site?'site':room.theme||'study'];
+          if(words&&camera.k*room.scale>.30){
+            p.words=true;
+            // Freeze the topic at arrival, including if dawn falls mid-stop.
+            // Both members share a lap number even on staggered strides.
+            const stop=Math.floor(tick),lap=Math.floor(stop/member.legs.length);
+            const speak=phase<.5?0:1,variation=((lap+member.team+idx)%3+3)%3;
+            if((member.seat===-1)===(speak===0))draw.chat.push({id:room.id,x:sx,y:sy-camera.k*member.size,
+              large:camera.k*room.scale>.61,line:words[variation*4+speak+L(0,2)]});
+          }
+        }
         const depth=room?Math.max(p.y,room.y+291.01+(p.y-room.y)*.00001):p.y;
         objects.push([depth,g=>paint(g,member,p,t,phase,detail,idx)]);
       }
     };
+    draw.rounds={rooms,crew};
+    return draw;
   }

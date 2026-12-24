@@ -250,3 +250,7 @@
 #card.ws details.ws-stats{display:block}
 .ws-stats summary{cursor:pointer;color:var(--golden);font:700 clamp(18px,3vmin,25px)/1.15 var(--font-display)}
 details.ws-stats .ws-value{margin-top:8px}
+@media(max-width:355px) and (max-height:620px){
+  #overlay #card.ws.ws-loss:not(.ws-report){--g:4px;padding-block:5px}
+  #card.ws.ws-loss:not(.ws-report) .ws-head h2{font-size:21px}
+}

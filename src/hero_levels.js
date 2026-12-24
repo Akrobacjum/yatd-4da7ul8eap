@@ -16,7 +16,7 @@
     const silk=final?V:myth?B:legend?V:champ?U:rank===3?A:house;
     const plumeHat=t==='bard'||t==='warrior';
     const antler=t==='ranger'||t==='cultist'||t==='barbarian';
-    const tall=t==='mage'||t==='alchemist'||t==='priest';
+    const tall=t==='cook'||t==='mage'||t==='alchemist'||t==='priest';
     const wing=t==='thief'||t==='paladin';
     const edge=legend?G:champ?S:rank===3?A:lining;
     const shine=final?0xff7350:myth?0xffee8d:legend?0xff5366:champ?0x92e4ff:light;
@@ -176,7 +176,26 @@
     function uniform(x,y,w,walk,rest){
       at();
       const z=rest?Math.min(62,w+8):Math.min(62,w+26);
-      if(t==='priest'){
+      if(t==='noble'){
+        for(let i=-1;i<=1;i++){
+          const a=i*6;
+          poly(V[1],a-4,w,a+3,w,a+4,w+9,a,w+12,a-4,w+9);
+          line(G[3],a-3,w+1,a-3,w+8,2);gem(G[4],a,w+9,1);
+        }
+      }else if(t==='cook'){
+        const h=rest?w+6:w+16;
+        poly(B[1],-9,w-1,9,w-1,12,h,-9,h);
+        poly(B[3],-8,w,9,w,11,h-2,-7,h-1);
+        poly(B[4],-1,w,8,w,10,h-3,3,h-2);
+        line(V[2],-9,w,10,w,3);line(V[3],-7,h-4,9,h-5);
+        box(A[2],2,w+5,3,2);box(A[3],-4,w+6);
+      }else if(t==='chronicler'){
+        const h=rest?w+6:w+19;
+        poly(U[0],-7,w,6,w,11,h,-10,h+2);
+        poly(U[2],-6,w,6,w,9,h-2,-7,h);
+        line(J[3],1,w,4,h-1,3);line(G[3],-7,h-2,9,h-4);
+        for(let i=0;i<3;i++)box(G[4],2,w+3+i*3,2);
+      }else if(t==='priest'){
         poly(B[1],-6,w-1,6,w,14,z-2,2,z+1,-14,z-2);
         poly(B[3],-4,w,6,w,11,z-4,-1,z-1,-9,z-4);
         poly(B[4],4,w,6,w,11,z-4,6,z-3);
@@ -210,6 +229,45 @@
     function head(x,y,blink){
       at(x,y);
       const top=max(-29-y,-15-min(rank,5)*2-trim),tip=top+(moving?3:0);
+      if(t==='noble'){
+        // Burgundy velvet bonnet, a backed diadem and two rows of ermine.
+        const h=-10-min(5,rank)-trim;
+        oval(V[0],-1,-3,11,8);oval(V[2],-1,-4,10,7);oval(V[3],0,-7,6,3);
+        plume(B,-6,-4,14+min(4,rank),10,wave);
+        for(let i=-1;i<=1;i++){
+          const a=i*7,b=h+Math.abs(i)*2;
+          poly(G[1],a-4,0,a,b-3,a+4,0);poly(G[3],a-3,-1,a,b-1,a+2,-1);
+          gem(i?G[4]:V[4],a,b-2,2);
+        }
+        line(G[2],-10,1,9,0,4);line(G[4],-10,0,9,-1);
+        gem(V[4],0,1,2);
+        for(let j=0;j<4;j++){oval(B[2],-8+j,4+j*3,3,3);line(B[4],-10+j,3+j*3,-7+j,3+j*3)}
+        line(G[3],6,7,8,12);ring(G[4],5,6,3);
+      }else if(t==='cook'){
+        const h=-9-min(4,rank)-trim;
+        poly(B[1],-8,1,-10,h,8,h,7,1);
+        poly(B[3],-6,0,-7,h,7,h,6,0);
+        for(let i=-1;i<=1;i++){
+          const a=i*7-1,b=h-3+Math.abs(i)*3;
+          oval(B[2],a,b,7,6);oval(B[4],a+1,b-1,6,5);
+          line(B[2],a,b+5,a+1,-1);
+        }
+        line(V[2],-9,1,7,1,3);line(V[4],-9,-1,7,-1);box(G[3],-7,1,3,2);
+        // Embroidery stays visible above the cauldron even at mythical levels.
+        if(level>20)api.notch(level,1,-9,V[2]);
+        line(K[1],-2,10,6,9,2);line(K[1],-4,8,-2,10,2);line(K[1],6,9,9,8,2);
+      }else if(t==='chronicler'){
+        // Flat scholar's cap and a brass chain for the reading lenses.
+        const h=-6-min(4,rank)-trim;
+        box(U[1],-8,h,15,9);
+        poly(K[0],-17,h,-1,h-6,15,h,-1,h+6);
+        poly(U[2],-15,h,-1,h-5,13,h,-1,h+4);
+        line(J[4],-15,h,-1,h-5);line(G[3],-15,h,-2,h+5,2);line(G[3],-2,h+5,13,h);
+        line(G[2],-1,h-1,-12,h);line(G[3],-12,h,-13,7);box(G[4],-14,6,3,5);
+        for(const a of [-1,6]){ring(G[3],a,6,3,3);box(B[4],a+1,4,2)}
+        line(G[3],2,6,3,6);
+        gem(J[4],-2,h,1);
+      }
       if(t==='thief'){
         // A folded hood with a deep, asymmetric opening. Keep the point and
         // mask visible beneath the rank pins and the champion's headpiece.
@@ -393,7 +451,9 @@
   // release, then return to the ordinary stance. Coordinates are relative
   // to the moving ribcage, except the bottle, which pivots at the lips.
   function ydHeroGesture(t,pose,beat,power){
-    if(!['drink','tonic','eat','cast','rally','equip','help','archery','block','dodge','repair','disarm','fuse'].includes(pose))return;
+    const signature=(t==='noble'||t==='cook'||t==='chronicler')&&
+      (pose==='cast'||pose==='rally'||pose==='attack');
+    if(!signature&&!['drink','tonic','eat','cast','rally','equip','help','archery','block','dodge','repair','disarm','fuse'].includes(pose))return;
     const round=Math.round;
     function ease(a,b){
       const u=Math.min(1,Math.max(0,(beat-a)/(b-a)));
@@ -405,7 +465,39 @@
     function wrists(fx,fy,nx,ny){
       g.far=[round(fx),round(fy)];g.near=[round(nx),round(ny)];
     }
-    if(pose==='drink'||pose==='tonic'||pose==='eat'){
+    if(signature&&pose==='attack'){
+      // Strike with the purse's weight, the rim of the pan or the quill's nib.
+      // Keep the contact point at beat six, as for a sword.
+      const bag=t==='noble',nib=t==='chronicler';
+      g.lean=round(-4*prep+(bag?1:nib?5:2)*push);
+      g.drop=round(4*prep+(bag?1:nib?2:5)*push);g.step=round(5*push);
+      g.headY=round(-2*prep+jab);
+      g.arc=bag?.34+.66*prep-1.42*push:nib?.45+.21*prep+2.28*push:.49-.67*prep+1.12*push;
+      wrists((bag?20:18)-6*prep+(nib?12:5)*push,(bag?7:13)-10*prep+(nib?3:1)*push,
+        -12+7*prep-3*push,14-6*prep+3*push);
+    }else if(signature){
+      g.signature=true;
+      if(t==='noble'){
+        // Draw the purse inwards, snap it open, raise the crest.
+        g.lean=round(-4*prep+5*push);g.step=round(4*push);g.headY=round(-2*push);
+        g.angle=-.43*prep-1.17*push;
+        wrists(20-5*prep+4*push,7+5*prep-12*push,-13+6*push,16-14*push);
+      }else if(t==='cook'){
+        // A sharp flick, a high toss, then bend the knees to catch the egg.
+        const catchEgg=ease(7,9)-ease(9,11);
+        g.lean=round(4*prep-3*push);g.drop=round(4*prep+5*catchEgg);
+        g.headY=round(-3*push+2*catchEgg);g.angle=.43*prep-.32*jab+.24*catchEgg;
+        g.flip=Math.max(0,1-((beat-6)/3)**2);
+        wrists(22+4*push,12+5*prep-4*push,-15+4*push,16-4*push);
+      }else{
+        // Bring the other hand around to support the spine. Go back to the
+        // left margin for the second line of the entry.
+        const page=ease(0,3)-ease(8,11),write=(beat+1)%3;
+        g.page=page;g.headY=round(4*page);g.headX=round(3*page);
+        g.lean=round(-4*page);g.drop=round(2*page);g.angle=page*(.04+write*.09);
+        wrists(18+page*(write*3-2),13-page*(10+(write===1?1:0)-(beat>5?3:0)),-11+page*16,14+page*2);
+      }
+    }else if(pose==='drink'||pose==='tonic'||pose==='eat'){
       const sip=ease(1,5)-ease(7,11), tilt=ease(4,6)-ease(7,9);
       g.lean=round(4*prep-5*tilt);g.headX=round(-3*tilt);g.headY=round(3*prep-2*tilt);
       g.drop=round(3*prep);g.sip=sip;g.tilt=tilt;

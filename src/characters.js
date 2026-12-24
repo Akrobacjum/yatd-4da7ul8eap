@@ -33,6 +33,7 @@
       ranger:['pine','hide','bow'],bard:['wine','pine','lute'],
       barbarian:['hide','wine','axe'],priest:['bone','wine','cross'],
       alchemist:['pine','wheat','vial'],cultist:['wine','iris','sickle'],
+      noble:['wine','brass','purse'],cook:['bone','copper','pan'],chronicler:['tide','pine','quill'],
       goblin:['hide','wine','knife'],archer:['pine','coal','bow'],
       ogre:['hide','copper','club'],shaman:['wine','pine','totem'],
       warlord:['iron','wine','axe'],sapper:['copper','olive','bomb'],
@@ -684,7 +685,7 @@
     }
     // Bespoke implements are anchored in the palm. Rotating each blade around its
     // tang gives a readable wind-up, contact and recovery even on very small tiles.
-    function tool(kind,x,y,angle,q,upgrade,magic,phase,shoot,hero,released=false) {
+    function tool(kind,x,y,angle,q,upgrade,magic,phase,shoot,hero,released=false,move=null) {
       at(x,y);
       const c=cos(angle),s=sin(angle);
       const rod=(col,a,b,d,e,w=1)=>line(col,c*a-s*b,s*a+c*b,c*d-s*e,s*d+c*e,w);
@@ -700,6 +701,37 @@
         const edge=upgrade?rare:magic, rank=upgrade?1:0;
         const tip=(a,b,r=2)=>gem(edge,c*a-s*b,s*a+c*b,r);
         const spark=(a,b)=>{if(sin(phase)>.4)gleam(edge,c*a-s*b,s*a+c*b,1);};
+        if(hero==='noble'){
+          // Loose coins under the cinched neck of a velvet purse.
+          rod(G[3],0,0,3,8,2);rod(G[4],0,0,8,7);
+          shape(garnet[0],0,4,9,3,7,9,14,16,12,22,0,23,-3,19,2,9);
+          shape(garnet[2],2,5,8,4,5,10,12,16,10,21,0,20,-1,16,4,9);
+          rod(G[2],1,9,8,8,3);rod(G[4],1,8,8,7);
+          rod(garnet[4],6,11,10,15,2);tip(5,16,3);tip(7,4,1);
+          rod(G[3],-2,-2,4,-4,3);rod(G[4],-2,-3,3,-5);
+          return;
+        }
+        if(hero==='cook'){
+          // Cast iron, a copper lip and a sunny-side-up egg.
+          rod(K[0],0,4,0,-13,5);rod(colors.copper[3],0,4,0,-12,2);
+          const u=19*s,v=-19*c;
+          oval(ink,u,v,12,12);oval(colors.copper[2],u,v,11,11);
+          oval(S[3],u,v-1,10,10);oval(K[1],u,v,9,9);ring(S[1],u,v,8);
+          const flip=move?.flip||0,ex=u+R(8*flip),ey=v-R(18*flip),h=R(3*flip);
+          oval(B[3],ex-1,ey+1,6,4-h);oval(B[4],ex+1,ey,4,6-h);
+          oval(colors.copper[3],ex,ey,3,3);oval(G[3],ex,ey-1,3,2);box(G[4],ex-1,ey-2,2);
+          if(flip>.33){box(B[4],ex-4,ey+7,1,3);box(G[4],ex+3,ey+9,1,3);}
+          rod(haft[3],-2,-5,2,-5,2);return;
+        }
+        if(hero==='chronicler'){
+          // A kingfisher plume, its sharpened nib still wet with ink.
+          shape(opal[0],0,-6,-5,-16,-3,-28,3,-35,7,-24,5,-17,1,-17,5,-15);
+          shape(opal[3],0,-9,-4,-15,-2,-26,3,-33,1,-20,-2,-19,0,-18);
+          shape(opal[2],0,-8,3,-31,6,-24,4,-18,1,-17,4,-15);
+          rod(B[4],0,-3,2,-26);rod(haft[3],0,-6,0,4,2);
+          rod(B[4],-1,3,0,8);rod(ink,0,8,1,10,2);
+          tip(0,-5,1);return;
+        }
         // The revenant's split flame blade has two different cutting edges.
         if(hero==='warrior'){
           const n=33+rank*3;
@@ -925,7 +957,10 @@
       paladin:[opal,vellum,G,0xffec94,.11,8],
       ranger:[jade,amber,colors.copper,0xb7e385,.05,10],
       alchemist:[K,jade,colors.wheat,0x9bf7ac,.13,7],
-      cultist:[K,garnet,garnet,0xff475e,.42,6]
+      cultist:[K,garnet,garnet,0xff475e,.42,6],
+      noble:[garnet,plum,G,0xffeb89,.34,7],
+      cook:[colors.copper,B,colors.wheat,0xffbc53,.49,10],
+      chronicler:[opal,midnight,S,0x88faec,.45,6]
     };
     // A house colour remains legible even when the party wears full armour.
     const houses=[opal,garnet,jade,midnight,plum,steel];
@@ -1429,7 +1464,7 @@
     // The rank of an item is independent from its wearer's experience. An
     // unarmoured veteran still wears the colours and honours of their order.
     const temper={warrior:steel,thief:opal,priest:vellum,mage:midnight,bard:plum,
-      barbarian:colors.copper,paladin:G,ranger:jade,alchemist:amber,cultist:garnet};
+      noble:G,cook:colors.copper,chronicler:opal,barbarian:colors.copper,paladin:G,ranger:jade,alchemist:amber,cultist:garnet};
     const rarityLight=[S[4],0xe9f3ff,0xa7ddc7,0xb9a4ff,0xff796d,0xffdf83];
     const rankLight=r=>rarityLight[min(5,r||0)];
     const orderIndex=Object.fromEntries(Object.keys(order).map((t,i)=>[t,i]));
@@ -1652,7 +1687,19 @@
         }
         poly(c,...pts);
       };
-      if(t==='warrior'){
+      if(t==='noble'){
+        // Gold tassel hanging from the drawstring.
+        rod(G[3],7,8,13+n,11,2);rod(edge,13+n,11,13+n,12+a,2);
+        node(13+n,12+a,2);
+        for(let i=0;i<a;i++)node(i*2,19-Math.abs(i-2),1);
+      }else if(t==='cook'){
+        // A loop riveted to the far rim of the pan.
+        for(const z of [-1,1])rod(colors.copper[3],z*4,-29,z*3,-31-n,2);
+        rod(edge,-3,-31-n,3,-31-n,2);
+        for(let i=0;i<a;i++)node(9*sin(i*.66),-19-9*cos(i*.66),1);
+      }else if(t==='chronicler'){
+        for(let i=0;i<a;i++)rod(edge,-2,-10-i*3,2,-13-i*3);
+      }else if(t==='warrior'){
         for(const z of [-1,1]){
           wing(steel[2],2*z,-6,z*(8+n),-9-n,z*(6+n),-4,2*z,-3);
           rod(edge,z*(8+n),-9-n,3*z,-6);
@@ -1717,7 +1764,10 @@
       // A lute's body sits behind the bard's hand. Engrave the headstock.
       if(r>5){
         if(t==='bard')notch(r,12*u+20*v,12*v-20*u,opal[4]);
-        else notch(r,0,5,edge);
+        else if(t==='noble'||t==='cook'||t==='chronicler'){
+          const j=t==='noble'?15:t==='cook'?-23:-17;
+          notch(r,8*u-j*v,8*v+j*u,edge);
+        }else notch(r,0,5,edge);
       }
       at();
     }
@@ -1889,8 +1939,8 @@
       // sprite. Hand-held items, actions and floor anchors retain their size.
       const rogue=t==='thief', berserker=t==='barbarian';
       const width=giant?(hulk?slag?13:14:12):warden?10:rogue?4:berserker?11:t==='warrior'?9:t==='paladin'||t==='warlord'?8:
-        t==='bard'||t==='mage'?5:f?5:6;
-      const poised=rogue?9:t==='ranger'?4:berserker?3:t==='mage'||t==='priest'||t==='bard'?-2:t==='alchemist'?4:0;
+        t==='cook'?10:t==='bard'||t==='mage'||t==='chronicler'?5:f?5:6;
+      const poised=t==='noble'?-4:t==='chronicler'?5:rogue?9:t==='ranger'?4:berserker?3:t==='mage'||t==='priest'||t==='bard'?-2:t==='alchemist'?4:0;
       const gesture=!design&&monsterGesture(t,pose,beat,phase);
       const pitch=(running?5+weight*5+cos(phase*2)*1.5:braking?poised-7*weight:walk?3:poised)+(gesture?.dx||0);
       const motion=design&&ydHeroGesture(t,pose,beat,gear.power);
@@ -2010,6 +2060,63 @@
       // when the weapon hand is occupied with food or the Heart.
       function finery(s,u,x,y){
         at(s,u);
+        if(t==='noble'||t==='cook'||t==='chronicler'){
+          if(t==='noble'){
+            for(let i=0;i<5;i++){
+              const a=-10+i*3,b=3-i;
+              oval(B[2],a,b,3,4);oval(B[4],a,b-1,3,3);box(ink,a-2,b+1);
+            }
+            line(G[3],-11,6,1,3,2);gem(garnet[4],0,3,2);
+          }
+          if(carry||steal||eating||work||guard||panic||rest||occupied||gear.lantern&&!motion?.signature)return;
+          at(x,y);
+          if(t==='noble'){
+            // Heraldic shield with a gilt chevron and a three-point coronet.
+            poly(G[1],-15,-9,-6,-12,4,-9,4,5,0,11,-5,14,-13,9,-15,3);
+            poly(G[3],-14,-8,-6,-11,3,-8,3,4,-1,10,-5,13,-12,8,-14,2);
+            poly(garnet[2],-12,-7,-6,-9,1,-7,1,4,-5,11,-11,7,-12,3);
+            poly(plum[1],-5,-8,1,-7,1,4,-5,11);
+            line(G[4],-11,5,-5,1,2);line(G[4],-5,1,0,5,2);
+            poly(G[3],-10,-5,-7,-3,-5,-7,-3,-3,-1,-5,-3,-1,-9,-1);
+            gem(G[3],-5,6,1);
+            if(motion?.signature&&beat>=4&&beat<10)gleam(G[4],-5,-7,1+R(3*motion.push));
+          }else if(t==='cook'){
+            // A blackened kettle suspended from the wrist.
+            ring(S[3],-6,5,9,10);
+            oval(ink,-6,10,12,9);oval(S[1],-6,10,11,8);
+            oval(colors.copper[2],-6,9,10,6);oval(colors.copper[3],-2,9,5,5);
+            oval(G[2],-6,5,12,4);oval(K[1],-6,5,10,3);oval(jade[3],-6,6,8,2);
+            box(G[4],-2,9,3,2);box(garnet[4],-9,5,3,2);
+            if(motion?.signature){
+              for(let i=0;i<3;i++){
+                const w=(beat*2+5*i)%15,a=-12+5*i+R(sin(w*.45));
+                line(B[3],a,2-w,a+1,-1-w);box(B[4],a,-1-w);
+              }
+            }
+          }else if(motion?.page>.45){
+            // The manuscript opens only for an entry.
+            for(const d of [-1,1]){
+              poly(L[1],0,-6,16*d,-10,17*d,6,0,9);
+              poly(G[2],0,-5,15*d,-9,16*d,5,0,8);
+              poly(B[4],0,-6,14*d,-9,14*d,3,0,7);
+              for(let j=0;j<3;j++){
+                const end=d<0?11:Math.min(11,Math.max(0,beat-2-j*3)*4);
+                if(end>2)line(K[2],3*d,j*3-4,end*d,j*3-6);
+              }
+            }
+            line(garnet[3],0,1,1,12,2);box(G[4],0,11,3);
+          }else{
+            // Leather folio with deckled edges and a brass spine.
+            poly(K[0],-17,-10,2,-7,3,11,-17,8);
+            poly(B[3],-16,-9,2,-6,2,9,-16,6);
+            poly(L[1],-17,-8,0,-5,0,11,-17,8);
+            poly(colors.copper[2],-16,-7,-2,-4,-2,9,-16,7);
+            line(G[3],-14,-6,-14,7,2);line(G[3],-16,3,-2,5);
+            gem(G[2],-8,1,4);gem(opal[4],-8,1,2);
+            line(garnet[3],-5,8,-4,14,2);box(G[4],-5,14,3);
+          }
+          return;
+        }
         if(t==='warrior'||t==='paladin'){
           const metal=gear.armor?plate:t==='warrior'?steel:G;
           for(let i=2;i>=0;i--){
@@ -2128,6 +2235,10 @@
           if(rogue){y-=far?5:8;x+=far?0:-6;}
           if(t==='bard'&&far)y-=4;
           if(t==='ranger'&&far){x+=4;y-=4;}
+          if(t==='noble'||t==='cook'||t==='chronicler'){
+            x+=far?4:-5;
+            y-=far?(t==='noble'?10:5):t==='chronicler'?4:0;
+          }
           if(berserker)y-=far?5:0;
         }
         if(running&&!panic){
@@ -2222,9 +2333,9 @@
             line(S[1],u-4,v,u+4,v,5);line(S[3],u-3,v-2,u+4,v-2,2);
             if(q>.65){gleam(ember,u+4,v+4,2);box(B[4],u+7,v+1);}
           }else{
-          const angle=work?1.31:strike?.32+1.29*blade:shoot?0:guard?-.27:(design?design[4]:.16)+(motion?.angle||0)+wave*.025-(running?armArc[gait]*.32:swing*.08);
+          const angle=work?1.31:strike?(motion?.arc??(.32+1.29*blade)):shoot?0:guard?-.27:(design?design[4]:.16)+(motion?.angle||0)+wave*.025-(running?armArc[gait]*.32:swing*.08);
           tool(work?(gear.crowbar?'bar':'dagger'):base,x,y,angle,q,gear.weapon,magic,phase,shoot,work||look?.tool?null:design?t:null,
-            t==='ranger'&&pose==='archery'&&beat>=6);
+            t==='ranger'&&pose==='archery'&&beat>=6,motion);
           if(design&&gear.weapon&&!work&&!look?.tool)smith(t,x,y,angle,gear.weapon,level,phase);
           }
         }
@@ -2331,7 +2442,7 @@
           oval(ink,x,y-2,4);gem(c,x,y-2,3);gleam(B[4],x+2,y-5,1+R(motion.push*2));
         }
         if(!far&&motion&&aid&&t==='alchemist')potion(x+7,y-1,0x55ffae);
-        if(!far&&cast&&!tail&&!rejoin) {
+        if(!far&&cast&&!tail&&!rejoin&&!motion?.signature) {
           oval(accent[2],x,y-5,4,4);gem(magic,x,y-5,3);
           for(let k=0;k<3;k++)gleam(magic,x+cos(phase+k*2)*8,y-5+sin(phase+k*2)*6,1);
         }
@@ -2587,6 +2698,25 @@
         for(const [x,y,key] of ydPixelAtlas.heartPixels)box(flesh[key],x,y);
       }
       arm(-1);
+      if(motion?.signature&&!look?.tool){
+        if(t==='noble'){
+          at(lean,chest);
+          for(let i=0;i<3;i++){
+            const flight=(beat-3-i)/5;
+            if(flight<=0||flight>=1)continue;
+            const x=21+R(29*flight),y=4-R(17*sin(PI*flight))+i*3;
+            const r=1+R(2*abs(cos(PI*flight*2)));
+            oval(G[1],x,y,r+1,4);oval(G[3],x,y,r,3);box(G[4],x-1,y-2,2);
+            if(flight>.3&&flight<.7)gleam(G[4],x+3,y-3,1);
+          }
+        }else if(t==='chronicler'&&motion.page>.45){
+          // Ink and gripping fingers pass over the upper edge of the book.
+          const x=lean+motion.far[0],y=chest+motion.far[1],a=design[4]+motion.angle;
+          at(x,y);line(B[4],0,0,-10*sin(a),10*cos(a),2);box(ink,-10*sin(a),10*cos(a),2);
+          oval(ink,0,0,3);oval(plate?plate[2]:skin[2],0,0,2);box(skin[4],0,-1,2);
+          if(beat===8)gleam(opal[4],-6,9,3);
+        }
+      }
       if(steal){
         at(lean+12+wave,chest+3-wave);
         gleam(0xff9871,wave-1,-3,2);

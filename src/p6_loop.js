@@ -12,15 +12,16 @@
     if (!fl || !((amt || 0) + (heart || 0) > 0)) return;
     const before = Math.floor(fl.essence);
     if (amt > 0) { fl.essence += amt; fl.stats[stat] = (fl.stats[stat] || 0) + amt; }
-    if (from === 'eq') {
+    if(from==='eq')ydEssenceFlight38(amt,heart);
+    if (Math.floor(fl.essence) !== before) { updateTray(); essPulse(); }
+  }
+  function ydEssenceFlight38(amt,heart){
       const e = $('#eq-e'), r = e && e.getBoundingClientRect();
       if (r && r.width) {
         const put = (n, to) => { for (let i = 0; i < n && orbs.length < ORB_MAX; i++) orbs.push({ ax: r.left + r.width * (0.25 + 0.5 * Math.random()), ay: r.top + r.height * (0.3 + 0.4 * Math.random()), t: -i * 0.035 - Math.random() * 0.05, dur: 0.5 + Math.random() * 0.2, to }); };
         put(Math.min(24, Math.max(heart > 0 ? 1 : 0, Math.round((heart || 0) / 0.6))), 'heart');
         put(Math.min(30, Math.max(amt > 0 ? 1 : 0, Math.round((amt || 0) / 0.4))), 'score');
       }
-    }
-    if (Math.floor(fl.essence) !== before) { updateTray(); essPulse(); }
   }
   // violet orbs carrying Groza from a hero to the equation (the Groza number there grows as they land)
   function grozaOrbs(h, g) {
@@ -434,7 +435,7 @@
     fl.doors.forEach(d => { if (d.wasClosed && d.closedUntil <= fl.time) { d.wasClosed = false; replanAll(); } });
     fl.party.thinkT -= dt;
     if (fl.party.thinkT <= 0) { partyThink(0.25 - fl.party.thinkT); fl.party.thinkT = 0.25; checkThresholds(run.total + fl.score); }
-    sayTick();   // 1.10: lines waiting for their turn
+    ydDirect38(dt);sayTick();   // 1.10: lines waiting for their turn
     if (fl.tl) {   // once a second: where everyone is, how hurt and how scared (for the test log)
       fl.tl.smpT -= dt;
       if (fl.tl.smpT <= 0 && fl.tl.smp.length < 1200) {
@@ -497,9 +498,9 @@
     // 1.26 Kultysta: Spijanie: he takes back what the heart already ate (fl.fed), 6 x (1 + 0,05 L) a second; it has to be fed again
     { const dr = alive().filter(h => h.state === 'drink'); if (dr.length && fl.ending === null) dr.forEach(h => { const x = Math.min(fl.fed, 6 * (1 + 0.05 * h.lvl) * dt); if (x > 0) { fl.fed -= x; h.drank = (h.drank || 0) + x; fl.stats.essDrained = (fl.stats.essDrained || 0) + x; fl.heartHit = 0.12; if (fl.time - (h.drinkFT || -9) > 1.5) { if (!h.drinkSaid || Math.random() < 0.15) { h.drinkSaid = true; say(h, pick(SAY.cultDrink), 2); } h.drinkFT = fl.time; floatTile(fl.heart.x, fl.heart.y, L('Spija −', 'Drinks −') + fmtE(x / dt * 1.5), '#c86a7a', 13, -1.1); } } }); }
     if (fl.heartHit > 0) fl.heartHit -= dt;
-    // 1.12.1: patience runs at half speed while the party talks it over or rests (longer scenes do not cut their search short)
-    fl.patT = (fl.patT || 0) + dt * (fl.time < fl.party.talkUntil || (fl.party.plan === 'retreat' && fl.party.restSince > 0) ? 0.5 : 1);
-    if (!fl.fearless && fl.ending === null && fl.patT >= (omenK(run.wave, 'patience') || S.waveTime) + (mods.patience || 0)) becomeImpatient();   // 1.26 Pośpiech: 60 s
+    // 0.38: only the patience clock stops. Combat and hazards continue.
+    fl.patT = (fl.patT || 0) + ydPatience38(dt);
+    if (!fl.fearless && fl.ending === null && fl.patT >= ydPatienceLimit38()) becomeImpatient();   // 1.26 Pośpiech: 60 s
     if (fl.ending === null && !fl.exhausted && fl.patT >= S.waveTime + 60) waveExhausted();   // 1.24: worn out, they walk out (up to 1.23 they were teleported out here)
     if (fl.ending === null && (fl.exhausted || fl.patT >= S.waveTime)) homeRunTick(dt);   // 1.27.3: the way home (stuck ones walk out by themselves)
     if (fl.ending === null && fl.patT >= S.waveTime + 150) waveForceOut();
@@ -527,7 +528,9 @@
   const GATE_T = 1.8;   // s at the door before a wave goes in
   // 1.13 (author: the quiet goes on while they rest and talk it over): talks, the stop before a known room and rests are
   // quiet like any other moment with nothing of yours near (1.12.1 held the fast-forward back in the scenes)
-  const autoFFOn = () => S.autoFF > 1 && fl && fl.phase === 'raid' && fl.quietT > 0.3 && !fl.check && fl.gateOpen;   // v15.1: after 0,3 s of quiet (was 0,8)
+  // Presentation only. Do not change quietWhy, the combo clock or manual FF.
+  const ydSpotlight38=()=>fl.party?.duel38?(fl.party.duel38.battle?L('Bitwa obozów','Party battle'):L('Pojedynek','Duel')):fl.scene38?.focus38||(fl.highlight38?.until>fl.time&&fl.highlight38.label);
+  const autoFFOn = () => S.autoFF > 1 && fl && fl.phase === 'raid' && fl.quietT > 0.3 && !fl.check && fl.gateOpen && !ydSpotlight38();   // v15.1: after 0,3 s of quiet (was 0,8)
   // "Quiet" = nobody near anything of yours: no hero within a step of the tiles a ready trap, a monster or loot reaches
   // (1.02; up to 1.01 the whole room counted), nobody fighting, caged, disarming or at the heart.
   // Resting after a retreat counts as quiet, and so (1.13) does the stop before a known room: they only talk there.

@@ -195,7 +195,7 @@
       if (!alarm && !dog && target !== r) continue;
       const d = Math.hypot(m.x - h.tx, m.y - h.ty);
       const holdsLine = standing(h) && h.stand.m === m && d <= 2;
-      const score = (holdsLine ? 700 : h.crystal ? 600 : alarm ? 500 : bleeding ? 400 :
+      const score = ydDenAim(m,h) + (holdsLine ? 700 : h.crystal ? 600 : alarm ? 500 : bleeding ? 400 :
         marked ? 350 : wet ? 300 : fleeing ? 200 : rooted(h) ? 140 : 100) - d;
       if (score > top) { top = score; best = { h, alarm, wet: wet && !h.crystal && !bleeding }; }
     }
@@ -279,7 +279,7 @@
     s.lx ??= m.gx; s.ly ??= m.gy;
     const dx = x + .5 - s.lx, dy = y + .5 - s.ly, d = Math.hypot(dx, dy);
     const speed = m.hunt ? YD_HUNTER[m.type] || 2.35 : YD_PATROL[m.type] || 1.7;
-    const distance = speed * dt;
+    const distance = speed * dt * ydDenPace(m);
     if (d > 0) m.face = Math.sign(dx - dy) || m.face;
     if (d > distance) {
       s.lx += dx * distance / d;
@@ -380,7 +380,7 @@
           heroes.find(h => roomOf(h.tx, h.ty) === r && ydCanRing(m,h));
         if (intruder) ydRaiseAlarm(r, intruder, 8, 1, m);
       }
-      if ((YD_PATROL[m.type] || YD_HUNTER[m.type] || m.type === 'hoarder') && !m.temp) movers.push(m);
+      if ((YD_PATROL[m.type] || YD_HUNTER[m.type] || m.type === 'hoarder' || m.ydMob?.step || m.homeX!=null) && !m.temp) movers.push(m);
     }
     for (const m of movers) {
       const s = m.ydMob || (m.ydMob = {});
@@ -392,6 +392,13 @@
         s.hitAt = 0;
         ydDisengage(m, s, enemies, occupied);
         s.next = fl.time + .24;
+        continue;
+      }
+      if(!YD_HUNTER[m.type]&&!YD_PATROL[m.type]&&m.type!=='hoarder'&&m.homeX!=null) {
+        if((m.homeX!==m.x||m.homeY!==m.y)&&!enemies.length) {
+          const path=ydRoute(m,{tx:m.homeX,ty:m.homeY,range:0},true,occupied,false);
+          if(path)ydBeginStep(m,s,path,'return');else s.next=fl.time+.45;
+        }
         continue;
       }
       if (m.type === 'hoarder') { ydNcHoard(m, s, occupied); continue; }

@@ -148,7 +148,7 @@ function cloudOk() { const c = ydCloudSnapshot(); need(c.raid && !c.fallback, 'c
   const tap = t => { if (TOOLS[t]) { const m = toolMarkers(t).find(m => !toolBlock(m) && !m.has); return m ? at(m.x, m.y) : null; }
     for (const R of rooms()) for (const [x, y] of R.tiles) if (canPlace(t, x, y)) return at(x + .5, y + .5); return null; };
   const closed = () => { const m = toolMarkers('dig').find(m => m.from === run.layout.entrance); return m ? at(m.x, m.y) : null; };
-  return { ui, tap, closed, state: () => ({ sig: sig(), sel: selected, ess: fl.essence, popup: modalKind, phase: fl.phase }), rules, fuzz, start, go, pause, play, calm, sound, sig, edit, mid, rooms };
+  return { ui, tap, closed, state: () => ({ sites:JSON.stringify(run.finds38), sig: sig(), sel: selected, ess: fl.essence, popup: modalKind, phase: fl.phase }), rules, fuzz, start, go, pause, play, calm, sound, sig, edit, mid, rooms };
 })();
 """
 
@@ -175,9 +175,15 @@ def taps(pw, shell, lang, w, h, touch):
         q = p.evaluate('t => rd.tap(t)', t); assert q, 'no place for ' + t
         if os.environ.get('SHOTS') and t in ('dig', 'demolish', 'altar'): p.wait_for_timeout(300); p.screenshot(path=f"{os.environ['SHOTS']}/{shell}-{t}.png")
         p.wait_for_timeout(350); press(*q); now = state()
+        if t=='dig' and now['popup']=='find38':
+            assert now['phase']=='raid' and now['sig']!=was['sig']
+            p.wait_for_timeout(350)
+            hit('#card button.btn.primary')
+            now=state()
         assert now['sig'] != was['sig'] and not now['popup'] and now['phase'] == 'raid', t
         p.wait_for_timeout(350); hit('#btn-undo') if touch else p.keyboard.press('Control+z')
         assert state()['sig'] == was['sig'], 'undo ' + t
+        assert state()['sites']==was['sites'], 'restore discoveries '+t
         if state()['sel'] == t: hit('#item-' + t)
     # a wall next to a hero: refused, with a reason
     hit('#tab-dungeon'); hit('#sub-dig'); hit('#item-dig'); was = state(); q = p.evaluate('rd.closed()')

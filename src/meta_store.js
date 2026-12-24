@@ -50,7 +50,8 @@
     ]},
     {label:L('Gildia','Guild'), knowledge:true, trees:[
       ['g_calendar', ['g_bounty', 'g_dossier', 'g_trophies'], ['g_seer', 'g_signs', 'g_debts']],
-      ['g_depths', 'g_ranks']
+      ['g_depths', 'g_ranks'],
+      ['g_order', ['g_rumor', 'g_goal'], 'g_veteran', 'g_find']
     ]}
   ];
   const ydResearch = new Map();

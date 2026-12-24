@@ -13,10 +13,12 @@
     abyss();
     if (!fl) return;
     const V = splitViews();   // 1.03: one screen, or two halves with a camera each
+    ydVoiceUnits38.clear();
     withViews(V, (T, side) => { drawWorld(T, side); if (!V) drawOffscreen(T); drawFloats(T,side); });
     if (V) drawDivider(V);
     drawOrbs();
     drawCheck(cam.s);
+    uiScaled(drawBubblesIn);
     uiScaled(drawPause);
     uiScaled(drawFF);
   }
@@ -1441,7 +1443,7 @@
         const p=ydBodyPoint(h), k=ydFallTime(h);
         // As the shoulders hit the ground the body passes below loot, doors
         // and living characters on its tile. It never acquires an input target.
-        if(seen(Math.floor(p.x),Math.floor(p.y)))SO.push([p.x+p.y-(k>=.68?.29:0),9,h,p.x,p.y,k>=.68?.28:1.35,k]);
+        if(seen(Math.floor(p.x),Math.floor(p.y)))SO.push([p.x+p.y-(k>=.68?.29:0),9,h,p.x,p.y,k>=.68&&!(Number.isFinite(h.pyre38)&&fl.time-h.pyre38<4)?.28:1.35,k]);
       }else if((!h.dead&&!h.fled&&!h.gone)||heroOut(h)){
         const p=heroPos(h); SO.push([p.x+p.y,3,h,p.x,p.y,1.35]);
       }
@@ -1486,11 +1488,11 @@
     ydReactDraw(T);
     if (fl.phase === 'raid') { drawMemBadges(T, seen); drawDetected(T); }
     else if (fl.phase === 'build') drawMemBadges(T, seen, true);   // 1.09: the answers stay between waves, so you see them while building
-    // Speech owns the space above its speaker. Health bars and floating
-    // numbers are placed afterwards, with the same shake and viewport.
-    drawBubbles(T,side);
+    // Retain last frame's reservations for floating numbers and gestures.
+    ydVoiceCollect38(side);
     ydOccupied.push(...ydSpeechBounds);
     ydDrawRings(T,side);
+    ydSceneSigns38(side);
     ctx.restore();
     cam.ox += sx; cam.oy += sy;
   }
@@ -2507,7 +2509,7 @@
     const art = ISO_ART[it.type] || (LOOT_KIND[it.type] ? ISO_ART.loot : null);
     let monsterTop;
     if (MONSTERS[it.type]) { const f=W2S(bx,by,0); ydRingBack(it,f[0],f[1],T,true); }
-    if (art && MONSTERS[it.type]) monsterTop=ydMonsterGroup(art,it,bx,by,T);
+    if (art && MONSTERS[it.type]) monsterTop=ydSceneMonster38(art,it,bx,by,T);
     else if (art) { if (it.anim > 0) ydPixels(() => art(it, bx, by, T)); else art(it, bx, by, T); }   // while it acts, in whole pixels
     else {
       if (!gh) groundShadow(bx, by, 0.3, 0.3, 0.35);
@@ -2516,6 +2518,9 @@
       drawItemTop(it, T);
     }
     ctx.restore();
+    if(MONSTERS[it.type]&&it.history38?.length){
+      const p=W2S(bx,by,0);ydDenMark(it,p[0],p[1],Number.isFinite(monsterTop)?monsterTop:p[1]-monH(it,T));
+    }
     if (MONSTERS[it.type] && (it.hp<it.max || fl.phase==='raid')) {
       const p=W2S(bx,by,0), headY=Number.isFinite(monsterTop)?monsterTop:p[1]-monH(it,T);
       ydQueueTag(it,p[0],p[1],headY,Math.max(20,p[1]-headY),true);
@@ -3867,6 +3872,8 @@
       if (r.kind !== 'room') return;
       const walls = ydRoomWalls(r); if (!walls.length) return;
       const names = [];
+      const site=run?.finds38?.[r.key];
+      if(site?.seen&&!site.buried)names.push([ydSiteNames38[site.kind],"#ffd486"]);
       if (r.rk) names.push([KIND_INFO[r.rk].name, KIND_INFO[r.rk].color]);
       if (r.rt) names.push([RT_INFO[r.rt].name, RT_INFO[r.rt].color]);
       if (!names.length) names.push([L('Pokój', 'Room'), YD_PLAIN_NAME]);
@@ -4500,12 +4507,86 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     const p=ydBodyPoint(h),g=W2S(p.x,p.y,0),face=h.face||1;
     const H=figH(T,h.boss,h.type)*1.15;
     if(!onScreen(g,H*1.6))return;
+    if(Number.isFinite(h.pyre38)&&fl.time>=h.pyre38)return ydDrawPyre38(h,T,p,g,H,face);
+    ydRestingHero38(h,T,k,p,g,H,face);
+  }
+  // This rite runs on the wave clock. Pausing, skipping ahead or resuming
+  // a save must not rekindle the pyre. No particles enter the simulation.
+  function ydDrawPyre38(h,T,p,g,H,face){
+    const t=reduceMotion?4:Math.min(4,fl.time-h.pyre38);
+    const ramp=(a,b)=>clamp((t-a)/(b-a),0,1);
+    const timber=1-ramp(2,3.35),fire=ramp(.1,1.3)*(1-ramp(2,3.66));
+    const ash=ramp(1.48,2.95),bloom=ramp(3.28,4),u=T/54;
+    const c=(x,y)=>[g[0]+x*u,g[1]+y*u];
+    ctx.save();
+    groundShadow(p.x,p.y,.39+.16*timber,.22+.08*timber,.46);
+    if(ash){
+      ctx.save();ctx.translate(...g);ctx.scale(u,u);ctx.globalAlpha*=ash;
+      // Scattered cinders, darkest at the rim.
+      for(let i=0;i<29;i++){
+        const a=i*2.4+h.id*.1,r=Math.sqrt(1-i/29);
+        const x=Math.round(Math.cos(a)*r*21),y=Math.round(Math.sin(a)*r*8-4*(1-r));
+        ctx.fillStyle=i<8?'#332e39':i<15?'#4c4652':i<21?'#695f6b':'#9d9090';
+        ctx.fillRect(x-2,y-1,i<8?4:8,i<8?2:4);
+        ctx.fillStyle=i<16?'#7b7177':'#d0bfae';ctx.fillRect(x,y-1,2,1);
+      }
+      if(bloom){
+        const y=-Math.round(4+bloom*14);
+        ctx.fillStyle='#20302e';ctx.fillRect(-2,y,4,-y-2);
+        ctx.fillStyle='#a5cd6b';ctx.fillRect(-1,y,2,-y-4);
+        if(bloom>.34){
+          ctx.fillStyle='#477755';ctx.fillRect(1,-9,5,4);ctx.fillRect(-7,-12,5,4);
+          ctx.fillStyle='#a5cd6b';ctx.fillRect(4,-10,3,2);ctx.fillRect(-8,-13,4,2);
+        }
+        ctx.translate(0,y);
+        const petals=clamp(bloom*1.72-.72,.2,1);ctx.scale(petals,petals);
+        for(let i=0;i<4;i++){
+          ctx.fillStyle='#b6928e';ctx.fillRect(-3,-6,6,5);
+          ctx.fillStyle='#fffbdf';ctx.fillRect(-2,-7,4,5);
+          ctx.rotate(Math.PI/2);
+        }
+        ctx.fillStyle='#c97229';ctx.fillRect(-3,-3,6,6);
+        ctx.fillStyle='#ffcd4c';ctx.fillRect(-2,-3,4,4);
+        ctx.fillStyle='#fff7a4';ctx.fillRect(-2,-3,2,2);
+      }
+      ctx.restore();
+    }
+    if(timber){
+      ctx.save();ctx.globalAlpha*=timber;
+      const wood=t<1.6?'#945232':'#5b3730',end=t<1.6?'#e4ac64':'#b36a44';
+      const log=(a,b)=>{
+        pRod(a,b,6*u,wood);pKnob(...b,3*u,end);pKnob(...b,u,wood);
+      };
+      for(let i=-1;i<=1;i++)log(c(19*i+6,-9),c(19*i-6,7));
+      for(let i=-1;i<=1;i++)log(c(-27,i*5-6*timber),c(27,i*5-6*timber));
+      ctx.restore();
+      if(t<1.86){
+        ctx.save();ctx.globalAlpha*=1-ramp(.86,1.86);
+        // The carried body is laid straight along the top row of logs.
+        ydRestingHero38(h,T,1,p,c(-5*face,-9),Math.min(T*1.19,H),face,true);
+        ctx.restore();
+      }
+    }
+    if(fire){
+      ctx.save();ctx.globalAlpha*=Math.min(1,fire*2.4);
+      // Quantised heights reuse the game's pixel-fire films across frames.
+      const size=(.26+.74*Math.round(fire*8)/8)*T;
+      for(let i=-2;i<=2;i++){
+        const f=1-Math.abs(i)*.21;
+        pFlame(...c(i*10,3-Math.abs(i)*2),size*.86*f,t,h.id+i*2.71,
+          '#ffdc7f','#ff6f24',i===0?['kpyre38',[[0,'rgba(255,195,94,.46)'],[.47,'rgba(255,104,40,.12)'],[1,'rgba(255,94,34,0)']]]:null);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function ydRestingHero38(h,T,k,p,g,H,face,laid=false){
     const t=Math.min(k/.68,1), fall=t*t, strike=k<.68||k>=1?0:Math.sin(Math.PI*(k-.68)/.32);
     const angle=(h.id%2===0?1:-1)*SP*(.28+.13*(h.id%3));
-    const tilt=angle*fall, length=Math.min(H*.87,T*1.23);
+    const tilt=laid?0:angle*fall, length=Math.min(H*.87,T*1.23);
     const height=H+(length-H)*fall;
     const offset=-face*height*.42*fall;
-    const slip=fall*H*((h.id%3)-1)*.063;
+    const slip=laid?0:fall*H*((h.id%3)-1)*.063;
     const bounce=strike*(1-k)*.16;
     ctx.save();
     ctx.translate(g[0],g[1]+slip);
@@ -4729,6 +4810,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     ydPixels(() => heroStatusUnder(h, x, feet, W, T));   // 1.26: puddles under the feet (wet, oiled), the siren's thread (p7c_art.js)
     if(fl.phase==='raid'&&(h.look||h.state==='disarm'))ydDrawHandling(h,T);
     ydHeroArt(h,p,fo);
+    ydScenePose38(h,fo,PH);
     if(ydGemMoving() && fl.gemFlight.to===h.id) fo.crystal=false;
     ydAilment(h,fo,x,feet,PH,face);
     ydCrystalAction(fo,h,x,feet,PH,face);
@@ -5298,9 +5380,21 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   let speechClock = 0;
   const speechShown = new WeakMap();
   function speechFor(h) {
-    const live = h.bubble && h.bubble.until > fl.time ? h.bubble : null;
+    let live = h.bubble && h.bubble.until > fl.time ? h.bubble : null;
     const prev = speechShown.get(h);
-    if (prev && prev.end > speechClock && !(live && live.prio > prev.line.prio && live.prio >= 3)) return prev;
+    if(prev){
+      // At high speed a combat reply can start and expire while a previous
+      // line is still being read. Hold only the latest exchange, briefly.
+      if(live?.prio>=4)prev.pending=null;
+      else if(live?.combat38&&live!==prev.line&&live!==prev.pending){
+        prev.pending=live;prev.deadline=speechClock+2;
+      }
+      if(prev.pending&&speechClock>prev.deadline)prev.pending=null;
+      if(prev.pending)live=prev.pending;
+      const urgent=live&&live.prio>prev.line.prio&&live.prio>=3;
+      const turn=live?.combat38&&live!==prev.line&&prev.line.prio<=3&&speechClock-prev.start>=1.45;
+      if(prev.end>speechClock&&!urgent&&!turn)return prev;
+    }
     if (!live || (prev && prev.line === live)) return null;
     const seconds = Math.max(live.until - live.at, readT(live.text), 1.9) + .75;
     const entry = { line: live, start: speechClock, end: speechClock + seconds };
@@ -5309,17 +5403,17 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   }
   // Wrap the full line, including unusually long names. Measure again only on
   // resize or when the embedded font finishes loading.
-  function speechLayout(entry, maxW) {
-    const fonts = ctx.font + (document.fonts && document.fonts.status);
+  function speechLayout(entry, maxW, c=ctx) {
+    const fonts = c.font + (document.fonts && document.fonts.status);
     if (entry.maxW === maxW && entry.fonts === fonts) return entry;
     const lines = [];
     let line = '', width = 0;
-    const push = () => { lines.push(line); width = Math.max(width, ctx.measureText(line).width); line = ''; };
+    const push = () => { lines.push(line); width = Math.max(width, c.measureText(line).width); line = ''; };
     for (const word of entry.line.text.split(/\s+/)) {
-      if (line && ctx.measureText(line + ' ' + word).width > maxW) push();
-      if (ctx.measureText(word).width > maxW) {
+      if (line && c.measureText(line + ' ' + word).width > maxW) push();
+      if (c.measureText(word).width > maxW) {
         for (const letter of word) {
-          if (line && ctx.measureText(line + letter).width > maxW) push();
+          if (line && c.measureText(line + letter).width > maxW) push();
           line += letter;
         }
       } else line = line ? line + ' ' + word : word;
@@ -5327,109 +5421,161 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     if (line) push();
     return Object.assign(entry, { lines, width: Math.ceil(width), maxW, fonts });
   }
-  const ydSpeechBounds=[];
-  function drawBubbles(T, side) {
-    ydSpeechBounds.length=0;
-    if (!fl || fl.phase !== 'raid') return;
-    uiScaled(() => drawBubblesIn(T, side));
+  // One overlay across both cameras. The camera clips the world, never a sentence.
+  // View state is kept out of the save and consumes no simulation randomness.
+  const ydSpeechBounds=[], ydVoiceUnits38=new Map(), ydVoiceLive38=new Map();
+  let ydVoiceRaid38, ydVoiceTick38=0;
+  const ydSpeechFont38='700 14px "Alegreya Sans",system-ui,sans-serif';
+  const ydSpeechInk38='#f2e9d8';
+  function ydVoiceCollect38(side){
+    if(fl.phase!=='raid')return;
+    for(const unit of ydCombatTags){
+      const h=unit.actor;
+      if(h.dead||h.down||h.fled||h.gone||h.hp<=0||unit.x<0||unit.x>cw||unit.feet<0||unit.top>ch)continue;
+      if(side!==undefined&&splitSide(unit.x,(unit.top+unit.feet)/2)!==side)continue;
+      // Prefer the hero's own camera when the same figure appears in both.
+      if(ydVoiceUnits38.has(h)&&(unit.monster||(SPLIT.gid.get(h.id)||0)!==side))continue;
+      ydVoiceUnits38.set(h,unit);
+    }
   }
-  // Constrain the whole balloon to this viewport and the tail to the
-  // speaker. Slide upwards over obstacles, never search another column.
-  function ydOverheadSlot(boxes, sx, head, w, height, side) {
-    const gap=3, edge=4;
-    let y=Math.floor(Math.min(head-gap,ch-edge)-height);
-    const dir=side?1:-1, nx=Math.cos(SPLIT.ang)*dir, ny=Math.sin(SPLIT.ang)*dir;
-    while(y>=edge){
-      let left=edge, right=Math.floor(cw-w-edge);
-      if(side!==undefined){
-        const cut=7+Math.abs(nx)*w/2+Math.abs(ny)*height/2-ny*(y+height/2-ch/2);
-        if(Math.abs(nx)<.001){ if(cut>0)return null; }
-        else if(nx>0)left=Math.max(left,Math.ceil(cw/2-w/2+cut/nx));
-        else right=Math.min(right,Math.floor(cw/2-w/2+cut/nx));
-      }
-      if(right<left)return null;
-      let x=clamp(Math.round(sx-w/2),left,right);
-      if(sx<x+3||sx>x+w-3)return null;
-      let next=y;
-      for(const q of boxes){
-        if(y>=q.y+q.h+gap||y+height+gap<=q.y||x>=q.x+q.w+gap||x+w+gap<=q.x)continue;
-        // A speech tail can shift within its own box for the party panel.
-        if(q.hud){
-          if(sx>=q.x+q.w+12)left=Math.max(left,Math.ceil(q.x+q.w+gap));
-          else if(sx<=q.x-12)right=Math.min(right,Math.floor(q.x-gap-w));
-          if(left<=right){
-            const shifted=clamp(x,left,right);
-            if(shifted!==x){ x=shifted;continue; }
-          }
+  function ydSpeechFrame38(c,r,alarm=false){
+    const x=r.x+.5,y=r.y+.5,right=x+r.w-1,bot=y+r.h-1;
+    c.beginPath();c.moveTo(x+4,y);c.lineTo(right-4,y);c.lineTo(right,y+4);
+    c.lineTo(right,bot-4);c.lineTo(right-4,bot);c.lineTo(x+4,bot);
+    c.lineTo(x,bot-4);c.lineTo(x,y+4);c.closePath();
+    c.strokeStyle='#08090e';c.lineWidth=3;c.stroke();
+    c.fillStyle='#141519';c.fill();c.lineWidth=1;
+    c.strokeStyle=alarm?'#e7b052':'#91826a';c.stroke();
+    c.fillStyle=alarm?'#594427':'#35353a';c.fillRect(r.x+5,r.y+2,r.w-10,1);
+    c.fillStyle=ydSpeechInk38;c.font=ydSpeechFont38;
+  }
+  const ydTouches38=(a,b)=>a.x<b.x+b.w+4&&a.x+a.w+4>b.x&&a.y<b.y+b.h+4&&a.y+a.h+4>b.y;
+  // A new speaker searches beside, above and below occupied slots. Established
+  // slots never change sides just because a neighbour moved or stopped talking.
+  function ydVoicePlace38(v,blocks,bodies,dt,reserved){
+    const {w,h,sx,sy,entry:e}=v, old=e.slot, mx=Math.floor(cw-w-5), my=Math.floor(ch-h-5);
+    if(mx<5||my<5)return null;
+    const free=r=>!blocks.some(b=>ydTouches38(r,b));
+    if(old&&e.vw===cw&&e.vh===ch&&old.w===w&&old.h===h&&old.x<=mx&&old.y<=my&&free(old)){
+      const dx=sx-e.anchorX,dy=sy-e.anchorY;
+      // Absorb walking bob and shake. A camera pan eases all the existing
+      // labels along with it. Never snap to a newly vacated row.
+      const ease=d=>Math.abs(d)<4?0:Math.sign(d)*Math.min(Math.abs(d)-3,160*dt);
+      const ox=ease(dx),oy=ease(dy);
+      if(!ox&&!oy)return old;
+      const moved={x:clamp(old.x+ox,5,mx),y:clamp(old.y+oy,5,my),w,h};
+      // A blocked or clipped step must not consume the speaker's motion.
+      // Slide along one axis if the diagonal is obstructed.
+      const clear=r=>free(r)&&!reserved.some(b=>ydTouches38(r,b));
+      if(!clear(moved)){
+        if(!ox||!oy)return old;
+        moved.y=old.y;
+        if(!clear(moved)){
+          moved.x=old.x;moved.y=clamp(old.y+oy,5,my);
+          if(!clear(moved))return old;
         }
-        next=Math.min(next, Math.floor(q.y-gap-height));
       }
-      if(next===y){
-        if(boxes.some(q=>x<q.x+q.w+2&&x+w+2>q.x&&y<q.y+q.h+2&&y+height+2>q.y))return null;
-        return {x,y,w,h:height};
-      }
-      y=next;
+      e.anchorX+=moved.x-old.x;e.anchorY+=moved.y-old.y;
+      return moved;
     }
-    return null;
+    e.vw=cw;e.vh=ch;
+    const xs=[sx-w/2,sx-w-10,sx+10,5,mx],ys=[sy-h-10,v.feet+12,5,my];
+    for(const b of bodies)if(Math.abs(b.x-sx)<w+40)ys.push(b.y-h-9,b.y+b.h+10);
+    for(const b of blocks){xs.push(b.x-w-5,b.x+b.w+5);ys.push(b.y-h-5,b.y+b.h+5)}
+    const cols=[...new Set(xs.map(x=>clamp(Math.round(x),5,mx)))];
+    let best=null,low=Infinity;
+    for(const y of new Set(ys.map(y=>clamp(Math.round(y),5,my))))for(const x of cols){
+      const r={x,y,w,h};
+      let cost=Math.abs(x+w/2-sx)*.72+Math.abs(y+h+10-sy)+(y>=sy?15:0);
+      if(cost>=low||!free(r))continue;
+      for(const b of bodies)if(ydTouches38(r,b))cost+=b.actor===v.actor?1600:350;
+      if(cost<low){best=r;low=cost}
+    }
+    e.anchorX=sx;e.anchorY=sy;
+    return best;
   }
-  function drawBubblesIn(T, side) {
-    const Z=UIZ, split=side!==undefined;
-    const maxW=Math.floor(Math.min(clamp(cw*.56,192,244),cw-40,split?cw*(1-.5*Math.abs(Math.cos(SPLIT.ang)))-48:cw));
-    if(maxW<45)return;
-    const speakers=[];
-    for(const h of alive()){
-      if(split&&(SPLIT.gid.get(h.id)||0)!==side)continue;
-      const entry=speechFor(h);
-      if(entry)speakers.push({h,entry});
+  function drawBubblesIn(){
+    if(ydVoiceRaid38!==fl||fl.phase!=='raid'){ydVoiceRaid38=fl;ydVoiceLive38.clear()}
+    ydSpeechBounds.length=0;
+    const dt=clamp(speechClock-ydVoiceTick38,0,.05);ydVoiceTick38=speechClock;
+    if(fl.phase!=='raid'||cw<64||ch<48)return;
+    for(const [actor,u] of ydVoiceUnits38){
+      if(!actor.bubble&&!speechShown.get(actor)?.pending)continue;
+      const entry=speechFor(actor);if(!entry)continue;
+      const prev=ydVoiceLive38.get(actor);
+      if(prev?.entry===entry)continue;
+      const name=u.monster?actor.denName||ITEMS[actor.type].name:actor.nm[0];
+      const color=u.monster?'#93deaa':actor.T.color;
+      ydVoiceLive38.set(actor,{actor,entry,name,color});
     }
-    if(!speakers.length)return;
-    const boxes=ydOccupied.filter(q=>q.legs).map(uiIn),seen=new Set();
-    if(fl.check?.box)boxes.unshift({...uiIn(fl.check.box),hud:true});
-    if(paused||ff||autoFFOn()){
-      const span=paused?206:96;
-      boxes.unshift({x:(cw-span)/2,y:6,w:span,h:28,hud:true});
+    if(!ydVoiceLive38.size)return;
+    const blocks=[],bodies=[],items=[],placed=[];
+    if(fl.check?.box)blocks.push(uiIn(fl.check.box));
+    // Keep the speed/pause plate free even as automatic speed toggles.
+    const span=Math.min(134,cw-10);
+    blocks.push({x:(cw-span)/2,y:6,w:span,h:28});
+    for(const u of ydVoiceUnits38.values()){
+      const w=Math.max(16,u.H*.7)/UIZ;
+      bodies.push({actor:u.actor,x:u.x/UIZ-w/2,y:u.top/UIZ,w,h:(u.feet-u.top)/UIZ+5});
     }
-    ctx.save();
-    ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1;
-    speakers.sort((a,b)=>b.entry.line.prio-a.entry.line.prio||a.h.id-b.h.id).forEach(({h,entry})=>{
-      const bb=entry.line;
-      if(seen.size>=3||seen.has(bb.text))return;
-      const unit=ydCombatTags.find(u=>u.actor===h);
-      if(!unit)return;
-      const sx=Math.round(unit.x/Z),head=unit.top/Z;
-      if(sx<7||sx>cw-7||head<23||head>ch+5)return;
-      let slot,lines,leading,hh,w,compact,small,tail;
-      for(const mode of (ch<345||cw<295?[1,2]:[0,1,2])){
-        compact=mode>0;small=mode===2;
-        ctx.font='700 '+(small?12:compact?13:14)+'px "Alegreya Sans",system-ui,sans-serif';
-        leading=small?13:compact?14:17;tail=small?4:6;
-        const layout=speechLayout(entry,small?Math.floor(Math.min(cw-38,maxW*1.35)):maxW);
-        lines=layout.lines;w=layout.width+(small?24:29);hh=lines.length*leading+(small?4:compact?7:11);
-        slot=ydOverheadSlot(boxes,sx,head+(small?4:0),w,hh+tail,side);
-        if(slot)break;
+    ctx.save();ctx.font=ydSpeechFont38;ctx.textBaseline='middle';ctx.textAlign='left';
+    const maxW=Math.floor(Math.min(232,cw-32,Math.max(124,cw*.47-18)));
+    for(const [actor,v] of ydVoiceLive38){
+      const e=v.entry,u=ydVoiceUnits38.get(actor);
+      if(actor.dead||actor.fled||actor.gone||actor.down||actor.hp<=0||e.end<=speechClock||(!u&&!e.slot)){
+        ydVoiceLive38.delete(actor);continue;
       }
-      if(!slot)return;
-      boxes.push(slot);seen.add(bb.text);
-      ydSpeechBounds.push(uiBack(slot));
-      const {x,y}=slot,big=bb.prio>=3,tx=clamp(sx,x+10,x+w-10);
-      const tip=y+hh+tail,top=y,bottom=top+hh;
-      const enter=clamp((speechClock-entry.start)/.14,0,1);
-      ctx.globalAlpha=clamp((entry.end-speechClock)/.33,0,1)*enter;
-      const a=x+.5,b=x+w-.5,u=top+.5,d=bottom-.5;
-      ctx.beginPath();ctx.moveTo(a+4,u);
-      ctx.lineTo(b-4,u); ctx.lineTo(b,u+4); ctx.lineTo(b,d-4); ctx.lineTo(b-4,d);
-      ctx.lineTo(tx+5,d); ctx.lineTo(sx,tip-.5); ctx.lineTo(tx-5,d);
-      ctx.lineTo(a+4,d); ctx.lineTo(a,d-4); ctx.lineTo(a,u+4); ctx.closePath();
-      ctx.strokeStyle = '#08090e'; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1;
-      ctx.fillStyle = '#141519'; ctx.fill();
-      ctx.strokeStyle = big ? '#c4a052' : '#797165'; ctx.stroke();
-      ctx.fillStyle = big ? '#594427' : '#35353a'; ctx.fillRect(x+5,top+2,w-10,1);
-      const cx = x+10, cy = top+Math.floor(hh/2);
-      ctx.beginPath(); ctx.moveTo(cx,cy-5); ctx.lineTo(cx+4,cy); ctx.lineTo(cx,cy+5); ctx.lineTo(cx-4,cy); ctx.closePath();
-      ctx.fillStyle = h.T.color; ctx.fill(); ctx.strokeStyle = '#08090e'; ctx.stroke();
-      ctx.fillStyle = big ? '#ecd6a5' : '#f2e9d8';
-      lines.forEach((s,i) => ctx.fillText(s,x+(small?17:19),top+(small?9:compact?12:15)+i*leading));
-    });
+      // A sentence that has started stays readable when its speaker leaves
+      // the frame. Never point at a different actor on the edge.
+      v.visible=!!u;
+      if(u){v.sx=clamp(u.x/UIZ,4,cw-4);v.sy=clamp(u.top/UIZ-2,4,ch-4);v.feet=u.feet/UIZ}
+      const layout=speechLayout(e,maxW);
+      if(e.nameWidth==null||e.nameFont!==e.fonts){
+        ctx.font='700 12px "Alegreya Sans",system-ui,sans-serif';
+        e.nameWidth=Math.ceil(ctx.measureText(v.name).width);e.nameFont=e.fonts;
+        ctx.font=ydSpeechFont38;
+      }
+      v.w=Math.min(Math.floor(cw)-12,Math.max(e.nameWidth+29,layout.width+18,66));
+      v.h=24+layout.lines.length*16;
+      items.push(v);
+    }
+    items.sort((a,b)=>!!b.entry.slot-!!a.entry.slot||a.entry.start-b.entry.start||
+      b.entry.line.prio-a.entry.line.prio||a.sx-b.sx);
+    const reserved=items.map(v=>v.entry.slot).filter(Boolean);
+    for(const v of items){
+      const e=v.entry;
+      if(e.slot)reserved.shift();
+      // Retry an overcrowded screen at most ten times per second per
+      // waiting speaker. A change in the number of blockers wakes it early.
+      const waiting=e.retryAt>speechClock&&e.vw===cw&&e.vh===ch&&e.blockCount===blocks.length;
+      const box=waiting?null:ydVoicePlace38(v,blocks,bodies,dt,reserved);
+      if(!box){
+        // No physical room. Defer the reading clock, not the simulation.
+        if(!waiting){e.retryAt=speechClock+.1;e.blockCount=blocks.length}
+        e.start+=dt;e.end+=dt;continue;
+      }
+      e.retryAt=0;e.slot=box;blocks.push(box);placed.push(v);ydSpeechBounds.push(uiBack(box));
+      v.alpha=paused?1:clamp((e.end-speechClock)/.28,0,1)*clamp((speechClock-e.start)/.10,0,1);
+    }
+    // Draw all leaders first so they can never cross another line of text.
+    for(const v of placed)if(v.visible){
+      const {x,y,w,h}=v.entry.slot,px=clamp(v.sx,x+9,x+w-9),py=clamp(v.sy,y+4,y+h-4);
+      ctx.globalAlpha=v.alpha;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(v.sx,v.sy);
+      ctx.strokeStyle='#09090e';ctx.lineWidth=3;ctx.stroke();
+      ctx.strokeStyle=v.color;ctx.lineWidth=1.4;ctx.stroke();
+      ctx.fillStyle='#09090e';ctx.fillRect(v.sx-3,v.sy-3,6,6);
+      ctx.fillStyle=v.color;ctx.fillRect(v.sx-2,v.sy-2,4,4);
+    }
+    for(const v of placed){
+      const e=v.entry,r=e.slot,x=Math.round(r.x),y=Math.round(r.y);
+      ctx.globalAlpha=v.alpha;
+      ydSpeechFrame38(ctx,{...r,x,y},e.line.prio>=4);
+      ctx.fillStyle=v.color;ctx.fillRect(x+9,y+9,4,4);
+      ctx.font='700 12px "Alegreya Sans",system-ui,sans-serif';
+      ctx.fillText(v.name,x+18,y+12,r.w-24);
+      ctx.fillStyle=ydSpeechInk38;ctx.font=ydSpeechFont38;
+      e.lines.forEach((s,i)=>ctx.fillText(s,x+9,y+27+i*16));
+    }
     ctx.restore();
   }
   function drawPause() {   // 1.07: the open build tray is the pause: only a pause without the tray needs a plate
@@ -5526,6 +5672,13 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   }
   function drawFF() {
     if (!fl || fl.phase !== 'raid' || paused) return;
+    const focus=!ff&&!modalOpen&&!fl.check&&ydSpotlight38();
+    if(focus&&cw>140){
+      ctx.save();ctx.font=ydSpeechFont38;ctx.textAlign='center';ctx.textBaseline='middle';
+      const w=Math.min(132,Math.ceil(ctx.measureText(focus).width)+18);
+      ydSignPlate((cw-w)/2,8,w,24,'#c49b58');
+      ctx.fillStyle='#ffda91';ctx.fillText(focus,cw/2,20,w-14);ctx.restore();return;
+    }
     const calm = !ff && !modalOpen && autoFFOn();   // auto fast-forward while nothing happens
     if (!ff && !calm) return;
     const text = '▶▶ ×' + dec(calm ? S.autoFF : S.ffSpeed) + (calm ? L(' spokój', ' calm') : '');

@@ -60,6 +60,13 @@ window.raidInvariants = () => {
     expect('music box idle before first trigger', !(box.playUntil > fl.time));
 
     begin();
+    // Some legal heart rooms have no free monster slot. Use the first
+    // generated layout that admits the required warden in that room.
+    for(let i=0;i<20;i++){
+      run.unlocked.add('goblin');
+      if(fl.rooms[fl.heart.room].tiles.some(t=>canPlace('goblin',...t)))break;
+      begin();
+    }
     const g = place('goblin', fl.heart.room);
     run.unlocked.add('r_crypt');
     const mark = toolMarkers('r_crypt').find(m => m.room === fl.rooms[fl.heart.room].key);

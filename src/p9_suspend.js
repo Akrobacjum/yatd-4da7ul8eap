@@ -154,11 +154,16 @@
           !(s.fl.tiles instanceof Uint8Array) || !(s.fl.danger instanceof Float32Array) ||
           [s.fl.tiles,s.fl.roomAt,s.fl.known,s.fl.danger].some(a => a.length !== n)) throw Error('Invalid simulation');
       run = s.run; fl = s.fl; WW = s.WW; WH = s.WH;
+      ydSites38();
+      for(const h of fl.heroes){ydPersona(h);if(h.entry)Object.assign(h.entry,{trait:h.trait,quirk:h.quirk,wish:h.wish});}
+      for(const m of fl.items.values())ydDenInit(m);
+      fl.chronicle38 ||= [];
       realNow = s.realNow; payN = s.payN; orbs = s.orbs;
       ydRestoreControls();
       Object.assign(run, { afterModals:null, resumed:(run.resumed || 0) + 1,
         sessNew:true, logState:'', best:loadBest() });
       mods = buildMods();
+      ydCreditChain38();
       tutFlags = s.tutFlags; tutPausedIt = false; tutPopDrop();
       selected = movingKey = movingObj = holdInfo = null;
       clearUndo(); clearTimeout(saveTimer);

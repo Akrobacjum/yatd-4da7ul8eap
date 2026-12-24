@@ -9,6 +9,11 @@
     g_signs:{base:8, name:['Księga znaków','Book of Signs'], tag:['kolekcja','collection'], desc:['Zbiór omenów, pod którymi udało Ci się obronić falę.','A collection of the omens under which you held a wave.']},
     g_debts:{base:9, name:['Księga długów','Ledger of Debts'], tag:['kto wróci','who returns'], desc:['Zwiad pokazuje bohaterów, którzy uciekli i wrócą, oraz najbliższą falę ich powrotu.','Scouting lists the heroes who got away and will return, with the earliest wave of their return.']},
     g_depths:{base:14, name:['Sonda głębin','Depth Probe'], tag:['pakty głębi','pacts of the deep'], desc:['Od 8. fali zwiad pokazuje, jakie pakty głębi dostaniesz do wyboru: stałe zasady z zyskiem i ceną. Tu przeczytasz wszystkie 10.','From wave 8 scouting shows which pacts of the deep await: lasting rules with a gain and a price. Read all 10 here.']},
+    g_order:{base:10,name:['Rozkaz z pieczęcią','Sealed orders'],tag:['finał planu','final step'],desc:['Zwiad ujawnia szczegóły ostatniej fali planu gildii. W gablocie zobaczysz przechwycony rozkaz.','Scouting reveals the final step of the guild plan. The case displays a captured order.']},
+    g_rumor:{base:9,name:['Fałszywa mapa','False map'],tag:['świadkowie','witnesses'],desc:['Zwiad wymienia świadków i to, co opowiedzieli gildii. Zmyłka może przynieść trofeum.','Scouting lists the witnesses and what they told the guild. Misleading them earns a trophy.']},
+    g_goal:{base:12,name:['Gabinet poselstw','Envoys’ room'],tag:['następny cel','next target'],desc:['Poznaj prawdopodobny cel najazdu falę wcześniej. Zbierz dwanaście pamiątek z udaremnionych misji.','See the likely target one wave early. Collect twelve keepsakes from foiled missions.']},
+    g_veteran:{base:9,name:['Portret weterana','Veteran’s portrait'],tag:['ślady walki','battle scars'],desc:['Karty potworów zdradzają, skąd wzięły się ich blizny i nawyki. W gablocie czeka miejsce dla weterana.','Monster cards explain where their scars and habits came from. A veteran earns a place in this case.']},
+    g_find:{base:10,name:['Dziennik kopacza','Digger’s journal'],tag:['ukryte miejsca','hidden sites'],desc:['Zwiad podpowiada kierunek do jednego ukrytego miejsca. W gablocie zbierasz pamiątki z 24 odkryć.','Scouting gives a direction to a hidden site. Collect keepsakes from 24 discoveries.']},
     g_ranks:{base:9, name:['Tablica rang','Board of Ranks'], tag:['rangi','ranks'], desc:['Pokazuje wszystkie rangi lochu, Twój rekord i ile brakuje do następnej.','Shows every dungeon rank, your record and what is missing to the next one.']}
   };
   for (const [id,G] of Object.entries(YD_GUILD)) {
@@ -21,6 +26,7 @@
   function ydGuildNotes(wave) {
     const out = [], add = (heading,...rows) => { if (!rows.length) return; const box = el('section','scout-note guild-note'); box.append(el('h3','',heading),...rows); out.push(box); }, p = (text,cls='') => el('div',cls,text);
     if (run.tutorial) return out;
+    if(typeof ydBrief38==='function')ydBrief38(add,p,wave);
     if (ydKnows('g_calendar')) add(ITEMS.g_calendar.name,...[1,2,3].map(k => wave + k).filter(n => run.won || n <= RUN_WAVES).map(n => p(L('Fala ','Wave ') + n + L(': bohaterowie ',': heroes ') + Math.min(6,waveSize(n) + ydLawCrowd()) + L(', głód ',', hunger ') + hungerNeed(n) + (bossOf(n) ? L(', boss',', boss') : '') + '.')));
     if (ydKnows('g_bounty')) {
       const n = Math.ceil((wave + 1) / 5) * 5, B = (run.won || n <= RUN_WAVES) && YD_BOSSES[ydBossKind(n)];
@@ -43,7 +49,7 @@
 
   /* ----- the chronicle: collections shown in the office ----- */
   // p.career also keeps plain counters: m_boss_<kind>, m_omen_<id>, m_law_<id> and m_rank (the best total of a run).
-  const ydLedgerKey = key => { const [,kind,id] = /^m_(boss|omen|law)_(\w+)$/.exec(key) || []; return ['m_rank','m_daily','m_streak','m_daywave'].includes(key) || kind === 'boss' && !!YD_BOSSES[id] || kind === 'omen' && !!OMENS[id] || kind === 'law' && !!YD_LAWS[id]; };
+  const ydLedgerKey = key => { const [,kind,id] = /^m_(boss|omen|law)_(\w+)$/.exec(key) || []; return /^m_(?:order38|rumor38|veteran38|site38_(?:[0-9]|1[0-9]|2[0-3])|goal38_(?:captive|room|veteran|treasure|sketch|seal|cache|vigil|atlas|recipe|lure|relic))$/.test(key) || ['m_rank','m_daily','m_streak','m_daywave'].includes(key) || kind === 'boss' && !!YD_BOSSES[id] || kind === 'omen' && !!OMENS[id] || kind === 'law' && !!YD_LAWS[id]; };
   const ydLedgerKinds = (career,kind) => Object.keys(career).filter(k => k.startsWith('m_' + kind + '_') && career[k] > 0).length;
   function ydCreditLedger(p) {
     if (!run || run.testGrant) return;
@@ -51,10 +57,38 @@
     for (const h of fl.heroes || []) if (h.boss && h.dead) up('m_boss_' + (h.bossKind || h.boss));
     const omen = run.omens?.[run.wave]; if (held && OMENS[omen]) up('m_omen_' + omen);
     const law = run.lawTaken?.[run.wave]; if (YD_LAWS[law]) up('m_law_' + law);
+    if(!run.yd?.demo){
+      if(fl.stats?.stopped38)up('m_order38');
+      if(fl.stats?.falseOrder38)up('m_rumor38');
+      for(const id of Object.keys(ydGoalNames38))if(fl.stats?.['prevent38'+id])up('m_goal38_'+id);
+      for(const m of fl.items?.values()||[])if(m.history38?.length>=2&&!m.temp){
+        c.m_veteran38=1;break;
+      }
+      for(const place of Object.values(run.finds38||{}))if(place.seen&&Number.isInteger(place.kind)&&place.kind>=0&&place.kind<ydSiteNames38.length)c['m_site38_'+place.kind]=1;
+    }
     // finishWave has already added the rounded score, including on defeat.
     c.m_rank = Math.max(ydNat(c.m_rank),ydNat(run.total));
   }
+  function ydStoryCase38(body,c,id,rows) {
+    body.classList.add('ch-signs');
+    for(const [key,name,pic] of rows){
+      const n=ydNat(c['m_'+key]);
+      const label=key.startsWith('site38_')||key==='veteran38'?L('W kolekcji','Collected'):L('Udaremnione: ','Foiled: ')+n;
+      body.append(ydChronicleTile(ydProjectIcon(pic||id),name,n,label));
+    }
+  }
   const YD_CHRONICLE = {
+    g_order:(body,c)=>ydStoryCase38(body,c,'g_order',[['order38',L('Przechwycony rozkaz','Captured orders')]]),
+    g_rumor:(body,c)=>ydStoryCase38(body,c,'g_rumor',[['rumor38',L('Mapa złego lochu','Map of the wrong dungeon')]]),
+    g_veteran:(body,c)=>ydStoryCase38(body,c,'g_veteran',[['veteran38',L('Weteran z dwiema pamiątkami','Twice-decorated veteran')]]),
+    g_goal:(body,c)=>ydStoryCase38(body,c,'g_goal',[
+      ['goal38_captive',L('Klucz do celi','Cell key'),'jailer'],['goal38_room',L('Kamień węgielny','Cornerstone'),'rune'],
+      ['goal38_veteran',L('Nienaruszony portret','Intact portrait'),'g_veteran'],['goal38_treasure',L('Ocalony kufer','Saved chest'),'heavychest'],
+      ...Object.entries(ydTasks38).map(([id,t])=>['goal38_'+id,t.trophy,t.art])
+    ]),
+    g_find:(body,c)=>ydStoryCase38(body,c,'g_find',ydSiteArts38.map((pic,i)=>
+      ['site38_'+i,ydSiteNames38[i],pic])),
+
     g_dossier:(body) => { for (const [kind,B] of Object.entries(YD_BOSSES)) body.append(ydChronicleRow(ydBossFigure(kind),B.name[0],B.rule,L('Słaby punkt: ','Weak spot: ') + B.weak)); },
     g_trophies:(body,c) => { for (const [kind,B] of Object.entries(YD_BOSSES)) { const n = ydNat(c['m_boss_' + kind]); body.append(ydChronicleTile(ydBossFigure(kind),n ? B.name[0] : '?',n,L('Pokonania: ','Defeats: ') + n)); } },
     g_signs:(body,c) => { for (const [id,O] of Object.entries(OMENS)) { const n = ydNat(c['m_omen_' + id]), im = el('img','ch-sign'); im.src = ART.omen(id); im.alt = ''; body.append(ydChronicleTile(im,n ? O.name : '?',n,L('Obronione fale: ','Waves held: ') + n)); } },
@@ -84,6 +118,22 @@
     const paper = (x,y,w,h) => { rect(x - 2,y - 2,w + 4,h + 4,ink).rect(x,y,w,h,'#e3cfa1'); rect(x,y + h - 3,w,3,'#b99b6b'); };
     const text = (x,y,w,n) => { for (let i = 0; i < n; i++) rect(x,y + i * 5,i % 2 ? w * .7 : w,2,'#8d7a59'); };
     switch (type) {
+      case 'g_order':
+        paper(12,9,40,44);text(17,15,29,4);
+        poly([31,39,39,39,37,59,32,55,26,58],red);oval(33,40,9,9,ink).oval(33,40,7,7,red);spark(33,40,4,gold);return true;
+      case 'g_rumor':
+        paper(8,13,48,38);path([13,41,23,26,35,32,48,20],oak,3);
+        for(const x of [19,40]){line(x-4,38,x+4,46,red,3);line(x-4,46,x+4,38,red,3)}
+        eye(32,23,.85,blue);return true;
+      case 'g_goal':
+        for(const [r,c] of [[24,ink],[21,red],[16,cream],[12,red],[7,cream],[4,red]])oval(31,33,r,r,c);
+        line(31,33,54,10,ink,6);line(31,33,54,10,brass,3);poly([46,16,46,7,57,4,58,16,50,18],gold);return true;
+      case 'g_veteran':
+        rect(10,6,44,52,ink).rect(12,8,40,48,brass).rect(16,12,32,40,'#342138');
+        oval(32,48,14,5,slate);skull(32,29,1);line(25,21,34,32,red,2);gem(32,49,4,mint);return true;
+      case 'g_find':
+        paper(10,13,44,40);text(15,21,32,3);line(19,54,46,14,ink,8);line(19,54,46,14,wood,4);
+        poly([25,10,38,10,51,18,57,34,46,24,36,17,24,15,16,20],steel);spark(14,32,5,gold);return true;
       case 'g_calendar': paper(11,12,42,44); rect(11,12,42,11,red).rect(11,20,42,3,'#7d2230'); for (const x of [20,32,44]) { rect(x - 3,6,6,12,ink).rect(x - 1,7,3,10,steel); }
         for (let i = 0; i < 9; i++) rect(16 + (i % 3) * 13,28 + Math.floor(i / 3) * 9,8,6,i === 4 ? red : '#b99b6b'); path([31,38,34,42,41,32],ink,3); return true;
       case 'g_bounty': paper(14,8,36,49); rect(19,13,26,4,'#5a3428'); skull(32,31,.72); coin(26,49,.9); coin(38,49,.9); oval(32,8,3.6,3.6,ink).oval(32,8,2.6,2.6,red); return true;

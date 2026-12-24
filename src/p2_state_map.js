@@ -100,11 +100,16 @@
     if (L.breach) { L.breach.x += dx; L.breach.cell = remap(L.breach.cell); }   // the breach stays open across waves, so it moves with the map
   }
   function remapRunState(oldWW, dx) {
+    if(dx){const move=k=>{const [x,y]=parseCell(k);return cellKey(x+dx/CELL,y)};if(run.finds38)run.finds38=Object.fromEntries(Object.entries(run.finds38).map(([k,s])=>[move(k),s]));for(const g of [run.goal38,run.prison38,run.sacked38,run.aftermath38,...Object.values(run.intel38||{})])if(g?.room)g.room=move(g.room)}
     const items = [...run.items.values()]; run.items.clear();
     items.forEach(it => { it.x += dx; if (it.gx !== undefined) it.gx += dx; run.items.set(key(it.x, it.y), it); });
     const RU = run.rumor, tiles = new Map(), traps = new Map();
     RU.tiles.forEach((w, i) => { const x = i % oldWW, y = Math.floor(i / oldWW); tiles.set(y * WW + x + dx, w); });
     RU.traps.forEach((v, k) => { const p = k.split(',').map(Number); traps.set(key(p[0] + dx, p[1]), v); });
+    if(dx)for(const report of run.rumors38||[])if(report.tile!=null){
+      const [x,y]=report.tile.split(',').map(Number);
+      report.tile=key(x+dx,y);
+    }
     RU.tiles = tiles; RU.traps = traps;
   }
   function newRoomSpec(cx, cy) {
@@ -718,6 +723,7 @@
   function checkGhostRumors(h) {
     if (!fl.ghosts.length) return;
     const before = fl.ghosts.length;
+    for (const g of fl.ghosts) if (fl.known[g.y*WW+g.x]) ydCoDisprove(h,g);
     fl.ghosts = fl.ghosts.filter(g => !fl.known[g.y * WW + g.x]);
     if (fl.ghosts.length < before) { fl.stats.rumorFalse += before - fl.ghosts.length; fl.threatDirty = true; if (h) say(h, pick(SAY.rumorFalse), 2); }
   }

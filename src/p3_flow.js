@@ -34,12 +34,12 @@
     return HUNGER_T[HUNGER_T.length - 1] * Math.pow(1.2, n - HUNGER_T.length + 1);
   }
   const demonCount = () => { let n = 0; if (fl && fl.items) fl.items.forEach(it => { if (it.type === 'demon' && !it.temp) n++; }); return n; };
-  // 1.26 (15): the omen of wave n, rolled once when its party is made (waves 3, 6, 8; endless: every wave without a boss)
+  // 1.26 (15): the omen of wave n, rolled once when its party is made (waves 3, 6, 8; endless: reserve one non-boss wave per cycle for a mission)
   function omenOf(n) {
     if (!run) return null; run.omens = run.omens || {};   // a run saved before 1.26
     if (run.omens[n] !== undefined) return run.omens[n];
     let o = null;
-    if (!run.tutorial && ((userStarted && stageOf() >= 4) || run.omenAlways) && (OMEN_WAVES.includes(n) || (n > RUN_WAVES && !bossOf(n)))) {   // (scripted runs: tests and bots, only when they ask)
+    if (!run.tutorial && ((userStarted && stageOf() >= 4) || run.omenAlways) && (OMEN_WAVES.includes(n) || (n > RUN_WAVES && !bossOf(n) && !(ydMissionWave38(n)&&!run.daily&&stageOf()>=3)))) {   // (scripted runs: tests and bots, only when they ask)
       const used = new Set(Object.values(run.omens)), pool = Object.keys(OMENS).filter(k => (OMENS[k].minW || 0) <= n && (!OMENS[k].debt || (run.returners || []).some(r => !r.used)));
       const fresh = pool.filter(k => !used.has(k)); o = pick(fresh.length ? fresh : pool);
     }
@@ -138,6 +138,12 @@
   }
   function addPts(g, stat, h) {
     if (!(g > 0) || !fl) return 0;
+    // Extra exposure to patrols in longer raids. Keep the introductory
+    // wave and tutorial economy intact. No passive rewards during a break.
+    if(run.wave>1&&!run.tutorial){
+      if(h&&fl.pauseReason38&&(h.state==='rest'||fl.scene38?.calm&&fl.scene38.group.includes(h))&&!fl.party.duel38)return 0;
+      g*=.73;
+    }
     g = ydDcDread(g,stat,h)*(1+ydRoomBonus(run.benefits?.rooms,'archive'));
     const cm = 1 + 0.25 * (comboNow() - 1), mx = essMultNow();
     const e = g * greedE(fl.greed) * cm * mods.regen * S.essK * mx;   // 1.26: the multipliers (essMultNow), Krezus (greedE)
@@ -152,6 +158,7 @@
     ydRaidDread(h, g, e);   // 0.37.0: the raid map
     fl.prov = (fl.prov || 0) + e;   // 1.16.1: what the events were worth at the moment (an element's Esencja on its card)
     heartLive(e, C);
+    ydCreditChain38();
     return e;
   }
   // 1.16.1 (author: the heart's bar should not wait for the combo to end): the hungry heart eats every event's worth at the
@@ -206,6 +213,19 @@
     return g * greedE(C.greed) * C.cm * mods.regen * S.essK * (C.mx || 1) *
       (C.fled && mods.fearCrown > 1 ? mods.fearCrown : 1);
   }
+  // Reserve the entire outstanding hunger, even if a multiplier alone covers
+  // it. Only release the gross surplus once. essIn applies the normal tithe,
+  // surplus threshold and Gluttony before the purse becomes spendable.
+  function ydCreditChain38(){
+    const C=fl.chain;
+    if(!C||fl.phase!=='raid')return;
+    const reserve=Math.max(0,hungerNeed(run.wave)-fl.fed);
+    const surplus=chainValue(C)-(C.fedLive||0)-reserve;
+    const delta=surplus-(C.released38||0);
+    if(!(delta>0))return;
+    C.released38=surplus;
+    essIn(delta,C.who,true);
+  }
   function payChain() {
     const C = fl && fl.chain; if (!C) return 0;
     fl.chain = null;
@@ -218,7 +238,9 @@
     fl.score += e - pre;
     fl.lastPay = { g: C.g, greed: C.greed, cm: C.cm, e, t: fl.time, n: ++payN };
     if (C.cm > 1 || e >= 1) tl('cp', Math.round(C.g * 100) / 100, Math.round(C.cm * 100) / 100, Math.round(e * 10) / 10);
-    essIn(e - pre, C.who);
+    const due=e-pre-(C.released38||0);
+    if(due>1e-8)essIn(due,C.who);
+    if(C.purse38||C.surplus38)ydEssenceFlight38(C.purse38,C.surplus38);
     ydDhChain(C,e);
     if (mods.bloodflow && C.cm >= 2 - 1e-9 && hungerNeed(run.wave) > 0 && fl.fed >= hungerNeed(run.wave) - 1e-6) satietyAdd(mods.bloodflow, 'bloodflow');   // 1.26 Krwiobieg
     if (e >= 1) tutPop('pay');
@@ -242,16 +264,16 @@
       L(' Z nadwyżki Gloomheart bierze ' + pct + '%: Danina zwiększa Nasycenie, reszta nie. Oszczędności i stały dochód są bezpieczne.',
         ' The Gloomheart takes ' + pct + '% of the excess: the Tithe part adds Satiety, the rest does not. Savings and fixed income are safe.');
   }
-  function essIn(e, who) {
+  function essIn(e, who, released=false) {
     if (!(e > 0)) return;
     const need = hungerNeed(run.wave);
     let heart = 0, tithe = 0;
-    if (need > 0 && fl.fed < need) {
+    if (!released && need > 0 && fl.fed < need) {
       heart = Math.min(e, need - fl.fed); fl.fed += heart;
       if (fl.fed >= need - 1e-6) heartFull(need);
     }
     let rest = e - heart;
-    const fed = need > 0 && fl.fed >= need - 1e-6, glut = fed && mods.storeK > 1 ? mods.storeK : 1;
+    const fed = need > 0 && (released || fl.fed >= need - 1e-6), glut = fed && mods.storeK > 1 ? mods.storeK : 1;
     if (rest > 0 && glut > 1) { fl.stats.essGlut = (fl.stats.essGlut || 0) + rest * (glut - 1); rest *= glut; }
     // The first part of a wave is yours in full. Above it the Heart takes one marginal
     // share, the same for any combo size or number of payouts. The Tithe is a part of
@@ -264,7 +286,14 @@
       if (extra > 0) fl.stats.essSurplus = (fl.stats.essSurplus || 0) + extra;
     }
     fl.stats.essHeart = (fl.stats.essHeart || 0) + heart;
-    gainEssence('eq', rest, 'essWave', heart);   // 1.02: the Esencja leaves the equation's result box
+    if(released){
+      // Batch visual feedback. Small damage ticks must not allocate particles
+      // or force a DOM layout on each hit.
+      const C=fl.chain;
+      C.purse38=(C.purse38||0)+rest;
+      C.surplus38=(C.surplus38||0)+heart;
+    }
+    gainEssence(released?null:'eq',rest,'essWave',heart);
     // The Tithe waits by the Heart until the wave ends (collectTithe). It is not in the
     // purse: spending it during a raid would dodge it, and lost raids fell by a third.
     if (tithe > 0) fl.stats.titheHeld = (fl.stats.titheHeld || 0) + tithe;
@@ -283,7 +312,7 @@
     const e = 0.25 * h.lvl * (mods.feastK || 1) * (omenK(run.wave, 'feast') || 1);
     if (!(e > 0) || !fl || fl.phase !== 'raid') return 0;
     fl.score += e; fl.stats.feastPts = (fl.stats.feastPts || 0) + e;
-    essIn(e, null);
+    essIn(e, null);ydCreditChain38();
     const p = heroPos(h); addFloat(p.x, p.y - 0.3, L('Uczta +', 'Feast +') + fmtE(e), '#ff9aa4', 14, -0.9);
     return e;
   }
@@ -381,12 +410,28 @@
   // (prio 4), shouts at a trap that just went off ('loud'), and anyone wounded a moment ago, panicking, running, fighting,
   // caged or burning. Heroes in different rooms talk at the same time. The speaker turns to whoever he talks to.
   const SAY_GAP = 0.3;
-  // 1.11 (author: they still talked at once when nothing was going on): earshot was the same room or 2,5 steps, and a
-  // corridor is no room (roomOf -1), so a party walking down a corridor never heard itself; and anyone hit in the last 1,5 s
-  // counted as "chaos", so in a room with an archer nearly every line was a shout. Now earshot is 7 steps (or the same room)
-  // and only the lines that ARE a shout go over the others: cries, pain, a hit, a scare, the shout at a trap; besides them
-  // only a hero who panics or runs for his life talks over anyone.
-  const earshot = (a, b) => { const ra = roomOf(a.tx, a.ty); return (ra >= 0 && ra === roomOf(b.tx, b.ty)) || Math.hypot(a.tx - b.tx, a.ty - b.ty) <= 7; };
+  // Current occupied tile, including patrols in transit. An open internal
+  // threshold is the end of its hall. A doorway is never a third room.
+  function ydVoiceZone38(x,y){
+    const r=roomOf(x,y);
+    if(r>=0)return r;
+    const d=fl.doors.get(key(x,y));
+    return !d||doorClosed(d)||secretShut(d)?-1:d.b<0?d.a:d.b;
+  }
+  function ydLocal38(a,b,range=7,voice=true){
+    if(!a||!b||a.gone||b.gone)return false;
+    const ax=a.tx??Math.floor(a.gx??a.x),ay=a.ty??Math.floor(a.gy??a.y);
+    const bx=b.tx??Math.floor(b.gx??b.x),by=b.ty??Math.floor(b.gy??b.y);
+    const r=ydVoiceZone38(ax,ay),t=ydVoiceZone38(bx,by);
+    if(r<0||t<0||voice&&(isRt(r,'hush')||isRt(t,'hush')))return false;
+    if(r===t)return fl.rooms[r].kind!=='hall'||Math.hypot(ax-bx,ay-by)<=range;
+    if(Math.hypot(ax-bx,ay-by)>range)return false;
+    const hall=fl.rooms[r].kind==='hall'?r:t,room=hall===r?t:r;
+    if(fl.rooms[hall].kind!=='hall'||fl.rooms[room].kind!=='room')return false;
+    return fl.rooms[hall].doors.some(d=>d.a===room&&!doorClosed(d)&&!secretShut(d)&&
+      Math.hypot(ax-d.x,ay-d.y)+Math.hypot(bx-d.x,by-d.y)<=range);
+  }
+  const earshot = (a,b)=>ydLocal38(a,b);
   const inChaos = h => fl.time < h.panicUntil || h.fleeing || h.state === 'caged';
   const readT = t => clamp(1.1 + 0.042 * t.length, 1.6, 3.4);
   const SAYQ_LIFE = [0, 1.4, 2.6, 4];   // how long a calm line can wait for its turn, by priority
@@ -409,30 +454,39 @@
   function say(h, text, prio, dur, how) {
     if (!h || h.dead || h.fled || h.gone || !text || !fl) return false;
     prio = prio || 1;
+    if(fl.phase==='raid'){
+      if(fl.banter38?.b===h&&prio<4)return false;
+      const reserved=fl.party?.sayingQ?.cv;
+      if(fl.scene38&&prio<4||!reserved&&prio<3&&(fl.party?.queueSay||[]).some(q=>q.cv))return false;
+      if(!reserved&&prio<4&&fl.heroes.filter(o=>o.bubble?.until>fl.time).length>=2)return false;
+      if(!reserved&&prio<3&&fl.stats.lines>3+fl.time*.38)return false;
+    }
     let pool = null;
-    if (fl.phase === 'raid' && aloneNow(h)) {   // 1.13: alone he talks to himself (SOLO) or keeps a line meant for others to himself
+    const cry=fl.phase==='raid'&&ydCryKind38(lineKey(text));
+    if (fl.phase === 'raid' && !cry && aloneNow(h)) {   // 1.13: alone he talks to himself (SOLO) or keeps a line meant for others to himself
       const k = lineKey(text), b = k ? k.split(':')[0] : null;
       if (k && (SOLO[k] || SOLO[b])) { pool = (SOLO[k] || SOLO[b]).filter(x => !/\{[navg]\}/.test(x)); if (!pool.length) return true; text = pick(pool); }   // 1.21: not one with a name to fill
       else if (b && SOLO_MUTE.has(b)) return true;
     }
     if (fl.phase === 'raid') { text = fitLine(h, text, pool); if (!text) return true; }   // 1.17.1: only what he has seen (p5_ai.js)
-    const loud = how === 'loud' || prio >= 4 || inChaos(h), b = h.bubble;
+    const loud = !!cry || how === 'loud' || prio >= 4 || inChaos(h), b = h.bubble;
     if (b && b.until > fl.time && b.prio > prio) return false;
     if (b && b.until > fl.time && b.prio === prio && fl.time - b.at < 0.7) return false;
     if (!loud && (floorBusy(h) || (how !== 'q' && othersWaiting(h, prio)))) {   // not his turn yet
       if (how !== 'q') {
         const q = h.sayQ || (h.sayQ = []);
-        if (!q.some(e => e.text === text)) { q.push({ text, prio, dur, exp: fl.time + SAYQ_LIFE[Math.min(3, prio)] }); if (q.length > 2) q.splice(q.reduce((m, e, i) => e.prio < q[m].prio ? i : m, 0), 1); }
+        if (!q.some(e => e.text === text)) { q.push({ text, prio, dur, listeners38:alive().filter(o=>o!==h&&canHear(h,o)).map(o=>o.id), exp: fl.time + SAYQ_LIFE[Math.min(3, prio)] }); if (q.length > 2) q.splice(q.reduce((m, e, i) => e.prio < q[m].prio ? i : m, 0), 1); }
       }
       return false;
     }
     const hush = h.room >= 0 && isRt(h.room, 'hush');   // 1.10: Głusza: the mouth moves, nothing comes out
     const t = hush ? (loud ? '…!' : '…') : gtext(text, h.female), len = hush ? 1.4 : loud ? (dur || 1.9) : Math.max(dur || 1.9, readT(t));
     h.bubble = { text: t, prio, at: fl.time, until: fl.time + len, loud }; h.saidUntil = fl.time + len;
-    if (sayHook) sayHook(h, text, SAY_NOW);   // tests
+    if(!hush&&cry)ydHearCry38(h,cry);
+    if(!hush)ydRemember38(text); if (sayHook) sayHook(h, text, SAY_NOW);   // tests
     if ((lineKey(text) || '').startsWith('saw:')) fl.stats.sawTalk = (fl.stats.sawTalk || 0) + 1;   // 1.17.1
     fl.stats.lines++;
-    if (!hush) convoAfter(h, text);   // 1.13: a line can start a conversation
+    if (!hush && !cry && !fl.party?.sayingQ?.cv) convoAfter(h, text);   // 1.13: a line can start a conversation
     if (!loud) {   // he turns to the nearest one listening, and they turn to him
       let to = null, bd = 1e9;
       fl.heroes.forEach(o => { if (o === h || o.dead || o.fled || o.gone || !earshot(h, o)) return; const d = Math.hypot(o.tx - h.tx, o.ty - h.ty); if (d < bd) { bd = d; to = o; } if (d <= 4) lookAt(o, h.x, h.y); });
@@ -443,7 +497,7 @@
   // the lines waiting for their turn: the most important first, the oldest among equals
   function sayTick() {
     let wait = null;
-    fl.heroes.forEach(h => { if (!h.sayQ || !h.sayQ.length) return; h.sayQ = h.sayQ.filter(e => e.exp > fl.time); if (h.sayQ.length && !h.dead && !h.fled && !h.gone) (wait || (wait = [])).push(h); else h.sayQ = null; });
+    fl.heroes.forEach(h => { if (!h.sayQ || !h.sayQ.length) return; h.sayQ = h.sayQ.filter(e=>e.exp>fl.time&&(!e.listeners38?.length||e.listeners38.some(id=>ydPeers38(h,[id])))); if (h.sayQ.length && !h.dead && !h.fled && !h.gone) (wait || (wait = [])).push(h); else h.sayQ = null; });
     if (!wait) return;
     wait.sort((a, b) => (b.sayQ[0].prio - a.sayQ[0].prio) || (a.sayQ[0].exp - b.sayQ[0].exp));
     wait.forEach(h => { const e = h.sayQ[0]; if (say(h, e.text, e.prio, e.dur, 'q')) h.sayQ.shift(); });
@@ -660,6 +714,7 @@
     fl.items.forEach((it, k) => { if (it.temp) fl.items.delete(k); });   // 1.18 Wstający umarli: a risen ghost lasts its wave only (no refund)
     [...fl.items.values()].forEach(it => {   // Return patrolling units before validating the player's placements.
       if (MONSTERS[it.type]) {
+        ydDenInit(it); it.watch38=null; it.bubble=null; it.gesture38=null;
         it.ydMob = null; it.ydMotion = ''; it.ydRingUntil = it.ydFearUntil = 0;
         it.walking = false; it.hunt = null;
         if (it.type === 'imp') it.blinkCd = 0;
@@ -682,6 +737,7 @@
     fl.bRooms = computeBRooms();
   }
   function startBuild(resume) {
+    ydSites38();
     tutPopDrop();   // 1.12: a card of the wave never outlives it
     restockForge();   // 1.18: Beczki z kuźni
     ydWallsBack();
@@ -855,8 +911,8 @@
     const hpK = atW(comboHp, earlyW(n)) * (n === 1 ? opening.hp : 1);
     const max = partyHeroHp(type, R.hp, n, boss);
     let trait = null;
-    if (!boss && type !== 'cultist' && Math.random() < 0.8) trait = pick(Object.keys(HERO_TRAITS));   // about half of them have a personality (1.26: 60%, 8 traits)
-    if (pre.trait !== undefined) trait = pre.trait;
+    trait = pick(Object.keys(HERO_TRAITS));
+    if (HERO_TRAITS[pre.trait]) trait = pre.trait;
     const ck = (trait === 'coward' ? 0.8 : trait === 'brave' ? 1.2 : 1) * (type === 'paladin' ? 1.4 : type === 'ranger' ? 0.9 : 1) * (omenK(n, 'courage') || 1);   // 1.26: Noc strachu   // 1.26: the paladin's oath, the ranger's nerves
     // v14: a body (a weakness or a toughness) and a phobia; the tavern knows some of it (shown before the wave), the rest shows in the dungeon
     const deep = stageOf() >= 4;   // 1.12: bodies and phobias come with the full game
@@ -882,39 +938,8 @@
   }
   // The guild reads the last wave's report and sends the right people (from wave 3): priests and amulets against fear,
   // warriors and talismans against a slaughterhouse, thieves against a minefield, a mage against monsters.
-  const GUILD_WANT = { fear: 'priest', kill: 'warrior', traps: 'thief', monsters: 'mage', lost: 'bard', block: 'barbarian', reactions: 'alchemist', holy: 'paladin', flyers: 'ranger' };   // 1.26
-  function guildAdapt(n) {
-    const w = run.waves[run.waves.length - 1];
-    if (n < 3 || !w || stageOf() < 3 || run.daily) return null;   // 1.12: the guild's specialists come with run 3 (with the counter-buildings)
-    const st = w.stats, fearShare = (st.fearPts + st.scarePts) / Math.max(1, st.fearPts + st.scarePts + st.dmgPts + st.killPts);
-    const killShare = st.kills / Math.max(1, w.heroes.length);
-    let traps = 0, mons = 0, blocks = 0, holyN = 0, flyN = 0; run.items.forEach(it => { if (it.temp) return; if (TRAPS[it.type]) traps++; else if (MONSTERS[it.type]) mons++; if (BUILDINGS[it.type]) blocks++; if (FAMILY_OF[it.type] === 'undead' || FAMILY_OF[it.type] === 'demons') holyN++; if (DRIFT[it.type]) flyN++; });
-    run.layout.cells.forEach(c => (c.objs || []).forEach(o => { if (o[2] === 'crate' && o[3]) blocks++; }));   // crates you built
-    const lostShare = (st.lostPts + st.lonePts) / Math.max(1, st.fearPts + st.scarePts + st.dmgPts + st.killPts + st.lostPts + st.lonePts);
-    const opts = [
-      { kind: 'fear', sc: fearShare > 0.55 ? fearShare : 0, text: L('wie, że straszysz, i przysyła kapłana z amuletem (od fali 6 amulet ma każdy).', 'knows you scare, so it sends a priest with an amulet (from wave 6, everyone has one).') },
-      { kind: 'kill', sc: killShare >= 0.5 ? killShare : 0, text: L('wie, że zabijasz, i przysyła wojownika z talizmanem (od fali 6 talizman ma każdy).', 'knows you kill, so it sends a warrior with a charm (from wave 6, everyone has one).') },
-      // a clear style (fear or kills) wins over a plain count of traps or monsters: counts top out at 0.8
-      { kind: 'traps', sc: traps >= 12 ? 0.5 + 0.3 * Math.min(1, (traps - 12) / 20) : 0, text: L('słyszała o masie pułapek i przysyła złodzieja.', 'has heard of your many traps, so it sends a thief.') },
-      { kind: 'monsters', sc: mons >= 4 ? 0.5 + 0.3 * Math.min(1, (mons - 4) / 6) : 0, text: L('słyszała o potworach i przysyła maga.', 'has heard of your monsters, so it sends a mage.') },
-      // 1.05: a dungeon where people get lost and wander alone gets a bard; one walled with crates and buildings gets a barbarian
-      { kind: 'lost', sc: (st.gotLost >= 2 || lostShare >= 0.15) ? 0.5 + Math.min(0.3, lostShare) : 0, text: L('słyszała, że w Twoim lochu ludzie błądzą i giną samotnie, i przysyła barda.', 'has heard that people get lost and die alone in your dungeon, so it sends a bard.') },
-      { kind: 'block', sc: blocks >= 5 || (st.reroutes || 0) >= 2 ? 0.5 + 0.3 * Math.min(1, Math.max(blocks - 5, 2 * ((st.reroutes || 0) - 2)) / 6) : 0, text: L('słyszała o zastawionych przejściach i przysyła barbarzyńcę.', 'has heard of your blocked passages, so it sends a barbarian.') },
-      // 1.26 (5.6): the new styles (their specialist only from the waves his class comes in)
-      { kind: 'reactions', sc: n >= 6 && (st.reactPts || 0) >= 0.4 * Math.max(1, st.fearPts + st.scarePts + st.dmgPts + st.killPts) ? 0.85 : 0, text: L('słyszała o płonących i zatrutych i przysyła alchemika z antidotum.', 'has heard of the burnt and the poisoned, so it sends an alchemist with an antidote.') },
-      { kind: 'holy', sc: n >= 4 && holyN >= 4 ? 0.6 + 0.2 * Math.min(1, (holyN - 4) / 6) : 0, text: L('słyszała o nieumarłych i demonach i przysyła paladyna.', 'has heard of your undead and demons, so it sends a paladin.') },
-      { kind: 'flyers', sc: n >= 4 && flyN >= 3 ? 0.6 + 0.2 * Math.min(1, (flyN - 3) / 5) : 0, text: L('słyszała o latających potworach i przysyła tropiciela.', 'has heard of your flying monsters, so it sends a ranger.') }
-    ].filter(o => o.sc > 0).sort((a, b) => b.sc - a.sc);
-    const best = opts[0];
-    if (!best) return null;
-    const counters = {
-      fear: ['altar'], kill: ['acid'], traps: ['decoy'], monsters: ['rune'], lost: ['howl'],
-      block: ['shackles'], reactions: ['k_lab', 'flood', 'stalealembic'], holy: ['altar', 'siren', 'brokenbanner', 'falseidol'], flyers: ['veil', 'r_fog', 'falsetracks']
-    };
-    const tools = counters[best.kind].filter(onbOk).map(id => ITEMS[id].name);
-    if (tools.length) best.text += L(' Pomocne w obronie • ', ' Useful defenses • ') + tools.join(', ') + '.';
-    return best;
-  }
+  const GUILD_WANT = { loot:'thief', fear: 'priest', kill: 'warrior', traps: 'thief', monsters: 'mage', lost: 'bard', block: 'barbarian', reactions: 'alchemist', holy: 'paladin', flyers: 'ranger' };   // 1.26
+  function guildAdapt(n) { return ydGuildOrder38(n); }
   // The guild's level for wave n: a climb by wave number, no ceiling. v13: Groza no longer adds levels (the hunger already asks
   // for Groza; two penalties would punish feeding the heart). GROZA_TYP is what Groza used to add in the recorded runs.
   // (the lower part of the range: fear builds made less Groza and used to meet weaker heroes; the hunger now asks the rest)
@@ -985,7 +1010,7 @@
     const classes = shuffle(partyPool(n).slice()).slice(0, size);   // 1.26: paladin and ranger from wave 4, alchemist from wave 6
     if (classes.length < size) { const more = shuffle(partyPool(Math.max(n, 6)).filter(t => !classes.includes(t))); while (classes.length < size) classes.push(more.length ? more.shift() : pick(PARTY)); }   // Oblężenie: more people than classes
     const g = run.guild = guildAdapt(n);
-    if (g && !classes.includes(GUILD_WANT[g.kind])) classes[size > 1 ? 1 : 0] = GUILD_WANT[g.kind];   // the guild makes sure its specialist comes (one: no class twice)
+    if (g?.party && !classes.includes(g.party)) classes[size > 1 ? 1 : 0] = g.party;   // the guild makes sure its specialist comes (one: no class twice)
     if (om.force) {   // Inkwizycja, Saperzy: these classes for sure (Saperzy before wave 6: two thieves)
       const want = om.force.map(t => t === 'ranger' && n < 6 ? 'thief' : t), keep = new Array(classes.length).fill(false);
       want.forEach(t => { let j = classes.findIndex((c, q) => c === t && !keep[q]); if (j < 0) { j = classes.length - 1; while (j > 0 && keep[j]) j--; classes[j] = t; } keep[j] = true; });
@@ -1000,18 +1025,18 @@
       if (tutW1(n)) L = Math.min(L, 2);   // 1.24: only the tutorial's first wave keeps a cap (waves 1-2 had 4)
       else if (n <= 2 && run.tutorial) L = Math.min(L, 4);   // 1.25.1: the guided run keeps v58's cap of 4 in waves 1-2
       const e = makeHero(t, L, n, used);
-      if (isHunter) { e.trait = 'greedy'; e.hunter = true; }   // 1.05: a treasure hunter is a mark on any class (the bag), not a thief
-      if (om.greedAll && !e.boss) e.trait = 'greedy';   // Złoty szał
+      if (isHunter) { e.hunter = true; }   // 1.05: a treasure hunter is a mark on any class (the bag), not a thief
+      ydPersona(e); e.natural38=e.trait; if (om.greedAll && !e.boss) e.trait = 'greedy';   // Złoty szał
       if (om.gear) e.inv = (e.inv || []).concat([rollItem(2, GEAR_POOL)].filter(Boolean));   // Elita
       if (om.fog) e.fog = true;   // Mgła wojny: the preview hides who he is
       if (isRecruit) e.recruit = true;
-      if (isRecruit && om.rookies) e.trait = 'coward';   // Praktykanci
+         // Praktykanci
       return e;
     });
     // v14: those who got away come back after 2-3 waves, with a name, what they remember and a scar (a phobia or a toughness)
     let back = 0;
     (run.returners || []).filter(r => (r.back <= n || om.debt) && (!r.used || r.used === n)).sort((a, b) => !!b.nemesis - !!a.nemesis).forEach(r => {   // 1.23: a Nemezis takes the first place
-      if (back >= (n >= 8 ? 2 : 1)) return;
+      if (back >= (n >= 8 || r.partner38 && list.some(o=>o.person38===r.partner38) ? 2 : 1)) return;
       // 1.05: no class twice: he takes the place of his own class (the leader's too: he knows the way), or of someone ordinary
       // when his class is not in the party. In a boss wave the boss leads: a returner of the boss's class waits for the next wave.
       const same = list.findIndex(e => e.type === r.type);
@@ -1022,7 +1047,7 @@
       const L = Math.max(list[idx].lvl, r.lvl + 1 + (r.crystal ? 1 : 0)) + (r.nemesis ? 2 : 0);   // 1.23: a Nemezis +2 levels
       list[idx] = makeHero(r.type, L, n, used, null, { nm: r.nm, female: r.female, phys: r.phys, phobia: r.phobia, trait: r.trait, known: [r.phys ? 'phys' : null, r.phobia ? 'phobia' : null].filter(Boolean), returning: true, scar: r.scar, times: r.times, gear: r.gear, wasLost: r.wasLost,   // 1.20: gear, wasLost
         nemesis: r.nemesis ? Object.assign({}, r.nemesis) : null });   // 1.23
-      r.used = n;
+      Object.assign(list[idx],{quirk:r.quirk,wish:r.wish,person38:r.person38}); ydPersona(list[idx]); r.used = n;
     });
     const boss = bossOf(n); ydSeedStep('boss');
     if (boss) list[0] = ydMakeBoss(list, Math.max(1,Math.round(base + hl) + (boss === 'final' ? (singleCampaign() ? 3 : 5) : 0)), n, used, boss);
@@ -1051,6 +1076,7 @@
     // 1.26 (14.1.4, author: only with the omen): Pielgrzymka: 2 cultists take the place of the last two ordinary heroes (not the boss, not a hunter)
     if (omenK(n, 'cultists')) { let k = 0; for (let i = list.length - 1; i >= 1 && k < omenK(n, 'cultists'); i--) { const e = list[i]; if (e.boss || e.hunter || e.returning) continue; ydSeedStep('cultist' + i); list[i] = makeHero('cultist', e.lvl, n, used); k++; } }
     if (n === 8 && run.yd && !run.daily) ydInquisitor(list);
+    ydOrdersRoster38(list,g,n,used);
     ydSeedStep('bonds');
     makeBonds(list, n);   // 1.21
     return list;
@@ -1107,7 +1133,8 @@
     { const fams = new Set(); let n = 0; fl.items.forEach(it => { if (it.temp || !(TRAPS[it.type] || MONSTERS[it.type])) return; n++; if (FAMILY_OF[it.type]) fams.add(FAMILY_OF[it.type]); }); fl.famN = fams.size; fl.elemN = n; fl.bathK = 1; fl.armyN = 0; fl.heartEchoW = 0; }
     fl.secretFound = new Set(); run.layout.edges.forEach((e, k) => { if (e.secret && e.secretKnown) fl.secretFound.add(k); }); fl.threatDirty = true;   // 1.26.1: a rumoured one is known from the start
     { const o = OMENS[run.omens && run.omens[run.wave]]; if (o) { floatTile(fl.ent.x, fl.ent.y, 'Omen: ' + o.name, '#d9b8ff', 16, -1.6); setHint('Omen: ' + o.name + '. ' + o.text); } }   // 1.26 (15)   // 1.26 Pełna paleta, Minimalista, Krwawa łaźnia
-    fl.phase = 'raid'; fl.time = 0; fl.patT = 0; fl.exitMap = null; fl.exitMapT = 0; fl.spawnTimer = 0; fl.gateOpen = false; fl.threatDirty = true; fl.bRooms = computeBRooms(); fl.bSaid = new Set(); fl.quietT = 0; fl.autoFFTime = 0;
+    fl.phase = 'raid'; fl.time = 0; fl.scene38=null;fl.chronicle38=[];fl.pauseScene38=fl.breath38=fl.emotion38=0; fl.patT = 0; fl.exitMap = null; fl.exitMapT = 0; fl.spawnTimer = 0; fl.gateOpen = false; fl.threatDirty = true; fl.bRooms = computeBRooms(); fl.bSaid = new Set(); fl.quietT = 0; fl.autoFFTime = 0;
+    ydDisable38();
     fl.queue = run.next.slice();
     sfx('march');
     { const ty = new Set(); fl.items.forEach(it => { if (ACTIVE[it.type] && DMG_OF[it.type]) ty.add(DMG_OF[it.type]); }); fl.arsenal4 = ty.size >= 4; }   // Pełen arsenał (1.26: 4 of the 5 types)
@@ -1205,7 +1232,7 @@
       shield: 0, shieldUpUntil: -1, shieldCd: 0, dodgeCd: 0, panicUntil: -1, lost: false, noPathT: 0, alone: false, aloneSaid: false, bubble: null,
       disarmT: null, scoutTarget: -1, scoutUntil: -1, split: false, fear: 0, courage: e.courage || R.courage, fleeing: false, crystal: false, fallUntil: -1, cageUntil: -1, cageIt: null,
       freeT: null, lostT: 0, lootMemo: new Map(), saidTiming: new Set(), felt: new Map(), wanderUntil: -1, wanderTarget: -1, rumorSaid: false, invCap: 3 + Math.floor(e.lvl / 3),
-      trait: e.trait || null, rageUntil: -1, raged: false, shoutCd: 0, saidB: new Set(),
+      trait: ydPersona(e).trait, quirk:e.quirk,wish:e.wish, rageUntil: -1, raged: false, shoutCd: 0, saidB: new Set(),
       // 1.05: the bard's songs (a few a wave) and calls, the barbarian's fury and axe, a lost one following a voice
       songs: e.type === 'bard' ? 2 + Math.floor(e.lvl / 4) : 0, songCd: 6, callCd: 0, rageCd: 0, smashCd: 0, smashIt: null, hearUntil: -1, hearId: -1,
       // v12: purse, curse, the priest's faith, powers in use, getting separated, shaken by a death
@@ -1216,7 +1243,7 @@
       nemesis: e.nemesis || null, rooms: new Set(), grudgeBy: new Map() };   // 1.23: the rooms he walked into, what hurt or scared him and where (for a Nemezis)
     h.inR = realNow;   // 1.09: pops in
     initHeroResources(h);
-    fl.heroes.push(h);
+    ydPersona(h);fl.heroes.push(h);
     ydOmenSpawn(h); ydBossMet(h);
     if (h.bond && bondOf(h)) { const st = fl.stats, by = st.bondsBy || (st.bondsBy = {}); st.bonds = (st.bonds || 0) + 1; by[h.bond.type] = (by[h.bond.type] || 0) + 1; tl('bo', h.bond.id, h.id, h.bond.type); }   // 1.21: the pair is in
     if (h.returning) tutPop('returner');   // 1.12: the first returner in the first runs
@@ -1241,7 +1268,7 @@
     if (n1 === 1) {
       const g = run.guild;
       const line = h.bossKind ? pick(YD_BOSSES[h.bossKind].say.enter) : h.boss === 'final' ? pick(SAY.finalAura) : h.boss ? pick(SAY.champion) :
-        g ? pick(SAY['guild' + g.kind.charAt(0).toUpperCase() + g.kind.slice(1)]) :
+        g ? pick(SAY['guild' + g.kind.charAt(0).toUpperCase() + g.kind.slice(1)] || SAY.enter) :
         fl.heartKnown ? pick(SAY.heartRumor) : rt ? pick(SAY.rumorStart).replace('{k}', rt) :
         h.rank === 0 ? pick(SAY.rookieBoast) : pick(SAY.enter);
       say(h, line, 2, 2.4);
@@ -1254,6 +1281,19 @@
     const P = fl.party;
     P.plan = 'explore'; P.leaderId = -1; P.target = -1; P.prep = null; P.steal = 0; P.detour = null; P.searchId = -1;
     fl.holdT = 0; fl.secondGroup = (fl.secondGroup || 0) + 1; fl.stats.regroupsDoor = (fl.stats.regroupsDoor || 0) + 1; tl('rg', fl.queue.length);
+  }
+  // The expedition shares one clock. Its safety deadlines still run on elapsed patience.
+  const LOOT_STAY38=2, LOOT_STAY_CAP38=10;
+  const ydLootTime38=()=>fl.stats?.lootTime38||0;
+  const ydPatienceLimit38=()=>(omenK(run.wave,'patience')||S.waveTime)+(mods.patience||0)+ydLootTime38();
+  function ydLootStay38(h,it) {
+    if(fl.phase!=='raid'||it.dropped||it.knocked!=null||it.body!=null||it.noGreed)return 0;
+    ydRaidHeat('l',h,1,it);
+    if(fl.fearless||fl.exhausted||goingOut()||fl.party.council||fl.party.councilMore||h.fleeing||h.homeRun||h.crystal)return 0;
+    const gain=Math.min(LOOT_STAY38,LOOT_STAY_CAP38-ydLootTime38());
+    if(gain<=0)return 0;
+    fl.stats.lootTime38=ydLootTime38()+gain;
+    return gain;
   }
   // Patience runs out. Prototype 1.01 (author's decision): the party went home, heart known or not (the old "szarża" was gone).
   // 1.17 (author: after 2 minutes not a rigid retreat or charge: let them decide, maybe together, by talking it over): they
@@ -1376,7 +1416,7 @@
     if (fl.phase !== 'raid') return;
     clearTimeout(saveTimer);
     if (typeof ydClearRaid === 'function') ydClearRaid();
-    ydPetsHome();
+    ydEnd38();ydPetsHome();
     fl.check = null; ff = false; fl.finishing = true;   // 1.05: no tutorial card from here on (it used to pop up over the summary)
     fl.items.forEach(m => { if (m.healAcc > 0) healFlush(m); });   // 1.24 (C, addendum 2): the shaman's last heals count
     payChain();   // Prototype 1.01: an unfinished combo chain is cashed in before the heart is counted
@@ -1401,7 +1441,7 @@
       // 1.05: each one who got out tells only of the traps that hurt or scared him most (up to 3), not of all the party saw
       const told = new Map();
       fl.heroes.forEach(h => {
-        if (!h.fled || h.dead || !h.felt) return;
+        if (!h.fled || h.captive38 || h.dead || !h.felt) return;
         [...h.felt.entries()].sort((a, b) => b[1] - a[1]).slice(0, RUMOR_PER).forEach(([k]) => { const it = fl.items.get(k); if (it && LOOKS_TRAP(it.type) && !inB('veil', slotRoom(it.type, it.x, it.y))) told.set(k, it.type); });
       });
       told.forEach((type, k) => { if (Math.random() < keep) { run.rumor.traps.set(k, { type, wave: run.wave }); rt++; } });
@@ -1422,6 +1462,9 @@
     fl.items.forEach(m => { if (m.type === 'rats' && !m.temp) { m.baseMax = m.baseMax || m.max; if (m.down) m.grow = 0; else m.grow = Math.min(3, (m.grow || 0) + 1); m.max = Math.round(m.baseMax * (1 + 0.8 * m.grow)); } });   // 1.26 Rój szczurów: grows a wave it was not knocked down
     { let dn = 0; fl.items.forEach(m => { if (MONSTERS[m.type] && m.down && !m.temp && !(m.type === 'lich' && t3b(m, 'A'))) dn++; }); run.revive = dn ? { w: run.wave + 1, n: dn } : null; fl.stats.revived = dn; }   // 1.26 Odrodzenie: +1 hunger next wave a monster knocked down
     feedHeart(); collectTithe();
+    if(run.lastDen38&&fl.hunger?.ate){run.lastDen38.lost=true;try{localStorage.setItem('yd_lastDen38',JSON.stringify(run.lastDen38))}catch{}}
+    if(run.lastDen38&&typeof ydOfficeWave38==='function')ydOfficeWave38(run.lastDen38);
+    ydPublishBill38();
     if (mods.pantry && fl.hunger && (fl.stats.sat_tithe || 0) >= 0.25 * fl.hunger.need) { run.stacks.pantry = Math.min(5 * mods.pantry, (run.stacks.pantry || 0) + 1); fl.stats.pantryUp = 1; }   // 1.26 Spiżarnia: +2 income for good (at most +10)
     run.lastBreathW = mods.lastBreath && fl.hunger && fl.essence <= 0.5 ? run.wave + 1 : 0;   // 1.26 Ostatni oddech
     if (mods.risingLegend) run.stacks.risinglegend = fl.crystalLost || (fl.hunger && (fl.hunger.ate||fl.hunger.starved)) ? 0 : (run.stacks.risinglegend || 0) + 1;   // 1.26 Rosnąca legenda
@@ -1440,7 +1483,7 @@
       run.essence=fl.essence;run.lastInterest=run.lastIncome=0;
       run.pendingUpgrades=[];run.next=null;run.nextFor=null;
     }
-    { const got = fl.heroes.some(h => h.fled && !h.dead); (fl.secretFound || new Set()).forEach(k => { const e = run.layout.edges.get(k); if (e && e.secret && got) e.secretKnown = true; }); }   // 1.26.1: one who got out tells of it
+    { const got = fl.heroes.some(h => h.fled && !h.captive38 && !h.dead); (fl.secretFound || new Set()).forEach(k => { const e = run.layout.edges.get(k); if (e && e.secret && got) e.secretKnown = true; }); }   // 1.26.1: one who got out tells of it
     collectReturners();
     recordWave(rr, rt);
     run.total += run.waves[run.waves.length - 1].score;   // 1.24 (D, P0-4): the wave's recorded (rounded) score, so total = the sum of the waves (was fl.score: 5724 against 5722)
@@ -1461,8 +1504,8 @@
     if (stageOf() < 4 || run.daily) return;   // 1.12: the returners come with the full game
     run.returners = run.returners || [];
     fl.heroes.forEach(h => {
-      if (!h.fled || h.dead || h.boss || h.type === 'cultist' || (run.returners.length >= 8 && !h.nemesis)) return;   // 1.26: a cultist comes only with Pielgrzymka   // 1.23: a Nemezis who got away always comes back (also past the 8)
-      if (!h.nemesis && Math.random() >= (h.fleeing ? 0.55 : 0.4) * (1 + (mods.moreReturn || 0))) return;
+      if (!h.fled || h.captive38 || h.dead || h.boss || h.type === 'cultist' || (run.returners.length >= 8 && !h.nemesis)) return;   // 1.26: a cultist comes only with Pielgrzymka   // 1.23: a Nemezis who got away always comes back (also past the 8)
+      if (!h.nemesis && !h.partner38 && Math.random() >= (h.fleeing ? 0.55 : 0.4) * (1 + (mods.moreReturn || 0))) return;
       let phys = h.phys, phobia = h.phobia, scar = null;
       const topFear = Object.entries(h.fearBy || {}).sort((a, b) => b[1] - a[1])[0], topDmg = Object.entries(h.dmgBy || {}).sort((a, b) => b[1] - a[1])[0];
       if (h.fleeing && topFear && !phobia) {   // what scared him away becomes a phobia
@@ -1470,12 +1513,14 @@
         if (k) { phobia = k; scar = L('fobia: ' + PHOBIAS[k].name + ', z Twojego lochu', 'phobia of ' + PHOBIAS[k].name + ', from your dungeon'); }
       }
       if (!scar && topDmg && topDmg[1] > 0.3 * h.max) { phys = SCAR_RES[topDmg[0]]; scar = PHYS[phys].name[h.female ? 1 : 0] + L(' od ran w Twoim lochu', ', from wounds in your dungeon'); }   // the wound that nearly killed him hardened him
-      const e = { nm: h.nm, female: h.female, type: h.type, lvl: h.lvl, back: run.wave + 2 + (Math.random() < 0.5 ? 1 : 0), phys, phobia, trait: h.trait,
+      const e = { nm: h.nm, female: h.female, type: h.type, lvl: h.lvl, back: run.wave + 2 + (Math.random() < 0.5 ? 1 : 0), phys, phobia, trait: h.entry?.natural38||h.trait, quirk:h.quirk,wish:h.wish,
         scar: scar || (h.nemesis && h.entry && h.entry.scar) || L('pamięta Twój loch', 'remembers your dungeon'), times: ((h.entry && h.entry.times) || 0) + 1, crystal: !!h.carriedOut,   // 1.23: a Nemezis keeps his old scar
         // 1.20 (hook for 1.23): the best two things he took from your dungeon come back with him, and one who got lost brings a lantern
         gear: h.inv.filter(x => ['loot', 'relic', 'body', 'trophy'].includes(x.src)).sort((a, b) => b.r - a.r).slice(0, 2).map(x => ({ type: x.type, r: x.r, src: x.src, wave: x.wave || run.wave,
           ownerNm: x.ownerNm, ownerFem: x.ownerFem, wasRelic: x.src === 'relic' || !!x.wasRelic, charges: powerCharges(x.type, x.r) })), wasLost: !!h.lostEver, goldOut: h.gold || 0 };
       nemesisEntry(h, e);   // 1.23: back 2+ times or out with a crystal: a Nemezis (title, grudge, the rooms and traps he knows)
+      e.person38=ydCoKey(h);
+      if (h.partner38) { e.partner38=h.partner38; e.back=run.wave+2; }
       run.returners.push(e);
       fl.stats.returnersOut = (fl.stats.returnersOut || 0) + 1;
     });
@@ -1512,6 +1557,7 @@
       // including on a boss wave and after resuming from the summary.
       h.shortfall=Math.ceil((want-pay)*100-1e-7)/100;
       h.bankrupt=h.starved=run.starved=true;
+      if(run.lastDen38){run.lastDen38.lost=true;try{localStorage.setItem('yd_lastDen38',JSON.stringify(run.lastDen38));}catch{}}
       run.defeatCause='hunger';
       fl.stats.starved=1;
       tl('hg','starved',h.shortfall);
@@ -1570,8 +1616,8 @@
     // 1.05: checks per minute of real play (game time when the device did not report, e.g. in tests) and the share frozen by checks
     const realMin = (ps && ps.realSec > 5 ? ps.realSec : fl.time) / 60;
     for (const k in fl.byType) { const r = roundStats(fl.byType[k]); if (r.placed || r.fires || r.dmg || r.passiveDmg || r.fear) items[k] = r; }
-    run.waves.push({ wave: run.wave, defeatCause:run.defeatCause||null, score: Math.round(fl.score), time: Math.round(fl.time), buildSec: fl.buildSec || 0, crystalLost: fl.crystalLost,
-      heroes: fl.heroes.map(h => ({ type: h.type, lvl: h.lvl, boss: h.boss, bossKind: h.bossKind, rank: h.rank, trait: h.trait, out: h.dead ? 'dead' : h.fleeing ? 'scared' : h.carriedOut || h.crystal ? 'crystal' : 'left', fear: Math.round(h.fear), hp: Math.round(h.hp), tormentTime: Math.floor((h.tormentTime || 0) + 1e-8) })),
+    run.waves.push({ wave: run.wave, moments38:ydMoments38(), defeatCause:run.defeatCause||null, score: Math.round(fl.score), time: Math.round(fl.time), buildSec: fl.buildSec || 0, crystalLost: fl.crystalLost,
+      heroes: fl.heroes.map(h => ({ type: h.type, lvl: h.lvl, boss: h.boss, bossKind: h.bossKind, rank: h.rank, trait: h.trait, out: h.captive38 ? 'captive' : h.dead ? 'dead' : h.fleeing ? 'scared' : h.carriedOut || h.crystal ? 'crystal' : 'left', fear: Math.round(h.fear), hp: Math.round(h.hp), tormentTime: Math.floor((h.tormentTime || 0) + 1e-8) })),
       hunger: fl.hunger || null, groza: Math.round(fl.base), grozaTotal: Math.round(run.grozaTotal || 0), greedRep: Math.round((run.greedRep || 1) * 100) / 100, guild: run.guild ? run.guild.kind : null,
       autoFF: Math.round(fl.autoFFTime || 0), crystals: run.crystals, greed: Math.round(fl.greed * 100) / 100, rumorRooms: rr, rumorTraps: rt, rooms: run.layout.cells.size,
       essence: Math.round(fl.essence), stats: roundStats(fl.stats), items, partial: !!partial, perf: ps, errors: PERF.errs.length ? PERF.errs.splice(0) : undefined,
@@ -1803,6 +1849,7 @@
     updateTray();
     setHint(msg + (refund ? LL(' Elementy bez miejsca wróciły jako ' + refund + ' Esencji.', ' Elements that lost their spot gave back ' + refund + ' Essence.') : ''));
     if (run.tut >= 0) tutEvent('tool');
+    if(m.tool==='dig')ydUncover38(cellKey(m.tx,m.ty));
     return true;
   }
 
@@ -1949,12 +1996,14 @@
     const block = repeated ? .85 : (kind === 'monster' || MONSTERS[type] ? .6 : .25);
     return strength * block;
   }
-  const vanguardAttack = h => 1 + .5 * vanguard(h);
+  const vanguardAttack = h => (1 + .5 * vanguard(h)) * (h.inspired38>fl.time ? 1.12 : 1);
   function damageRaw(h, amt, src, comboMult, struck) {
     if (fl.firing) markOuch(h, fl.firing);
     const kind = srcKind(src);
     comboMult = comboMult || 1; amt *= comboMult;   // 1.12: a combo makes the wounds hit harder too
     if (h.crystal && (kind === 'trap' || kind === 'monster')) amt *= 1 + .25 * crystalBurden(h);
+    if (kind==='monster' || kind==='trap') amt *= ydCoProtector(h);
+    if (kind==='monster' && src.bribeWave38===run.wave && src.bribeUntil38>fl.time) amt *= .65;
     const tkey = kind === 'trap' && src.type ? src.type : null;
     if (kind === 'monster' && guildGuardPower()) {
       h.lastDrill = null;
@@ -1998,11 +2047,13 @@
     }
     amt = ydDhDamage(h,amt,kind);
     amt = ydDfDamage(h,amt,kind,attr);
+    // Apply the duel floor after every modifier, including vulnerability.
+    if(kind==='clash'&&!src.fatal)amt=Math.max(0,Math.min(amt,h.hp-1));
     // In acid an attack can kill through a partially intact shield.
     const hpBefore = h.hp, absorbed = h.shield > 0 ? Math.min(h.shield, amt * (inB('acid', h.room) ? 0.5 : 1)) : 0;
     const rest = amt - absorbed, real = absorbed + Math.min(hpBefore, rest);
     h.shield -= absorbed;
-    h.hp -= rest;
+    h.hp -= rest; if (kind==='monster' && real>0) ydDenAttack(src,h);
     if (kind !== 'burn' && kind !== 'bleed' && kind !== 'poison' && (kind !== 'monster' || !(h.hitPoseUntil > fl.time))) {
       h.flash = 0.12;
       h.hitPoseUntil = fl.time + 0.72;
@@ -2024,7 +2075,7 @@
     if (h.nemesis && !h.nemRaged && h.hp < 0.3 * h.max) nemesisRage(h);   // 1.23: badly hurt, he will not run this time
     if (kind === 'trap' && real >= 0.25 * h.max && fl.time - (fl.party.lastSay.friendHit || -99) > 5) {   // 1.05: a friend sees it and reacts
       const o = alive().find(q => q !== h && !q.fleeing && !panicking(q) && !q.lost && hdist(q, h) <= 4);
-      if (o) { fl.party.lastSay.friendHit = fl.time; fl.party.queueSay.push({ id: o.id, text: nameFill(pick(SAY.friendHit), h), at: fl.time + 0.5, how: 'loud' }); }
+      if (o) { fl.party.lastSay.friendHit = fl.time; fl.party.queueSay.push({ id: o.id, peers38:[h.id], text: nameFill(pick(SAY.friendHit), h), at: fl.time + 0.5, how: 'loud' }); }
     }
     if (h.type === 'barbarian' && real >= 0.2 * h.max && kind !== 'heart' && fl.time > h.rageCd && !raging(h)) startRage(h, 'hit');   // 1.05: a hard blow wakes the fury
     if (h.boss === 'final' && !h.bossKind && !h.raged && h.hp < 0.5 * h.max) {   // the hero of the prophecy, half dead, gets back up angrier
@@ -2043,7 +2094,7 @@
     }
     const gmax = h.max / (h.hpK || 1);   // 1.12.1: Groza and the fear of a wound count against his HP without the 1.12 bonus (the bonus makes raids longer, not wounds cheaper)
     const pain = campaignPressure() ? rest * (.8 - .3 * guard) : real;
-    let pts = pain / gmax * GZ.dmg * DMG_FACTOR[kind] * depthMult(h.room) * lootMult(h);   // v15: Groza against his max HP (gear-laden heroes bleed more); the combo is applied in addPts
+    let pts = pain / gmax * GZ.dmg * (kind==='clash'?.5:DMG_FACTOR[kind]) * depthMult(h.room) * lootMult(h);   // v15: Groza against his max HP (gear-laden heroes bleed more); the combo is applied in addPts
     if (pts > 0 && h.hp < 0.3 * h.max && (kind === 'trap' || kind === 'loot' || kind === 'burn')) {
       fl.stats.edgePts += pts * 0.5; pts *= 1.5;
       if (fl.time - h.edgeAt > 1.5) { h.edgeAt = fl.time; floatHero(h, L('Na skraju!', 'On the edge!'), '#ff9a3c', 15, -0.9); }
@@ -2057,8 +2108,9 @@
     }
     // wounds scare too, less than a scare trap: losing all HP is worth 25% of courage (monsters 18%; Ryk potworów: x2,5 per copy)
     // v15.1: was 35% / 25%; fear pays more Groza now (1,6), so the fear from wounds pays about what it did and scares less
-    if (kind !== 'heart' && kind !== 'loot') addFear(h, real / gmax * h.courage * (kind === 'monster' ? 0.18 * (1 + mods.monsterFear) : 0.25) * (fl.surprise && kind === 'trap' ? 1.3 : 1), attr, kind === 'monster' && mods.monsterFear ? 'roar' : 'dmg', dtp);
-    if (kind === 'trap' && real >= 8 && Math.random() < 0.35) say(h, pick(h.hp < 0.3 * h.max ? SAY.hurtScared : SAY.hurt), h.hp < 0.3 * h.max ? 2 : 1, 1.4, 'loud');
+    if (kind !== 'heart' && kind !== 'loot' && kind !== 'clash') addFear(h, real / gmax * h.courage * (kind === 'monster' ? 0.18 * (1 + mods.monsterFear) : 0.25) * (fl.surprise && kind === 'trap' ? 1.3 : 1), attr, kind === 'monster' && mods.monsterFear ? 'roar' : 'dmg', dtp);
+    if(real>0&&real<.12*h.max)ydGesture38(h,'!');
+    if (kind === 'trap' && real >= Math.max(12,.12*h.max) && Math.random() < 0.25) say(h, pick(h.hp < 0.3 * h.max ? SAY.hurtScared : SAY.hurt), h.hp < 0.3 * h.max ? 2 : 1, 1.4, 'loud');
     if (kind === 'trap' && !h.dead && h.hp < 0.6 * h.max) useCharm(h, 'hit');   // a hard hit: switch the talisman on for what comes next
   }
   // Fear: the second currency of the dungeon. Every bit of it scores; past a hero's courage he runs for the exit.
@@ -2120,7 +2172,7 @@
     if (attr && fl.firing && fl.firing.type === attr) { feltBy(h, amt / h.courage); grudgeAdd(h, fl.firing, amt / h.courage); }   // 1.05: what scared him (told in the tavern); 1.23: and where (a grudge)
     const sk = src || attr || 'other'; fl.stats.fearSrc[sk] = (fl.stats.fearSrc[sk] || 0) + amt;
     const before = h.fear;
-    h.fear += amt; ydRaidFear(h, amt, attr, src);
+    h.fear += amt; if(MONSTERS[attr])ydDenScare(h,attr,amt); ydRaidFear(h, amt, attr, src);
     if (attr && ACTIVE[attr] && amt >= 0.08 * h.courage && h.bond && h.bond.type === 'rival') rivalScare(h);   // 1.24: his rival saw him scared
     const pts = addPts(tormentDread(h, ydDnDread(h,ydDhDread(h,ydDfDread(h,amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h),true),true),true)), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
     if (attr) { const b = bt(attr); b.fear += amt; b.fearPts += pts; }
@@ -2151,7 +2203,7 @@
     if (nemHold(h)) return;   // 1.23: a Nemezis above 15% HP does not run from fear (nor from a heart that repels them)
     if (caged(h)) { freeCaged(h, false, 'panic'); say(h, pick(SAY.cageBreak), 4); }
     h.fleeing = true; h.needPlan = true; fl.stats.flees++; tl('fl', h.id); ydRaidMark('f', h); tutPop('flee');
-    ydDfFlee(h);
+    ydDenFlee(h); ydDfFlee(h);
     ydDhFlee(h);
     ydDnEvent('flee', h);
     if (h.returning) ydOmenDebt(h, heroPos(h));
@@ -2223,7 +2275,7 @@
     burst(p.x, p.y, '#d8434f', 16);
     const crypt = isRt(h.room, 'crypt');
     const pts = addPts(GZ.kill * (h.boss ? 2 : 1) * (h.type === 'cultist' ? 1.5 : 1) * (omenK(run.wave, 'killK') || 1) * mods.soulMult * (crypt ? 1.5 : 1), 'killPts', h); tl('k', h.id, attr || kind);   // v15: a death is Groza like everything else (Żniwiarz x2, Krypta x1,5)
-    if (h.type === 'cultist' && h.drank > 0) { const back = 0.5 * h.drank, need = hungerNeed(run.wave); fl.fed = Math.min(need, fl.fed + back); fl.stats.drainBack = (fl.stats.drainBack || 0) + back; floatTile(fl.heart.x, fl.heart.y, L('Gloomheart odzyskuje ', 'Gloomheart regains ') + fmtE(back), '#ff9aa4', 14, -1.2); if (fl.fed >= need - 1e-6) heartFull(need); }   // 1.26: half of what he drank comes back tl('k', h.id, attr || kind);   // v15: a death is Groza like everything else (Żniwiarz x2, Krypta x1,5)
+    if (h.type === 'cultist' && h.drank > 0) { const back = 0.5 * h.drank, need = hungerNeed(run.wave); fl.fed = Math.min(need, fl.fed + back); ydCreditChain38(); fl.stats.drainBack = (fl.stats.drainBack || 0) + back; floatTile(fl.heart.x, fl.heart.y, L('Gloomheart odzyskuje ', 'Gloomheart regains ') + fmtE(back), '#ff9aa4', 14, -1.2); if (fl.fed >= need - 1e-6) heartFull(need); }   // 1.26: half of what he drank comes back tl('k', h.id, attr || kind);   // v15: a death is Groza like everything else (Żniwiarz x2, Krypta x1,5)
     fl.stats.souls++;
     if (mods.bloodbath && h.room === fl.heart.room) { fl.bathK = Math.min(2, (fl.bathK || 1) * Math.pow(1.1, mods.bloodbath)); floatTile(fl.heart.x, fl.heart.y, L('Krwawa łaźnia ×', 'Bloodbath ×') + fmt2(fl.bathK), '#ff7a86', 13, -1.7); }   // 1.26
     if (mods.skulls) run.stacks.skulls = Math.min(20, (run.stacks.skulls || 0) + 1);   // 1.26 Kolekcja czaszek
@@ -2262,6 +2314,7 @@
     const d = { id: h.id, t: fl.time, crypt, knows: new Set(), sawBody: new Set(), x: h.tx, y: h.ty, room: h.room, hush: isRt(h.room, 'hush'), killer: kind === 'monster' ? h.killer : null }; (fl.deaths || (fl.deaths = [])).push(d);   // 1.18: where the body lies (Odnalezione ciało); 1.21: killer
     const echo = mods.farecho && isRt(h.room, 'grotto');   // 1.18 Niosące się echo: who hears a death in a Grota fears it like a witness
     const Lnow = leader();
+    ydHearCry38(h,'death');
     if (mods.lastGasp) alive().forEach(o => { if (o.room === h.room) addFear(o, mods.lastGasp * o.courage, null, 'death'); });   // Ostatnie tchnienie
     const nd = h.nemesis ? alive().find(o => !o.fleeing && !panicking(o) && !caged(o) && canSee(o, h)) : null;   // 1.23: a companion who sees a Nemezis fall
     if (nd) { say(nd, nameFill(pick(SAY.nemesisDown), h), 4, 2.4); fl.stats.nemesisDown = (fl.stats.nemesisDown || 0) + 1; }
@@ -2323,7 +2376,7 @@
     const t = free.reduce((a, q) => Math.hypot(q[0] + 0.5 - p.x, q[1] + 0.5 - p.y) < Math.hypot(a[0] + 0.5 - p.x, a[1] + 0.5 - p.y) ? q : a, free[0]);
     const z = { type: tp || 'zombie', x: t[0], y: t[1], cd: 1, anim: 0, disabled: false, hp: tp ? 90 : 120, max: tp ? 90 : 120, power: 1, shot: 0.5, flash: 0, preview: 0, gx: t[0] + 0.5, gy: t[1] + 0.5, lvl: 1, spent: 0, temp: true };
     fl.items.set(key(t[0], t[1]), z); if (!tp) fl.risenZ = (fl.risenZ || 0) + 1; fl.threatDirty = true;
-    reaction(h, 'rise'); floatTile(t[0], t[1], L('Wstaje jako zombie!', 'Rises as a zombie!'), '#a8c86a', 15, -0.9);
+    reaction(h, 'rise'); floatTile(t[0], t[1], tp ? ITEMS[tp].name : L('Wstaje jako zombie!', 'Rises as a zombie!'), '#a8c86a', 15, -0.9);
     return z;
   }
   function riseGhost(h) {
@@ -2521,7 +2574,8 @@
     if (!it.dropped) { const keep = 0.5 * kg[0] * mods.greedMult / (1 + 0.5 * run.greedKeep); run.greedKeep += keep; fl.stats.greedKept = (fl.stats.greedKept || 0) + keep; }   // part of its pull stays for good
     const pts = addPts(GZ.loot * r * depthMult(roomOf(it.x, it.y)), 'lootPts', h); fl.stats.loot++;
     sfx(r>1?'treasure':'coin');
-    floatTile(it.x, it.y, '+' + fmtE(pts) + L(' łup', ' loot'), '#ff7a86', 16);
+    const extra=ydLootStay38(h,it);
+    floatTile(it.x, it.y, '+' + fmtE(pts) + L(' łup', ' loot') + (extra?' · +'+extra+' s':''), '#ff7a86', 16);
     sawAdd(h, itemTags(it));
     if (kind === 'gold') { const n = Math.max(1, it.gold || 1); h.gold += n; fl.stats.goldPicked += n; sayNow(['gold'], () => say(h, pick(h.gold >= 3 ? SAY.goldHeavy : SAY.gold), 2)); }
     if (kind === 'cursed') curse(h, item);

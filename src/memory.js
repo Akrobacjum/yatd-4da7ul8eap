@@ -17,6 +17,7 @@
   // Counted on the monster itself, so a wave played again from the save does not count twice.
   function ydSlain(h,by) {
     h.slainBy = by;
+    if (h.killer?.denId&&(h.nemesis||h.returning||h.boss)) denShift(h.killer).knownKill=true;
     if (h.killer && MONSTERS[h.killer.type]) h.killer.slain = (h.killer.slain || 0) + 1;
   }
   const ydFaceOf = h => ({nm:[].concat(h.nm || HEROES[h.type].name[h.female ? 1 : 0])[0], female:!!h.female, type:h.type, lvl:h.lvl || 1, boss:h.boss || null, bossKind:h.bossKind || null});
@@ -30,7 +31,7 @@
     }
     const thief = run.defeatCause === 'theft' && fl.heroes.find(h => h.carriedOut);
     if (thief) { m.thief = {...ydFaceOf(thief), n:ydNat(m.thief?.n) + 1, wave:run.wave, at}; news = true; }
-    fl.items.forEach(it => { if (MONSTERS[it.type] && !it.temp && ydNat(it.slain) > ydNat(m.monster?.n)) { m.monster = {type:it.type, lvl:it.lvl || 1, n:it.slain, wave:run.wave, at}; news = true; } });
+    fl.items.forEach(it => { if (MONSTERS[it.type] && !it.temp && (ydNat(it.slain) > ydNat(m.monster?.n)||ydNat(it.slain)===ydNat(m.monster?.n)&&(it.fame||0)>(m.monster?.fame||0))) { m.monster = {...ydDenRecord(it),type:it.type, lvl:it.lvl || 1, n:it.slain, wave:run.wave, at}; news = true; } });
     if (!news) return;
     m.last = stamp; try { localStorage.setItem(YD_MEMORY_KEY,JSON.stringify(m)); } catch {}
   }
@@ -52,6 +53,7 @@
     if (id === 'mem_trophies') { const kinds = Object.keys(m.bosses).filter(k => YD_BOSSES[k]); return [L('Różni bossowie: ','Different bosses: ') + kinds.length + '/' + Object.keys(YD_BOSSES).length + '.',L('Zabici łącznie: ','Killed in total: ') + kinds.reduce((n,k) => n + ydNat(m.bosses[k].n),0) + '.']; }
     if (id === 'mem_return') return [who(m.back),L('Powroty w jednym runie: ','Returns in one run: ') + m.back.times + ' (' + when(m.back) + ').'];
     if (id === 'mem_thief') return [who(m.thief),L('Ostatnia kradzież: ','Last theft: ') + when(m.thief) + L('. Runy zakończone kradzieżą: ','. Runs ended by theft: ') + m.thief.n + '.'];
+    if(m.monster.denName)return ydDenLegacy(m.monster);
     return [ITEMS[m.monster.type].name + L(', poziom ',', level ') + ydRoman(m.monster.lvl) + '.',L('Zabici bohaterowie w jednym runie: ','Heroes killed in one run: ') + m.monster.n + ' (' + when(m.monster) + ').'];
   }
   YD_CHRONICLE.mem_trophies = body => {

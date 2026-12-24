@@ -22,7 +22,7 @@
 .rf-reason{font-weight:700;text-wrap:pretty;max-width:95%}
 .rf-summary{display:grid;grid-template:1.04fr .8fr 2.2fr 2.33fr/minmax(0,1fr);gap:var(--gap);min-height:0}
 .rf-summary>*{min-height:0}
-.rf-metrics,.rf-stats{display:grid;align-items:center;text-align:center;grid-template-columns:1fr .95fr 1.25fr}
+.rf-metrics,.rf-stats{display:grid;align-items:center;text-align:center;grid-template-columns:repeat(3,minmax(0,1fr))}
 .rf-metrics>div,.rf-stats>div{display:grid;gap:2px;min-width:0}
 .rf-metrics>div+div,.rf-stats>div+div{border-left:1px solid var(--edge)}
 .rf-metrics b{font:400 var(--num)/.94 var(--font-num);color:#ffc86d}
@@ -63,6 +63,8 @@
 .rf-root button:focus-visible{outline:2px solid #ffe4a8;outline-offset:-2px}
 .rf-scroll{display:flex;flex-direction:column;gap:var(--gap);overflow:hidden;min-width:0;min-height:0}
 .rf-scroll .rf-box{flex:none;padding:calc(1.5 * var(--gap));gap:var(--gap);font-size:max(var(--caption),15px);line-height:1.2}
+.rf-memory{display:grid;gap:4px;text-align:left;border-top:1px solid #5750577a;padding-top:.45em;overflow-wrap:anywhere}
+.rf-memory strong{color:#edd3a9}
 .rf-scroll .rf-line{display:flex;gap:.5em;justify-content:space-between;border-top:1px solid #5750577a;padding-top:.32em}
 .rf-scroll .rf-line b{color:#edd3a9;white-space:nowrap}
 .rf-scroll .rf-defender{height:clamp(40px,7vh,54px)}
@@ -102,4 +104,41 @@
 @media(prefers-reduced-motion:no-preference){
   #card.rf-root.enter .rf-bars i,#card.rf-root.enter .rf-defender i{animation:growx .38s ease-out both}
   #card.rf-root.enter .rf-bars i{animation-name:grow}
+}
+
+/* The illustrated header and the actions stay put. Let the report size itself
+   to its text, including XP, rewards, long translations and three defenders. */
+#overlay #card.rf-root .rf-summary {
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  grid-template:none / minmax(0,1fr);grid-auto-rows:max-content;align-content:start;
+  padding-inline:2px;scrollbar-width:thin;scrollbar-color:#ad8653 #121216;
+}
+#card.rf-root .rf-summary>*{grid-area:auto;min-width:0;overflow-wrap:anywhere}
+#card.rf-root .rf-summary :is(.rf-stats,.rf-metrics){padding-block:7px;line-height:1.16}
+#card.rf-root .rf-summary .rf-best{display:flex}
+#card.rf-root .rf-summary .rf-bars{min-height:clamp(104px,17vh,164px)}
+#card.rf-root .rf-summary .rf-rows{grid-template-rows:none;grid-auto-rows:minmax(42px,auto);gap:5px}
+#card.rf-root .rf-summary .rf-defender canvas{height:auto;aspect-ratio:1}
+#card.rf-root .rf-summary .rf-defender div{min-width:0;line-height:1.14;gap:6px}
+#card.rf-root .rf-summary .rf-defender i{height:5px}
+#card.rf-root .rf-summary .rf-advice .rf-praise{display:block}
+/* Keep the icon, copy and action in the same columns on every tip. */
+#card.rf-root .rf-summary .ad-tip{display:grid}
+#card.rf-root :is(.rf-summary,.rf-scroll) .ad-tip .ad-go{
+  min-width:clamp(78px,21vmin,104px);max-width:none;white-space:nowrap;overflow-wrap:normal;
+}
+#card.rf-root .rf-summary .ad-tip .ad-go{min-height:36px}
+#card.rf-root .rf-summary .rf-link{white-space:nowrap;flex-shrink:0}
+#card.rf-root .rf-advice h3{gap:6px;flex-wrap:wrap}
+#card.rf-root .rf-metrics{align-items:stretch}
+#card.rf-root .rf-metrics>div{align-content:start;align-items:center;gap:3px;padding-inline:3px}
+#card.rf-root .rf-metrics :is(.profile-xp,.yd-unclaimed){white-space:normal;text-wrap:balance}
+@supports(grid-template-rows:subgrid){
+  #card.rf-root .rf-metrics{grid-template-rows:auto auto auto}
+  #card.rf-root .rf-metrics>div{grid-row:1/4;grid-template-rows:subgrid}
+}
+#card.rf-root .rf-summary .ad-tip+.ad-tip small{display:block}
+@media(min-width:720px) and (min-aspect-ratio:6/5){
+  #overlay #card.rf-root .rf-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #card.rf-root .rf-summary .rf-advice{grid-column:1/-1}
 }

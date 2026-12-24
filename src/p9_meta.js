@@ -45,14 +45,8 @@
     if (party.some(h => h.nemesis)) return;
     const e = party.find(h => !h.boss && !h.returning && !h.hunter && h.type !== 'cultist');
     if (!e) return;
-    const last = run.waves[run.waves.length - 1];
-    let best = -1, target = null;
-    run.items.forEach(it => {
-      if (it.temp || !(TRAPS[it.type] || MONSTERS[it.type])) return;
-      const pts = last?.items?.[it.type] || {};
-      const val = (pts.dmg || 0) + (pts.passiveDmg || 0) + (pts.fear || 0);
-      if (val > best) { best = val; target = {type:it.type, x:it.x, y:it.y}; }
-    });
+    const story=run.lastSurvivors38&&(run.rumors38||[]).filter(r=>!r.disproved&&r.tile&&run.wave-r.wave<=2&&(TRAPS[r.type]||MONSTERS[r.type])).sort((a,b)=>b.trust-a.trust)[0];
+    const target=story?{type:story.type,x:+story.tile.split(',')[0],y:+story.tile.split(',')[1]}:null;
     e.nemesis = {title: L(e.female ? 'Inkwizytorka' : 'Inkwizytor', 'the Inquisitor'), grudge: target, since: 8, rooms: [], traps: []};
     e.courage = Math.round(e.courage * 1.25);
     e.hp = e.max = ydInquisitorHp(e.max);

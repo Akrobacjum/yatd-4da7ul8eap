@@ -145,6 +145,7 @@
   function fire(it, pw, opt) { const prev = fl.firing, nb = nemBefore(it); fl.firing = it; try { const r = sayNow(itemTags(it, true), () => fireRaw(it, pw, opt)); if (r && nb) nemMissed(it, nb); return r; } finally { fl.firing = prev; } }   // 1.17.1: what went off is the thing of the moment; 1.23: a trap a Nemezis knew misses him
   function feltBy(h, v) { const it = fl && fl.firing; if (!it || !h.felt || !(v > 0)) return; const k = key(it.x, it.y); h.felt.set(k, (h.felt.get(k) || 0) + v); }
   function fireRaw(it, pw, opt) {
+    if(it.muted38===run.wave)return;
     pw = pw || 1; opt = opt || {};
     if (!fl || fl.phase !== 'raid' || !ACTIVE[it.type] || it.disabled || (it.cd > 0 && !opt.echo) || it.jamUntil > fl.time || (MONSTERS[it.type] && it.hp <= 0)) return false;
     // Neither decoys nor echoes can drop a return gate before the carrier has passed.
@@ -764,6 +765,7 @@
   // v14.1: the cage's time is up. A friend on the way gets a few more seconds; nobody coming = he dies in the cage.
   // A boss is too strong for the bars: he tears them apart (the cage is bent for this wave).
   function cageEnds(h) {
+    if(ydHold38(h))return;
     const P = fl.party, it = h.cageIt;
     if (h.boss) { freeCaged(h, false, 'break'); say(h, pick(SAY.cageBreak), 4); floatHero(h, L(h.female ? 'Wyłamała kraty!' : 'Wyłamał kraty!', 'Broke the bars!'), '#ffd27a', 14, -0.9); return; }
     const helper = (P.rescueId === h.id && alive().some(o => o !== h && !caged(o) && !o.fleeing && !o.lost && !o.gone)) || (P.g2 && P.g2.plan === 'rescue' && P.g2.partner === h.id);   // 1.21: his pair on the way
@@ -822,7 +824,7 @@
       if (roomOf(h.tx, h.ty) !== room) continue;
       const distance = Math.hypot(h.tx - m.x, h.ty - m.y);
       if (distance > 4) continue;
-      const score = (statusOn(h, 'marked') ? 14 : 0) + (h.crystal ? 10 : 0) +
+      const score = ydDenAim(m,h) + (statusOn(h, 'marked') ? 14 : 0) + (h.crystal ? 10 : 0) +
         (rooted(h) ? 5 : h.slowUntil > fl.time ? 3 : 0) + (h.winded ? 1 : 0) +
         (h.type === 'priest' ? 1 : 0) - 2 * h.hp / h.max - distance;
       if (score > top) { top = score; best = h; }
@@ -856,7 +858,7 @@
     if (m.type === 'skeleton' && t3B(m) && by && by.type !== 'mage') dmg *= 0.6;   // 1.26 B: Kościany pancerz (blades and arrows, not the fire)
     if ([...fl.items.values()].some(o => o.type === 'shaman' && t3(o) && o.hp > 0 && roomOf(o.x, o.y) === r)) dmg *= 0.7;   // Tarcza ducha
     dmg = ydNcHurt(m, ydDnGuard(m, ydDbGuard(m,dmg,by)), by); if (!(dmg > 0)) return;
-    m.hp -= dmg; ydMonsterHit(m, dmg, by);
+    dmg=ydDenHit(m,dmg,by); m.hp -= dmg; ydMonsterHit(m, dmg, by);
     // Continuous melee ticks must leave enough time to see the attack pose.
     if (m.hitPoseWave !== run.wave || !(m.hitPoseUntil > fl.time) || m.hp <= 0) {
       m.flash = .12;
@@ -878,12 +880,16 @@
       fl.threatDirty = true;
     }
   }
-  const monDmg = m => S.monDmg * ydAlarmPower(m) * m.power * kataK(m.type) * (mods.bonesUp && m.type === 'skeleton' && m.reN ? 1.2 : 1) * (mods.abyssPact && FAMILY_OF[m.type] === 'demons' ? 1.2 : 1) * kindPow(m) * mods.pactPower * skullK(m) * famK(m.type) * omenPow(m) * warlordK(m) * (heartFed() ? 1 + mods.heartbeat : 1) * heartK(m) * (mods.warden && roomOf(m.x, m.y) === fl.heart.room ? 1 + mods.warden : 1) *   // 1.18: Mur z czaszek; 1.26: Puls serca, Ostatni oddech, Strażnik
+  const monDmg = m => ydDenPower(m) * S.monDmg * ydAlarmPower(m) * m.power * kataK(m.type) * (mods.bonesUp && m.type === 'skeleton' && m.reN ? 1.2 : 1) * (mods.abyssPact && FAMILY_OF[m.type] === 'demons' ? 1.2 : 1) * kindPow(m) * mods.pactPower * skullK(m) * famK(m.type) * omenPow(m) * warlordK(m) * (heartFed() ? 1 + mods.heartbeat : 1) * heartK(m) * (mods.warden && roomOf(m.x, m.y) === fl.heart.room ? 1 + mods.warden : 1) *   // 1.18: Mur z czaszek; 1.26: Puls serca, Ostatni oddech, Strażnik
     (mods.pack && [...fl.items.values()].some(o => o !== m && MONSTERS[o.type] && o.hp > 0 && roomOf(o.x, o.y) === roomOf(m.x, m.y)) ? 1 + mods.pack : 1);   // Stado
   // v15.1: the floating monsters. The ghost follows the nearest hero, the shade the lonely one or the last in line,
   // the bats flit from one hero to another. They never block the way and nobody fights them hand to hand.
   const DRIFT_SPEED = { ghost: 0.9, shade: 1.1, bats: 2.2, imp: 1.8, siren: 0.8, mourner: 0.85, mara: 1 };   // 1.26
   function driftTarget(m, room) {
+    if(m.watch38?.focus>fl.time&&m.watch38.mark!=null){
+      const h=byId(m.watch38.mark);
+      if(h&&!h.dead&&!h.fled&&!h.gone&&h.room===room)return h;
+    }
     if (m.type === 'mourner' || m.type === 'mara') return ydNcDriftTarget(m, alive().filter(h => h.room === room), h => { const p = heroPos(h); return Math.hypot(p.x - m.gx, p.y - m.gy); });
     const crew = alive().filter(h => h.room === room || (m.type === 'ghost' && t3B(m) && !h.gone && Math.hypot(h.tx - m.x, h.ty - m.y) <= 7));   // 1.26 Duch B: Nawiedzenie (follows into the next room)
     const mk = crew.find(h => fl.time < (h.markUntil || -1) && DRIFT[m.type]); if (mk) return mk;   // 1.26: the flying ones take the Naznaczony
@@ -1006,7 +1012,7 @@
       if (m.hp <= 0) { if (m.type === 'skeleton' && m.reAt) newMonsterTick(m, roomOf(m.x, m.y), dt); return; }   // 1.26: Składanie runs while it lies there
       const room = roomOf(m.x, m.y);
       if (m.type === 'shaman') fl.items.forEach(o => {
-        if (MONSTERS[o.type] && o.hp > 0 && o.hp < o.max && Math.max(Math.abs(o.x - m.x), Math.abs(o.y - m.y)) <= 2 && bestHealer(o) === m) shamanHeal(m, o, 8 * dt);   // 1.24 (C, addendum 2); 1.26: only the strongest shaman in reach
+        if (MONSTERS[o.type] && o.hp > 0 && o.hp < o.max && Math.max(Math.abs(o.x - m.x), Math.abs(o.y - m.y)) <= 2 && bestHealer(o) === m) shamanHeal(m, o, 8 * dt * ydDenMagic(m,o));   // 1.24 (C, addendum 2); 1.26: only the strongest shaman in reach
       });
       if (m.type === 'archer') {
         m.shot -= dt;
@@ -1200,6 +1206,7 @@
   }
   // a reaction: the word, +0,9 Groza x depth (once a hero), an extra step of combo (once a firing)
   function reaction(h, k) {
+    ydCrystal38(h,k);
     ydDbReaction(h,k);
     ydDnReaction(h,k);
     ydDhReaction(h);
@@ -1405,7 +1412,7 @@
   }
   // a monster knocked down: the new ones' last word (true: it stands again at once, no knock-down)
   function monsterDown(m, by) {
-    ydDbDown(m,by);
+    ydDenDown(m,by); ydDbDown(m,by);
     ydDnDown(m);
     if (m.type === 'skeleton' && (m.reN || 0) < (t3(m) ? 2 : 1) + (mods.bonesUp || 0) && !(by && (by.type === 'paladin' || by.type === 'priest' || (by.type === 'barbarian' && raging(by))))) {   // Składanie
       m.reN = (m.reN || 0) + 1; m.reAt = fl.time + 5; return false;

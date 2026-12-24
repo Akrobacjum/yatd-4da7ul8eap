@@ -56,10 +56,71 @@
   // a second copy), with Grube mury 16
   const shoutRange = v => (mods.thickwalls ? 8 : 14) * (mods.farecho && v.room >= 0 && isRt(v.room, 'grotto') ? 1 + mods.farecho : 1);
   function canHearShout(o, v) {
+    if (o.gone||v.gone||hushAt(o)||hushAt(v)||inB('howl',o.room)||inB('howl',v.room)||omenK(run.wave,'hush'))return false;
     if (canHear(o, v)) return true;
     const R = shoutRange(v);
-    if (o.gone || v.gone || hushAt(o) || hushAt(v) || inB('howl', o.room) || inB('howl', v.room) || Math.hypot(o.tx - v.tx, o.ty - v.ty) > R) return false;
+    if (Math.hypot(o.tx - v.tx, o.ty - v.ty) > R) return false;
     return stepsWithin(v, o, R);
+  }
+  // Only an actual distress call can reveal the speaker's position.
+  // Priority, punctuation and combat chatter are not evidence of a cry.
+  const ydCries38=new Map([
+    ...['help','callHealer','cage','snare','lostCall','answer','bardCall'].map(k=>[k,'help']),
+    ...['hurt','hurtScared','cageDie'].map(k=>[k,'pain']),
+    ...['panic','flee','cowardRun','crystalFear'].map(k=>[k,'fear'])
+  ]);
+  const ydCryKind38=k=>ydCries38.get(k);
+  function ydHearCry38(h,kind){
+    if(!fl.party||h.gone||hushAt(h)||inB('howl',h.room)||omenK(run.wave,'hush'))return;
+    const P=fl.party, point={x:h.tx,y:h.ty,room:ydVoiceZone38(h.tx,h.ty),t:fl.time,kind,wave:run.wave};
+    if(point.room<0)return;
+    let reach;
+    function hears(o){
+      // A single short flood for all distant listeners per cry.
+      if(o.gone||hushAt(o)||inB('howl',o.room))return false;
+      if(canHear(o,h))return true;
+      const limit=shoutRange(h);
+      if(Math.hypot(o.tx-h.tx,o.ty-h.ty)>limit)return false;
+      if(!reach){
+        const origin=tIdx(h),queue=[origin];
+        reach=new Map([[origin,0]]);
+        for(let i=0;i<queue.length;i++){
+          const cell=queue[i],dist=reach.get(cell);
+          if(dist>=limit)continue;
+          for(const [dx,dy] of DIRS){
+            const x=cell%WW+dx,y=Math.floor(cell/WW)+dy,k=y*WW+x;
+            if(reach.has(k)||!passable(x,y))continue;
+            reach.set(k,dist+1);queue.push(k);
+          }
+        }
+      }
+      return reach.has(tIdx(o));
+    }
+    for(const o of alive()){
+      if(o===h||!hears(o))continue;
+      // Remember the tile, never a reference to a moving actor.
+      (o.cries38||={})[h.id]={...point};
+      if(!panicking(o)&&!caged(o)&&o.state!=='fight')lookAt(o,point.x,point.y);
+      if(o.id===P.leaderId){
+        (P.seen||={})[h.id]={...point};
+        if(P.searchId===h.id){P.searchGoal=point.y*WW+point.x;o.needPlan=true}
+      }
+    }
+    for(const m of fl.items.values()){
+      if(!MONSTERS[m.type]||!m.watch38||m.watch38.wave!==run.wave||m.disabled||m.down||m.hp<=0)continue;
+      const tx=Math.floor(m.gx??m.x),ty=Math.floor(m.gy??m.y),room=ydVoiceZone38(tx,ty);
+      if(room>=0&&hears({tx,ty,room}))m.watch38.cry38={...point};
+    }
+  }
+  function ydCryLabel38(p){
+    if(!p||fl.phase!=='raid'||p.wave!==run.wave||fl.time-p.t>14)return '';
+    const place=fl.rooms[p.room]?.kind==='hall'?L('korytarz','hall'):L('pokój','room');
+    return L('Ostatni krzyk','Last cry')+' · '+place+' '+(p.room+1);
+  }
+  function ydCryTile38(o,h){
+    if(canHear(o,h)||canSee(o,h))return tIdx(h);
+    const p=o.cries38?.[h.id];
+    return p&&p.wave===run.wave&&fl.time-p.t<=14?p.y*WW+p.x:-1;
   }
   const perceives = (o, v, shout) => o === v || canSee(o, v) || (shout ? canHearShout(o, v) : canHear(o, v));
   const groupOf = L => alive().filter(o => o === L || (!o.lost && !caged(o) && (canSee(o, L) || canHear(o, L))));   // the leader's group: who decides and counts
@@ -178,11 +239,15 @@
   const linePool = k => { if (!k) return null; const i = k.indexOf(':'), v = i < 0 ? SAY[k] : SAY[k.slice(0, i)] && SAY[k.slice(0, i)][k.slice(i + 1)]; return v ? [].concat(v) : null; };
   function fitLine(h, text, pool) {
     let t = text;
+    if(run.spoken38?.includes(t)&&!fl.party?.sayingQ?.cv){
+      const pool38=(pool||linePool(lineKey(t))||[]).filter(x=>typeof x==='string'&&!/\{[navg]\}/.test(x)&&lineOk(h,x));
+      if(pool38.length)t=ydFresh38(pool38);
+    }
     if (!lineOk(h, t)) {
       const st = fl.stats, k = lineKey(t);
       const alt = (pool || linePool(k) || []).filter(x => !/\{[navg]\}/.test(x) && lineOk(h, x));
       if (!alt.length) { st.lineDrop = (st.lineDrop || 0) + 1; const dk = st.lineDropK || (st.lineDropK = {}); dk[k || '?'] = (dk[k || '?'] || 0) + 1; return null; }
-      st.lineSwap = (st.lineSwap || 0) + 1; t = pick(alt);
+      st.lineSwap = (st.lineSwap || 0) + 1; t = ydFresh38(alt);
     }
     if (SAY_NOW) { const tg = lineTags(t); if (tg) sawAdd(h, tg.filter(x => SAY_NOW.has(x))); }   // what he talks about now, he knows of
     return t;
@@ -217,6 +282,7 @@
   const groupLeaderOf = h => (inG2(h) && g2Leader()) || leader();
   function g2Start(D, joiners, plan, target, why) {
     const P = fl.party; if (P.g2 || !D) return false;
+    if (ydCoOn() && omenK(run.wave,'split') && !P.allied38 && why!=='banner' && why!=='rescue') return false;
     const all = [D].concat(joiners);
     P.g2 = { leaderId: D.id, ids: new Set(all.map(o => o.id)), plan, target, born: fl.time, why, until: fl.time + (why === 'sulk' || why === 'mutiny' ? 25 : 40), said: false };
     all.forEach(o => { o.plan = plan; o.needPlan = true; o.split = false; startSplit(o, 'rift'); o.wanderUntil = -1; o.lootKey = null; });
@@ -256,15 +322,20 @@
     if (fl.fearless && fl.storm && G.plan !== 'assault' && mem.some(o => canHearShout(o, Lm))) { G.plan = 'assault'; mem.forEach(o => { o.plan = 'assault'; o.needPlan = true; }); }
     // they have to part first (out of each other's sight), else after 20 s it comes to nothing
     const near = mem.some(o => alive().some(m => !G.ids.has(m.id) && !m.lost && !caged(m) && samePlace(o, m)));
+    if (G.why==='banner' && !P.allied38 && !fl.fearless && !goingOut() && fl.time-G.born<65) {
+      if (G.target<0 || !isFrontierTile(G.target) || tIdx(L2)===G.target) { G.target=g2Target(L2,Lm); L2.needPlan=true; if (G.target<0) G.target=P.target; }
+      return;
+    }
     if (!G.apart) { if (!near) G.apart = true; else if (fl.time - G.born > 20) { g2End('fizzle'); return; } }
     // meeting again
     if (G.apart && fl.time - G.born > 8 && mem.some(o => alive().some(m => !G.ids.has(m.id) && !m.lost && !caged(m) && samePlace(o, m) && (canSee(o, m) || canHear(o, m))))) {
       const sulk = G.why === 'sulk' || G.why === 'mutiny';
-      const a = sulk ? L2 : pick(mem), b2 = alive().find(m => !G.ids.has(m.id) && !m.lost && !caged(m) && samePlace(a, m));
-      if (sulk) P.queueSay.push({ id: a.id, text: pick(SAY.sulkBack), at: fl.time + 0.2, prio: 2, late: 3 });
+      const reunited=mem.filter(o=>alive().some(m=>!G.ids.has(m.id)&&!m.lost&&!caged(m)&&samePlace(o,m)));
+      const a = sulk&&reunited.includes(L2) ? L2 : pick(reunited), b2 = alive().find(m => !G.ids.has(m.id) && !m.lost && !caged(m) && samePlace(a, m));
+      if (sulk&&a===L2) P.queueSay.push({ id: a.id, peers38:[b2.id], text: pick(SAY.sulkBack), at: fl.time + 0.2, prio: 2, late: 3 });
       else {
-        P.queueSay.push({ id: a.id, text: pick(SAY.mergeG2), at: fl.time + 0.2, prio: 2, late: 3 });
-        if (b2 && Math.random() < 0.7) P.queueSay.push({ id: b2.id, text: pick(SAY.mergeReply), at: fl.time + 1.4, prio: 2, late: 4 });
+        P.queueSay.push({ id: a.id, peers38:[b2.id], text: pick(SAY.mergeG2), at: fl.time + 0.2, prio: 2, late: 3 });
+        if (b2 && Math.random() < 0.7) P.queueSay.push({ id: b2.id, peers38:[a.id], text: pick(SAY.mergeReply), at: fl.time + 1.4, prio: 2, late: 4 });
       }
       g2End('merge'); return;
     }
@@ -300,7 +371,7 @@
     if (!C) return;
     P.mutinyDone = true; P.lastTalkAt = fl.time;
     const rest = grp.filter(o => o !== L && o !== C);
-    const side = o => { const fr = clamp(o.fear / Math.max(1, o.courage), 0, 1.5); return 0.4 + fr + (1 - o.hp / o.max) + (o.trait === 'coward' || o.trait === 'careful' ? 0.5 : 0) - (o.trait === 'brave' ? 0.5 : 0) + 0.25 * (C.rank - L.rank) + (Math.random() - 0.5) * 0.8 > 0.9; };
+    const side = o => { if (o.course38 && C.course38 && L.course38 && C.course38.plan!==L.course38.plan && o.course38.plan===C.course38.plan) return true; const fr = clamp(o.fear / Math.max(1, o.courage), 0, 1.5); return 0.4 + fr + (1 - o.hp / o.max) + (o.trait === 'coward' || o.trait === 'careful' ? 0.5 : 0) - (o.trait === 'brave' ? 0.5 : 0) + 0.25 * (C.rank - L.rank) + (Math.random() - 0.5) * 0.8 > 0.9; };
     let forC = C.rank >= 2 ? 1.25 : 1, forL = 1.5; const lines = [[C, nameFill(pick(SAY.mutinyStart), L)]];
     rest.forEach((o, i) => { const s = side(o); if (s) forC += 1; else forL += 1; if (i < 3) lines.push([o, pick(s ? SAY.mutinyBack : SAY.mutinyStay)]); });
     const win = forC > forL, proud = L.trait === 'brave' || L.trait === 'greedy' || L.hunter || L.rank >= 2;
@@ -375,11 +446,28 @@
   // 1.13 (author: they froze wherever they stood, in other rooms and on traps, while the party talked): a talk is for the
   // ones in the same place as the one who starts it (the same room, or a few steps away in a corridor); the rest go on with
   // what they were doing. Two groups can talk at the same time. h.talkUntil = till when this one stands and talks.
-  const samePlace = (a, b) => { const ra = roomOf(a.tx, a.ty); return (ra >= 0 && ra === roomOf(b.tx, b.ty)) || Math.hypot(a.tx - b.tx, a.ty - b.ty) <= 3.5; };
+  const samePlace = (a,b)=>ydLocal38(a,b,3.5,false);
+  // A group cannot bridge two rooms through a listener in the hall.
+  function ydVoiceGroup38(crew){
+    const group=[];
+    for(const h of crew)if(group.every(o=>canHear(o,h)))group.push(h);
+    return group;
+  }
+  function ydPeers38(h,ids){
+    if(!ids)return true;
+    const group=[h];
+    for(const id of ids){
+      if(id===h.id)continue;
+      const o=byId(id);
+      if(!o||o.dead||o.fled||o.gone||!group.every(p=>canHear(p,o)))return false;
+      group.push(o);
+    }
+    return true;
+  }
   function talkGroup(c) {
     const P = fl.party;
     if (!c || c.lost || caged(c)) return [];
-    return [c].concat(alive().filter(h => h !== c && !h.lost && !panicking(h) && !caged(h) && !h.fleeing && !onScout(h) && !exiting(h) && !ydNcLured(h) && samePlace(c, h)));
+    return ydVoiceGroup38([c].concat(alive().filter(h => h !== c && !h.lost && !panicking(h) && !caged(h) && !h.fleeing && !onScout(h) && !exiting(h) && !ydNcLured(h) && samePlace(c, h))));
   }
   const talking = h => fl.time < (h.talkUntil || -1);
   // 1.13: where a hero may stand still (talking, waiting, resting): not where the party knows of danger, not where a trap
@@ -425,7 +513,7 @@
       (hp > 0.6 ? 0.5 : 0) + 0.2 * h.rank - 1.4 * fr + (P.plan === 'assault' ? 0.4 : 0);
     sc.more = 0.5 + (heartP() ? 0 : 0.7) + (t === 'greedy' ? 0.8 : t === 'brave' ? 0.2 : 0) + (h.hunter ? 0.6 : 0) - (hp < 0.4 ? 0.6 : 0) - fr +
       0.6 * mods.onemore * (t === 'greedy' || h.hunter ? 2 : 1);   // 1.18 Jeszcze chwila (the greedy and the treasure hunters twice)
-    let best = opts[0], bv = -1e9;
+    ydCoVote(h,sc); let best = opts[0], bv = -1e9;
     opts.forEach(k => { const v = sc[k] + Math.random() * 0.8; if (v > bv) { bv = v; best = k; } });
     return best;
   }
@@ -439,7 +527,7 @@
       g = g.filter(o => o === L || (!o.crystal && !exiting(o) && !panicking(o)));
       const opts = ['home'].concat(heartP() ? ['storm'] : [], P.councilMore ? [] : ['more']);
       const votes = new Map(g.map(o => [o, councilVote(o, opts)])), tally = {};
-      g.forEach(o => { const v = votes.get(o); tally[v] = (tally[v] || 0) + (o === L ? 1.5 : o.rank >= 2 ? 1.25 : 1); });
+      g.forEach(o => { const v = votes.get(o); tally[v] = (tally[v] || 0) + (o === L ? 1.5 : o.rank >= 2 ? 1.25 : 1) * (ydCoOn() && ydRelation38(L,o).trust < -20 ? .4 : 1); });
       let res = votes.get(L); opts.forEach(k => { if ((tally[k] || 0) > (tally[res] || 0)) res = k; });
       const others = g.filter(o => o !== L).sort(() => Math.random() - 0.5).slice(0, 4);
       const lines = [[L, pick(SAY.councilOpen)]];
@@ -475,7 +563,7 @@
     const st = fl.stats, k = 'council' + C.res[0].toUpperCase() + C.res.slice(1); st[k] = (st[k] || 0) + 1;
     if (C.res === 'more') {
       const more = 30 + 15 * mods.onemore;   // 1.18 Jeszcze chwila: 45 s
-      P.councilMore = true; fl.patT = Math.min(fl.patT, S.waveTime - more);
+      P.councilMore = true; fl.patT = Math.min(fl.patT, ydPatienceLimit38() - more);
       setHint(LL('Narada: jeszcze chwila. Bohaterowie szukają dalej przez ' + more + ' s.', 'Council: one more minute. The heroes keep searching for ' + more + ' s.'));
     } else if (C.res === 'storm') {
       fl.fearless = true; fl.storm = true; P.plan = 'assault'; P.detour = null; tl('ip', 1);
@@ -497,8 +585,8 @@
     const P = fl.party, g = talkGroup(c || leader());
     if (fl.fearless || goingOut() || !g.length || g.some(talking)) return null;
     const end = fl.time + Math.max(dur, talkLen(lines)); fl.stats.talks++;   // 1.10: they stand as long as it takes to say it, one after another
-    g.forEach(h => { h.talkUntil = end; }); P.talkUntil = Math.max(P.talkUntil, end);
-    P.queueSay = P.queueSay.concat(lines.map((t, i) => ({ id: g[i % g.length].id, text: t, at: fl.time + i * 0.65 })));
+    if(P.council && g.every(ydSafe38))g.forEach(h => { h.talkUntil = end; }); P.talkUntil = Math.max(P.talkUntil, end);
+    P.queueSay = P.queueSay.concat(lines.map((t, i) => ({ id: g[i % g.length].id, peers38:g.slice(0,lines.length).map(o=>o.id), text: t, at: fl.time + i * 0.65 })));
     return g;
   }
   // 1.05: the same, but each line has its speaker (null: anyone there). 1.13: a speaker who is not there says nothing.
@@ -507,9 +595,9 @@
     if (fl.fearless || goingOut() || !g.length || g.some(talking)) return null;
     const keep = lines.filter(l => !l[0] || g.includes(l[0]));
     const end = fl.time + Math.max(dur, talkLen(keep.map(l => l[1]))); fl.stats.talks++;
-    g.forEach(h => { h.talkUntil = end; }); P.talkUntil = Math.max(P.talkUntil, end);
+    if(P.council && g.every(ydSafe38))g.forEach(h => { h.talkUntil = end; }); P.talkUntil = Math.max(P.talkUntil, end);
     let o = 0;   // 1.13: a line for "anyone" goes to someone other than the one who started it (alone he does not answer himself)
-    keep.forEach((l, i) => { const who = l[0] || (g.length > 1 ? g[1 + (o++ % (g.length - 1))] : null); if (who) P.queueSay.push({ id: who.id, text: l[1], at: fl.time + i * 0.7 }); });
+    keep.forEach((l, i) => { const who = l[0] || (g.length > 1 ? g[1 + (o++ % (g.length - 1))] : null); if (who) P.queueSay.push({ id: who.id, peers38:[g[0].id,...keep.filter(v=>v[0]).map(v=>v[0].id)], text: l[1], at: fl.time + i * 0.7 }); });
     return g;
   }
   // 1.13 (author: real conversations, not single bubbles): a line a hero says can start a short exchange (CONVO in the
@@ -543,7 +631,7 @@
     if (!P || fl.phase !== 'raid' || fl.ending !== null) return false;
     if (fl.time < (P.convoT || 0)) return why('breath');
     if (talking(A)) return why('talk');
-    if ((P.queueCur || []).concat(P.queueSay).some(q => { if (q === P.sayingQ || q.done) return false; const o = byId(q.id); return o && earshot(A, o); })) return why('queue');   // another exchange going on right there   // a talk or another exchange going on right there
+    if ((P.queueCur || []).concat(P.queueSay).some(q => { if (!q.cv || q === P.sayingQ || q.done) return false; const o = byId(q.id); return o && earshot(A, o); })) return why('queue');   // another exchange going on right there   // a talk or another exchange going on right there
     const base = key.split(':')[0], alias = CONVO_ALIAS[key], set = CONVO[key] || CONVO[alias] || CONVO[base];
     if (!set) return false;
     if (Math.random() > (CONVO_P[key] ?? CONVO_P[alias] ?? CONVO_P[base] ?? 0.5)) return why('luck');
@@ -557,24 +645,25 @@
     set.forEach(t => {
       const sp = new Set(t.l.map(l => l[0]));
       if (sp.has('A') && (A.gone || A.dead || A.fled)) return;
-      if (!is(A.type, t.ac) || !is(A.trait, t.at) || !knows(A, t, 'A')) return;
-      let Bs = ears.filter(o => is(o.type, t.b) && is(o.trait, t.bt) && (t.br === undefined || o.rank <= t.br) && (t.bv === undefined || o.rank >= t.bv) && knows(o, t, 'B'));
-      if (sp.has('C')) Bs = Bs.filter(b => ears.some(o => o !== b && knows(o, t, 'C')));   // 1.21: a 3-voice exchange needs its C (it used to play without his lines)
+      if (!is(A.type, t.ac) || !is(ydNature38(A), t.at) || !knows(A, t, 'A')) return;
+      let Bs = ears.filter(o => is(o.type, t.b) && is(ydNature38(o), t.bt) && (t.br === undefined || o.rank <= t.br) && (t.bv === undefined || o.rank >= t.bv) && knows(o, t, 'B'));
+      if (sp.has('C')) Bs = Bs.filter(b => ears.some(o => o !== b && canHear(o,b) && knows(o, t, 'C')));   // 1.21: a 3-voice exchange needs its C (it used to play without his lines)
       if (!Bs.length) return;
       opts.push({ t, Bs, w: (t.w || 1) * (t.b || t.bt || t.br !== undefined || t.bv !== undefined || t.ac || t.at ? 1.6 : 1) });   // the fitting ones first
     });
     if (!opts.length) return why('fit');
     let r = Math.random() * opts.reduce((a, o) => a + o.w, 0), pickO = opts[0];
     for (const o of opts) { r -= o.w; if (r <= 0) { pickO = o; break; } }
-    const B = pick(pickO.Bs), C = pick(ears.filter(o => o !== B && knows(o, pickO.t, 'C'))) || null, who = { A, B, C };
+    const B = pick(pickO.Bs), C = pick(ears.filter(o => o !== B && canHear(o,B) && knows(o, pickO.t, 'C'))) || null, who = { A, B, C };
     // all its lines are due at once (so nobody in earshot cuts in: othersWaiting), they come in order (the queue holds the
     // later ones till the earlier is said), and a line more than 3,5 s past its expected moment is stale: the exchange ends
     const t0 = Math.max(fl.time + 0.3, (A.saidUntil || 0) + SAY_GAP), cv = (P.convoN = (P.convoN || 0) + 1);   // from when the line that started it ends
+    const peers38=[...new Set([A.id,...pickO.t.l.map(([s])=>who[s].id)])];
     let at = t0;
     pickO.t.l.forEach(([s, tx]) => {
       const h = who[s]; if (!h) return;
       const text = convoFill(tx, who);
-      P.queueSay.push({ id: h.id, text, at: t0, prio: 2, cv, late: at - t0 + 3.5 });
+      P.queueSay.push({ id: h.id, text, at: t0, prio: 3, cv, peers38, late: at - t0 + 5 });
       at += readT(gtext(text, h.female)) + SAY_GAP + 0.1;
     });
     P.convoT = at + 1.5 + Math.random() * 2.5; fl.stats.convos = (fl.stats.convos || 0) + 1;
@@ -615,7 +704,7 @@
   function lootSeen(it) {
     const cur = it.type === 'lcursed' || (it.item && it.item.cursed);   // 1.20: a cursed item a hero left
     if (it.seenWave === run.wave) { if (cur) checkCursed(it); return true; }
-    const r = lootLevel(it), R = r === 3 ? 12 : r === 2 ? 7 : 5, ir = roomOf(it.x, it.y), Rh = h => R + (h.trait === 'curious' ? 4 : 0);   // 1.26 Ciekawski: +4
+    const r = lootLevel(it), R = r === 3 ? 12 : r === 2 ? 7 : 5, ir = roomOf(it.x, it.y), Rh = h => R + (ydNature38(h) === 'curious' ? 4 : 0);   // 1.26 Ciekawski: +4
     const by = alive().find(h => (h.room === ir && fl.known[it.y * WW + it.x]) || (r >= 2 && Math.hypot(h.tx - it.x, h.ty - it.y) <= Rh(h)) || (r === 1 && fl.known[it.y * WW + it.x] && Math.hypot(h.tx - it.x, h.ty - it.y) <= Rh(h)));
     if (!by) return false;
     noticeLoot(it, by);
@@ -636,30 +725,30 @@
   function lootDecision(h, it, b, idx) {
     if (it.cursedKnown || lootBanned(h, it) || mateBody(h, it)) return false;   // 1.21: a quarrel's 10 s, his pair's things
     if (h.type === 'cultist') return false;   // 1.26: he came for the heart
-    if (h.trait === 'superstitious' && (it.type === 'lcursed' || (it.item && it.item.cursed))) return false;   // 1.26 Przesądny: it feels wrong
+    if (ydNature38(h) === 'superstitious' && (it.type === 'lcursed' || (it.item && it.item.cursed))) return false;   // 1.26 Przesądny: it feels wrong
     const k = key(it.x, it.y), memo = h.lootMemo.get(k);
     if (memo && fl.time - memo.t < 8) return memo.go;
     const r = lootLevel(it), kind = LOOT_KIND[it.type], hurt = h.hp < 0.4 * h.max;
     let need = 1;
     if (kind === 'potion') need = hurt ? 3.2 : h.hp < 0.7 * h.max ? 1.6 : (h.inv.some(x => x.type === 'potion') ? 0.25 : 0.6);
-    else if (kind === 'gold') need = h.type === 'thief' || h.trait === 'greedy' || h.hunter ? 1.6 : 1;
+    else if (kind === 'gold') need = h.type === 'thief' || ydNature38(h) === 'greedy' || h.hunter ? 1.6 : 1;
     else if (it.item) need = Math.min(2, itemValue(h, it.item) / Math.max(0.6, 1.2 * it.item.r));   // a dropped item: better than his own?
     if (it.item && it.item.type === 'amulet' && h.manaMax && h.mana < .35 * h.manaMax) need *= 1.6;
     if (it.item && it.item.type === 'boots' && h.winded) need *= 1.4;
-    if (h.winded && h.trait !== 'greedy' && (kind === 'gold' || it.item && HITEMS[it.item.type].kg >= 3)) need *= .55;
+    if (h.winded && ydNature38(h) !== 'greedy' && (kind === 'gold' || it.item && HITEMS[it.item.type].kg >= 3)) need *= .55;
     if (h.offerKey === k) need = Math.max(need, 1.2);   // 1.20: a friend told him it is for him (lootOffer)
     if (it.knocked === h.id) need *= 1.5;   // 1.20: his own, knocked out of his hands: he wants it back
     if (it.item && need <= 0.05) { h.lootMemo.set(k, { go: false, t: fl.time }); return false; }
     let value = [0, 1, 2.6, 6][r] * need * h.T.greed * (h.rank === 0 ? 1.6 : h.rank === 1 ? 1 : 0.85) * (0.6 + 0.4 * greedRaw(fl.greed));   // 1.10: they judge by the raw greed (as greedy as before the curve)
     if (h.rank >= 2 && kind === 'gold' && h.type !== 'thief' && !h.hunter) value *= 0.3;   // elites do not stoop for small change...
     if (r >= 2) value *= 1 + 0.06 * (h.lvl - 1);   // ...but glory and rare treasure pull harder the better they are
-    if (h.trait === 'greedy') value *= 1.8; else if (h.trait === 'careful') value *= 0.6;
+    if (ydNature38(h) === 'greedy') value *= 1.8; else if (ydNature38(h) === 'careful') value *= 0.6;
     if (isRt(roomOf(it.x, it.y), 'vault')) value *= 1.5;   // Sezam
     if (it.body != null) {   // 1.20: a dead friend's things: one who knows of the death holds back (not the greedy), a priest more, a thief or a greedy one less
       const knows = it.fromWave === run.wave && (fl.deaths || []).some(d => d.id === it.body && d.knows.has(h.id));
-      if (knows && h.trait !== 'greedy' && !h.hunter) value *= 0.7;
+      if (knows && ydNature38(h) !== 'greedy' && !h.hunter) value *= 0.7;
       if (h.type === 'priest' && !(kind === 'potion' && hurt)) value *= 0.5;
-      if (h.type === 'thief' || h.trait === 'greedy' || h.hunter) value *= 1.2;
+      if (h.type === 'thief' || ydNature38(h) === 'greedy' || h.hunter) value *= 1.2;
     }
     let risk = 0;
     pathFrom(b, idx).forEach(p => { risk += fl.danger[p[1] * WW + p[0]]; });
@@ -667,21 +756,21 @@
     fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && fl.known[m.y * WW + m.x] && Math.hypot(m.x - it.x, m.y - it.y) <= 2.5) risk += 2.5; });
     risk += 2 * h.fear / h.courage + (hurt && kind !== 'potion' ? 2 : 0);
     if (it.knocked === h.id) risk *= 0.8;   // 1.20
-    const nerve = Math.max(0.8, h.R.risk) * (h.trait === 'greedy' ? 1.3 : 1) * (kind === 'potion' && hurt ? 1.5 : 1);   // caution grows with experience, but never to zero; the wounded risk it for a potion
+    const nerve = Math.max(0.8, h.R.risk) * (ydNature38(h) === 'greedy' ? 1.3 : 1) * (kind === 'potion' && hurt ? 1.5 : 1);   // caution grows with experience, but never to zero; the wounded risk it for a potion
     const go = h.rank === 0 ? (value * 2 * nerve > risk || Math.random() < 0.7) : value * 2 * nerve > risk;
     h.lootMemo.set(k, { go, t: fl.time });
     if (!memo) {   // they think out loud
       fl.stats.lootWeighed = (fl.stats.lootWeighed || 0) + 1;
       if (go) {
         if (risk > 2) fl.stats.lootRisked++;
-        say(h, kind === 'potion' ? pick(hurt ? SAY.lootPotionNeed : SAY.lootPotion) : pick(h.trait === 'greedy' ? SAY.lootGreedy : r === 3 ? SAY.lootLegend : h.rank === 0 ? SAY.lootRookie : risk > 2 ? SAY.lootGo : SAY['loot' + r]), 2);   // 1.17: a potion is not 'gold'
+        say(h, kind === 'potion' ? pick(hurt ? SAY.lootPotionNeed : SAY.lootPotion) : pick(ydNature38(h) === 'greedy' ? SAY.lootGreedy : r === 3 ? SAY.lootLegend : h.rank === 0 ? SAY.lootRookie : risk > 2 ? SAY.lootGo : SAY['loot' + r]), 2);   // 1.17: a potion is not 'gold'
         const L = leader();   // the leader does not always like it
         if (L && L !== h && L.rank >= 1 && risk > 1 && Math.random() < 0.65 && earshot(L, h)) {
           // 1.17 (it was words only, 6.8 #11): a greedy one, a treasure hunter, a rookie or one going for a potion he needs answers
           // back and goes anyway; the rest give in and leave it (for 15 s)
-          const defy = h.trait === 'greedy' || h.hunter || h.rank === 0 || (kind === 'potion' && hurt) || Math.random() < 0.25;
-          fl.party.queueSay.push({ id: L.id, text: pick(SAY.lootStop), at: fl.time + 0.8 });
-          fl.party.queueSay.push({ id: h.id, text: pick(defy ? SAY.lootReply : SAY.lootObey), at: fl.time + 1.8 });
+          const defy = ydNature38(h) === 'greedy' || h.hunter || h.rank === 0 || (kind === 'potion' && hurt) || Math.random() < 0.25;
+          fl.party.queueSay.push({ id: L.id, peers38:[h.id], text: pick(SAY.lootStop), at: fl.time + 0.8 });
+          fl.party.queueSay.push({ id: h.id, peers38:[L.id], text: pick(defy ? SAY.lootReply : SAY.lootObey), at: fl.time + 1.8 });
           fl.stats.lootArgue = (fl.stats.lootArgue || 0) + 1; floatHero(L, LL('Zostaw to!', 'Leave it!'), '#e8b26a', 13, -0.8);
           if (!defy) {
             fl.stats.lootObey = (fl.stats.lootObey || 0) + 1; h.lootMemo.set(k, { go: false, t: fl.time + 7 });
@@ -714,7 +803,7 @@
     const L = groupLeaderOf(h);
     if (claimScore(h, it) >= claimScore(cl, it) + 0.8 && L && L !== h && L !== cl && L.rank >= 1 && !panicking(L) && earshot(L, h) && earshot(L, cl)) {
       P.lootClaim.set(k, h.id); cl.lootMemo.set(k, { go: false, t: fl.time + 7 }); cl.needPlan = true;
-      P.queueSay.push({ id: L.id, text: nameFill(pick(SAY.lootAssign), h), at: fl.time + 0.3, prio: 2 });
+      P.queueSay.push({ id: L.id, peers38:[h.id,cl.id], text: nameFill(pick(SAY.lootAssign), h), at: fl.time + 0.3, prio: 2 });
       fl.stats.lootAssign = (fl.stats.lootAssign || 0) + 1; tl('qa', L.id, h.id, cl.id);
       return true;
     }
@@ -746,7 +835,7 @@
       .sort((a, b) => itemValue(b, item) - itemValue(a, item))[0];
     if (!o || itemValue(o, item) < 1.0) return false;
     say(h, pick(SAY.lootOffer), 2); o.lootMemo.delete(k); o.needPlan = true; o.offerKey = k;
-    P.queueSay.push({ id: o.id, text: pick(SAY.lootOfferTake), at: fl.time + 1.0 });
+    P.queueSay.push({ id: o.id, peers38:[h.id], text: pick(SAY.lootOfferTake), at: fl.time + 1.0 });
     fl.stats.lootOffer = (fl.stats.lootOffer || 0) + 1; tl('qo', h.id, o.id);
     return true;
   }
@@ -767,7 +856,7 @@
     const dead = d ? byId(deadId) : null, mate = dead && bondOf(dead) && w(bondOf(dead)) ? bondOf(dead) : null;   // ids are this wave's: only a death of this wave has a pair here
     const o = mate || (d && alive().find(x => w(x) && d.knows.has(x.id) && (x.type === 'priest' || x.trait === 'careful' || x.trait === 'loyal' || x.type === 'paladin') && x.trait !== 'greedy' && !x.hunter));
     if (o && (o === mate || Math.random() < 0.8)) {
-      P.queueSay.push({ id: o.id, text: nameFill(pick(SAY.lootDeadObject), h), at: fl.time + 1.2, prio: 2 }, { id: h.id, text: pick(SAY.lootDeadReply), at: fl.time + 2.4, prio: 2 });
+      P.queueSay.push({ id: o.id, peers38:[h.id,o.id], text: nameFill(pick(SAY.lootDeadObject), h), at: fl.time + 1.2, prio: 2 }, { id: h.id, peers38:[h.id,o.id], text: pick(SAY.lootDeadReply), at: fl.time + 2.4, prio: 2 });
       fl.stats.lootDeadObject = (fl.stats.lootDeadObject || 0) + 1; P.morale = Math.max(0.15, P.morale - 0.05); tl('ob', o.id, h.id);
     }
   }
@@ -799,9 +888,9 @@
     if (fl.time - (T[pk] == null ? -99 : T[pk]) < gap) return false;
     const n0 = P.convoN || 0, text = nameFill(pick(SAY[BOND_KEY[h.bond.type]]), o), rep = Math.random() < 0.6;
     P.convoNot = { key: BOND_KEY[h.bond.type], ids: new Set([o.id]) };   // the other one does not comment on what was said to him
-    if (q) { P.queueSay.push({ id: h.id, text, at: fl.time + 0.2, prio: 2, late: 8 }); if (rep) P.queueSay.push({ id: o.id, text: pick(SAY.bondReply), at: fl.time + 0.4, prio: 2, late: 10 }); }
+    if (q) { P.queueSay.push({ id: h.id, peers38:[h.id,o.id], text, at: fl.time + 0.2, prio: 2, late: 8 }); if (rep) P.queueSay.push({ id: o.id, peers38:[h.id,o.id], text: pick(SAY.bondReply), at: fl.time + 0.4, prio: 2, late: 10 }); }
     else if (!say(h, text, 2, null, 'q')) return false;   // 'q': now or not at all
-    else if ((P.convoN || 0) === n0 && rep) P.queueSay.push({ id: o.id, text: pick(SAY.bondReply), at: fl.time + 0.2, prio: 2, late: 4 });
+    else if ((P.convoN || 0) === n0 && rep) P.queueSay.push({ id: o.id, peers38:[h.id], text: pick(SAY.bondReply), at: fl.time + 0.2, prio: 2, late: 4 });
     T[pk] = fl.time; fl.stats.bondLines = (fl.stats.bondLines || 0) + 1; tl('bk', h.id, o.id);
     return true;
   }
@@ -849,9 +938,9 @@
     o.mockT = fl.time + 9;
     P.convoNot = { key: 'rivalMock', ids: new Set([h.id]) };
     const t = nameFill(pick(scare ? SAY.rivalMock.filter(x => !/Ała|Boli|Uważaj/.test(x)) : SAY.rivalMock), h), now = say(o, t, 2);
-    if (!now) P.queueSay.push({ id: o.id, text: t, at: fl.time + 0.3, prio: 2, late: 3 });
+    if (!now) P.queueSay.push({ id: o.id, peers38:[h.id], text: t, at: fl.time + 0.3, prio: 2, late: 3 });
     fl.stats.rivalMock = (fl.stats.rivalMock || 0) + 1; tl('rm', o.id, h.id); floatHero(o, L('Drwina', 'Taunt'), '#e8b26a', 13, -0.9);
-    P.queueSay.push({ id: h.id, text: pick(scare ? SAY.rivalMockReply.filter(x => !/draśnięcie|zabiło|Nic mi nie jest/.test(x)) : SAY.rivalMockReply), at: fl.time + (now ? 0.2 : 0.7), prio: 2, late: 4 });
+    P.queueSay.push({ id: h.id, peers38:[o.id], text: pick(scare ? SAY.rivalMockReply.filter(x => !/draśnięcie|zabiło|Nic mi nie jest/.test(x)) : SAY.rivalMockReply), at: fl.time + (now ? 0.2 : 0.7), prio: 2, late: 4 });
     return true;
   }
   function rivalScare(h) {   // 1.24 (addFear)
@@ -865,17 +954,17 @@
     if (fl.time < (m.watchT || 0) || !calmFor(m) || exiting(m) || !canSee(m, a)) return false;
     m.watchT = fl.time + 18;
     const w = nameFill(pick(SAY.mentorWatch), a);
-    if (!say(m, w, 2)) P.queueSay.push({ id: m.id, text: w, at: fl.time + 0.3, prio: 2, late: 3 });   // it was lost whenever he had just said something
+    if (!say(m, w, 2)) P.queueSay.push({ id: m.id, peers38:[a.id], text: w, at: fl.time + 0.3, prio: 2, late: 3 });   // it was lost whenever he had just said something
     fl.stats.mentorWatch = (fl.stats.mentorWatch || 0) + 1; floatHero(m, LL('Rada mistrza', "Mentor's advice"), '#9fe0cf', 12, -0.8); tl('mw', m.id, a.id);
-    if (Math.random() < 0.6) P.queueSay.push({ id: a.id, text: pick(SAY.apprenticeReply), at: fl.time + 0.2, prio: 2, late: 4 });
+    if (Math.random() < 0.6) P.queueSay.push({ id: a.id, peers38:[m.id], text: pick(SAY.apprenticeReply), at: fl.time + 0.2, prio: 2, late: 4 });
     return true;
   }
   // the mentor's praise (his apprentice disarmed a trap, or lived through a hit that left him under 30% HP); once in 25 s
   function mentorProud(a, q) {
     const m = a.bond && a.bond.role === 'apprentice' ? bondOf(a) : null;
-    if (!m || a.dead || !calmFor(m) || !canSee(m, a) || fl.time < (m.proudT || 0)) return false;
-    m.proudT = fl.time + 25; fl.stats.mentorProud = (fl.stats.mentorProud || 0) + 1; tl('mp', m.id, a.id);
-    fl.party.queueSay.push({ id: m.id, text: pick(SAY.mentorProud), at: fl.time + (q || 0.3), prio: 2, late: 4 });
+    if (!m || a.dead || m.dead || m.fled || !(canSee(m,a)||canHear(m,a)) || fl.time < (m.proudT || 0)) return false;
+    m.proudT = fl.time + 15; ydPersona(a).mood.pride+=16; fl.stats.mentorProud = (fl.stats.mentorProud || 0) + 1; tl('mp', m.id, a.id);
+    fl.party.queueSay.push({ id: m.id, peers38:[a.id], text: pick(SAY.mentorProud), at: fl.time + (q || 0.3), prio: 2, late: 4 });
     return true;
   }
   // an apprentice walks into a room where they know of a trap: the mentor warns him
@@ -898,21 +987,21 @@
     const n0 = P.convoN || 0;
     P.convoNot = { key: 'quarrelStart', ids: new Set([cl.id]) };   // the onlookers comment, not the other one
     say(h, nameFill(pick(SAY.quarrelStart), cl), 3);
-    P.queueSay.push({ id: cl.id, text: pick(SAY.quarrelReply), at: fl.time + 0.2, prio: 2, late: 4 });   // before the onlookers' talk, if one starts
+    P.queueSay.push({ id: cl.id, peers38:[h.id], text: pick(SAY.quarrelReply), at: fl.time + 0.2, prio: 2, late: 4 });   // before the onlookers' talk, if one starts
     const tEnd = (P.convoN || 0) !== n0 ? Math.max(fl.time + 2.8, (P.convoT || 0) - 1.2) : fl.time + 2.8;
     const L = groupLeaderOf(h), claims = P.lootClaim || (P.lootClaim = new Map());
     if (L && L !== h && L !== cl && calmFor(L) && canSee(L, h) && canSee(L, cl) && Math.random() < 0.4) {
       claims.delete(k); it.qBan = { until: fl.time + 10, ids: null };
       [h, cl].forEach(o => { o.lootMemo.set(k, { go: false, t: fl.time + 2 }); o.needPlan = true; });
-      P.queueSay.push({ id: L.id, text: pick(SAY.lootStop), at: tEnd, prio: 2, late: 6 });
+      P.queueSay.push({ id: L.id, peers38:[h.id,cl.id], text: pick(SAY.lootStop), at: tEnd, prio: 2, late: 6 });
       st.quarrelStops = (st.quarrelStops || 0) + 1; tl('qq', h.id, cl.id, -1);
       return false;
     }
     const sc = o => o.rank + (o.trait === 'greedy' || o.hunter ? 1 : 0) + (o.type === 'barbarian' ? 1 : 0) + (o === L ? 1 : 0) + Math.random() * 0.5;
     const W = sc(h) > sc(cl) ? h : cl, Lo = W === h ? cl : h;
-    claims.set(k, W.id); it.qBan = { until: fl.time + 10, ids: [Lo.id] }; W.qWin = k;
+    claims.set(k, W.id); it.qBan = { until: fl.time + 10, ids: [Lo.id] }; W.qWin = k; ydCoShift(Lo,W,-21,-17,'theft');
     Lo.lootMemo.set(k, { go: false, t: fl.time + 2 }); Lo.needPlan = true; if (Lo.lootKey === k) Lo.lootKey = null;
-    P.queueSay.push({ id: Lo.id, text: pick(SAY.quarrelLose), at: tEnd, prio: 2, late: 6 });
+    P.queueSay.push({ id: Lo.id, peers38:[h.id,cl.id], text: pick(SAY.quarrelLose), at: tEnd, prio: 2, late: 6 });
     tl('qq', h.id, cl.id, W.id);
     if ((Lo.trait === 'greedy' || Lo.hunter || bondType(Lo, 'rival')) && Lo.id !== P.leaderId && !P.g2 && !P.sulkAfter && !Lo.crystal && Math.random() < 0.45) {
       P.queueSay.push({ id: Lo.id, text: pick(SAY.sulkOff), at: tEnd + 1.5, prio: 2, late: 4 }); P.sulkAfter = { id: Lo.id, at: tEnd + 2.2 }; st.quarrelSulks = (st.quarrelSulks || 0) + 1;
@@ -931,14 +1020,14 @@
   // where the lost one was last seen and then to his voice; then the two go back to the others ('regroup', rescueThink). It ends
   // like any second group (40 s at most). goal: the tile to go to.
   function noLeave(c, L, goal) {
-    const P = fl.party, m = bondOf(c);
-    if (!m || m.bond.type === 'rival' || !calmFor(m) || exiting(m) || m.crystal || P.g2 || m.id === P.leaderId || onScout(m) || goal < 0) return false;
+    const P = fl.party, m = bondOf(c)||alive().find(o=>o!==c&&o!==L&&['loyal','caring','brave'].includes(o.trait)&&canHear(o,c));
+    if (!m || m.bond?.type === 'rival' || !calmFor(m) || exiting(m) || m.crystal || P.g2 || m.id === P.leaderId || onScout(m) || goal < 0) return false;
     if (!(L && (m === L || canHear(m, L))) && !perceives(m, c, true)) return false;
     if (!g2Start(m, [], 'rescue', goal, 'rescue')) return false;
     P.g2.partner = c.id; P.g2.apart = true; P.abandoned.delete(c.id);
     fl.stats.noLeave = (fl.stats.noLeave || 0) + 1; tl('nl', m.id, c.id);
-    P.queueSay.push({ id: m.id, text: nameFill(pick(SAY.noLeave), c), at: fl.time + 1.6, prio: 3, late: 4 });
-    if (caged(c)) P.queueSay.push({ id: c.id, text: pick(SAY.noLeaveReply), at: fl.time + 2.6, prio: 2, late: 4 });
+    P.queueSay.push({ id: m.id, peers38:[c.id], text: nameFill(pick(SAY.noLeave), c), at: fl.time + 1.6, prio: 3, late: 4 });
+    if (caged(c)) P.queueSay.push({ id: c.id, peers38:[m.id], text: pick(SAY.noLeaveReply), at: fl.time + 2.6, prio: 2, late: 4 });
     return true;
   }
   // the rescue group's progress (g2Think): the lost one found (he is close and sees him), the caged one free: he joins and they
@@ -1004,7 +1093,7 @@
     h.bet = { trap: t, taker: tk2.id, until: fl.time + 8, goal: far[1] * WW + far[0], keys: new Set(area.map(q => q[1] * WW + q[0])), inside: false, done: false };
     P.convoNot = { key: 'betStart', ids: new Set([tk2.id]) };
     say(h, pick(SAY.betStart), 3);
-    P.queueSay.push({ id: tk2.id, text: nameFill(pick(SAY.betTake), h), at: fl.time + 0.2, prio: 2, late: 4 });
+    P.queueSay.push({ id: tk2.id, peers38:[h.id], text: nameFill(pick(SAY.betTake), h), at: fl.time + 0.2, prio: 2, late: 4 });
     h.needPlan = true; h.path = []; floatHero(h, L('Zakład!', 'A bet!'), '#ffd27a', 13, -0.8);
     return true;
   }
@@ -1015,10 +1104,10 @@
     const tk = byId(b.taker), P = fl.party, st = fl.stats, pay = (a, c) => { if (a && c && a.gold > 0 && !a.dead && !c.dead) { a.gold--; c.gold++; } };
     if (hit || h.dead) {   // killed on the way counts as lost too
       st.betsLost = (st.betsLost || 0) + 1; tl('be', h.id, 0);
-      if (tk && calmFor(tk) && !h.dead) { P.queueSay.push({ id: tk.id, text: nameFill(pick(SAY.betLose), h), at: fl.time + 0.6, prio: 2, late: 4 }); pay(h, tk); }
+      if (tk && calmFor(tk) && !h.dead) { P.queueSay.push({ id: tk.id, peers38:[h.id], text: nameFill(pick(SAY.betLose), h), at: fl.time + 0.6, prio: 2, late: 4 }); pay(h, tk); ydCoShift(h,tk,-6,0,'bet'); }
     } else if (b.inside) {
       st.betsWon = (st.betsWon || 0) + 1; tl('be', h.id, 1);
-      if (tk && !tk.dead && !tk.fled) { P.queueSay.push({ id: h.id, text: nameFill(pick(SAY.betWin), tk), at: fl.time + 0.2, prio: 2, late: 4 }); pay(tk, h); }
+      if (tk && !tk.dead && !tk.fled) { P.queueSay.push({ id: h.id, peers38:[tk.id], text: nameFill(pick(SAY.betWin), tk), at: fl.time + 0.2, prio: 2, late: 4 }); pay(tk, h); ydCoShift(tk,h,-6,0,'bet'); }
       floatHero(h, L('Wygrany zakład', 'Bet won'), '#ffd27a', 12, -0.8);
     } else { st.betsOff = (st.betsOff || 0) + 1; tl('be', h.id, -1); }
   }
@@ -1091,7 +1180,7 @@
     const back = gives(o, g).filter(y => y !== x).sort((a, b) => gain(o, g, b) - gain(o, g, a))[0];   // a swap: something of his is worth 1+ more to the giver
     if (back) { hand(o, g, back); fl.stats.gearTrades = (fl.stats.gearTrades || 0) + 1; }
     g.shareCd = o.shareCd = fl.time + 8; P.shareCd = fl.time + 4;
-    say(g, pick(SAY.giveGear), 2); P.queueSay.push({ id: o.id, text: pick(SAY.giveGearThanks), at: fl.time + 1.1 });
+    say(g, pick(SAY.giveGear), 2); P.queueSay.push({ id: o.id, peers38:[g.id], text: pick(SAY.giveGearThanks), at: fl.time + 1.1 });
   }
   // 1.22 Finał fali (e122/SPEC122.md): the crystal run (a guard round the carrier, the crystal handed over, a last stand, a trap set
   // off on purpose, "nearly out") and care on the way ("ty pierwszy", tapping the floor, "nie tędy", the fight formation). What
@@ -1140,7 +1229,7 @@
       const gd = g.filter(o => o !== caller).sort((a, b) => ((b.type === 'warrior') - (a.type === 'warrior')) || (hdist(a, c) - hdist(b, c)))[0] || caller;
       fl.stats.escortForms = (fl.stats.escortForms || 0) + 1; fl.stats.escortGuards = (fl.stats.escortGuards || 0) + g.length; tl('ef', c.id, g.length);
       say(caller, pick(SAY.escortForm), 3, 2.2);
-      P.queueSay.push({ id: gd.id, text: nameFill(pick(SAY.escortGuard), c), at: fl.time + 1.0, prio: 2, late: 5 }, { id: c.id, text: pick(SAY.carrierThanks), at: fl.time + 1.2, prio: 2, late: 6 });
+      P.queueSay.push({ id: gd.id, peers38:[gd.id,c.id], text: nameFill(pick(SAY.escortGuard), c), at: fl.time + 1.0, prio: 2, late: 5 }, { id: c.id, peers38:[gd.id,c.id], text: pick(SAY.carrierThanks), at: fl.time + 1.2, prio: 2, late: 6 });
       return;
     }
     crew.forEach(o => { if (!o.escort && can(o)) { o.escort = true; o.needPlan = true; } });
@@ -1210,8 +1299,8 @@
     fl.stats.handOvers = (fl.stats.handOvers || 0) + 1; tl('ho', c.id, r.id);
     floatHero(c, L('Przekazuje Gloomheart', 'Passes the Gloomheart'), '#ff9ab0', 14, -0.9); floatHero(r, L('Niesie Gloomheart', 'Has the Gloomheart'), '#ff9ab0', 13, -0.4);   // 1.24: the giver's float
     const n0 = P.convoN || 0, text = pick(okLines(c, SAY.handOver.filter(x => hurt || !/krucho|Ledwo|przewróc|Krwawię|nie mnie/.test(x)).map(x => nameFill(x, r)))), take = pick(SAY.handTake);   // the bleeding line only if he knows he bleeds (every line names him: say() could not swap it); 1.24: a carrier who is not hurt does not say he is
-    if (say(c, text, 3, 2.2, 'q')) { if ((P.convoN || 0) === n0) P.queueSay.push({ id: r.id, text: take, at: fl.time + 0.3, prio: 3, late: 4 }); }   // a talk that starts from it is the answer
-    else P.queueSay.push({ id: c.id, text, at: fl.time, prio: 3, late: 3 }, { id: r.id, text: take, at: fl.time + 0.2, prio: 3, late: 5 });
+    if (say(c, text, 3, 2.2, 'q')) { if ((P.convoN || 0) === n0) P.queueSay.push({ id: r.id, peers38:[r.id,c.id], text: take, at: fl.time + 0.3, prio: 3, late: 4 }); }   // a talk that starts from it is the answer
+    else P.queueSay.push({ id: c.id, peers38:[c.id,r.id], text, at: fl.time, prio: 3, late: 3 }, { id: r.id, peers38:[c.id,r.id], text: take, at: fl.time + 0.2, prio: 3, late: 5 });
   }
   // 0.36.0 (Dawid): a carrier cannot fight. When a monster stands in his only way, or a trap holds him, he hands the Gloomheart
   // to a friend next to him or puts it down and defends himself. It lies there till somebody picks it up; after the wave it is
@@ -1351,7 +1440,7 @@
     sayNow(itemTags(m), () => say(s, pick(pool), 4, 2.2, 'loud'));
     if (!alone && (P.convoN || 0) === n0) {
       const f = crew.find(o => o !== s && !o.lost && !caged(o) && !panicking(o) && canHear(o, s));
-      if (f) P.queueSay.push({ id: f.id, text: nameFill(pick(SAY.lastStandReply), s), at: fl.time + 0.4, prio: 3, late: 4 });
+      if (f) P.queueSay.push({ id: f.id, peers38:[s.id], text: nameFill(pick(SAY.lastStandReply), s), at: fl.time + 0.4, prio: 3, late: 4 });
     }
   }
   function standThink(crew) {
@@ -1406,8 +1495,8 @@
     fl.stats.sacrifices = (fl.stats.sacrifices || 0) + 1; tl('sf', s.id, t.type);
     floatHero(s, L('Poświęca się', 'Self-sacrifice'), '#ffd27a', 13, -0.8);
     const text = pick(SAY.sacrifice), f = crew.find(o => o !== s && !o.lost && !caged(o) && !panicking(o) && canHear(o, s)), rep = f ? nameFill(pick(SAY.sacrificeReply), s) : null;
-    if (say(s, text, 3, 2.2, 'q')) { if (f) P.queueSay.push({ id: f.id, text: rep, at: fl.time + 0.4, prio: 3, late: 4 }); }
-    else { P.queueSay.push({ id: s.id, text, at: fl.time, prio: 3, late: 3 }); if (f) P.queueSay.push({ id: f.id, text: rep, at: fl.time + 0.2, prio: 3, late: 5 }); }
+    if (say(s, text, 3, 2.2, 'q')) { if (f) P.queueSay.push({ id: f.id, peers38:[s.id], text: rep, at: fl.time + 0.4, prio: 3, late: 4 }); }
+    else { P.queueSay.push({ id: s.id, text, at: fl.time, prio: 3, late: 3 }); if (f) P.queueSay.push({ id: f.id, peers38:[s.id], text: rep, at: fl.time + 0.2, prio: 3, late: 5 }); }
   }
   function sacTick(F) {
     const S = F.sac; if (S.done) return;
@@ -1437,17 +1526,17 @@
     if (Math.random() >= 0.85) return false;
     const pool = alive().filter(o => o !== h && calmFor(o) && !exiting(o) && !inG2(o) && !onScout(o) && !o.firstInto && o.state !== 'fight' && canSee(h, o) && hdist(o, h) <= 4);
     if (!pool.length) return false;
-    const pr = o => (bondType(h, 'rival') && bondOf(h) === o ? 2 : 0) + (o.rank === 0 ? 1 : 0);
+    const pr = o => (h.revenge38===o.id ? 4 : 0) + (bondType(h, 'rival') && bondOf(h) === o ? 2 : 0) + (o.rank === 0 ? 1 : 0);
     const o = pool.sort((a, c) => (pr(c) - pr(a)) || (hdist(a, h) - hdist(c, h)))[0];
     const k = h.path.findIndex(p => roomOf(p[0], p[1]) === r), q = k >= 0 ? h.path[Math.min(h.path.length - 1, k + 1)] : n;
     o.firstInto = { room: r, goal: roomOf(q[0], q[1]) === r ? q[1] * WW + q[0] : n[1] * WW + n[0], until: fl.time + 6 }; o.needPlan = true;
     if (o.state === 'wait') o.timer = 0;
     F.yfT = fl.time + 20; F.yfN++;
     h.state = 'wait'; h.timer = 1.5;
-    fl.stats.youFirst = (fl.stats.youFirst || 0) + 1; floatHero(h, L('Ty pierwszy!', 'You first!'), '#ffd27a', 13, -0.8); tl('yf', h.id, o.id);
+    fl.stats.youFirst = (fl.stats.youFirst || 0) + 1; floatHero(h, L('Ty pierwszy!', 'You first!'), '#ffd27a', 13, -0.8); tl('yf', h.id, o.id); ydCoShift(o,h,-17,-27,'first');
     const n0 = P.convoN || 0, text = nameFill(pick(SAY.youFirst), o), rep = pick(SAY.youFirstReply);
-    if (say(h, text, 2, 2.2, 'q')) { if ((P.convoN || 0) === n0) P.queueSay.push({ id: o.id, text: rep, at: fl.time + 0.3, prio: 2, late: 4 }); }
-    else P.queueSay.push({ id: h.id, text, at: fl.time, prio: 2, late: 3 }, { id: o.id, text: rep, at: fl.time + 0.2, prio: 2, late: 5 });
+    if (say(h, text, 2, 2.2, 'q')) { if ((P.convoN || 0) === n0) P.queueSay.push({ id: o.id, peers38:[h.id], text: rep, at: fl.time + 0.3, prio: 2, late: 4 }); }
+    else P.queueSay.push({ id: h.id, peers38:[o.id,h.id], text, at: fl.time, prio: 2, late: 3 }, { id: o.id, peers38:[o.id,h.id], text: rep, at: fl.time + 0.2, prio: 2, late: 5 });
     return true;
   }
   // 6. tapping the floor: a careful one (or a rookie thief) walking into a room nobody has walked through yet (or right behind the
@@ -1457,7 +1546,7 @@
   function tapRoom(h, r, fresh) {
     if (h.tap && h.tap.room !== r) { if (!h.tap.found && !exiting(h) && Math.random() < 0.4) say(h, pick(SAY.tapNothing), 2); h.tap = null; }
     if (h.tap || !fresh || fl.rooms[r].kind !== 'room' || (h.taps || 0) >= 3 || exiting(h) || fl.fearless || panicking(h) || caged(h) || h.lost) return;
-    if (!(h.trait === 'careful' || h.type === 'thief') || Math.random() >= 0.85) return;
+    if (!(h.trait === 'careful' || h.type === 'thief' || h.course38?.plan==='careful') || Math.random() >= 0.85) return;
     h.taps = (h.taps || 0) + 1; h.tap = { room: r, found: 0, rolled: h.tapRolled || (h.tapRolled = new Set()) };   // one roll a trap a wave (walking in again is no new chance)
     fl.stats.taps = (fl.stats.taps || 0) + 1; floatHero(h, L('Opukuje podłogę', 'Taps the floor'), '#ffe066', 12, -0.8);   // 0.36.0: a sign on the map, not only a line
     tl('tp', h.id, r);
@@ -1493,7 +1582,7 @@
     const before = P.target; chooseTarget(L, room);
     const moved = P.target !== before;
     fl.stats.notThisWay = (fl.stats.notThisWay || 0) + 1; if (moved) fl.stats.notThisWayMoved = (fl.stats.notThisWayMoved || 0) + 1; tl('nw', sp.id, room, moved ? 1 : 0);
-    P.queueSay.push({ id: sp.id, text: pick(SAY.notThisWay.filter(x => ids.has(sp.id) || !/Był\{|Raz mi|Pamiętam/.test(x))), at: fl.time, prio: 3, late: 4 });   // after a talk about the way that may be going on
+    P.queueSay.push({ id: sp.id, peers38:[L.id], text: pick(SAY.notThisWay.filter(x => ids.has(sp.id) || !/Był\{|Raz mi|Pamiętam/.test(x))), at: fl.time, prio: 3, late: 4 });   // after a talk about the way that may be going on
   }
   // 8. the formation: in a fight with a melee monster (two of them or more there), the warrior holds the front (frontLine once a
   // fight; planHero sends him at it, monstersTick hits him first), the priest and the mage step out of it and keep 2+ tiles away
@@ -1619,7 +1708,7 @@
     const P = fl.party, o = alive().filter(x => x !== h && !x.nemesis && calmFor(x) && !exiting(x) && canHear(x, h)).sort((a, b) => hdist(a, h) - hdist(b, h))[0];
     if (!o || Math.random() >= (intro ? 0.8 : 0.5)) return false;
     const fol = intro && (h.id === P.leaderId || Math.random() < 0.5);
-    P.queueSay.push({ id: o.id, text: fol ? nameFill(pick(SAY.nemesisFollow), h) : pick(SAY.nemesisReply), at: fl.time + 0.3, prio: 2, late: 5 });
+    P.queueSay.push({ id: o.id, peers38:[h.id], text: fol ? nameFill(pick(SAY.nemesisFollow), h) : pick(SAY.nemesisReply), at: fl.time + 0.3, prio: 2, late: 5 });
     fl.stats.nemesisReply = (fl.stats.nemesisReply || 0) + 1;
     return true;
   }
@@ -1657,7 +1746,7 @@
     const n0 = P.convoN || 0;
     if (!say(sp, pick(SAY.bountyTalk), 2, null, 'q')) return false;   // now or at the next look
     N.bounty = true; fl.stats.bountyTalk = (fl.stats.bountyTalk || 0) + 1; tl('bn', sp.id);
-    if ((P.convoN || 0) === n0 && Math.random() < 0.6) { const o = hears(sp).filter(x => !x.nemesis)[0] || hears(sp)[0]; if (o) P.queueSay.push({ id: o.id, text: pick(SAY.bountyReply), at: fl.time + 0.2, prio: 2, late: 4 }); }
+    if ((P.convoN || 0) === n0 && Math.random() < 0.6) { const o = hears(sp).filter(x => !x.nemesis)[0] || hears(sp)[0]; if (o) P.queueSay.push({ id: o.id, peers38:[sp.id], text: pick(SAY.bountyReply), at: fl.time + 0.2, prio: 2, late: 4 }); }
     return true;
   }
   // he sees his grudge (in his room): the line once, the trap known (and, if he cannot deal with it, twice as dangerous for the
@@ -1770,7 +1859,7 @@
     const n0 = P.convoN || 0;
     if (!say(h, f.nemesis ? nameFill(pick(SAY.nemesisFallen), f) : bondText(h, 'fallenMemory', f), 3, 2.4) || (P.convoN || 0) !== n0 || Math.random() >= 0.6) return;
     const o = alive().find(x => x !== h && calmFor(x) && !exiting(x) && canHear(x, h));
-    if (o) P.queueSay.push({ id: o.id, text: pick(SAY.fallenReply), at: fl.time + 0.2, prio: 2, late: 4 });
+    if (o) P.queueSay.push({ id: o.id, peers38:[h.id], text: pick(SAY.fallenReply), at: fl.time + 0.2, prio: 2, late: 4 });
   }
   function safestRoom(from) {
     const b = from ? bfs(from.x, from.y, { known: true }) : null;
@@ -1903,7 +1992,7 @@
     const a = others.length ? pick(others) : null, b = others.find(h => h !== a) || (a ? L : null);
     if (a) lines.push([a, pick(SAY.restScene)]);
     if (a && b) lines.push([b, pick(SAY.restReply)]);
-    lines.forEach((l, i) => P.queueSay.push({ id: l[0].id, text: l[1], at: fl.time + 0.3 + i * 0.6 }));
+    lines.forEach((l, i) => P.queueSay.push({ id: l[0].id, peers38:lines.map(v=>v[0].id), text: l[1], at: fl.time + 0.3 + i * 0.6 }));
   }
   // A friend in a cage: elites always go back for him; others weigh their own fear.
   function decideCage(c, L) {
@@ -1920,7 +2009,7 @@
       if (cur && caged(cur) && cur !== c) (P.rescueQ || (P.rescueQ = [])).push(c.id); else { P.rescueId = c.id; P.rescuerId = -1; }
       say(who, nameFill(pick(SAY.rescue), c), 3);
     }
-    else { P.abandoned.add(c.id); fl.stats.abandons++; say(who, nameFill(pick(SAY.abandon), c), 3); P.queueSay.push({ id: c.id, text: pick(SAY.abandoned), at: fl.time + 1 }); addFear(c, 15, 'cage'); noLeave(c, L, tIdx(c)); }   // 1.21: noLeave
+    else { P.abandoned.add(c.id); fl.stats.abandons++; say(who, nameFill(pick(SAY.abandon), c), 3); P.queueSay.push({ id: c.id, peers38:[who.id], text: pick(SAY.abandoned), at: fl.time + 1 }); addFear(c, 15, 'cage'); noLeave(c, L, tIdx(c)); }   // 1.21: noLeave
   }
   // Runs a few times per second: who leads, where they go, retreat, push for the crystal or run, who got separated.
   function partyThink(dt) {
@@ -1933,14 +2022,26 @@
       // lines still waiting nearby saw the line itself, and lines queued during the filter were lost with the old array.
       // Now the queue being worked through is P.queueCur, new lines land in a fresh P.queueSay, and the line being said
       // (P.sayingQ) and the ones already said this tick (q.done) do not count as waiting.
-      const held = [], cut = new Set(), cur = P.queueSay.sort((a, b) => a.at - b.at);
+      const held = [], cut = new Set(), cur = P.queueSay.sort((a, b) => !!b.cv-!!a.cv || a.at - b.at);
       P.queueSay = []; P.queueCur = cur;
       const keep = cur.filter(q => {
         if (q.cv && cut.has(q.cv)) return false;   // 1.13: the rest of an exchange that lost a line goes too
+        const speaker=byId(q.id);
+        if(q.peers38&&(!speaker||!ydPeers38(speaker,q.peers38))||q.cv&&!q.peers38){
+          if(q.cv)cut.add(q.cv);
+          q.done=true;return false;
+        }
         if (q.at > fl.time) return true;
-        const h = byId(q.id); if (!h || h.dead || h.fled || h.gone || fl.time - q.at > (q.late || 10)) { if (q.cv) cut.add(q.cv); q.done = true; return false; }
+        const h = speaker; if (!h || h.dead || h.fled || h.gone || fl.time - q.at > (q.late || 10)) { if (q.cv) cut.add(q.cv); q.done = true; return false; }
+        const lost=q.answer38!=null?byId(q.answer38):null;
+        if(q.answer38!=null&&(!lost?.lost||lost.dead||lost.fled||!canHearShout(lost,h)))return false;
         if (q.how !== 'loud' && held.some(o => earshot(o, h))) { held.push(h); return true; }
         P.sayingQ = q; const ok = say(h, q.text, q.prio || 2, q.dur || 1.8, q.how || 'q'); P.sayingQ = null;
+        if(ok&&lost&&lost.cries38?.[h.id]?.t===fl.time){
+          lost.hearUntil=fl.time+7;lost.hearId=h.id;lost.hearGoal=tIdx(h);lost.needPlan=true;
+          fl.stats.answers=(fl.stats.answers||0)+1;tl('an',h.id,lost.id);
+          P.queueSay.push({id:lost.id,text:pick(h.type==='bard'?SAY.lostHear:SAY.hearVoice),at:fl.time+1,late:2});
+        }
         if (ok) { q.done = true; return false; }
         held.push(h); return true;
       });
@@ -2025,7 +2126,7 @@
       const Lh = inG2(h) && g2Leader() && g2Leader() !== h ? g2Leader() : L;   // 1.19: one of the second group is with his own leader
       const d = Lh ? hdist(h, Lh) : 0;
       const hr = h.lost && h.hearUntil > fl.time ? byId(h.hearId) : null;   // 1.05: the one whose voice he follows counts as finding the party
-      if (h.lost) { if (d < (isRt(h.room, 'fog') || isRt(L ? L.room : -1, 'fog') ? 1.6 : 4.5) || (hr && !hr.dead && !hr.fled && !hr.lost && hdist(h, hr) < 2.5)) { h.lost = false; h.hearUntil = -1; h.noPathT = 0; h.sepT = 0; h.sepRolled = false; say(h, pick(SAY.found), 3); h.needPlan = true; if (P.searchId === h.id) P.searchId = -1; } }
+      if (h.lost) { if (Lh&&canSee(h,Lh)&&d < (isRt(h.room, 'fog') || isRt(L ? L.room : -1, 'fog') ? 1.6 : 4.5) || (hr && !hr.dead && !hr.fled && !hr.lost && canSee(h,hr) && hdist(h, hr) < 2.5)) { h.lost = false; h.hearUntil = -1; h.noPathT = 0; h.sepT = 0; h.sepRolled = false; say(h, pick(SAY.found), 3); h.needPlan = true; if (P.searchId === h.id) P.searchId = -1; } }
       else if (!fl.fearless && !exiting(h) && !caged(h) && splitting(h)) {
         // 1.16: away on purpose: being cut off is the plan, no roll for that; but the fog and a lost way still get him
         h.sepT = 0; h.sepRolled = false;
@@ -2050,7 +2151,7 @@
           h.lostT += dt;
           const pts = addPts(GZ.lost * dt * depthMult(h.room) * mods.lostMult, 'lostPts', h); fl.stats.lostTime += dt; h.acc += pts;
         }
-        if (fl.time > h.lostCallT && !panicking(h)) { h.lostCallT = fl.time + 6 + 3 * Math.random(); say(h, pick(SAY.lostCall), 2); answerLost(h); }
+        if (fl.time > h.lostCallT && !panicking(h)) { h.lostCallT = fl.time + 6 + 3 * Math.random(); if(say(h, pick(SAY.lostCall), 2))answerLost(h); }
         // 1.27.4 (author: a lost hero stood in a Głusza for minutes; nobody could hear him, so nobody ever came): 8 s lost in a
         // Głusza and he finds his own way (back to the party's plan, the way he knows)
         if (isRt(h.room, 'hush')) {
@@ -2064,14 +2165,14 @@
       if (fl.time < g.giveCd || exiting(g) || caged(g) || panicking(g) || g.lost || g.noItemUntil > fl.time) return;
       const pots = g.inv.filter(x => x.type === 'potion' && !x.cursed);
       if (!pots.length || (pots.length === 1 && g.hp < 0.7 * g.max)) return;
-      const f = crew.find(o => o !== g && o.hp < 0.3 * o.max && !o.inv.some(x => x.type === 'potion') && !caged(o) && !(o.noItemUntil > fl.time) && hdist(o, g) <= 2 && canSee(g, o));
+      const f = crew.find(o => o !== g && ydCoCanHelp(g,o) && o.hp < (ydCoOn() && ydRelation38(g,o).like>30 ? .46 : .3) * o.max && !o.inv.some(x => x.type === 'potion') && !caged(o) && !(o.noItemUntil > fl.time) && hdist(o, g) <= 2 && canSee(g, o));
       if (!f) return;
       const pot = pots.sort((a, b) => a.r - b.r)[0];
       tacticalCue(g, 'help'); g.inv.splice(g.inv.indexOf(pot), 1); g.giveCd = fl.time + 10;
       f.hp = Math.min(f.max, f.hp + f.max * potionHeal(pot) * itemPow(f) * taintedSip(f, pot));   // 1.18: Zepsute mikstury
-      fl.stats.potionsGiven++; fl.stats.potions++; fl.stats.itemsUsed++; tl('pg', g.id, f.id);
+      fl.stats.potionsGiven++; fl.stats.potions++; fl.stats.itemsUsed++; tl('pg', g.id, f.id); ydCoShift(f,g,24,22,'aid');
       { const a = heroPos(g), b = heroPos(f); afx('throw', a.x, a.y, { x2: b.x, y2: b.y, col: ITEM_COLOR.potion, d:'potion' }); heroFx('potion', f); }   // 1.24 (B): handed over
-      say(g, pick(SAY.potionGive), 3); P.queueSay.push({ id: f.id, text: pick(SAY.potionThanks), at: fl.time + 1.1 });
+      say(g, pick(SAY.potionGive), 3); P.queueSay.push({ id: f.id, peers38:[g.id], text: pick(SAY.potionThanks), at: fl.time + 1.1 });
       floatHero(f, LL('Mikstura!', 'Potion!'), ITEM_COLOR.potion, 14, -0.7);
     });
     shareThink(crew, L, dt);   // 1.20: an amulet in a crisis, gear handed over at ease
@@ -2108,7 +2209,7 @@
         if (th && Math.hypot(P.target % WW - L.tx, ((P.target / WW) | 0) - L.ty) >= 3) {
           P.scoutId = th.id; th.scoutTarget = P.target; th.scoutUntil = fl.time + 12; th.needPlan = true; fl.stats.scouts++; fl.stats.aheadScouts = (fl.stats.aheadScouts || 0) + 1;
           P.aheadCd = fl.time + 40; P.aheadUntil = fl.time + 8; P.waitUntil = Math.max(P.waitUntil, P.aheadUntil); P.aheadWait = th.id;
-          startSplit(th, 'ahead'); say(th, pick(SAY.aheadScout), 2); P.queueSay.push({ id: L.id, text: pick(SAY.aheadReply), at: fl.time + 1.3 });
+          startSplit(th, 'ahead'); say(th, pick(SAY.aheadScout), 2); P.queueSay.push({ id: L.id, peers38:[th.id], text: pick(SAY.aheadReply), at: fl.time + 1.3 });
         }
       }
     }
@@ -2133,7 +2234,7 @@
           const b = bfs(th.x, th.y, { known: true }), f = nearestOf(b, frontier());
           if (f >= 0 && pathFrom(b, f).length <= 18) {
             P.scoutId = th.id; th.scoutTarget = f; th.scoutUntil = fl.time + 14; th.state = 'walk'; th.restAt = -1; th.needPlan = true; fl.stats.scouts++; fl.stats.restScouts++;
-            startSplit(th, 'rest'); say(th, pick(SAY.restScout), 2); P.queueSay.push({ id: L.id, text: pick(SAY.scoutReply), at: fl.time + 1.4 });
+            startSplit(th, 'rest'); say(th, pick(SAY.restScout), 2); P.queueSay.push({ id: L.id, peers38:[th.id], text: pick(SAY.scoutReply), at: fl.time + 1.4 });
           }
         }
       }
@@ -2144,13 +2245,13 @@
         partySay('restDone', 2, L);
         crew.forEach(h => { if (h.state === 'rest') h.state = 'walk'; h.needPlan = true; });
       }
-    } else if (L.R.coord && fl.time > P.retreatLock && (avgHp < (P.plan === 'assault' ? 0.32 : 0.42) || (grp.some(h => h.hp < 0.22 * h.max) && !crew.some(h => h.type === 'priest')))) {
+    } else if (L.R.coord && fl.time > P.retreatLock && (avgHp < (P.plan === 'assault' ? 0.32 : L.course38?.plan==='rest' ? .5 : 0.42) || (grp.some(h => h.hp < 0.22 * h.max) && !crew.some(h => h.type === 'priest')))) {
       const room = safestRoom(L);
       if (room >= 0 && !omenK(run.wave, 'noRest')) {   // 1.26 Pośpiech: no rest
         P.plan = 'retreat'; P.retreatRoom = room; P.restSince = -1; P.restScouted = false; fl.stats.retreats++; partySay('retreat', 3, L); replanAll();
         const br = crew.find(o => o !== L && (o.trait === 'brave' || o.type === 'barbarian') && !panicking(o) && canHear(o, L)), cw = crew.find(o => o !== L && o.trait === 'coward' && !panicking(o) && canHear(o, L));   // 1.05: not everyone likes it (1.17: who hears him)
-        if (br) P.queueSay.push({ id: br.id, text: pick(SAY.argueRetreat), at: fl.time + 1 });
-        if (cw) P.queueSay.push({ id: cw.id, text: pick(SAY.agreeRetreat), at: fl.time + (br ? 2 : 1) });
+        if (br) P.queueSay.push({ id: br.id, peers38:[L.id], text: pick(SAY.argueRetreat), at: fl.time + 1 });
+        if (cw) P.queueSay.push({ id: cw.id, peers38:[L.id], text: pick(SAY.agreeRetreat), at: fl.time + (br ? 2 : 1) });
       }
     }
     // when spirits break, everyone runs (rookies break first)
@@ -2158,10 +2259,13 @@
     // how much of the dungeon they have really searched: rooms walked through count fully, rooms only heard of in the tavern half.
     // They came for treasure too: the greedier they are, the more they search before the push for the crystal.
     const roomsAll = fl.rooms.filter(r => r.kind === 'room'), seenShare = roomsAll.reduce((a, r) => a + (r.visited ? 1 : r.seen ? 0.3 : 0), 0) / roomsAll.length;
-    const need = Math.min(0.85, (L.rank === 0 ? 0.5 : 0.6) + 0.1 * clamp(greedRaw(fl.greed) - 1, 0, 2) - (L.rank >= 2 ? 0.1 : 0));
+    // A profitable expedition is willing to check slightly more of the floor.
+    // Preserve the usual retreat rules and never wait for an unavailable room.
+    const extraSearch=avgHp>=.5&&!fl.fearless?Math.min(.08,ydLootTime38()*.008):0;
+    const need = Math.min(0.85, extraSearch + (L.rank === 0 ? 0.5 : 0.6) + 0.1 * clamp(greedRaw(fl.greed) - 1, 0, 2) - (L.rank >= 2 ? 0.1 : 0));
     // 1.17: "but first the rest" only when they really search first (it used a fixed 0,65 and fired in the prophecy's storm too)
     if (fl.heartKnown && !P.heartSaid && !goingOut() && heartTold(L)) { P.heartSaid = true; say(L, pick(seenShare < need && L.rank > 0 && !fl.fearless ? SAY.heartLater : SAY.heartSeen), 3); }
-    const tLimit = S.waveTime * Math.min(0.6, 0.45 + 0.01 * Math.max(0, roomsAll.length - 6));   // a big dungeon takes longer to search
+    const tLimit = ydLootTime38() + S.waveTime * Math.min(0.6, 0.45 + 0.01 * Math.max(0, roomsAll.length - 6));   // a big dungeon takes longer to search
     const detourG = P.gateDetourUntil > fl.time;   // 1.01: sent round by a closed gate, they search what they have not seen
     const wasSearch = P.wantSearch; P.wantSearch = (seenShare < need && fl.patT < tLimit) || detourG;   // 1.12.1: patience time (slower during scenes)   // still searching the rooms they know of (for treasure)
     if (wasSearch !== P.wantSearch) fl.knowDirty = true;
@@ -2169,7 +2273,7 @@
     if (P.plan === 'explore' && !detourG && heartP() && avgHp >= 0.5 && (seenShare >= need || fl.patT > tLimit)) {
       P.plan = 'assault'; P.detour = null; partySay('assault', 3, L); replanAll();
       const gr = crew.find(o => o !== L && (o.trait === 'greedy' || o.hunter) && !o.lost && !panicking(o) && canHear(o, L));   // 1.05: the greedy are not done yet (1.17: who hears him)
-      if (gr && seenShare < 0.85) { P.queueSay.push({ id: gr.id, text: pick(SAY.argueSearch), at: fl.time + 1 }, { id: L.id, text: pick(SAY.replySearch), at: fl.time + 2 }); fl.stats.disputes = (fl.stats.disputes || 0) + 1; }
+      if (gr && seenShare < 0.85) { P.queueSay.push({ id: gr.id, peers38:[gr.id,L.id], text: pick(SAY.argueSearch), at: fl.time + 1 }, { id: L.id, peers38:[gr.id,L.id], text: pick(SAY.replySearch), at: fl.time + 2 }); fl.stats.disputes = (fl.stats.disputes || 0) + 1; }
     }
     if (P.searchId >= 0) { const c = byId(P.searchId); if (!c || !c.lost || c.dead || c.fled || fl.time > P.searchUntil || goingOut()) P.searchId = -1; }
     if (P.plan === 'explore') {
@@ -2263,18 +2367,18 @@
         const fearLine = mood === 'fear' && (SAY.shaken.includes(line) || SAY.chatScared.includes(line));
         const greedLine = mood === 'greed' && SAY.chatRich.includes(line);
         const ans = isRt(h.room, 'hush') ? null : fearLine ? crew.find(o => o !== h && !panicking(o) && !o.lost && (o.trait === 'brave' || o.id === P.leaderId || o.type === 'bard') && hdist(o, h) <= 6) : greedLine ? crew.find(o => o !== h && !o.lost && o.trait === 'careful' && hdist(o, h) <= 6) : null;
-        if (ans && Math.random() < 0.6) P.queueSay.push({ id: ans.id, text: pick(fearLine ? SAY.reassure : SAY.surviveFirst), at: fl.time + 1.6 });
+        if (ans && canHear(ans,h) && Math.random() < 0.6) P.queueSay.push({ id: ans.id, peers38:[h.id], text: pick(fearLine ? SAY.reassure : SAY.surviveFirst), at: fl.time + 1.6 });
         else if (!ans && CHAT_REPLY[line] && Math.random() < 0.55) {   // 1.10: someone close by answers the everyday lines too
           const o = crew.find(x => x !== h && !x.lost && !panicking(x) && !caged(x) && earshot(x, h));
           const rep = o ? okLines(o, CHAT_REPLY[line]) : [];   // 1.17.1: an answer about what he has seen
-          if (rep.length) P.queueSay.push({ id: o.id, text: pick(rep), at: fl.time + 0.4, prio: 1 });
+          if (rep.length) P.queueSay.push({ id: o.id, peers38:[h.id], text: pick(rep), at: fl.time + 0.4, prio: 1 });
         }
       }
     }
     // 1.05: the badly hurt call for the priest when he is not close; he answers and heads their way
     { const pr = crew.find(o => o.type === 'priest' && !o.lost && !panicking(o) && !caged(o));
       if (pr) crew.forEach(h => { if (h === pr || h.hp >= 0.4 * h.max || exiting(h) || h.lost || caged(h) || panicking(h) || fl.time < (h.healCallT || 0) || hdist(h, pr) <= 3 || isRt(h.room, 'hush') || !canHearShout(pr, h)) return;   // 1.10: in Głusza nobody hears him (1.17: nor out of shouting range)
-        h.healCallT = fl.time + 14; say(h, nameFill(pick(SAY.callHealer), pr), 2); P.queueSay.push({ id: pr.id, text: pick(SAY.healerReply), at: fl.time + 1.1 }); pr.needPlan = true; pr.healFor = h.id; pr.healForUntil = fl.time + 10; fl.stats.healCalls = (fl.stats.healCalls || 0) + 1; }); }
+        if(!say(h, nameFill(pick(SAY.callHealer), pr), 2))return; h.healCallT = fl.time + 14; P.queueSay.push({ id: pr.id, peers38:[h.id], text: pick(SAY.healerReply), at: fl.time + 1.1 }); pr.needPlan = true; pr.healFor = h.id; pr.healForUntil = fl.time + 10; fl.stats.healCalls = (fl.stats.healCalls || 0) + 1; }); }
     // 1.10: one of them goes for loot close by: the leader waits for him (at most 6 s) and may tell him to hurry
     if (P.plan !== 'retreat' && !fl.fearless && !goingOut() && L.intent !== 'loot') {
       const lt = crew.find(o => o !== L && o.intent === 'loot' && !o.lost && !panicking(o) && hdist(o, L) <= 8);
@@ -2307,13 +2411,11 @@
     alive().forEach(o => {
       if (o === h || o.lost || panicking(o) || caged(o) || o.fleeing || inB('howl', o.room)) return;
       const d = b.dist[tIdx(o)], range = o.type === 'bard' ? 26 : 14;
-      if (d >= 0 && d <= range && d < bd) { bd = d; best = o; }
+      if (d >= 0 && d <= range && d < bd && canHearShout(o,h)&&canHearShout(h,o)) { bd = d; best = o; }
     });
     if (mods.falsecall && (!best || Math.random() < 0.6) && falseCall(h, b)) return;   // 1.18
     if (!best) return;
-    h.hearUntil = fl.time + 7; h.hearId = best.id; h.needPlan = true; fl.stats.answers = (fl.stats.answers || 0) + 1; tl('an', best.id, h.id);
-    P.queueSay.push({ id: best.id, text: nameFill(pick(best.type === 'bard' ? SAY.bardCall : SAY.answer), h), at: fl.time + 0.8 });
-    P.queueSay.push({ id: h.id, text: pick(best.type === 'bard' ? SAY.lostHear : SAY.hearVoice), at: fl.time + 1.8 });
+    P.queueSay.push({id:best.id,answer38:h.id,how:'loud',text:nameFill(pick(best.type==='bard'?SAY.bardCall:SAY.answer),h),at:fl.time+.8,late:2});
   }
   // 1.18 Fałszywe wołanie: a Nawiedzona sala within 14 steps of the lost one answers his call; he walks to the voice, to the middle of
   // the hall (h.hearGoal, planHero), and is still lost when he gets there. Kamień wyjec and Głusza still swallow his call (answerLost).
@@ -2373,7 +2475,7 @@
     h.lostNoticed = true;
     if (!L || L === h || P.searchId >= 0 || goingOut() || fl.fearless) return;
     const crew = groupOf(L), fearR = crew.reduce((a, o) => a + o.fear / o.courage, 0) / crew.length;
-    const ls = P.seen && P.seen[h.id];
+    const past=P.seen?.[h.id], ls=past?.kind&&fl.time-past.t>14?null:past;
     if (L.rank >= 1 && fearR < 0.6 && Math.random() < 0.6 && ls) {
       P.searchId = h.id; P.searchUntil = fl.time + 14; P.searchGoal = ls.y * WW + ls.x; fl.stats.searches++; tl('se', h.id);
       P.queueSay.push({ id: L.id, text: nameFill(pick(SAY.searchLost), h), at: fl.time + 0.3 });
@@ -2463,10 +2565,10 @@
         if (!k) continue;
         d.knows.add(o.id);
         const mate = bondOf(o) === dead, nb = 0.6 * Math.max(5 * o.R.panic, 0.05 * o.courage + 2) * (d.crypt ? 2 : 1) * (1 + mods.badnews);   // 1.21: his pair
-        P.queueSay.push({ id: k.id, text: nameFill(pick(SAY.tellDeath), dead), at: fl.time + 0.2, prio: 3, late: 3 });
+        P.queueSay.push({ id: k.id, peers38:[o.id], text: nameFill(pick(SAY.tellDeath), dead), at: fl.time + 0.2, prio: 3, late: 3 });
         o.shakenUntil = fl.time + 5;
         if (mate) griefOf(o, dead, nb, d, 0.4);
-        else if (!avenge(o, dead, d)) { P.queueSay.push({ id: o.id, text: pick(SAY.newsDeath), at: fl.time + 0.4, prio: 3, late: 4 }); const f0 = o.fear; addFear(o, nb, null, 'death'); fl.stats.deathFear += Math.max(0, o.fear - f0); }   // 1.18: Złe wieści
+        else if (!avenge(o, dead, d)) { P.queueSay.push({ id: o.id, peers38:[k.id], text: pick(SAY.newsDeath), at: fl.time + 0.4, prio: 3, late: 4 }); const f0 = o.fear; addFear(o, nb, null, 'death'); fl.stats.deathFear += Math.max(0, o.fear - f0); }   // 1.18: Złe wieści
         if (o === L && !d.morale) { d.morale = true; P.morale = Math.max(0.15, P.morale - 0.25); }
         fl.stats.newsDeaths = (fl.stats.newsDeaths || 0) + 1;
         break;   // one at a time
@@ -2534,7 +2636,7 @@
   // a mage for mirrors and odd walls, a barbarian for weapons and fire, a bard for statues and the gallery
   const LOOK_LIKE = { curious: { obj: 2.5, portrait: 1, mirror: 1 }, greedy: { obj: 2.5 }, thief: { obj: 1.5 }, priest: { coffin: 2.5, bones: 2.5, ossuary: 2.5, haunt: 1.5 }, mage: { mirror: 2, eyes: 2, haunt: 1.5 },
     barbarian: { armory: 2.5, forge: 2.5, ogre: 1.5 }, bard: { statue: 2, gallery: 2.5, nursery: 1.5, portrait: 1.5 }, warrior: { armory: 2, statue: 1 } };
-  const lookPref = (h, s) => { const a = LOOK_LIKE[h.trait] || {}, b = LOOK_LIKE[h.type] || {}; return (a[s.kind] || 0) + (a[s.sub] || 0) + (b[s.kind] || 0) + (b[s.sub] || 0) - (s.kind === 'wall' ? 1.5 : 0); };
+  const lookPref = (h, s) => { const a = LOOK_LIKE[ydNature38(h)] || {}, b = LOOK_LIKE[({treasure:'thief',secret:'mage',glory:'barbarian',story:'bard',peace:'priest',fame:'warrior'})[ydMotive38(h)]] || {}; return (a[s.kind] || 0) + (a[s.sub] || 0) + (b[s.kind] || 0) + (b[s.sub] || 0) - (s.kind === 'wall' ? 1.5 : 0); };
   function lookRoll(L, r) {
     const P = fl.party, R = fl.rooms[r], crew = alive();
     (P.lookRolled || (P.lookRolled = new Set())).add(r);
@@ -2648,8 +2750,9 @@
     const cx = it.x + 0.5, cy = it.y + 0.5, dd = o => Math.hypot(o.tx + 0.5 - cx, o.ty + 0.5 - cy);
     const c = alive().filter(o => !o.lost && !panicking(o) && !caged(o) && !exiting(o) && o.room !== r && !isRt(o.room, 'hush') && dd(o) <= 12 && !hit.includes(o));
     if (!c.length) return;
-    const h = c.reduce((a, o) => dd(o) < dd(a) ? o : a, c[0]), v = hit.find(o => !o.dead);
-    P.soundCd = fl.time + 10; const Lh = leader(); if (Lh && (h === Lh || canHear(Lh, h))) P.sound = { x: it.x, y: it.y, t: fl.time, room: r };   // 1.17: the leader steers by it only if he heard it too
+    const h = c.reduce((a, o) => dd(o) < dd(a) ? o : a, c[0]), v = hit.find(o => !o.dead && canHearShout(h,o));
+    if(v)ydHearCry38(v,'pain');
+    P.soundCd = fl.time + 10; const Lh = leader(); if (Lh && (v?canHearShout(Lh,v):h === Lh || canHear(Lh, h))) P.sound = { x: it.x, y: it.y, t: fl.time, room: r };   // 1.17: the leader steers by it only if he heard it too
     fl.stats.heard = (fl.stats.heard || 0) + 1; tl('hs', h.id, it.type);
     if (v || Math.random() < 0.65) P.queueSay.push({ id: h.id, text: v ? nameFill(pick(SAY.hearScream), v) : pick(SAY.hearSound), at: fl.time + 0.3, prio: 2, late: 2.5 });
     alive().forEach(o => { if (!o.lost && !panicking(o) && !caged(o) && (o === h || earshot(o, h))) { lookAt(o, it.x, it.y); o.glanceT = 2.5; } });
@@ -2743,7 +2846,7 @@
     const dur = Math.max(3, talkLen(lines.map(l => l[1])));
     P.prep = { room: r, until: fl.time + dur, pr: pr ? pr.id : -1, mg: mg ? mg.id : -1, th: th ? th.id : -1, wr: wr ? wr.id : -1 };
     P.talkUntil = Math.max(P.talkUntil, fl.time + dur); crew.forEach(h => { h.talkUntil = fl.time + dur; });
-    lines.forEach((l, i) => P.queueSay.push({ id: l[0].id, text: l[1], at: fl.time + i * 0.5 }));
+    lines.forEach((l, i) => P.queueSay.push({ id: l[0].id, peers38:lines.map(v=>v[0].id), text: l[1], at: fl.time + i * 0.5 }));
     huddleUp(L);
     crew.forEach(h => {   // experienced heroes drink up before walking into it
       if (h.lvl < 4 || h.hp >= 0.7 * h.max || h.noItemUntil > fl.time) return;
@@ -2830,7 +2933,7 @@
     if (h.gone || caged(h)) { h.path = []; return; }
     const P = fl.party, L = groupLeaderOf(h), G2 = inG2(h) ? P.g2 : null;   // 1.19: one of the second group follows its own leader
     let goal = -1, intent = 'follow', noDanger = false, b = null;
-    const B = () => b || (b = bfs(h.x, h.y, { known: true, noDanger, block: ydNcHeld(h) ? h.ncHold.y * WW + h.ncHold.x : -1, avoid: h.R.avoid * (h.fleeing ? 0.6 : 1) * (h.trait === 'careful' ? 1.3 : h.trait === 'greedy' ? 0.85 : h.trait === 'hothead' ? 0.7 : 1) * (h.callFor ? 0.3 : 1) }));   // 1.26: a hothead, a rescuer on a call
+    const B = () => b || (b = bfs(h.x, h.y, { known: true, noDanger, block: ydNcHeld(h) ? h.ncHold.y * WW + h.ncHold.x : -1, avoid: h.R.avoid * (h.entry.scout38?1.1:1) * ydCoAvoid38(h) * (h.fleeing ? 0.6 : 1) * (h.trait === 'careful' ? 1.3 : h.trait === 'greedy' ? 0.85 : h.trait === 'hothead' ? 0.7 : 1) * (h.callFor ? 0.3 : 1) }));   // 1.26: a hothead, a rescuer on a call
     planB = null;
     const exitG = () => { planB = B(); return exitGoal(); };
     // the heart, or (when rumours told them where it is but not how to get there) the opening that looks closest to it
@@ -2841,7 +2944,7 @@
       return best;
     };
     if (fl.time < (h.seduceUntil || -1) && h.seducer && h.seducer.hp > 0) { intent = 'seduced'; noDanger = true; const s = h.seducer, sx = Math.floor(s.gx !== undefined ? s.gx : s.x + 0.5), sy = Math.floor(s.gy !== undefined ? s.gy : s.y + 0.5); goal = walkable(sx, sy) ? sy * WW + sx : nearestOf(B(), DIRS.map(d => [sx + d[0], sy + d[1]]).filter(t => walkable(t[0], t[1])).map(t => t[1] * WW + t[0])); }   // 1.26 Uwiedziony
-    else if (panicking(h)) { intent = 'panic'; noDanger = true; goal = h.fleeing ? exitG() : randomKnownFar(h); }
+    else if (panicking(h)) { intent = 'panic'; noDanger = true; goal = ydCoPanic(h,B) ?? exitG(); }
     else if (standing(h)) {   // 1.22: the last stand: in the doorway (or where he is); a melee monster in reach is his fight
       const S = h.stand, m = S.m; noDanger = true;
       if (tIdx(h) === S.goal || B().dist[S.goal] < 0) {
@@ -2860,8 +2963,8 @@
       else if (goal === tIdx(h)) { h.intent = intent; h.path = []; h.lootKey = null; h.state = 'wait'; h.timer = 0.2; return; }
     } else if (h.checkAt && !exiting(h) && !panicking(h) && fl.time < h.checkAt.until && h.room !== h.checkAt.room && fl.rooms[h.checkAt.room]) {   // 1.26.1 Ciekawski: to the sound
       intent = 'curious'; goal = nearestOf(B(), fl.rooms[h.checkAt.room].tiles.filter(t => walkable(t[0], t[1])).map(t => t[1] * WW + t[0]));
-    } else if (h.callFor != null && !exiting(h) && byId(h.callFor) && callNeeds(byId(h.callFor))) {   // 1.26 Wezwanie po krzyk: he runs to the one calling, through the traps
-      const t = byId(h.callFor); intent = 'call'; noDanger = true; goal = nearestOf(B(), [t.ty * WW + t.tx].concat(DIRS.map(d => (t.ty + d[1]) * WW + t.tx + d[0]).filter(i => i >= 0 && i < WW * WH && walkable(i % WW, (i / WW) | 0))));
+    } else if (h.callFor != null && !exiting(h) && byId(h.callFor) && callNeeds(byId(h.callFor)) && ydCryTile38(h,byId(h.callFor))>=0) {   // 1.26 Wezwanie po krzyk: he runs to the one calling, through the traps
+      const origin=ydCryTile38(h,byId(h.callFor)),t={tx:origin%WW,ty:Math.floor(origin/WW)}; intent = 'call'; noDanger = true; goal = nearestOf(B(), [t.ty * WW + t.tx].concat(DIRS.map(d => (t.ty + d[1]) * WW + t.tx + d[0]).filter(i => i >= 0 && i < WW * WH && walkable(i % WW, (i / WW) | 0))));
     } else if (h.type === 'cultist' && !exiting(h) && !fl.exhausted) {   // 1.26 Kultysta: the heart, by the shortest way he knows, around fights
       intent = 'cult'; goal = heartGoal(); noDanger = false;
     } else if (exiting(h)) {
@@ -2889,9 +2992,9 @@
       const lt = L ? tIdx(L) : -1, hr = h.hearUntil > fl.time ? byId(h.hearId) : null;
       if (h.hearGoal >= 0 && (fl.time >= h.hearUntil || Math.abs(h.hearGoal % WW - h.tx) + Math.abs(((h.hearGoal / WW) | 0) - h.ty) <= 1)) h.hearGoal = -1;   // 1.18: there (still lost), or the voice is gone after 7 s
       if (h.hearGoal >= 0 && !inB('howl', h.room)) { const bv = bfs(h.x, h.y, {}); if (bv.dist[h.hearGoal] >= 0) { b = bv; goal = h.hearGoal; } }   // 1.18 Fałszywe wołanie: to the voice from the hall
-      else if (hr && !hr.dead && !hr.fled && !hr.lost && !inB('howl', h.room)) { const bv = bfs(h.x, h.y, {}), g = tIdx(hr); if (bv.dist[g] >= 0) { b = bv; goal = g; } }   // 1.05: he follows the voice that answered him, known way or not
+      else if (hr && !hr.dead && !hr.fled && !hr.lost && canHear(h,hr) && !inB('howl', h.room)) { const bv = bfs(h.x, h.y, {}), g = tIdx(hr); if (bv.dist[g] >= 0) { b = bv; goal = g; } }   // 1.05: he follows the voice that answered him, known way or not
       if (goal >= 0) { /* following a voice */ }
-      else if (lt >= 0 && B().dist[lt] >= 0 && B().dist[lt] < 14 && Math.random() < 0.5) goal = lt;   // he hears their voices and follows them
+      else if (lt >= 0 && canHear(h,L) && B().dist[lt] >= 0 && B().dist[lt] < 14 && Math.random() < 0.5) goal = lt;   // he hears their voices and follows them
       else {   // otherwise he wanders: through some door of this room, or into the unknown
         const R = h.room >= 0 ? fl.rooms[h.room] : null;
         const doors = R ? R.doors.filter(d => !d.entrance && !(d.x === h.x && d.y === h.y)).map(d => d.y * WW + d.x).filter(i => B().dist[i] > 0) : [];
@@ -2918,7 +3021,7 @@
           if (!rs || rs.dead || rs.fled || rs.gone || caged(rs) || rs.fleeing || rs.lost || rs.goHome) {   // 1.17: a rescuer who got lost or went home is replaced
             const mt = bondOf(c) && c.bond.type !== 'rival' ? bondOf(c) : null;   // 1.21: his pair goes first
             const cand = alive().filter(o => o !== c && !caged(o) && !o.fleeing && !o.lost && !o.goHome && !onScout(o) && (canHearShout(o, c) || o === leader() || canHear(o, leader()))).sort((a, o) => ((o === mt) - (a === mt)) || ((o.type === 'thief') - (a.type === 'thief')) || (hdist(a, c) - hdist(o, c)));
-            rs = cand[0]; P.rescuerId = rs ? rs.id : -1;
+            rs = ydCoOn() ? cand.filter(o=>!ydCoSpite(ydRelation38(o,c))).sort((a,b)=>ydRelation38(b,c).like-ydRelation38(a,c).like)[0] : cand[0]; P.rescuerId = rs ? rs.id : -1;
           }
           if (rs === h) {
             if (Math.abs(h.x - c.x) + Math.abs(h.y - c.y) <= 1) { h.state = 'free'; h.timer = rescueTime(h); h.dur = h.timer; h.freeT = c.id; h.path = []; h.intent = 'rescue'; return; }   // 1.20: a crowbar opens it in a moment
@@ -2961,7 +3064,8 @@
       if (!job && h.type === 'priest' && h.faith >= 1 && (h.mana >= 12 || h.tonics)) {
         const cl = fl.time < (h.healForUntil || 0) ? byId(h.healFor) : null;   // 1.17: the one who called him comes first
         const hurt = cl && !cl.dead && !cl.fled && !cl.gone && cl.hp < 0.5 * cl.max && hdist(cl, h) > 2.5 ? cl : alive().filter(o => o !== h && o.hp < 0.5 * o.max && hdist(o, h) > 2.5).sort((a, c) => a.hp / a.max - c.hp / c.max)[0];
-        if (hurt && B().dist[tIdx(hurt)] >= 0 && B().dist[tIdx(hurt)] <= (hurt === cl ? 20 : 12)) job = { intent: 'heal', goal: tIdx(hurt) };
+        const heard=hurt?ydCryTile38(h,hurt):-1;
+        if (heard>=0 && heard!==tIdx(h) && B().dist[heard]>=0 && B().dist[heard]<=(hurt===cl?20:12))job={intent:'heal',goal:heard};
       }
       if (!job && fm) {   // 1.22: the back line keeps 2-4 tiles off a monster the warrior holds
         const d = cheb(h.tx, h.ty, fm.x, fm.y);
@@ -3003,8 +3107,9 @@
           const k = key(it.x, it.y), cl = byId(claims.get(k));
           const i = it.y * WW + it.x, d = B().dist[i], r = lootLevel(it), steps = d >= 0 ? pathFrom(B(), i).length : -1;
           if (cl && cl !== h && !cl.dead && !cl.fled && !cl.gone && cl.intent === 'loot' && cl.lootKey === k && !lootReassign(h, cl, it, k, steps)) return;   // 1.20: unless the leader gives it to him
-          const reach = r === 3 ? 30 : r === 2 ? 16 : (LOOT_KIND[it.type] === 'potion' && h.hp < 0.5 * h.max ? 14 : h.type === 'thief' ? 11 : h.rank === 0 ? 9 : 8);
-          if (steps >= 0 && steps <= reach && steps < bd && lootDecision(h, it, B(), i)) { bd = steps; best = i; bestK = k; }
+          const reach = h.course38?.plan==='loot' ? 30 : r === 3 ? 30 : r === 2 ? 16 : (LOOT_KIND[it.type] === 'potion' && h.hp < 0.5 * h.max ? 14 : h.type === 'thief' ? 11 : h.rank === 0 ? 9 : 8);
+          const cost38=ydCoLootCost38(h,it,steps,r);
+          if (steps >= 0 && steps <= reach && cost38 < bd && lootDecision(h, it, B(), i)) { bd = cost38; best = i; bestK = k; }
           else if (d < 0 && r === 3 && h.type !== 'priest') {   // legendary in an unknown spot: head for the nearest opening towards it
             const fr = frontier().filter(f => Math.hypot(f % WW - it.x, ((f / WW) | 0) - it.y) < 8);
             const g = nearestOf(B(), fr), gs = g >= 0 ? pathFrom(B(), g).length : -1; if (g >= 0 && gs < bd) { bd = gs; best = g; bestK = null; }
@@ -3030,6 +3135,7 @@
         if (best >= 0) { job = { intent: 'fight', goal: best }; if (h.intent !== 'fight') { sawAdd(h, itemTags(bm)); sayNow(itemTags(bm), () => say(h, pick(SAY.fight), 2)); } }   // 1.17.1: about the one he goes for
         else if (skip && h.avoidM !== skip && Math.random() < 0.3) { sawAdd(h, itemTags(skip)); sayNow(itemTags(skip), () => say(h, pick(SAY.avoid), 2)); h.avoidM = skip; }   // 1.17 (6.8 #4): once a monster, not at every plan
       }
+      if (!job && P.g3) job = ydCoThird(h,B);
       if (!job && P.scoutId === h.id && h.scoutTarget >= 0) job = { intent: 'scout', goal: h.scoutTarget };
       if (!job && P.scoutMate === h.id) {   // 1.16: the mate keeps a step behind the scout
         const s = byId(P.scoutId);
@@ -3044,6 +3150,7 @@
         if (lj && lj.stand) { h.intent = 'look'; h.lootKey = null; h.path = []; h.state = 'wait'; h.timer = lj.stand; return; }
         if (lj) job = lj;
       }
+      if (!job) job=ydCoJob38(h,B);
       if (job) { intent = job.intent; goal = job.goal; }
       else if (G2 && P.g2 && h === L) { intent = 'lead'; goal = g2Goal(h, heartGoal); }   // 1.19: the second group's own way; 1.24: P.g2 (it may have ended meanwhile)
       else if (h === L) {
@@ -3062,7 +3169,7 @@
         intent = 'follow';
         // 1.21: an apprentice keeps to his mentor while the mentor walks with the leader (6 tiles of him) and he sees him
         const M = h.bond && h.bond.role === 'apprentice' ? bondOf(h) : null;
-        const F = M && M !== L && calmFor(M) && !M.split && inG2(M) === inG2(h) && M.intent === 'follow' && hdist(M, L) <= 6 && canSee(h, M) ? M : L;
+        const F = ydCoClosest(h,L) || (M && M !== L && calmFor(M) && !M.split && inG2(M) === inG2(h) && M.intent === 'follow' && hdist(M, L) <= 6 && canSee(h, M) ? M : L);
         const lt = tIdx(F), d = B().dist[lt];
         const gap = h.type === 'priest' || h.type === 'mage' ? 3.5 : 2.5;   // the back line keeps a step behind
         if (d >= 0 && d <= gap && L.state !== 'boss') {
@@ -3078,6 +3185,8 @@
         if (goal < 0) goal = lt;
       }
     }
+    if(ydGoalHero38(h)&&['follow','lead','explore','heart','scout'].includes(intent)){const target=ydGoalPath38(h,B());if(target>=0){goal=target;intent='order'}}
+    const extra=ydErrand38(h,B,intent,goal);if(extra>=0){goal=extra;intent='inspect'}
     h.intent = intent; if (intent !== 'loot') h.lootKey = null;
     if (goal < 0) { h.path = []; return; }
     // 0.36.0: already beside the heart when the assault begins, or after a talk that broke off his work: he takes hold of it. That
@@ -3270,7 +3379,7 @@
       h.callCd = 9;
       if (inB('howl', h.room)) { sayNow(['howl'], () => say(h, pick(SAY.bHowl), 3)); fl.stats.howlBlocks = (fl.stats.howlBlocks || 0) + 1; return; }
       const b = bfs(h.x, h.y, {}); let n = 0;
-      lost.forEach(o => { const d = b.dist[tIdx(o)]; if (d < 0 || d > 26 || inB('howl', o.room)) return; o.hearUntil = fl.time + 8; o.hearId = h.id; o.needPlan = true; n++; P.queueSay.push({ id: o.id, text: pick(SAY.lostHear), at: fl.time + 1.3 }); });
+      lost.forEach(o => { const d = b.dist[tIdx(o)]; if (d < 0 || d > 26 || inB('howl', o.room)) return; o.hearUntil = fl.time + 8; o.hearId = h.id; o.hearGoal=tIdx(h); o.needPlan = true; n++; P.queueSay.push({ id: o.id, text: pick(SAY.lostHear), at: fl.time + 1.3 }); });
       say(h, nameFill(pick(SAY.bardCall), lost[0]), 3); fl.stats.bardCalls = (fl.stats.bardCalls || 0) + 1; if (n) fl.stats.bardHeard = (fl.stats.bardHeard || 0) + n; tl('bc', h.id, n); heroFx('notes', h, { col: '#73d6c6' });   // 1.24 (B): notes
       const p = heroPos(h); particles.push({ ring: true, x: p.x, y: p.y, r: 0.3, maxR: 5, life: 0.7, color: '#73d6c6' });
       return;
@@ -3288,7 +3397,7 @@
     P.morale = Math.min(1, P.morale + 0.25);
     fl.stats.songs = (fl.stats.songs || 0) + 1; tl('sg', h.id, near.length);
     say(h, pick(SAY.song), 3, 2.2); floatHero(h, L('Pieśń!', 'Song!'), '#73d6c6', 14, -0.8); heroFx('notes', h, { col: '#73d6c6' });   // 1.24 (B)
-    const o2 = near.find(o => o !== h && !panicking(o)); if (o2) P.queueSay.push({ id: o2.id, text: pick(SAY.songThanks), at: fl.time + 1.6 });
+    const o2 = near.find(o => o !== h && !panicking(o)); if (o2) P.queueSay.push({ id: o2.id, peers38:[h.id], text: pick(SAY.songThanks), at: fl.time + 1.6 });
     const p = heroPos(h); particles.push({ ring: true, x: p.x, y: p.y, r: 0.3, maxR: 5, life: 0.6, color: '#73d6c6' });
   }
   /* Expedition supplies live on the hero. All clocks run in simulated seconds.
@@ -3769,7 +3878,7 @@
         // Save scarce mana when all that happened was a dip in the mud.
         // A known lightning rune or an injured ally changes the decision.
         if (near.length && !near.some(needsAntidote)) h.antT = .25;
-        else if (near.length && spendMana(h, 18, 'help')) { h.antT = 10; near.forEach(o => { ydNcAntidote(o); o.hp = Math.min(o.max, o.hp + 0.08 * o.max); heroFx('heal', o, { col: '#e070b0' }); }); say(h, pick(SAY.antidote), 3); fl.stats.antidotes = (fl.stats.antidotes || 0) + 1; floatHero(h, L('Antidotum', 'Antidote'), '#e070b0', 13, -0.8); }
+        else if (near.length && !ydCoHideCure(h,near) && spendMana(h, 18, 'help')) { h.antT = 10; near.forEach(o => { ydNcAntidote(o); o.hp = Math.min(o.max, o.hp + 0.08 * o.max); heroFx('heal', o, { col: '#e070b0' }); }); say(h, pick(SAY.antidote), 3); fl.stats.antidotes = (fl.stats.antidotes || 0) + 1; floatHero(h, L('Antidotum', 'Antidote'), '#e070b0', 13, -0.8); }
       }
       if (h.flaskT <= 0) {
         const stale = inB('stalealembic', h.room), cl = !stale && (fl.clouds || []).find(c => !c.offUntil && c.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3)), zn = !stale && fl.zones.find(z => z.src && !z.offUntil && z.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3));
@@ -3788,11 +3897,11 @@
     if (h.checkAt && (h.room === h.checkAt.room || fl.time > h.checkAt.until)) { h.checkAt = null; h.needPlan = true; }   // 1.26.1: he has seen it (or gave up)
     // a call for help: the nearest loyal one or paladin runs, through traps
     if (callNeeds(h) && !h.called && !h.boss) {
-      const r = alive().filter(o => o !== h && (o.trait === 'loyal' || o.type === 'paladin' || hasCrowbar(o)) && o.callFor == null && !exiting(o) && !panicking(o) && !caged(o) && !callNeeds(o) && hdist(o, h) <= 10).sort((a, b) => hdist(a, h) - hdist(b, h))[0];
-      if (r) { h.called = true; r.callFor = h.id; r.needPlan = true; say(h, pick(SAY.help || SAY.snare), 3, null, 'loud'); floatHero(r, L('Biegnę!', 'Coming!'), '#ffe9a8', 12, -0.8); fl.stats.calls = (fl.stats.calls || 0) + 1; tl('cl', h.id, r.id); }
+      const r = alive().filter(o => o !== h && (o.trait === 'loyal' || o.type === 'paladin' || hasCrowbar(o)) && o.callFor == null && !exiting(o) && !panicking(o) && !caged(o) && !callNeeds(o) && canHearShout(o,h) && hdist(o, h) <= 10).sort((a, b) => hdist(a, h) - hdist(b, h))[0];
+      if (r && say(h, pick(SAY.help || SAY.snare), 3, null, 'loud')) { h.called = true; r.callFor = h.id; r.needPlan = true; floatHero(r, L('Biegnę!', 'Coming!'), '#ffe9a8', 12, -0.8); fl.stats.calls = (fl.stats.calls || 0) + 1; tl('cl', h.id, r.id); }
     }
     if (!callNeeds(h)) h.called = false;
-    if (h.callFor != null) { const t = byId(h.callFor); if (t && !caged(h) && !rooted(h) && hdist(h, t) <= 1.2 && !ydNcSlowFree(h, t)) {
+    if (h.callFor != null) { const t = byId(h.callFor); if (t && !caged(h) && !rooted(h) && canSee(h,t) && hdist(h, t) <= 1.2 && !ydNcSlowFree(h, t)) {
       tacticalCue(h, 'help', .75);
       const a = heroPos(h), b = heroPos(t);
       fxLine(a.x, a.y, b.x, b.y, .35, '255,214,140');
@@ -3822,6 +3931,9 @@
       const dd = Math.max(Math.abs(it.x - h.tx), Math.abs(it.y - h.ty));
       if (isRt(slotRoom(it.type, it.x, it.y), 'fog')) { if (!(lit && dd <= 1)) return; }   // Mgła: nothing to see in there (1.20: but the tiles next to his lantern)
       else if (dd > R) return;
+      if (ydCoOn() && alive().some(o=>o!==h && canSee(h,o) && ydCoSpite(ydRelation38(h,o)) && hdist(o,h)<3)) {
+        if (!h.silent38) { h.silent38=true; ydGesture38(h,'…'); } return;
+      }
       learnTrap(it, 'scan', h); fl.stats.detected++;
       floatTile(it.x, it.y, L('Wykryta!', 'Spotted!'), '#ffe066', 13, -0.6);
     });
@@ -3988,7 +4100,7 @@
       const c = byId(h.freeT);
       if (!c || !caged(c) || exiting(h)) { h.state = 'walk'; h.needPlan = true; return; }
       h.timer -= dt * (h.winded ? .8 : 1); tacticalCue(h, 'help');
-      if (h.timer <= 0) { const cb = c.cageIt && t3B(c.cageIt); freeCaged(c, true); if (cb && setStatus(h, 'root', 3, 'cage')) floatHero(h, L('Pułapka na ratownika!', 'Rescuer trap!'), '#e2c98f', 12, -0.8); if (hasCrowbar(h)) { fl.stats.crowbarCage = (fl.stats.crowbarCage || 0) + 1; tl('lm', h.id, 'cage'); heroFx('pry', c); } h.state = 'walk'; h.needPlan = true; }   // 1.24 (B): levered
+      if (h.timer <= 0) { const cb = c.cageIt && t3B(c.cageIt); freeCaged(c, true); ydCoShift(c,h,43,48,'rescue'); if (cb && setStatus(h, 'root', 3, 'cage')) floatHero(h, L('Pułapka na ratownika!', 'Rescuer trap!'), '#e2c98f', 12, -0.8); if (hasCrowbar(h)) { fl.stats.crowbarCage = (fl.stats.crowbarCage || 0) + 1; tl('lm', h.id, 'cage'); heroFx('pry', c); } h.state = 'walk'; h.needPlan = true; }   // 1.24 (B): levered
       return;
     }
     // 1.20: kneeling by a body (pickup): a wound does not stop him (that is the price), running out or a panic does
@@ -4038,11 +4150,19 @@
     if (h.nx === null && (h.state === 'walk' || h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && (clearDoor(h) || stepAside(h))) return;   // 1.12.1: one hero a tile
     if ((h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && h.nx === null && (h.glanceT = (h.glanceT || 0) - dt) <= 0) glance(h);   // 1.10
     if (h.state === 'talk' && (h.huddle || h.toSafe) && h.path.length) h.state = 'walk';   // 1.12.1: still walking up to the huddle (1.13: or off a trap)
-    if (h.state === 'talk') { if ((!talking(h) && !(h.id === P.leaderId && fl.time < P.waitUntil)) || exiting(h)) { h.state = 'walk'; h.needPlan = true; } else return; }
+    if (h.state === 'talk') { if (!ydSafe38(h) || (!talking(h) && !(h.id === P.leaderId && fl.time < P.waitUntil)) || exiting(h)) { h.state = 'walk'; h.needPlan = true; } else return; }
     if (h.state === 'wait') { h.timer -= dt; if (h.timer > 0) return; h.state = 'walk'; h.needPlan = true; }
     if (exiting(h) && h.nx === null && isExitTile(h.x, h.y)) { heroExit(h); return; }
+    // Finish a step already in motion, then face the rival. Hazard avoidance,
+    // clearing a doorway and retreat still take precedence over a challenge.
+    const clash=P.duel38;
+    if(clash&&(h.id===clash.left||h.id===clash.right)&&h.nx===null&&h.state==='walk'&&
+       !exiting(h)&&!h.toSafe&&!fl.fearless&&!fl.exhausted&&ydSafe38(h)&&!fl.danger[tIdx(h)]){
+      const other=byId(h.id===clash.left?clash.right:clash.left);
+      if(ydCoLive(other)&&canSee(h,other)&&!exiting(other)){lookAt(h,other.x,other.y);h.needPlan=true;return;}
+    }
     // the party stops to talk, or the leader waits for stragglers
-    if (!fl.fearless && !exiting(h) && !h.lost && !panicking(h) && h.nx === null && (talking(h) || (h.id === P.leaderId && fl.time < P.waitUntil)) && !onScout(h) && !(h.wanderUntil > fl.time) && !((h.huddle || h.toSafe) && h.path.length)) {
+    if (!fl.fearless && !exiting(h) && !h.lost && !panicking(h) && h.nx === null && (talking(h) || (h.id === P.leaderId && fl.time < P.waitUntil)) && ydSafe38(h) && !onScout(h) && !(h.wanderUntil > fl.time) && !((h.huddle || h.toSafe) && h.path.length)) {
       h.state = 'talk'; h.huddle = false; const hl = byId(h.huddleId); if (hl && hl !== h && !hl.dead) lookAt(h, hl.x, hl.y);   // 1.12.1: he faces the leader
       return;
     }
@@ -4124,7 +4244,9 @@
     const load = burden(h);   // 1.20 Udźwig: a heavy pack
     if (load < 1) { fl.stats.loadSlowT = (fl.stats.loadSlowT || 0) + dt; if (!h.heavySaid) { h.heavySaid = true; say(h, pick(SAY.heavyLoad), 2); } }
     if (h.sliding) { h.prog += 3.2 * dt; if (h.prog >= 1) { h.ldx = h.nx - h.x; h.ldy = h.ny - h.y; h.slid = true; h.sliding = false; h.x = h.nx; h.y = h.ny; h.nx = null; h.ny = null; h.prog = 0; onEnter(h); } return; }   // 1.10: a slide on the ice: fast, nothing stops it
-    const spd = h.T.speed * h.R.speed * (h.winded ? .88 : 1) * (S.heroSpeed / 100) * slow * (fl.fearless ? 1.3 : 1) * dash * careful * sprint * bog * purse * load *
+    const surveying=run.wave>1&&!run.tutorial&&!h.crystal&&!h.fleeing&&!fl.fearless&&!h.goHome&&!fl.gem&&!goingOut()&&!panicking(h)&&fl.time>h.hurtAt+2&&fl.danger[h.ny*WW+h.nx]<1&&['follow','lead','scout','inspect','order','heart','loot'].includes(h.intent);
+    const pace38=surveying?Math.min(1,0.60+(ydNature38(h)==='hothead'||ydNature38(h)==='brave'?.15:ydNature38(h)==='careful'||ydNature38(h)==='curious'?-.06:0)+(h.course38?.plan==='rush'?.14:0)):1;
+    const spd = pace38 * h.T.speed * h.R.speed * (h.winded ? .88 : 1) * (S.heroSpeed / 100) * slow * (fl.fearless ? 1.3 : 1) * dash * careful * sprint * bog * purse * load *
       (panicking(h) ? 1.2 : 1) * (h.fleeing ? 1.15 : 1) * (h.crystal ? (singleCampaign() ? .55 : .72) * mods.carrierSlow : 1) * (fl.time < P.rushUntil && !exiting(h) ? 1.25 : 1) * (fl.time < h.rageUntil ? 1.25 : 1) *
       (h.tap && !exiting(h) && roomOf(h.nx, h.ny) === h.tap.room ? 0.7 : 1) * escortPace(h);   // 1.28.1 (author): a crystal carrier x0,72 (was x0,9: 0,8 of it); 1.22: tapping the floor; a guard keeps the carrier's pace
     h.prog += spd * dt * ydDfPace(h) * ydDhPace(h) * ydNcPace(h);

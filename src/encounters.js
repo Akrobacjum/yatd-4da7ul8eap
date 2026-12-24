@@ -185,8 +185,8 @@
     // A close escort can still step between the flying tool and the thief.
     const guard=alive().find(o=>o!==h&&o.room===h.room&&
       (o.type==='warrior'||o.type==='paladin'||o.trait==='loyal')&&
-      o.state==='walk'&&ydWalking(o)&&!o.winded&&o.stamina>=5&&
-      !(o.cueUntil>fl.time)&&hdist(o,h)<=1.65);
+      ['walk','fight','talk'].includes(o.state)&&ydWalking(o)&&!o.winded&&o.stamina>=5&&
+      hdist(o,h)<=2.8);
     if(guard&&spendStamina(guard,5,'block')) {
       f.blockedBy=guard;
       floatHero(guard,L('Odbicie!','Parried!'),'#b4e9f8',14,-.94);
@@ -213,7 +213,7 @@
   }
   function ydPatchPossible(h,o) {
     return ydWalking(h)&&!h.winded&&h.state==='walk'&&h.room>=0&&o.room===h.room&&
-      !o.gone&&!o.dead&&!o.fled&&!caged(o)&&hdist(h,o)<=1.65&&statusOn(o,'bleed');
+      !o.gone&&!o.dead&&!o.fled&&!caged(o)&&hdist(h,o)<=3&&statusOn(o,'bleed');
   }
   function ydStartPatch(s,heroes) {
     const h=s.cloth;
@@ -310,7 +310,7 @@
   function ydVowRange(a) {
     const {from,to,song}=a;
     return ydWalking(from)&&!statusOn(from,'seduced')&&!to.dead&&!to.fled&&!to.gone&&
-      from.room>=0&&from.room===to.room&&hdist(from,to)<=2.5&&
+      from.room>=0&&from.room===to.room&&hdist(from,to)<=4.5&&
       (song ? statusOn(to,'seduced')&&canHear(to,from)&&!inB('howl',from.room)
             : statusOn(to,'marked')&&!statusOn(from,'marked'));
   }
@@ -357,13 +357,14 @@
     if(s?.wave!==run.wave||!ydAlertMonster(from)||to.ydCoat?.wave===run.wave||
         s.coatings?.some(a=>a.to===to))return;
     let kind=rkOf(r)==='forge'?'burn':rkOf(r)==='lab'||isRt(r,'swamp')?'poison':null;
-    let source=null,dist=2;
+    let source=null,dist=5;
     if(!kind)for(const m of fl.items.values()) {
       if((m.type!=='fire'&&m.type!=='miasma')||!ydOnBoard(m)||slotRoom(m.type,m.x,m.y)!==r)continue;
       const d=Math.hypot(m.x-to.x,m.y-to.y);
       if(d<=dist){dist=d;source=m}
     }
     if(source)kind=source.type==='fire'?'burn':'poison';
+    if(!kind&&from.type==='goblin'&&run.wave>1)kind='poison';
     if(kind)(s.coatings||=[]).push({from,to,t:fl.time,dur:.75,kind,source});
   }
   function ydCoatingTick(s) {

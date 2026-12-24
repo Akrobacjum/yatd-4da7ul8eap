@@ -665,7 +665,7 @@
     ncDoor: L(['Otwieraj się! No otwieraj!', 'Gdzie jest klamka?!', 'Zamknęło nas! Zamknęło!', 'Weszliśmy tędy! Wyjdziemy tędy!'], ['Open! Come on, open!', 'Where is the knob?!', 'We are locked in!', 'We came in this way! We are leaving this way!']),
     ncDoll: L(['Ktoś płacze. Sprawdzę.', 'Zaraz wracam, tam jest dziecko.', 'Nie zostawię nikogo we łzach.'], ['Someone is crying. I will check.', 'Back in a moment, there is a child.', 'I leave nobody in tears.']),
     ncDollScare: L(['To lalka! Ona na mnie patrzy!', 'Aaa! Mrugnęła!', 'Lalka?! Lalka płakała?!'], ['It is a doll! It is looking at me!', 'Aaah! It blinked!', 'A doll?! The doll was crying?!']),
-    ncPush: L(['Hej! Ja szedłem w drugą stronę!', 'Znowu tu?!', 'Podłoga mnie nie lubi!'], ['Hey! I was going the other way!', 'Here again?!', 'The floor hates me!']),
+    ncPush: L(['Hej! Idę w drugą stronę!', 'Znowu tu?!', 'Podłoga mnie nie lubi!'], ['Hey! I was going the other way!', 'Here again?!', 'The floor hates me!']),
     ncCuffs: L(['Kajdany! Zdejmijcie to!', 'Ja nic nie zrobił{em|am}!', 'Gdzie jest klucz?!'], ['Manacles! Take them off!', 'I did nothing!', 'Where is the key?!']),
     ncMourned: L(['Czemu ona płacze nade mną?', 'Ja jeszcze żyję!', 'Nie opłakuj mnie, kobieto!'], ['Why is she crying over me?', 'I am still alive!', 'Do not mourn me, woman!']),
     ncGulp: L(['Coś mnie połyka!', 'Glu... glu...', 'Ratunku! Ona jest zimna!'], ['It is swallowing me!', 'Glub... glub...', 'Help! It is cold!']),

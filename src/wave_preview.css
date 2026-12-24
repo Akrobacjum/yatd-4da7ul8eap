@@ -147,11 +147,6 @@
 #card.card[data-page=hero]::after {display:none}
 #overlay #card.card[data-page=hero]>h2 {min-height:40px;display:grid;align-content:center;margin:0;padding:0 40px;line-height:1.04;font-size:clamp(22px,5vmin,34px);text-align:center;overflow-wrap:anywhere}
 #card.card[data-page=hero]>.btn {margin:0;padding:6px;min-height:40px;text-align:center;justify-content:center}
-#card .hero-report {min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:8px;overflow:hidden;overflow-wrap:anywhere}
-#card .hero-report :is(.sub,.statrow,.yd-inspect,.note,.conseq,.h2small) {margin:0}
-#card .hero-report .sub {white-space:normal;height:auto;line-height:1.16;font-size:14px;letter-spacing:.03em;text-align:center;justify-content:center;cursor:default}
-#card .hero-report .conseq {display:grid;gap:6px;font-size:clamp(15px,2.4vmin,18px);line-height:1.23}
-#card .hero-report .h2small {padding-bottom:6px;font-size:20px}
 @media (max-height:460px){
   #overlay #card.card[data-page=hero] {gap:4px;padding-block:4px}
   #card.card[data-page=hero]>.btn {min-height:35px}
@@ -166,8 +161,4 @@
   .scout-title strong {font-size:21px}
   .scout-copy {gap:2px}
   .scout-list {padding-block:4px}
-  #card .hero-report {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #card .hero-report>* {grid-column:1/-1}
-  #card .hero-report .sub,#card .hero-report .statrow {grid-column:1;align-self:center}
-  #card .hero-report .yd-inspect {grid-area:1/2/3/3}
 }

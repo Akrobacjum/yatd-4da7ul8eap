@@ -129,7 +129,7 @@
             L(' W samouczku szyk działa od piątej fali.', ' In the tutorial, guard begins on wave five.'));
           row(L('Udział Gloomhearta','The Gloomheart’s share'),surplusRule());
         }
-        row(L('Głód i Esencja','Hunger and Essence'),L('Rany i strach dają Grozę. Łupy podbijają Chciwość, a szybkie serie trafień budują combo. To zwiększa zysk Esencji. Od drugiej fali Gloomheart je pierwszy. Po fali dobiera brakującą Esencję z sakiewki. ','Wounds and fear earn Dread. Treasure boosts Greed and quick hits build combos. All three earn you more Essence. Starting on wave two, the Gloomheart eats first. After each wave it takes any shortfall from your purse. ')+
+        row(L('Głód i Esencja','Hunger and Essence'),L('Rany i strach dają Grozę. Łupy podbijają Chciwość. Każdy skarb zebrany podczas poszukiwań daje drużynie +2 s cierpliwości, do +10 s na falę. Szybkie serie trafień budują combo. To zwiększa zysk Esencji. Od drugiej fali Gloomheart je pierwszy. Po fali dobiera brakującą Esencję z sakiewki. ','Wounds and fear earn Dread. Treasure boosts Greed. Each treasure collected while exploring adds 2 s to party patience, up to 10 s per wave. Quick hits build combos. All three earn you more Essence. Starting on wave two, the Gloomheart eats first. After each wave it takes any shortfall from your purse. ')+
           (legacy ? L('Jeśli zabraknie Esencji, Gloomheart straci 1 PŻ.','Running short costs the Gloomheart 1 HP.') : L('Jeśli nadal zabraknie Esencji, Gloomheart umrze z głodu.','If that is not enough, the Gloomheart will starve to death.')));
         row(L('Przerwa','Take a break'), L('W trakcie fali rozwiń budowę, by zatrzymać czas. Menu pozwala zapisać grę. Przytrzymaj mapę, by przyspieszyć.', 'Expand Build during a raid to pause. Save from the menu. Hold the map to speed up.'));
         row(L('Biuro Złodupca','Overlord’s office'),L('Korony za obronę dostajesz po fali. Nagrody za zlecenia czekają w biurze, aż wybierzesz „Odbierz”. W biurze wydajesz je na stałe projekty. Zmiany zobaczysz w nowej grze. Esencja i karty zostają w bieżącym lochu.', 'Earn Crowns for defending waves. Tap “Claim” on completed contracts in the office. Spend them at the office. Purchases apply from your next run. Essence and cards last one run.'));
@@ -239,7 +239,7 @@
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.3':'PREVIEW   /   0.37.3'),()=>ydChangelog(version),'yd-version');
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.38.0':'PREVIEW   /   0.38.0'),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
@@ -332,27 +332,6 @@
     c.className='yd-person';
     return c;
   }
-  function ydInspect(card,h){
-    const hero=h.staminaMax?h:{...h};
-    if(!hero.staminaMax)initHeroResources(hero);
-    const wrap=el('section','yd-inspect'), list=el('div','yd-vitals');
-    const meter=(key,name,value,top)=>{
-      if(!(top>0))return;
-      const label=el('div','yd-meter '+key),fill=el('i');
-      fill.style.width=clamp(100*value/top,0,100)+'%';
-      label.append(fill,el('span','',name),el('b','',Math.ceil(value)+' / '+Math.round(top)));
-      list.append(label);
-    };
-    meter('vig',hero.winded?L('Bez tchu','Winded'):L('Kondycja','Stamina'),hero.stamina,hero.staminaMax);
-    meter('mana','Mana',hero.mana,hero.manaMax);
-    const load=loadOf(h), max=carryOf(h);
-    list.append(el('div',load>max?'bad':'',L('Udźwig ','Load ')+dec(load.toFixed(1))+' / '+dec(max.toFixed(1))+' kg'));
-    list.append(el('div','',hero.manaMax?L('Tonik many','Mana tonic')+' × '+hero.tonics:L('Racja żywnościowa','Rations')+' × '+hero.rations));
-    wrap.append(ydPortrait(h),list);card.append(wrap);
-    const cue=fl.time<hero.cueUntil?hero.actionCue:'';
-    const verbs={cast:L('Rzuca zaklęcie','Casting'),strike:L('Atakuje','Striking'),dodge:L('Robi unik','Dodging'),block:L('Blokuje cios','Blocking'),drink:L('Uzupełnia siły','Replenishing'),equip:L('Zmienia ekwipunek','Equipping'),help:L('Pomaga kompanowi','Helping'),rally:L('Zagrzewa do walki','Rallying'),archery:L('Strzela','Shooting'),repair:hero.state==='disarm'?L('Rozbraja pułapkę','Disarming'):L('Naprawia','Repairing'),rest:L('Odpoczywa','Resting')};
-    if(verbs[cue])card.append(el('div','yd-unlock',verbs[cue]));
-    if(hero.winded)card.append(el('div','note',L('Bez tchu. Porusza się wolniej i słabiej walczy wręcz do odzyskania 30% kondycji.', 'Winded. Slower movement and weaker melee until 30% stamina.')));
-  }
+
 
   ydCloudStart();

@@ -25,7 +25,7 @@ FIXTURE=r"""window.omenQA=(()=>{
       if(!fl.breach)throw Error('no breach');
     }
     startWave();
-    const seen={party:party.map(e=>({lvl:e.lvl,trait:e.trait,inv:e.inv.map(x=>x.type),bond:!!e.bond,recruit:!!e.recruit,returning:!!e.returning})),ways:[],wet:0,times:[]};
+    const seen={party:party.map(e=>({lvl:e.lvl,trait:e.trait,natural:e.natural38,inv:e.inv.map(x=>x.type),bond:!!e.bond,recruit:!!e.recruit,returning:!!e.returning})),ways:[],wet:0,times:[]};
     let n=0;
     for(let i=0;i<4000&&fl.ending===null;i++){
       realNow+=.05;step(.05);
@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as play:
                 p.evaluate("omenQA.raid('storm')"); assert p.evaluate("[omenQA.hit('fire'),omenQA.hit('shock'),omenQA.hit('pierce')]")==[.75,1.3,1]
             if id=='family': assert sum(e['bond'] for e in party)>=len(party)-1,party
             if id=='apprentices':
-                new=[e for e in party if e['recruit']]; assert len(new)>=2 and all(e['trait']=='coward' for e in new) and len(party)==6,party
+                new=[e for e in party if e['recruit']]; assert len(new)>=2 and all(e['trait'] and e['trait']==e['natural'] for e in new) and len(party)==6,party
                 assert max(e['lvl'] for e in new)<party[0]['lvl']-3,party
             if id=='inspection': assert all('charm' in e['inv'] or 'amulet' in e['inv'] for e in party),party
             if id=='twoparties':

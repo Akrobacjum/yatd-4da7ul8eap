@@ -135,12 +135,6 @@ html,body{overflow:hidden;overflow:clip}html #app{position:fixed;inset:0;margin-
 #card .yd-mode{grid-template-columns:repeat(2,minmax(0,1fr))}
 #yd-office{color:#ebd5a5;position:relative}
 #yd-office .yd-balance{font:700 .77em var(--font-body);color:#e6be76;margin-left:12px}
-#card .yd-inspect{display:flex;align-items:center;margin:10px 0 6px;padding:4px 10px 4px 0;text-align:left;background:linear-gradient(120deg,#25292d,#0c1016 78%);border:1px solid #49433a}
-.yd-inspect canvas{width:min(28vw,112px);image-rendering:pixelated}
-.yd-vitals {flex:1;font-size:15px;line-height:1.28;color:#ddd5c1}
-.yd-meter{display:flex;justify-content:space-between;align-items:center;position:relative;background:#090e16;padding:4px 7px;isolation:isolate;color:#fff4db;box-shadow:0 0 0 1px #52505a;margin:5px 0;font-weight:700;gap:4px;text-shadow:1px 1px 2px #000}
-.yd-meter i{position:absolute;background:linear-gradient(#46715c,#285343);inset:0 auto 0 0;z-index:-1}
-.yd-meter.mana i{background:linear-gradient(#42648c,#2e4765)}
 .yd-preview canvas{width:62px;max-width:100%;height:auto;image-rendering:pixelated}
 #app .item[hidden],.yd-entry[hidden]{display:none!important}
 #app .item .scene img{object-fit:cover;image-rendering:pixelated}
@@ -203,13 +197,9 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 #card .offer.ccard b{font-size:12px}
 #card .offer.ccard .pr{font-size:13px}
 #card .cdetail .ok{font-size:11px}
-#card:has(.yd-inspect) .statrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-#card:has(.yd-inspect) .stat{min-width:0}
-#card:has(.yd-inspect)>.sub{width:calc(100% - 42px);height:auto;white-space:normal;line-height:1.24;min-height:23px}
 /* In line with the right edge of what the window holds. */
 #card .yd-x{position:absolute;top:7px;right:12px;width:40px;height:40px;border:1px solid #665d50;color:#eddfca;background:#181b23;font:23px/1 var(--font-body);z-index:5}
 #card[data-page=hero] .yd-x{right:clamp(7px,2vmin,16px)}
-#card .yd-gear {padding:9px 12px 9px 23px;border:1px solid #3e414a;background:#11141b}
 @media(max-height:760px){
  #card .shopstage{min-height:289px}
  #card .cdetail{min-height:136px;padding:5px 8px}
@@ -238,13 +228,6 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card .slots{grid-template-columns:repeat(2,minmax(0,1fr))}
  #card .slot{height:36px}
  #card .scr-foot .btn.primary{min-height:37px}
- #card:has(.yd-inspect){width:min(680px,100%);padding:11px 16px}
- #card:has(.yd-inspect) .statrow{margin-bottom:4px}
- #card:has(.yd-inspect)>.sub{margin-right:46px}
- #card:has(.yd-inspect) h2{font-size:22px;margin:4px 0}
- #card:has(.yd-inspect) .yd-inspect{margin:4px 0}
- #card .yd-inspect canvas{width:85px}
- .yd-vitals{font-size:14px}
  #card .yd-pane:has(.yd-mode){width:min(660px,100%);padding:8px 13px}
  #card .yd-pane:has(.yd-mode) .yd-label{margin:2px 0 6px}
  #card .yd-pane:has(.yd-mode) .yd-options button{font-size:15px}
@@ -285,26 +268,6 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
 .yd-scene canvas{filter:brightness(1.06)}
 .yd-clip:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 74% 48%,transparent 23%,#04060b66 91%);pointer-events:none}
 
-/* The first viewport shows status and traits alongside the portrait. */
-@media(max-height:560px) and (orientation:landscape) and (min-width:520px){
- #card:has(.yd-inspect){width:min(760px,100%);grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-content:start;gap:5px 10px;padding:11px 12px}
- #card:has(.yd-inspect)>:not(.yd-x){grid-column:1/-1}
- #card:has(.yd-inspect)>:is(.sub,h2:not(.h2small),.statrow){grid-column:1;margin:0;width:100%;align-self:center}
- #card:has(.yd-inspect)>.sub{letter-spacing:.04em;font-size:12px}
- #card:has(.yd-inspect) .statrow{gap:4px}
- #card:has(.yd-inspect) .stat{padding:4px 2px}
- #card:has(.yd-inspect)>.yd-inspect{grid-row:1/4;grid-column:2;margin:0 38px 0 0;padding-right:4px}
- #card:has(.yd-inspect) .yd-vitals{font-size:13px;min-width:0}
- #card:has(.yd-inspect) .yd-inspect canvas{width:clamp(54px,11vw,84px)}
- #card:has(.yd-inspect) .yd-meter{padding-inline:3px;gap:2px}
- #card:has(.yd-inspect) .conseq{gap:3px;font-size:14px;line-height:1.22}
- #card:has(.yd-inspect) .yd-gear{padding-block:6px}
-}
-@media(max-width:415px) and (orientation:portrait){
- #card:has(.yd-inspect){gap:9px;padding:12px}
- #card:has(.yd-inspect) .yd-inspect{padding-block:3px;margin:2px 0}
- #card:has(.yd-inspect) .conseq{gap:5px}
-}
 #card .yd-item-head{display:flex;align-items:center;gap:12px;min-width:0}
 #card .yd-item-head h2{margin:0;overflow-wrap:anywhere;line-height:1.04}
 .yd-level-art{display:block;width:clamp(60px,10svh,85px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;background:#101420;box-shadow:0 0 0 1px #665642;flex-shrink:0;border-radius:4px}
@@ -677,3 +640,28 @@ html:not(.wide) #app .tray>.item.art{flex-basis:88px}
  #card.screen:has(.shopstage) #heart-head h2{font-size:18px;white-space:nowrap}
  #card.screen:has(.shopstage) #heart-head .sub{display:none}
 }
+#card:has(.gh-dossier){background:radial-gradient(ellipse at 18% 0%,color-mix(in srgb,var(--coat38) 13%,transparent),transparent 42%),#111217;border-color:#967342}
+#card:has(.gh-dossier) .yd-person{max-height:124px;object-fit:contain;filter:drop-shadow(0 5px 3px #000b)}
+#card .gh-dossier{font-family:"Alegreya Sans",sans-serif;font-size:16px;line-height:1.16;color:#ebe0cc;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:8px 14px;padding:8px 12px 12px;border:1px solid #574632;background:linear-gradient(109deg,#282332,#161821);margin:7px 0}
+#card .gh-bio{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:baseline}
+#card .gh-bio b{color:#ffda8b;text-transform:uppercase;letter-spacing:1px;font-size:14px}
+#card .gh-bio span:last-child{flex-basis:100%;color:#c3b4a1}
+#card .gh-links{color:#a7e1d7;border-left:1px solid #63533c;padding-left:12px;max-width:290px}
+#card .gh-moods{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font-weight:700;font-size:14px}
+.gh-moods span{position:relative;padding:0 0 3px;border-bottom:4px solid #060811;color:#edb3ab}
+.gh-moods .pride{color:#edce95}.gh-moods .fatigue{color:#b4bcf1}
+.gh-moods i{position:absolute;left:0;bottom:-4px;height:4px;background:currentColor}
+@media(max-width:530px){#card .gh-dossier{grid-template-columns:1fr;font-size:15px}#card .gh-links{padding:0;border:0;max-width:none}#card .gh-moods{gap:5px}}
+.gh-pressure summary{cursor:pointer;color:#deb675}
+#card .gh-dossier{padding:10px 14px 14px}
+#card .gh-bio{font-size:17px}
+#card .gh-bio b{padding:3px 6px;background:#1a1412;border:1px solid #705133}
+#card .gh-dossier .gh-moods{margin-top:4px}
+#card:has(.gh-dossier) .statrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gh-find38{text-align:center;background:radial-gradient(closest-side,#71402255,transparent);margin:8px 0}
+.gh-find38 img{height:clamp(72px,17vh,154px);image-rendering:pixelated}
+.gh-scenes38{display:flex;flex-direction:column;gap:4px;padding:4px 8px;overflow:auto;text-align:left}
+.gh-scenes38 .gh-row38{display:grid;grid-template-columns:clamp(54px,9vw,100px) 3.2em minmax(0,1fr);align-items:center;gap:8px;line-height:1.16;padding:7px;border-bottom:1px solid #69514180;flex:none;color:#e3dcd1}
+.gh-row38 img{width:100%;image-rendering:pixelated}
+.gh-row38 strong,.gh-by38{color:#f9d59c}.gh-row38 time{color:#c6a9ec;font-variant-numeric:tabular-nums}
+.gh-by38{padding:9px 5px;text-align:center;background:#322638}

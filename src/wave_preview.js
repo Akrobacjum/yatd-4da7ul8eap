@@ -196,6 +196,7 @@
     if(run.guild?.text)block(L('Gildia','Guild'),run.guild.text);
     block(L('Co wiedzą o lochu?','What do they know?'),rt.rooms||rt.traps?
       L('Rozpoznane pokoje · '+rt.rooms+'   /   Pułapki · '+rt.traps,'Known rooms · '+rt.rooms+'   /   Traps · '+rt.traps):
+      run.goal38?L('Znają cel. Dokładną trasę muszą odkryć na miejscu.','They know the target. They still need a route.'):
       L('Nie znają jeszcze Twoich pokoi ani pułapek.','They have no intel on your rooms or traps.'));
     for(const id of run.guideNotes||[])if(TUT_POP[id])block(L('Wydarzenia w lochu','Dungeon events'),TUT_POP[id]);
     // Automatic scouting between waves already has a shop in the modal

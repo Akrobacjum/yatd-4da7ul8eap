@@ -239,11 +239,11 @@
     { name: 'Strach', news: [
       'Pełny fioletowy pierścień strachu wypędza bohatera z lochu. Przerażony uciekinier daje Ci Esencję, ale ostrzeże kolejną drużynę przed pułapkami.',
       'Chcesz budować loch nastawiony na strach? Po rozgrywce wydaj korony w biurze. Kupione tam projekty zostają na stałe.',
-      'Od fali 4 możesz spotkać paladyna i tropiciela, a od fali 6 także alchemika. Stuknij bohatera, żeby sprawdzić, co potrafi.'],
+      'Od fali 4 spotkasz także paladyna, tropiciela i kucharza. Od 5. może dołączyć szlachcic, od 6. alchemik i kronikarz. Stuknij bohatera, żeby sprawdzić, co potrafi.'],
       en: { name: 'Fear', news: [
       'A full purple ring of fear drives a hero out of the dungeon. Frightened runaways give you Essence but warn the next party about your traps.',
       'Want to build a dungeon that scares people away? Spend Crowns at the office after the run. You keep the blueprints you buy there.',
-      'Paladins and rangers can appear from wave 4, and alchemists from wave 6. Tap a hero to inspect their abilities.'] } },
+      'Paladins, rangers and cooks can appear from wave 4, nobles from wave 5, alchemists and chroniclers from wave 6. Tap a hero to inspect their abilities.'] } },
     { name: 'Gildia i loch', news: [
       'Gildia czyta raporty i wysyła specjalistów. Jeżeli opierasz obronę na jednym rodzaju pułapek, kolejna drużyna może go skontrować.',
       'Przed falą sprawdź, kogo przysyła gildia. Spróbuj przenieść pułapki lub zmienić trasę bohaterów.',
@@ -470,6 +470,14 @@
   const RUNE_MAX = 5, runePrice = lv => ydDcRunePrice(lv);   // 5 / 6 / 7 / 8 / 9
   // Hero personalities: about half of the heroes have one; it shows on their plate and changes how they decide.
   const HERO_TRAITS = {
+    proud:{name:['dumny','dumna'],w:1,en:{name:['proud','proud']}},
+    lazy:{name:['leniwy','leniwa'],w:1,en:{name:['lazy','lazy']}},
+    caring:{name:['opiekuńczy','opiekuńcza'],w:1,en:{name:['caring','caring']}},
+    spiteful:{name:['złośliwy','złośliwa'],w:1,en:{name:['spiteful','spiteful']}},
+    dramatic:{name:['dramatyczny','dramatyczna'],w:1,en:{name:['dramatic','dramatic']}},
+    tearful:{name:['płaczliwy','płaczliwa'],w:1,en:{name:['weepy','weepy']}},
+    sentimental:{name:['sentymentalny','sentymentalna'],w:1,en:{name:['sentimental','sentimental']}},
+    vain:{name:['próżny','próżna'],w:1,en:{name:['vain','vain']}},
     greedy: { name: ['chciwy', 'chciwa'], w: 1, en: { name: ['greedy', 'greedy'] } },
     coward: { name: ['tchórzliwy', 'tchórzliwa'], w: 1, en: { name: ['cowardly', 'cowardly'] } },
     brave: { name: ['bohaterski', 'bohaterska'], w: 1, en: { name: ['brave', 'brave'] } },
@@ -520,20 +528,63 @@
     fire: 'fire', powder: 'fire', spider: 'poison', shaman: 'poison', loot: 'poison', bats: 'pierce',
     pendulum: 'pierce', snare: 'pierce', miasma: 'poison', tar: 'fire', bolt: 'shock', bait: 'pierce', skeleton: 'pierce', zombie: 'poison', lich: 'blunt', hound: 'fire', demon: 'fire', sapper: 'pierce', gargoyle: 'fire', warlord: 'blunt', rats: 'pierce',   // 1.26
     stormjar: 'shock', pushfloor: 'blunt', boulder: 'blunt', junkheap: 'blunt', jailer: 'blunt', jelly: 'poison', slaggolem: 'blunt', hoarder: 'blunt', bridgetroll: 'blunt' };
-  const CLASS_RES = { paladin: { fire: 0.9, blunt: 0.9, shock: 1.2 }, ranger: { pierce: 0.9, shock: 0.9 }, alchemist: { poison: 0.5, fire: 0.85 }, cultist: {}, warrior: { pierce: 0.75, blunt: 1.25, shock: 1.2 }, thief: { fire: 1.25, poison: 0.75 }, priest: { pierce: 1.1, fire: 0.85, poison: 0.85 }, mage: { pierce: 1.25, blunt: 1.1, fire: 0.7, shock: 0.8 },
+  const CLASS_RES = { noble: { pierce: 1.1, shock: .9 }, cook: { fire: .85, shock: 1.15 }, chronicler: { blunt: 1.1, poison: .9 }, paladin: { fire: 0.9, blunt: 0.9, shock: 1.2 }, ranger: { pierce: 0.9, shock: 0.9 }, alchemist: { poison: 0.5, fire: 0.85 }, cultist: {}, warrior: { pierce: 0.75, blunt: 1.25, shock: 1.2 }, thief: { fire: 1.25, poison: 0.75 }, priest: { pierce: 1.1, fire: 0.85, poison: 0.85 }, mage: { pierce: 1.25, blunt: 1.1, fire: 0.7, shock: 0.8 },
     bard: { blunt: 1.2, poison: 1.1 }, barbarian: { blunt: 0.8, fire: 1.2, poison: 1.1 } };   // 1.26 (7.3): metal draws the lightning, the mage's barrier stops some
-  const CLASS_RES_TEXT = L({ paladin: 'zbroja i wiara: ogień -10%, obuchowe -10%, porażenie +20%', ranger: 'skóry: kłute -10%, porażenie -10%', alchemist: 'odtrutki i fartuch: trucizna -50%, ogień -15%', cultist: 'brak', warrior: 'płyty: kłute -25%, obuchowe +25%, porażenie +20%', thief: 'skóra: ogień +25%, trucizna -25% (odtrutki)', priest: 'szaty i modlitwa: kłute +10%, ogień -15%, trucizna -15%', mage: 'szata i bariera: kłute +25%, obuchowe +10%, ogień -30%, porażenie -20%',
+  const CLASS_RES_TEXT = L({ noble: 'jedwabny płaszcz. Kłute +10%, porażenie −10%', cook: 'gruby fartuch. Ogień −15%, porażenie +15%', chronicler: 'lekkie szaty. Obuchowe +10%, trucizna −10%', paladin: 'zbroja i wiara: ogień -10%, obuchowe -10%, porażenie +20%', ranger: 'skóry: kłute -10%, porażenie -10%', alchemist: 'odtrutki i fartuch: trucizna -50%, ogień -15%', cultist: 'brak', warrior: 'płyty: kłute -25%, obuchowe +25%, porażenie +20%', thief: 'skóra: ogień +25%, trucizna -25% (odtrutki)', priest: 'szaty i modlitwa: kłute +10%, ogień -15%, trucizna -15%', mage: 'szata i bariera: kłute +25%, obuchowe +10%, ogień -30%, porażenie -20%',
     bard: 'lekki strój: obuchowe +20%, trucizna +10%', barbarian: 'futra i krzepa: obuchowe -20%, ogień +20%, trucizna +10%' }, {
+    noble: 'silk cloak. Pierce +10%, shock −10%', cook: 'heavy apron. Fire −15%, shock +15%', chronicler: 'light robes. Blunt +10%, poison −10%',
     paladin: 'armour and faith: fire -10%, blunt -10%, shock +20%', ranger: 'leathers: pierce -10%, shock -10%', alchemist: 'antidotes and apron: poison -50%, fire -15%', cultist: 'none', warrior: 'plate: pierce -25%, blunt +25%, shock +20%', thief: 'leather: fire +25%, poison -25% (antidotes)', priest: 'robes and prayer: pierce +10%, fire -15%, poison -15%', mage: 'robe and barrier: pierce +25%, blunt +10%, fire -30%, shock -20%',
     bard: 'light clothes: blunt +20%, poison +10%', barbarian: 'furs and brawn: blunt -20%, fire +20%, poison +10%' });
   // 1.05: what each class does, in a few words (the list of the next party, the hero card)
-  const CLASS_SKILL = L({ paladin: 'przysięga uspokaja drużynę, bije nieumarłych i demony, nie zostawia nikogo', ranger: 'wykrywa pułapki podłogowe i potwory obok, strzela do potworów', alchemist: 'antidotum zdejmuje statusy, flaszka rani potwory albo oczyszcza strefy', cultist: 'idzie do Gloomhearta i wypija z niego Esencję', warrior: 'tarcza, walczy z potworami', thief: 'wykrywa i rozbraja pułapki', priest: 'leczy, osłania, odczynia', mage: 'kula ognia, zakłóca pułapki',
+  const CLASS_SKILL = L({
+    noble: 'płaci za osłonę i przekupuje potwory, herb dodaje odwagi', cook: 'leczy posiłkiem, który przyciąga pobliskie potwory', chronicler: 'zapisuje wyczyny i na krótko wzmacnia ich bohaterów',
+    paladin: 'przysięga uspokaja drużynę, bije nieumarłych i demony, nie zostawia nikogo', ranger: 'wykrywa pułapki podłogowe i potwory obok, strzela do potworów', alchemist: 'antidotum zdejmuje statusy, flaszka rani potwory albo oczyszcza strefy', cultist: 'idzie do Gloomhearta i wypija z niego Esencję', warrior: 'tarcza, walczy z potworami', thief: 'wykrywa i rozbraja pułapki', priest: 'leczy, osłania, odczynia', mage: 'kula ognia, zakłóca pułapki',
     bard: 'pieśń dodaje otuchy, woła zgubionych', barbarian: 'furia, rozbija skrzynie i budowle' }, {
+    noble: 'hires guards and bribes monsters, inspiring courage with a crest', cook: 'feeds the party to heal them, attracting nearby monsters', chronicler: 'records brave deeds and briefly empowers the heroes involved',
     paladin: 'an oath calms the party, smites undead and demons, leaves no one behind', ranger: 'spots floor traps and nearby monsters, shoots monsters', alchemist: 'an antidote removes statuses, a flask hurts monsters or clears zones', cultist: 'heads for the Gloomheart and drinks its Essence', warrior: 'shield, fights monsters', thief: 'spots and disarms traps', priest: 'heals, shields, cleanses', mage: 'fireball, disrupts traps',
     bard: 'song lifts spirits, calls the lost', barbarian: 'rage, smashes crates and buildings' });
   // One 11 px grid for the party discs and the larger class badges.
   // Readable in solid ink on the hero colour, or gold in the boss panel.
   const CLASS_ICON = {
+    noble: [
+      '.....#.....',
+      '....###....',
+      '.#...#...#.',
+      '.##.###.##.',
+      '.#########.',
+      '..#######..',
+      '..#.#.#.#..',
+      '..#######..',
+      '...........',
+      '..#######..',
+      '...........'
+    ],
+    cook: [
+      '...........',
+      '.###.###...',
+      '...........',
+      '..#####....',
+      '.##...##...',
+      '##.....####',
+      '##.....####',
+      '.##...##...',
+      '..#####....',
+      '...........',
+      '...........'
+    ],
+    chronicler: [
+      '......#####',
+      '.....######',
+      '....###..##',
+      '....##..##.',
+      '...###.##..',
+      '...##.##...',
+      '...####....',
+      '..##.......',
+      '.##........',
+      '.#..#######',
+      '...........'
+    ],
     warrior: [
       '.....#.....',
       '....###....',
@@ -712,6 +763,9 @@
 
   // Heroes: four classes, each wave brings new people with names, and ranks that decide how much they know and how well they think.
   const HEROES = {
+    noble: {name:['Szlachcic','Szlachcianka'], hp:82, speed:1.42, dps:6, color:'#e7ae4b', letter:'S', greed:1, en:{name:['Nobleman','Noblewoman']}},
+    cook: {name:['Kucharz','Kucharka'], hp:98, speed:1.35, dps:11, color:'#ee8b72', letter:'U', greed:1, en:{name:['Cook','Cook']}},
+    chronicler: {name:['Kronikarz','Kronikarka'], hp:73, speed:1.48, dps:7, color:'#73c7e7', letter:'I', greed:1, en:{name:['Chronicler','Chronicler']}},
     warrior: { name: ['Wojownik', 'Wojowniczka'], hp: 120, speed: 1.5, dps: 18, color: '#6f9cff', letter: 'W', greed: 0.6, en: { name: ['Warrior', 'Warrior'] } },
     thief: { name: ['Złodziej', 'Złodziejka'], hp: 70, speed: 1.9, dps: 10, color: '#6fd64f', letter: 'Z', greed: 1.5, en: { name: ['Thief', 'Thief'] } },
     priest: { name: ['Kapłan', 'Kapłanka'], hp: 80, speed: 1.3, dps: 6, color: '#ffd23f', letter: 'K', greed: 0.9, en: { name: ['Priest', 'Priestess'] } },
@@ -727,9 +781,9 @@
   // 1.05: six classes and never two of one class in a party (the first waves bring the four classic ones)
   const PARTY = ['warrior', 'thief', 'priest', 'mage', 'bard', 'barbarian'];
   const CLASSIC = ['warrior', 'thief', 'priest', 'mage'];
-  const LEADER_ORDER = ['warrior', 'paladin', 'barbarian', 'priest', 'bard', 'ranger', 'mage', 'alchemist', 'thief'];   // 1.26: a cultist never leads
+  const LEADER_ORDER = ['warrior', 'paladin', 'barbarian', 'priest', 'bard', 'ranger', 'mage', 'alchemist', 'thief', 'noble', 'cook', 'chronicler'];   // 1.26: a cultist never leads
   // 1.26 (14.1): the pool of classes: from wave 4 + paladin and ranger, from wave 6 + alchemist; a cultist only with the omen Pielgrzymka
-  const partyPool = n => n <= 3 ? CLASSIC : n <= 5 ? PARTY.concat(['paladin', 'ranger']) : PARTY.concat(['paladin', 'ranger', 'alchemist']);
+  const partyPool = n => n <= 3 ? CLASSIC : n <= 5 ? PARTY.concat(['paladin','ranger','cook'], n===5 ? ['noble'] : []) : PARTY.concat(['paladin','ranger','alchemist','noble','cook','chronicler']);
   // [mianownik, biernik, wołacz]
   const NAMES_M = [['Borys', 'Borysa', 'Borysie'], ['Wit', 'Wita', 'Wicie'], ['Radek', 'Radka', 'Radku'], ['Zbych', 'Zbycha', 'Zbychu'], ['Mirek', 'Mirka', 'Mirku'],
     ['Bogdan', 'Bogdana', 'Bogdanie'], ['Lech', 'Lecha', 'Lechu'], ['Gniewko', 'Gniewka', 'Gniewku'], ['Lis', 'Lisa', 'Lisie'], ['Jarek', 'Jarka', 'Jarku'],
@@ -762,7 +816,7 @@
       sapper: L >= 7 ? Math.min(1, 0.08 * (L - 6)) : 0, sight: L >= 8 };   // sapper = chance that a disarm takes the trap apart for good
   }
   // The kit grows with the level: more pieces and better ones (power r has no ceiling either).
-  const KIT = { paladin: { potion: 3, charm: 2, amulet: 2 }, ranger: { potion: 3, boots: 2, bomb: 1 }, alchemist: { potion: 4, bomb: 2, amulet: 1 }, cultist: { potion: 1 }, warrior: { potion: 3, charm: 3, bomb: 2, amulet: 1 }, thief: { boots: 3, amulet: 2, potion: 2, bomb: 1 }, priest: { potion: 3, amulet: 3, charm: 2 }, mage: { bomb: 3, potion: 2, amulet: 2, charm: 1 },
+  const KIT = { noble:{charm:3,amulet:2,potion:2}, cook:{potion:4,boots:2,bomb:1}, chronicler:{boots:3,amulet:3,charm:1}, paladin: { potion: 3, charm: 2, amulet: 2 }, ranger: { potion: 3, boots: 2, bomb: 1 }, alchemist: { potion: 4, bomb: 2, amulet: 1 }, cultist: { potion: 1 }, warrior: { potion: 3, charm: 3, bomb: 2, amulet: 1 }, thief: { boots: 3, amulet: 2, potion: 2, bomb: 1 }, priest: { potion: 3, amulet: 3, charm: 2 }, mage: { bomb: 3, potion: 2, amulet: 2, charm: 1 },
     bard: { potion: 2, amulet: 3, boots: 2 }, barbarian: { potion: 3, bomb: 2, charm: 1 } };
   function makeKit(type, L) {
     const n = L <= 2 ? (Math.random() < 0.3 ? 1 : 0) : Math.floor((L + 1) / 3), r = 1 + Math.floor((L - 1) / 4), w = KIT[type], out = [];
@@ -795,7 +849,7 @@
   };
   // 1.20 Udźwig (author: a mage carries as much as a barbarian, armour weighs what an amulet does): what a class carries, +0,3 kg
   // a level (p3_flow.js: carryOf). Past 60% of it he slows down (burden), on ice he slips more; past 100% he takes nothing more.
-  const CARRY = { warrior: 14, barbarian: 16, priest: 10, bard: 10, thief: 9, mage: 8, paladin: 15, ranger: 10, alchemist: 12, cultist: 8 };
+  const CARRY = { noble:11, cook:14, chronicler:9, warrior: 14, barbarian: 16, priest: 10, bard: 10, thief: 9, mage: 8, paladin: 15, ranger: 10, alchemist: 12, cultist: 8 };
   // 1.20: how well a kind of gear fits a class (itemValue; 1 when not listed). It replaces the one favourite class of each kind,
   // so a mage no longer values armour like a warrior does, and the party can hand gear to whoever it fits (p5_ai.js: shareThink).
   const CLASS_FIT = {
@@ -1065,7 +1119,7 @@
     storm: { name: 'Burza', text: 'Bohaterowie wchodzą przemoczeni na 20 s. Prąd rani o 30% mocniej, a ogień o 25% słabiej.', en: { name: 'Storm', text: 'Heroes come in soaked for 20 s. Lightning hurts 30% more, and fire 25% less.' }, soak: 20, shockK: 1.3, fireK: 0.75 },
     darkness: { name: 'Ciemność', text: 'Bohaterowie wypatrują pułapki z mniejszej odległości i boją się o 20% mocniej, ale Twoje potwory biją o 15% słabiej.', en: { name: 'Darkness', text: 'Heroes spot traps from a shorter distance and are 20% more scared, but your monsters hit 15% weaker.' }, scan: 1, fearK: 1.2, monDmg: 0.85 },
     family: { name: 'Rodzinna wyprawa', text: 'Wszyscy są ze sobą związani. Obok towarzysza obrywają o 12% mniej, ale śmierć jednego straszy resztę o połowę mocniej.', en: { name: 'Family Trip', text: 'They are all bonded. Beside a companion they take 12% less damage, but a death scares the rest 50% more.' }, bonds: 1, aidK: 0.88, griefK: 1.5 },
-    apprentices: { name: 'Praktykanci', text: 'Przychodzi 2 rekrutów więcej, słabszych o 3 poziomy i tchórzliwych. Prowadzi ich przywódca silniejszy o 2 poziomy.', en: { name: 'Apprentices', text: '2 extra recruits come, 3 levels lower and cowardly. Their leader is 2 levels higher.' }, extra: 2, rookies: 2, leadAdd: 2 },
+    apprentices: { name: 'Praktykanci', text: 'Przychodzi 2 rekrutów więcej, słabszych o 3 poziomy. Prowadzi ich przywódca silniejszy o 2 poziomy.', en: { name: 'Apprentices', text: '2 extra recruits come, 3 levels lower. Their leader is 2 levels higher.' }, extra: 2, rookies: 2, leadAdd: 2 },
     inspection: { name: 'Kontrola gildii', text: 'Każdy bohater dostał od gildii talizman albo amulet.', reward: '+1 darmowa karta w sklepie', en: { name: 'Guild Inspection', text: 'The guild gave every hero a talisman or an amulet.', reward: '+1 free card in the shop' }, issue: 1, free: 1 },
     hush: { name: 'Cisza', text: 'Krzyki nie niosą się po lochu: panika i śmierć straszą tylko tych, którzy je widzą. Bohaterowie nie znają też plotek o Twoich pułapkach.', en: { name: 'Silence', text: 'Screams do not carry through the dungeon: panic and death scare only those who see them. Heroes also know no rumours about your traps.' }, hush: 1 },
     twoparties: { name: 'Dwie drużyny', text: 'Połowa wchodzi drzwiami, a druga po 12 s przez wyłom. Gdy wyłomu nie ma, też wejdzie drzwiami. Wszyscy są o 1 poziom słabsi.', en: { name: 'Two Parties', text: 'Half of them use the door, the other half come 12 s later through a breach. With no breach they use the door too. Everyone is 1 level lower.' }, split: 12, lvAdd: -1, minW: 6 },
@@ -1245,7 +1299,7 @@
       'Przejście zamknięte!', 'Ktoś spuścił kratę!', 'Loch zatrzaskuje drzwi!', 'Pręty z sufitu!'],
     impatient: ['Dość tego! Po Gloomheart!', 'Koniec zabawy!', 'Dość łażenia! Prosto do Gloomhearta!', 'Koniec ostrożności!',
       'Do diabła z pułapkami! Naprzód!', 'Przepowiednia nie czeka!'],
-    secondGroup: ['Uciekli? Tchórze. Idziemy sami!', 'Słyszałeś te krzyki? ...Idziemy, ale ostrożnie.', 'Nie wierzę w duchy. Idziemy.',
+    secondGroup: ['Uciekli? Tchórze. Idziemy sami!', 'Słyszycie te krzyki? ...Idziemy, ale ostrożnie.', 'Nie wierzę w duchy. Idziemy.',
       'Co oni tam zobaczyli?', 'Krzyczeli, jakby ich obdzierano ze skóry...', 'Ich strach to nie mój strach.',
       'Zobaczymy, czego się tak przestraszyli.', 'Słychać ich było aż tutaj...', 'Pierwsi stchórzyli. Ja nie zamierzam.'],
     prophecy: ['Przepowiednia wskazuje drogę do Gloomhearta!', 'Czuję Gloomheart. Wiem, dokąd iść.', 'Widzę drogę! Przepowiednia się spełnia!',

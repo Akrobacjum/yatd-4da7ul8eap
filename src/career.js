@@ -46,8 +46,8 @@
     for (const [i,ids] of [
       'goblin spikes arrows ambush fall cage chain alarm day_one',
       'day_seven streak_three appetite eviction archer rats spider guard restore imp powder swing stone timing shock blaze steam spark webfire cornered tinker ring nap slick',
-      'streak_seven day_ten b_bailiff b_tamer b_breaker b_clean o_ten l_five shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak frenzy coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
-      'day_thirty b_exlord b_all w_twenty w_deep r_abyss o_all l_all hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck own_medicine'
+      'story_order story_rumor streak_seven day_ten b_bailiff b_tamer b_breaker b_clean o_ten l_five shift courtesy chief hell demon throw bones lich life appraiser snooze toll burglar variety frost seep detonate shatter outbreak frenzy coating pinned scent gate save purse lunch chalk jam silent solo seal pushed gulp tolls tandem nightmare epitaph temper cuffed smelted bridge buried locks doused blown crowd bellyful',
+      'story_sites story_goals story_veteran day_thirty b_exlord b_all w_twenty w_deep r_abyss o_all l_all hard overtime discord rise fetch bars relay cut doorstep last promotion refund nemesis sweep debtor bowled struck own_medicine'
     ].entries()) for(const id of ids.split(' ')) rank.set(id,i+1);
     function job(id,goal,reward,name,desc,value,mode='sum',full=false) {
       const count=typeof value==='function'?value:s=>s[value];
@@ -546,6 +546,21 @@
     jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'law');
     job('l_all',10,12,L('Podpis pod wszystkim','Signed them all'),L('Zawrzyj każdy z 10 paktów głębi.','Make each of the 10 pacts of the deep.'),()=>0,'best',true);
     jobs[jobs.length-1].ledger=c=>ydLedgerKinds(c,'law');
+    // 0.38. Use the same receipt and permanent evidence as the five display cases.
+    function story(id,goal,reward,name,desc,value){
+      job('story_'+id,goal,reward,name,desc,()=>0,'best',true);
+      jobs[jobs.length-1].ledger=value;
+    }
+    group='defense';
+    story('order',1,7,L('Bez ostatniego słowa','No last word'),L('Udaremnij każdy krok jednego planu gildii.','Foil every step of a single guild plan.'),c=>ydNat(c.m_order38));
+    story('goals',12,12,L('Tuzin odmów','A dozen refusals'),L('Udaremnij każdy z 12 celów gildii w kolejnych rozgrywkach.','Thwart all 12 guild objectives across your runs.'),c=>ydLedgerKinds(c,'goal38'));
+    group='expedition';
+    story('rumor',1,7,L('Zły adres','Wrong address'),L('Spraw, by gildia oparła rozkaz na fałszywej plotce.','Have the guild base an order on a false rumour.'),c=>ydNat(c.m_rumor38));
+    group='monsters';
+    story('veteran',1,10,L('Druga pamiątka','Second souvenir'),L('Niech jeden potwór zyska dwie blizny lub nawyki.','Have one monster earn two scars or habits.'),c=>ydNat(c.m_veteran38));
+    group='rooms';
+    story('sites',24,12,L('Pod spodem','Deep down'),L('Odkryj wszystkie 24 ukrytych miejsc w kolejnych rozgrywkach.','Discover all 24 hidden sites across your runs.'),c=>ydLedgerKinds(c,'site38'));
+    group='oddities';
     // The daily challenge (daily.js) keeps its own counters and credits them when a scored attempt ends.
     const day=(id,goal,reward,name,desc,key)=>{job(id,goal,reward,name,desc,()=>0,'best',true);jobs[jobs.length-1].ledger=c=>ydNat(c[key])};
     day('day_one',1,4,L('Wyzwanie przyjęte','Challenge accepted'),L('Ukończ liczone podejście w wyzwaniu dnia.','Finish a scored attempt of the daily challenge.'),'m_daily');

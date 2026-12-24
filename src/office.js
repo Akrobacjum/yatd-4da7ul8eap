@@ -170,10 +170,31 @@
       return g;
     }
     let c = ground.getContext('2d'), mode, seed, lights, candles, theme, trim, beam, position, foot;
-    const visible = canvas.getContext('2d'), schedules=clock?.schedules||new Map();
+    const visible = canvas.getContext('2d');
     const ink = '#100f18', brass = '#a57446', gilt = '#e5bc7b';
     const rnd = n => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296 * n) | 0;
     const {sin, cos, round:R} = Math;
+    // A worker is stamped in world space after the room's cached colour.
+    // Keep only small local alpha sources and clip nearer silhouettes out
+    // of the worker, using exactly the same projection as the colour pass.
+    const scenery=[],fronts=[];
+    function fixture(x,y,w,h,draw){
+      const layer=document.createElement('canvas'),out=c;
+      const left=x-w/2,top=y-h+w/4;
+      c=furnishing(layer,w,h);c.translate(-left,-top);
+      try{draw()}finally{c=out}
+      const item={x,y,r:w/2,h,paint:()=>c.drawImage(layer,left,top,w,h)};
+      scenery.push(item);return item;
+    }
+    function nearer(m,x,y,k){
+      return m.y>y&&Math.abs(m.x-x)<m.r+48/k&&m.y-y<m.h+12/k;
+    }
+    const inFront=(x,y,k)=>fronts.some(m=>nearer(m,x,y,k));
+    function shield(g,x,y,k){
+      const out=c;c=g;
+      try{for(const m of fronts)if(nearer(m,x,y,k))m.paint()}
+      finally{c=out}
+    }
     function rect(x,y,w,h,k){c.fillStyle=k;c.fillRect(R(x),R(y),R(w),R(h))}
     function oval(x,y,w,h,k){
       c.fillStyle=k;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill();
@@ -377,7 +398,15 @@
     function commonRoom(kind,t,owned){
       const cook=kind==='kitchen',bar=kind==='tavern',play=kind==='games',gym=kind==='sports';
       const choose=(...ids)=>ids.find(id=>owned?.has(id))||'goblin';
-      const cast=(name,x,y,side,pose,n,size=76)=>actor(name,x,y,size,side,t,pose,n);
+      const cast=(name,x,y,side,pose,n)=>{
+        const size=ydOfficeHeight38(clock?.roomScale38);
+        const id='staff'+n,acting=clock?.talk?.actor===id;
+        const member=clock?.people?.get(id);
+        if(t<member?.habitUntil&&t<member.next)pose=member.job==='watch'?'idle':member.job;
+        if(acting){pose=clock.talk.pose;clock.bubble={x,y:y-size,line:clock.talk.line}}
+        const paint=()=>actor(name,x,y,size,side,t,pose,n);
+        paint();fronts.push({x,y,h:size+18,r:45,paint});
+      };
       const oak='#643729',dark='#331e28',cream='#ffe4ac',silver='#a7abb9';
       // The large tables must occlude the rear actors. Cache their meshes
       // separately so their joinery is rendered once, not every frame.
@@ -391,7 +420,8 @@
           }finally{c=out}
           commonRoom.front=layer;
         }
-        c.drawImage(commonRoom.front,204,175,232,182);
+        const paint=()=>c.drawImage(commonRoom.front,204,175,232,182);
+        paint();fronts.push({x:320,y:bar?282:303,r:116,h:130,paint});
       }
       const metal='#775145';
       function mug(x,y){
@@ -529,15 +559,30 @@
         commonRoom.layer=layer;commonRoom.kind=kind;
       }
       c.drawImage(commonRoom.layer,72,92,496,308);
+      // The central moving pieces are separate below. The wall-side tables,
+      // barrels, seats and posts get an exact alpha crop from the static pass.
+      if(!commonRoom.sides){
+        commonRoom.sides=ydFurniture38('club',kind).filter(([x,y])=>x!==320||y===197||kind==='lounge')
+          .map(([x,y,r])=>({x,y,r,h:99,paint:()=>{
+            c.save();c.beginPath();c.rect(x-r,y-90,2*r,90+r/2);c.clip();
+            c.drawImage(commonRoom.layer,72,92,496,308);c.restore();
+          }}));
+      }
+      fronts.push(...commonRoom.sides);
       if(cook||kind==='lounge'){
         for(let j=-1;j<=1;j++)fire(320+13*j,191,t+2*j,1.44-Math.abs(j)*.5);
         glow(320,189,90,'#ff903c59');
       }
       if(cook){
+        fronts.push({x:320,y:300,r:64,h:90,paint:()=>{
+          oval(320,277,51,43,ink);oval(320,256,54,21,ink);
+          for(const d of [-1,1])line(320+54*d,234,320+58*d,311,ink,5);
+          line(265,235,373,235,ink,4);
+        }});
         // The apprentice pitches in a mushroom. The soup pitches it back.
         const u=t%7,q=ease((u-.8)/1.2),r=ease((u-3.4)/.8);
         cast(choose('shaman','sapper'),238,304,1,u<1.6?'attack':u>4&&u<5.4?'hurt':'work',13);
-        cast(choose('ogre','warlord'),401,306,-1,u>3.6&&u<5.6?'cheer':'eat',16,89);
+        cast(choose('ogre','warlord'),401,306,-1,u>3.6&&u<5.6?'cheer':'eat',16);
         glow(320,309,95,'#ff78425c',.48);
         for(let j=-2;j<=2;j++)fire(320+j*15,311,t+j,.81);
         for(const d of [-1,1]){
@@ -562,11 +607,11 @@
         if(u>4.2&&u<5.4)stars(239,221);
         for(const d of [-1,1])dish(320+d*58,340,0);
         // The apprentice paces beside the stove. Leave the pass clear for serving.
-        cast('goblin',202+32*sin(t),336,cos(t)>0?1:-1,'walk',21,53);
+        cast('goblin',202+32*sin(t),336,cos(t)>0?1:-1,'walk',21);
       }else if(bar){
         // An overenthusiastic pour. The tankard overshoots the bar.
         const u=t%6,v=ease((u-1)/2.3),fall=ease((u-3.3)/.45);
-        cast(choose('bellkeeper','ogre'),262,232,1,u<1.6?'attack':u>3.5?'panic':'work',17,79);
+        cast(choose('bellkeeper','ogre'),262,232,1,u<1.6?'attack':u>3.5?'panic':'work',17);
         cast('goblin',439,303,-1,u>3.4&&u<5?'hurt':'talk',21);
         frontTable();
         for(let j=0;j<3;j++)mug(298+j*22,209+j*4);
@@ -580,7 +625,7 @@
         dish(245,333,0);mug(263,343);
       }else if(play){
         const u=t%7,q=ease((u-1)/1.9),loss=u>3.1&&u<5.8;
-        cast(choose('lich','shaman'),321,208,1,loss?'talk':'sit',22,63);
+        cast(choose('lich','shaman'),321,208,1,loss?'talk':'sit',22);
         frontTable();
         for(let i=0;i<8;i++)for(let j=0;j<8;j++)diamond(320+(i-j)*7,234+(i+j)*3.5,7,(i+j)%2?dark:'#c9ae76');
         for(const d of [-1,1]){
@@ -601,17 +646,17 @@
       }else if(gym){
         const u=t%4,q=(u%2)/2,d=u<2?1:-1,x=320+d*(q-.5)*208;
         const b=sin(q*Math.PI);
-        cast(choose('bellkeeper','shaman'),320,215,d,b>.85?'cheer':'talk',23,68);
+        cast(choose('bellkeeper','shaman'),320,215,d,b>.85?'cheer':'talk',23);
         for(const s of [-1,1]){
           const kick=(s===d?q>.78:q<.19),a=320+s*(124+16*b);
-          cast(s<0?'goblin':choose('tracker','hound','ogre'),a,305,-s,kick?'attack':'run',17+s,78);
+          cast(s<0?'goblin':choose('tracker','hound','ogre'),a,305,-s,kick?'attack':'run',17+s);
         }
         oval(x,294,16-8*b,6-3*b,'#140c1aae');
         c.save();c.translate(x,271-62*b);c.rotate(d*q*2*Math.PI);skull(0,0,1.5);c.restore();
       }else{
         // A bedtime story. The listener dozes off and wakes at the scary part.
         const u=t%10,sleep=u>3&&u<8;
-        cast(choose('lich','shaman'),216,258,1,u>7.6&&u<8.7?'cast':'talk',20,76);
+        cast(choose('lich','shaman'),216,258,1,u>7.6&&u<8.7?'cast':'talk',20);
         cast('goblin',426,258-(u>8&&u<9?sin((u-8)*Math.PI)*26:0),-1,sleep?'sleep':u>8&&u<9?'panic':'sit',13);
         for(const d of [-1,1]){
           c.save();c.transform(d,-.27,0,1,232,229);
@@ -623,7 +668,7 @@
           line(x,y,x+8,y,gilt,2);line(x+8,y,x,y+8,gilt,2);line(x,y+8,x+8,y+8,gilt,2);
         }
         if(u>8&&u<9)stars(427,153);
-        cast(choose('tracker','hound','rats'),423,323,-1,sleep?'sleep':'sit',16,58);
+        cast(choose('tracker','hound','rats'),423,323,-1,sleep?'sleep':'sit',16);
       }
     }
     function dish(x,y,u){
@@ -1029,8 +1074,8 @@
       })[theme]||['#672736','#81b5cf'];
       c=ground.getContext('2d');projectGrid(c);mode=next;seed=['study','den','gallery','vault','archive'].indexOf(mode)+8;
       for(const ch of theme)seed=(seed*31+ch.charCodeAt(0))>>>0;
-      if(!clock)schedules.clear();
-      candles=[];lights=[];portalSides.length=0;
+
+      candles=[];lights=[];portalSides.length=0;scenery.length=0;
       c.clearRect(0,0,640,foot.height);
       for(const s of [-1,1]){
         const gate=Array.isArray(position)?position.some(g=>g.s===s&&g.d>0):
@@ -1091,7 +1136,7 @@
       if(theme==='album')displayAlbum();
       if(mode==='den'){
         c.save();c.globalCompositeOperation='source-atop';
-        denProps();projection(quartersProps);
+        denProps();quartersProps();
         c.restore();
       }
       if(theme==='blueprints' || theme==='hoard') {
@@ -1925,13 +1970,7 @@
     }
     // The inn, nest, reliquary and bathhouse each have a service point and
     // permanent beds. An unclaimed bed is usable scenery, not a closed vitrine.
-    const quarters={
-      watch:[[190,287],[452,287],[320,232],[320,352]],
-      green:[[252,233],[388,233],[173,282],[467,282],[244,352],[396,352],[320,294]],
-      beast:[[320,228],[196,276],[444,276],[250,345],[390,345]],
-      undead:[[249,230],[391,230],[170,284],[470,284],[320,292],[238,352],[402,352]],
-      demons:[[320,221],[188,295],[452,295],[320,370]]
-    };
+    const quarters=ydBunks38;
     function bunk(x,y,d,i){
       const dead=theme==='undead',m=ydOfficeMesh(c,x,y,1,d);
       const cloth=['#933844','#456883','#986638','#536039','#823244','#514e69','#7a5b2f'][i%7];
@@ -2021,20 +2060,20 @@
       const slots=quarters[theme]||[];
       for(const [i,[x,y]] of slots.entries()){
         const d=x<=320?1:-1;
-        bedding(x-d*25,y+8,d,i);
+        fixture(x-d*25,y+8,88,94,()=>bedding(x-d*25,y+8,d,i));
         const a=x+d*45;
         if(theme==='beast'){
-          prop(['eggs','silk','meat','silk','meat'][i],a+17*d,y+8,.86);
+          fixture(a+17*d,y+8,80,96,()=>projection(()=>prop(['eggs','silk','meat','silk','meat'][i],a+17*d,y+8,.86)));
           continue;
         }
         const high=theme==='demons';
         const copper=theme==='undead'?'#537676':high?'#934231':'#89603c';
         if(theme==='green' && (i<2||i>3)){
           if(i%2===0&&i<6) {
-            oakTable(320,y+8,49,49,19);
-            wax(320,y-14,10);
+            fixture(320,y+8,108,90,()=>{oakTable(320,y+8,49,49,19);wax(320,y-14,10)});
           }
         }else{
+          fixture(a,y+8,80,92,()=>{
           oakTable(a,y+8,26,22,19,copper,d);
           if(theme==='undead') {
             const b=a+d*12;
@@ -2042,9 +2081,10 @@
             rect(b-2,y-31,5,7,'#559892');rect(b-2,y-31,5,3,'#bd9568');
             rect(b-2,y-25,2,5,'#9befe0');glow(b,y-21,21,'#80efda45');
           }
+          });
         }
         // Low backless stool toward the room, below the dining animation.
-        paddedSeat(x+d*16,y+6,.53,high?'#893139':'#996843');
+        fixture(x+d*16,y+6,44,58,()=>paddedSeat(x+d*16,y+6,.53,high?'#893139':'#996843'));
       }
     }
     function vacant(x,y,selected){
@@ -2255,7 +2295,7 @@
     // Reuse the carved masonry, leaving the model and reflections independent.
     const plinths=new Map();
     function plinth(x,y,w){
-      castShadow(x,y,w,83);
+      if(c.globalCompositeOperation!=='destination-out')castShadow(x,y,w,83);
       if(!plinths.has(w)){
         const base=document.createElement('canvas');
         const g=furnishing(base,w*3+2,w+42),cx=w*1.5+1,cy=w*.5+32;
@@ -2319,11 +2359,25 @@
       });
       // Back to front, so that a nearer case covers the one behind it.
       for(const h of [...hits].sort((a,b)=>a.floor-b.floor))glass(h.model||h.id,h.x,h.floor,h.w,0,false,h.empty);
-      return hits.map(({w,floor,empty,...h})=>h);
+      return hits;
     }
-    function glass(id,x,y,w,t,locked=false,empty=false) {
-      plinth(x,y,w);
-      const h=Math.round(w*1.48),a=w*.5-1;
+    // All cabinets in this room use the same brass and glass. The two
+    // transparent layers flank the model, including during worker clipping.
+    const windows=new Map();
+    function windowLayer(x,y,w,h,front){
+      const key=w*2+Number(front),left=x-w-6,top=y-32-h-w*.5;
+      const width=2*w+12,height=w+h+10;
+      let layer=windows.get(key);
+      if(!layer){
+        layer=document.createElement('canvas');
+        const out=c;c=furnishing(layer,width,height);c.translate(-left,-top);
+        try{windowMesh(x,y,w,h,front)}finally{c=out}
+        windows.set(key,layer);
+      }
+      c.drawImage(layer,left,top,width,height);
+    }
+    function windowMesh(x,y,w,h,front){
+      const a=w*.5-1;
       const mesh=ydOfficeMesh(c,x,y-28);
       const posts=[[-a,-a],[-a,a],[a,-a],[a,a]];
       const bronze=['#f0c77e','#b88558','#70504a'];
@@ -2337,21 +2391,13 @@
           mesh.line(at(.04,h*.65),at(.04,h*.92),'#defaff96');
         }
       }
-      for(const i of [1,2])panel(0,i,false);
-      for(const [u,v] of posts.slice(1,3)){
-        mesh.box(u,v,0,1.4,1.4,h,['#a4b8c5','#a88153','#745345']);
-        mesh.box(u,v,0,3,3,4,bronze);
-      }
-      if(locked){
-        c.save();c.translate(x,y-28);sealed(-h,w-2);c.restore();
-      }else{
-        glow(x,y-28-h*.46,w*1.1,beam+'43',1.18);
-        oval(x,y-27,w*.78,w*.32,'#070612b0');
-        if(empty){   // a cushion waits for the first keepsake
-          mesh.cylinder(0,0,0,11,3,['#8d3a41','#64283a','#431c2e'],10);mesh.cylinder(0,0,3,8,1,['#a34d4b','#64283a','#431c2e'],10);
-        }else if(mode==='study'&&MONSTERS[id])ydStudyFigurine(c,id,x,y-28,w);
-        else if(id==='mem_monster'&&ydMemoryStatue)ydStudyFigurine(c,ydMemoryStatue,x,y-28,w);
-        else ydOfficeModel(c,id,x,y-28,(w-3)*1.95,t);
+      if(!front){
+        for(const i of [1,2])panel(0,i,false);
+        for(const [u,v] of posts.slice(1,3)){
+          mesh.box(u,v,0,1.4,1.4,h,['#a4b8c5','#a88153','#745345']);
+          mesh.box(u,v,0,3,3,4,bronze);
+        }
+        return;
       }
       for(const i of [1,2])panel(i,3,true);
       mesh.face([0,1,3,2].map(i=>[...posts[i],h]),'#b4d5e417');
@@ -2361,32 +2407,177 @@
         mesh.box(u,v,h+1,2,2,2,bronze);
       }
     }
-    function phase(id,t,i){
-      const u=(t+(schedules.get(id)??3+i*6.79))%20;
-      return {u,q:u<3?0:u<7?(u-3)/4:u<12?1:u<16?(16-u)/4:0};
+    function glass(id,x,y,w,t,locked=false,empty=false) {
+      plinth(x,y,w);
+      const h=Math.round(w*1.48);
+      windowLayer(x,y,w,h,false);
+      if(locked){
+        c.save();c.translate(x,y-28);sealed(-h,w-2);c.restore();
+      }else{
+        glow(x,y-28-h*.46,w*1.1,beam+'43',1.18);
+        oval(x,y-27,w*.78,w*.32,'#070612b0');
+        if(empty){   // a cushion waits for the first keepsake
+          const mesh=ydOfficeMesh(c,x,y-28);
+          mesh.cylinder(0,0,0,11,3,['#8d3a41','#64283a','#431c2e'],10);mesh.cylinder(0,0,3,8,1,['#a34d4b','#64283a','#431c2e'],10);
+        }else if(mode==='study'&&MONSTERS[id])ydStudyFigurine(c,id,x,y-28,w);
+        else if(id==='mem_monster'&&ydMemoryStatue)ydStudyFigurine(c,ydMemoryStatue,x,y-28,w);
+        else ydOfficeModel(c,id,x,y-28,(w-3)*1.95,t);
+      }
+      windowLayer(x,y,w,h,true);
     }
-    // Reschedule at the current position. Issuing orders mid-walk changes the
-    // resident's direction without teleporting them across their quarters.
+    // Darts in the watch post and training hall use the actual returner's
+    // name. These are local office memories, never shown on a guest visit.
+    function wanted(){
+      const witness=clock?.news?.a;
+      if(!witness||!['watch','sports'].includes(theme))return;
+      const x=theme==='watch'?438:430,y=theme==='watch'?174:177;
+      c.save();c.translate(x,y);c.rotate(.06);
+      rect(-33,-39,66,79,ink);rect(-31,-37,62,75,'#ad764b');rect(-29,-35,58,70,'#e1ba7e');
+      rect(-25,-32,50,5,'#80343a');rect(-2,-36,5,4,gilt);
+      oval(0,-5,19,19,'#9b4c37');oval(0,-5,15,15,'#edc789');
+      oval(0,-6,9,10,'#784a36');rect(-9,-12,18,8,'#2e2836');
+      poly('#4a4657',-12,-12,-6,-20,3,-23,10,-16,11,-12);
+      line(-11,-13,10,-13,'#c7c1ad',2);
+      for(const d of [-1,1])rect(4*d-1,-9,3,2,'#fff2bf');
+      c.font='16px "Jersey 10",monospace';c.textAlign='center';c.fillStyle='#392129';c.fillText(witness,0,29,53);
+      const n=[8,62].includes(clock.talk?.story)?clock.talk.turn+1:2;
+      for(let j=0;j<n;j++){
+        const a=[-12,9,-3,3][j],b=[-3,8,-17,-8][j];
+        line(a,b,a+14,b-10,ink,3);line(a,b,a+14,b-10,gilt);
+        poly('#a72e3c',a+8,b-7,a+10,b-14,a+17,b-14,a+16,b-7);
+        line(a+9,b-7,a+15,b-12,'#fc7967');
+      }
+      c.restore();
+    }
+    function business(t){
+      const talk=clock?.talk,b=clock?.bubble;
+      if(!b||!talk)return;
+      const x=b.x+(b.x>=320?-24:24),y=b.y+39+R(2*sin(5*t));
+      if(talk.story==='mushroom'){
+        const count=1+(talk.chapter||0);
+        for(let i=0;i<count;i++){
+          const a=x+[0,-11,11][i],z=y+(i?7:0);
+          rect(a-3,z-1,6,11,'#ffd9a8');oval(a,z-2,9,6,'#ac3235');
+          oval(a,z-5,6,4,'#dc5736');rect(a-4,z-6,3,2,'#fff1c3');
+          rect(a+2,z-3,3,2,'#fff1c3');
+        }
+      }else if(talk.story==='pancake'){
+        const z=R(18*Math.abs(sin(3*t)));
+        oval(x,y+5,16,5,ink);oval(x,y+4,15,4,'#d7c6ba');
+        for(let i=0;i<3;i++){
+          const a=y-i*4-(i===2?z:0);
+          oval(x,a,12,4,'#994d32');oval(x,a-2,12,4,'#ffb95c');
+        }
+        rect(x-3,y-13-z,6,4,'#fff6b8');
+      }else if(talk.story==='onion'){
+        oval(x,y,10,10,'#8e6242');oval(x,y-2,9,9,'#ffdf95');
+        for(const d of [-1,1])line(x,y-6,x+6*d,y-14,'#87a848',3);
+        oval(x-3,y-5,2,4,'#fff6cd');
+      }else if(talk.story==='hand'){
+        oval(x,y+2,8,7,'#e3bd83');rect(x-3,y+7,6,5,'#ffebc5');
+        for(let i=-2;i<=2;i++){
+          const a=x+i*3;
+          line(a,y+1,a+i*2,y-13+2*Math.abs(i)+R(2*sin(i+t*5)),'#fff2c9',2);
+        }
+      }else if(talk.story==='tab'){
+        rect(x-12,y-10,25,20,brass);rect(x-11,y-9,23,18,'#ead2a0');
+        for(let i=0;i<6;i++)line(x-9+3*i+(i>3?3:0),y-6,x-9+3*i+(i>3?3:0),y+5,ink);
+        line(x-10,y+6,x+2,y-6,'#992c42',2);
+      }else if(talk.story==='book'){
+        for(const d of [-1,1]){
+          poly('#873a38',x,y-8,x+d*16,y-12,x+d*16,y+7,x,y+12);
+          poly('#f5dcad',x,y-6,x+d*14,y-10,x+d*14,y+5,x,y+9);
+          for(let i=-1;i<=1;i++)line(x+d*3,y+i*4,x+d*11,y-2+i*4,brass);
+        }
+        line(x,y,x-1,y+14,'#ae2b45',2);
+      }else if(talk.story==='bell'){
+        const z=R(4*sin(t*9));
+        rect(x-2,y-13,5,5,brass);oval(x,y-2,9,10,gilt);
+        rect(x-12,y+4,24,4,brass);oval(x+z,y+9,3,3,'#ffd56e');
+      }else if(talk.story==='egg'){
+        oval(x,y,10,14,ink);oval(x,y,9,13,'#ffe5b8');oval(x-3,y-5,3,5,'#fffada');
+        for(let i=0;i<talk.turn;i++)line(x-4+i*3,y+i*2,x-1+i*3,y-2+i*2,brass,2);
+      }else if(talk.story==='bone'){
+        line(x-7,y+6,x+8,y-6,'#edcc9d',5);
+        for(const d of [-1,1])for(const a of [-2,2])oval(x+d*8+a,y-d*7+a,4,4,'#ffecbc');
+      }else if(talk.story==='duck'){
+        oval(x,y+3,12,8,'#e4982a');oval(x+5,y-6,7,7,'#ffda48');
+        rect(x+10,y-5,7,4,'#ea7b27');rect(x+6,y-9,3,3,ink);
+        oval(x-4,y+2,6,3,'#ffe578');
+      }else if(talk.story==='die'){
+        box(x,y+10,12,12,'#ffebc5','#cb9561','#926040');
+        for(const d of [-1,0,1])oval(x+d*4,y-2+d*2,1.5,1.5,ink);
+      }else if(talk.story==='ball'){
+        oval(x,y,12,12,ink);oval(x,y,10,10,'#b5483b');
+        line(x-9,y+3,x+8,y-4,gilt,3);line(x-4,y-8,x+4,y+8,gilt,2);
+      }else if([4,23,49].includes(talk.story)){
+        oval(x,y+5,14,4,ink);oval(x,y+3,13,4,'#d7a663');
+        rect(x-12,y,23,4,'#a63a3c');rect(x-11,y-3,24,4,'#6c9d4f');
+        oval(x,y-5,13,5,'#d18a48');line(x-8,y-7,x+7,y-7,'#ffd096',2);
+      }else if([14,16,20,28,44,45].includes(talk.story)){
+        rect(x-13,y-8,26,17,ink);rect(x-12,y-7,24,15,'#ebcf9c');
+        for(const d of [-1,1])line(x+d*11,y-7,x,y+1,'#895333');
+        oval(x,y+2,3,3,'#9c2834');
+      }else if(talk.story===42){
+        rect(x+7,y-5,6,9,brass);rect(x+7,y-3,4,5,ink);
+        rect(x-9,y-7,18,14,'#ffd7af');rect(x+4,y-7,5,14,'#b67c56');
+        oval(x,y-7,9,4,'#ffe9c3');oval(x,y-7,7,3,'#562d29');
+        for(let i=0;i<2;i++){
+          const a=Math.round(t*10+i*8)%16;
+          oval(x+2*sin(a*.6)+i*4-2,y-13-a,2,4,'#f1e4d691');
+        }
+      }else if(talk.story===41||talk.story===53){
+        oval(x,y,12,12,ink);oval(x,y,10,10,gilt);oval(x,y,8,8,'#5e362c');
+        line(x,y,x+6*sin(3*t),y-6*cos(3*t),'#ffedc7',2);
+        line(x,y,x-5,y,gilt,2);
+        for(const d of [-1,1])oval(x+d*9,y-10,5,3,brass);
+      }else if(talk.story===50||talk.story===52){
+        for(let i=0;i<2;i++){
+          c.save();c.translate(x+i*7,y);c.rotate(i?.19:-.25);
+          rect(-9,-12,18,24,ink);rect(-8,-11,16,22,'#fde1b5');
+          diamond(0,0,5,i?'#a43348':'#263748',7);c.restore();
+        }
+      }else if(talk.story===60||talk.story===61){
+        for(const d of [-1,1])line(x+d*8,y-15,x,y,'#b03146',4);
+        oval(x,y+3,9,9,brass);oval(x,y+2,8,8,gilt);diamond(x,y+1,4,'#ffc038',6);
+      }else if(talk.story===54||talk.story===63){
+        rect(x-3,y-9,6,18,'#ffecbd');rect(x-9,y+8,18,4,brass);
+        fire(x,y-11,t,.48);
+      }else if(talk.story===9){
+        rect(x-11,y-2,22,10,'#854040');rect(x-11,y-2,22,3,'#f4dab6');
+        rect(x-1,y-12,3,10,'#e9b568');diamond(x,y-16,3,'#ffe97f',5);
+        glow(x,y-16,17,'#ffb54366');
+      }else if([15,35].includes(talk.story)){
+        const v=R(5*sin(t*2));
+        for(const d of [-1,1])oval(x+d*4,y+v,5,5,'#e44951');
+        poly('#e44951',x-8,y+v+3,x+8,y+v+3,x,y+v+11);rect(x-5,y+v-3,3,2,'#ffdfb4');
+      }else if(talk.story===13){
+        line(x,y+10,x,y-23,brass,3);rect(x-14,y-28,28,21,ink);rect(x-13,y-27,26,19,'#c69c61');
+        rect(x-2,y-25,5,10,'#7c182d');rect(x-2,y-13,5,4,'#7c182d');
+      }
+    }
+    function phase(id,t,i){
+      if(clock)return ydStaffPose38(clock,id,i,t);
+      return {u:1,q:0,pose:'sleep'};
+    }
     function call(id,t,i,order){
       cut=t;
-      if(clock)clock.cut=cut;
-      const {q}=phase(id,t,i);
-      const still=reduceMotion||UI.calmTitle;
-      const start=order==='eat'?(still?8:3+q*4):(still?18:16-q*4);
-      schedules.set(id,start-t);
+      if(!clock)return;
+      clock.cut=t;
+      const p=ydStaff38(clock,id,i,t);
+      p.job=order==='eat'?'eat':'sleep';p.next=t+9;
+      if(reduceMotion||UI.calmTitle)p.q=p.job==='eat'?1:0;
     }
     function resident(id,x,y,t,i,selected){
-      const size=['ogre','demon','warlord'].includes(id)?82:['rats','bats','spider','goblin'].includes(id)?62:74;
-      const {u,q}=phase(id,t,i);
+      const size=ydOfficeHeight38(clock?.roomScale38);
+      const {u,q,pose:action}=phase(id,t,i);
       const d=x<=320?1:-1;
       const stride=q*q*(3-2*q);
       let a=x+d*(-25+stride*46);
       const raised=theme==='beast'?0:theme==='demons'?6:11;
       let b=y+R(sin(q*Math.PI)*9)-R(raised*Math.max(0,1-3*q));
-      const sleeping=u<2||u>17, dining=u>7.5&&u<10.4;
-      const walking=(u>3&&u<7)||(u>12&&u<16);
-      const seated=(u>=7&&u<=11.7)||u>16.2||u<2.6;
-      let pose=sleeping?'sleep':dining?'eat':walking?'walk':seated?'sit':'idle';
+      const walking=action==='walk';
+      let pose=action;
       let face=u>12&&u<16?-d:d;
       const v=vignette(Math.min(cut,t)), blend=1-ease((t-cut)/.35);
       if(v>=0&&blend>0){
@@ -2400,16 +2591,25 @@
             i===0?(v<1?'attack':v<3.22?'idle':v<3.85?'hurt':'cheer'):
             v<1.65?'idle':v<2?'hurt':v<2.7?'attack':'cheer';
         }
-        const dog=id==='tracker',lunge=dog?ease((v-1)/1.42)-ease((v-3.68)/1.45):0;
-        if(dog&&v>3.7)face=-d;
-        a+=rise*(x+d*(12+lunge*63)-a);
-        b+=rise*(y-b-4+(dog?-16*sin(lunge*Math.PI):0));
-        if(!dog)b-=rise*12*Math.max(0,1-((v-(i===0?3.5:1.75))/.23)**2);
+        // The old lunge sent the hound through two tables. It now braces at
+        // its own station and follows the thrown prop with its eyes.
+        b-=rise*8*Math.max(0,1-((v-(i===0?3.5:1.75))/.23)**2);
       }
-      dish(x+d*45,y-(theme==='beast'?0:11),u);
+      if(clock?.talk?.actor===id){
+        if(!walking)pose=clock.talk.pose;
+        clock.bubble={x:a,y:b-size,line:clock.talk.line};
+      }
+      if(clock?.talk?.actor===id||clock?.talk?.other===id){
+        const mate=clock.talk.actor===id?clock.talk.other:clock.talk.actor;
+        const j=clock.roster.indexOf(mate);
+        if(j>=0&&!walking)face=quarters[theme][j][0]>=x?1:-1;
+        if(mate==='runner'&&!walking)face=x<320?1:-1;
+      }
+      const draw=()=>actor(id,a,b,size,face,t,pose,12+i);
+      fronts.push({x:a,y:y+8,r:size*.61,h:size+24,paint:draw});
       oval(a,b+2,size*.32,7,'#100d17aa');
       if(selected)glow(a,b-28,60,'#ffbb6850');
-      actor(id,a,b,size,face,t,pose,12+i);
+      draw();
       if(pose==='eat'){
         for(let j=0;j<3;j++){
           const v=(t*2+j*.34)%1;
@@ -2442,6 +2642,19 @@
       if(mode==='den')habitatLight(t);
       if(theme==='watch')bronzeBell(v);
       const hits=[];
+      fronts.length=0;
+      if(clock){
+        clock.bubble=null;clock.roster=items;
+        const cast=mode==='den'?items.filter(id=>!owned||owned.has(id)):
+          mode==='club'?({kitchen:[13,16],tavern:[17,21],games:[13,18],lounge:[20,13],sports:[16,18]}[theme]||[]).map(n=>'staff'+n):[];
+        // A starting barracks has only one unlocked resident. A messenger
+        // can share their scene without selling or unlocking a second bed.
+        clock.runner=mode==='den'&&cast.length>0&&
+          (cast.length===1||clock.focus&&clock.record?.cast?.includes('runner'));
+        if(clock.runner)cast.push('runner');
+        clock.talk=cast.length>1?ydOfficeTalk38(clock,theme,cast,t):null;
+      }
+      wanted();
       function target(id,x,y,r) {hits.push({id,x,y,r})}
       if(mode==='site')buildingSite(t);
       else if(mode==='club')commonRoom(theme,t,owned);
@@ -2449,7 +2662,10 @@
         floatingCards(t);target('album',320,243,102);
       }else if(mode==='study'){
         lord(t);
-        hits.push(...studyCases);
+        for(const h of studyCases){
+          hits.push(h);
+          fronts.push({x:h.x,y:h.floor,r:h.w+2,h:h.w*2+40,paint:()=>glass(h.model||h.id,h.x,h.floor,h.w,0,false,h.empty)});
+        }
         target('desk',320,178,68);
         const kept=selected&&studyCases.find(h=>h.id===selected);
         if(kept){
@@ -2461,40 +2677,73 @@
           rect(b-2,40,5,13,gilt);rect(b-2,56,5,4,gilt);
         }
       } else {
-        const points=[[],[[320,310]],[[238,302],[402,302]],
-          [[320,228],[233,323],[407,323]],
-          [[320,221],[188,295],[452,295],[320,370]],
-          [[257,231],[383,231],[167,289],[473,289],[320,367]],
-          [[257,227],[383,227],[161,287],[479,287],[257,343],[383,343]],
-          [[250,222],[390,222],[166,270],[474,270],[320,280],[245,338],[395,338]],
-          [[250,221],[390,221],[320,253],[160,273],[480,273],[243,317],[397,317],[320,354]],
-          [[320,212],[238,247],[402,247],[156,283],[320,284],[484,283],[238,320],[402,320],[320,357]]];
-        const positions=mode==='den'&&quarters[theme]?.length===items.length?quarters[theme]:points[items.length];
+        const positions=mode==='den'&&quarters[theme]?.length===items.length?quarters[theme]:ydCaseLayout38(items.length);
         if(!items.length){
           // An empty collection gets a surveyor's table and folded plans.
           plinth(320,320,68);ydOfficeModel(c,'plan',320,292,126,t);wax(280,294,19);wax(290,290,11);
           candles.splice(-2);
           fire(280,272,t,.46);fire(290,276,t,.46);
         }
-        const troupe=[];
+        const troupe=[],queue=mode==='den'?scenery.slice():[];
+        if(mode==='den')fronts.push(...scenery);
         for(const [i,id] of items.entries()){
           let [x,y]=positions[i];
           const locked=owned && !owned.has(id);
           if(mode==='den'){
-            const [a,b]=locked?vacant(x,y,id===selected):resident(id,x,y,t,i,id===selected);
-            if(!locked)troupe.push([a,b]);
-            target(id,a,b,locked?42:49);
+            queue.push({y:y+8.1,paint:()=>{
+              const [a,b]=locked?vacant(x,y,id===selected):resident(id,x,y,t,i,id===selected);
+              if(!locked)troupe.push([a,b]);
+              target(id,a,b,locked?42:49);
+            }});
+            if(!locked){
+              const d=x<=320?1:-1;
+              queue.push({y:y+8,paint:()=>dish(x+d*45,y-(theme==='beast'?0:11),phase(id,t,i).u)});
+            }
           }else{
             if(selected===id){
               glow(x,y,84,'#ffce845a',.57);diamond(x,y+2,61,'#ebc376');diamond(x,y+2,58,'#443233');
             }
-            const w=items.length>=5?37:42;
+            const w=ydCaseWidth38(items.length);
             glass(id,x,y,w,t,locked);
+            // The cabinet itself is transparent. Use the actual display model
+            // and its glass faces so a silhouette remains visible between bars.
+            fronts.push({x,y,r:w+2,h:w*2+40,paint:()=>glass(id,x,y,w,t,locked)});
             target(id,x,y-43,w+6);
           }
         }
-        if(mode==='den')officeGag(v,troupe);
+        if(mode==='den'){
+          if(clock?.runner){
+            const [x,y]=paint.runner??=ydWalk38({foot,theme,wing:'den'}).seat(0,[318,355],[])||[320,355];
+            const size=ydOfficeHeight38(clock.roomScale38),active=clock.talk?.actor==='runner',side=quarters[theme][0][0]<x?-1:1;
+            const stamp=()=>{
+              actor('goblin',x,y,size,side,t,active?clock.talk.pose:'idle',39);
+              line(x-side*9,y-29,x+side*7,y-14,'#7e4925',3);
+              rect(x+side*7-5,y-17,11,8,'#fee6b6');rect(x+side*7-1,y-14,3,3,'#9b3644');
+            };
+            fronts.push({x,y,h:size+22,r:42,paint:stamp});
+            queue.push({y,paint:()=>{
+              if(active)clock.bubble={x,y:y-size,line:clock.talk.line};
+              stamp();
+            }});
+          }
+          queue.sort((a,b)=>a.y-b.y);
+          for(const item of queue)item.paint();
+          officeGag(v,troupe);
+        }
       }
+      if(theme==='album')fronts.push({x:320,y:317,r:100,h:102,paint:()=>{
+        poly(ink,220,282,320,232,420,282,420,317,320,367,220,317);
+      }});
+      if(mode==='site'){
+        for(const [x,y,r] of ydFurniture38(mode,theme,0,true)){
+          fronts.push({x,y,r,h:102,paint:()=>{
+            c.save();c.beginPath();c.rect(x-r,y-74,r*2,119);c.clip();
+            c.drawImage(ydOfficeArt.siteArt,88,68);c.restore();
+          }});
+        }
+      }
+      if(mode==='study')fronts.push({x:320,y:224,r:100,h:126,paint:()=>c.drawImage(table,220,166,200,126)});
+      business(t);
       // A doorway on the near parapet is in front of furniture and beds.
       // Keep the entire sill open and never repaint the room behind it.
       for(const s of portalSides){
@@ -2510,12 +2759,15 @@
       c.restore();
       return hits;
     }
-    return {background,paint,call,play,dispose(){ground.width=canvas.width=0}};
+    return {background,paint,call,play,shield,inFront,dispose(){ground.width=canvas.width=0}};
   }
 
   // ISO coordinates are fixed in both orientations. Save IDs and hall pages
   // remain independent of where the rooms sit on this map. The last number
   // is the floor radius in bridge tiles, measured from the centre to a door.
+  // Local room canvases are scaled by the floor radius. Walkers already
+  // draw in world coordinates, so compensate exactly once for residents.
+  function ydOfficeHeight38(scale=1){return 72/scale}
   function ydOfficePlan(shape) {
     const tile=29.2,span=19;
     const grid={
@@ -2599,19 +2851,13 @@
   let ydOfficeStonework=null;
   const ydOfficeStart=performance.now()/1000;
   // The cheap schedule outlives canvases, room visits and changes of layout.
-  // Never keep a timer per room. Every pose is a function of elapsed time.
+  // Use one office clock, advancing needs lazily whenever a hall is redrawn.
   const ydResidentClocks=[new Map(),new Map()];
   function ydResidentClock(hall,page){
     const clocks=ydResidentClocks[+!!window.YD.demo];
-    if(!clocks.has(hall.theme))clocks.set(hall.theme,{schedules:new Map(),cue:4.2+page*4.9,cut:Infinity});
+    if(!clocks.has(hall.theme))clocks.set(hall.theme,{cue:4.2+page*4.9,cut:Infinity});
     return clocks.get(hall.theme);
   }
-  // Convert the office's two floor axes to dungeon tile coordinates once.
-  // Only geometry survives between frames. Stone, iron and flames all go
-  // through the current camera and the same depth pass as the residents.
-  // Convert the office's two floor axes to dungeon tile coordinates once.
-  // Only geometry survives between frames. Stone, iron and flames all go
-  // through the current camera and the same depth pass as the residents.
   // Convert the office's two floor axes to dungeon tile coordinates once.
   // Only geometry survives between frames. Stone, iron and flames all go
   // through the current camera and the same depth pass as the residents.
@@ -3384,7 +3630,7 @@
     surface.setAttribute('aria-hidden','true');
     let displayDevice=0,stonework=null;
     labels.setAttribute('aria-label',L('Pomieszczenia','Rooms'));
-    const wings={};
+    const wings={},officeNews=ydOfficeNews38(guest),officeBook=guest?null:ydReadTales38();
     for(const [id,[x,y]] of Object.entries(plan.layout)){
       const [wing,index]=id.split('-'),page=Number(index)||0;
       const canvas=el('div','of-interior'),preview=document.createElement('canvas'),halls=ydOfficeHalls(wing),hall=halls[page];
@@ -3403,7 +3649,8 @@
         const ids=page?hall.items:halls.flatMap(h=>h.items);
         label.append(el('small','',ids.filter(k=>owned.has(k)).length+'/'+ids.length));
       }
-      const clock=wing==='den'?(guest?{schedules:new Map(),cue:4.2+page*4.9,cut:Infinity}:ydResidentClock(hall,page)):null;
+      const clock=(wing==='den'||wing==='club')?(guest?{cue:4.2+page*4.9,cut:Infinity}:ydResidentClock(hall,page)):null;
+      if(clock){clock.roomScale38=plan.scales[id];clock.focus=false;ydOfficeReturn38(clock,officeNews)}
       wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.items||[],height:plan.floors[id].height,label,canvas,preview,clock,unbuilt,last:-Infinity};
     }
     // Room materials are private to the renderer. The low zoom material is
@@ -3546,6 +3793,23 @@
           },entry=>entry[1](g));
         });
       });
+      // One legible bubble per viewport, at screen resolution even while
+      // zooming. Faraway speakers keep only the three animated dots.
+      let best=null,near=Infinity;
+      for(const [id,n] of Object.entries(wings)){
+        const bubble=n.clock?.bubble;
+        if(!bubble||!overview&&room!==id||n.unbuilt)continue;
+        const x=camera.x+camera.k*(n.left+n.scale*bubble.x),y=camera.y+camera.k*(n.top+n.scale*bubble.y);
+        if(x<0||x>lastWidth||y<0||y>lastHeight)continue;
+        const d=Math.hypot(lastWidth/2-x,lastHeight/2-y);
+        if(d<near){best={...bubble,x,y,large:!overview||camera.k*n.scale>.61};near=d}
+      }
+      if(!best&&courier.chat)for(const b of courier.chat){
+        if(!overview&&room!==b.id||b.x<0||b.x>lastWidth||b.y<0||b.y>lastHeight)continue;
+        const d=Math.hypot(lastWidth/2-b.x,lastHeight/2-b.y);
+        if(d<near){best={...b,large:!overview||b.large};near=d}
+      }
+      if(best&&!flying)ydOfficeBalloon38(target,best,lastWidth,lastHeight,device,t);
     }
     function visibleRoom(n){
       const {x,y,k}=camera;
@@ -3559,7 +3823,12 @@
         const n=wings[id];
         if(!n.ready||!visibleRoom(n))continue;
         const residents=!n.unbuilt&&(n.clock||n.wing==='club'||id==='study');
-        const interval=(residents?(detail?.068:.11):detail?.16:.36)*slow;
+        // A narrow strip of a dim neighbour often contains nothing but the
+        // far wall. Refresh that strip at ambient speed, keeping couriers
+        // and the selected room on every frame.
+        const k=camera.k*n.scale,cx=camera.x+camera.k*(n.left+320*n.scale),cy=camera.y+camera.k*(n.top+268*n.scale);
+        const edge=n.dim&&(cx+174*k<0||cx-174*k>lastWidth||cy+95*k<0||cy-108*k>lastHeight);
+        const interval=(edge?.45:residents?(detail?.068:.11):detail?.16:.36)*slow;
         const due=(t-n.last)/interval;
         if(due>=.95)queue.push({id,due});
       }
@@ -3694,7 +3963,7 @@
       if(plan.shape!==shape||!stonework) {
         plan=ydOfficePlan(shape);
         ydOfficeBridges(world,plan);stonework=ydOfficeStonework;
-        if(typeof ydOfficeRoam==='function')courier=ydOfficeRoam(world,plan,owned,store.halls);
+        if(typeof ydOfficeRoam==='function')courier=ydOfficeRoam(world,plan,owned,store.halls,wings);
 
         for(const [id,node] of Object.entries(wings)) {
           [node.x,node.y]=plan.layout[id];
@@ -3808,7 +4077,10 @@
     function enter(id,animated=true,focus=''){
       const previous=room,from=overview?null:room;
       if(previous&&previous!==id&&wings[previous].selected)renderRoom(previous,time());
+      if(previous&&wings[previous]?.clock)wings[previous].clock.focus=false;
       overview=!id;room=id||'study';chosen=focus;visitor=-1;caption.hidden=true;
+      const opened=wings[room];
+      if(!overview&&opened.clock&&!opened.unbuilt)ydOfficeVisit38(opened.clock,opened.hall.theme,officeBook,time());
       if(id&&!guest&&typeof ydObserve==='function')ydObserve('room',{room:wings[id].wing,page:wings[id].page});
       frame.classList.toggle('of-overview',overview);
       frame.dataset.room=id||'map';
