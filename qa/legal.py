@@ -322,7 +322,8 @@ def pages(browser):
             assert not server.calls and page.locator('#status.bad').count()
             page.fill('#tag', 'Obcy#1111')
             page.click('#go')
-            page.wait_for_function("document.querySelector('#status').textContent.match(/Nie ma takiego|No such/)")
+            # The page's own rules forbid eval, so a polled wait_for_function fails here whenever the answer is not there at once.
+            page.locator('#status').filter(has_text=re.compile('Nie ma takiego|No such')).wait_for()
             assert server.versions[-1]['data'] == dict(secret=1)
             page.fill('#tag', TAG)
             page.click('#go')
