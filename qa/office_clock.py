@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-skip-intro');zoom_out(p)
   p.wait_for_timeout(1200)
   p.evaluate('startCounter()')
-  p.wait_for_function('()=>Object.keys(roomFrames).length===25&&Object.values(roomFrames).every(v=>v.length>=2&&v.at(-1)[0]>v[0][0])')
+  p.wait_for_function('()=>Object.keys(roomFrames).length===26&&Object.values(roomFrames).every(v=>v.length>=2&&v.at(-1)[0]>v[0][0])')
   assert p.locator('.of-frame').get_attribute('data-room')=='map'
   p.evaluate("document.getElementById('of-den').click()")
   p.tap('#of-item-goblin')
@@ -54,6 +54,6 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   p.evaluate("document.getElementById('of-den').click()")
   assert p.evaluate('goblinClock()')==clock
   assert not errors,errors
-  print('PASS',w,h,'all 25 rooms move before entry, clock kept across rotation')
+  print('PASS',w,h,'all 26 rooms move before entry, clock kept across rotation')
   p.close()
  b.close()

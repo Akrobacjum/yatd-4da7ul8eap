@@ -239,7 +239,7 @@
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.0':'PREVIEW   /   0.37.0'),()=>ydChangelog(version),'yd-version');
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.1':'PREVIEW   /   0.37.1'),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
