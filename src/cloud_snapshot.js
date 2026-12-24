@@ -14,6 +14,28 @@
   function ydSnapshotRequire(ok) { if (!ok) throw Error('invalid'); }
 
   function ydCloudSnapshot() {
+    // Two games at once can be too large together. The campaign goes first, the challenge gives way.
+    const data = ydSnapshotBase();
+    for (const part of ['raid','save','book']) {
+      const career = {...data.office.career, ...ydDailyCloud(part)};
+      const full = {...data, office:{...data.office, career}};
+      if (ydSnapshotSize(full) <= ydSnapshotLimit) return ydCheckSnapshot(full);
+    }
+    return data;
+  }
+  // A live raid as it travels: without the fields of this device.
+  function ydSnapshotRaid(save) {
+    const raid = ydReadRaid(save);
+    if (!raid) return null;
+    // Removing an edge alone would leave the log and its strings in
+    // unreachable nodes. Repacking keeps aliases and discards orphans.
+    for (const [kind,fields] of raid.nodes) if (kind === 'obj')
+      for (let i=fields.length-1;i>=0;i--)
+        if (ydSnapshotLocal.has(fields[i][0])) fields.splice(i,1);
+    const {gv,id,wave,at,demo} = raid;
+    return {gv,id,wave,at,demo,nodes:ydPackGraph(ydUnpackGraph(raid.nodes))};
+  }
+  function ydSnapshotBase() {
     ydSnapshotRequire(!ydDemo);
     const p = ydAlbumOwner(false), {best,wave,wins,runs} = loadRecords();
     const office = Object.fromEntries(ydOfficeFields.map(k => [k,p[k]]));
@@ -25,17 +47,8 @@
     }, (k,v) => ydSnapshotLocal.has(k) ? undefined : v));
     if (save?.stage === 'build') {
       try {
-        const raid = ydReadRaid(save);
-        if (raid) {
-          // Removing an edge alone would leave the log and its strings in
-          // unreachable nodes. Repacking keeps aliases and discards orphans.
-          for (const [kind,fields] of raid.nodes) if (kind === 'obj')
-            for (let i=fields.length-1;i>=0;i--)
-              if (ydSnapshotLocal.has(fields[i][0])) fields.splice(i,1);
-          const {gv,id,wave,at,demo} = raid;
-          data.raid = {gv,id,wave,at,demo,nodes:ydPackGraph(ydUnpackGraph(raid.nodes))};
-          return ydCheckSnapshot(data);
-        }
+        data.raid = ydSnapshotRaid(save);
+        if (data.raid) return ydCheckSnapshot(data);
       } catch (_) {
         // A corrupt or oversized live raid still has a pre-wave checkpoint.
         data.raid = null;
@@ -71,7 +84,8 @@
         if (k === '__m') ok(exact(x,[k]) && list(v,100000) && v.every(e => list(e,2) && e.length === 2));
         if (k === '__s') ok(exact(x,[k]) && list(v,100000));
         // Profile names only go into textContent and input.value.
-        if (x !== data.office?.identity || k !== 'nick') inspect(v,depth+1);
+        // The daily challenge is looked at apart, below.
+        if ((x !== data.office?.identity || k !== 'nick') && (x !== data.office?.career || k !== YD_DAILY_RUN)) inspect(v,depth+1);
       }
     }
     inspect(data);
@@ -96,7 +110,15 @@
     ok(strings(medals) && medals.every(id => ydMilestones.some(m => m[0] === id)));
     ok(nat(data.best) && exact(records,['best','wave','wins','runs']) && Object.values(records).every(nat));
     if (data.fallback) ok(save?.stage === 'build' && raid === null);
+    // A broken challenge is left out. It must not lock the player out of the whole save.
+    const extra = p.career[YD_DAILY_RUN];
+    if (extra !== undefined) try {
+      ok(exact(extra,['save','raid']) && extra.save !== null); inspect(extra,3); checkGame(extra.save,extra.raid,true);
+    } catch (_) { delete p.career[YD_DAILY_RUN]; }
     if (save === null) { ok(raid === null); return data; }
+    checkGame(save,raid,false);
+    return data;
+    function checkGame(save,raid,daily) {
     // 1.35.1 and 1.35.2 did not stamp entryGuard. resumeRun upgrades the
     // waiting party only when that flag is absent.
     ok(exact(save,['v','gv','at','stage','run',...(save.entryGuard === true ? ['entryGuard'] : [])]) &&
@@ -105,6 +127,7 @@
     function checkRun(r) {
       if(r?.ydPlacements!==undefined)ok(exact(r.ydPlacements,['wave','counts'])&&
         nat(r.ydPlacements.wave)&&r.ydPlacements.wave>0&&r.ydPlacements.wave<=r.wave&&placements(r.ydPlacements.counts));
+      ok(!!r?.daily === daily && (!daily || dict(r.daily) && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) && typeof r.daily.scored === 'boolean' && strings(r.daily.pool) && strings(r.daily.gifts)));
       ok(dict(r) && !r.over && !r.ydBenchmark && r.yd?.demo === false &&
         typeof r.id === 'string' && r.id && r.id.length <= 128 && nat(r.wave) && r.wave > 0 &&
         r.wave <= 10000 && nat(r.startedAt) && r.startedAt < 8640000000000000 &&
@@ -162,7 +185,7 @@
       // Hero colour is interpolated into an SVG attribute by the wave ledger.
       for (const h of f.heroes) ok(Object.hasOwn(HEROES,h.type) && h.T?.color === HEROES[h.type].color && list(h.inv));
     }
-    return data;
+    }
   }
 
   async function ydApplySnapshot(data, link) {
@@ -171,17 +194,22 @@
     await ydCardCollectionReady;
     const {office,medals,records,best,save,raid} = ydCheckSnapshot(data);
     const localRun = {waveDocs:[],sessions:[],activeSec:0,buildSec:0,raidSec:0};
-    let packet = null;
-    if (raid) {
+    const packRaid = raid => {
+      if (!raid) return null;
       const s = ydUnpackGraph(raid.nodes);
       Object.assign(s.run,localRun);
       s.fl.autoFFTime = s.fl.stats.ffTime = s.fl.stats.pauseTime = 0;
-      packet = JSON.stringify({...raid,nodes:ydPackGraph(s)});
-    }
+      return JSON.stringify({...raid,nodes:ydPackGraph(s)});
+    };
+    const packSave = save => save && JSON.stringify({...save,run:{...save.run,...localRun}});
+    const packet = packRaid(raid), day = ydDailyArrives(office.career,ydCloudLink()?.tag === link?.tag);
+    const career = Object.fromEntries(Object.entries(office.career).filter(([k]) => !ydDailyCloudKey(k)));
     const writes = [
-      [ydOfficeKey(false),JSON.stringify({...office,collectionImported:true})],
+      [ydOfficeKey(false),JSON.stringify({...office,career,collectionImported:true})],
       ['yatd-medals-v1',JSON.stringify(medals)], ['yatd15-records',JSON.stringify(records)], ['yatd15-best',String(best)],
-      [SAVE_KEY,save && JSON.stringify({...save,run:{...save.run,...localRun}})],
+      [SAVE_KEY,packSave(save)],
+      ...(day ? [[YD_DAILY_KEY,day.book && JSON.stringify(day.book)],
+        ...(day.keep ? [] : [[ydSaveKey(true),packSave(day.save)],[ydRaidKey(true),packRaid(day.raid)]])] : []),
       [YD_RAID_KEY,packet], [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
       [ydCloudKey,JSON.stringify(link)], [ydCloudChoiceKey,'on'],
       // Reuse the reset notification so older tabs drop their active game

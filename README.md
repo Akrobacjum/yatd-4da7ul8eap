@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.37.0
+# Gloomheart: Dungeon Roguelike - Beta 0.37.1
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -152,13 +152,21 @@ Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach spra
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
 
+## Edycja 0.37.1
+
+- Sala pamięci stoi w Gabinecie, a osobna komnata zniknęła. Biuro ma 26 sal. Testy: `qa/memory.py`, `qa/study_cases.py`.
+- Mapa najazdu (`src/raid_map.js`) nie rysuje lochu od nowa przy każdym ruchu, a pętla gry stoi pod nią. Przyciski bohaterów chowają trasę, znaki i udział postaci w gradientach (zapis fali w wersji 3, osobno dla każdego bohatera). Test: `qa/raid_map.py`.
+- Wyzwanie dnia (podejście w toku, wykorzystana próba, wynik, seria) jedzie w zapisie w chmurze, w licznikach kariery. Starsze wersje go nie widzą. Test: `qa/daily_cloud.py`.
+- Szczegóły runu mają układ z 0.36.1 i dane z 0.37. Test: `qa/finale.py`.
+- Poprawki wyglądu: ilustracje kart „Znak na niebie” i „Almanach mechanika”, opis Sondy głębin, okno zwiadu z Paktami, przyciski przejść w biurze na małym telefonie.
+
 ## Edycja 0.37.0
 
 - Podsumowanie fali: mapa najazdu (`src/raid_map.js`), porady po porażce (`src/advice.js`, teksty w `src/advice_text.js`) i historia ostatnich 30 runów na urządzeniu (`src/run_history.js`). Testy: `qa/raid_map.py`, `qa/advice.py`.
 - Czterej nowi bossowie (`src/bosses.js`), 10 omenów (`src/omens.js`), trzy rangi powyżej Legendy i pakty „Progu głębi” co 5 fal po wygranej (`src/depths.js`). Testy: `qa/bosses.py`, `qa/omens.py`.
 - Gałąź „Gildia” w drzewku rozwoju (`src/guild.js`): 9 projektów, które dają wiedzę o bossach, omenach i głębi. Test: `qa/guild.py`.
 - Wyzwanie dnia (`src/daily.js`): jeden dzienny loch z tym samym zestawem kart, omenów, bossów i drużyn dla wszystkich, nowy o północy UTC. Liczone podejście daje 5 koron za obronioną falę i 10 za wszystkie. Nie ma go w demo. Test: `qa/daily.py`.
-- Sala pamięci w biurze (`src/memory.js`): pięć pamiątek z rozgrywek na tym urządzeniu. Test: `qa/memory.py`.
+- Sala pamięci (`src/memory.js`, układ w `ydMemoryHall` w `src/office.js`): przednia część gabinetu Złodupca z dziewięcioma gablotami. Pięć to pamiątki z rozgrywek na tym urządzeniu, cztery pokazują najczęściej stawiane projekty. Test: `qa/memory.py`.
 - Karty: ocena dopasowania do lochu (`src/card_fit.js`), znaki motywów i licznik nad talią. Pula liczy 478 kart.
 - Cztery reakcje między rodzinami. Kto z kim reaguje, mówi tabela `YD_REACT_ROLES` w `src/cards_react.js`.
 - Siła i ceny pułapek są wyrównane. Ceny w koronach stoją w jednej tabeli `YD_TRAP_PRICES` w `src/meta_store.js`.
@@ -352,7 +360,7 @@ Bard, paladyn i łowca potrafią pomóc sojusznikom, ogary tropią znamię, a go
 
 Przycisk Muzyka na ekranie tytułowym pozwala zacząć odsłuch przed naciśnięciem Start. Muzyka w `src/score.js` ma cztery aranżacje. Budowa i walka korzystają z tej samej melodii i zegara 124 BPM. Efekty w `src/effects.js` działają niezależnie od poziomu muzyki.
 
-W Ustawieniach wersji testowej Archiwum gry zawiera 104 wcześniejsze wydania, od v1 do 0.36.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
+W Ustawieniach wersji testowej Archiwum gry zawiera 106 wcześniejszych wydań, od v1 do 0.37.0. Na stronie wybrana wersja jest pobierana na żądanie z `archiwum/`. W testowych paczkach offline archiwum jest wbudowane. Zamknięcie odizolowanego okna usuwa postęp ze starej wersji i przywraca bieżącą grę. Do wydania końcowego użyj `--no-archive` i pomiń katalog archiwalny w dystrybucji.
 
 Lista zmian z każdej wersji otwiera się przyciskiem w Ustawieniach (Zapis) oraz numerem wersji na ekranie startu. Korzysta z tych samych wpisów w `src/welcome.js`, co okno „Co nowego?”.
 

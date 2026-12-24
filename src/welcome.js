@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.37.0';
+  const ydNoticeVersion='0.37.1';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -25,7 +25,7 @@
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.37.0';
+  const ydNotesVersion='0.37.1';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -59,6 +59,11 @@
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.37',[
+        ['0.37.1','map',L('Mapa najazdu działa płynniej','Raid map runs smoother'),L('Przyciski bohaterów na dole chowają teraz trasę, znaki i kolorowe plamy tej postaci. Esencja jest czerwona, a obrażenia żółte.','The hero buttons at the bottom now hide the route, the marks and the coloured clouds of that hero. Essence is red and damage is yellow.')],
+        ['0.37.1','manual',L('Szczegóły runu po staremu','Run details as before'),L('Ekran wrócił do wyglądu sprzed 0.37, a dane dodane w 0.37 zostały.','The screen looks as it did before 0.37 and keeps the data added in 0.37.')],
+        ['0.37.1','gallery',L('Sala pamięci w Gabinecie','Memory hall in the Study'),L('Gabinet jest większy i mieści z przodu pięć gablot z pamiątkami. Osobna sala zniknęła.','The Study is larger and holds the five memory cases at the front. The separate hall is gone.')],
+        ...(window.YD.demo?[]:[['0.37.1','trophy',L('Wyzwanie dnia w chmurze','Daily challenge in the cloud'),L('Podejście w toku, wynik i seria przechodzą na drugie urządzenie. Zaktualizuj grę na każdym z nich.','Your attempt in progress, score and streak move to your other device. Update the game on each of them.')]]),
+        ['0.37.1','hammer',L('Poprawki wyglądu','Visual fixes'),L('Karty „Znak na niebie” i „Almanach mechanika” mają ilustracje, a opisy i przyciski w biurze mieszczą się na swoich miejscach.','The cards Sign in the Sky and Mechanic’s Almanac have their pictures, and office texts and buttons keep to their places.')],
         ['0.37.0','map',L('Mapa najazdu i porady','Raid map and advice'),L('Podsumowanie fali pokazuje na mapie lochu, którędy szli bohaterowie, co zadziałało i gdzie wędrował Gloomheart. Po porażce dostaniesz porady dopasowane do tego, co się stało.','The wave summary shows on the dungeon map where the heroes went, what worked and where the Gloomheart wandered. After a defeat you get advice that fits what happened.')],
         ['0.37.0','chase',L('Nowi mistrzowie i finał','New champions and a new finale'),L('Komornik gildii, Pogromczyni i Burzyciel przychodzą na zmianę z Czempionem, a w finale może czekać Były Overlord. Każdy ma zdolność i słaby punkt.','The Guild Bailiff, the Beast Tamer and the Wallbreaker take turns with the Champion, and a Former Overlord may wait in the finale. Each has an ability and a weak spot.')],
         ['0.37.0','play',L('Gra bez końca','Endless play'),L('Po wygranej co 5 fal wybierasz jeden z trzech Paktów „Progu głębi”. Doszły trzy rangi powyżej Legendy, 10 omenów i gałąź „Gildia” w drzewku rozwoju.','After a victory you pick one of three Pacts of the Threshold of the Deep every 5 waves. There are three new ranks above Legend, 10 omens and a Guild branch in the research tree.')],

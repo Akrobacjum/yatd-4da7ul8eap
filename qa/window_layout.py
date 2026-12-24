@@ -147,7 +147,7 @@ closeModal();userStarted=true;
 {const rand=Math.random;let seed=7110;
 Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 try{newRun(false)}finally{Math.random=rand}}
-closeModal();fl.essence=500;run.wave=9;run.waves.push({});run.pactDebt=2;run.nextFor=9;
+closeModal();fl.essence=500;run.wave=9;run.waves.push({heroes:[]});run.pactDebt=2;run.nextFor=9;
 for(const t of Object.keys(ITEMS))run.unlocked.add(t);
 resize();
 """
@@ -212,7 +212,7 @@ def main():
             page.route('https://**', lambda route: route.abort())
             page.set_default_timeout(5000)
             page.goto(file.as_uri())
-            page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.37.0');localStorage.setItem('yatd-news-v1','0.37.0');localStorage.setItem('yatd-office-tour-v1','imported')}")
+            page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.37.1');localStorage.setItem('yatd-news-v1','0.37.1');localStorage.setItem('yatd-office-tour-v1','imported')}")
             page.reload()
             page.wait_for_selector('#yd-start:enabled')
             page.evaluate('document.fonts.ready')
@@ -250,7 +250,7 @@ def main():
                             found.setdefault(name, []).append((lang, w, h, issues))
             if not os.environ.get('ONLY') or 'rooms' in os.environ['ONLY'].split(','):
                 page.evaluate("()=>localStorage.clear()")
-                page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.37.0');localStorage.setItem('yatd-news-v1','0.37.0');localStorage.setItem('yatd-office-tour-v1','imported')}")
+                page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.37.1');localStorage.setItem('yatd-news-v1','0.37.1');localStorage.setItem('yatd-office-tour-v1','imported')}")
                 page.reload()
                 page.wait_for_selector('#yd-start:enabled')
                 page.evaluate('document.fonts.ready')

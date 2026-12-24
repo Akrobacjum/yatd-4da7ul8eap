@@ -11,7 +11,7 @@ window.physicalTest=()=>{
   let checks=0;
   for(const shape of [0,2]){
     const p=ydOfficePlan(shape),ids=Object.keys(p.layout),positions=new Set();
-    expect(ids.length===27&&p.paths.length===32,'topology '+ids.length+' '+p.paths.length);
+    expect(ids.length===26&&p.paths.length===31,'topology '+ids.length+' '+p.paths.length);
     expect(new Set(Object.values(p.scales)).size===4,'room sizes');
     expect(ids.every(id=>id==='study'||p.scales[id]<p.scales.study),'study size');
     expect(p.doors.club.some(g=>g.id==='den')&&p.doors.club.some(g=>g.id==='club-1'),'kitchen');
@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
  for w,h in [(390,844),(568,320)]:
   p=b.new_page(viewport=dict(width=w,height=h),is_mobile=True,has_touch=True,locale='pl-PL')
   p.on('pageerror',lambda e: errors.append(e.stack));p.set_default_timeout(4500)
-  p.goto(path.as_uri());assert p.evaluate('physicalTest()')==128
+  p.goto(path.as_uri());assert p.evaluate('physicalTest()')==124
   p.tap('#yd-start');local_welcome(p, tap=True);p.tap('#yd-skip-intro')
   p.wait_for_timeout(650)
   assert p.locator('#yd-setup,#start-tut,#start-continue').count()==0
@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   centers=p.evaluate("""()=>[...document.querySelectorAll('.of-interior')].map(e=>{
     const v=e.getBoundingClientRect();return [e.dataset.room,v.x+v.width*.5,v.y+v.height*.58];
   })""")
-  assert len(centers)==27
+  assert len(centers)==26
   for room,x,y in centers:
    assert 0<x<w and 0<y<h,(room,x,y)
    hit=p.evaluate('([x,y])=>document.elementFromPoint(x,y).closest("button")?.id||""',[x,y])

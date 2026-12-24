@@ -797,6 +797,7 @@
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
     ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch, law: renderLaw })[m.type](card, m);
     $('#overlay').hidden = false;
+    if (FP.parked) fpSync();   // from the raid map back to another card the overlay itself does not change
     ydDialogPages(card,m.type);
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
   }
@@ -2779,7 +2780,7 @@
         return v;
       });
       localStorage.setItem(ydSaveKey(run.daily), data);
-      if (!run.daily) ydCloudMark();
+      ydCloudMark();
       return true;
     } catch (e) { return false; }
   }
@@ -2790,7 +2791,7 @@
       return sv && sv.v === SAVE_VER && sv.run && sv.run.layout ? sv : null;
     } catch (e) { return null; }
   }
-  function clearSave(daily = !!run?.daily) { ydClearRaid(daily); clearTimeout(saveTimer); try { localStorage.removeItem(ydSaveKey(daily)); if (!daily) ydCloudMark(); } catch (e) {} }
+  function clearSave(daily = !!run?.daily) { ydClearRaid(daily); clearTimeout(saveTimer); try { localStorage.removeItem(ydSaveKey(daily)); ydCloudMark(); } catch (e) {} }
   function resumeRun(daily = false) {
     const sv = loadSave(daily); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();
@@ -2876,7 +2877,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'0.37.0', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'0.37.1', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,

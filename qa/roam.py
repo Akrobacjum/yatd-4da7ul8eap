@@ -13,7 +13,7 @@ window.testRoam=()=>{
   const captured=new Map(),types=new Set(),poses=new Set();
   const world=el('div','of-world');
   const plan=ydOfficePlan(2),{layout,scales}=plan;
-  assert(Object.keys(layout).length===25,'missing staff rooms');
+  assert(Object.keys(layout).length===26,'missing staff rooms');
   assert(new Set(Object.values(scales)).size>1,'unscaled office');
   let calls=0;
   let latest=[];

@@ -115,7 +115,7 @@ def fits(page, selector):
         return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&wide&&shown}""", selector), selector
 
 
-PLAYED = {'yatd-notice-v1': '0.37.0', 'yatd-news-v1': '0.37.0', 'yatd-office-tour-v1': 'done'}
+PLAYED = {'yatd-notice-v1': '0.37.1', 'yatd-news-v1': '0.37.1', 'yatd-office-tour-v1': 'done'}
 
 
 def year(page, years_ago):
@@ -322,7 +322,8 @@ def pages(browser):
             assert not server.calls and page.locator('#status.bad').count()
             page.fill('#tag', 'Obcy#1111')
             page.click('#go')
-            page.wait_for_function("document.querySelector('#status').textContent.match(/Nie ma takiego|No such/)")
+            # The page's own rules forbid eval, so a polled wait_for_function fails here whenever the answer is not there at once.
+            page.locator('#status').filter(has_text=re.compile('Nie ma takiego|No such')).wait_for()
             assert server.versions[-1]['data'] == dict(secret=1)
             page.fill('#tag', TAG)
             page.click('#go')

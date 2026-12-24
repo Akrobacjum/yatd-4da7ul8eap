@@ -1,6 +1,6 @@
 # Gloomheart: Dungeon Roguelike na Androidzie
 
-Pełna aplikacja ma identyfikator `pl.akrobacjum.yatd.preview.qa1354`, nazwę „Gloomheart”, kod 13700 oraz wersję 0.37.0-preview. Kod musi rosnąć z każdym APK, niezależnie od numeru wersji. Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Cała gra jest w APK i działa bez sieci. Aplikacja korzysta z wibracji. Pełna wersja korzysta z internetu do aktualizacji gry, raportów z rozgrywki oraz opcjonalnego zapisu w chmurze. Demo pozostaje bez uprawnienia do sieci.
+Pełna aplikacja ma identyfikator `pl.akrobacjum.yatd.preview.qa1354`, nazwę „Gloomheart”, kod 13701 oraz wersję 0.37.1-preview. Kod musi rosnąć z każdym APK, niezależnie od numeru wersji. Wymaga Androida 8.0 lub nowszego i aktualnego komponentu Android System WebView. Cała gra jest w APK i działa bez sieci. Aplikacja korzysta z wibracji. Pełna wersja korzysta z internetu do aktualizacji gry, raportów z rozgrywki oraz opcjonalnego zapisu w chmurze. Demo pozostaje bez uprawnienia do sieci.
 
 Przy pierwszym uruchomieniu wybierz „Nowy gracz”, żeby zacząć grę od początku. Jeśli masz zapis w chmurze, wybierz „Mam już zapis” i wpisz swój identyfikator `Nick#1234`. Najpierw zobaczysz podgląd. Sprawdź, czy to Twoje postępy, i potwierdź wczytanie.
 
@@ -40,7 +40,7 @@ Generator wymaga Pythona z `cryptography` od wersji 36, prywatnego klucza RSA z 
 
 ```bash
 python3 build.py --android --pack-archive
-python3 android/sign_update.py --page android.html --version 0.37.0 \
+python3 android/sign_update.py --page android.html --version 0.37.1 \
   --package pl.akrobacjum.yatd.preview.qa1354 --out mobile \
   --keystore "$YATD_QA_KEY" --password-file "$YATD_QA_PASSWORD_FILE" \
   --alias yatd-preview

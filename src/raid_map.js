@@ -4,10 +4,11 @@
   // happened on every tile, so the map below is the usual picture of the dungeon with the raid painted over it.
   const YD_RAID_WAVES = 12;   // older waves of an endless run keep their numbers and lose their drawing
   const ydRaidLog = () => fl.raid || (fl.raid = {rooms:{}, by:{}, heroes:{}, ev:[], next:0, atHeart:0, heat:{}, W:WW});
+  // Kept for every hero apart ('p:12' is the pierce of hero 12), so that the map can leave a hero out.
   // p pierce, b blunt, i fire, x poison, k shock, o other wounds, f fear, e Essence, t seconds. Tiles are numbered by the width of the raid.
   const YD_HEAT_OF = {pierce:'p', blunt:'b', fire:'i', poison:'x', shock:'k'};
   function ydRaidHeat(layer,h,n) {
-    const heat = ydRaidLog().heat ||= {}, at = heat[layer] ||= {}, i = h.ty * WW + h.tx;
+    const heat = ydRaidLog().heat ||= {}, at = heat[layer + ':' + h.id] ||= {}, i = h.ty * WW + h.tx;
     at[i] = (at[i] || 0) + n;
   }
   function ydRaidRoom(r) {
@@ -126,11 +127,13 @@
       return [h.nm[0], h.female ? 1 : 0, h.type, h.lvl, h.boss || 0, h.dead ? 'd' : h.carriedOut ? 'w' : h.fleeing ? 'f' : h.fled ? 'o' : 'i', H.way.slice()];
     });
     const heat = {};
-    for (const [k,at] of Object.entries(log.heat || {})) {
-      const list = Object.entries(at).map(([i,n]) => [+i, k === 'e' ? round(n) : Math.round(n)]).filter(q => q[1] > 0).flat();
-      if (list.length) heat[k] = list;
+    // One list of tiles per hero. What has no hero (a raid saved before 0.37.1) goes to the last list, one past the heroes.
+    for (const [name,at] of Object.entries(log.heat || {})) {
+      const [k,id] = name.split(':'), j = id && ids.has(+id) ? ids.get(+id) : heroes.length;
+      const list = Object.entries(at).map(([i,n]) => [+i, k === 'e' || n < 5 ? round(n) : Math.round(n)]).filter(q => q[1] > 0).flat();
+      if (list.length) { const all = heat[k] ||= []; while (all.length <= j) all.push([]); all[j] = list; }
     }
-    return {v:2, W:WW, plan:ydRaidPlan(run.layout), heat, rooms, by, items, heroes, ev:log.ev.filter(e => ids.has(e[1])).map(e => [e[0], ids.get(e[1]), e[2], e[3], e[4], e[5] || 0]), carry:log.carry || [],
+    return {v:3, W:WW, plan:ydRaidPlan(run.layout), heat, rooms, by, items, heroes, ev:log.ev.filter(e => ids.has(e[1])).map(e => [e[0], ids.get(e[1]), e[2], e[3], e[4], e[5] || 0]), carry:log.carry || [],
       doors:[...fl.doors.values()].filter(d => d.x !== fl.ent.x || d.y !== fl.ent.y).flatMap(d => [d.x,d.y]), ent:[fl.ent.x, fl.ent.y], heart:[fl.heart.x, fl.heart.y]};
   }
   // The layout without what the picture does not need. Maps become lists.
@@ -146,14 +149,14 @@
 
   /* ----- the map itself: the usual dungeon, drawn by the usual renderer, with the raid painted on its floor ----- */
   const YD_RAID_LAYERS = {
-    pain:{of:'pbixko', tone:[255,72,60], name:L('Obrażenia','Damage'), unit:''},
+    pain:{of:'pbixko', tone:[255,196,72], name:L('Obrażenia','Damage'), unit:''},
     pierce:{of:'p', tone:[255,132,150], name:L('Kłute','Pierce'), unit:''},
     blunt:{of:'b', tone:[214,176,120], name:L('Obuchowe','Blunt'), unit:''},
     fire:{of:'i', tone:[255,128,32], name:L('Ogień','Fire'), unit:''},
     poison:{of:'x', tone:[126,220,70], name:L('Trucizna','Poison'), unit:''},
     shock:{of:'k', tone:[92,190,255], name:L('Porażenie','Shock'), unit:''},
     fear:{of:'f', tone:[170,104,255], name:L('Strach','Fear'), unit:''},
-    essence:{of:'e', tone:[255,206,72], name:L('Esencja','Essence'), unit:''},
+    essence:{of:'e', tone:[232,28,62], name:L('Esencja','Essence'), unit:''},
     time:{of:'t', tone:[64,214,196], name:L('Czas','Time'), unit:' s'}
   };
   const YD_RAID_OTHER = {burn:L('Płomienie','Burning'), bleed:L('Krwawienie','Bleeding'), poison:L('Trucizna','Poison'), react:L('Reakcja statusów','Status reaction'),
@@ -208,18 +211,34 @@
       ({run,fl,WW,WH,ctx,rc,cw,ch,OX,OY,FW,FH,DPR,shake,selected} = kept); Object.assign(cam,eye); Object.assign(VIEW,look); setPitchNow(look.p);
     }
   }
-  const ydRaidSum = (raid,layer) => { const all = new Map(); for (const k of YD_RAID_LAYERS[layer].of) { const list = raid.heat[k] || []; for (let j = 0; j < list.length; j += 2) all.set(list[j],(all.get(list[j]) || 0) + list[j+1]); } return all; };
+  // The tiles of a layer, hero by hero. Records of 0.37.0 hold one list for the whole party: it belongs to nobody and always stays.
+  const ydRaidShares = (raid,layer) => [...YD_RAID_LAYERS[layer].of].flatMap(k => { const all = raid.heat[k] || []; return typeof all[0] === 'number' ? [[-1,all]] : all.map((list,j) => [j,list]); });
+  const ydRaidSum = (raid,layer,off=[]) => { const all = new Map(); for (const [j,list] of ydRaidShares(raid,layer)) if (!off.includes(j)) for (let i = 0; i < list.length; i += 2) all.set(list[i],(all.get(list[i]) || 0) + list[i+1]); return all; };
+  // The name of one picture of a layer: the layer and the hidden heroes who gave anything to it, as 'essence|0,2'.
+  const ydRaidLook = (raid,layer,off) => { const gave = new Set(ydRaidShares(raid,layer).filter(q => q[1].length).map(q => q[0])), out = off.filter(j => gave.has(j)).sort((a,b) => a - b); return out.length ? layer + '|' + out : layer; };
+  // What a room gave without the hidden heroes: wounds, fear and Essence.
+  function ydRaidRoomSums(raid,i,off) {
+    const r = raid.rooms[i], all = [r[3],r[4],r[6]];
+    if (!off.length) return all;
+    if (raid.heroes.every((h,j) => off.includes(j))) return [0,0,0];
+    for (const [room,,hero,dmg,fear] of raid.by) if (room === i && off.includes(hero)) { all[0] -= dmg; all[1] -= fear; }
+    const mine = new Set(); if (r[0]) for (let j = 0; j < r[1].length; j += 2) mine.add(r[1][j+1] * raid.W + r[1][j]); else for (let y = r[1][1]; y <= r[1][3]; y++) for (let x = r[1][0]; x <= r[1][2]; x++) mine.add(y * raid.W + x);
+    for (const [j,list] of ydRaidShares(raid,'essence')) if (off.includes(j)) for (let q = 0; q < list.length; q += 2) if (mine.has(list[q])) all[2] -= list[q+1];
+    return all.map(n => n < .05 ? 0 : n);
+  }
   // A soft gradient over the floor: every tile gives its share to the ones around it. Walls stay clean.
   const YD_HEAT_Q = 6;
-  function ydRaidGlow(raid,layer) {
+  function ydRaidGlow(raid,look) {
     const D = ydRaidFloor(raid), memo = D.glow ||= {};
-    if (memo[layer]) return memo[layer];
-    const Q = YD_HEAT_Q, w = D.WW * Q, h = D.WH * Q, field = new Float32Array(w * h), R = Math.ceil(2.1 * Q), s2 = 2 * (.82 * Q) ** 2, sum = ydRaidSum(raid,layer);
+    if (memo[look]) return memo[look];
+    const [layer,out] = look.split('|'), off = out ? out.split(',').map(Number) : [], full = off.length ? ydRaidGlow(raid,layer) : null;   // the scale stays that of the whole party
+    if (out) for (const k of Object.keys(memo)) if (k.startsWith(layer + '|')) delete memo[k];
+    const Q = YD_HEAT_Q, w = D.WW * Q, h = D.WH * Q, field = new Float32Array(w * h), R = Math.ceil(2.1 * Q), s2 = 2 * (.82 * Q) ** 2, sum = ydRaidSum(raid,layer,off);
     for (const [i,n] of sum) {
       const cx = (i % raid.W + D.dx + .5) * Q - .5, cy = (Math.floor(i / raid.W) + .5) * Q - .5;
       for (let y = Math.max(0,Math.ceil(cy - R)); y <= Math.min(h - 1,cy + R); y++) for (let x = Math.max(0,Math.ceil(cx - R)); x <= Math.min(w - 1,cx + R); x++) field[y * w + x] += n * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s2);
     }
-    const c = document.createElement('canvas'), top = field.reduce((a,b) => Math.max(a,b),0) || 1, tone = YD_RAID_LAYERS[layer].tone; c.width = w; c.height = h;
+    const c = document.createElement('canvas'), top = full ? full.peak : field.reduce((a,b) => Math.max(a,b),0) || 1, tone = YD_RAID_LAYERS[layer].tone; c.width = w; c.height = h;
     const g = c.getContext('2d'), im = g.createImageData(w,h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const t = D.fl.tiles[Math.floor(y / Q) * D.WW + Math.floor(x / Q)], v = Math.sqrt(field[y * w + x] / top), i = 4 * (y * w + x);
@@ -229,36 +248,75 @@
       im.data[i + 3] = 255 * Math.min(.9,.1 + v * .85);
     }
     g.putImageData(im,0,0);
-    return memo[layer] = {canvas:c, top:Math.max(0,...sum.values())};
+    return memo[look] = {canvas:c, peak:top, top:Math.max(0,...sum.values())};
   }
   let ydMapPaint = null;   // what the renderer paints on the floor, under everything that stands (called in p7_draw.js)
-  function ydRaidPicture(raid,view,m) {
+  // The dungeon with one layer of the raid. Nothing moves in it, so the map draws it rarely, on a plate, and slides the plate.
+  function ydRaidScene(raid,view,layer) {
+    const walls = WC.on, snap = WC.forceSnap;
     ydRaidWith(raid,view,D => {
-      const T = cam.s, glow = m.view && ydRaidGlow(raid,m.view), B = viewBox();
+      const T = cam.s, glow = layer && ydRaidGlow(raid,layer), B = viewBox();
       ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle = '#07070c'; ctx.fillRect(0,0,cw,ch);
       ydMapPaint = () => {
         ctx.save(); floorT(0);
         ctx.fillStyle = 'rgba(8,7,14,.42)';
         for (const R of D.fl.rooms) if (R.tiles) for (const [x,y] of R.tiles) ctx.fillRect(x * T,y * T,T + .5,T + .5);
         if (glow) { ctx.imageSmoothingEnabled = true; ctx.drawImage(glow.canvas,0,0,D.WW * T,D.WH * T); }
-        if (m.room != null && raid.rooms[m.room]) {
-          const r = raid.rooms[m.room], has = new Set(), tiles = [];
-          if (r[0]) for (let j = 0; j < r[1].length; j += 2) tiles.push([r[1][j] + D.dx,r[1][j+1]]);
-          else for (let y = r[1][1]; y <= r[1][3]; y++) for (let x = r[1][0] + D.dx; x <= r[1][2] + D.dx; x++) if (D.fl.tiles[y * D.WW + x] === FLOOR) tiles.push([x,y]);
-          tiles.forEach(t => has.add(t.join()));
-          ctx.fillStyle = 'rgba(255,230,166,.16)'; for (const [x,y] of tiles) ctx.fillRect(x * T,y * T,T + .5,T + .5);
-          ctx.strokeStyle = '#ffe6a6'; ctx.lineWidth = Math.max(2,T * .11); ctx.beginPath();
-          for (const [x,y] of tiles) for (const [dx,dy,a,b,c,d] of [[-1,0,.06,0,.06,1],[1,0,.94,0,.94,1],[0,-1,0,.06,1,.06],[0,1,0,.94,1,.94]]) if (!has.has([x + dx,y + dy].join())) { ctx.moveTo((x + a) * T,(y + b) * T); ctx.lineTo((x + c) * T,(y + d) * T); }
-          ctx.stroke();
-        }
         ctx.restore();
       };
-      try { ydDrawScene(T,(x,y) => x >= B.x0 - 2 && x <= B.x1 + 2 && y >= B.y0 - 2 && y <= B.y1 + 2,B.x0,B.y0,B.x1,B.y1); } finally { ydMapPaint = null; }
+      WC.on = false; WC.forceSnap = true;   // drawn once: every wall at its full sharpness, without stamps for later
+      try { ydDrawScene(T,(x,y) => x >= B.x0 - 2 && x <= B.x1 + 2 && y >= B.y0 - 2 && y <= B.y1 + 2,B.x0,B.y0,B.x1,B.y1); } finally { ydMapPaint = null; WC.on = walls; WC.forceSnap = snap; }
       // Figures keep a readable size on a small map and would hide the gradient, so it shines through them once more.
       if (glow) { ctx.save(); floorT(0); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = clamp(1.05 - T / 45,.2,.62); ctx.drawImage(glow.canvas,0,0,D.WW * T,D.WH * T); ctx.restore(); }
-      screenT();
-      ydRaidWays(raid,D,T,m); ydRaidCarry(raid,D,T); ydRaidSigns(raid,D,T);
     });
+  }
+  // A plate is a picture of a part of the dungeon: box in cells of the screen [left, top, right, bottom], s pixels a cell.
+  function ydRaidPlate(raid,layer,box,s,k) {
+    const c = document.createElement('canvas'), w = Math.ceil((box[2] - box[0]) * s), h = Math.ceil((box[3] - box[1]) * s), plate = {c, layer, box, s, ox:box[0] * s, oy:box[1] * s};
+    c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
+    ydRaidScene(raid,{g:c.getContext('2d'), w, h, k, cam:{s, ox:plate.ox, oy:plate.oy}},layer);
+    return plate;
+  }
+  // The closer plate comes in tiles, the middle of the view first, one at a time, so that a finger never waits for all of it.
+  function ydRaidTiles(layer,box,s,k,tile,mid) {
+    const c = document.createElement('canvas'), at = v => Math.round(v * s * k) / k, ox = at(box[0]), oy = at(box[1]), w = Math.ceil(box[2] * s - ox), h = Math.ceil(box[3] * s - oy), todo = [];
+    c.width = w * k; c.height = h * k;
+    for (let y = 0; y < h; y += tile) for (let x = 0; x < w; x += tile) todo.push([x,y,Math.min(tile,w - x),Math.min(tile,h - y)]);
+    const far = ([x,y,w,h]) => Math.hypot(ox + x + w / 2 - mid[0] * s,oy + y + h / 2 - mid[1] * s);
+    return {c, layer, box, s, k, ox, oy, todo:todo.sort((a,b) => far(a) - far(b))};
+  }
+  function ydRaidTile(raid,plate) {
+    const [x,y,w,h] = plate.todo.shift(), {s,k} = plate, c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    ydRaidScene(raid,{g:c.getContext('2d'), w, h, k, cam:{s, ox:plate.ox + x, oy:plate.oy + y}},plate.layer);
+    plate.c.getContext('2d').drawImage(c,Math.round(x * k),Math.round(y * k));
+  }
+  // One frame of the map: the plates at the place of the camera, then what belongs to the heroes, always sharp.
+  function ydRaidPicture(raid,view,m,plates) {
+    ydRaidWith(raid,view,D => {
+      const T = cam.s;
+      ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle = '#07070c'; ctx.fillRect(0,0,cw,ch);
+      for (const p of plates) if (p) {
+        const q = T / p.s, near = Math.abs(q - 1) < .002, dx = p.ox * q - cam.ox, dy = p.oy * q - cam.oy, at = near ? v => Math.round(v * DPR) / DPR : v => v;
+        ctx.imageSmoothingEnabled = !near; ctx.drawImage(p.c,at(dx),at(dy),p.c.width / DPR * q,p.c.height / DPR * q);
+      }
+      ctx.imageSmoothingEnabled = true;
+      ydRaidPicked(raid,D,T,m); screenT();
+      ydRaidWays(raid,D,T,m); ydRaidCarry(raid,D,T,m); ydRaidSigns(raid,D,T,m);
+    });
+  }
+  function ydRaidPicked(raid,D,T,m) {
+    if (m.room == null || !raid.rooms[m.room]) return;
+    ctx.save(); floorT(0);
+    const r = raid.rooms[m.room], has = new Set(), tiles = [];
+    if (r[0]) for (let j = 0; j < r[1].length; j += 2) tiles.push([r[1][j] + D.dx,r[1][j+1]]);
+    else for (let y = r[1][1]; y <= r[1][3]; y++) for (let x = r[1][0] + D.dx; x <= r[1][2] + D.dx; x++) if (D.fl.tiles[y * D.WW + x] === FLOOR) tiles.push([x,y]);
+    tiles.forEach(t => has.add(t.join()));
+    ctx.fillStyle = 'rgba(255,230,166,.16)'; for (const [x,y] of tiles) ctx.fillRect(x * T,y * T,T + .5,T + .5);
+    ctx.strokeStyle = '#ffe6a6'; ctx.lineWidth = Math.max(2,T * .11); ctx.beginPath();
+    for (const [x,y] of tiles) for (const [dx,dy,a,b,c,d] of [[-1,0,.06,0,.06,1],[1,0,.94,0,.94,1],[0,-1,0,.06,1,.06],[0,1,0,.94,1,.94]]) if (!has.has([x + dx,y + dy].join())) { ctx.moveTo((x + a) * T,(y + b) * T); ctx.lineTo((x + c) * T,(y + d) * T); }
+    ctx.stroke();
+    ctx.restore();
   }
   // The way of every hero: dots of the class colour, each hero a little aside, always over the walls.
   function ydRaidWays(raid,D,T,m) {
@@ -275,9 +333,11 @@
     });
   }
   // The way of the stolen Gloomheart: larger red dots over the ways of the heroes.
-  function ydRaidCarry(raid,D,T) {
-    const r = Math.max(2.2,T * .13), dots = [];
-    for (const way of raid.carry || []) {
+  // Each theft has its own way, in the order of the thefts, so it hides together with its thief.
+  function ydRaidCarry(raid,D,T,m) {
+    const r = Math.max(2.2,T * .13), dots = [], thieves = ydRaidThieves(raid);
+    for (const [n,way] of (raid.carry || []).entries()) {
+      if (m.off?.includes(thieves[n])) continue;
       let left = 0;
       for (let j = 0; j + 3 < way.length; j += 2) {
         const a = W2S(way[j] + D.dx + .5,way[j+1] + .5,.04), b = W2S(way[j+2] + D.dx + .5,way[j+3] + .5,.04), len = Math.hypot(b[0] - a[0],b[1] - a[1]), gap = r * 3.4;
@@ -285,8 +345,10 @@
         left -= len;
       }
     }
-    for (const [grow,colour] of [[1.3,'#0b0a10'],[0,'#ff5a6e']]) { ctx.fillStyle = colour; ctx.beginPath(); for (const [x,y] of dots) { ctx.moveTo(x + r + grow,y); ctx.arc(x,y,r + grow,0,7); } ctx.fill(); }
+    // A light ring keeps the dots apart from a red layer.
+    for (const [grow,colour] of [[2.6,'#0b0a10'],[1.4,'#fff2dc'],[0,'#e0163c']]) { ctx.fillStyle = colour; ctx.beginPath(); for (const [x,y] of dots) { ctx.moveTo(x + r + grow,y); ctx.arc(x,y,r + grow,0,7); } ctx.fill(); }
   }
+  const ydRaidThieves = raid => raid.ev.filter(e => e[0] === 'c').map(e => e[1]);
   const YD_RAID_SIGNS = {
     d:[['.#####.','#######','#..#..#','#..#..#','###.###','.#####.','.#.#.#.'],'#fff2dc',L('śmierć','death')],
     f:[['...#...','....#..','.....#.','######.','.....#.','....#..','...#...'],'#cdb8ff',L('ucieczka','flight')],
@@ -303,10 +365,10 @@
       rows.forEach((row,j) => [...row].forEach((v,i) => { if (v === '#') g.fillRect(left + (i + dx) * s,top + (j + dy) * s,s,s); }));
     }
   }
-  function ydRaidSigns(raid,D,T) {
+  function ydRaidSigns(raid,D,T,m) {
     const s = Math.max(1.5,Math.round(T * .1)), spots = [];
     // Signs closer than a tile share one spot: each kind once, with a number, in a small block over the place.
-    for (const [code,,x,y] of raid.ev) if (YD_RAID_SIGNS[code]) {
+    for (const [code,hero,x,y] of raid.ev) if (YD_RAID_SIGNS[code] && !m.off?.includes(hero)) {
       let spot = spots.find(o => Math.hypot(o.x - x,o.y - y) < 1);
       if (!spot) spots.push(spot = {x, y, codes:new Map()});
       spot.codes.set(code,(spot.codes.get(code) || 0) + 1);
@@ -321,7 +383,7 @@
     }
   }
 
-  const ydRaidMaps = waves => (waves || []).filter(w => w.raid?.v === 2);
+  const ydRaidMaps = waves => (waves || []).filter(w => w.raid?.v === 2 || w.raid?.v === 3);
   // m: {waves, wave, back(), title, next:{label,go}}
   function ydOpenRaidMap(waves, wave, back, extra={}) {
     const list = ydRaidMaps(waves);
@@ -335,37 +397,55 @@
     const side = el('div','rm-side'), views = el('nav','rm-views'), legend = el('div','rm-legend'), party = el('div','rm-party'), foot = el('footer','rm-foot'), when = el('span');
     title.append(when,el('h2','',L('Mapa najazdu','Raid map'))); head.append(title);
     const at = () => m.waves.findIndex(w => w.wave === m.wave), raid = () => m.waves[at()].raid;
-    const step = (id,text,label,by) => { const b = ydButton(head, id, text, () => { m.wave = m.waves[at() + by].wave; m.room = null; m.off = []; view.cam = null; draw(); }, 'rm-step'); b.setAttribute('aria-label',label); return b; };
+    const step = (id,text,label,by) => { const b = ydButton(head, id, text, () => { m.wave = m.waves[at() + by].wave; m.room = null; m.off = []; draw(); }, 'rm-step'); b.setAttribute('aria-label',label); return b; };
     const before = step('rm-prev','‹',L('Wcześniejsza fala','Earlier wave'),-1), after = step('rm-next','›',L('Późniejsza fala','Later wave'),1);
     if (m.waves.length < 2) before.hidden = after.hidden = true;
     m.view = YD_RAID_LAYERS[m.view] ? m.view : 'pain'; m.room ??= null; m.off ||= [];
-    views.setAttribute('aria-label',L('Co pokazuje mapa','What the map shows')); party.setAttribute('aria-label',L('Trasy bohaterów','Ways of the heroes'));
+    views.setAttribute('aria-label',L('Co pokazuje mapa','What the map shows')); party.setAttribute('aria-label',L('Bohaterowie na mapie','Heroes on the map'));
     canvas.tabIndex = 0; canvas.setAttribute('role','img'); info.hidden = true;
     field.append(canvas,info); side.append(views,legend,party); page.append(head,field,side,foot); card.append(page);
     ydButton(foot,'rm-back',m.next ? L('Podsumowanie','Summary') : L('Wróć','Back'),m.back,'yd-back');
     if (m.next) { const b = ydButton(foot,'rm-go',m.next.label,m.next.go); b.classList.add('rm-next-step'); }
     const view = {g:canvas.getContext('2d'), w:0, h:0, k:1, cam:null};
-    let queued = 0, settle = 0;
-    const limits = () => ydRaidWith(raid(),{...view, cam:{}},() => { const fit = Math.min(cw / viewW(),ch / viewH()); return [fit,Math.max(fit * 1.2,60 * UIZ)]; });
+    let queued = 0, rest = 0, whole = null, sharp = null, range = null, seen = null;
+    const limits = () => range ||= ydRaidWith(raid(),{...view, cam:{}},() => { const fit = Math.min(cw / viewW(),ch / viewH()); return [fit,Math.max(fit * 1.2,60 * UIZ)]; });
     function clampEye() {
       const [low,high] = limits(), c = view.cam; c.s = clamp(c.s,low,high);
       ydRaidWith(raid(),view,() => { clampCam(false); c.ox = cam.ox; c.oy = cam.oy; });
     }
     // Fit what is dug, not the whole grid.
     function fitEye() {
+      whole = sharp = range = null; seen = raid();
       view.cam = ydRaidWith(raid(),{...view, cam:{s:1, ox:0, oy:0}},D => {
         const P = D.fl.rooms.flatMap(R => (R.tiles || []).flatMap(([x,y]) => [W2S(x,y,2),W2S(x + 1,y + 1,-.9),W2S(x + 1,y,.5),W2S(x,y + 1,.5)])), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
         const a = Math.min(...xs) - .6, b = Math.max(...xs) + .6, c = Math.min(...ys) - .9, d = Math.max(...ys) + .6, s = Math.min(cw / (b - a),ch / (d - c),60 * UIZ);
+        view.box = [a - .6,c - .6,b + .6,d + .6]; view.fit = s;
         return {s, ox:(a + b) / 2 * s - cw / 2, oy:(c + d) / 2 * s - ch / 2};
       });
     }
     function paint() {
       queued = 0;
       if (!card.contains(canvas) || !view.w) return;
-      ydRaidPicture(raid(),view,m);
-      if (settle-- > 0) ask(settle);   // the wall cache sharpens over a few frames
+      const look = ydRaidLook(raid(),m.view,m.off);
+      if (whole?.layer !== look) { whole = ydRaidPlate(raid(),look,view.box,view.fit,view.k); if (sharp?.layer !== look) sharp = null; }
+      ydRaidPicture(raid(),view,m,[whole,sharp]);
     }
-    function ask(more = 8) { settle = more; queued ||= requestAnimationFrame(paint); }
+    // While a finger moves the map only the plates slide. Once it rests, a closer look gets a plate of its own.
+    function ask() { queued ||= requestAnimationFrame(paint); clearTimeout(rest); rest = setTimeout(sharpen,170); }
+    function sharpen() {
+      if (!card.contains(canvas) || !view.w || !view.cam) return;
+      if (fingers.size) { rest = setTimeout(sharpen,170); return; }
+      const {s,ox,oy} = view.cam, look = ydRaidLook(raid(),m.view,m.off), B = view.box, now = [ox / s,oy / s,(ox + view.w) / s,(oy + view.h) / s];
+      if (s < view.fit * 1.08) { sharp = null; return; }
+      const cut = b => [Math.max(b[0],B[0]),Math.max(b[1],B[1]),Math.min(b[2],B[2]),Math.min(b[3],B[3])], need = cut(now), near = sharp && sharp.layer === look && Math.abs(s / sharp.s - 1) < .002;
+      if (need[0] >= need[2] || need[1] >= need[3]) return;
+      const all = (B[2] - B[0]) * (B[3] - B[1]) * (s * view.k) ** 2 <= 4e6, w = (now[2] - now[0]) * .4, h = (now[3] - now[1]) * .4;
+      if (!near || !need.every((v,i) => i < 2 ? v >= sharp.box[i] - .01 : v <= sharp.box[i] + .01))
+        sharp = ydRaidTiles(look,all ? B : cut([now[0] - w,now[1] - h,now[2] + w,now[3] + h]),s,view.k,Math.max(240,Math.round(view.w / 3)),[(now[0] + now[2]) / 2,(now[1] + now[3]) / 2]);
+      if (!sharp.todo.length) return;
+      ydRaidTile(raid(),sharp);
+      queued ||= requestAnimationFrame(paint); rest = setTimeout(sharpen,sharp.todo.length ? 40 : 170);
+    }
     function size() {
       const box = field.getBoundingClientRect(), k = Math.min(2,devicePixelRatio || 1), w = Math.round(field.clientWidth), h = Math.round(field.clientHeight);
       if (!box.width || !box.height || w === view.w && h === view.h && k === view.k) return;
@@ -374,10 +454,10 @@
     const fact = (name,value) => { const d = el('div'); d.append(el('b','',value),el('span','',name)); return d; };
     function describe() {
       const R = raid(), i = m.room, r = R.rooms[i]; info.hidden = !r; info.replaceChildren(); if (!r) return;
-      const top = el('div','rm-top'), row = el('div','rm-facts'), sources = new Map();
+      const [wounds,fear,essence] = ydRaidRoomSums(R,i,m.off), top = el('div','rm-top'), row = el('div','rm-facts'), sources = new Map();
       top.append(el('h3','',ydRaidRoomName(R,i) + ' ×' + fmt2(r[2] / 100))); ydButton(top,'rm-shut','✕',() => { m.room = null; draw(); }).setAttribute('aria-label',L('Zamknij','Close'));
-      row.append(fact(L('Rany','Wounds'),r[3]),fact(L('Strach','Fear'),r[4]),fact(L('Esencja','Essence'),fmtE(r[6])),fact(L('Czas','Time'),r[7] + ' s')); info.append(top,row);
-      for (const [room,id,,dmg,fear] of R.by) if (room === i) { const s = sources.get(id) || [0,0]; s[0] += dmg; s[1] += fear; sources.set(id,s); }
+      row.append(fact(L('Rany','Wounds'),wounds),fact(L('Strach','Fear'),fear),fact(L('Esencja','Essence'),fmtE(essence)),fact(L('Czas','Time'),r[7] + ' s')); info.append(top,row);
+      for (const [room,id,hero,dmg,fear] of R.by) if (room === i && !m.off.includes(hero)) { const s = sources.get(id) || [0,0]; s[0] += dmg; s[1] += fear; sources.set(id,s); }
       for (const [id,[dmg,fear]] of [...sources].sort((a,b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]).slice(0,3)) {
         const one = el('div','rm-line'); one.append(el('span','',ydRaidSource(id)));
         const sum = el('b'); if (dmg) sum.append(el('i','rm-pain',dmg)); if (fear) sum.append(el('i','rm-fear',fear)); one.append(sum); info.append(one);
@@ -387,27 +467,27 @@
       if (!r[7]) info.append(el('p','',L('Nikt tu nie wszedł.','Nobody came here.')));
     }
     function draw() {
-      const i = at(), w = m.waves[i], R = w.raid, sum = id => [...ydRaidSum(R,id).values()].reduce((a,b) => a + b,0);
+      const i = at(), w = m.waves[i], R = w.raid, sum = (id,off) => [...ydRaidSum(R,id,off).values()].reduce((a,b) => a + b,0);
       when.textContent = (m.title ? m.title + ' · ' : '') + L('Fala ','Wave ') + w.wave + ' · ' + mmss(w.time);
       before.disabled = i <= 0; after.disabled = i >= m.waves.length - 1;
       const have = Object.keys(YD_RAID_LAYERS).filter(id => id === 'pain' || sum(id) > 0); if (!have.includes(m.view)) m.view = 'pain';
       const V = YD_RAID_LAYERS[m.view], focus = document.activeElement?.id; views.replaceChildren(); party.replaceChildren(); legend.replaceChildren();
       for (const id of have) { const b = ydButton(views,'rm-' + id,YD_RAID_LAYERS[id].name,() => { m.view = id; draw(); }); b.style.setProperty('--tone',YD_RAID_LAYERS[id].tone.join()); b.setAttribute('aria-pressed',String(m.view === id)); }
       const bar = el('i','rm-bar'); bar.style.setProperty('--tone',V.tone.join());
-      legend.append(el('span','',L('mało','little')),bar,el('span','',L('dużo','much')),el('b','',(m.view === 'time' ? L('Suma bohaterów: ','All heroes: ') : L('Razem: ','Total: ')) + (m.view === 'essence' ? fmtE(sum(m.view)) : Math.round(sum(m.view))) + V.unit));
+      legend.append(el('span','',L('mało','little')),bar,el('span','',L('dużo','much')),el('b','',(m.view === 'time' ? L('Suma bohaterów: ','All heroes: ') : L('Razem: ','Total: ')) + (m.view === 'essence' ? fmtE(sum(m.view,m.off)) : Math.round(sum(m.view,m.off))) + V.unit));
       const ways = ydButton(party,'rm-ways',L('Trasy','Routes'),() => { m.ways = m.ways === false; draw(); }); ways.setAttribute('aria-pressed',String(m.ways !== false));
       R.heroes.forEach((h,j) => {
         const b = ydButton(party,'rm-hero-' + j,h[0],() => { m.off = m.off.includes(j) ? m.off.filter(x => x !== j) : [...m.off,j]; draw(); }); b.classList.add('rm-hero'); b.style.setProperty('--hero',HEROES[h[2]].color);
-        b.disabled = m.ways === false; b.setAttribute('aria-pressed',String(m.ways !== false && !m.off.includes(j))); b.title = h[0] + ' ' + ydRaidEnd[h[5]][h[1]];
+        b.setAttribute('aria-pressed',String(!m.off.includes(j))); b.title = h[0] + ' ' + ydRaidEnd[h[5]][h[1]];
       });
       const k = Math.max(1,Math.round(devicePixelRatio || 1));
       for (const code of new Set(R.ev.map(e => e[0]))) if (YD_RAID_SIGNS[code]) {
-        const s = el('span','rm-sign'), c = el('canvas'); c.width = c.height = 18 * k; ydRaidSign(c.getContext('2d'),code,9 * k,9 * k,2 * k); c.setAttribute('aria-hidden','true'); s.append(c,YD_RAID_SIGNS[code][2]); party.append(s);
+        const s = el('span','rm-sign' + (R.ev.every(e => e[0] !== code || m.off.includes(e[1])) ? ' off' : '')), c = el('canvas'); c.width = c.height = 18 * k; ydRaidSign(c.getContext('2d'),code,9 * k,9 * k,2 * k); c.setAttribute('aria-hidden','true'); s.append(c,YD_RAID_SIGNS[code][2]); party.append(s);
       }
-      if (R.carry?.some(way => way.length > 4)) { const s = el('span','rm-sign rm-carry'); s.append(el('i'),L('droga Gloomhearta','way of the Gloomheart')); party.append(s); }
+      if (R.carry?.some(way => way.length > 4)) { const by = ydRaidThieves(R), s = el('span','rm-sign rm-carry' + (R.carry.every((way,n) => m.off.includes(by[n])) ? ' off' : '')); s.append(el('i'),L('droga Gloomhearta','way of the Gloomheart')); party.append(s); }
       canvas.setAttribute('aria-label',L('Loch po fali ','The dungeon after wave ') + w.wave + '. ' + V.name);
       if (focus) document.getElementById(focus)?.focus({preventScroll:true});
-      describe(); size(); if (!view.cam && view.w) fitEye(); ask();
+      describe(); size(); if (view.w && seen !== R) fitEye(); ask();
     }
     // Drag, pinch and wheel, as on the usual map. A tap picks a room.
     const fingers = new Map(); let moved = 0;

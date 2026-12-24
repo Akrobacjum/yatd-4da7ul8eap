@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Gloomheart: Dungeon Roguelike")]
 [assembly: AssemblyProduct("Gloomheart: Dungeon Roguelike")]
-[assembly: AssemblyVersion("0.37.0.0")]
-[assembly: AssemblyInformationalVersion("0.37.0-preview")]
+[assembly: AssemblyVersion("0.37.1.0")]
+[assembly: AssemblyInformationalVersion("0.37.1-preview")]
 // Without this the runtime applies .NET 4.0 rules to a program built with the
 // bare compiler: HTTPS then offers only TLS 1.0, which GitHub Pages refuses,
 // and every update check ends with "Cannot reach the server".

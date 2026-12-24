@@ -27,7 +27,8 @@
 .rm-bar{flex:0 1 150px;height:10px;border:1px solid #594736;border-radius:2px;background:linear-gradient(90deg,rgba(var(--tone),.1),rgb(var(--tone)) 68%,#fff4e0)}
 .rm-sign{display:inline-flex;align-items:center;gap:4px;color:#cbbfae;font-size:.92em}
 .rm-sign canvas{width:18px;height:18px}
-.rm-carry i{width:10px;height:10px;margin:4px;border-radius:50%;background:#ff5a6e;box-shadow:0 0 0 1.5px #0b0a10}
+.rm-carry i{width:10px;height:10px;margin:4px;border-radius:50%;background:#e0163c;box-shadow:0 0 0 1.5px #fff2dc,0 0 0 2.5px #0b0a10}
+.rm-sign.off{opacity:.35}
 .rm-info{position:absolute;left:8px;right:8px;bottom:8px;max-width:420px;padding:8px 10px;display:grid;gap:5px;border:1px solid #a1814c;border-radius:4px;background:#121319f2;max-height:calc(100% - 16px);overflow:hidden}
 .rm-info[hidden]{display:none}
 .rm-top{display:flex;align-items:center;gap:8px}
@@ -42,7 +43,7 @@
 .rm-facts div+div{border-left:1px solid #594736}
 .rm-facts b{font:400 clamp(18px,5vmin,26px)/1 var(--font-num);color:#ffc86d}
 .rm-facts span{font-size:clamp(12px,3vmin,15px)}
-.rm-pain{color:#ff9a8e}.rm-fear{color:#c9b5ff}
+.rm-pain{color:#ffd07a}.rm-fear{color:#c9b5ff}
 .rm-foot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 #card .rm button.rm-next-step{background:var(--ui-picked);border-color:#dda861;color:#ffe5ad}
 @media(min-aspect-ratio:6/5){

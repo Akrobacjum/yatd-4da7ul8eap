@@ -17,34 +17,6 @@
   function ydReportRewardValue(q){
     return q.ruby ? L('1 rubin','1 ruby') : q.reward+L(' kor.',' crowns');
   }
-  // Tiles in two independent columns, so a short tile never leaves a hole beside a tall one. The deck takes the full width.
-  function ydPackTiles(list){
-    const tiles=[...list.children];
-    let width=0;
-    function pack(){
-      if(list.clientWidth===width)return;
-      width=list.clientWidth;
-      const top=list.scrollTop;
-      list.classList.remove('rf-packed');list.replaceChildren(...tiles);
-      if(innerWidth/innerHeight<1.2||tiles.length<2)return;
-      list.classList.add('rf-packed');
-      const wide=tiles.filter(t=>t.querySelector('.rf-grid')),rest=tiles.filter(t=>!wide.includes(t));
-      const columns=[0,1].map(()=>el('div','rf-column'));
-      list.replaceChildren(...columns,...wide);
-      columns[0].append(...rest);
-      const gap=parseFloat(getComputedStyle(columns[0]).rowGap)||0,height=rest.map(t=>t.offsetHeight+gap);
-      let best=null;
-      for(let mask=0;mask<1<<(rest.length-1);mask++){
-        let a=0,b=0;
-        height.forEach((h,i)=>{if(mask>>i&1)b+=h;else a+=h});
-        if(!best||Math.abs(a-b)<best[0])best=[Math.abs(a-b),mask];
-      }
-      rest.forEach((t,i)=>columns[best[1]>>i&1].append(t));
-      list.scrollTop=top;
-    }
-    const size=new ResizeObserver(()=>list.isConnected?pack():size.disconnect());
-    requestAnimationFrame(()=>{pack();size.observe(list)});
-  }
   // The illustrated report shares a single result and payout across both views.
   function renderEnd(card,m={}) {
     const waves=run.waves, last=waves.at(-1), cap=run.yd?.demo?5:RUN_WAVES;
@@ -221,12 +193,6 @@
         recordRow(L('Najdłużej w bólu lub strachu','Longest in pain or fear'),longest+' s'),
         recordRow(L('Premia do Grozy','Bonus Dread'),'+'+fmtG(sum('tormentG'))));
       scroll.append(torment);
-      if(m.advice.rest.length){
-        const more=block(L('Więcej porad','More advice'));
-        more.classList.add('rf-more');
-        for(const t of m.advice.rest.slice(0,6))more.append(ydTipRow(t,store,m.advice.turn,tipAction));
-        scroll.append(more);
-      }
       if(rewards.jobs.length){
         const jobs=block(ydOfficeRewardsTitle());
         jobs.classList.add('rf-unclaimed');
@@ -248,6 +214,14 @@
         const jobs=block(L('Wypłacone premie','Bonuses paid'));
         for(const line of run.ydQuests)jobs.append(el('div','rf-line',line));
         scroll.append(jobs);
+      }
+      // Half tiles stand in pairs. One without a pair takes the whole row, so no hole stays beside it.
+      if(scroll.children.length%2)scroll.lastChild.classList.add('rf-row');
+      if(m.advice.rest.length){
+        const more=block(L('Więcej porad','More advice'));
+        more.classList.add('rf-more','rf-row');
+        for(const t of m.advice.rest.slice(0,6))more.append(ydTipRow(t,store,m.advice.turn,tipAction));
+        scroll.append(more);
       }
       const hand=(run.deck||[]).filter(id=>UPG[id]);
       if(hand.length){
@@ -313,7 +287,6 @@
       }
       m.toTree=id=>finish(()=>{leave();openModal({type:'start'});ydTech($('#card'),id)});
       card.replaceChildren(header,detail?details():overview(),foot);
-      if(detail)ydPackTiles(card.querySelector('.rf-scroll'));
       if(detail)ydReportPages(card.querySelector('.rf-scroll'),'final-report',L('Szczegóły runu','Run details'),m);
     }
     page(!!m.detail);

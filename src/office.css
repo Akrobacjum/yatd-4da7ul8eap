@@ -884,15 +884,22 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 @container room (max-height:314px){
  #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
  #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)) button.of-walk{grid-area:auto!important;font-size:12px;hyphens:auto}
+ #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)) button.of-walk:has(>.of-arrow-left){order:-1}
 }
 /* No height for every description: pictures and names stay, the words wait below the cards. */
 #card .of-player .of-panel .of-tabs.of-brief .of-tab-desc{display:none}
-/* The daily challenge is the fourth button: on low screens the two least used ones share a row. */
+/* On low screens the smaller buttons share a row: the lesson with the hall of memory, or, once there is
+   a daily challenge, the challenge with the hall and the other two below them. */
+#card .of-expedition:has(#yd-daily){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#card .of-expedition:has(#yd-daily)>:not(#start-tut,#of-memory){grid-column:1/-1}
+#card .of-expedition:has(#yd-daily)>:is(#start-tut,#of-memory){font-size:16px;gap:6px}
 @media(max-height:700px){
- #card .of-frame .of-panel .of-expedition:has(#yd-daily){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
- #card .of-expedition:has(#yd-daily)>:is(.yd-major,#yd-daily){grid-column:1/-1}
- #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily){order:1;gap:5px;font-size:15px}
- #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily) :is(svg,canvas){display:none}
+ #card .of-frame .of-panel .of-expedition:has(#of-memory){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+ #card .of-expedition:has(#of-memory)>.yd-major,#card .of-expedition:not(:has(#yd-daily))>:is(#start-continue,#yd-setup){grid-column:1/-1}
+ #card .of-expedition:has(#of-memory)>:is(#start-tut,#of-memory){font-size:15px;gap:5px}
+ #card .of-expedition:has(#yd-daily)>:is(#yd-daily,#of-memory,#start-tut,#start-continue,#yd-setup):not(.yd-major){grid-column:auto;gap:5px;font-size:15px}
+ #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily,#of-memory){order:1}
+ #card .of-expedition:has(#yd-daily)>:not(.yd-major) :is(svg,canvas){display:none}
 }
 /* The hall of memory has no upgrade below, so a keepsake keeps its picture and its lines on every screen. */
 #card .of-frame .of-panel .of-memory{height:auto;overflow:hidden}

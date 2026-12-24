@@ -606,9 +606,9 @@
     return IV_STILL;
   }
   const frameSig = () => fl ? [fl.phase, modalOpen ? 1 : 0, paused ? 1 : 0, FW, FH, OX, OY, cw, ch, DPR, cam.s, cam.ox, cam.oy, VIEW.p, fl.items.size, fl.tiles && fl.tiles.length, selected || '', run ? run.wave : 0, SPLIT.k].join('|') : 'none|' + FW + '|' + FH;
-  // The title and office own their canvases. No dungeon timer or RAF while
+  // The title, the office and the raid map own their canvases. No dungeon timer or RAF while
   // covered by them, including when a touch gesture moves the office camera.
-  const fpCovered = () => FP.pageHidden || document.hidden || (modalOpen && modalKind === 'start');
+  const fpCovered = () => FP.pageHidden || document.hidden || (modalOpen && (modalKind === 'start' || modalKind === 'raidmap'));
   function kick() {
     if (FP.raf || fpCovered()) return;
     clearTimeout(FP.poll); FP.poll = 0;

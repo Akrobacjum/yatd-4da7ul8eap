@@ -102,7 +102,7 @@
       localStorage.setItem(ydRaidKey(run.daily), JSON.stringify({
         gv: LOG_VERSION, id: run.id, wave: run.wave, at: sv.at, demo: !!run.yd?.demo, nodes
       }));
-      if (!run.daily) ydCloudMark();
+      ydCloudMark();
       return true;
     } catch (e) {
       console.warn('Raid checkpoint unavailable; retaining previous checkpoint.', e);

@@ -32,7 +32,7 @@ FIXTURE=r"""window.memoryQA=(()=>{
   const fill=on=>{localStorage.removeItem(YD_MEMORY_KEY);localStorage.removeItem(YD_DAILY_KEY);if(!on)return;const at=Date.now();
     localStorage.setItem(YD_MEMORY_KEY,JSON.stringify({v:1,last:'x',bosses:{champion:{n:4,wave:5,by:'ogre',at},tamer:{n:2,wave:15,by:'spikes',at},exlord:{n:1,wave:10,by:'fire',at}},back:{nm:'Dobrawa',female:true,type:'thief',lvl:6,times:4,wave:13,at},thief:{nm:'Ratibor',female:false,type:'warrior',lvl:4,n:3,wave:8,at},monster:{type:'ogre',lvl:3,n:17,wave:12,at}}));
     ydDailySave({v:1,done:9,streak:5,best:6,last:ydDayKey(),days:{}})};
-  const office=id=>{shut();userStarted=false;openModal({type:'start'});ydOffice(document.querySelector('#card'),{room:'archive-6',...(id&&{id})})};
+  const office=id=>{shut();userStarted=false;openModal({type:'start'});ydOffice(document.querySelector('#card'),{room:'study',id:id||'memory'})};
   return {store,fill,office,ids,text:()=>{const m=ydMemory();return ids.flatMap(id=>ydMemoryLines(id,m)).join(' | ')},
     sheet:()=>{const d=document.createElement('div');d.id='sheet';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#1b1922;display:grid;grid-template-columns:repeat(5,1fr);padding:16px;color:#eee;font:16px sans-serif;text-align:center';for(const id of ids){const b=document.createElement('div'),c=ydProjectIcon(id);c.style.cssText='width:128px;height:128px;image-rendering:pixelated;display:block;margin:auto';b.append(c,YD_MEMORY[id].name);d.append(b)}document.body.append(d)},unsheet:()=>document.querySelector('#sheet').remove()};
 })();
