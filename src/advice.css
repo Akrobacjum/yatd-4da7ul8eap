@@ -56,27 +56,13 @@
   .rf-advice .ad-tip+.ad-tip small{display:none}
 }
 /* wave summary */
-#overlay #card.ws.ws-has-strip{grid-template-rows:auto minmax(0,1fr) auto auto}
-.ws-strip{display:flex;gap:var(--g);align-items:center;border:1px solid var(--edge-w);border-radius:3px;box-shadow:var(--frame);background:linear-gradient(105deg,#2a2622,#17161c);padding:clamp(5px,1.4vmin,10px) clamp(8px,2.4vmin,16px);--ad-text:clamp(12px,2.5vmin,17px)}
-.ws-strip .ad-tip{flex:1}
-@media(orientation:landscape) and (min-width:500px){
-  #overlay #card.ws.ws-has-strip:not(.ws-report){grid-template-rows:clamp(60px,19vh,138px) minmax(0,1fr) auto auto}
-  #card.ws.ws-has-strip:not(.ws-report) .ws-strip{grid-area:3/1/4/3}
-  #overlay #card.ws.ws-has-strip:not(.ws-report) .scr-foot{grid-area:4/1/5/3}
-}
-/* No room for one more row: the tip takes the place of the wave's best defender. */
-@media(max-height:365px),(max-width:355px){
-  .ws-strip{padding:3px 7px;--ad-text:12px}
-  .ws-strip .ad-tip small{display:none!important}
-  #card.ws.ws-has-strip .ws-event{display:none}
-  #card.ws.ws-has-strip .ws-story{grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}
-}
-@media(orientation:landscape) and (min-width:500px) and (max-height:365px){
-  #overlay #card.ws.ws-has-strip:not(.ws-report){grid-template-rows:clamp(60px,19vh,138px) auto minmax(0,1fr) auto}
-  #card.ws.ws-has-strip .ws-ledger{grid-area:2/1/4/2}
-  #card.ws.ws-has-strip:not(.ws-report) .ws-strip{grid-area:2/2}
-  #card.ws.ws-has-strip .ws-story{grid-area:3/2}
-}
+#card.ws button.ws-event{width:100%;height:100%;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;touch-action:manipulation}
+#card.ws .ws-tale .ws-hint{color:#d9c7a6;border-top:1px solid #5750577a;padding-top:clamp(2px,1.2cqh,6px)}
+#card.ws .ws-tale .ws-hint[hidden]{display:none}
+#card.ws .ws-tale .ws-link{color:#ffc86d;font-weight:700}
+@media(max-height:365px),(max-width:355px){#card.ws button.ws-event .ws-tale{gap:1px;padding-block:0}#card.ws button.ws-event .ws-tale span{line-height:1}}
+#card.ws .ws-tip{--ad-text:var(--text);padding:4px 6px 8px;border-bottom:1px solid #5750577a}
+#card.ws .ws-tip>canvas{max-height:34px}
 .scout-note .ad-tip{margin-top:8px;padding-top:8px;border-top:1px solid #5750577a;--ad-text:15px}
 /* run history */
 .rh{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:clamp(5px,1.4vmin,12px);height:100%;padding:clamp(8px,2.2vmin,18px);color:#f0e2ca;font:400 var(--rm-text)/1.2 var(--font-body)}

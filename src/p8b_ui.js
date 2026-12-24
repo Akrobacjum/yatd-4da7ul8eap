@@ -1626,7 +1626,7 @@
     if (m.details) waveDetails(body,card,m);
     else waveBrief(body,card,m);
     if (H?.ate && !m.alarmed) { m.alarmed = true; setTimeout(() => { if (modalKind === 'wave') crystalAlarm(); }, reduceMotion ? 0 : 900); }
-    if (!m.details) ydWaveStrip(card,m);
+    ydWaveAdvice(card,m);
     // the way on
     const foot = el('div', 'scr-foot'); card.appendChild(foot);
     const pu = run.pendingUpgrades, fp = pu.length + (run.freePicks || 0) + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0);

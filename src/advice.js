@@ -433,12 +433,22 @@
     run.ydWaveTip = {wave:last.wave, tip};
     return tip;
   }
-  // The strip under a wave report: the tip and the raid map.
-  function ydWaveStrip(card,m) {
-    const tip = ydWaveTip(), wave = run.waves.at(-1), map = wave?.raid;
-    if (!tip && !map) return;
-    const strip = el('section','ws-strip'); card.classList.add('ws-has-strip');
-    if (tip) strip.append(ydTipRow(tip,ydStore(),run.wave));
-    if (map) ydButton(strip,'wave-map',L('Mapa najazdu','Raid map') + ' ›',() => ydOpenRaidMap(run.waves,wave.wave,() => openModal(m),{next:{label:ydShopCta(), go:() => { closeModal(); afterSummary(); }}}),'ad-go');
-    card.append(strip);
+  // The wave summary keeps its layout from before 0.37. Its picture tile leads to the raid map, like the next wave's tile leads
+  // to the scout report, and tells the tip when there is room. The details always hold the tip in full.
+  function ydWaveAdvice(card,m) {
+    const tip = ydWaveTip(), wave = run.waves.at(-1), tile = card.querySelector('.ws-event');
+    if (m.details) {
+      if (tip && m.tab === 'ledger') { const row = ydTipRow(tip,ydStore(),run.wave); row.classList.add('ws-tip'); card.querySelector('.flist').prepend(row); }
+      return;
+    }
+    const tale = tile.querySelector('.ws-tale'), hint = tip && el('span','ws-hint',ydTipText(tip.id,tip.p,run.wave));
+    if (hint) {
+      tale.append(hint);
+      const fit = new ResizeObserver(() => { if (!tale.isConnected) return fit.disconnect(); hint.hidden = false; hint.hidden = tale.scrollHeight > tale.parentNode.clientHeight; });
+      fit.observe(card);
+    }
+    if (!wave?.raid) return;
+    const open = el('button','ws-event'); open.type = 'button'; open.id = 'wave-map';
+    tale.append(el('span','ws-link',L('Mapa najazdu','Raid map') + ' ›')); open.append(...tile.childNodes); tile.replaceWith(open);
+    open.addEventListener('click',() => ydOpenRaidMap(run.waves,wave.wave,() => openModal(m),{next:{label:ydShopCta(), go:() => { closeModal(); afterSummary(); }}}));
   }

@@ -125,8 +125,19 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         verify('normal')
         assert p.locator('#wave-crowns b').inner_text()=='+4'
         assert p.locator('#wave-crowns .yd-unclaimed').count()==1
+        # The layout from before 0.37 (0.37.2): no strip, the picture tile opens the raid map, the tip is in the details in full.
+        assert not p.locator('.ws-strip').count() and p.locator('button.ws-event#wave-map .ws-link').is_visible()
+        rows=p.evaluate("getComputedStyle(document.querySelector('#card')).gridTemplateRows.split(' ').length")
+        assert rows==3,rows
+        click('#wave-map')
+        p.locator('.rm-head').wait_for()
+        assert p.evaluate('summaryState()')[2]=='raidmap'
+        p.keyboard.press('Escape')
+        p.locator('#wave-map').wait_for()
+        tip=p.locator('.ws-hint').text_content()
         click('#wave-details')
         assert p.locator('.ws-unclaimed').count()==1
+        assert tip and p.locator('.flist>.ws-tip:first-child p').inner_text()==tip
         for tab in ['ledger','heroes','items','nums']:
             click('#wtab-'+tab)
             verify(tab,False)
