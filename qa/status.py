@@ -152,7 +152,8 @@ FIXTURE = """
     ok(info.textContent.includes(STATUS.wet.name+' · '+dec('3.5')+' s')&&info.textContent.includes(STATUS.poison.name+' ×2'),'hero timer and stacks');
     const fresh=()=>{
       reset();room.rk=null;
-      for(const h of [a,b])Object.assign(h,{type:'warrior',dream:false,cueUntil:0,markUntil:-1,
+      // Compare the same two warriors, without random phobias or earlier traumas.
+      for(const h of [a,b])Object.assign(h,{type:'warrior',phobia:null,trauma:{},dream:false,cueUntil:0,markUntil:-1,
         seduceUntil:-1,seduceImm:0,seducer:null,noItemUntil:0,mana:48,manaMax:48,
         goHome:false,show:null,ydWayUntil:-1,winded:false,stamina:60,staminaMax:60});
       return fl.ydEncounters={wave:run.wave,nextCheck:fl.time,nextMark:Infinity,nextAct:0,rooms:[]};

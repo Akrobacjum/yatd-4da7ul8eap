@@ -801,6 +801,13 @@
   const YD_KEEP_BONUS = 5;
   // A separate reward for holding all ten waves, on top of the win itself.
   const YD_RUN_BONUS = 10;
+  function ydAddReceipt(p,receipt) {
+    p.receipts.push(receipt);
+    if (p.receipts.length <= 32) return;
+    // Both modes share one ledger. The other checkpoint can outlive 32 shorter runs.
+    const suspended = loadSave(!run.daily)?.run.id;
+    p.receipts.splice(p.receipts[0].id === suspended ? 1 : 0,1);
+  }
   function ydRecordWave() {
     run.ydReadyQuests = [];
     const p = ydAlbumOwner(run.yd.demo);
@@ -861,8 +868,7 @@
     run.ydWaveCoins = earned;
     run.ydCoins = (receipt?.total || 0) + earned;
     if (receipt) p.receipts.splice(p.receipts.indexOf(receipt),1);
-    p.receipts.push({id:run.id, wave:run.wave, total:run.ydCoins, xp:run.ydXP});
-    if (p.receipts.length > 32) p.receipts.shift();
+    ydAddReceipt(p,{id:run.id, wave:run.wave, total:run.ydCoins, xp:run.ydXP});
     ydSaveProfile(p, run.yd.demo);
   }
   // CARD_NEEDS drives the existing "not placed yet" hint. Reject offers

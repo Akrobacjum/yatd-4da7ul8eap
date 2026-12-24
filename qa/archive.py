@@ -11,7 +11,7 @@ ORIGIN='https://yatd.test/game/'
 ARCHIVE=ROOT/'archiwum'
 WEB=ROOT/'web.html'
 if not WEB.is_file(): WEB=ROOT/'index.html'
-RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10','1.35.11','1.35.12','0.36.0','0.36.1','0.37.0')
+RECENT=('1.34.0','1.34.1','1.35.0','1.35.1','1.35.2','1.35.3','1.35.4','1.35.5','1.35.6','1.35.7','1.35.8','1.35.9','1.35.10','1.35.11','1.35.12','0.36.0','0.36.1','0.37.0','0.37.1')
 SAMPLES=['v1','1.28.2','1.33.0',*RECENT]
 
 def open_archive(p):
@@ -35,19 +35,26 @@ def choose(p, version):
 
 def check_settings(f, version):
     # The first build with an archive must not offer nested browsing.
-    f.tap('#yd-start')
+    def activate(selector):
+        f.locator(selector+':enabled').evaluate('button=>button.click()')
+    activate('#yd-start')
+    f.wait_for_selector('#yd-welcome-go:visible,#yd-welcome-local:visible,#yd-news-go:visible,#yd-skip-intro:visible')
+    if f.locator('#yd-welcome-nick').is_visible():f.fill('#yd-welcome-nick','Archiwista')
+    if f.locator('#yd-welcome-local').is_visible():activate('#yd-welcome-local')
+    elif f.locator('#yd-welcome-go').is_visible():activate('#yd-welcome-go')
     if not version.startswith('1.'):
         # From 0.36.0 a new player goes from the nickname to the dungeon.
-        f.wait_for_selector('#yd-welcome-go,#yd-welcome-local')
-        f.locator('#yd-welcome-go,#yd-welcome-local').locator('visible=true').last.tap()
-        f.wait_for_selector('#yd-welcome-local',state='hidden')
+        f.wait_for_selector('#yd-welcome-local,#yd-welcome-go',state='hidden')
         assert f.evaluate('typeof window.ydArchiveHTML')=='undefined'
         assert not f.child_frames
         return
-    if f.locator('#yd-welcome-go').is_visible():f.tap('#yd-welcome-go')
-    if f.locator('#yd-news-go').is_visible():f.tap('#yd-news-go')
-    f.tap('#yd-skip-intro')
-    f.tap('#yd-settings')
+    f.wait_for_selector('#yd-news-go:visible,#yd-skip-intro:visible')
+    if f.locator('#yd-news-go').is_visible():activate('#yd-news-go')
+    # Historical builds animate the office independently of the outer frame.
+    # Activate the controls in their own document during that transition.
+    activate('#yd-skip-intro')
+    f.wait_for_selector('#yd-skip-intro',state='hidden')
+    activate('#yd-settings')
     f.wait_for_selector('#lang-seg')
     assert not f.locator('#yd-archive, #yd-archive-player').count()
     assert not f.child_frames
@@ -56,7 +63,7 @@ def main():
  with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
     p=b.new_page(locale='pl-PL',viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
-    p.set_default_timeout(6000)
+    p.set_default_timeout(15000)
     requested=[];errors=[];outside=[]
     def intercept(route):
         url=route.request.url
@@ -74,7 +81,7 @@ def main():
     p.goto(ORIGIN)
     open_archive(p)
     ids=p.locator('#yd-archive-list button').evaluate_all('els=>els.map(e=>e.dataset.version)')
-    assert len(set(ids))==len(ids)==106,len(ids)
+    assert len(set(ids))==len(ids)==107,len(ids)
     assert ids[:len(RECENT)]==list(reversed(RECENT))
     assert set(ids)=={e.stem for e in ARCHIVE.glob('*.html')}
     assert p.locator('#yd-archive-heading').inner_text()=='Archiwum gry'

@@ -111,9 +111,21 @@
   function ydLevelLabel(n){
     return L('Poz. ','Lv. ')+n;
   }
+  // Use one copy of the memory hall artwork, even on a full friends list.
+  let ydStreakArt;
+  function ydStreakBadge(count){
+    const n=ydNat(count), badge=el('span','yd-streak'+(n?' on':'')), art=el('img');
+    art.alt='';art.src=ydStreakArt??=ydProjectIcon('mem_days').toDataURL();
+    badge.title=L('Wyzwanie dnia · seria dni','Daily challenge · day streak')+' · '+n;
+    badge.setAttribute('role','img');
+    badge.setAttribute('aria-label',badge.title);
+    badge.append(art,n>999?'999+':String(n));
+    return badge;
+  }
   function ydProfileButton(card,wallet){
     const button=ydButton(wallet,'yd-profile','',()=>ydProfileEditor(card,button,draw));
     button.setAttribute('aria-haspopup','dialog');
+    let rollover;
     function draw(){
       const p=ydAlbumOwner(!!window.YD.demo),account=ydAccountProgress(p.xp);
       const {avatar,frame,nick}=p.identity;
@@ -123,26 +135,33 @@
       name.append(el('span','profile-suffix',ydPlayerSuffix()));
       if(name.textContent.length>=10)name.classList.add('profile-long');
       row.append(el('span','profile-level',ydLevelLabel(account.level)),ydXPBar(account));
+      const badge=window.YD.demo?null:ydStreakBadge(ydDailyStreak());
+      if(badge){
+        row.append(badge);
+        clearTimeout(rollover);
+        rollover=setTimeout(draw,86400000-Date.now()%86400000+50);
+      }
       info.append(name,row);
       button.replaceChildren(ydAvatarArt(avatar,frame),info);
       button.title=[L('Profil gracza','Player profile'),name.textContent,ydLevelLabel(account.level),
-        account.current+' / '+account.required+' EXP',link&&ydCloudStatus()].filter(Boolean).join(' · ');
+        account.current+' / '+account.required+' EXP',badge?.title,link&&ydCloudStatus()].filter(Boolean).join(' · ');
       button.setAttribute('aria-label',button.title);
       button.dataset.sync=link?.newer?'conflict':link?.dirty||link?.pending?'pending':'';
     }
     draw();
     if(ydCloudEnabled)queueMicrotask(ydCloudPrompt);
     // Other open copies can finish a wave or save a different outfit.
-    const sync=e=>{if(e.key===ydOfficeKey(!!window.YD.demo)||e.key===ydSuffixKey)draw()};
+    const sync=e=>{if(e.key===null||e.key===ydOfficeKey(!!window.YD.demo)||e.key===ydSuffixKey||e.key===YD_DAILY_KEY)draw()};
     window.addEventListener('storage',sync);
     if(ydCloudEnabled)document.addEventListener('yd-cloud-change',draw);
     const observer=new MutationObserver(()=>{
       if(!button.isConnected){
+        clearTimeout(rollover);
         observer.disconnect();window.removeEventListener('storage',sync);
         document.removeEventListener('yd-cloud-change',draw);
       }
     });
-    observer.observe(card,{childList:true});
+    observer.observe(card,{childList:true,subtree:true});
   }
   function ydProfileEditor(card,opener,draw){
     if($('#yd-profile-window'))return;
@@ -150,6 +169,7 @@
     const draftStart={...owner.identity},draft={...draftStart};
     const dialog=el('dialog'),heading=el('h2','',L('Profil gracza','Player profile'));
     dialog.id='yd-profile-window';heading.id='yd-profile-title';
+    if(!window.YD.demo)heading.append(ydStreakBadge(ydDailyStreak()));
     dialog.setAttribute('aria-labelledby',heading.id);
     const grid=el('div','profile-grid'),bio=el('section','profile-bio'),look=el('section','profile-look');
     const portrait=el('div','profile-portrait'),line=el('div','profile-details');

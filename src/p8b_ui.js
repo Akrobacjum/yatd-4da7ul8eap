@@ -735,7 +735,7 @@
   function raidUndo(label) {
     const copy = c => c && (c instanceof Map ? new Map(c) : new Set(c));
     return { label, raid: true, layout: cloneLayout(run.layout), items: [...fl.items].map(([k, it]) => [k, it, { ...it }, it.ydMob && { ...it.ydMob }]), objects: [...fl.objects].map(([k, o]) => [k, o, { ...o }]),
-      homes: copy(fl.ydHomes), transit: copy(fl.ydTransit), essence: fl.essence, placements: run.ydPlacements, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, cooling: (fl.cooling || []).slice(), mem: { ...run.memSpots },
+      homes: copy(fl.ydHomes), transit: copy(fl.ydTransit), essence: fl.essence, placements: run.ydPlacements, byType: JSON.parse(JSON.stringify(fl.byType)), counts: ydEditCounts(), cooling: (fl.cooling || []).slice(), mem: { ...run.memSpots },
       map: raidMap(), freeDigs: run.freeDigs, rumorTiles: new Map(run.rumor.tiles) };
   }
   function undoRaid(u) {
@@ -743,14 +743,14 @@
     fl.items.clear(); u.items.forEach(([k, it, was, mob]) => { back(it, was); if (mob) back(it.ydMob, mob); fl.items.set(k, it); });
     fl.objects.clear(); u.objects.forEach(([k, o, was]) => fl.objects.set(k, back(o, was)));
     run.layout = u.layout; raidMapBack(u.map); run.freeDigs = u.freeDigs; run.rumor.tiles = u.rumorTiles; fl.ydHomes = u.homes; fl.ydTransit = u.transit; fl.essence = u.essence; run.ydPlacements = u.placements;
-    fl.byType = u.byType; fl.stats.built = u.built; fl.cooling = u.cooling; run.memSpots = u.mem; syncSecrets(); fl.bRooms = computeBRooms(); replanAll();
+    fl.byType = u.byType; Object.assign(fl.stats, u.counts); fl.cooling = u.cooling; run.memSpots = u.mem; syncSecrets(); fl.bRooms = computeBRooms(); replanAll();
     if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
   }
   function pushUndo(label) {
     if (!editing() || !run) return;
     if (fl.phase === 'raid') { undoStack.push(raidUndo(label)); if (undoStack.length > 30) undoStack.shift(); updateUndoBtn(); return; }
     undoStack.push({ label, layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence, placements:run.ydPlacements,
-      freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, patched: fl.stats.patched, rumorTiles: new Map(run.rumor.tiles) });
+      freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), counts: ydEditCounts(), mem: { ...run.memSpots }, rumorTiles: new Map(run.rumor.tiles) });
     if (undoStack.length > 30) undoStack.shift();
     updateUndoBtn();
   }
@@ -762,10 +762,12 @@
       undoRaid(u); fl.threatDirty = true; dropCarry(); updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); return;
     }
     run.layout = u.layout; run.ydPlacements=u.placements; run.items.clear(); u.items.forEach(([k, it]) => run.items.set(k, it));
-    fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; fl.stats.built = u.built; fl.stats.patched = u.patched; run.rumor.tiles = u.rumorTiles;
+    fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; Object.assign(fl.stats, u.counts); run.memSpots = u.mem; run.rumor.tiles = u.rumorTiles;
     rebuildDungeon(true); fl.threatDirty = true; movingKey = null; movingObj = null; carryCache = null;
     updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); saveRunSoon();
   }
+  // Edits snapshot the whole purse, but never the shop. Once a trade goes
+  // through, no earlier edit can restore the purse without undoing that trade.
   function clearUndo() { undoStack = []; updateUndoBtn(); }
   function updateUndoBtn() {
     const b = $('#btn-undo'), n = undoStack.length, badge = $('#undo-n');
@@ -813,12 +815,10 @@
     try { return Object.assign(d, JSON.parse(localStorage.getItem('yatd15-records') || '{}')); } catch (e) { return d; }
   }
   function saveRecords(r) { try { localStorage.setItem('yatd15-records', JSON.stringify(r)); ydCloudMark(); } catch (e) {} }
-  // Prototype 1.0, the web version: full screen from the tap that starts the game (Android; on an iPhone only "Add to Home Screen"
-  // takes the browser away), the browser's install prompt when it offers one, and a plain line about what gets saved.
+  // Leave the native install prompt to the browser. The start panel has no install button.
   const WEB = !!window.YATD_WEB;
   const deviceId = (() => { try { let d = localStorage.getItem('yatd-device'); if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('yatd-device', d); } return d; } catch (e) { return 'nostore'; } })();
   const standalone = () => { try { return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
-  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // In the PC program the window itself may cover the screen; the launcher keeps ydNativeFull up to date.
   const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement || window.ydNativeFull);
   function goFullscreen() {
@@ -834,7 +834,6 @@
       else f.call(document);
     } catch (e) {}
   }
-  let installEvt = null;
   const ydCanFullscreen=()=>isFull()||(!standalone() && !!(document.fullscreenEnabled||document.webkitFullscreenEnabled));
   function ydFullControl(card){
     if(!ydCanFullscreen())return;
@@ -849,20 +848,7 @@
     if(b){b.querySelector('b').textContent=isFull()?L('Wyjdź z pełnego ekranu','Exit full screen'):L('Pełny ekran','Full screen');b.setAttribute('aria-pressed',String(isFull()))}
   }
   for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,ydFullStatus);
-  window.addEventListener('beforeinstallprompt', e=>{e.preventDefault();installEvt=e});
-  window.addEventListener('appinstalled',()=>{installEvt=null});
   document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });   // iPhone: no pinch zoom of the whole page
-  function webStartRow(card) {
-    if (!WEB) return;
-    const row = el('div', 'webrow');
-    if (!standalone()) {
-      if (installEvt) { const ib = btn('', L('Zainstaluj grę', 'Install the game'), L('ikona na ekranie, pełny ekran, bez paska przeglądarki', 'home screen icon, full screen, no browser bar'), () => { const ev = installEvt; installEvt = null; ev.prompt(); (ev.userChoice || Promise.resolve()).then(restart); }); ib.id = 'start-install'; row.appendChild(ib); }
-      else if (isIOS()) row.appendChild(el('p', 'note', L('iPhone: stuknij Udostępnij, a potem "Do ekranu początkowego". Gra otworzy się wtedy z ikony, na pełnym ekranie.', 'iPhone: tap Share, then "Add to Home Screen". The game then opens from its icon, full screen.')));
-      else row.appendChild(el('p', 'note', L('Gra przejdzie na pełny ekran, gdy zaczniesz. Możesz też wybrać w menu przeglądarki "Dodaj do ekranu głównego".', 'The game goes full screen when you start. You can also pick "Add to Home screen" in the browser menu.')));
-    }
-    row.appendChild(el('p', 'note', L('Ta testowa wersja wysyła autorowi przebieg Twoich gier, żeby mógł ją poprawić. Bez danych osobowych, imię tylko wtedy, gdy je wpiszesz.', 'This test version sends the author a record of your games to help improve it. No personal data, and your name only if you type one.')));
-    card.appendChild(row);
-  }
   // 1.24 (D, P0-5): the web version asks for a name (or a nickname) before the first new run while none is set; "Pomiń" skips it
   // for good on this device (the field on the start card stays). Either way the run gets a playerId (p2 playerIdNow).
   const NAME_ASKED = 'yatd-name-asked';
@@ -1184,6 +1170,7 @@
     const f = run.shop && run.shop.rune; if (!f || !fl || fl.phase !== 'build') return 'no';
     if (!Object.hasOwn(FAMILIES,f) || run.famLv[f] >= RUNE_MAX) return 'no';
     const lv = run.famLv[f] || 0, c = runePrice(lv); if (fl.essence < c) return 'ess';
+    clearUndo();
     fl.essence -= c; run.famLv[f] = lv + 1; run.shop.rune = null; run.shop.runeDone = f; (run.runes = run.runes || []).push(f); fl.stats.runes = (fl.stats.runes || 0) + 1;   // 1.27.1: its slot stays, empty (1.27.5: the two counts were cut off by this comment since 1.27.1)
     ydBindingReward('rune:'+f);
     ydRecordCollection();
@@ -1205,6 +1192,7 @@
     if(destination==='d'&&ordinary&&deckFull())return 'deck';
     const toStash=ordinary&&(destination==='s'||deckFull());   // 1.24: a second copy needs no slot (1.27.5: deckFull counts the ordinary cards)
     if (toStash && run.stash.length >= stashCap()) return 'full';
+    clearUndo();
     if (free) run.freePicks--; else fl.essence -= price;
     run.shop.ids[i] = null;
     sfx(fz?'improve':'card');
@@ -1238,6 +1226,7 @@
     const id = pk.ids[i], u = UPG[id]; if (!u) return 'no';
     const fz = fuses(u), toS = u.kind === 'card' && !fz && !isGift(id) && deckFull();   // 1.27.5 (brief B): a gift card never goes to the stash
     if (toS && run.stash.length >= stashCap()) return 'full';
+    clearUndo();
     run.heartPicks.shift();
     sfx(fz?'improve':'card');
     if (toS) { run.stash.push(id); ydTakeUpgrade(id); } else applyUpgrade(u);
@@ -1249,7 +1238,9 @@
   function shopReroll(ad, heart) {
     if (!fl || fl.phase !== 'build') return false;
     if (ad) return false;
-    const c = rerollCost(); if (fl.essence < c) return false; fl.essence -= c; run.shop.rerolls++; run.ydRerolls = (run.ydRerolls || 0) + c;
+    const c = rerollCost(); if (fl.essence < c) return false;
+    if (c) clearUndo();
+    fl.essence -= c; run.shop.rerolls++; run.ydRerolls = (run.ydRerolls || 0) + c;
     ydObserve('shop',{action:'reroll',cost:c,balance:fl.essence});
     // 1.27.4 (author: Refresh did nothing over the Heart's Gift): with the Heart's Gift open it draws new heart cards (the offers stay)
     const pk = heart && run.heartPicks && run.heartPicks[0];
@@ -2087,10 +2078,11 @@
     if (run?.oneHeart) return false;
     const c = crystalCost();
     if (!fl || fl.phase !== 'build' || run.crystals >= run.maxCrystals || fl.essence < c) return false;
+    clearUndo();
     fl.essence -= c; run.essence = fl.essence; run.crystals++; run.crystalsBought = (run.crystalsBought || 0) + 1; crystalEv(1, 'other', 'buy');   // 1.24 (D, P0-2)
     tl('cb', c); updateTray(); saveRunSoon(); return true;
   }
-  function addEss(n) { fl.essence += n; run.essence = fl.essence; updateTray(); }
+  function addEss(n) { clearUndo(); fl.essence += n; run.essence = fl.essence; updateTray(); }
   function applyUpgrade(u) {
     if (!u || u.kind==='unlock') return;
     else if (u.kind === 'instant') { const c0 = run.crystals; u.apply(); crystalEv(run.crystals - c0, 'card', u.id); }   // 1.24 (D, P0-2): Żarłoczne serce, Pakt
@@ -2771,7 +2763,8 @@
       ydNcCarryHome();
       if (fl && fl.phase === 'build' && stage === 'build') run.essence = fl.essence;
       const prim = o => { const c = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function') c[k] = v; } if (o.item) c.item = Object.assign({}, o.item); if (o.fromNm) c.fromNm = o.fromNm.slice(); if (o.belly) c.belly = o.belly.map(x => Object.assign({}, x)); return c; };   // loot left by a hero keeps its exact item (1.20: and whose it was; a mimic its belly)
-      const data = JSON.stringify({ v: SAVE_VER, gv: LOG_VERSION, entryGuard: true, stage, at: Date.now(), run }, function (k, v) {
+      const checkpoint = stage === 'build' ? {...run, ydBuildEdits:ydBuildEdits()} : run;
+      const data = JSON.stringify({ v: SAVE_VER, gv: LOG_VERSION, entryGuard: true, stage, at: Date.now(), run:checkpoint }, function (k, v) {
         if (k === 'afterModals' || k === 'lastLog') return undefined;
         if (k === 'waveDocs') return v.map(d => Object.assign({}, d, { timeline: null }));
         if (k === 'items' && v instanceof Map) return { __m: [...v.entries()].map(e => [e[0], prim(e[1])]) };
@@ -2877,7 +2870,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'0.37.1', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'0.37.2', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -3369,7 +3362,8 @@
       c.objs.push([x, y, 'crate', 1]);
       fl.essence -= T.cost; bt(type).placed++; bt(type).spent += T.cost; fl.stats.built++;
       sfx('build');
-      if (fl.phase === 'raid') { fl.objects.set(key(x, y), { kind: 'crate', x, y, built: true }); dustAt(x, y); raidEdited('bd', type, x, y); } else rebuildDungeon();
+      if (fl.phase === 'raid') { fl.objects.set(key(x, y), { kind: 'crate', x, y, built: true }); dustAt(x, y); raidEdited('bd', type, x, y); }
+      else { rebuildDungeon(); saveRunSoon(); }
       updateTray();
       setHint(L('Skrzynia stoi. Możesz postawić na niej Proch albo Mimika (zakładka Pułapki).', 'Crate placed. You can put Gunpowder or a Mimic on it (Traps tab).'));
       return true;
@@ -3392,10 +3386,11 @@
       const witness = TRAPS[type] && alive().find(h => (r >= 0 && h.room === r && fl.rooms[r].kind === 'room') || Math.hypot(h.tx - x, h.ty - y) <= 3);
       if (witness) { learnTrap(it, 'seen', null); say(witness, pick(SAY.seenBuilt), 3); }
       if (MONSTERS[type]) fl.threatDirty = true;
-      if (BUILDINGS[type]) { fl.bRooms = computeBRooms(); fl.threatDirty = true; replanAll(); if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.')); }
+      if (BUILDINGS[type]) { fl.bRooms = computeBRooms(); fl.threatDirty = true; }
+      if (BUILDINGS[type] || isLoot(type)) replanAll();
+      if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
     }
     updateTray();
-    if (fl.phase === 'raid' && isLoot(type)) replanAll();
     if (ACTIVE[type]) setHint(T.name + L(': podświetlony obszar to zasięg. Stuknij, żeby przenieść, stuknij dwa razy, żeby ulepszyć, przytrzymaj, żeby zdjąć.', ': the lit area is its range. Tap to move, double tap to upgrade, hold to remove.'));   // 1.05: it still said one tap upgrades
     else if (BUILDINGS[type]) { const d = T.desc; setHint(T.name + L(' stoi. ', ' placed. ') + d.charAt(0).toUpperCase() + d.slice(1)); }
     return true;
@@ -3931,7 +3926,7 @@
   kick();   // 1.24 (C): the paced loop (p6 FP)
 
   // Hook for automated checks; no effect on normal play.
-  const yatd = { longDoc: () => longDoc(), logLong: () => logLong(), get LONG_DOCS() { return LONG_DOCS; }, homeRunTick: dt => homeRunTick(dt), tapUpgrade: it => tapUpgrade(it), upgradeAll: (it, b) => upgradeAll(it, b), sameInRoom: it => sameInRoom(it), handleTap: (x, y) => handleTap(x, y), get lastPlaced() { return lastPlaced; },   /* 1.27.4 */ deckUsed: () => deckUsed(), deckFull: () => deckFull(), deckAdd: id => deckAdd(id), isGift: id => isGift(id), heartLevelCheck: s => heartLevelCheck(s), heartUpBlocked: () => heartUpBlocked(), reserveLow: () => reserveLow(), updateAction: () => updateAction(), copyOk: v => copyOk(v),   /* 1.27.5 */ tagChips: t => tagChips(t), get DRAWN() { return DRAWN; }, get WC() { return WC; }, drawNow: () => draw(),   /* 1.28.0 */ devInfo: () => devInfo(), get TRAPS() { return TRAPS; }, get MONSTERS() { return MONSTERS; },   /* 1.27.7 */ get MUS() { return MUS; }, get WA() { return WA; }, wallCovers, memOf, needsCheck, timeScale, get CHECK_SLOW() { return CHECK_SLOW; }, musicWant, camCentre, TRAY, get cwch() { return [cw, ch, cv.width, cv.height]; }, w2s: (x, y, z) => { const p = W2S(x, y, z || 0); return [p[0] + OX, p[1] + OY]; }, get OXY() { return [OX, OY, FW, FH]; }, get UIZ() { return UIZ; }, get uiRects() { return uiRects; }, fitScale: () => fitScale(), buildScale: () => buildScale(), applyLayout,   /* 1.25 */ suggestBuys, previewState, pvTake, flashSuggest, isOpenT,   /* 1.25.1 */ satietyAdd, ofiara, ofiaraLeft, hungerParts, hungerTab, heartOffer, heartTake, heartLvAt, titheNow, feastIn, setStatus, statusOn, statusList, clearStatus, rooted, reaction, reactHit, gateSplit, bestHealer, t3B, t3b, STATUS, REACTIONS, OMENS, omenK, omenOf, secretFind, secretOk, heroAI126, partyPool, essMultNow, copyTarget, hurtMonster, statusList, newClassTick, hazardsTick, houndTrack, superRoom, sapperCovered, demonCount, OFIARA_MAX, roomLoads, roomCap, ACTIVE, /* 1.26 */   /* 1.24 (B): w2s on the canvas (the tests add the canvas' corner) */ centerOn, trayIsOpen, get VIEW() { return VIEW; }, wallH, tapWorld, tutPop, get tutPopNow() { return tutPopNow; }, get paused() { return paused; }, get TC() { return TC; }, get PERF() { return PERF; }, perfSummary, frame, quietWhy, autoFFOn: () => autoFFOn(), standOk: (h, x, y) => standOk(h, x, y), talkGroup: h => talkGroup(h), startPrep: r => startPrep(r), pickTab: (id, t) => pickTab(id, t), makeHero: (t, l, n) => makeHero(t, l, n, new Set()), QUIET, get SPLIT() { return SPLIT; }, splitViews, heroScreen, toWorld, lootCount, walkable, passable, blockerOk, rebuildDungeon, BUILDINGS, get realNow() { return realNow; }, crystalCost, buyCrystal, payChain, chainTick, essIn, comboLive, becomeImpatient: () => becomeImpatient(), partyThink: dt => partyThink(dt), hungerNeed, feedHeart, typeMult, phobiaMult, collectReturners, damage, addFear, shopBuy, shopReroll, toStash, fromStash, sellStash, shopRefresh, stashCap, priceOf, rerollCost, greedBonusParts,
+  const yatd = { longDoc: () => longDoc(), logLong: () => logLong(), get LONG_DOCS() { return LONG_DOCS; }, homeRunTick: dt => homeRunTick(dt), tapUpgrade: it => tapUpgrade(it), upgradeAll: (it, b) => upgradeAll(it, b), sameInRoom: it => sameInRoom(it), handleTap: (x, y) => handleTap(x, y), get lastPlaced() { return lastPlaced; },   /* 1.27.4 */ deckUsed: () => deckUsed(), deckFull: () => deckFull(), deckAdd: id => deckAdd(id), isGift: id => isGift(id), heartLevelCheck: s => heartLevelCheck(s), heartUpBlocked: () => heartUpBlocked(), reserveLow: () => reserveLow(), updateAction: () => updateAction(), copyOk: v => copyOk(v),   /* 1.27.5 */ tagChips: t => tagChips(t), get DRAWN() { return DRAWN; }, get WC() { return WC; }, drawNow: () => draw(),   /* 1.28.0 */ devInfo: () => devInfo(), get TRAPS() { return TRAPS; }, get MONSTERS() { return MONSTERS; },   /* 1.27.7 */ get MUS() { return MUS; }, get WA() { return WA; }, wallCovers, memOf, needsCheck, timeScale, get CHECK_SLOW() { return CHECK_SLOW; }, musicWant, camCentre, TRAY, get cwch() { return [cw, ch, cv.width, cv.height]; }, w2s: (x, y, z) => { const p = W2S(x, y, z || 0); return [p[0] + OX, p[1] + OY]; }, get OXY() { return [OX, OY, FW, FH]; }, get UIZ() { return UIZ; }, fitScale: () => fitScale(), buildScale: () => buildScale(), applyLayout,   /* 1.25 */ suggestBuys, previewState, pvTake, flashSuggest, isOpenT,   /* 1.25.1 */ satietyAdd, ofiara, ofiaraLeft, hungerParts, hungerTab, heartOffer, heartTake, heartLvAt, titheNow, feastIn, setStatus, statusOn, statusList, clearStatus, rooted, reaction, reactHit, gateSplit, bestHealer, t3B, t3b, STATUS, REACTIONS, OMENS, omenK, omenOf, secretFind, secretOk, heroAI126, partyPool, essMultNow, copyTarget, hurtMonster, statusList, newClassTick, hazardsTick, houndTrack, superRoom, sapperCovered, demonCount, OFIARA_MAX, roomLoads, roomCap, ACTIVE, /* 1.26 */   /* 1.24 (B): w2s on the canvas (the tests add the canvas' corner) */ centerOn, trayIsOpen, get VIEW() { return VIEW; }, wallH, tapWorld, tutPop, get tutPopNow() { return tutPopNow; }, get paused() { return paused; }, get TC() { return TC; }, get PERF() { return PERF; }, perfSummary, frame, quietWhy, autoFFOn: () => autoFFOn(), standOk: (h, x, y) => standOk(h, x, y), talkGroup: h => talkGroup(h), startPrep: r => startPrep(r), pickTab: (id, t) => pickTab(id, t), makeHero: (t, l, n) => makeHero(t, l, n, new Set()), QUIET, get SPLIT() { return SPLIT; }, splitViews, heroScreen, toWorld, lootCount, walkable, passable, blockerOk, rebuildDungeon, BUILDINGS, get realNow() { return realNow; }, crystalCost, buyCrystal, payChain, chainTick, essIn, comboLive, becomeImpatient: () => becomeImpatient(), partyThink: dt => partyThink(dt), hungerNeed, feedHeart, typeMult, phobiaMult, collectReturners, damage, addFear, shopBuy, shopReroll, toStash, fromStash, sellStash, shopRefresh, stashCap, priceOf, rerollCost, greedBonusParts,
     get S() { return S; }, get fl() { return fl; }, get run() { return run; }, get mods() { return mods; }, get modalKind() { return modalKind; }, get cam() { return cam; },
     get ff() { return ff; }, setFF: v => { ff = v; }, setArm: v => { ARM_TIME = v; },
     step, fire, tryPlace, canPlace, startWave, newRun, closeModal, setPaused, finishWave: () => finishWave(), afterSummary, proceedToBuild,

@@ -47,7 +47,14 @@ def test():
             assert len(suffix)==5 and suffix[0]=='#' and suffix[1:].isdigit()
             assert p.locator('.profile-name').text_content()=='Overlord'+suffix
             assert p.inner_text('.profile-level').endswith(' '+str(level))
+            assert p.inner_text('#yd-profile .yd-streak')=='0'
+            p.evaluate("""()=>{
+              localStorage.setItem('yatd15-daily',JSON.stringify({last:new Date().toISOString().slice(0,10),streak:12,best:30}));
+              window.dispatchEvent(new StorageEvent('storage',{key:'yatd15-daily'}));
+            }""")
+            assert p.inner_text('#yd-profile .yd-streak')=='12'
             tap('yd-profile');fits()
+            assert p.inner_text('#yd-profile-window .yd-streak')=='12'
             assert p.locator('#yd-profile-cloud').get_attribute('aria-haspopup')=='dialog'
             assert not p.locator('#yd-profile-copy').count()
             assert p.locator('#yd-profile-avatars').get_attribute('aria-selected')=='true'

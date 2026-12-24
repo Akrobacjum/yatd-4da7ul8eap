@@ -9,6 +9,7 @@
     'archer shaman rats spider skeleton ogre ghost imp lpotion loot2 bait altar decoy rune secret r_fog k_goblin k_armory').split(' ')];
   const ydDayKey = (t = Date.now()) => new Date(t).toISOString().slice(0,10);
   const ydDayStart = key => Date.parse(key + 'T00:00:00Z');
+  const ydValidDay = key => typeof key === 'string' && /^\d{4}-\d\d-\d\d$/.test(key) && Number.isFinite(ydDayStart(key)) && ydDayKey(ydDayStart(key)) === key;
   const ydDayBefore = key => ydDayKey(ydDayStart(key) - 86400000);
   const ydDayName = (key,long) => new Date(ydDayStart(key)).toLocaleDateString(L('pl-PL','en-GB'),{day:'numeric',month:long ? 'long' : 'short',timeZone:'UTC'});
   const ydDailyLeft = () => { const m = Math.max(1,Math.ceil((ydDayStart(ydDayKey()) + 86400000 - Date.now()) / 60000)); return (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + m % 60 + ' min'; };
@@ -69,7 +70,8 @@
   /* ----- the book of days ----- */
   function ydDailyBook() {
     let b = null; try { b = JSON.parse(localStorage.getItem(YD_DAILY_KEY)); } catch {}
-    return {v:1, done:ydNat(b?.done), streak:ydNat(b?.streak), best:ydNat(b?.best), last:typeof b?.last === 'string' ? b.last : '', days:b?.days && typeof b.days === 'object' ? b.days : {}};
+    const days = Object.fromEntries(Object.entries(b?.days || {}).filter(([d,r]) => ydValidDay(d) && r && typeof r === 'object'));
+    return {v:1, done:ydNat(b?.done), streak:ydNat(b?.streak), best:ydNat(b?.best), last:ydValidDay(b?.last) ? b.last : '', days};
   }
   function ydDailySave(b) {
     for (const k of Object.keys(b.days).sort().slice(0,-YD_DAILY_KEEP)) delete b.days[k];
@@ -83,18 +85,23 @@
   const ydDailyCloudKey = k => /^m_day(_\d{8}|run|book|id|last|streak)$/.test(k);
   let ydDailyCloudPart = 'raid';   // what the server takes: raid, save or book, and none after a refusal of all of them
   const ydDailyHash = id => { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0),16777619); return h >>> 0; };
-  function ydDailyCloud(part) {
+  function ydDailyCloud(part,day,c) {
     const order = ['none','book','save','raid'], level = Math.min(order.indexOf(part),order.indexOf(ydDailyCloudPart));
     if (!level) return {};
-    const b = ydDailyBook(), num = day => +day.replace(/-/g,''), days = Object.keys(b.days).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort(), out = {m_daybook:1};
+    const b = day?.book || ydDailyBook(), num = day => +day.replace(/-/g,''), days = Object.keys(b.days).sort().slice(-YD_DAILY_KEEP), out = {m_daybook:1};
     for (const d of days) { const r = b.days[d]; out['m_day_' + num(d)] = Math.min(15,ydNat(r.held)) + 16 * (r.end ? Math.max(1,YD_DAILY_ENDS.indexOf(r.end)) : 0) + 128 * Math.min(1e9,ydNat(r.total)); }
     if (days.length) { const r = b.days[days.at(-1)]; out.m_dayid = r.mark ?? ydDailyHash(r.id); }
     if (b.last) { out.m_daylast = num(b.last); out.m_daystreak = b.streak; }
     // The counters of the career follow the book.
-    const c = ydReadProfile(false).career; if (b.done) out.m_daily = Math.max(ydNat(c.m_daily),b.done); if (b.best) out.m_streak = Math.max(ydNat(c.m_streak),b.best);
+    if (b.done) out.m_daily = Math.max(ydNat(c.m_daily),b.done); if (b.best) out.m_streak = Math.max(ydNat(c.m_streak),b.best);
     if (level > 1) try {
-      const save = JSON.parse(localStorage.getItem(ydSaveKey(true)) || 'null',(k,v) => ydSnapshotLocal.has(k) ? undefined : v);
-      if (save) { let raid = null; if (level > 2 && save.stage === 'build') try { raid = ydSnapshotRaid(save); } catch {} out[YD_DAILY_RUN] = {save,raid}; }
+      const local = !day || day.keep;
+      const save = local ? JSON.parse(localStorage.getItem(ydSaveKey(true)) || 'null',(k,v) => ydSnapshotLocal.has(k) ? undefined : v) : day.save;
+      if (save && ydDailyOpen(b,save.run)) {
+        let raid = null;
+        if (level > 2 && save.stage === 'build') try { raid = local ? ydSnapshotRaid(save) : day.raid; } catch {}
+        out[YD_DAILY_RUN] = {save,raid};
+      }
     } catch {}
     return out;
   }
@@ -102,7 +109,7 @@
   function ydDailyReadCloud(career) {
     if (!ydNat(career?.m_daybook)) return null;
     // A date that is not one (a changed save) is passed over.
-    const text = n => { const d = String(n).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3'), at = Date.parse(d + 'T00:00:00Z'); return d.length === 10 && at && ydDayKey(at) === d ? d : ''; }, days = {};
+    const text = n => { const d = String(n).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3'); return ydValidDay(d) ? d : ''; }, days = {};
     for (const k of Object.keys(career).filter(k => /^m_day_\d{8}$/.test(k)).sort()) {
       const n = ydNat(career[k]), d = text(k.slice(6)); if (d) days[d] = {id:'', held:n % 16, total:Math.floor(n / 128), end:YD_DAILY_ENDS[Math.floor(n / 16) % 8] ?? 'end', at:0};
     }
@@ -110,12 +117,13 @@
     if (newest) { days[newest].mark = mark; if (run?.daily.day === newest && ydDailyHash(run.id) === mark) { days[newest].id = run.id; delete days[newest].mark; } }
     return {v:1, done:ydNat(career.m_daily), streak:ydNat(career.m_daystreak), best:ydNat(career.m_streak), last:ydNat(career.m_daylast) ? text(career.m_daylast) : '', days};
   }
-  // Two devices, one book. A day used on either is used. The same attempt keeps its end, two attempts leave the one of the chosen side.
+  // Two devices, one book. A completed result beats a stale checkpoint, even if the devices began offline with different ids.
   function ydDailyMerge(chosen,other) {
     const days = {...other.days,...chosen.days}, over = r => !!r?.end && r.end !== 'quit';
     for (const d of Object.keys(chosen.days)) {
       const a = chosen.days[d], b = other.days[d], same = b && (a.mark ?? ydDailyHash(a.id)) === (b.mark ?? ydDailyHash(b.id));
-      if (same) days[d] = {...(b.end && !a.end ? b : a), id:a.id || b.id};
+      if (over(b) && !over(a)) days[d] = b;
+      else if (same) days[d] = {...(b.end && !a.end ? b : a), id:a.id || b.id};
     }
     for (const d of Object.keys(days)) { days[d] = {...days[d]}; if (days[d].id) delete days[d].mark; }   // the mark stands in for an id that did not come along
     const late = chosen.last >= other.last ? chosen : other, last = late.last;
@@ -125,28 +133,37 @@
     const old = late === chosen ? other : chosen; let gap = 0;
     for (let d = last; d > old.last && over(days[d]); d = ydDayBefore(d)) if (ydDayBefore(d) === old.last) gap = n && Math.round((ydDayStart(last) - ydDayStart(old.last)) / 86400000) + old.streak;
     streak = Math.max(streak,n,gap);
-    return {v:1, last, streak, best:Math.max(chosen.best,other.best,streak), done:Math.max(chosen.done,other.done,Object.values(days).filter(over).length), days};
+    // Older counters may include days already beyond the retention limit. Only later days are certainly new.
+    const later = Object.keys(days).filter(d => d > old.last && over(days[d])).length;
+    const done = Math.max(late.done,old.done + later,Object.values(days).filter(over).length);
+    for (const d of Object.keys(days).sort().slice(0,-YD_DAILY_KEEP)) delete days[d];
+    return {v:1, last, streak, best:Math.max(chosen.best,other.best,streak), done, days};
   }
-  // What a loaded save does to the challenge here. Null leaves everything as it is.
-  function ydDailyArrives(career,mine) {
-    const cloud = ydDailyReadCloud(career), here = loadSave(true), packet = career[YD_DAILY_RUN];
-    if (!cloud) return mine ? null : {book:null, save:null, raid:null};   // a save of 0.37.0 or older knows nothing about it
-    const book = mine ? ydDailyMerge(cloud,ydDailyBook()) : ydDailyMerge(cloud,{days:{}, last:'', streak:0, best:0, done:0});
-    const open = run => { const row = book.days[run.daily.day]; return !run.daily.scored || !!row && row.id === run.id && !row.end; };
-    if (packet && open(packet.save.run)) return {book, save:packet.save, raid:packet.raid};
-    if (mine && here?.run.daily.scored && open(here.run)) return {book, keep:true};
-    return {book, save:null, raid:null};
+  function ydDailyOpen(book,r) {
+    if (!r?.daily || !ydValidDay(r.daily.day)) return false;
+    const row = book.days[r.daily.day];
+    return !r.daily.scored || !!row && !row.end && (row.id === r.id || row.mark === ydDailyHash(r.id));
   }
-  // This device replaces the cloud: the days used elsewhere stay used.
-  function ydDailyLearn(career) {
-    const cloud = ydDailyReadCloud(career);
-    if (cloud) localStorage.setItem(YD_DAILY_KEY,JSON.stringify(ydDailyMerge(ydDailyBook(),cloud)));
+  // Reconciliation is pure: opening a comparison and cancelling it cannot consume a day or delete a checkpoint.
+  const ydDailyRemote = career => ({book:ydDailyReadCloud(career), ...career[YD_DAILY_RUN]});
+  function ydDailyJoin(first,second) {
+    const blank = {days:{}, last:'', streak:0, best:0, done:0};
+    const book = ydDailyMerge(first.book || blank,second?.book || blank);
+    const open = [first,second].filter(a => a?.book && ydDailyOpen(book,a.save?.run));
+    const keep = open.find(a => a.save.run.daily.scored) || open.find(a => a === first);
+    return keep ? {...keep,book} : {book,save:null,raid:null};
+  }
+  function ydDailyArrives(career,mine,upload=false) {
+    const remote = ydDailyRemote(career);
+    if (!remote.book && !upload) return mine ? null : {book:null,save:null,raid:null};
+    const here = mine && {book:ydDailyBook(),save:loadSave(true),keep:true};
+    return upload ? ydDailyJoin(here,remote) : ydDailyJoin(remote,here);
   }
   // A streak lives until a whole day is missed.
   const ydDailyStreak = (b = ydDailyBook()) => b.last === ydDayKey() || b.last === ydDayBefore(ydDayKey()) ? b.streak : 0;
-  function ydDailyStart() {
+  function ydDailyStart(practice=false) {
     closeModal(); userStarted = true; ydClearRaid(true); window.YD.mode = 'auto';
-    const day = ydDayKey(), book = ydDailyBook(), scored = !book.days[day] && SLIDERS.every(s => S[s.k] === DEFAULTS[s.k]);
+    const day = ydDayKey(), book = ydDailyBook(), scored = !practice && !book.days[day] && SLIDERS.every(s => S[s.k] === DEFAULTS[s.k]);
     newRun(false,ONB_FULL,{...ydDailyPlan(day),scored});
     if (scored) { book.days[day] = {id:run.id, held:0, total:0, end:'', at:Date.now()}; ydDailySave(book); }
     saveRun('build');
@@ -172,8 +189,7 @@
     run.ydCoins = Math.max(paid,due);
     if (due <= paid) return;
     if (i >= 0) p.receipts.splice(i,1);
-    p.receipts.push({id:run.id, wave:run.wave, total:due, xp:0});
-    if (p.receipts.length > 32) p.receipts.shift();
+    ydAddReceipt(p,{id:run.id, wave:run.wave, total:due, xp:0});
     p.coins += run.ydWaveCoins = due - paid;
     ydSaveProfile(p,false);
   }
@@ -223,6 +239,7 @@
     const past = Object.keys(book.days).filter(k => k !== day).sort().reverse().slice(0,6);
     if (past.length) { const list = el('div','dy-past'); for (const k of past) { const r = book.days[k], d = el('div','rf-line'); d.append(el('span','',ydDayName(k)),el('b','',ydNat(r.held) + '/' + RUN_WAVES + ' · ' + ydNat(r.total))); list.append(d); } box(L('Poprzednie dni','Previous days'),list); }
     const go = ydButton(foot,'dy-go',row || book.days[day] ? L('Trening','Practice') : L('Rozpocznij','Begin'),() => {
+      if (day !== ydDayKey()) return ydDailyPane(card,back);
       if (sv && !go.dataset.sure) { go.dataset.sure = '1'; go.textContent = L('Porzuć obecne i zacznij','Drop the current one and start'); return; }
       if (sv) ydDailyDrop(sv); ydDailyStart();
     },sv ? 'yd-minor' : 'yd-major');

@@ -34,7 +34,7 @@ window.openSample=mode=>{
       .sort((a,b)=>ITEMS[b].name.length-ITEMS[a].name.length)
       .slice(0,4).map(id=>({id,count:12345}));
     const person={id:'ab1234',nick:sampleName,avatar:2,frame:3,xp:390000,
-      bestWave:299,runs:1025,topUses,office:{}};
+      bestWave:299,runs:1025,streak:1032,topUses,office:{}};
     ydFriendsRequest=async command=>{
       if(command!=='list')throw Error('not_found');
       return {socialNick:mode==='friendsOld'?'':sampleName,

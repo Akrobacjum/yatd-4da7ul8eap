@@ -62,11 +62,26 @@ def main():
         page.goto(path.as_uri())
         page.tap('#yd-start')
         assert not page.locator('#yd-intro').count()
-        page.fill('#yd-welcome-nick','Kruk')
+        name = 'W'*16 if w in (320,568) else 'Kruk'
+        if name != 'Kruk':
+            page.evaluate("""localStorage.setItem('yatd15-daily', JSON.stringify({
+              v:1, last:new Date().toISOString().slice(0,10), streak:1234
+            }))""")
+        page.fill('#yd-welcome-nick',name)
         local_welcome(page, tap=True)
         assert not page.locator('#yd-news-go').count()
         assert page.locator('#yd-guide-heading').inner_text()==('Samouczek biura' if lang.startswith('pl') else 'Office tutorial')
-        assert page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1')).identity.nick")=='Kruk'
+        assert page.evaluate("JSON.parse(localStorage.getItem('yatd-office-v1')).identity.nick")==name
+        if name != 'Kruk':
+            assert page.evaluate("""() => {
+                const profile=document.querySelector('#yd-profile');
+                const box=s=>profile.querySelector(s).getBoundingClientRect();
+                const badge=box('.yd-streak'), name=box('.profile-name'), meter=box('.profile-meter');
+                const parent=profile.getBoundingClientRect();
+                return profile.querySelector('.yd-streak').textContent==='999+' &&
+                  name.bottom<=badge.top && meter.right<=badge.left &&
+                  badge.right<=parent.right && badge.bottom<=parent.bottom && parent.right<=innerWidth;
+            }"""), (lang,w,'profile overflow')
         def note_size():
             return page.locator('.yd-tour-note').evaluate('e=>[e.offsetWidth,e.offsetHeight]')
         size = note_size()
@@ -75,6 +90,15 @@ def main():
             assert size == note_size(), (w,i,size,note_size())
             checks=page.evaluate(GEOMETRY,id)
             assert all(checks),(lang,w,i,checks)
+            if id=='of-study' and w==844:
+                # The moving label must stay clear of its note during the glide.
+                assert page.evaluate("""async id => {
+                    for(let n=0;n<16;n++){
+                        await new Promise(resolve=>requestAnimationFrame(resolve));
+                        if(!("""+GEOMETRY+""")(id).every(Boolean))return false;
+                    }
+                    return true;
+                }""", id), (lang,w,i,'moving target')
             page.tap('#'+id if w==390 else '#yd-intro-next')
         # The last step opens the study. The dungeon lesson came first.
         assert not page.locator('#yd-intro').count()

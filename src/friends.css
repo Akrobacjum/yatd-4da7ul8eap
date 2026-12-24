@@ -126,7 +126,9 @@
 #yd-friends-window .yf-person canvas{width:50px;height:50px;image-rendering:pixelated}
 #yd-friends-window .yf-friend{grid-template-columns:minmax(0,1fr) auto;padding-block:4px;padding-left:4px}
 #yd-friends-window .yf-bio{min-width:0;display:grid;gap:3px;justify-items:start}
-#yd-friends-window .yf-list-level{font-size:15px;color:#95d8cf}
+#yd-friends-window .yf-list-level{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;color:#95d8cf}
+#yd-friends-window .yf-list-level .yd-streak{font-size:14px}
+#yd-friends-window .yf-list-level .yd-streak img{width:17px;height:17px}
 #yd-friends-window .yf-open{
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:4px 8px;
   background:none;text-align:left;border-color:transparent;box-shadow:none;font-size:19px
@@ -149,6 +151,10 @@
   width:108px;flex:none;image-rendering:pixelated;filter:drop-shadow(0 5px 3px #08080abb)
 }
 #yf-profile .yf-info{flex:1;min-width:0;display:grid;gap:7px}
+#yf-profile .yf-face{display:grid;justify-items:center;gap:3px}
+@media(min-width:596px) and (min-height:616px){
+  #yf-profile .yf-face:has(.yd-streak) canvas{width:80px}
+}
 #yf-profile h3,#yf-profile h4{margin:0;color:#ffebc5;font:700 33px/1.05 var(--font-display)}
 #yf-profile h4{color:#f5d399;font-size:25px}
 #yf-profile .yf-level{display:flex;gap:10px;align-items:center;font-weight:700;color:#e5c595}
@@ -187,6 +193,8 @@
   #yf-profile h4{font-size:21px}
   #yf-profile .yf-info{gap:5px}
   #yf-profile .yf-level{display:grid;gap:4px;font-size:16px}
+  #yf-profile .yf-face .yd-streak{padding:0 3px 0 0;font-size:14px}
+  #yf-profile .yf-face .yd-streak img{width:16px;height:16px}
   #yf-profile .profile-meter{width:100%;height:8px}
   #yf-profile .yf-stats{gap:7px}
   #yf-profile .yf-stats>div{grid-template-columns:auto minmax(0,1fr);align-content:center;font-size:16px;line-height:1.09;gap:3px 7px;padding:8px}

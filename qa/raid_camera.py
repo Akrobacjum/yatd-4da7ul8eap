@@ -9,6 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 HOOK='  // An example dungeon sits behind'
 INSPECT=r"""
 window.lens = {
+  resize:()=>resize(),
   begin(seed=7402) {
     window.pinLens=true;
     Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -91,7 +92,12 @@ def run():
             p.on('pageerror',lambda e: errors.append(str(e)))
             p.goto(file.as_uri());p.evaluate('lens.begin()')
             p.evaluate('lens.tick(80,true)')
-            p.wait_for_timeout(450)
+            # A late font swap or drawer animation changes the stage height and
+            # thus the camera centre. Compare gestures at the same viewport.
+            p.evaluate('document.fonts.ready')
+            p.evaluate("""async()=>{await Promise.all(document.getAnimations()
+              .filter(a=>a.effect.getTiming().iterations!==Infinity)
+              .map(a=>a.finished.catch(()=>{})));window.lens.resize()}""")
             stable=p.evaluate('lens.tick(80)')
             print(w,h,'raid lens',round(stable['s'],1),'previous cap',round(stable['oldCap'],1),flush=True)
             assert p.evaluate('lens.frame()')>=2

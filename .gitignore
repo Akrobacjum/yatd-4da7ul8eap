@@ -1,6 +1,8 @@
 dist/check.js
 __pycache__/
 desktop.html
+/android.html
+/web.html
 demo.html
 desktop/build/
 desktop/tests/bin/

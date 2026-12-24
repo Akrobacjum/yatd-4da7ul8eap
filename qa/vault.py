@@ -126,7 +126,10 @@ def test():
             assert page.evaluate('mint.unit()')
             page.evaluate("mint.open()")
             page.evaluate("document.fonts.ready")
-            page.wait_for_timeout(300)
+            def settle():
+                page.evaluate("""() => Promise.all(document.getAnimations()
+                    .filter(a=>a.animationName==='yd-open').map(a=>a.finished))""")
+            settle()
             def tap(selector):
                 page.locator('#'+selector).tap()
             previous=page.evaluate(FRAME)
@@ -158,7 +161,7 @@ def test():
             assert page.evaluate('mint.wallet()')==[1,49],(lang,page.evaluate('mint.wallet()'))
             page.evaluate("mint.open()")
             page.evaluate("document.fonts.ready")
-            page.wait_for_timeout(300)
+            settle()
             for w,h in [(320,568),(568,320),(360,640),(640,360),(390,844),(844,390),(768,1024),(1280,768)]:
                 page.set_viewport_size({'width':w,'height':h})
                 page.wait_for_timeout(50)
@@ -204,7 +207,7 @@ def test():
                 page.set_viewport_size({'width':w,'height':h})
                 page.evaluate("mint.set(137)")
                 page.evaluate("mint.open()")
-                page.wait_for_timeout(300)
+                settle()
                 for step in ['pick','message']:
                     if step=='message':
                         tap('vault-all');tap('vault-less');tap('vault-review');tap('vault-confirm')

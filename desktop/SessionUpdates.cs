@@ -43,6 +43,9 @@ internal sealed class SessionUpdates
 
     internal Task Foreground(bool active)
     {
+        // A late reply from the previous foreground session cannot approve
+        // navigation. Ask the visible page again, keeping any verified update.
+        if (!active && visible) ++document;
         if (active && !visible) resume = true;
         visible = active;
         return Tick();

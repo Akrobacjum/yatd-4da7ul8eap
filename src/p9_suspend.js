@@ -1,3 +1,33 @@
+  // Construction counters belong to the same edit as its cost and map.
+  // Undo must leave combat counters alone, even when the raid is paused.
+  const ydEditKeys = ['built','patched','upgrades','upgradeAll','secretMade','repeatPlace','raidMoves'];
+  function ydEditCounts() {
+    return Object.fromEntries(ydEditKeys.map(k => [k, ydNat(fl.stats[k])]));
+  }
+  // A build checkpoint only stores the run. Keep the evidence for contracts
+  // there until setupFl reconstructs the wave, then discard the extra copy.
+  function ydBuildEdits() {
+    const byType = {};
+    for (const [id,b] of Object.entries(fl.byType)) {
+      if (b.placed || b.spent || b.upgraded)
+        byType[id] = {placed:b.placed, spent:b.spent, upgraded:b.upgraded};
+    }
+    return {wave:run.wave, counts:ydEditCounts(), byType};
+  }
+  function ydRestoreBuildEdits() {
+    const edits = run.ydBuildEdits;
+    delete run.ydBuildEdits;
+    if (!edits || edits.wave !== run.wave) return;
+    for (const k of ydEditKeys) fl.stats[k] = ydNat(edits.counts?.[k]);
+    for (const [id,b] of Object.entries(edits.byType || {})) {
+      // Refunds may make both placement and spending totals negative.
+      if (!Object.hasOwn(ITEMS,id) || !Number.isSafeInteger(b?.placed) || !Number.isFinite(b.spent)) continue;
+      const row = bt(id);
+      row.placed = b.placed; row.spent = b.spent;
+      if (ydNat(b.upgraded)) row.upgraded = b.upgraded;
+    }
+  }
+
   // Mid-wave checkpoints. Keep the existing pre-wave save as an independent
   // fallback. The simulation owns a graph, not a JSON tree: a hero can hold a
   // reference to a trap that is also a Map key in the pending skill check.

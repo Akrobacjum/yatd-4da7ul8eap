@@ -4346,27 +4346,13 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
   .rf-advice .ad-tip+.ad-tip small{display:none}
 }
 /* wave summary */
-#overlay #card.ws.ws-has-strip{grid-template-rows:auto minmax(0,1fr) auto auto}
-.ws-strip{display:flex;gap:var(--g);align-items:center;border:1px solid var(--edge-w);border-radius:3px;box-shadow:var(--frame);background:linear-gradient(105deg,#2a2622,#17161c);padding:clamp(5px,1.4vmin,10px) clamp(8px,2.4vmin,16px);--ad-text:clamp(12px,2.5vmin,17px)}
-.ws-strip .ad-tip{flex:1}
-@media(orientation:landscape) and (min-width:500px){
-  #overlay #card.ws.ws-has-strip:not(.ws-report){grid-template-rows:clamp(60px,19vh,138px) minmax(0,1fr) auto auto}
-  #card.ws.ws-has-strip:not(.ws-report) .ws-strip{grid-area:3/1/4/3}
-  #overlay #card.ws.ws-has-strip:not(.ws-report) .scr-foot{grid-area:4/1/5/3}
-}
-/* No room for one more row: the tip takes the place of the wave's best defender. */
-@media(max-height:365px),(max-width:355px){
-  .ws-strip{padding:3px 7px;--ad-text:12px}
-  .ws-strip .ad-tip small{display:none!important}
-  #card.ws.ws-has-strip .ws-event{display:none}
-  #card.ws.ws-has-strip .ws-story{grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}
-}
-@media(orientation:landscape) and (min-width:500px) and (max-height:365px){
-  #overlay #card.ws.ws-has-strip:not(.ws-report){grid-template-rows:clamp(60px,19vh,138px) auto minmax(0,1fr) auto}
-  #card.ws.ws-has-strip .ws-ledger{grid-area:2/1/4/2}
-  #card.ws.ws-has-strip:not(.ws-report) .ws-strip{grid-area:2/2}
-  #card.ws.ws-has-strip .ws-story{grid-area:3/2}
-}
+#card.ws button.ws-event{width:100%;height:100%;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;touch-action:manipulation}
+#card.ws .ws-tale .ws-hint{color:#d9c7a6;border-top:1px solid #5750577a;padding-top:clamp(2px,1.2cqh,6px)}
+#card.ws .ws-tale .ws-hint[hidden]{display:none}
+#card.ws .ws-tale .ws-link{color:#ffc86d;font-weight:700}
+@media(max-height:365px),(max-width:355px){#card.ws button.ws-event .ws-tale{gap:1px;padding-block:0}#card.ws button.ws-event .ws-tale span{line-height:1}}
+#card.ws .ws-tip{--ad-text:var(--text);padding:4px 6px 8px;border-bottom:1px solid #5750577a}
+#card.ws .ws-tip>canvas{max-height:34px}
 .scout-note .ad-tip{margin-top:8px;padding-top:8px;border-top:1px solid #5750577a;--ad-text:15px}
 /* run history */
 .rh{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:clamp(5px,1.4vmin,12px);height:100%;padding:clamp(8px,2.2vmin,18px);color:#f0e2ca;font:400 var(--rm-text)/1.2 var(--font-body)}
@@ -4487,6 +4473,23 @@ html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
 .profile-id{display:grid;min-width:0;width:clamp(120px,13vw,174px);gap:4px}
 .profile-name{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;direction:ltr;line-height:1}
 .profile-stem{unicode-bidi:isolate}
+.yd-streak{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;gap:2px;white-space:nowrap;
+ font:700 16px/1 var(--font-body);font-variant-numeric:tabular-nums;color:#c1b6b0;
+ background:#17141d;border:1px solid #554647;border-radius:4px;padding:1px 5px 1px 2px
+}
+.yd-streak img{display:block;width:21px;height:21px;image-rendering:pixelated}
+.yd-streak:not(.on) img{filter:grayscale(1);opacity:.7}
+.yd-streak.on{color:#ffdc91;border-color:#976631;background:linear-gradient(#4c3224,#251b1b)}
+#yd-profile .yd-streak{padding:0 3px 0 0;font-size:14px;gap:0}
+#yd-profile .yd-streak img{width:16px;height:16px}
+#yd-profile-window .yd-streak{font-size:18px}
+#yd-profile-window .yd-streak img{width:24px;height:24px}
+@media(max-width:375px){
+ #yd-profile .profile-line{gap:2px}
+ #yd-profile .yd-streak{font-size:12px}
+ #yd-profile .yd-streak img{width:14px;height:14px}
+}
 .profile-suffix{display:inline-block;white-space:nowrap;color:var(--yd-essence-text)}
 .profile-name.profile-long{font-size:.87em}
 .profile-line,.profile-track,.profile-choice{display:flex;align-items:center;gap:7px;justify-content:space-between}
@@ -5052,7 +5055,9 @@ html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
 #yd-friends-window .yf-person canvas{width:50px;height:50px;image-rendering:pixelated}
 #yd-friends-window .yf-friend{grid-template-columns:minmax(0,1fr) auto;padding-block:4px;padding-left:4px}
 #yd-friends-window .yf-bio{min-width:0;display:grid;gap:3px;justify-items:start}
-#yd-friends-window .yf-list-level{font-size:15px;color:#95d8cf}
+#yd-friends-window .yf-list-level{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;color:#95d8cf}
+#yd-friends-window .yf-list-level .yd-streak{font-size:14px}
+#yd-friends-window .yf-list-level .yd-streak img{width:17px;height:17px}
 #yd-friends-window .yf-open{
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:4px 8px;
   background:none;text-align:left;border-color:transparent;box-shadow:none;font-size:19px
@@ -5075,6 +5080,10 @@ html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
   width:108px;flex:none;image-rendering:pixelated;filter:drop-shadow(0 5px 3px #08080abb)
 }
 #yf-profile .yf-info{flex:1;min-width:0;display:grid;gap:7px}
+#yf-profile .yf-face{display:grid;justify-items:center;gap:3px}
+@media(min-width:596px) and (min-height:616px){
+  #yf-profile .yf-face:has(.yd-streak) canvas{width:80px}
+}
 #yf-profile h3,#yf-profile h4{margin:0;color:#ffebc5;font:700 33px/1.05 var(--font-display)}
 #yf-profile h4{color:#f5d399;font-size:25px}
 #yf-profile .yf-level{display:flex;gap:10px;align-items:center;font-weight:700;color:#e5c595}
@@ -5113,6 +5122,8 @@ html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
   #yf-profile h4{font-size:21px}
   #yf-profile .yf-info{gap:5px}
   #yf-profile .yf-level{display:grid;gap:4px;font-size:16px}
+  #yf-profile .yf-face .yd-streak{padding:0 3px 0 0;font-size:14px}
+  #yf-profile .yf-face .yd-streak img{width:16px;height:16px}
   #yf-profile .profile-meter{width:100%;height:8px}
   #yf-profile .yf-stats{gap:7px}
   #yf-profile .yf-stats>div{grid-template-columns:auto minmax(0,1fr);align-content:center;font-size:16px;line-height:1.09;gap:3px 7px;padding:8px}
@@ -13356,7 +13367,12 @@ window.YD={mode:'auto',demo:false};
       if (MONSTERS[it.type]) {
         it.ydMob = null; it.ydMotion = ''; it.ydRingUntil = it.ydFearUntil = 0;
         it.walking = false; it.hunt = null;
+        if (it.type === 'imp') it.blinkCd = 0;
+        if (it.type === 'bats') { it.batT = 0; it.batTgt = null; }
       }
+      // These timestamps are measured against the old wave's clock.
+      if (it.type === 'bait') it.cdUntil = 0;
+      if (it.type === 'musicbox') it.playUntil = 0;
       if (it.homeX == null) return; const k0 = key(it.x, it.y), k1 = key(it.homeX, it.homeY);
       if (k0 !== k1 && !fl.items.has(k1)) { fl.items.delete(k0); it.x = it.homeX; it.y = it.homeY; fl.items.set(k1, it); }
       it.homeX = it.homeY = null;
@@ -13375,6 +13391,7 @@ window.YD={mode:'auto',demo:false};
     restockForge();   // 1.18: Beczki z kuźni
     ydWallsBack();
     setupFl('build');
+    if (resume) ydRestoreBuildEdits();
     if (!run.shop || run.shop.wave !== run.wave) shopRefresh(true);   // v14: a fresh offer every wave
     if (!run.next || run.nextFor !== run.wave) { run.next = makeWave(run.wave); run.nextFor = run.wave; }   // 1.05: usually made at the end of the last wave
     if (run.builtFor !== run.wave) {
@@ -13806,7 +13823,8 @@ window.YD={mode:'auto',demo:false};
     fl.chain = null; fl.lastPay = null; fl.fed = 0; fl.fedAt = -1; fl.prov = 0; fl.heartOrb = 0;   // 1.01: a fresh combo chain and an empty heart for this wave
     applyRumors();
     chooseEntrance();
-    fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && isRt(roomOf(m.x, m.y), 'crypt')) m.hp = Math.round(m.max * 1.25); });   // Krypta: +25% HP for this wave
+    // Apply the crypt bonus to this wave's HP, preserving Warden in the Heart room.
+    fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && isRt(roomOf(m.x, m.y), 'crypt')) m.hp = Math.round(m.hp * 1.25); });
     selected = null; movingKey = null; movingObj = null; holdInfo = null; cam.manualUntil = 0; ff = false; clearUndo(); setTrayOpen(false); updateTray(); updateAction();   // 1.05: in the tutorial too; 1.07: always (an open tray is the pause); 1.09 (author): back after 1.08 (his complaint was the button's width)
     { const bossE = fl.queue.find(e => e.boss), n = fl.queue.length;   // Prototype 1.0: a banner over the map says who is coming
       showBanner(L('Fala ', 'Wave ') + run.wave, (bossE ? (bossE.bossKind ? L('prowadzi: ', 'led by: ') + bossName(bossE) : bossE.boss === 'final' ? L('prowadzi ich bohater z przepowiedni', 'led by the hero of the prophecy') : L('prowadzi ich czempion', 'led by a champion')) : n === 1 ? L('1 bohater', '1 hero') : n + L(' bohaterów', ' heroes')) +
@@ -14215,6 +14233,7 @@ window.YD={mode:'auto',demo:false};
   const ofiaraLeft = () => !run || !fl || fl.phase !== 'build' ? 0 : Math.max(0, Math.min(Math.floor(fl.essence), OFIARA_MAX - (run.ofiaraW === run.wave ? run.ofiaraN : 0)));
   function ofiara(n) {
     n = Math.floor(Math.min(n, ofiaraLeft())); if (!(n > 0)) return 0;
+    clearUndo();   // An older build checkpoint cannot refund the offering and keep its Satiety.
     if (run.ofiaraW !== run.wave) { run.ofiaraW = run.wave; run.ofiaraN = 0; }
     run.ofiaraN += n; fl.essence -= n; run.essence = fl.essence; fl.stats.ofiara = (fl.stats.ofiara || 0) + n;
     floatTile(fl.heart.x, fl.heart.y, L('Ofiara +' + n + ' Nasycenia', 'Offering +' + n + ' Satiety'), '#ffd27a', 15, -1.3); burst(fl.heart.x + 0.5, fl.heart.y + 0.5, '#ffd27a', 10);
@@ -14484,7 +14503,8 @@ window.YD={mode:'auto',demo:false};
     if(KINDS[m.tool] || (ROOMTYPES[m.tool] && !L.cells.get(m.room).rk)) ydFitChamber(L,m.room);
     fl.essence -= cost;
     fl.stats.built++; bt(m.tool).placed++; bt(m.tool).spent += cost;
-    if (raid) raidEdited('dg', m.tool, m.room || m.edge || (m.tool === 'dig' ? cellKey(m.tx, m.ty) : edgeKey(m.a, m.b))); else run.next = run.next || makeWave(run.wave);
+    if (raid) raidEdited('dg', m.tool, m.room || m.edge || (m.tool === 'dig' ? cellKey(m.tx, m.ty) : edgeKey(m.a, m.b)));
+    else { run.next = run.next || makeWave(run.wave); saveRunSoon(); }
     updateTray();
     setHint(msg + (refund ? LL(' Elementy bez miejsca wróciły jako ' + refund + ' Esencji.', ' Elements that lost their spot gave back ' + refund + ' Essence.') : ''));
     if (run.tut >= 0) tutEvent('tool');
@@ -14683,9 +14703,10 @@ window.YD={mode:'auto',demo:false};
     }
     amt = ydDhDamage(h,amt,kind);
     amt = ydDfDamage(h,amt,kind,attr);
-    const real = Math.min(h.hp + h.shield, amt);
-    let rest = amt;
-    if (h.shield > 0) { const ab = Math.min(h.shield, rest * (inB('acid', h.room) ? 0.5 : 1)); h.shield -= ab; rest -= ab; }   // acid eats through half of a ward
+    // In acid an attack can kill through a partially intact shield.
+    const hpBefore = h.hp, absorbed = h.shield > 0 ? Math.min(h.shield, amt * (inB('acid', h.room) ? 0.5 : 1)) : 0;
+    const rest = amt - absorbed, real = absorbed + Math.min(hpBefore, rest);
+    h.shield -= absorbed;
     h.hp -= rest;
     if (kind !== 'burn' && kind !== 'bleed' && kind !== 'poison' && (kind !== 'monster' || !(h.hitPoseUntil > fl.time))) {
       h.flash = 0.12;
@@ -14720,7 +14741,7 @@ window.YD={mode:'auto',demo:false};
       h.dmgBy[dtp] = (h.dmgBy[dtp] || 0) + real;
       // trauma: a wound that nearly kills him makes that kind of thing terrifying for the rest of the wave
       const tl0 = mods.traumaK ? 0.5 : 0.35;
-      if (!h.trauma[dtp] && h.hp < tl0 * h.max && h.hp + real >= tl0 * h.max) {
+      if (!h.trauma[dtp] && h.hp < tl0 * h.max && hpBefore >= tl0 * h.max) {
         h.trauma[dtp] = true; fl.stats.traumas = (fl.stats.traumas || 0) + 1; tl('tr', h.id, dtp);
         say(h, pick(SAY.trauma[dtp]), 4, 2.2); floatHero(h, 'Trauma: ' + DMG_TYPES[dtp], '#ff9a9a', 13, -1.1);
       }
@@ -34191,7 +34212,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
         card.querySelector(detail?'#end-details':'#end-back').focus({preventScroll:true});
       });
       toggle.setAttribute('aria-expanded',String(detail));
-      action('end-again',run.daily?L('Trening','Practice'):L('Jeszcze raz','Play again'),()=>finish(()=>{leave();if(run.daily)ydDailyStart();else if(onbStage()<=4)startGuided();else newRun(false)}),!m.canContinue);
+      action('end-again',run.daily?L('Trening','Practice'):L('Jeszcze raz','Play again'),()=>finish(()=>{leave();if(run.daily)ydDailyStart(true);else if(onbStage()<=4)startGuided();else newRun(false)}),!m.canContinue);
       if(m.canContinue){
         const go=action('vic-continue',L('Bez końca','Endless'),()=>{
           run.victoryDone=true;delete run.reason;
@@ -34943,7 +34964,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   function raidUndo(label) {
     const copy = c => c && (c instanceof Map ? new Map(c) : new Set(c));
     return { label, raid: true, layout: cloneLayout(run.layout), items: [...fl.items].map(([k, it]) => [k, it, { ...it }, it.ydMob && { ...it.ydMob }]), objects: [...fl.objects].map(([k, o]) => [k, o, { ...o }]),
-      homes: copy(fl.ydHomes), transit: copy(fl.ydTransit), essence: fl.essence, placements: run.ydPlacements, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, cooling: (fl.cooling || []).slice(), mem: { ...run.memSpots },
+      homes: copy(fl.ydHomes), transit: copy(fl.ydTransit), essence: fl.essence, placements: run.ydPlacements, byType: JSON.parse(JSON.stringify(fl.byType)), counts: ydEditCounts(), cooling: (fl.cooling || []).slice(), mem: { ...run.memSpots },
       map: raidMap(), freeDigs: run.freeDigs, rumorTiles: new Map(run.rumor.tiles) };
   }
   function undoRaid(u) {
@@ -34951,14 +34972,14 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     fl.items.clear(); u.items.forEach(([k, it, was, mob]) => { back(it, was); if (mob) back(it.ydMob, mob); fl.items.set(k, it); });
     fl.objects.clear(); u.objects.forEach(([k, o, was]) => fl.objects.set(k, back(o, was)));
     run.layout = u.layout; raidMapBack(u.map); run.freeDigs = u.freeDigs; run.rumor.tiles = u.rumorTiles; fl.ydHomes = u.homes; fl.ydTransit = u.transit; fl.essence = u.essence; run.ydPlacements = u.placements;
-    fl.byType = u.byType; fl.stats.built = u.built; fl.cooling = u.cooling; run.memSpots = u.mem; syncSecrets(); fl.bRooms = computeBRooms(); replanAll();
+    fl.byType = u.byType; Object.assign(fl.stats, u.counts); fl.cooling = u.cooling; run.memSpots = u.mem; syncSecrets(); fl.bRooms = computeBRooms(); replanAll();
     if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
   }
   function pushUndo(label) {
     if (!editing() || !run) return;
     if (fl.phase === 'raid') { undoStack.push(raidUndo(label)); if (undoStack.length > 30) undoStack.shift(); updateUndoBtn(); return; }
     undoStack.push({ label, layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence, placements:run.ydPlacements,
-      freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), built: fl.stats.built, patched: fl.stats.patched, rumorTiles: new Map(run.rumor.tiles) });
+      freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), counts: ydEditCounts(), mem: { ...run.memSpots }, rumorTiles: new Map(run.rumor.tiles) });
     if (undoStack.length > 30) undoStack.shift();
     updateUndoBtn();
   }
@@ -34970,10 +34991,12 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       undoRaid(u); fl.threatDirty = true; dropCarry(); updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); return;
     }
     run.layout = u.layout; run.ydPlacements=u.placements; run.items.clear(); u.items.forEach(([k, it]) => run.items.set(k, it));
-    fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; fl.stats.built = u.built; fl.stats.patched = u.patched; run.rumor.tiles = u.rumorTiles;
+    fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; Object.assign(fl.stats, u.counts); run.memSpots = u.mem; run.rumor.tiles = u.rumorTiles;
     rebuildDungeon(true); fl.threatDirty = true; movingKey = null; movingObj = null; carryCache = null;
     updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); saveRunSoon();
   }
+  // Edits snapshot the whole purse, but never the shop. Once a trade goes
+  // through, no earlier edit can restore the purse without undoing that trade.
   function clearUndo() { undoStack = []; updateUndoBtn(); }
   function updateUndoBtn() {
     const b = $('#btn-undo'), n = undoStack.length, badge = $('#undo-n');
@@ -35021,12 +35044,10 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     try { return Object.assign(d, JSON.parse(localStorage.getItem('yatd15-records') || '{}')); } catch (e) { return d; }
   }
   function saveRecords(r) { try { localStorage.setItem('yatd15-records', JSON.stringify(r)); ydCloudMark(); } catch (e) {} }
-  // Prototype 1.0, the web version: full screen from the tap that starts the game (Android; on an iPhone only "Add to Home Screen"
-  // takes the browser away), the browser's install prompt when it offers one, and a plain line about what gets saved.
+  // Leave the native install prompt to the browser. The start panel has no install button.
   const WEB = !!window.YATD_WEB;
   const deviceId = (() => { try { let d = localStorage.getItem('yatd-device'); if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('yatd-device', d); } return d; } catch (e) { return 'nostore'; } })();
   const standalone = () => { try { return matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
-  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // In the PC program the window itself may cover the screen; the launcher keeps ydNativeFull up to date.
   const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement || window.ydNativeFull);
   function goFullscreen() {
@@ -35042,7 +35063,6 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       else f.call(document);
     } catch (e) {}
   }
-  let installEvt = null;
   const ydCanFullscreen=()=>isFull()||(!standalone() && !!(document.fullscreenEnabled||document.webkitFullscreenEnabled));
   function ydFullControl(card){
     if(!ydCanFullscreen())return;
@@ -35057,20 +35077,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     if(b){b.querySelector('b').textContent=isFull()?L('Wyjdź z pełnego ekranu','Exit full screen'):L('Pełny ekran','Full screen');b.setAttribute('aria-pressed',String(isFull()))}
   }
   for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,ydFullStatus);
-  window.addEventListener('beforeinstallprompt', e=>{e.preventDefault();installEvt=e});
-  window.addEventListener('appinstalled',()=>{installEvt=null});
   document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });   // iPhone: no pinch zoom of the whole page
-  function webStartRow(card) {
-    if (!WEB) return;
-    const row = el('div', 'webrow');
-    if (!standalone()) {
-      if (installEvt) { const ib = btn('', L('Zainstaluj grę', 'Install the game'), L('ikona na ekranie, pełny ekran, bez paska przeglądarki', 'home screen icon, full screen, no browser bar'), () => { const ev = installEvt; installEvt = null; ev.prompt(); (ev.userChoice || Promise.resolve()).then(restart); }); ib.id = 'start-install'; row.appendChild(ib); }
-      else if (isIOS()) row.appendChild(el('p', 'note', L('iPhone: stuknij Udostępnij, a potem "Do ekranu początkowego". Gra otworzy się wtedy z ikony, na pełnym ekranie.', 'iPhone: tap Share, then "Add to Home Screen". The game then opens from its icon, full screen.')));
-      else row.appendChild(el('p', 'note', L('Gra przejdzie na pełny ekran, gdy zaczniesz. Możesz też wybrać w menu przeglądarki "Dodaj do ekranu głównego".', 'The game goes full screen when you start. You can also pick "Add to Home screen" in the browser menu.')));
-    }
-    row.appendChild(el('p', 'note', L('Ta testowa wersja wysyła autorowi przebieg Twoich gier, żeby mógł ją poprawić. Bez danych osobowych, imię tylko wtedy, gdy je wpiszesz.', 'This test version sends the author a record of your games to help improve it. No personal data, and your name only if you type one.')));
-    card.appendChild(row);
-  }
   // 1.24 (D, P0-5): the web version asks for a name (or a nickname) before the first new run while none is set; "Pomiń" skips it
   // for good on this device (the field on the start card stays). Either way the run gets a playerId (p2 playerIdNow).
   const NAME_ASKED = 'yatd-name-asked';
@@ -35392,6 +35399,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     const f = run.shop && run.shop.rune; if (!f || !fl || fl.phase !== 'build') return 'no';
     if (!Object.hasOwn(FAMILIES,f) || run.famLv[f] >= RUNE_MAX) return 'no';
     const lv = run.famLv[f] || 0, c = runePrice(lv); if (fl.essence < c) return 'ess';
+    clearUndo();
     fl.essence -= c; run.famLv[f] = lv + 1; run.shop.rune = null; run.shop.runeDone = f; (run.runes = run.runes || []).push(f); fl.stats.runes = (fl.stats.runes || 0) + 1;   // 1.27.1: its slot stays, empty (1.27.5: the two counts were cut off by this comment since 1.27.1)
     ydBindingReward('rune:'+f);
     ydRecordCollection();
@@ -35413,6 +35421,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     if(destination==='d'&&ordinary&&deckFull())return 'deck';
     const toStash=ordinary&&(destination==='s'||deckFull());   // 1.24: a second copy needs no slot (1.27.5: deckFull counts the ordinary cards)
     if (toStash && run.stash.length >= stashCap()) return 'full';
+    clearUndo();
     if (free) run.freePicks--; else fl.essence -= price;
     run.shop.ids[i] = null;
     sfx(fz?'improve':'card');
@@ -35446,6 +35455,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     const id = pk.ids[i], u = UPG[id]; if (!u) return 'no';
     const fz = fuses(u), toS = u.kind === 'card' && !fz && !isGift(id) && deckFull();   // 1.27.5 (brief B): a gift card never goes to the stash
     if (toS && run.stash.length >= stashCap()) return 'full';
+    clearUndo();
     run.heartPicks.shift();
     sfx(fz?'improve':'card');
     if (toS) { run.stash.push(id); ydTakeUpgrade(id); } else applyUpgrade(u);
@@ -35457,7 +35467,9 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   function shopReroll(ad, heart) {
     if (!fl || fl.phase !== 'build') return false;
     if (ad) return false;
-    const c = rerollCost(); if (fl.essence < c) return false; fl.essence -= c; run.shop.rerolls++; run.ydRerolls = (run.ydRerolls || 0) + c;
+    const c = rerollCost(); if (fl.essence < c) return false;
+    if (c) clearUndo();
+    fl.essence -= c; run.shop.rerolls++; run.ydRerolls = (run.ydRerolls || 0) + c;
     ydObserve('shop',{action:'reroll',cost:c,balance:fl.essence});
     // 1.27.4 (author: Refresh did nothing over the Heart's Gift): with the Heart's Gift open it draws new heart cards (the offers stay)
     const pk = heart && run.heartPicks && run.heartPicks[0];
@@ -35834,7 +35846,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     if (m.details) waveDetails(body,card,m);
     else waveBrief(body,card,m);
     if (H?.ate && !m.alarmed) { m.alarmed = true; setTimeout(() => { if (modalKind === 'wave') crystalAlarm(); }, reduceMotion ? 0 : 900); }
-    if (!m.details) ydWaveStrip(card,m);
+    ydWaveAdvice(card,m);
     // the way on
     const foot = el('div', 'scr-foot'); card.appendChild(foot);
     const pu = run.pendingUpgrades, fp = pu.length + (run.freePicks || 0) + (mods.patron && run.wave % 2 === 0 ? mods.patron : 0);
@@ -36295,10 +36307,11 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     if (run?.oneHeart) return false;
     const c = crystalCost();
     if (!fl || fl.phase !== 'build' || run.crystals >= run.maxCrystals || fl.essence < c) return false;
+    clearUndo();
     fl.essence -= c; run.essence = fl.essence; run.crystals++; run.crystalsBought = (run.crystalsBought || 0) + 1; crystalEv(1, 'other', 'buy');   // 1.24 (D, P0-2)
     tl('cb', c); updateTray(); saveRunSoon(); return true;
   }
-  function addEss(n) { fl.essence += n; run.essence = fl.essence; updateTray(); }
+  function addEss(n) { clearUndo(); fl.essence += n; run.essence = fl.essence; updateTray(); }
   function applyUpgrade(u) {
     if (!u || u.kind==='unlock') return;
     else if (u.kind === 'instant') { const c0 = run.crystals; u.apply(); crystalEv(run.crystals - c0, 'card', u.id); }   // 1.24 (D, P0-2): Żarłoczne serce, Pakt
@@ -36979,7 +36992,8 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       ydNcCarryHome();
       if (fl && fl.phase === 'build' && stage === 'build') run.essence = fl.essence;
       const prim = o => { const c = {}; for (const k in o) { const v = o[k]; if (v === null || typeof v !== 'object' && typeof v !== 'function') c[k] = v; } if (o.item) c.item = Object.assign({}, o.item); if (o.fromNm) c.fromNm = o.fromNm.slice(); if (o.belly) c.belly = o.belly.map(x => Object.assign({}, x)); return c; };   // loot left by a hero keeps its exact item (1.20: and whose it was; a mimic its belly)
-      const data = JSON.stringify({ v: SAVE_VER, gv: LOG_VERSION, entryGuard: true, stage, at: Date.now(), run }, function (k, v) {
+      const checkpoint = stage === 'build' ? {...run, ydBuildEdits:ydBuildEdits()} : run;
+      const data = JSON.stringify({ v: SAVE_VER, gv: LOG_VERSION, entryGuard: true, stage, at: Date.now(), run:checkpoint }, function (k, v) {
         if (k === 'afterModals' || k === 'lastLog') return undefined;
         if (k === 'waveDocs') return v.map(d => Object.assign({}, d, { timeline: null }));
         if (k === 'items' && v instanceof Map) return { __m: [...v.entries()].map(e => [e[0], prim(e[1])]) };
@@ -37085,7 +37099,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'0.37.1', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'0.37.2', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -37577,7 +37591,8 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       c.objs.push([x, y, 'crate', 1]);
       fl.essence -= T.cost; bt(type).placed++; bt(type).spent += T.cost; fl.stats.built++;
       sfx('build');
-      if (fl.phase === 'raid') { fl.objects.set(key(x, y), { kind: 'crate', x, y, built: true }); dustAt(x, y); raidEdited('bd', type, x, y); } else rebuildDungeon();
+      if (fl.phase === 'raid') { fl.objects.set(key(x, y), { kind: 'crate', x, y, built: true }); dustAt(x, y); raidEdited('bd', type, x, y); }
+      else { rebuildDungeon(); saveRunSoon(); }
       updateTray();
       setHint(L('Skrzynia stoi. Możesz postawić na niej Proch albo Mimika (zakładka Pułapki).', 'Crate placed. You can put Gunpowder or a Mimic on it (Traps tab).'));
       return true;
@@ -37600,10 +37615,11 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       const witness = TRAPS[type] && alive().find(h => (r >= 0 && h.room === r && fl.rooms[r].kind === 'room') || Math.hypot(h.tx - x, h.ty - y) <= 3);
       if (witness) { learnTrap(it, 'seen', null); say(witness, pick(SAY.seenBuilt), 3); }
       if (MONSTERS[type]) fl.threatDirty = true;
-      if (BUILDINGS[type]) { fl.bRooms = computeBRooms(); fl.threatDirty = true; replanAll(); if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.')); }
+      if (BUILDINGS[type]) { fl.bRooms = computeBRooms(); fl.threatDirty = true; }
+      if (BUILDINGS[type] || isLoot(type)) replanAll();
+      if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
     }
     updateTray();
-    if (fl.phase === 'raid' && isLoot(type)) replanAll();
     if (ACTIVE[type]) setHint(T.name + L(': podświetlony obszar to zasięg. Stuknij, żeby przenieść, stuknij dwa razy, żeby ulepszyć, przytrzymaj, żeby zdjąć.', ': the lit area is its range. Tap to move, double tap to upgrade, hold to remove.'));   // 1.05: it still said one tap upgrades
     else if (BUILDINGS[type]) { const d = T.desc; setHint(T.name + L(' stoi. ', ' placed. ') + d.charAt(0).toUpperCase() + d.slice(1)); }
     return true;
@@ -38502,6 +38518,36 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     });
     return {play,volume};
   })();
+
+  // Construction counters belong to the same edit as its cost and map.
+  // Undo must leave combat counters alone, even when the raid is paused.
+  const ydEditKeys = ['built','patched','upgrades','upgradeAll','secretMade','repeatPlace','raidMoves'];
+  function ydEditCounts() {
+    return Object.fromEntries(ydEditKeys.map(k => [k, ydNat(fl.stats[k])]));
+  }
+  // A build checkpoint only stores the run. Keep the evidence for contracts
+  // there until setupFl reconstructs the wave, then discard the extra copy.
+  function ydBuildEdits() {
+    const byType = {};
+    for (const [id,b] of Object.entries(fl.byType)) {
+      if (b.placed || b.spent || b.upgraded)
+        byType[id] = {placed:b.placed, spent:b.spent, upgraded:b.upgraded};
+    }
+    return {wave:run.wave, counts:ydEditCounts(), byType};
+  }
+  function ydRestoreBuildEdits() {
+    const edits = run.ydBuildEdits;
+    delete run.ydBuildEdits;
+    if (!edits || edits.wave !== run.wave) return;
+    for (const k of ydEditKeys) fl.stats[k] = ydNat(edits.counts?.[k]);
+    for (const [id,b] of Object.entries(edits.byType || {})) {
+      // Refunds may make both placement and spending totals negative.
+      if (!Object.hasOwn(ITEMS,id) || !Number.isSafeInteger(b?.placed) || !Number.isFinite(b.spent)) continue;
+      const row = bt(id);
+      row.placed = b.placed; row.spent = b.spent;
+      if (ydNat(b.upgraded)) row.upgraded = b.upgraded;
+    }
+  }
 
   // Mid-wave checkpoints. Keep the existing pre-wave save as an independent
   // fallback. The simulation owns a graph, not a JSON tree: a hero can hold a
@@ -55323,9 +55369,21 @@ aa..0346c44334
   function ydLevelLabel(n){
     return L('Poz. ','Lv. ')+n;
   }
+  // Use one copy of the memory hall artwork, even on a full friends list.
+  let ydStreakArt;
+  function ydStreakBadge(count){
+    const n=ydNat(count), badge=el('span','yd-streak'+(n?' on':'')), art=el('img');
+    art.alt='';art.src=ydStreakArt??=ydProjectIcon('mem_days').toDataURL();
+    badge.title=L('Wyzwanie dnia · seria dni','Daily challenge · day streak')+' · '+n;
+    badge.setAttribute('role','img');
+    badge.setAttribute('aria-label',badge.title);
+    badge.append(art,n>999?'999+':String(n));
+    return badge;
+  }
   function ydProfileButton(card,wallet){
     const button=ydButton(wallet,'yd-profile','',()=>ydProfileEditor(card,button,draw));
     button.setAttribute('aria-haspopup','dialog');
+    let rollover;
     function draw(){
       const p=ydAlbumOwner(!!window.YD.demo),account=ydAccountProgress(p.xp);
       const {avatar,frame,nick}=p.identity;
@@ -55335,26 +55393,33 @@ aa..0346c44334
       name.append(el('span','profile-suffix',ydPlayerSuffix()));
       if(name.textContent.length>=10)name.classList.add('profile-long');
       row.append(el('span','profile-level',ydLevelLabel(account.level)),ydXPBar(account));
+      const badge=window.YD.demo?null:ydStreakBadge(ydDailyStreak());
+      if(badge){
+        row.append(badge);
+        clearTimeout(rollover);
+        rollover=setTimeout(draw,86400000-Date.now()%86400000+50);
+      }
       info.append(name,row);
       button.replaceChildren(ydAvatarArt(avatar,frame),info);
       button.title=[L('Profil gracza','Player profile'),name.textContent,ydLevelLabel(account.level),
-        account.current+' / '+account.required+' EXP',link&&ydCloudStatus()].filter(Boolean).join(' · ');
+        account.current+' / '+account.required+' EXP',badge?.title,link&&ydCloudStatus()].filter(Boolean).join(' · ');
       button.setAttribute('aria-label',button.title);
       button.dataset.sync=link?.newer?'conflict':link?.dirty||link?.pending?'pending':'';
     }
     draw();
     if(ydCloudEnabled)queueMicrotask(ydCloudPrompt);
     // Other open copies can finish a wave or save a different outfit.
-    const sync=e=>{if(e.key===ydOfficeKey(!!window.YD.demo)||e.key===ydSuffixKey)draw()};
+    const sync=e=>{if(e.key===null||e.key===ydOfficeKey(!!window.YD.demo)||e.key===ydSuffixKey||e.key===YD_DAILY_KEY)draw()};
     window.addEventListener('storage',sync);
     if(ydCloudEnabled)document.addEventListener('yd-cloud-change',draw);
     const observer=new MutationObserver(()=>{
       if(!button.isConnected){
+        clearTimeout(rollover);
         observer.disconnect();window.removeEventListener('storage',sync);
         document.removeEventListener('yd-cloud-change',draw);
       }
     });
-    observer.observe(card,{childList:true});
+    observer.observe(card,{childList:true,subtree:true});
   }
   function ydProfileEditor(card,opener,draw){
     if($('#yd-profile-window'))return;
@@ -55362,6 +55427,7 @@ aa..0346c44334
     const draftStart={...owner.identity},draft={...draftStart};
     const dialog=el('dialog'),heading=el('h2','',L('Profil gracza','Player profile'));
     dialog.id='yd-profile-window';heading.id='yd-profile-title';
+    if(!window.YD.demo)heading.append(ydStreakBadge(ydDailyStreak()));
     dialog.setAttribute('aria-labelledby',heading.id);
     const grid=el('div','profile-grid'),bio=el('section','profile-bio'),look=el('section','profile-look');
     const portrait=el('div','profile-portrait'),line=el('div','profile-details');
@@ -56643,7 +56709,8 @@ aa..0346c44334
     for (const h of fl.heroes || []) if (h.boss && h.dead) up('m_boss_' + (h.bossKind || h.boss));
     const omen = run.omens?.[run.wave]; if (held && OMENS[omen]) up('m_omen_' + omen);
     const law = run.lawTaken?.[run.wave]; if (YD_LAWS[law]) up('m_law_' + law);
-    c.m_rank = Math.max(ydNat(c.m_rank),Math.round(run.total + (held ? 0 : fl.score || 0)));
+    // finishWave has already added the rounded score, including on defeat.
+    c.m_rank = Math.max(ydNat(c.m_rank),ydNat(run.total));
   }
   const YD_CHRONICLE = {
     g_dossier:(body) => { for (const [kind,B] of Object.entries(YD_BOSSES)) body.append(ydChronicleRow(ydBossFigure(kind),B.name[0],B.rule,L('Słaby punkt: ','Weak spot: ') + B.weak)); },
@@ -57576,6 +57643,13 @@ aa..0346c44334
   const YD_KEEP_BONUS = 5;
   // A separate reward for holding all ten waves, on top of the win itself.
   const YD_RUN_BONUS = 10;
+  function ydAddReceipt(p,receipt) {
+    p.receipts.push(receipt);
+    if (p.receipts.length <= 32) return;
+    // Both modes share one ledger. The other checkpoint can outlive 32 shorter runs.
+    const suspended = loadSave(!run.daily)?.run.id;
+    p.receipts.splice(p.receipts[0].id === suspended ? 1 : 0,1);
+  }
   function ydRecordWave() {
     run.ydReadyQuests = [];
     const p = ydAlbumOwner(run.yd.demo);
@@ -57636,8 +57710,7 @@ aa..0346c44334
     run.ydWaveCoins = earned;
     run.ydCoins = (receipt?.total || 0) + earned;
     if (receipt) p.receipts.splice(p.receipts.indexOf(receipt),1);
-    p.receipts.push({id:run.id, wave:run.wave, total:run.ydCoins, xp:run.ydXP});
-    if (p.receipts.length > 32) p.receipts.shift();
+    ydAddReceipt(p,{id:run.id, wave:run.wave, total:run.ydCoins, xp:run.ydXP});
     ydSaveProfile(p, run.yd.demo);
   }
   // CARD_NEEDS drives the existing "not placed yet" hint. Reject offers
@@ -59176,6 +59249,7 @@ aa..0346c44334
     'archer shaman rats spider skeleton ogre ghost imp lpotion loot2 bait altar decoy rune secret r_fog k_goblin k_armory').split(' ')];
   const ydDayKey = (t = Date.now()) => new Date(t).toISOString().slice(0,10);
   const ydDayStart = key => Date.parse(key + 'T00:00:00Z');
+  const ydValidDay = key => typeof key === 'string' && /^\d{4}-\d\d-\d\d$/.test(key) && Number.isFinite(ydDayStart(key)) && ydDayKey(ydDayStart(key)) === key;
   const ydDayBefore = key => ydDayKey(ydDayStart(key) - 86400000);
   const ydDayName = (key,long) => new Date(ydDayStart(key)).toLocaleDateString(L('pl-PL','en-GB'),{day:'numeric',month:long ? 'long' : 'short',timeZone:'UTC'});
   const ydDailyLeft = () => { const m = Math.max(1,Math.ceil((ydDayStart(ydDayKey()) + 86400000 - Date.now()) / 60000)); return (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + m % 60 + ' min'; };
@@ -59236,7 +59310,8 @@ aa..0346c44334
   /* ----- the book of days ----- */
   function ydDailyBook() {
     let b = null; try { b = JSON.parse(localStorage.getItem(YD_DAILY_KEY)); } catch {}
-    return {v:1, done:ydNat(b?.done), streak:ydNat(b?.streak), best:ydNat(b?.best), last:typeof b?.last === 'string' ? b.last : '', days:b?.days && typeof b.days === 'object' ? b.days : {}};
+    const days = Object.fromEntries(Object.entries(b?.days || {}).filter(([d,r]) => ydValidDay(d) && r && typeof r === 'object'));
+    return {v:1, done:ydNat(b?.done), streak:ydNat(b?.streak), best:ydNat(b?.best), last:ydValidDay(b?.last) ? b.last : '', days};
   }
   function ydDailySave(b) {
     for (const k of Object.keys(b.days).sort().slice(0,-YD_DAILY_KEEP)) delete b.days[k];
@@ -59250,18 +59325,23 @@ aa..0346c44334
   const ydDailyCloudKey = k => /^m_day(_\d{8}|run|book|id|last|streak)$/.test(k);
   let ydDailyCloudPart = 'raid';   // what the server takes: raid, save or book, and none after a refusal of all of them
   const ydDailyHash = id => { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0),16777619); return h >>> 0; };
-  function ydDailyCloud(part) {
+  function ydDailyCloud(part,day,c) {
     const order = ['none','book','save','raid'], level = Math.min(order.indexOf(part),order.indexOf(ydDailyCloudPart));
     if (!level) return {};
-    const b = ydDailyBook(), num = day => +day.replace(/-/g,''), days = Object.keys(b.days).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort(), out = {m_daybook:1};
+    const b = day?.book || ydDailyBook(), num = day => +day.replace(/-/g,''), days = Object.keys(b.days).sort().slice(-YD_DAILY_KEEP), out = {m_daybook:1};
     for (const d of days) { const r = b.days[d]; out['m_day_' + num(d)] = Math.min(15,ydNat(r.held)) + 16 * (r.end ? Math.max(1,YD_DAILY_ENDS.indexOf(r.end)) : 0) + 128 * Math.min(1e9,ydNat(r.total)); }
     if (days.length) { const r = b.days[days.at(-1)]; out.m_dayid = r.mark ?? ydDailyHash(r.id); }
     if (b.last) { out.m_daylast = num(b.last); out.m_daystreak = b.streak; }
     // The counters of the career follow the book.
-    const c = ydReadProfile(false).career; if (b.done) out.m_daily = Math.max(ydNat(c.m_daily),b.done); if (b.best) out.m_streak = Math.max(ydNat(c.m_streak),b.best);
+    if (b.done) out.m_daily = Math.max(ydNat(c.m_daily),b.done); if (b.best) out.m_streak = Math.max(ydNat(c.m_streak),b.best);
     if (level > 1) try {
-      const save = JSON.parse(localStorage.getItem(ydSaveKey(true)) || 'null',(k,v) => ydSnapshotLocal.has(k) ? undefined : v);
-      if (save) { let raid = null; if (level > 2 && save.stage === 'build') try { raid = ydSnapshotRaid(save); } catch {} out[YD_DAILY_RUN] = {save,raid}; }
+      const local = !day || day.keep;
+      const save = local ? JSON.parse(localStorage.getItem(ydSaveKey(true)) || 'null',(k,v) => ydSnapshotLocal.has(k) ? undefined : v) : day.save;
+      if (save && ydDailyOpen(b,save.run)) {
+        let raid = null;
+        if (level > 2 && save.stage === 'build') try { raid = local ? ydSnapshotRaid(save) : day.raid; } catch {}
+        out[YD_DAILY_RUN] = {save,raid};
+      }
     } catch {}
     return out;
   }
@@ -59269,7 +59349,7 @@ aa..0346c44334
   function ydDailyReadCloud(career) {
     if (!ydNat(career?.m_daybook)) return null;
     // A date that is not one (a changed save) is passed over.
-    const text = n => { const d = String(n).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3'), at = Date.parse(d + 'T00:00:00Z'); return d.length === 10 && at && ydDayKey(at) === d ? d : ''; }, days = {};
+    const text = n => { const d = String(n).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3'); return ydValidDay(d) ? d : ''; }, days = {};
     for (const k of Object.keys(career).filter(k => /^m_day_\d{8}$/.test(k)).sort()) {
       const n = ydNat(career[k]), d = text(k.slice(6)); if (d) days[d] = {id:'', held:n % 16, total:Math.floor(n / 128), end:YD_DAILY_ENDS[Math.floor(n / 16) % 8] ?? 'end', at:0};
     }
@@ -59277,12 +59357,13 @@ aa..0346c44334
     if (newest) { days[newest].mark = mark; if (run?.daily.day === newest && ydDailyHash(run.id) === mark) { days[newest].id = run.id; delete days[newest].mark; } }
     return {v:1, done:ydNat(career.m_daily), streak:ydNat(career.m_daystreak), best:ydNat(career.m_streak), last:ydNat(career.m_daylast) ? text(career.m_daylast) : '', days};
   }
-  // Two devices, one book. A day used on either is used. The same attempt keeps its end, two attempts leave the one of the chosen side.
+  // Two devices, one book. A completed result beats a stale checkpoint, even if the devices began offline with different ids.
   function ydDailyMerge(chosen,other) {
     const days = {...other.days,...chosen.days}, over = r => !!r?.end && r.end !== 'quit';
     for (const d of Object.keys(chosen.days)) {
       const a = chosen.days[d], b = other.days[d], same = b && (a.mark ?? ydDailyHash(a.id)) === (b.mark ?? ydDailyHash(b.id));
-      if (same) days[d] = {...(b.end && !a.end ? b : a), id:a.id || b.id};
+      if (over(b) && !over(a)) days[d] = b;
+      else if (same) days[d] = {...(b.end && !a.end ? b : a), id:a.id || b.id};
     }
     for (const d of Object.keys(days)) { days[d] = {...days[d]}; if (days[d].id) delete days[d].mark; }   // the mark stands in for an id that did not come along
     const late = chosen.last >= other.last ? chosen : other, last = late.last;
@@ -59292,28 +59373,37 @@ aa..0346c44334
     const old = late === chosen ? other : chosen; let gap = 0;
     for (let d = last; d > old.last && over(days[d]); d = ydDayBefore(d)) if (ydDayBefore(d) === old.last) gap = n && Math.round((ydDayStart(last) - ydDayStart(old.last)) / 86400000) + old.streak;
     streak = Math.max(streak,n,gap);
-    return {v:1, last, streak, best:Math.max(chosen.best,other.best,streak), done:Math.max(chosen.done,other.done,Object.values(days).filter(over).length), days};
+    // Older counters may include days already beyond the retention limit. Only later days are certainly new.
+    const later = Object.keys(days).filter(d => d > old.last && over(days[d])).length;
+    const done = Math.max(late.done,old.done + later,Object.values(days).filter(over).length);
+    for (const d of Object.keys(days).sort().slice(0,-YD_DAILY_KEEP)) delete days[d];
+    return {v:1, last, streak, best:Math.max(chosen.best,other.best,streak), done, days};
   }
-  // What a loaded save does to the challenge here. Null leaves everything as it is.
-  function ydDailyArrives(career,mine) {
-    const cloud = ydDailyReadCloud(career), here = loadSave(true), packet = career[YD_DAILY_RUN];
-    if (!cloud) return mine ? null : {book:null, save:null, raid:null};   // a save of 0.37.0 or older knows nothing about it
-    const book = mine ? ydDailyMerge(cloud,ydDailyBook()) : ydDailyMerge(cloud,{days:{}, last:'', streak:0, best:0, done:0});
-    const open = run => { const row = book.days[run.daily.day]; return !run.daily.scored || !!row && row.id === run.id && !row.end; };
-    if (packet && open(packet.save.run)) return {book, save:packet.save, raid:packet.raid};
-    if (mine && here?.run.daily.scored && open(here.run)) return {book, keep:true};
-    return {book, save:null, raid:null};
+  function ydDailyOpen(book,r) {
+    if (!r?.daily || !ydValidDay(r.daily.day)) return false;
+    const row = book.days[r.daily.day];
+    return !r.daily.scored || !!row && !row.end && (row.id === r.id || row.mark === ydDailyHash(r.id));
   }
-  // This device replaces the cloud: the days used elsewhere stay used.
-  function ydDailyLearn(career) {
-    const cloud = ydDailyReadCloud(career);
-    if (cloud) localStorage.setItem(YD_DAILY_KEY,JSON.stringify(ydDailyMerge(ydDailyBook(),cloud)));
+  // Reconciliation is pure: opening a comparison and cancelling it cannot consume a day or delete a checkpoint.
+  const ydDailyRemote = career => ({book:ydDailyReadCloud(career), ...career[YD_DAILY_RUN]});
+  function ydDailyJoin(first,second) {
+    const blank = {days:{}, last:'', streak:0, best:0, done:0};
+    const book = ydDailyMerge(first.book || blank,second?.book || blank);
+    const open = [first,second].filter(a => a?.book && ydDailyOpen(book,a.save?.run));
+    const keep = open.find(a => a.save.run.daily.scored) || open.find(a => a === first);
+    return keep ? {...keep,book} : {book,save:null,raid:null};
+  }
+  function ydDailyArrives(career,mine,upload=false) {
+    const remote = ydDailyRemote(career);
+    if (!remote.book && !upload) return mine ? null : {book:null,save:null,raid:null};
+    const here = mine && {book:ydDailyBook(),save:loadSave(true),keep:true};
+    return upload ? ydDailyJoin(here,remote) : ydDailyJoin(remote,here);
   }
   // A streak lives until a whole day is missed.
   const ydDailyStreak = (b = ydDailyBook()) => b.last === ydDayKey() || b.last === ydDayBefore(ydDayKey()) ? b.streak : 0;
-  function ydDailyStart() {
+  function ydDailyStart(practice=false) {
     closeModal(); userStarted = true; ydClearRaid(true); window.YD.mode = 'auto';
-    const day = ydDayKey(), book = ydDailyBook(), scored = !book.days[day] && SLIDERS.every(s => S[s.k] === DEFAULTS[s.k]);
+    const day = ydDayKey(), book = ydDailyBook(), scored = !practice && !book.days[day] && SLIDERS.every(s => S[s.k] === DEFAULTS[s.k]);
     newRun(false,ONB_FULL,{...ydDailyPlan(day),scored});
     if (scored) { book.days[day] = {id:run.id, held:0, total:0, end:'', at:Date.now()}; ydDailySave(book); }
     saveRun('build');
@@ -59339,8 +59429,7 @@ aa..0346c44334
     run.ydCoins = Math.max(paid,due);
     if (due <= paid) return;
     if (i >= 0) p.receipts.splice(i,1);
-    p.receipts.push({id:run.id, wave:run.wave, total:due, xp:0});
-    if (p.receipts.length > 32) p.receipts.shift();
+    ydAddReceipt(p,{id:run.id, wave:run.wave, total:due, xp:0});
     p.coins += run.ydWaveCoins = due - paid;
     ydSaveProfile(p,false);
   }
@@ -59390,6 +59479,7 @@ aa..0346c44334
     const past = Object.keys(book.days).filter(k => k !== day).sort().reverse().slice(0,6);
     if (past.length) { const list = el('div','dy-past'); for (const k of past) { const r = book.days[k], d = el('div','rf-line'); d.append(el('span','',ydDayName(k)),el('b','',ydNat(r.held) + '/' + RUN_WAVES + ' · ' + ydNat(r.total))); list.append(d); } box(L('Poprzednie dni','Previous days'),list); }
     const go = ydButton(foot,'dy-go',row || book.days[day] ? L('Trening','Practice') : L('Rozpocznij','Begin'),() => {
+      if (day !== ydDayKey()) return ydDailyPane(card,back);
       if (sv && !go.dataset.sure) { go.dataset.sure = '1'; go.textContent = L('Porzuć obecne i zacznij','Drop the current one and start'); return; }
       if (sv) ydDailyDrop(sv); ydDailyStart();
     },sv ? 'yd-minor' : 'yd-major');
@@ -65664,14 +65754,24 @@ aa..0346c44334
     run.ydWaveTip = {wave:last.wave, tip};
     return tip;
   }
-  // The strip under a wave report: the tip and the raid map.
-  function ydWaveStrip(card,m) {
-    const tip = ydWaveTip(), wave = run.waves.at(-1), map = wave?.raid;
-    if (!tip && !map) return;
-    const strip = el('section','ws-strip'); card.classList.add('ws-has-strip');
-    if (tip) strip.append(ydTipRow(tip,ydStore(),run.wave));
-    if (map) ydButton(strip,'wave-map',L('Mapa najazdu','Raid map') + ' ›',() => ydOpenRaidMap(run.waves,wave.wave,() => openModal(m),{next:{label:ydShopCta(), go:() => { closeModal(); afterSummary(); }}}),'ad-go');
-    card.append(strip);
+  // The wave summary keeps its layout from before 0.37. Its picture tile leads to the raid map, like the next wave's tile leads
+  // to the scout report, and tells the tip when there is room. The details always hold the tip in full.
+  function ydWaveAdvice(card,m) {
+    const tip = ydWaveTip(), wave = run.waves.at(-1), tile = card.querySelector('.ws-event');
+    if (m.details) {
+      if (tip && m.tab === 'ledger') { const row = ydTipRow(tip,ydStore(),run.wave); row.classList.add('ws-tip'); card.querySelector('.flist').prepend(row); }
+      return;
+    }
+    const tale = tile.querySelector('.ws-tale'), hint = tip && el('span','ws-hint',ydTipText(tip.id,tip.p,run.wave));
+    if (hint) {
+      tale.append(hint);
+      const fit = new ResizeObserver(() => { if (!tale.isConnected) return fit.disconnect(); hint.hidden = false; hint.hidden = tale.scrollHeight > tale.parentNode.clientHeight; });
+      fit.observe(card);
+    }
+    if (!wave?.raid) return;
+    const open = el('button','ws-event'); open.type = 'button'; open.id = 'wave-map';
+    tale.append(el('span','ws-link',L('Mapa najazdu','Raid map') + ' ›')); open.append(...tile.childNodes); tile.replaceWith(open);
+    open.addEventListener('click',() => ydOpenRaidMap(run.waves,wave.wave,() => openModal(m),{next:{label:ydShopCta(), go:() => { closeModal(); afterSummary(); }}}));
   }
 
   // The last thirty runs on this device (0.37.0). They stay here: the cloud copy of an account has a fixed list of fields.
@@ -66150,9 +66250,13 @@ aa..0346c44334
     const direct=ydButton(actions,'yd-guide-dungeon',L('Tylko loch','Dungeon only'),()=>finish(true));
     const next=ydButton(actions,'yd-intro-next','',()=>target.click());
     let index=0,target,frame,transition;
+    // The camera can move a label after track() in the same animation frame.
+    // Follow both the map pan and the label's own zoom transform before paint.
+    const motion=new MutationObserver(place);
     function finish(guide,stage){
       ydObserve('intro',{action:stage||(guide?'guide':'skip'),page:index+1});
       cancelAnimationFrame(frame);cancelAnimationFrame(transition);
+      motion.disconnect();
       document.removeEventListener('click',guard,true);
       document.removeEventListener('pointerdown',guard,true);
       document.removeEventListener('keydown',cycle,true);
@@ -66179,6 +66283,7 @@ aa..0346c44334
       options[(i+options.length+(e.shiftKey?-1:1))%options.length].focus({preventScroll:true});
     }
     function advance(e){
+      motion.disconnect();
       target.removeEventListener('click',advance,true);
       if(index===steps.length-1){
         // Close the overlay first. The click then opens the study as usual.
@@ -66195,6 +66300,12 @@ aa..0346c44334
       const [id,heading,body,cta]=steps[index];
       target=card.querySelector('#'+id);
       if(!target){finish(false);return}
+      const labels=target.closest('.of-labels');
+      if(labels){
+        const changes={attributeFilter:['style']};
+        motion.observe(labels,changes);
+        motion.observe(target,changes);
+      }
       target.addEventListener('click',advance,true);
       tour.dataset.step=String(index+1);
       tour.dataset.target=id;
@@ -66205,7 +66316,7 @@ aa..0346c44334
       place();
     }
     function place(){
-      if(!tour.isConnected)return;
+      if(!tour.isConnected||!target.isConnected)return;
       const r=target.getBoundingClientRect(),width=tour.clientWidth,height=tour.clientHeight;
       const w=note.offsetWidth,h=note.offsetHeight;
       const x=r.left+r.width/2,y=r.top+r.height/2;
@@ -66751,7 +66862,7 @@ aa..0346c44334
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.37.1';
+  const ydNoticeVersion='0.37.2';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -66775,7 +66886,7 @@ aa..0346c44334
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.37.1';
+  const ydNotesVersion='0.37.2';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -66809,6 +66920,9 @@ aa..0346c44334
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.37',[
+        ['0.37.2','map',L('Podsumowanie fali','Wave summary'),L('Wrócił układ sprzed 0.37. Stuknij ilustrację, żeby otworzyć mapę najazdu. Pełną poradę znajdziesz w szczegółach.','The pre-0.37 layout returns. Tap the illustration to open the raid map. See Details for the full tip.')],
+        ...(window.YD.demo?[]:[['0.37.2','trophy',L('Seria w wyzwaniu dnia','Daily challenge streak'),L('Znak serii zobaczysz przy nicku, w profilu i na liście znajomych. Trening po północy nie zużywa nowej próby.','Look for the streak badge by your name, in your profile and on your friends list. Practice after midnight keeps your scored attempt available.')]]),
+        ['0.37.2','hammer',L('Zapisy i rozliczenia','Saves and scoring'),L('Gra pamięta postawione i ulepszone obiekty po wczytaniu. Cofnięte ulepszenia nie liczą się do zleceń.','Resuming a game keeps the build and upgrade counts. Undone upgrades no longer count towards contracts.')],
         ['0.37.1','map',L('Mapa najazdu działa płynniej','Raid map runs smoother'),L('Przyciski bohaterów na dole chowają teraz trasę, znaki i kolorowe plamy tej postaci. Esencja jest czerwona, a obrażenia żółte.','The hero buttons at the bottom now hide the route, the marks and the coloured clouds of that hero. Essence is red and damage is yellow.')],
         ['0.37.1','manual',L('Szczegóły runu po staremu','Run details as before'),L('Ekran wrócił do wyglądu sprzed 0.37, a dane dodane w 0.37 zostały.','The screen looks as it did before 0.37 and keeps the data added in 0.37.')],
         ['0.37.1','gallery',L('Sala pamięci w Gabinecie','Memory hall in the Study'),L('Gabinet jest większy i mieści z przodu pięć gablot z pamiątkami. Osobna sala zniknęła.','The Study is larger and holds the five memory cases at the front. The separate hall is gone.')],
@@ -67328,15 +67442,15 @@ aa..0346c44334
   const ydSnapshotSize = value => new TextEncoder().encode(JSON.stringify(value)).length;
   function ydSnapshotRequire(ok) { if (!ok) throw Error('invalid'); }
 
-  function ydCloudSnapshot() {
+  function ydCloudSnapshot(day, data = ydSnapshotBase()) {
     // Two games at once can be too large together. The campaign goes first, the challenge gives way.
-    const data = ydSnapshotBase();
+    const base = Object.fromEntries(Object.entries(data.office.career).filter(([k]) => !ydDailyCloudKey(k)));
     for (const part of ['raid','save','book']) {
-      const career = {...data.office.career, ...ydDailyCloud(part)};
+      const career = {...base, ...ydDailyCloud(part,day,base)};
       const full = {...data, office:{...data.office, career}};
       if (ydSnapshotSize(full) <= ydSnapshotLimit) return ydCheckSnapshot(full);
     }
-    return data;
+    return ydCheckSnapshot({...data,office:{...data.office,career:base}});
   }
   // A live raid as it travels: without the fields of this device.
   function ydSnapshotRaid(save) {
@@ -67442,7 +67556,7 @@ aa..0346c44334
     function checkRun(r) {
       if(r?.ydPlacements!==undefined)ok(exact(r.ydPlacements,['wave','counts'])&&
         nat(r.ydPlacements.wave)&&r.ydPlacements.wave>0&&r.ydPlacements.wave<=r.wave&&placements(r.ydPlacements.counts));
-      ok(!!r?.daily === daily && (!daily || dict(r.daily) && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) && typeof r.daily.scored === 'boolean' && strings(r.daily.pool) && strings(r.daily.gifts)));
+      ok(!!r?.daily === daily && (!daily || dict(r.daily) && ydValidDay(r.daily.day) && typeof r.daily.scored === 'boolean' && strings(r.daily.pool) && strings(r.daily.gifts)));
       ok(dict(r) && !r.over && !r.ydBenchmark && r.yd?.demo === false &&
         typeof r.id === 'string' && r.id && r.id.length <= 128 && nat(r.wave) && r.wave > 0 &&
         r.wave <= 10000 && nat(r.startedAt) && r.startedAt < 8640000000000000 &&
@@ -67487,6 +67601,7 @@ aa..0346c44334
       }
       const s = ydUnpackGraph(raid.nodes), f = s.fl, n = s.WW*s.WH;
       checkRun(s.run);
+      if (daily) ok(s.run.daily.day === restored.daily.day && s.run.daily.scored === restored.daily.scored);
       ok(s.run.id === raid.id && s.run.wave === raid.wave && f?.phase === 'raid' && !f.finishing &&
         nat(s.WW) && nat(s.WH) && n > 0 && n <= 2000000 && f.items === s.run.items &&
         f.tiles instanceof Uint8Array && f.danger instanceof Float32Array &&
@@ -67503,11 +67618,7 @@ aa..0346c44334
     }
   }
 
-  async function ydApplySnapshot(data, link) {
-    // Let the one-time migration finish against the old owner before switching.
-    // Keep reports on this device. They must never seed the incoming album.
-    await ydCardCollectionReady;
-    const {office,medals,records,best,save,raid} = ydCheckSnapshot(data);
+  function ydSnapshotWrites(save,raid,daily) {
     const localRun = {waveDocs:[],sessions:[],activeSec:0,buildSec:0,raidSec:0};
     const packRaid = raid => {
       if (!raid) return null;
@@ -67517,20 +67628,41 @@ aa..0346c44334
       return JSON.stringify({...raid,nodes:ydPackGraph(s)});
     };
     const packSave = save => save && JSON.stringify({...save,run:{...save.run,...localRun}});
-    const packet = packRaid(raid), day = ydDailyArrives(office.career,ydCloudLink()?.tag === link?.tag);
+    return [[ydSaveKey(daily),packSave(save)],[ydRaidKey(daily),packRaid(raid)]];
+  }
+  function ydDayWrites(day) {
+    if (!day) return [];
+    return [[YD_DAILY_KEY,day.book && JSON.stringify(day.book)],
+      ...(day.keep ? [] : ydSnapshotWrites(day.save,day.raid,true))];
+  }
+  async function ydApplySnapshot(data, link) {
+    // Let the one-time migration finish against the old owner before switching.
+    // Keep reports on this device. They must never seed the incoming album.
+    await ydCardCollectionReady;
+    const {office,medals,records,best,save,raid} = ydCheckSnapshot(data);
+    const mine = ydCloudLink()?.tag === link?.tag, day = ydDailyArrives(office.career,mine);
+    // A disconnected device may know a finished day the incoming copy lacks.
+    // Queue only real changes, never an unconditional upload on every load.
+    if (mine && day?.book && Object.entries(ydDailyCloud('book',day,office.career)).some(([k,v]) => office.career[k] !== v))
+      link = {...link,dirty:ydCloudOp()};
     const career = Object.fromEntries(Object.entries(office.career).filter(([k]) => !ydDailyCloudKey(k)));
     const writes = [
       [ydOfficeKey(false),JSON.stringify({...office,career,collectionImported:true})],
       ['yatd-medals-v1',JSON.stringify(medals)], ['yatd15-records',JSON.stringify(records)], ['yatd15-best',String(best)],
-      [SAVE_KEY,packSave(save)],
-      ...(day ? [[YD_DAILY_KEY,day.book && JSON.stringify(day.book)],
-        ...(day.keep ? [] : [[ydSaveKey(true),packSave(day.save)],[ydRaidKey(true),packRaid(day.raid)]])] : []),
-      [YD_RAID_KEY,packet], [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
+      ...ydSnapshotWrites(save,raid,false), ...ydDayWrites(day),
+      [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
       [ydCloudKey,JSON.stringify(link)], [ydCloudChoiceKey,'on'],
       // Reuse the reset notification so older tabs drop their active game
       // before pagehide. This does not clear local reports or preferences.
       [ydResetKey,String(Date.now())]
     ];
+    ydStoreSnapshot(writes);
+    userStarted = false;
+    clearTimeout(saveTimer);
+    ydProfiles.delete(ydOfficeKey(false));
+    return true;
+  }
+  function ydStoreSnapshot(writes) {
     // localStorage has no multi-key transaction. Stage everything in memory
     // and free any shrinking slots first, including on a quota rollback.
     let before;
@@ -67552,10 +67684,6 @@ aa..0346c44334
       store(before);
       throw Error('storage');
     }
-    userStarted = false;
-    clearTimeout(saveTimer);
-    ydProfiles.delete(ydOfficeKey(false));
-    return true;
   }
 
   // Optional prototype sync. Only the tag is needed to restore a profile.
@@ -67756,6 +67884,8 @@ aa..0346c44334
         // Never forward the source object to the profile or office renderer.
         if(key!=='friends'||!Number.isSafeInteger(item.xp)||item.xp<0)return contact;
         const {avatar,frame}=ydCleanIdentity(item,item.xp),placements={};
+        // A missing value from an older server is not a zero-day streak.
+        if(Number.isSafeInteger(item.streak)&&item.streak>=0)contact.streak=item.streak;
         if(Array.isArray(item.topUses))for(const use of item.topUses.slice(0,4)){
           if(ydDisplayItems.has(use?.id)&&ydNat(use.count))placements[use.id]=use.count;
         }
@@ -67810,7 +67940,7 @@ aa..0346c44334
   function ydCloudSync(check=true){
     const starting=ydCloudStarting();
     if((!starting&&!ydCloudLink())||!ydCloudReady||$('#yd-cloud-window'))return;
-    if(ydCloudWork){ydCloudSchedule(2200);return}
+    if(ydCloudWork){ydCloudSchedule(2200,true);return}
     ydCloudWork=(starting?ydStartCloud(starting):ydCloudBackground(check)).catch(e=>{
       if(starting&&starting!==ydCloudStarting())return;
       if(starting&&e.message==='nickname_taken'){
@@ -67966,7 +68096,7 @@ aa..0346c44334
       const save=data.save;
       if(save)box.append(el('span','',L('Fala ','Wave ')+save.run.wave+' · '+(data.raid?L('Najazd','Raid'):
         save.stage==='summary'?L('Podsumowanie','Summary'):L('Budowa','Build'))));
-      const day=p.career[YD_DAILY_RUN]?.save.run;
+      const day=p.career?.[YD_DAILY_RUN]?.save?.run;
       if(day)box.append(el('span','',L('Wyzwanie dnia: fala ','Daily challenge: wave ')+day.wave));
       if(data.fallback)box.append(el('span','yc-alert',L('Duży najazd. Wrócisz do początku fali.','Large raid. Resume at wave start.')));
       details.append(box);
@@ -68027,10 +68157,20 @@ aa..0346c44334
       if(!before)note(risk,'',options);
       ask(old?L('Przywróć','Restore'):L('Wczytaj','Load'),async()=>{
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
-        const latest=old?await ydCloudSend({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data:r.data}):r;
+        let latest=r,data=r.data;
+        if(old){
+          // A backup can predate today's scored attempt. Keep the current day's result in
+          // the published revision too, so another device cannot play it a second time.
+          const current=await ydCloudRequest({action:'load',tag:r.tag});
+          if(current.revision!==r.revision||before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
+          const recent=ydDailyArrives(current.data.office.career,ydCloudLink()?.tag===r.tag);
+          if(recent?.book)data=ydCloudSnapshot(ydDailyJoin(ydDailyRemote(data.office.career),recent),data);
+          latest=await ydCloudSend({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data});
+          if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
+        }
         ydCloudReady=false;clearTimeout(ydCloudTimer);
         try{
-          await ydApplySnapshot(r.data,ydCloudMeta(latest,r.data.fallback));
+          await ydApplySnapshot(data,ydCloudMeta(latest,data.fallback));
         }catch(e){ydCloudReady=true;throw e}
         reload();
       });
@@ -68039,13 +68179,13 @@ aa..0346c44334
       await idle();
       const a=ydCloudLink(),before=localStorage.getItem(ydCloudKey);
       const r=await ydCloudRequest({action:'load',tag:a.tag});
-      ydDailyLearn(r.data.office.career);
-      const data=ydCloudSnapshot();
+      const day=ydDailyArrives(r.data.office.career,true,true),data=ydCloudSnapshot(day);
       async function send(){
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
         const saved=await ydCloudSend({action:'save',tag:a.tag,op:ydCloudOp(),base:r.revision,data});
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
-        ydCloudStore(ydCloudMeta(saved,data.fallback));home();
+        ydStoreSnapshot([...ydDayWrites(day),[ydCloudKey,JSON.stringify(ydCloudMeta(saved,data.fallback))]]);
+        ydCloudNotify();home();
       }
       if(a.revision===r.revision)return send();
       page(L('Zastąpić nowszy zapis?','Replace newer save?'));
@@ -68285,8 +68425,11 @@ aa..0346c44334
       name.dir='auto';name.id='yf-name';view.setAttribute('aria-labelledby',name.id);
       const level=el('div','yf-level',L('Poziom konta ','Account level ')+account.level);
       level.append(ydXPBar(account));
+      const face=el('div','yf-face');
+      face.append(ydAvatarArt(contact.avatar,contact.frame));
+      if(contact.streak!=null)face.append(ydStreakBadge(contact.streak));
       info.append(name,level);
-      portrait.append(ydAvatarArt(contact.avatar,contact.frame),info);
+      portrait.append(face,info);
       const stats=el('div','yf-stats');
       function stat(icon,label,count){
         const row=el('div');
@@ -68352,8 +68495,11 @@ aa..0346c44334
         const open=ydButton(row,'','',()=>inspect(contact,open),'yf-open');
         open.disabled=busy;
         const level=ydLevelLabel(ydAccountProgress(contact.xp).level);
-        open.setAttribute('aria-label',L('Profil gracza ','Player profile ')+name+' · '+level);
-        bio.append(el('span','yf-list-level',level));
+        const details=el('span','yf-list-level',level);
+        const badge=contact.streak==null?null:ydStreakBadge(contact.streak);
+        if(badge)details.append(badge);
+        open.setAttribute('aria-label',[L('Profil gracza ','Player profile ')+name,level,badge?.title].filter(Boolean).join(' · '));
+        bio.append(details);
         open.append(face,bio,ydPixelIcon('roomArrow'));
         row.classList.add('yf-friend');
       }else row.append(face,bio);
@@ -68819,7 +68965,7 @@ aa..0346c44334
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.1':'PREVIEW   /   0.37.1'),()=>ydChangelog(version),'yd-version');
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.2':'PREVIEW   /   0.37.2'),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
@@ -68940,7 +69086,7 @@ aa..0346c44334
   // Optional 1.34 preview module. Exclude with --no-archive.
   // This is a fixed list of published builds, never a user-supplied URL.
   const ydArchiveVersions=[
-    ['Beta','0.37.0 0.36.1 0.36.0 1.35.12 1.35.11 1.35.10 1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
+    ['Beta','0.37.1 0.37.0 0.36.1 0.36.0 1.35.12 1.35.11 1.35.10 1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
     ['Alpha','1.28.2 1.28.1 1.28.0 1.27.8 1.27.7 1.27.6 1.27.5 1.27.4 1.27.3 1.27.2 1.27.1 1.27 1.26.1 1.26 1.25.1 1.25 1.24 1.23 1.22 1.21 1.20 1.19 1.18 1.17.1 1.17 1.16.1 1.16 1.15.1 1.15 1.14 1.13.4 1.13.3 1.13.2 1.13.1 1.13 1.12.1 1.12 1.11.1 1.11 1.10 1.09.1 1.09 1.08 1.07 1.06 1.05 1.04 1.03 1.02 1.01 1.0'],
     ['Pre-Alpha','v15.2 v15.1 v15 v14.1 v14 v13 v12.1 v12 v11 v10 v9 v8 v7 v6.1 v6 v5.5 v5.4 v5.3 v5.2 v5.1a v5.1 v5 v4.4 v4.3 v4.2 v4.1 v4 v3 v2.2 v2.1 v2 v1']
   ].map(([label,ids])=>[label,ids.split(' ')]);
@@ -69390,7 +69536,7 @@ aa..0346c44334
   kick();   // 1.24 (C): the paced loop (p6 FP)
 
   // Hook for automated checks; no effect on normal play.
-  const yatd = { longDoc: () => longDoc(), logLong: () => logLong(), get LONG_DOCS() { return LONG_DOCS; }, homeRunTick: dt => homeRunTick(dt), tapUpgrade: it => tapUpgrade(it), upgradeAll: (it, b) => upgradeAll(it, b), sameInRoom: it => sameInRoom(it), handleTap: (x, y) => handleTap(x, y), get lastPlaced() { return lastPlaced; },   /* 1.27.4 */ deckUsed: () => deckUsed(), deckFull: () => deckFull(), deckAdd: id => deckAdd(id), isGift: id => isGift(id), heartLevelCheck: s => heartLevelCheck(s), heartUpBlocked: () => heartUpBlocked(), reserveLow: () => reserveLow(), updateAction: () => updateAction(), copyOk: v => copyOk(v),   /* 1.27.5 */ tagChips: t => tagChips(t), get DRAWN() { return DRAWN; }, get WC() { return WC; }, drawNow: () => draw(),   /* 1.28.0 */ devInfo: () => devInfo(), get TRAPS() { return TRAPS; }, get MONSTERS() { return MONSTERS; },   /* 1.27.7 */ get MUS() { return MUS; }, get WA() { return WA; }, wallCovers, memOf, needsCheck, timeScale, get CHECK_SLOW() { return CHECK_SLOW; }, musicWant, camCentre, TRAY, get cwch() { return [cw, ch, cv.width, cv.height]; }, w2s: (x, y, z) => { const p = W2S(x, y, z || 0); return [p[0] + OX, p[1] + OY]; }, get OXY() { return [OX, OY, FW, FH]; }, get UIZ() { return UIZ; }, get uiRects() { return uiRects; }, fitScale: () => fitScale(), buildScale: () => buildScale(), applyLayout,   /* 1.25 */ suggestBuys, previewState, pvTake, flashSuggest, isOpenT,   /* 1.25.1 */ satietyAdd, ofiara, ofiaraLeft, hungerParts, hungerTab, heartOffer, heartTake, heartLvAt, titheNow, feastIn, setStatus, statusOn, statusList, clearStatus, rooted, reaction, reactHit, gateSplit, bestHealer, t3B, t3b, STATUS, REACTIONS, OMENS, omenK, omenOf, secretFind, secretOk, heroAI126, partyPool, essMultNow, copyTarget, hurtMonster, statusList, newClassTick, hazardsTick, houndTrack, superRoom, sapperCovered, demonCount, OFIARA_MAX, roomLoads, roomCap, ACTIVE, /* 1.26 */   /* 1.24 (B): w2s on the canvas (the tests add the canvas' corner) */ centerOn, trayIsOpen, get VIEW() { return VIEW; }, wallH, tapWorld, tutPop, get tutPopNow() { return tutPopNow; }, get paused() { return paused; }, get TC() { return TC; }, get PERF() { return PERF; }, perfSummary, frame, quietWhy, autoFFOn: () => autoFFOn(), standOk: (h, x, y) => standOk(h, x, y), talkGroup: h => talkGroup(h), startPrep: r => startPrep(r), pickTab: (id, t) => pickTab(id, t), makeHero: (t, l, n) => makeHero(t, l, n, new Set()), QUIET, get SPLIT() { return SPLIT; }, splitViews, heroScreen, toWorld, lootCount, walkable, passable, blockerOk, rebuildDungeon, BUILDINGS, get realNow() { return realNow; }, crystalCost, buyCrystal, payChain, chainTick, essIn, comboLive, becomeImpatient: () => becomeImpatient(), partyThink: dt => partyThink(dt), hungerNeed, feedHeart, typeMult, phobiaMult, collectReturners, damage, addFear, shopBuy, shopReroll, toStash, fromStash, sellStash, shopRefresh, stashCap, priceOf, rerollCost, greedBonusParts,
+  const yatd = { longDoc: () => longDoc(), logLong: () => logLong(), get LONG_DOCS() { return LONG_DOCS; }, homeRunTick: dt => homeRunTick(dt), tapUpgrade: it => tapUpgrade(it), upgradeAll: (it, b) => upgradeAll(it, b), sameInRoom: it => sameInRoom(it), handleTap: (x, y) => handleTap(x, y), get lastPlaced() { return lastPlaced; },   /* 1.27.4 */ deckUsed: () => deckUsed(), deckFull: () => deckFull(), deckAdd: id => deckAdd(id), isGift: id => isGift(id), heartLevelCheck: s => heartLevelCheck(s), heartUpBlocked: () => heartUpBlocked(), reserveLow: () => reserveLow(), updateAction: () => updateAction(), copyOk: v => copyOk(v),   /* 1.27.5 */ tagChips: t => tagChips(t), get DRAWN() { return DRAWN; }, get WC() { return WC; }, drawNow: () => draw(),   /* 1.28.0 */ devInfo: () => devInfo(), get TRAPS() { return TRAPS; }, get MONSTERS() { return MONSTERS; },   /* 1.27.7 */ get MUS() { return MUS; }, get WA() { return WA; }, wallCovers, memOf, needsCheck, timeScale, get CHECK_SLOW() { return CHECK_SLOW; }, musicWant, camCentre, TRAY, get cwch() { return [cw, ch, cv.width, cv.height]; }, w2s: (x, y, z) => { const p = W2S(x, y, z || 0); return [p[0] + OX, p[1] + OY]; }, get OXY() { return [OX, OY, FW, FH]; }, get UIZ() { return UIZ; }, fitScale: () => fitScale(), buildScale: () => buildScale(), applyLayout,   /* 1.25 */ suggestBuys, previewState, pvTake, flashSuggest, isOpenT,   /* 1.25.1 */ satietyAdd, ofiara, ofiaraLeft, hungerParts, hungerTab, heartOffer, heartTake, heartLvAt, titheNow, feastIn, setStatus, statusOn, statusList, clearStatus, rooted, reaction, reactHit, gateSplit, bestHealer, t3B, t3b, STATUS, REACTIONS, OMENS, omenK, omenOf, secretFind, secretOk, heroAI126, partyPool, essMultNow, copyTarget, hurtMonster, statusList, newClassTick, hazardsTick, houndTrack, superRoom, sapperCovered, demonCount, OFIARA_MAX, roomLoads, roomCap, ACTIVE, /* 1.26 */   /* 1.24 (B): w2s on the canvas (the tests add the canvas' corner) */ centerOn, trayIsOpen, get VIEW() { return VIEW; }, wallH, tapWorld, tutPop, get tutPopNow() { return tutPopNow; }, get paused() { return paused; }, get TC() { return TC; }, get PERF() { return PERF; }, perfSummary, frame, quietWhy, autoFFOn: () => autoFFOn(), standOk: (h, x, y) => standOk(h, x, y), talkGroup: h => talkGroup(h), startPrep: r => startPrep(r), pickTab: (id, t) => pickTab(id, t), makeHero: (t, l, n) => makeHero(t, l, n, new Set()), QUIET, get SPLIT() { return SPLIT; }, splitViews, heroScreen, toWorld, lootCount, walkable, passable, blockerOk, rebuildDungeon, BUILDINGS, get realNow() { return realNow; }, crystalCost, buyCrystal, payChain, chainTick, essIn, comboLive, becomeImpatient: () => becomeImpatient(), partyThink: dt => partyThink(dt), hungerNeed, feedHeart, typeMult, phobiaMult, collectReturners, damage, addFear, shopBuy, shopReroll, toStash, fromStash, sellStash, shopRefresh, stashCap, priceOf, rerollCost, greedBonusParts,
     get S() { return S; }, get fl() { return fl; }, get run() { return run; }, get mods() { return mods; }, get modalKind() { return modalKind; }, get cam() { return cam; },
     get ff() { return ff; }, setFF: v => { ff = v; }, setArm: v => { ARM_TIME = v; },
     step, fire, tryPlace, canPlace, startWave, newRun, closeModal, setPaused, finishWave: () => finishWave(), afterSummary, proceedToBuild,

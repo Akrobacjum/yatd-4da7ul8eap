@@ -51,7 +51,8 @@
     for (const h of fl.heroes || []) if (h.boss && h.dead) up('m_boss_' + (h.bossKind || h.boss));
     const omen = run.omens?.[run.wave]; if (held && OMENS[omen]) up('m_omen_' + omen);
     const law = run.lawTaken?.[run.wave]; if (YD_LAWS[law]) up('m_law_' + law);
-    c.m_rank = Math.max(ydNat(c.m_rank),Math.round(run.total + (held ? 0 : fl.score || 0)));
+    // finishWave has already added the rounded score, including on defeat.
+    c.m_rank = Math.max(ydNat(c.m_rank),ydNat(run.total));
   }
   const YD_CHRONICLE = {
     g_dossier:(body) => { for (const [kind,B] of Object.entries(YD_BOSSES)) body.append(ydChronicleRow(ydBossFigure(kind),B.name[0],B.rule,L('Słaby punkt: ','Weak spot: ') + B.weak)); },

@@ -277,7 +277,7 @@
         card.querySelector(detail?'#end-details':'#end-back').focus({preventScroll:true});
       });
       toggle.setAttribute('aria-expanded',String(detail));
-      action('end-again',run.daily?L('Trening','Practice'):L('Jeszcze raz','Play again'),()=>finish(()=>{leave();if(run.daily)ydDailyStart();else if(onbStage()<=4)startGuided();else newRun(false)}),!m.canContinue);
+      action('end-again',run.daily?L('Trening','Practice'):L('Jeszcze raz','Play again'),()=>finish(()=>{leave();if(run.daily)ydDailyStart(true);else if(onbStage()<=4)startGuided();else newRun(false)}),!m.canContinue);
       if(m.canContinue){
         const go=action('vic-continue',L('Bez końca','Endless'),()=>{
           run.victoryDone=true;delete run.reason;

@@ -130,6 +130,25 @@ internal static class SessionTests
         transfer.SetResult(update);
         await quitting;
         expect(reads == 9 && swaps == 3, "closed window ignores late result");
+        // A delayed WebView reply can arrive after focus has been lost and regained.
+        title = true; accepted = false; transfer = null; result = update;
+        app = new SessionUpdates(loaded, () => now, Notify, Read, g => swaps++, true);
+        await app.Loaded();
+        reply = new TaskCompletionSource<string>();
+        now += 60000;
+        var old = app.Tick();
+        await app.Foreground(false);
+        title = false;
+        await app.Foreground(true);
+        reply.SetResult("apply");
+        await old;
+        reply = null;
+        expect(swaps == 3, "background acknowledgement cannot activate on return in a run");
+        await app.Tick();
+        expect(swaps == 3 && reads == 10, "fresh reply keeps update pending during a run");
+        title = true;
+        await app.Tick();
+        expect(swaps == 4 && reads == 10, "fresh reply accepts cached update on title without redownload");
         Console.WriteLine("OK in-session updates, resume, timeouts, retries, document replacement and deferred install");
     }
 }

@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.37.1
+# Gloomheart: Dungeon Roguelike - Beta 0.37.2
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -151,6 +151,32 @@ Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/pl
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 0.37.2
+
+- Ekran po fali wraca do układu sprzed 0.37. Zachowuje dane z 0.37, mapę i wskazówki. Osobny ekran szczegółów rozgrywki pozostaje bez zmian.
+- W biurze, profilu i na liście zaakceptowanych znajomych odznaka pokazuje bieżącą serię wyzwań dnia. Po pominięciu pełnego dnia UTC seria spada do zera. Zaproszenia nie zawierają serii.
+- Przy konflikcie na tym samym koncie ukończone wyzwanie ma pierwszeństwo przed nieaktualnym stanem rozgrywki. Podgląd bez potwierdzenia nie zmienia lokalnego zapisu. Trening rozpoczęty z podsumowania po północy pozostaje treningiem.
+- Gra pamięta rozliczenia obu zapisanych rozgrywek również po zapełnieniu historii wypłat. Wynik przegranej fali wlicza się do rekordu tylko raz. Wcześniejsze rekordy zostają zachowane.
+- Ctrl+Z przywraca również liczniki budowy. Udana transakcja w sklepie, płatne odświeżenie lub przyjęcie daru zamyka historię cofania wcześniejszej budowy. W przeciwnym razie można było odzyskać wydaną Esencję i zachować zakup.
+- Poprawiono czas działania efektów między falami, rozliczanie obrażeń, wznawianie budowy, pozycję wskazówki podczas ruchu kamery i sprawdzanie zgody na aktualizację po utracie aktywności okna Windows.
+
+Po zbudowaniu wersji lokalnej, webowej i Androida uruchom poniższe testy. Do dwóch ostatnich podaj katalog kodu usługi zawierający `worker/sync.ts`. Dane testowe trafiają do tymczasowej bazy SQLite.
+
+```sh
+python build.py --pack-archive
+python build.py --web
+python build.py --android --pack-archive
+python qa/wave_summary.py
+python qa/profile.py
+python qa/account_layout.py
+python qa/raid_invariants.py
+python qa/edit_receipts.py
+python qa/daily_cloud.py
+python qa/archive.py
+python qa/daily_sync.py /ścieżka/do/źródeł/usługi
+python qa/friends_cloud.py /ścieżka/do/źródeł/usługi
+```
 
 ## Edycja 0.37.1
 

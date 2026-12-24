@@ -662,7 +662,12 @@
       if (MONSTERS[it.type]) {
         it.ydMob = null; it.ydMotion = ''; it.ydRingUntil = it.ydFearUntil = 0;
         it.walking = false; it.hunt = null;
+        if (it.type === 'imp') it.blinkCd = 0;
+        if (it.type === 'bats') { it.batT = 0; it.batTgt = null; }
       }
+      // These timestamps are measured against the old wave's clock.
+      if (it.type === 'bait') it.cdUntil = 0;
+      if (it.type === 'musicbox') it.playUntil = 0;
       if (it.homeX == null) return; const k0 = key(it.x, it.y), k1 = key(it.homeX, it.homeY);
       if (k0 !== k1 && !fl.items.has(k1)) { fl.items.delete(k0); it.x = it.homeX; it.y = it.homeY; fl.items.set(k1, it); }
       it.homeX = it.homeY = null;
@@ -681,6 +686,7 @@
     restockForge();   // 1.18: Beczki z kuźni
     ydWallsBack();
     setupFl('build');
+    if (resume) ydRestoreBuildEdits();
     if (!run.shop || run.shop.wave !== run.wave) shopRefresh(true);   // v14: a fresh offer every wave
     if (!run.next || run.nextFor !== run.wave) { run.next = makeWave(run.wave); run.nextFor = run.wave; }   // 1.05: usually made at the end of the last wave
     if (run.builtFor !== run.wave) {
@@ -1112,7 +1118,8 @@
     fl.chain = null; fl.lastPay = null; fl.fed = 0; fl.fedAt = -1; fl.prov = 0; fl.heartOrb = 0;   // 1.01: a fresh combo chain and an empty heart for this wave
     applyRumors();
     chooseEntrance();
-    fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && isRt(roomOf(m.x, m.y), 'crypt')) m.hp = Math.round(m.max * 1.25); });   // Krypta: +25% HP for this wave
+    // Apply the crypt bonus to this wave's HP, preserving Warden in the Heart room.
+    fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && isRt(roomOf(m.x, m.y), 'crypt')) m.hp = Math.round(m.hp * 1.25); });
     selected = null; movingKey = null; movingObj = null; holdInfo = null; cam.manualUntil = 0; ff = false; clearUndo(); setTrayOpen(false); updateTray(); updateAction();   // 1.05: in the tutorial too; 1.07: always (an open tray is the pause); 1.09 (author): back after 1.08 (his complaint was the button's width)
     { const bossE = fl.queue.find(e => e.boss), n = fl.queue.length;   // Prototype 1.0: a banner over the map says who is coming
       showBanner(L('Fala ', 'Wave ') + run.wave, (bossE ? (bossE.bossKind ? L('prowadzi: ', 'led by: ') + bossName(bossE) : bossE.boss === 'final' ? L('prowadzi ich bohater z przepowiedni', 'led by the hero of the prophecy') : L('prowadzi ich czempion', 'led by a champion')) : n === 1 ? L('1 bohater', '1 hero') : n + L(' bohaterów', ' heroes')) +
@@ -1521,6 +1528,7 @@
   const ofiaraLeft = () => !run || !fl || fl.phase !== 'build' ? 0 : Math.max(0, Math.min(Math.floor(fl.essence), OFIARA_MAX - (run.ofiaraW === run.wave ? run.ofiaraN : 0)));
   function ofiara(n) {
     n = Math.floor(Math.min(n, ofiaraLeft())); if (!(n > 0)) return 0;
+    clearUndo();   // An older build checkpoint cannot refund the offering and keep its Satiety.
     if (run.ofiaraW !== run.wave) { run.ofiaraW = run.wave; run.ofiaraN = 0; }
     run.ofiaraN += n; fl.essence -= n; run.essence = fl.essence; fl.stats.ofiara = (fl.stats.ofiara || 0) + n;
     floatTile(fl.heart.x, fl.heart.y, L('Ofiara +' + n + ' Nasycenia', 'Offering +' + n + ' Satiety'), '#ffd27a', 15, -1.3); burst(fl.heart.x + 0.5, fl.heart.y + 0.5, '#ffd27a', 10);
@@ -1790,7 +1798,8 @@
     if(KINDS[m.tool] || (ROOMTYPES[m.tool] && !L.cells.get(m.room).rk)) ydFitChamber(L,m.room);
     fl.essence -= cost;
     fl.stats.built++; bt(m.tool).placed++; bt(m.tool).spent += cost;
-    if (raid) raidEdited('dg', m.tool, m.room || m.edge || (m.tool === 'dig' ? cellKey(m.tx, m.ty) : edgeKey(m.a, m.b))); else run.next = run.next || makeWave(run.wave);
+    if (raid) raidEdited('dg', m.tool, m.room || m.edge || (m.tool === 'dig' ? cellKey(m.tx, m.ty) : edgeKey(m.a, m.b)));
+    else { run.next = run.next || makeWave(run.wave); saveRunSoon(); }
     updateTray();
     setHint(msg + (refund ? LL(' Elementy bez miejsca wróciły jako ' + refund + ' Esencji.', ' Elements that lost their spot gave back ' + refund + ' Essence.') : ''));
     if (run.tut >= 0) tutEvent('tool');
@@ -1989,9 +1998,10 @@
     }
     amt = ydDhDamage(h,amt,kind);
     amt = ydDfDamage(h,amt,kind,attr);
-    const real = Math.min(h.hp + h.shield, amt);
-    let rest = amt;
-    if (h.shield > 0) { const ab = Math.min(h.shield, rest * (inB('acid', h.room) ? 0.5 : 1)); h.shield -= ab; rest -= ab; }   // acid eats through half of a ward
+    // In acid an attack can kill through a partially intact shield.
+    const hpBefore = h.hp, absorbed = h.shield > 0 ? Math.min(h.shield, amt * (inB('acid', h.room) ? 0.5 : 1)) : 0;
+    const rest = amt - absorbed, real = absorbed + Math.min(hpBefore, rest);
+    h.shield -= absorbed;
     h.hp -= rest;
     if (kind !== 'burn' && kind !== 'bleed' && kind !== 'poison' && (kind !== 'monster' || !(h.hitPoseUntil > fl.time))) {
       h.flash = 0.12;
@@ -2026,7 +2036,7 @@
       h.dmgBy[dtp] = (h.dmgBy[dtp] || 0) + real;
       // trauma: a wound that nearly kills him makes that kind of thing terrifying for the rest of the wave
       const tl0 = mods.traumaK ? 0.5 : 0.35;
-      if (!h.trauma[dtp] && h.hp < tl0 * h.max && h.hp + real >= tl0 * h.max) {
+      if (!h.trauma[dtp] && h.hp < tl0 * h.max && hpBefore >= tl0 * h.max) {
         h.trauma[dtp] = true; fl.stats.traumas = (fl.stats.traumas || 0) + 1; tl('tr', h.id, dtp);
         say(h, pick(SAY.trauma[dtp]), 4, 2.2); floatHero(h, 'Trauma: ' + DMG_TYPES[dtp], '#ff9a9a', 13, -1.1);
       }

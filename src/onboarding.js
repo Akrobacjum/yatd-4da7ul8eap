@@ -125,9 +125,13 @@
     const direct=ydButton(actions,'yd-guide-dungeon',L('Tylko loch','Dungeon only'),()=>finish(true));
     const next=ydButton(actions,'yd-intro-next','',()=>target.click());
     let index=0,target,frame,transition;
+    // The camera can move a label after track() in the same animation frame.
+    // Follow both the map pan and the label's own zoom transform before paint.
+    const motion=new MutationObserver(place);
     function finish(guide,stage){
       ydObserve('intro',{action:stage||(guide?'guide':'skip'),page:index+1});
       cancelAnimationFrame(frame);cancelAnimationFrame(transition);
+      motion.disconnect();
       document.removeEventListener('click',guard,true);
       document.removeEventListener('pointerdown',guard,true);
       document.removeEventListener('keydown',cycle,true);
@@ -154,6 +158,7 @@
       options[(i+options.length+(e.shiftKey?-1:1))%options.length].focus({preventScroll:true});
     }
     function advance(e){
+      motion.disconnect();
       target.removeEventListener('click',advance,true);
       if(index===steps.length-1){
         // Close the overlay first. The click then opens the study as usual.
@@ -170,6 +175,12 @@
       const [id,heading,body,cta]=steps[index];
       target=card.querySelector('#'+id);
       if(!target){finish(false);return}
+      const labels=target.closest('.of-labels');
+      if(labels){
+        const changes={attributeFilter:['style']};
+        motion.observe(labels,changes);
+        motion.observe(target,changes);
+      }
       target.addEventListener('click',advance,true);
       tour.dataset.step=String(index+1);
       tour.dataset.target=id;
@@ -180,7 +191,7 @@
       place();
     }
     function place(){
-      if(!tour.isConnected)return;
+      if(!tour.isConnected||!target.isConnected)return;
       const r=target.getBoundingClientRect(),width=tour.clientWidth,height=tour.clientHeight;
       const w=note.offsetWidth,h=note.offsetHeight;
       const x=r.left+r.width/2,y=r.top+r.height/2;

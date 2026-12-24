@@ -13,15 +13,15 @@
   const ydSnapshotSize = value => new TextEncoder().encode(JSON.stringify(value)).length;
   function ydSnapshotRequire(ok) { if (!ok) throw Error('invalid'); }
 
-  function ydCloudSnapshot() {
+  function ydCloudSnapshot(day, data = ydSnapshotBase()) {
     // Two games at once can be too large together. The campaign goes first, the challenge gives way.
-    const data = ydSnapshotBase();
+    const base = Object.fromEntries(Object.entries(data.office.career).filter(([k]) => !ydDailyCloudKey(k)));
     for (const part of ['raid','save','book']) {
-      const career = {...data.office.career, ...ydDailyCloud(part)};
+      const career = {...base, ...ydDailyCloud(part,day,base)};
       const full = {...data, office:{...data.office, career}};
       if (ydSnapshotSize(full) <= ydSnapshotLimit) return ydCheckSnapshot(full);
     }
-    return data;
+    return ydCheckSnapshot({...data,office:{...data.office,career:base}});
   }
   // A live raid as it travels: without the fields of this device.
   function ydSnapshotRaid(save) {
@@ -127,7 +127,7 @@
     function checkRun(r) {
       if(r?.ydPlacements!==undefined)ok(exact(r.ydPlacements,['wave','counts'])&&
         nat(r.ydPlacements.wave)&&r.ydPlacements.wave>0&&r.ydPlacements.wave<=r.wave&&placements(r.ydPlacements.counts));
-      ok(!!r?.daily === daily && (!daily || dict(r.daily) && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) && typeof r.daily.scored === 'boolean' && strings(r.daily.pool) && strings(r.daily.gifts)));
+      ok(!!r?.daily === daily && (!daily || dict(r.daily) && ydValidDay(r.daily.day) && typeof r.daily.scored === 'boolean' && strings(r.daily.pool) && strings(r.daily.gifts)));
       ok(dict(r) && !r.over && !r.ydBenchmark && r.yd?.demo === false &&
         typeof r.id === 'string' && r.id && r.id.length <= 128 && nat(r.wave) && r.wave > 0 &&
         r.wave <= 10000 && nat(r.startedAt) && r.startedAt < 8640000000000000 &&
@@ -172,6 +172,7 @@
       }
       const s = ydUnpackGraph(raid.nodes), f = s.fl, n = s.WW*s.WH;
       checkRun(s.run);
+      if (daily) ok(s.run.daily.day === restored.daily.day && s.run.daily.scored === restored.daily.scored);
       ok(s.run.id === raid.id && s.run.wave === raid.wave && f?.phase === 'raid' && !f.finishing &&
         nat(s.WW) && nat(s.WH) && n > 0 && n <= 2000000 && f.items === s.run.items &&
         f.tiles instanceof Uint8Array && f.danger instanceof Float32Array &&
@@ -188,11 +189,7 @@
     }
   }
 
-  async function ydApplySnapshot(data, link) {
-    // Let the one-time migration finish against the old owner before switching.
-    // Keep reports on this device. They must never seed the incoming album.
-    await ydCardCollectionReady;
-    const {office,medals,records,best,save,raid} = ydCheckSnapshot(data);
+  function ydSnapshotWrites(save,raid,daily) {
     const localRun = {waveDocs:[],sessions:[],activeSec:0,buildSec:0,raidSec:0};
     const packRaid = raid => {
       if (!raid) return null;
@@ -202,20 +199,41 @@
       return JSON.stringify({...raid,nodes:ydPackGraph(s)});
     };
     const packSave = save => save && JSON.stringify({...save,run:{...save.run,...localRun}});
-    const packet = packRaid(raid), day = ydDailyArrives(office.career,ydCloudLink()?.tag === link?.tag);
+    return [[ydSaveKey(daily),packSave(save)],[ydRaidKey(daily),packRaid(raid)]];
+  }
+  function ydDayWrites(day) {
+    if (!day) return [];
+    return [[YD_DAILY_KEY,day.book && JSON.stringify(day.book)],
+      ...(day.keep ? [] : ydSnapshotWrites(day.save,day.raid,true))];
+  }
+  async function ydApplySnapshot(data, link) {
+    // Let the one-time migration finish against the old owner before switching.
+    // Keep reports on this device. They must never seed the incoming album.
+    await ydCardCollectionReady;
+    const {office,medals,records,best,save,raid} = ydCheckSnapshot(data);
+    const mine = ydCloudLink()?.tag === link?.tag, day = ydDailyArrives(office.career,mine);
+    // A disconnected device may know a finished day the incoming copy lacks.
+    // Queue only real changes, never an unconditional upload on every load.
+    if (mine && day?.book && Object.entries(ydDailyCloud('book',day,office.career)).some(([k,v]) => office.career[k] !== v))
+      link = {...link,dirty:ydCloudOp()};
     const career = Object.fromEntries(Object.entries(office.career).filter(([k]) => !ydDailyCloudKey(k)));
     const writes = [
       [ydOfficeKey(false),JSON.stringify({...office,career,collectionImported:true})],
       ['yatd-medals-v1',JSON.stringify(medals)], ['yatd15-records',JSON.stringify(records)], ['yatd15-best',String(best)],
-      [SAVE_KEY,packSave(save)],
-      ...(day ? [[YD_DAILY_KEY,day.book && JSON.stringify(day.book)],
-        ...(day.keep ? [] : [[ydSaveKey(true),packSave(day.save)],[ydRaidKey(true),packRaid(day.raid)]])] : []),
-      [YD_RAID_KEY,packet], [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
+      ...ydSnapshotWrites(save,raid,false), ...ydDayWrites(day),
+      [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
       [ydCloudKey,JSON.stringify(link)], [ydCloudChoiceKey,'on'],
       // Reuse the reset notification so older tabs drop their active game
       // before pagehide. This does not clear local reports or preferences.
       [ydResetKey,String(Date.now())]
     ];
+    ydStoreSnapshot(writes);
+    userStarted = false;
+    clearTimeout(saveTimer);
+    ydProfiles.delete(ydOfficeKey(false));
+    return true;
+  }
+  function ydStoreSnapshot(writes) {
     // localStorage has no multi-key transaction. Stage everything in memory
     // and free any shrinking slots first, including on a quota rollback.
     let before;
@@ -237,8 +255,4 @@
       store(before);
       throw Error('storage');
     }
-    userStarted = false;
-    clearTimeout(saveTimer);
-    ydProfiles.delete(ydOfficeKey(false));
-    return true;
   }

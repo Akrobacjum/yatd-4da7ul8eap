@@ -49,7 +49,9 @@ QA=r"""window.dc=(()=>{
     // Two different attempts on one day.
     await clean();ydDailyStart();shut();const other=run.id;hold(7);is(mine()===135,'own pay');
     await ydApplySnapshot(copy(build),link);is(row().id===id&&loadSave(true).run.id===id&&mine()===115,'loading: the cloud attempt');
-    await clean();ydDailyStart();shut();const own=run.id;hold(7);ydDailyLearn(copy(build).office.career);
+    await clean();ydDailyStart();shut();const own=run.id;hold(7);const beforePush=storage(),draft=ydDailyArrives(copy(build).office.career,true,true),sending=ydCloudSnapshot(draft);
+    is(storage()===beforePush&&sending.office.career.m_dayrun.save.run.id===own,'preview leaves both copies untouched');
+    ydStoreSnapshot(ydDayWrites(draft));
     is(row().id===own&&loadSave(true).run.id===own&&ydDailyBook().days[at(1)].held===6&&ydDailyBook().done===3,'uploading: this attempt and the days of the cloud');
     // Used here, not known to the cloud yet: loading does not give the day back.
     await clean();ydDailyStart();shut();const open=run.id;hold(2);const early=copy(build);for(const k of ['m_dayrun','m_dayid','m_day_'+day.replace(/-/g,'')])delete early.office.career[k];early.office.coins=100;early.office.receipts=[];
@@ -66,8 +68,17 @@ QA=r"""window.dc=(()=>{
     const book=(last,streak,ds)=>({v:1,last,streak,best:streak,done:streak,days:Object.fromEntries(ds.map(k=>[at(k),{id:'d'+k,held:4,total:1,end:'end',at:1}]))});
     is(ydDailyMerge(book(at(0),2,[0,1]),book(at(2),6,[2,3])).streak===8,'streak joined');is(ydDailyMerge(book(at(0),1,[0]),book(at(2),6,[2,3])).streak===1,'a hole breaks it');
     is(ydDailyMerge(book(at(3),1,[3]),book(at(0),4,[0,1,2,3])).streak===4,'the newer book');is(ydDailyMerge(empty,empty).done===0,'empty');
+    is(ydDailyMerge(book(at(0),1,[0]),book(at(1),75,[1,2])).done===76,'days outside the retained history still count');
+    // Both devices started a run offline. An unfinished copy cannot replace the other device's finished result.
+    await clean();ydDailyStart();shut();hold(4);endRun('x','end',false);await ydApplySnapshot(copy(build),link);
+    is(row().held===4&&row().end==='end'&&!loadSave(true)&&ydCloudLink().dirty,'older upload cannot open a completed day');
+    await clean();ydDailyStart();shut();const finalDay=ydDailyArrives(done.office.career,true,true);
+    is(!ydCloudSnapshot(finalDay).office.career.m_dayrun,'stale attempt not sent');
+    ydStoreSnapshot(ydDayWrites(finalDay));is(!loadSave(true)&&row().held===5&&row().end==='end','stale attempt not resumable');
+    await clean();const active=ydDailyArrives(raid.office.career,true,true);ydStoreSnapshot(ydDayWrites(active));
+    is(loadSave(true)?.run.id===id&&ydReadRaid(loadSave(true))?.id===id,'a push from a device with no attempt keeps the remote raid');
     // Broken and changed data: the rest of the save still loads.
-    for(const f of [c=>c.m_dayrun.save.run.next[0].nm[0]='<svg>',c=>c.m_dayrun.save.run.layout.cells.__m[0][1].x1=2**40,c=>c.m_dayrun.save.run.daily.day='x',c=>delete c.m_dayrun.save.run.daily,c=>c.m_dayrun.raid.wave++,c=>c.m_dayrun.x=1,c=>c.m_dayrun='x']){
+    for(const f of [c=>c.m_dayrun.save.run.next[0].nm[0]='<svg>',c=>c.m_dayrun.save.run.layout.cells.__m[0][1].x1=2**40,c=>c.m_dayrun.save.run.daily.day='x',c=>c.m_dayrun.save.run.daily.day='2026-02-31',c=>c.m_dayrun.save.run.daily.scored=false,c=>delete c.m_dayrun.save.run.daily,c=>c.m_dayrun.raid.wave++,c=>c.m_dayrun.x=1,c=>c.m_dayrun='x']){
       await clean();localStorage.removeItem(ydCloudKey);const bad=copy(raid);f(bad.office.career);await ydApplySnapshot(bad,link);is(!loadSave(true)&&row().held===3&&loadSave().run.id===camp,'broken '+f)}
     {const bad=copy(done);Object.assign(bad.office.career,{m_day_99999999:5,m_day_20260231:5,m_daylast:20261399,m_daystreak:-4});await clean();localStorage.removeItem(ydCloudKey);await ydApplySnapshot(bad,link);is(Object.keys(ydDailyBook().days).length===3&&ydDailyBook().streak===0,'dates '+JSON.stringify(ydDailyBook()))}
     // No space: everything comes back.
@@ -77,6 +88,25 @@ QA=r"""window.dc=(()=>{
     await ydApplySnapshot(copy(raid),link);const big=JSON.parse(localStorage.getItem(ydRaidKey(true)));big.nodes.push(['array',Array(300).fill('X'.repeat(6500))]);big.nodes[0][1].push(['oversized',[big.nodes.length-1]]);localStorage.setItem(ydRaidKey(true),JSON.stringify(big));
     const small=ydCloudSnapshot();is(small.office.career.m_dayrun.save&&!small.office.career.m_dayrun.raid&&small.save.run.id===camp&&!small.fallback,'the wave start travels');
     return n;
+  }
+  // Fill the ledger between two waves of the other mode. The 33rd entry cannot evict a live checkpoint.
+  async function receipts(daily){
+    await clean();userStarted=true;
+    if(daily){ydDailyStart();shut();hold(2);startBuild(true);shut()}
+    else{newRun(false,4);shut();fl.score=250;ydHeldWave()}
+    const id=run.id;ok(saveRun('build'),'suspend');
+    const p=ydReadProfile();
+    for(let i=0;i<31;i++)p.receipts.push({id:'older'+i,wave:1,total:4,xp:0});
+    ydSaveProfile(p,false);
+    if(daily){newRun(false,4);shut();ydHeldWave()}
+    else{ydDailyStart();shut();hold(1)}
+    const snap=ydCloudSnapshot(),ledger=snap.office.receipts;
+    await ydApplySnapshot(snap,link);userStarted=true;
+    ok(resumeRun(daily)&&run.id===id,'resume after ledger wraps');shut();
+    const {coins,xp,runs}=ydReadProfile();
+    if(daily)hold(3);else{fl.score=250;ydHeldWave()}
+    const after=ydReadProfile();
+    return [ledger.length,ledger.some(r=>r.id===id),after.coins-coins,after.xp-xp,after.runs-runs];
   }
   // A server that refuses the attempt, or the whole book, still gets the rest.
   async function strict(raid){
@@ -95,7 +125,7 @@ QA=r"""window.dc=(()=>{
     await clean();ydCloudReady=true;ydLaunched=true;const dirty=()=>{const d=!!ydCloudLink().dirty;linked();return d},out=[];clearTimeout(ydCloudTimer);linked();
     userStarted=true;ydDailyStart();shut();out.push(dirty());saveRun('build');out.push(dirty());startWave();step(.05);dirty();ydSaveRaid();out.push(dirty());hold(1);out.push(dirty());clearSave(true);out.push(dirty());clearTimeout(ydCloudTimer);ydCloudReady=false;return out;
   }
-  return {first,second,strict,marks,apply:async d=>{await ydCardCollectionReady;await ydApplySnapshot(d,link);return [ydReadProfile().coins,loadSave()?.run.id]}};
+  return {first,second,strict,marks,receipts,apply:async d=>{await ydCardCollectionReady;await ydApplySnapshot(d,link);return [ydReadProfile().coins,loadSave()?.run.id]}};
 })();
 """
 
@@ -108,6 +138,9 @@ def main():
             p=b.new_context(locale=locale,offline=True).new_page(); p.on('pageerror',lambda e:errors.append(e.stack)); p.goto(file.as_uri()); return p
         one=page(ROOT/'web.html','pl-PL'); data=one.evaluate('dc.first()'); two=page(ROOT/'web.html','en-US')
         print('second device',two.evaluate('d=>dc.second(d)',data))
+        ledger=[two.evaluate('d=>dc.receipts(d)',d) for d in (False,True)]
+        assert ledger==[[32,True,0,0,0],[32,True,5,0,0]],ledger
+        print('receipt rollover',ledger)
         got=two.evaluate('d=>dc.strict(d)',data['raid']); assert got==['2,true,false,true,false','3,false,false,false,false','1,true,true,true,true'],got; print('strict server',got)
         got=two.evaluate('dc.marks()'); assert got==[True]*5,got; print('uploads',got)
         old=os.environ.get('YATD_OLD_WEB')

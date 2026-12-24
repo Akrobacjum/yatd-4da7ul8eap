@@ -1,0 +1,6 @@
+# The launcher verifies exact signed bytes, including newlines, on every platform.
+mobile/game.dat -text
+mobile/update.txt -text
+archiwum/*.html -text
+index.html text eol=lf
+*.sh text eol=lf

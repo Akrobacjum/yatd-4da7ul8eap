@@ -113,8 +113,11 @@
       name.dir='auto';name.id='yf-name';view.setAttribute('aria-labelledby',name.id);
       const level=el('div','yf-level',L('Poziom konta ','Account level ')+account.level);
       level.append(ydXPBar(account));
+      const face=el('div','yf-face');
+      face.append(ydAvatarArt(contact.avatar,contact.frame));
+      if(contact.streak!=null)face.append(ydStreakBadge(contact.streak));
       info.append(name,level);
-      portrait.append(ydAvatarArt(contact.avatar,contact.frame),info);
+      portrait.append(face,info);
       const stats=el('div','yf-stats');
       function stat(icon,label,count){
         const row=el('div');
@@ -180,8 +183,11 @@
         const open=ydButton(row,'','',()=>inspect(contact,open),'yf-open');
         open.disabled=busy;
         const level=ydLevelLabel(ydAccountProgress(contact.xp).level);
-        open.setAttribute('aria-label',L('Profil gracza ','Player profile ')+name+' · '+level);
-        bio.append(el('span','yf-list-level',level));
+        const details=el('span','yf-list-level',level);
+        const badge=contact.streak==null?null:ydStreakBadge(contact.streak);
+        if(badge)details.append(badge);
+        open.setAttribute('aria-label',[L('Profil gracza ','Player profile ')+name,level,badge?.title].filter(Boolean).join(' · '));
+        bio.append(details);
         open.append(face,bio,ydPixelIcon('roomArrow'));
         row.classList.add('yf-friend');
       }else row.append(face,bio);

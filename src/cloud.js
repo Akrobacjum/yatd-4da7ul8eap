@@ -196,6 +196,8 @@
         // Never forward the source object to the profile or office renderer.
         if(key!=='friends'||!Number.isSafeInteger(item.xp)||item.xp<0)return contact;
         const {avatar,frame}=ydCleanIdentity(item,item.xp),placements={};
+        // A missing value from an older server is not a zero-day streak.
+        if(Number.isSafeInteger(item.streak)&&item.streak>=0)contact.streak=item.streak;
         if(Array.isArray(item.topUses))for(const use of item.topUses.slice(0,4)){
           if(ydDisplayItems.has(use?.id)&&ydNat(use.count))placements[use.id]=use.count;
         }
@@ -250,7 +252,7 @@
   function ydCloudSync(check=true){
     const starting=ydCloudStarting();
     if((!starting&&!ydCloudLink())||!ydCloudReady||$('#yd-cloud-window'))return;
-    if(ydCloudWork){ydCloudSchedule(2200);return}
+    if(ydCloudWork){ydCloudSchedule(2200,true);return}
     ydCloudWork=(starting?ydStartCloud(starting):ydCloudBackground(check)).catch(e=>{
       if(starting&&starting!==ydCloudStarting())return;
       if(starting&&e.message==='nickname_taken'){
@@ -406,7 +408,7 @@
       const save=data.save;
       if(save)box.append(el('span','',L('Fala ','Wave ')+save.run.wave+' · '+(data.raid?L('Najazd','Raid'):
         save.stage==='summary'?L('Podsumowanie','Summary'):L('Budowa','Build'))));
-      const day=p.career[YD_DAILY_RUN]?.save.run;
+      const day=p.career?.[YD_DAILY_RUN]?.save?.run;
       if(day)box.append(el('span','',L('Wyzwanie dnia: fala ','Daily challenge: wave ')+day.wave));
       if(data.fallback)box.append(el('span','yc-alert',L('Duży najazd. Wrócisz do początku fali.','Large raid. Resume at wave start.')));
       details.append(box);
@@ -467,10 +469,20 @@
       if(!before)note(risk,'',options);
       ask(old?L('Przywróć','Restore'):L('Wczytaj','Load'),async()=>{
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
-        const latest=old?await ydCloudSend({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data:r.data}):r;
+        let latest=r,data=r.data;
+        if(old){
+          // A backup can predate today's scored attempt. Keep the current day's result in
+          // the published revision too, so another device cannot play it a second time.
+          const current=await ydCloudRequest({action:'load',tag:r.tag});
+          if(current.revision!==r.revision||before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
+          const recent=ydDailyArrives(current.data.office.career,ydCloudLink()?.tag===r.tag);
+          if(recent?.book)data=ydCloudSnapshot(ydDailyJoin(ydDailyRemote(data.office.career),recent),data);
+          latest=await ydCloudSend({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data});
+          if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
+        }
         ydCloudReady=false;clearTimeout(ydCloudTimer);
         try{
-          await ydApplySnapshot(r.data,ydCloudMeta(latest,r.data.fallback));
+          await ydApplySnapshot(data,ydCloudMeta(latest,data.fallback));
         }catch(e){ydCloudReady=true;throw e}
         reload();
       });
@@ -479,13 +491,13 @@
       await idle();
       const a=ydCloudLink(),before=localStorage.getItem(ydCloudKey);
       const r=await ydCloudRequest({action:'load',tag:a.tag});
-      ydDailyLearn(r.data.office.career);
-      const data=ydCloudSnapshot();
+      const day=ydDailyArrives(r.data.office.career,true,true),data=ydCloudSnapshot(day);
       async function send(){
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
         const saved=await ydCloudSend({action:'save',tag:a.tag,op:ydCloudOp(),base:r.revision,data});
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
-        ydCloudStore(ydCloudMeta(saved,data.fallback));home();
+        ydStoreSnapshot([...ydDayWrites(day),[ydCloudKey,JSON.stringify(ydCloudMeta(saved,data.fallback))]]);
+        ydCloudNotify();home();
       }
       if(a.revision===r.revision)return send();
       page(L('Zastąpić nowszy zapis?','Replace newer save?'));

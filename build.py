@@ -62,7 +62,7 @@ if android or desktop:
 if not demo:
     html=html.replace("connect-src 'none'", 'connect-src '+sync_url).replace("connect-src 'self' ","connect-src 'self' "+sync_url+' ')
 html+=body+js+'<!--'+''.join(p.read_text(encoding='utf8').replace('--','- -') for p in sorted((R/'assets').glob('*OFL.txt')))+'--></body></html>'
-out.write_text(html,encoding='utf8')
+out.write_bytes(html.encode('utf8'))
 (R/'dist').mkdir(exist_ok=True)
 (R/'dist'/'check.js').write_text(html.split('<script>')[-1].split('</script>')[0],encoding='utf8')
 print('Built',out.name,out.stat().st_size)
