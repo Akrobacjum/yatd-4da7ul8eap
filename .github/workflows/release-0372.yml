@@ -1,0 +1,55 @@
+name: Publish Gloomheart Beta 0.37.2
+on:
+  push:
+    branches: [release/prepare-0.37.2]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify tested files and restore the exact release commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd delivery
+          sha256sum -c <<'SUMS'
+          1927d83171041b703b0ecd3e03c0470b76129eadbb42dfc0301d7efe425d90e9  Gloomheart-0.37.2.bundle
+          0e685398d5fac8769ff2c1bb733ea1dd6dc53c8ae80ca9014d8a5750771cd413  Gloomheart-0.37.2.apk
+          d9a0c89728e699034d4e489513e8baa03aacd71c352e107835053df16dad96e8  Gloomheart-Windows-0.37.2.zip
+          SUMS
+          git bundle verify Gloomheart-0.37.2.bundle
+          git fetch ./Gloomheart-0.37.2.bundle refs/heads/codex/gloomheart-0.37.2
+          test "$(git rev-parse FETCH_HEAD)" = f6157894e3368dfa7390278a2b6b95c9f1cfbc8f
+          test "$(git rev-parse FETCH_HEAD^{tree})" = c730a55967ad871fc5f7e533acc2243a1bcd5c58
+          test "$(git rev-parse origin/main)" = e684011f01a688e12f949136b2d2f9b6142ff1af
+          git merge-base --is-ancestor origin/main FETCH_HEAD
+          unzip -p Gloomheart-0.37.2.apk assets/index.html | cmp - <(git show FETCH_HEAD:mobile/game.dat)
+          git push origin FETCH_HEAD:refs/heads/codex/gloomheart-0.37.2
+      - name: Wait for approved Pages deployment and compare public files
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in mobile/update.txt mobile/game.dat index.html; do
+            git show f6157894e3368dfa7390278a2b6b95c9f1cfbc8f:"$file" > "$RUNNER_TEMP/expected"
+            for attempt in {1..50}; do
+              if curl -fsS --max-time 45 "https://akrobacjum.github.io/yatd-4da7ul8eap/$file?verify=0372-$attempt" -o "$RUNNER_TEMP/actual" && cmp -s "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"; then break; fi
+              sleep 15
+            done
+            cmp "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+            echo "Verified $file"
+          done
+      - name: Publish Android and portable Windows downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = f6157894e3368dfa7390278a2b6b95c9f1cfbc8f
+          gh release create v0.37.2 delivery/*.apk delivery/*.zip --target f6157894e3368dfa7390278a2b6b95c9f1cfbc8f --title 'Gloomheart: Dungeon Roguelike | Beta 0.37.2' --notes-file delivery/notes.md --latest
+          gh release download v0.37.2 -D "$RUNNER_TEMP/published"
+          cmp delivery/Gloomheart-0.37.2.apk "$RUNNER_TEMP/published/Gloomheart-0.37.2.apk"
+          cmp delivery/Gloomheart-Windows-0.37.2.zip "$RUNNER_TEMP/published/Gloomheart-Windows-0.37.2.zip"
