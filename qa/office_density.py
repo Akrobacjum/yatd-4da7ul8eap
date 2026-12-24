@@ -82,7 +82,7 @@ def test():
                 p.wait_for_timeout(1800)  # rooms sharpen one by one after the camera lands
                 got=p.evaluate('officeDensity()')
                 assert not errors, errors
-                assert got['current'] and got['rooms']==27 and got['count']<25 and not got['issue'],got
+                assert got['current'] and got['rooms']==26 and got['count']<25 and not got['issue'],got
                 assert got['checks']>0 and got['cost']<=got['limit'],got
                 print(w,h,dpr,name,got,flush=True)
             p.click('#yd-start')

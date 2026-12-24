@@ -69,7 +69,7 @@ window.checkDoors=()=>{
   // Check compositing as well as canvas pixels. The adjacent rooms darken
   // on travel, but the bridges behind their doors must remain hidden.
   const neighbors=frame.querySelectorAll('.of-interior.of-dim');
-  expect(neighbors.length===24,'missing adjacent rooms');
+  expect(neighbors.length===25,'missing adjacent rooms');
   for(const canvas of neighbors)
     expect(getComputedStyle(canvas).opacity==='1','transparent door '+canvas.dataset.room);
   // The moving character is clipped to the arch, between the far and near leaves.
@@ -164,14 +164,14 @@ def test():
             p.tap('#of-gate-gallery')
             p.tap('#of-gate-study')
             assert p.locator('.of-frame').get_attribute('data-room') == 'study'
-            assert p.evaluate('checkDoors()') == 60
+            assert p.evaluate('checkDoors()') == 62
             p.tap('#yd-back')
             assert not p.locator('.of-gate').count()
             p.evaluate('furnishOffice()')
             p.tap('#of-study')
-            assert p.evaluate('checkDoors()') == 60
+            assert p.evaluate('checkDoors()') == 62
             assert not errors,errors[:1]
-            print('PASS',w,'all 60 gate targets before and after furnishing')
+            print('PASS',w,'all 62 gate targets before and after furnishing')
             p.close()
         p = b.new_page(reduced_motion='no-preference')
         p.route('https://**/*',lambda route: route.abort())

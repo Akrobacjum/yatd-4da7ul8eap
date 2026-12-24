@@ -44,8 +44,6 @@
       ['lounge','Świetlica','Common room','Tu odpoczywa załoga. Wstęp bohaterom wzbroniony.','A quiet spot for the crew. No heroes allowed.']
     ].map(([theme,pl,en,a,b])=>({theme,name:L(pl,en),desc:L(a,b),items:[]}));
     const halls=ydExhibitionRooms(wing);
-    // The hall of memory costs nothing and is always open. It is not in the profile's list of halls.
-    if(wing==='archive')halls.push({theme:'memory',name:L('Sala pamięci','Hall of memory'),items:[],relics:Object.keys(YD_MEMORY)});
     if(wing==='vault')halls.push({theme:'album',name:L('Kolekcja kart','Card collection'),items:[]});
     return halls;
   }
@@ -60,7 +58,7 @@
     // The bias lengthens one axis while shortening the other. The second
     // entry cuts the near corner in local (delta-u, minus-delta-v) units.
     const [bias,cut=[]]=({
-      study:[0,[[-3.25,0],[-2.5,.75],[-1.5,.75],[-.75,1.5],[-.75,2.5],[0,3.25]]],
+      study:[0],
       green:[.48], beast:[0,crags], undead:[-.35,steps], demons:[0,[[-3.3,0],[-2.4,.75],[-1.6,.9],[-.74,2.2],[0,3.1]]],
       watch:[0,[[-3.2,0],[-3.2,1.25],[-1.25,1.25],[-1.25,3.2],[0,3.2]]],
       kitchen:[0,[[-2.7,0],[-2.7,1.6],[0,1.6]]], tavern:[0,[[-2.9,0],[0,2.9]]],
@@ -71,16 +69,27 @@
       armory:[-.95], ritual:[0,[[-3.4,0],[0,3.4]]], album:[0,apse],
       lairs:[.17,crags], workshop:[.6,[[-2.65,0],[-2.65,2.3],[0,2.3]]],
       tombs:[-.45,steps], grotto:[.25,[[-3.15,0],[-2.5,1.1],[-1.8,1.2],[-1.16,2],[-.88,2.9],[0,3.2]]],
-      blueprints:[0,steps], chronicle:[-.4,apse], memory:[.3,apse]
+      blueprints:[0,steps], chronicle:[-.4,apse]
     })[theme]||[0];
     const wild=['beast','demons','lairs','grotto'].includes(theme);
     const chord=({beast:92,demons:81,lairs:71,grotto:94,kitchen:72,games:83,watch:75,undead:65,
-      ritual:97,relics:81,tombs:79,alchemy:60,blueprints:87,lounge:89,chronicle:78,memory:70})[theme]||0;
+      ritual:97,relics:81,tombs:79,alchemy:60,blueprints:87,lounge:89,chronicle:78})[theme]||0;
     const a=5+bias,b=5-bias,tile=29.2;
     const project=(u,v)=>[320+tile*(u-v),291+tile*(u+v)/2];
     const back=project(-a,-b),left=project(-a,b),right=project(a,-b);
     const lip=[left,...(cut.length?cut:[[0,0]]).map(([u,v])=>project(a+u,b-v)),right];
     const reach=(s,d)=>s===d?a:b;
+    // The hall of memory is the front of the study. Its floor passes between
+    // the two front bridges, so it has back edges of its own.
+    const hall=theme==='study'?ydMemoryHall.plan.map(([u,v])=>project(u,v)):null;
+    const inHall=(x,y)=>{
+      let odd=false;
+      for(let i=0,j=hall.length-1;i<hall.length;j=i++){
+        const [a,b]=hall[i],[c,d]=hall[j];
+        if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)odd=!odd;
+      }
+      return odd;
+    };
     function gate(s,d){
       const r=tile*reach(s,d);
       return {x:320+s*r,y:291+d*r/2};
@@ -93,17 +102,42 @@
       return right[1];
     }
     function contains(x,y){
+      if(hall&&(inHall(x,y)||inHall(x,y-26)))return true;
       return x>=left[0]-5&&x<=right[0]+5&&y>=14+Math.max(chord,Math.abs(x-back[0]))*.5&&y<=edge(x)+26;
     }
-    return {a,b,back,lip,chord,wild,reach,gate,contains,edge};
+    // Every room is painted on a sheet 640 wide. The study needs a longer one.
+    return {a,b,back,lip,chord,wild,reach,gate,contains,edge,hall,height:hall?640:480};
   }
 
-  // The study and passing visitors use the same cabinet footprints.
-  // Local coordinates are the centres of the four plinths at floor level.
-  const ydStudyCases=[
-    {id:'gallery',x:190,y:307,w:36},{id:'den',x:450,y:307,w:36},
-    {id:'vault',x:266,y:364,w:36},{id:'archive',x:374,y:364,w:36}
-  ];
+  // The hall of memory, in floor tiles from the middle of the study. Nine
+  // cases stand on a square grid: five keepsakes of the player's runs in the
+  // inner cross, and the four most used projects at its corners. Those four
+  // also lead to the wings of the office, and take ydTopUses() in this order.
+  const ydMemoryHall={near:2.2,far:9.8,centre:6,step:2.75,
+    plan:[[2.2,2.2],[2.2,8.85],[3.15,9.8],[8.85,9.8],[9.8,8.85],[9.8,3.15],[8.85,2.2]]};
+  const ydMemoryCases=[
+    ['gallery',-1,-1],['den',1,-1],['vault',-1,1],['archive',1,1],
+    ['mem_trophies',0,0],['mem_return',-1,0],['mem_thief',0,-1],['mem_monster',0,1],['mem_days',1,0]
+  ].map(([id,i,j])=>{
+    const {centre:c,step:d}=ydMemoryHall,u=c+i*d,v=c+j*d;
+    return {id,x:Math.round(320+29.2*(u-v)),y:Math.round(291+14.6*(u+v)),w:30};
+  });
+  const ydStudyCases=ydMemoryCases.slice(0,4);
+  // What of the hall stands in front of the study: the floor with its
+  // balustrades, and the outline of every case above it.
+  function ydMemoryClip(g,hall,at){
+    const {near,far}=ydMemoryHall,shape=points=>{for(const [i,p] of points.entries())g[i?'lineTo':'moveTo'](...at(...p));g.closePath()};
+    g.beginPath();shape(hall);
+    for(const s of [-1,1]){
+      const x=v=>320+s*29.2*(v-near),y=v=>291+14.6*(near+v),a=5.1,b=far-.7;
+      shape(s>0?[[x(a),y(a)-54],[x(b),y(b)-54],[x(b),y(b)+9],[x(a),y(a)+9]]:[[x(b),y(b)-54],[x(a),y(a)-54],[x(a),y(a)+9],[x(b),y(b)+9]]);
+    }
+    for(const {x,y,w} of ydMemoryCases){
+      const r=w+2,top=y-32-Math.round(w*1.48);
+      shape([[x-r,top],[x,top-r/2],[x+r,top],[x+r,y],[x,y+r/2],[x-r,y]]);
+    }
+    g.clip();
+  }
 
   // Tie a leaf turn to one of the pauses in the four-second writing loop.
   // Compute it from office time so a camera crop, redraw or zoom cannot restart
@@ -661,8 +695,7 @@
       tombs:['graveyard',1,'bones','banner','glass','mask'],
       grotto:['bats',2,'mask','glass','banner','flasks'],
       blueprints:['library',1,'books','glass','banner','books'],
-      chronicle:['library',2,'banner','books','glass','relics'],
-      memory:['gallery',3,'banner','relics','glass','arms']
+      chronicle:['library',2,'banner','books','glass','relics']
     };
     function floorPath(){
       const {back:[x,y],chord:w}=foot;
@@ -670,15 +703,14 @@
       for(const p of foot.lip)c.lineTo(...p);
       c.closePath();
     }
-    function fascia(){
-      const {lip}=foot;
+    function fascia(lip=foot.lip,gates=portalSides){
       for(let j=1;j<lip.length;j++){
         const [x,y]=lip[j-1],[u,v]=lip[j],w=u-x;
         c.save();c.transform(1,(v-y)/w,0,1,x,y);
         // Keep the entire threshold open in edge/depth coordinates. The
         // bridge projects an extra pixel outwards per pixel of wall depth.
         const s=j===1?-1:j===lip.length-1?1:0;
-        if(s&&portalSides.includes(s)){
+        if(s&&gates.includes(s)){
           const centre=foot.gate(s,1).x-x,half=1.5*29.2;
           const l=centre-half,r=centre+half;
           c.beginPath();c.moveTo(0,0);c.lineTo(l,0);c.lineTo(l+(s<0?-36:0),36);c.lineTo(0,36);
@@ -719,6 +751,42 @@
       if(mode==='club')rug(320,294,152,trim);
       if(mode==='study')rug(320,294,194,'#501f31');
       if(['hoard','steel','blueprints','relics'].includes(theme))rug(320,291,138,trim);
+    }
+    // The hall of memory continues the study's floor between the front
+    // bridges. A low balustrade closes the two sides that face the bridges.
+    function hallPath(){
+      c.beginPath();for(const p of foot.hall)c.lineTo(...p);c.closePath();
+    }
+    function memoryHall(){
+      const {hall}=foot,{near,far,centre}=ydMemoryHall,t=29.2;
+      fascia([hall[2],hall[3],hall[4],hall[5]],[]);
+      const tone=DUNGEON_INKS[0];
+      c.save();hallPath();c.clip();
+      c.save();c.transform(58.4,29.2,-58.4,29.2,...foot.back);
+      c.fillStyle=tone.top;c.fillRect(3.5,3.5,5,5);
+      for(let i=3;i<8;i++)for(let j=3;j<8;j++)c.drawImage(ydStone('floor',tileHash(i+seed%73,j+31)),i,j,1,1);
+      c.restore();
+      const y=291+t*centre;
+      rug(320,y,172,'#5a2f2c');
+      for(const {x,y} of ydMemoryCases)glow(x,y,58,'#09081466',.5);
+      hallPath();c.strokeStyle='#241c26';c.lineWidth=9;c.stroke();
+      hallPath();c.strokeStyle='#b98a55';c.lineWidth=4;c.stroke();
+      c.restore();
+      const m=ydOfficeMesh(c,320,291),stone=['#8c7f7b','#4d4653','#37323f'],cap=['#a99a8c','#6d5f60','#4b434c'],gold=['#efc37f','#ad7043','#684131'];
+      function rail(side){
+        const at=(u,v,z,w,d,h,k)=>side<0?m.box(u,v,z,w,d,h,k):m.box(v,u,z,d,w,h,k);
+        const a=5.35*t,b=(far-.95)*t,u=near*t,mid=(a+b)/2;
+        at(u,mid,0,7,b-a,5,stone);
+        for(let j=1;j<7;j++)at(u,a+(b-a)*j/7,5,4,4,11,cap);
+        at(u,mid,16,8,b-a,4,cap);
+        for(const v of [a,b]){
+          at(u,v,0,15,15,4,cap);at(u,v,4,11,11,26,stone);at(u,v,28,13,13,2,gold);at(u,v,30,15,15,4,cap);
+          const [x,y]=side<0?m.point(u,v,34):m.point(v,u,34);
+          m.cylinder(side<0?u:v,side<0?v:u,34,5,4,gold);
+          candles.push([R(x),R(y)-5]);
+        }
+      }
+      rail(1);rail(-1);
     }
     function wall(s) {
       const a=interior,m=ydMoulding(a), h=1.61;
@@ -906,8 +974,7 @@
         tombs:['gcross','headstone','bones','bonestack'],
         grotto:['stalag','shroom','silk','eggs'],
         blueprints:['books','bust','chair','books'],
-        chronicle:['bust','books','books','urn'],
-        memory:['bust','candelabra','vase','shield']
+        chronicle:['bust','books','books','urn']
       }[theme]||[];
       for(let i=0;i<4;i++){
         const s=i%2?1:-1;
@@ -944,7 +1011,7 @@
       }
     }
     let studyCases=[];
-    function background(next,room,slot=next,footprint=null,showcase=[]) {
+    function background(next,room,slot=next,footprint=null,showcase=[],kept=null) {
       position=slot;
       theme=room || (next==='den'?'green':next);
       foot=footprint||ydOfficeFootprint(theme);
@@ -958,13 +1025,13 @@
         alchemy:['#27534b','#a5d38c'],mirrors:['#4d315a','#b399eb'],relics:['#422735','#b79c99'],
         hoard:['#623232','#e1b063'],armory:['#2a414d','#8dd3ec'],ritual:['#4d2a4b','#b887c7'],
         lairs:['#45472e','#baca8b'],workshop:['#764132','#e6a658'],tombs:['#3b3046','#a18fab'],
-        grotto:['#224c51','#7bbecc'],blueprints:['#243f60','#91c9ef'],chronicle:['#4a2c52','#d9b06a'],memory:['#5a2f2c','#f0c27a']
+        grotto:['#224c51','#7bbecc'],blueprints:['#243f60','#91c9ef'],chronicle:['#4a2c52','#d9b06a']
       })[theme]||['#672736','#81b5cf'];
       c=ground.getContext('2d');projectGrid(c);mode=next;seed=['study','den','gallery','vault','archive'].indexOf(mode)+8;
       for(const ch of theme)seed=(seed*31+ch.charCodeAt(0))>>>0;
       if(!clock)schedules.clear();
       candles=[];lights=[];portalSides.length=0;
-      c.clearRect(0,0,640,480);
+      c.clearRect(0,0,640,foot.height);
       for(const s of [-1,1]){
         const gate=Array.isArray(position)?position.some(g=>g.s===s&&g.d>0):
           position==='study'||position==='gallery'&&s>0||position==='den'&&s<0;
@@ -988,6 +1055,7 @@
       }
       floorPath();c.strokeStyle='#8c7564';c.lineWidth=3;c.stroke();
       c.restore();
+      if(foot.hall)memoryHall();
       c.save();
       if(foot.chord){
         // The chord removes a triangle from the rear of the floor. Cut
@@ -1001,7 +1069,7 @@
       // A cool ambient pass, followed by localized pools of light. Clip it
       // to the masonry so that the abyss between rooms stays transparent.
       c.save();c.globalCompositeOperation='source-atop';
-      rect(0,0,640,480,'#04081a43');
+      rect(0,0,640,foot.height,'#04081a43');
       for(const d of [-1,1]) {
         const p=foot.gate(d,-1);
         if(!doorway(d))glow(p.x,p.y-68,111,beam+'41');
@@ -1063,7 +1131,7 @@
         }
       }
       projection(dressEdges);
-      if(mode==='study')studyCases=studyDisplay(showcase);
+      if(mode==='study')studyCases=studyDisplay(showcase,kept);
       c=visible;c.imageSmoothingEnabled=false;
     }
     // The regalia belongs to the figure, not to the throne or its backdrop.
@@ -2239,18 +2307,21 @@
     }
     // Preserve the four destinations on a new profile. Each real display
     // replaces one sample. Never repeat a model, even on a partial podium.
-    function studyDisplay(showcase) {
+    function studyDisplay(showcase,kept) {
       const samples=['spikes','goblin','loot','plan'];
       const used=new Set(showcase.map(o=>o.id));
-      return ydStudyCases.map(({id,x,y,w},i)=>{
+      const hits=ydMemoryCases.map(({id,x,y,w},i)=>{
+        if(i>3)return {id,x,y:y-43,r:43,w,floor:y,empty:!kept?.has(id)};
         const entry=showcase[i];
         const model=entry?.id||(!used.has(samples[i])?samples[i]:samples.find(k=>!used.has(k)));
         used.add(model);
-        glass(model,x,y,w,0);
-        return {id,x,y:y-43,r:43,model,count:entry?.count};
+        return {id,x,y:y-43,r:43,w,floor:y,model,count:entry?.count};
       });
+      // Back to front, so that a nearer case covers the one behind it.
+      for(const h of [...hits].sort((a,b)=>a.floor-b.floor))glass(h.model||h.id,h.x,h.floor,h.w,0,false,h.empty);
+      return hits.map(({w,floor,empty,...h})=>h);
     }
-    function glass(id,x,y,w,t,locked=false) {
+    function glass(id,x,y,w,t,locked=false,empty=false) {
       plinth(x,y,w);
       const h=Math.round(w*1.48),a=w*.5-1;
       const mesh=ydOfficeMesh(c,x,y-28);
@@ -2276,7 +2347,9 @@
       }else{
         glow(x,y-28-h*.46,w*1.1,beam+'43',1.18);
         oval(x,y-27,w*.78,w*.32,'#070612b0');
-        if(mode==='study'&&MONSTERS[id])ydStudyFigurine(c,id,x,y-28,w);
+        if(empty){   // a cushion waits for the first keepsake
+          mesh.cylinder(0,0,0,11,3,['#8d3a41','#64283a','#431c2e'],10);mesh.cylinder(0,0,3,8,1,['#a34d4b','#64283a','#431c2e'],10);
+        }else if(mode==='study'&&MONSTERS[id])ydStudyFigurine(c,id,x,y-28,w);
         else if(id==='mem_monster'&&ydMemoryStatue)ydStudyFigurine(c,ydMemoryStatue,x,y-28,w);
         else ydOfficeModel(c,id,x,y-28,(w-3)*1.95,t);
       }
@@ -2378,6 +2451,10 @@
         lord(t);
         hits.push(...studyCases);
         target('desk',320,178,68);
+        const kept=selected&&studyCases.find(h=>h.id===selected);
+        if(kept){
+          glow(kept.x,kept.y,58,'#ffce8452');diamond(kept.x,kept.y-52,7,ink,9);diamond(kept.x,kept.y-52,5,gilt,7);
+        }
         if(visitor>t){
           const b=320+R(sin(30*t)*3);
           diamond(b,51,13,ink,18);diamond(b,51,11,'#84293c',16);
@@ -2451,21 +2528,25 @@
       'club-3':[1,-3,6], 'club-4':[0,-4,4],
       vault:[-1,1,5], 'vault-1':[-2,0,5], 'vault-2':[-3,1,5], 'vault-3':[-2,2,4],
       archive:[1,1,5], 'archive-1':[2,2,6], 'archive-2':[1,3,5],
-      'archive-3':[0,4,6], 'archive-4':[-1,3,4], 'archive-5':[-2,4,5], 'archive-6':[-3,3,4]
+      'archive-3':[0,4,6], 'archive-4':[-1,3,4], 'archive-5':[-2,4,5]
     };
+    // The hall of memory takes the space in front of the study. Every room
+    // off the study's two axes moves out by the same step to make way for it.
+    const room=2,out=n=>n*span+Math.sign(n)*room;
+    const spot=id=>{const [i,j]=grid[id],u=out((i+j)/2),v=out((j-i)/2);return [u-v,u+v]};
     const layout={},scales={},paths=[],doors={},floors={};
     let rx=0,ry=0;
-    for(const [id,[i,j,r]] of Object.entries(grid)){
-      const x=i*tile*span,y=j*tile*span/2,k=r/5;
+    for(const [id,[,,r]] of Object.entries(grid)){
+      const [i,j]=spot(id),x=i*tile,y=j*tile/2,k=r/5;
       const [wing,page]=id.split('-');
       floors[id]=ydOfficeFootprint(ydOfficeHalls(wing)[+page||0]?.theme||wing);
       layout[id]=[600+x,300+y];scales[id]=k;doors[id]=[];
       rx=Math.max(rx,Math.abs(x)+320*k+16);
-      ry=Math.max(ry,291*k-y-51+24,189*k+y+51+24);
+      ry=Math.max(ry,291*k-y-51+24,(floors[id].height-291)*k+y+51+24);
     }
     function link(from,id,trim){
-      const [i,j]=grid[from],[u,v]=grid[id];
-      const s=u-i,d=v-j,[left,top]=layout[from];
+      const [i,j]=spot(from),[u,v]=spot(id);
+      const s=Math.sign(u-i),d=Math.sign(v-j),span=Math.abs(u-i),[left,top]=layout[from];
       const start=floors[from].reach(s,d)*scales[from],end=floors[id].reach(-s,-d)*scales[id];
       const length=span-start-end,n=Math.round(length),step=length/n;
       // The study has formal landings, service passages have loading bays.
@@ -3177,6 +3258,7 @@
     const showcase=guest?guest.topUses:ydTopUses();
     const owned=new Set(store.projects.filter(i=>i.owned).map(i=>i.id));
     // A case in the hall of memory is uncovered once it holds something.
+    // A friend's keepsakes stay on the friend's device, so a visit shows none.
     const remember=()=>{const m=ydMemory();ydMemoryStatue=m.monster?.type||null;if(!guest)for(const id of Object.keys(YD_MEMORY))if(ydMemoryHas(id,m))owned.add(id)};
     remember();
     const title=el('div','of-title',L('Biuro Złodupca','Overlord’s office'));
@@ -3296,7 +3378,7 @@
       show(group);back.focus({preventScroll:true});
     }
     ydButton(tools,guest?'yf-map':'yd-back','‹ '+(guest?L('Mapa','Map'):L('Wstecz','Back')),()=>{
-      if(chosen){chosen='';enter(room,false)}else enter(null)
+      if(chosen){const wide=inMemory();chosen='';enter(room,wide)}else enter(null)
     },'yd-back');
     const surface=el('canvas','of-surface'),target=surface.getContext('2d');
     surface.setAttribute('aria-hidden','true');
@@ -3313,30 +3395,30 @@
       const label=ydButton(labels,(guest?'yf-room-':'of-')+id,text,()=>enter(id),'of-door');
       label.prepend(glyph(wing==='study'?(guest?'study':'play'):hall?.theme==='album'?'deck':wing));
       label.setAttribute('aria-label',text);
-      const unbuilt=!!hall&&hall.theme!=='memory'&&!store.halls.includes(hall.theme);
+      const unbuilt=!!hall&&!store.halls.includes(hall.theme);
       if(unbuilt){
         label.prepend(glyph('lock'));
         label.setAttribute('aria-label',hall.name+' · '+(guest?L('W budowie','Under construction'):ydHallPrices[hall.theme]+L(' koron',' Crowns')));
-      }else if(halls.length && !['album','memory'].includes(hall.theme)&&wing!=='club'){
+      }else if(halls.length && hall.theme!=='album'&&wing!=='club'){
         const ids=page?hall.items:halls.flatMap(h=>h.items);
         label.append(el('small','',ids.filter(k=>owned.has(k)).length+'/'+ids.length));
       }
       const clock=wing==='den'?(guest?{schedules:new Map(),cue:4.2+page*4.9,cut:Infinity}:ydResidentClock(hall,page)):null;
-      wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.relics||hall?.items||[],label,canvas,preview,clock,unbuilt,last:-Infinity};
+      wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.items||[],height:plan.floors[id].height,label,canvas,preview,clock,unbuilt,last:-Infinity};
     }
     // Room materials are private to the renderer. The low zoom material is
     // valid only at or below its native size. Above that we sample a crop
     // covering the viewport plus overscan, also while panning and pinching.
-    const previewGrid={scale:.5,x:0,y:0,width:320,height:240};
+    const previewGrid={scale:.5,x:0,y:0,width:320,height:240},previewOf=n=>({...previewGrid,height:n.height/2});
     function roomArt(id,target,grid){
       const n=wings[id],art=ydOfficeArt(target,n.clock,grid);
-      art.background(n.unbuilt?'site':n.wing,n.unbuilt?'site':n.hall?.theme,plan.doors[id],plan.floors[id],showcase);
+      art.background(n.unbuilt?'site':n.wing,n.unbuilt?'site':n.hall?.theme,plan.doors[id],plan.floors[id],showcase,owned);
       return art;
     }
     function buildRoom(id){
       const n=wings[id];
       if(n.detail)return n.detail.art;
-      return n.art||(n.art=roomArt(id,n.preview,previewGrid));
+      return n.art||(n.art=roomArt(id,n.preview,previewOf(n)));
     }
     function renderRoom(id,t,focus='',vis=-1){
       const n=wings[id],art=buildRoom(id);
@@ -3361,7 +3443,7 @@
       const n=wings[id];
       if(n.coarse===flights)return;
       n.coarse=flights;
-      n.art=n.art||roomArt(id,n.preview,previewGrid);
+      n.art=n.art||roomArt(id,n.preview,previewOf(n));
       n.art.paint(t,n.items,'',-1,owned);
       if(!overview&&id!==room)dimLayer(n.preview);
     }
@@ -3373,7 +3455,7 @@
       const n=wings[id],k=camera.k*n.scale,scale=k*density;
       n.under=false;
       const x0=-(camera.x+camera.k*n.left)/k,y0=-(camera.y+camera.k*n.top)/k;
-      const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(480,y0+lastHeight/k);
+      const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(n.height,y0+lastHeight/k);
       const old=n.detail,g=old?.grid;
       const partial=!g||g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
         g.x+g.width<x1*g.scale-1||g.y+g.height<y1*g.scale-1;
@@ -3411,7 +3493,7 @@
           const pad=Math.min(172,Math.ceil(Math.min(lastWidth,lastHeight)*density*.20));
           const x=Math.max(0,Math.floor(x0*s-pad)),y=Math.max(0,Math.floor(y0*s-pad));
           const width=Math.ceil(Math.min(640*s,x1*s+pad))-x;
-          const height=Math.ceil(Math.min(480*s,y1*s+pad))-y;
+          const height=Math.ceil(Math.min(n.height*s,y1*s+pad))-y;
           const grid={scale:s,x,y,width,height},layer=document.createElement('canvas');
           const art=roomArt(id,layer,grid);
           n.detail={grid,layer,art};n.ready=false;
@@ -3422,11 +3504,11 @@
       if(!n.ready||n.dim!==(!overview&&!active))renderRoom(id,t,active?chosen:'',active?visitor:-1);
     }
     function drawRoom(g,n){
-      const grid=n.detail?.grid||previewGrid,layer=n.detail?.layer||n.preview,px=n.scale/grid.scale;
+      const grid=n.detail?.grid||previewOf(n),layer=n.detail?.layer||n.preview,px=n.scale/grid.scale;
       g.save();g.imageSmoothingEnabled=false;
       if(n.under&&n.detail){
         const q=n.scale/previewGrid.scale;
-        g.drawImage(n.preview,n.left,n.top,previewGrid.width*q,previewGrid.height*q);
+        g.drawImage(n.preview,n.left,n.top,previewGrid.width*q,n.height/2*q);
       }
       g.drawImage(layer,n.left+grid.x*px,n.top+grid.y*px,grid.width*px,grid.height*px);
       g.restore();
@@ -3446,6 +3528,12 @@
           if(!visibleRoom(n)){releaseDetail(n);continue}
           prepareRoom(id,t,density);
           walls.push({d:n.y+291,paint:g=>drawRoom(g,n)});
+          // The hall of memory is nearer than the bridges beside it and the
+          // walkers in the study. Draw that part once more, over them.
+          if(plan.floors[id].hall)walls.push({d:n.y+291+169*n.scale,paint:g=>{
+            g.save();ydMemoryClip(g,plan.floors[id].hall,(x,y)=>[n.left+x*n.scale,n.top+y*n.scale]);
+            drawRoom(g,n);g.restore();
+          }});
         }
         courier(t,camera,lastWidth,lastHeight,objects);
         // Share the dungeon camera and depth queue. A traveller can pass
@@ -3462,7 +3550,7 @@
     function visibleRoom(n){
       const {x,y,k}=camera;
       const left=x+k*n.left,top=y+k*n.top;
-      return left<lastWidth && left+640*k*n.scale>0 && top<lastHeight && top+480*k*n.scale>0;
+      return left<lastWidth && left+640*k*n.scale>0 && top<lastHeight && top+n.height*k*n.scale>0;
     }
     function updateRooms(t){
       const queue=[], eco=GFX.lvl>1, slow=[1,1,1.6,3][GFX.lvl], detail=camera.k>.29;
@@ -3514,9 +3602,9 @@
           // Keep the five principal actions clear of one another at minimum zoom.
           // Far out a label sits by its room, close up below it. It slides
           // between the two places instead of jumping at one zoom step.
-          const near=clamp((k-.42)/.1,0,1),slide=near*near*(3-2*near);
-          const far=main?(atlas?0:k*145):outer?0:sy*(k*120+10);
-          const yNudge=far+(k*154*node.scale-far)*slide;
+          const near=clamp((k-.42)/.1,0,1),slide=near*near*(3-2*near),foot=main?70:154;   // Play lies on the carpet, between the desk and the hall of memory
+          const far=main?(atlas?0:k*70*node.scale):outer?0:sy*(k*120+10);
+          const yNudge=far+(k*foot*node.scale-far)*slide;
           const hide=outer?k<.34:atlas&&!main;
           if(node.label.hidden!==hide)node.label.hidden=hide;
           node.at=[px+(outer?0:sx*Math.max(0,58-k*467)),py+yNudge];
@@ -3616,16 +3704,17 @@
           node.canvas.style.width=640*node.scale+'px';node.canvas.style.height=480*node.scale+'px';
         }
       }
-      const {x,y,scale}=wings[room];
-      const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/468)/scale;
-      scaleMin=overview?fit:detail*.9;scaleMax=detail*2.35;
+      const {x,y,scale,height}=wings[room];
+      const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/(height-12))/scale;
+      scaleMin=overview?fit:detail*.9;scaleMax=Math.min(w/636,h/468)/scale*2.35;
       if(retain){
         const z=clamp(camera.k,scaleMin,scaleMax);
         fly(bound(w/2-retain.x*z,h/2-retain.y*z,z),false);return;
       }
       const centerFit=Math.min(w/1650,h/1260);
-      const k=overview?Math.max(fit,centerFit):detail;
-      const cx=overview?920:x+320,cy=overview?540:y+291-41*scale;
+      const memory=inMemory();   // closer, on the nine cases
+      const k=overview?Math.max(fit,centerFit):memory?Math.min(w/400,h/330)/scale:detail;
+      const cx=overview?920:x+320,cy=overview?540:y+291+(memory?160:height/2-286)*scale;
       const path=previousRoom&&room!==previousRoom&&!overview
         ?plan.paths.find(p=>(p.id===room&&p.from===previousRoom)||(p.from===room&&p.id===previousRoom)):null;
       fly({x:w*.5-cx*k,y:h*.5-cy*k,k},animated,path);
@@ -3737,7 +3826,7 @@
       // way out, or its first picture would be made in the middle of the flight.
       if(!overview)setTimeout(()=>{
         const n=wings.study;
-        if(frame.isConnected&&!flying&&!n.art&&stonework)n.art=roomArt('study',n.preview,previewGrid);
+        if(frame.isConnected&&!flying&&!n.art&&stonework)n.art=roomArt('study',n.preview,previewOf(n));
       },700);
     }
     const roomIds=Object.keys(wings).sort((a,b)=>wings[a].page-wings[b].page);
@@ -3781,6 +3870,7 @@
             caption.textContent=remarks[remark++%remarks.length];caption.hidden=false;visitor=time()+4;
             if(still){paint();setTimeout(()=>{caption.hidden=true},4000)}
           }else if(destination)enter(destination.room,true,h.model);
+          else if(YD_MEMORY[h.id])openMemory(h.id);
           else if(room==='study')enter(h.model==='plan'?'archive':h.id);
           else inspect(h.id);
         },'of-spot');
@@ -3792,8 +3882,16 @@
         markers.set(h.id,b);
       }
     }
+    // The hall of memory is a part of the study with a panel and a view of its
+    // own. Its first page has no keepsake chosen.
+    const inMemory=()=>room==='study'&&!overview&&(chosen==='memory'||!!YD_MEMORY[chosen]);
+    function openMemory(id){
+      const inside=inMemory();
+      inspect(id);
+      if(!inside)focusCamera(true);
+    }
     function inspect(id){
-      if(typeof ydObserve==='function')ydObserve('exhibit',{item:id,owned:owned.has(id)});
+      if(id!=='memory'&&typeof ydObserve==='function')ydObserve('exhibit',{item:id,owned:owned.has(id)});
       chosen=id;caption.hidden=true;
       for(const [k,m] of markers)m.classList.toggle('of-selected',k===chosen);
       drawPanel();paint();
@@ -3827,6 +3925,7 @@
         gate.setAttribute('aria-label',gate.title);
       }
       if(guest)return;
+      if(inMemory())return ydMemoryPanel();
       if(room==='study'){
         panel.append(el('div','of-roomname',L('Wyprawy do lochu','Dungeon runs')));
         const ready=sv&&typeof ydRaidAvailable==='function'&&ydRaidAvailable(sv);
@@ -3850,6 +3949,7 @@
           enter(null,false);ydGuideOffice(card,true);
         },'yd-minor');
         tutor.prepend(glyph('lesson'));
+        ydButton(play,'of-memory',L('Sala pamięci','Hall of memory'),()=>openMemory('memory'),'yd-minor').prepend(glyph('trophy'));
         return;
       }
       const node=wings[room], hall=node.hall;
@@ -3898,7 +3998,6 @@
         ydButton(panel,'of-open-album',L('Otwórz album','Open album'),showAlbum,'yd-major').prepend(glyph('deck'));
         return;
       }
-      if(hall.theme==='memory')return ydMemoryPanel();
       const tabs=el('nav','of-tabs');tallPanel=innerHeight>=800;
       for(const id of hall.items){
         const item=items.get(id);
@@ -3935,6 +4034,7 @@
     }
     // Five keepsakes: a name on every tab, the story of the chosen one below.
     function ydMemoryPanel(){
+      title.textContent=L('Sala pamięci','Hall of memory');
       const tabs=el('nav','of-tabs'),data=ydMemory();tallPanel=innerHeight>=800;
       for(const [id,M] of Object.entries(YD_MEMORY)){
         const b=ydButton(tabs,'of-item-'+id,'',()=>{if(id!==chosen)inspect(id)}),name=el('span','of-tab-name',M.name);
@@ -3943,7 +4043,7 @@
         else b.append(name);
       }
       panel.append(tabs);
-      if(!chosen)panel.append(el('div','of-note of-count',L('Pamiątki z Twoich runów na tym urządzeniu, od wersji 0.37.','Keepsakes from your runs on this device, since version 0.37.')));
+      if(!YD_MEMORY[chosen])panel.append(el('div','of-note of-count',L('Pamiątki z Twoich runów na tym urządzeniu, od wersji 0.37. Cztery gabloty na rogach pokazują to, co stawiasz najczęściej.','Keepsakes from your runs on this device, since version 0.37. The four corner cases show what you place most often.')));
       else{
         const box=el('div','of-detail of-memory'),body=el('div','of-description'),info=el('div','of-row'),footer=el('div','of-footer');
         body.append(el('strong','',YD_MEMORY[chosen].name),...ydMemoryLines(chosen,data).map(t=>el('div','',t)));
