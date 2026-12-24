@@ -1805,15 +1805,22 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
 @container room (max-height:314px){
  #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
  #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)) button.of-walk{grid-area:auto!important;font-size:12px;hyphens:auto}
+ #card .of-frame .of-panel:has(.of-tabs button:nth-child(9))>.of-pager:has(> :nth-child(3)) button.of-walk:has(>.of-arrow-left){order:-1}
 }
 /* No height for every description: pictures and names stay, the words wait below the cards. */
 #card .of-player .of-panel .of-tabs.of-brief .of-tab-desc{display:none}
-/* The daily challenge is the fourth button: on low screens the two least used ones share a row. */
+/* On low screens the smaller buttons share a row: the lesson with the hall of memory, or, once there is
+   a daily challenge, the challenge with the hall and the other two below them. */
+#card .of-expedition:has(#yd-daily){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#card .of-expedition:has(#yd-daily)>:not(#start-tut,#of-memory){grid-column:1/-1}
+#card .of-expedition:has(#yd-daily)>:is(#start-tut,#of-memory){font-size:16px;gap:6px}
 @media(max-height:700px){
- #card .of-frame .of-panel .of-expedition:has(#yd-daily){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
- #card .of-expedition:has(#yd-daily)>:is(.yd-major,#yd-daily){grid-column:1/-1}
- #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily){order:1;gap:5px;font-size:15px}
- #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily) :is(svg,canvas){display:none}
+ #card .of-frame .of-panel .of-expedition:has(#of-memory){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+ #card .of-expedition:has(#of-memory)>.yd-major,#card .of-expedition:not(:has(#yd-daily))>:is(#start-continue,#yd-setup){grid-column:1/-1}
+ #card .of-expedition:has(#of-memory)>:is(#start-tut,#of-memory){font-size:15px;gap:5px}
+ #card .of-expedition:has(#yd-daily)>:is(#yd-daily,#of-memory,#start-tut,#start-continue,#yd-setup):not(.yd-major){grid-column:auto;gap:5px;font-size:15px}
+ #card .of-expedition:has(#yd-daily)>:not(.yd-major,#yd-daily,#of-memory){order:1}
+ #card .of-expedition:has(#yd-daily)>:not(.yd-major) :is(svg,canvas){display:none}
 }
 /* The hall of memory has no upgrade below, so a keepsake keeps its picture and its lines on every screen. */
 #card .of-frame .of-panel .of-memory{height:auto;overflow:hidden}
@@ -4250,7 +4257,8 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 .rm-bar{flex:0 1 150px;height:10px;border:1px solid #594736;border-radius:2px;background:linear-gradient(90deg,rgba(var(--tone),.1),rgb(var(--tone)) 68%,#fff4e0)}
 .rm-sign{display:inline-flex;align-items:center;gap:4px;color:#cbbfae;font-size:.92em}
 .rm-sign canvas{width:18px;height:18px}
-.rm-carry i{width:10px;height:10px;margin:4px;border-radius:50%;background:#ff5a6e;box-shadow:0 0 0 1.5px #0b0a10}
+.rm-carry i{width:10px;height:10px;margin:4px;border-radius:50%;background:#e0163c;box-shadow:0 0 0 1.5px #fff2dc,0 0 0 2.5px #0b0a10}
+.rm-sign.off{opacity:.35}
 .rm-info{position:absolute;left:8px;right:8px;bottom:8px;max-width:420px;padding:8px 10px;display:grid;gap:5px;border:1px solid #a1814c;border-radius:4px;background:#121319f2;max-height:calc(100% - 16px);overflow:hidden}
 .rm-info[hidden]{display:none}
 .rm-top{display:flex;align-items:center;gap:8px}
@@ -4265,7 +4273,7 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 .rm-facts div+div{border-left:1px solid #594736}
 .rm-facts b{font:400 clamp(18px,5vmin,26px)/1 var(--font-num);color:#ffc86d}
 .rm-facts span{font-size:clamp(12px,3vmin,15px)}
-.rm-pain{color:#ff9a8e}.rm-fear{color:#c9b5ff}
+.rm-pain{color:#ffd07a}.rm-fear{color:#c9b5ff}
 .rm-foot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 #card .rm button.rm-next-step{background:var(--ui-picked);border-color:#dda861;color:#ffe5ad}
 @media(min-aspect-ratio:6/5){
@@ -4280,7 +4288,7 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
   #card .rm-side button{min-height:26px;padding:1px 5px;font-size:12px}#card .rm-side button::before{margin-right:4px;width:8px;height:8px}
   .rm-side{gap:4px}.rm-views,.rm-party{gap:3px}.rm-sign,.rm-legend span{display:none}.rm-legend b{white-space:normal;text-align:right}
 }
-/* Advice rows, the tip strip under a wave, packed detail tiles and the list of past runs. */
+/* Advice rows, the tip strip under a wave, the additions to run details and the list of past runs. */
 .ad-tip{display:grid;grid-template-columns:clamp(24px,7vmin,38px) minmax(0,1fr) auto;gap:clamp(6px,1.8vmin,12px);align-items:center;text-align:left;min-width:0}
 .ad-tip:not(:has(>canvas,>i)){grid-template-columns:minmax(0,1fr) auto}
 .ad-tip>canvas{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated}
@@ -4297,18 +4305,24 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 #card.rf-root .rf-advice .rf-praise{margin:0;font:400 var(--ad-text)/1.15 var(--font-body);color:#b9dcc1;text-align:left}
 .rf-advice .ad-tip{border-top:1px solid #5750577a;padding-top:calc(.6*var(--gap))}
 .rf-more{--ad-text:max(var(--caption),14px)}
-.rf-more .ad-tip{border-top:1px solid #5750577a;padding-top:6px}
+.rf-more .ad-tip{border-top:1px solid #5750577a;padding-top:.45em}
+.rf-more .ad-tip>canvas{max-height:34px}
+/* In run details a link is a gold value of its row, not one more frame. */
+#card .rf-scroll :is(.ad-go,.rf-link){background:none;border:0;padding:0 0 0 10px;margin-block:-8px;font-size:inherit;line-height:1.05;color:#ffc86d;text-align:right}
+#card .rf-scroll .rf-link{font-size:max(var(--caption),15px);white-space:nowrap}
+#card .rf-scroll .ad-go::after{content:' ›'}
+#card .rf-scroll :is(.ad-go,.rf-link):hover{color:#fff0cf}
 .rf-summary:not(.rf-plain){grid-template:.72fr .58fr auto 1.35fr 1.6fr/minmax(0,1fr)}
 .rf-summary:not(.rf-plain) .rf-box{padding-block:calc(.8*var(--gap))}
-.rf-column{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
-.rf-column>.rf-box:last-child{flex:1 0 auto}
 @media(min-aspect-ratio:6/5){
   .rf-summary:not(.rf-plain){grid-template:minmax(0,1fr) minmax(0,2.7fr)/minmax(0,1.12fr) minmax(0,1fr)}
   .rf-advice{grid-area:2/1}
   .rf-summary:not(.rf-plain) .rf-chart{grid-area:2/2}
   .rf-summary:not(.rf-plain) .rf-best{display:none}
-  .rf-scroll:not(.rf-packed){display:flex}
-  .rf-packed{display:grid;align-items:stretch;align-content:start}
+  .rf-scroll{align-items:stretch}
+  .rf-scroll .rf-row{grid-column:1/-1}
+  .rf-scroll .rf-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(4*var(--gap))}
+  .rf-more>:is(h3,:nth-child(even):last-child){grid-column:1/-1}
 }
 @media(min-aspect-ratio:6/5) and (min-height:600px){
   .rf-summary:not(.rf-plain){grid-template:minmax(0,.8fr) minmax(0,1.25fr) minmax(0,1.35fr)/minmax(0,1.12fr) minmax(0,1fr)}
@@ -4393,6 +4407,7 @@ html:not(.wide) #tray .yd-rack [data-zone]::after{height:15px;font:700 12px/14px
 #card .lawtx .good{color:#b6e07a}#card .lawtx .bad{color:#ff9a9a}
 .scout-notes .law{margin-top:6px}
 html.wide #card .scout-notes .scout-note:has(>.law){padding-right:8px}
+@media (min-width:700px) and (min-height:511px){#card .scout-notes .scout-note:has(>.law){padding-right:8px}}
 
 /* ---- the guild chronicle (0.37.0): collections opened in the office and the notes of scouting ---- */
 #card .guild-note>div{margin-top:3px}
@@ -9080,10 +9095,10 @@ window.YD={mode:'auto',demo:false};
     'Ściana trofeów','Wall of Trophies','Chciwość za bossów','Greed per boss',
     'Każdy boss zabity w tym runie daje na początku fali +0,25 Chciwości.','Each boss killed this run adds +0.25 Greed at the start of a wave.',ydDqBossy);
   // --- Omens
-  ydDeepCard('Sign','c','greed','violet moon eclipse coin',.25,'loot',
+  ydDeepCard('Sign','c','greed','violet eclipse coin',.25,'loot',
     'Znak na niebie','Sign in the Sky','Chciwość pod omenem','Greed under an omen',
     'W fali z omenem Chciwość rośnie o 0,25.','Greed rises by 0.25 in a wave with an omen.',ydDqOmens);
-  ydDeepCard('Almanac','r','power','steel gears book moon',.12,'combo',
+  ydDeepCard('Almanac','r','power','steel gears book',.12,'combo',
     'Almanach mechanika',"Mechanic's Almanac",'odnowienie pod omenem','recharge under an omen',
     'W fali z omenem pułapki odnawiają się o 12% szybciej.','In a wave with an omen, traps recharge 12% faster.',ydDqOmens);
   ydDeepCard('Superstition','c','fear','violet eclipse gaze',.15,'dread',
@@ -22017,9 +22032,9 @@ window.YD={mode:'auto',demo:false};
     return IV_STILL;
   }
   const frameSig = () => fl ? [fl.phase, modalOpen ? 1 : 0, paused ? 1 : 0, FW, FH, OX, OY, cw, ch, DPR, cam.s, cam.ox, cam.oy, VIEW.p, fl.items.size, fl.tiles && fl.tiles.length, selected || '', run ? run.wave : 0, SPLIT.k].join('|') : 'none|' + FW + '|' + FH;
-  // The title and office own their canvases. No dungeon timer or RAF while
+  // The title, the office and the raid map own their canvases. No dungeon timer or RAF while
   // covered by them, including when a touch gesture moves the office camera.
-  const fpCovered = () => FP.pageHidden || document.hidden || (modalOpen && modalKind === 'start');
+  const fpCovered = () => FP.pageHidden || document.hidden || (modalOpen && (modalKind === 'start' || modalKind === 'raidmap'));
   function kick() {
     if (FP.raf || fpCovered()) return;
     clearTimeout(FP.poll); FP.poll = 0;
@@ -33916,34 +33931,6 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   function ydReportRewardValue(q){
     return q.ruby ? L('1 rubin','1 ruby') : q.reward+L(' kor.',' crowns');
   }
-  // Tiles in two independent columns, so a short tile never leaves a hole beside a tall one. The deck takes the full width.
-  function ydPackTiles(list){
-    const tiles=[...list.children];
-    let width=0;
-    function pack(){
-      if(list.clientWidth===width)return;
-      width=list.clientWidth;
-      const top=list.scrollTop;
-      list.classList.remove('rf-packed');list.replaceChildren(...tiles);
-      if(innerWidth/innerHeight<1.2||tiles.length<2)return;
-      list.classList.add('rf-packed');
-      const wide=tiles.filter(t=>t.querySelector('.rf-grid')),rest=tiles.filter(t=>!wide.includes(t));
-      const columns=[0,1].map(()=>el('div','rf-column'));
-      list.replaceChildren(...columns,...wide);
-      columns[0].append(...rest);
-      const gap=parseFloat(getComputedStyle(columns[0]).rowGap)||0,height=rest.map(t=>t.offsetHeight+gap);
-      let best=null;
-      for(let mask=0;mask<1<<(rest.length-1);mask++){
-        let a=0,b=0;
-        height.forEach((h,i)=>{if(mask>>i&1)b+=h;else a+=h});
-        if(!best||Math.abs(a-b)<best[0])best=[Math.abs(a-b),mask];
-      }
-      rest.forEach((t,i)=>columns[best[1]>>i&1].append(t));
-      list.scrollTop=top;
-    }
-    const size=new ResizeObserver(()=>list.isConnected?pack():size.disconnect());
-    requestAnimationFrame(()=>{pack();size.observe(list)});
-  }
   // The illustrated report shares a single result and payout across both views.
   function renderEnd(card,m={}) {
     const waves=run.waves, last=waves.at(-1), cap=run.yd?.demo?5:RUN_WAVES;
@@ -34120,12 +34107,6 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
         recordRow(L('Najdłużej w bólu lub strachu','Longest in pain or fear'),longest+' s'),
         recordRow(L('Premia do Grozy','Bonus Dread'),'+'+fmtG(sum('tormentG'))));
       scroll.append(torment);
-      if(m.advice.rest.length){
-        const more=block(L('Więcej porad','More advice'));
-        more.classList.add('rf-more');
-        for(const t of m.advice.rest.slice(0,6))more.append(ydTipRow(t,store,m.advice.turn,tipAction));
-        scroll.append(more);
-      }
       if(rewards.jobs.length){
         const jobs=block(ydOfficeRewardsTitle());
         jobs.classList.add('rf-unclaimed');
@@ -34147,6 +34128,14 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
         const jobs=block(L('Wypłacone premie','Bonuses paid'));
         for(const line of run.ydQuests)jobs.append(el('div','rf-line',line));
         scroll.append(jobs);
+      }
+      // Half tiles stand in pairs. One without a pair takes the whole row, so no hole stays beside it.
+      if(scroll.children.length%2)scroll.lastChild.classList.add('rf-row');
+      if(m.advice.rest.length){
+        const more=block(L('Więcej porad','More advice'));
+        more.classList.add('rf-more','rf-row');
+        for(const t of m.advice.rest.slice(0,6))more.append(ydTipRow(t,store,m.advice.turn,tipAction));
+        scroll.append(more);
       }
       const hand=(run.deck||[]).filter(id=>UPG[id]);
       if(hand.length){
@@ -34212,7 +34201,6 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       }
       m.toTree=id=>finish(()=>{leave();openModal({type:'start'});ydTech($('#card'),id)});
       card.replaceChildren(header,detail?details():overview(),foot);
-      if(detail)ydPackTiles(card.querySelector('.rf-scroll'));
       if(detail)ydReportPages(card.querySelector('.rf-scroll'),'final-report',L('Szczegóły runu','Run details'),m);
     }
     page(!!m.detail);
@@ -35017,6 +35005,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
     ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch, law: renderLaw })[m.type](card, m);
     $('#overlay').hidden = false;
+    if (FP.parked) fpSync();   // from the raid map back to another card the overlay itself does not change
     ydDialogPages(card,m.type);
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
   }
@@ -36999,7 +36988,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
         return v;
       });
       localStorage.setItem(ydSaveKey(run.daily), data);
-      if (!run.daily) ydCloudMark();
+      ydCloudMark();
       return true;
     } catch (e) { return false; }
   }
@@ -37010,7 +36999,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       return sv && sv.v === SAVE_VER && sv.run && sv.run.layout ? sv : null;
     } catch (e) { return null; }
   }
-  function clearSave(daily = !!run?.daily) { ydClearRaid(daily); clearTimeout(saveTimer); try { localStorage.removeItem(ydSaveKey(daily)); if (!daily) ydCloudMark(); } catch (e) {} }
+  function clearSave(daily = !!run?.daily) { ydClearRaid(daily); clearTimeout(saveTimer); try { localStorage.removeItem(ydSaveKey(daily)); ydCloudMark(); } catch (e) {} }
   function resumeRun(daily = false) {
     const sv = loadSave(daily); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();
@@ -37096,7 +37085,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'0.37.0', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'0.37.1', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -38618,7 +38607,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
       localStorage.setItem(ydRaidKey(run.daily), JSON.stringify({
         gv: LOG_VERSION, id: run.id, wave: run.wave, at: sv.at, demo: !!run.yd?.demo, nodes
       }));
-      if (!run.daily) ydCloudMark();
+      ydCloudMark();
       return true;
     } catch (e) {
       console.warn('Raid checkpoint unavailable; retaining previous checkpoint.', e);
@@ -50221,8 +50210,6 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       ['lounge','Świetlica','Common room','Tu odpoczywa załoga. Wstęp bohaterom wzbroniony.','A quiet spot for the crew. No heroes allowed.']
     ].map(([theme,pl,en,a,b])=>({theme,name:L(pl,en),desc:L(a,b),items:[]}));
     const halls=ydExhibitionRooms(wing);
-    // The hall of memory costs nothing and is always open. It is not in the profile's list of halls.
-    if(wing==='archive')halls.push({theme:'memory',name:L('Sala pamięci','Hall of memory'),items:[],relics:Object.keys(YD_MEMORY)});
     if(wing==='vault')halls.push({theme:'album',name:L('Kolekcja kart','Card collection'),items:[]});
     return halls;
   }
@@ -50237,7 +50224,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     // The bias lengthens one axis while shortening the other. The second
     // entry cuts the near corner in local (delta-u, minus-delta-v) units.
     const [bias,cut=[]]=({
-      study:[0,[[-3.25,0],[-2.5,.75],[-1.5,.75],[-.75,1.5],[-.75,2.5],[0,3.25]]],
+      study:[0],
       green:[.48], beast:[0,crags], undead:[-.35,steps], demons:[0,[[-3.3,0],[-2.4,.75],[-1.6,.9],[-.74,2.2],[0,3.1]]],
       watch:[0,[[-3.2,0],[-3.2,1.25],[-1.25,1.25],[-1.25,3.2],[0,3.2]]],
       kitchen:[0,[[-2.7,0],[-2.7,1.6],[0,1.6]]], tavern:[0,[[-2.9,0],[0,2.9]]],
@@ -50248,16 +50235,27 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       armory:[-.95], ritual:[0,[[-3.4,0],[0,3.4]]], album:[0,apse],
       lairs:[.17,crags], workshop:[.6,[[-2.65,0],[-2.65,2.3],[0,2.3]]],
       tombs:[-.45,steps], grotto:[.25,[[-3.15,0],[-2.5,1.1],[-1.8,1.2],[-1.16,2],[-.88,2.9],[0,3.2]]],
-      blueprints:[0,steps], chronicle:[-.4,apse], memory:[.3,apse]
+      blueprints:[0,steps], chronicle:[-.4,apse]
     })[theme]||[0];
     const wild=['beast','demons','lairs','grotto'].includes(theme);
     const chord=({beast:92,demons:81,lairs:71,grotto:94,kitchen:72,games:83,watch:75,undead:65,
-      ritual:97,relics:81,tombs:79,alchemy:60,blueprints:87,lounge:89,chronicle:78,memory:70})[theme]||0;
+      ritual:97,relics:81,tombs:79,alchemy:60,blueprints:87,lounge:89,chronicle:78})[theme]||0;
     const a=5+bias,b=5-bias,tile=29.2;
     const project=(u,v)=>[320+tile*(u-v),291+tile*(u+v)/2];
     const back=project(-a,-b),left=project(-a,b),right=project(a,-b);
     const lip=[left,...(cut.length?cut:[[0,0]]).map(([u,v])=>project(a+u,b-v)),right];
     const reach=(s,d)=>s===d?a:b;
+    // The hall of memory is the front of the study. Its floor passes between
+    // the two front bridges, so it has back edges of its own.
+    const hall=theme==='study'?ydMemoryHall.plan.map(([u,v])=>project(u,v)):null;
+    const inHall=(x,y)=>{
+      let odd=false;
+      for(let i=0,j=hall.length-1;i<hall.length;j=i++){
+        const [a,b]=hall[i],[c,d]=hall[j];
+        if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)odd=!odd;
+      }
+      return odd;
+    };
     function gate(s,d){
       const r=tile*reach(s,d);
       return {x:320+s*r,y:291+d*r/2};
@@ -50270,17 +50268,42 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       return right[1];
     }
     function contains(x,y){
+      if(hall&&(inHall(x,y)||inHall(x,y-26)))return true;
       return x>=left[0]-5&&x<=right[0]+5&&y>=14+Math.max(chord,Math.abs(x-back[0]))*.5&&y<=edge(x)+26;
     }
-    return {a,b,back,lip,chord,wild,reach,gate,contains,edge};
+    // Every room is painted on a sheet 640 wide. The study needs a longer one.
+    return {a,b,back,lip,chord,wild,reach,gate,contains,edge,hall,height:hall?640:480};
   }
 
-  // The study and passing visitors use the same cabinet footprints.
-  // Local coordinates are the centres of the four plinths at floor level.
-  const ydStudyCases=[
-    {id:'gallery',x:190,y:307,w:36},{id:'den',x:450,y:307,w:36},
-    {id:'vault',x:266,y:364,w:36},{id:'archive',x:374,y:364,w:36}
-  ];
+  // The hall of memory, in floor tiles from the middle of the study. Nine
+  // cases stand on a square grid: five keepsakes of the player's runs in the
+  // inner cross, and the four most used projects at its corners. Those four
+  // also lead to the wings of the office, and take ydTopUses() in this order.
+  const ydMemoryHall={near:2.2,far:9.8,centre:6,step:2.75,
+    plan:[[2.2,2.2],[2.2,8.85],[3.15,9.8],[8.85,9.8],[9.8,8.85],[9.8,3.15],[8.85,2.2]]};
+  const ydMemoryCases=[
+    ['gallery',-1,-1],['den',1,-1],['vault',-1,1],['archive',1,1],
+    ['mem_trophies',0,0],['mem_return',-1,0],['mem_thief',0,-1],['mem_monster',0,1],['mem_days',1,0]
+  ].map(([id,i,j])=>{
+    const {centre:c,step:d}=ydMemoryHall,u=c+i*d,v=c+j*d;
+    return {id,x:Math.round(320+29.2*(u-v)),y:Math.round(291+14.6*(u+v)),w:30};
+  });
+  const ydStudyCases=ydMemoryCases.slice(0,4);
+  // What of the hall stands in front of the study: the floor with its
+  // balustrades, and the outline of every case above it.
+  function ydMemoryClip(g,hall,at){
+    const {near,far}=ydMemoryHall,shape=points=>{for(const [i,p] of points.entries())g[i?'lineTo':'moveTo'](...at(...p));g.closePath()};
+    g.beginPath();shape(hall);
+    for(const s of [-1,1]){
+      const x=v=>320+s*29.2*(v-near),y=v=>291+14.6*(near+v),a=5.1,b=far-.7;
+      shape(s>0?[[x(a),y(a)-54],[x(b),y(b)-54],[x(b),y(b)+9],[x(a),y(a)+9]]:[[x(b),y(b)-54],[x(a),y(a)-54],[x(a),y(a)+9],[x(b),y(b)+9]]);
+    }
+    for(const {x,y,w} of ydMemoryCases){
+      const r=w+2,top=y-32-Math.round(w*1.48);
+      shape([[x-r,top],[x,top-r/2],[x+r,top],[x+r,y],[x,y+r/2],[x-r,y]]);
+    }
+    g.clip();
+  }
 
   // Tie a leaf turn to one of the pauses in the four-second writing loop.
   // Compute it from office time so a camera crop, redraw or zoom cannot restart
@@ -50838,8 +50861,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       tombs:['graveyard',1,'bones','banner','glass','mask'],
       grotto:['bats',2,'mask','glass','banner','flasks'],
       blueprints:['library',1,'books','glass','banner','books'],
-      chronicle:['library',2,'banner','books','glass','relics'],
-      memory:['gallery',3,'banner','relics','glass','arms']
+      chronicle:['library',2,'banner','books','glass','relics']
     };
     function floorPath(){
       const {back:[x,y],chord:w}=foot;
@@ -50847,15 +50869,14 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       for(const p of foot.lip)c.lineTo(...p);
       c.closePath();
     }
-    function fascia(){
-      const {lip}=foot;
+    function fascia(lip=foot.lip,gates=portalSides){
       for(let j=1;j<lip.length;j++){
         const [x,y]=lip[j-1],[u,v]=lip[j],w=u-x;
         c.save();c.transform(1,(v-y)/w,0,1,x,y);
         // Keep the entire threshold open in edge/depth coordinates. The
         // bridge projects an extra pixel outwards per pixel of wall depth.
         const s=j===1?-1:j===lip.length-1?1:0;
-        if(s&&portalSides.includes(s)){
+        if(s&&gates.includes(s)){
           const centre=foot.gate(s,1).x-x,half=1.5*29.2;
           const l=centre-half,r=centre+half;
           c.beginPath();c.moveTo(0,0);c.lineTo(l,0);c.lineTo(l+(s<0?-36:0),36);c.lineTo(0,36);
@@ -50896,6 +50917,42 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       if(mode==='club')rug(320,294,152,trim);
       if(mode==='study')rug(320,294,194,'#501f31');
       if(['hoard','steel','blueprints','relics'].includes(theme))rug(320,291,138,trim);
+    }
+    // The hall of memory continues the study's floor between the front
+    // bridges. A low balustrade closes the two sides that face the bridges.
+    function hallPath(){
+      c.beginPath();for(const p of foot.hall)c.lineTo(...p);c.closePath();
+    }
+    function memoryHall(){
+      const {hall}=foot,{near,far,centre}=ydMemoryHall,t=29.2;
+      fascia([hall[2],hall[3],hall[4],hall[5]],[]);
+      const tone=DUNGEON_INKS[0];
+      c.save();hallPath();c.clip();
+      c.save();c.transform(58.4,29.2,-58.4,29.2,...foot.back);
+      c.fillStyle=tone.top;c.fillRect(3.5,3.5,5,5);
+      for(let i=3;i<8;i++)for(let j=3;j<8;j++)c.drawImage(ydStone('floor',tileHash(i+seed%73,j+31)),i,j,1,1);
+      c.restore();
+      const y=291+t*centre;
+      rug(320,y,172,'#5a2f2c');
+      for(const {x,y} of ydMemoryCases)glow(x,y,58,'#09081466',.5);
+      hallPath();c.strokeStyle='#241c26';c.lineWidth=9;c.stroke();
+      hallPath();c.strokeStyle='#b98a55';c.lineWidth=4;c.stroke();
+      c.restore();
+      const m=ydOfficeMesh(c,320,291),stone=['#8c7f7b','#4d4653','#37323f'],cap=['#a99a8c','#6d5f60','#4b434c'],gold=['#efc37f','#ad7043','#684131'];
+      function rail(side){
+        const at=(u,v,z,w,d,h,k)=>side<0?m.box(u,v,z,w,d,h,k):m.box(v,u,z,d,w,h,k);
+        const a=5.35*t,b=(far-.95)*t,u=near*t,mid=(a+b)/2;
+        at(u,mid,0,7,b-a,5,stone);
+        for(let j=1;j<7;j++)at(u,a+(b-a)*j/7,5,4,4,11,cap);
+        at(u,mid,16,8,b-a,4,cap);
+        for(const v of [a,b]){
+          at(u,v,0,15,15,4,cap);at(u,v,4,11,11,26,stone);at(u,v,28,13,13,2,gold);at(u,v,30,15,15,4,cap);
+          const [x,y]=side<0?m.point(u,v,34):m.point(v,u,34);
+          m.cylinder(side<0?u:v,side<0?v:u,34,5,4,gold);
+          candles.push([R(x),R(y)-5]);
+        }
+      }
+      rail(1);rail(-1);
     }
     function wall(s) {
       const a=interior,m=ydMoulding(a), h=1.61;
@@ -51083,8 +51140,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         tombs:['gcross','headstone','bones','bonestack'],
         grotto:['stalag','shroom','silk','eggs'],
         blueprints:['books','bust','chair','books'],
-        chronicle:['bust','books','books','urn'],
-        memory:['bust','candelabra','vase','shield']
+        chronicle:['bust','books','books','urn']
       }[theme]||[];
       for(let i=0;i<4;i++){
         const s=i%2?1:-1;
@@ -51121,7 +51177,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       }
     }
     let studyCases=[];
-    function background(next,room,slot=next,footprint=null,showcase=[]) {
+    function background(next,room,slot=next,footprint=null,showcase=[],kept=null) {
       position=slot;
       theme=room || (next==='den'?'green':next);
       foot=footprint||ydOfficeFootprint(theme);
@@ -51135,13 +51191,13 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         alchemy:['#27534b','#a5d38c'],mirrors:['#4d315a','#b399eb'],relics:['#422735','#b79c99'],
         hoard:['#623232','#e1b063'],armory:['#2a414d','#8dd3ec'],ritual:['#4d2a4b','#b887c7'],
         lairs:['#45472e','#baca8b'],workshop:['#764132','#e6a658'],tombs:['#3b3046','#a18fab'],
-        grotto:['#224c51','#7bbecc'],blueprints:['#243f60','#91c9ef'],chronicle:['#4a2c52','#d9b06a'],memory:['#5a2f2c','#f0c27a']
+        grotto:['#224c51','#7bbecc'],blueprints:['#243f60','#91c9ef'],chronicle:['#4a2c52','#d9b06a']
       })[theme]||['#672736','#81b5cf'];
       c=ground.getContext('2d');projectGrid(c);mode=next;seed=['study','den','gallery','vault','archive'].indexOf(mode)+8;
       for(const ch of theme)seed=(seed*31+ch.charCodeAt(0))>>>0;
       if(!clock)schedules.clear();
       candles=[];lights=[];portalSides.length=0;
-      c.clearRect(0,0,640,480);
+      c.clearRect(0,0,640,foot.height);
       for(const s of [-1,1]){
         const gate=Array.isArray(position)?position.some(g=>g.s===s&&g.d>0):
           position==='study'||position==='gallery'&&s>0||position==='den'&&s<0;
@@ -51165,6 +51221,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       }
       floorPath();c.strokeStyle='#8c7564';c.lineWidth=3;c.stroke();
       c.restore();
+      if(foot.hall)memoryHall();
       c.save();
       if(foot.chord){
         // The chord removes a triangle from the rear of the floor. Cut
@@ -51178,7 +51235,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       // A cool ambient pass, followed by localized pools of light. Clip it
       // to the masonry so that the abyss between rooms stays transparent.
       c.save();c.globalCompositeOperation='source-atop';
-      rect(0,0,640,480,'#04081a43');
+      rect(0,0,640,foot.height,'#04081a43');
       for(const d of [-1,1]) {
         const p=foot.gate(d,-1);
         if(!doorway(d))glow(p.x,p.y-68,111,beam+'41');
@@ -51240,7 +51297,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         }
       }
       projection(dressEdges);
-      if(mode==='study')studyCases=studyDisplay(showcase);
+      if(mode==='study')studyCases=studyDisplay(showcase,kept);
       c=visible;c.imageSmoothingEnabled=false;
     }
     // The regalia belongs to the figure, not to the throne or its backdrop.
@@ -52416,18 +52473,21 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     }
     // Preserve the four destinations on a new profile. Each real display
     // replaces one sample. Never repeat a model, even on a partial podium.
-    function studyDisplay(showcase) {
+    function studyDisplay(showcase,kept) {
       const samples=['spikes','goblin','loot','plan'];
       const used=new Set(showcase.map(o=>o.id));
-      return ydStudyCases.map(({id,x,y,w},i)=>{
+      const hits=ydMemoryCases.map(({id,x,y,w},i)=>{
+        if(i>3)return {id,x,y:y-43,r:43,w,floor:y,empty:!kept?.has(id)};
         const entry=showcase[i];
         const model=entry?.id||(!used.has(samples[i])?samples[i]:samples.find(k=>!used.has(k)));
         used.add(model);
-        glass(model,x,y,w,0);
-        return {id,x,y:y-43,r:43,model,count:entry?.count};
+        return {id,x,y:y-43,r:43,w,floor:y,model,count:entry?.count};
       });
+      // Back to front, so that a nearer case covers the one behind it.
+      for(const h of [...hits].sort((a,b)=>a.floor-b.floor))glass(h.model||h.id,h.x,h.floor,h.w,0,false,h.empty);
+      return hits.map(({w,floor,empty,...h})=>h);
     }
-    function glass(id,x,y,w,t,locked=false) {
+    function glass(id,x,y,w,t,locked=false,empty=false) {
       plinth(x,y,w);
       const h=Math.round(w*1.48),a=w*.5-1;
       const mesh=ydOfficeMesh(c,x,y-28);
@@ -52453,7 +52513,9 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       }else{
         glow(x,y-28-h*.46,w*1.1,beam+'43',1.18);
         oval(x,y-27,w*.78,w*.32,'#070612b0');
-        if(mode==='study'&&MONSTERS[id])ydStudyFigurine(c,id,x,y-28,w);
+        if(empty){   // a cushion waits for the first keepsake
+          mesh.cylinder(0,0,0,11,3,['#8d3a41','#64283a','#431c2e'],10);mesh.cylinder(0,0,3,8,1,['#a34d4b','#64283a','#431c2e'],10);
+        }else if(mode==='study'&&MONSTERS[id])ydStudyFigurine(c,id,x,y-28,w);
         else if(id==='mem_monster'&&ydMemoryStatue)ydStudyFigurine(c,ydMemoryStatue,x,y-28,w);
         else ydOfficeModel(c,id,x,y-28,(w-3)*1.95,t);
       }
@@ -52555,6 +52617,10 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         lord(t);
         hits.push(...studyCases);
         target('desk',320,178,68);
+        const kept=selected&&studyCases.find(h=>h.id===selected);
+        if(kept){
+          glow(kept.x,kept.y,58,'#ffce8452');diamond(kept.x,kept.y-52,7,ink,9);diamond(kept.x,kept.y-52,5,gilt,7);
+        }
         if(visitor>t){
           const b=320+R(sin(30*t)*3);
           diamond(b,51,13,ink,18);diamond(b,51,11,'#84293c',16);
@@ -52628,21 +52694,25 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       'club-3':[1,-3,6], 'club-4':[0,-4,4],
       vault:[-1,1,5], 'vault-1':[-2,0,5], 'vault-2':[-3,1,5], 'vault-3':[-2,2,4],
       archive:[1,1,5], 'archive-1':[2,2,6], 'archive-2':[1,3,5],
-      'archive-3':[0,4,6], 'archive-4':[-1,3,4], 'archive-5':[-2,4,5], 'archive-6':[-3,3,4]
+      'archive-3':[0,4,6], 'archive-4':[-1,3,4], 'archive-5':[-2,4,5]
     };
+    // The hall of memory takes the space in front of the study. Every room
+    // off the study's two axes moves out by the same step to make way for it.
+    const room=2,out=n=>n*span+Math.sign(n)*room;
+    const spot=id=>{const [i,j]=grid[id],u=out((i+j)/2),v=out((j-i)/2);return [u-v,u+v]};
     const layout={},scales={},paths=[],doors={},floors={};
     let rx=0,ry=0;
-    for(const [id,[i,j,r]] of Object.entries(grid)){
-      const x=i*tile*span,y=j*tile*span/2,k=r/5;
+    for(const [id,[,,r]] of Object.entries(grid)){
+      const [i,j]=spot(id),x=i*tile,y=j*tile/2,k=r/5;
       const [wing,page]=id.split('-');
       floors[id]=ydOfficeFootprint(ydOfficeHalls(wing)[+page||0]?.theme||wing);
       layout[id]=[600+x,300+y];scales[id]=k;doors[id]=[];
       rx=Math.max(rx,Math.abs(x)+320*k+16);
-      ry=Math.max(ry,291*k-y-51+24,189*k+y+51+24);
+      ry=Math.max(ry,291*k-y-51+24,(floors[id].height-291)*k+y+51+24);
     }
     function link(from,id,trim){
-      const [i,j]=grid[from],[u,v]=grid[id];
-      const s=u-i,d=v-j,[left,top]=layout[from];
+      const [i,j]=spot(from),[u,v]=spot(id);
+      const s=Math.sign(u-i),d=Math.sign(v-j),span=Math.abs(u-i),[left,top]=layout[from];
       const start=floors[from].reach(s,d)*scales[from],end=floors[id].reach(-s,-d)*scales[id];
       const length=span-start-end,n=Math.round(length),step=length/n;
       // The study has formal landings, service passages have loading bays.
@@ -53354,6 +53424,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     const showcase=guest?guest.topUses:ydTopUses();
     const owned=new Set(store.projects.filter(i=>i.owned).map(i=>i.id));
     // A case in the hall of memory is uncovered once it holds something.
+    // A friend's keepsakes stay on the friend's device, so a visit shows none.
     const remember=()=>{const m=ydMemory();ydMemoryStatue=m.monster?.type||null;if(!guest)for(const id of Object.keys(YD_MEMORY))if(ydMemoryHas(id,m))owned.add(id)};
     remember();
     const title=el('div','of-title',L('Biuro Złodupca','Overlord’s office'));
@@ -53473,7 +53544,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       show(group);back.focus({preventScroll:true});
     }
     ydButton(tools,guest?'yf-map':'yd-back','‹ '+(guest?L('Mapa','Map'):L('Wstecz','Back')),()=>{
-      if(chosen){chosen='';enter(room,false)}else enter(null)
+      if(chosen){const wide=inMemory();chosen='';enter(room,wide)}else enter(null)
     },'yd-back');
     const surface=el('canvas','of-surface'),target=surface.getContext('2d');
     surface.setAttribute('aria-hidden','true');
@@ -53490,30 +53561,30 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       const label=ydButton(labels,(guest?'yf-room-':'of-')+id,text,()=>enter(id),'of-door');
       label.prepend(glyph(wing==='study'?(guest?'study':'play'):hall?.theme==='album'?'deck':wing));
       label.setAttribute('aria-label',text);
-      const unbuilt=!!hall&&hall.theme!=='memory'&&!store.halls.includes(hall.theme);
+      const unbuilt=!!hall&&!store.halls.includes(hall.theme);
       if(unbuilt){
         label.prepend(glyph('lock'));
         label.setAttribute('aria-label',hall.name+' · '+(guest?L('W budowie','Under construction'):ydHallPrices[hall.theme]+L(' koron',' Crowns')));
-      }else if(halls.length && !['album','memory'].includes(hall.theme)&&wing!=='club'){
+      }else if(halls.length && hall.theme!=='album'&&wing!=='club'){
         const ids=page?hall.items:halls.flatMap(h=>h.items);
         label.append(el('small','',ids.filter(k=>owned.has(k)).length+'/'+ids.length));
       }
       const clock=wing==='den'?(guest?{schedules:new Map(),cue:4.2+page*4.9,cut:Infinity}:ydResidentClock(hall,page)):null;
-      wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.relics||hall?.items||[],label,canvas,preview,clock,unbuilt,last:-Infinity};
+      wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.items||[],height:plan.floors[id].height,label,canvas,preview,clock,unbuilt,last:-Infinity};
     }
     // Room materials are private to the renderer. The low zoom material is
     // valid only at or below its native size. Above that we sample a crop
     // covering the viewport plus overscan, also while panning and pinching.
-    const previewGrid={scale:.5,x:0,y:0,width:320,height:240};
+    const previewGrid={scale:.5,x:0,y:0,width:320,height:240},previewOf=n=>({...previewGrid,height:n.height/2});
     function roomArt(id,target,grid){
       const n=wings[id],art=ydOfficeArt(target,n.clock,grid);
-      art.background(n.unbuilt?'site':n.wing,n.unbuilt?'site':n.hall?.theme,plan.doors[id],plan.floors[id],showcase);
+      art.background(n.unbuilt?'site':n.wing,n.unbuilt?'site':n.hall?.theme,plan.doors[id],plan.floors[id],showcase,owned);
       return art;
     }
     function buildRoom(id){
       const n=wings[id];
       if(n.detail)return n.detail.art;
-      return n.art||(n.art=roomArt(id,n.preview,previewGrid));
+      return n.art||(n.art=roomArt(id,n.preview,previewOf(n)));
     }
     function renderRoom(id,t,focus='',vis=-1){
       const n=wings[id],art=buildRoom(id);
@@ -53538,7 +53609,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       const n=wings[id];
       if(n.coarse===flights)return;
       n.coarse=flights;
-      n.art=n.art||roomArt(id,n.preview,previewGrid);
+      n.art=n.art||roomArt(id,n.preview,previewOf(n));
       n.art.paint(t,n.items,'',-1,owned);
       if(!overview&&id!==room)dimLayer(n.preview);
     }
@@ -53550,7 +53621,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       const n=wings[id],k=camera.k*n.scale,scale=k*density;
       n.under=false;
       const x0=-(camera.x+camera.k*n.left)/k,y0=-(camera.y+camera.k*n.top)/k;
-      const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(480,y0+lastHeight/k);
+      const x1=Math.min(640,x0+lastWidth/k),y1=Math.min(n.height,y0+lastHeight/k);
       const old=n.detail,g=old?.grid;
       const partial=!g||g.x>Math.max(0,x0*g.scale)||g.y>Math.max(0,y0*g.scale)||
         g.x+g.width<x1*g.scale-1||g.y+g.height<y1*g.scale-1;
@@ -53588,7 +53659,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
           const pad=Math.min(172,Math.ceil(Math.min(lastWidth,lastHeight)*density*.20));
           const x=Math.max(0,Math.floor(x0*s-pad)),y=Math.max(0,Math.floor(y0*s-pad));
           const width=Math.ceil(Math.min(640*s,x1*s+pad))-x;
-          const height=Math.ceil(Math.min(480*s,y1*s+pad))-y;
+          const height=Math.ceil(Math.min(n.height*s,y1*s+pad))-y;
           const grid={scale:s,x,y,width,height},layer=document.createElement('canvas');
           const art=roomArt(id,layer,grid);
           n.detail={grid,layer,art};n.ready=false;
@@ -53599,11 +53670,11 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       if(!n.ready||n.dim!==(!overview&&!active))renderRoom(id,t,active?chosen:'',active?visitor:-1);
     }
     function drawRoom(g,n){
-      const grid=n.detail?.grid||previewGrid,layer=n.detail?.layer||n.preview,px=n.scale/grid.scale;
+      const grid=n.detail?.grid||previewOf(n),layer=n.detail?.layer||n.preview,px=n.scale/grid.scale;
       g.save();g.imageSmoothingEnabled=false;
       if(n.under&&n.detail){
         const q=n.scale/previewGrid.scale;
-        g.drawImage(n.preview,n.left,n.top,previewGrid.width*q,previewGrid.height*q);
+        g.drawImage(n.preview,n.left,n.top,previewGrid.width*q,n.height/2*q);
       }
       g.drawImage(layer,n.left+grid.x*px,n.top+grid.y*px,grid.width*px,grid.height*px);
       g.restore();
@@ -53623,6 +53694,12 @@ function ydTrapPreview(type,lvl=1,branch="A"){
           if(!visibleRoom(n)){releaseDetail(n);continue}
           prepareRoom(id,t,density);
           walls.push({d:n.y+291,paint:g=>drawRoom(g,n)});
+          // The hall of memory is nearer than the bridges beside it and the
+          // walkers in the study. Draw that part once more, over them.
+          if(plan.floors[id].hall)walls.push({d:n.y+291+169*n.scale,paint:g=>{
+            g.save();ydMemoryClip(g,plan.floors[id].hall,(x,y)=>[n.left+x*n.scale,n.top+y*n.scale]);
+            drawRoom(g,n);g.restore();
+          }});
         }
         courier(t,camera,lastWidth,lastHeight,objects);
         // Share the dungeon camera and depth queue. A traveller can pass
@@ -53639,7 +53716,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     function visibleRoom(n){
       const {x,y,k}=camera;
       const left=x+k*n.left,top=y+k*n.top;
-      return left<lastWidth && left+640*k*n.scale>0 && top<lastHeight && top+480*k*n.scale>0;
+      return left<lastWidth && left+640*k*n.scale>0 && top<lastHeight && top+n.height*k*n.scale>0;
     }
     function updateRooms(t){
       const queue=[], eco=GFX.lvl>1, slow=[1,1,1.6,3][GFX.lvl], detail=camera.k>.29;
@@ -53691,9 +53768,9 @@ function ydTrapPreview(type,lvl=1,branch="A"){
           // Keep the five principal actions clear of one another at minimum zoom.
           // Far out a label sits by its room, close up below it. It slides
           // between the two places instead of jumping at one zoom step.
-          const near=clamp((k-.42)/.1,0,1),slide=near*near*(3-2*near);
-          const far=main?(atlas?0:k*145):outer?0:sy*(k*120+10);
-          const yNudge=far+(k*154*node.scale-far)*slide;
+          const near=clamp((k-.42)/.1,0,1),slide=near*near*(3-2*near),foot=main?70:154;   // Play lies on the carpet, between the desk and the hall of memory
+          const far=main?(atlas?0:k*70*node.scale):outer?0:sy*(k*120+10);
+          const yNudge=far+(k*foot*node.scale-far)*slide;
           const hide=outer?k<.34:atlas&&!main;
           if(node.label.hidden!==hide)node.label.hidden=hide;
           node.at=[px+(outer?0:sx*Math.max(0,58-k*467)),py+yNudge];
@@ -53793,16 +53870,17 @@ function ydTrapPreview(type,lvl=1,branch="A"){
           node.canvas.style.width=640*node.scale+'px';node.canvas.style.height=480*node.scale+'px';
         }
       }
-      const {x,y,scale}=wings[room];
-      const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/468)/scale;
-      scaleMin=overview?fit:detail*.9;scaleMax=detail*2.35;
+      const {x,y,scale,height}=wings[room];
+      const fit=Math.min(w/plan.width,h/(plan.height+20)),detail=Math.min(w/636,h/(height-12))/scale;
+      scaleMin=overview?fit:detail*.9;scaleMax=Math.min(w/636,h/468)/scale*2.35;
       if(retain){
         const z=clamp(camera.k,scaleMin,scaleMax);
         fly(bound(w/2-retain.x*z,h/2-retain.y*z,z),false);return;
       }
       const centerFit=Math.min(w/1650,h/1260);
-      const k=overview?Math.max(fit,centerFit):detail;
-      const cx=overview?920:x+320,cy=overview?540:y+291-41*scale;
+      const memory=inMemory();   // closer, on the nine cases
+      const k=overview?Math.max(fit,centerFit):memory?Math.min(w/400,h/330)/scale:detail;
+      const cx=overview?920:x+320,cy=overview?540:y+291+(memory?160:height/2-286)*scale;
       const path=previousRoom&&room!==previousRoom&&!overview
         ?plan.paths.find(p=>(p.id===room&&p.from===previousRoom)||(p.from===room&&p.id===previousRoom)):null;
       fly({x:w*.5-cx*k,y:h*.5-cy*k,k},animated,path);
@@ -53914,7 +53992,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
       // way out, or its first picture would be made in the middle of the flight.
       if(!overview)setTimeout(()=>{
         const n=wings.study;
-        if(frame.isConnected&&!flying&&!n.art&&stonework)n.art=roomArt('study',n.preview,previewGrid);
+        if(frame.isConnected&&!flying&&!n.art&&stonework)n.art=roomArt('study',n.preview,previewOf(n));
       },700);
     }
     const roomIds=Object.keys(wings).sort((a,b)=>wings[a].page-wings[b].page);
@@ -53958,6 +54036,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
             caption.textContent=remarks[remark++%remarks.length];caption.hidden=false;visitor=time()+4;
             if(still){paint();setTimeout(()=>{caption.hidden=true},4000)}
           }else if(destination)enter(destination.room,true,h.model);
+          else if(YD_MEMORY[h.id])openMemory(h.id);
           else if(room==='study')enter(h.model==='plan'?'archive':h.id);
           else inspect(h.id);
         },'of-spot');
@@ -53969,8 +54048,16 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         markers.set(h.id,b);
       }
     }
+    // The hall of memory is a part of the study with a panel and a view of its
+    // own. Its first page has no keepsake chosen.
+    const inMemory=()=>room==='study'&&!overview&&(chosen==='memory'||!!YD_MEMORY[chosen]);
+    function openMemory(id){
+      const inside=inMemory();
+      inspect(id);
+      if(!inside)focusCamera(true);
+    }
     function inspect(id){
-      if(typeof ydObserve==='function')ydObserve('exhibit',{item:id,owned:owned.has(id)});
+      if(id!=='memory'&&typeof ydObserve==='function')ydObserve('exhibit',{item:id,owned:owned.has(id)});
       chosen=id;caption.hidden=true;
       for(const [k,m] of markers)m.classList.toggle('of-selected',k===chosen);
       drawPanel();paint();
@@ -54004,6 +54091,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         gate.setAttribute('aria-label',gate.title);
       }
       if(guest)return;
+      if(inMemory())return ydMemoryPanel();
       if(room==='study'){
         panel.append(el('div','of-roomname',L('Wyprawy do lochu','Dungeon runs')));
         const ready=sv&&typeof ydRaidAvailable==='function'&&ydRaidAvailable(sv);
@@ -54027,6 +54115,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
           enter(null,false);ydGuideOffice(card,true);
         },'yd-minor');
         tutor.prepend(glyph('lesson'));
+        ydButton(play,'of-memory',L('Sala pamięci','Hall of memory'),()=>openMemory('memory'),'yd-minor').prepend(glyph('trophy'));
         return;
       }
       const node=wings[room], hall=node.hall;
@@ -54075,7 +54164,6 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         ydButton(panel,'of-open-album',L('Otwórz album','Open album'),showAlbum,'yd-major').prepend(glyph('deck'));
         return;
       }
-      if(hall.theme==='memory')return ydMemoryPanel();
       const tabs=el('nav','of-tabs');tallPanel=innerHeight>=800;
       for(const id of hall.items){
         const item=items.get(id);
@@ -54112,6 +54200,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
     }
     // Five keepsakes: a name on every tab, the story of the chosen one below.
     function ydMemoryPanel(){
+      title.textContent=L('Sala pamięci','Hall of memory');
       const tabs=el('nav','of-tabs'),data=ydMemory();tallPanel=innerHeight>=800;
       for(const [id,M] of Object.entries(YD_MEMORY)){
         const b=ydButton(tabs,'of-item-'+id,'',()=>{if(id!==chosen)inspect(id)}),name=el('span','of-tab-name',M.name);
@@ -54120,7 +54209,7 @@ function ydTrapPreview(type,lvl=1,branch="A"){
         else b.append(name);
       }
       panel.append(tabs);
-      if(!chosen)panel.append(el('div','of-note of-count',L('Pamiątki z Twoich runów na tym urządzeniu, od wersji 0.37.','Keepsakes from your runs on this device, since version 0.37.')));
+      if(!YD_MEMORY[chosen])panel.append(el('div','of-note of-count',L('Pamiątki z Twoich runów na tym urządzeniu, od wersji 0.37. Cztery gabloty na rogach pokazują to, co stawiasz najczęściej.','Keepsakes from your runs on this device, since version 0.37. The four corner cases show what you place most often.')));
       else{
         const box=el('div','of-detail of-memory'),body=el('div','of-description'),info=el('div','of-row'),footer=el('div','of-footer');
         body.append(el('strong','',YD_MEMORY[chosen].name),...ydMemoryLines(chosen,data).map(t=>el('div','',t)));
@@ -56511,7 +56600,7 @@ aa..0346c44334
     g_seer:{base:10, name:['Szklana kula','Crystal Ball'], tag:['następny omen','next omen'], desc:['Zwiad pokazuje następny omen do 3 fal wcześniej.','Scouting shows the next omen up to 3 waves ahead.']},
     g_signs:{base:8, name:['Księga znaków','Book of Signs'], tag:['kolekcja','collection'], desc:['Zbiór omenów, pod którymi udało Ci się obronić falę.','A collection of the omens under which you held a wave.']},
     g_debts:{base:9, name:['Księga długów','Ledger of Debts'], tag:['kto wróci','who returns'], desc:['Zwiad pokazuje bohaterów, którzy uciekli i wrócą, oraz najbliższą falę ich powrotu.','Scouting lists the heroes who got away and will return, with the earliest wave of their return.']},
-    g_depths:{base:14, name:['Sonda głębin','Depth Probe'], tag:['pakty głębi','pacts of the deep'], desc:['Od 8. fali zwiad pokazuje, jakie pakty głębi dostaniesz do wyboru. Pakt to stała zasada z zyskiem i ceną, co 5 fal po wygranej. Tu przeczytasz wszystkie 10.','From wave 8 scouting shows which pacts of the deep await: lasting rules with a gain and a price. Read all 10 here.']},
+    g_depths:{base:14, name:['Sonda głębin','Depth Probe'], tag:['pakty głębi','pacts of the deep'], desc:['Od 8. fali zwiad pokazuje, jakie pakty głębi dostaniesz do wyboru: stałe zasady z zyskiem i ceną. Tu przeczytasz wszystkie 10.','From wave 8 scouting shows which pacts of the deep await: lasting rules with a gain and a price. Read all 10 here.']},
     g_ranks:{base:9, name:['Tablica rang','Board of Ranks'], tag:['rangi','ranks'], desc:['Pokazuje wszystkie rangi lochu, Twój rekord i ile brakuje do następnej.','Shows every dungeon rank, your record and what is missing to the next one.']}
   };
   for (const [id,G] of Object.entries(YD_GUILD)) {
@@ -56610,7 +56699,8 @@ aa..0346c44334
     return false;
   }
 
-  // "Sala pamięci" (0.37.0): five keepsakes of the player's own runs in the office. They give nothing and cost nothing. The data
+  // "Sala pamięci" (0.37.0): five keepsakes of the player's own runs. Since 0.37.1 the hall is the front of the
+  // Overlord's study (ydMemoryHall in office.js), together with the four cases of the most used projects. The keepsakes give nothing and cost nothing. The data
   // starts with this version and stays on this device, like the run history.
   const YD_MEMORY_KEY = 'yatd15-memory';
   const YD_MEMORY = {
@@ -56646,7 +56736,7 @@ aa..0346c44334
     m.last = stamp; try { localStorage.setItem(YD_MEMORY_KEY,JSON.stringify(m)); } catch {}
   }
 
-  /* ----- the hall ----- */
+  /* ----- the keepsakes ----- */
   let ydMemoryStatue = null;   // the monster cast for the case, set when the office opens
   const ydMemoryHas = (id,m = ydMemory()) => id === 'mem_trophies' ? Object.keys(m.bosses).length > 0 : id === 'mem_return' ? !!m.back : id === 'mem_thief' ? !!m.thief : id === 'mem_monster' ? !!m.monster : ydDailyBook().done > 0;
   const ydMemoryDay = at => at ? new Date(at).toLocaleDateString(L('pl-PL','en-GB'),{day:'numeric',month:'short'}) : '';
@@ -59150,7 +59240,74 @@ aa..0346c44334
   }
   function ydDailySave(b) {
     for (const k of Object.keys(b.days).sort().slice(0,-YD_DAILY_KEEP)) delete b.days[k];
-    try { localStorage.setItem(YD_DAILY_KEY,JSON.stringify(b)); return true; } catch { return false; }
+    try { localStorage.setItem(YD_DAILY_KEY,JSON.stringify(b)); ydCloudMark(); return true; } catch { return false; }
+  }
+
+  /* ----- the challenge in the cloud ----- */
+  // It travels inside the career counters: older versions of the game and the server take a career with unknown counters, and an
+  // older version leaves them out. The book is plain numbers, one a day. The attempt in progress is the only object there.
+  const YD_DAILY_RUN = 'm_dayrun', YD_DAILY_ENDS = ['','end','win','quit'];
+  const ydDailyCloudKey = k => /^m_day(_\d{8}|run|book|id|last|streak)$/.test(k);
+  let ydDailyCloudPart = 'raid';   // what the server takes: raid, save or book, and none after a refusal of all of them
+  const ydDailyHash = id => { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0),16777619); return h >>> 0; };
+  function ydDailyCloud(part) {
+    const order = ['none','book','save','raid'], level = Math.min(order.indexOf(part),order.indexOf(ydDailyCloudPart));
+    if (!level) return {};
+    const b = ydDailyBook(), num = day => +day.replace(/-/g,''), days = Object.keys(b.days).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort(), out = {m_daybook:1};
+    for (const d of days) { const r = b.days[d]; out['m_day_' + num(d)] = Math.min(15,ydNat(r.held)) + 16 * (r.end ? Math.max(1,YD_DAILY_ENDS.indexOf(r.end)) : 0) + 128 * Math.min(1e9,ydNat(r.total)); }
+    if (days.length) { const r = b.days[days.at(-1)]; out.m_dayid = r.mark ?? ydDailyHash(r.id); }
+    if (b.last) { out.m_daylast = num(b.last); out.m_daystreak = b.streak; }
+    // The counters of the career follow the book.
+    const c = ydReadProfile(false).career; if (b.done) out.m_daily = Math.max(ydNat(c.m_daily),b.done); if (b.best) out.m_streak = Math.max(ydNat(c.m_streak),b.best);
+    if (level > 1) try {
+      const save = JSON.parse(localStorage.getItem(ydSaveKey(true)) || 'null',(k,v) => ydSnapshotLocal.has(k) ? undefined : v);
+      if (save) { let raid = null; if (level > 2 && save.stage === 'build') try { raid = ydSnapshotRaid(save); } catch {} out[YD_DAILY_RUN] = {save,raid}; }
+    } catch {}
+    return out;
+  }
+  // The book as it came. No id of an attempt but the last one, and that one only as its hash.
+  function ydDailyReadCloud(career) {
+    if (!ydNat(career?.m_daybook)) return null;
+    // A date that is not one (a changed save) is passed over.
+    const text = n => { const d = String(n).replace(/^(\d{4})(\d\d)(\d\d)$/,'$1-$2-$3'), at = Date.parse(d + 'T00:00:00Z'); return d.length === 10 && at && ydDayKey(at) === d ? d : ''; }, days = {};
+    for (const k of Object.keys(career).filter(k => /^m_day_\d{8}$/.test(k)).sort()) {
+      const n = ydNat(career[k]), d = text(k.slice(6)); if (d) days[d] = {id:'', held:n % 16, total:Math.floor(n / 128), end:YD_DAILY_ENDS[Math.floor(n / 16) % 8] ?? 'end', at:0};
+    }
+    const newest = Object.keys(days).at(-1), run = career[YD_DAILY_RUN]?.save?.run, mark = ydNat(career.m_dayid);
+    if (newest) { days[newest].mark = mark; if (run?.daily.day === newest && ydDailyHash(run.id) === mark) { days[newest].id = run.id; delete days[newest].mark; } }
+    return {v:1, done:ydNat(career.m_daily), streak:ydNat(career.m_daystreak), best:ydNat(career.m_streak), last:ydNat(career.m_daylast) ? text(career.m_daylast) : '', days};
+  }
+  // Two devices, one book. A day used on either is used. The same attempt keeps its end, two attempts leave the one of the chosen side.
+  function ydDailyMerge(chosen,other) {
+    const days = {...other.days,...chosen.days}, over = r => !!r?.end && r.end !== 'quit';
+    for (const d of Object.keys(chosen.days)) {
+      const a = chosen.days[d], b = other.days[d], same = b && (a.mark ?? ydDailyHash(a.id)) === (b.mark ?? ydDailyHash(b.id));
+      if (same) days[d] = {...(b.end && !a.end ? b : a), id:a.id || b.id};
+    }
+    for (const d of Object.keys(days)) { days[d] = {...days[d]}; if (days[d].id) delete days[d].mark; }   // the mark stands in for an id that did not come along
+    const late = chosen.last >= other.last ? chosen : other, last = late.last;
+    let streak = chosen.last === other.last ? Math.max(chosen.streak,other.streak) : late.streak, n = 0;
+    for (let d = last; d && over(days[d]); d = ydDayBefore(d)) n++;
+    // The older book may go on where the days of the newer one begin.
+    const old = late === chosen ? other : chosen; let gap = 0;
+    for (let d = last; d > old.last && over(days[d]); d = ydDayBefore(d)) if (ydDayBefore(d) === old.last) gap = n && Math.round((ydDayStart(last) - ydDayStart(old.last)) / 86400000) + old.streak;
+    streak = Math.max(streak,n,gap);
+    return {v:1, last, streak, best:Math.max(chosen.best,other.best,streak), done:Math.max(chosen.done,other.done,Object.values(days).filter(over).length), days};
+  }
+  // What a loaded save does to the challenge here. Null leaves everything as it is.
+  function ydDailyArrives(career,mine) {
+    const cloud = ydDailyReadCloud(career), here = loadSave(true), packet = career[YD_DAILY_RUN];
+    if (!cloud) return mine ? null : {book:null, save:null, raid:null};   // a save of 0.37.0 or older knows nothing about it
+    const book = mine ? ydDailyMerge(cloud,ydDailyBook()) : ydDailyMerge(cloud,{days:{}, last:'', streak:0, best:0, done:0});
+    const open = run => { const row = book.days[run.daily.day]; return !run.daily.scored || !!row && row.id === run.id && !row.end; };
+    if (packet && open(packet.save.run)) return {book, save:packet.save, raid:packet.raid};
+    if (mine && here?.run.daily.scored && open(here.run)) return {book, keep:true};
+    return {book, save:null, raid:null};
+  }
+  // This device replaces the cloud: the days used elsewhere stay used.
+  function ydDailyLearn(career) {
+    const cloud = ydDailyReadCloud(career);
+    if (cloud) localStorage.setItem(YD_DAILY_KEY,JSON.stringify(ydDailyMerge(ydDailyBook(),cloud)));
   }
   // A streak lives until a whole day is missed.
   const ydDailyStreak = (b = ydDailyBook()) => b.last === ydDayKey() || b.last === ydDayBefore(ydDayKey()) ? b.streak : 0;
@@ -59292,10 +59449,9 @@ aa..0346c44334
         const y0={kitchen:355,tavern:368,games:351,sports:344,lounge:373}[room.theme];
         return [home(y0),point(88,328),point(125,front?337:256)];
       }
-      // Stay in the aisle between the desk and the study cases. At the
-      // lower exits follow the carpet in front of the smaller plinths.
+      // Stay in the aisle between the desk and the hall of memory.
       if(room.wing==='study'){
-        if(front)return [home(),point(14,339),point(56,379),point(105,381)];
+        if(front)return [home(),point(72,322)];
         return [home(),point(80,264),point(95,241)];
       }
       if(front&&n===6&&!room.site&&room.wing!=='den')
@@ -59324,13 +59480,12 @@ aa..0346c44334
       // Same anchors, profiles and door angles as the room renderer.
       const gate=(room,[x,y])=>({room,x,y,scale:room.scale,front:y>room.y+291,side:x<room.x+320?-1:1});
       const entry=gate(a,start),exit=gate(b,end);
-      const glass=a.wing==='study'?a:b.wing==='study'?b:null;
       return function(step){
         const u=(step-out)/(7.3-out-wait);
         if(u<=0||u>=1){
           const room=u<=0?a:b;
           const [x,y]=p[u<=0?0:p.length-1];
-          return {x,y,room,inside:room,glass};
+          return {x,y,room,inside:room};
         }
         // Short ease at either end. Maintain speed through intermediate tiles.
         const m=.12;
@@ -59345,7 +59500,7 @@ aa..0346c44334
         const from=(d-distances[first])/entry.scale,to=(distances[last]-d)/exit.scale;
         const near=entry.front?entry:exit,far=entry.front?exit:entry;
         const front=entry.front?from:to,back=entry.front?to:from;
-        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,glass,inside:i<=first?a:i>last?b:null,
+        return {x:x+dx*k,y:y+dy*k,face:dx<0?-1:1,inside:i<=first?a:i>last?b:null,
           jamb:front>-95&&front<88?near:null,wall:back>=-15&&back<190?far:null,back,
           bridge:i>first&&i<=last,run:!!seat&&lead&&u>.16&&u<.52};
       };
@@ -59388,7 +59543,7 @@ aa..0346c44334
     // Keep pairs on opposite grid parities, with solos half a step out of
     // phase. Evenly spaced patrols otherwise sit on the very same seats.
     const teams=Math.min(6,Math.ceil(route.length/5.6));
-    const patrol=Array.from({length:teams},(_,i)=>i*route.length/teams-[0,1.5,1][i%3]);
+    const patrol=Array.from({length:teams},(_,i)=>i*route.length/teams-[0,1.5,-1][i%3]);
     for(let i=0;i<teams;i++){
       const pair=i%3!==1;
       const jobs=i===3?rounds('den',['kitchen','tavern']):
@@ -59543,20 +59698,6 @@ aa..0346c44334
         mark(a-9,y-9,3,9,'#feebad');mark(a+3,y-6,4,4,'#9b3930');
       }
     }
-    function clipCases(g,p){
-      const room=p.glass;
-      if(!room)return;
-      const scale=room.scale;
-      for(const {x,y,w} of ydStudyCases){
-        const dx=room.x+320+(x-320)*scale-p.x,dy=room.y+291+(y-291)*scale-p.y;
-        if(dy<=0||dy>115*scale||abs(dx)>64+w*scale)continue;
-        const u=64+dx,v=101+dy,r=w*scale,top=v-(31+round(w*1.48))*scale;
-        g.beginPath();g.rect(-48,-48,224,216);
-        g.moveTo(u-r,top);g.lineTo(u,top-r/2);g.lineTo(u+r,top);
-        g.lineTo(u+r,v);g.lineTo(u,v+r/2);g.lineTo(u-r,v);
-        g.closePath();g.clip('evenodd');
-      }
-    }
     // Draw walking sprites directly on the same grid as the architecture.
     // Only at a gate do we need an isolated alpha mask. Both scratch buffers
     // are reused and cover exactly the actor bounds at the current pixel scale.
@@ -59582,7 +59723,6 @@ aa..0346c44334
     function paint(target,worker,p,t,phase,detail,idx){
       target.save();target.translate(p.x-64,p.y-101);
       try{
-        clipCases(target,p);
         if(!p.wall&&!p.jamb){act(target,worker,p,t,phase,detail,idx);return}
         const m=target.getTransform(),left=Math.floor(m.e-16*m.a),top=Math.floor(m.f-24*m.d);
         cutout=scratch(cutout,Math.ceil(160*m.a)+1,Math.ceil(152*m.d)+1);
@@ -63868,10 +64008,11 @@ aa..0346c44334
   // happened on every tile, so the map below is the usual picture of the dungeon with the raid painted over it.
   const YD_RAID_WAVES = 12;   // older waves of an endless run keep their numbers and lose their drawing
   const ydRaidLog = () => fl.raid || (fl.raid = {rooms:{}, by:{}, heroes:{}, ev:[], next:0, atHeart:0, heat:{}, W:WW});
+  // Kept for every hero apart ('p:12' is the pierce of hero 12), so that the map can leave a hero out.
   // p pierce, b blunt, i fire, x poison, k shock, o other wounds, f fear, e Essence, t seconds. Tiles are numbered by the width of the raid.
   const YD_HEAT_OF = {pierce:'p', blunt:'b', fire:'i', poison:'x', shock:'k'};
   function ydRaidHeat(layer,h,n) {
-    const heat = ydRaidLog().heat ||= {}, at = heat[layer] ||= {}, i = h.ty * WW + h.tx;
+    const heat = ydRaidLog().heat ||= {}, at = heat[layer + ':' + h.id] ||= {}, i = h.ty * WW + h.tx;
     at[i] = (at[i] || 0) + n;
   }
   function ydRaidRoom(r) {
@@ -63990,11 +64131,13 @@ aa..0346c44334
       return [h.nm[0], h.female ? 1 : 0, h.type, h.lvl, h.boss || 0, h.dead ? 'd' : h.carriedOut ? 'w' : h.fleeing ? 'f' : h.fled ? 'o' : 'i', H.way.slice()];
     });
     const heat = {};
-    for (const [k,at] of Object.entries(log.heat || {})) {
-      const list = Object.entries(at).map(([i,n]) => [+i, k === 'e' ? round(n) : Math.round(n)]).filter(q => q[1] > 0).flat();
-      if (list.length) heat[k] = list;
+    // One list of tiles per hero. What has no hero (a raid saved before 0.37.1) goes to the last list, one past the heroes.
+    for (const [name,at] of Object.entries(log.heat || {})) {
+      const [k,id] = name.split(':'), j = id && ids.has(+id) ? ids.get(+id) : heroes.length;
+      const list = Object.entries(at).map(([i,n]) => [+i, k === 'e' || n < 5 ? round(n) : Math.round(n)]).filter(q => q[1] > 0).flat();
+      if (list.length) { const all = heat[k] ||= []; while (all.length <= j) all.push([]); all[j] = list; }
     }
-    return {v:2, W:WW, plan:ydRaidPlan(run.layout), heat, rooms, by, items, heroes, ev:log.ev.filter(e => ids.has(e[1])).map(e => [e[0], ids.get(e[1]), e[2], e[3], e[4], e[5] || 0]), carry:log.carry || [],
+    return {v:3, W:WW, plan:ydRaidPlan(run.layout), heat, rooms, by, items, heroes, ev:log.ev.filter(e => ids.has(e[1])).map(e => [e[0], ids.get(e[1]), e[2], e[3], e[4], e[5] || 0]), carry:log.carry || [],
       doors:[...fl.doors.values()].filter(d => d.x !== fl.ent.x || d.y !== fl.ent.y).flatMap(d => [d.x,d.y]), ent:[fl.ent.x, fl.ent.y], heart:[fl.heart.x, fl.heart.y]};
   }
   // The layout without what the picture does not need. Maps become lists.
@@ -64010,14 +64153,14 @@ aa..0346c44334
 
   /* ----- the map itself: the usual dungeon, drawn by the usual renderer, with the raid painted on its floor ----- */
   const YD_RAID_LAYERS = {
-    pain:{of:'pbixko', tone:[255,72,60], name:L('Obrażenia','Damage'), unit:''},
+    pain:{of:'pbixko', tone:[255,196,72], name:L('Obrażenia','Damage'), unit:''},
     pierce:{of:'p', tone:[255,132,150], name:L('Kłute','Pierce'), unit:''},
     blunt:{of:'b', tone:[214,176,120], name:L('Obuchowe','Blunt'), unit:''},
     fire:{of:'i', tone:[255,128,32], name:L('Ogień','Fire'), unit:''},
     poison:{of:'x', tone:[126,220,70], name:L('Trucizna','Poison'), unit:''},
     shock:{of:'k', tone:[92,190,255], name:L('Porażenie','Shock'), unit:''},
     fear:{of:'f', tone:[170,104,255], name:L('Strach','Fear'), unit:''},
-    essence:{of:'e', tone:[255,206,72], name:L('Esencja','Essence'), unit:''},
+    essence:{of:'e', tone:[232,28,62], name:L('Esencja','Essence'), unit:''},
     time:{of:'t', tone:[64,214,196], name:L('Czas','Time'), unit:' s'}
   };
   const YD_RAID_OTHER = {burn:L('Płomienie','Burning'), bleed:L('Krwawienie','Bleeding'), poison:L('Trucizna','Poison'), react:L('Reakcja statusów','Status reaction'),
@@ -64072,18 +64215,34 @@ aa..0346c44334
       ({run,fl,WW,WH,ctx,rc,cw,ch,OX,OY,FW,FH,DPR,shake,selected} = kept); Object.assign(cam,eye); Object.assign(VIEW,look); setPitchNow(look.p);
     }
   }
-  const ydRaidSum = (raid,layer) => { const all = new Map(); for (const k of YD_RAID_LAYERS[layer].of) { const list = raid.heat[k] || []; for (let j = 0; j < list.length; j += 2) all.set(list[j],(all.get(list[j]) || 0) + list[j+1]); } return all; };
+  // The tiles of a layer, hero by hero. Records of 0.37.0 hold one list for the whole party: it belongs to nobody and always stays.
+  const ydRaidShares = (raid,layer) => [...YD_RAID_LAYERS[layer].of].flatMap(k => { const all = raid.heat[k] || []; return typeof all[0] === 'number' ? [[-1,all]] : all.map((list,j) => [j,list]); });
+  const ydRaidSum = (raid,layer,off=[]) => { const all = new Map(); for (const [j,list] of ydRaidShares(raid,layer)) if (!off.includes(j)) for (let i = 0; i < list.length; i += 2) all.set(list[i],(all.get(list[i]) || 0) + list[i+1]); return all; };
+  // The name of one picture of a layer: the layer and the hidden heroes who gave anything to it, as 'essence|0,2'.
+  const ydRaidLook = (raid,layer,off) => { const gave = new Set(ydRaidShares(raid,layer).filter(q => q[1].length).map(q => q[0])), out = off.filter(j => gave.has(j)).sort((a,b) => a - b); return out.length ? layer + '|' + out : layer; };
+  // What a room gave without the hidden heroes: wounds, fear and Essence.
+  function ydRaidRoomSums(raid,i,off) {
+    const r = raid.rooms[i], all = [r[3],r[4],r[6]];
+    if (!off.length) return all;
+    if (raid.heroes.every((h,j) => off.includes(j))) return [0,0,0];
+    for (const [room,,hero,dmg,fear] of raid.by) if (room === i && off.includes(hero)) { all[0] -= dmg; all[1] -= fear; }
+    const mine = new Set(); if (r[0]) for (let j = 0; j < r[1].length; j += 2) mine.add(r[1][j+1] * raid.W + r[1][j]); else for (let y = r[1][1]; y <= r[1][3]; y++) for (let x = r[1][0]; x <= r[1][2]; x++) mine.add(y * raid.W + x);
+    for (const [j,list] of ydRaidShares(raid,'essence')) if (off.includes(j)) for (let q = 0; q < list.length; q += 2) if (mine.has(list[q])) all[2] -= list[q+1];
+    return all.map(n => n < .05 ? 0 : n);
+  }
   // A soft gradient over the floor: every tile gives its share to the ones around it. Walls stay clean.
   const YD_HEAT_Q = 6;
-  function ydRaidGlow(raid,layer) {
+  function ydRaidGlow(raid,look) {
     const D = ydRaidFloor(raid), memo = D.glow ||= {};
-    if (memo[layer]) return memo[layer];
-    const Q = YD_HEAT_Q, w = D.WW * Q, h = D.WH * Q, field = new Float32Array(w * h), R = Math.ceil(2.1 * Q), s2 = 2 * (.82 * Q) ** 2, sum = ydRaidSum(raid,layer);
+    if (memo[look]) return memo[look];
+    const [layer,out] = look.split('|'), off = out ? out.split(',').map(Number) : [], full = off.length ? ydRaidGlow(raid,layer) : null;   // the scale stays that of the whole party
+    if (out) for (const k of Object.keys(memo)) if (k.startsWith(layer + '|')) delete memo[k];
+    const Q = YD_HEAT_Q, w = D.WW * Q, h = D.WH * Q, field = new Float32Array(w * h), R = Math.ceil(2.1 * Q), s2 = 2 * (.82 * Q) ** 2, sum = ydRaidSum(raid,layer,off);
     for (const [i,n] of sum) {
       const cx = (i % raid.W + D.dx + .5) * Q - .5, cy = (Math.floor(i / raid.W) + .5) * Q - .5;
       for (let y = Math.max(0,Math.ceil(cy - R)); y <= Math.min(h - 1,cy + R); y++) for (let x = Math.max(0,Math.ceil(cx - R)); x <= Math.min(w - 1,cx + R); x++) field[y * w + x] += n * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s2);
     }
-    const c = document.createElement('canvas'), top = field.reduce((a,b) => Math.max(a,b),0) || 1, tone = YD_RAID_LAYERS[layer].tone; c.width = w; c.height = h;
+    const c = document.createElement('canvas'), top = full ? full.peak : field.reduce((a,b) => Math.max(a,b),0) || 1, tone = YD_RAID_LAYERS[layer].tone; c.width = w; c.height = h;
     const g = c.getContext('2d'), im = g.createImageData(w,h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const t = D.fl.tiles[Math.floor(y / Q) * D.WW + Math.floor(x / Q)], v = Math.sqrt(field[y * w + x] / top), i = 4 * (y * w + x);
@@ -64093,36 +64252,75 @@ aa..0346c44334
       im.data[i + 3] = 255 * Math.min(.9,.1 + v * .85);
     }
     g.putImageData(im,0,0);
-    return memo[layer] = {canvas:c, top:Math.max(0,...sum.values())};
+    return memo[look] = {canvas:c, peak:top, top:Math.max(0,...sum.values())};
   }
   let ydMapPaint = null;   // what the renderer paints on the floor, under everything that stands (called in p7_draw.js)
-  function ydRaidPicture(raid,view,m) {
+  // The dungeon with one layer of the raid. Nothing moves in it, so the map draws it rarely, on a plate, and slides the plate.
+  function ydRaidScene(raid,view,layer) {
+    const walls = WC.on, snap = WC.forceSnap;
     ydRaidWith(raid,view,D => {
-      const T = cam.s, glow = m.view && ydRaidGlow(raid,m.view), B = viewBox();
+      const T = cam.s, glow = layer && ydRaidGlow(raid,layer), B = viewBox();
       ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle = '#07070c'; ctx.fillRect(0,0,cw,ch);
       ydMapPaint = () => {
         ctx.save(); floorT(0);
         ctx.fillStyle = 'rgba(8,7,14,.42)';
         for (const R of D.fl.rooms) if (R.tiles) for (const [x,y] of R.tiles) ctx.fillRect(x * T,y * T,T + .5,T + .5);
         if (glow) { ctx.imageSmoothingEnabled = true; ctx.drawImage(glow.canvas,0,0,D.WW * T,D.WH * T); }
-        if (m.room != null && raid.rooms[m.room]) {
-          const r = raid.rooms[m.room], has = new Set(), tiles = [];
-          if (r[0]) for (let j = 0; j < r[1].length; j += 2) tiles.push([r[1][j] + D.dx,r[1][j+1]]);
-          else for (let y = r[1][1]; y <= r[1][3]; y++) for (let x = r[1][0] + D.dx; x <= r[1][2] + D.dx; x++) if (D.fl.tiles[y * D.WW + x] === FLOOR) tiles.push([x,y]);
-          tiles.forEach(t => has.add(t.join()));
-          ctx.fillStyle = 'rgba(255,230,166,.16)'; for (const [x,y] of tiles) ctx.fillRect(x * T,y * T,T + .5,T + .5);
-          ctx.strokeStyle = '#ffe6a6'; ctx.lineWidth = Math.max(2,T * .11); ctx.beginPath();
-          for (const [x,y] of tiles) for (const [dx,dy,a,b,c,d] of [[-1,0,.06,0,.06,1],[1,0,.94,0,.94,1],[0,-1,0,.06,1,.06],[0,1,0,.94,1,.94]]) if (!has.has([x + dx,y + dy].join())) { ctx.moveTo((x + a) * T,(y + b) * T); ctx.lineTo((x + c) * T,(y + d) * T); }
-          ctx.stroke();
-        }
         ctx.restore();
       };
-      try { ydDrawScene(T,(x,y) => x >= B.x0 - 2 && x <= B.x1 + 2 && y >= B.y0 - 2 && y <= B.y1 + 2,B.x0,B.y0,B.x1,B.y1); } finally { ydMapPaint = null; }
+      WC.on = false; WC.forceSnap = true;   // drawn once: every wall at its full sharpness, without stamps for later
+      try { ydDrawScene(T,(x,y) => x >= B.x0 - 2 && x <= B.x1 + 2 && y >= B.y0 - 2 && y <= B.y1 + 2,B.x0,B.y0,B.x1,B.y1); } finally { ydMapPaint = null; WC.on = walls; WC.forceSnap = snap; }
       // Figures keep a readable size on a small map and would hide the gradient, so it shines through them once more.
       if (glow) { ctx.save(); floorT(0); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = clamp(1.05 - T / 45,.2,.62); ctx.drawImage(glow.canvas,0,0,D.WW * T,D.WH * T); ctx.restore(); }
-      screenT();
-      ydRaidWays(raid,D,T,m); ydRaidCarry(raid,D,T); ydRaidSigns(raid,D,T);
     });
+  }
+  // A plate is a picture of a part of the dungeon: box in cells of the screen [left, top, right, bottom], s pixels a cell.
+  function ydRaidPlate(raid,layer,box,s,k) {
+    const c = document.createElement('canvas'), w = Math.ceil((box[2] - box[0]) * s), h = Math.ceil((box[3] - box[1]) * s), plate = {c, layer, box, s, ox:box[0] * s, oy:box[1] * s};
+    c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
+    ydRaidScene(raid,{g:c.getContext('2d'), w, h, k, cam:{s, ox:plate.ox, oy:plate.oy}},layer);
+    return plate;
+  }
+  // The closer plate comes in tiles, the middle of the view first, one at a time, so that a finger never waits for all of it.
+  function ydRaidTiles(layer,box,s,k,tile,mid) {
+    const c = document.createElement('canvas'), at = v => Math.round(v * s * k) / k, ox = at(box[0]), oy = at(box[1]), w = Math.ceil(box[2] * s - ox), h = Math.ceil(box[3] * s - oy), todo = [];
+    c.width = w * k; c.height = h * k;
+    for (let y = 0; y < h; y += tile) for (let x = 0; x < w; x += tile) todo.push([x,y,Math.min(tile,w - x),Math.min(tile,h - y)]);
+    const far = ([x,y,w,h]) => Math.hypot(ox + x + w / 2 - mid[0] * s,oy + y + h / 2 - mid[1] * s);
+    return {c, layer, box, s, k, ox, oy, todo:todo.sort((a,b) => far(a) - far(b))};
+  }
+  function ydRaidTile(raid,plate) {
+    const [x,y,w,h] = plate.todo.shift(), {s,k} = plate, c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    ydRaidScene(raid,{g:c.getContext('2d'), w, h, k, cam:{s, ox:plate.ox + x, oy:plate.oy + y}},plate.layer);
+    plate.c.getContext('2d').drawImage(c,Math.round(x * k),Math.round(y * k));
+  }
+  // One frame of the map: the plates at the place of the camera, then what belongs to the heroes, always sharp.
+  function ydRaidPicture(raid,view,m,plates) {
+    ydRaidWith(raid,view,D => {
+      const T = cam.s;
+      ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle = '#07070c'; ctx.fillRect(0,0,cw,ch);
+      for (const p of plates) if (p) {
+        const q = T / p.s, near = Math.abs(q - 1) < .002, dx = p.ox * q - cam.ox, dy = p.oy * q - cam.oy, at = near ? v => Math.round(v * DPR) / DPR : v => v;
+        ctx.imageSmoothingEnabled = !near; ctx.drawImage(p.c,at(dx),at(dy),p.c.width / DPR * q,p.c.height / DPR * q);
+      }
+      ctx.imageSmoothingEnabled = true;
+      ydRaidPicked(raid,D,T,m); screenT();
+      ydRaidWays(raid,D,T,m); ydRaidCarry(raid,D,T,m); ydRaidSigns(raid,D,T,m);
+    });
+  }
+  function ydRaidPicked(raid,D,T,m) {
+    if (m.room == null || !raid.rooms[m.room]) return;
+    ctx.save(); floorT(0);
+    const r = raid.rooms[m.room], has = new Set(), tiles = [];
+    if (r[0]) for (let j = 0; j < r[1].length; j += 2) tiles.push([r[1][j] + D.dx,r[1][j+1]]);
+    else for (let y = r[1][1]; y <= r[1][3]; y++) for (let x = r[1][0] + D.dx; x <= r[1][2] + D.dx; x++) if (D.fl.tiles[y * D.WW + x] === FLOOR) tiles.push([x,y]);
+    tiles.forEach(t => has.add(t.join()));
+    ctx.fillStyle = 'rgba(255,230,166,.16)'; for (const [x,y] of tiles) ctx.fillRect(x * T,y * T,T + .5,T + .5);
+    ctx.strokeStyle = '#ffe6a6'; ctx.lineWidth = Math.max(2,T * .11); ctx.beginPath();
+    for (const [x,y] of tiles) for (const [dx,dy,a,b,c,d] of [[-1,0,.06,0,.06,1],[1,0,.94,0,.94,1],[0,-1,0,.06,1,.06],[0,1,0,.94,1,.94]]) if (!has.has([x + dx,y + dy].join())) { ctx.moveTo((x + a) * T,(y + b) * T); ctx.lineTo((x + c) * T,(y + d) * T); }
+    ctx.stroke();
+    ctx.restore();
   }
   // The way of every hero: dots of the class colour, each hero a little aside, always over the walls.
   function ydRaidWays(raid,D,T,m) {
@@ -64139,9 +64337,11 @@ aa..0346c44334
     });
   }
   // The way of the stolen Gloomheart: larger red dots over the ways of the heroes.
-  function ydRaidCarry(raid,D,T) {
-    const r = Math.max(2.2,T * .13), dots = [];
-    for (const way of raid.carry || []) {
+  // Each theft has its own way, in the order of the thefts, so it hides together with its thief.
+  function ydRaidCarry(raid,D,T,m) {
+    const r = Math.max(2.2,T * .13), dots = [], thieves = ydRaidThieves(raid);
+    for (const [n,way] of (raid.carry || []).entries()) {
+      if (m.off?.includes(thieves[n])) continue;
       let left = 0;
       for (let j = 0; j + 3 < way.length; j += 2) {
         const a = W2S(way[j] + D.dx + .5,way[j+1] + .5,.04), b = W2S(way[j+2] + D.dx + .5,way[j+3] + .5,.04), len = Math.hypot(b[0] - a[0],b[1] - a[1]), gap = r * 3.4;
@@ -64149,8 +64349,10 @@ aa..0346c44334
         left -= len;
       }
     }
-    for (const [grow,colour] of [[1.3,'#0b0a10'],[0,'#ff5a6e']]) { ctx.fillStyle = colour; ctx.beginPath(); for (const [x,y] of dots) { ctx.moveTo(x + r + grow,y); ctx.arc(x,y,r + grow,0,7); } ctx.fill(); }
+    // A light ring keeps the dots apart from a red layer.
+    for (const [grow,colour] of [[2.6,'#0b0a10'],[1.4,'#fff2dc'],[0,'#e0163c']]) { ctx.fillStyle = colour; ctx.beginPath(); for (const [x,y] of dots) { ctx.moveTo(x + r + grow,y); ctx.arc(x,y,r + grow,0,7); } ctx.fill(); }
   }
+  const ydRaidThieves = raid => raid.ev.filter(e => e[0] === 'c').map(e => e[1]);
   const YD_RAID_SIGNS = {
     d:[['.#####.','#######','#..#..#','#..#..#','###.###','.#####.','.#.#.#.'],'#fff2dc',L('śmierć','death')],
     f:[['...#...','....#..','.....#.','######.','.....#.','....#..','...#...'],'#cdb8ff',L('ucieczka','flight')],
@@ -64167,10 +64369,10 @@ aa..0346c44334
       rows.forEach((row,j) => [...row].forEach((v,i) => { if (v === '#') g.fillRect(left + (i + dx) * s,top + (j + dy) * s,s,s); }));
     }
   }
-  function ydRaidSigns(raid,D,T) {
+  function ydRaidSigns(raid,D,T,m) {
     const s = Math.max(1.5,Math.round(T * .1)), spots = [];
     // Signs closer than a tile share one spot: each kind once, with a number, in a small block over the place.
-    for (const [code,,x,y] of raid.ev) if (YD_RAID_SIGNS[code]) {
+    for (const [code,hero,x,y] of raid.ev) if (YD_RAID_SIGNS[code] && !m.off?.includes(hero)) {
       let spot = spots.find(o => Math.hypot(o.x - x,o.y - y) < 1);
       if (!spot) spots.push(spot = {x, y, codes:new Map()});
       spot.codes.set(code,(spot.codes.get(code) || 0) + 1);
@@ -64185,7 +64387,7 @@ aa..0346c44334
     }
   }
 
-  const ydRaidMaps = waves => (waves || []).filter(w => w.raid?.v === 2);
+  const ydRaidMaps = waves => (waves || []).filter(w => w.raid?.v === 2 || w.raid?.v === 3);
   // m: {waves, wave, back(), title, next:{label,go}}
   function ydOpenRaidMap(waves, wave, back, extra={}) {
     const list = ydRaidMaps(waves);
@@ -64199,37 +64401,55 @@ aa..0346c44334
     const side = el('div','rm-side'), views = el('nav','rm-views'), legend = el('div','rm-legend'), party = el('div','rm-party'), foot = el('footer','rm-foot'), when = el('span');
     title.append(when,el('h2','',L('Mapa najazdu','Raid map'))); head.append(title);
     const at = () => m.waves.findIndex(w => w.wave === m.wave), raid = () => m.waves[at()].raid;
-    const step = (id,text,label,by) => { const b = ydButton(head, id, text, () => { m.wave = m.waves[at() + by].wave; m.room = null; m.off = []; view.cam = null; draw(); }, 'rm-step'); b.setAttribute('aria-label',label); return b; };
+    const step = (id,text,label,by) => { const b = ydButton(head, id, text, () => { m.wave = m.waves[at() + by].wave; m.room = null; m.off = []; draw(); }, 'rm-step'); b.setAttribute('aria-label',label); return b; };
     const before = step('rm-prev','‹',L('Wcześniejsza fala','Earlier wave'),-1), after = step('rm-next','›',L('Późniejsza fala','Later wave'),1);
     if (m.waves.length < 2) before.hidden = after.hidden = true;
     m.view = YD_RAID_LAYERS[m.view] ? m.view : 'pain'; m.room ??= null; m.off ||= [];
-    views.setAttribute('aria-label',L('Co pokazuje mapa','What the map shows')); party.setAttribute('aria-label',L('Trasy bohaterów','Ways of the heroes'));
+    views.setAttribute('aria-label',L('Co pokazuje mapa','What the map shows')); party.setAttribute('aria-label',L('Bohaterowie na mapie','Heroes on the map'));
     canvas.tabIndex = 0; canvas.setAttribute('role','img'); info.hidden = true;
     field.append(canvas,info); side.append(views,legend,party); page.append(head,field,side,foot); card.append(page);
     ydButton(foot,'rm-back',m.next ? L('Podsumowanie','Summary') : L('Wróć','Back'),m.back,'yd-back');
     if (m.next) { const b = ydButton(foot,'rm-go',m.next.label,m.next.go); b.classList.add('rm-next-step'); }
     const view = {g:canvas.getContext('2d'), w:0, h:0, k:1, cam:null};
-    let queued = 0, settle = 0;
-    const limits = () => ydRaidWith(raid(),{...view, cam:{}},() => { const fit = Math.min(cw / viewW(),ch / viewH()); return [fit,Math.max(fit * 1.2,60 * UIZ)]; });
+    let queued = 0, rest = 0, whole = null, sharp = null, range = null, seen = null;
+    const limits = () => range ||= ydRaidWith(raid(),{...view, cam:{}},() => { const fit = Math.min(cw / viewW(),ch / viewH()); return [fit,Math.max(fit * 1.2,60 * UIZ)]; });
     function clampEye() {
       const [low,high] = limits(), c = view.cam; c.s = clamp(c.s,low,high);
       ydRaidWith(raid(),view,() => { clampCam(false); c.ox = cam.ox; c.oy = cam.oy; });
     }
     // Fit what is dug, not the whole grid.
     function fitEye() {
+      whole = sharp = range = null; seen = raid();
       view.cam = ydRaidWith(raid(),{...view, cam:{s:1, ox:0, oy:0}},D => {
         const P = D.fl.rooms.flatMap(R => (R.tiles || []).flatMap(([x,y]) => [W2S(x,y,2),W2S(x + 1,y + 1,-.9),W2S(x + 1,y,.5),W2S(x,y + 1,.5)])), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
         const a = Math.min(...xs) - .6, b = Math.max(...xs) + .6, c = Math.min(...ys) - .9, d = Math.max(...ys) + .6, s = Math.min(cw / (b - a),ch / (d - c),60 * UIZ);
+        view.box = [a - .6,c - .6,b + .6,d + .6]; view.fit = s;
         return {s, ox:(a + b) / 2 * s - cw / 2, oy:(c + d) / 2 * s - ch / 2};
       });
     }
     function paint() {
       queued = 0;
       if (!card.contains(canvas) || !view.w) return;
-      ydRaidPicture(raid(),view,m);
-      if (settle-- > 0) ask(settle);   // the wall cache sharpens over a few frames
+      const look = ydRaidLook(raid(),m.view,m.off);
+      if (whole?.layer !== look) { whole = ydRaidPlate(raid(),look,view.box,view.fit,view.k); if (sharp?.layer !== look) sharp = null; }
+      ydRaidPicture(raid(),view,m,[whole,sharp]);
     }
-    function ask(more = 8) { settle = more; queued ||= requestAnimationFrame(paint); }
+    // While a finger moves the map only the plates slide. Once it rests, a closer look gets a plate of its own.
+    function ask() { queued ||= requestAnimationFrame(paint); clearTimeout(rest); rest = setTimeout(sharpen,170); }
+    function sharpen() {
+      if (!card.contains(canvas) || !view.w || !view.cam) return;
+      if (fingers.size) { rest = setTimeout(sharpen,170); return; }
+      const {s,ox,oy} = view.cam, look = ydRaidLook(raid(),m.view,m.off), B = view.box, now = [ox / s,oy / s,(ox + view.w) / s,(oy + view.h) / s];
+      if (s < view.fit * 1.08) { sharp = null; return; }
+      const cut = b => [Math.max(b[0],B[0]),Math.max(b[1],B[1]),Math.min(b[2],B[2]),Math.min(b[3],B[3])], need = cut(now), near = sharp && sharp.layer === look && Math.abs(s / sharp.s - 1) < .002;
+      if (need[0] >= need[2] || need[1] >= need[3]) return;
+      const all = (B[2] - B[0]) * (B[3] - B[1]) * (s * view.k) ** 2 <= 4e6, w = (now[2] - now[0]) * .4, h = (now[3] - now[1]) * .4;
+      if (!near || !need.every((v,i) => i < 2 ? v >= sharp.box[i] - .01 : v <= sharp.box[i] + .01))
+        sharp = ydRaidTiles(look,all ? B : cut([now[0] - w,now[1] - h,now[2] + w,now[3] + h]),s,view.k,Math.max(240,Math.round(view.w / 3)),[(now[0] + now[2]) / 2,(now[1] + now[3]) / 2]);
+      if (!sharp.todo.length) return;
+      ydRaidTile(raid(),sharp);
+      queued ||= requestAnimationFrame(paint); rest = setTimeout(sharpen,sharp.todo.length ? 40 : 170);
+    }
     function size() {
       const box = field.getBoundingClientRect(), k = Math.min(2,devicePixelRatio || 1), w = Math.round(field.clientWidth), h = Math.round(field.clientHeight);
       if (!box.width || !box.height || w === view.w && h === view.h && k === view.k) return;
@@ -64238,10 +64458,10 @@ aa..0346c44334
     const fact = (name,value) => { const d = el('div'); d.append(el('b','',value),el('span','',name)); return d; };
     function describe() {
       const R = raid(), i = m.room, r = R.rooms[i]; info.hidden = !r; info.replaceChildren(); if (!r) return;
-      const top = el('div','rm-top'), row = el('div','rm-facts'), sources = new Map();
+      const [wounds,fear,essence] = ydRaidRoomSums(R,i,m.off), top = el('div','rm-top'), row = el('div','rm-facts'), sources = new Map();
       top.append(el('h3','',ydRaidRoomName(R,i) + ' ×' + fmt2(r[2] / 100))); ydButton(top,'rm-shut','✕',() => { m.room = null; draw(); }).setAttribute('aria-label',L('Zamknij','Close'));
-      row.append(fact(L('Rany','Wounds'),r[3]),fact(L('Strach','Fear'),r[4]),fact(L('Esencja','Essence'),fmtE(r[6])),fact(L('Czas','Time'),r[7] + ' s')); info.append(top,row);
-      for (const [room,id,,dmg,fear] of R.by) if (room === i) { const s = sources.get(id) || [0,0]; s[0] += dmg; s[1] += fear; sources.set(id,s); }
+      row.append(fact(L('Rany','Wounds'),wounds),fact(L('Strach','Fear'),fear),fact(L('Esencja','Essence'),fmtE(essence)),fact(L('Czas','Time'),r[7] + ' s')); info.append(top,row);
+      for (const [room,id,hero,dmg,fear] of R.by) if (room === i && !m.off.includes(hero)) { const s = sources.get(id) || [0,0]; s[0] += dmg; s[1] += fear; sources.set(id,s); }
       for (const [id,[dmg,fear]] of [...sources].sort((a,b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]).slice(0,3)) {
         const one = el('div','rm-line'); one.append(el('span','',ydRaidSource(id)));
         const sum = el('b'); if (dmg) sum.append(el('i','rm-pain',dmg)); if (fear) sum.append(el('i','rm-fear',fear)); one.append(sum); info.append(one);
@@ -64251,27 +64471,27 @@ aa..0346c44334
       if (!r[7]) info.append(el('p','',L('Nikt tu nie wszedł.','Nobody came here.')));
     }
     function draw() {
-      const i = at(), w = m.waves[i], R = w.raid, sum = id => [...ydRaidSum(R,id).values()].reduce((a,b) => a + b,0);
+      const i = at(), w = m.waves[i], R = w.raid, sum = (id,off) => [...ydRaidSum(R,id,off).values()].reduce((a,b) => a + b,0);
       when.textContent = (m.title ? m.title + ' · ' : '') + L('Fala ','Wave ') + w.wave + ' · ' + mmss(w.time);
       before.disabled = i <= 0; after.disabled = i >= m.waves.length - 1;
       const have = Object.keys(YD_RAID_LAYERS).filter(id => id === 'pain' || sum(id) > 0); if (!have.includes(m.view)) m.view = 'pain';
       const V = YD_RAID_LAYERS[m.view], focus = document.activeElement?.id; views.replaceChildren(); party.replaceChildren(); legend.replaceChildren();
       for (const id of have) { const b = ydButton(views,'rm-' + id,YD_RAID_LAYERS[id].name,() => { m.view = id; draw(); }); b.style.setProperty('--tone',YD_RAID_LAYERS[id].tone.join()); b.setAttribute('aria-pressed',String(m.view === id)); }
       const bar = el('i','rm-bar'); bar.style.setProperty('--tone',V.tone.join());
-      legend.append(el('span','',L('mało','little')),bar,el('span','',L('dużo','much')),el('b','',(m.view === 'time' ? L('Suma bohaterów: ','All heroes: ') : L('Razem: ','Total: ')) + (m.view === 'essence' ? fmtE(sum(m.view)) : Math.round(sum(m.view))) + V.unit));
+      legend.append(el('span','',L('mało','little')),bar,el('span','',L('dużo','much')),el('b','',(m.view === 'time' ? L('Suma bohaterów: ','All heroes: ') : L('Razem: ','Total: ')) + (m.view === 'essence' ? fmtE(sum(m.view,m.off)) : Math.round(sum(m.view,m.off))) + V.unit));
       const ways = ydButton(party,'rm-ways',L('Trasy','Routes'),() => { m.ways = m.ways === false; draw(); }); ways.setAttribute('aria-pressed',String(m.ways !== false));
       R.heroes.forEach((h,j) => {
         const b = ydButton(party,'rm-hero-' + j,h[0],() => { m.off = m.off.includes(j) ? m.off.filter(x => x !== j) : [...m.off,j]; draw(); }); b.classList.add('rm-hero'); b.style.setProperty('--hero',HEROES[h[2]].color);
-        b.disabled = m.ways === false; b.setAttribute('aria-pressed',String(m.ways !== false && !m.off.includes(j))); b.title = h[0] + ' ' + ydRaidEnd[h[5]][h[1]];
+        b.setAttribute('aria-pressed',String(!m.off.includes(j))); b.title = h[0] + ' ' + ydRaidEnd[h[5]][h[1]];
       });
       const k = Math.max(1,Math.round(devicePixelRatio || 1));
       for (const code of new Set(R.ev.map(e => e[0]))) if (YD_RAID_SIGNS[code]) {
-        const s = el('span','rm-sign'), c = el('canvas'); c.width = c.height = 18 * k; ydRaidSign(c.getContext('2d'),code,9 * k,9 * k,2 * k); c.setAttribute('aria-hidden','true'); s.append(c,YD_RAID_SIGNS[code][2]); party.append(s);
+        const s = el('span','rm-sign' + (R.ev.every(e => e[0] !== code || m.off.includes(e[1])) ? ' off' : '')), c = el('canvas'); c.width = c.height = 18 * k; ydRaidSign(c.getContext('2d'),code,9 * k,9 * k,2 * k); c.setAttribute('aria-hidden','true'); s.append(c,YD_RAID_SIGNS[code][2]); party.append(s);
       }
-      if (R.carry?.some(way => way.length > 4)) { const s = el('span','rm-sign rm-carry'); s.append(el('i'),L('droga Gloomhearta','way of the Gloomheart')); party.append(s); }
+      if (R.carry?.some(way => way.length > 4)) { const by = ydRaidThieves(R), s = el('span','rm-sign rm-carry' + (R.carry.every((way,n) => m.off.includes(by[n])) ? ' off' : '')); s.append(el('i'),L('droga Gloomhearta','way of the Gloomheart')); party.append(s); }
       canvas.setAttribute('aria-label',L('Loch po fali ','The dungeon after wave ') + w.wave + '. ' + V.name);
       if (focus) document.getElementById(focus)?.focus({preventScroll:true});
-      describe(); size(); if (!view.cam && view.w) fitEye(); ask();
+      describe(); size(); if (view.w && seen !== R) fitEye(); ask();
     }
     // Drag, pinch and wheel, as on the usual map. A tap picks a room.
     const fingers = new Map(); let moved = 0;
@@ -66531,7 +66751,7 @@ aa..0346c44334
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.37.0';
+  const ydNoticeVersion='0.37.1';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -66555,7 +66775,7 @@ aa..0346c44334
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.37.0';
+  const ydNotesVersion='0.37.1';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -66589,6 +66809,11 @@ aa..0346c44334
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.37',[
+        ['0.37.1','map',L('Mapa najazdu działa płynniej','Raid map runs smoother'),L('Przyciski bohaterów na dole chowają teraz trasę, znaki i kolorowe plamy tej postaci. Esencja jest czerwona, a obrażenia żółte.','The hero buttons at the bottom now hide the route, the marks and the coloured clouds of that hero. Essence is red and damage is yellow.')],
+        ['0.37.1','manual',L('Szczegóły runu po staremu','Run details as before'),L('Ekran wrócił do wyglądu sprzed 0.37, a dane dodane w 0.37 zostały.','The screen looks as it did before 0.37 and keeps the data added in 0.37.')],
+        ['0.37.1','gallery',L('Sala pamięci w Gabinecie','Memory hall in the Study'),L('Gabinet jest większy i mieści z przodu pięć gablot z pamiątkami. Osobna sala zniknęła.','The Study is larger and holds the five memory cases at the front. The separate hall is gone.')],
+        ...(window.YD.demo?[]:[['0.37.1','trophy',L('Wyzwanie dnia w chmurze','Daily challenge in the cloud'),L('Podejście w toku, wynik i seria przechodzą na drugie urządzenie. Zaktualizuj grę na każdym z nich.','Your attempt in progress, score and streak move to your other device. Update the game on each of them.')]]),
+        ['0.37.1','hammer',L('Poprawki wyglądu','Visual fixes'),L('Karty „Znak na niebie” i „Almanach mechanika” mają ilustracje, a opisy i przyciski w biurze mieszczą się na swoich miejscach.','The cards Sign in the Sky and Mechanic’s Almanac have their pictures, and office texts and buttons keep to their places.')],
         ['0.37.0','map',L('Mapa najazdu i porady','Raid map and advice'),L('Podsumowanie fali pokazuje na mapie lochu, którędy szli bohaterowie, co zadziałało i gdzie wędrował Gloomheart. Po porażce dostaniesz porady dopasowane do tego, co się stało.','The wave summary shows on the dungeon map where the heroes went, what worked and where the Gloomheart wandered. After a defeat you get advice that fits what happened.')],
         ['0.37.0','chase',L('Nowi mistrzowie i finał','New champions and a new finale'),L('Komornik gildii, Pogromczyni i Burzyciel przychodzą na zmianę z Czempionem, a w finale może czekać Były Overlord. Każdy ma zdolność i słaby punkt.','The Guild Bailiff, the Beast Tamer and the Wallbreaker take turns with the Champion, and a Former Overlord may wait in the finale. Each has an ability and a weak spot.')],
         ['0.37.0','play',L('Gra bez końca','Endless play'),L('Po wygranej co 5 fal wybierasz jeden z trzech Paktów „Progu głębi”. Doszły trzy rangi powyżej Legendy, 10 omenów i gałąź „Gildia” w drzewku rozwoju.','After a victory you pick one of three Pacts of the Threshold of the Deep every 5 waves. There are three new ranks above Legend, 10 omens and a Guild branch in the research tree.')],
@@ -67104,6 +67329,28 @@ aa..0346c44334
   function ydSnapshotRequire(ok) { if (!ok) throw Error('invalid'); }
 
   function ydCloudSnapshot() {
+    // Two games at once can be too large together. The campaign goes first, the challenge gives way.
+    const data = ydSnapshotBase();
+    for (const part of ['raid','save','book']) {
+      const career = {...data.office.career, ...ydDailyCloud(part)};
+      const full = {...data, office:{...data.office, career}};
+      if (ydSnapshotSize(full) <= ydSnapshotLimit) return ydCheckSnapshot(full);
+    }
+    return data;
+  }
+  // A live raid as it travels: without the fields of this device.
+  function ydSnapshotRaid(save) {
+    const raid = ydReadRaid(save);
+    if (!raid) return null;
+    // Removing an edge alone would leave the log and its strings in
+    // unreachable nodes. Repacking keeps aliases and discards orphans.
+    for (const [kind,fields] of raid.nodes) if (kind === 'obj')
+      for (let i=fields.length-1;i>=0;i--)
+        if (ydSnapshotLocal.has(fields[i][0])) fields.splice(i,1);
+    const {gv,id,wave,at,demo} = raid;
+    return {gv,id,wave,at,demo,nodes:ydPackGraph(ydUnpackGraph(raid.nodes))};
+  }
+  function ydSnapshotBase() {
     ydSnapshotRequire(!ydDemo);
     const p = ydAlbumOwner(false), {best,wave,wins,runs} = loadRecords();
     const office = Object.fromEntries(ydOfficeFields.map(k => [k,p[k]]));
@@ -67115,17 +67362,8 @@ aa..0346c44334
     }, (k,v) => ydSnapshotLocal.has(k) ? undefined : v));
     if (save?.stage === 'build') {
       try {
-        const raid = ydReadRaid(save);
-        if (raid) {
-          // Removing an edge alone would leave the log and its strings in
-          // unreachable nodes. Repacking keeps aliases and discards orphans.
-          for (const [kind,fields] of raid.nodes) if (kind === 'obj')
-            for (let i=fields.length-1;i>=0;i--)
-              if (ydSnapshotLocal.has(fields[i][0])) fields.splice(i,1);
-          const {gv,id,wave,at,demo} = raid;
-          data.raid = {gv,id,wave,at,demo,nodes:ydPackGraph(ydUnpackGraph(raid.nodes))};
-          return ydCheckSnapshot(data);
-        }
+        data.raid = ydSnapshotRaid(save);
+        if (data.raid) return ydCheckSnapshot(data);
       } catch (_) {
         // A corrupt or oversized live raid still has a pre-wave checkpoint.
         data.raid = null;
@@ -67161,7 +67399,8 @@ aa..0346c44334
         if (k === '__m') ok(exact(x,[k]) && list(v,100000) && v.every(e => list(e,2) && e.length === 2));
         if (k === '__s') ok(exact(x,[k]) && list(v,100000));
         // Profile names only go into textContent and input.value.
-        if (x !== data.office?.identity || k !== 'nick') inspect(v,depth+1);
+        // The daily challenge is looked at apart, below.
+        if ((x !== data.office?.identity || k !== 'nick') && (x !== data.office?.career || k !== YD_DAILY_RUN)) inspect(v,depth+1);
       }
     }
     inspect(data);
@@ -67186,7 +67425,15 @@ aa..0346c44334
     ok(strings(medals) && medals.every(id => ydMilestones.some(m => m[0] === id)));
     ok(nat(data.best) && exact(records,['best','wave','wins','runs']) && Object.values(records).every(nat));
     if (data.fallback) ok(save?.stage === 'build' && raid === null);
+    // A broken challenge is left out. It must not lock the player out of the whole save.
+    const extra = p.career[YD_DAILY_RUN];
+    if (extra !== undefined) try {
+      ok(exact(extra,['save','raid']) && extra.save !== null); inspect(extra,3); checkGame(extra.save,extra.raid,true);
+    } catch (_) { delete p.career[YD_DAILY_RUN]; }
     if (save === null) { ok(raid === null); return data; }
+    checkGame(save,raid,false);
+    return data;
+    function checkGame(save,raid,daily) {
     // 1.35.1 and 1.35.2 did not stamp entryGuard. resumeRun upgrades the
     // waiting party only when that flag is absent.
     ok(exact(save,['v','gv','at','stage','run',...(save.entryGuard === true ? ['entryGuard'] : [])]) &&
@@ -67195,6 +67442,7 @@ aa..0346c44334
     function checkRun(r) {
       if(r?.ydPlacements!==undefined)ok(exact(r.ydPlacements,['wave','counts'])&&
         nat(r.ydPlacements.wave)&&r.ydPlacements.wave>0&&r.ydPlacements.wave<=r.wave&&placements(r.ydPlacements.counts));
+      ok(!!r?.daily === daily && (!daily || dict(r.daily) && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) && typeof r.daily.scored === 'boolean' && strings(r.daily.pool) && strings(r.daily.gifts)));
       ok(dict(r) && !r.over && !r.ydBenchmark && r.yd?.demo === false &&
         typeof r.id === 'string' && r.id && r.id.length <= 128 && nat(r.wave) && r.wave > 0 &&
         r.wave <= 10000 && nat(r.startedAt) && r.startedAt < 8640000000000000 &&
@@ -67252,7 +67500,7 @@ aa..0346c44334
       // Hero colour is interpolated into an SVG attribute by the wave ledger.
       for (const h of f.heroes) ok(Object.hasOwn(HEROES,h.type) && h.T?.color === HEROES[h.type].color && list(h.inv));
     }
-    return data;
+    }
   }
 
   async function ydApplySnapshot(data, link) {
@@ -67261,17 +67509,22 @@ aa..0346c44334
     await ydCardCollectionReady;
     const {office,medals,records,best,save,raid} = ydCheckSnapshot(data);
     const localRun = {waveDocs:[],sessions:[],activeSec:0,buildSec:0,raidSec:0};
-    let packet = null;
-    if (raid) {
+    const packRaid = raid => {
+      if (!raid) return null;
       const s = ydUnpackGraph(raid.nodes);
       Object.assign(s.run,localRun);
       s.fl.autoFFTime = s.fl.stats.ffTime = s.fl.stats.pauseTime = 0;
-      packet = JSON.stringify({...raid,nodes:ydPackGraph(s)});
-    }
+      return JSON.stringify({...raid,nodes:ydPackGraph(s)});
+    };
+    const packSave = save => save && JSON.stringify({...save,run:{...save.run,...localRun}});
+    const packet = packRaid(raid), day = ydDailyArrives(office.career,ydCloudLink()?.tag === link?.tag);
+    const career = Object.fromEntries(Object.entries(office.career).filter(([k]) => !ydDailyCloudKey(k)));
     const writes = [
-      [ydOfficeKey(false),JSON.stringify({...office,collectionImported:true})],
+      [ydOfficeKey(false),JSON.stringify({...office,career,collectionImported:true})],
       ['yatd-medals-v1',JSON.stringify(medals)], ['yatd15-records',JSON.stringify(records)], ['yatd15-best',String(best)],
-      [SAVE_KEY,save && JSON.stringify({...save,run:{...save.run,...localRun}})],
+      [SAVE_KEY,packSave(save)],
+      ...(day ? [[YD_DAILY_KEY,day.book && JSON.stringify(day.book)],
+        ...(day.keep ? [] : [[ydSaveKey(true),packSave(day.save)],[ydRaidKey(true),packRaid(day.raid)]])] : []),
       [YD_RAID_KEY,packet], [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
       [ydCloudKey,JSON.stringify(link)], [ydCloudChoiceKey,'on'],
       // Reuse the reset notification so older tabs drop their active game
@@ -67343,7 +67596,7 @@ aa..0346c44334
     const data=ydCloudSnapshot(),nick=data.office.identity.nick,preferredSuffix=ydPlayerSuffix();
     if(!ydNickAllowed(nick))throw Error('nickname_taken');   // the same window asks for another
     ydCloudNotify(L('Pierwszy zapis…','First sync…'));
-    const r=await ydCloudRequest({action:'create',op,nick,data,preferredSuffix});
+    const r=await ydCloudSend({action:'create',op,nick,data,preferredSuffix});
     // A reset, import or explicit cancellation wins over a late response.
     if(ydCloudStarting()!==op)return;
     const link=ydCloudMeta(r,data.fallback);
@@ -67412,6 +67665,24 @@ aa..0346c44334
       }
       return r;
     }finally{clearTimeout(timer)}
+  }
+  // The server's own checks are not known here. When it refuses a save with the challenge inside, the save goes without the
+  // attempt in progress, then without the whole book: the rest of the progress must always get through.
+  async function ydCloudSend(message){
+    let part='';
+    for(;;){
+      try{
+        const r=await ydCloudRequest(message);
+        if(part)ydDailyCloudPart=part;
+        return r;
+      }catch(e){
+        const career=message.data.office.career,run=career[YD_DAILY_RUN]!==undefined;
+        const kept=Object.fromEntries(Object.entries(career).filter(([k])=>run?k!==YD_DAILY_RUN:!ydDailyCloudKey(k)));
+        if(!['invalid','size'].includes(e.message)||Object.keys(kept).length===Object.keys(career).length)throw e;
+        part=run?'book':'none';
+        message={...message,data:{...message.data,office:{...message.data.office,career:kept}}};
+      }
+    }
   }
   function ydCloudSchedule(ms=1200,check=false){
     clearTimeout(ydCloudTimer);
@@ -67525,7 +67796,7 @@ aa..0346c44334
     ydCloudStore({...a,sent:a.dirty,pendingFallback:!!data.fallback});
     ydCloudNotify(L('Zapisywanie…','Saving…'));
     try{
-      const r=await ydCloudRequest({action:'save',tag:a.tag,base:a.revision,op:a.dirty,data});
+      const r=await ydCloudSend({action:'save',tag:a.tag,base:a.revision,op:a.dirty,data});
       ydCloudAck(a,r);
     }catch(e){
       const live=ydCloudLink();
@@ -67695,6 +67966,8 @@ aa..0346c44334
       const save=data.save;
       if(save)box.append(el('span','',L('Fala ','Wave ')+save.run.wave+' · '+(data.raid?L('Najazd','Raid'):
         save.stage==='summary'?L('Podsumowanie','Summary'):L('Budowa','Build'))));
+      const day=p.career[YD_DAILY_RUN]?.save.run;
+      if(day)box.append(el('span','',L('Wyzwanie dnia: fala ','Daily challenge: wave ')+day.wave));
       if(data.fallback)box.append(el('span','yc-alert',L('Duży najazd. Wrócisz do początku fali.','Large raid. Resume at wave start.')));
       details.append(box);
     }
@@ -67716,7 +67989,7 @@ aa..0346c44334
       ask(L('Włącz chmurę','Enable cloud saves'),async()=>{
         if(ydCloudLink())throw Error('conflict');
         const preferredSuffix=ydPlayerSuffix();
-        const r=await ydCloudRequest({action:'create',op:createOp,nick,data,preferredSuffix});
+        const r=await ydCloudSend({action:'create',op:createOp,nick,data,preferredSuffix});
         page(L('Twój tag zapisu','Your save tag'));
         const label=tagLabel(r.tag);
         if(nick+preferredSuffix!==r.tag)note(L('Poprzedni numer był zajęty. Zapisz nowy tag powyżej.',
@@ -67754,7 +68027,7 @@ aa..0346c44334
       if(!before)note(risk,'',options);
       ask(old?L('Przywróć','Restore'):L('Wczytaj','Load'),async()=>{
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
-        const latest=old?await ydCloudRequest({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data:r.data}):r;
+        const latest=old?await ydCloudSend({action:'save',base:r.revision,tag:r.tag,op:ydCloudOp(),data:r.data}):r;
         ydCloudReady=false;clearTimeout(ydCloudTimer);
         try{
           await ydApplySnapshot(r.data,ydCloudMeta(latest,r.data.fallback));
@@ -67764,11 +68037,13 @@ aa..0346c44334
     }
     async function push(){
       await idle();
-      const a=ydCloudLink(),data=ydCloudSnapshot(),before=localStorage.getItem(ydCloudKey);
+      const a=ydCloudLink(),before=localStorage.getItem(ydCloudKey);
       const r=await ydCloudRequest({action:'load',tag:a.tag});
+      ydDailyLearn(r.data.office.career);
+      const data=ydCloudSnapshot();
       async function send(){
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
-        const saved=await ydCloudRequest({action:'save',tag:a.tag,op:ydCloudOp(),base:r.revision,data});
+        const saved=await ydCloudSend({action:'save',tag:a.tag,op:ydCloudOp(),base:r.revision,data});
         if(before!==localStorage.getItem(ydCloudKey))throw Error('conflict');
         ydCloudStore(ydCloudMeta(saved,data.fallback));home();
       }
@@ -68544,7 +68819,7 @@ aa..0346c44334
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.0':'PREVIEW   /   0.37.0'),()=>ydChangelog(version),'yd-version');
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.37.1':'PREVIEW   /   0.37.1'),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
@@ -68665,7 +68940,7 @@ aa..0346c44334
   // Optional 1.34 preview module. Exclude with --no-archive.
   // This is a fixed list of published builds, never a user-supplied URL.
   const ydArchiveVersions=[
-    ['Beta','0.36.1 0.36.0 1.35.12 1.35.11 1.35.10 1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
+    ['Beta','0.37.0 0.36.1 0.36.0 1.35.12 1.35.11 1.35.10 1.35.9 1.35.8 1.35.7 1.35.6 1.35.5 1.35.4 1.35.3 1.35.2 1.35.1 1.35.0 1.34.1 1.34.0 1.33.0 1.32.0 1.31.0 1.30.0 1.29.0'],
     ['Alpha','1.28.2 1.28.1 1.28.0 1.27.8 1.27.7 1.27.6 1.27.5 1.27.4 1.27.3 1.27.2 1.27.1 1.27 1.26.1 1.26 1.25.1 1.25 1.24 1.23 1.22 1.21 1.20 1.19 1.18 1.17.1 1.17 1.16.1 1.16 1.15.1 1.15 1.14 1.13.4 1.13.3 1.13.2 1.13.1 1.13 1.12.1 1.12 1.11.1 1.11 1.10 1.09.1 1.09 1.08 1.07 1.06 1.05 1.04 1.03 1.02 1.01 1.0'],
     ['Pre-Alpha','v15.2 v15.1 v15 v14.1 v14 v13 v12.1 v12 v11 v10 v9 v8 v7 v6.1 v6 v5.5 v5.4 v5.3 v5.2 v5.1a v5.1 v5 v4.4 v4.3 v4.2 v4.1 v4 v3 v2.2 v2.1 v2 v1']
   ].map(([label,ids])=>[label,ids.split(' ')]);
