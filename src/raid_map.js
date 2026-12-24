@@ -4,10 +4,11 @@
   // happened on every tile, so the map below is the usual picture of the dungeon with the raid painted over it.
   const YD_RAID_WAVES = 12;   // older waves of an endless run keep their numbers and lose their drawing
   const ydRaidLog = () => fl.raid || (fl.raid = {rooms:{}, by:{}, heroes:{}, ev:[], next:0, atHeart:0, heat:{}, W:WW});
+  // Kept for every hero apart ('p:12' is the pierce of hero 12), so that the map can leave a hero out.
   // p pierce, b blunt, i fire, x poison, k shock, o other wounds, f fear, e Essence, t seconds. Tiles are numbered by the width of the raid.
   const YD_HEAT_OF = {pierce:'p', blunt:'b', fire:'i', poison:'x', shock:'k'};
   function ydRaidHeat(layer,h,n) {
-    const heat = ydRaidLog().heat ||= {}, at = heat[layer] ||= {}, i = h.ty * WW + h.tx;
+    const heat = ydRaidLog().heat ||= {}, at = heat[layer + ':' + h.id] ||= {}, i = h.ty * WW + h.tx;
     at[i] = (at[i] || 0) + n;
   }
   function ydRaidRoom(r) {
@@ -126,11 +127,13 @@
       return [h.nm[0], h.female ? 1 : 0, h.type, h.lvl, h.boss || 0, h.dead ? 'd' : h.carriedOut ? 'w' : h.fleeing ? 'f' : h.fled ? 'o' : 'i', H.way.slice()];
     });
     const heat = {};
-    for (const [k,at] of Object.entries(log.heat || {})) {
-      const list = Object.entries(at).map(([i,n]) => [+i, k === 'e' ? round(n) : Math.round(n)]).filter(q => q[1] > 0).flat();
-      if (list.length) heat[k] = list;
+    // One list of tiles per hero. What has no hero (a raid saved before 0.37.1) goes to the last list, one past the heroes.
+    for (const [name,at] of Object.entries(log.heat || {})) {
+      const [k,id] = name.split(':'), j = id && ids.has(+id) ? ids.get(+id) : heroes.length;
+      const list = Object.entries(at).map(([i,n]) => [+i, k === 'e' || n < 5 ? round(n) : Math.round(n)]).filter(q => q[1] > 0).flat();
+      if (list.length) { const all = heat[k] ||= []; while (all.length <= j) all.push([]); all[j] = list; }
     }
-    return {v:2, W:WW, plan:ydRaidPlan(run.layout), heat, rooms, by, items, heroes, ev:log.ev.filter(e => ids.has(e[1])).map(e => [e[0], ids.get(e[1]), e[2], e[3], e[4], e[5] || 0]), carry:log.carry || [],
+    return {v:3, W:WW, plan:ydRaidPlan(run.layout), heat, rooms, by, items, heroes, ev:log.ev.filter(e => ids.has(e[1])).map(e => [e[0], ids.get(e[1]), e[2], e[3], e[4], e[5] || 0]), carry:log.carry || [],
       doors:[...fl.doors.values()].filter(d => d.x !== fl.ent.x || d.y !== fl.ent.y).flatMap(d => [d.x,d.y]), ent:[fl.ent.x, fl.ent.y], heart:[fl.heart.x, fl.heart.y]};
   }
   // The layout without what the picture does not need. Maps become lists.
@@ -208,18 +211,34 @@
       ({run,fl,WW,WH,ctx,rc,cw,ch,OX,OY,FW,FH,DPR,shake,selected} = kept); Object.assign(cam,eye); Object.assign(VIEW,look); setPitchNow(look.p);
     }
   }
-  const ydRaidSum = (raid,layer) => { const all = new Map(); for (const k of YD_RAID_LAYERS[layer].of) { const list = raid.heat[k] || []; for (let j = 0; j < list.length; j += 2) all.set(list[j],(all.get(list[j]) || 0) + list[j+1]); } return all; };
+  // The tiles of a layer, hero by hero. Records of 0.37.0 hold one list for the whole party: it belongs to nobody and always stays.
+  const ydRaidShares = (raid,layer) => [...YD_RAID_LAYERS[layer].of].flatMap(k => { const all = raid.heat[k] || []; return typeof all[0] === 'number' ? [[-1,all]] : all.map((list,j) => [j,list]); });
+  const ydRaidSum = (raid,layer,off=[]) => { const all = new Map(); for (const [j,list] of ydRaidShares(raid,layer)) if (!off.includes(j)) for (let i = 0; i < list.length; i += 2) all.set(list[i],(all.get(list[i]) || 0) + list[i+1]); return all; };
+  // The name of one picture of a layer: the layer and the hidden heroes who gave anything to it, as 'essence|0,2'.
+  const ydRaidLook = (raid,layer,off) => { const gave = new Set(ydRaidShares(raid,layer).filter(q => q[1].length).map(q => q[0])), out = off.filter(j => gave.has(j)).sort((a,b) => a - b); return out.length ? layer + '|' + out : layer; };
+  // What a room gave without the hidden heroes: wounds, fear and Essence.
+  function ydRaidRoomSums(raid,i,off) {
+    const r = raid.rooms[i], all = [r[3],r[4],r[6]];
+    if (!off.length) return all;
+    if (raid.heroes.every((h,j) => off.includes(j))) return [0,0,0];
+    for (const [room,,hero,dmg,fear] of raid.by) if (room === i && off.includes(hero)) { all[0] -= dmg; all[1] -= fear; }
+    const mine = new Set(); if (r[0]) for (let j = 0; j < r[1].length; j += 2) mine.add(r[1][j+1] * raid.W + r[1][j]); else for (let y = r[1][1]; y <= r[1][3]; y++) for (let x = r[1][0]; x <= r[1][2]; x++) mine.add(y * raid.W + x);
+    for (const [j,list] of ydRaidShares(raid,'essence')) if (off.includes(j)) for (let q = 0; q < list.length; q += 2) if (mine.has(list[q])) all[2] -= list[q+1];
+    return all.map(n => n < .05 ? 0 : n);
+  }
   // A soft gradient over the floor: every tile gives its share to the ones around it. Walls stay clean.
   const YD_HEAT_Q = 6;
-  function ydRaidGlow(raid,layer) {
+  function ydRaidGlow(raid,look) {
     const D = ydRaidFloor(raid), memo = D.glow ||= {};
-    if (memo[layer]) return memo[layer];
-    const Q = YD_HEAT_Q, w = D.WW * Q, h = D.WH * Q, field = new Float32Array(w * h), R = Math.ceil(2.1 * Q), s2 = 2 * (.82 * Q) ** 2, sum = ydRaidSum(raid,layer);
+    if (memo[look]) return memo[look];
+    const [layer,out] = look.split('|'), off = out ? out.split(',').map(Number) : [], full = off.length ? ydRaidGlow(raid,layer) : null;   // the scale stays that of the whole party
+    if (out) for (const k of Object.keys(memo)) if (k.startsWith(layer + '|')) delete memo[k];
+    const Q = YD_HEAT_Q, w = D.WW * Q, h = D.WH * Q, field = new Float32Array(w * h), R = Math.ceil(2.1 * Q), s2 = 2 * (.82 * Q) ** 2, sum = ydRaidSum(raid,layer,off);
     for (const [i,n] of sum) {
       const cx = (i % raid.W + D.dx + .5) * Q - .5, cy = (Math.floor(i / raid.W) + .5) * Q - .5;
       for (let y = Math.max(0,Math.ceil(cy - R)); y <= Math.min(h - 1,cy + R); y++) for (let x = Math.max(0,Math.ceil(cx - R)); x <= Math.min(w - 1,cx + R); x++) field[y * w + x] += n * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / s2);
     }
-    const c = document.createElement('canvas'), top = field.reduce((a,b) => Math.max(a,b),0) || 1, tone = YD_RAID_LAYERS[layer].tone; c.width = w; c.height = h;
+    const c = document.createElement('canvas'), top = full ? full.peak : field.reduce((a,b) => Math.max(a,b),0) || 1, tone = YD_RAID_LAYERS[layer].tone; c.width = w; c.height = h;
     const g = c.getContext('2d'), im = g.createImageData(w,h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const t = D.fl.tiles[Math.floor(y / Q) * D.WW + Math.floor(x / Q)], v = Math.sqrt(field[y * w + x] / top), i = 4 * (y * w + x);
@@ -229,7 +248,7 @@
       im.data[i + 3] = 255 * Math.min(.9,.1 + v * .85);
     }
     g.putImageData(im,0,0);
-    return memo[layer] = {canvas:c, top:Math.max(0,...sum.values())};
+    return memo[look] = {canvas:c, peak:top, top:Math.max(0,...sum.values())};
   }
   let ydMapPaint = null;   // what the renderer paints on the floor, under everything that stands (called in p7_draw.js)
   // The dungeon with one layer of the raid. Nothing moves in it, so the map draws it rarely, on a plate, and slides the plate.
@@ -364,7 +383,7 @@
     }
   }
 
-  const ydRaidMaps = waves => (waves || []).filter(w => w.raid?.v === 2);
+  const ydRaidMaps = waves => (waves || []).filter(w => w.raid?.v === 2 || w.raid?.v === 3);
   // m: {waves, wave, back(), title, next:{label,go}}
   function ydOpenRaidMap(waves, wave, back, extra={}) {
     const list = ydRaidMaps(waves);
@@ -407,7 +426,8 @@
     function paint() {
       queued = 0;
       if (!card.contains(canvas) || !view.w) return;
-      if (whole?.layer !== m.view) { whole = ydRaidPlate(raid(),m.view,view.box,view.fit,view.k); if (sharp?.layer !== m.view) sharp = null; }
+      const look = ydRaidLook(raid(),m.view,m.off);
+      if (whole?.layer !== look) { whole = ydRaidPlate(raid(),look,view.box,view.fit,view.k); if (sharp?.layer !== look) sharp = null; }
       ydRaidPicture(raid(),view,m,[whole,sharp]);
     }
     // While a finger moves the map only the plates slide. Once it rests, a closer look gets a plate of its own.
@@ -415,13 +435,13 @@
     function sharpen() {
       if (!card.contains(canvas) || !view.w || !view.cam) return;
       if (fingers.size) { rest = setTimeout(sharpen,170); return; }
-      const {s,ox,oy} = view.cam, B = view.box, now = [ox / s,oy / s,(ox + view.w) / s,(oy + view.h) / s];
+      const {s,ox,oy} = view.cam, look = ydRaidLook(raid(),m.view,m.off), B = view.box, now = [ox / s,oy / s,(ox + view.w) / s,(oy + view.h) / s];
       if (s < view.fit * 1.08) { sharp = null; return; }
-      const cut = b => [Math.max(b[0],B[0]),Math.max(b[1],B[1]),Math.min(b[2],B[2]),Math.min(b[3],B[3])], need = cut(now), near = sharp && sharp.layer === m.view && Math.abs(s / sharp.s - 1) < .002;
+      const cut = b => [Math.max(b[0],B[0]),Math.max(b[1],B[1]),Math.min(b[2],B[2]),Math.min(b[3],B[3])], need = cut(now), near = sharp && sharp.layer === look && Math.abs(s / sharp.s - 1) < .002;
       if (need[0] >= need[2] || need[1] >= need[3]) return;
       const all = (B[2] - B[0]) * (B[3] - B[1]) * (s * view.k) ** 2 <= 4e6, w = (now[2] - now[0]) * .4, h = (now[3] - now[1]) * .4;
       if (!near || !need.every((v,i) => i < 2 ? v >= sharp.box[i] - .01 : v <= sharp.box[i] + .01))
-        sharp = ydRaidTiles(m.view,all ? B : cut([now[0] - w,now[1] - h,now[2] + w,now[3] + h]),s,view.k,Math.max(240,Math.round(view.w / 3)),[(now[0] + now[2]) / 2,(now[1] + now[3]) / 2]);
+        sharp = ydRaidTiles(look,all ? B : cut([now[0] - w,now[1] - h,now[2] + w,now[3] + h]),s,view.k,Math.max(240,Math.round(view.w / 3)),[(now[0] + now[2]) / 2,(now[1] + now[3]) / 2]);
       if (!sharp.todo.length) return;
       ydRaidTile(raid(),sharp);
       queued ||= requestAnimationFrame(paint); rest = setTimeout(sharpen,sharp.todo.length ? 40 : 170);
@@ -434,10 +454,10 @@
     const fact = (name,value) => { const d = el('div'); d.append(el('b','',value),el('span','',name)); return d; };
     function describe() {
       const R = raid(), i = m.room, r = R.rooms[i]; info.hidden = !r; info.replaceChildren(); if (!r) return;
-      const top = el('div','rm-top'), row = el('div','rm-facts'), sources = new Map();
+      const [wounds,fear,essence] = ydRaidRoomSums(R,i,m.off), top = el('div','rm-top'), row = el('div','rm-facts'), sources = new Map();
       top.append(el('h3','',ydRaidRoomName(R,i) + ' ×' + fmt2(r[2] / 100))); ydButton(top,'rm-shut','✕',() => { m.room = null; draw(); }).setAttribute('aria-label',L('Zamknij','Close'));
-      row.append(fact(L('Rany','Wounds'),r[3]),fact(L('Strach','Fear'),r[4]),fact(L('Esencja','Essence'),fmtE(r[6])),fact(L('Czas','Time'),r[7] + ' s')); info.append(top,row);
-      for (const [room,id,,dmg,fear] of R.by) if (room === i) { const s = sources.get(id) || [0,0]; s[0] += dmg; s[1] += fear; sources.set(id,s); }
+      row.append(fact(L('Rany','Wounds'),wounds),fact(L('Strach','Fear'),fear),fact(L('Esencja','Essence'),fmtE(essence)),fact(L('Czas','Time'),r[7] + ' s')); info.append(top,row);
+      for (const [room,id,hero,dmg,fear] of R.by) if (room === i && !m.off.includes(hero)) { const s = sources.get(id) || [0,0]; s[0] += dmg; s[1] += fear; sources.set(id,s); }
       for (const [id,[dmg,fear]] of [...sources].sort((a,b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]).slice(0,3)) {
         const one = el('div','rm-line'); one.append(el('span','',ydRaidSource(id)));
         const sum = el('b'); if (dmg) sum.append(el('i','rm-pain',dmg)); if (fear) sum.append(el('i','rm-fear',fear)); one.append(sum); info.append(one);
@@ -447,14 +467,14 @@
       if (!r[7]) info.append(el('p','',L('Nikt tu nie wszedł.','Nobody came here.')));
     }
     function draw() {
-      const i = at(), w = m.waves[i], R = w.raid, sum = id => [...ydRaidSum(R,id).values()].reduce((a,b) => a + b,0);
+      const i = at(), w = m.waves[i], R = w.raid, sum = (id,off) => [...ydRaidSum(R,id,off).values()].reduce((a,b) => a + b,0);
       when.textContent = (m.title ? m.title + ' · ' : '') + L('Fala ','Wave ') + w.wave + ' · ' + mmss(w.time);
       before.disabled = i <= 0; after.disabled = i >= m.waves.length - 1;
       const have = Object.keys(YD_RAID_LAYERS).filter(id => id === 'pain' || sum(id) > 0); if (!have.includes(m.view)) m.view = 'pain';
       const V = YD_RAID_LAYERS[m.view], focus = document.activeElement?.id; views.replaceChildren(); party.replaceChildren(); legend.replaceChildren();
       for (const id of have) { const b = ydButton(views,'rm-' + id,YD_RAID_LAYERS[id].name,() => { m.view = id; draw(); }); b.style.setProperty('--tone',YD_RAID_LAYERS[id].tone.join()); b.setAttribute('aria-pressed',String(m.view === id)); }
       const bar = el('i','rm-bar'); bar.style.setProperty('--tone',V.tone.join());
-      legend.append(el('span','',L('mało','little')),bar,el('span','',L('dużo','much')),el('b','',(m.view === 'time' ? L('Suma bohaterów: ','All heroes: ') : L('Razem: ','Total: ')) + (m.view === 'essence' ? fmtE(sum(m.view)) : Math.round(sum(m.view))) + V.unit));
+      legend.append(el('span','',L('mało','little')),bar,el('span','',L('dużo','much')),el('b','',(m.view === 'time' ? L('Suma bohaterów: ','All heroes: ') : L('Razem: ','Total: ')) + (m.view === 'essence' ? fmtE(sum(m.view,m.off)) : Math.round(sum(m.view,m.off))) + V.unit));
       const ways = ydButton(party,'rm-ways',L('Trasy','Routes'),() => { m.ways = m.ways === false; draw(); }); ways.setAttribute('aria-pressed',String(m.ways !== false));
       R.heroes.forEach((h,j) => {
         const b = ydButton(party,'rm-hero-' + j,h[0],() => { m.off = m.off.includes(j) ? m.off.filter(x => x !== j) : [...m.off,j]; draw(); }); b.classList.add('rm-hero'); b.style.setProperty('--hero',HEROES[h[2]].color);

@@ -28,7 +28,7 @@ FIXTURE=r"""window.mapQA=(()=>{
     ok(!PERF.errs.length,JSON.stringify(PERF.errs));
     ok(w.raid&&w.tips,'no record');
     ok(size<14000,'record of '+size);
-    ok(w.raid.v===2&&w.raid.plan.cells.length===run.layout.cells.size&&w.raid.heat.t&&w.raid.heat.f,'no plan or tiles');
+    ok(w.raid.v===3&&w.raid.plan.cells.length===run.layout.cells.size&&w.raid.heat.t&&w.raid.heat.f,'no plan or tiles');
     const heart=w.raid.heart,far=w.raid.ev.filter(e=>'bg'.includes(e[0])&&Math.hypot(e[2]-heart[0],e[3]-heart[1])>2);
     ok(!w.raid.ev.some(e=>e[0]==='b')||far.length&&w.raid.carry.length&&w.raid.carry[0].length>6,'the Gloomheart was won back at the heart: '+JSON.stringify([heart,w.raid.ev,w.raid.carry]));
     const all=[...ydRaidSum(w.raid,'pain').values()].reduce((a,b)=>a+b,0),rooms=w.raid.rooms.reduce((a,r)=>a+r[3],0);
@@ -79,9 +79,24 @@ FIXTURE=r"""window.mapQA=(()=>{
     const [,,x,y]=raid.ev[0]||[0,0,3,3];raid.ev=[['d',0,x,y,1,0],['c',1,x,y,2,0]];raid.carry=[[x,y,x+3,y,x+3,y+3]];
     const all=ink([]),one=ink([1]),two=ink([0,1]);ok(all>one&&one>0&&two===0,'marks '+[all,one,two]);return [all,one,two];
   }
+  // The clouds belong to heroes too: together they make the party, and a hidden hero takes the share away. A record of 0.37.0 has no shares.
+  function shares(){
+    const raid=structuredClone(run.waves.at(-1).raid),n=raid.heroes.length,all=raid.heroes.map((h,j)=>j),sum=(r,k,off)=>[...ydRaidSum(r,k,off).values()].reduce((a,b)=>a+b,0),out={};
+    const lit=(r,look)=>{const c=ydRaidGlow(r,look).canvas,d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let s=0;for(let i=3;i<d.length;i+=4)s+=d[i];return s};
+    for(const k of ['pain','fear','essence','time']){
+      const total=sum(raid,k),each=all.map(j=>sum(raid,k,all.filter(q=>q!==j)));out[k]=each.map(v=>Math.round(v*10)/10);
+      ok(total>0&&Math.abs(each.reduce((a,b)=>a+b,0)-total)<.01,'shares of '+k+' '+[total,each]);
+      ok(sum(raid,k,all)===0&&lit(raid,ydRaidLook(raid,k,all))===0,'a cloud without its heroes: '+k);
+      each.forEach((v,j)=>{const look=ydRaidLook(raid,k,[j]);ok(v>0?look===k+'|'+j&&lit(raid,look)<lit(raid,k):look===k,'cloud of '+[k,j,v,look])});
+    }
+    raid.rooms.forEach((r,i)=>{const a=ydRaidRoomSums(raid,i,[]);all.forEach(j=>ydRaidRoomSums(raid,i,[j]).forEach((v,q)=>ok(v>=0&&v<=a[q],'room sums '+[i,j,q,v,a[q]])));ok(ydRaidRoomSums(raid,i,all).every(v=>v===0),'room without heroes')});
+    const old=structuredClone(raid);old.v=2;for(const k in old.heat){const m=new Map();for(const l of old.heat[k])for(let i=0;i<l.length;i+=2)m.set(l[i],(m.get(l[i])||0)+l[i+1]);old.heat[k]=[...m].flat()}
+    ok(ydRaidMaps([{raid:old}]).length===1&&ydRaidLook(old,'pain',all)==='pain'&&Math.abs(sum(old,'pain',all)-sum(raid,'pain'))<.01,'a record of 0.37.0');
+    return out;
+  }
   // Moving the map must not draw the dungeon again.
   let scenes=0;{const draw=ydDrawScene;ydDrawScene=function(){scenes++;return draw.apply(this,arguments)}}
-  return {marks,scenes:()=>scenes,late,cost,play,history,map:()=>ydOpenRaidMap(run.waves,run.waves.at(-1).wave,()=>mapQA.runs(),{next:{label:'Dalej',go:()=>{window.gone=true}}}),inked:()=>{const c=document.querySelector('.rm-field canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const s=new Set();for(let i=0;i<d.length;i+=404)s.add(d[i]>>4|d[i+1]>>4<<4|d[i+2]>>4<<8);return s.size},runs:()=>openModal({type:'runs',back:()=>{window.left=true}})};
+  return {shares,marks,scenes:()=>scenes,late,cost,play,history,map:()=>ydOpenRaidMap(run.waves,run.waves.at(-1).wave,()=>mapQA.runs(),{next:{label:'Dalej',go:()=>{window.gone=true}}}),inked:()=>{const c=document.querySelector('.rm-field canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const s=new Set();for(let i=0;i<d.length;i+=404)s.add(d[i]>>4|d[i+1]>>4<<4|d[i+2]>>4<<8);return s.size},runs:()=>openModal({type:'runs',back:()=>{window.left=true}})};
 })();
 """
 CHECK=r"""()=>{
@@ -128,9 +143,12 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
         for view in ['pain','fear','essence','time']:
             p.locator('#rm-'+view).click();sizes('map-'+view)
         p.locator('#rm-ways').click();assert p.locator('.rm-hero').first.is_enabled(),'without ways the heroes still have their marks';p.locator('#rm-ways').click()
-        print(lang,'marks',p.evaluate('mapQA.marks()'))
+        print(lang,'marks',p.evaluate('mapQA.marks()'),'shares',p.evaluate('mapQA.shares()'))
+        p.locator('#rm-essence').click()
         for i in range(p.locator('.rm-hero').count()):p.locator('.rm-hero').nth(i).click()
         assert p.locator('.rm-sign').count() and p.locator('.rm-sign:not(.off)').count()==0,'a mark of a hidden hero is still in the legend'
+        total=p.evaluate("[...document.querySelectorAll('#card b')].map(e=>e.textContent).find(t=>/^(Razem|Total)/.test(t))");assert total.split(': ')[1]=='0',total
+        if OUT:p.wait_for_timeout(300);p.screenshot(path=f'{OUT}/map-nobody-{lang}.png')
         for i in range(1,p.locator('.rm-hero').count()):p.locator('.rm-hero').nth(i).click()
         p.locator('.rm-field canvas').focus();p.keyboard.press('ArrowRight');assert p.locator('.rm-info h3').is_visible();sizes('map-room')
         box=p.locator('.rm-field canvas').bounding_box()
