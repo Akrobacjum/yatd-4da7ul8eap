@@ -1,0 +1,44 @@
+name: Publish Gloomheart 0.37.3
+on:
+  push:
+    branches: [codex/distribution-0.37.3]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            packages
+      - name: Verify native packages and stage the exact signed update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd packages
+          echo '21962d7b6ef9e9d2b9972630756bc9b926417d2e626441f822c56f4e4b3d68f6  Gloomheart-0.37.3.apk' | sha256sum -c
+          echo 'f1f3c8b4d2ae5416b39664dfa5a29e8ed157c2bb6eb081eb0c87bca741dbdb0f  Gloomheart-Windows-0.37.3.zip' | sha256sum -c
+          unzip -p Gloomheart-0.37.3.apk assets/index.html > game.dat
+          echo '96d6c3605b80a876c16af29a612c03d6e5b0dc14de636878035c90f4b51eb534  game.dat' | sha256sum -c
+          base64 -w0 game.dat | jq -Rs '{encoding:"base64",content:.}' > "$RUNNER_TEMP/payload.json"
+          blob=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input "$RUNNER_TEMP/payload.json" --jq .sha)
+          test "$blob" = 60ac3f81e3df0426783964b1625694f87081509d
+      - name: Publish binaries only for the verified 0.37.3 source tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for n in {1..60}; do
+            read -r sha tree < <(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '[.sha,.commit.tree.sha]|@tsv')
+            if [[ "$tree" == c25790452357a8c8ebbc32f975ea4ded051776b0 ]]; then
+              gh release create v0.37.3 packages/*.apk packages/*.zip --repo "$GITHUB_REPOSITORY" --target "$sha" --title 'Gloomheart: Dungeon Roguelike | Beta 0.37.3' --notes 'Po fali wracają porady. Bilans pokazuje dodatkowe wskazówki i pełną legendę Esencji. Na mapie sprawdzisz trasy i losy bohaterów. Obrona i Liczby mają teraz czytelniejsze statystyki. Aktualizacja jest dostępna również w grze na Androidzie i Windows.'
+              exit 0
+            fi
+            test "$sha" = f6157894e3368dfa7390278a2b6b95c9f1cfbc8f
+            sleep 7
+          done
+          exit 1
