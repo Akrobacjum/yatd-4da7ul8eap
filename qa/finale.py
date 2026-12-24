@@ -87,13 +87,14 @@ CHECK=r"""details=>{
    }
  }
  if(!!card.querySelector('.rf-scroll')!==details)bad.push('details pages');
- // Two packed columns end together, and tiles follow each other with one and the same gap.
- const columns=[...card.querySelectorAll('.rf-column')].map(c=>c.getBoundingClientRect());
- if(details&&innerWidth/innerHeight>=1.2&&columns.length!==2)bad.push('details are not packed');
- if(columns.length&&Math.abs(columns[0].bottom-columns[1].bottom)>2)bad.push('uneven columns');
- for(const c of card.querySelectorAll('.rf-column')){
-   const last=c.lastElementChild.getBoundingClientRect();
-   if(Math.abs(last.bottom-c.getBoundingClientRect().bottom)>2)bad.push('hole under a tile');
+ // Tiles stand in rows of two or one: both of a row are as tall, and no row has an empty half.
+ if(details&&innerWidth/innerHeight>=1.2){
+   const list=card.querySelector('.rf-scroll'),rows={};
+   for(const b of list.children){const r=b.getBoundingClientRect();(rows[Math.round(r.top)]||=[]).push(r)}
+   for(const row of Object.values(rows)){
+     if(row.reduce((n,r)=>n+r.width,0)<list.clientWidth*.93)bad.push('hole beside a tile');
+     if(Math.max(...row.map(r=>r.height))-Math.min(...row.map(r=>r.height))>2)bad.push('hole under a tile');
+   }
  }
  return bad;
 }"""

@@ -1,4 +1,4 @@
-/* Advice rows, the tip strip under a wave, packed detail tiles and the list of past runs. */
+/* Advice rows, the tip strip under a wave, the additions to run details and the list of past runs. */
 .ad-tip{display:grid;grid-template-columns:clamp(24px,7vmin,38px) minmax(0,1fr) auto;gap:clamp(6px,1.8vmin,12px);align-items:center;text-align:left;min-width:0}
 .ad-tip:not(:has(>canvas,>i)){grid-template-columns:minmax(0,1fr) auto}
 .ad-tip>canvas{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated}
@@ -15,18 +15,24 @@
 #card.rf-root .rf-advice .rf-praise{margin:0;font:400 var(--ad-text)/1.15 var(--font-body);color:#b9dcc1;text-align:left}
 .rf-advice .ad-tip{border-top:1px solid #5750577a;padding-top:calc(.6*var(--gap))}
 .rf-more{--ad-text:max(var(--caption),14px)}
-.rf-more .ad-tip{border-top:1px solid #5750577a;padding-top:6px}
+.rf-more .ad-tip{border-top:1px solid #5750577a;padding-top:.45em}
+.rf-more .ad-tip>canvas{max-height:34px}
+/* In run details a link is a gold value of its row, not one more frame. */
+#card .rf-scroll :is(.ad-go,.rf-link){background:none;border:0;padding:0 0 0 10px;margin-block:-8px;font-size:inherit;line-height:1.05;color:#ffc86d;text-align:right}
+#card .rf-scroll .rf-link{font-size:max(var(--caption),15px);white-space:nowrap}
+#card .rf-scroll .ad-go::after{content:' ›'}
+#card .rf-scroll :is(.ad-go,.rf-link):hover{color:#fff0cf}
 .rf-summary:not(.rf-plain){grid-template:.72fr .58fr auto 1.35fr 1.6fr/minmax(0,1fr)}
 .rf-summary:not(.rf-plain) .rf-box{padding-block:calc(.8*var(--gap))}
-.rf-column{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
-.rf-column>.rf-box:last-child{flex:1 0 auto}
 @media(min-aspect-ratio:6/5){
   .rf-summary:not(.rf-plain){grid-template:minmax(0,1fr) minmax(0,2.7fr)/minmax(0,1.12fr) minmax(0,1fr)}
   .rf-advice{grid-area:2/1}
   .rf-summary:not(.rf-plain) .rf-chart{grid-area:2/2}
   .rf-summary:not(.rf-plain) .rf-best{display:none}
-  .rf-scroll:not(.rf-packed){display:flex}
-  .rf-packed{display:grid;align-items:stretch;align-content:start}
+  .rf-scroll{align-items:stretch}
+  .rf-scroll .rf-row{grid-column:1/-1}
+  .rf-scroll .rf-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(4*var(--gap))}
+  .rf-more>:is(h3,:nth-child(even):last-child){grid-column:1/-1}
 }
 @media(min-aspect-ratio:6/5) and (min-height:600px){
   .rf-summary:not(.rf-plain){grid-template:minmax(0,.8fr) minmax(0,1.25fr) minmax(0,1.35fr)/minmax(0,1.12fr) minmax(0,1fr)}
