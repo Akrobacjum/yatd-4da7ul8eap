@@ -12,13 +12,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 10
       - name: Apply reviewed changes and reproduce all three builds
         run: |
           set -euo pipefail
           git read-tree e6c66c1bbc8387c4d8d2b3a8da2c86fb77749303
           test "$(git hash-object index.html)" = 0e0dc3187ce58c5ba3d734bb6f6e345f4757bc55
-          git apply --index packages/038.patch
+          git apply packages/038.patch
+          awk '{print $2}' packages/source.sha256 | xargs git add -f --
           sha256sum --quiet -c packages/source.sha256
           cp index.html archiwum/0.37.3.html
           python3 build.py --web
