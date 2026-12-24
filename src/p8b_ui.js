@@ -797,6 +797,7 @@
     clearTimeout(openModal.t); openModal.t = setTimeout(() => card.classList.remove('enter'), 900);   // the entrance plays once, not on every tap inside
     ({ start: renderStart, menu: renderMenu, settings: renderSettings, tests: renderTests, upgrade: renderUpgrade, wave: renderWave, name: renderName, unspent: renderUnspent, end: renderEnd, raidmap: renderRaidMap, runs: renderRuns, families: renderFamilies, item: renderItem, breach: renderBreach, passage: renderPassage, hungerTip: renderHungerTip, onb: renderOnb, news: renderNews, shop: renderShop, hero: renderHero, esencja: renderEsencja, keys: renderKeys, heart: renderHeart, branch: renderBranch, law: renderLaw })[m.type](card, m);
     $('#overlay').hidden = false;
+    if (FP.parked) fpSync();   // from the raid map back to another card the overlay itself does not change
     ydDialogPages(card,m.type);
     if(m.type==='shop'&&run&&fl?.phase==='build'){run.ydShop=true;saveRun('build');}
   }

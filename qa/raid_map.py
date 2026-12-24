@@ -71,8 +71,17 @@ FIXTURE=r"""window.mapQA=(()=>{
     const D=ydRaidFloor(raid);ok(D.dx===(1-left)*CELL&&D.fl.items.size===raid.items.length&&WW===ww,'late floor '+[D.dx,left,D.fl.items.size,n,WW,ww,raid.items.length]);
     window.__late=raid;ydOpenRaidMap([{wave:17,time:45,raid}],17,()=>{});return [size,n];
   }
-  const cost=()=>{const r=window.__late,v={g:document.createElement('canvas').getContext('2d'),w:390,h:500,k:2,cam:{s:12,ox:0,oy:0}};v.g.canvas.width=780;v.g.canvas.height=1000;const t=[];for(let i=0;i<20;i++){const a=performance.now();ydRaidPicture(r,v,{view:'pain',room:null});t.push(performance.now()-a)}return t.slice(8).sort((a,b)=>a-b)[6]};
-  return {late,cost,play,history,map:()=>ydOpenRaidMap(run.waves,run.waves.at(-1).wave,()=>mapQA.runs(),{next:{label:'Dalej',go:()=>{window.gone=true}}}),inked:()=>{const c=document.querySelector('.rm-field canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const s=new Set();for(let i=0;i<d.length;i+=404)s.add(d[i]>>4|d[i+1]>>4<<4|d[i+2]>>4<<8);return s.size},runs:()=>openModal({type:'runs',back:()=>{window.left=true}})};
+  const cost=()=>{const r=window.__late,c=document.createElement('canvas'),v={g:c.getContext('2d'),w:390,h:500,k:2,cam:{s:12,ox:0,oy:0}};c.width=780;c.height=1000;const a=performance.now(),plate=ydRaidPlate(r,'pain',[0,0,32,40],12,2),made=performance.now()-a,t=[];for(let i=0;i<20;i++){const a=performance.now();ydRaidPicture(r,v,{view:'pain',room:null},[plate]);t.push(performance.now()-a)}return [made,t.sort((a,b)=>a-b)[10]]};
+  // A hidden hero takes the way, the marks and the stolen Gloomheart along; the marks of the others stay.
+  function marks(){
+    const raid=structuredClone(run.waves.at(-1).raid),v=()=>{const c=document.createElement('canvas');c.width=400;c.height=400;return {g:c.getContext('2d'),w:400,h:400,k:1,cam:{s:1,ox:0,oy:0}}};
+    const at=raid.heroes[0][6].slice(0,2),ink=off=>{const V=v();ydRaidWith(raid,V,D=>{const p=W2S(raid.ev[0][2],raid.ev[0][3],0);V.cam={s:10,ox:p[0]*10-200,oy:p[1]*10-200}});ydRaidPicture(raid,V,{view:null,room:null,ways:false,off},[]);const d=V.g.getImageData(0,0,400,400).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>60||d[i+1]>60||d[i+2]>60)n++;return n};
+    const [,,x,y]=raid.ev[0]||[0,0,3,3];raid.ev=[['d',0,x,y,1,0],['c',1,x,y,2,0]];raid.carry=[[x,y,x+3,y,x+3,y+3]];
+    const all=ink([]),one=ink([1]),two=ink([0,1]);ok(all>one&&one>0&&two===0,'marks '+[all,one,two]);return [all,one,two];
+  }
+  // Moving the map must not draw the dungeon again.
+  let scenes=0;{const draw=ydDrawScene;ydDrawScene=function(){scenes++;return draw.apply(this,arguments)}}
+  return {marks,scenes:()=>scenes,late,cost,play,history,map:()=>ydOpenRaidMap(run.waves,run.waves.at(-1).wave,()=>mapQA.runs(),{next:{label:'Dalej',go:()=>{window.gone=true}}}),inked:()=>{const c=document.querySelector('.rm-field canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const s=new Set();for(let i=0;i<d.length;i+=404)s.add(d[i]>>4|d[i+1]>>4<<4|d[i+2]>>4<<8);return s.size},runs:()=>openModal({type:'runs',back:()=>{window.left=true}})};
 })();
 """
 CHECK=r"""()=>{
@@ -118,12 +127,15 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
         assert p.evaluate('mapQA.inked()')>60,'the map is empty'
         for view in ['pain','fear','essence','time']:
             p.locator('#rm-'+view).click();sizes('map-'+view)
-        p.locator('#rm-ways').click();assert p.locator('.rm-hero').first.is_disabled();p.locator('#rm-ways').click()
-        p.locator('.rm-hero').first.click()
+        p.locator('#rm-ways').click();assert p.locator('.rm-hero').first.is_enabled(),'without ways the heroes still have their marks';p.locator('#rm-ways').click()
+        print(lang,'marks',p.evaluate('mapQA.marks()'))
+        for i in range(p.locator('.rm-hero').count()):p.locator('.rm-hero').nth(i).click()
+        assert p.locator('.rm-sign').count() and p.locator('.rm-sign:not(.off)').count()==0,'a mark of a hidden hero is still in the legend'
+        for i in range(1,p.locator('.rm-hero').count()):p.locator('.rm-hero').nth(i).click()
         p.locator('.rm-field canvas').focus();p.keyboard.press('ArrowRight');assert p.locator('.rm-info h3').is_visible();sizes('map-room')
         box=p.locator('.rm-field canvas').bounding_box()
-        p.locator('#rm-shut').click();p.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);p.mouse.wheel(0,-900);p.wait_for_timeout(300)
-        p.mouse.down();p.mouse.move(box['x']+box['width']/2+60,box['y']+box['height']/2+30,steps=4);p.mouse.up();sizes('map-zoom')
+        p.locator('#rm-shut').click();p.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);p.mouse.wheel(0,-900);p.wait_for_timeout(2500)
+        was=p.evaluate('mapQA.scenes()');p.mouse.down();p.mouse.move(box['x']+box['width']/2+60,box['y']+box['height']/2+30,steps=4);p.wait_for_timeout(400);assert p.evaluate('mapQA.scenes()')==was,'a drag draws the dungeon again';p.mouse.up();sizes('map-zoom')
         assert not p.locator('.rm-info').is_visible(),'a drag picked a room'
         p.locator('#rm-go').click();assert p.evaluate('window.gone')
         p.locator('#rm-back').click()
@@ -137,7 +149,7 @@ with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
         assert p.locator('.rh-more').count()==1,'the open run closed behind the map'
         p.locator('#rh-back').click()
         assert p.evaluate('window.left')
-        print(lang,'late',p.evaluate('mapQA.late()'));p.wait_for_timeout(500);sizes('map-late');print('picture ms',round(p.evaluate('mapQA.cost()'),1))
+        print(lang,'late',p.evaluate('mapQA.late()'));p.wait_for_timeout(500);sizes('map-late');made,frame=p.evaluate('mapQA.cost()');print('plate ms',round(made,1),'frame ms',round(frame,2));assert frame<made/10,'a frame costs as much as the dungeon'
         p.close()
     b.close()
     assert not failures,failures
