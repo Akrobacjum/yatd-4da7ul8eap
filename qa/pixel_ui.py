@@ -79,7 +79,7 @@ def run(folder=None):
             tap('yd-back')
             tap('of-study')
             snap('study')
-            assert set(p.evaluate("validateButtons('.of-expedition button,.of-return button')"))=={'play','resume','lesson','back'}
+            assert set(p.evaluate("validateButtons('.of-expedition button,.of-return button')"))=={'play','resume','lesson','trophy','back'}
             tap('yd-back')
             tap('yd-store')
             snap('store')

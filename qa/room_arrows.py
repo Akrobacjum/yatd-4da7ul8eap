@@ -44,7 +44,7 @@ def main():
                   const b=frame.querySelector('[data-target="'+target+'"]'),r=rect(b);
                   const text=b.querySelector('.of-walk-name'),icon=b.querySelector('svg'),t=rect(text),a=rect(icon);
                   const left=center(rect(rooms[target]))<center(rect(room));
-                  assert(left=== (center(r)<pivot),id,target,'wrong column');
+                  assert(left=== (center(r)<pivot-1),id,target,'wrong column');
                   assert(left? a.right<=t.left+.2:a.left>=t.right-.2,id,target,'icon position');
                   assert(a.width>=12&&a.height>=12&&(getComputedStyle(icon).transform!=='none')===!left,id,target,'arrow');
                   assert(text.scrollWidth<=text.clientWidth+1&&b.scrollHeight<=b.clientHeight+1&&
