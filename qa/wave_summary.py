@@ -161,6 +161,16 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
         assert tip and p.locator('.flist>.ws-advice:first-child p').inner_text()==tip
         assert p.locator('.flist .ad-tip').evaluate_all('rows=>rows.map(r=>r.dataset.tip)')==expected
         assert p.locator('.rf-more .ad-tip').count()==len(expected)-1
+        # The ledger holds tiles only (and the save note), each with a heading and text on one left edge.
+        loose=p.locator('.flist>*:not(.rf-box):not(.note)').count()
+        tiles=p.locator('.flist>.rf-box').evaluate_all("nodes=>nodes.map(n=>n.id||n.className)")
+        assert not loose and all('wave-tile-'+k in tiles for k in ('source','sum','heart','party','rewards','rumours','history')),(loose,tiles)
+        p.set_viewport_size(dict(width=1366,height=768))
+        gaps=p.evaluate("""()=>{const l=document.querySelector('.flist'),w=l.getBoundingClientRect().width,rows={};
+          for(const n of l.querySelectorAll(':scope>.rf-box')){const r=n.getBoundingClientRect();(rows[Math.round(r.top)]??=[]).push(r)}
+          return Object.values(rows).filter(r=>r.reduce((a,b)=>a+b.width,0)<w-12||Math.abs(r[0].height-r.at(-1).height)>1).length}""")
+        assert not gaps,('gaps between ledger tiles',gaps)
+        p.set_viewport_size(dict(width=390,height=844))
         segments=p.locator('.srcbar i').evaluate_all('nodes=>nodes.map(i=>[i.title,i.style.background])')
         labels=p.locator('.srclg span').evaluate_all("nodes=>nodes.map(n=>[n.textContent.trim(),n.querySelector('i').style.background])")
         assert segments and len(segments)==len(labels)

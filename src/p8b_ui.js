@@ -1402,7 +1402,7 @@
     if (s.bindingIncome) bits.push(L('Oprawy i albumy +', 'Frames and albums +') + preciseEssence(s.bindingIncome));
     if (!fl.crystalLost && !s.crystalTaken && (s.stealMax || 0) >= 0.3) { const left = Math.max(0, (1 - s.stealMax) * stealNeed()), ls = fmt2(left).replace(/[.,]?0+$/, ''); if (left < 3) bits.push(L('do wyrwania Gloomhearta zabrakło ' + ls + ' s', 'the thief was ' + ls + ' s from taking the Gloomheart')); }
     if (s.reactN) bits.push(L('reakcje: ', 'reactions: ') + Object.entries(s.reactions || {}).map(([k, v]) => REACTIONS[k].name + ' ' + v).join(', '));
-    if (bits.length) box.appendChild(el('p', 'note', bits.join(' · ') + '.'));
+    for (const bit of bits) box.append(el('p','ws-fact',bit[0].toUpperCase()+bit.slice(1)+'.'));
     if (box.children.length) body.appendChild(box);
   }
   const ITEM_GLYPH = {
@@ -1673,64 +1673,124 @@
     if (!m.logNote) Promise.resolve(run.lastLog).then(() => { m.logNote = (logText(run.logState) || '') + L(' Run zapisany na tym urządzeniu.', ' Run saved locally.'); if (dn.isConnected) {dn.textContent = m.logNote;resizeReport();} });
   }
 
-  // Each detailed report can span several pages of complete rows.
-  function waveLedger(body, m) {
-    const s = fl.stats, H = fl.hunger, ate = !!(H?.ate || H?.starved);
+  // The ledger uses the same tiles as the other summaries. Facts about one subject share a tile.
+  function waveLedger(list, m) {
+    const s = fl.stats, H = fl.hunger, next = ydNextParty().length > 0;
     const {heart:heartTotal, tithe, mine} = waveAmounts();
-    const heart = Math.max(0,heartTotal - (s.essSurplus || 0));
-    { const fp = el('p', 'note fearline'); fp.id = 'wave-fear-line';   // 1.24 (B, P1-4): scaring is a way too, so it is said even at 0
-      fp.innerHTML = L('Przetrzymani przez co najmniej ', 'Held for at least ') + TORMENT_GOAL_SECONDS + ' s · <b>' + (s.tormented || 0) + '</b><br>' +
-        '<span class="sc">' + L('Spłoszeni', 'Scared off') + ' <b>' + s.scared + '</b></span> · ' + L('Zabici', 'Killed') + ' <b>' + s.kills + '</b>';
-      body.appendChild(fp); }
-    crystalWhy(body, H, H?.fedAmt ?? fl.fed ?? 0);   // 1.24 (D, P0-2)
-    heartLines(body, H);   // 1.26: what the heart took, the Danina, a new level, the monsters that will stand up
-    // the reckoning (1.01-1.04 had a screen of its own): Groza x the multipliers = Esencja, the heart's share, what is yours
-    const rk = el('div', 'reck' + (ate ? ' ate' : ''));
-    const part = (cls, html) => { const sp = el('span', cls); sp.innerHTML = html; rk.appendChild(sp); };
-    part('g', L('Groza ', 'Dread ') + '<b>' + fmtG(fl.base) + '</b> × ' + L('średni mnożnik ', 'average multiplier ') + fmt2(fl.base > 0 ? fl.score / fl.base : 1) + ' = <b class="e">' + (H?.starved ? preciseEssence(fl.score) : fmtE(fl.score)) + '</b>');
-    if (H?.starved) part('h', '♥ <b>−' + preciseEssence(heart) + '</b> ' + L('i', 'and') + ' <b>−' + preciseEssence(fl.stats.heartTook || 0) + '</b>' + L(' z sakiewki', ' from purse'));
-    else if (H) part('h', H.fedWave ? '♥ <b>−' + fmtE(heart) + '</b>' : H.ate ? '♥ ' + L('za mało: ', 'short: ') + '<b>−' + fmtE(heart) + ' −' + fmtE(H.tookPurse || 0) + L(' z sakiewki · −1 PŻ Gloomhearta', ' from purse · −1 Gloomheart HP') + '</b>' : '♥ <b>−' + fmtE(heart) + '</b> ' + L('i', 'and') + ' <b>−' + fmtE(H.tookPurse || 0) + '</b>' + L(' z sakiewki', ' from purse'));
-    if (s.essGlut > 0) part('m', L('Obżarstwo +', 'Gluttony +') + fmtE(s.essGlut));
-    if (s.essSurplus > 0) part('h', L('Nadwyżka dla Gloomhearta −','Excess to Gloomheart −') + fmtE(s.essSurplus));
-    if (tithe > 0) part('t', L('Danina ', 'Tithe ') + '<b>' + fmtE(tithe) + '</b>');
-    part('m', L('dla Ciebie ', 'yours ') + '<b>+' + fmtE(mine) + '</b>' + (run.lastIncome ? ' <small>' + L('+' + run.lastIncome + ' dochodu po fali', '+' + run.lastIncome + ' income after the wave') + '</small>' : ''));
-    body.appendChild(rk);
-    fl.heroes.filter(h => h.nemesis).forEach(h => {   // 1.23: the bounty on a Nemezis of this wave: paid, or he got away (and comes back)
-      const p = el('p', 'note', L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(h.entry) + L(' Esencji · ', ' Essence · ') + heroName(h) + ': ' + (h.dead ? L('wypłacona.', 'paid.') : h.fled ? L((h.female ? 'uciekła' : 'uciekł') + ', wróci z wyższą nagrodą.', 'got away, will be back with a higher bounty.') : L('wciąż w lochu.', 'still in the dungeon.'))); p.style.color = '#ffd27a'; body.appendChild(p);
-    });
+    const heart = Math.max(0,heartTotal - (s.essSurplus || 0)), purse = H?.starved ? s.heartTook || 0 : H?.tookPurse || 0;
+    const exact = H?.starved ? preciseEssence : fmtE, pairs = [];
+    const tile = (id,title,wide) => {
+      const box = el('section','rf-box ws-stats' + (wide ? ' ws-wide' : ''));
+      box.id = 'wave-tile-' + id; box.append(el('h3','',title));
+      if (!wide) pairs.push(box);
+      return box;
+    };
+    const value = (box,label,v,cls) => {
+      const row = el('div','ws-value' + (cls ? ' ' + cls : ''));
+      row.append(el('span','',label),el('b','',String(v))); box.append(row); return row;
+    };
+    const fact = (box,text,cls) => { const p = el('p','ws-fact' + (cls ? ' ' + cls : ''),text); box.append(p); return p; };
 
-    if(run.ydWaveXP){
-      body.append(el('div','yd-unlock','+'+run.ydWaveXP+' EXP · '+L('Poziom konta ','Account level ')+run.ydLevelAfter));
-      ydAccountMilestones.forEach((min,i)=>{
-        if(run.ydLevelBefore<min&&run.ydLevelAfter>=min){
-          const face=ydAvatarName(i+10),frame=ydFrameName(i+1);
-          body.append(el('div','yd-unlock',ydLevelLabel(min)+L(' · Awatar „',' · Avatar “')+face+
-            L('” i ramka „','” and frame “')+frame+L('”. Odbierz nagrodę w Karierze.','”. Claim your reward in Career.')));
-        }
+    const src = [[L('Rany', 'Wounds'), s.dmgPts, '#ff8a7a'], [L('Strach', 'Fear'), s.fearPts, '#c3b2ff'], [L('Ucieczki', 'Fled'), s.scarePts, '#8a6fe0'], [L('Zabici', 'Kills'), s.killPts, '#d8434f'], [L('Łup', 'Loot'), s.lootPts, '#f2b94b'],
+      ['Combo', s.comboPts || 0, '#a9d4da'], [L('Reakcje', 'Reactions'), s.reactPts || 0, '#ff9a3c'], [L('Uczta', 'Feast'), s.feastPts || 0, '#ff9aa4'], [L('Inne', 'Other'), (s.crystalPts || 0) + (s.lostPts || 0) + (s.lonePts || 0) + (s.splitPts || 0) + (s.healPts || 0), '#7d7590']].filter(r => r[1] > 0.05);
+    const tot = src.reduce((a, r) => a + r[1], 0) || 1, ps = tile('source',L('Skąd Esencja','Where Essence came from'),true);
+    const sb = el('div', 'srcbar'); src.forEach(r => { const i = el('i'); i.style.width = (100 * r[1] / tot).toFixed(1) + '%'; i.style.background = r[2]; i.title = r[0]; sb.appendChild(i); }); ps.appendChild(sb);
+    const lg = el('div', 'srclg');
+    src.forEach(r => { const d = el('span'), dot = el('i'); dot.style.background = r[2]; d.appendChild(dot); d.appendChild(document.createTextNode(r[0] + ' ' + fmtE(r[1]))); lg.appendChild(d); });
+    if (!src.length) lg.appendChild(el('span', null, L('Ta fala nic nie dała.', 'This wave earned nothing.')));
+    ps.appendChild(lg);
+    fact(ps,L('Premia Grozy za czas w bólu lub strachu: +','Bonus Dread for time spent wounded or afraid: +') + fmtG(s.tormentG || 0) + L(' (wliczona w rany i strach).',' (included in wounds and fear).'));
+
+    // Dread x the multipliers = Essence, then the Gloomheart's share and what is yours.
+    const sum = tile('sum',L('Rozliczenie','Settlement'));
+    value(sum,L('Groza','Dread'),fmtG(fl.base));
+    value(sum,L('Średni mnożnik','Average multiplier'),'×' + fmt2(fl.base > 0 ? fl.score / fl.base : 1));
+    value(sum,L('Esencja z fali','Essence from the wave'),exact(fl.score),'is-total');
+    if (s.essGlut > 0) value(sum,L('Obżarstwo','Gluttony'),'+' + fmtE(s.essGlut));
+    if (H) value(sum,'♥ Gloomheart','−' + exact(heart),'is-cost');
+    if (H && !H.fedWave) value(sum,L('♥ Z sakiewki','♥ From your purse'),'−' + exact(purse),'is-cost');
+    if (s.essSurplus > 0) value(sum,L('Nadwyżka dla Gloomhearta','Excess to Gloomheart'),'−' + fmtE(s.essSurplus),'is-cost');
+    if (tithe > 0) value(sum,L('Danina','Tithe'),'−' + fmtE(tithe),'is-cost');
+    value(sum,L('Dla Ciebie','Yours'),'+' + fmtE(mine),'is-total');
+    if (run.lastIncome) value(sum,L('Dochód po fali','Income after the wave') + (run.lastInterest ? L(' (odsetki ',' (interest ') + run.lastInterest + ')' : ''),'+' + run.lastIncome);
+    if (next) value(sum,L('W sakiewce','In your purse'),Math.floor(run.essence));
+
+    const hb = tile('heart','Gloomheart');
+    crystalWhy(hb, H, H?.fedAmt ?? fl.fed ?? 0);
+    if (H && !H.ate && !H.starved) fact(hb,H.fedWave ? L('Gloomheart wziął pierwsze ' + H.need + ' Esencji' + (H.fedAt != null ? ' (syty w ' + mmss(H.fedAt) + ')' : '') + ', potem Daninę ' + fmtE(H.tithe || 0) + ' do Nasycenia.', 'The Gloomheart took the first ' + H.need + ' Essence' + (H.fedAt != null ? ' (full at ' + mmss(H.fedAt) + ')' : '') + ', then a Tithe of ' + fmtE(H.tithe || 0) + ' for Satiety.')
+      : L('Gloomheart chciał ' + H.need + ' Esencji, fala dała ' + fmtE(fl.score) + '. Brakujące ' + fmtE(H.tookPurse || 0) + ' wziął z Twojej sakiewki' + (H.credit ? ' (Kredyt krwi: Głód następnej fali +' + H.credit + ')' : '') + '.', 'The Gloomheart wanted ' + H.need + ' Essence, the wave gave ' + fmtE(fl.score) + '. It took the missing ' + fmtE(H.tookPurse || 0) + ' from your purse' + (H.credit ? ' (Blood Credit: next Hunger +' + H.credit + ')' : '') + '.'));
+    heartLines(hb, H);
+    if (s.essSurplus > 0) fact(hb,surplusRule(run.wave));
+    if (hb.children.length < 2) fact(hb,L('Gloomheart nie wziął nic z tej fali.','The Gloomheart took nothing from this wave.'));
+
+    const he = tile('party',L('Bohaterowie','Heroes'));
+    value(he,L('Przetrzymani przez co najmniej ', 'Held for at least ') + TORMENT_GOAL_SECONDS + ' s',s.tormented || 0).id = 'wave-fear-line';
+    value(he,L('Spłoszeni','Scared off'),s.scared);
+    value(he,L('Zabici','Killed'),s.kills);
+    if (s.bodies) value(he,L('Odkrycia ciał','Bodies discovered') + (s.bodiesAfterNews ? L(' (po usłyszeniu wieści: ',' (after hearing the news: ') + s.bodiesAfterNews + ')' : ''),s.bodies);
+    if (next && (s.detours || s.gotLost)) { value(he,L('Złe skręty','Wrong turns'),s.detours || 0); value(he,L('Zgubieni','Got lost'),s.gotLost || 0); }
+    fl.heroes.filter(h => h.nemesis).forEach(h => fact(he,L('Nagroda za głowę: ', 'Bounty: ') + bountyOf(h.entry) + L(' Esencji · ', ' Essence · ') + heroName(h) + ': ' + (h.dead ? L('wypłacona.', 'paid.') : h.fled ? L((h.female ? 'uciekła' : 'uciekł') + ', wróci z wyższą nagrodą.', 'got away, will be back with a higher bounty.') : L('wciąż w lochu.', 'still in the dungeon.')),'is-gold'));
+    if (next) {
+      if (s.preps) fact(he,L('Drużyna szykowała się ' + s.preps + '× przed groźnym pokojem. Przeciw temu: Runa, Ołtarz, Wabik.', 'The party got ready ' + s.preps + '× before a dangerous room. Counters: Rune, Altar, Decoy.'));
+      if (s.runeBlocks || s.altarBlocks || s.alarms) fact(he,L('Budowle zadziałały: ', 'Buildings worked: ') + [s.runeBlocks ? L('runa ', 'rune ') + s.runeBlocks + '×' : '', s.altarBlocks ? L('ołtarz ', 'altar ') + s.altarBlocks + '×' : '', s.alarms ? L('wabik ', 'decoy ') + s.alarms + '×' : ''].filter(Boolean).join(', ') + '.');
+      if (s.faithOut) fact(he,L('Kapłanowi zabrakło wiary ' + s.faithOut + '×.', 'The priest ran out of faith ' + s.faithOut + '×.'));
+      if (s.sapped) fact(he,L('Saperzy rozmontowali na dobre: ', 'Sappers took apart for good: ') + s.sapped + '.');
+    }
+
+    const re = tile('rewards',L('Nagrody','Rewards'));
+    if (run.ydWaveXP) {
+      value(re,'EXP','+' + run.ydWaveXP);
+      value(re,L('Poziom konta','Account level'),run.ydLevelAfter);
+      ydAccountMilestones.forEach((min,i) => {
+        if (run.ydLevelBefore < min && run.ydLevelAfter >= min)
+          fact(re,ydLevelLabel(min) + L(' · Awatar „',' · Avatar “') + ydAvatarName(i+10) + L('” i ramka „','” and frame “') + ydFrameName(i+1) + L('”. Odbierz nagrodę w Karierze.','”. Claim your reward in Career.'),'is-gold');
       });
     }
-    if(run.ydWaveCoins)body.appendChild(el('div','yd-unlock','♛ +'+run.ydWaveCoins+L(' do skarbca',' to treasury')));
-    if(run.ydReadyQuests?.length){
-      const jobs=el('div','yd-unlock ws-unclaimed');
-      jobs.append(el('b','',ydOfficeRewardsTitle()));
-      for(const name of run.ydReadyQuests){
-        const q=m.rewards.jobs.find(q=>q.name===name);
-        jobs.append(el('div','',q?name+' · '+ydReportRewardValue(q):name));
+    if (run.ydWaveCoins) value(re,L('♛ Korony do skarbca','♛ Crowns to treasury'),'+' + run.ydWaveCoins);
+    if (next) { const rk = rankOf(run.total);
+      value(re,L('Ranga runu','Run rank'),rk.name + ' · ' + Math.round(run.total));
+      if (rk.next) value(re,L('Następna ranga: ','Next rank: ') + rk.next[1],L('od ','at ') + rk.next[0]); }
+    let claims = null;   // often a long list: it gets its own row, in columns
+    if (run.ydReadyQuests?.length) {
+      claims = tile('claims',ydOfficeRewardsTitle(),true);
+      const jobs = el('div','ws-unclaimed');
+      for (const name of run.ydReadyQuests) {
+        const q = m.rewards.jobs.find(q => q.name === name);
+        jobs.append(el('div','',q ? name + ' · ' + ydReportRewardValue(q) : name));
       }
-      body.append(jobs);
+      claims.append(jobs);
     }
-    for(const q of run.ydQuests||[])body.appendChild(el('div','yd-unlock',q));
-    for(const award of run.ydAwards||[])body.appendChild(el('div','yd-unlock','✦ '+award));
-    waveChart(panel(body, L('Esencja z fal', 'Essence per wave'), L('kreska oznacza głód','tick marks hunger')), run.waves, run.wave);
+    for (const q of run.ydQuests || []) fact(re,q,'is-gold');
+    for (const award of run.ydAwards || []) fact(re,'✦ ' + award,'is-gold');
+    if (re.children.length < 2) pairs.pop();
+
+    if (next) {
+      const ru = tile('rumours',L('Co usłyszy gildia','What the guild will hear'));
+      value(ru,L('Chciwość','Greed'),'×' + fmt2(run.greedRep || 1));
+      value(ru,L('Poziom przywódcy','Leader level'),'+' + f1(huntersLv()));
+      if (huntersN(run.greedRep || 1)) value(ru,L('Łowcy skarbów w drodze','Treasure hunters coming'),huntersN(run.greedRep || 1));
+      if (s.treasureTale) value(ru,L('Opowieści o skarbach: Chciwość na start następnej fali','Treasure tales: Greed at the start of the next wave'),'+' + fmt2(s.treasureTale));
+      if (s.greedKept) value(ru,L('Zabrany łup: Chciwość do końca runu (razem +' + fmt2(run.greedKeep) + ')','Loot taken: Greed for the rest of the run (total +' + fmt2(run.greedKeep) + ')'),'+' + fmt2(s.greedKept));
+      fact(ru,m.out ? L('Plotki: uciekinierzy opowiedzą o ' + nWord(m.rr, 'pokoju', 'pokojach', 'pokojach') + ' i ' + nWord(m.rt, 'pułapce', 'pułapkach', 'pułapkach') + ', które ich zraniły albo przestraszyły. Przestaw je albo postaw Zasłonę.', 'Rumours: runaways will tell of ' + nWord(m.rr, '', '', '', 'room', 'rooms') + ' and ' + nWord(m.rt, '', '', '', 'trap', 'traps') + ' that hurt or scared them. Move them or place a Veil.') : L('Nikt nie wyszedł żywy: Twoje sekrety są bezpieczne.', 'Nobody got out alive: your secrets are safe.'));
+      if (s.breach || s.breachOpen) {
+        const price = breachPatchCost(run.wave + 1);
+        fact(ru,(s.breach ? L('Ta fala weszła przez wyłom. ', 'This wave came in through the breach. ') : L('Wyłom wciąż jest otwarty. ', 'The breach is still open. ')) +
+          L('Przed następną falą naprawa kosztuje ' + price + ' Esencji.', 'Patching it before the next wave costs ' + price + ' Essence.'),'is-gold');
+      }
+    }
     m.fun = m.fun || waveFun();
     if (m.fun.length) {
-      const fr = el('div', 'fun');
-      m.fun.forEach(f => { const d = el('div', 'fs'); d.appendChild(el('span', null, f.l)); d.appendChild(el('b', null, f.v)); d.appendChild(el('small', null, f.d)); fr.appendChild(d); });
-      body.appendChild(fr);
+      const fun = tile('fun',L('Wyróżnienia','Highlights'));
+      for (const f of m.fun) { const row = value(fun,f.l,f.v); row.classList.add('has-note'); row.append(el('small','',f.d)); }
     }
+    if (pairs.length % 2) pairs.at(-1).classList.add('ws-wide');
+    const chart = tile('history',L('Esencja z fal','Essence per wave'),true);
+    chart.querySelector('h3').append(el('small','',L('kreska oznacza głód','tick marks hunger')));
+    waveChart(chart, run.waves, run.wave);
+    list.append(ps,...pairs,...(claims ? [claims] : []),chart);
   }
   function waveDetails(body, card, m) {
-    const s = fl.stats, H = fl.hunger;
+    const s = fl.stats;
     const wave=run.waves.at(-1), hasMap=wave && ydRaidMaps([wave]).length>0;
     const tabs=[['ledger',L('Bilans','Ledger')],['items',L('Obrona','Defense')],['nums',L('Liczby','Numbers')]];
     if(wave?.moments38?.length)tabs.push(["chronicle",L("Kronika","Chronicle")]);
@@ -1757,42 +1817,8 @@
     const box = el('div', 'panel segpanel'), list = el('div', 'flist'); box.appendChild(list); body.appendChild(box);
     if(cur==='chronicle')return ydReadMoments38(list,wave.moments38);
     if (cur === 'ledger') {
-      const src = [[L('Rany', 'Wounds'), s.dmgPts, '#ff8a7a'], [L('Strach', 'Fear'), s.fearPts, '#c3b2ff'], [L('Ucieczki', 'Fled'), s.scarePts, '#8a6fe0'], [L('Zabici', 'Kills'), s.killPts, '#d8434f'], [L('Łup', 'Loot'), s.lootPts, '#f2b94b'],
-        ['Combo', s.comboPts || 0, '#a9d4da'], [L('Reakcje', 'Reactions'), s.reactPts || 0, '#ff9a3c'], [L('Uczta', 'Feast'), s.feastPts || 0, '#ff9aa4'], [L('Inne', 'Other'), (s.crystalPts || 0) + (s.lostPts || 0) + (s.lonePts || 0) + (s.splitPts || 0) + (s.healPts || 0), '#7d7590']].filter(r => r[1] > 0.05);
-      const tot = src.reduce((a, r) => a + r[1], 0) || 1;
-      const ps = panel(list, L('Skąd Esencja', 'Where Essence came from'), L('Groza ', 'Dread ') + fmtE(fl.base) + L(' × średnio ', ' × avg ') + fmt2(fl.base > 0 ? fl.score / fl.base : 1));
-      const sb = el('div', 'srcbar'); src.forEach(r => { const i = el('i'); i.style.width = (100 * r[1] / tot).toFixed(1) + '%'; i.style.background = r[2]; i.title = r[0]; sb.appendChild(i); }); ps.appendChild(sb);
-      const lg = el('div', 'srclg');
-      src.forEach(r => { const d = el('span'), dot = el('i'); dot.style.background = r[2]; d.appendChild(dot); d.appendChild(document.createTextNode(r[0] + ' ' + fmtE(r[1]))); lg.appendChild(d); });
-      if (!src.length) lg.appendChild(el('span', null, L('Ta fala nic nie dała.', 'This wave earned nothing.')));
-      ps.appendChild(lg);
-      frow(list,L('Premia Grozy za czas w bólu lub strachu · +','Bonus Dread for time spent wounded or afraid · +') + fmtG(s.tormentG || 0) +
-        L(' (wliczona w rany i strach).',' (included in wounds and fear).'));
+      list.classList.add('ws-tiles');
       waveLedger(list, m);
-      if(s.bodies)frow(list,L('Odkrycia ciał · ','Bodies discovered · ')+s.bodies+
-        (s.bodiesAfterNews?L('  (w tym po usłyszeniu wieści · ','  (after hearing the news · ')+s.bodiesAfterNews+')':''));
-      if (!ydNextParty().length) { list.tabIndex=0; return; }
-      // Last wave's accounting stays in the ledger. Scouting uses one shared report.
-      if (H && H.ate) frow(list, L('Gloomheart chciał ' + H.need + ' Esencji. Fala dała ' + fmtE(fl.score) + ', z sakiewki wzięło ' + fmtE(H.tookPurse || 0) + '. Zabrakło Esencji. Gloomheart stracił 1 PŻ.', 'The Gloomheart wanted ' + H.need + ' Essence. The wave gave ' + fmtE(fl.score) + ', your purse ' + fmtE(H.tookPurse || 0) + '. Not enough Essence. The Gloomheart lost 1 HP.'), 'heart');
-      else if (H && !H.fedWave) frow(list, L('Gloomheart chciał ' + H.need + ' Esencji, fala dała ' + fmtE(fl.score) + '. Brakujące ' + fmtE(H.tookPurse || 0) + ' wzięło z Twojej sakiewki' + (H.credit ? ' (Kredyt krwi: Głód następnej fali +' + H.credit + ')' : '') + '.', 'The Gloomheart wanted ' + H.need + ' Essence, the wave gave ' + fmtE(fl.score) + '. It took the missing ' + fmtE(H.tookPurse || 0) + ' from your purse' + (H.credit ? ' (Blood Credit: next Hunger +' + H.credit + ')' : '') + '.'), 'heart');
-      else if (H) frow(list, L('Gloomheart wziął pierwsze ' + H.need + ' Esencji' + (H.fedAt != null ? ' (syte w ' + mmss(H.fedAt) + ')' : '') + ', potem Daninę ' + fmtE(H.tithe || 0) + ' do Nasycenia.', 'The Gloomheart took the first ' + H.need + ' Essence' + (H.fedAt != null ? ' (full at ' + mmss(H.fedAt) + ')' : '') + ', then a Tithe of ' + fmtE(H.tithe || 0) + ' for Satiety.'), 'heart');
-      if (s.essSurplus > 0) frow(list, surplusRule(run.wave), 'heart');
-      frow(list, L('Esencja: +' + run.lastIncome + ' po fali' + (run.lastInterest ? ' (odsetki ' + run.lastInterest + ')' : '') + ', masz ' + Math.floor(run.essence) + '.', 'Essence: +' + run.lastIncome + ' after the wave' + (run.lastInterest ? ' (interest ' + run.lastInterest + ')' : '') + ', you have ' + Math.floor(run.essence) + '.'), 'ess');
-      frow(list, m.out ? L('Plotki: uciekinierzy opowiedzą o ' + nWord(m.rr, 'pokoju', 'pokojach', 'pokojach') + ' i ' + nWord(m.rt, 'pułapce', 'pułapkach', 'pułapkach') + ', które ich zraniły albo przestraszyły. Przestaw je albo postaw Zasłonę.', 'Rumours: runaways will tell of ' + nWord(m.rr, '', '', '', 'room', 'rooms') + ' and ' + nWord(m.rt, '', '', '', 'trap', 'traps') + ' that hurt or scared them. Move them or place a Veil.') : L('Nikt nie wyszedł żywy: Twoje sekrety są bezpieczne.', 'Nobody got out alive: your secrets are safe.'));
-      if (s.treasureTale) frow(list, L('Opowieści o skarbach: następna fala zaczyna z Chciwością +', 'Treasure tales: the next wave starts with Greed +') + fmt2(s.treasureTale) + '.', 'ess');
-      if (s.greedKept) frow(list, L('Zabrany łup: chciwość +' + fmt2(s.greedKept) + ' do końca runu (razem +' + fmt2(run.greedKeep) + ').', 'Loot taken: greed +' + fmt2(s.greedKept) + ' for the rest of the run (total +' + fmt2(run.greedKeep) + ').'), 'ess');
-      frow(list, L('Gildia słyszy o chciwości ×' + fmt2(run.greedRep || 1) + ': przywódca +' + f1(huntersLv()) + ' poziomu' + (huntersN(run.greedRep || 1) ? ', przyjdą łowcy skarbów (' + huntersN(run.greedRep || 1) + ')' : '') + '.', 'The guild hears of greed ×' + fmt2(run.greedRep || 1) + ': leader +' + f1(huntersLv()) + ' levels' + (huntersN(run.greedRep || 1) ? ', treasure hunters coming (' + huntersN(run.greedRep || 1) + ')' : '') + '.'));
-      if (s.breach || s.breachOpen) {
-        const price = breachPatchCost(run.wave + 1);
-        frow(list, (s.breach ? L('Ta fala weszła przez wyłom. ', 'This wave came in through the breach. ') : L('Wyłom wciąż jest otwarty. ', 'The breach is still open. ')) +
-          L('Przed następną falą naprawa kosztuje ' + price + ' Esencji.', 'Patching it before the next wave costs ' + price + ' Essence.'), 'wave');
-      }
-      if (s.preps) frow(list, L('Drużyna szykowała się ' + s.preps + '× przed groźnym pokojem. Przeciw temu: Runa, Ołtarz, Wabik.', 'The party got ready ' + s.preps + '× before a dangerous room. Counters: Rune, Altar, Decoy.'));
-      if (s.runeBlocks || s.altarBlocks || s.alarms) frow(list, L('Budowle zadziałały: ', 'Buildings worked: ') + [s.runeBlocks ? L('runa ', 'rune ') + s.runeBlocks + '×' : '', s.altarBlocks ? L('ołtarz ', 'altar ') + s.altarBlocks + '×' : '', s.alarms ? L('wabik ', 'decoy ') + s.alarms + '×' : ''].filter(Boolean).join(', ') + '.');
-      if (s.detours || s.gotLost) frow(list, L('Błądzenie: złe skręty ' + s.detours + ', zgubieni ' + s.gotLost + '.', 'Wandering: wrong turns ' + s.detours + ', got lost ' + s.gotLost + '.'));
-      if (s.faithOut) frow(list, L('Kapłanowi zabrakło wiary ' + s.faithOut + '×.', 'The priest ran out of faith ' + s.faithOut + '×.'));
-      if (s.sapped) frow(list, L('Saperzy rozmontowali na dobre: ', 'Sappers took apart for good: ') + s.sapped + '.');
-      { const rk = rankOf(run.total); frow(list, L('Ranga runu: ', 'Run rank: ') + rk.name + ' (' + Math.round(run.total) + L(' Esencji', ' Essence') + (rk.next ? L(', następna: ' + rk.next[1] + ' od ' + rk.next[0], ', next: ' + rk.next[1] + ' at ' + rk.next[0]) : '') + ').'); }
     } else if (cur === 'heroes') {
       fl.heroes.forEach(h => {
         const r = el('div', 'hrow'), l = el('span');

@@ -449,7 +449,7 @@
           const more = el('section','rf-box rf-more ws-advice');
           more.append(el('h3','',L('Więcej porad','More advice')));
           for (const extra of advice.more) more.append(ydTipRow(extra,store,wave.wave));
-          card.querySelector('.flist').prepend(more);
+          card.querySelector('#wave-tile-history').before(more);
         }
         card.querySelector('.flist').prepend(box);
       } else card.append(box);

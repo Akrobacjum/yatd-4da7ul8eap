@@ -257,3 +257,24 @@ details.ws-stats .ws-value{margin-top:8px}
   #overlay #card.ws.ws-loss:not(.ws-report){--g:4px;padding-block:5px}
   #card.ws.ws-loss:not(.ws-report) .ws-head h2{font-size:21px}
 }
+
+/* The ledger: tiles in pairs on wide screens, one under another on a phone. */
+#card.ws .ws-fact{margin:0;border-top:1px solid #5750577a;padding-top:7px;color:#e0d3bd;font:400 var(--text)/1.25 var(--font-body);text-align:left;overflow-wrap:anywhere}
+#card.ws .ws-fact.is-gold{color:#eac383}
+#card.ws .ws-stats .crywhy{margin:0;text-align:left;font-size:var(--text)}
+#card.ws .ws-stats .heartsum{gap:8px}
+#card.ws .ws-stats .purse-take{font-size:var(--text);padding:0;border:0;background:none}
+#card.ws .ws-stats h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
+#card.ws .ws-stats h3 small{font:400 var(--caption)/1 var(--font-body);color:#c3b9ae}
+.ws-value>span{flex:1 1 0;min-width:52%}
+.ws-value b{text-align:right}
+.ws-value.is-total b{color:#ffdd9c;font-size:max(19px,var(--text))}
+.ws-value.is-cost b{color:#ff9aa6}
+.ws-value.has-note small{flex:0 0 100%;color:#c3b9ae;font:400 max(13px,var(--caption))/1.2 var(--font-body)}
+#card.ws .ws-stats .srcbar,#card.ws .ws-stats .srclg{margin:0}
+#card.ws .ws-unclaimed{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px 14px;border-top:1px solid #5750577a;padding-top:7px;color:#eac383;font:400 var(--text)/1.2 var(--font-body)}
+#card.ws .flist>.note{text-align:left;margin:0}
+@media(min-width:620px){
+  #card.ws .flist.ws-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #card.ws .ws-tiles>:is(.ws-wide,.ws-advice,.note){grid-column:1/-1}
+}
