@@ -508,7 +508,21 @@
     return {day:raw.day, slots, round:ydNat(raw.round), draws:ydNat(raw.draws),
       bonusReady:kind==='weekly' && raw.bonusReady===true};
   }
-  function ydCandidates(p, kind, day, demo=!!window.YD.demo, draw=0) {
+  // Challenge rewards count completed attempts, at most one per UTC date.
+  // Reserve enough dates for this specific weekly tier before drawing it.
+  function ydCanFinishChallenge(q,kind,day,today,demo) {
+    if (demo) return false;
+    const until = day + (kind === 'weekly' ? 7 : 1);
+    if (until-today < ydSlotGoal(q,kind)-q.progress) return false;
+    const sv = loadSave(true)?.run, book = ydDailyBook(sv || null);
+    let remaining = 0;
+    for (let n=Math.max(day,today); n<until; n++) {
+      const key = ydDayKey(n*YD_DAY), row = book.days[key];
+      if (!row || (sv?.daily?.scored && sv.daily.day === key && ydDailyOpen(book,sv))) remaining++;
+    }
+    return q.progress + remaining >= ydSlotGoal(q,kind);
+  }
+  function ydCandidates(p, kind, day, demo=!!window.YD.demo, draw=0, today=Math.floor(Date.now()/YD_DAY)) {
     // Deterministic shuffle independent from the combat RNG. Exclude both
     // current sets, including discarded tasks, before drawing replacements.
     const unavailable = new Set();
@@ -516,7 +530,8 @@
       unavailable.add(q.id);
       if (q.replaced) unavailable.add(q.replaced);
     }
-    const ids = [...YD_JOBS.keys()].filter(id => !unavailable.has(id) && ydJobAvailable(YD_JOBS.get(id),p,demo));
+    const ids = [...YD_JOBS.keys()].filter(id => !unavailable.has(id) && ydJobAvailable(YD_JOBS.get(id),p,demo) &&
+      (id !== 'challenge' || ydCanFinishChallenge(ydNewSlot(p,kind,id),kind,day,today,demo)));
     let seed = (day * 2 + +(kind === 'weekly') + Math.imul(draw,0x9e3779b9)) >>> 0;
     for (let i=ids.length-1;i>0;i--) {
       seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
@@ -567,7 +582,7 @@
     // A weekly bonus is always tied to its calendar week, across all sets.
     if (expired && kind==='weekly' && ydWeekReady(p)) p.pending.push({kind,day,round:0,id:'ruby'});
   }
-  function ydRotateBoards(p, now=Date.now(), demo=!!window.YD.demo) {
+  function ydRotateBoards(p, now=Date.now(), demo=!!window.YD.demo, creditingChallenge=false) {
     // Day 0 was Thursday. Keep the latest observed day across clock rollback.
     const today = Math.max(Math.floor(now / YD_DAY), p.daily?.day || 0, p.weekly?.day || 0);
     let changed = false;
@@ -577,13 +592,14 @@
       if (board?.day === day) {
         // Repair only unavailable outstanding jobs on an imported board.
         const locked = q => !q.done && !ydSlotReady(q,kind) &&
-          !ydJobAvailable(YD_JOBS.get(q.id),p,demo);
+          (!ydJobAvailable(YD_JOBS.get(q.id),p,demo) ||
+           (q.id==='challenge' && !creditingChallenge && !q.progress && !ydCanFinishChallenge(q,kind,day,today,demo)));
         if (!board.slots.some(locked)) continue;
-        const ids = ydCandidates(p,kind,day,demo);
+        const ids = ydCandidates(p,kind,day,demo,0,today);
         p[kind]={...board,slots:board.slots.map(q=>locked(q)?ydNewSlot(p,kind,ids.shift()):q)};
       } else {
         if (board) ydKeepRewards(p,kind,true);
-        const ids = ydCandidates(p,kind,day,demo);
+        const ids = ydCandidates(p,kind,day,demo,0,today);
         p[kind] = {day,round:0,draws:0,bonusReady:false,slots:ids.slice(0,3).map(id=>ydNewSlot(p,kind,id))};
       }
       changed = true;

@@ -2991,7 +2991,7 @@
     const time=fl.time;
     const sprint=o.walk&&!pose&&!h.winded&&time>=h.slowUntil&&(
       h.fleeing||o.panic||h.sprintUntil>time||h.rageUntil>time||fl.fearless||
-      (fl.party.rushUntil>time&&!exiting(h))||
+      ((fl.party.rushUntil>time||h.prepRushUntil>time)&&!exiting(h))||
       (h.rank>=1&&h.nx!=null&&fl.danger[h.ny*WW+h.nx]>0)||
       h.T.speed*h.R.speed>=1.9);
     let stride=ydStrides.get(h);
@@ -3034,7 +3034,19 @@
     return Math.abs(dx-dy)>.05?Math.sign(dx-dy):0;
   }
   function ydHeroArt(h,p,o) {
-    const cue=ydCuePose(h),light=typeof ydCharacterLight==='function'?ydCharacterLight(p.x,p.y):.7;
+    const cue=ydCuePose(h),sw=fl.party?.duel38?.swing,fx=fl.clashFx382;
+    if(!h.dead&&!h.fleeing&&!h.crystal&&!caged(h)&&h.nx===null&&h.state!=='fight'){
+      if(sw&&(sw.from===h.id||sw.to===h.id)){
+        cue.pose=sw.from===h.id?'attack':'block';
+        cue.progress=clamp((fl.time-sw.at)/.64,0,.5);
+      }else if(fx&&fl.time>=fx.at&&fl.time<fx.at+.33&&(h.id===fx.to||h.id===fx.from)){
+        const u=(fl.time-fx.at)/.33;
+        cue.pose=h.id===fx.from?'attack':fx.parry?'block':'hurt';
+        cue.progress=h.id===fx.from?.5+u*.5:u;
+        if(!reduceMotion&&h.id===fx.to)o.rot=-h.face*.18*Math.sin(Math.PI*u);
+      }
+    }
+    const light=typeof ydCharacterLight==='function'?ydCharacterLight(p.x,p.y):.7;
     let pose=cue.pose,progress;
     if(pose==='drink'&&h.cueItem==='rations')pose='eat';
     if(pose==='drink'&&h.cueItem==='tonics')pose='tonic';

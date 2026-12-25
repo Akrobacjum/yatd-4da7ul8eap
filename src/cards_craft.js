@@ -188,7 +188,7 @@
     'Raz na combo zyskujesz +1 do combo przy zmianie rodu, jeśli oba rody mają runy.',
     'Once per combo, switching families grants +1 combo if both families have runes.',{theme:'runes',unique:true,fixed:true,stage:2});
 
-  function ydDcDread(g,stat,h){
+  function ydDcDread(g,stat,h,timed){
     const m=mods;
     // A hound killing its quarry also scores scarePts. Only an actual
     // escape queues the combo reward.
@@ -213,7 +213,9 @@
     if(m.dcVelvet&&combo>=4)bonus+=m.dcVelvet;
     if(m.dcWeight&&h.gold>0)bonus+=m.dcWeight;
     if(m.dcReceipt&&h.dcReceipt){h.dcReceipt=false;extra+=m.dcReceipt;}
-    return g*(1+Math.min(1,bonus))+extra;
+    const factor=1+Math.min(1,bonus);
+    if(timed)timed.amount*=factor;
+    return g*factor+extra;
   }
   function ydDcGreedParts(parts){
     const m=mods;

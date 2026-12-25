@@ -747,19 +747,24 @@
   function cageHero(h, it, dur, fearK) {
     if (h.nx !== null) { if (h.prog >= 0.5) { h.x = h.nx; h.y = h.ny; } h.nx = null; h.ny = null; h.prog = 0; }
     h.tx = h.x; h.ty = h.y;
+    // A refusal applies to this imprisonment, not a future cage.
+    for(const o of fl.heroes) if(o.refuse38===h.id)delete o.refuse38;
     h.state = 'caged'; h.cageUntil = fl.time + dur; h.cagedAt = fl.time; h.cageIt = it; h.path = []; h.foe = null; h.item = null;
     fl.stats.cages++; say(h, pick(SAY.cage), 4); tl('cg', h.id);
     addFear(h, 20 * mods.cageFear * (fearK || 1), 'cage');
     fl.party.cageDecided.delete(h.id);
   }
   // Once a cage has been opened (pried by a friend, worn through, or torn apart in panic) its bars are bent: no more catches this wave.
-  function freeCaged(h, rescued, how) {
+  function freeCaged(h, rescued, how, rescuer) {
     if (h.state !== 'caged') return;
     const it = h.cageIt;
     if (it && fl.items.get(key(it.x, it.y)) === it && !it.disabled) { it.disabled = true; it.bent = true; fl.threatDirty = true; floatTile(it.x, it.y, L('Klatka wygięta', 'Cage bent'), '#a69bbb', 12, -0.5); }
     h.state = 'walk'; h.cageUntil = -1; h.cageIt = null; h.needPlan = true;
     tl('cf', h.id, how || (rescued ? 'rescue' : 'time'));
     if (fl.party.rescueId === h.id) fl.party.rescueId = -1;
+    if (rescued && rescuer && it && t3B(it) && setStatus(rescuer,'root',3,'cage')) {
+      floatHero(rescuer, L('Pułapka na ratownika!', 'Rescuer trap!'), '#e2c98f', 12, -0.8);
+    }
     if (rescued) { fl.stats.rescues++; say(h, pick(SAY.freed), 3); h.fear = Math.max(0, h.fear - 15); if (h.fear >= h.courage && !h.fleeing && !h.crystal) startFlee(h); }
   }
   // v14.1: the cage's time is up. A friend on the way gets a few more seconds; nobody coming = he dies in the cage.
@@ -768,7 +773,7 @@
     if(ydHold38(h))return;
     const P = fl.party, it = h.cageIt;
     if (h.boss) { freeCaged(h, false, 'break'); say(h, pick(SAY.cageBreak), 4); floatHero(h, L(h.female ? 'Wyłamała kraty!' : 'Wyłamał kraty!', 'Broke the bars!'), '#ffd27a', 14, -0.9); return; }
-    const helper = (P.rescueId === h.id && alive().some(o => o !== h && !caged(o) && !o.fleeing && !o.lost && !o.gone)) || (P.g2 && P.g2.plan === 'rescue' && P.g2.partner === h.id);   // 1.21: his pair on the way
+    const helper = (P.rescueId === h.id && alive().some(o => o !== h && !caged(o) && !o.fleeing && !o.lost && !o.gone && ydCoCanHelp(o,h))) || (P.g2 && P.g2.plan === 'rescue' && P.g2.partner === h.id);   // 1.21: his pair on the way
     if (helper && fl.time < h.cageUntil + 8) return;   // someone is coming: wait for him (up to 8 s more)
     h.state = 'walk'; h.cageUntil = -1; h.cageIt = null; if (P.rescueId === h.id) P.rescueId = -1;
     tl('cf', h.id, 'death'); fl.stats.cageDeaths = (fl.stats.cageDeaths || 0) + 1;
@@ -849,8 +854,19 @@
     }
     return target;
   }
+  // Immunity is checked both before committing resources and at impact.
+  // Concealment only prevents deliberate targeting; splash can still connect.
+  function ydHurtable382(m, hero) {
+    if (!hero) return true;
+    if (m.type==='shade' || (m.type==='ghost' && mods.ghostPriestOnly)) return hero.type==='priest';
+    if (m.type==='ghost' || m.type==='bats') return hero.type==='priest' || hero.type==='mage';
+    return !ydNcUntouch(m, hero);
+  }
+  function ydAim382(m, hero) {
+    return MONSTERS[m.type] && m.hp>0 && !m.down && !m.disabled && !hiddenAmbush(m) && ydHurtable382(m, hero);
+  }
   function hurtMonster(m, dmg, by, powerApplied=false) {
-    if (m.hp <= 0) return;
+    if (m.hp <= 0 || !ydHurtable382(m, by)) return;
     const r = roomOf(m.x, m.y);
     if (m.type === 'imp' && fl.time > (m.blinkCd || 0) && Math.random() < 0.5) { m.blinkCd = fl.time + 2; const R = fl.rooms[r]; if (R) { const t = pick(R.tiles); m.gx = t[0] + 0.5; m.gy = t[1] + 0.5; } floatTile(m.x, m.y, 'Teleport!', '#ff7a5a', 12, -0.8); return; }   // 1.26 Chochlik: half the hits miss as it blinks
     if (by && !powerApplied) dmg *= vanguardAttack(by);

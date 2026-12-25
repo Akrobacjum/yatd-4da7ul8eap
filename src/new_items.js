@@ -87,8 +87,10 @@
     }
   })();
   // A boulder on its way through the room: it turns as it rolls and drags its shadow and dust along.
+  // Keep the depth-sort tags distinct from each other and from the dropped heart (11).
+  const YD_PENDULUM_STAND = 10, YD_ROLLING_BOULDER = 12;
   function ydNcRollsSO(SO, seen) {
-    if (fl.rolls) for (const o of fl.rolls) { const x = o.x + o.dx * o.pos + .5, y = o.y + o.dy * o.pos + .5; if (seen(Math.floor(x), Math.floor(y))) SO.push([x + y, 10, o, x, y, .7]); }
+    if (fl.rolls) for (const o of fl.rolls) { const x = o.x + o.dx * o.pos + .5, y = o.y + o.dy * o.pos + .5; if (seen(Math.floor(x), Math.floor(y))) SO.push([x + y, YD_ROLLING_BOULDER, o, x, y, .7]); }
   }
   function ydNcDrawRoll(o, x, y, T) {
     const q = ((Math.floor(o.pos * 4 / Math.PI / .3 * .5) % 8) + 8) % 8, turn = o.dy > 0 ? q : (8 - q) % 8;

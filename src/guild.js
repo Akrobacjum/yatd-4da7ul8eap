@@ -16,28 +16,33 @@
     g_find:{base:10,name:['Dziennik kopacza','Digger’s journal'],tag:['ukryte miejsca','hidden sites'],desc:['Zwiad podpowiada kierunek do jednego ukrytego miejsca. W gablocie zbierasz pamiątki z 24 odkryć.','Scouting gives a direction to a hidden site. Collect keepsakes from 24 discoveries.']},
     g_ranks:{base:9, name:['Tablica rang','Board of Ranks'], tag:['rangi','ranks'], desc:['Pokazuje wszystkie rangi lochu, Twój rekord i ile brakuje do następnej.','Shows every dungeon rank, your record and what is missing to the next one.']}
   };
+  // Demo runs end after the fifth raid. The reference case still opens.
+  if (window.YD.demo) YD_GUILD.g_depths.desc = [
+    'W gablocie przeczytasz opisy 10 paktów głębi. Zwiad o paktach od 8. fali działa w pełnej grze.',
+    'Read about all 10 pacts of the deep in this case. Pact scouting from wave 8 is available in the full game.'];
   for (const [id,G] of Object.entries(YD_GUILD)) {
     ITEMS[id] = {name:L(...G.name), tag:L(...G.tag), desc:L(...G.desc), cost:0, slot:'guild', tool:true, guild:true};
     TOOLS[id] = 1;
   }
-  const ydKnows = id => !!run && !run.yd?.demo && run.unlocked.has(id);
+  const ydKnows = id => !!run && run.unlocked.has(id);
 
   /* ----- what scouting adds ----- */
   function ydGuildNotes(wave) {
     const out = [], add = (heading,...rows) => { if (!rows.length) return; const box = el('section','scout-note guild-note'); box.append(el('h3','',heading),...rows); out.push(box); }, p = (text,cls='') => el('div',cls,text);
     if (run.tutorial) return out;
+    const last = run.yd?.demo ? 5 : run.won ? Infinity : RUN_WAVES;
     if(typeof ydBrief38==='function')ydBrief38(add,p,wave);
-    if (ydKnows('g_calendar')) add(ITEMS.g_calendar.name,...[1,2,3].map(k => wave + k).filter(n => run.won || n <= RUN_WAVES).map(n => p(L('Fala ','Wave ') + n + L(': bohaterowie ',': heroes ') + Math.min(6,waveSize(n) + ydLawCrowd()) + L(', głód ',', hunger ') + hungerNeed(n) + (bossOf(n) ? L(', boss',', boss') : '') + '.')));
+    if (ydKnows('g_calendar')) add(ITEMS.g_calendar.name,...[1,2,3].map(k => wave + k).filter(n => n <= last).map(n => p(L('Fala ','Wave ') + n + L(': bohaterowie ',': heroes ') + Math.min(6,waveSize(n) + ydLawCrowd()) + L(', głód ',', hunger ') + hungerNeed(n) + (bossOf(n) ? L(', boss',', boss') : '') + '.')));
     if (ydKnows('g_bounty')) {
-      const n = Math.ceil((wave + 1) / 5) * 5, B = (run.won || n <= RUN_WAVES) && YD_BOSSES[ydBossKind(n)];
+      const n = Math.ceil((wave + 1) / 5) * 5, B = n <= last && YD_BOSSES[ydBossKind(n)];
       if (B) add(ITEMS.g_bounty.name,p(B.name[0] + L(', fala ',', wave ') + n + '.'),...(ydKnows('g_dossier') ? [p(B.rule),p(L('Słaby punkt: ','Weak spot: ') + B.weak,'weak')] : []));
     }
     if (ydKnows('g_seer')) {
-      const n = [1,2,3].map(k => wave + k).find(k => (run.won || k <= RUN_WAVES) && omenOf(k)), O = OMENS[run.omens?.[n]];
+      const n = [1,2,3].map(k => wave + k).find(k => k <= last && omenOf(k)), O = OMENS[run.omens?.[n]];
       if (O) add(ITEMS.g_seer.name,p(O.name + L(', fala ',', wave ') + n + '.'),p(O.text));
     }
     if (ydKnows('g_debts')) {
-      const back = (run.returners || []).filter(r => !r.used && r.back > wave).sort((a,b) => a.back - b.back).slice(0,4);
+      const back = (run.returners || []).filter(r => !r.used && r.back > wave && r.back <= last).sort((a,b) => a.back - b.back).slice(0,4);
       if (back.length) add(ITEMS.g_debts.name,...back.map(r => p([].concat(r.nm || HEROES[r.type].name[r.female ? 1 : 0])[0] + ', ' + HEROES[r.type].name[r.female ? 1 : 0] + L(': najwcześniej fala ',': wave ') + r.back + L('',' at the earliest') + '.')));
     }
     if (ydKnows('g_depths') && wave >= 8) {
@@ -57,7 +62,7 @@
     for (const h of fl.heroes || []) if (h.boss && h.dead) up('m_boss_' + (h.bossKind || h.boss));
     const omen = run.omens?.[run.wave]; if (held && OMENS[omen]) up('m_omen_' + omen);
     const law = run.lawTaken?.[run.wave]; if (YD_LAWS[law]) up('m_law_' + law);
-    if(!run.yd?.demo){
+    {
       if(fl.stats?.stopped38)up('m_order38');
       if(fl.stats?.falseOrder38)up('m_rumor38');
       for(const id of Object.keys(ydGoalNames38))if(fl.stats?.['prevent38'+id])up('m_goal38_'+id);

@@ -4,7 +4,8 @@
   }
   function ydRestoreControls() {
     run.yd = ydControls(run.yd);
-    window.YD = { ...run.yd };
+    // A save carries controls only. Keep the current build and platform flags.
+    Object.assign(window.YD, run.yd);
   }
   function ydStarved(r=run){return !!r?.starved}
   function ydDefeated(r=run){return ydStarved(r)||r?.crystals<=0}

@@ -22,8 +22,8 @@ SCENES=r"""(()=>{
  };
  reset();ydPyre38([a]);ok(!fl.scene38,'no bond from temperament');
  link.kin=true;b.state='fight';ydPyre38([a,b]);ok(!fl.scene38,'busy witness is present');
- b.state='walk';ydPyre38([a,b]);ok(fl.scene38?.key==='pyre','both witnesses safe');
- reset();link.kin=true;ydPyre38([a]);ok(fl.scene38?.key==='vigil','kin farewell');
+ b.state='walk';ydPyre38([a,b]);ok(fl.scene38?.key==='pyre'&&d.pyre38&&!d.solo382,'both witnesses safe');
+ reset();link.kin=true;ydPyre38([a]);ok(fl.scene38?.key==='vigil'&&d.solo382,'kin farewell without pyre');
  fl.scene38=null;a.bubble=null;ydPyre38([a]);ok(!fl.scene38,'same body');
  reset();Object.assign(link,{like:-35,trust:-20,why:'insult'});a.mood.anger=60;
  ydPyre38([a]);ok(fl.scene38?.key==='truce'&&a.mood.anger===35&&link.why==='peace','old dispute');
@@ -54,7 +54,10 @@ SCENES=r"""(()=>{
  for(const [id,takes] of Object.entries(ydOfficeRaid38)){
   const lines=new Set();
   for(let n=0;n<takes.length;n++){
-   const memory=ydReadTales38();ydOfficeWave38({wave:1},memory);
+   const memory=ydReadTales38();
+   // Check a fresh catalogue. The earlier scenario already heard four reports.
+   if(!n&&memory.heard38)delete memory.heard38[id];
+   ydOfficeWave38({wave:1},memory);
    const room={news:{facts:[[id,1]]}};ydOfficeVisit38(room,'green',memory,0);
    lines.add([0,3.2,6.4,9.6].map(t=>ydOfficeTalk38(room,'green',crew,t).line).join('|'));
   }

@@ -1,6 +1,8 @@
   // Counters come from recomputeMods, so fusion, frames and selling affect
   // future triggers. No active effects or cooldowns carry into another wave.
-  const ydStoryLevel38=id=>run.wave>=2?Math.min(3,ydCard38(id)):0;
+  // Each receiver clamps its own domain (credibility, health, time, etc.).
+  // A fused card, frames and a base copy all contribute to the raw effect.
+  const ydStoryLevel38=id=>ydCard38(id);
   function ydStoryOrders38(crew){
     const p=run.plan38,P=fl.party;
     if(run.wave<2||p?.step!==run.wave||!crew.length)return;

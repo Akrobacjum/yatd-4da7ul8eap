@@ -77,6 +77,9 @@ for(let i=8;i<24;i++){
    ready();fl.worldSeen38={};b.trait=['loyal','spiteful','dramatic'][n];
    check(ydExtraSiteChat38(a,b,s),'missing scene '+i+' '+n);
    used.add(fl.scene38.ending);
+   check(!fl.worldSeen38['site'+i],'offer pending');
+   ydSpeak38(fl.scene38);
+   check(fl.worldSeen38['site'+i],'reply delivered');
    check(!ydExtraSiteChat38(a,b,s),'scene spam');
  }
  check(used.size===3,'fresh chat '+i);

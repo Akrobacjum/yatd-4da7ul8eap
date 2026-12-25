@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.38.1
+# Gloomheart: Dungeon Roguelike - Beta 0.38.2
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -155,6 +155,19 @@ Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/pl
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 0.38.2 • Od wyzwania do walki
+
+Publiczną wersję przeglądarkową tworzy `python build.py --web`. Przed publikacją zapisz poprzedni `index.html` jako `archiwum/0.38.1.html`, a nowy `web.html` skopiuj do `index.html`. Wszystkie wydania publiczne buduj bez opcji `--rc`.
+
+- Rywale podchodzą do siebie i mogą się pogodzić. Gdy przeszkoda zniknie, mogą też wrócić do nierozstrzygniętego sporu. Dopiero parowanie lub trafienie zmienia opis wyzwania na walkę.
+- Zwykły pojedynek trwa do trzech ciosów. W walce dowódców do pierwszej krwi o inicjatywie współdecydują kondycja i cechy obu stron. Parowanie i trafienie w samą osłonę pozostawiają wynik otwarty. Każda walcząca para musi się dosięgać w momencie ciosu.
+- Przyjęcie oferty, podzielenie się zapasami i spełnienie obietnicy wymagają odpowiedzi. Dawca musi mieć przedmiot, odbiorca miejsce w plecaku, a obaj muszą znajdować się w zasięgu ręki. Zdjęcie klątwy oczyszcza również ekwipunek.
+- Ogłuszony bohater nie pracuje nad odkryciem ani celem gildii. Sprawny sojusznik na miejscu może go zastąpić. Usunięcie celu z pokoju uniemożliwia uzyskanie za niego nagrody.
+- Przyspieszenie zachowuje puentę dialogu, a alarm wciąż ma pierwszeństwo. Biuro pamięta obsadę rozpoczętej sceny i wyniki walk dowódców. Ograniczenie ruchu pozwala dokończyć rozmowę. Demo i pełna gra mają oddzielne wspomnienia.
+- Licznik Esencji i szczegóły uwzględniają trwające Combo. Groza pokazuje przyrost po przeliczeniach. Mapa i statystyki poprawnie przypisują zgony w walkach bohaterów. Mag widzi równocześnie tonik i prowiant.
+- Cofnięcie budowy zwraca rzeczywisty koszt po rabacie. Naprawiono rozliczanie sprzedaży kart, zapisywanie wyboru nagrody i odświeżanie zleceń.
+- Przypadki kontrolne i testy opisuje [pipeline zawartości](docs/Gloomheart-038-Pipeline.md).
 
 ## Edycja 0.38.1 • Kto ma teraz przerwę?
 

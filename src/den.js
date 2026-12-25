@@ -873,10 +873,15 @@
     const calm=personal||DEN_CALM.has(id),icon=duet?'✦':['♥','!','$','?'][ending];
     const title=duet?a.denName+' + '+b.denName:mixed?a.denName+' · '+denHeroName(b):a.denName+' · '+b.denName;
     if(!ydScene38({key,a,b,kind:mixed?'mixed':'den',calm,title,lines,icon,major:!!duet,ending}))return false;
-    (fl.denSeen38||={})[id]=true;
-    const x=denShift(a);
     a.face=Math.sign(b.x-a.x-b.y+a.y)||a.face;
     if(!mixed)b.face=-a.face;
+    fl.scene38.denTalk382={id,mixed,personal,duet:!!duet,victim:victim?.id};
+    return true;
+  }
+  function ydDenReply382(s){
+    const {a,b,ending,denTalk382:{id,mixed,personal,duet,victim}}=s;
+    (fl.denSeen38||={})[id]=true;
+    const x=denShift(a);
     if(mixed){
       b.mood.anger=clamp(b.mood.anger+[ -5,7,0,1 ][ending],0,100);
       b.mood.pride=clamp(b.mood.pride+[2,4,0,-4][ending],0,100);
@@ -889,7 +894,10 @@
       denRelate(b,a,[1,-1,1,0][ending]);
       if(ending===0&&(personal||['help','watch','secret','peace','return','student'].includes(id)))b.den.promise=a.denId;
       if(ending===1&&b.den.promise===a.denId)b.den.promise=0;
-      if(duet)denDuoEffect(duet,victim,ending);
+      if(duet){
+        const pair=denPair(a,b),h=byId(victim);
+        if(pair?.id===id)denDuoEffect(pair,h&&ydLocal38(a,h,7,false)&&ydLocal38(b,h,7,false)?h:null,ending);
+      }
       if(ending===0&&id==='watch'&&run.wave>1)denStep(a,b);
     }
     a.mood.anger=clamp(a.mood.anger+[ -6,8,1,0 ][ending],0,100);
@@ -1199,6 +1207,9 @@
       const key=kind==='thread'||kind==='den'?subject:kind;
       if(Object.hasOwn(ydOfficeRaid38,key))tales[key]=run.wave;
     }
+    // A captain's duel and the meeting share one highlight. Only the
+    // resolved fight earns a memory, including when a brawl became a duel.
+    for(const key of ['duel','battle'])if(fl.completedFights382?.[key])tales[key]=run.wave;
     for(const key of fl.helpResults38||[])if(Object.hasOwn(ydOfficeRaid38,key))tales[key]=run.wave;
     run.lastDen38={facts:{...tales},demo:!!ydDemo,wave:run.wave,winner,fled,avenger:avenger?denHeroName(avenger):'',lost:!!(fl.crystalLost||ydDefeated())};
   }

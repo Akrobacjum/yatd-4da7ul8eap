@@ -128,7 +128,7 @@
     if (!at) { const R = fl.rooms[roomOf(m.x, m.y)]; at = (R?.tiles || []).filter(t => free(t[0], t[1])).sort((a, b) => Math.hypot(a[0] - m.x, a[1] - m.y) - Math.hypot(b[0] - m.x, b[1] - m.y))[0]; }
     if (!at) { fl.essence += itemBack(m); return; }   // no place left: it is paid back like any removed element
     m.x = at[0]; m.y = at[1]; m.homeX = m.homeY = undefined; m.walking = false; m.gx = m.x + .5; m.gy = m.y + .5; m.flash = 0;
-    fl.items.set(key(m.x, m.y), m); fl.threatDirty = true;
+    ydRoomHealth38(m); fl.items.set(key(m.x, m.y), m); fl.threatDirty = true;
     burst(m.gx, m.gy, '#c9b38f', 8);
   }
   // The shortest way with one wall fewer. Rooms lie on a grid, so a shortcut always saves at least two corridors.

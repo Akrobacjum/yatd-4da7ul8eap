@@ -28,8 +28,13 @@
     }
     pidMem = rec; return rec.id;
   }
-  function loadBest() { try { return parseInt(localStorage.getItem('yatd15-best') || '0', 10) || 0; } catch (e) { return 0; } }
-  function saveBest(v) { try { localStorage.setItem('yatd15-best', String(Math.round(v))); } catch (e) {} }
+  // Keep the original keys for existing full-game profiles. Shared
+  // pre-RC3 records cannot be attributed safely to one demo profile.
+  const ydEditionKey = key => window.YD.demo ? key + '-demo' : key;
+  const YD_BEST_KEY = ydEditionKey('yatd15-best'), YD_RECORDS_KEY = ydEditionKey('yatd15-records'),
+    YD_MEDALS_KEY = ydEditionKey('yatd-medals-v1');
+  function loadBest() { try { return parseInt(localStorage.getItem(YD_BEST_KEY) || '0', 10) || 0; } catch (e) { return 0; } }
+  function saveBest(v) { try { localStorage.setItem(YD_BEST_KEY, String(Math.round(v))); } catch (e) {} }
 
   let run = null, fl = null, mods = null;
   let selected = null, paused = false, ff = false, movingKey = null, movingObj = null, holdInfo = null, carryCache = null;   // v15.1: movingKey / movingObj = the element / piece of furniture in hand (a tap picks it up); holdInfo = a finger held on something (taking it down)
@@ -76,10 +81,11 @@
   function regrid(L) {
     let minCx = Infinity, maxCx = -Infinity, maxCy = 0;
     L.cells.forEach(c => { minCx = Math.min(minCx, c.cx); maxCx = Math.max(maxCx, c.cx); maxCy = Math.max(maxCy, c.cy); });
-    const d = 1 - minCx, oldWW = WW, wc = (run && fl && cw > 0) ? camCentre() : null;   // 1.07: the view keeps its spot
+    const d = 1 - minCx, oldWW = L.tileStride ?? WW, wc = (run && fl && cw > 0) ? camCentre() : null;   // 1.07: the view keeps its spot
     if (d) shiftLayout(L, d);
     WW = (maxCx + d + 2) * CELL + 1; WH = (maxCy + 2) * CELL + 1;
     if (run && (d || WW !== oldWW)) remapRunState(oldWW, d * CELL);
+    L.tileStride = WW;
     if (wc) centerOn(wc.x + d * CELL, wc.y);
   }
   // A raid never shifts: heroes, routes and the fog of war hold tile numbers. Digging down only adds rows at the bottom.
@@ -99,18 +105,37 @@
     L.cells = cells; L.edges = edges; L.entrance = remap(L.entrance); if (L.heartKey) L.heartKey = remap(L.heartKey); L.entX += dx;
     if (L.breach) { L.breach.x += dx; L.breach.cell = remap(L.breach.cell); }   // the breach stays open across waves, so it moves with the map
   }
+  // A column shift changes room keys by a number of cells, named tiles by
+  // a number of squares and linear indices by the new row stride as well.
+  // Keep the witness records themselves live, so a later contradiction
+  // updates the same story. Undo also retains their old coordinates.
+  function ydSpatialRecords38() {
+    return new Set([run.goal38, run.prison38, run.saved38, run.sacked38, run.aftermath38,
+      ...Object.values(run.intel38 || {})].filter(g => g?.room));
+  }
   function remapRunState(oldWW, dx) {
-    if(dx){const move=k=>{const [x,y]=parseCell(k);return cellKey(x+dx/CELL,y)};if(run.finds38)run.finds38=Object.fromEntries(Object.entries(run.finds38).map(([k,s])=>[move(k),s]));for(const g of [run.goal38,run.prison38,run.sacked38,run.aftermath38,...Object.values(run.intel38||{})])if(g?.room)g.room=move(g.room)}
+    const ru = run.rumor, tiles = new Map();
+    ru.tiles.forEach((wave, i) => tiles.set(Math.floor(i / oldWW) * WW + (i % oldWW) + dx, wave));
+    ru.tiles = tiles;
+    if (!dx) return;
+    const shift = (k, delta) => { const [x,y] = parseCell(k); return cellKey(x + delta,y); };
+    const room = k => shift(k, dx / CELL), tile = k => shift(k, dx);
+    const rekey = (obj, move) =>
+      Object.fromEntries(Object.entries(obj).map(([k,v]) => [move(k),v]));
+    if (run.finds38) run.finds38 = rekey(run.finds38,room);
+    for (const record of ydSpatialRecords38()) record.room = room(record.room);
+    if (run.intel38) run.intel38 = rekey(run.intel38,room);
+    if (run.memSpots) run.memSpots = rekey(run.memSpots,tile);
+    for (const report of run.rumors38 || []) if (report.tile != null) report.tile = tile(report.tile);
+    for (const prop of ['traps','loot'])
+      if (ru[prop]) ru[prop] = new Map([...ru[prop]].map(([k,v]) => [tile(k),v]));
     const items = [...run.items.values()]; run.items.clear();
-    items.forEach(it => { it.x += dx; if (it.gx !== undefined) it.gx += dx; run.items.set(key(it.x, it.y), it); });
-    const RU = run.rumor, tiles = new Map(), traps = new Map();
-    RU.tiles.forEach((w, i) => { const x = i % oldWW, y = Math.floor(i / oldWW); tiles.set(y * WW + x + dx, w); });
-    RU.traps.forEach((v, k) => { const p = k.split(',').map(Number); traps.set(key(p[0] + dx, p[1]), v); });
-    if(dx)for(const report of run.rumors38||[])if(report.tile!=null){
-      const [x,y]=report.tile.split(',').map(Number);
-      report.tile=key(x+dx,y);
+    for (const it of items) {
+      it.x += dx;
+      if (it.gx != null) it.gx += dx;
+      if (it.homeX != null) it.homeX += dx;
+      run.items.set(key(it.x,it.y),it);
     }
-    RU.tiles = tiles; RU.traps = traps;
   }
   function newRoomSpec(cx, cy) {
     const w = rand(3, 5), h = rand(3, 5), ox = cx * CELL, oy = cy * CELL;

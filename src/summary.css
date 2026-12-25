@@ -143,7 +143,10 @@
   #card.ws .ws-book { padding-block:2px }
   #card.ws .ws-heart { padding-block:4px }
 }
+/* Short windows have only 5px between the footer and the card edge. */
+@keyframes ws-foot-in { from { transform:translateY(4px) } }
 @media (prefers-reduced-motion:no-preference) {
+  #card.ws.enter>.scr-foot { animation-name:ws-foot-in }
   #card.ws.enter .ws-heart i { animation:growx .48s ease-out both }
   #card.ws.enter .ws-event,#card.ws.enter .ws-total { animation:rise .3s ease-out both }
 }

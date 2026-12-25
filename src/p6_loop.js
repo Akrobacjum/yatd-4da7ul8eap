@@ -496,7 +496,7 @@
       if (P.steal >= stealNeed()) { const by = atHeart.filter(h => !h.dead && !h.fled && !h.gone && h.state === 'boss' && !rooted(h)); if (by.length) takeCrystal(by); }
     }
     // 1.26 Kultysta: Spijanie: he takes back what the heart already ate (fl.fed), 6 x (1 + 0,05 L) a second; it has to be fed again
-    { const dr = alive().filter(h => h.state === 'drink'); if (dr.length && fl.ending === null) dr.forEach(h => { const x = Math.min(fl.fed, 6 * (1 + 0.05 * h.lvl) * dt); if (x > 0) { fl.fed -= x; h.drank = (h.drank || 0) + x; fl.stats.essDrained = (fl.stats.essDrained || 0) + x; fl.heartHit = 0.12; if (fl.time - (h.drinkFT || -9) > 1.5) { if (!h.drinkSaid || Math.random() < 0.15) { h.drinkSaid = true; say(h, pick(SAY.cultDrink), 2); } h.drinkFT = fl.time; floatTile(fl.heart.x, fl.heart.y, L('Spija −', 'Drinks −') + fmtE(x / dt * 1.5), '#c86a7a', 13, -1.1); } } }); }
+    { const dr = alive().filter(h => h.state === 'drink' && !(h.stunUntil > fl.time)); if (dr.length && fl.ending === null) dr.forEach(h => { const x = Math.min(fl.fed, 6 * (1 + 0.05 * h.lvl) * dt); if (x > 0) { fl.fed -= x; h.drank = (h.drank || 0) + x; fl.stats.essDrained = (fl.stats.essDrained || 0) + x; fl.heartHit = 0.12; if (fl.time - (h.drinkFT || -9) > 1.5) { if (!h.drinkSaid || Math.random() < 0.15) { h.drinkSaid = true; say(h, pick(SAY.cultDrink), 2); } h.drinkFT = fl.time; floatTile(fl.heart.x, fl.heart.y, L('Spija −', 'Drinks −') + fmtE(x / dt * 1.5), '#c86a7a', 13, -1.1); } } }); }
     if (fl.heartHit > 0) fl.heartHit -= dt;
     // 0.38: only the patience clock stops. Combat and hazards continue.
     fl.patT = (fl.patT || 0) + ydPatience38(dt);
@@ -529,7 +529,7 @@
   // 1.13 (author: the quiet goes on while they rest and talk it over): talks, the stop before a known room and rests are
   // quiet like any other moment with nothing of yours near (1.12.1 held the fast-forward back in the scenes)
   // Presentation only. Do not change quietWhy, the combo clock or manual FF.
-  const ydSpotlight38=()=>fl.party?.duel38?(fl.party.duel38.battle?L('Bitwa obozów','Party battle'):L('Pojedynek','Duel')):fl.scene38?.focus38||(fl.highlight38?.until>fl.time&&fl.highlight38.label);
+  const ydSpotlight38=()=>fl.party?.duel38?ydClashLabel382(fl.party.duel38):fl.scene38?.focus38||(fl.highlight38?.until>fl.time&&fl.highlight38.label);
   const autoFFOn = () => S.autoFF > 1 && fl && fl.phase === 'raid' && fl.quietT > 0.3 && !fl.check && fl.gateOpen && !ydSpotlight38();   // v15.1: after 0,3 s of quiet (was 0,8)
   // "Quiet" = nobody near anything of yours: no hero within a step of the tiles a ready trap, a monster or loot reaches
   // (1.02; up to 1.01 the whole room counted), nobody fighting, caged, disarming or at the heart.

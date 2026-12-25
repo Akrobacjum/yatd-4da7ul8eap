@@ -43,7 +43,7 @@
     const fresh=possible.filter(i=>seen[i]==null||run.wave-seen[i]>=10);
     // Repertoire history may rotate wording. It must not choose a character's
     // action, force a refusal or substitute for the state of this expedition.
-    const action=/^(thread_|den\.arc\.|terms\.|echo\.|vigil$|pyre$|trade_|world\.trap|mission\.)/.test(key);
+    const action=/^(thread_|den\.arc\.|terms\.|echo\.|vigil$|pyre$|trade_|payoff\.|world\.trap|mission\.)/.test(key);
     if(action&&key!=='vigil'&&!key.startsWith('terms.'))return ydPick38(possible,i=>weights[i])??-1;
     const pool=action&&!fresh.length?possible:fresh;
     return ydPick38(pool,i=>weights[i]*ydVariety38(key+'#'+i))??-1;
@@ -79,6 +79,26 @@
     }
     return true;
   }
+  // Hands can meet on the same tile, next to each other or across an
+  // open corner. A voice alone cannot move a coin, unlock bars or dress a wound.
+  function ydReach382(a,b){
+    if(!ydCoLive(a)||!ydCoLive(b)||!canSee(a,b)||!canHear(a,b)||hdist(a,b)>1.65)return false;
+    const [x,y]=heroTile(a),[i,j]=heroTile(b);
+    if(Math.abs(x-i)>1||Math.abs(y-j)>1)return false;
+    return x===i||y===j||passable(x,j)&&passable(i,y);
+  }
+  function ydHands382(a,b){
+    return ydReach382(a,b)&&!caged(b)&&![a,b].some(h=>h.crystal||h.fleeing||h.goHome||
+      h.stunUntil>fl.time||panicking(h)||h.captive38||h.state==='fight'||h.state==='disarm'||h.state==='boss');
+  }
+  const ydGive382=(a,b)=>ydHands382(a,b)&&!caged(a)&&!(a.noItemUntil>fl.time||b.noItemUntil>fl.time);
+  function ydPauseHands382(s){
+    for(const h of s.group)if(!caged(h)&&ydSafe38(h)&&!talking(h))h.talkUntil=s.end;
+  }
+  function ydSceneHistory382(s){
+    if(s.ending!=null)((run.finals38||={})[s.key]||={})[s.ending]=run.wave;
+    (run.seen38||={})[s.key]=run.wave;
+  }
   function ydSpeak38(s){
     const who=s.i%2?s.b:s.a,t=s.lines[s.i],mon=MONSTERS[who?.type];
     if(!who||who.dead||who.gone||who.fled||who.hp<=0||!t){s.i=s.lines.length;return;}
@@ -91,8 +111,26 @@
       who.saidUntil=fl.time+len;fl.stats.lines++;
       if(sayHook)sayHook(who,t,null);
     }
+    if(who.bubble?.at===fl.time)who.bubble.scene382=true;
     ydRemember38(t); s.next=fl.time+len+.15;
     if(s.i===1){
+      if(s.mission382)ydMissionReply382(s);
+      // A spoken invitation can be interrupted. Only a delivered reply
+      // creates a result or consumes its place in the outcome history.
+      ydSceneHistory382(s);
+      if(s.echo382)ydEchoReply382(s);
+      if(s.denTalk382)ydDenReply382(s);
+      if(s.site382)ydSiteReply382(s);
+      if(s.company382)ydCoReply382(s);
+      if(s.trade382)ydClassReply382(s);
+      if(s.parley382)ydParleyReply382(s);
+      if(s.offer382)ydArcOffer382(s);
+      if(s.world382)ydSettleWorld382(s.a,s.b,s.world382.group,s.world382.n,s.ending);
+      if(s.hand382)ydSettleWorld382(s.a,s.b,'trap',s.hand382,s.ending);
+      if(s.arc382){
+        ydArcSettle38(s.a,s.b,fl.promise38,s.arc382,s.ending);
+        fl.promise38=null;fl.arcCheck38=fl.time+24;
+      }
       if(s.thread38)ydPendingBeat38(s,true);
       if(s.repay38)ydSettleHelp38(s);
       if(!s.archived38)ydArchiveScene38(s);
@@ -113,6 +151,9 @@
     if(combat&&[a,b].some(x=>x===combat.a||x===combat.b))return false;
     const group=[a,b].filter(x=>x&&!MONSTERS[x.type]);
     if(b&&!ydLocal38(a,b))return false;
+    const duel=fl.party?.duel38;
+    if(duel&&group.some(h=>h.id===duel.left||h.id===duel.right)&&
+      !['terms.steel','terms.brawl','terms.toll','company_c3','company_c4','company_c8','company_c9','company_c10','company_c11','company_d14'].includes(key))return false;
     if(a===b||[a,b].some(h=>h&&(h.dead||h.fled||h.gone||h.hp<=0||h.down)))return false;
     if(group.some(h=>hushAt(h)||h.bubble?.until>fl.time))return false;
     if([a,b].some(m=>m&&MONSTERS[m.type]&&(m.bubble?.until>fl.time||hiddenAmbush(m)||isRt(roomOf(m.x,m.y),'hush'))))return false;
@@ -121,8 +162,7 @@
     const span=opt.duration||lines.reduce((t,l)=>t+readT(l)+.15,0);
     const s=fl.scene38={a,b,key,kind,calm,group,title,lines,icon,major,ending,i:0,next:0,end:fl.time+span};
     if(calm)for(const h of group)h.talkUntil=s.end;
-    if(ending!=null)((run.finals38||={})[key]||={})[ending]=run.wave;
-    (run.seen38||={})[key]=run.wave;
+    if(lines.length===1)ydSceneHistory382(s);
     const counts=fl.stats.directed38||={};counts[kind]=(counts[kind]||0)+1;
     ydGesture38(a,icon||'!',b);
     if(b)ydGesture38(b,icon||'!',a);
@@ -141,8 +181,15 @@
     const s=fl.scene38;
     if(s){
       const abort=s.i<s.lines.length&&s.b&&!ydLocal38(s.a,s.b)||
+        s.i===1&&s.echo382&&!ydEchoReady382(s.a,s.b,s.echo382,s.ending)||
+        s.i===1&&s.company382&&!ydCoReplyReady382(s)||
+        s.i===1&&s.trade382&&!ydTradeReady382(s.a,s.b,s.trade382.num)||
+        s.i===1&&s.parley382&&!ydParleyReady382(s)||
+        s.i===1&&s.offer382&&(fl.promise38||fl.party.duel38||!canHear(s.a,s.b))||
+        s.i===1&&s.hand382&&!ydWorldHands382(s.a,s.b,s.hand382)||
+        s.i===1&&s.arc382&&!ydArcHands382(s.a,s.b,s.arc382,s.ending)||
         s.i===1&&s.thread38&&!ydPendingBeat38(s)||
-        s.repay38&&s.i<2&&(!canHear(s.a,s.b)||!canSee(s.b,s.a)||hdist(s.a,s.b)>2.6||
+        s.repay38&&s.i<2&&(s.ending===0&&!ydHands382(s.a,s.b)||!canHear(s.a,s.b)||!canSee(s.b,s.a)||hdist(s.a,s.b)>2.6||
         s.a.hp>=s.a.max||[s.a,s.b].some(h=>caged(h)||h.crystal||h.fleeing||panicking(h)||h.stunUntil>fl.time))||
         s.calm&&s.group.some(h=>!ydSafe38(h))||
         s.i<s.lines.length&&(s.group.some(hushAt)||[s.a,s.b].some(h=>h&&MONSTERS[h.type]&&(hiddenAmbush(h)||isRt(roomOf(h.x,h.y),'hush')))||[s.a,s.b].some(h=>h&&(h.dead||h.fled||h.gone||h.hp<=0||h.down)));
@@ -185,7 +232,7 @@
     if(!count||2*count<party.length)return dt;
     const paused=Math.max(0,Math.min(dt,(fl.limit38??45)-(fl.stats.paused38||0),26-(fl.pauseScene38||0)));
     if(paused){
-      fl.pauseReason38=duel?(duel.battle?L('bitwa','battle'):L('pojedynek','duel')):speaking&&(s?.key==='pyre'||s?.key==='vigil')?L('pogrzeb','funeral'):rest?L('postój','rest'):council?L('rada','vote'):L('scena','scene');
+      fl.pauseReason38=duel?ydClashLabel382(duel).toLowerCase():speaking&&s?.key==='vigil'?L('pożegnanie','farewell'):speaking&&s?.key==='pyre'?L('pogrzeb','funeral'):rest?L('postój','rest'):council?L('rada','vote'):L('scena','scene');
       fl.stats.paused38=(fl.stats.paused38||0)+paused;fl.pauseScene38=(fl.pauseScene38||0)+paused;
     }
     return dt-paused;
@@ -194,7 +241,7 @@
     if(typeof ydCompanyEnd==='function')ydCompanyEnd();
     if(typeof ydDenEnd==='function')ydDenEnd();
     if(typeof ydWorldEnd==='function')ydWorldEnd();
-    if(run.lastDen38)try{localStorage.setItem('yd_lastDen38',JSON.stringify(run.lastDen38))}catch{}
+    if(run.lastDen38)ydSaveNews382(run.lastDen38);
   }
   function ydDossier38(card,h){
     const sheet=el('section','gh-dossier'), mood=ydPersona(h).mood;

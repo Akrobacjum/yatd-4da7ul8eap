@@ -41,6 +41,7 @@
   function toolBlock(m) {   // why not now, in a paused raid; '' when it can be done
     if (fl.phase !== 'raid') return '';
     if (!raidWorkshop()) return L('Najpierw wstrzymaj najazd.', 'Pause the raid first.');
+    if(m.room&&ydSackedRoom38(fl.sackedId38)&&fl.rooms[fl.sackedId38]?.key===m.room)return ydSackHint38();
     if (breachBlocks(m)) return L('Tu jest wyłom gildii.', "The guild's breach is here.");
     const Y = run.layout, demolish = m.tool === 'demolish', hide = m.tool === 'secret' && !(m.has && !m.known);
     if (demolish && fl.dugNow?.has(m.room || m.edge)) return L('Wykopane w tej fali. Zasypiesz po fali.', 'Dug during this wave. Fill it in after the wave.');
@@ -77,6 +78,7 @@
       const c = R.kind === 'room' ? run.layout.cells.get(R.key) : R.kind === 'hall' ? run.layout.edges.get(R.key) : null;
       if (c) { R.lvl = c.lvl || 0; if (R.kind === 'room') { R.rt = c.rt || null; R.rk = c.rk || null; } }
     });
+    ydSackEffects38();
     if (moved) raidRoutes(null);
   }
   function rebuildRaid() {   // null: it can't be done (the guild's breach would close)
@@ -101,6 +103,7 @@
     map.objects = objects;
     const clean = L => (L || []).filter(z => !(z.tiles || []).some(t => changed.has(t[1] * WW + t[0])));
     Object.assign(fl, map, { known, danger: new Float32Array(N), zones: clean(fl.zones), ghosts: clean(fl.ghosts) });
+    ydSackEffects38();
     if (fl.clouds) fl.clouds = clean(fl.clouds);
     const back = raidSettle(changed);
     raidRoutes(changed);

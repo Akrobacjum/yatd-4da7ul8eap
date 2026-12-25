@@ -76,7 +76,15 @@ FIXTURE=r"""window.guildQA=(()=>{
     run.fused=[...ids];recomputeMods();const fused=strength();
     check(fused.every(n=>n>1),'fused '+fused);
     run.benefits.frames=[...ids];recomputeMods();
-    check(strength().every((n,i)=>n>fused[i]),'framed '+strength());
+    check(strength().every((n,i)=>ids[i]==='storyrumor6'
+      ? n===fused[i]&&ydBindingEssence(ids[i])===.8
+      : Math.abs(n-fused[i]*1.02)<1e-8),'framed strengths or whole-count compensation '+strength());
+    const scout={id:0,gold:1,stamina:100};
+    ydStoryDig38(scout,{visitors:[0]});
+    check(Math.abs(scout.stamina-(100-8*3.125*1.02))<1e-8,'fused framed stamina drain beyond three');
+    const bound=[{type:'spikes',trust:21},{type:'goblin',n:2},{type:'spikes',false:true,trust:90}];
+    ydStoryReport38(bound);
+    check(bound[0].trust===5&&bound[1].n===1&&bound[2].trust===100,'natural report limits after framing');
     run.deck=[];run.fused=[];recomputeMods();check(strength().every(n=>!n),'sold');
     run.finds38={a:{kind:1,seen:true,buried:true}};
     check(![1,2,3,4,5,6,7,8,9].some(i=>UPG['storyfind'+i].req()),'filled in');
@@ -122,7 +130,11 @@ FIXTURE=r"""window.guildQA=(()=>{
     check(a.stamina===43&&trap.cd===3,'no retrigger after dialogue');
     for(const id of Object.keys(ydGoalNames38)){
       const g=run.goal38={id,room:room.key,label:'B',denId:812};
-      run.prison38={name:'B'};a.stamina=80;a.fear=0;a.state='walk';a.fleeing=false;a.goHome=false;
+      if(id==='treasure'||id==='cache')fl.items.set('qa-loot',{type:'loot',x,y});
+      if(id==='sketch')g.type='spikes';
+      if(id==='lure'){g.type='goblin';fl.items.set('qa-den',{type:'goblin',x,y})}
+      if(id==='seal')run.finds38[room.key]={seen:true,kind:0};
+      run.prison38={name:'B',room:room.key};a.stamina=80;a.fear=0;a.state='walk';a.fleeing=false;a.goHome=false;
       if(id==='veteran'){
         fl.items.set('qa-veteran',{type:'goblin',hp:0,watch38:{},denId:812});
         ydGoalTick38([a],.1);check(g.done&&a.stamina===80,'veteran hunt has no work');
@@ -131,6 +143,7 @@ FIXTURE=r"""window.guildQA=(()=>{
       ydGoalTick38([a],(ydTasks38[id]?.seconds||3)+.9);
       check(!g.done&&a.stamina===70,'extra second '+id);
       ydGoalTick38([a],.2);check(g.done,'mission completes '+id);
+      fl.items.delete('qa-loot');fl.items.delete('qa-den');
       if(id==='treasure')check(g.stolen===Math.floor(money*(.15-.04)),'vault cut');
     }
     const spent=fl.essence;

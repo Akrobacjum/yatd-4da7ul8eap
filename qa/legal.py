@@ -115,7 +115,7 @@ def fits(page, selector):
         return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1&&wide&&shown}""", selector), selector
 
 
-PLAYED = {'yatd-notice-v1': '0.38.1', 'yatd-news-v1': '0.38.1', 'yatd-office-tour-v1': 'done'}
+PLAYED = {'yatd-notice-v1': '0.38.2', 'yatd-news-v1': '0.38.2', 'yatd-office-tour-v1': 'done'}
 
 
 def year(page, years_ago):

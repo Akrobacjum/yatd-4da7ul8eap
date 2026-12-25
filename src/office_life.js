@@ -146,10 +146,26 @@
   // Only moods, friendships and last night's stories live here. Nothing in
   // this simulation adds to a combat stat, consumes resources or grants loot.
   const ydOfficeDay38=t=>Math.floor(t/55)%4;   // wake, work, break, night
+  // The full game and the demo may share an origin. Migrate the former
+  // shared slot only in the edition that wrote it, after a durable write.
+  const ydNewsKey382=demo=>ydOfficeKey(demo)+'-lastDen38';
+  function ydLegacyNews382(demo){
+    try{
+      const data=JSON.parse(localStorage.getItem('yd_lastDen38'));
+      if(data&&typeof data==='object'&&!!data.demo===!!demo)return data;
+    }catch{}
+  }
+  function ydSaveNews382(data,demo=ydDemo){
+    try{
+      localStorage.setItem(ydNewsKey382(demo),JSON.stringify(data));
+      if(ydLegacyNews382(demo))localStorage.removeItem('yd_lastDen38');
+    }catch{}
+  }
   function ydOfficeNews38(guest){
     if(guest)return {};
     try{
-      const data=JSON.parse(localStorage.getItem('yd_lastDen38'));
+      let data=JSON.parse(localStorage.getItem(ydNewsKey382(ydDemo)));
+      if(!data&&(data=ydLegacyNews382(ydDemo)))ydSaveNews382(data);
       const name=x=>typeof x==='string'?x.replace(/[|{}]/g,'').slice(0,22):'';
       if(!data||!!data.demo!==!!ydDemo)return {};
       const facts=Object.entries(data.facts||{}).filter(([id,w])=>Object.hasOwn(ydOfficeRaid38,id)&&Number.isSafeInteger(w)&&w>0&&w<=data.wave);
@@ -166,22 +182,25 @@
   }
   // Device-local keepsakes, separate from purchases and the run checkpoint.
   // Never save translated strings, map/canvas references or combat actors.
+  let ydOfficeGeneration383=0;
+  const ydTaleOwners383=new WeakMap();
   function ydReadTales38(){
     let book;
     try{book=JSON.parse(localStorage.getItem(ydOfficeKey(ydDemo)+'-tales38'))}catch{}
     if(!book||book.v!==1||!Number.isSafeInteger(book.wave)||!book.rooms||typeof book.rooms!=='object'||
-       Array.isArray(book.rooms)||!Array.isArray(book.reports))return {v:1,wave:0,reports:[],rooms:{}};
+       Array.isArray(book.rooms)||!Array.isArray(book.reports))book={v:1,wave:0,reports:[],rooms:{}};
+    ydTaleOwners383.set(book,ydOfficeGeneration383);
     if(!Array.isArray(book.told38))book.told38=[];
     if(!book.heard38||typeof book.heard38!=='object'||Array.isArray(book.heard38))book.heard38={};
     for(const [id,v] of Object.entries(book.heard38)){
       if(!Object.hasOwn(ydOfficeRaid38,id)||!Array.isArray(v))delete book.heard38[id];
-      else book.heard38[id]=v.filter(k=>Number.isInteger(k)&&k>=0&&k<ydOfficeRaid38[id].length).slice(1-ydOfficeRaid38[id].length);
+      else book.heard38[id]=[...new Set(v.filter(k=>Number.isInteger(k)&&k>=0&&k<ydOfficeRaid38[id].length))];
     }
     book.reports=book.reports.filter(r=>r&&Number.isInteger(r.n)).slice(-8);
     return book;
   }
   function ydWriteTales38(book){
-    if(book.transient)return;
+    if(book.transient||ydTaleOwners383.has(book)&&ydTaleOwners383.get(book)!==ydOfficeGeneration383)return;
     try{localStorage.setItem(ydOfficeKey(ydDemo)+'-tales38',JSON.stringify(book))}catch{}
   }
   // The sequence number spans successive runs, so two different wave ones
@@ -189,6 +208,10 @@
   function ydOfficeWave38(news,book=ydReadTales38()){
     if(!news)return;
     if(news.wave===1)book.told38=[];
+    for(const r of Object.values(book.rooms)){
+      const s=r?.recall382;
+      if(s&&(news.wave===1||news.facts?.[s.id]!==s.wave))delete r.recall382;
+    }
     if(Array.isArray(book.told38)&&news.facts)
       book.told38=book.told38.filter(id=>Object.entries(news.facts).some(([k,w])=>id===k+'.'+w));
     book.reports.push({n:++book.wave,won:!!news.winner,fled:!!news.fled,
@@ -250,6 +273,7 @@
         const b=ydPick38(crew.filter(id=>id!==a),id=>5+(clock.people.get(a).friends[id]||0));
         r.cast=[a,b];r.step=0;r.since=book.wave;r.offset=0;delete r.path;
       }
+      if(clock.hosts381)r.hosts382=clock.hosts381.slice();
       const people=r.cast.map(id=>ydStaff38(clock,id,crew.indexOf(id),t));
       const trust=people[0].friends[r.cast[1]]||0;
       if(r.step===1&&![0,1].includes(r.path))r.path=ydOfficePath38(...people,trust,r,book);
@@ -285,7 +309,14 @@
         r.people[cast[i]]={mate,job,trust,until:book.wave+3,trait:p.trait,quirk:p.quirk,wish:p.wish};
       }
       if(step===2){
-        r.last=path;r.tale=(r.tale+1)%ydOfficeTales38[theme].length;r.step=0;r.cast=[];
+        // Each tale is heard once per round, but not always in the
+        // same order. Keep the two branches tied to the actual history.
+        const choices=ydOfficeTales38[theme].map((_,i)=>i);
+        const played=Array.isArray(r.played382)?r.played382.filter(k=>choices.includes(k)):[];
+        played.push(r.tale);
+        let fresh=choices.filter(i=>!played.includes(i));
+        if(!fresh.length){played.length=0;fresh=choices.filter(i=>i!==r.tale)}
+        r.played382=played;r.last=path;r.tale=pick(fresh.length?fresh:choices);r.step=0;r.cast=[];
         r.since=book.wave;delete r.path;
       }else r.step=step+1;
       ydWriteTales38(book);
@@ -360,19 +391,28 @@
       if(t<clock.readyAt)return;
       const news=facts.filter(([id,w])=>Object.hasOwn(ydOfficeRaid38,id)&&
         !book.told38?.includes(id+'.'+w));
-      if(!news.length)return;
+      if(!news.length){delete r.recall382;return}
       const prefers={watch:['duel','battle','resolve','cover'],sports:['duel','battle','truce'],
         kitchen:['meal','dose','aid'],tavern:['gold','tab','refusal'],lounge:['vigil','homeward','pyre'],
         green:['needle','tab','wayHome'],undead:['pyre','vigil'],beast:['roar']};
-      const [id,wave]=ydPick38(news,([key])=>(prefers[theme]?.includes(key)?4:1)/(1+(history[key]?.length||0)));
+      const prev=r.recall382;
+      const resume=prev&&news.find(([id,w])=>prev.id===id&&prev.wave===w&&
+        Number.isInteger(prev.k)&&ydOfficeRaid38[id][prev.k]&&[0,1,2].includes(prev.turn));
+      const [id,wave]=resume||ydPick38(news,([key])=>(prefers[theme]?.includes(key)?4:1)/(1+(history[key]?.length||0)));
       const takes=ydOfficeRaid38[id],used=Array.isArray(history[id])?history[id]:[];
-      const k=ydPick38(takes.map((_,j)=>j),j=>used.includes(j)?0:1);
-      const cast=r.cast?.length===2&&r.cast.every(valid)?r.cast.slice():crew.slice(0,2);
-      clock.retelling={id,wave,k,cast,start:t,lines:L(...takes[k]).split('|')};
+      // Prefer unseen takes. Once all are known, weigh older lines more
+      // heavily. Excluding two of three forever forced a permanent loop.
+      const k=resume?prev.k:ydPick38(takes.map((_,j)=>j),j=>{
+        const i=used.indexOf(j);
+        return i<0?1:used.length<takes.length?0:(used.length-1-i)**2;
+      });
+      const roles=resume?prev.cast:r.cast;
+      const cast=Array.isArray(roles)&&roles.length===2&&roles.every(valid)?roles.slice():crew.slice(0,2);
+      const turn=resume?prev.turn:0;
+      clock.retelling={id,wave,k,cast,start:t-turn*3.1,lines:L(...takes[k]).split('|')};
       clock.scene=null;clock.start=clock.beat=undefined;
-      // Preserve the most recent variants on the device, including a quick glance.
-      history[id]=[...used,k].slice(1-takes.length);
-      (book.told38||=[]).push(id+'.'+wave);
+      if(clock.hosts381)r.hosts382=clock.hosts381.slice();
+      r.recall382={id,wave,k,turn,cast};
       ydWriteTales38(book);
     }
     const s=clock.retelling,dt=t-s.start;
@@ -381,6 +421,15 @@
       return;
     }
     const turn=Math.min(3,Math.floor(dt/3.1+1e-8));
+    // A glance or an interrupted visit never marks an unseen ending as heard.
+    if(!s.done&&turn===3){
+      s.done=true;delete r.recall382;
+      history[s.id]=[...(history[s.id]||[]).filter(k=>k!==s.k),s.k];
+      (book.told38||=[]).push(s.id+'.'+s.wave);
+      ydWriteTales38(book);
+    }else if(!s.done&&r.recall382&&r.recall382.turn!==turn){
+      r.recall382.turn=turn;ydWriteTales38(book);
+    }
     return {actor:s.cast[turn%2],other:s.cast[1-turn%2],line:s.lines[turn],story:'raid.'+s.id,
       wave:s.wave,ending:s.k,turn,pose:turn===1?'help':'talk'};
   }

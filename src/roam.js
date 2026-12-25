@@ -8,13 +8,23 @@
       lounge:['lazy','sentimental','coward','peace','home','safety']
     }[theme];
     if(!interests)return 1;
-    return 1+(interests.includes(p.trait)?5:0)+(interests.includes(p.wish)?3:0);
+    return 1+(interests.includes(ydOfficeNature38(p))?5:0)+(interests.includes(ydOfficeMotive38(p))?3:0);
   }
-  function ydOfficeTeam381(kinds){
+  function ydOfficeTeam381(kinds,records){
+    // An unfinished exchange belongs to these two hosts. Keep their species
+    // across a new canvas and a restart, without granting a locked project.
+    const residents={},reserved=new Set();
+    for(const theme of Object.keys(ydHosts381)){
+      const r=records?.[theme],pair=r?.hosts382;
+      if(!(r?.cast?.length||r?.recall382)||!Array.isArray(pair)||pair.length!==2||
+         !pair.every(k=>kinds.includes(k))||pair[0]===pair[1]&&kinds.length>1)continue;
+      residents[theme]=pair.slice();
+      for(const k of pair)reserved.add(k);
+    }
     // Draw without replacement within a bag. In particular a tiny collection
     // can't lose its second species to the old fixed courier priority list.
     const bag=()=>{
-      let left=[];
+      let left=kinds.filter(k=>!reserved.has(k));
       return (avoid=[])=>{
         if(!left.length)left=kinds.slice();
         const choices=left.filter(k=>!avoid.includes(k));
@@ -27,8 +37,9 @@
     // Visiting workers are visual only. They are never added to owned, the
     // barracks or the shop, and cannot be recruited into a defence.
     if(kinds.length===1&&kinds[0]==='goblin'){walkers[1]='skeleton';walkers[7]='ogre'}
-    const residents={},seat=next;
+    const seat=next;
     for(const theme of Object.keys(ydHosts381)){
+      if(residents[theme])continue;
       const a=seat(),b=seat([a]);
       residents[theme]=[a,b===a&&kinds.length>1?pick(kinds.filter(k=>k!==a)):b];
     }
@@ -36,7 +47,7 @@
   }
   // Workers on their rounds are separate from the named residents of a hall.
   // Run on the office clock, with no simulation, save writes or extra frame loop.
-  function ydOfficeRoam(world,plan,owned,halls=null,wings=null,previousTeam=null) {
+  function ydOfficeRoam(world,plan,owned,halls=null,wings=null,previousTeam=null,book=null) {
     const kinds=ydExhibitionRooms('den').flatMap(h=>h.items).filter(k=>owned.has(k));
     const rooms=new Map(),route=[],seen=new Set();
     for(const [id,[x,y]] of Object.entries(plan.layout)){
@@ -63,7 +74,7 @@
     }
     if(rooms.has('study'))tour(rooms.get('study'));
     if(!kinds.length||!route.length)return ()=>{};
-    const team=previousTeam||ydOfficeTeam381(kinds);
+    const team=previousTeam||ydOfficeTeam381(kinds,book?.rooms);
     const {abs,round,cos,sin,PI}=Math;
     const clamp=n=>Math.min(1,Math.max(0,n));
     function inside(room,door,member) {
@@ -234,10 +245,16 @@
       for(const [slot,data] of team.breaks.entries()){
         const member={...data,seat:0,team:-1,seed:53+slot,size:ydOfficeHeight38(),slot};
         const legs=sections.map(path=>path.map(edge=>null));
+        let shift,wait;
         member.at=t=>{
           const tick=Math.floor(t/duration),i=((tick+slot)%count+count)%count;
           const r=stops[i],path=sections[i],seconds=t-tick*duration;
-          const wait=duration-path.length*7.3-4+Math.min(4,ydBreakWeight381(member.person,r.theme)-1);
+          // Eating or talking can change a visitor's mood. Never shorten
+          // an ongoing break or jump along the corridor mid-journey.
+          if(shift!==tick){
+            shift=tick;
+            wait=duration-path.length*7.3-4+Math.min(4,ydBreakWeight381(member.person,r.theme)-1);
+          }
           const progress=Math.max(0,(seconds-wait)/(duration-wait))*path.length;
           const j=Math.min(path.length-1,Math.floor(progress));
           const move=legs[i][j]??=journey(path[j],member);

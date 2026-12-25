@@ -673,10 +673,10 @@
   const talkLen = lines => lines.reduce((a, t) => a + readT(t) + SAY_GAP, 0) + 0.6;
   // 1.12.1: when the party stops to talk it over, the ones further off come up to the leader (to a free tile at most 2 steps from
   // him) and everyone turns to him: a huddle, not a freeze
-  function huddleUp(L) {
+  function huddleUp(L, participants=alive()) {
     if (!L || L.lost) return;
     const P = fl.party, taken = new Set([L.y * WW + L.x]);
-    const crew = alive().filter(h => h !== L && talking(h) && !h.lost && !caged(h) && !h.fleeing && !panicking(h) && !onScout(h) && h.state !== 'fight' && h.state !== 'disarm' && h.state !== 'free' && h.state !== 'smash' && !exiting(h));   // 1.13: only the ones in this talk
+    const crew = participants.filter(h => h !== L && canHear(h,L) && talking(h) && !h.lost && !caged(h) && !h.fleeing && !panicking(h) && !onScout(h) && h.state !== 'fight' && h.state !== 'disarm' && h.state !== 'free' && h.state !== 'smash' && !exiting(h));   // 1.13: only the ones in this talk
     crew.sort((a, b) => hdist(a, L) - hdist(b, L)).forEach(h => {
       const k0 = (h.nx !== null ? h.ny : h.y) * WW + (h.nx !== null ? h.nx : h.x);
       if (Math.abs(h.x - L.x) + Math.abs(h.y - L.y) <= 2 && !taken.has(k0)) { taken.add(k0); h.huddleId = L.id; return; }
@@ -1022,7 +1022,7 @@
   function noLeave(c, L, goal) {
     const P = fl.party, m = bondOf(c)||alive().find(o=>o!==c&&o!==L&&['loyal','caring','brave'].includes(o.trait)&&canHear(o,c));
     if (!m || m.bond?.type === 'rival' || !calmFor(m) || exiting(m) || m.crystal || P.g2 || m.id === P.leaderId || onScout(m) || goal < 0) return false;
-    if (!(L && (m === L || canHear(m, L))) && !perceives(m, c, true)) return false;
+    if (!ydCoCanHelp(m,c) || (!(L && (m === L || canHear(m, L))) && !perceives(m, c, true))) return false;
     if (!g2Start(m, [], 'rescue', goal, 'rescue')) return false;
     P.g2.partner = c.id; P.g2.apart = true; P.abandoned.delete(c.id);
     fl.stats.noLeave = (fl.stats.noLeave || 0) + 1; tl('nl', m.id, c.id);
@@ -1047,14 +1047,21 @@
   function rescueJob(h, G, B, setB) {
     const c = byId(G.partner); if (!c) return null;
     if (caged(c)) {
-      if (Math.abs(h.x - c.x) + Math.abs(h.y - c.y) <= 1) return { free: c };
+      if (!ydCoCanHelp(h,c)) return null;
+      if (canSee(h,c) && Math.abs(h.x - c.x) + Math.abs(h.y - c.y) <= 1) return { free: c };
       const g = nearestOf(B(), DIRS.map(d => [c.x + d[0], c.y + d[1]]).filter(t => walkable(t[0], t[1])).map(t => t[1] * WW + t[0]));
       return g >= 0 ? { intent: 'rescue', goal: g } : null;
     }
     if (!c.lost) return null;
-    if (G.target >= 0 && tIdx(h) === G.target) G.target = -1;   // where he was last seen: not here, so to his voice
-    if (G.target >= 0 && !canSee(h, c) && !canHear(h, c) && B().dist[G.target] >= 0) return { intent: 'search', goal: G.target };
-    const bv = bfs(h.x, h.y, {}), g = tIdx(c);
+    // A cry updates the last known tile, never a live link to the missing hero.
+    const g = ydCryTile38(h,c);
+    if (g < 0) {
+      if (tIdx(h) === G.target) G.target = -1;
+      return G.target >= 0 && B().dist[G.target] >= 0 ? {intent:'search',goal:G.target} : null;
+    }
+    G.target = tIdx(h)===g ? -1 : g;
+    if (G.target<0) return null;
+    const bv = bfs(h.x, h.y, {});
     if (bv.dist[g] < 0) return null;
     setB(bv); return { intent: 'search', goal: g };
   }
@@ -1065,7 +1072,7 @@
   // and trap that could (about one bet in 3-4 waves; 30% gave one in 8): it is good for you (he walks into a trap on purpose), so it stays rare.
   function betThink(crew, L) {
     const P = fl.party, st = fl.stats;
-    crew.forEach(h => { if (h.bet && !h.bet.done && fl.time > h.bet.until + 4) betEnd(h, false); });
+    crew.forEach(h => { if (h.bet && !h.bet.done && fl.time >= h.bet.until) betEnd(h, false); });
     if ((P.betN || 0) >= 2 || fl.time < (P.betCd || 0) || fl.fearless || goingOut() || !L || P.plan === 'retreat' || fl.time < 8 || P.convoT > fl.time + 3) return;
     for (const h of crew) {
       const rv = bondType(h, 'rival') && calmFor(bondOf(h)) && canSee(bondOf(h), h) ? bondOf(h) : null;   // 1.24: looked at first (a rival may bet as a rookie)
@@ -1098,14 +1105,15 @@
     return true;
   }
   // the bet is settled: hit by that trap (lost), out of its reach after walking into it (won), or he never went in (off)
-  function betEnd(h, hit) {
+  function betEnd(h, hit, crossed=false) {
     const b = h.bet; if (!b || b.done) return;
     b.done = true; h.needPlan = true;
     const tk = byId(b.taker), P = fl.party, st = fl.stats, pay = (a, c) => { if (a && c && a.gold > 0 && !a.dead && !c.dead) { a.gold--; c.gold++; } };
+    const together = tk && ydCoLive(tk) && !h.dead && !h.fled && canSee(h,tk) && canHear(h,tk);
     if (hit || h.dead) {   // killed on the way counts as lost too
       st.betsLost = (st.betsLost || 0) + 1; tl('be', h.id, 0);
-      if (tk && calmFor(tk) && !h.dead) { P.queueSay.push({ id: tk.id, peers38:[h.id], text: nameFill(pick(SAY.betLose), h), at: fl.time + 0.6, prio: 2, late: 4 }); pay(h, tk); ydCoShift(h,tk,-6,0,'bet'); }
-    } else if (b.inside) {
+      if (together && calmFor(tk)) { P.queueSay.push({ id: tk.id, peers38:[h.id], text: nameFill(pick(SAY.betLose), h), at: fl.time + 0.6, prio: 2, late: 4 }); pay(h, tk); ydCoShift(h,tk,-6,0,'bet'); }
+    } else if (crossed && b.inside && fl.time<=b.until && together) {
       st.betsWon = (st.betsWon || 0) + 1; tl('be', h.id, 1);
       if (tk && !tk.dead && !tk.fled) { P.queueSay.push({ id: h.id, peers38:[tk.id], text: nameFill(pick(SAY.betWin), tk), at: fl.time + 0.2, prio: 2, late: 4 }); pay(tk, h); ydCoShift(tk,h,-6,0,'bet'); }
       floatHero(h, L('Wygrany zakład', 'Bet won'), '#ffd27a', 12, -0.8);
@@ -1116,7 +1124,7 @@
     const b = h.bet; if (!b || b.done) return;
     const i = h.y * WW + h.x;
     if (b.keys.has(i)) b.inside = true;
-    else if (b.inside) betEnd(h, false);
+    else if (b.inside) betEnd(h, false, true);
   }
   // every party tick: the first word of each pair (4-25 s into the wave, once the gate is open, at a random moment), the
   // mentor's praise after a near miss, the apprentice growing up after his mentor's death, the bet
@@ -1143,25 +1151,30 @@
     const P = fl.party;
     P.shareT = (P.shareT || 0) - dt; if (P.shareT > 0) return; P.shareT = 1;
     for (const g of crew) for (const o of crew) {
-      if (g === o || fl.time < g.giveCd || panicking(g) || caged(g) || g.lost || exiting(g)) continue;
+      if (g === o || g.stunUntil>fl.time || o.stunUntil>fl.time || g.noItemUntil>fl.time || o.noItemUntil>fl.time || fl.time < g.giveCd || panicking(g) || caged(g) || g.lost || exiting(g)) continue;
       if (o.fear < 0.6 * o.courage || powerReady(o, 'amulet') || fl.time < o.calmUntil || panicking(o) || caged(o) || hdist(g, o) > 2) continue;
       const am = powerReady(g, 'amulet'); if (!am || am.cursed || g.fear >= 0.4 * g.courage || !canSee(g, o)) continue;
-      g.inv.splice(g.inv.indexOf(am), 1); am.gaveNm = g.nm; am.gaveFem = g.female; am.gaveBy = (am.gaveBy || []).concat(g.id); o.inv.push(am);   // into his hand: no pack or weight check
-      tacticalCue(g, 'help'); useAmulet(o); g.giveCd = fl.time + 10; fl.stats.amuletGiven = (fl.stats.amuletGiven || 0) + 1; tl('gv', g.id, o.id, 'amulet' + am.r);
+      // A temporary loan consumes a charge, but never overfills the recipient's pack.
+      if (!ydCoCanHelp(g,o) || !useAmulet(o,am)) continue;
+      if (!o.inv.some(x=>x.type==='amulet') && canTake(o,am)) {
+        g.inv.splice(g.inv.indexOf(am), 1); am.gaveNm = g.nm; am.gaveFem = g.female;
+        am.gaveBy = (am.gaveBy || []).concat(g.id); o.inv.push(am);
+      }
+      tacticalCue(g, 'help'); g.giveCd = fl.time + 10; fl.stats.amuletGiven = (fl.stats.amuletGiven || 0) + 1; tl('gv', g.id, o.id, 'amulet' + am.r);
       (P.gifts || (P.gifts = [])).push({ from: g.id, to: o.id, type: 'amulet', t: fl.time });
       say(g, pick(SAY.amuletGive), 3); floatHero(o, LL('Od ', 'From ') + nameGen(g) + ': amulet', ITEM_COLOR.amulet, 12, -0.7);
       return;
     }
     if (fl.fearless || goingOut() || P.plan === 'retreat' || fl.time < (P.shareCd || 0)) return;
     const monRooms = new Set(); fl.items.forEach(m => { if (MONSTERS[m.type] && !DRIFT[m.type] && m.hp > 0 && fl.known[m.y * WW + m.x]) monRooms.add(roomOf(m.x, m.y)); });
-    const calm = x => !panicking(x) && !caged(x) && !x.lost && !exiting(x) && x.state !== 'fight' && x.state !== 'loot' && !fl.danger[tIdx(x)] && x.room >= 0 && !monRooms.has(x.room);
+    const calm = x => !(x.stunUntil>fl.time || x.noItemUntil>fl.time) && !panicking(x) && !caged(x) && !x.lost && !exiting(x) && x.state !== 'fight' && x.state !== 'loot' && !fl.danger[tIdx(x)] && x.room >= 0 && !monRooms.has(x.room);
     const chance = P.prep || crew.some(x => x.state === 'talk' || x.state === 'rest' || x.huddle) ? 1 : 0.7;
     if (Math.random() >= chance) return;
     const gain = (g, o, x) => itemValue(o, x) - itemValue(g, x);
     const gives = (g, o) => g.inv.filter(x => x.type !== 'potion' && !x.cursed && !(x.gaveBy && x.gaveBy.includes(o.id)) && gain(g, o, x) >= 0.6 && canTake(o, x));
     let best = null;
     for (const g of crew) for (const o of crew) {
-      if (g === o || inG2(g) !== inG2(o) || hdist(g, o) > 2 || !canSee(g, o) || !calm(g) || !calm(o) || fl.time < (g.shareCd || 0) || fl.time < (o.shareCd || 0)) continue;
+      if (g === o || inG2(g) !== inG2(o) || hdist(g, o) > 2 || !canSee(g, o) || !calm(g) || !calm(o) || !ydCoCanHelp(g,o) || fl.time < (g.shareCd || 0) || fl.time < (o.shareCd || 0)) continue;
       gives(g, o).forEach(x => { const v = gain(g, o, x); if (!best || v > best.v) best = { g, o, x, v }; });
     }
     if (!best) return;
@@ -2162,10 +2175,10 @@
     });
     // a spare potion for a friend who is about to die
     crew.forEach(g => {
-      if (fl.time < g.giveCd || exiting(g) || caged(g) || panicking(g) || g.lost || g.noItemUntil > fl.time) return;
+      if (g.stunUntil > fl.time || fl.time < g.giveCd || exiting(g) || caged(g) || panicking(g) || g.lost || g.noItemUntil > fl.time) return;
       const pots = g.inv.filter(x => x.type === 'potion' && !x.cursed);
       if (!pots.length || (pots.length === 1 && g.hp < 0.7 * g.max)) return;
-      const f = crew.find(o => o !== g && ydCoCanHelp(g,o) && o.hp < (ydCoOn() && ydRelation38(g,o).like>30 ? .46 : .3) * o.max && !o.inv.some(x => x.type === 'potion') && !caged(o) && !(o.noItemUntil > fl.time) && hdist(o, g) <= 2 && canSee(g, o));
+      const f = crew.find(o => o !== g && !(o.stunUntil>fl.time) && ydCoCanHelp(g,o) && o.hp < (ydCoOn() && ydRelation38(g,o).like>30 ? .46 : .3) * o.max && !o.inv.some(x => x.type === 'potion') && !caged(o) && !(o.noItemUntil > fl.time) && hdist(o, g) <= 2 && canSee(g, o));
       if (!f) return;
       const pot = pots.sort((a, b) => a.r - b.r)[0];
       tacticalCue(g, 'help'); g.inv.splice(g.inv.indexOf(pot), 1); g.giveCd = fl.time + 10;
@@ -2744,20 +2757,28 @@
   // Głusza, and the trap not in one) hears it, may say so, and those in earshot of him turn that way. A scream when it caught
   // one of them. The party remembers where it was for 25 s (chooseTarget: a brave, greedy or green leader goes to look, a
   // careful one or a coward keeps away).
+  function ydTrapOrigin382(it) {
+    // A wall device has a floor-facing side; the wall itself is not a sound path.
+    const [dx,dy] = ITEMS[it.type].slot==='wall' ? wallDirs(it.x,it.y)[0]||[0,0] : [0,0];
+    const tx=it.x+dx,ty=it.y+dy;
+    return {tx,ty,room:ydVoiceZone38(tx,ty)};
+  }
   function hearFar(it, hit) {
     const P = fl.party; if (!P || fl.phase !== 'raid' || fl.time < P.soundCd || goingOut()) return;
     const r = slotRoom(it.type, it.x, it.y); if (r >= 0 && (isRt(r, 'hush') || inB('veil', r))) return;   // 1.26: behind a Zasłona nothing is heard
     const cx = it.x + 0.5, cy = it.y + 0.5, dd = o => Math.hypot(o.tx + 0.5 - cx, o.ty + 0.5 - cy);
-    const c = alive().filter(o => !o.lost && !panicking(o) && !caged(o) && !exiting(o) && o.room !== r && !isRt(o.room, 'hush') && dd(o) <= 12 && !hit.includes(o));
+    const source=ydTrapOrigin382(it);
+    if(source.room<0)return;
+    const c = alive().filter(o => !o.lost && !panicking(o) && !caged(o) && !exiting(o) && o.room !== r && dd(o) <= 12 && !hit.includes(o) && canHearShout(o,source));
     if (!c.length) return;
     const h = c.reduce((a, o) => dd(o) < dd(a) ? o : a, c[0]), v = hit.find(o => !o.dead && canHearShout(h,o));
     if(v)ydHearCry38(v,'pain');
-    P.soundCd = fl.time + 10; const Lh = leader(); if (Lh && (v?canHearShout(Lh,v):h === Lh || canHear(Lh, h))) P.sound = { x: it.x, y: it.y, t: fl.time, room: r };   // 1.17: the leader steers by it only if he heard it too
+    P.soundCd = fl.time + 10; const Lh = leader(); if (Lh && canHearShout(Lh,source)) P.sound = { x: it.x, y: it.y, t: fl.time, room: r };   // 1.17: the leader steers by it only if he heard it too
     fl.stats.heard = (fl.stats.heard || 0) + 1; tl('hs', h.id, it.type);
     if (v || Math.random() < 0.65) P.queueSay.push({ id: h.id, text: v ? nameFill(pick(SAY.hearScream), v) : pick(SAY.hearSound), at: fl.time + 0.3, prio: 2, late: 2.5 });
-    alive().forEach(o => { if (!o.lost && !panicking(o) && !caged(o) && (o === h || earshot(o, h))) { lookAt(o, it.x, it.y); o.glanceT = 2.5; } });
+    alive().forEach(o => { if (c.includes(o) && (o === h || earshot(o, h))) { lookAt(o, it.x, it.y); o.glanceT = 2.5; } });
     // 1.26.1 Ciekawski: one who heard it goes to see what it was (twice a wave at most), alone if need be
-    if (r >= 0) alive().forEach(o => { if (o.trait !== 'curious' || o === Lh || o.lost || panicking(o) || caged(o) || exiting(o) || o.callFor != null || (o.curiousN || 0) >= 2 || !(o === h || earshot(o, h))) return;
+    if (r >= 0) c.forEach(o => { if (o.trait !== 'curious' || o === Lh || o.lost || panicking(o) || caged(o) || exiting(o) || o.callFor != null || (o.curiousN || 0) >= 2 || !(o === h || earshot(o, h))) return;
       o.curiousN = (o.curiousN || 0) + 1; o.checkAt = { room: r, until: fl.time + 12 }; o.needPlan = true; fl.stats.curiousGo = (fl.stats.curiousGo || 0) + 1;
       P.queueSay.push({ id: o.id, text: pick(SAY.curiousGo), at: fl.time + 0.6, prio: 2, late: 2.5 }); });
   }
@@ -2775,7 +2796,7 @@
   // Talisman: a 3 s ward against trap damage (25% at the first level, +5% a level, at most 40%). A few uses a wave. Rookies switch it on
   // after a hard hit, veterans also right before a trap they know about.
   function useCharm(h, why) {
-    if (h.dead || fl.time < h.wardUntil || fl.time < (h.noItemUntil || -1)) return false;   // 1.26 Kokon
+    if (h.dead || h.stunUntil>fl.time || fl.time < h.wardUntil || fl.time < (h.noItemUntil || -1)) return false;   // 1.26 Kokon
     const it = powerReady(h, 'charm'); if (!it) return false;
     if (why === 'danger' && (h.rank < 1 || (h.rank < 2 && Math.random() < 0.5))) return false;
     usePower(h, it);
@@ -2785,9 +2806,9 @@
   }
   // Amulet: when the nerves are about to go, it takes a chunk of fear away (12% of courage at the first level, +4% a level)
   // and dulls new fear for 4 s. Rookies reach for it late (at 85% of what makes them run), veterans at 70%, elites at 60%.
-  function useAmulet(h) {
-    if (h.dead || fl.time < h.calmUntil || fl.time < (h.noItemUntil || -1)) return false;   // 1.26 Kokon
-    const it = powerReady(h, 'amulet'); if (!it) return false;
+  function useAmulet(h, loan=null) {
+    if (h.dead || h.stunUntil>fl.time || fl.time < h.calmUntil || fl.time < (h.noItemUntil || -1)) return false;   // 1.26 Kokon
+    const it = loan || powerReady(h, 'amulet'); if (!it) return false;
     usePower(h, it);
     const alt = inB('altar', h.room);   // a blasphemous altar smothers holy amulets too
     h.fear = Math.max(0, h.fear - (0.08 + 0.04 * Math.min(4, it.r)) * itemPow(h) * (alt ? 0.5 : 1) * h.courage); h.calmUntil = fl.time + (alt ? 2 : 4);
@@ -2798,7 +2819,7 @@
   }
   // Boots: a 3 s sprint, for running out (with or without the crystal), dashing past a known trap, or finding the others.
   function useBoots(h, why) {
-    if (h.dead || fl.time < h.sprintUntil || fl.time < (h.noItemUntil || -1)) return false;   // 1.26 Kokon
+    if (h.dead || h.stunUntil>fl.time || fl.time < h.sprintUntil || fl.time < (h.noItemUntil || -1)) return false;   // 1.26 Kokon
     const it = powerReady(h, 'boots'); if (!it) return false;
     usePower(h, it);
     h.sprintUntil = fl.time + 3; h.sprintK = 1 + (0.3 + 0.1 * Math.min(3, it.r)) * Math.min(1, itemPow(h));
@@ -2826,9 +2847,11 @@
       return;
     }
   }
+  const ydCanPrep382 = h => ydCoLive(h) && !h.lost && !caged(h) && !exiting(h) && !panicking(h) &&
+    !(h.stunUntil>fl.time) && !['fight','disarm','free','smash','loot','boss','drink'].includes(h.state);
   function startPrep(r) {
-    const P = fl.party, L0 = leader(), crew = talkGroup(L0);   // 1.13: the ones standing with the leader (the rest go on)
-    if (!crew.length || crew.some(talking)) return;
+    const P = fl.party, L0 = leader(), crew = talkGroup(L0).filter(ydCanPrep382);   // 1.13: the ones standing with the leader (the rest go on)
+    if (!crew.includes(L0) || crew.some(talking)) return;
     P.prepped.add(r); fl.stats.preps++;
     const find = (t, lv, extra) => crew.find(h => h.type === t && h.lvl >= lv && (!extra || extra(h)));
     const pr = find('priest', 3, h => h.faith >= 2 && h.mana >= 20), mg = find('mage', 5, h => h.mana >= 24 && fl.time >= (h.jamCd || 0)), th = find('thief', 4), wr = find('warrior', 3);
@@ -2844,10 +2867,10 @@
     if (lines.length === 1) { const rep = crew.find(h => h !== L); lines.push(rep ? [rep, pick(SAY.prepReply)] : [L, pick(SAY.prepGo)]); }
     // 1.12.1: the stop lasts as long as the scene (it was 2,4 s, most lines never came)
     const dur = Math.max(3, talkLen(lines.map(l => l[1])));
-    P.prep = { room: r, until: fl.time + dur, pr: pr ? pr.id : -1, mg: mg ? mg.id : -1, th: th ? th.id : -1, wr: wr ? wr.id : -1 };
+    P.prep = { lead:L0.id, ids:crew.map(o=>o.id), room: r, until: fl.time + dur, pr: pr ? pr.id : -1, mg: mg ? mg.id : -1, th: th ? th.id : -1, wr: wr ? wr.id : -1 };
     P.talkUntil = Math.max(P.talkUntil, fl.time + dur); crew.forEach(h => { h.talkUntil = fl.time + dur; });
     lines.forEach((l, i) => P.queueSay.push({ id: l[0].id, peers38:lines.map(v=>v[0].id), text: l[1], at: fl.time + i * 0.5 }));
-    huddleUp(L);
+    huddleUp(L,crew);
     crew.forEach(h => {   // experienced heroes drink up before walking into it
       if (h.lvl < 4 || h.hp >= 0.7 * h.max || h.noItemUntil > fl.time) return;
       const pot = h.inv.filter(x => x.type === 'potion').sort((a, c) => c.r - a.r)[0];
@@ -2858,20 +2881,26 @@
   function finishPrep() {
     const P = fl.party, pp = P.prep, r = pp.room, R = fl.rooms[r];
     P.prep = null; P.prepCd = fl.time + 4;
-    const ok = id => { const h = byId(id); return h && !h.dead && !h.fled && !h.gone && !caged(h) && !h.fleeing ? h : null; };
+    // Never recruit a newcomer on completion. Older snapshots have no roster.
+    const captain = byId(pp.lead ?? P.leaderId);
+    const start = pp.ids ? pp.ids.map(byId) : talkGroup(captain).filter(h=>h.talkUntil===pp.until);
+    const crew = ydCanPrep382(captain) ? ydVoiceGroup38(start.filter(h=>ydCanPrep382(h) &&
+      (h===captain || samePlace(h,captain) && canHear(h,captain)))) : [];
+    if (!crew.length) return;
+    const ok = id => crew.find(h=>h.id===id);
     const pr0 = ok(pp.pr), mg0 = ok(pp.mg), th = ok(pp.th), wr = ok(pp.wr);
     const pr = pr0 && pr0.faith >= 2 && spendMana(pr0, 20) ? pr0 : null;
     const mg = mg0 && [...fl.items.values()].some(t => TRAPS[t.type] && !t.disabled && slotRoom(t.type, t.x, t.y) === r) && spendMana(mg0, 24) ? mg0 : null;
     if (pr0 && pr0.faith < 2) { say(pr0, pick(SAY.faithLow), 3); fl.stats.faithOut++; }
-    alive().forEach(o => { if (!o.lost && !caged(o) && !o.fleeing) useCharm(o, 'prep'); });   // talismans on before the rush
+    crew.forEach(o => useCharm(o, 'prep'));   // talismans on before the rush
     if (pr) {   // a ward on everyone, stronger with the priest's level (half as strong under a blasphemous altar); it costs 2 faith
       pr.faith -= 2;
       const alt = inB('altar', r);
       const frac = (0.15 + 0.012 * pr.lvl) * (alt ? 0.5 : 1), brave0 = Math.pow(0.85, 1 + pr.lvl / 5), brave = alt ? 1 - (1 - brave0) / 2 : brave0;
-      alive().forEach(o => { o.shield = Math.max(o.shield, o.max * frac); o.braveUntil = fl.time + 10; o.braveK = brave; });
+      crew.forEach(o => { o.shield = Math.max(o.shield, o.max * frac); o.braveUntil = fl.time + 10; o.braveK = brave; });
       if (alt) { sayNow(['altar'], () => say(pr, pick(SAY.bAltar), 4)); fl.stats.altarBlocks = (fl.stats.altarBlocks || 0) + 1; }
       if (pr.lvl >= 6) {
-        fl.items.forEach(m => { if ((m.type === 'ghost' || m.type === 'shade') && m.hp > 0 && roomOf(m.x, m.y) === r) { hurtMonster(m, 40 * pr.R.pow * (alt ? 0.5 : 1)); burst(m.gx || m.x + 0.5, m.gy || m.y + 0.5, '#fff2c0', 12); afx('exorcism', m.gx || m.x + 0.5, m.gy || m.y + 0.5); } });   // exorcism (half as strong at the altar; 1.24 B: a pillar of light)
+        fl.items.forEach(m => { if ((m.type === 'ghost' || m.type === 'shade') && m.hp > 0 && roomOf(m.x, m.y) === r) { hurtMonster(m, 40 * pr.R.pow * (alt ? 0.5 : 1),pr,true); burst(m.gx || m.x + 0.5, m.gy || m.y + 0.5, '#fff2c0', 12); afx('exorcism', m.gx || m.x + 0.5, m.gy || m.y + 0.5); } });   // exorcism (half as strong at the altar; 1.24 B: a pillar of light)
         let nb = 2 + Math.floor((pr.lvl - 6) / 2);   // and a few known portraits there lose their curse for this wave (half as many at the altar)
         if (alt) nb = Math.max(1, Math.floor(nb / 2));
         fl.items.forEach(it => { if (nb <= 0 || !CURSED[it.type] || !it.detected || it.disabled || slotRoom(it.type, it.x, it.y) !== r) return; nb--; it.disabled = true; fl.stats.blessed++; bt(it.type).disarmed++; floatTile(it.x, it.y, LL('Odczyniony', 'Cleansed'), '#fff2c0', 13); });
@@ -2902,10 +2931,15 @@
       });
     }
     if (wr) { wr.shieldUpUntil = fl.time + 5; wr.shieldCd = fl.time + 5 + wr.R.shieldCd; fl.stats.shields++; heroFx('shield', wr); }   // 1.24 (B)
-    P.rushUntil = fl.time + 6;
-    const L = leader(); if (L) say(L, pick(SAY.rush), 3);
-    alive().forEach(h => { h.needPlan = true; if (h.state === 'talk') h.state = 'walk'; h.talkUntil = -1; });
-    P.talkUntil = fl.time;
+    say(captain, pick(SAY.rush), 3);
+    crew.forEach(h => {
+      h.needPlan=true; h.prepRushUntil=fl.time+6;
+      if (h.talkUntil===pp.until) {
+        if (h.state==='talk') h.state='walk';
+        h.talkUntil=-1;
+      }
+    });
+    if (P.talkUntil===pp.until) P.talkUntil = fl.time;
     tl('pf', r);
   }
   function isFrontierTile(i) {
@@ -3018,13 +3052,13 @@
         const c = byId(P.rescueId);
         if (c && caged(c)) {
           let rs = byId(P.rescuerId);
-          if (!rs || rs.dead || rs.fled || rs.gone || caged(rs) || rs.fleeing || rs.lost || rs.goHome) {   // 1.17: a rescuer who got lost or went home is replaced
+          if (!rs || rs.dead || rs.fled || rs.gone || caged(rs) || rs.fleeing || rs.lost || rs.goHome || !ydCoCanHelp(rs,c)) {   // 1.17: a rescuer who got lost or went home is replaced
             const mt = bondOf(c) && c.bond.type !== 'rival' ? bondOf(c) : null;   // 1.21: his pair goes first
-            const cand = alive().filter(o => o !== c && !caged(o) && !o.fleeing && !o.lost && !o.goHome && !onScout(o) && (canHearShout(o, c) || o === leader() || canHear(o, leader()))).sort((a, o) => ((o === mt) - (a === mt)) || ((o.type === 'thief') - (a.type === 'thief')) || (hdist(a, c) - hdist(o, c)));
+            const cand = alive().filter(o => o !== c && !caged(o) && !o.fleeing && !o.lost && !o.goHome && !onScout(o) && ydCoCanHelp(o,c) && (canHearShout(o, c) || o === leader() || canHear(o, leader()))).sort((a, o) => ((o === mt) - (a === mt)) || ((o.type === 'thief') - (a.type === 'thief')) || (hdist(a, c) - hdist(o, c)));
             rs = ydCoOn() ? cand.filter(o=>!ydCoSpite(ydRelation38(o,c))).sort((a,b)=>ydRelation38(b,c).like-ydRelation38(a,c).like)[0] : cand[0]; P.rescuerId = rs ? rs.id : -1;
           }
           if (rs === h) {
-            if (Math.abs(h.x - c.x) + Math.abs(h.y - c.y) <= 1) { h.state = 'free'; h.timer = rescueTime(h); h.dur = h.timer; h.freeT = c.id; h.path = []; h.intent = 'rescue'; return; }   // 1.20: a crowbar opens it in a moment
+            if (canSee(h,c) && Math.abs(h.x - c.x) + Math.abs(h.y - c.y) <= 1) { h.state = 'free'; h.timer = rescueTime(h); h.dur = h.timer; h.freeT = c.id; h.path = []; h.intent = 'rescue'; return; }   // 1.20: a crowbar opens it in a moment
             const g = nearestOf(B(), DIRS.map(d => [c.x + d[0], c.y + d[1]]).filter(t => walkable(t[0], t[1])).map(t => t[1] * WW + t[0]));
             if (g >= 0) job = { intent: 'rescue', goal: g };
           }
@@ -3451,6 +3485,11 @@
     return h.nextSupply <= fl.time && !(h.noItemUntil > fl.time) && !caged(h) &&
       !h.gone && !h.dead && !h.fled && !rooted(h) && h.state !== 'rest' && !h.dream;
   }
+  // Commit one actual transfer. Consuming one's own ration is not another gift.
+  function ydShareSupply382(donor,recipient,key='rations') {
+    donor[key]--;
+    if (donor!==recipient) ydCoStats('suppliesGiven');
+  }
   function takeSupply(h, key) {
     if (!canUseBelt(h)) return false;
     const mana = key === 'tonics';
@@ -3458,9 +3497,9 @@
     const g = h[key] ? h : alive().find(o => o !== h && o[key] && canUseBelt(o) &&
       o.state !== 'fight' && !panicking(o) && o.giveCd <= fl.time &&
       (mana ? o.mana > .65 * o.manaMax : o.stamina > .65 * o.staminaMax) &&
-      (o.trait !== 'greedy' || h.gold > 0) && hdist(o, h) <= 2 && canSee(o, h));
+      (o.trait !== 'greedy' || h.gold > 0) && hdist(o, h) <= 2 && canSee(o, h) && ydCoCanHelp(o,h));
     if (!g) return false;
-    g[key]--;
+    ydShareSupply382(g,h,key);
     if (g !== h) {
       const paid = g.trait === 'greedy', a = heroPos(g), b = heroPos(h);
       if (paid) { h.gold--; g.gold++; }
@@ -3469,7 +3508,6 @@
       afx('throw', a.x, a.y, { x2: b.x, y2: b.y, col: mana ? '#9dcbff' : '#f5cb92' });
       say(g, paid ? LL('Po znajomości. Jeden złoty!', 'Friends rate. One gold!') :
         mana ? LL('Nie wąchaj. Pij.', 'Don’t sniff it. Drink.') : LL('Bez pleśni kosztuje więcej.', 'Mould-free costs extra.'), 2);
-      fl.stats.suppliesGiven = (fl.stats.suppliesGiven || 0) + 1;
     }
     tacticalCue(h, 'drink', .85); h.cueItem = key;
     h.nextSupply = fl.time + 6;
@@ -3533,7 +3571,7 @@
     if (panicking(h) || h.fleeing) return;   // 1.17 (6.8 #16): no spells or prayers while running scared (faith still refills)
     const p = heroPos(h);
     if (h.type === 'mage' && h.dispelCd <= 0 && !panicking(h)) {
-      const z = fl.zones.find(zz => alive().some(o => hdist(o, h) <= 4 && zz.keys.has(key(o.tx, o.ty))));
+      const z = fl.zones.find(zz => alive().some(o => hdist(o, h) <= 4 && canSee(h,o) && zz.keys.has(key(o.tx, o.ty))));
       if (z && spendMana(h, 16)) { z.until = fl.time; alive().forEach(o => { if (z.keys.has(key(o.tx, o.ty))) clearStatus(o, 'slow'); }); h.dispelCd = 8; fl.stats.dispels++; say(h, pick(SAY.dispel), 3); fxTiles(z.tiles, '200,180,255', 0.3); }
     }
     if (h.cast > 0) return;
@@ -3541,18 +3579,18 @@
       h.cast = 1;   // looks around every second; a prayer takes 3
       let healed = 0, cleansed = false;
       const alt = inB('altar', h.room), ak = alt ? 0.5 : 1;   // a blasphemous altar halves every power of the priest
-      const near = alive().filter(o => { const q = heroPos(o); return Math.hypot(q.x - p.x, q.y - p.y) <= 3; });
+      const near = alive().filter(o => o===h || hdist(o,h)<=3 && canSee(h,o));
       const spend = n => {
         if (h.faith >= n) { if (!spendMana(h, 8 + n * 4)) return false; h.faith -= n; return true; }
         if (!h.faithSaid) { h.faithSaid = true; say(h, pick(SAY.faithLow), 3); fl.stats.faithOut++; tl('fo', h.id); }
         return false;
       };
       // holy light burns ghosts close by (free, part of every prayer)
-      const ghosts = [...fl.items.values()].filter(m => DRIFT[m.type] && m.hp > 0 && Math.hypot(m.gx - p.x, m.gy - p.y) <= 3);   // ghosts, shades and bats
+      const ghosts = [...fl.items.values()].filter(m => DRIFT[m.type] && ydAim382(m,h) && Math.hypot(m.gx - p.x, m.gy - p.y) <= 3 && ydLocal38(h,m,3.5,false));   // ghosts, shades and bats
       // a curse on a friend (level 4+): 3 faith
       const cu = h.lvl >= 4 && h.faith >= 3 ? (near.find(o => o.cursed && o !== h) || near.find(o => o.cursed)) : null;   // 1.17: a friend first, then himself
       if (cu && spend(3)) {
-        cu.cursed = false; cu.inv.forEach(x => { x.cursed = false; }); fl.stats.curseLifts++; tl('cl', h.id, cu.id); h.cast = 3; heroFx('heal', cu, { col: '#fff2c0' });   // 1.20: and his things (1.24 B: light rings)
+        ydLiftCurse382(cu); fl.stats.curseLifts++; tl('cl', h.id, cu.id); h.cast = 3; heroFx('heal', cu, { col: '#fff2c0' });   // 1.20: and his things (1.24 B: light rings)
         say(h, cu === h ? pick(SAY.curseSelf) : nameFill(pick(SAY.curseLift), cu), 3); floatHero(cu, L('Klątwa zdjęta', 'Curse lifted'), '#fff2c0', 13, -0.7);
         particles.push({ ring: true, x: p.x, y: p.y, r: 0.3, maxR: 2, life: 0.45, color: '#fff2c0' });
         return;
@@ -3568,7 +3606,7 @@
           if (o.hp < o.max) { const a = Math.min(22 * h.R.pow * ak, o.max - o.hp); o.hp += a; healed += a; heroFx('heal', o, { col: '#ffe9a8' }); }   // 1.24 (B): golden rings
         });
       }
-      if (ghosts.length && (h.cast === 3 || (h.faith > 0 && spendMana(h, 10)))) { h.cast = 3; ghosts.forEach(m => { hurtMonster(m, 25 * h.R.pow * ak); burst(m.gx, m.gy, '#fff2c0', 8); afx('exorcism', m.gx, m.gy); }); }   // 1.24 (B): a pillar of light
+      if (ghosts.length && (h.cast === 3 || (h.faith > 0 && spendMana(h, 10)))) { h.cast = 3; ghosts.forEach(m => { hurtMonster(m, 25 * h.R.pow * ak,h,true); burst(m.gx, m.gy, '#fff2c0', 8); afx('exorcism', m.gx, m.gy); }); }   // 1.24 (B): a pillar of light
       if (alt && healed > 0) { fl.stats.altarHeals = (fl.stats.altarHeals || 0) + 1; if (Math.random() < 0.25) sayNow(['altar'], () => say(h, pick(SAY.bAltar), 2)); }
       if (cleansed) { fl.stats.cleanses++; sayNow(cleansed === 'fire' ? ['fire'] : ['spikes', 'blood'], () => say(h, pick(cleansed === 'fire' ? SAY.cleanse : SAY.staunch), 3)); }
       // a barrier for everyone around (ambush, or someone close to dying): 3 faith
@@ -3586,8 +3624,7 @@
     }
     let target = null, bd = 4.5;
     fl.items.forEach(m => {
-      if (!MONSTERS[m.type] || m.hp <= 0 || roomOf(m.x, m.y) !== h.room) return;
-      if (m.type === 'shade' || (m.type === 'ghost' && mods.ghostPriestOnly)) return;   // only a priest touches a shade
+      if (!ydAim382(m,h) || !ydLocal38(m,h,4.5,false)) return;
       const mx = m.gx ?? m.x + .5, my = m.gy ?? m.y + .5;
       const d = Math.hypot(mx - p.x, my - p.y) - (m.type === 'shaman' || m.type === 'lich' ? 3 : 0) + (m.type === 'sapper' && sapperCovered(m) ? 2.5 : 0);   // 1.26 Najpierw uzdrowiciel; 1.26.1: a covered saper last
       if (d < bd) { bd = d; target = m; }
@@ -3832,7 +3869,7 @@
     if (h.type === 'paladin') {
       let active = null;
       if (ydNcOath(h.room)) fl.items.forEach(m => {
-        if (!DRIFT[m.type] || ydNcUntouch(m, h) || m.hp <= 0 || Math.hypot((m.gx || m.x + .5) - p.x, (m.gy || m.y + .5) - p.y) > 1.5) return;
+        if (!DRIFT[m.type] || !ydAim382(m,h) || !ydLocal38(m,h,1.5,false) || Math.hypot((m.gx || m.x + .5) - p.x, (m.gy || m.y + .5) - p.y) > 1.5) return;
         if (active == null) active = spendMana(h, 6 * dt);
         if (active) hurtMonster(m, 10 * h.R.pow * dt, h);
       });   // holy aura burns what flies close
@@ -3847,7 +3884,7 @@
         if (h.shotT || h.fleeing || (escort && h.coverWave === run.wave)) return;
         let t = null, bd = 4.01, cover = false;
         for (const m of fl.items.values()) {
-          if (!MONSTERS[m.type] || m.hp <= 0 || m.down || m.disabled || hiddenAmbush(m) || ydNcUntouch(m, h) ||
+          if (!ydAim382(m,h) ||
               (m.type === 'sapper' && sapperCovered(m))) continue;
           const x = m.gx ?? m.x + .5, y = m.gy ?? m.y + .5;
           if (roomOf(Math.floor(x),Math.floor(y)) !== h.room) continue;
@@ -3874,7 +3911,7 @@
     } else if (h.type === 'alchemist') {
       h.antT = (h.antT || 0) - dt; h.flaskT = (h.flaskT || 0) - dt;
       if (h.antT <= 0) {
-        const near = alive().filter(o => hdist(o, h) <= 3 && ANTIDOTE_STATUSES.some(k => statusOn(o, k)));
+        const near = alive().filter(o => hdist(o, h) <= 3 && (o===h || canSee(h,o)) && ANTIDOTE_STATUSES.some(k => statusOn(o, k)));
         // Save scarce mana when all that happened was a dip in the mud.
         // A known lightning rune or an injured ally changes the decision.
         if (near.length && !near.some(needsAntidote)) h.antT = .25;
@@ -3882,7 +3919,7 @@
       }
       if (h.flaskT <= 0) {
         const stale = inB('stalealembic', h.room), cl = !stale && (fl.clouds || []).find(c => !c.offUntil && c.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3)), zn = !stale && fl.zones.find(z => z.src && !z.offUntil && z.tiles.some(t => Math.hypot(t[0] - h.tx, t[1] - h.ty) <= 3));
-        let m = null, bd = 4.01; fl.items.forEach(o => { if (!MONSTERS[o.type] || o.hp <= 0 || ydNcUntouch(o, h) || roomOf(o.x, o.y) !== h.room) return; const d = Math.hypot((o.gx || o.x + 0.5) - p.x, (o.gy || o.y + 0.5) - p.y); if (d < bd) { bd = d; m = o; } });
+        let m = null, bd = 4.01; fl.items.forEach(o => { if (!ydAim382(o,h) || !ydLocal38(o,h,4,false)) return; const d = Math.hypot((o.gx || o.x + 0.5) - p.x, (o.gy || o.y + 0.5) - p.y); if (d < bd) { bd = d; m = o; } });
         if ((cl || zn) && spendMana(h, 20)) { h.flaskT = 12; [cl, zn].forEach(z => { if (z && !z.offUntil) { z.offUntil = fl.time + 6; z.keysOff = z.keys; z.tilesOff = z.tiles; z.keys = new Set(); z.tiles = []; } });   // 1.26.1: neutralized for 6 s, then it comes back (if it still lasts)
           floatHero(h, L('Flaszka: zneutralizowane', 'Flask: neutralised'), '#e070b0', 12, -0.8); fl.stats.flasks = (fl.stats.flasks || 0) + 1; }
         else if (m && spendMana(h, 20)) { h.flaskT = 12; afx('throw', p.x, p.y, { x2: m.gx || m.x + 0.5, y2: m.gy || m.y + 0.5, d: 'flask' }); hurtMonster(m, 60 * h.R.pow, h); burst(m.gx || m.x + 0.5, m.gy || m.y + 0.5, '#ff9a3c', 10); floatHero(h, L('Flaszka!', 'Flask!'), '#e070b0', 12, -0.8); fl.stats.flasks = (fl.stats.flasks || 0) + 1; }
@@ -3920,7 +3957,7 @@
     }
   }
   function scanTraps(h) {
-    if (fl.time < (h.blindUntil || -1)) return;   // 1.26: blinded (Para, Łzawiące wyziewy)
+    if (h.stunUntil > fl.time || fl.time < (h.blindUntil || -1)) return;   // 1.26: blinded (Para, Łzawiące wyziewy)
     const am = h.inv.reduce((a, x) => x.type === 'amulet' && (x.charges === undefined || x.charges > 0) ? Math.max(a, x.r) : a, 0);   // 1.26 (14.5): an amulet with no charges left sees nothing
     const R = (h.type === 'thief' || h.type === 'ranger' ? 2 : 0) + h.R.detect + Math.max(0, Math.round(am * itemPow(h))) - omenK(run.wave, 'scan'), lit = litLantern(h);   // 1.26: the ranger reads the floor
     if (R <= 0 && !lit) return;
@@ -3931,6 +3968,7 @@
       const dd = Math.max(Math.abs(it.x - h.tx), Math.abs(it.y - h.ty));
       if (isRt(slotRoom(it.type, it.x, it.y), 'fog')) { if (!(lit && dd <= 1)) return; }   // Mgła: nothing to see in there (1.20: but the tiles next to his lantern)
       else if (dd > R) return;
+      if (!ydLocal38(h,ydTrapOrigin382(it),Math.max(1,R)*Math.SQRT2,false)) return;
       if (ydCoOn() && alive().some(o=>o!==h && canSee(h,o) && ydCoSpite(ydRelation38(h,o)) && hdist(o,h)<3)) {
         if (!h.silent38) { h.silent38=true; ydGesture38(h,'…'); } return;
       }
@@ -4018,7 +4056,7 @@
     terrainStatus(h, rr);
     statusTick(h, dt); if (h.dead) return;   // 1.26: bleeding, poison, plague, burning fear, oil, the end of a seduction
     heroResourceTick(h, dt);
-    heroAI126(h, dt);   // 1.26 (14.4): Odwrót z łupem, Wezwanie po krzyk
+    if (!(h.stunUntil>fl.time)) heroAI126(h, dt);   // 1.26 (14.4): Odwrót z łupem, Wezwanie po krzyk
     ydNcHero(h, dt);
     if (h.crystal) carrierTick(h, dt);
     if (fl.time < h.burnUntil) {
@@ -4030,13 +4068,19 @@
         if (Math.random() < dt * Math.min(0.45, 0.15 * bs.length)) { bombCook(h, bs[0]); if (h.dead) return; }
       }
     }
-    potionTick(h, dt);
+    if (!(h.stunUntil>fl.time)) potionTick(h, dt);
     heroAbilities(h, dt);
     if (inZone(h.tx, h.ty)) { h.slowUntil = Math.max(h.slowUntil, fl.time + 0.15); if (fl.zones.some(z => (z.src?.type === 'web' || z.src?.type === 'spider') && z.until > fl.time && z.keys.has(key(h.tx, h.ty)))) ydWebbed(h, 0.15); }
     if (mods.mire && h.slowUntil > fl.time && h.room >= 0 && isRt(h.room, 'swamp')) h.slowUntil += dt * (1 - 1 / (1 + mods.mire));   // 1.18 Grzęzawisko: a slow runs out half as fast in a Bagno (a third as fast with 2 copies)
     // v14: fear always fades by a steady amount (level-based), half as fast alone, lost or caged, slower right after a wound,
     // after a death (shaken) and under a curse
     if (!h.fleeing && h.fear > 0) h.fear = Math.max(0, h.fear - h.R.calm * mods.calmK * ydNcCalm(h) * (omenK(run.wave, 'calm') || 1) * dt * (fl.time < (h.hexUntil || -1) ? 0.5 : 1) * (fl.time < (h.icyUntil || -1) ? 0.5 : 1) * (h.alone || h.lost || caged(h) ? 0.5 : 1) * (fl.time - h.hurtAt < 1.5 ? 0.5 : 1) * (fl.time < h.shakenUntil ? 0.35 : 1) * (h.cursed ? 0.5 : 1));
+    // Passive damage, status decay and cage expiry keep ticking during a stun.
+    // Leave action timers and queued equipment untouched until control returns.
+    if (h.stunUntil>fl.time) {
+      if (caged(h) && fl.time>=h.cageUntil) cageEnds(h);
+      return;
+    }
     h.scan -= dt;
     if (h.scan <= 0) { h.scan = 0.5; scanTraps(h); }
     h.thinkT -= dt;
@@ -4098,9 +4142,9 @@
     }
     if (h.state === 'free') {
       const c = byId(h.freeT);
-      if (!c || !caged(c) || exiting(h)) { h.state = 'walk'; h.needPlan = true; return; }
+      if (!c || !caged(c) || exiting(h) || !canSee(h,c) || hdist(h,c)>1.65 || !ydCoCanHelp(h,c)) { h.state = 'walk'; h.needPlan = true; return; }
       h.timer -= dt * (h.winded ? .8 : 1); tacticalCue(h, 'help');
-      if (h.timer <= 0) { const cb = c.cageIt && t3B(c.cageIt); freeCaged(c, true); ydCoShift(c,h,43,48,'rescue'); if (cb && setStatus(h, 'root', 3, 'cage')) floatHero(h, L('Pułapka na ratownika!', 'Rescuer trap!'), '#e2c98f', 12, -0.8); if (hasCrowbar(h)) { fl.stats.crowbarCage = (fl.stats.crowbarCage || 0) + 1; tl('lm', h.id, 'cage'); heroFx('pry', c); } h.state = 'walk'; h.needPlan = true; }   // 1.24 (B): levered
+      if (h.timer <= 0) { freeCaged(c, true, 'rescue', h); ydCoShift(c,h,43,48,'rescue'); if (hasCrowbar(h)) { fl.stats.crowbarCage = (fl.stats.crowbarCage || 0) + 1; tl('lm', h.id, 'cage'); heroFx('pry', c); } h.state = 'walk'; h.needPlan = true; }   // 1.24 (B): levered
       return;
     }
     // 1.20: kneeling by a body (pickup): a wound does not stop him (that is the price), running out or a panic does
@@ -4148,19 +4192,16 @@
     if (h.state === 'drink') { if (exiting(h) || panicking(h) || fl.exhausted) { h.state = 'walk'; h.needPlan = true; } return; }   // 1.26: the cultist drinks (step)
     if (h.nx === null && (h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && !standing(h) && !sacrificing(h) && toSafety(h)) return;   // 1.13: never stands still in a trap (1.22: unless he stands there on purpose)
     if (h.nx === null && (h.state === 'walk' || h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && (clearDoor(h) || stepAside(h))) return;   // 1.12.1: one hero a tile
+    const contact=fl.clashFx382;
+    if(contact&&fl.time-contact.at<.36&&(h.id===contact.from||h.id===contact.to)&&
+       h.nx===null&&!exiting(h)&&!h.toSafe&&!fl.fearless&&!fl.exhausted&&!unsafeAt(h,h.x,h.y)&&
+       ['walk','wait','talk'].includes(h.state))return;
+    if(P.duel38&&!fl.fearless&&!fl.exhausted&&ydClashStep382(h,P.duel38))return;
     if ((h.state === 'talk' || h.state === 'wait' || h.state === 'rest') && h.nx === null && (h.glanceT = (h.glanceT || 0) - dt) <= 0) glance(h);   // 1.10
     if (h.state === 'talk' && (h.huddle || h.toSafe) && h.path.length) h.state = 'walk';   // 1.12.1: still walking up to the huddle (1.13: or off a trap)
     if (h.state === 'talk') { if (!ydSafe38(h) || (!talking(h) && !(h.id === P.leaderId && fl.time < P.waitUntil)) || exiting(h)) { h.state = 'walk'; h.needPlan = true; } else return; }
     if (h.state === 'wait') { h.timer -= dt; if (h.timer > 0) return; h.state = 'walk'; h.needPlan = true; }
     if (exiting(h) && h.nx === null && isExitTile(h.x, h.y)) { heroExit(h); return; }
-    // Finish a step already in motion, then face the rival. Hazard avoidance,
-    // clearing a doorway and retreat still take precedence over a challenge.
-    const clash=P.duel38;
-    if(clash&&(h.id===clash.left||h.id===clash.right)&&h.nx===null&&h.state==='walk'&&
-       !exiting(h)&&!h.toSafe&&!fl.fearless&&!fl.exhausted&&ydSafe38(h)&&!fl.danger[tIdx(h)]){
-      const other=byId(h.id===clash.left?clash.right:clash.left);
-      if(ydCoLive(other)&&canSee(h,other)&&!exiting(other)){lookAt(h,other.x,other.y);h.needPlan=true;return;}
-    }
     // the party stops to talk, or the leader waits for stragglers
     if (!fl.fearless && !exiting(h) && !h.lost && !panicking(h) && h.nx === null && (talking(h) || (h.id === P.leaderId && fl.time < P.waitUntil)) && ydSafe38(h) && !onScout(h) && !(h.wanderUntil > fl.time) && !((h.huddle || h.toSafe) && h.path.length)) {
       h.state = 'talk'; h.huddle = false; const hl = byId(h.huddleId); if (hl && hl !== h && !hl.dead) lookAt(h, hl.x, hl.y);   // 1.12.1: he faces the leader
@@ -4247,7 +4288,7 @@
     const surveying=run.wave>1&&!run.tutorial&&!h.crystal&&!h.fleeing&&!fl.fearless&&!h.goHome&&!fl.gem&&!goingOut()&&!panicking(h)&&fl.time>h.hurtAt+2&&fl.danger[h.ny*WW+h.nx]<1&&['follow','lead','scout','inspect','order','heart','loot'].includes(h.intent);
     const pace38=surveying?Math.min(1,0.60+(ydNature38(h)==='hothead'||ydNature38(h)==='brave'?.15:ydNature38(h)==='careful'||ydNature38(h)==='curious'?-.06:0)+(h.course38?.plan==='rush'?.14:0)):1;
     const spd = pace38 * h.T.speed * h.R.speed * (h.winded ? .88 : 1) * (S.heroSpeed / 100) * slow * (fl.fearless ? 1.3 : 1) * dash * careful * sprint * bog * purse * load *
-      (panicking(h) ? 1.2 : 1) * (h.fleeing ? 1.15 : 1) * (h.crystal ? (singleCampaign() ? .55 : .72) * mods.carrierSlow : 1) * (fl.time < P.rushUntil && !exiting(h) ? 1.25 : 1) * (fl.time < h.rageUntil ? 1.25 : 1) *
+      (panicking(h) ? 1.2 : 1) * (h.fleeing ? 1.15 : 1) * (h.crystal ? (singleCampaign() ? .55 : .72) * mods.carrierSlow : 1) * ((fl.time < P.rushUntil || fl.time < h.prepRushUntil) && !exiting(h) ? 1.25 : 1) * (fl.time < h.rageUntil ? 1.25 : 1) *
       (h.tap && !exiting(h) && roomOf(h.nx, h.ny) === h.tap.room ? 0.7 : 1) * escortPace(h);   // 1.28.1 (author): a crystal carrier x0,72 (was x0,9: 0,8 of it); 1.22: tapping the floor; a guard keeps the carrier's pace
     h.prog += spd * dt * ydDfPace(h) * ydDhPace(h) * ydNcPace(h);
     if (h.prog >= 1) { h.ldx = h.nx - h.x; h.ldy = h.ny - h.y; h.slid = !!h.sliding; h.sliding = false; h.passing = null; h.x = h.nx; h.y = h.ny; h.nx = null; h.ny = null; h.prog = 0; onEnter(h); }

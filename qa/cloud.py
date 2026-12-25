@@ -249,6 +249,8 @@ def first_visit(browser):
     assert not phone.locator('#yd-news-cloud,#yd-news-go').count()
     wait_link(phone, tag=TAG)
     assert [action for _,action in cloud.calls if action in ('create','save')] == ['create']
+    office=cloud.versions[0]['data']['office']
+    assert all(len(office[kind]['slots'])==3 for kind in ('daily','weekly'))
     phone.locator('#yd-intro[data-step="1"]').wait_for()
     assert phone.locator('#yd-profile .profile-name').text_content() == TAG
     phone.context.close()

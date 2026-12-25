@@ -97,7 +97,7 @@
     }
   }
   function ydHold38(h){
-    if(run.wave<2||run.tutorial||run.prison38||fl.queue.length||alive().some(o=>o!==h)||h.boss||h.crystal)return false;
+    if(run.wave<2||run.tutorial||run.prison38||fl.queue.length||fl.heroes.some(o=>o!==h&&!o.dead&&!o.fled)||h.boss||h.crystal)return false;
     const R=fl.rooms[h.room];if(!R||R.kind!=='room')return false;
     run.prison38={name:h.nm[0],room:R.key,until:run.wave+2,story:[...(h.saw||[])].filter(t=>MONSTERS[t]||TRAPS[t]).slice(0,6)};
     h.captive38=true;h.gone=true;h.state='prisoner';h.fled=true;h.cageIt=null;
@@ -125,7 +125,7 @@
   }
   function ydGoalHero38(h){
     const g=run.goal38;
-    if(!g||g.done||h.crystal||h.fleeing||h.goHome||h.lost||panicking(h)||goingOut()||fl.fearless||h.boss||h.state==='fight')return false;
+    if(!g||g.done||g.vacant382||h.crystal||h.fleeing||h.goHome||h.lost||panicking(h)||goingOut()||fl.fearless||h.boss||h.state==='fight')return false;
     return h.orders38||!h.reject38&&(h.entry.agent38||ydNature38(h)!=='brave'&&(ydNature38(h)==='greedy'&&g.id==='treasure'||ydNature38(h)==='caring'&&g.id==='captive'||ydTasks38[g.id]?.motives.includes(ydMotive38(h))||h.id%2===1));
   }
   function ydGoalPath38(h,b){
@@ -133,6 +133,30 @@
     if(!R||h.room===R.id)return -1;
     const known=R.tiles.filter(([x,y])=>fl.known[y*WW+x]).map(([x,y])=>y*WW+x);
     return nearestOf(b,known);
+  }
+  // A route to a job is not time spent doing it. Re-check the current
+  // worker at every work tick so a ready ally can take over in this room.
+  function ydWorker382(h){
+    const d=fl.party?.duel38;
+    return ydCoLive(h)&&h.hp>0&&h.nx===null&&(h.state==='walk'||h.state==='wait')&&
+      !rooted(h)&&!caged(h)&&!h.captive38&&!h.crystal&&!h.homeRun&&!h.toSafe&&!exiting(h)&&
+      !panicking(h)&&!talking(h)&&!fl.party.council&&!fl.fearless&&!fl.exhausted&&
+      !(d&&[d.left,d.right,d.swing?.from,d.swing?.to].includes(h.id))&&
+      !(h.actionCue==='drink'&&h.cueUntil>fl.time);
+  }
+  function ydJobTarget382(g,r){
+    if(g.id==='captive')return run.prison38?.room===g.room&&run.prison38.name===g.label;
+    if(g.id==='seal'){
+      const site=run.finds38?.[g.room];
+      return site?.seen&&!site.buried;
+    }
+    const loot=g.id==='treasure'||g.id==='cache';
+    if(!loot&&g.id!=='sketch'&&g.id!=='lure')return true;
+    for(const it of fl.items.values()){
+      if(loot?!isLoot(it.type):it.type!==g.type)continue;
+      if(slotRoom(it.type,it.homeX??it.x,it.homeY??it.y)===r.id)return true;
+    }
+    return false;
   }
   function ydGoalTick38(crew,dt){
     const g=run.goal38;if(!g||g.done)return;
@@ -148,13 +172,20 @@
       if(!veteran||veteran.hp>0||!veteran.watch38)return;
       veteran.off38=run.wave+1;
     }else{
-      if(!here.length)return;
-      const h=here[0];
+      const h=here.find(ydWorker382);
+      if(!h)return;
+      // Only a worker on site can discover that the target has gone.
+      if(!ydJobTarget382(g,room)){
+        g.vacant382=true;
+        for(const o of party)o.needPlan=true;
+        return;
+      }
+      h.job382=fl.time;
       ydStoryGoal38(g,h);
       if(!g.work)ydNote38(ydGoalNames38[g.id],h.nm[0]+' · '+g.label,'⚑',3);
       g.work=(g.work||0)+dt;
       if(g.work<(ydTasks38[g.id]?.seconds||3)+ydCard38('goal1')){
-        if(h.nx===null&&h.state==='walk'&&ydSafe38(h)){h.state='wait';h.timer=.55;h.needPlan=true;tacticalCue(h,'repair',.5)}
+        h.state='wait';h.timer=.55;h.needPlan=true;tacticalCue(h,'repair',.5);
         return;
       }
       if(ydTasks38[g.id])ydMissionWin38(g,here,room);
@@ -205,8 +236,8 @@
     p.failed=!!agent?.dead;
     if(p.lied)stats.falseOrder38=1;
     if(!fl.crystalLost&&(!g||!g.done))p.holds++;
-    if(p.last===n&&p.holds===p.last-p.first+1){stats.stopped38=1;fl.essence+=Math.round(5*ydCard38('order1'))}
-    if(agent?.dead&&ydCard38('order2'))fl.essence+=Math.round(2*ydCard38('order2'));
+    if(p.last===n&&p.holds===p.last-p.first+1){stats.stopped38=1;fl.essence+=5*ydCard38('order1')}
+    if(agent?.dead&&ydCard38('order2'))fl.essence+=2*ydCard38('order2');
     if(g)run.priorGoals38=[...(run.priorGoals38||[]),g.id].slice(-4);
     if(!g||g.done)return;
     if(ydTasks38[g.id])ydMissionStop38(g);

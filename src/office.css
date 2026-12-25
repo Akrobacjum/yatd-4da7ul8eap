@@ -879,6 +879,22 @@ svg.yd-pixel{height:1.15em;width:1.15em;vertical-align:-.22em;flex:none;pointer-
   #card .of-panel .of-tabs button :is(canvas,.of-art){height:100%;align-self:center}
  }
 }
+/* The Chronicle has fourteen cases. Keep the title, notes and action
+   independent of the last row, including after a portrait rotation. */
+@media (orientation:portrait){
+ #card .of-player.of-frame .of-panel:has(#of-item-g_calendar){height:clamp(296px,46vh,390px)}
+}
+#card .of-player.of-frame .of-panel:has(#of-item-g_calendar) :is(.of-detail,.of-tabs){
+ overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y
+}
+@container room (min-height:315px) and (max-height:384px){
+ #card .of-player .of-panel .of-tabs:has(#of-item-g_calendar){grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ #card .of-player .of-panel .of-tabs:has(#of-item-g_calendar) button{font-size:13px;min-height:35px;padding:2px;hyphens:auto}
+}
+@container room (min-height:385px) and (max-height:665px){
+ #card .of-player .of-panel .of-tabs:has(#of-item-g_calendar){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #card .of-player .of-panel .of-tabs:has(#of-item-g_calendar) button{font-size:clamp(14px,4cqw,16px);min-height:37px;padding:2px}
+}
 /* Nine cases need the whole height: the count takes one line, and on a small phone all the ways out share one row. */
 #card .of-player .of-panel:has(.of-tabs button:nth-child(9))>.of-note.of-count{flex:none;padding:4px 0}
 @container room (max-height:314px){

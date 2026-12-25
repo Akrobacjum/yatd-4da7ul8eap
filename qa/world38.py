@@ -6,7 +6,7 @@ const ok=(v,k)=>{if(!v)throw Error(k);checks.push(k)},checks=[];
 run.wave=4;run.next=null;startBuild(false);clear38();startWave();
 for(let j=0;j<180&&fl.ending===null;j++){step(.05);realNow+=.05}
 const [a,b,c]=alive(),r=fl.rooms.find(r=>r.kind==='room'&&r.tiles.length>8);
-const place=(h,j)=>{const [x,y]=r.tiles[j];Object.assign(h,{x,y,tx:x,ty:y,room:r.id,nx:null,ny:null,crystal:false,fleeing:false,fear:0,hurtAt:-10,state:'walk',bubble:null,talkUntil:0,goHome:false,homeRun:false,orders38:true});};
+const place=(h,j)=>{const [x,y]=r.tiles[j];Object.assign(h,{x,y,tx:x,ty:y,room:r.id,nx:null,ny:null,crystal:false,fleeing:false,fear:0,hurtAt:-10,state:'walk',bubble:null,talkUntil:0,goHome:false,homeRun:false,orders38:true,stunUntil:0,rootUntil:0});};
 fl.fearless=false;fl.party.plan='explore';fl.party.council=null;
 fl.scene38=null;fl.breath38=fl.major38=0;fl.party.queueSay=[];fl.ending=null;
 for(const [i,h] of [a,b,c].entries())place(h,i);
@@ -27,11 +27,12 @@ ok(trial(7).fired,'vault');
 const crew=[a,b];for(const g of ['room','captive','treasure','veteran']){
  place(a,0);place(b,1);
  run.goal38={id:g,room:id,label:g,denId:701};fl.essence=100;
- if(g==='captive')run.prison38={name:'N',room:id,until:6,story:[]};
+ if(g==='treasure')fl.items.set('qa-loot',{type:'loot',x:a.x,y:a.y});
+ if(g==='captive')run.prison38={name:g,room:id,until:6,story:[]};
  const m={x:a.x,y:a.y,type:'goblin',denId:701,hp:0,watch38:{active:true}};
  if(g==='veteran')fl.items.set('test',m);
  for(let j=0;j<10;j++)ydGoalTick38(crew,.5);
- ok(run.goal38.done&&({room:run.sacked38?.wave===5,captive:run.saved38?.name==='N',treasure:fl.essence===85,veteran:m.off38===5})[g],g);
+ ok(run.goal38.done&&({room:run.sacked38?.wave===5,captive:run.saved38?.name==='captive',treasure:fl.essence===85,veteran:m.off38===5})[g],g);
  fl.items.delete('test');
 }
 ok(Object.keys(ydGoalNames38).length===12&&ydSiteNames38.length===24,'catalogue sizes');
@@ -41,6 +42,7 @@ for(const [k,t] of Object.entries(ydTasks38)){
   const g=run.goal38={id:k,room:id,label:k,type:k==='lure'?'goblin':'spikes'};
   const site=run.finds38[id]={kind:0,seen:true};
   const trap={type:g.type,x:a.tx,y:a.ty,detected:false};fl.items.set('test',trap);
+  if(k==='cache')fl.items.set('qa-loot',{type:'loot',x:b.x,y:b.y});
   const agent={inv:[],courage:30};
   for(let i=0;i<15;i++)ydGoalTick38(crew,.5);
   ok(g.done&&run.aftermath38?.id===k&&t.lines.length===4,'goal '+k);
@@ -50,7 +52,7 @@ for(const [k,t] of Object.entries(ydTasks38)){
   run.wave=6;fl.known.fill(0);trap.detected=false;trap.cd=0;agent.inv=[];
   ydMissionStart38();ydMissionKit38([agent],6);
   ok(!agent.inv.length&&agent.courage===(k==='vigil'?33:30)&&!trap.detected&&trap.cd===0&&ydSiteOf38(a)&&!fl.known.some(Boolean),'expiry '+k);
-  fl.items.delete('test');run.wave=old;
+  fl.items.delete('qa-loot');fl.items.delete('test');run.wave=old;
 }
 run.goal38=null;
 fl.gateOpen=true;fl.scene38=null;fl.breath38=fl.major38=0;fl.party.queueSay=[];

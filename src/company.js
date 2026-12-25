@@ -58,8 +58,8 @@
     a.rethink38 = true;
   }
   function ydCoCanHelp(a,b) {
-    if (!ydCoSocial38()) return true;
     if(a.refuse38===b.id&&caged(b))return false;
+    if (!ydCoSocial38()) return true;
     const r = ydRelation38(a,b);
     return !ydCoSpite(r) && (r.like > -24 || b.hp < .18*b.max || !!r.debt);
   }
@@ -262,7 +262,7 @@
   function ydCoChallenge(a,b,battle,omen=false,explicit=false) {
     const P=fl.party;
     if (!ydCoSocial38() || P.duel38 || P.council || fl.fearless || fl.exhausted ||
-        a===b || !ydSafe38(a) || !ydSafe38(b) || !canSee(a,b) || exiting(a) || exiting(b)) return;
+        a===b || !ydClashReady382(a) || !ydClashReady382(b) || !canSee(a,b)) return;
     if(!omen){
       // A settled grievance does not re-trigger on every AI tick. New
       // harm, a breach of trust or a new casualty can reopen the conflict.
@@ -273,8 +273,11 @@
       if(old&&old.wave===run.wave&&old.fallen===ydSharedLoss38(a,b)&&
           r.like>=old.like&&r.trust>=old.trust&&q.like>=old.otherLike&&q.trust>=old.otherTrust)return;
     }
-    P.duel38={left:a.id,right:b.id,at:fl.time,battle,omen,hits:0};
-    ydRememberClash38(a,b);
+    const stalled=P.stalled382;
+    if(stalled&&[stalled.left,stalled.right].includes(a.id)&&[stalled.left,stalled.right].includes(b.id)&&
+       !ydRoute382(a,b))return;
+    P.stalled382=null;
+    P.duel38={left:a.id,right:b.id,at:fl.time,battle,omen,explicit,hits:0};
     ydCoStats('challenges38');
     if (!omen) {
       const cause=ydCoReason[ydRelation38(a,b).why] || ydCoReason.insult;
@@ -289,45 +292,177 @@
       r.clash38={wave:run.wave,fallen:ydSharedLoss38(a,b),like:r.like,trust:r.trust,otherLike:q.like,otherTrust:q.trust};
     }
   }
+  // Visibility can cover a whole room. A physical action needs two
+  // settled, orthogonally adjacent tiles, including at an open threshold.
+  function ydTouch382(a,b){
+    return ydCoLive(a)&&ydCoLive(b)&&a.nx===null&&b.nx===null&&
+      Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1&&canSee(a,b)&&
+      passable(a.x,a.y)&&passable(b.x,b.y);
+  }
+  function ydClashReady382(h){
+    return ydCoLive(h)&&!exiting(h)&&!h.toSafe&&!(h.stunUntil>fl.time)&&
+      ['walk','wait','talk'].includes(h.state)&&!unsafeAt(h,h.x,h.y)&&ydSafe38(h);
+  }
+  // Close the distance by ordinary steps. Never replace a rescue, an escape
+  // route or a step already in progress. One fighter moves, the other waits.
+  function ydApproach382(h,other){
+    if(rooted(h)||other.nx!==null)return;
+    const queue=[[h.x,h.y,null]],seen=new Set([key(h.x,h.y)]);
+    for(const [x,y,first] of queue){
+      if(Math.abs(x-other.x)+Math.abs(y-other.y)===1)return first;
+      for(const [dx,dy] of DIRS){
+        const i=x+dx,j=y+dy,k=key(i,j);
+        if(seen.has(k))continue;
+        seen.add(k);
+        if(!passable(i,j)||!standOk(h,i,j)||isExitTile(i,j)||heroBlock(h,i,j)||
+           fl.ydTransit?.has(k)||!canSee({tx:i,ty:j},other))continue;
+        queue.push([i,j,first||[i,j]]);
+      }
+    }
+  }
+  const ydRoute382=(a,b)=>ydTouch382(a,b)||a.nx===null&&b.nx===null&&
+    (ydApproach382(a,b)||ydApproach382(b,a));
+  // A blocked aisle can clear before tempers cool. Retry the same challenge
+  // on the social tick without a second announcement or a new story count.
+  function ydRetryClash382(P){
+    const d=P.stalled382,a=byId(d.left),b=byId(d.right);
+    if(fl.time-d.at>12||!ydCoLive(a)||!ydCoLive(b)||exiting(a)||exiting(b)||!canSee(a,b)||
+       P.allied38&&d.omen||fl.fearless||fl.exhausted||a.crystal||b.crystal){
+      P.stalled382=null;return;
+    }
+    if(P.council||fl.scene38||!ydClashReady382(a)||!ydClashReady382(b)||
+       !d.omen&&!d.explicit&&!ydGrievance38(a,b)||!ydRoute382(a,b))return;
+    P.stalled382=null;P.duel38=d;
+  }
+  // Estimate the chance of winning the opening exchange symmetrically.
+  // Both captains can riposte. The first HP wound, not a shield loss, wins.
+  function ydInitiative382(h){
+    const nerve=clamp(1-h.fear/Math.max(1,h.courage),0,1);
+    const strength=clamp(h.stamina/Math.max(1,h.staminaMax),0,1);
+    const bold=['hothead','brave'].includes(ydCoNature(h));
+    return .35+.45*h.hp/h.max+.4*strength+.25*nerve+(bold?.18:0)+(h.rank||0)*.05;
+  }
+  function ydClashStep382(h,d){
+    const sw=d.swing;
+    const id=h.id===sw?.from?sw.to:h.id===sw?.to?sw.from:
+      h.id===d.left?d.right:h.id===d.right?d.left:null;
+    if(id==null||h.nx!==null||!['walk','talk','wait'].includes(h.state))return false;
+    const other=byId(id);
+    if(!ydCoLive(other)||!canSee(h,other)||exiting(other)||exiting(h)||h.toSafe||unsafeAt(h,h.x,h.y))return false;
+    // Do not resume the old route during the reaction to a rival's own hit.
+    if(!ydClashReady382(h)&&!(h.id===d.struck&&h.hurtAt===d.impact&&fl.time<d.impact+.81))return false;
+    lookAt(h,other.x,other.y);h.needPlan=true;
+    if(sw||ydTouch382(h,other)||other.nx!==null||!ydClashReady382(other))return true;
+    if(h.id!==d.left&&ydApproach382(other,h))return true;
+    const step=ydApproach382(h,other);
+    if(!step){
+      // An idle witness can make a clear space, but will not move onto
+      // a known trap or displace someone who is escaping.
+      if(h.id===d.left&&!(d.yieldAt>fl.time)){
+        d.yieldAt=fl.time+.66;
+        for(const [dx,dy] of DIRS){
+          const x=h.x+dx,y=h.y+dy;
+          if(Math.abs(x-other.x)+Math.abs(y-other.y)>=Math.abs(h.x-other.x)+Math.abs(h.y-other.y))continue;
+          const o=heroBlock(h,x,y);
+          if(o&&o!==other&&o.nx===null&&ydClashReady382(o)&&standOk(h,x,y)&&makeWay(o,h,0))break;
+        }
+      }
+      return true;
+    }
+    h.state='walk';h.path=[];h.nx=step[0];h.ny=step[1];h.prog=0;
+    return false;
+  }
+  // The focus banner and the patience clock must describe the same phase.
+  const ydClashLabel382=d=>!d.hits&&!d.parried?L('Wyzwanie','Challenge'):
+    d.battle?L('Bitwa obozów','Party battle'):L('Pojedynek','Duel');
   function ydCoDuel(P,crew) {
     const D=P.duel38, a=byId(D.left), b=byId(D.right);
-    if (!ydCoLive(a) || !ydCoLive(b) || fl.fearless || fl.exhausted || exiting(a) || exiting(b) || P.council || fl.time-D.at>12 || !canSee(a,b) || a.crystal || b.crystal) {
-      P.duel38=null; return;
+    if (!ydCoLive(a) || !ydCoLive(b) || fl.fearless || fl.exhausted || exiting(a) || exiting(b) || P.council || fl.time-(D.started??D.at)>12 || !canSee(a,b) || a.crystal || b.crystal) {
+      P.duel38=null;return;
     }
-    if (fl.time<D.at+1.6 || fl.time<D.next) return;
-    if (!ydSafe38(a)||!ydSafe38(b)) {
-      P.duel38=null; ydCoShift(a,b,13,8,'peace'); ydCoSuggest(a,b,'c12',true); return;
-    }
-    const witness=[];
-    for(const o of crew)if(o!==a&&o!==b&&canSee(o,a)&&canSee(o,b)&&ydSafe38(o)&&!exiting(o)&&
-      witness.every(w=>canSee(o,w)))witness.push(o);
-    if(D.battle&&!D.hits&&witness.length<2)D.battle=false;
-    if (!D.hits) {
-      const peace=witness.find(o=>ydCoNature(o)==='caring' || o.type==='bard');
-      if (peace && Math.random()<.3 && !D.omen) {
-        ydCoShift(a,b,20,20,'peace'); ydCoShift(b,a,20,20,'peace',true); ydCoSuggest(peace,b,'b14',true);
-        P.duel38=null; return;
+    if(fl.time<D.at+1.6||fl.time<D.next)return;
+    if(a.nx===null&&b.nx===null&&!ydTouch382(a,b)&&
+       !ydApproach382(a,b)&&!ydApproach382(b,a)){
+      if(!D.hits&&!D.parried){
+        D.swing=null;delete D.started;P.stalled382=D;
       }
+      floatHero(a,L('Brak przejścia','Path blocked'),'#efc891',12,-.9);
+      P.duel38=null;return;
+    }
+    if(!ydSafe38(a)||!ydSafe38(b)){
+      P.duel38=null;return;
+    }
+    if(!ydTouch382(a,b)||!ydClashReady382(a)||!ydClashReady382(b)){
+      D.swing=null;
+      if(a.nx===null&&b.nx===null&&(!ydClashReady382(a)||!ydClashReady382(b)))P.duel38=null;
+      return;
+    }
+    if(!D.swing){
+      const witness=[];
+      for(const o of crew)if(o!==a&&o!==b&&canSee(o,a)&&canSee(o,b)&&ydSafe38(o)&&!exiting(o)&&
+        witness.every(w=>canSee(o,w)))witness.push(o);
+      if(D.battle&&!D.hits&&witness.length<2)D.battle=false;
+      if(!D.hits&&!D.started){
+        const peace=witness.find(o=>ydCoNature(o)==='caring'||o.type==='bard');
+        if(peace&&Math.random()<.3&&!D.omen){
+          ydCoShift(a,b,20,20,'peace');ydCoShift(b,a,20,20,'peace',true);ydCoSuggest(peace,b,'b14',true);
+          ydRememberClash38(a,b);
+          floatHero(peace,L('Rozejm','Truce'),'#efd5a1',12,-.9);
+          P.duel38=null;return;
+        }
+        D.started=fl.time;
+      }
+      const sides=[[a],[b]];
+      if(D.battle)for(const o of witness){
+        if(!ydClashReady382(o))continue;
+        const l=ydRelation38(o,a),r=ydRelation38(o,b);
+        const side=D.omen?o.banner38===a.banner38:l.like+l.trust>r.like+r.trust||l.like===r.like&&o.id%2;
+        sides[side?0:1].push(o);
+      }
+      // A captain's duel is to first blood. Open with a parry so both
+      // characters act, without adding a second wound or extra Essence.
+      const steel=D.omen&&!D.wager&&!D.battle,parry=steel&&!D.parried;
+      if(steel&&D.riposte382==null){
+        const left=ydInitiative382(a),right=ydInitiative382(b);
+        D.riposte382=Math.random()*(left+right)<left?0:1;
+      }
+      const turn=steel?(parry?1-D.riposte382:(D.riposte382+D.hits)%2):D.hits%2;
+      const pairs=sides[turn].flatMap(x=>sides[1-turn].filter(y=>ydTouch382(x,y)).map(y=>[x,y]));
+      const [from,to]=pairs.length===1?pairs[0]:pick(pairs);
+      D.swing={from:from.id,to:to.id,at:fl.time,due:fl.time+.32,parry};
+      lookAt(from,to.x,to.y);lookAt(to,from.x,from.y);
+      tacticalCue(from,'strike',.64);tacticalCue(to,'block',.46);
+      return;
+    }
+    const sw=D.swing;
+    if(fl.time<sw.due)return;
+    D.swing=null;
+    const attacker=byId(sw.from),target=byId(sw.to),turn=D.hits%2;
+    if(!ydTouch382(attacker,target)||!ydClashReady382(attacker)||!ydClashReady382(target))return;
+    if(!D.hits&&!D.parried){
+      ydRememberClash38(a,b);
       ydCoStats(D.battle?'battle38':'duel38');
       P.clashPair38=[a.id,b.id];
       ydCoSuggest(a,b,D.battle?'c8':'c4',true);
     }
-    const sides=[[a],[b]];
-    if (D.battle) for (const o of witness) {
-      const l=ydRelation38(o,a),r=ydRelation38(o,b);
-      const side=D.omen?o.banner38===a.banner38: l.like+l.trust>r.like+r.trust || l.like===r.like && o.id%2;
-      sides[side?0:1].push(o);
-    }
-    const turn=D.hits%2, attacker=pick(sides[turn]), target=pick(sides[1-turn].filter(o=>canSee(attacker,o)));
-    tacticalCue(attacker,'strike',.55); ydGesture38(attacker,'⚔',target);
+    ydGesture38(attacker,'⚔',target);
+    fl.clashFx382={from:attacker.id,to:target.id,at:fl.time,parry:sw.parry};
+    if(sw.parry){D.parried=true;D.next=fl.time+.3;return}
+    D.impact=fl.time;D.struck=target.id;
     // Friendly wounds pay half the usual pain. A near-defeat normally ends
     // with surrender, except for a rare lethal hit in a full battle.
     const wound=target.max*(.035+Math.random()*.04), fatal=D.battle && !target.boss && Math.random()<.03;
+    const hp=target.hp,firstBlood=D.omen&&!D.wager&&!D.battle;
     damage(target,wound,{kind:'clash',fatal});
     D.hits++; D.next=fl.time+.8;
-    if (D.hits < (D.battle?6:D.omen&&!D.wager?1:3) && target.hp>target.max*.25) return;
+    if(firstBlood&&target.hp>=hp){
+      fl.clashFx382.parry=true;
+      return;
+    }
+    if(!firstBlood&&D.hits<(D.battle?6:3)&&target.hp>target.max*.25)return;
     P.duel38=null; P.strain38=Math.max(0,(P.strain38||0)-35);ydCoStats('finishedClashes38');
-    const winner=target.hp>0 && a.hp/a.max<b.hp/b.max?b:target.dead?(turn===0?a:b):a, loser=winner===a?b:a;
+    (fl.completedFights382||={})[D.battle?'battle':'duel']=true;
+    const winner=firstBlood?attacker:target.dead?(turn===0?a:b):a.hp/a.max<b.hp/b.max?b:a, loser=winner===a?b:a;
     if (!loser.dead) {
       ydCoShift(loser,winner,-10,-3,'fight',true);
       if(D.wager&&loser.gold>0){loser.gold--;winner.gold++;ydCoShift(loser,winner,-6,-2,'bet');ydGesture38(winner,'$',loser);}
@@ -343,6 +478,7 @@
     const note=ydNote38(title+' · '+a.nm[0]+' / '+b.nm[0],winner.nm[0]+L(' wygrywa starcie.',' won the fight.'),'⚔',6);
     ydRememberClash38(a,b);
     ydHighlight38(D.omen?(P.meetingId38||'meeting'):(D.battle?'battle.':'duel.')+Math.round(D.at*100),title,note);
+    fl.highlight38.label=L('Wygrywa ','Winner · ')+winner.nm[0];
   }
   function ydCoSuggest(a,b,key,priority=false) {
     if (!a || !b || a===b || !ydCoOn()) return;
@@ -357,11 +493,18 @@
   // exchange of blows and the aftermath are different windows.
   function ydCoTimely38(P,k,a,b){
     const d=P.duel38;
-    if(k==='c3'||k==='c4')return !!d&&d.left===a.id&&d.right===b.id&&(k!=='c3'||!d.hits);
+    if(k==='c3'||k==='c4')return !!d&&d.left===a.id&&d.right===b.id&&(k==='c3'?!d.started:!!d.started);
     if(['c8','c9','c10','c11'].includes(k))return !!d?.battle;
     if(k==='d14')return !!d?.omen;
     if(k==='c16')return !d&&!!P.clashPair38?.includes(a.id)&&P.clashPair38.includes(b.id);
     return true;
+  }
+  // In the food and drink exchanges the respondent offers a share.
+  // Snoring (a11) is a conversation about keeping watch, never a meal.
+  const ydRationReply382=key=>['a15','a21','d9'].includes(key);
+  function ydCoReplyReady382(s){
+    const {a,b,company382:{key}}=s;
+    return s.ending!==0||!ydRationReply382(key)||b.rations>0&&a.stamina<a.staminaMax&&ydGive382(b,a);
   }
   function ydCoScene(a,b,key,important) {
     const scene=ydCompanyText[key], P=fl.party, id='company_'+key;
@@ -373,22 +516,29 @@
     const k=ydEnding38(id,[Math.max(.15,4+friends/20+(ydCoNature(b)==='loyal'||ydCoNature(b)==='caring'?4:0)-(tension+b.mood.anger)/28),
       Math.max(.15,1-friends/20+(ydCoNature(b)==='spiteful'||ydCoNature(b)==='hothead'?4:0)+(tension+b.mood.anger)/25),witness?5:2]);
     if (k<0) return false;
+    if(k===0&&ydRationReply382(key)&&!(b.rations>0&&a.stamina<a.staminaMax&&ydGive382(b,a)))return false;
     const [open,answer]=ydCoLines(scene,a,b,k);
     const icon=romantic && k===0?'♥':k===1?'☁':k===0?'🤝':'?';
     if (!ydScene38({a,b,key:id,kind:'party',title:a.nm[0]+' '+L('i','and')+' '+b.nm[0],icon,lines:[open,answer],ending:k,major:!!important||scene.quiet,calm:scene.quiet})) return false;
+    fl.scene38.company382={key,romantic};
+    return true;
+  }
+  function ydCoReply382(dialogue){
+    const {a,b,ending:k,company382:{key,romantic}}=dialogue;
+    const P=fl.party,r=ydRelation38(b,a),s=ydRelation38(a,b);
     const peace=['b13','b14','b18','b20','c12','c16','d19'].includes(key);
     if (k===0) {
       ydCoShift(a,b,romantic?24:peace?23:12,peace?19:10,romantic?'love':peace?'peace':'joke',true);
       ydCoShift(b,a,romantic?18:peace?17:7,9,romantic?'love':peace?'peace':'joke',true);
       if (romantic || peace) b.cover38={id:a.id,room:a.room,until:fl.time+18};
-      if (scene.quiet && a.rations && ['a11','a15','a21','d9'].includes(key) && b.stamina<b.staminaMax*.8) {
-        a.rations--; b.stamina=Math.min(b.staminaMax,b.stamina+12); tacticalCue(b,'drink');
+      if(ydRationReply382(key)){
+        ydShareSupply382(b,a);a.stamina=Math.min(a.staminaMax,a.stamina+12);tacticalCue(a,'drink');
       }
     } else if (k===1) {
       ydCoShift(a,b,-18,-13,key[0]==='e'?'lie':key[0]==='d'?'split':'insult',true);
       if (key[0]==='d' && !inG2(a) && P.leaderId!==a.id && !P.g2 && !a.crystal && !a.lost && !exiting(a)) P.sulkAfter={id:a.id,at:fl.time+4};
     } else {
-      const other=witness&&alive().find(o=>o!==a && o!==b && canSee(o,a));
+      const other=alive().find(o=>o!==a&&o!==b&&canSee(o,a)&&canHear(o,b));
       if (other) { ydCoShift(other,b,9,6,'joke',true); ydGesture38(other,'!',b); }
       a.mood.pride=Math.min(100,a.mood.pride+6);
       if (romantic) ydCoShift(a,b,17,0,'love',true);
@@ -530,8 +680,11 @@
   function ydCompanyTick(dt) {
     if (!ydCoSocial38() || fl.ending!=null) return;
     const P=fl.party;
+    // Contact follows the swing, independently of the slower social AI.
+    if(P.duel38?.swing&&fl.time>=P.duel38.swing.due)ydCoDuel(P,alive());
     if (fl.time<(P.nextCompany38||0)) return;
     P.nextCompany38=fl.time+.66;
+    if(P.stalled382&&!P.duel38)ydRetryClash382(P);
     const crew=alive();
     // Give an actual grievance a chance to become a duel while both
     // actors can still see each other. Preserve exits and peacemakers.
@@ -666,7 +819,7 @@
     P.debts38=P.debts38.filter(d=>ydCoLive(byId(d.to))&&ydCoLive(byId(d.from)));
     const d=P.debts38.find(d=>{
       const a=byId(d.to),b=byId(d.from);
-      return fl.time>=d.at+5&&a.hp<d.hp&&(d.hp-a.hp>=a.max*.10||a.bleedUntil>fl.time)&&a.hurtAt>d.at&&canHear(a,b)&&canSee(a,b)&&hdist(a,b)<=2.6&&
+      return fl.time>=d.at+5&&a.hp<d.hp&&(d.hp-a.hp>=a.max*.10||a.bleedUntil>fl.time)&&a.hurtAt>d.at&&ydHands382(a,b)&&
         ![a,b].some(h=>caged(h)||h.crystal||h.fleeing||panicking(h)||h.stunUntil>fl.time||h.goHome||h.bubble?.until>fl.time);
     });
     if(!d)return;
@@ -678,9 +831,11 @@
     if(!ydScene38({a,b,key,kind:'party',title:a.nm[0]+' · '+b.nm[0],icon:k===1?'☁':'🤝',ending:k,
         lines:ydThreadLines38('repay',a,b,k)}))return;
     Object.assign(fl.scene38,{focus38:title,story38:'repay.'+a.id+'.'+b.id+'.'+Math.round(d.at*100),repay38:true});
-    P.debts38.splice(P.debts38.indexOf(d),1);
+    fl.scene38.debtAt382=d.at;ydPauseHands382(fl.scene38);
   }
-  function ydSettleHelp38({a,b,ending:k}){
+  function ydSettleHelp38({a,b,ending:k,debtAt382}){
+    const P=fl.party;
+    if(debtAt382!=null)P.debts38=(P.debts38||[]).filter(d=>d.to!==a.id||d.from!==b.id||d.at!==debtAt382);
     (fl.helpResults38||=[]).push(['aid','refusal','cover'][k]);
     if(k===1){
       ydCoShift(a,b,-19,-25,'insult');
@@ -736,7 +891,7 @@
       if(stage===0)return {name:'broth'};
       if(stage===1 && age>=6) {
         if(a.state==='fight'||a.hurtAt>x.at||a.hp<.7*a.max)return {name:'apron'};
-        if(b.rations>0 && (age>=13||a.winded))return {name:'salt'};
+        if(b.rations>0 && (age>=13||a.winded) && ydGive382(b,a))return {name:'salt'};
         if(goingOut()||age>=33)return {name:'hungry',stage:2};
       }
       if(stage===2 && age>=8)return {name:x.paid?'paid':'hungry',reverse:x.paid};
@@ -785,7 +940,7 @@
       trust(b,a,'gift');
     }else if(stage===1 && x.kind==='meal'){
       if(!bad && beat.name==='salt' && b.rations>0){
-        b.rations--;a.rations++;x.paid=true;tacticalCue(b,'help');
+        ydShareSupply382(b,a);a.rations++;x.paid=true;tacticalCue(b,'help');
       }else if(!bad && beat.name==='apron'){
         a.guard38={id:b.id,until:fl.time+9};
         x.promise=fl.time;
@@ -812,12 +967,14 @@
     x.at=fl.time;x.stage=stage+1;x.choice=k;
     ydCoStats('threadBeats38');
   }
+  const ydHandBeat382=(beat,k)=>beat.name==='purse'||beat.name==='pinch'&&k===0||beat.name==='salt'&&k!==1;
   function ydPendingBeat38(s,commit=false){
     const t=s.thread38,a=byId(t.a),b=byId(t.b);
     const x=fl.party.threads38?.find(q=>q.a===t.a&&q.b===t.b&&q.kind===t.kind&&q.stage===t.stage);
     if(!x||!ydCoLive(a)||!ydCoLive(b)||!canHear(a,b)||hdist(a,b)>5||a.captive38||b.captive38)return false;
     const beat=ydCoBeat(x,a,b);
     if(!beat||beat.name!==t.name||beat.locked?.id!==t.locked||!beat.locked&&(caged(a)||caged(b)))return false;
+    if(ydHandBeat382(beat,s.ending)&&!ydHands382(a,b))return false;
     if(commit){
       ydCoSettle(x,a,b,beat,s.ending);
     }
@@ -839,13 +996,14 @@
       const r=ydRelation38(second,first), favour=(r.trust+r.like)/30+(x.choice===0?2:x.choice===1?-2:0);
       const k=ydEnding38(key,[Math.max(.5,5+favour+(['caring','loyal'].includes(ydCoNature(second))?5:0)),
         Math.max(.5,2-favour+(['spiteful','greedy'].includes(ydCoNature(second))?4:0)),ydCoNature(second)==='dramatic'?5:2]);
-      if(k<0)continue;
+      if(k<0||ydHandBeat382(beat,k)&&!ydHands382(a,b))continue;
       const icon=x.kind==='gold'?'$':x.kind==='roar'?'!':beat.locked?'?':x.kind==='meal'?'+':'☁';
       const title=L(...({dose:['Fiolka w rękawie','Up the sleeve'],gold:['Spółka za grosz','Copper partners'],
         meal:['Dług za obiad','Supper debt'],roar:['Głos bestii','A monster’s roar']})[x.kind]);
       if(!ydScene38({a:first,b:second,key,kind:'party',title,lines:ydThreadLines38(beat.name,first,second,k,x.name),
           icon,ending:k,major:false,calm:false}))continue;
       fl.scene38.focus38=title;
+      if(ydHandBeat382(beat,k))ydPauseHands382(fl.scene38);
       if((beat.stage??x.stage)>0)fl.scene38.story38='thread.'+x.kind+'.'+x.a+'.'+x.b+'.'+(x.born??0);
       // Defer transfers and friendship changes until the reply is heard.
       // Keep IDs only, so the pending beat survives a raid checkpoint.

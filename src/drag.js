@@ -1,18 +1,18 @@
   // Transactions are committed on drop only. An offer is never removed while
   // a gesture is in progress, even if a resize or another pointer interrupts it.
-  const ydSoldMessage=(id,gain)=>L('Sprzedano · ','Sold · ')+UPG[id].name+'  +'+gain+L(' Esencji',' Essence');
+  const ydSoldMessage=(id,gain)=>L('Sprzedano · ','Sold · ')+UPG[id].name+'  +'+ydBindingNumber(gain)+L(' Esencji',' Essence');
   function ydTradeCard(k,i,id){
-    if(!run||fl?.phase!=='build'||!['d','s'].includes(k)||!Number.isInteger(i)||i<0)return 0;
-    if((k==='d'?run.deck:run.stash)?.[i]!==id||!UPG[id]||isGift(id))return 0;
+    if(!run||fl?.phase!=='build'||!['d','s'].includes(k)||!Number.isInteger(i)||i<0)return null;
+    if((k==='d'?run.deck:run.stash)?.[i]!==id||!UPG[id]||isGift(id))return null;
     const gain=k==='d'?sellCard(i):sellStash(i);
-    if(gain){updateTray();updateHud();updateAction();sfx('coin')}
+    if(gain!=null){updateTray();updateHud();updateAction();sfx('coin')}
     return gain;
   }
   function ydPriceTarget(elm,id){
     elm.classList.toggle('yd-selling',!!id);
     if(!id){delete elm.dataset.price;delete elm.dataset.verb;return}
     if(elm.id==='tile-shop')elm.dataset.verb=L('Sprzedaj','Sell');
-    const price='+'+sellFor(id);
+    const price='+'+ydBindingNumber(sellFor(id));
     elm.dataset.price=elm.id==='tile-shop'?price:L('Sprzedaj  ·  ','Sell  ·  ')+price+L(' Esencji',' Essence');
   }
   let ydLift=null;
@@ -39,7 +39,7 @@
           extra:text=>text.append(el('em','',L('Od razu, bez miejsca w talii.','Instant. Uses no deck slot.')))});
       }
       const free=gift||run.freePicks>0;
-      return ydCardTip(b,id,{fused:fuses(u),cost:free?L('gratis','free'):priceOf(u)+L(' Esencji',' Essence'),
+      return ydCardTip(b,id,{fused:fuses(u),cost:free?L('gratis','free'):ydBindingNumber(priceOf(u))+L(' Esencji',' Essence'),
         warn:!free&&fl.essence<priceOf(u)?L('Za mało Esencji','Not enough Essence'):''});
     }
     function commit(zone,target=-1){
@@ -49,7 +49,7 @@
         if((k==='d'?run.deck:run.stash)[i]!==id||isGift(id))return false;
         if(dest==='sell'){
           const gain=ydTradeCard(k,i,id);
-          if(!gain)return false;
+          if(gain==null)return false;
           m.msg=ydSoldMessage(id,gain);rerender();saveRun('build');buzz(14);
           return true;
         }
@@ -123,7 +123,7 @@
         zone?.classList.remove('is-target');target?.classList.remove('is-target');
         zone=next;target=slot;
         if(ghost&&sale){
-          if(zone===sale)ghost.dataset.sale='+'+sellFor(id);
+          if(zone===sale)ghost.dataset.sale='+'+ydBindingNumber(sellFor(id));
           else delete ghost.dataset.sale;
         }
         zone?.classList.add('is-target');target?.classList.add('is-target');

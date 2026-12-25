@@ -1,4 +1,4 @@
-"""Offline release builder. python build.py [--demo | --web | --android | --desktop]"""
+"""Offline release builder. python build.py [--demo | --web | --android | --desktop] [--rc=N]"""
 import base64, json,sys,re
 from pathlib import Path
 R=Path(__file__).resolve().parent
@@ -21,6 +21,11 @@ body=read('p0b_body.html')
 js='''window.YATD_LANG_DEFAULT=window.YATD_LANG_DEFAULT||(/^pl/i.test(navigator.language)?'pl':'en');
 window.YD={mode:'auto',demo:%s};
 '''%json.dumps(demo)
+# A private candidate uses the same save and release version as the target.
+rc=next((x[5:] for x in sys.argv[1:] if x.startswith('--rc=')),None)
+if rc is not None:
+    if not re.fullmatch('[1-9][0-9]?',rc): raise SystemExit('Use --rc=N with N between 1 and 99')
+    js+='window.YD.rc='+rc+';\n'
 if android:js+='window.YD.androidReports=true;\n'
 if desktop:js+='window.YD.desktopReports=true;\n'
 js+='\n'.join(read(name) for name in ['p1_config.js','p1e_en.js','p2_state_map.js','p3_flow.js','p4_traps.js','p5_ai.js','score.js','p6_loop.js','p7_draw.js','wounds.js','pixel_world.js','pixel_pen.js','sculpt.js','loot_solids.js','p7c_art.js','pages.js','pixel_ui.js','p8a_icons.js','finale_art.js','finale.js','p8b_ui.js'])

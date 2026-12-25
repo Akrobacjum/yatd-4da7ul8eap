@@ -212,7 +212,7 @@
         'Once per wave the threshold lifts each intruder’s curse, but prevents item use for 6 s.'),
       each:true,
       act(a){
-        a.cursed=false;a.noItemUntil=Math.max(a.noItemUntil||0,fl.time+6);
+        ydLiftCurse382(a);a.noItemUntil=Math.max(a.noItemUntil||0,fl.time+6);
         tacticalCue(a,'equip',.6);
       },
       lines:L([
@@ -308,7 +308,7 @@
     if(!e||site.buried||site.fired&&!e.each||e.each&&!first)return;
     if(e.pair&&(!b||a===b||b.crystal||b.dead||b.gone||b.fled||b.fleeing||b.state==='fight'||caged(b)))return;
     if(e.work){
-      if(a.nx!=null||!ydSafe38(a))return;
+      if(!ydWorker382(a)||!ydSafe38(a)||a.job382===fl.time)return;
       site.progress+=dt;
       if(site.progress<3){
         if(a.state==='walk'||a.state==='wait'){
@@ -337,6 +337,11 @@
     if(ending===-1)return false;
     const lines=e.lines[ending].split('|');
     if(!ydScene38({a,b,key,kind:'world',title:e.name,lines,icon:'◆',ending,calm:false}))return false;
+    fl.scene38.site382=id;
+    return true;
+  }
+  function ydSiteReply382(s){
+    const {a,b,site382:id,ending}=s;
     (fl.worldSeen38||={})[id]=true;
     ydCoShift(a,b,...[[6,7,'aid'],[-4,-6,'insult'],[4,1,'joke']][ending]);
     return true;

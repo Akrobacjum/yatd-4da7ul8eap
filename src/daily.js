@@ -4,7 +4,7 @@
   // held, about as much as an ordinary run of the same length. Practice pays nothing, and there is no EXP.
   const YD_DAILY_WAVE = 5, YD_DAILY_ALL = 10;
   const ydDailyPay = held => held * YD_DAILY_WAVE + (held >= RUN_WAVES ? YD_DAILY_ALL : 0);
-  const YD_DAILY_KEY = 'yatd15-daily', YD_DAILY_KEEP = 60;
+  const YD_DAILY_KEY = ydEditionKey('yatd15-daily'), YD_DAILY_KEEP = 60;
   const YD_DAILY_KIT = [...YD_KIT, ...('web snare cage creak trapdoor fire oilslick flood bolt portrait bones miasma ' +
     'archer shaman rats spider skeleton ogre ghost imp lpotion loot2 bait altar decoy rune secret r_fog k_goblin k_armory').split(' ')];
   const ydDayKey = (t = Date.now()) => new Date(t).toISOString().slice(0,10);
@@ -68,14 +68,31 @@
   }
 
   /* ----- the book of days ----- */
-  function ydDailyBook() {
+  function ydDailyResult(r) {
+    const held = Array.isArray(r.waves) ? r.waves.filter(w => w && !w.partial && !ydWaveLost(w)).length : 0;
+    return {held, total:Math.round(r.total || 0)};
+  }
+  function ydDailyBook(checkpoint) {
     let b = null; try { b = JSON.parse(localStorage.getItem(YD_DAILY_KEY)); } catch {}
     const days = Object.fromEntries(Object.entries(b?.days || {}).filter(([d,r]) => ydValidDay(d) && r && typeof r === 'object'));
-    return {v:1, done:ydNat(b?.done), streak:ydNat(b?.streak), best:ydNat(b?.best), last:ydValidDay(b?.last) ? b.last : '', days};
+    const book = {v:1, done:ydNat(b?.done), streak:ydNat(b?.streak), best:ydNat(b?.best), last:ydValidDay(b?.last) ? b.last : '', days};
+    // A pre-RC3 checkpoint could survive a failed book write. Never replace
+    // an existing result or another device's reservation with a local copy.
+    const r = checkpoint === undefined ? loadSave(true)?.run : checkpoint, day = r?.daily?.day;
+    if (r?.daily?.scored && r.id && ydValidDay(day) && !days[day] && day > book.last && !r.yd?.demo)
+      days[day] = {id:r.id, ...ydDailyResult(r), end:'', at:ydNat(r.startedAt)};
+    return book;
   }
   function ydDailySave(b) {
     for (const k of Object.keys(b.days).sort().slice(0,-YD_DAILY_KEEP)) delete b.days[k];
-    try { localStorage.setItem(YD_DAILY_KEY,JSON.stringify(b)); ydCloudMark(); return true; } catch { return false; }
+    const data = JSON.stringify(b);
+    // Retry once for a transient storage failure. A persistent failure leaves
+    // the challenge window open, with no attempt counted or checkpoint lost.
+    for (let i=0;i<2;i++) try {
+      localStorage.setItem(YD_DAILY_KEY,data);
+      if (localStorage.getItem(YD_DAILY_KEY) === data) { ydCloudMark(); return true; }
+    } catch {}
+    return false;
   }
 
   /* ----- the challenge in the cloud ----- */
@@ -161,18 +178,26 @@
   }
   // A streak lives until a whole day is missed.
   const ydDailyStreak = (b = ydDailyBook()) => b.last === ydDayKey() || b.last === ydDayBefore(ydDayKey()) ? b.streak : 0;
-  function ydDailyStart(practice=false) {
+  function ydDailyStart(practice=false,previous=null) {
+    const day = ydDayKey(), book = ydDailyBook(), id = ydNewRunId();
+    const scored = !practice && !book.days[day] && SLIDERS.every(s => S[s.k] === DEFAULTS[s.k]);
+    const old = previous?.run, row = book.days[old?.daily?.day];
+    const drop = old?.daily?.scored && row && ydDailyOpen(book,old);
+    if (drop) row.end = 'quit';
+    // Reserve the id before newRun can write the first build checkpoint.
+    if (scored) book.days[day] = {id, held:0, total:0, end:'', at:Date.now()};
+    if ((drop || scored) && !ydDailySave(book)) return false;
     closeModal(); userStarted = true; ydClearRaid(true); window.YD.mode = 'auto';
-    const day = ydDayKey(), book = ydDailyBook(), scored = !practice && !book.days[day] && SLIDERS.every(s => S[s.k] === DEFAULTS[s.k]);
-    newRun(false,ONB_FULL,{...ydDailyPlan(day),scored});
-    if (scored) { book.days[day] = {id:run.id, held:0, total:0, end:'', at:Date.now()}; ydDailySave(book); }
+    newRun(false,ONB_FULL,{...ydDailyPlan(day),scored,id});
     saveRun('build');
+    return true;
   }
   function ydDailyScore(end) {
     if (!run.daily.scored) return;
-    const book = ydDailyBook(), day = run.daily.day, row = book.days[day];
-    if (!row || row.id !== run.id || row.end) return;
-    Object.assign(row,{held:run.waves.filter(w => !w.partial && !ydWaveLost(w)).length, total:Math.round(run.total), at:Date.now()});
+    const book = ydDailyBook(run), day = run.daily.day, row = book.days[day];
+    if (!ydDailyOpen(book,run)) return;
+    if (!row.id) { row.id = run.id; delete row.mark; }
+    Object.assign(row,ydDailyResult(run),{at:Date.now()});
     if (end) {
       row.end = end;
       if (end !== 'quit' && day > book.last) {
@@ -185,7 +210,7 @@
   }
   // The receipt in the profile holds what this attempt has already paid, so a reload cannot pay a wave twice.
   function ydDailyPayout(held) {
-    const p = ydAlbumOwner(false), i = p.receipts.findIndex(r => r.id === run.id), paid = i < 0 ? 0 : ydNat(p.receipts[i].total), due = ydDailyPay(held);
+    const p = ydAlbumOwner(false), i = p.receipts.findIndex(r => r.id === run.id), paid = Math.max(ydNat(run.ydCoins),i < 0 ? 0 : ydNat(p.receipts[i].total)), due = ydDailyPay(held);
     run.ydCoins = Math.max(paid,due);
     if (due <= paid) return;
     if (i >= 0) p.receipts.splice(i,1);
@@ -198,18 +223,18 @@
     const p = ydAlbumOwner(false), c = p.career, claimed = new Set(p.claimed);
     c.m_daily = Math.max(ydNat(c.m_daily),book.done); c.m_streak = Math.max(ydNat(c.m_streak),book.best); c.m_daywave = Math.max(ydNat(c.m_daywave),row.held);
     for (const q of YD_CAREER) if (q.ledger && !claimed.has(q.id)) { const n = q.ledger(c); if (n) c[q.id] = Math.min(q.goal,n); }
-    ydRotateBoards(p,Date.now(),false);
+    ydRotateBoards(p,Date.now(),false,true);
     for (const kind of YD_PERIODS) for (const q of p[kind].slots) if (q.id === 'challenge' && !q.done) q.progress = Math.min(ydSlotGoal(q,kind),q.progress + 1);
     ydSaveProfile(p,false);
   }
 
   /* ----- the window in the office ----- */
   function ydDailyLabel() {
-    const b = ydDailyBook(), row = b.days[ydDayKey()], sv = loadSave(true);
+    const sv = loadSave(true), b = ydDailyBook(sv?.run || null), row = b.days[ydDayKey()];
     return sv ? L('w toku, fala ','in progress, wave ') + sv.run.wave : row ? L('wynik ','score ') + row.held + '/' + RUN_WAVES : L('nowe, zostało ','new, ') + ydDailyLeft() + L('',' left');
   }
   function ydDailyPane(card,back = () => ydOffice(card,{room:'study'})) {
-    const day = ydDayKey(), plan = ydDailyPlan(day), book = ydDailyBook(), row = book.days[day], sv = loadSave(true), streak = ydDailyStreak(book);
+    const day = ydDayKey(), plan = ydDailyPlan(day), sv = loadSave(true), book = ydDailyBook(sv?.run || null), row = book.days[day], streak = ydDailyStreak(book);
     const pane = ydPane(card,'daily',L('Wyzwanie dnia','Daily challenge')), body = el('div','yd-scroll dy-body'), foot = el('div','dy-foot'), button = pane.querySelector('#yd-back'), fresh = button.cloneNode(true);
     fresh.addEventListener('click',back); button.replaceWith(fresh);
     const box = (title,...kids) => { const s = el('section','dy-box'); s.append(el('h3','',title),...kids); body.append(s); return s; };
@@ -241,14 +266,13 @@
     const go = ydButton(foot,'dy-go',row || book.days[day] ? L('Trening','Practice') : L('Rozpocznij','Begin'),() => {
       if (day !== ydDayKey()) return ydDailyPane(card,back);
       if (sv && !go.dataset.sure) { go.dataset.sure = '1'; go.textContent = L('Porzuć obecne i zacznij','Drop the current one and start'); return; }
-      if (sv) ydDailyDrop(sv); ydDailyStart();
+      if (!ydDailyStart(false,sv)) {
+        result.textContent = L('Nie udało się zapisać próby. Zwolnij miejsce i spróbuj ponownie.',
+          'Could not save your attempt. Free some space and try again.');
+        result.setAttribute('role','alert'); body.scrollTop=0;
+        go.textContent = L('Spróbuj ponownie','Retry');
+      }
     },sv ? 'yd-minor' : 'yd-major');
     if (sv) { const on = ydButton(foot,'dy-resume',L('Kontynuuj, fala ','Continue, wave ') + sv.run.wave + (sv.run.daily.day === day ? '' : ' (' + ydDayName(sv.run.daily.day) + ')'),() => { closeModal(); userStarted = true; if (!resumeRun(true)) openModal({type:'start'}); },'yd-major'); go.before(on); }
     pane.insertBefore(body,fresh); pane.insertBefore(foot,fresh); foot.prepend(fresh); ydScroller(body); (foot.querySelector('.yd-major') || fresh).focus({preventScroll:true});
-  }
-  // Left for another attempt: what it held so far stays as its score, but the day does not join the streak.
-  function ydDailyDrop(sv) {
-    const book = ydDailyBook(), row = book.days[sv.run.daily.day];
-    if (sv.run.daily.scored && row?.id === sv.run.id && !row.end) { row.end = 'quit'; ydDailySave(book); }
-    clearSave(true);
   }

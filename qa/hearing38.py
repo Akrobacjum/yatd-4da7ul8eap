@@ -88,7 +88,11 @@ CASE=r"""(()=>{
  trap(X);ydCoChallenge(x,y,false);ok(!Q.duel38,'nearby firing spikes deter confrontation');
  const far=fl.rooms.flatMap(r=>r.tiles).find(([i,j])=>Math.abs(i-X[0])+Math.abs(j-X[1])>4);
  fl.items.clear();trap(far);ydCoChallenge(x,y,false);ok(Q.duel38,'same pair, distant spikes allow confrontation');
- Q.duel38=null;ydCoChallenge(x,y,false);ok(!Q.duel38,'same grievance consumed');
+ Q.duel38=null;ydCoChallenge(x,y,false);ok(Q.duel38,'interrupted before contact, still unresolved');
+ position(y,tile(x,x.room));
+ for(let j=0;j<110&&Q.duel38;j++){fl.time+=.1;ydCoDuel(Q,[x,y])}
+ ok(!Q.duel38&&fl.stats.finishedClashes38===1,'actual exchange settles dispute');
+ fl.time+=1;ydCoChallenge(x,y,false);ok(!Q.duel38,'same grievance consumed after combat');
  ydCoShift(x,y,-18,-20,'first',true);ydCoChallenge(x,y,false);ok(Q.duel38,'new harm reopens dispute despite previous events');
  return checks;
 })()"""

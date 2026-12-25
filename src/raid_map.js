@@ -190,7 +190,7 @@
     [L('Źródło obrażeń','Damage source'),['traps','monsters','bleed','burn','venom','reactions','heart','clash','misc']]
   ];
   const ydRaidValue38=(id,value)=> (id==='essence'||id==='dread'?fmtE(value):value>0&&value<1?'<1':Math.round(value)) + YD_RAID_LAYERS[id].unit;
-  const YD_RAID_OTHER = {burn:L('Płomienie','Burning'), bleed:L('Krwawienie','Bleeding'), poison:L('Trucizna','Poison'), react:L('Reakcja statusów','Status reaction'),
+  const YD_RAID_OTHER = {clash:L('Walka bohaterów','Party infighting'), burn:L('Płomienie','Burning'), bleed:L('Krwawienie','Bleeding'), poison:L('Trucizna','Poison'), react:L('Reakcja statusów','Status reaction'),
     wounds:L('Ból od ran','Pain from wounds'), alone:L('Samotność','Being alone'), death:L('Śmierć towarzysza','A friend\'s death'), phobia:L('Fobia','Phobia'), heart:'Gloomheart', heartcry:L('Krzyk Gloomhearta','Gloomheart\'s cry'),
     loot:L('Pułapka w łupie','Trapped loot'), echo:L('Echo','Echo'), screams:L('Krzyki','Screams'), panic:L('Panika','Panic')};
   const ydRaidSource = id => ITEMS[id] ? ITEMS[id].name : YD_RAID_OTHER[id] || (FEAR_SRC[id] ? FEAR_SRC[id][0].toUpperCase() + FEAR_SRC[id].slice(1) : L('Inne','Other'));

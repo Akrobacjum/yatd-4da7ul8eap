@@ -1427,7 +1427,7 @@
     drawRoomLabels(T, false); screenT();
     // 3. what stands, nearest last: [depth, kind, thing, x, y, height]
     const SO = [];
-    wallItems.forEach(it => { if (it.type === 'pendulum' && hangsFree(it)) SO.push([it.x + it.y + 1, 10, it, it.x + 0.5, it.y + 0.5, 1.2]); });
+    wallItems.forEach(it => { if (it.type === 'pendulum' && hangsFree(it)) SO.push([it.x + it.y + 1, YD_PENDULUM_STAND, it, it.x + 0.5, it.y + 0.5, 1.2]); });
     fl.objects.forEach(o => { if (seen(o.x, o.y)) SO.push([o.x + o.y + 1, 0, o, o.x + 0.5, o.y + 0.5, 0.95]); });
     fl.pets?.forEach(m => { if (seen(Math.floor(m.gx), Math.floor(m.gy))) SO.push([m.gx + m.gy, 1, m, m.gx, m.gy, 1.3]); });   // the Tamer's pet walks behind her
     stand.forEach(it => {
@@ -1443,7 +1443,7 @@
         const p=ydBodyPoint(h), k=ydFallTime(h);
         // As the shoulders hit the ground the body passes below loot, doors
         // and living characters on its tile. It never acquires an input target.
-        if(seen(Math.floor(p.x),Math.floor(p.y)))SO.push([p.x+p.y-(k>=.68?.29:0),9,h,p.x,p.y,k>=.68&&!(Number.isFinite(h.pyre38)&&fl.time-h.pyre38<4)?.28:1.35,k]);
+        if(seen(Math.floor(p.x),Math.floor(p.y)))SO.push([p.x+p.y-(k>=.68?.29:0),9,h,p.x,p.y,k>=.68&&!(!h.solo382&&Number.isFinite(h.pyre38)&&fl.time-h.pyre38<4)?.28:1.35,k]);
       }else if((!h.dead&&!h.fled&&!h.gone)||heroOut(h)){
         const p=heroPos(h); SO.push([p.x+p.y,3,h,p.x,p.y,1.35]);
       }
@@ -1460,7 +1460,7 @@
       SO[count++]=e;
     }
     SO.length=count;
-    const drawSO = e => { if (e[1] === 11) drawGemFloor(e[2], T); else if (e[1] === 10) drawPendulumStand(e[2], T); else if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) ydFalseRubble(e[2], e[6]); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1]===10) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
+    const drawSO = e => { if (e[1] === 11) drawGemFloor(e[2], T); else if (e[1] === YD_PENDULUM_STAND) drawPendulumStand(e[2], T); else if (e[1] === 0) drawObjectIso(e[2], T); else if (e[1] === 1) drawItemUp(e[2], T); else if (e[1] === 2) drawHeartIso(T); else if (e[1] === 4) drawCorpse(e[2], T); else if (e[1] === 5) drawProp(e[2], T); else if (e[1] === 6) ydFalseRubble(e[2], e[6]); else if (e[1] === 7) cageFront(e[2], T); else if(e[1]===8) ydPortal(T); else if(e[1]===9) drawFallenHero(e[2],T,e[6]); else if(e[1] === YD_ROLLING_BOULDER) ydNcDrawRoll(e[2],e[3],e[4],T); else drawHero(e[2], T); };
     DRAWN.w = WL.length; DRAWN.so = SO.length; DRAWN.T = T;
     ydDepthPass(WL,SO,(list,start,end)=>drawWallRun(list,start,end,T),drawSO,
       e=>wallCovers(e[3],e[4],e[5]),()=>drawWallMarks(T));
@@ -2500,6 +2500,11 @@
   // 1.09: something just placed, moved or upgraded pops (a little too big, then its size)
   const popK = it => { const t = (realNow - (it.popR || -9)) / 0.34; return t >= 1 || t < 0 || reduceMotion ? 1 : 0.55 + 0.45 * easeOutBack(t); };
   function drawItemUp(it, T) {
+    if (MONSTERS[it.type] && fl.phase==='raid' && denOff(it)) {
+      const p=W2S(it.x+.5,it.y+.5,0);
+      signText('Ⅱ',p[0],p[1]-T*.35,Math.max(11,T*.35),'#ccd1de','center','middle');
+      return;
+    }
     if (MONSTERS[it.type] && it.down) { drawDowned(it, T); return; }   // 1.26 Odrodzenie: knocked down until the next build
     if (it.type === 'powder' && fl.phase === 'raid' && (it.worn || it.cd > 0)) return;   // blown up: only the furniture stands until the next keg
     const gh = (DRIFT[it.type] || it.walking) && it.gx !== undefined, bx = gh ? it.gx : it.x + 0.5, by = gh ? it.gy : it.y + 0.5;   // 1.26.1: a hound on the trail
@@ -3992,6 +3997,7 @@
   function canPlace(type, x, y, loads, moving = false) {
     const T = ITEMS[type];
     if (!T || T.tool || (!moving && !run.unlocked.has(type))) return false;
+    if (fl.sackedId38>=0&&ydSackedRoom38(slotRoom(type,x,y)))return false;
     if (type === 'crate') return crateOk(x, y);
     if (fl.items.has(key(x, y)) || ydFloorBusy(x, y)) return false;
     if (BUILDINGS[type]) {   // counter-buildings: in a room (not a corridor), one of each kind per room
@@ -4507,7 +4513,7 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     const p=ydBodyPoint(h),g=W2S(p.x,p.y,0),face=h.face||1;
     const H=figH(T,h.boss,h.type)*1.15;
     if(!onScreen(g,H*1.6))return;
-    if(Number.isFinite(h.pyre38)&&fl.time>=h.pyre38)return ydDrawPyre38(h,T,p,g,H,face);
+    if(!h.solo382&&Number.isFinite(h.pyre38)&&fl.time>=h.pyre38)return ydDrawPyre38(h,T,p,g,H,face);
     ydRestingHero38(h,T,k,p,g,H,face);
   }
   // This rite runs on the wave clock. Pausing, skipping ahead or resuming
@@ -5383,16 +5389,17 @@ for (let k = 0; k < 2; k++) { const u = (realNow * 0.7 + k * 0.5) % 1; ctx.globa
     let live = h.bubble && h.bubble.until > fl.time ? h.bubble : null;
     const prev = speechShown.get(h);
     if(prev){
-      // At high speed a combat reply can start and expire while a previous
-      // line is still being read. Hold only the latest exchange, briefly.
+      // A third line from the opener can expire in simulation time before
+      // the first balloon has finished in reading time. Hold that reply for
+      // a short real-time window. An alarm always replaces a pending reply.
       if(live?.prio>=4)prev.pending=null;
-      else if(live?.combat38&&live!==prev.line&&live!==prev.pending){
+      else if((live?.combat38||live?.scene382)&&live!==prev.line&&live!==prev.pending){
         prev.pending=live;prev.deadline=speechClock+2;
       }
       if(prev.pending&&speechClock>prev.deadline)prev.pending=null;
       if(prev.pending)live=prev.pending;
       const urgent=live&&live.prio>prev.line.prio&&live.prio>=3;
-      const turn=live?.combat38&&live!==prev.line&&prev.line.prio<=3&&speechClock-prev.start>=1.45;
+      const turn=(live?.combat38||live?.scene382)&&live!==prev.line&&prev.line.prio<=3&&speechClock-prev.start>=1.45;
       if(prev.end>speechClock&&!urgent&&!turn)return prev;
     }
     if (!live || (prev && prev.line === live)) return null;

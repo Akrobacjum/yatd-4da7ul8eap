@@ -3,7 +3,7 @@
   // Keep the unit counter at 1. Its recipient owns the unit (s, %, Essence).
   function ydStoryCard38(id,rar,fuse,art,theme,pl,en,req) {
     const [name,tag,text]=pl.split('|'),[nameEN,tagEN,textEN]=en.split('|');
-    ydAddon('story'+id,rar,fuse,art,1,name,nameEN,tag,tagEN,text,textEN,{theme,stage:3,req:()=>run.wave>=2&&req()});
+    ydAddon('story'+id,rar,fuse,art,1,name,nameEN,tag,tagEN,text,textEN,{theme,stage:3,fixed:id==='rumor6',req:()=>run.wave>=2&&req()});
   }
   const ydOffersOrder38=()=>!run.daily&&!run.tutorial&&run.wave>=2&&stageOf()>=3;
   const ydOffersDen38=()=>[...fl.items.values()].some(m=>MONSTERS[m.type]&&!m.temp);

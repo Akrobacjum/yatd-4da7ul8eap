@@ -163,6 +163,8 @@
       Object.assign(run, { afterModals:null, resumed:(run.resumed || 0) + 1,
         sessNew:true, logState:'', best:loadBest() });
       mods = buildMods();
+      ydDisable38(true);
+      fl.items.forEach(m=>ydRoomHealth38(m,m.postMax38==null));
       ydCreditChain38();
       tutFlags = s.tutFlags; tutPausedIt = false; tutPopDrop();
       selected = movingKey = movingObj = holdInfo = null;

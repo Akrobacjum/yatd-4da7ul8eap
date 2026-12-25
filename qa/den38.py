@@ -86,11 +86,11 @@ window.denTests=()=>{
   const before=fl.stats.paused38||0;
   fl.scene38=null;fl.breath38=0;fl.major38=0;fl.party.queueSay=[];
   expect('duet accepted',denPlay(a,b,'web',denPair(a,b),hero));
-  expect('duet participated',fl.stats.duets38===1&&a.bubble?.text&&fl.scene38.group.length===0);
+  expect('duet pending',!fl.stats.duets38&&a.bubble?.text&&fl.scene38.group.length===0);
   expect('no raid pause for a duo',ydPatience38(.05)===.05&&(fl.stats.paused38||0)===before);
   const answer=fl.scene38.lines[1];
   for(let i=0;i<90&&!fl.stats.denConvos38&&fl.ending===null;i++){step(.05);realNow+=.05}
-  expect('spider gives its answer',b.bubble?.text===answer&&fl.stats.denConvos38===1);
+  expect('spider gives its answer',b.bubble?.text===answer&&fl.stats.denConvos38===1&&fl.stats.duets38===1);
   const silence={a,b:{...b,hp:0},lines:['A','B'],i:1,kind:'den'};
   ydSpeak38(silence);
   expect('dead actors silent',fl.stats.denConvos38===1&&silence.i===2);

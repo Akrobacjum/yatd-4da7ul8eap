@@ -239,7 +239,7 @@
     };
     const start=ydButton(home,'yd-start',L('Wczytywanie…','Loading…'),()=>enter(()=>ydEnterOffice(card)),'yd-major');
     start.disabled=true;
-    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.38.1':'PREVIEW   /   0.38.1'),()=>ydChangelog(version),'yd-version');
+    const version=ydButton(card,'yd-version',ydVersionName(ydDemo?'DEMO   /   0.38.2':'PREVIEW   /   0.38.2')+(window.YD.rc?' · RC'+window.YD.rc:''),()=>ydChangelog(version),'yd-version');
     version.title=L('Lista zmian','Changelog');version.setAttribute('aria-haspopup','dialog');
     Promise.allSettled([document.fonts.ready,plateReady]).then(()=>{
       if(start.isConnected){start.textContent='Start';start.disabled=false}
@@ -314,13 +314,13 @@
     ['night',L('Pan podziemi','Lord of the deep'),L('Obroń loch przez 10 fal.','Defend the dungeon for 10 waves.'),()=>run.wave===10&&run.won],
     ['endless',L('Jeszcze jedna fala','Just one more wave'),L('Obroń piętnastą falę.','Survive wave fifteen.'),()=>run.wave===15]
   ];
-  function ydReadMedals(){try{const a=JSON.parse(localStorage.getItem('yatd-medals-v1'));return new Set(Array.isArray(a)?a:[])}catch(_){return new Set()}}
+  function ydReadMedals(){try{const a=JSON.parse(localStorage.getItem(YD_MEDALS_KEY));return new Set(Array.isArray(a)?a:[])}catch(_){return new Set()}}
   function ydAwards(){
     run.ydAwards=[];
     if(!userStarted||!run.yd||run.daily||ydDefeated())return;
     const medals=ydReadMedals();
     for(const [id,title,desc,test] of ydMilestones)if(!medals.has(id)&&test()){medals.add(id);run.ydAwards.push(title)}
-    if(run.ydAwards.length)try{localStorage.setItem('yatd-medals-v1',JSON.stringify([...medals]));ydCloudMark()}catch(_){}
+    if(run.ydAwards.length)try{localStorage.setItem(YD_MEDALS_KEY,JSON.stringify([...medals]));ydCloudMark()}catch(_){}
   }
 
   function ydPortrait(h) {

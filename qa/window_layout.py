@@ -212,7 +212,7 @@ def main():
             page.route('https://**', lambda route: route.abort())
             page.set_default_timeout(5000)
             page.goto(file.as_uri())
-            page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.38.1');localStorage.setItem('yatd-news-v1','0.38.1');localStorage.setItem('yatd-office-tour-v1','imported')}")
+            page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.38.2');localStorage.setItem('yatd-news-v1','0.38.2');localStorage.setItem('yatd-office-tour-v1','imported')}")
             page.reload()
             page.wait_for_selector('#yd-start:enabled')
             page.evaluate('document.fonts.ready')
@@ -250,7 +250,7 @@ def main():
                             found.setdefault(name, []).append((lang, w, h, issues))
             if not os.environ.get('ONLY') or 'rooms' in os.environ['ONLY'].split(','):
                 page.evaluate("()=>localStorage.clear()")
-                page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.38.1');localStorage.setItem('yatd-news-v1','0.38.1');localStorage.setItem('yatd-office-tour-v1','imported')}")
+                page.evaluate("()=>{localStorage.setItem('yatd-notice-v1','0.38.2');localStorage.setItem('yatd-news-v1','0.38.2');localStorage.setItem('yatd-office-tour-v1','imported')}")
                 page.reload()
                 page.wait_for_selector('#yd-start:enabled')
                 page.evaluate('document.fonts.ready')

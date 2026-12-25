@@ -214,16 +214,29 @@
     if((cue==='meal'||cue==='money')&&a.gold<1)weights[1]=0;
     return ydEnding38(key,weights);
   }
+  function ydArcHands382(a,b,cue,k){
+    const x=fl.promise38;
+    if(!x||x.a!==a.id||x.b!==b.id||!canHear(a,b)||!ydCoLive(a)||!ydCoLive(b)||
+       fl.party.duel38||fl.party.council||caged(b)||hdist(a,b)>3)return false;
+    const physical=['cell','money','meal','flame','blight','wound'].includes(cue);
+    if(!physical)return !caged(a);
+    if(!ydHands382(a,b)||ydArcCue38(a,b,x)!==cue)return false;
+    if(cue==='cell'&&b.refuse38===a.id)return false;
+    if((cue==='money'||cue==='meal')&&!ydGive382(a,b))return false;
+    if(cue==='money'&&k===0&&b.gold<1)return false;
+    if((cue==='money'||cue==='meal')&&k===1&&a.gold<1)return false;
+    return cue!=='meal'||b.rations>0;
+  }
   function ydArcSettle38(a,b,x,cue,k){
     const friend=k===0,deal=k===1,snob=k===2,comic=k===3;
     const good=friend||deal;
     const coin=(a,b)=>{if(a.gold>=1){a.gold--;b.gold++;ydGesture38(b,'$',a)}};
-    if(cue==='cell'&&good&&hdist(a,b)<=2)freeCaged(a,true);
+    if(cue==='cell'&&good&&hdist(a,b)<=2)freeCaged(a,true,'rescue',b);
     if(cue==='money'&&friend)coin(b,a);
     if(cue==='money'&&deal)coin(a,b);
     if(cue==='meal'&&good&&b.rations>0){
       if(deal)coin(a,b);
-      b.rations--;a.stamina=Math.min(a.staminaMax,a.stamina+14);
+      ydShareSupply382(b,a);a.stamina=Math.min(a.staminaMax,a.stamina+14);
       a.hp=Math.min(a.max,a.hp+Math.ceil(a.max*.035));
     }
     if(cue==='flame'&&good)setStatus(a,'wet',3);
@@ -288,14 +301,17 @@
       const cue=ydArcCue38(a,b,x);if(!cue||cue==='cell'&&hdist(a,b)>2)return;
       const key='payoff.'+cue, ending=ydArcPick38(a,b,key,x.start,cue);
       if(ending===-1)return;
+      const physical=['cell','money','meal','flame','blight','wound'].includes(cue);
+      if(!ydArcHands382(a,b,cue,ending))return;
       const takes=ydMorePayoffs38[cue];
       const index=takes?(run.exposure38?.[key]||0)%(takes.length+1):0;
       const lines=index?takes[index-1].split('|'):ydPayoffs38[cue];
       if(!ydScene38({a,b,key,kind:'promise',title:a.nm[0]+' · '+b.nm[0],lines:[ydFresh38(lines.slice(0,2)),lines[2+ending]],icon:['🤝','$','☁','?'][ending],ending}))return;
-      ydArcSettle38(a,b,x,cue,ending);fl.promise38=null;fl.arcCheck38=fl.time+24;
+      fl.scene38.arc382=cue;
+      if(physical)ydPauseHands382(fl.scene38);
       return;
     }
-    if(fl.scene38||fl.time<fl.breath38||fl.party.duel38||fl.party.council||fl.stats.promises38>=2)return;
+    if(fl.scene38||fl.time<fl.breath38||fl.party.duel38||fl.party.council)return;
     const pairs=[];
     for(const a of crew){
       if(caged(a)||a.state==='fight'||a.bubble?.until>fl.time||a.offered38)continue;
@@ -318,8 +334,12 @@
     const key=wish?wishKey:habitKey,ending=ydArcPick38(a,b,key),lines=wish?ydWishTalk38[a.wish]:ydHabitTalk38[a.quirk];
     if(ending===-1||!lines)return;
     if(!ydScene38({a,b,key,kind:'promise',title:a.nm[0]+' · '+(wish?ydWish(a):ydQuirk(a)),lines:[ydFresh38(lines.slice(0,2)),lines[ending+2]],icon:['🤝','$','☁','?'][ending],ending}))return;
+    fl.scene38.offer382={habit:wish?wishKey:a.quirk};
+  }
+  function ydArcOffer382(s){
+    const {a,b,ending}=s;
     a.offered38=true;
-    fl.promise38={a:a.id,b:b.id,hp:a.hp,gold:a.gold,other:b.gold,fear:a.fear,room:a.room,at:fl.time,dead:(fl.deaths||[]).length,habit:wish?wishKey:a.quirk,start:ending};
+    fl.promise38={a:a.id,b:b.id,hp:a.hp,gold:a.gold,other:b.gold,fear:a.fear,room:a.room,at:fl.time,dead:(fl.deaths||[]).length,habit:s.offer382.habit,start:ending};
     fl.stats.promises38=(fl.stats.promises38||0)+1;
     ydCoShift(a,b,[5,1,-6,3][ending],[8,2,-6,1][ending],['joke','bet','insult','joke'][ending],true);
   }

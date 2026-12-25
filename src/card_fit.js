@@ -144,6 +144,11 @@
     if (!u || u.kind !== 'card' || !fl || !run) return null;
     v ||= ydFitView();
     const out = (state,text,score) => ({score:state === 'ok' ? score : 0, state:state === 'low' ? 'part' : state, ok:state !== 'no', text:({ok:L('Pasuje: ','Fits: '), part:L('Pasuje częściowo: ','Partly fits: '), any:'', low:L('Na razie słabo pasuje: ','A weak fit for now: '), no:L('Na razie nic nie da: ','No use yet: ')})[state] + text + '.'});
+    if (u.id==='copyist'||u.id==='soulmirror') {
+      if(!run.deck.some(id=>copyOk(UPG[id])))return out('no',L('w talii brakuje karty do skopiowania','no eligible card in the deck'));
+      if(run.deck.includes(u.id)&&!copyTarget(u.id))return out('no',L('zmień kolejność kart w talii','reorder the cards in your deck'));
+      if(u.id==='soulmirror'&&!copyOk(UPG[run.deck[0]]))return out('no',L('przesuń kartę do skopiowania na początek talii','move an eligible card to the front of the deck'));
+    }
     if (YD_FIT_ANY[u.id]) return needHas(YD_FIT_ANY[u.id]) ? out('ok',L('masz w lochu pokój, który podwaja jej działanie','your dungeon has the room that doubles its effect'),.7) : out('any',L('Działa w każdym lochu, a w jednym rodzaju pokoju dwa razy mocniej: ','Works in any dungeon, twice as strong in one kind of room: ') + ITEMS[YD_FIT_ANY[u.id]].name);
     const groups = ydFitGroups(u);
     if (groups.length) {

@@ -139,9 +139,9 @@
         if(belt&&takeSupply(h,belt))c.done=true;
       }
       if(mode==='circle'&&h.rations&&canUseBelt(h)){
-        const o=best(o=>ydSafe38(o)&&o.stamina<o.staminaMax*.78&&hdist(h,o)<=2);
+        const o=best(o=>ydSafe38(o)&&o.stamina<o.staminaMax*.78&&hdist(h,o)<=2&&canUseBelt(o));
         if(o){
-          h.rations--;h.nextSupply=fl.time+6;
+          ydShareSupply382(h,o);h.nextSupply=fl.time+6;
           for(const diner of [o,h])diner.stamina=Math.min(diner.staminaMax,diner.stamina+16);
           tacticalCue(h,'help',.8);ydCoShift(o,h,8,7,'meal');c.done=true;
         }
@@ -233,9 +233,9 @@
     fight:['steel','toll','brawl'],apart:['borders','maps','recruit'],join:['wall','camp','command']
   };
   const ydCoTerms38={
-    steel:['Pojedynek dowódców','A duel of captains','Wystarczą dwa miecze.|Reszta zostaje z tyłu!|Do pierwszej krwi.|Zwycięzca wybiera przejście.','Two swords will do.|Everybody else stand back!|First blood.|Winner picks the passage.'],
+    steel:['Wyzwanie dowódców','Captains’ challenge','Wystarczą dwa miecze.|Reszta zostaje z tyłu!|Do pierwszej krwi.|Zwycięzca wybiera przejście.','Two swords will do.|Everybody else stand back!|First blood.|Winner picks the passage.'],
     toll:['Haracz za przejście','A toll in gold','Moneta albo miecz!|Kto przegra, ten płaci.|Zobaczymy, kto sięgnie do kieszeni.|Tylko bez fałszywych monet!','Coin or sword!|Loser pays.|We’ll see who reaches for a purse.|No counterfeit coins!'],
-    brawl:['Walka dwóch oddziałów','Clash of companies','Cały oddział do broni!|Która ekipa silniejsza?|Zaraz się przekonacie!|Pokażemy wam, jak się bije drużyna!','Company, draw your weapons!|Which party is stronger?|You’re about to find out!|We’ll show you how a team fights!'],
+    brawl:['Wezwanie do walki','A call to arms','Cały oddział do broni!|Która ekipa silniejsza?|Zaraz się przekonacie!|Pokażemy wam, jak się bije drużyna!','Company, draw your weapons!|Which party is stronger?|You’re about to find out!|We’ll show you how a team fights!'],
     borders:['Podział korytarzy','Divide the corridors','Omińcie nasz korytarz.|Każdy w swoją stronę?|Dobrze. Za tym zakrętem jesteśmy sami.|Nie wchodźcie nam w drogę.','Stay out of our passage.|Separate ways?|Fine. We’re on our own past the bend.|Don’t cross our path.'],
     maps:['Wymiana ostrzeżeń','Trade warnings','Moja lista pułapek za waszą.|Podzielimy się wiedzą o sidłach?|Zgoda. Potem idziemy osobno.|Tylko pułapki. Ani słowa o łupach.','My trap list for yours.|Trade what we know of traps?|Deal. Then we part.|Traps only. No talk of loot.'],
     recruit:['Zmiana barw','Changing sides','Ktoś od was chce iść z nami.|Przejście między oddziałami dozwolone?|Wybór jest wolny. Weźcie ochotnika.|Nie zatrzymuję nikogo siłą.','One of yours wants to join us.|Allowed to switch sides?|Free choice. Take the volunteer.|I won’t keep anyone by force.'],
@@ -248,7 +248,11 @@
     const P=fl.party, crew=ydVoiceGroup38([a,b,...left.concat(right).filter(o=>o!==a&&o!==b)]);
     const chosen=right.filter(o=>crew.includes(o)&&o!==b&&!o.boss&&!o.lost&&!caged(o)&&!exiting(o)&&o.type!=='cultist'&&canHear(a,o))
       .sort((x,y)=>ydRelation38(y,a).like-ydRelation38(x,a).like)[0];
-    const food=crew.find(o=>o.rations>0&&!caged(o)), recipient=crew.filter(o=>o!==food&&!caged(o)).sort((x,y)=>x.stamina/x.staminaMax-y.stamina/y.staminaMax)[0];
+    const share=crew.flatMap(food=>food.rations>0?crew
+      .filter(o=>o!==food&&o.stamina<o.staminaMax&&ydGive382(food,o))
+      .map(recipient=>({food,recipient})):[])
+      .sort((x,y)=>x.recipient.stamina/x.recipient.staminaMax-y.recipient.stamina/y.recipient.staminaMax)[0];
+    const {food,recipient}=share||{};
     const hot=ydCoNature(a)==='hothead'||ydCoNature(b)==='hothead'||P.strain38>50;
     const greedy=ydCoNature(a)==='greedy'||ydCoNature(b)==='greedy'||ydCoMotive(b)==='treasure';
     const weights={
@@ -260,17 +264,56 @@
     };
     const pool=ydCoParleys38[key].filter(x=>weights[x]>0);
     const term=ydPick38(pool,x=>weights[x]);
+    if(key==='fight'){
+      if(P.duel38)return;
+      ydCoChallenge(a,b,term==='brawl',true);
+      if(!P.duel38)return;
+      P.duel38.wager=term==='toll';
+    }
     const text=ydCoTerms38[term],reason=L(text[0],text[1]), lines=L(text[2],text[3]).split('|');
     const sig=key==='fight'?'⚔':key==='join'?'🤝':'⇆';
+    const id='terms.'+term,k=ydEnding38(id,[1,1]);
+    const offered=k>=0&&ydScene38({a,b,key:id,kind:'party',title:reason,icon:sig,ending:k,lines:[ydFresh38(lines.slice(0,2)),lines[2+k]]});
+    // A captain can issue a challenge unilaterally. Sharing supplies or
+    // accepting a new command needs the other captain's actual reply.
+    if(key==='fight'){
+      if(!offered)ydCoSuggest(a,b,'d16',true);
+      ydParleyNote382(a,b,key,term,sig,reason);
+    }else{
+      if(!offered)return;
+      fl.scene38.parley382={key,term,ids:crew.map(o=>o.id),food:food?.id,recipient:recipient?.id,chosen:chosen?.id};
+      ydPauseHands382(fl.scene38);
+    }
+    return term;
+  }
+  function ydParleyNote382(a,b,key,term,sig,reason){
+    const P=fl.party,title=L('Dwie drużyny','Two parties');
     floatHero(a,sig+' '+reason,'#ffd582',13,-1.2);floatHero(b,sig,'#94d4ff',16,-1.1);
-    const title=L('Dwie drużyny','Two parties');
     P.meetingId38='meeting.'+term+'.'+Math.round(fl.time*100);
     ydHighlight38(P.meetingId38,title,ydNote38(title,reason,sig,6));
     ydCoStats('meeting38_'+key);ydCoStats('treaty38_'+term);
     P.meeting38=key;P.treaty38=term;
-    const id='terms.'+term,k=ydEnding38(id,[1,1]);
-    if(k<0||!canHear(a,b)||!ydScene38({a,b,key:id,kind:'party',title:reason,icon:sig,ending:k,lines:[ydFresh38(lines.slice(0,2)),lines[2+k]]}))
-      ydCoSuggest(a,b,key==='fight'?'d16':key==='join'?'d19':'d15',true);
+  }
+  function ydParleyCrew382(s){
+    return ydVoiceGroup38(s.parley382.ids.map(byId).filter(ydCoLive));
+  }
+  function ydParleyReady382(s){
+    const {a,b,parley382:p}=s;
+    if(fl.party.duel38||fl.party.council||fl.fearless||goingOut()||!canHear(a,b)||
+       [a,b].some(h=>caged(h)||exiting(h)||h.stunUntil>fl.time||panicking(h)))return false;
+    if(p.key==='apart'&&!fl.party.g2)return false;
+    const crew=ydParleyCrew382(s);
+    if(p.term==='recruit'){
+      const h=byId(p.chosen);
+      return crew.includes(h)&&!caged(h)&&!exiting(h)&&fl.party.g2.ids.has(h.id);
+    }
+    if(p.term!=='camp')return true;
+    const food=byId(p.food),recipient=byId(p.recipient);
+    return crew.includes(food)&&crew.includes(recipient)&&food.rations>0&&ydGive382(food,recipient);
+  }
+  function ydParleyReply382(s){
+    const {a,b,parley382:p}=s,{key,term}=p,P=fl.party,crew=ydParleyCrew382(s);
+    ydParleyNote382(a,b,key,term,s.icon,s.title);
     if(key==='join'){
       P.allied38=true;
       if(P.g2?.why==='banner')g2End('merge');
@@ -286,18 +329,17 @@
         }
       }
       if(term==='camp'){
-        food.rations--;recipient.rations++;ydCoShift(recipient,food,8,7,'meal',true);
+        const food=byId(p.food),recipient=byId(p.recipient);
+        ydShareSupply382(food,recipient);recipient.rations++;ydCoShift(recipient,food,8,7,'meal',true);
         if(recipient.stamina<recipient.staminaMax*.7)takeSupply(recipient,'rations');
       }
-    }else if(key==='fight'){
-      ydCoChallenge(a,b,term==='brawl',true);
-      if(P.duel38)P.duel38.wager=term==='toll';
-    }else if(P.g2){
+    }else if(key==='apart'&&P.g2){
       if(term==='maps'){
         for(const who of crew)for(const t of [...a.saw,...b.saw])if(TRAPS[t])who.saw.add(t);
         a.echoPlan38=b.echoPlan38={goal:'careful',until:fl.time+18};a.rethink38=b.rethink38=true;
       }
       if(term==='recruit'){
+        const chosen=byId(p.chosen);
         P.g2.ids.delete(chosen.id);chosen.banner38=0;chosen.plan=P.plan;chosen.needPlan=true;
         ydCoShift(chosen,a,15,12,'friend');ydCoShift(b,chosen,-17,-12,'split');ydCoSuggest(chosen,a,'d18');
       }

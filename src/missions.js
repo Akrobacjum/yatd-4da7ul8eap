@@ -69,22 +69,27 @@
     if(r.haunted)offer('relic',['holy'],11);
   }
   function ydMissionScene38(a,b,g){
-    const id='mission.'+g.id;if(fl.worldSeen38?.[id])return;
+    const id='mission.'+g.id;if(g.vacant382||!ydGoalHero38(a)||!ydWorker382(a)||fl.worldSeen38?.[id])return;
     const k=ydEnding38(id,ydTemperWeights38(b,[Math.max(.5,4+ydRelation38(b,a).trust/10),1+b.mood.anger/15,2]));
     if(k<0)return;
     const q=ydTasks38[g.id].lines;
     if(!ydScene38({a,b,key:id,kind:'world',title:ydGoalNames38[g.id],lines:[q[0],q[k+1]],icon:'⚑',ending:k}))return;
-    (fl.worldSeen38||={})[id]=true;
+    fl.scene38.mission382=g;
+  }
+  function ydMissionReply382(s){
+    const {a,b,ending:k,mission382:g}=s,r=fl.rooms[a.room];
+    (fl.worldSeen38||={})[s.key]=true;
     ydCoShift(a,b,[6,-7,4][k],[8,-6,1][k],['gift','insult','joke'][k]);
     if(k===2)a.fear=Math.max(0,a.fear-5);
-    g.work=Math.max(0,(g.work||0)+[.7,-.6,0][k]);
+    if(run.goal38===g&&!g.done&&!g.vacant382&&r?.key===g.room&&ydGoalHero38(a)&&ydWorker382(a)&&ydJobTarget382(g,r))
+      g.work=Math.max(0,(g.work||0)+[.7,-.6,0][k]);
   }
   function ydMissionWin38(g,here,room){
     run.aftermath38={id:g.id,type:g.type,wave:run.wave+1,room:g.room};
     if(g.id==='seal'&&run.finds38?.[g.room])run.finds38[g.room].blocked38=run.wave+1;
     if(g.id==='vigil')for(const h of here){h.fear=Math.max(0,h.fear-12);h.mood.anger*=.5}
     if(g.id==='cache')for(const h of here){h.stamina=Math.min(h.staminaMax,h.stamina+12)}
-    if(g.id==='relic')for(const h of here)h.cursed=false;
+    if(g.id==='relic')for(const h of here)ydLiftCurse382(h);
     if(g.id==='recipe')for(const h of here)h.hp=Math.min(h.max,h.hp+3);
   }
   function ydMissionKit38(list,n){

@@ -505,7 +505,8 @@
     if (o) { ydNcLure(o, it.x, it.y, 'chest', 14, it, 1); say(h, pick(SAY.ncChest), 3); }
     return 12;
   }
-  const ydNcHelper0 = (h, it) => alive().find(o => o !== h && o.ncLure && o.ncLure.kind === 'chest' && o.ncLure.src === it && hdist(o, h) <= 1.6) || null;
+  const ydNcHelper0 = (h, it) => alive().find(o => o !== h &&
+    !(o.stunUntil > fl.time) && !caged(o) && !panicking(o) && !exiting(o) && canSee(h,o) && o.ncLure && o.ncLure.kind === 'chest' && o.ncLure.src === it && hdist(o, h) <= 1.6) || null;
   const ydNcLootK = h => h.lootIt && h.lootIt.type === 'heavychest' && ydNcHelper0(h, h.lootIt) ? 2 : 1;
   function ydNcChestDone(h, o) {
     fl.stats.chests = (fl.stats.chests || 0) + 1; ydDnEvent('chest', h, o, h.room);

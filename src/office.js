@@ -2562,6 +2562,10 @@
       }
     }
     function phase(id,t,i){
+      if(clock?.still382){
+        const pose=clock.pin382?.[id]||'sleep';
+        return {u:1,q:pose==='eat'?1:0,pose};
+      }
       if(clock)return ydStaffPose38(clock,id,i,t);
       return {u:1,q:0,pose:'sleep'};
     }
@@ -2569,9 +2573,12 @@
       cut=t;
       if(!clock)return;
       clock.cut=t;
-      const p=ydStaff38(clock,id,i,t);
-      p.job=order==='eat'?'eat':'sleep';p.next=t+9;
-      if(reduceMotion||UI.calmTitle)p.q=p.job==='eat'?1:0;
+      const p=ydStaff38(clock,id,i,clock.speech382??t);
+      p.job=order==='eat'?'eat':'sleep';p.next=(clock.speech382??t)+9;
+      if(reduceMotion||UI.calmTitle){
+        p.q=p.job==='eat'?1:0;
+        (clock.pin382??={})[id]=p.job;
+      }
     }
     function resident(id,x,y,t,i,selected){
       const size=ydOfficeHeight38(clock?.roomScale38);
@@ -2658,7 +2665,7 @@
           (cast.length===1||clock.focus&&clock.record?.cast?.includes('runner'));
         if(clock.runner)cast.push('runner');
         clock.caller381=mode==='club'?clock.break381?.(t):null;
-        clock.talk=cast.length>1?ydOfficeTalk38(clock,theme,cast,t):null;
+        clock.talk=cast.length>1?ydOfficeTalk38(clock,theme,cast,clock.speech382??t):null;
       }
       wanted();
       function target(id,x,y,r) {hits.push({id,x,y,r})}
@@ -3676,6 +3683,10 @@
     function renderRoom(id,t,focus='',vis=-1){
       const n=wings[id],art=buildRoom(id);
       n.selected=!!focus;n.ready=true;n.last=t;
+      if(n.clock){
+        n.clock.still382=still;
+        n.clock.speech382=still?speechTime():t;
+      }
       const targets=art.paint(t,n.items,focus,vis,owned);
       n.dim=!overview&&id!==room;
       if(n.dim)dimLayer(n.detail?.layer||n.preview);
@@ -3849,7 +3860,10 @@
     content.append(scene,panel);frame.append(bar,content,dock,tools);card.append(frame);
     let room,overview,chosen='',hits=[],visitor=-1,remark=0;
     let still=reduceMotion||UI.calmTitle;
-    const time=()=>still?1:performance.now()/1000-ydOfficeStart;
+    // Hold the models in place under reduced motion. The dialogue can
+    // still advance without animating the office or moving the camera.
+    const speechTime=()=>performance.now()/1000-ydOfficeStart;
+    const time=()=>still?1:speechTime();
     let camera=null,pendingCamera=null,travelStep=null,flight=0,lastWidth=0,lastHeight=0,scaleMin=1,scaleMax=2;
     const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
     let labelScale=0,labelPlan=null,atlas=false,resting=0;
@@ -3970,7 +3984,7 @@
       if(plan.shape!==shape||!stonework) {
         plan=ydOfficePlan(shape);
         ydOfficeBridges(world,plan);stonework=ydOfficeStonework;
-        if(typeof ydOfficeRoam==='function')courier=ydOfficeRoam(world,plan,owned,store.halls,wings,courier.rounds?.team);
+        if(typeof ydOfficeRoam==='function')courier=ydOfficeRoam(world,plan,owned,store.halls,wings,courier.rounds?.team,officeBook);
 
         for(const [id,node] of Object.entries(wings)) {
           [node.x,node.y]=plan.layout[id];
@@ -4087,7 +4101,7 @@
       if(previous&&wings[previous]?.clock)wings[previous].clock.focus=false;
       overview=!id;room=id||'study';chosen=focus;visitor=-1;caption.hidden=true;
       const opened=wings[room];
-      if(!overview&&opened.clock&&!opened.unbuilt)ydOfficeVisit38(opened.clock,opened.hall.theme,officeBook,time());
+      if(!overview&&opened.clock&&!opened.unbuilt)ydOfficeVisit38(opened.clock,opened.hall.theme,officeBook,speechTime());
       if(id&&!guest&&typeof ydObserve==='function')ydObserve('room',{room:wings[id].wing,page:wings[id].page});
       frame.classList.toggle('of-overview',overview);
       frame.dataset.room=id||'map';
@@ -4462,7 +4476,7 @@
         }
         remember();
         if(changed){
-          courier=ydOfficeRoam(world,plan,owned,store.halls,wings);
+          courier=ydOfficeRoam(world,plan,owned,store.halls,wings,null,officeBook);
           for(const node of Object.values(wings))if(node.wing==='club'){
             node.clock.scene=null;node.clock.talk=null;node.clock.bubble=null;
             node.clock.beat=undefined;node.last=-Infinity;node.ready=false;
@@ -4511,6 +4525,7 @@
       still=reduceMotion||UI.calmTitle;
       if(!camera){focusCamera(false);if(camera&&still)paint()}
       if(camera&&displayDevice!==DPR)drawOffice(time());
+      if(still&&!document.hidden&&camera&&!overview&&wings[room].clock&&!wings[room].unbuilt)paint();
       if(!still&&!document.hidden&&camera){
         const began=performance.now();paint();effort+=(performance.now()-began-effort)*.12;
       }

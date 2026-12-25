@@ -291,6 +291,7 @@
     if(inDeck&&['copyist','soulmirror'].includes(id)){
       const t=copyTarget(id);tx.append(el('em','',t?L('Kopiuje · ','Copies · ')+cardName(t):L('Nic nie kopiuje','No copy target')));
     }
+    if(sale&&shopReceipts38(id)?.length)tx.append(el('em','',L('Do następnej fali za każdą nową kopię odzyskasz najwyżej jej koszt po premiach.','Until the next wave, each new copy sells for at most its cost after bonuses.')));
     if(inDeck&&isGift(id))tx.append(el('em','',L('Dar Gloomhearta pozostaje w talii.','Gloomheart gifts stay in the deck.')));
     if(extra)extra(tx);
     ydBindingTip(tx,key);
@@ -298,7 +299,7 @@
     box.append(el('i','',{ok:'✓',part:'●',any:'●',no:'!'}[fit.state]),el('span','',best?fit.text.replace(L('Pasuje: ','Fits: '),L('Najlepsza dla Ciebie: ','Best for you: ')):fit.text));
     const foot=el('div','ct-foot');
     if(inShop)foot.append(el('span',warn?'caution':'',warn||L('Koszt','Cost')),el('strong','',cost));
-    else foot.append(el('span','',badge),el('strong','',sale?L('Na Sklep: +','To Shop: +')+sellFor(id)+L(' Esencji',' Essence'):''));
+    else foot.append(el('span','',badge),el('strong','',sale?L('Na Sklep: +','To Shop: +')+ydBindingNumber(sellFor(id))+L(' Esencji',' Essence'):''));
     tip.append(mount,head,tx,box,foot);
     document.body.append(tip);
     ydPlaceCardTip(tip,anchor);

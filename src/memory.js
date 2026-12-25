@@ -1,7 +1,7 @@
   // "Sala pamięci" (0.37.0): five keepsakes of the player's own runs. Since 0.37.1 the hall is the front of the
   // Overlord's study (ydMemoryHall in office.js), together with the four cases of the most used projects. The keepsakes give nothing and cost nothing. The data
   // starts with this version and stays on this device, like the run history.
-  const YD_MEMORY_KEY = 'yatd15-memory';
+  const YD_MEMORY_KEY = ydEditionKey('yatd15-memory');
   const YD_MEMORY = {
     mem_trophies:{name:L('Trofea bossów','Boss trophies'), desc:L('Każdy zabity boss: ile razy, w której fali i co go dobiło.','Every boss you killed: how often, in which wave and what finished them.')},
     mem_return:{name:L('Najwytrwalszy gość','Most persistent guest'), desc:L('Bohater, który najwięcej razy wrócił w jednym runie.','The hero who came back the most times in one run.')},

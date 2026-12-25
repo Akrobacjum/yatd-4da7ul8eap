@@ -33,6 +33,10 @@
     await ydCardCollectionReady;
     if(ydCloudStarting()!==op)return;
     if(navigator.onLine===false)throw Error('network');
+    // The first office paint also rolls both boards. Do it before taking
+    // the initial snapshot so a slower request won't trigger a second upload.
+    const owner=ydAlbumOwner(false);
+    if(ydRotateBoards(owner,Date.now(),false))ydSaveProfile(owner,false);
     const data=ydCloudSnapshot(),nick=data.office.identity.nick,preferredSuffix=ydPlayerSuffix();
     if(!ydNickAllowed(nick))throw Error('nickname_taken');   // the same window asks for another
     ydCloudNotify(L('Pierwszy zapis…','First sync…'));

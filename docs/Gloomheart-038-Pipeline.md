@@ -132,6 +132,42 @@ Przy kopaniu `ydSites38` wybiera do dwóch miejsc z osobnego ziarna. `ydUncover3
 4. Gość ma jeden model na trasie, także podczas rozmowy. `clock.break381(t)` wskazuje obecnego gościa i pozostały czas przerwy. W `ydOfficeTalk38` zaczynaj dialog na początku wymiany, gdy cały cykl czterech wypowiedzi zmieści się przed wyjściem. Dymek gościa ma pierwszeństwo przed dymkiem kuriera w otwartym pokoju. Rozdziały i wspomnienia wypraw pozostają przy gospodarzach.
 5. Po zbudowaniu gry uruchom `python qa/office381.py`, `python qa/office38.py` i `python qa/aftermath38.py`. Przy zmianie liczby sal rozszerz zakres masek w teście. Sprawdź także ręcznie zmianę widoku w połowie rozmowy, zakup drugiego gatunku i powrót z wyprawy.
 
+### Kiedy scena staje się czynnością w świecie gry (0.38.2)
+
+1. **Oddziel intencję od skutku.** Wyzwanie nie przesądza o walce. Nadaj zdarzeniu nazwę odpowiadającą temu, co gracz widzi. W pojedynkach wspólną nazwę dla zegara cierpliwości i paska zdarzenia wybiera `ydClashLabel382`. Wyświetl zwycięzcę dopiero po rozstrzygnięciu.
+2. **Sprawdź fizyczny zasięg.** Dialog wymaga kontaktu zgodnego z zasadami pomieszczeń. Przy podawaniu rzeczy i pomocy sprawdź też `ydReach382` oraz dostępność aktorów. Przy ciosie użyj `ydTouch382`. Rywale stoją na dwóch polach sąsiadujących bokiem. Widoczność w jednym pokoju nie wystarcza. Postać podchodzi zwykłym krokiem, z uwzględnieniem zajętych pól i zagrożeń.
+3. **Przed skutkiem sprawdź ponownie stan obu stron.** Zrób to przy odpowiedzi lub przy trafieniu. Zweryfikuj, czy cel nadal potrzebuje pomocy, czy dawca ma przedmiot oraz czy nikt nie uciekł lub nie walczy z potworem. Nie naliczaj kosztu, obrażeń ani spełnionej obietnicy za samą zapowiedź. Rozlicz akcję raz, również po wczytaniu zapisu.
+4. **Pokaż przyczynę i skutek.** Atakujący obraca się i wykonuje zamach, cel paruje lub reaguje na trafienie. Parowanie nie daje Esencji za ból. Świadek może pogodzić rywali. Gdy nie ma drogi, przerwij próbę i pozwól drużynie iść dalej. Przy pożegnaniu jednej osoby pomiń ogień i opis zbiorowego pogrzebu.
+5. **Przetestuj przerwanie.** W `qa/duels382.py` sprawdź obie wersje językowe, podejście z dystansu, kontakt od początku, odejście podczas zamachu, zablokowaną drogę, mediację, pierwszą krew, walkę grupową, pomoc i zapis podczas ataku. W `qa/aftermath38.py` porównaj samotne pożegnanie z pogrzebem. Nie wymuszaj liczby walk na falę.
+
+### Próby odbioru od 0.38.2 RC2
+
+| Obszar | Co trzeba wykazać | Testy w katalogu `qa/` |
+|---|---|---|
+| Pierwsza krew | Zamień strony i zmień kondycję. Każda strona może wygrać. Dopiero ubytek HP po trafieniu rozstrzyga starcie. Zamknij i otwórz drogę. Ta sama uraza może wrócić bez drugiego wpisu w kronice. | `duels382.py`, `aftermath38.py` |
+| Odpowiedź | Otwórz scenę, zapisz, odbierz rozmówcy przedmiot lub wyprowadź go z zasięgu. Po wznowieniu sprawdź oba plecaki, dług, więź i pamięć zakończenia. Rozdziel przekazanie butelki od wypicia mikstury. Wariant żartobliwy bez dzielenia się nie zużywa porcji. Dotyczy też powrotów ocalałych. | `replies382.py`, `hearing38.py` |
+| Kolejne obietnice | Pozwól trzeciej parze podjąć własny wątek, jeśli pozwalają na to relacja, potrzeba i czas na rozmowę. Pozostaw otwartą możliwość porzucenia każdego wątku. | `replies382.py` |
+| Praca i oczyszczenie | Sprawdź wykonawcę przez `ydWorker382` i cel misji przez `ydJobTarget382`. Podczas ruchu, rozbrajania, rozmowy i walki nie naliczaj postępu. Wstrzymaj postęp podczas ogłuszenia. Usuń cel tuż przed końcem. Przy oczyszczeniu użyj `ydLiftCurse382` i sprawdź możliwość wymiany przedmiotu. | `work382.py`, `world38.py`, `guild.py` |
+| Kolejka dymków | Odegraj trzy kwestie w układzie A, B, A przy każdej prędkości od ×1 do ×4. Sprawdź widoczność ostatniej kwestii oraz pierwszeństwo alarmu. | `work382.py` |
+| Biuro | Odtwórz widok w połowie rozmowy. Gospodarze zachowują gatunki, goście mogą się zmienić. Przy doborze sali uwzględnij charakter i pragnienie. Sprawdź pamięć po walce dowódców i przerwanym wyzwaniu, rotację wariantów, powrót z ograniczonym ruchem oraz przejście między pełną grą i demem. | `office382.py`, `office381.py`, `aftermath38.py` |
+| Raport | Porównaj stan sakiewki, HUD i szczegóły przed i po rozliczeniu Combo. Sprawdź przyrost Grozy po mnożnikach i wspólne źródło śmierci na mapie i w statystykach. Obejrzyj pierwszą klatkę i przewijanie wszystkich stron w obu językach. | `ledger382.py`, `wave_summary.py`, `run_pages.py` |
+
+### Jedno rozliczenie czynności od 0.38.2 RC3
+
+Przed dopisaniem nowej sytuacji sprawdź, czy gracz może osiągnąć ten sam skutek w inny sposób. Prześledź zwykłą akcję, scenę dialogową i powrót do obietnicy. W każdej ścieżce sprawdź warunki na początku i tuż przed wykonaniem. Po przerwaniu może zostać wspomnienie próby. Przedmiot, pieniądze, obrażenia i postęp zlecenia muszą odpowiadać temu, co naprawdę się stało.
+
+| Obszar | Reguła dla nowej zawartości | Próba w katalogu `qa/` |
+|---|---|---|
+| Atak i odporność | Przy wyborze celu sprawdź `ydAim382`, przy trafieniu sprawdź `ydHurtable382`. Dla efektu obszarowego rozróżnij wycelowanie w ukrytą jednostkę i przypadkowe trafienie. | `ai383.py` |
+| Współpraca | Ratunek powinien przekazać do `freeCaged` rzeczywistego wykonawcę. Przy przekazywaniu racji użyj `ydShareSupply382`. Sprawdź odmowę, ogłuszenie i pełny plecak. | `ai383.py`, `replies382.py` |
+| Wiedza postaci | Ustal źródło wiadomości, jej odbiorców i ostatnie znane miejsce. Sprawdź tę samą sytuację przy drzwiach otwartych i zamkniętych. Po przejściu celu do innego pomieszczenia jego pozycja wymaga nowej obserwacji. | `ai383.py`, `hearing38.py` |
+| Budowa i odkrycia | Zapamiętaj koszt po rabacie. Przy zmianie szerokości mapy przelicz klucze pomieszczeń, pól i indeksy liniowe. Sprawdź cofnięcie. Nagrodę i oczekujący wybór zapisz razem. Wczytaj grę trzy razy przed wyborem i raz po nim. | `excavation383.py`, `world_edges38.py` |
+| Karty i obrona | Porównaj zmianę widoczną w grze po fuzji, oprawieniu, odłożeniu i sprzedaży. Przychód nie może wynikać z wielokrotnej odsprzedaży tej samej oferty. Sprawdź, co dzieje się po wyłączeniu komnaty i po wznowieniu. | `cards383.py`, `guild.py` |
+| Rysowanie | Nadaj obiektowi oddzielny identyfikator w kolejce rysowania. Sprawdź klatkę trafienia, oba rozwinięcia, powrót pocisku i widok dzielony. | `objects383.py`, `excavation383.py` |
+| Profil i zlecenia | Dla każdej nowej danej określ właściciela, edycję i regułę resetu. Zlecenie musi pozostać wykonalne w czasie dostępnym po odświeżeniu. Sprawdź zajętą pamięć, przełączenie profilu oraz reset jednej edycji przy zachowanym zapisie drugiej. | `meta383.py`, `daily.py` |
+
+Do prób z demem zbuduj także `demo.html`. Nowe skrypty z końcówką `383` należą do trzeciej wersji testowej 0.38.2. Testy korzystają z lokalnych danych.
+
 ## 5. Sprawdź skutki, czytelność i zapis
 
 ### Jak często gracz ma zobaczyć coś ważnego

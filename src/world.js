@@ -37,31 +37,62 @@
   function ydUncover38(k){
     const site=run.finds38?.[k]; if(!site||site.seen)return;
     site.seen=true;
-    const bonus=Math.round(4*ydCard38('find1'));fl.essence+=bonus;
-    openModal({type:'find38',k,bonus});
+    // The marker is present even for a zero reward. Reopening the dialog
+    // must not run the discovery or credit the card a second time.
+    site.pendingBonus=4*ydCard38('find1');
+    fl.essence+=site.pendingBonus;
+    openModal({type:'find38',k,bonus:site.pendingBonus});
+    return true;
+  }
+  function ydResumeSite38(){
+    for(const [k,site] of Object.entries(run.finds38||{})){
+      // Older versions saved "seen" before the player chose an option.
+      // Both completed outcomes wrote an explicit boolean to buried.
+      if(site.seen && site.buried==null && run.layout.cells.has(k)){
+        site.pendingBonus ??= 0;
+        queueModal({type:'find38',k,bonus:site.pendingBonus});
+      }
+    }
   }
   function ydRenderSite38(card,m){
     const site=run.finds38[m.k], i=site.kind;
     card.append(el('div','eyebrow',L('ODKRYCIE PODCZAS KOPANIA','EXCAVATION FIND')),el('h2','',ydSiteNames38[i]));
     const art=el('div','gh-find38');art.innerHTML=ydIllustrate38(ydSiteArts38[i]);card.append(art);
     card.append(el('p','lead',ydSiteRules38[i]));
-    if(m.bonus)card.append(el('p','', '+'+m.bonus+L(' Esencji',' Essence')));
-    const act=bury=>{site.buried=bury;closeModal();if(fl.phase==='build')saveRunSoon();else if(fl.phase==='raid')ydSaveRaid();setHint(bury?L('Zasypano. Pozostał zwykły pokój.','Filled in. An ordinary room remains.'):ydSiteNames38[i])};
+    if(m.bonus)card.append(el('p','', '+'+(Number.isInteger(m.bonus)?m.bonus:fmt2(m.bonus))+L(' Esencji',' Essence')));
+    const act=bury=>{
+      if(site.buried!=null||run.finds38?.[m.k]!==site)return;
+      site.buried=bury;
+      delete site.pendingBonus;
+      const saved=fl.phase==='build'?saveRun('build'):ydSaveRaid();
+      closeModal();
+      if(!saved)note(L('Nie udało się zapisać wyboru.', 'Could not save your choice.'));
+      setHint(bury?L('Zasypano. Pozostał zwykły pokój.','Filled in. An ordinary room remains.'):ydSiteNames38[i]);
+    };
     card.append(btn('primary',L('Zostaw','Keep it'),L('Nie zajmuje pola budowy.','Uses no building slot.'),()=>act(false)),
       btn('',L('Zasyp','Fill it in'),L('Na stałe wyłącza efekt.','Permanently removes this effect.'),()=>act(true)));
   }
-  function ydDisable38(){
-    ydMissionStart38();
-    const s=run.sacked38?.wave===run.wave&&fl.rooms.find(r=>r.key===run.sacked38.room);
-    if(s){s.rt=null;s.rk=null}
-    for(const m of fl.items.values())if(m.off38===run.wave||s&&slotRoom(m.type,m.x,m.y)===s.id){
+  // Raid room IDs are stable through excavation. Keep the current closure
+  // separate from the next mission's room and from the saved room upgrade.
+  const ydSackedRoom38=r=>fl.phase==='raid'&&r>=0&&fl.sackedId38===r;
+  const ydSackHint38=()=>L('Komnata zniszczona do końca fali.', 'Chamber wrecked until the wave ends.');
+  function ydSackEffects38(){
+    const s=fl.rooms[fl.sackedId38];
+    if(s&&ydSackedRoom38(s.id)){s.rt=null;s.rk=null}
+  }
+  function ydDisable38(resume=false){
+    if(!resume)ydMissionStart38();
+    if(!resume||fl.sackedId38==null)fl.sackedId38=run.sacked38?.wave===run.wave?(fl.rooms.find(r=>r.key===run.sacked38.room)?.id??-1):-1;
+    ydSackEffects38();
+    for(const m of fl.items.values())if(denOff(m)||fl.sackedId38>=0&&!m.temp&&!m.dropped&&
+      ydSackedRoom38(slotRoom(m.type,m.homeX??m.x,m.homeY??m.y))){
       m.muted38=run.wave;m.disabled=true;
-      if(MONSTERS[m.type]){m.hp=0;m.down=true}
+      if(MONSTERS[m.type]){m.hp=0;m.down=false}
     }
-    if(s)for(const set of Object.values(fl.bRooms||{}))set.delete(s.id);
+    fl.bRooms=computeBRooms();
   }
   function ydSiteOf38(h){
-    const r=fl.rooms[h.room],s=run.finds38?.[r?.key];return s?.seen&&!s.buried&&s.blocked38!==run.wave?s:null;
+    const r=fl.rooms[h.room],s=run.finds38?.[r?.key];return s?.seen&&s.pendingBonus==null&&!s.buried&&s.blocked38!==run.wave?s:null;
   }
   function ydCrystal38(h,k){
     if(ydSiteOf38(h)?.kind!==4||fl.crystalEcho38>fl.time)return;
@@ -93,7 +124,7 @@
     if(i===5&&(a.nx!==null||a.state!=='walk'||goingOut()))return;
     if(i===6&&!(a.state==='fight'||a.hurtAt>fl.time-1||a.bubble?.until>fl.time||b))return;
     if(i===7){
-      if(a.nx!=null||!ydSafe38(a))return;
+      if(!ydWorker382(a)||!ydSafe38(a)||a.job382===fl.time)return;
       site.progress+=dt;
       if(site.progress<4){a.state='wait';a.timer=.7;a.needPlan=true;tacticalCue(a,'repair',.5);return}
     }
@@ -188,7 +219,7 @@
         const [title,icon,words]=ydLastWords38[key],line=ydFresh38(words);
         if(!ydScene38({a,key,ending:words.indexOf(line),kind:'party',title:title+' · '+a.nm[0]+' / '+dead.nm[0],
           lines:[line],icon,major:true,calm:key!=='homeward',story38:key+'.'+dead.id,focus38:title,duration:key==='vigil'?4.2:3}))continue;
-        dead.pyre38=fl.time;lookAt(a,pos.x,pos.y);
+        dead.pyre38=fl.time;dead.solo382=true;lookAt(a,pos.x,pos.y);
         if(key==='homeward'){a.goHome=true;a.needPlan=true;ydCoStats('turnBack38')}
         else if(key==='resolve'){
           a.rageUntil=Math.max(a.rageUntil||0,fl.time+7);a.mood.anger=Math.max(a.mood.anger,70);
@@ -234,7 +265,7 @@
       fl.scene38.focus38=L('Ostatni ogień','A final flame');
       fl.scene38.story38='pyre.'+dead.id;
       ydHighlight38(fl.scene38.story38,fl.scene38.focus38);
-      dead.pyre38=fl.time;fl.stats.pyres38=(fl.stats.pyres38||0)+1;
+      dead.pyre38=fl.time;dead.solo382=false;fl.stats.pyres38=(fl.stats.pyres38||0)+1;
       for(const h of near){h.fear=Math.max(0,h.fear-6);h.mood.anger=Math.max(0,h.mood.anger-8);lookAt(h,pos.x,pos.y)}
       if(ending===3)ydCoShift(a,b,9,10,'gift',true);
       if(ending===4){ydRelation38(a,b).debt=true;r.debt=false}
@@ -279,16 +310,42 @@
     }
     return 0;
   }
+  function ydSharedPotion382(a,b){
+    return b.inv.find(i=>i.type==='potion'&&!i.cursed&&canTake(a,i));
+  }
+  function ydWorldHands382(a,b,n){
+    if(!ydHands382(a,b))return false;
+    if(n<=3)return caged(a)&&b.refuse38!==a.id;
+    if(caged(a))return false;
+    if(n===4||n===5)return statusOn(a,'oiled');
+    if(n===6)return a.rootUntil>fl.time;
+    if(n===7)return statusOn(a,'poison')&&statusOn(b,'poison');
+    if(n===8||n===19)return a.cursed&&b.type==='priest';
+    if(n===33)return a.hp<a.max*.5&&ydGive382(a,b)&&!!ydSharedPotion382(a,b);
+    return statusOn(a,n===24?'bleed':'burn');
+  }
   function ydWorldEvent38(a,b,group,n){
     const id=group+n, key='world.'+id, r=ydRelation38(b,a);
     if(fl.worldSeen38?.[id])return;
     const ending=ydEnding38(key,ydTemperWeights38(b,[Math.max(.5,4+r.trust/12+(ydNature38(b)==='caring'?5:0)),Math.max(.4,1-r.like/12+b.mood.anger/20+(ydNature38(b)==='spiteful'?4:0)),ydNature38(b)==='dramatic'?6:2]));
     if(ending===-1)return;
+    const physical=group==='trap'&&(n<=7||ending===0&&([24,26,33].includes(n)||
+      b.type==='priest'&&(n===8||n===19)));
+    if(physical&&!ydWorldHands382(a,b,n))return;
     const calm=({trap:[19,27,29,37],guild:[1,4,11],find:[1,2,3,4,6,7,11]})[group].includes(n);
     const title=group==='find'?ydSiteNames38[ydSiteOf38(a).kind]:group==='guild'?ydOrderNames38[run.plan38.family]:a.nm[0]+' · '+b.nm[0];
     const lines=ydWorldLines(group,n,a,b,ending);
     if(!ydScene38({a,b,key,kind:'world',title,lines,icon:group==='guild'?'⚑':ending===1?'!':'?',ending,major:calm,calm}))return;
-    (fl.worldSeen38||={})[id]=true;
+    if(physical){
+      fl.scene38.hand382=n;
+      ydPauseHands382(fl.scene38);
+      return;
+    }
+    fl.scene38.world382={group,n};
+  }
+  function ydSettleWorld382(a,b,group,n,ending){
+    (fl.worldSeen38||={})[group+n]=true;
+    if(group==='trap'&&ending===0&&(n<=7||[24,26,33].includes(n)))tacticalCue(b,n<=3?'work':'help',.95);
     const help=ending===0,nasty=ending===1;
     ydCoShift(a,b,help?8:nasty?-10:4,help?8:nasty?-11:1,help?'gift':nasty?'insult':'joke');
     if(help){a.fear=Math.max(0,a.fear-4);b.mood.pride+=5}
@@ -302,7 +359,7 @@
     if(group==='find'&&n===6)ydCoShift(b,a,help?10:-3,help?5:-5,'joke');
     if(group!=='trap')return;
     if(n<=3&&hdist(a,b)<=2){
-      if(help){freeCaged(a,true);ydCoShift(a,b,18,24,'rescue');ydRelation38(a,b).debt=true}
+      if(help){freeCaged(a,true,'rescue',b);ydCoShift(a,b,18,24,'rescue');ydRelation38(a,b).debt=true}
       else if(nasty){b.needPlan=true;b.refuse38=a.id}
       else a.cageUntil+=1.2;
     }
@@ -313,11 +370,18 @@
     }
     if(n===6&&!nasty){a.rootUntil=Math.min(a.rootUntil,fl.time+(help?.1:1));if(!help)setStatus(b,'slow',1.2)}
     if(n===7){const x=help?a:nasty?b:pick([a,b]);x.poison=Math.max(0,x.poison-1)}
-    if((n===8||n===19)&&b.type==='priest'&&help)a.cursed=false;
+    if((n===8||n===19)&&b.type==='priest'&&help)ydLiftCurse382(a);
     if(n===9&&!nasty)clearStatus(a,'seduced');
     if(n===26&&help)setStatus(a,'wet',3);
     if(n===24&&help)a.bleedUntil=fl.time;
-    if(n===33&&help){const j=b.inv.findIndex(i=>i.type==='potion');if(j>=0){a.inv.push(...b.inv.splice(j,1));ydRelation38(a,b).debt=true}}
+    if(n===33&&help){
+      const gift=ydSharedPotion382(a,b);
+      if(gift){
+        b.inv.splice(b.inv.indexOf(gift),1);a.inv.push(gift);
+        ydRelation38(a,b).debt=true;ydCoStats('potionsGiven');
+        b.giveCd=fl.time+10;
+      }
+    }
     if([10,11,16,31,32].includes(n))a.fear=clamp(a.fear+(help?-5:nasty?4:0),0,a.courage);
   }
   function ydRescueScene38(a,b,crew,g,order){
@@ -343,16 +407,17 @@
     ydGoalTick38(crew,elapsed);
     ydPyre38(crew);
     for(const m of fl.items.values())if(m.awake38&&m.hp>0&&!(m.swing38>fl.time)){
-      const t=[...fl.items.values()].find(x=>x!==m&&MONSTERS[x.type]&&x.hp>0&&Math.hypot(m.x-x.x,m.y-x.y)<2.5);
-      if(t){m.swing38=fl.time+2.5;hurtMonster(t,6,null);m.anim=.4}
+      const t=[...fl.items.values()].find(x=>x!==m&&MONSTERS[x.type]&&x.hp>0&&ydLocal38(m,x,1.5,false)&&Math.hypot((m.gx??m.x+.5)-(x.gx??x.x+.5),(m.gy??m.y+.5)-(x.gy??x.y+.5))<=1.5);
+      if(t){m.swing38=fl.time+2.5;tacticalCue(m,'strike',.55);ydGesture38(m,'⚔',t);hurtMonster(t,6,null);m.anim=.4}
     }
     for(const a of crew){
       const site=ydSiteOf38(a);
       if(!site&&(fl.scene38||fl.nextWorld38>fl.time))continue;
-      const b=crew.find(x=>x!==a&&x.room===a.room&&hdist(a,x)<=3&&!caged(x));
+      const b=crew.find(x=>x!==a&&x.room===a.room&&ydHands382(a,x))||
+        crew.find(x=>x!==a&&x.room===a.room&&hdist(a,x)<=3&&!caged(x));
       if(site)ydSiteTick38(a,b,site,elapsed);
       if(!b||a.room!==b.room||fl.scene38||fl.nextWorld38>fl.time)continue;
-      const g=run.goal38,order=run.plan38,atGoal=g&&fl.rooms[a.room]?.key===g.room;
+      const g=run.goal38,order=run.plan38,atGoal=g&&!g.vacant382&&fl.rooms[a.room]?.key===g.room;
       const t=ydTrapCase38(a,b,crew);
       if(t)ydWorldEvent38(a,b,'trap',t);
       if(!fl.scene38&&site?.kind>=8)ydExtraSiteChat38(a,b,site);else if(!fl.scene38&&site){

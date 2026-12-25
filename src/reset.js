@@ -1,5 +1,4 @@
-  // Reset only the campaign open in this tab. The record book and medals
-  // are shared between the full game and demo. Device preferences survive.
+  // Reset only this edition. Device preferences survive.
   const ydResetKey=SAVE_KEY+'-reset';
   function ydFinishReset(){
     userStarted=false;clearTimeout(saveTimer);
@@ -14,8 +13,9 @@
     // transaction also waits for earlier report writes on this profile.
     await ydCardCollectionReady;
     const db=await reportDB();
-    const keys=[ydOfficeKey(ydDemo)+'-tales38','yd_lastDen38',ydRepertoireKey38,ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,ydSuffixKey,SAVE_KEY,YD_RAID_KEY,ydSaveKey(true),ydRaidKey(true),YD_DAILY_KEY,YD_MEMORY_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
-      'yatd15-records','yatd15-best',YD_HISTORY_KEY,'yatd-medals-v1'];
+    const keys=[ydOfficeKey(ydDemo)+'-tales38',ydNewsKey382(ydDemo),ydRepertoireKey38,ydOfficeKey(ydDemo),ydTourKey,ydNoticeKey,ydSuffixKey,SAVE_KEY,YD_RAID_KEY,ydSaveKey(true),ydRaidKey(true),YD_DAILY_KEY,YD_MEMORY_KEY,ONB_KEY,COACH_KEY,POPS_KEY,
+      YD_RECORDS_KEY,YD_BEST_KEY,YD_HISTORY_KEY,YD_MEDALS_KEY];
+    if(ydLegacyNews382(ydDemo))keys.push('yd_lastDen38');
     if(!ydDemo)keys.push('yatd-origins-v1',ydCloudKey,ydCloudChoiceKey);
     const before=new Map();
     await new Promise((resolve,reject)=>{
@@ -53,8 +53,8 @@
       dialog.id='yd-reset-window';title.id='yd-reset-title';
       dialog.setAttribute('aria-labelledby',title.id);
       const note=el('p','',L(
-        'Usuniesz z tego urządzenia profil gracza, poziom konta, całe biuro, waluty, zlecenia, kolekcje, bieżącą grę i lokalne raporty tej wersji. Wyzerujesz też wspólne rekordy, medale i liczbę rozgrywek.',
-        'This clears the player profile, account level, office, currencies, contracts, collections, current run and local reports for this edition. Shared records, medals and run counts are also reset.'));
+        'Usuniesz z tego urządzenia profil gracza, poziom konta, całe biuro, waluty, zlecenia, kolekcje, bieżącą grę i lokalne raporty tej wersji. Znikną też rekordy, medale i licznik rozgrywek tej wersji.',
+        'This clears the player profile, account level, office, currencies, contracts, collections, current run and local reports for this edition. Only this edition’s records, medals and run count will also be reset.'));
       const keep=el('p','',L('Ustawienia zostaną. Wysłane już raporty pozostaną u twórcy.',
         'Settings will stay. Reports already sent to the creator will remain with them.'));
       if(typeof ydPublicTests!=='function'||!ydPublicTests())

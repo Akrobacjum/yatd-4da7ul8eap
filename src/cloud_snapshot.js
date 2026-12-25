@@ -211,7 +211,13 @@
     // Keep reports on this device. They must never seed the incoming album.
     await ydCardCollectionReady;
     const {office,medals,records,best,save,raid} = ydCheckSnapshot(data);
-    const mine = ydCloudLink()?.tag === link?.tag, day = ydDailyArrives(office.career,mine);
+    const mine = !!link?.tag && ydCloudLink()?.tag === link.tag, day = ydDailyArrives(office.career,mine);
+    // The local office, including conversations, belongs to its owner. An import
+    // of a different profile replaces those keepsakes in the same transaction.
+    const previousTag = ydCloudLink()?.tag || ydReadProfile(false).identity.nick + (localStorage.getItem(ydSuffixKey) || '');
+    const replaceMemory = previousTag !== link?.tag;
+    const oldMemory = replaceMemory ? [ydNewsKey382(false),ydOfficeKey(false)+'-tales38',
+      YD_MEMORY_KEY,ydRepertoireKey38,...(ydLegacyNews382(false) ? ['yd_lastDen38'] : [])] : [];
     // A disconnected device may know a finished day the incoming copy lacks.
     // Queue only real changes, never an unconditional upload on every load.
     if (mine && day?.book && Object.entries(ydDailyCloud('book',day,office.career)).some(([k,v]) => office.career[k] !== v))
@@ -219,8 +225,9 @@
     const career = Object.fromEntries(Object.entries(office.career).filter(([k]) => !ydDailyCloudKey(k)));
     const writes = [
       [ydOfficeKey(false),JSON.stringify({...office,career,collectionImported:true})],
-      ['yatd-medals-v1',JSON.stringify(medals)], ['yatd15-records',JSON.stringify(records)], ['yatd15-best',String(best)],
+      [YD_MEDALS_KEY,JSON.stringify(medals)], [YD_RECORDS_KEY,JSON.stringify(records)], [YD_BEST_KEY,String(best)],
       ...ydSnapshotWrites(save,raid,false), ...ydDayWrites(day),
+      ...oldMemory.map(k => [k,null]),
       [ydNoticeKey,ydNoticeVersion], [ydTourKey,'imported'],
       [ydCloudKey,JSON.stringify(link)], [ydCloudChoiceKey,'on'],
       // Reuse the reset notification so older tabs drop their active game
@@ -231,6 +238,7 @@
     userStarted = false;
     clearTimeout(saveTimer);
     ydProfiles.delete(ydOfficeKey(false));
+    if (replaceMemory) { ydResidentClocks[0].clear(); ydMemoryStatue=null; ydOfficeGeneration383++; }
     return true;
   }
   function ydStoreSnapshot(writes) {

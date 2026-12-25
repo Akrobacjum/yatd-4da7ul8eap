@@ -692,7 +692,7 @@
         ["Pożyczymy wiadro?|Mam czapkę.|Nie szkoda ci jej?|Trochę.", "Borrow a bucket?|I have a hat.|You sure about the hat?|Not really."],
         ["Niech sobie płonie.|W nocy też?|Zasłoń oczy.|Wszystkie?", "Let it burn.|All night?|Cover your eyes.|All of them?"],
         ["Zgasła!|A czapka?|Przymierz.|Ciepła.", "It’s out!|And the hat?|Try it on.|Warm."],
-        ["Całą noc było jasno.|Nie dało się spać?|Przeczytałem książkę.|Którą?", "It was bright all night.|Couldn’t sleep?|I read a book.|Which one?"]
+        ["Całą noc było jasno.|Nie dało się spać?|Za to mam za sobą całą książkę.|Którą?", "It was bright all night.|Couldn’t sleep?|I read a book.|Which one?"]
       ]}
     ],
     watch:[
@@ -711,7 +711,7 @@
         ['Wygodnie ci na warcie?|Ty stoisz na mojej nodze.|Masz jeszcze drugą.|To twoja.', 'Comfy on watch?|You’re standing on my foot.|You’ve got another.|That one’s yours.']
       ]},
       {prop:'keyring',jobs:[['talk','work'],['watch','sleep']],script:[
-        ["Dostałem klucz.|Do czego?|Miałem nadzieję, że wiesz.|Chodź.", "I got a key.|What for?|I was hoping you knew.|Come on."],
+        ["Mam klucz.|Do czego?|Właśnie cię o to pytam.|Chodź, sprawdzimy.", "I’ve got a key.|What for?|That’s what I’m asking you.|Let’s find out."],
         ["Zostały ostatnie drzwi.|Te bez klamki?|Tak.|Podsadź mnie.", "One door left.|The one with no handle?|Yes.|Give me a boost."],
         ["Oddaj go szefowi.|A jak zapyta, co otwiera?|Powiedz, że wszystko.|Ty oddaj.", "Give it to the boss.|What if he asks what it opens?|Say everything.|You give it back."],
         ["Pasuje?|Tak.|Co jest za drzwiami?|Pęk kluczy.", "Does it fit?|Yes.|What’s behind the door?|A ring of keys."],
@@ -805,7 +805,7 @@
       {prop:'weights',jobs:[['talk','work'],['watch','sleep']],script:[
         ["Policzysz mi?|Jasne.|Zaczynam.|Raz.", "Will you count for me?|Sure.|Here goes.|One."],
         ["Jeszcze jedno.|Nie dam rady.|Pomogę.|Łap od dołu.", "One more.|I can’t.|I’ll help.|Grab it underneath."],
-        ["Ile było?|Raz.|Przecież ćwiczę od rana!|A ja dopiero przyszedłem.", "How many?|One.|I’ve been at it all morning!|I just got here."],
+        ["Ile było?|Raz.|Przecież ćwiczę od rana!|A ja liczę od teraz.", "How many?|One.|I’ve been at it all morning!|I just started counting."],
         ["Udało się.|Zapisuję rekord.|Komu?|Obu.", "We did it.|A new record.|Whose?|Ours."],
         ["Teraz ja liczę.|Dobra.|Raz.|To była rozgrzewka!", "My turn to count.|Fine.|One.|I was warming up!"]
       ]}

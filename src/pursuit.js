@@ -300,7 +300,7 @@
         return;
       }
       fl.items.delete(key(m.x, m.y));
-      m.x = x; m.y = y;
+      m.x = x; m.y = y; ydRoomHealth38(m);
       fl.items.set(key(x, y), m);
       fl.threatDirty = true;
       s.next = m.ydMotion === 'patrol' ? fl.time + .8 + s.quirk * 1.6 : 0;

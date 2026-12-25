@@ -80,16 +80,19 @@ window.companyProbe38 = () => {
       const rand=Math.random;Math.random=()=>0;
       try{return pickEnding(key,w)}finally{Math.random=rand}
     }};
-    const scene=id=>{check(id,fl.scene38?.key===id);if(fl.scene38.thread38)ydSpeak38(fl.scene38);advance();};
+    const scene=id=>{check(id,fl.scene38?.key===id);if(fl.scene38.i===1)ydSpeak38(fl.scene38);advance();};
     n.trait='coward';positive('trade_noble1');ydClassNoble(n,[h],null);scene('trade_noble1');
     check('paid guard',n.purse38===2&&n.guard38.id===h.id&&ydCoProtector(n)<1&&ydCoProtector(n)===1);
     const m={type:'goblin',x:n.tx,y:n.ty,hp:20,max:20,trait:'greedy',denName:'Gary'};
     positive('trade_noble2');ydClassNoble(n,[h],m);
+    ydSpeak38(fl.scene38);
     check('bribe',n.purse38===1&&m.bribeWave38===run.wave&&m.bribeUntil38>fl.time);scene('trade_noble2');
     h.state='fight';h.foe=m;positive('trade_chronicler2');ydClassChronicler(w,[h],m);
+    ydSpeak38(fl.scene38);
     check('temporary inspiration',h.inspired38>fl.time);scene('trade_chronicler2');
     check('buff elapsed',h.inspired38<fl.time);
     h.state='walk';h.foe=null;h.hp=h.max*.5;h.rations=1;positive('trade_cook1');ydClassCook(c,[h],null);
+    ydSpeak38(fl.scene38);
     check('real meal',h.hp>h.max*.5&&c.soup38===2);scene('trade_cook1');
     const play=id=>{positive('thread_'+id);ydCoThreads(P);scene('thread_'+id);};
     play('broth');advance(5);h.hp=h.max;play('salt');play('paid');

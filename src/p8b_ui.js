@@ -276,7 +276,7 @@
       } else { b.innerHTML = '<span class="dnm">' + L('wolne miejsce', 'free slot') + '</span>'; b.disabled = true; b.dataset.ck = 'd'; b.dataset.ci = -1; }   // 1.27.8: a drop target
       ydDeckSlot(hand,b,u);
     }
-    if (!raidNow) for (let i = 0; i < stashCap(); i++) {   // the stash: inactive cards waiting for their turn (hidden during a wave)
+    if (!raidNow) for (let i = 0; i < stashSlots(); i++) {   // the stash: inactive cards waiting for their turn (hidden during a wave)
       const u = UPG[(run.stash || [])[i]], b = document.createElement('button');
       b.type = 'button'; b.className = 'item dslot stash ' + (u ? 'rar-' + u.rar : 'empty');
       b.innerHTML = '<span class="dtag"></span><span class="dnm"></span>';
@@ -364,7 +364,7 @@
           if (b.isConnected && !modalOpen && t?.isConnected && t !== b && (k==='d'?run.deck:run.stash)[i]===id) {
             if(t===shop){
               const gain=ydTradeCard(k,i,id);
-              if(gain){opt.done();saveRun('build');setHint(ydSoldMessage(id,gain));buzz(14)}
+              if(gain!=null){opt.done();saveRun('build');setHint(ydSoldMessage(id,gain));buzz(14)}
               return;
             }
             const tk = t.dataset.ck, ti = +t.dataset.ci, u = UPG[id];
@@ -538,11 +538,11 @@
       const action=$('#btn-action');
       if(!ydChaseLabel(action)&&action.dataset.chase)updateAction();
     }
-    const tot = run.total + (fl.phase === 'raid' ? fl.score : 0), raidNow = fl.phase === 'raid';
+    const raidNow = fl.phase === 'raid', waveGross = raidNow ? waveScoreNow() : 0, tot = run.total + waveGross;
     // the big number is the Esencja in your purse; in a wave, under it, what this wave has brought so far (the heart's share too)
     tickScore();
     { const af = fl.phase === 'build' && !modalOpen && Math.floor(fl.essence) >= cheapestItem().cost; if (hudCache.afford !== af) { hudCache.afford = af; $('#h-score').classList.toggle('afford', af); } }   // 1.24 (D, P1-2): Esencja that buys something pulses
-    setText('h-best', raidNow ? L('Esencja · fala +', 'Essence · wave +') + fmtE(fl.score) : L('Esencja', 'Essence'));
+    setText('h-best', raidNow ? L('Esencja · fala +', 'Essence · wave +') + fmtE(waveGross) : L('Esencja', 'Essence'));
     { const rk = rankOf(tot); setText('h-rank', raidNow ? '' : rk.next ? rk.name + ' · ' + rk.next[1] + L(' za ', ' in ') + Math.ceil(Math.max(0, rk.next[0] - tot)) : L('ranga: ', 'rank: ') + rk.name); }   // the run's harvest gives the rank (hidden in a wave: the formula needs the room)
     // Prototype 1.01: the heart takes its share of THIS wave's Esencja first. In a wave the bar fills as it eats; between waves
     // the row says how much the next wave has to bring.
@@ -754,7 +754,11 @@
   function pushUndo(label) {
     if (!editing() || !run) return;
     if (fl.phase === 'raid') { undoStack.push(raidUndo(label)); if (undoStack.length > 30) undoStack.shift(); updateUndoBtn(); return; }
-    undoStack.push({ label, dig38:ydDigSnapshot38(), layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence, placements:run.ydPlacements,
+    // Collections with new keys are replaced during a shift. Remember the
+    // old coordinates of reports referenced by more than one system.
+    const spatial = {intel:run.intel38, rooms:[...ydSpatialRecords38()].map(g=>[g,g.room]),
+      reports:(run.rumors38||[]).filter(r=>r.tile!=null).map(r=>[r,r.tile])};
+    undoStack.push({ label, spatial, traps:run.rumor.traps, loot:run.rumor.loot, dig38:ydDigSnapshot38(), layout: cloneLayout(run.layout), items: [...run.items.entries()].map(([k, it]) => [k, Object.assign({}, it)]), essence: fl.essence, placements:run.ydPlacements,
       freeDigs: run.freeDigs, byType: JSON.parse(JSON.stringify(fl.byType)), counts: ydEditCounts(), mem: { ...run.memSpots }, rumorTiles: new Map(run.rumor.tiles) });
     if (undoStack.length > 30) undoStack.shift();
     updateUndoBtn();
@@ -767,6 +771,11 @@
       undoRaid(u); fl.threatDirty = true; dropCarry(); updateTray(); updateUndoBtn(); setHint(L('Cofnięte: ', 'Undone: ') + u.label + '.'); return;
     }
     if(u.dig38)run.finds38=u.dig38;
+    run.intel38 = u.spatial.intel;
+    for (const [g,k] of u.spatial.rooms) g.room = k;
+    for (const [r,k] of u.spatial.reports) r.tile = k;
+    run.rumor.traps = u.traps;
+    run.rumor.loot = u.loot;
     run.layout = u.layout; run.ydPlacements=u.placements; run.items.clear(); u.items.forEach(([k, it]) => run.items.set(k, it));
     fl.essence = u.essence; run.freeDigs = u.freeDigs; fl.byType = u.byType; Object.assign(fl.stats, u.counts); run.memSpots = u.mem; run.rumor.tiles = u.rumorTiles;
     rebuildDungeon(true); fl.threatDirty = true; movingKey = null; movingObj = null; carryCache = null;
@@ -818,9 +827,9 @@
   // Records of this browser: best score, furthest wave, wins.
   function loadRecords() {
     const d = { best: loadBest(), wave: 0, wins: 0, runs: 0 };
-    try { return Object.assign(d, JSON.parse(localStorage.getItem('yatd15-records') || '{}')); } catch (e) { return d; }
+    try { return Object.assign(d, JSON.parse(localStorage.getItem(YD_RECORDS_KEY) || '{}')); } catch (e) { return d; }
   }
-  function saveRecords(r) { try { localStorage.setItem('yatd15-records', JSON.stringify(r)); ydCloudMark(); } catch (e) {} }
+  function saveRecords(r) { try { localStorage.setItem(YD_RECORDS_KEY, JSON.stringify(r)); ydCloudMark(); } catch (e) {} }
   // Leave the native install prompt to the browser. The start panel has no install button.
   const WEB = !!window.YATD_WEB;
   const deviceId = (() => { try { let d = localStorage.getItem('yatd-device'); if (!d) { d = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('yatd-device', d); } return d; } catch (e) { return 'nostore'; } })();
@@ -1150,11 +1159,24 @@
   // a reroll that gets dearer (back to the base price every wave), selling, and a stash of inactive cards.
   const SHOP_PRICE = { c: 5, r: 9, l: 14 }, STASH_BASE = 3;   // Prototype 1.01: higher prices; 1.26: 5 / 9 / 14 (less Esencja in the game)
   const stashCap = () => STASH_BASE + (mods.stashPlus || 0);
-  const priceOf = u => Math.max(1, ydDcShop(u) + Math.round((u.kind === 'unlock' ? 7 : SHOP_PRICE[u.rar]) * (1 - (mods.shopDisc || 0))));
+  // Capacity can shrink while cards are stored. Extra occupied slots stay usable for withdrawals.
+  const stashSlots = () => Math.max(stashCap(),run.stash?.length||0);
+  // A fixed-effect frame can rebate more than the minimum price. Discounts
+  // may make a paid card cost nothing after that rebate, never less than zero.
+  const priceOf = u => Math.max(1, u.kind==='card'?ydBindingEssence(u.id):0, ydDcShop(u) + Math.round((u.kind === 'unlock' ? 7 : SHOP_PRICE[u.rar]) * (1 - (mods.shopDisc || 0))));
   const sellOf = u => Math.round(RAR_SELL[u.rar] * (mods.sellK || 1));
-  const sellFor = id => UPG[id] ? sellOf(UPG[id]) * (isFused(id) ? 2 : 1) : 0;   // 1.24: a fused ★ card sells for two
+  // One receipt per new copy, carried across rerolls, swaps, fusion and saves.
+  // The full merchant bonus still applies to copies kept from a previous wave.
+  const shopReceipts38 = id => run?.shop?.wave===run?.wave ? run?.shop?.paid38?.[id] : null;
+  function sellFor(id) {
+    if(!UPG[id])return 0;
+    const value=sellOf(UPG[id]),paid=shopReceipts38(id);
+    let sum=0;
+    for(let i=0;i<(isFused(id)?2:1);i++)sum+=Math.min(value,paid?.[i]??value);
+    return sum;
+  }
   const fuses = u => !!u && u.kind === 'card' && !u.unique && ownsCard(u.id) && !isFused(u.id);   // 1.24: taking it fuses it with the one you have
-  const unfuse = id => { if (run.fused) run.fused = run.fused.filter(x => x !== id); };   // 1.24: sold: the ★ goes with it
+  const unfuse = id => { if(run.shop?.paid38)delete run.shop.paid38[id]; if (run.fused) run.fused = run.fused.filter(x => x !== id); };   // 1.24: sold: the ★ goes with it
   const cardName = id => (isFused(id) ? '★ ' : '') + (UPG[id] ? UPG[id].name : id);   // 1.24
   const rerollCost = () => run.shop && run.shop.rerolls < (mods.freeReroll || 0) ? 0 : 4 + Math.ceil((run.wave || 1) / 2) + 2 * (run.shop ? run.shop.rerolls - (mods.freeReroll || 0) : 0);   // 1.26: 2, 3, 4... 1.28.2 (author: dearer, like Balatro's 5 a reroll): the first one about a common card (5 in waves 1-2, 6 in 3-4... 9 in 9-10), then +2 each
   function shopRoll(refresh = 0) {
@@ -1185,7 +1207,7 @@
   function shopRefresh(fresh) {
     const same = run.shop && run.shop.wave === run.wave;
     run.famLv = run.famLv || {};
-    run.shop = { wave: run.wave, ids: shopRoll(same && !fresh ? run.shop.rerolls : 0), rerolls: same && !fresh ? run.shop.rerolls : 0, ad: same && !fresh ? run.shop.ad : false, rune: runeRoll() };
+    run.shop = { wave: run.wave, paid38:same?run.shop.paid38||{}:{}, ids: shopRoll(same && !fresh ? run.shop.rerolls : 0), rerolls: same && !fresh ? run.shop.rerolls : 0, ad: same && !fresh ? run.shop.ad : false, rune: runeRoll() };
     if (fresh) run.shopOwed = 1;
     run.stash = run.stash || []; ydShopSeen();
   }
@@ -1200,6 +1222,12 @@
     if (toStash && run.stash.length >= stashCap()) return 'full';
     clearUndo();
     if (free) run.freePicks--; else fl.essence -= price;
+    if(u.kind==='card'&&!isGift(id)){
+      const paid=run.shop.paid38 ||= {};
+      if(!fz)paid[id]=[];
+      // A frame paid in Essence has already returned part of the purchase cost.
+      (paid[id] ||= []).push(Math.max(0,price-ydBindingEssence(id)));
+    }
     run.shop.ids[i] = null;
     sfx(fz?'improve':'card');
     if (toStash) { run.stash.push(id); ydTakeUpgrade(id); } else applyUpgrade(u);
@@ -1263,7 +1291,7 @@
   }
   function sellStash(i) {
     const u = UPG[run.stash[i]]; if (!u) return 0;
-    const g = sellFor(u.id); ydObserve('card',{card:u.id,action:'sell',amount:g,result:'s'}); run.stash.splice(i, 1); (run.sold = run.sold || []).push(u.id); unfuse(u.id); addEss(g); return g;   // 1.24: sellFor, unfuse
+    const g = sellFor(u.id); ydObserve('card',{card:u.id,action:'sell',amount:g,result:'s'}); run.stash.splice(i, 1); (run.sold = run.sold || []).push(u.id); unfuse(u.id); addEss(g); recomputeMods(); return g;   // 1.24: sellFor, unfuse
   }
   // v15.1: the screens between waves (shop, wave summary, end of the run) fill one screen and never scroll. Their layout stays
   // put whatever you tap: the same boxes in the same places; a list that would not fit its box drops its last rows (and says so).
@@ -1978,7 +2006,7 @@
         const u = UPG[id]; if (!u) { boughtTile('offer-' + i); return; }
         const price = priceOf(u), poor = !free && fl.essence < price, fit = cardFit(u, view);
         cardTile({ id: 'offer-' + i, cls: 'rar-' + u.rar + (u.kind === 'unlock' ? ' unlock' : '') + (poor ? ' poor' : '') + (fuses(u) ? ' fuse' : ''), art: ART.cardImg(u.id, false, true,fuses(u)), name: u.name,
-          price: free ? L('za darmo', 'free') : String(price), ess: !free, badge: fuses(u) ? '★' : fit?.state === 'no' ? '!' : id === best ? '✓' : '', theme: ydCardTheme(u), pick: { k: 'o', i } });
+          price: free ? L('za darmo', 'free') : ydBindingNumber(price), ess: !free, badge: fuses(u) ? '★' : fit?.state === 'no' ? '!' : id === best ? '✓' : '', theme: ydCardTheme(u), pick: { k: 'o', i } });
       });
       // 1.26 Runa rodu: one rune a shop, a card in its family's colour (1.27.1: once bought its place stays, empty)
       if (runeOn) {
@@ -2036,7 +2064,7 @@
     { const ordI = run.deck.map((id, i) => i).filter(i => !isGift(run.deck[i])), giftI = run.deck.map((id, i) => i).filter(i => isGift(run.deck[i]));   // 1.27.5: the slots, then the gift cards
       for (let s = 0; s < Math.max(run.deckSize, ordI.length); s++) slot(ordI[s] != null ? UPG[run.deck[ordI[s]]] : null, 'd', ordI[s] != null ? ordI[s] : -1, L('wolne', 'empty'));
       giftI.forEach(i => { slot(UPG[run.deck[i]], 'd', i, ''); hand.lastChild.classList.add('giftslot'); }); }
-    for (let i = 0; i < stashCap(); i++) slot(UPG[run.stash[i]], 's', i, L('schowek', 'stash'));
+    for (let i = 0; i < stashSlots(); i++) slot(UPG[run.stash[i]], 's', i, L('schowek', 'stash'));
     dk.appendChild(g);
     if (hand.children.length+stash.children.length > 16) body.classList.add('many-cards');
     const foot = el('div', 'scr-foot'); card.appendChild(foot);
@@ -2271,7 +2299,7 @@
         const got = sellCard(i);
         deckAdd(u.id); ydTakeUpgrade(u.id); recomputeMods();
         finishPick(m); setHint(L('Sprzedane: ', 'Sold: ') + c.name + ' (+' + got + L(' Esencji). Nowa karta: ', ' Essence). New card: ') + u.name + '.');
-      }, L('Sprzedaj za ' + sellFor(id) + ' Esencji', 'Sell for ' + sellFor(id) + ' Essence')));   // 1.24: sellFor
+      }, L('Sprzedaj za ' + ydBindingNumber(sellFor(id)) + ' Esencji', 'Sell for ' + ydBindingNumber(sellFor(id)) + ' Essence')));   // 1.24: sellFor
     });
     const no = el('button', 'btn pass'); no.type = 'button';
     no.appendChild(el('b', null, L('Nie biorę: ', 'Skip: ') + u.name)); no.appendChild(el('span', null, L('Talia bez zmian, za odrzuconą kartę +' + RAR_SELL[u.rar] + ' Esencji.', 'Your deck stays as is, +' + RAR_SELL[u.rar] + ' Essence for the skipped card.')));
@@ -2312,6 +2340,7 @@
   function raidMoveBlock(it) {
     if (!raidWorkshop()) return L('Najpierw wstrzymaj najazd.', 'Pause the raid first.');
     if (it.temp) return L('To przywołana jednostka.', 'This is a summoned unit.');
+    if (denOff(it)) return L('Niedostępny do końca fali.', 'Unavailable until the wave ends.');
     if (it.down || (MONSTERS[it.type] && !(it.hp > 0))) return L('Potwór poległ.', 'This monster has fallen.');
     if (it.broken || it.disabled || it.jamUntil > fl.time) return L('Element jest unieruchomiony.', 'This element is disabled.');
     const check = fl.check;
@@ -2322,6 +2351,7 @@
   function raidUpgradeBlock(it) {
     if (!raidWorkshop()) return L('Najpierw wstrzymaj najazd.', 'Pause the raid first.');
     if (it.temp || it.dropped) return L('To przywołana jednostka.', 'This is a summoned unit.');
+    if (denOff(it)) return L('Niedostępny do końca fali.', 'Unavailable until the wave ends.');
     if (it.down || (MONSTERS[it.type] && !(it.hp > 0))) return L('Potwór poległ.', 'This monster has fallen.');
     if (it.broken || it.disabled || it.jamUntil > fl.time) return L('Pułapka jest unieruchomiona.', 'This trap is disabled.');
     const check = fl.check;
@@ -2367,7 +2397,9 @@
     if (mods.heartMem && it.memRes && it.memLvl === was) it.memLvl = it.lvl;   // 1.26 Pamięć serca
     if (MONSTERS[it.type]) {
       const k = LVL_MON[it.lvl] / LVL_MON[was], fraction = raid ? it.hp / it.max : 1;
-      it.max = Math.round(it.max * k);
+      const base=Math.round((it.postMax38??it.max)*k);
+      if(raid){it.postMax38=base;ydRoomHealth38(it)}
+      else it.max=base;
       it.hp = it.max * fraction;
       it.power *= k;
       if (it.baseMax) it.baseMax = Math.round(it.baseMax * k);
@@ -2397,6 +2429,7 @@
     return back;
   }
   function raidEdited(...log) {
+    if(log[0]==='dg')fl.items.forEach(m=>ydRoomHealth38(m));
     tl(...log); fl.bRooms = computeBRooms(); fl.threatDirty = true; replanAll();
     if (!ydSaveRaid()) note(L('Nie udało się zapisać najazdu.', 'Could not save this raid.'));
   }
@@ -2430,6 +2463,7 @@
     }
     it.x = x; it.y = y; it.gx = x + 0.5; it.gy = y + 0.5; it.preview = 1.4; it.popR = realNow; dustAt(x, y);   // 1.09: lifted with a puff, put down with a pop
     fl.items.set(key(x, y), it); fl.threatDirty = true;
+    if(raid)ydRoomHealth38(it);
     floatTile(x, y, L('Przeniesione', 'Moved'), '#d8d2c4', 13, -0.6); tutFlags.moved = true;
     updateTray();
     if (raid) {
@@ -2633,10 +2667,11 @@
     card.appendChild(el('p', 'note', L('Różne pułapki pod rząd w ciągu ' + cw + ' s (w Zębatkach liczy się też ta sama, w Grocie okno jest 1,5 raza dłuższe): +0,25 za stopień, najwyżej ×2,5. Końcowe combo mnoży całą Grozę serii. Każdy stopień wzmacnia też rany i strach od pułapek o ' + p1 + '% (przy ×2,5 o ' + p6 + '%). Opłaca się więc stawiać różne pułapki blisko siebie.', "Different traps in a row within " + cw + ' s (in Gears the same one counts too, in a Grotto the window is 1.5× longer): +0.25 per step, up to ×2.5. The final combo multiplies the whole streak\'s Dread. Each step also boosts trap wounds and fear by ' + p1 + '% (at ×2.5 by ' + p6 + '%), so it pays to group different traps close together.') + (mods.regen !== 1 ? L(' Żyła esencji mnoży jeszcze ×', ' Essence Vein multiplies by another ×') + fmt2(mods.regen) + '.' : ''))); }
     if (raid || fl.phase === 'summary') {
       card.appendChild(el('h2', 'h2small', L('W tej fali', 'This wave')));
-      const pt = el('table', 'stats');
-      [[L('Rany', 'Wounds'), s.dmgPts], [L('Strach', 'Fear'), s.fearPts], [L('Ucieczki ze strachu (', 'Fled in fear (') + s.scared + ')', s.scarePts], [L('Zabici (', 'Kills (') + s.kills + ')', s.killPts], [L('Łup', 'Loot'), s.lootPts], [L('Odzyskany Gloomheart', 'Gloomheart recovered'), s.crystalPts], [L('Zgubieni i samotni', 'Lost and alone'), (s.lostPts || 0) + (s.lonePts || 0)], [L('Zwiad (celowo osobno)', 'Scouting (split on purpose)'), s.splitPts || 0], [L('Leczenie kapłana', 'Priest healing'), s.healPts], [L('Combo wstecz', 'Combo (retroactive)'), s.comboPts || 0]]
+      const pt = el('table', 'stats'), gross=waveScoreNow();
+      const openBonus=raid && fl.chain ? Math.max(0, chainValue(fl.chain)-fl.chain.prov) : 0;
+      [[L('Rany', 'Wounds'), s.dmgPts], [L('Strach', 'Fear'), s.fearPts], [L('Ucieczki ze strachu (', 'Fled in fear (') + s.scared + ')', s.scarePts], [L('Zabici (', 'Kills (') + s.kills + ')', s.killPts], [L('Łup', 'Loot'), s.lootPts], [L('Odzyskany Gloomheart', 'Gloomheart recovered'), s.crystalPts], [L('Zgubieni i samotni', 'Lost and alone'), (s.lostPts || 0) + (s.lonePts || 0)], [L('Zwiad (celowo osobno)', 'Scouting (split on purpose)'), s.splitPts || 0], [L('Leczenie kapłana', 'Priest healing'), s.healPts], [L('Combo wstecz', 'Combo (retroactive)'), (s.comboPts || 0)+openBonus], [L('Reakcje','Reactions'), s.reactPts], [L('Uczta','Feast'), s.feastPts]]
         .filter(r => r[1] > 0).forEach(r => { const tr = el('tr'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, fmtE(r[1]) + L(' Esencji', ' Essence'))); pt.appendChild(tr); });
-      [[L('Groza razem', 'Total Dread'), fmtE(fl.base)], [L('W tym premia za czas', 'Including time bonus'), '+' + fmtG(s.tormentG || 0)], [L('Średnio na punkt Grozy', 'Average per Dread point'), '×' + fmt2(fl.base > 0 ? fl.score / fl.base : 1)], [L('= Esencja z fali', '= Essence this wave'), fmtE(fl.score)]].forEach(r => { const tr = el('tr', 'sum'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, r[1])); pt.appendChild(tr); });
+      [[L('Groza razem', 'Total Dread'), fmtE(fl.base)], [L('W tym premia za czas', 'Including time bonus'), '+' + fmtG(s.tormentG || 0)], [L('Średnio na punkt Grozy', 'Average per Dread point'), '×' + fmt2(fl.base > 0 ? gross / fl.base : 1)], [L('= Esencja z fali', '= Essence this wave'), fmtE(gross)]].forEach(r => { const tr = el('tr', 'sum'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, r[1])); pt.appendChild(tr); });
       card.appendChild(pt);
     }
     card.appendChild(btn('primary', L('Zamknij', 'Close'), null, () => { closeModal(); if (m.unpause) setPaused(false); }));
@@ -2704,7 +2739,7 @@
       const gain = n => n ? '+' + n + L(' Esencji', ' Essence') : L('bez zwrotu', 'no refund');
       const rb = btn('', L('Usuń ścianę', 'Remove wall'), gain(back), () => { closeModal(); const got = removeSecret(m.edge); if (got !== null) setHint(secretGone(got)); });
       rb.id = 'sheet-unmask'; row.appendChild(rb);
-      if (fill) { const fb = btn('', L('Zasyp', 'Fill in'), gain(back + expandRefund(e.lvl || 0)), () => { closeModal(); applyTool({ tool: 'demolish', edge: m.edge }); }); fb.id = 'sheet-fill'; row.appendChild(fb); }
+      if (fill) { const fb = btn('', L('Zasyp', 'Fill in'), gain(back + expandRefund(e)), () => { closeModal(); applyTool({ tool: 'demolish', edge: m.edge }); }); fb.id = 'sheet-fill'; row.appendChild(fb); }
     }
     const cb = btn(shut ? 'primary' : '', L('Zamknij', 'Close'), null, closeModal); cb.id = 'sheet-close'; row.appendChild(cb);
     card.appendChild(row);
@@ -2797,9 +2832,16 @@
     const sv = loadSave(daily); if (!sv || !!sv.run.yd?.demo !== window.YD.demo) return false;
     coachHide();
     run = sv.run;
+    // Older build saves span one unused column on the right. Their rumor
+    // indices use that width, never the width of the background dungeon.
+    if (!run.layout.tileStride) {
+      let right = 0;
+      run.layout.cells.forEach(c => { right = Math.max(right,c.cx); });
+      run.layout.tileStride = (right + 2) * CELL + 1;
+    }
     const legacyParty = !sv.entryGuard || !run.yd || run.yd.difficulty != null;
     ydRestoreControls();
-    if (ydRestoreRaid(sv)) { ydRecordCollection(); return true; }
+    if (ydRestoreRaid(sv)) { ydRestoreReceipts(); ydRecordCollection(); ydResumeSite38(); return true; }
     if (!run.stage) run.stage = ONB_FULL;   // 1.12: a run saved before is the full game
     Object.assign(run, { afterModals: null, over: false, best: loadBest(), resumed: (run.resumed || 0) + 1, logState: '' });
     run.stacks = run.stacks || {};
@@ -2830,6 +2872,7 @@
     ydRecordCollection();
     if (run.shop && run.shop.ids) run.shop.ids = run.shop.ids.map(id => id && UPG[id] ? id : null);   // 1.18: a card gone from the game (u-portrait) is no offer
     mods = buildMods();   // 1.24: with the fused ★ cards
+    ydRestoreReceipts();
     // Update only the waiting party’s health. Never reroll it or alter a live raid.
     if (legacyParty && sv.gv >= 38) for (const h of run.next || []) {
       const hp = partyHeroHp(h.type, levelStats(h.lvl).hp, run.nextFor, h.boss);
@@ -2844,6 +2887,7 @@
       afterSummary();
     } else {
       startBuild(true);
+      ydResumeSite38();
       if (!sv.gv || sv.gv < 38) { run.next = makeWave(run.wave); setHint(waveHint()); saveRun('build'); }   // a run saved before v14: the next party by the new rules (bodies, phobias, returners)
       tutResume(); if(ydLawDue())queueModal({type:'law'}); if(run.ydShop)queueModal({type:'shop'});   // a tutorial run: the coach comes back at its step
     }
@@ -2878,7 +2922,7 @@
   function runSummary() {
     const dur = Math.round((Date.now() - run.startedAt) / 1000), scSum = run.waves.reduce((a, w) => a + (w.score || 0), 0);   // 1.24 (D)
     crystalSync();   // 1.24 (D, P0-2): a change nobody logged shows up as 'other'
-    return { version: LOG_VERSION, runId: run.id, release:'0.38.1', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
+    return { version: LOG_VERSION, runId: run.id, release:'0.38.2', mode:run.yd?.mode, crowns:run.ydCoins||0, projects:[...run.unlocked], startedAt: new Date(run.startedAt).toISOString(), at: new Date().toISOString(),
       player: (playerName || '').slice(0, 40), playerId: playerIdNow(), device: deviceId, web: WEB ? 1 : 0, tutorial: run.tutorial, stage: run.stage || ONB_FULL, guided: !!run.guided, status: runStatus(), won: run.won, waves: run.waves.length,   // 1.24 (D): playerId, status
       total: Math.round(run.total), endBonus: Math.round(run.total) - scSum, best: loadBest(), resumed: run.resumed || 0, stacks: Object.assign({}, run.stacks), crystals: run.crystals, continueUsed: run.continueUsed,   // 1.24 (D, P0-4): endBonus
       oneHeart: !!run.oneHeart, starved: ydStarved(), defeatCause: run.defeatCause || null,
@@ -3350,6 +3394,7 @@
     if (T.tool) return false;
     if (!run.unlocked.has(type)) { note(L('Zablokowane', 'Locked'), x, y); return false; }
     if (fl.essence < cost) { note(L('Za mało Esencji', 'Not enough Essence'), x, y); return false; }
+    if (fl.sackedId38>=0&&ydSackedRoom38(slotRoom(type,x,y))){note(ydSackHint38(),x,y);return false}
     if (BUILDINGS[type] && !canPlace(type, x, y)) {
       const r = roomOf(x, y);
       if (fl.phase === 'raid' && raidRoomBusy(r)) { note(RAID_BUSY(), x, y); return false; }
@@ -3378,7 +3423,7 @@
     }
     const hp = MONSTERS[type] ? ITEMS[type].hp * mods.monster : 0;
     fl.items.set(key(x, y), { type, x, y, cd: fl.phase === 'raid' && TRAPS[type] && !mods.quickArm ? ARM_TIME : 0, quick: fl.phase === 'raid' && !!TRAPS[type] && !!mods.quickArm, anim: 0,   /* 1.18 Szybki montaż: its first shot +50% */ disabled: false, hp, max: hp, power: mods.monster, shot: 0.5, flash: 0, preview: 1.4, gx: x + 0.5, gy: y + 0.5, lvl: 1, spent: cost });
-    if (MONSTERS[type]) ydDenInit(fl.items.get(key(x,y)));
+    if (MONSTERS[type]) {const m=fl.items.get(key(x,y));ydRoomHealth38(m);ydDenInit(m)}
     if (fl.phase === 'raid' && TRAPS[type] && fl.cooling) {   // taken down a moment ago and built again: it goes on recovering
       const i = fl.cooling.findIndex(q => q.type === type && q.until > fl.time), it = fl.items.get(key(x, y));
       if (i >= 0) { it.cd = Math.max(it.cd, fl.cooling[i].until - fl.time); it.quick = false; fl.cooling.splice(i, 1); }
@@ -3745,7 +3790,7 @@
   const tutPopNow = null; // Kept for older input hooks and the check meter.
   function coachSync() { const co = $('#coach'); coachInset = !co.hidden && co.classList.contains('top') ? Math.round(co.getBoundingClientRect().bottom - stage.getBoundingClientRect().top) : 0; }   // 1.25: on the screen (the coach is zoomed on a big screen)   // read once per change, not every frame
   // 1.12: the cards show in the first runs (with the guide or not), each once in this browser
-  const POPS_KEY = 'yatd-pops';
+  const POPS_KEY = ydEditionKey('yatd-pops');
   const popsSeen = () => { try { return JSON.parse(localStorage.getItem(POPS_KEY) || '{}') || {}; } catch (e) { return {}; } };
   // Non-blocking discoveries. The player can review them in Tavern news,
   // instead of losing sight of a combo to a chain of mandatory popups.
@@ -3760,7 +3805,7 @@
   function coachHide() { tutClearHl(); const box = $('#coach'); box.hidden = true; box.classList.remove('top', 'pop'); coachSync(); }
   // 1.12: the first runs: 1-4 = the run to play next (ONB_STAGES), 5 = learnt (the full game, no cards). A browser that
   // has played before 1.12 starts at 5. A run moves it on when it ends (one quit before wave 5 does not).
-  const ONB_KEY = 'yatd-onb', COACH_KEY = 'yatd-coach';
+  const ONB_KEY = ydEditionKey('yatd-onb'), COACH_KEY = ydEditionKey('yatd-coach');
   function onbStage() { try { const v = parseInt(localStorage.getItem(ONB_KEY), 10); if (v >= 1 && v <= 5) return v; } catch (e) {} return loadRecords().runs > 0 ? 5 : 1; }
   function setOnb(v) { try { localStorage.setItem(ONB_KEY, String(v)); } catch (e) {} }
   const coachDone = () => { try { return localStorage.getItem(COACH_KEY) === '1'; } catch (e) { return false; } };

@@ -102,8 +102,37 @@
       return ydMonsterGroup(art,it,bx,by,T);
     return ydMonsterGroup((m,x,y,t)=>{ydScenePose38(m,ydMonsterGroup.current,t);art(m,x,y,t);},it,bx,by,T);
   }
+  // The cut follows the same clock as the damage. No screen coordinates
+  // or references to actors are stored in the save.
+  function ydClashFlash382(side){
+    const fx=fl.clashFx382;
+    if(!fx||fl.time<fx.at||fl.time>=fx.at+.48)return;
+    const tag=id=>ydCombatTags.find(t=>!t.monster&&t.actor.id===id&&
+      (side===undefined||(SPLIT.gid.get(id)||0)===side));
+    const a=tag(fx.from),b=tag(fx.to);
+    if(!a||!b)return;
+    const v=(fl.time-fx.at)/.48,size=clamp((a.H+b.H)*.16,7,28);
+    const x=b.x+(a.x-b.x)*(fx.parry?.5:.23),y=b.feet-b.H*.47;
+    const face=a.x>b.x?-1:1,ink=fx.parry?'#a1edff':'#ffb34e';
+    ctx.save();ctx.translate(Math.round(x),Math.round(y));
+    ctx.scale(face*size,size);ctx.globalAlpha=Math.min(1,(1-v)*2);
+    ctx.beginPath();ctx.moveTo(-1.35,.86);ctx.quadraticCurveTo(-.08,.38,.55,-1.03);
+    ctx.quadraticCurveTo(.29,.13,-1.35,.86);
+    ctx.lineWidth=.11;ctx.strokeStyle='#37202b';ctx.stroke();ctx.fillStyle=ink;ctx.fill();
+    if(!reduceMotion){
+      for(let i=0;i<6;i++){
+        const angle=i*Math.PI/3+.27,c=Math.cos(angle),s=Math.sin(angle);
+        const r=.34+v*.85;ctx.fillStyle=i%2?'#fff5cd':ink;
+        ctx.fillRect(c*r-.07,s*r-.07,.15,.15);
+      }
+    }
+    const r=reduceMotion?.5:.8-.49*v;
+    ctx.fillStyle='#fffee3';ctx.fillRect(-r,-.066,r*2,.132);ctx.fillRect(-.066,-r,.132,r*2);
+    ctx.restore();
+  }
   function ydSceneSigns38(side) {
     if(fl?.phase!=='raid')return;
+    ydClashFlash382(side);
     const s=fl.scene38;
     let used=0;
     for(const unit of ydCombatTags){

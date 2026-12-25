@@ -131,20 +131,25 @@
     }
     ydDhTick(h,before);
   }
-  function tormentDread(h, g) {
+  function addTormentPts(h, g, stat) {
     const extra = g * tormentBonus(h);
-    if (extra > 0) fl.stats.tormentG = (fl.stats.tormentG || 0) + extra;
-    return g + extra;
+    return addPts(g + extra, stat, h, extra);
   }
-  function addPts(g, stat, h) {
+  function addPts(g, stat, h, timeBonus=0) {
     if (!(g > 0) || !fl) return 0;
     // Extra exposure to patrols in longer raids. Keep the introductory
     // wave and tutorial economy intact. No passive rewards during a break.
     if(run.wave>1&&!run.tutorial){
       if(h&&fl.pauseReason38&&(h.state==='rest'||fl.scene38?.calm&&fl.scene38.group.includes(h))&&!fl.party.duel38)return 0;
       g*=.73;
+      timeBonus*=.73;
     }
-    g = ydDcDread(g,stat,h)*(1+ydRoomBonus(run.benefits?.rooms,'archive'));
+    // Carry only the time component through the same multipliers. Flat
+    // additions and one-shot card effects must not be replayed for the UI.
+    const timed=timeBonus>0?{amount:timeBonus}:null;
+    const archive=1+ydRoomBonus(run.benefits?.rooms,'archive');
+    g = ydDcDread(g,stat,h,timed)*archive;
+    if(timed)fl.stats.tormentG=(fl.stats.tormentG||0)+timed.amount*archive;
     const cm = 1 + 0.25 * (comboNow() - 1), mx = essMultNow();
     const e = g * greedE(fl.greed) * cm * mods.regen * S.essK * mx;   // 1.26: the multipliers (essMultNow), Krezus (greedE)
     fl.base += g;
@@ -213,6 +218,10 @@
     return g * greedE(C.greed) * C.cm * mods.regen * S.essK * (C.mx || 1) *
       (C.fled && mods.fearCrown > 1 ? mods.fearCrown : 1);
   }
+  // Display the same gross total as payChain, without settling or spending.
+  // Live feeding is already in fl.score. The purse is not part of this sum.
+  const waveScoreNow = () => fl.score + (fl.phase==='raid' && fl.chain ?
+    Math.max(0, chainValue(fl.chain) - (fl.chain.fedLive || 0)) : 0);
   // Reserve the entire outstanding hunger, even if a multiplier alone covers
   // it. Only release the gross surplus once. essIn applies the normal tithe,
   // surplus threshold and Gluttony before the purse becomes spendable.
@@ -325,10 +334,25 @@
   const greedRaw = g => g <= 1 ? g : (g * g + 1) / 2;
   function addGreed(dg) { const g0 = fl.greed; if (dg > 0) setGreed(greedCurve(greedRaw(g0) + dg)); return fl.greed - g0; }
   const infMult = () => 1;   // v14: no hidden multipliers on Groza; everything global became greed (greedBonusNow)
+  // Temporary room bonuses affect maximum HP as well as current HP. Never
+  // multiply an already buffed maximum when a monster changes rooms or levels.
+  function ydRoomHealth38(m,legacy=false){
+    if(!MONSTERS[m.type]||m.temp||fl.phase!=='raid')return;
+    const r=roomOf(m.x,m.y),base=m.postMax38??=m.max;
+    let cap=mods.warden&&r===fl.heart.room?Math.round(base*(1+mods.warden)):base;
+    if(isRt(r,'crypt'))cap=Math.round(cap*1.25);
+    if(legacy){m.hp=clamp(m.hp,0,cap)}
+    else if(m.max!==cap){
+      const frac=m.max>0?clamp(m.hp/m.max,0,1):0;
+      if(m.healGot>0&&m.max>0)m.healGot*=cap/m.max;
+      m.hp=cap*frac;
+    }
+    m.max=cap;
+  }
   // counter-buildings: which rooms hold which (computed when a wave starts)
   function computeBRooms() {
     const o = {}; Object.keys(BUILDINGS).forEach(t => { o[t] = new Set(); });
-    fl.items.forEach(it => { if (BUILDINGS[it.type] && !it.broken) o[it.type].add(roomOf(it.x, it.y)); });   // 1.05: a smashed one does nothing
+    fl.items.forEach(it => { if (BUILDINGS[it.type] && !it.broken && !it.disabled && !ydSackedRoom38(roomOf(it.x,it.y))) o[it.type].add(roomOf(it.x, it.y)); });   // 1.05: a smashed one does nothing
     return o;
   }
   const inB = (t, r) => !!(fl && fl.bRooms && r >= 0 && fl.bRooms[t] && fl.bRooms[t].has(r));
@@ -533,7 +557,7 @@
   // 1.24: a fused ★ card (run.fused) is laid on 2,5 times (2,75 or 3,125 by its group) and adds its property (fuseApply)
   function recomputeMods() {
     mods = buildMods();
-    Object.keys(run.stacks || {}).forEach(id => { if (!run.deck.includes(id)) delete run.stacks[id]; });   // a growing card sold for good starts from zero
+    Object.keys(run.stacks || {}).forEach(id => { if (!ownsCard(id)) delete run.stacks[id]; });   // a growing card sold for good starts from zero
     if (fl) fl.threatDirty = true;
     updateTray();
   }
@@ -629,6 +653,7 @@
   // The guide introduces threats in stages. The build kit stays fixed for the
   // entire run, including a save resumed after an office purchase.
   const onbOk = t => !!run?.unlocked.has(t);
+  const ydNewRunId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   function newRun(tutorial, stage, daily) {   // daily: the plan of the day (daily.js)
     stage = Math.max(1, Math.min(ONB_FULL, stage || (tutorial ? 1 : ONB_FULL)));
     coachHide();   // 1.12 (bug): the guide's card from a run left in the middle stayed on the screen in the next run
@@ -637,7 +662,7 @@
       items: new Map(), layout: null, rumor: { tiles: new Map(), traps: new Map(), loot: new Map(), heart: -1, gold: 0 }, upgrades: [], unlocked: new Set(kit), foundAtStart: kit, stage, onbW: stage < ONB_FULL, onbNews: [],   /* 1.24 (B): a run below the full game opens it wave by wave */
       pendingUpgrades: [], continueUsed: false, startedAt: Date.now(), result: null, reason: '', checkHints: 3, tut: tutorial ? 0 : -1, tutorial: !!tutorial,
       mode: 'check', fires: 0, buildSec: 0, raidSec: 0, best: loadBest(), next: null, lastIncome: 0, afterModals: null, over: false,
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), thrIdx: 0, greedKeep: 0, greedNext: 0, waveDocs: [], won: false, logState: '', waveStart: null, deck: [], deckSize: S.deckSize || DECK_SIZE, freeDigs: 0, lastInterest: 0,
+      id: daily?.id || ydNewRunId(), thrIdx: 0, greedKeep: 0, greedNext: 0, waveDocs: [], won: false, logState: '', waveStart: null, deck: [], deckSize: S.deckSize || DECK_SIZE, freeDigs: 0, lastInterest: 0,
       crystals0: 1, crystalEv: [], crystalEvW: 0, crystalsSeen: 1, activeSec: 0, sessions: [], playerId: playerIdNow(),
       satiety: 0, heartLv: 0, heartLvMax: 0, heartPicks: [], famLv: {}, heartCards: [], regrowCount: 0, ofiaraW: 0, ofiaraN: 0, revive: null, credit: null, bloodHunger: null, omens: {}, ...(daily && { daily: { day: daily.day, scored: daily.scored, pool: daily.pool, gifts: daily.gifts }, deck: daily.deck.slice(), omens: { ...daily.omens }, bosses: { ...daily.bosses } }) };   // 1.26 (4.5, 4.7, 15)   // 1.24 (D): the crystal log (P0-2), the time played (P0-3), who plays (P0-5)
     ydBeginRun();
@@ -732,7 +757,7 @@
       if (it.memRes && !it.worn && (it.disabled || it.broken)) it.memRes = null;   // 1.09: put out of use by the heroes: it asks again
       ydNcReset(it); it.worn = false; it.cd = 0; it.disabled = false; it.bent = false; it.anim = 0; it.sleep = false; it.detected = false; it.rumored = false; it.uses = 0; it.seenWave = 0; it.preview = 0; it.noGreed = false; it.cursedKnown = false;
       it.jamUntil = 0; it.skipUntil = 0; it.lastFire = null; it.broken = false; it.shown = false; it.ambushUntil = 0; it.frenzyUntil = 0; it.quick = false; it.alarmed = false; it.locks = false;   // 1.26 (14.5): the decoy alarms once a wave   // wave clocks restart at 0: stale timers from last wave would jam or mute a trap; smashed buildings stand again; 1.18: Zasadzka w norze hides again, Szybki montaż's first shot is spent
-      if (MONSTERS[it.type]) { it.hp = it.max; it.gx = it.x + 0.5; it.gy = it.y + 0.5; it.foeT = 0; it.down = false; it.downR = null; it.flash = 0; it.healGot = 0; it.raised = 0; it.reN = 0; it.cueUntil = it.cueAt = it.furyUntil = 0; it.actionCue = null; it.reAt = 0; it.rangerHit = false; it.rewound = false; }   // 1.26: per-wave counters   // 1.26 Odrodzenie: knocked down, it stands again
+      if (MONSTERS[it.type]) { it.max=it.postMax38??it.max; delete it.postMax38; it.hp = it.max; it.gx = it.x + 0.5; it.gy = it.y + 0.5; it.foeT = 0; it.down = false; it.downR = null; it.flash = 0; it.healGot = 0; it.raised = 0; it.reN = 0; it.cueUntil = it.cueAt = it.furyUntil = 0; it.actionCue = null; it.reAt = 0; it.rangerHit = false; it.rewound = false; }   // 1.26: per-wave counters   // 1.26 Odrodzenie: knocked down, it stands again
     });
     fl.bRooms = computeBRooms();
   }
@@ -1138,15 +1163,13 @@
     fl.queue = run.next.slice();
     sfx('march');
     { const ty = new Set(); fl.items.forEach(it => { if (ACTIVE[it.type] && DMG_OF[it.type]) ty.add(DMG_OF[it.type]); }); fl.arsenal4 = ty.size >= 4; }   // Pełen arsenał (1.26: 4 of the 5 types)
-    fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && mods.warden && roomOf(m.x, m.y) === fl.heart.room) m.hp = Math.round(m.hp * (1 + mods.warden)); });   // 1.26 Strażnik
+    fl.items.forEach(m => ydRoomHealth38(m));
     if (run.returners) run.returners = run.returners.filter(r => r.used !== run.wave);   // the returners of this wave are in
     fl.base = 0; setGreed(greedStartNow());   // tales of gold, and gold already carried off, make them greedier
     run.greedNext = 0;   // the tales of treasure from the last wave are used up
     fl.chain = null; fl.lastPay = null; fl.fed = 0; fl.fedAt = -1; fl.prov = 0; fl.heartOrb = 0;   // 1.01: a fresh combo chain and an empty heart for this wave
     applyRumors();
     chooseEntrance();
-    // Apply the crypt bonus to this wave's HP, preserving Warden in the Heart room.
-    fl.items.forEach(m => { if (MONSTERS[m.type] && m.hp > 0 && isRt(roomOf(m.x, m.y), 'crypt')) m.hp = Math.round(m.hp * 1.25); });
     selected = null; movingKey = null; movingObj = null; holdInfo = null; cam.manualUntil = 0; ff = false; clearUndo(); setTrayOpen(false); updateTray(); updateAction();   // 1.05: in the tutorial too; 1.07: always (an open tray is the pause); 1.09 (author): back after 1.08 (his complaint was the button's width)
     { const bossE = fl.queue.find(e => e.boss), n = fl.queue.length;   // Prototype 1.0: a banner over the map says who is coming
       showBanner(L('Fala ', 'Wave ') + run.wave, (bossE ? (bossE.bossKind ? L('prowadzi: ', 'led by: ') + bossName(bossE) : bossE.boss === 'final' ? L('prowadzi ich bohater z przepowiedni', 'led by the hero of the prophecy') : L('prowadzi ich czempion', 'led by a champion')) : n === 1 ? L('1 bohater', '1 hero') : n + L(' bohaterów', ' heroes')) +
@@ -1377,7 +1400,7 @@
   // A hero walks out of the dungeon. With a crystal it is your loss; scared out of his wits it is your win. Either way, he talks.
   function heroExit(h) {
     if (h.fled || h.dead) return;
-    if (!h.crystal && !h.fleeing && fl.time < h.panicUntil) { h.fleeing = true; fl.stats.panicExits = (fl.stats.panicExits || 0) + 1; }   // ran out in a panic: that is a hero scared away
+    if (!h.crystal && fl.time < h.panicUntil) { h.fleeing = true; fl.stats.panicExits = (fl.stats.panicExits || 0) + 1; }   // ran out in a panic: that is a hero scared away
     h.fled = true; h.bubble = null; fl.stats.escaped++; h.outR = realNow; h.leftAt = fl.time; h.outKind = 'out';   // 1.09: fades at the door
     if (h.nemesis) { fl.stats.nemesisOut = (fl.stats.nemesisOut || 0) + 1; if (h.crystal) fl.stats.nemesisCrystal = (fl.stats.nemesisCrystal || 0) + 1; tl('no', h.id, h.crystal ? 1 : 0); }   // 1.23: he got away (he comes back)
     const P = fl.party;
@@ -1459,10 +1482,10 @@
     if (run.layout.breach) run.layout.breach.fresh = false;   // the guild's tunnel stays open: from now on each wave chooses its way in
     if (!fl.crystalLost && mods.bank) run.stacks.bank = (run.stacks.bank || 0) + 1;   // Skarbiec
     fl.stats.wavePts = 0;   // v15: no bonus for the wave itself; a small flat income comes after it
-    fl.items.forEach(m => { if (m.type === 'rats' && !m.temp) { m.baseMax = m.baseMax || m.max; if (m.down) m.grow = 0; else m.grow = Math.min(3, (m.grow || 0) + 1); m.max = Math.round(m.baseMax * (1 + 0.8 * m.grow)); } });   // 1.26 Rój szczurów: grows a wave it was not knocked down
-    { let dn = 0; fl.items.forEach(m => { if (MONSTERS[m.type] && m.down && !m.temp && !(m.type === 'lich' && t3b(m, 'A'))) dn++; }); run.revive = dn ? { w: run.wave + 1, n: dn } : null; fl.stats.revived = dn; }   // 1.26 Odrodzenie: +1 hunger next wave a monster knocked down
+    fl.items.forEach(m => { if (m.type === 'rats' && !m.temp && !denOff(m)) { m.baseMax = m.baseMax || m.postMax38 || m.max; if (m.down) m.grow = 0; else m.grow = Math.min(3, (m.grow || 0) + 1); m.postMax38 = Math.round(m.baseMax * (1 + 0.8 * m.grow)); } });   // 1.26 Rój szczurów: grows a wave it was not knocked down
+    { let dn = 0; fl.items.forEach(m => { if (MONSTERS[m.type] && m.down && !m.temp && !denOff(m) && !(m.type === 'lich' && t3b(m, 'A'))) dn++; }); run.revive = dn ? { w: run.wave + 1, n: dn } : null; fl.stats.revived = dn; }   // 1.26 Odrodzenie: +1 hunger next wave a monster knocked down
     feedHeart(); collectTithe();
-    if(run.lastDen38&&fl.hunger?.ate){run.lastDen38.lost=true;try{localStorage.setItem('yd_lastDen38',JSON.stringify(run.lastDen38))}catch{}}
+    if(run.lastDen38&&fl.hunger?.ate){run.lastDen38.lost=true;ydSaveNews382(run.lastDen38)}
     if(run.lastDen38&&typeof ydOfficeWave38==='function')ydOfficeWave38(run.lastDen38);
     ydPublishBill38();
     if (mods.pantry && fl.hunger && (fl.stats.sat_tithe || 0) >= 0.25 * fl.hunger.need) { run.stacks.pantry = Math.min(5 * mods.pantry, (run.stacks.pantry || 0) + 1); fl.stats.pantryUp = 1; }   // 1.26 Spiżarnia: +2 income for good (at most +10)
@@ -1474,7 +1497,7 @@
     checkThresholds(run.total + fl.score);
     run.pendingUpgrades.push({ r: bossOf(run.wave) ? 3 : 1, src: bossOf(run.wave) ? 'boss' : 'wave', wave: run.wave });   // every wave held back earns a buff
     run.lastInterest = Math.min(Math.floor(fl.essence * mods.usurer), 10 * Math.round(mods.usurer / 0.15));   // Lichwiarz: interest on what you did not spend (at most 10 a copy; 1.26: 12 -> 10, after the heart took its share)
-    const income = S.waveIncome + mods.income + run.lastInterest + 2 * (run.stacks.bank || 0) * mods.bank + 2 * (run.stacks.pantry || 0) + ydDqIncome();   // 1.26: Spiżarnia   // a small flat income, the rest comes from Groza
+    const income = S.waveIncome + mods.income + run.lastInterest + 2 * (run.stacks.bank || 0) * mods.bank + (mods.pantry ? 2 * (run.stacks.pantry || 0) : 0) + ydDqIncome();   // 1.26: Spiżarnia   // a small flat income, the rest comes from Groza
     run.lastIncome = income;
     { const o = OMENS[run.omens && run.omens[run.wave]]; if (o && o.free) { run.freePicks = (run.freePicks || 0) + o.free; fl.stats.omenFree = o.free; } if (o && o.satiety) { satietyAdd(o.satiety, 'omen'); fl.stats.omenSat = o.satiety; } }   // 1.26 (15): the omen's reward
     run.essence = fl.essence + income;   // Prototype 1.01: no purse limit
@@ -1557,7 +1580,7 @@
       // including on a boss wave and after resuming from the summary.
       h.shortfall=Math.ceil((want-pay)*100-1e-7)/100;
       h.bankrupt=h.starved=run.starved=true;
-      if(run.lastDen38){run.lastDen38.lost=true;try{localStorage.setItem('yd_lastDen38',JSON.stringify(run.lastDen38));}catch{}}
+      if(run.lastDen38){run.lastDen38.lost=true;ydSaveNews382(run.lastDen38)}
       run.defeatCause='hunger';
       fl.stats.starved=1;
       tl('hg','starved',h.shortfall);
@@ -1672,7 +1695,12 @@
   function quitRun() {
     if (!run || run.over) return;
     if (fl.phase === 'raid') {
-      fl.check = null; run.raidSec += fl.time;
+      fl.check = null; fl.finishing = true;
+      // Book only what the unfinished wave earned. payChain subtracts all
+      // live feeding and released credit, including anything already spent.
+      payChain();
+      run.grozaTotal = (run.grozaTotal || 0) + fl.base;
+      run.raidSec += fl.time;
       recordWave(0, 0, true); run.total += run.waves[run.waves.length - 1].score; logWave(true);   // 1.24 (D, P0-4)
     }
     endRun(L('Przerwałeś run.', 'You quit the run.'), 'quit');
@@ -1680,11 +1708,27 @@
 
   /* ================= building tools: dig, passage, demolish ================= */
   const cellCenter = (cx, cy) => [cx * CELL + 4.5, cy * CELL + 4.5];
-  const expandRefund = lvl => Math.floor(ITEMS.expand.cost * (Math.pow(2, lvl) - 1) / 2);   // half of what the expansions cost
-  function toolCost(t, m) {
+  // Paid amounts belong to the geometry. A later change of deck cannot reprice them.
+  // Pre-RC3 layouts lack a receipt. Estimate existing levels at the current
+  // discounted price once, then keep the receipt across trades, saves and undo.
+  function ydExpansionPaid(spec) {
+    if (spec.expandPaid != null) return spec.expandPaid;
+    let total = 0;
+    for (let i = 0; i < (spec.lvl || 0); i++) total += toolCost('expand', {lvl:i});
+    return total;
+  }
+  function ydRestoreReceipts() {
+    for (const spec of run.layout.cells.values()) {
+      spec.digPaid ??= spec.born ? Math.min(5, toolCost('dig', null, true)) : 5;
+      spec.expandPaid ??= ydExpansionPaid(spec);
+    }
+    for (const spec of run.layout.edges.values()) spec.expandPaid ??= ydExpansionPaid(spec);
+  }
+  const expandRefund = spec => Math.floor(ydExpansionPaid(spec) / 2);
+  function toolCost(t, m, ignoreFree = false) {
     if (ROOMTYPES[t] || KINDS[t]) return m && m.has ? 0 : ITEMS[t].cost;   // taking a room type (1.15: or a komnata) off costs nothing (half comes back)
     if (t === 'expand') return Math.ceil(ITEMS.expand.cost * Math.pow(2, m ? m.lvl : 0) * mods.expandCost);   // 3, 6, 12, 24...: stacking one room gets expensive fast
-    if (t === 'dig' && run.freeDigs > 0) return 0;   // Kret
+    if (t === 'dig' && !ignoreFree && run.freeDigs > 0) return 0;   // Kret
     if (t === 'secret') return m && m.has && !m.known ? 0 : ITEMS.secret.cost;   // 1.26.1: taking the mask off is free; masking again a known one costs
     return Math.max(0, ITEMS[t].cost + (t === 'dig' ? 3 * Math.max(0, run.layout.cells.size - 7) : 0) - (t === 'dig' || t === 'tunnel' ? mods.digDiscount : 0));
   }
@@ -1788,15 +1832,20 @@
     if (m.tool === 'secret' && m.has && !m.known) { const back = removeSecret(m.edge); if (back === null) return false; setHint(secretGone(back)); return true; }
     if (fl.essence < cost) { note(LL('Za mało Esencji (' + cost + ')', 'Not enough Essence (' + cost + ')')); return false; }
     pushUndo(ITEMS[m.tool].name.toLowerCase());
-    let ok = false, refund = 0, msg = '';
+    let ok = false, refund = 0, msg = '', dugKey;
     if (m.tool === 'dig') {
       ok = digRoom(L, m.from, m.tx, m.ty);
       if (ok) {
         if (run.freeDigs > 0) run.freeDigs--;
+        // A new leftmost column renumbers both ends of this passage during rebuild.
+        const cell = L.cells.get(cellKey(m.tx, m.ty)), parent = L.cells.get(m.from);
+        cell.digPaid = cost;
         refund = rebuild();
-        const R = fl.rooms.find(r => r.key === cellKey(m.tx, m.ty)), H = fl.rooms.find(r => r.key === edgeKey(m.from, cellKey(m.tx, m.ty)));
+        dugKey = cellKey(cell.cx, cell.cy);
+        const passage = edgeKey(cellKey(parent.cx, parent.cy), dugKey);
+        const R = fl.rooms.find(r => r.key === dugKey), H = fl.rooms.find(r => r.key === passage);
         if (R) forgetTiles(R.tiles); if (H) forgetTiles(H.tiles);
-        if (raid) fl.dugNow = new Set([...(fl.dugNow || []), cellKey(m.tx, m.ty), edgeKey(m.from, cellKey(m.tx, m.ty))]);   // not to be filled in again before the wave ends: digging and filling must not hold a party for good
+        if (raid) fl.dugNow = new Set([...(fl.dugNow || []), dugKey, passage]);   // not to be filled in again before the wave ends: digging and filling must not hold a party for good
         msg = raid ? LL('Nowy pokój gotowy. Bohaterowie jeszcze o nim nie wiedzą.', 'New room dug. The heroes do not know about it yet.') : LL('Nowy pokój gotowy. Następna fala nic o nim nie wie.', 'New room dug. The next wave knows nothing about it.');
       }
     } else if (m.tool === 'secret') {   // 1.26.1
@@ -1806,19 +1855,19 @@
       if (ok) { fl.secretFound?.delete(m.edge); refund = rebuild(true); }
     } else if (m.tool === 'tunnel') {
       ok = addPassage(L, m.a, m.b);
-      if (ok) { refund = rebuild(); const H = fl.rooms.find(r => r.key === edgeKey(m.a, m.b)); if (H) forgetTiles(H.tiles); if (raid) fl.dugNow = new Set([...(fl.dugNow || []), edgeKey(m.a, m.b)]); msg = LL('Nowe przejście. Więcej dróg, więcej błądzenia.', 'New passage. More ways, more wrong turns.'); }
+      if (ok) { L.edges.get(edgeKey(m.a, m.b)).digPaid = cost; refund = rebuild(); const H = fl.rooms.find(r => r.key === edgeKey(m.a, m.b)); if (H) forgetTiles(H.tiles); if (raid) fl.dugNow = new Set([...(fl.dugNow || []), edgeKey(m.a, m.b)]); msg = LL('Nowe przejście. Więcej dróg, więcej błądzenia.', 'New passage. More ways, more wrong turns.'); }
     } else if (m.tool === 'demolish') {
       const R = fl.rooms.find(r => r.key === (m.room || m.edge));
       if (R) forgetTiles(R.tiles);
       if (m.room && canDemolishRoom(L, m.room)) {
         fl.rooms.filter(r => r.kind === 'hall' && (r.key.split('|').includes(m.room))).forEach(hh => forgetTiles(hh.tiles));
-        const back = 5 + expandRefund((L.cells.get(m.room) || {}).lvl || 0);
+        const spec = L.cells.get(m.room), back = Math.min(5, spec.digPaid ?? 5) + expandRefund(spec);
         demolishRoom(L, m.room); ok = true; fl.essence += back; msg = LL('Pokój zasypany (+' + back + ' Esencji).', 'Room filled in (+' + back + ' Essence).');
-      } else if (m.edge && canDemolishEdge(L, m.edge)) { const e = L.edges.get(m.edge), back = expandRefund(e.lvl || 0) + (e.secret ? secretBack(m.edge) : 0); L.edges.delete(m.edge); fl.essence += back; ok = true; msg = LL('Przejście zasypane' + (back ? ' (+' + back + ' Esencji).' : '.'), 'Passage filled in' + (back ? ' (+' + back + ' Essence).' : '.')); }
+      } else if (m.edge && canDemolishEdge(L, m.edge)) { const e = L.edges.get(m.edge), back = expandRefund(e) + (e.secret ? secretBack(m.edge) : 0); L.edges.delete(m.edge); fl.essence += back; ok = true; msg = LL('Przejście zasypane' + (back ? ' (+' + back + ' Esencji).' : '.'), 'Passage filled in' + (back ? ' (+' + back + ' Essence).' : '.')); }
       if (ok) { refund = rebuild(); run.layout.edges.forEach((e, k) => { if (!e.secret) fl.secretFound?.delete(k); }); }
     } else if (m.tool === 'expand') {
       const spec = m.room ? L.cells.get(m.room) : L.edges.get(m.edge), R = fl.rooms.find(r => r.key === (m.room || m.edge));
-      if (spec && R) { spec.lvl = (spec.lvl || 0) + 1; R.lvl = spec.lvl; ok = true; msg = LL((m.room ? 'Pokój' : 'Korytarz') + ' powiększony: mieści teraz ' + roomCap(R) + ' elementy.', (m.room ? 'Room' : 'Corridor') + ' expanded: it now holds ' + roomCap(R) + ' elements.'); }
+      if (spec && R && (spec.lvl || 0) === m.lvl) { spec.expandPaid = ydExpansionPaid(spec) + cost; spec.lvl = (spec.lvl || 0) + 1; R.lvl = spec.lvl; ok = true; msg = LL((m.room ? 'Pokój' : 'Korytarz') + ' powiększony: mieści teraz ' + roomCap(R) + ' elementy.', (m.room ? 'Room' : 'Corridor') + ' expanded: it now holds ' + roomCap(R) + ' elements.'); }
     } else if (ROOMTYPES[m.tool]) {
       const c = L.cells.get(m.room), R = fl.rooms.find(r => r.key === m.room), rt = ROOMTYPES[m.tool];
       if (c && R) {
@@ -1844,12 +1893,17 @@
     if(KINDS[m.tool] || (ROOMTYPES[m.tool] && !L.cells.get(m.room).rk)) ydFitChamber(L,m.room);
     fl.essence -= cost;
     fl.stats.built++; bt(m.tool).placed++; bt(m.tool).spent += cost;
-    if (raid) raidEdited('dg', m.tool, m.room || m.edge || (m.tool === 'dig' ? cellKey(m.tx, m.ty) : edgeKey(m.a, m.b)));
-    else { run.next = run.next || makeWave(run.wave); saveRunSoon(); }
+    // Record the site, reward and pending decision before either checkpoint.
+    const found = dugKey && ydUncover38(dugKey);
+    if (raid) raidEdited('dg', m.tool, m.room || m.edge || dugKey || edgeKey(m.a, m.b));
+    else {
+      run.next = run.next || makeWave(run.wave);
+      if (!found || !saveRun('build')) saveRunSoon();
+    }
     updateTray();
     setHint(msg + (refund ? LL(' Elementy bez miejsca wróciły jako ' + refund + ' Esencji.', ' Elements that lost their spot gave back ' + refund + ' Essence.') : ''));
     if (run.tut >= 0) tutEvent('tool');
-    if(m.tool==='dig')ydUncover38(cellKey(m.tx,m.ty));
+
     return true;
   }
 
@@ -2100,11 +2154,15 @@
       if (fl.time - h.edgeAt > 1.5) { h.edgeAt = fl.time; floatHero(h, L('Na skraju!', 'On the edge!'), '#ff9a3c', 15, -0.9); }
     }
     if (pts > 0) {
-      const gz = tormentDread(h, ydDnDread(h,ydDhDread(h,ydDfDread(h,pts,false),false),false)); pts = addPts(gz, null, h);
+      const before = fl.base;
+      pts = addTormentPts(h, ydDnDread(h,ydDhDread(h,ydDfDread(h,pts,false),false),false), null);
+      const gz = fl.base - before;
       if (attr) { const b = bt(attr); if (kind === 'monster') b.passivePts += pts; else b.pts += pts; }
-      if (kind === 'trap' || kind === 'loot') { fl.stats.dmgPts += pts; h.accG = Math.max(0, (h.accG || 0) - gz); floatHero(h, '+' + fmtG(gz) + (h.alone ? L(h.female ? ' sama!' : ' sam!', ' alone!') : ''), h.alone ? '#e6dcff' : '#c3b2ff', 16); }   // 1.01: Groza over the hero; the Esencja comes when the combo ends
-      else if (kind === 'burn') { fl.stats.dmgPts += pts; h.acc += pts; }
-      else { fl.stats.dmgPts += pts; h.acc += pts; }
+      fl.stats.dmgPts += pts;
+      if (kind === 'trap' || kind === 'loot') {
+        h.accG = Math.max(0, (h.accG || 0) - gz);
+        if (gz>0) floatHero(h, '+' + fmtG(gz) + (h.alone ? L(h.female ? ' sama!' : ' sam!', ' alone!') : ''), h.alone ? '#e6dcff' : '#c3b2ff', 16);
+      } else h.acc += pts;
     }
     // wounds scare too, less than a scare trap: losing all HP is worth 25% of courage (monsters 18%; Ryk potworów: x2,5 per copy)
     // v15.1: was 35% / 25%; fear pays more Groza now (1,6), so the fear from wounds pays about what it did and scares less
@@ -2174,7 +2232,7 @@
     const before = h.fear;
     h.fear += amt; if(MONSTERS[attr])ydDenScare(h,attr,amt); ydRaidFear(h, amt, attr, src);
     if (attr && ACTIVE[attr] && amt >= 0.08 * h.courage && h.bond && h.bond.type === 'rival') rivalScare(h);   // 1.24: his rival saw him scared
-    const pts = addPts(tormentDread(h, ydDnDread(h,ydDhDread(h,ydDfDread(h,amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h),true),true),true)), 'fearPts', h); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
+    const pts = addTormentPts(h, ydDnDread(h,ydDhDread(h,ydDfDread(h,amt / h.courage * GZ.fear * depthMult(h.room) * loneMult(h),true),true),true), 'fearPts'); fl.stats.fearDealt += amt; h.acc += pts;   // v15: Groza against his courage
     if (attr) { const b = bt(attr); b.fear += amt; b.fearPts += pts; }
     // Grota: the scream echoes into the rooms and corridors next door (40%, and the echo does not echo again)
     if (src !== 'echo' && isRt(h.room, 'grotto')) { const nb = nbrRooms(h.room); alive().forEach(o => { if (o !== h && nb.includes(o.room)) addFear(o, raw * 0.4, attr, 'echo'); }); }
@@ -2268,7 +2326,10 @@
     if (h.bet) betEnd(h, true);   // 1.21: a bet he did not live through
     fl.stats.kills++; buzz(14); sfx('fall'); ydRaidMark('d', h, attr || kind);
     if(run.oneHeart && mods.bloodCredit)gainEssence(null,1,'bloodIncome');
-    if (kind === 'heart') fl.stats.killsHeart++; else if (kind === 'monster') fl.stats.killsMon++; else fl.stats.killsTrap++;
+    if (kind === 'heart') fl.stats.killsHeart++;
+    else if (kind === 'monster') fl.stats.killsMon++;
+    else if (kind === 'clash') fl.stats.killsClash = (fl.stats.killsClash || 0) + 1;
+    else fl.stats.killsTrap++;
     if (attr) bt(attr).kills++;
     ydSlain(h, attr || kind);
     ydCareerDeath(h,attr);
@@ -2642,6 +2703,12 @@
     fl.stats.bombCook = (fl.stats.bombCook || 0) + 1; tl('bx', h.id);
   }
   // 1.20: the item he gets with a curse carries it (item.cursed): it curses whoever takes it after him (pickup, bodyLoot)
+  // The hero and the carried objects share one curse. Clearing only the
+  // hero flag would still lock the slot and curse the next owner on pickup.
+  function ydLiftCurse382(h) {
+    h.cursed=false;
+    for(const it of h.inv||[])if(it.cursed)it.cursed=false;
+  }
   function curse(h, item) {
     if (item) item.cursed = true;
     h.cursed = true; fl.stats.cursed++; tl('cu', h.id);

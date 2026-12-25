@@ -88,7 +88,8 @@
     money.prepend(coins);money.setAttribute('aria-label',L('Monety ','Coins ')+(h.gold||0));
     money.title=L('Monety w sakwie','Coins in pouch');pack.append(money);
     const supplies=el('div','hs-supply');
-    supplies.append(el('span','',h.manaMax?L('Tonik many','Mana tonic')+' × '+h.tonics:L('Racja żywnościowa','Rations')+' × '+h.rations));
+    if(h.manaMax||h.tonics)supplies.append(el('span','',L('Tonik many','Mana tonic')+' × '+(h.tonics||0)));
+    if(!h.manaMax||h.rations)supplies.append(el('span','',L('Racja żywnościowa','Rations')+' × '+(h.rations||0)));
     supplies.append(el('span',slow||h.gold?'hs-warning':'',slow||h.gold?L('Spowolnienie','Slowed'):L('Lekki bagaż','Light load')));
     const capacity=h.invCap??3+Math.floor(h.lvl/3);
     supplies.prepend(el('span','',L('Przedmioty ','Items ')+h.inv.length+'/'+capacity));

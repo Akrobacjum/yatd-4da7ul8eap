@@ -114,6 +114,19 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
                     edges=p.locator('.ws-detail, .ws-detail .flist, .flist>.ws-advice').evaluate_all("""nodes=>nodes.map(node=>{
                         const r=node.getBoundingClientRect();return [r.left,r.right]})""")
                     assert len(edges)>=2 and all(pair==edges[0] for pair in edges),(stage,w,edges)
+                if stage=='thief' and w==320:
+                    # Check the first frame as well. A delayed rise used to push
+                    # the footer past the clip boundary until the entrance ended.
+                    overflow=p.evaluate("""()=>{
+                      const c=document.querySelector('#card');
+                      c.classList.remove('enter');void c.offsetWidth;c.classList.add('enter');
+                      const foot=c.querySelector('.scr-foot');
+                      for(const a of foot.getAnimations()){a.pause();a.currentTime=0}
+                      const extra=c.scrollHeight-c.clientHeight;
+                      c.classList.remove('enter');
+                      return extra
+                    }""")
+                    assert overflow<=1,(lang,stage,w,overflow)
                 bad=p.evaluate(layout)
                 if bad:
                     failures.append((lang,stage,w,bad))

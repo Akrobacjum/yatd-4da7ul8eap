@@ -285,6 +285,20 @@
     ydCoShift(b,a,[9,-4,4,3][k],[7,-6,2,4][k],why,true);
     if(!task)ydCoStats('echoSettled38');
   }
+  function ydEchoReady382(a,b,key,k){
+    if(fl.party.duel38||fl.party.council||fl.fearless||a.crystal||b.crystal||a.fleeing||b.fleeing||
+       panicking(a)||panicking(b)||caged(a)||caged(b)||!canHear(a,b)||hdist(a,b)>4)return false;
+    if(key==='payment'&&k===0)return ydEchoDue38(a,b)&&ydGive382(b,a);
+    if(key==='remedy'&&(k===0||k===3))return ydEchoDue38(a,b)&&ydHands382(a,b);
+    return true;
+  }
+  function ydEchoReply382(s){
+    const {a,b,echo382:key,ending:k}=s;
+    a.echoSaid38=true;
+    if(b.echoKnown38&&ydRelation38(a,b).together<run.wave)b.echoSaid38=true;
+    ydEchoEffect38(a,b,key,k);
+    fl.party.echoAt38=fl.time+7;fl.party.chatAt38=fl.time+8;ydCoStats('echoScenes38');
+  }
   function ydEchoTick38(crew) {
     const P=fl.party;
     if(fl.scene38||fl.time<2.5||fl.time<fl.breath38||fl.fearless||P.council||P.duel38||P.echoAt38>fl.time||!run.legacy38)return;
@@ -308,7 +322,7 @@
       const tilt=(r.like+r.trust)/24;
       const k=ydEnding38(id,[Math.max(.5,4+tilt+(ydCoNature(b)==='loyal'?4:0)),Math.max(.4,2-tilt+b.mood.anger/16),
         ydCoNature(b)==='dramatic'?5:2,['greedy','careful'].includes(ydCoNature(b))?8:5]);
-      if(k<0)continue;
+      if(k<0||!ydEchoReady382(a,b,key,k))continue;
       const start=a.fear>.25*a.courage||['coward','careful','tearful'].includes(ydCoNature(a))?1:0;
       const first=run.spoken38?.includes(lines[start])?lines[1-start]:lines[start];
       const wave=run.legacy38[ydCoKey(a)].wave;
@@ -318,10 +332,8 @@
         fl.scene38.focus38=L('Dawna obietnica','An old promise');
         fl.scene38.story38='echo.'+key+'.'+a.id+'.'+b.id;
       }
-      a.echoSaid38=true;
-      if(b.echoKnown38&&ydRelation38(a,b).together<run.wave)b.echoSaid38=true;
-      ydEchoEffect38(a,b,key,k);
-      P.echoAt38=fl.time+7;P.chatAt38=fl.time+8;ydCoStats('echoScenes38');
+      fl.scene38.echo382=key;
+      if(key==='payment'||key==='remedy')ydPauseHands382(fl.scene38);
       break;
     }
   }

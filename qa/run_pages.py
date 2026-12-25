@@ -2,9 +2,26 @@
 import os, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from wave_preview import FIXTURE, HOOK, ROOT
+from stories38 import ROOT, HOOK, SETUP
 OUT = os.environ.get('YATD_SCREENSHOTS')
 SIZES = [(320,568),(568,320),(390,844),(844,390),(768,1024),(1366,768),(1920,1080)]
+# Play through the first defence for a real score, raid, history and next roster.
+FIXTURE = SETUP + """
+window.reportStart = () => {
+  testStart38(29);
+  for (const t of ['goblin','spikes','spider','fire','arrows'])add38(t);
+  saveRun('build');startWave();clear38();
+  for(let i=0;i<9000&&fl.ending===null;i++){
+    realNow+=.05;step(.05);
+    const carrier=carrierOf();
+    if(carrier)dropCrystal(carrier);
+  }
+  if(fl.ending===null||fl.crystalLost)throw Error('Missing test wave');
+  finishWave();clear38();
+  if(!run.waves.length)throw Error('First wave not recorded');
+  run.wave=2;startBuild(true);clear38();
+};
+"""
 PREP = """
 window.reportQA = mode=>{
   if(mode==='scout'){
@@ -116,8 +133,9 @@ def test():
             p=b.new_page(viewport=dict(width=390,height=844),is_mobile=mobile,has_touch=mobile,locale=lang,reduced_motion='reduce')
             p.on('pageerror',lambda e: errors.append(e.stack))
             p.add_init_script("let seed=29; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)")
+            p.route('https://**',lambda route:route.abort())
             p.goto(path.as_uri())
-            p.evaluate('waveCheck.begin()')
+            p.evaluate('reportStart()')
             p.evaluate('document.fonts.ready')
             for mode in ['scout','hero','shop','pick','replace','summary','ledger','nums','heroes','items','final']:
                 p.evaluate('reportQA',mode)
