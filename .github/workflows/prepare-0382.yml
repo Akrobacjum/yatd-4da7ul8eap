@@ -1,0 +1,74 @@
+name: Build and verify Gloomheart 0.38.2
+on:
+  push:
+    branches: [codex/build-0.38.2]
+permissions:
+  contents: write
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Apply reviewed changes and reproduce all three builds
+        run: |
+          set -euo pipefail
+          git read-tree dc0c7d5b232a5225f4a6a8fa1d79c0cad7a15948
+          test "$(git hash-object index.html)" = 041de27661e5ac2c776507d3537e341e239576e9
+          echo 'ea3444152a2cbe62926bfcf3eba50f3eddb0d6d32c1c45626b7eaf0de31fcd27  packages/0382.patch' | sha256sum -c
+          echo 'eb4d4631bc6727ba9ae12c75edb5c0c4d8ee8380ae61b17ed430b84ffdf241c2  packages/source.sha256' | sha256sum -c
+          git apply packages/0382.patch
+          awk '{print $2}' packages/source.sha256 | xargs git add -f --
+          sha256sum --quiet -c packages/source.sha256
+          cp index.html archiwum/0.38.1.html
+          python3 build.py --web
+          echo '80ad896af3f09b25dde25d2b0b36f46139748fc4deaf09be690dc8f31651ad8c  web.html' | sha256sum -c
+          python3 build.py --android --pack-archive
+          python3 build.py --desktop --pack-archive
+          echo '79af796207654331bb3ebfed2595f6839a1ced2f33c10764274f64bd4bd3032c  android.html' | sha256sum -c
+          echo '0197bd85dbfcfd8faee1965fa9e673a7b91a6f1c859627c90d075be42313a2e8  desktop.html' | sha256sum -c
+          cp web.html index.html
+          cp android.html mobile/game.dat
+          cp packages/update.txt mobile/update.txt
+          echo '992042aafc1dcf52081648653cfc4ea80a974b918165cb369eef02f0076911f8  mobile/update.txt' | sha256sum -c
+          git add -f archiwum/0.38.1.html index.html mobile/game.dat mobile/update.txt
+          git diff --cached --name-only dc0c7d5b232a5225f4a6a8fa1d79c0cad7a15948 | sort > "$RUNNER_TEMP/actual"
+          (awk '{print $2}' packages/source.sha256; printf '%s\n' archiwum/0.38.1.html index.html mobile/game.dat mobile/update.txt) | sort | diff -u - "$RUNNER_TEMP/actual"
+      - name: Compile Android without signing material
+        run: |
+          set -euo pipefail
+          mkdir -p native
+          awk '/^if .*YATD_QA_KEY/ {exit} {print}' android/build.sh >android/unsigned.sh
+          echo 'cp "$tmp/aligned.apk" out/unsigned.apk' >>android/unsigned.sh
+          bash android/unsigned.sh
+          cp android/out/unsigned.apk native/
+          cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" native/
+          unzip -p native/unsigned.apk assets/index.html | cmp - android.html
+      - name: Compile and validate the Windows package
+        run: |
+          set -euo pipefail
+          python3 desktop/build.py
+          cp desktop/build/Gloomheart.zip native/Gloomheart-Windows-0.38.2.zip
+          unzip -p native/Gloomheart-Windows-0.38.2.zip Gloomheart/content/index.html | cmp - desktop.html
+          (cd native && sha256sum *.jar *.apk *.zip | tee hashes.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gloomheart-0382
+          path: native/
+          compression-level: 0
+          retention-days: 3
+      - name: Stage reviewed game files for release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p dc0c7d5b232a5225f4a6a8fa1d79c0cad7a15948 -m "Gloomheart Beta 0.38.2: Od wyzwania do walki")
+          echo "$commit $tree"
+          gh auth setup-git
+          git push origin "$commit:refs/heads/codex/candidate-0.38.2"
