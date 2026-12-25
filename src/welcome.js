@@ -1,7 +1,7 @@
   // Keep the first-visit form separate from the per-release notes. Both
   // markers are local, so a save imported from another device cannot dismiss
   // this installation's notes or change its reporting preferences.
-  const ydNoticeVersion='0.38.0';
+  const ydNoticeVersion='0.38.1';
   const ydNewsKey='yatd-news-v1'+(window.YD.demo?'-demo':'');
   const ydGameName='Gloomheart: Dungeon Roguelike';
   // One series for players, saves and signed updates: Beta from 0.29, then
@@ -25,7 +25,7 @@
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
   // Raise this only when a release adds notes, so a patch stays silent.
-  const ydNotesVersion='0.38.0';
+  const ydNotesVersion='0.38.1';
   function ydNotesSeen(){
     try{return [ydNoticeVersion,ydNotesVersion].includes(localStorage.getItem(ydNewsKey))}catch(_){return false}
   }
@@ -59,6 +59,7 @@
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
       ['Beta 0.38',[
+        ['0.38.1','gallery',L('Kto ma teraz przerwę?','Who’s on break?'),L('Zajrzyj do świetlicy. Potwory zaglądają tam po drodze, wdają się w rozmowy i wracają na korytarz. Im więcej gatunków odblokujesz, tym różniejsza będzie załoga.','Peek into the common room. Monsters stop by for a chat before heading back out. Unlock more species to meet a wider mix of staff.')],
         ['0.38.0','manual',L('Długi i przysługi','Debts and favours'),L('Bohaterowie pamiętają, kto podał im miksturę, a kto zostawił ich w klatce. W ich kartach znajdziesz plany i powody sporów.','Remember who handed over a potion or left you in a cage? Heroes do. Check their cards for plans and grudges.')],
         ['0.38.0','gallery',L('Po godzinach','Off duty'),L('Potwory odgryzają się bohaterom w walce. Po służbie plotkują o najeździe w biurze.','Monsters trade blows and words with heroes, then swap raid stories at the office.')],
         ['0.38.0','map',L('Rozkazy gildii','Guild orders'),L('Ocaleni składają raporty. Sprawdź w Zwiadzie, kogo gildia przyśle i po co. Podczas kopania możesz znaleźć ukryte miejsce.','Survivors tell tales. Scout the guild’s next move and watch for discoveries as you dig.')],

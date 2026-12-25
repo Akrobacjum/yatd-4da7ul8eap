@@ -397,8 +397,13 @@
     }
     function commonRoom(kind,t,owned){
       const cook=kind==='kitchen',bar=kind==='tavern',play=kind==='games',gym=kind==='sports';
-      const choose=(...ids)=>ids.find(id=>owned?.has(id))||'goblin';
-      const cast=(name,x,y,side,pose,n)=>{
+      const hosts=ydHosts381[kind];
+      const cast=(x,y,side,pose,n)=>{
+        const slot=hosts.indexOf(n);
+        // A live visitor is already drawn by the world depth pass.
+        if(slot<0&&clock?.break381)return;
+        const fallback=clock?.hosts381||ydExhibitionRooms('den').flatMap(h=>h.items).filter(k=>!owned||owned.has(k));
+        const name=fallback[(slot<0?2:slot)%fallback.length]||'goblin';
         const size=ydOfficeHeight38(clock?.roomScale38);
         const id='staff'+n,acting=clock?.talk?.actor===id;
         const member=clock?.people?.get(id);
@@ -581,8 +586,8 @@
         }});
         // The apprentice pitches in a mushroom. The soup pitches it back.
         const u=t%7,q=ease((u-.8)/1.2),r=ease((u-3.4)/.8);
-        cast(choose('shaman','sapper'),238,304,1,u<1.6?'attack':u>4&&u<5.4?'hurt':'work',13);
-        cast(choose('ogre','warlord'),401,306,-1,u>3.6&&u<5.6?'cheer':'eat',16);
+        cast(238,304,1,u<1.6?'attack':u>4&&u<5.4?'hurt':'work',13);
+        cast(401,306,-1,u>3.6&&u<5.6?'cheer':'eat',16);
         glow(320,309,95,'#ff78425c',.48);
         for(let j=-2;j<=2;j++)fire(320+j*15,311,t+j,.81);
         for(const d of [-1,1]){
@@ -607,12 +612,12 @@
         if(u>4.2&&u<5.4)stars(239,221);
         for(const d of [-1,1])dish(320+d*58,340,0);
         // The apprentice paces beside the stove. Leave the pass clear for serving.
-        cast('goblin',202+32*sin(t),336,cos(t)>0?1:-1,'walk',21);
+        cast(202+32*sin(t),336,cos(t)>0?1:-1,'walk',21);
       }else if(bar){
         // An overenthusiastic pour. The tankard overshoots the bar.
         const u=t%6,v=ease((u-1)/2.3),fall=ease((u-3.3)/.45);
-        cast(choose('bellkeeper','ogre'),262,232,1,u<1.6?'attack':u>3.5?'panic':'work',17);
-        cast('goblin',439,303,-1,u>3.4&&u<5?'hurt':'talk',21);
+        cast(262,232,1,u<1.6?'attack':u>3.5?'panic':'work',17);
+        cast(439,303,-1,u>3.4&&u<5?'hurt':'talk',21);
         frontTable();
         for(let j=0;j<3;j++)mug(298+j*22,209+j*4);
         dish(337,253,0);skull(267,235,.76);const x=274+147*v,y=232+fall*30;
@@ -621,11 +626,11 @@
           const a=(u-3.3);rect(422+a*cos(j)*43,245-a*98+137*a*a+sin(j)*9,4,4,j%2?gilt:cream);
         }
         if(u>3.5&&u<5)stars(439,219);
-        cast(choose('skeleton','sapper'),226,325,1,u>3.5?'cheer':'eat',15);
+        cast(226,325,1,u>3.5?'cheer':'eat',15);
         dish(245,333,0);mug(263,343);
       }else if(play){
         const u=t%7,q=ease((u-1)/1.9),loss=u>3.1&&u<5.8;
-        cast(choose('lich','shaman'),321,208,1,loss?'talk':'sit',22);
+        cast(321,208,1,loss?'talk':'sit',22);
         frontTable();
         for(let i=0;i<8;i++)for(let j=0;j<8;j++)diamond(320+(i-j)*7,234+(i+j)*3.5,7,(i+j)%2?dark:'#c9ae76');
         for(const d of [-1,1]){
@@ -635,8 +640,8 @@
             oval(x,y-9,4,3,d<0?'#f47555':'#fff6bb');
           }
         }
-        cast('goblin',217,298,1,loss?'cheer':u<1.9?'attack':'idle',13);
-        cast(choose('warlord','skeleton'),421,298,-1,loss?'hurt':'talk',18);
+        cast(217,298,1,loss?'cheer':u<1.9?'attack':'idle',13);
+        cast(421,298,-1,loss?'hurt':'talk',18);
         for(let j=0;j<2;j++){
           const x=255+q*93+j*22,y=259+j*6-67*Math.abs(sin(q*Math.PI*2))*(1-q);
           box(x,y,13,16,cream,'#ae8662','#7d5442');diamond(x,y-16,3,ink);
@@ -646,18 +651,18 @@
       }else if(gym){
         const u=t%4,q=(u%2)/2,d=u<2?1:-1,x=320+d*(q-.5)*208;
         const b=sin(q*Math.PI);
-        cast(choose('bellkeeper','shaman'),320,215,d,b>.85?'cheer':'talk',23);
+        cast(320,215,d,b>.85?'cheer':'talk',23);
         for(const s of [-1,1]){
           const kick=(s===d?q>.78:q<.19),a=320+s*(124+16*b);
-          cast(s<0?'goblin':choose('tracker','hound','ogre'),a,305,-s,kick?'attack':'run',17+s);
+          cast(a,305,-s,kick?'attack':'run',17+s);
         }
         oval(x,294,16-8*b,6-3*b,'#140c1aae');
         c.save();c.translate(x,271-62*b);c.rotate(d*q*2*Math.PI);skull(0,0,1.5);c.restore();
       }else{
         // A bedtime story. The listener dozes off and wakes at the scary part.
         const u=t%10,sleep=u>3&&u<8;
-        cast(choose('lich','shaman'),216,258,1,u>7.6&&u<8.7?'cast':'talk',20);
-        cast('goblin',426,258-(u>8&&u<9?sin((u-8)*Math.PI)*26:0),-1,sleep?'sleep':u>8&&u<9?'panic':'sit',13);
+        cast(216,258,1,u>7.6&&u<8.7?'cast':'talk',20);
+        cast(426,258-(u>8&&u<9?sin((u-8)*Math.PI)*26:0),-1,sleep?'sleep':u>8&&u<9?'panic':'sit',13);
         for(const d of [-1,1]){
           c.save();c.transform(d,-.27,0,1,232,229);
           rect(0,-11,25,24,oak);rect(0,-9,24,19,cream);
@@ -668,7 +673,7 @@
           line(x,y,x+8,y,gilt,2);line(x+8,y,x,y+8,gilt,2);line(x,y+8,x+8,y+8,gilt,2);
         }
         if(u>8&&u<9)stars(427,153);
-        cast(choose('tracker','hound','rats'),423,323,-1,sleep?'sleep':'sit',16);
+        cast(423,323,-1,sleep?'sleep':'sit',16);
       }
     }
     function dish(x,y,u){
@@ -2646,12 +2651,13 @@
       if(clock){
         clock.bubble=null;clock.roster=items;
         const cast=mode==='den'?items.filter(id=>!owned||owned.has(id)):
-          mode==='club'?({kitchen:[13,16],tavern:[17,21],games:[13,18],lounge:[20,13],sports:[16,18]}[theme]||[]).map(n=>'staff'+n):[];
+          mode==='club'?(ydHosts381[theme]||[]).map(n=>'staff'+n):[];
         // A starting barracks has only one unlocked resident. A messenger
         // can share their scene without selling or unlocking a second bed.
         clock.runner=mode==='den'&&cast.length>0&&
           (cast.length===1||clock.focus&&clock.record?.cast?.includes('runner'));
         if(clock.runner)cast.push('runner');
+        clock.caller381=mode==='club'?clock.break381?.(t):null;
         clock.talk=cast.length>1?ydOfficeTalk38(clock,theme,cast,t):null;
       }
       wanted();
@@ -3650,7 +3656,7 @@
         label.append(el('small','',ids.filter(k=>owned.has(k)).length+'/'+ids.length));
       }
       const clock=(wing==='den'||wing==='club')?(guest?{cue:4.2+page*4.9,cut:Infinity}:ydResidentClock(hall,page)):null;
-      if(clock){clock.roomScale38=plan.scales[id];clock.focus=false;ydOfficeReturn38(clock,officeNews)}
+      if(clock){clock.roomScale38=plan.scales[id];clock.focus=false;clock.break381=null;clock.hosts381=null;clock.caller381=null;ydOfficeReturn38(clock,officeNews)}
       wings[id]={x,y,scale:plan.scales[id],wing,page,hall,items:hall?.items||[],height:plan.floors[id].height,label,canvas,preview,clock,unbuilt,last:-Infinity};
     }
     // Room materials are private to the renderer. The low zoom material is
@@ -3806,6 +3812,7 @@
       }
       if(!best&&courier.chat)for(const b of courier.chat){
         if(!overview&&room!==b.id||b.x<0||b.x>lastWidth||b.y<0||b.y>lastHeight)continue;
+        if(!overview&&b.visiting){best={...b,large:true};break}
         const d=Math.hypot(lastWidth/2-b.x,lastHeight/2-b.y);
         if(d<near){best={...b,large:!overview||b.large};near=d}
       }
@@ -3963,7 +3970,7 @@
       if(plan.shape!==shape||!stonework) {
         plan=ydOfficePlan(shape);
         ydOfficeBridges(world,plan);stonework=ydOfficeStonework;
-        if(typeof ydOfficeRoam==='function')courier=ydOfficeRoam(world,plan,owned,store.halls,wings);
+        if(typeof ydOfficeRoam==='function')courier=ydOfficeRoam(world,plan,owned,store.halls,wings,courier.rounds?.team);
 
         for(const [id,node] of Object.entries(wings)) {
           [node.x,node.y]=plan.layout[id];
@@ -4447,12 +4454,20 @@
         card.dataset.page='office';card.scrollTop=0;card.replaceChildren(frame);
         covered=false;
         if(back)back.id='yd-back';
+        const changed=current.projects.some(p=>p.owned!==owned.has(p.id)&&MONSTERS[p.id]);
         Object.assign(store,current);
         owned.clear();items.clear();
         for(const item of current.projects){
           items.set(item.id,item);if(item.owned)owned.add(item.id);
         }
         remember();
+        if(changed){
+          courier=ydOfficeRoam(world,plan,owned,store.halls,wings);
+          for(const node of Object.values(wings))if(node.wing==='club'){
+            node.clock.scene=null;node.clock.talk=null;node.clock.bubble=null;
+            node.clock.beat=undefined;node.last=-Infinity;node.ready=false;
+          }
+        }
         refreshMoney();
         ydClaimBadge(nav.querySelector('#yd-contracts'),store.readyCount);
         for(const node of Object.values(wings)){
@@ -4482,7 +4497,10 @@
       }
       if(!frame.isConnected || modalKind!=='start'||card.dataset.page!=='office'){
         cancelAnimationFrame(flight);observer.disconnect();
-        for(const n of Object.values(wings)){releaseDetail(n);n.art?.dispose()}
+        for(const n of Object.values(wings)){
+          if(n.break381&&n.clock?.break381===n.break381)n.clock.break381=n.clock.caller381=null;
+          releaseDetail(n);n.art?.dispose();
+        }
         if(ydOfficeStonework===stonework)ydOfficeStonework=null;
         surface.width=0;stonework=null;
         return;

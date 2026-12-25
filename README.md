@@ -1,4 +1,4 @@
-# Gloomheart: Dungeon Roguelike - Beta 0.38.0
+# Gloomheart: Dungeon Roguelike - Beta 0.38.1
 
 Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
@@ -155,6 +155,12 @@ Do kontroli zgodności treści uruchom po zbudowaniu trzech wersji `python qa/pl
 Blokadę Start i wybór bezpiecznego momentu aktualizacji w obu aplikacjach sprawdza `python qa/native_start.py mobile/game.dat desktop.html`.
 
 Okno znajomych sprawdza `python qa/friends_ui.py`. Test integracyjny `python qa/friends_cloud.py /ścieżka/do/źródeł/usługi` wymaga Node.js z obsługą TypeScript i SQLite. Używa wyłącznie tymczasowej bazy i syntetycznych zapisów.
+
+## Edycja 0.38.1 • Kto ma teraz przerwę?
+
+W każdej wybudowanej sali socjalnej jest para gospodarzy. Jeśli masz co najmniej dwa gatunki, zobaczysz tam dwóch różnych gospodarzy. Przechodnie wchodzą do sali przez drzwi, rozmawiają z gospodarzem i ruszają dalej. Charakter i pragnienia wpływają na wybór pierwszego przystanku i długość przerwy. Dłuższe opowieści zostają u gospodarzy.
+
+Na korytarzach zobaczysz szerszy przekrój odblokowanych potworów. Kiedy masz wyłącznie gobliny, biuro odwiedzają też szkielet i ogr. Są gośćmi i nie dołączają do obrony lochu. Zasady odblokowywania jednostek pozostają takie same.
 
 ## Edycja 0.38.0
 

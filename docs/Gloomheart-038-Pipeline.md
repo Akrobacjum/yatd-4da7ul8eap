@@ -124,6 +124,14 @@ Przy kopaniu `ydSites38` wybiera do dwóch miejsc z osobnego ziarna. `ydUncover3
 3. Dla historii odcinkowej dopisz wpis w `ydOfficeTales38[theme]`. Określ rekwizyt, zajęcia obu postaci i pięć scen A, B, A, B. Po otwarciu 0 ścieżka prowadzi przez 1 do 3 albo przez 2 do 4. Powiąż wybór z `ydOfficePath38`. Przetestuj wyjście w połowie zdania, ponowne otwarcie sali i zmianę składu. Widok ogólny nie zużywa rozdziału. Stan odwiedzin zapisują `ydReadTales38` i `ydWriteTales38`. Samo oglądanie nie daje nagród.
 4. Wszystkie potwory biura używają `ydOfficeHeight38` z wysokością bazową 72 jednostek świata. W sali podaj skalę sali, na trasie użyj domyślnej. Nie zmieniaj skali na moście. Sprawdź `ydBunks38`, `ydFurniture38`, `ydWalk38`, szersze sylwetki, drzwi, zasłanianie przez stół i pozycję dymku. Porównuj tę samą postać przy tym samym przybliżeniu kamery.
 
+### Goście w pokojach socjalnych od 0.38.1
+
+1. W `ydHosts381` podaj dwa identyfikatory gospodarzy zgodne z numerami w `commonRoom`. Dobieraj ich z odblokowanej kolekcji w `ydOfficeTeam381`. Zmiana orientacji zachowuje obsadę, odblokowanie jednostki odświeża pulę. Szkielet i ogr na startowych korytarzach są wyłącznie gośćmi. Nie dodawaj ich do zapisu, sklepu ani obsady pokoi.
+2. Nową salę podłącz do sieci drzwi w obu orientacjach. W `inside` wskaż wolny punkt na przerwę. Sprawdź dojście przez każde wejście dla szerokich modeli. Pomijaj place budowy jako cele wizyt. Przy wyjściu usuń odwołanie do trasy z zegara sali.
+3. Dobierz cechy i pragnienia w `ydBreakWeight381`. Wyższa waga zwiększa szansę rozpoczęcia w ulubionym miejscu i wydłuża postój. Każda dostępna sala zachowuje dodatnią wagę. Zostaw czas na przejście każdego odcinka trasy.
+4. Gość ma jeden model na trasie, także podczas rozmowy. `clock.break381(t)` wskazuje obecnego gościa i pozostały czas przerwy. W `ydOfficeTalk38` zaczynaj dialog na początku wymiany, gdy cały cykl czterech wypowiedzi zmieści się przed wyjściem. Dymek gościa ma pierwszeństwo przed dymkiem kuriera w otwartym pokoju. Rozdziały i wspomnienia wypraw pozostają przy gospodarzach.
+5. Po zbudowaniu gry uruchom `python qa/office381.py`, `python qa/office38.py` i `python qa/aftermath38.py`. Przy zmianie liczby sal rozszerz zakres masek w teście. Sprawdź także ręcznie zmianę widoku w połowie rozmowy, zakup drugiego gatunku i powrót z wyprawy.
+
 ## 5. Sprawdź skutki, czytelność i zapis
 
 ### Jak często gracz ma zobaczyć coś ważnego

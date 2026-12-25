@@ -1,6 +1,42 @@
+  // Two hosts keep the room's serial. The third spot is occupied by a
+  // traveller, drawn in world space even while talking to a seated host.
+  const ydHosts381={kitchen:[13,16],tavern:[17,21],games:[13,18],lounge:[20,13],sports:[16,18]};
+  function ydBreakWeight381(p,theme){
+    const interests={
+      kitchen:['caring','greedy','meal'],tavern:['loyal','dramatic','friend','story'],
+      games:['curious','careful','secret','treasure'],sports:['hothead','brave','proud','glory','praise'],
+      lounge:['lazy','sentimental','coward','peace','home','safety']
+    }[theme];
+    if(!interests)return 1;
+    return 1+(interests.includes(p.trait)?5:0)+(interests.includes(p.wish)?3:0);
+  }
+  function ydOfficeTeam381(kinds){
+    // Draw without replacement within a bag. In particular a tiny collection
+    // can't lose its second species to the old fixed courier priority list.
+    const bag=()=>{
+      let left=[];
+      return (avoid=[])=>{
+        if(!left.length)left=kinds.slice();
+        const choices=left.filter(k=>!avoid.includes(k));
+        const id=pick(choices.length?choices:left);
+        left.splice(left.indexOf(id),1);
+        return id;
+      };
+    };
+    const next=bag(),walkers=Array.from({length:10},()=>next());
+    // Visiting workers are visual only. They are never added to owned, the
+    // barracks or the shop, and cannot be recruited into a defence.
+    if(kinds.length===1&&kinds[0]==='goblin'){walkers[1]='skeleton';walkers[7]='ogre'}
+    const residents={},seat=next;
+    for(const theme of Object.keys(ydHosts381)){
+      const a=seat(),b=seat([a]);
+      residents[theme]=[a,b===a&&kinds.length>1?pick(kinds.filter(k=>k!==a)):b];
+    }
+    return {walkers,residents};
+  }
   // Workers on their rounds are separate from the named residents of a hall.
   // Run on the office clock, with no simulation, save writes or extra frame loop.
-  function ydOfficeRoam(world,plan,owned,halls=null,wings=null) {
+  function ydOfficeRoam(world,plan,owned,halls=null,wings=null,previousTeam=null) {
     const kinds=ydExhibitionRooms('den').flatMap(h=>h.items).filter(k=>owned.has(k));
     const rooms=new Map(),route=[],seen=new Set();
     for(const [id,[x,y]] of Object.entries(plan.layout)){
@@ -27,6 +63,7 @@
     }
     if(rooms.has('study'))tour(rooms.get('study'));
     if(!kinds.length||!route.length)return ()=>{};
+    const team=previousTeam||ydOfficeTeam381(kinds);
     const {abs,round,cos,sin,PI}=Math;
     const clamp=n=>Math.min(1,Math.max(0,n));
     function inside(room,door,member) {
@@ -42,7 +79,9 @@
       // courier, even coming in through a different door, gets another.
       const seats=room.large??=ydWalk38(room,true);
       const routes=wide?seats:(room.small??=ydWalk38(room));
-      const point=seats.seat(key,[320+seat*27/scale,target],doors);
+      const chair=member.key&&!site&&room.wing==='club'?
+        {kitchen:[218,342],tavern:[203,330],games:[320,208],sports:[320,215],lounge:[413,333]}[theme]:null;
+      const point=seats.seat(key,chair||[320+seat*27/scale,target],doors);
       const path=point&&routes.from(gate)(point);
       return (path||[gate]).map(([u,v])=>[x+320+(u-320)*scale,y+291+(v-291)*scale]);
     }
@@ -134,13 +173,9 @@
       const pair=i%3!==1;
       const jobs=i===3?rounds('den',['kitchen','tavern']):
         i===5?rounds('gallery',['games','sports','lounge']):null;
-      const workers=i===3?['goblin','bellkeeper','shaman','sapper','skeleton','archer']:
-        ['skeleton','goblin','shaman','archer','sapper','bellkeeper'];
-      const hands=jobs&&workers.filter(id=>kinds.includes(id));
-      const duty=hands?.length?jobs:null;
+      const duty=jobs;
       for(const seat of pair?[-1,1]:[0]){
-
-        const id=duty?hands[seat>0&&hands.length>1?1:0]:kinds[(crew.length+Math.max(0,kinds.length-10))%kinds.length];
+        const id=team.walkers[crew.length];
         const size=ydOfficeHeight38();
         const member={id,size,seat,team:i,seed:crew.length+43,duty,shift:duty?(i===3?0:.32):patrol[i]};
         // Defer route construction to first use, then reuse the whole leg.
@@ -151,6 +186,80 @@
           return move(step);
         });
         crew.push(member);
+      }
+    }
+    // One visitor per stop, including a relief worker in the barracks.
+    // Between two stops, follow the real doors (including intermediate
+    // rooms). Both a coarse overview and a close-up query the same clock.
+    const clubs=[...rooms.values()].filter(r=>r.wing==='club'&&!r.site);
+    const stops=[rooms.get('den'),...clubs].filter(Boolean);
+    const visitors=[];
+    function passage(start,end){
+      const queue=[[start,[]]],reached=new Set([start]);
+      for(const [room,path] of queue)for(const edge of room.edges){
+        if(reached.has(edge.b))continue;
+        const next=path.concat(edge);
+        if(edge.b===end)return next;
+        reached.add(edge.b);queue.push([edge.b,next]);
+      }
+      throw Error('Disconnected office: '+end.id);
+    }
+    if(clubs.length){
+      const sections=stops.map((r,i)=>passage(r,stops[(i+1)%stops.length]));
+      const count=stops.length;
+      const duration=36+Math.max(...sections.map(s=>s.length))*7.3;
+      if(!team.breaks){
+        const pool=Array.from({length:count},(_,i)=>({key:'break'+i,person:ydStaff38({},'break'+i,i,0)}));
+        // Reserve the first break by personality. Subsequent stops give
+        // everyone a turn, with more time to linger in a favourite room.
+        const assigned=[];
+        // A developed office can fill all jobs without repeating a species.
+        const busy=new Set([...team.walkers,...Object.values(team.residents).flat()]);
+        let bag=kinds.filter(k=>!busy.has(k));
+        if(bag.length<count)bag=[];
+        for(let i=1;i<=count;i++){
+          const r=stops[i%count],hosts=team.residents[r.theme]||[];
+          const m=ydPick38(pool,w=>ydBreakWeight381(w.person,r.theme));
+          pool.splice(pool.indexOf(m),1);
+          if(!bag.length)bag=kinds.slice();
+          const avoid=assigned[i-1]?.id;
+          const options=bag.filter(k=>k!==avoid);
+          const distinct=options.filter(k=>!hosts.includes(k));
+          m.id=pick(distinct.length?distinct:options.length?options:bag);
+          bag.splice(bag.indexOf(m.id),1);
+          assigned[i%count]=m;
+        }
+        team.breaks=assigned;
+      }
+      for(const [slot,data] of team.breaks.entries()){
+        const member={...data,seat:0,team:-1,seed:53+slot,size:ydOfficeHeight38(),slot};
+        const legs=sections.map(path=>path.map(edge=>null));
+        member.at=t=>{
+          const tick=Math.floor(t/duration),i=((tick+slot)%count+count)%count;
+          const r=stops[i],path=sections[i],seconds=t-tick*duration;
+          const wait=duration-path.length*7.3-4+Math.min(4,ydBreakWeight381(member.person,r.theme)-1);
+          const progress=Math.max(0,(seconds-wait)/(duration-wait))*path.length;
+          const j=Math.min(path.length-1,Math.floor(progress));
+          const move=legs[i][j]??=journey(path[j],member);
+          const p=move(7.3*(progress-j));
+          if(seconds<wait&&r.wing==='club'){
+            p.visiting=true;p.stay=wait-seconds;p.since=t-seconds;
+          }
+          return p;
+        };
+        visitors.push(member);
+      }
+      for(const r of clubs){
+        const clock=wings?.[r.id]?.clock;
+        if(!clock)continue;
+        clock.hosts381=team.residents[r.theme];
+        clock.break381=wings[r.id].break381=t=>{
+          const tick=Math.floor(t/duration);
+          const m=visitors[((stops.indexOf(r)-tick)%count+count)%count];
+          const p=m.at(t);
+          if(!p.visiting)return null;
+          return {m,p};
+        };
       }
     }
     // Errands stay legible in silhouette on the distant map.
@@ -251,7 +360,7 @@
     function act(g,worker,p,t,phase,detail,idx) {
       const {id,seat,seed,size}=worker;
       const task=worker.duty?routine(worker,p,phase,idx):null;
-      const pose=task?.pose||(p.room?pause(p.room,seat,phase):p.run?'run':'walk');
+      const pose=p.pose||task?.pose||(p.room?pause(p.room,seat,phase):p.run?'run':'walk');
       const face=p.face||-seat||(seed%2?-1:1);
       const h=size;
       const x=64,y=101;
@@ -339,9 +448,27 @@
     const draw=function(t,camera,w,h,objects) {
       draw.chat=[];
       if(!camera||!w||!h)return;
-      if(reduceMotion||UI.calmTitle)t=0;
+      if(reduceMotion||UI.calmTitle)t=1;
       const detail=camera.k>.29;
       const pad=96*camera.k;
+      for(const member of visitors){
+        const p=member.at(t);
+        const sx=p.x*camera.k+camera.x,sy=p.y*camera.k+camera.y;
+        if(sx< -pad||sy< -pad||sx>w+pad||sy>h+pad)continue;
+        const room=p.inside||p.wall?.room;
+        if(p.visiting){
+          const talk=wings?.[room.id]?.clock?.talk;
+          const speaking=talk?.actor===member.key;
+          p.words=speaking;
+          p.pose=speaking?talk.pose:talk?.other===member.key?'idle':
+            ({kitchen:'eat',lounge:'sit',sports:'cheer',games:'sit',tavern:'eat'})[room.theme];
+          p.face=p.x<room.x+320?1:-1;
+          if(speaking)draw.chat.unshift({visiting:true,id:room.id,x:sx,y:sy-camera.k*member.size,
+            large:camera.k*room.scale>.61,line:talk.line});
+        }
+        const depth=room?Math.max(p.y,room.y+291.01+(p.y-room.y)*.00001):p.y;
+        objects.push([depth,g=>paint(g,member,p,t,0,detail,0)]);
+      }
       for(const member of crew){
         const pauseFor=member.duty?6.7:4.6,period=pauseFor+7.3;
         const tick=t/period+member.shift,idx=(Math.floor(tick)%member.legs.length+member.legs.length)%member.legs.length;
@@ -368,6 +495,6 @@
         objects.push([depth,g=>paint(g,member,p,t,phase,detail,idx)]);
       }
     };
-    draw.rounds={rooms,crew};
+    draw.rounds={rooms,crew,visitors,team};
     return draw;
   }

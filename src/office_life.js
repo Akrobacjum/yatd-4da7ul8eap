@@ -386,19 +386,33 @@
   }
   function ydOfficeTalk38(clock,theme,crew,t){
     if(!clock||!crew.length)return null;
-    const story=ydOfficeRecall38(clock,theme,crew,t);
+    // A passing speaker always gets to finish the four turns before
+    // the hosts resume their serial. Only the hosts enter the saved cast.
+    const caller=clock.caller381;
+    const visiting=caller&&clock.scene?.guest===caller.m.key&&
+      t>=clock.scene.begin&&t<clock.scene.begin+12.4;
+    const story=!visiting&&ydOfficeRecall38(clock,theme,crew,t);
     if(story)return story;
-    const chapter=ydOfficeChapter38(clock,theme,crew,t);
+    const chapter=!visiting&&ydOfficeChapter38(clock,theme,crew,t);
     if(chapter)return chapter;
     const news=clock.news||{},day=ydOfficeDay38(t);
     if(t<clock.start){clock.start=t;clock.beat=undefined}
     const start=clock.start??=t;
     const beat=Math.floor((t-start)/15),time=t-start-beat*15;
     if(time>=12.4)return null;
-    if(clock.beat!==beat||clock.scene?.roster!==crew.join('/')){
+    const roster=crew.join('/');
+    if(clock.beat!==beat||clock.scene?.roster!==roster||
+      clock.scene.guest&&clock.scene.guest!==caller?.m.key){
+      const guest=caller&&caller.p.stay>=12.4-time&&time<1&&
+        clock.greeted381!==caller.p.since?caller.m:null;
+      if(guest){
+        clock.greeted381=caller.p.since;
+        (clock.people??=new Map()).set(guest.key,guest.person);
+        crew=crew.concat(guest.key);
+      }
       clock.beat=beat;
       const people=crew.map((id,i)=>ydStaff38(clock,id,i,t));
-      const first=ydPick38(people,p=>1+p.social+(p.job==='talk'?55:0));
+      const first=guest?.person||ydPick38(people,p=>1+p.social+(p.job==='talk'?55:0));
       const i=people.indexOf(first);
       const j=people.length===1?i:people.indexOf(ydPick38(people.filter(p=>p!==first),p=>2+p.social*.1+(p.friends[crew[i]]||0)));
       const second=people[j],relation=first.friends[crew[j]]||0;
@@ -447,7 +461,7 @@
       prior.push(story);if(prior.length>15)prior.shift();
       const lines=L(...takes[ending]).replace(/\{([wfa]|old)\}/g,(_,key)=>key==='old'?old.w:news[key]).split('|');
       pairs.set(key,pair);
-      clock.scene={cast,story,ending,lines,roster:crew.join('/'),first,second,pair,done:false};
+      clock.scene={cast,story,ending,lines,roster,first,second,pair,done:false,guest:guest?.key,begin:start+beat*15};
     }
     const scene=clock.scene;if(!scene)return null;
     const turn=Math.min(3,Math.floor(time/3.1));
