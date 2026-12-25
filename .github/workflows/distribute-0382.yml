@@ -1,0 +1,53 @@
+name: Publish Gloomheart 0.38.2
+on:
+  push:
+    branches: [codex/distribution-0.38.2]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            packages
+      - name: Verify native packages and embedded builds
+        run: |
+          set -euo pipefail
+          cd packages
+          echo '38f8817fd3dd111bb5b210d780d19e5c0b7927adff15dd88881c493713ab67b2  Gloomheart-0.38.2.apk' | sha256sum -c
+          echo 'f58392f69faa3f302b9afd1d15d874e2895956e557fc78fa94381d70206fa811  Gloomheart-Windows-0.38.2.zip' | sha256sum -c
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs Gloomheart-0.38.2.apk | grep 'SHA-256 digest: ee1a1b2a3f9de80917341f3ff023d31f80b074f7883605a2b524cb73575d398b'
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 Gloomheart-0.38.2.apk
+          unzip -p Gloomheart-0.38.2.apk assets/index.html | sha256sum | grep '^79af796207654331bb3ebfed2595f6839a1ced2f33c10764274f64bd4bd3032c '
+          unzip -p Gloomheart-Windows-0.38.2.zip Gloomheart/content/index.html | sha256sum | grep '^0197bd85dbfcfd8faee1965fa9e673a7b91a6f1c859627c90d075be42313a2e8 '
+      - name: Publish for the verified source revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          test "$sha" = 36a76f83b1ce5f1abc8f3468ce39b4cbd394f9b5
+          gh release create v0.38.2 packages/Gloomheart-0.38.2.apk packages/Gloomheart-Windows-0.38.2.zip --repo "$GITHUB_REPOSITORY" --target "$sha" --title 'Gloomheart: Dungeon Roguelike | Beta 0.38.2' --notes-file packages/notes.md
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.38.2" --jq '.assets[]|[.name,.digest,.browser_download_url]|@tsv' | tee "$RUNNER_TEMP/assets"
+          grep 'sha256:38f8817fd3dd111bb5b210d780d19e5c0b7927adff15dd88881c493713ab67b2' "$RUNNER_TEMP/assets"
+          grep 'sha256:f58392f69faa3f302b9afd1d15d874e2895956e557fc78fa94381d70206fa811' "$RUNNER_TEMP/assets"
+          grep -F 'https://github.com/Akrobacjum/yatd-4da7ul8eap/releases/download/v0.38.2/Gloomheart-0.38.2.apk' "$RUNNER_TEMP/assets"
+          grep -F 'https://github.com/Akrobacjum/yatd-4da7ul8eap/releases/download/v0.38.2/Gloomheart-Windows-0.38.2.zip' "$RUNNER_TEMP/assets"
+      - name: Confirm the live browser build and mobile channel
+        run: |
+          set -euo pipefail
+          verify() {
+            local url="https://akrobacjum.github.io/yatd-4da7ul8eap/$1?v=0382-$n"
+            curl --fail --silent --show-error --max-time 45 "$url" | sha256sum | grep "^$2 "
+          }
+          for n in {1..30}; do
+            if verify index.html 80ad896af3f09b25dde25d2b0b36f46139748fc4deaf09be690dc8f31651ad8c && verify mobile/update.txt 992042aafc1dcf52081648653cfc4ea80a974b918165cb369eef02f0076911f8 && verify mobile/game.dat 79af796207654331bb3ebfed2595f6839a1ced2f33c10764274f64bd4bd3032c; then
+              exit 0
+            fi
+            sleep 12
+          done
+          exit 1
