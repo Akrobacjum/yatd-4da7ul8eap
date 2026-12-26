@@ -1,0 +1,38 @@
+name: Distribute Gloomheart 0.39.0
+on:
+  push:
+    branches: [codex/distribution-0.39.0]
+permissions:
+  contents: write
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Check public player downloads
+        run: |
+          set -euo pipefail
+          cat packages/apk.??? > Gloomheart-0.39.0.apk
+          cat packages/win.??? > Gloomheart-Windows-0.39.0.zip
+          echo '12cccc6c450003c516cdac8340fc3417cff1caac47ccb95ce083f1d75fac4afe  Gloomheart-0.39.0.apk' | sha256sum -c
+          echo '8335b15a3563aebe0a00719a9265da8b22e30accc351cc1e6b8464a6c4702a04  Gloomheart-Windows-0.39.0.zip' | sha256sum -c
+          echo 'c20321cdcd275a9e23ac3e1d6d9840fea1da4cfa253503ac14558b66fb937e09  packages/notes.md' | sha256sum -c
+          java -jar "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" verify --print-certs Gloomheart-0.39.0.apk > "$RUNNER_TEMP/cert.txt"
+          grep -F 'certificate SHA-256 digest: ee1a1b2a3f9de80917341f3ff023d31f80b074f7883605a2b524cb73575d398b' "$RUNNER_TEMP/cert.txt"
+          unzip -p Gloomheart-Windows-0.39.0.zip Gloomheart/content/index.html | sha256sum | grep '^d1c3515ded4005a04ac57114fab5cf4ee04fa371f37d199cf46df34ff8ff6c03 '
+      - name: Publish verified packages for the live game
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=6426d4f3ef22df528b7728fe1a960fb0ff6fb3cb
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$sha"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$sha" --jq .tree.sha)" = 9ad1eb16abe5e93526cef0d148cc18907debb357
+          gh release create v0.39.0 Gloomheart-0.39.0.apk Gloomheart-Windows-0.39.0.zip --repo "$GITHUB_REPOSITORY" --target "$sha" --title 'Gloomheart: Dungeon Roguelike | Beta 0.39.0 · The Art of Suffering' --notes-file packages/notes.md
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.39.0" --jq '.assets[]|[.name,.digest,.browser_download_url]|@tsv' | tee "$RUNNER_TEMP/assets"
+          grep -F 'sha256:12cccc6c450003c516cdac8340fc3417cff1caac47ccb95ce083f1d75fac4afe' "$RUNNER_TEMP/assets"
+          grep -F 'sha256:8335b15a3563aebe0a00719a9265da8b22e30accc351cc1e6b8464a6c4702a04' "$RUNNER_TEMP/assets"
