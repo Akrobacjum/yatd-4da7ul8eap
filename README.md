@@ -1,6 +1,13 @@
-# Gloomheart · Beta 0.39.2
+# Gloomheart · Beta 0.39.3
 
 [Zagraj lub pobierz grę](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
+
+## Co nowego w 0.39.3?
+
+- Przy zmianie kąta kamery odsłaniane fragmenty ścian, posadzek i dekoracji zachowują kształt i ostre krawędzie. Poprawka działa w obu kierunkach, również w demie.
+- Gra może teraz ponownie wykorzystać obraz nieruchomych rekwizytów i ich cieni, również na podzielonym ekranie. Rysowanie postaci, oświetlenia i biura wymaga mniej obliczeń przy tej samej rozdzielczości.
+- W oknie „Zagraj na” znajdziesz trzy platformy do wyboru. Na iPhonie i iPadzie możesz dodać grę do ekranu początkowego. Na Androidzie i Windows pobierzesz instalator. Przycisk „Graj w przeglądarce” pozostaje na ekranie startowym.
+- Do Archiwum w ustawieniach zapisu trafiła wersja 0.39.2. Możesz ją odwiedzić bez zmiany bieżącego zapisu.
 
 ## Wydawaj Esencję w trakcie Combo
 
@@ -27,7 +34,7 @@ Na liście poszukiwaczy przygód można teraz spotkać m.in. Elowen, Tristana i 
 - **Android**. Pobierz APK i otwórz go na urządzeniu. Zachowaj zainstalowaną grę i jej dane.
 - **Windows x64**. Rozpakuj cały ZIP i otwórz Gloomheart.exe. Gra wymaga WebView2. Program Windows nie ma podpisu Authenticode.
 - **iPhone i iPad**. W Safari stuknij **Udostępnij**, następnie **Do ekranu głównego**. Jeśli widzisz przełącznik **Otwórz jako aplikację www**, włącz go. Stuknij **Dodaj**. Uruchom grę z ikony pierwszy raz online.
-- **Pozostałe urządzenia**. Sprawdź zakładkę WWW. Jeśli przeglądarka obsługuje instalację, możesz dodać grę jako aplikację internetową.
+- Na pozostałych urządzeniach wybierz **Graj w przeglądarce**. Przycisk **Wybierz urządzenie** otwiera instrukcję dla iPhone’a i iPada oraz odnośniki do pobrania gry na Androida i Windows.
 
 Zainstalowana gra sprawdza aktualizacje przy dostępie do internetu. Pobranie nowej wersji aplikacji internetowej nie przerywa najazdu. Przed przeniesieniem postępów sprawdź zapis w chmurze i zachowaj swój tag. Dane lokalne aplikacji i przeglądarki mogą być osobne.
 
@@ -49,7 +56,7 @@ Zainstalowana gra sprawdza aktualizacje przy dostępie do internetu. Pobranie no
 
 ## Aktualizacje poprzednich wydań
 
-Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Z wersji 0.39.0 i 0.39.1 możesz przejść bezpośrednio do 0.39.2. Nie odinstalowuj gry i nie czyść jej danych.
+Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Z wersji 0.39.0, 0.39.1 i 0.39.2 możesz przejść bezpośrednio do 0.39.3. Nie odinstalowuj gry i nie czyść jej danych.
 
 Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
 
@@ -164,4 +171,4 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.39.2, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.39.3, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
