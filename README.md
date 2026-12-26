@@ -20,9 +20,13 @@ W przeglądarce odśwież stronę w dotychczasowym profilu. Zachowaj dane gry. P
 
 [Zapisy i przenoszenie postępów](https://github.com/Akrobacjum/yatd-4da7ul8eap/blob/main/docs/zapisy-039.md) · [Dane i prywatność](https://akrobacjum.github.io/yatd-4da7ul8eap/prywatnosc.html)
 
-Android i automatyczne aktualizacje aplikacji pozostają na 0.39.0. Nie odinstalowuj gry i nie czyść jej danych.
+## Aktualizacja aplikacji
 
-Paczki aplikacji znajdziesz w [wydaniach](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases). Sprawdź numer wersji przy nazwie pobieranego pliku. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
+Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Z wersji 0.39.0 możesz przejść bezpośrednio do 0.39.1. Nie odinstalowuj gry i nie czyść jej danych.
+
+Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
+
+Paczki aplikacji znajdziesz w [wydaniach](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases). Sprawdź numer wersji przy nazwie pobieranego pliku.
 
 Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
