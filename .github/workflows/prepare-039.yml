@@ -1,0 +1,53 @@
+name: Verify Gloomheart 0.39.0
+on:
+  push:
+    branches: [codex/build-0.39.0]
+permissions:
+  contents: write
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Check public player downloads
+        run: |
+          set -euo pipefail
+          cat packages/apk.??? > Gloomheart-0.39.0.apk
+          cat packages/win.??? > Gloomheart-Windows-0.39.0.zip
+          echo '12cccc6c450003c516cdac8340fc3417cff1caac47ccb95ce083f1d75fac4afe  Gloomheart-0.39.0.apk' | sha256sum -c
+          echo '8335b15a3563aebe0a00719a9265da8b22e30accc351cc1e6b8464a6c4702a04  Gloomheart-Windows-0.39.0.zip' | sha256sum -c
+          echo 'c20321cdcd275a9e23ac3e1d6d9840fea1da4cfa253503ac14558b66fb937e09  packages/notes.md' | sha256sum -c
+          java -jar "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" verify --print-certs Gloomheart-0.39.0.apk > "$RUNNER_TEMP/cert.txt"
+          grep -F 'certificate SHA-256 digest: ee1a1b2a3f9de80917341f3ff023d31f80b074f7883605a2b524cb73575d398b' "$RUNNER_TEMP/cert.txt"
+          unzip -p Gloomheart-Windows-0.39.0.zip Gloomheart/content/index.html | sha256sum | grep '^d1c3515ded4005a04ac57114fab5cf4ee04fa371f37d199cf46df34ff8ff6c03 '
+      - name: Verify the browser game, demo and signed update
+        run: |
+          set -euo pipefail
+          git read-tree 36a76f83b1ce5f1abc8f3468ce39b4cbd394f9b5
+          cat packages/players.??? > "$RUNNER_TEMP/players.tar.xz"
+          echo "113b3d2fdc5bbeba0469d286fa34053a59180d7f795e80397283465dc6c58d0f  $RUNNER_TEMP/players.tar.xz" | sha256sum -c
+          echo '16275210f8c8a4a601468e766b8d85f601ebbb52e821c126aab4d7b70aa2d318  packages/players.sha256' | sha256sum -c
+          cp index.html archiwum/0.38.2.html
+          tar -xJf "$RUNNER_TEMP/players.tar.xz"
+          cp packages/README.md README.md
+          unzip -p Gloomheart-0.39.0.apk assets/index.html > mobile/game.dat
+          sha256sum -c packages/players.sha256
+          awk '{print $2}' packages/players.sha256 | xargs git add -f --
+          test "$(git write-tree)" = 9ad1eb16abe5e93526cef0d148cc18907debb357
+      - name: Stage verified player files without changing main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          test "$tree" = 9ad1eb16abe5e93526cef0d148cc18907debb357
+          commit=$(git commit-tree "$tree" -p 36a76f83b1ce5f1abc8f3468ce39b4cbd394f9b5 -m 'Gloomheart Beta 0.39.0 | The Art of Suffering')
+          echo "$commit $tree"
+          gh auth setup-git
+          git push origin "$commit:refs/heads/codex/candidate-0.39.0"
