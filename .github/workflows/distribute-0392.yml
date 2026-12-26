@@ -1,0 +1,61 @@
+name: Publish Gloomheart 0.39.2 and verify player downloads
+on:
+  push:
+    branches: [codex/distribution-0.39.2]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Confirm release target and both draft assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate=2bc9c444abc6fff18b4777665571de8601ecb538
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = 8ea59460f6e669066c3421ad5dea52d780a6eed1
+          test "$(gh api "$repo/git/commits/$candidate" --jq .tree.sha)" = 74dd11a836cd5376a952153ba9593d2bc16244bc
+          gh release view v0.39.2 -R "$GITHUB_REPOSITORY" --json isDraft,assets,tagName,targetCommitish > "$RUNNER_TEMP/draft.json"
+          jq -e --arg sha "$candidate" '.isDraft and .tagName=="v0.39.2" and .targetCommitish==$sha and (.assets|length)==2' "$RUNNER_TEMP/draft.json"
+          jq -r '.assets[]|[.name,.digest]|@tsv' "$RUNNER_TEMP/draft.json" | tee "$RUNNER_TEMP/assets"
+          grep -F 'sha256:30feb41f9905ade23881d0a6f95360edc527a5983032a9bec3ff6a1ee9d04c06' "$RUNNER_TEMP/assets"
+          grep -F 'sha256:f12f9e2b7410f77a4aae41e1ae76a80146bc740ca456ed3a7d33e2c0ead2e14d' "$RUNNER_TEMP/assets"
+      - name: Publish the verified draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release edit v0.39.2 -R "$GITHUB_REPOSITORY" --draft=false --latest --target 2bc9c444abc6fff18b4777665571de8601ecb538
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.39.2" --jq '.assets[].browser_download_url'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.39.2
+      - name: Verify the two public downloads
+        run: |
+          set -euo pipefail
+          for p in Gloomheart-0.39.2.apk Gloomheart-Windows-0.39.2.zip; do
+            curl -fsSL --retry 4 --retry-all-errors --max-time 120 --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.39.2/$p" -o "$p"
+          done
+          sha256sum -c <<'EXPECTED'
+          30feb41f9905ade23881d0a6f95360edc527a5983032a9bec3ff6a1ee9d04c06  Gloomheart-0.39.2.apk
+          f12f9e2b7410f77a4aae41e1ae76a80146bc740ca456ed3a7d33e2c0ead2e14d  Gloomheart-Windows-0.39.2.zip
+          EXPECTED
+      - name: Verify channel and archive after deployment
+        run: |
+          set -euo pipefail
+          for path in mobile/update.txt mobile/game.dat archiwum/0.39.1.html; do
+            case "$path" in
+              mobile/update.txt) expect=2b860091f3ee82a1e80f4b3c749060246529dfd1f80bcf89b7dbf148ffe9ae35 ;;
+              mobile/game.dat) expect=1d756c31ecdddc53ba13ec4de346c305c8737c3bf7ed4dc9690a99b0dfde5d7e ;;
+              archiwum/*) expect=a8e7f446507d99715bfa7cf7a4eda954076a866b1f8cd29989fe36c30aac5e1a ;;
+            esac
+            for n in {1..48}; do
+              if curl -fsS --compressed --max-time 100 --proto '=https' "https://akrobacjum.github.io/yatd-4da7ul8eap/$path?check=$GITHUB_RUN_ID-$n" -o current && echo "$expect  current"|sha256sum -c --status; then
+                echo "Verified $path"
+                break
+              fi
+              test "$n" -lt 48
+              sleep 12
+            done
+          done
