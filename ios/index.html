@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100e16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gloomheart">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="icon" href="../apple-touch-icon.png" type="image/png">
+  <title>Gloomheart · iPhone &amp; iPad</title>
+  <script src="./launch.js" defer></script>
+  <style>
+    :root { color-scheme:dark; --gold:#e5b46e; --cream:#fff0ce; --bronze:#986236; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body {
+      margin:0; color:#e4d8c8; background:#0b0a10;
+      background-image:radial-gradient(ellipse at 50% 12%,#342026 0,transparent 58%),
+                       linear-gradient(90deg,#09090f,transparent 50%,#09090f);
+      font:1rem/1.44 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      -webkit-text-size-adjust:100%; text-size-adjust:100%;
+      display:grid; place-items:center; min-height:100vh; min-height:100svh;
+      padding:max(8px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right))
+              max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+    }
+    main { position:relative; width:min(100%,25rem); text-align:center; }
+    header { position:relative; isolation:isolate; padding-top:clamp(115px,21vh,215px); }
+    header::before {
+      content:""; position:absolute; inset:0 auto 0 50%; z-index:-1; transform:translateX(-50%);
+      height:100%; aspect-ratio:1; max-width:100%;
+      background:url("../icon-512.png") center top / auto 100% no-repeat;
+      -webkit-mask-image:radial-gradient(closest-side,#000 66%,transparent);
+      mask-image:radial-gradient(closest-side,#000 66%,transparent);
+    }
+    h1 { margin:0 auto; width:86%; max-width:20.5rem; }
+    .wordmark {
+      width:100%; display:block; fill:var(--cream);
+      filter:drop-shadow(0 2px #6b3f26) drop-shadow(0 3px 1px #090710) drop-shadow(0 0 7px #090710);
+    }
+    .platform {
+      display:flex; align-items:center; justify-content:center; gap:1.05rem;
+      margin:.68rem auto 0; color:var(--gold); font:700 .88rem/1.3 Georgia,serif;
+      text-transform:uppercase; letter-spacing:.12em; text-shadow:0 2px #090710;
+    }
+    .platform::before,.platform::after {
+      content:""; width:17%; height:9px; background:linear-gradient(90deg,transparent,var(--gold));
+      clip-path:polygon(0 44%,78% 44%,84% 8%,100% 50%,84% 92%,78% 56%,0 56%);
+    }
+    .platform::after { transform:scaleX(-1); }
+    .panel {
+      margin-top:1.5rem; border:1px solid #735335; border-radius:4px;
+      background:linear-gradient(#231b20dc,#131119f5);
+      box-shadow:inset 0 0 0 3px #100f17,inset 0 0 0 4px #c289441c,0 6px 24px #07060c66;
+      padding:1.3rem clamp(14px,5vw,25px) 1.15rem; position:relative;
+    }
+    .panel::before,.panel::after {
+      content:""; width:8px; height:8px; position:absolute; top:-5px; left:50%;
+      background:linear-gradient(135deg,#fdaf6a,#bf2827 48%,#480f1c);
+      border:1px solid #f3c07d; transform:translateX(-50%) rotate(45deg);
+      box-shadow:0 0 0 2px #170e15,0 0 12px #cd442699;
+    }
+    .panel::after { top:auto; bottom:-5px; }
+    h2 { font:700 1.27rem/1.25 Georgia,serif; color:var(--cream); margin:0; text-wrap:balance; }
+    ol { margin:.35rem 0 0; list-style:none; padding:0; text-align:left; }
+    li { padding:.76rem 0; display:flex; align-items:center; gap:1rem; }
+    li + li { border-top:1px solid #b5865538; }
+    li:last-child { padding-bottom:.15rem; }
+    li svg,.cloud svg {
+      width:1.7rem; flex:none; stroke:var(--gold); stroke-width:1.6;
+      fill:none; stroke-linecap:round; stroke-linejoin:round;
+    }
+    p { margin:0; }
+    b { font-weight:600; color:var(--cream); }
+    a,button { -webkit-tap-highlight-color:transparent; touch-action:manipulation; cursor:pointer; }
+    :focus-visible { outline:3px solid #ffd783; outline-offset:4px; }
+    #language {
+      position:absolute; top:0; right:0; height:44px; min-width:44px; background:none;
+      color:var(--gold); border:0; font:inherit; font-size:.85rem; font-weight:600; letter-spacing:.06em;
+      text-decoration:underline; text-underline-offset:5px; text-decoration-color:#9c724c;
+    }
+    #play,#retry {
+      min-height:54px; margin:1.45rem 0 0; padding:.78rem;
+      display:flex; width:100%; align-items:center; justify-content:center; gap:.68rem;
+      background:linear-gradient(#943d34,#5b1d21); border:1px solid #e6ac64; border-radius:4px;
+      box-shadow:inset 0 0 0 2px #45171b,inset 0 3px #cc7751,0 3px 8px #0009;
+      font:inherit; font-size:1.06rem; font-weight:700; color:#fff1d2;
+      text-decoration:none; text-shadow:0 2px 1px #361016;
+    }
+    #play:active,#retry:active { background:#521b20; transform:translateY(1px); }
+    .cloud { display:flex; gap:.75rem; align-items:center; margin:1.2rem .32rem 0;
+      color:#c2b5ae; text-align:left; font-size:.875rem; line-height:1.45; }
+    .cloud svg { width:1.5rem; stroke:#c99a68; }
+    #loading { color:var(--cream); }
+    @media (max-height:730px) and (orientation:portrait) {
+      header { padding-top:17vh; }
+      li { padding:.52rem 0; }
+      .panel { margin-top:1.12rem; }
+      #play,.cloud { margin-top:1.05rem; }
+    }
+    @media (min-width:640px) and (orientation:landscape) {
+      main { width:min(100%,56rem); display:grid; grid-template-columns: .9fr 1.1fr;
+        align-items:center; gap:clamp(18px,4vw,48px); }
+      header { padding-top:clamp(120px,24vw,260px); }
+      #language { right:auto; left:0; }
+      .panel { margin-top:0; padding:1.12rem; }
+      #play,.cloud { margin-top:1rem; }
+      @media (max-height:480px) {
+        body { font-size:.93rem; padding-top:max(12px,env(safe-area-inset-top)); }
+        li { padding:.48rem 0; gap:.84rem; }
+        .cloud { font-size:.81rem; }
+        #play { min-height:46px; padding:.55rem; }
+        h2 { font-size:1.12rem; }
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 aria-label="Gloomheart">
+        <svg class="wordmark" viewBox="0 0 4370 770" aria-hidden="true">
+          <path d="M190 95Q186 128 182 161Q179 193 177 230Q175 266 175 315Q175 374 180 410Q185 447 194 466Q203 485 216 495Q229 504 244 509Q266 517 304 523Q341 528 371 529Q373 518 374 504Q375 490 376 474Q377 458 378 443Q378 428 378 418L310 402L328 295Q356 296 391 302Q426 308 456 316Q485 324 494 335Q496 352 496 376Q496 400 496 426Q495 452 494 476Q493 500 491 518Q490 537 488 544Q479 552 460 564Q440 576 414 588Q389 601 364 612Q339 622 320 629Q301 636 294 636Q280 636 252 630Q224 624 193 614Q161 604 133 591Q106 578 93 564Q73 541 58 513Q43 485 36 447Q29 408 29 354Q29 283 37 232Q46 181 59 147Q73 129 98 108Q124 86 153 67ZM230 530V79Q230 69 236 50Q243 31 251 8L283 9V473Q283 479 276 494Q270 509 259 530ZM471 216H401L387 103Q373 98 350 95Q328 91 306 89Q284 87 268 87Q260 87 252 87Q245 88 239 89L251 8Q256 7 260 6Q264 5 269 5Q284 5 308 7Q333 8 362 10Q392 12 423 15Q454 18 484 22ZM625 636Q621 636 611 628Q601 620 592 610Q583 601 583 597V56L543 42V-11Q543 -11 555 -13Q567 -15 586 -18Q604 -21 623 -24Q642 -26 657 -28Q671 -30 676 -30Q679 -30 688 -22Q696 -14 704 -5Q712 4 712 8V549L750 564V616Q750 616 733 619Q716 622 693 626Q669 629 649 633Q629 636 625 636ZM1018 636Q908 636 849 583Q791 531 791 418Q791 374 798 331Q806 288 816 267Q825 255 849 237Q873 219 901 201Q929 183 954 171Q978 158 989 158Q1099 158 1156 214Q1212 270 1212 374Q1212 423 1204 465Q1197 507 1188 531Q1178 542 1155 559Q1132 577 1104 594Q1076 612 1052 624Q1029 636 1018 636ZM1020 567Q1024 566 1033 562Q1043 557 1052 553Q1061 548 1061 548Q1065 525 1070 487Q1074 449 1074 388Q1074 344 1065 308Q1056 272 1037 250Q1017 228 984 228Q977 228 970 228Q963 229 956 233Q945 238 937 283Q929 329 929 403Q929 470 943 505Q957 540 978 554Q999 567 1020 567ZM1487 636Q1377 636 1318 583Q1260 531 1260 418Q1260 374 1267 331Q1275 288 1285 267Q1294 255 1318 237Q1342 219 1370 201Q1398 183 1423 171Q1447 158 1458 158Q1568 158 1625 214Q1681 270 1681 374Q1681 423 1673 465Q1666 507 1657 531Q1647 542 1624 559Q1601 577 1573 594Q1545 612 1521 624Q1498 636 1487 636ZM1489 567Q1493 566 1502 562Q1512 557 1521 553Q1530 548 1530 548Q1534 525 1539 487Q1543 449 1543 388Q1543 344 1534 308Q1525 272 1506 250Q1486 228 1453 228Q1446 228 1439 228Q1432 229 1425 233Q1414 238 1406 283Q1398 329 1398 403Q1398 470 1412 505Q1426 540 1447 554Q1468 567 1489 567ZM1803 636Q1800 636 1790 628Q1779 620 1770 611Q1761 601 1761 597V246L1722 231V179Q1722 179 1739 176Q1757 172 1781 169Q1805 165 1825 162Q1846 158 1850 158Q1853 158 1862 167Q1871 175 1878 184Q1886 194 1886 197V226Q1897 217 1911 205Q1925 194 1938 183Q1952 172 1961 165Q1970 158 1973 158Q2022 158 2058 174Q2094 189 2111 226Q2122 217 2134 205Q2147 194 2160 183Q2172 172 2181 165Q2190 158 2192 158Q2245 158 2282 173Q2319 187 2338 221Q2357 256 2357 316V549L2396 564V616Q2396 616 2378 619Q2361 622 2337 626Q2314 630 2294 633Q2275 636 2271 636Q2267 636 2257 628Q2246 620 2237 611Q2227 601 2227 597V317Q2227 294 2222 281Q2217 268 2209 262Q2201 256 2193 255Q2186 254 2181 254Q2179 254 2172 257Q2164 261 2154 266Q2145 272 2136 276Q2128 281 2124 283V549L2160 564V616Q2160 616 2143 619Q2126 622 2103 626Q2080 630 2061 633Q2042 636 2038 636Q2034 636 2024 628Q2013 620 2004 611Q1994 601 1994 597V317Q1994 286 1986 273Q1977 260 1967 257Q1956 254 1950 254Q1948 254 1940 257Q1932 261 1922 266Q1912 272 1903 276Q1894 281 1891 283V549L1927 564V616Q1927 616 1910 619Q1893 622 1870 626Q1847 630 1827 633Q1808 636 1803 636ZM2422 42V-11Q2422 -11 2434 -13Q2446 -15 2464 -18Q2483 -21 2502 -24Q2521 -26 2535 -28Q2550 -30 2554 -30Q2557 -30 2566 -22Q2575 -14 2583 -5Q2591 4 2591 8L2584 223L2591 224Q2603 215 2618 204Q2633 192 2647 182Q2662 172 2672 165Q2682 158 2684 158Q2732 158 2766 173Q2800 187 2818 221Q2836 255 2836 315L2835 590Q2835 617 2822 651Q2808 684 2783 715Q2758 745 2723 766L2684 733Q2696 701 2700 675Q2705 649 2705 625Q2706 601 2706 575V317Q2706 285 2697 272Q2689 259 2679 256Q2668 253 2662 253Q2659 253 2644 259Q2630 265 2615 272Q2600 278 2591 282V549L2629 564V616Q2629 616 2612 619Q2595 622 2571 626Q2547 630 2528 633Q2508 636 2503 636Q2500 636 2490 628Q2479 620 2470 611Q2461 601 2461 597V56ZM3029 408Q3029 457 3041 487Q3053 516 3071 529Q3089 542 3105 542Q3107 542 3124 541Q3141 540 3165 539Q3189 538 3212 537Q3235 536 3249 536V591Q3234 595 3209 603Q3184 611 3157 618Q3131 625 3109 630Q3088 636 3080 636Q3026 636 2984 611Q2942 587 2919 539Q2895 491 2895 422Q2895 374 2902 331Q2910 288 2920 266Q2929 254 2953 236Q2976 218 3004 200Q3032 183 3056 171Q3080 158 3091 158Q3149 158 3187 178Q3226 198 3246 250Q3266 302 3264 401L2976 431V377L3137 349Q3137 294 3127 262Q3116 230 3089 227Q3083 226 3073 226Q3063 226 3056 229Q3045 236 3037 283Q3029 331 3029 408ZM3454 636Q3403 636 3370 617Q3338 599 3323 567Q3308 535 3308 496Q3308 473 3313 448Q3317 424 3328 400L3440 446Q3437 454 3435 466Q3434 478 3434 489Q3434 511 3442 527Q3450 543 3473 543Q3480 543 3494 538Q3507 532 3524 522Q3541 513 3558 503V559Q3539 573 3516 591Q3493 609 3476 622Q3458 636 3454 636ZM3328 400 3548 372V428L3428 455ZM3337 247 3359 163Q3391 161 3424 160Q3457 158 3488 159Q3519 159 3545 163Q3560 165 3581 181Q3602 197 3622 220Q3643 243 3656 266Q3670 289 3670 304V549L3709 564V617Q3686 621 3658 625Q3631 630 3609 633Q3587 636 3581 636Q3578 636 3569 628Q3560 620 3552 611Q3545 602 3545 598V562L3540 553V323Q3540 293 3530 280Q3521 268 3495 266Q3478 265 3453 265Q3427 265 3401 265Q3374 266 3352 267ZM3816 636Q3813 636 3803 628Q3792 620 3783 611Q3774 601 3774 597V244L3735 231V178Q3735 178 3752 175Q3769 172 3792 168Q3815 165 3835 162Q3855 158 3860 158Q3863 158 3873 167Q3883 176 3891 186Q3900 195 3900 199L3899 242Q3911 228 3924 213Q3937 199 3950 186Q3962 174 3970 166Q3979 158 3981 158Q3998 158 4020 163Q4042 167 4052 171Q4054 177 4058 190Q4063 203 4063 214Q4063 219 4057 233Q4052 247 4045 261Q4038 276 4031 287Q4025 298 4022 298Q4019 296 4008 292Q3997 287 3984 282Q3972 278 3963 278Q3960 278 3952 280Q3945 282 3936 286Q3928 290 3919 293Q3910 297 3904 301V540L3966 558V614Q3966 614 3952 616Q3938 618 3918 621Q3897 625 3875 628Q3853 632 3837 634Q3820 636 3816 636ZM4199 636Q4191 636 4177 626Q4164 616 4151 602Q4138 587 4129 573Q4120 558 4120 547V239H4051V192L4120 163L4201 67Q4210 66 4223 71Q4236 76 4250 82V170H4350V242H4250V504Q4250 530 4256 539Q4261 548 4273 548L4360 552V616Q4340 619 4315 623Q4290 626 4266 629Q4241 632 4223 634Q4205 636 4199 636Z"/>
+        </svg>
+      </h1>
+      <p class="platform">iPhone &amp; iPad</p>
+    </header>
+    <div id="guide">
+      <button type="button" id="language" aria-label="Switch to English" lang="en">EN</button>
+      <section class="panel" aria-labelledby="install">
+        <h2 id="install" data-en="Install Gloomheart">Zainstaluj Gloomheart</h2>
+        <ol role="list">
+          <li>
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M9 10H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V12a2 2 0 0 0-2-2h-3M14 18V2m-5 5 5-5 5 5"/>
+            </svg>
+            <p data-en="In &lt;b&gt;Safari&lt;/b&gt;, tap &lt;b&gt;Share&lt;/b&gt; and choose &lt;b&gt;Add to Home Screen&lt;/b&gt;.">W <b>Safari</b> stuknij <b>Udostępnij</b> i wybierz <b>Do ekranu głównego</b>.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+              <rect x="3" y="3" width="22" height="22" rx="5"/>
+              <path d="M14 8v12M8 14h12"/>
+            </svg>
+            <p data-en="Turn on &lt;b&gt;Open as Web App&lt;/b&gt; if available, then tap &lt;b&gt;Add&lt;/b&gt;.">Włącz <b>Otwórz jako aplikację www</b>, jeśli widzisz tę opcję. Stuknij <b>Dodaj</b>.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M3 10h5l7-6v20l-7-6H3zM19 10q4 4 0 8m3-12q8 8 0 16"/>
+            </svg>
+            <p data-en="Go online for the first launch. Tap the new icon, then &lt;b&gt;Start&lt;/b&gt; to enable sound.">Pierwszy start wymaga internetu. Stuknij nową ikonę, a potem <b>Start</b>, aby włączyć dźwięk.</p>
+          </li>
+        </ol>
+      </section>
+      <a id="play" href="./play.html">
+        <svg width="20" height="24" viewBox="0 0 20 24" aria-hidden="true">
+          <path d="M1 1L19 12 1 23Z" stroke="#3b1111" stroke-width="2" fill="#ffc272" stroke-linejoin="round"/>
+          <path d="M2 3L15 11 2 12Z" fill="#ffefbb"/>
+          <path d="M6 9L9 12 6 15 3 12Z" stroke="#7d321f" fill="#c73a23"/>
+        </svg>
+        <span data-en="Play in browser">Graj w przeglądarce</span>
+      </a>
+      <p class="cloud">
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M8 22H7a5 5 0 0 1-1-10 8 8 0 0 1 15.7-.7A5.4 5.4 0 0 1 21 22h-1M14 25V13m-4 4 4-4 4 4"/>
+        </svg>
+        <span data-en="Moving your progress? Save to the cloud first, then use the same save tag in the app.">Przenosisz postępy? Zapisz grę w chmurze i użyj w aplikacji tego samego tagu zapisu.</span>
+      </p>
+    </div>
+    <section id="loading" class="panel" hidden>
+      <p id="status" role="status" aria-live="polite" data-en="Opening Gloomheart…">Uruchamianie gry…</p>
+      <button id="retry" type="button" hidden data-en="Try again">Spróbuj ponownie</button>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const language = document.getElementById('language');
+      const labels = Array.from(document.querySelectorAll('[data-en]'), node => [node, node.innerHTML]);
+      function translate(pl) {
+        document.documentElement.lang = pl ? 'pl' : 'en';
+        language.lang = pl ? 'en' : 'pl';
+        language.textContent = language.lang.toUpperCase();
+        language.setAttribute('aria-label', pl ? 'Switch to English' : 'Przełącz na polski');
+        for (const [node, original] of labels) node.innerHTML = pl ? original : node.dataset.en;
+      }
+      translate(/^pl\b/i.test(navigator.language));
+      language.onclick = () => translate(language.lang === 'pl');
+    })();
+  </script>
+</body>
+</html>
