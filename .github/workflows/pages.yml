@@ -20,9 +20,40 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Build the iPhone and iPad app from this game release
+        run: node .github/apple/build.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Check published game files against the build
+        if: contains(github.event.head_commit.message, '[verify-ios]')
+        shell: bash
+        env:
+          PUBLIC_URL: https://akrobacjum.github.io/yatd-4da7ul8eap/
+        run: |
+          set -euo pipefail
+          check() {
+            local file="$1" path="$2" tmp="$RUNNER_TEMP/served" mime
+            for n in {1..6}; do
+              if mime=$(curl --fail --silent --show-error --compressed --max-time 100 --proto '=https' \
+                          -o "$tmp" -w '%{content_type}' "$PUBLIC_URL$path?gh=$3&check=$GITHUB_RUN_ID-$n") && cmp -s "$file" "$tmp"; then
+                echo "Verified $path ($mime)"
+                case "$path" in
+                  *.js) [[ "$mime" == *javascript* ]] || return 1 ;;
+                  *.html|*/) [[ "$mime" == text/html* ]] || return 1 ;;
+                esac
+                return 0
+              fi
+              sleep 8
+            done
+            echo "::error::Failed to verify $path"
+            return 1
+          }
+          for file in ios/index.html ios/launch.js ios/manifest.webmanifest ios/sw.js apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png ios/play.html index.html demo.html mobile/update.txt; do
+            digest=$(sha256sum "$file" | cut -c1-20)
+            check "$file" "$file" "$digest"
+            if [[ "$file" == ios/index.html ]]; then check "$file" ios/ "$digest"; fi
+          done

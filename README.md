@@ -2,6 +2,14 @@
 
 [Graj w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo z pięcioma falami](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
 
+## iPhone i iPad
+
+Otwórz [Gloomheart w Safari](https://akrobacjum.github.io/yatd-4da7ul8eap/ios/), wybierz **Udostępnij → Do ekranu głównego** i włącz **Otwórz jako aplikację www**, jeśli ta opcja jest widoczna. Stuknij **Dodaj**. Przy pierwszym uruchomieniu z ikony potrzebujesz internetu. Po pobraniu gry możesz grać offline, dopóki na urządzeniu pozostają dane aplikacji.
+
+Aplikacja sprawdza aktualizacje przy uruchomieniu i po powrocie z tła. Nowa wersja wczyta się na ekranie startowym lub przy kolejnym uruchomieniu. Pobieranie nie przerwie najazdu. Jeśli przenosisz postępy z Safari, najpierw sprawdź zapis w chmurze i zachowaj swój tag. Aplikacja może mieć osobne dane lokalne.
+
+Na ekranie tytułowym stuknij **Start** lub przycisk muzyki. W ustawieniach gry muzyka i efekty mają osobne suwaki. Jeśli po powrocie do gry nadal jest cicho, dotknij ekranu i sprawdź głośność multimediów.
+
 ## Biuro w 3D
 
 - W 27 komnatach zobaczysz nowe posadzki, mury, meble i ozdoby. Potwory spacerują między salami, otwierają drzwi i zamykają je za sobą. Rozmowy widać już na mapie.
@@ -137,4 +145,4 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.39.1, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Kod narzędzi do budowy w tym repozytorium pochodzi z poprzednich wydań. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.39.1, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
