@@ -1,0 +1,51 @@
+name: Verify Gloomheart 0.39.1 web and demo
+on:
+  push:
+    branches: [codex/build-0.39.1]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Reconstruct the two player files and check their digests
+        run: |
+          set -euo pipefail
+          base=6426d4f3ef22df528b7728fe1a960fb0ff6fb3cb
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = 9ad1eb16abe5e93526cef0d148cc18907debb357
+          sha256sum -c packages391/before.sha256
+          test ! -e archiwum/0.39.0.html
+          cp index.html archiwum/0.39.0.html
+          for name in index demo; do
+            zstd -dq --long=29 --patch-from="$name.html" -c "packages391/$name.diff.zst" > "$RUNNER_TEMP/$name.html"
+            mv "$RUNNER_TEMP/$name.html" "$name.html"
+          done
+          cp packages391/README.md README.md
+          cp packages391/zapisy-039.md docs/zapisy-039.md
+          sha256sum -c packages391/players.sha256
+          git read-tree "$base"
+          git add -f -- README.md archiwum/0.39.0.html demo.html docs/zapisy-039.md index.html
+          git diff --cached --stat "$base"
+          test "$(git diff --cached --name-only "$base")" = "$(printf '%s\n' README.md archiwum/0.39.0.html demo.html docs/zapisy-039.md index.html)"
+          total=$(git ls-files -z | du -bc --files0-from=- | tail -1 | cut -f1)
+          echo "Tracked bytes $total"
+      - name: Stage only the verified changes for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=6426d4f3ef22df528b7728fe1a960fb0ff6fb3cb
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$base"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$base" -m 'Gloomheart Beta 0.39.1 | Biuro w 3D')
+          echo "Candidate $commit $tree"
+          gh auth setup-git
+          git push origin "$commit:refs/heads/codex/candidate-0.39.1"
