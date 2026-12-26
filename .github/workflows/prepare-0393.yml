@@ -1,0 +1,128 @@
+name: Check and stage Gloomheart 0.39.3
+on:
+  push:
+    branches: [codex/build-0.39.3]
+permissions:
+  contents: write
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify the base, rebuild site and check installation assets
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 2bc9c444abc6fff18b4777665571de8601ecb538
+          sha256sum -c <<'EXPECTED'
+          93ccf533f1342b638edec092abd33a60889467f4b5e8fe32f972544c8b5e7ed4  index.html
+          ac3e57c1697260baf967e4ee9138085780e46118d15abf0e2a564a060cd2c640  demo.html
+          2b860091f3ee82a1e80f4b3c749060246529dfd1f80bcf89b7dbf148ffe9ae35  mobile/update.txt
+          1d756c31ecdddc53ba13ec4de346c305c8737c3bf7ed4dc9690a99b0dfde5d7e  mobile/game.dat
+          c0f8d025e0c4660fdc3aa7104120214d3fdedff159857cf1973bf012ded9e213  packages393/notes.md
+          04caca985e82e876cfa5a401ac53d717a551e8a9a8b15ef3695e01b427473f8e  packages393/update.txt
+          EXPECTED
+          cp index.html archiwum/0.39.2.html
+          for p in index demo; do
+            zstd -dq --long=29 --patch-from="$p.html" -c "packages393/$p.zst" > "$p.new"
+            mv "$p.new" "$p.html"
+          done
+          cp packages393/{manifest.webmanifest,README.md} .
+          cp packages393/zapisy-039.md docs/
+          node .github/apple/build.cjs
+          sha256sum -c packages393/pages.sha256
+      - name: Verify Android SDK signatures, native payloads and shared updater
+        run: |
+          set -euo pipefail
+          apk=Gloomheart-0.39.3.apk
+          zip=Gloomheart-Windows-0.39.3.zip
+          cat packages393/apk.??? > "$apk"
+          sha256sum -c <<'EXPECTED'
+          50986f10ac9e04cfefe8119b2914623ee0faaf49339cc7ab7cc114f9da5278c2  Gloomheart-0.39.3.apk
+          EXPECTED
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          java -jar "$bt/lib/apksigner.jar" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/cert"
+          grep -F 'certificate SHA-256 digest: ee1a1b2a3f9de80917341f3ff023d31f80b074f7883605a2b524cb73575d398b' "$RUNNER_TEMP/cert"
+          "$bt/zipalign" -P 16 -c 4 "$apk"
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/info"
+          grep -F "package: name='pl.akrobacjum.yatd.preview.qa1354' versionCode='13903' versionName='0.39.3-preview'" "$RUNNER_TEMP/info"
+          unzip -p "$apk" assets/index.html > mobile/game.dat
+          echo 'c6b01e0412322f3801125e78701fcc65084faf51e37fc93bd6ce2e922e70edf7  mobile/game.dat' | sha256sum -c
+          cp packages393/update.txt mobile/
+          unzip -p "$apk" META-INF/YATD-PRE.RSA | openssl pkcs7 -inform DER -print_certs -out "$RUNNER_TEMP/pubcert"
+          openssl x509 -in "$RUNNER_TEMP/pubcert" -pubkey -noout > "$RUNNER_TEMP/pubkey"
+          sed -n 's/^signature=//p' mobile/update.txt | base64 -d > "$RUNNER_TEMP/signature"
+          head -6 mobile/update.txt | openssl dgst -sha256 -verify "$RUNNER_TEMP/pubkey" -signature "$RUNNER_TEMP/signature"
+          grep -Fx "size=$(stat -c%s mobile/game.dat)" mobile/update.txt
+          grep -Fx "sha256=$(sha256sum mobile/game.dat | cut -d' ' -f1)" mobile/update.txt
+      - name: Build Windows using the previous public launcher and verified game data
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --retry 4 --retry-all-errors --max-time 150 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.39.2/Gloomheart-Windows-0.39.2.zip" -o "$RUNNER_TEMP/previous.zip"
+          zip=Gloomheart-Windows-0.39.3.zip
+          python3 - "$RUNNER_TEMP/previous.zip" mobile/game.dat "$zip" <<'WINDOWS'
+          """Build the Windows package entirely on Actions from two verified game releases."""
+          from pathlib import Path
+          import hashlib,zipfile,sys,json
+          assert __debug__
+          previous,game,destination=sys.argv[1:]
+          def sha(data):return hashlib.sha256(data).hexdigest()
+          assert sha(Path(previous).read_bytes())=='f12f9e2b7410f77a4aae41e1ae76a80146bc740ca456ed3a7d33e2c0ead2e14d'
+          page=Path(game).read_bytes()
+          assert sha(page)=='c6b01e0412322f3801125e78701fcc65084faf51e37fc93bd6ce2e922e70edf7'
+          assert page.count(b'window.YD.androidReports=true;')==1
+          page=page.replace(b'window.YD.androidReports=true;',b'window.YD.desktopReports=true;')
+          with zipfile.ZipFile(previous) as base, zipfile.ZipFile(destination,'w') as archive:
+              assert len(base.infolist())==12
+              for name in base.namelist():
+                  data=base.read(name)
+                  if name=='Gloomheart/content/index.html':
+                      data=page
+                  elif name=='Gloomheart/content/checking.html':
+                      assert data.count(b'0.39.2')==1
+                      data=data.replace(b'0.39.2',b'0.39.3')
+                  elif name=='Gloomheart/Gloomheart.exe':
+                      # Update only the assembly, resource and launcher version numbers.
+                      assert sha(data)=='6d9c08f6d727d3130aeca2a7805ec08f8d0f3a9036eb0a4de3a1a5a1f80f375f'
+                      data=bytearray(data)
+                      for i in [24790,253742,253750]:
+                          assert data[i]==2
+                          data[i]=3
+                      data=bytes(data)
+                      for enc in ['ascii','utf-16le']:
+                          data=data.replace('0.39.2'.encode(enc),'0.39.3'.encode(enc))
+                  info=zipfile.ZipInfo(name,date_time=(2026,1,1,0,0,0))
+                  info.external_attr=0o644<<16
+                  archive.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+          with zipfile.ZipFile(destination) as out:
+              assert not out.testzip() and len(out.infolist())==12
+              listing=json.dumps([(i.filename,sha(out.read(i))) for i in out.infolist()],separators=(',',':'))
+              assert sha(listing.encode())=='2752b754bb1f822b16989fc570ad8d374dfe9b7939c3a3d91c40dc2e286f791e'
+          print('Verified Windows package',sha(Path(destination).read_bytes()))
+          WINDOWS
+          unzip -tq "$zip"
+          unzip -p "$zip" Gloomheart/content/index.html | sha256sum | grep '^b9196c79f7c5625bb698536438b9505c90d529a60cee3adbf7a127b5e53eb09c '
+          unzip -p "$zip" Gloomheart/Gloomheart.exe | sha256sum | grep '^6232d9389eee9e8adfe38b6f4dd07a6cedb80bbc82718fec817ce697f52d284a '
+      - name: Save verified candidate without packaging tools and stage release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=2bc9c444abc6fff18b4777665571de8601ecb538
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$base"
+          git read-tree "$base"
+          paths=(README.md archiwum/0.39.2.html demo.html docs/zapisy-039.md index.html mobile/game.dat mobile/update.txt)
+          git add -f -- "${paths[@]}"
+          test "$(git diff --cached --name-only "$base")" = "$(printf '%s\n' "${paths[@]}")"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$base" -m 'Gloomheart Beta 0.39.3 | Accurate camera tilt, rendering optimizations and device menu [verify-ios]')
+          echo "Candidate $commit $tree"
+          gh auth setup-git
+          git push origin "$commit:refs/heads/codex/candidate-0.39.3"
+          gh release create v0.39.3 Gloomheart-0.39.3.apk Gloomheart-Windows-0.39.3.zip --repo "$GITHUB_REPOSITORY" --target "$commit" --title 'Gloomheart: Dungeon Roguelike | Beta 0.39.3 · Ostra kamera i szybsze rysowanie lochu' --notes-file packages393/notes.md --draft
+          gh release view v0.39.3 --json tagName,isDraft,assets --jq '[.tagName,.isDraft,(.assets[]|.name)]'
