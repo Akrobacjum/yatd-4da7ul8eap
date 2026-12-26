@@ -36,6 +36,17 @@ def check_notes(p,groups):
     assert geometry(p)==initial
     return p.locator('.yd-news-list li').all_text_contents()
 
+def archived():
+    """The changelog heading of every game kept in archiwum/."""
+    code=(ROOT/'src'/'welcome.js').read_text(encoding='utf8')
+    first=re.search("ydFirstVersions='([^']+)'",code).group(1).split()
+    for name in (f.stem for f in (ROOT/'archiwum').glob('*.html')):
+        if name in first:yield f'Pre-Alpha 0.0.{first.index(name)+1}'
+        elif re.fullmatch(r'[\d.]+',name):
+            old=re.fullmatch(r'1\.(\d\d)(?:\.(\d+))?',name)
+            v={'1.0':'0.1.0','1.01':'0.1.1'}.get(name) or (f'0.{int(old[1])}.{int(old[2] or 0)}' if old else name)
+            yield ('Alpha ' if int(v.split('.')[1])<29 else 'Beta ')+v
+
 def check_changelog(p,build,lang):
     """The version number opens every release's notes, also on a first visit."""
     before=p.evaluate("JSON.stringify(localStorage)")
@@ -45,7 +56,11 @@ def check_changelog(p,build,lang):
         assert p.inner_text('#yd-changes-title')==('Lista zmian' if lang=='pl' else 'Changelog')
         if close=='button':
             names=p.locator('#yd-changes .yd-news-series').all_text_contents()
-            assert names[0]=='Beta 0.38.2' and names[-1]=='Alpha 0.28.0' and len(set(names))==len(names)>=20,names
+            assert names[0]=='Beta 0.38.2' and names[-1]=='Pre-Alpha 0.0.1' and len(set(names))==len(names)>=20,names
+            # Every archived game has a heading, under the name the archive shows.
+            # 0.35.10 brought only the friends list, which the demo does not have.
+            missing=set(archived())-set(names)
+            assert missing==({'Beta 0.35.10'} if build=='demo' else set()),missing
             assert {'Beta 0.36.1','Beta 0.36.0','Beta 0.35.12','Beta 0.35.0','Beta 0.31.0'}<=set(names),names
             assert not re.search('dawniej|formerly|was ',p.inner_text('#yd-changes'))
             assert p.evaluate("""()=>{const c=document.querySelector('#yd-changes .yd-news'),b=c.querySelector('.yd-news-body');
