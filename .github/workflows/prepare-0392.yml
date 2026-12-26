@@ -1,0 +1,86 @@
+name: Check and stage Gloomheart 0.39.2
+on:
+  push:
+    branches: [codex/build-0.39.2]
+permissions:
+  contents: write
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify the base, rebuild site and check installation assets
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 8ea59460f6e669066c3421ad5dea52d780a6eed1
+          sha256sum -c <<'EXPECTED'
+          a8e7f446507d99715bfa7cf7a4eda954076a866b1f8cd29989fe36c30aac5e1a  index.html
+          031b77987919763ef666662c094e006d5efc8164a139f826d7a1a50eb1641917  demo.html
+          4d70cca8a304d0c19a5d1aa317bf6b1225778f7bdffa9cad33654c10a3cc616d  mobile/update.txt
+          1b52bc2ac4830a544ba352050808c1c44bf0e16bb9ba01ad0602d692e9461b34  mobile/game.dat
+          a5e0c22a8888202091a8e93de1b8e40d61590cb081bfa26d98a39287e211a011  packages392/notes.md
+          2b860091f3ee82a1e80f4b3c749060246529dfd1f80bcf89b7dbf148ffe9ae35  packages392/update.txt
+          EXPECTED
+          cp index.html archiwum/0.39.1.html
+          for p in index demo; do
+            zstd -dq --long=29 --patch-from="$p.html" -c "packages392/$p.zst" > "$p.new"
+            mv "$p.new" "$p.html"
+          done
+          cp packages392/{manifest.webmanifest,README.md} .
+          cp packages392/zapisy-039.md docs/
+          node .github/apple/build.cjs
+          sha256sum -c packages392/pages.sha256
+      - name: Verify Android SDK signatures, native payloads and shared updater
+        run: |
+          set -euo pipefail
+          apk=Gloomheart-0.39.2.apk
+          zip=Gloomheart-Windows-0.39.2.zip
+          cat packages392/apk.??? > "$apk"
+          cat packages392/win.??? > "$RUNNER_TEMP/changes.zst"
+          zstd -qd --long=29 --patch-from="$apk" "$RUNNER_TEMP/changes.zst" -o "$zip"
+          sha256sum -c <<'EXPECTED'
+          30feb41f9905ade23881d0a6f95360edc527a5983032a9bec3ff6a1ee9d04c06  Gloomheart-0.39.2.apk
+          f12f9e2b7410f77a4aae41e1ae76a80146bc740ca456ed3a7d33e2c0ead2e14d  Gloomheart-Windows-0.39.2.zip
+          EXPECTED
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          java -jar "$bt/lib/apksigner.jar" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/cert"
+          grep -F 'certificate SHA-256 digest: ee1a1b2a3f9de80917341f3ff023d31f80b074f7883605a2b524cb73575d398b' "$RUNNER_TEMP/cert"
+          "$bt/zipalign" -P 16 -c 4 "$apk"
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/info"
+          grep -F "package: name='pl.akrobacjum.yatd.preview.qa1354' versionCode='13902' versionName='0.39.2-preview'" "$RUNNER_TEMP/info"
+          unzip -tq "$zip"
+          unzip -p "$zip" Gloomheart/content/index.html | sha256sum | grep '^665ab6ce9f6ef3f9c35f381cf858d660fd24d8f8eef300d4b5ddc7e5fa28e2ac '
+          unzip -p "$zip" Gloomheart/Gloomheart.exe | sha256sum | grep '^6d9c08f6d727d3130aeca2a7805ec08f8d0f3a9036eb0a4de3a1a5a1f80f375f '
+          unzip -p "$apk" assets/index.html > mobile/game.dat
+          echo '1d756c31ecdddc53ba13ec4de346c305c8737c3bf7ed4dc9690a99b0dfde5d7e  mobile/game.dat' | sha256sum -c
+          cp packages392/update.txt mobile/
+          unzip -p "$apk" META-INF/YATD-PRE.RSA | openssl pkcs7 -inform DER -print_certs -out "$RUNNER_TEMP/pubcert"
+          openssl x509 -in "$RUNNER_TEMP/pubcert" -pubkey -noout > "$RUNNER_TEMP/pubkey"
+          sed -n 's/^signature=//p' mobile/update.txt | base64 -d > "$RUNNER_TEMP/signature"
+          head -6 mobile/update.txt | openssl dgst -sha256 -verify "$RUNNER_TEMP/pubkey" -signature "$RUNNER_TEMP/signature"
+          grep -Fx "size=$(stat -c%s mobile/game.dat)" mobile/update.txt
+          grep -Fx "sha256=$(sha256sum mobile/game.dat | cut -d' ' -f1)" mobile/update.txt
+      - name: Save verified candidate without packaging tools and stage release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=8ea59460f6e669066c3421ad5dea52d780a6eed1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$base"
+          git read-tree "$base"
+          paths=(README.md archiwum/0.39.1.html demo.html docs/zapisy-039.md index.html manifest.webmanifest mobile/game.dat mobile/update.txt)
+          git add -f -- "${paths[@]}"
+          test "$(git diff --cached --name-only "$base")" = "$(printf '%s\n' "${paths[@]}")"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$base" -m 'Gloomheart Beta 0.39.2 | Seven chamber tiers, active Combo, adaptive installation and rendering [verify-ios]')
+          echo "Candidate $commit $tree"
+          gh auth setup-git
+          git push origin "$commit:refs/heads/codex/candidate-0.39.2"
+          gh release create v0.39.2 Gloomheart-0.39.2.apk Gloomheart-Windows-0.39.2.zip --repo "$GITHUB_REPOSITORY" --target "$commit" --title 'Gloomheart: Dungeon Roguelike | Beta 0.39.2 · Siedem poziomów komnat' --notes-file packages392/notes.md --draft
+          gh release view v0.39.2 --json tagName,isDraft,assets --jq '[.tagName,.isDraft,(.assets[]|.name)]'
