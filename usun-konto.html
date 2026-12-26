@@ -19,8 +19,10 @@ form button:disabled{opacity:.5;cursor:default}[role=status]{min-height:1.5em}.b
 <body><main>
 <button class="lang" type="button" data-lang="pl" data-to="en">English</button><button class="lang" type="button" data-lang="en" data-to="pl">Polski</button><h1 data-lang="pl">Usuń konto - Gloomheart: Dungeon Roguelike</h1>
 <h1 data-lang="en">Delete your account - Gloomheart: Dungeon Roguelike</h1>
-<p data-lang="pl">Tu usuniesz z serwera zapis w chmurze, jego poprzednie wersje, listę znajomych i zaproszenia. Na serwerze zostanie pusty wpis z nickiem, który usuniemy na prośbę wysłaną e-mailem. Gra na Twoim urządzeniu zostanie. Usuniesz ją w ustawieniach przyciskiem „Wyczyść zapis” albo odinstalowując aplikację.</p>
-<p data-lang="en">This page deletes your cloud save, its previous versions, your friends and requests from the server. An empty entry with your nickname stays there until you ask us by e-mail to remove it. The game on your device stays. Remove it with “Clear save” in Settings or by uninstalling the app.</p>
+<p data-lang="pl">Podaj pełny tag z zachowaniem wielkości liter. Serwer usunie wszystkie wersje zapisu, alias, znajomości i zaproszenia. Nick będzie można wykorzystać ponownie. Postęp na urządzeniu i raporty z gier pozostaną.</p>
+<p data-lang="en">Enter your full tag with the exact capitalization. The server will remove all save versions, your alias, friendships and invitations. The nickname can be used again. Local progress and playtest reports will remain.</p>
+<p data-lang="pl">Jeśli stracisz połączenie, ponów żądanie tutaj, na tym samym urządzeniu i w tej samej przeglądarce. Nie udostępniaj nikomu tagu.</p>
+<p data-lang="en">If the connection drops, retry here on the same device and browser. Keep your tag private.</p>
 <form id="form"><label for="tag"><span data-lang="pl">Pełny tag zapisu, np. Mrok#0042</span>
 <span data-lang="en">Full save tag, e.g. Shade#0042</span>
 <input type="text" id="tag" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="520"></label><label class="check"><input type="checkbox" id="sure"><span><span data-lang="pl">To mój tag. Wiem, że usunięcia nie można cofnąć.</span>
@@ -39,85 +41,185 @@ for(const n of document.querySelectorAll('[data-lang]'))n.hidden=n.dataset.lang!
 const first=new URLSearchParams(location.search).get('lang')||navigator.language;
 pick(/^pl/i.test(first)?'pl':'en');
 for(const b of document.querySelectorAll('.lang'))b.onclick=()=>pick(b.dataset.to);
-  // Deleting a cloud account. Shared by the game and usun-konto.html, so it
-  // talks to the server only through the request function it is given.
-  function ydBlankSnapshot(nick,progressVersion){
-    return {v:1,office:{coins:0,xp:0,identity:{nick,avatar:0,frame:0},collection:{cards:[],fused:[],runes:{}},
-      earnedRubies:0,bonusDay:0,daily:null,weekly:null,owned:[],bestWave:0,wins:0,runs:0,waves:0,kills:0,fled:0,
-      tormentProgress:0,career:{},claimed:[],receipts:[],pending:[],halls:[],goal:'',workshop:{},progressVersion},
-      medals:[],records:{best:0,wave:0,wins:0,runs:0},best:0,save:null,raid:null};
-  }
-  // A server that knows "delete" removes everything at once. An older one keeps
-  // the current save and three previous versions, so four empty saves push all
-  // of them out. Only the tag with an empty save is left there.
-  // begun() runs once the server copy has changed for the first time.
-  async function ydEraseAccount(request,tag,makeOp,progressVersion,begun=()=>{}){
+// Shared by the game and the separate web form. Only the provided transport
+// can submit an operation. Neither a missing save nor a timeout is a receipt.
+function accountDeletion39({storage,slot,request,makeOperation,done,now=()=>Date.now()}){
+  let active=false;
+  function pending(){
     try{
-      const r=await request({action:'delete',tag,op:makeOp()});
-      if(r.deleted===true){begun();return {state:'deleted',left:0}}
-    }catch(e){
-      if(e.message==='not_found')return {state:'missing',left:0};
-      if(e.message==='limited')throw e;
-    }
-    const nick=tag.slice(0,-5);
-    let head;
-    try{head=await request({action:'head',tag})}
-    catch(e){
-      // The answer to "delete" was lost on the way.
-      if(e.message==='not_found'){begun();return {state:'deleted',left:0}}
-      throw e;
-    }
-    let first=head.revision,done=0,retries=0;
-    while(done<4){
-      try{
-        const r=await request({action:'save',tag,base:head.revision,op:makeOp(),data:ydBlankSnapshot(nick,progressVersion)});
-        head=r;done++;begun();
-      }catch(e){
-        // Another device saved in between. Start over from its version.
-        if(e.message!=='conflict'||++retries>3)throw e;
-        head=await request({action:'head',tag});first=head.revision;done=0;
-      }
-    }
-    head=await request({action:'head',tag});
-    if([head,...(head.versions||[])].some(v=>v.revision<=first))throw Error('left');
-    let left=0;
-    const list=await request({action:'friends',tag,command:'list'}).catch(()=>null);
-    if(!list)return {state:'emptied',left:-1};
-    for(const [key,command] of [['friends','remove'],['incoming','decline'],['outgoing','cancel']])
-      for(const {id} of list[key]||[])
-        try{await request({action:'friends',tag,command,id})}catch(_){left++}
-    return {state:'emptied',left};
+      const data=storage.getItem(slot);
+      if(data===null)return null;
+      const task=JSON.parse(data);
+      if(task?.kind!=='plan39'||typeof task.tag!=='string'||!/^[a-f0-9]{32}$/.test(task.op)||!Number.isSafeInteger(task.start))throw Error();
+      return task
+    }catch{throw Error('storage')}
   }
-
-const $=id=>document.getElementById(id),say=(pl,en,cls='')=>{$('status').className=cls;$('status').textContent=document.documentElement.lang==='pl'?pl:en};
-const op=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-async function request(message){
-  const response=await fetch('https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(message),
-    signal:AbortSignal.timeout(20000),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  const r=await response.json();
-  if(!response.ok||!r.ok)throw Error(r.error||'network');
-  return r;
+  function fresh(task){
+    const age=now()-task.start;
+    // Refuse to repeat an old operation when the tag might now belong to
+    // someone else. The server retains only the original receipt for 24 h.
+    return age>=0 && age<86400000-60000;
+  }
+  function drop(op){
+    if(pending()?.op!==op)throw Error('changed');
+    storage.removeItem(slot);
+    if(storage.getItem(slot)!==null)throw Error('storage')
+  }
+  async function erase(tag,expectedTask89){
+    if(active)throw Error('busy');
+    if(typeof tag!=='string'||tag.length>517||!/^[^#]+#\d{4}$/u.test(tag))throw Error('invalid');
+    active=true;
+    try{
+      const previous=pending();
+      if(expectedTask89!==JSON.stringify(previous))throw Error('changed');
+      if(previous&&previous.tag!==tag)throw Error('changed');
+      const task=previous||{kind:'plan39',tag,op:makeOperation(),start:now()};
+      if(!previous){
+        try{storage.setItem(slot,JSON.stringify(task))}
+        catch{throw Error('storage')}
+      }
+      const current=pending();
+      if(!current||current.op!==task.op||current.tag!==tag)throw Error('changed');
+      if(!fresh(current))throw Error('expired');
+      let answer;
+      try{answer=await request({action:'delete',tag,op:current.op})}
+      catch(e){
+        // A definitive refusal of the initial attempt permits a new decision.
+        // On a retry even such a response cannot resolve the earlier attempt.
+        if(!previous&&['invalid','unsupported','not_found','limited'].includes(e.message))drop(task.op);
+        throw e
+      }
+      if(answer?.ok!==true||answer.deleted!==true||answer.op!==task.op)throw Error('uncertain');
+      if(pending()?.op!==task.op)throw Error('changed');
+      // Caller can remove the task together with its own local link atomically.
+      done(tag,()=>drop(task.op));
+      return 'deleted'
+    }finally{active=false}
+  }
+  return {erase,pending,fresh}
 }
-const ready=()=>{$('go').disabled=!$('sure').checked||!$('tag').value.trim()};
-$('tag').oninput=$('sure').onchange=ready;
-$('form').onsubmit=async e=>{
-  e.preventDefault();
-  const tag=$('tag').value.trim().normalize('NFC');
-  if(!/^[^#]+#\d{4}$/.test(tag))return say('Wpisz cały tag razem z # i czterema cyframi.','Enter the whole tag with # and four digits.','bad');
-  for(const id of ['go','tag','sure'])$(id).disabled=true;
-  say('Usuwanie z serwera…','Deleting from the server…');
-  let begun=false;
+function accountMessage39(L,code){
+  const messages={
+    expired:L('Upłynął czas bezpiecznego ponowienia. Skontaktuj się z pomocą, zanim ponownie użyjesz tego nicku.','The safe retry period has ended. Contact support before using the name again.'),
+    storage:L('Nie mogę zapisać stanu operacji. Sprawdź pamięć urządzenia.','Could not save the request status. Check device storage.'),
+    changed:L('Stan konta się zmienił. Otwórz ponownie ustawienia.','Account changed. Reopen Settings.'),
+    limited:L('Limit prób. Odczekaj minutę.','Attempt limit reached. Wait a minute.'),
+    not_found:L('Nie znaleziono konta. Sprawdź pełny tag.','Account not found. Check the full tag.'),
+    invalid:L('Sprawdź tag. Jeśli jest poprawny, skontaktuj się z pomocą.','Check the tag. If it is correct, contact support.'),
+    pending:L('Brak potwierdzenia. Po odzyskaniu połączenia ponów tę samą operację.','Deletion unconfirmed. Retry the same request after reconnecting.')
+  };
+  return messages[code]||messages.pending
+}
+
+'use strict';
+// Manual, one-operation-at-a-time account removal. Do not fetch account metadata
+// or write saves from this page, even when the response is lost.
+function deletionPage89(endpoint){
+  const field=document.querySelector('#tag'),agree=document.querySelector('#sure'),
+    go=document.querySelector('#go'),status=document.querySelector('#status'),
+    form=document.querySelector('#form');
+  const L=(pl,en)=>document.documentElement.lang==='pl'?pl:en;
+  let busy=false,done=false,error='',controller;
+  const tag=()=>field.value.trim().normalize('NFC');
+  let submitted89='';
+  const send=async message=>{
+    submitted89=message.op;
+    if(message.action!=='delete')throw Error('invalid');
+    const cancel=new AbortController(),timer=setTimeout(()=>cancel.abort(),15000);
+    try{
+      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body:JSON.stringify(message),signal:cancel.signal,redirect:'error',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+      const body=await response.json();
+      if(!response.ok||body?.ok!==true){
+        const code=({400:'invalid',404:'not_found',429:'limited',409:'unsupported'})[response.status];
+        throw Error(code&&body?.ok===false&&body.error===code?code:'pending')
+      }
+      return body
+    }finally{clearTimeout(timer)}
+  };
   try{
-    const {tag:known}=await request({action:'head',tag});
-    const {state,left}=await ydEraseAccount(request,known||tag,op,2,()=>{begun=true});
-    if(state!=='emptied')say('Konta nie ma już na serwerze.','The account is no longer on the server.','good');
-    else say('Serwer nie ma już Twoich postępów ani ich poprzednich wersji. Został pusty wpis z nickiem'+(left?' i część znajomych':'')+'. Żeby usunąć i to, napisz na theludolens@gmail.com.',
-      'The server no longer has your progress or its previous versions. An empty entry with your nickname'+(left?' and some friends':'')+' is left. To remove it too, write to theludolens@gmail.com.','good');
-    $('tag').value='';$('sure').checked=false;
-  }catch(e){
-    if(e.message==='not_found'&&!begun)say('Nie ma takiego konta. Sprawdź tag.','No such account. Check the tag.','bad');
-    else if(e.message==='limited')say('Za dużo prób. Spróbuj ponownie za kilka minut.','Too many attempts. Try again in a few minutes.','bad');
-    else say(begun?'Nie dokończono usuwania. Spróbuj ponownie.':'Brak połączenia z serwerem. Nic nie usunięto.',begun?'Deletion is not finished. Try again.':'Could not reach the server. Nothing was deleted.','bad');
-  }finally{for(const id of ['tag','sure'])$(id).disabled=false;ready()}
-};
+    controller=accountDeletion39({storage:localStorage,slot:'gh39-page-erase-v1',request:send,
+      makeOperation:()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),
+      done:(_tag,drop)=>drop()});
+  }catch{error='storage'}
+  // This generic form can be reused after a timed-out operation. Forgetting
+  // it clears the local field and checkbox only. No account is contacted.
+  const forget=document.createElement('button');
+  forget.id='forget-expired';forget.type='button';forget.hidden=true;form.append(forget);
+  let acknowledged=null,shownTask89;
+  forget.onclick=()=>{
+    if(busy||done||forget.hidden||!controller)return;
+    try{
+      const slot='gh39-page-erase-v1',raw=localStorage.getItem(slot);
+      let task;
+      try{task=controller.pending()}catch{}
+      if(raw===null||(task&&controller.fresh(task))){acknowledged=null;error='changed';show();return}
+      if(acknowledged!==raw){acknowledged=raw;show();return}
+      localStorage.removeItem(slot);
+      if(localStorage.getItem(slot)!==null)throw Error();
+      acknowledged=null;field.value='';agree.checked=false;error='';show(true);field.focus()
+    }catch{error='storage';show()}
+  };
+  function show(ownReply){
+    let task;
+    try{if(!controller)throw Error();task=controller.pending()}
+    catch{error='storage'}
+    const current89=JSON.stringify(task);
+    if(shownTask89!==undefined&&current89!==shownTask89&&!done&&!busy&&ownReply!==true){
+      acknowledged=null;agree.checked=false;
+      if(!task)field.value='';
+      error='changed'
+    }
+    shownTask89=current89;
+    if(task&&!done){
+      field.value=task.tag;
+      if(!controller.fresh(task))error='expired'
+    }
+    const value=tag();
+    const format=/^[^#]+#\d{4}$/u.test(value)&&value.length<=517;
+    let blocked=false;
+    try{blocked=!!controller&&localStorage.getItem('gh39-page-erase-v1')!==null&&(task?!controller.fresh(task):error==='storage')}catch{}
+    forget.hidden=busy||done||!blocked;
+    forget.textContent=acknowledged===null?L('Wyczyść formularz','Clear form'):L('Potwierdź wyczyszczenie','Confirm clearing');
+    field.disabled=busy||done||!!task||blocked;
+    agree.disabled=busy||done||blocked;
+    go.hidden=done||blocked;
+    go.disabled=busy||done||!agree.checked||!format||error==='expired'||error==='storage';
+    go.textContent=task?L('Ponów usunięcie','Retry deletion'):L('Usuń konto','Delete account');
+    status.className=done?'good':error?'bad':'';
+    status.textContent=blocked&&acknowledged!==null?
+      L('Stracisz możliwość ponowienia próby. Wyczyszczenie formularza nie usuwa konta ani nie cofa wcześniejszej prośby.','You will lose this retry. Clearing the form cannot delete an account or cancel a previous request.'):
+      done?L('Serwer potwierdził usunięcie konta. Postęp na urządzeniu pozostaje.','The server confirmed account deletion. Local progress stays.'):
+      busy?L('Czekam na potwierdzenie…','Waiting for confirmation…'):
+      error==='changed'?L('Stan operacji się zmienił. Sprawdź tag i potwierdź ponownie.','Request changed. Check the tag and confirm again.'):
+      error==='unsupported'?L('Usuwanie jest chwilowo niedostępne. Skontaktuj się z pomocą.','Deletion is temporarily unavailable. Contact support.'):
+      error||task?accountMessage39(L,error||'pending'):
+      value&&!format?L('Podaj nick, znak # i cztery cyfry.','Enter your nickname, # and four digits.'):''
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault();if(busy||done)return;
+    show();if(go.disabled)return;
+    const value=tag(),displayed89=shownTask89;
+    submitted89='';error='';busy=true;show();
+    try{
+      await controller.erase(value,displayed89);
+      done=true;field.value='';agree.checked=false;
+    }catch(e){error=e.message||'pending'}
+    finally{
+      busy=false;
+      let own=false;
+      try{
+        const visible=JSON.parse(shownTask89),next=controller.pending();
+        own=!visible&&!!next&&next.tag===value&&next.op===submitted89;
+      }catch{}
+      show(own)
+    }
+  };
+  window.addEventListener('storage',e=>{if(!done&&!busy&&(e.key===null||e.key==='gh39-page-erase-v1'))show()});
+  field.oninput=()=>{error='';show()};agree.onchange=show;
+  for(const button of document.querySelectorAll('.lang'))button.addEventListener('click',show);
+  show()
+}
+
+deletionPage89("https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1");
 </script></body></html>

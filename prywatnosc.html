@@ -54,11 +54,14 @@ form button:disabled{opacity:.5;cursor:default}[role=status]{min-height:1.5em}.b
 <p data-lang="pl">Działają tylko po włączeniu chmury. Serwer trzyma tag zapisu, czyli nick i cztery cyfry, profil, biuro, kolekcje, rekordy, trwającą grę, trzy poprzednie wersje zapisu oraz listę znajomych i zaproszeń.</p>
 <p data-lang="en">These work only after you turn cloud saves on. The server keeps your save tag (nickname and four digits), profile, office, collections, records, current run, three previous versions of the save, and your friends and requests.</p>
 
-<p data-lang="pl">Znajomi widzą Twój nick, awatar, poziom, wyniki, najczęściej używane rzeczy i biuro. Kto zna cały tag, może wczytać i zmienić zapis.</p>
-<p data-lang="en">Friends see your nickname, avatar, level, results, most used items and office. Anyone who knows your full tag can load and change the save.</p>
+<p data-lang="pl">Znajomi widzą Twój nick, awatar, poziom, wyniki, najczęściej używane rzeczy i biuro. Kto zna pełny tag, może wczytać lub zmienić zapis i usunąć konto. Zachowaj tag dla siebie.</p>
+<p data-lang="en">Friends see your nickname, avatar, level, results, most used items and office. Anyone who knows your full tag can load or change the save and delete the account. Keep the tag private.</p>
 
-<p data-lang="pl">Po co: żeby przenosić postępy między urządzeniami i zapraszać znajomych. Podstawa: wykonanie usługi, którą włączasz. Dane są na serwerze do chwili usunięcia konta. Potem zostaje pusty wpis z nickiem, który usuwamy na prośbę.</p>
-<p data-lang="en">Why: to move your progress between devices and to invite friends. Legal basis: providing the service you turn on. The data stays on the server until you delete the account. An empty entry with your nickname is then left, which we remove on request.</p>
+<p data-lang="pl">Zapisy w chmurze pozwalają przenosić postępy między urządzeniami i zapraszać znajomych. Podstawą przetwarzania danych jest wykonanie usługi, którą włączasz. Dane konta pozostają w aktywnej bazie do usunięcia konta.</p>
+<p data-lang="en">Cloud saves let you transfer progress between devices and invite friends. The legal basis is providing the service you enable. Account data remains in the active database until you delete the account.</p>
+
+<p data-lang="pl">Po usunięciu konta serwer przyjmuje ponowienie tej samej operacji przez 24 godziny. Pokwitowanie zawiera jedynie losowy numer operacji i czas wygaśnięcia. Serwer usuwa wygasłe pokwitowania przy kolejnej operacji usuwania. Gdy brakuje potwierdzenia, urządzenie przechowuje tag, numer i czas zlecenia, aby umożliwić ponowienie.</p>
+<p data-lang="en">For 24 hours after deletion, the server can confirm a retry of the same request. The receipt contains only the random operation ID and expiry time. The server clears expired receipts during the next deletion. While confirmation is pending, the device stores the tag, operation ID and request time for retries.</p>
 
 <h2 data-lang="pl">Zgłoszenia nicków</h2>
 <h2 data-lang="en">Nickname reports</h2>
@@ -99,8 +102,8 @@ form button:disabled{opacity:.5;cursor:default}[role=status]{min-height:1.5em}.b
 <h2 data-lang="pl">Jak usunąć dane</h2>
 <h2 data-lang="en">How to delete your data</h2>
 
-<p data-lang="pl">Konto i zapis w chmurze: Ustawienia, Dane, „Usuń konto”. Bez gry zrobisz to na stronie <a href="usun-konto.html">akrobacjum.github.io/yatd-4da7ul8eap/usun-konto.html</a>. Znikają postępy, poprzednie wersje i znajomi, a zostaje pusty wpis z nickiem. Żeby usunąć i jego, napisz na <a href="mailto:theludolens@gmail.com">theludolens@gmail.com</a>. Zrobimy to najpóźniej w ciągu miesiąca.</p>
-<p data-lang="en">Account and cloud save: Settings, Data, “Delete account”. Without the game, use the page <a href="usun-konto.html">akrobacjum.github.io/yatd-4da7ul8eap/usun-konto.html</a>. Your progress, previous versions and friends are removed, and an empty entry with your nickname is left. To remove it too, write to <a href="mailto:theludolens@gmail.com">theludolens@gmail.com</a>. We will do it within one month.</p>
+<p data-lang="pl">Aby usunąć konto, w grze otwórz Ustawienia, Dane i wybierz „Usuń konto”. Możesz też skorzystać ze strony <a href="usun-konto.html">akrobacjum.github.io/yatd-4da7ul8eap/usun-konto.html</a>. Po potwierdzeniu przez serwer z aktywnej bazy znikają wszystkie wersje zapisu, alias, znajomości oraz zaproszenia wysłane i otrzymane. Nick można wykorzystać ponownie. Postęp na urządzeniach pozostaje. W razie problemu napisz na <a href="mailto:theludolens@gmail.com">theludolens@gmail.com</a>.</p>
+<p data-lang="en">To delete your account, open Settings, Data and select “Delete account” in the game. You can also use <a href="usun-konto.html">akrobacjum.github.io/yatd-4da7ul8eap/usun-konto.html</a>. Once the server confirms, all save versions, your alias, friendships and incoming and outgoing invitations are removed from the active database. The nickname can be reused. Local progress stays on your devices. For help, write to <a href="mailto:theludolens@gmail.com">theludolens@gmail.com</a>.</p>
 
 <p data-lang="pl">Wysłane raporty: skopiuj ich numery z tego okna w grze i wyślij na <a href="mailto:theludolens@gmail.com">theludolens@gmail.com</a>. Bez numerów nie da się ustalić, które raporty są Twoje.</p>
 <p data-lang="en">Sent reports: copy their numbers from this window in the game and send them to <a href="mailto:theludolens@gmail.com">theludolens@gmail.com</a>. Without the numbers there is no way to tell which reports are yours.</p>
@@ -117,8 +120,8 @@ form button:disabled{opacity:.5;cursor:default}[role=status]{min-height:1.5em}.b
 <p data-lang="pl">Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (uodo.gov.pl) albo do urzędu w swoim kraju. Gra nie podejmuje o Tobie automatycznych decyzji.</p>
 <p data-lang="en">You can also complain to the Polish data protection authority (uodo.gov.pl) or the one in your country. The game makes no automated decisions about you.</p>
 
-<p data-lang="pl">Stan na 2026-12-23.</p>
-<p data-lang="en">As of 2026-12-23.</p>
+<p data-lang="pl">Stan na 2026-12-26.</p>
+<p data-lang="en">As of 2026-12-26.</p>
 
 </main><script>const pick=lang=>{document.documentElement.lang=lang;
 for(const n of document.querySelectorAll('[data-lang]'))n.hidden=n.dataset.lang!==lang;document.title=document.querySelector('h1:not([hidden])').textContent};
