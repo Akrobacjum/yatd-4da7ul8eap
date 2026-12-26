@@ -4,6 +4,7 @@
   // run. States of the marker:
   // 'pending' - the first dungeon is under way, 'office' - the office waits,
   // then 'started', 'done', 'skip' or 'imported'.
+  // A player with an older save and no marker sees the office tour once, too.
   const ydTourKey='yatd-office-tour-v1'+(window.YD.demo?'-demo':'');
   const ydNoticeKey='yatd-notice-v1'+(window.YD.demo?'-demo':'');
   let ydTourOffered=false;
@@ -55,7 +56,9 @@
     }
     if(!ydNewVisitor&&!ydNoticeShown){
       ydNoticeShown=true;
-      return ydWelcome(card,()=>ydOffice(card));
+      // Players from before the office tour have no marker yet, so they get
+      // the tour once, after the release notes. Their save is not touched.
+      return ydWelcome(card,()=>{ydOffice(card);ydGuideOffice(card)});
     }
     ydOffice(card);
   }
@@ -63,7 +66,7 @@
   function ydGuideOffice(card,replay=false){
     if(document.getElementById('yd-intro')||card.dataset.page!=='office')return;
     if(!replay){
-      if(!ydNewVisitor||ydTourOffered)return;
+      if(ydTourOffered)return;
       try{
         // A second tab may have started the lesson or imported a campaign.
         const visit=localStorage.getItem(ydTourKey);
@@ -186,7 +189,8 @@
       tour.dataset.target=id;
       title.textContent=heading;text.textContent=body;next.textContent=cta;
       count.textContent=(index+1)+' / '+steps.length;
-      direct.hidden=!(replay&&index===0);
+      // New players have just had the dungeon lesson. Everyone else may pick it.
+      direct.hidden=index>0||!replay&&ydNewVisitor;
       next.focus({preventScroll:true});
       place();
     }
