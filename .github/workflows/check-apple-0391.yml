@@ -1,0 +1,49 @@
+name: Check Gloomheart Apple build
+on:
+  push:
+    branches: [codex/check-apple-0391]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Build and verify the two public web pages and the offline app
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=4c17b022f66b7948ad75006a98e0af009e2cfec1
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = "0220aa37da827f9d719441f1065edfc7e4ed3cd4"
+          node .github/apple/patch.cjs . .
+          node .github/apple/build.cjs
+          sha256sum -c <<'EXPECTED'
+          a8e7f446507d99715bfa7cf7a4eda954076a866b1f8cd29989fe36c30aac5e1a  index.html
+          031b77987919763ef666662c094e006d5efc8164a139f826d7a1a50eb1641917  demo.html
+          c27d8d4e0583d915718043f13f7077f1ae9fa91c6156317c5747cf86df9d9d21  ios/play.html
+          538bcb9693982511d77439af9fd8ab8c1b2091d061d7ce36209eb3251101aa37  ios/sw.js
+          07f908806d3dadd0da7b9679a25369f094ed37ec5ee89c361dff263ff10ad49e  README.md
+          4d70cca8a304d0c19a5d1aa317bf6b1225778f7bdffa9cad33654c10a3cc616d  mobile/update.txt
+          1b52bc2ac4830a544ba352050808c1c44bf0e16bb9ba01ad0602d692e9461b34  mobile/game.dat
+          EXPECTED
+          git read-tree "$base"
+          git add -f -- index.html demo.html README.md ios/index.html ios/manifest.webmanifest ios/launch.js .github/apple/build.cjs .github/apple/foreground.js .github/apple/worker.js
+          test "$(git diff --cached --name-only "$base" | wc -l)" = 9
+          git diff --cached --name-status "$base"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$base" -m 'Gloomheart 0.39.1 | Web audio and installation on iPhone and iPad')
+          echo "Candidate $commit $tree"
+          echo "CANDIDATE=$commit" >> "$GITHUB_ENV"
+      - name: Save verified files on the candidate branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin "$CANDIDATE:refs/heads/codex/candidate-apple-0391"
