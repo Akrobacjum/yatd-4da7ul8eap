@@ -1,0 +1,140 @@
+# Gloomheart · Beta 0.39.1
+
+[Graj w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo z pięcioma falami](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
+
+## Biuro w 3D
+
+- W 27 komnatach zobaczysz nowe posadzki, mury, meble i ozdoby. Potwory spacerują między salami, otwierają drzwi i zamykają je za sobą. Rozmowy widać już na mapie.
+- U siebie i u znajomych możesz przesuwać i przybliżać widok. Kamera pozostaje pod kątem 30°. Na PC przyciski projektów zajmują mniej miejsca. W drzewku powiększysz widok kółkiem myszy lub gestem.
+
+## W lochu
+
+- Każde z 24 znalezisk ma własny model i ozdoby. Jaśniejsze krawędzie pomagają wypatrzyć uzbrojone pułapki. Postacie przechodzą przed Sercem i za nim.
+- W każdej grupie mówi jeden bohater naraz. Potwory nadal mogą się wtrącać. Na pauzie dymki pozostają przy postaciach, gdy przesuwasz mapę.
+- Podczas walki przeciwnicy patrzą na siebie. Złodziej pozostaje pochylony, dopóki nie skończy rozbrajać pułapki. Dźwięki zdobywania Esencji są cichsze.
+- Gra wykorzystuje gotowe fragmenty komnat podczas budowy i przygotowuje część obrazu przed startem fali. Poprawiliśmy wyświetlanie mapy, posadzek i ekranu ładowania. Planowanie bez klikania nie zatrzymuje animacji budowy.
+
+## Powrót do gry
+
+W przeglądarce odśwież stronę w dotychczasowym profilu. Zachowaj dane gry. Pełną historię zmian otworzysz, klikając numer wersji na ekranie startowym. W Ustawieniach w zakładce Zapis znajdziesz Archiwum z wersją 0.39.0. Postęp z gry w Archiwum jest tymczasowy.
+
+[Zapisy i przenoszenie postępów](https://github.com/Akrobacjum/yatd-4da7ul8eap/blob/main/docs/zapisy-039.md) · [Dane i prywatność](https://akrobacjum.github.io/yatd-4da7ul8eap/prywatnosc.html)
+
+## Aktualizacja aplikacji
+
+Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Z wersji 0.39.0 możesz przejść bezpośrednio do 0.39.1. Nie odinstalowuj gry i nie czyść jej danych.
+
+Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
+
+Paczki aplikacji znajdziesz w [wydaniach](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases). Sprawdź numer wersji przy nazwie pobieranego pliku.
+
+Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
+
+[Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
+
+## Pierwsza rozgrywka
+
+Chroń Gloomheart, serce lochu, i karm go Esencją. Przetrzymaj bohaterów przy życiu jak najdłużej. Rany i strach stają się coraz cenniejsze, gdy bohater dłużej cierpi. Spowolnij drużynę, odetnij część wyprawy i zastaw drogę powrotną. Jeśli złodziej dotrze z Gloomheartem do wyjścia albo na koniec fali zabraknie Esencji na pokrycie głodu, przegrasz.
+
+Po wczytaniu naciśnij Start. Nowy gracz zobaczy ekran „Witaj w prototypie”. Wybierz na nim „Nowy gracz” i wpisz nick albo „Mam już zapis” i wpisz pełny tag. Po powitaniu zaczyna się samouczek. Wczytany zapis prowadzi od razu do biura. Puste pole oznacza „Overlord”. Na stronie oraz w aplikacjach testowych na Androida i Windows już tu możesz włączyć lub wyłączyć wysyłanie raportów do twórcy. Po aktualizacji ekran „Co nowego?” pokazuje zmiany od ostatniej wersji, w którą grano na tym urządzeniu. Na nowej instalacji z wczytanym zapisem obejmuje wydania od 0.28. Jeśli przeglądarka na to pozwala, gra włączy pełny ekran. Możesz to zmienić w ustawieniach. Przy pierwszej wizycie samouczek zaczyna się automatycznie w biurze. Możesz go przerwać i wrócić przez „Graj” → „Powtórz samouczek”. W gabinecie znajdziesz też „Kontynuuj” i „Nowa gra”. Z każdej komnaty wrócisz do widoku biura przyciskiem „Wstecz”. W Auto każde uruchomienie pułapki ma zwykłą moc. W trybie ręcznym złote wypełnienie daje krytyk, zielony obrys oznacza draśnięcie. Stuknij bohatera podczas najazdu, aby zobaczyć ekwipunek, obciążenie, kondycję i dostępne zapasy. Czarujący mają również manę. Możesz planować obronę na drodze powrotnej bohatera z Sercem.
+
+Mysz i dotyk działają tak samo, przed falą i po zatrzymaniu najazdu paskiem budowy. Stuknij lub kliknij postawioną pułapkę, potwora lub obiekt, a potem podświetlone pole, aby go przenieść z zachowaniem poziomu i bez dopłaty. Ten sam element lub Esc anuluje ruch. Dwa szybkie stuknięcia lub kliknięcia ulepszają, a przytrzymanie usuwa ze zwrotem Esencji. Ctrl+Z cofa ostatnią zmianę. Po najechaniu myszą podpowiedź pokazuje koszt ulepszenia i zwrot.
+
+Numer fali ze Zwiadem otwiera raport o drużynie. Podczas najazdu przeniesiesz i ulepszysz pułapki, potwory i obiekty, w tym upuszczony ekwipunek, o ile w ich pokoju nie ma bohaterów. Korony z obrony i zleceń zostają w biurze. Dotknij pokoju na mapie biura, żeby odwiedzić mieszkańców, obejrzeć 113 miejsc ekspozycyjnych w 18 salach lub otworzyć drzewo rozwoju. Odblokowane projekty trafiają do nowych rozgrywek. Startujesz z pięcioma projektami oraz narzędziami do budowy. Kolejne 118 projektów może trafić do następnej gry. Zapisany run zachowuje swój zestaw.
+
+W biurze wybierz Zlecenia i stuknij „Odbierz” przy ukończonym zadaniu lub „Odbierz wszystko”, by zebrać wszystkie gotowe nagrody z każdej zakładki. W karierze czekają 620 zleceń w 13 kategoriach. Cztery stopnie trudności opisują wyzwania. Za 19 zadań najwyższego stopnia dostaniesz po rubinie.
+
+Co dzień i co tydzień dostajesz po trzy zlecenia. Na początku losujesz z 36 wariantów. W miarę odblokowywania projektów i docierania do kolejnych fal pula rośnie do 145. Zestaw dzienny zmienia się o północy UTC, a tygodniowy w poniedziałek o północy UTC, według zegara urządzenia. W prototypie wybierz „Zmień zlecenie” lub „Odśwież zestaw”, aby bezpłatnie wylosować nowe cele. Tracisz postęp wymienionych, niedokończonych zadań. Gotowe nagrody nadal możesz odebrać. Za komplet trzech zleceń tygodniowych przysługuje jeden dodatkowy rubin w tygodniu.
+
+Postęp zadania tygodniowego zbiera się ze wszystkich rozgrywek w tygodniu, a cel możesz osiągnąć nawet w jednej. Po zakupie 10 projektów nowe zadania mają 125% podstawowego celu, a po zakupie 30 - 150%. Cel ustala się przy losowaniu. Zlecenia z wcześniejszego zapisu zachowują swoje wymagania do wymiany lub kolejnego poniedziałku.
+
+## Znajomi
+
+W biurze wybierz „Znajomi”. Obie osoby muszą korzystać z zapisu w chmurze. Wpisz sam nick i wybierz „Zaproś”. Wielkość liter nie ma znaczenia. Każdy nowy zapis w chmurze wymaga wolnego nicku. Gra lokalna bez połączenia z chmurą nie rezerwuje nazwy.
+
+Jeśli w starszej wersji kilka osób utworzyło konta z tym samym nickiem, przy pierwszym otwarciu listy wybierają wolny nick do zaproszeń. Ich dotychczasowe tagi i postępy pozostają bez zmian.
+
+Licznik na przycisku w biurze pokazuje zaproszenia przy ostatnim sprawdzeniu chmury. Na liście wybierz „Odśwież”, żeby pobrać najnowsze zmiany. Zaproszenia otrzymane możesz zaakceptować lub odrzucić, a wysłane cofnąć. Po akceptacji znajomość widać u obu osób. Lista jest powiązana z kontem w chmurze i zachowuje się po wczytaniu wcześniejszej wersji postępów.
+
+Wybierz wiersz zaakceptowanego znajomego, żeby zobaczyć jego awatar, poziom, najwyższą ukończoną falę i najczęściej stawiane rzeczy. „Odwiedź biuro” pokazuje jego sale, wyposażenie i gabloty z ostatniej synchronizacji. W czasie wizyty możesz oglądać mapę i przechodzić przez drzwi. Wrócisz przyciskiem „Profil”. Znajomi nie otrzymują tagu zapisu ani raportów.
+
+## Zapis na drugim urządzeniu
+
+1. Gra losuje cztery cyfry i pokazuje je obok nicku także offline. Na urządzeniu z postępami wybierz „Graj z chmurą” na powitaniu w zakładce „Nowy gracz”. Gra wykona pierwszy zapis automatycznie. Jeśli wybierzesz „Tylko lokalnie”, w każdej chwili możesz włączyć chmurę przez portret gracza → „Zapis w chmurze” → „Utwórz”.
+2. Przed zmianą urządzenia stuknij portret, poczekaj na stan „Zsynchronizowano” i skopiuj pełny tag. Jeśli nick jest zajęty, gra poprosi o inny. Wcześniejsze tagi z chmury zostają bez zmian. Po utracie sieci gra przechowuje zmiany lokalnie i ponawia wysyłkę po odzyskaniu połączenia. Jeśli zamkniesz grę przed wysyłką, otwórz ją ponownie na tym samym urządzeniu.
+3. Na powitaniu na drugim urządzeniu wybierz „Mam już zapis”. Wpisz pełny tag i naciśnij „Pokaż zapis”. Jeśli powitanie masz już za sobą, przejdź do profilu → „Zapis w chmurze” → „Mam już tag” → „Wczytaj”. Sprawdź podgląd i potwierdź zastąpienie lokalnych postępów. Jeżeli urządzenie ma już inny tag, najpierw go odłącz.
+
+**Nie udostępniaj tagu.** W prototypie każdy, kto zna lub odgadnie tag, może wczytać i zmienić zapis lub usunąć konto. Użyj pseudonimu. Nick jest zablokowany przy aktywnym połączeniu. Do zaproszeń wystarczy nick.
+
+Synchronizacja obejmuje profil, biuro, EXP, waluty, zlecenia, kolekcje, medale, rekordy i rozgrywkę. Opcje urządzenia, zgoda na raporty i same raporty pozostają poza zapisem w chmurze. Przy wyjątkowo dużym najazdzie gra przenosi punkt kontrolny sprzed fali. Demo i wersje z archiwum działają lokalnie.
+
+Gdy urządzenia mają różne postępy, automatyczna wysyłka zostaje wstrzymana. „Wczytaj” pozwala wybrać stan serwera. „Wyślij teraz” pozwala po potwierdzeniu zastąpić nowszy zapis wersją z tego urządzenia. „Poprzednie wersje” udostępniają trzy ostatnie kopie. Przywrócenie kopii zapisuje ją jako nową wersję. Odłączenie lub wyczyszczenie urządzenia nie usuwa zapisu na serwerze.
+
+## Profil gracza
+
+Stuknij portret obok koron i rubinów w prawym górnym rogu biura. Wpisz nick do 16 znaków i dobierz portret oraz ramkę. Na start masz 10 awatarów i jedną ramkę. Pozostałe odblokujesz przez grę. Przycisk „Zapisz” zatwierdza zmiany, a „Anuluj” zamyka podgląd. Domyślnie profil pozostaje na urządzeniu. Nick oraz wybór awatara i ramki nie trafiają do raportów testowych.
+
+Każda rozliczona fala daje 1 EXP za jednostkę Esencji zdobytej w walce. Liczy się zaokrąglony wynik fali, w tym Esencja wydana lub pochłonięta przez Serce. Nie liczą się zapasy na start ani zakupy. Porażka rozlicza falę. Ręczne przerwanie najazdu zachowuje EXP z poprzednich fal. Koszt kolejnego awansu to 300 EXP razy aktualny poziom. Przy wczytaniu profilu sprzed 1.35.7 gra jednorazowo przelicza dotychczasowe EXP w stosunku 1 do 2. Poziom i procent postępu zostają bez zmian. Punkty trwającej wyprawy i historia wypłat nie podlegają temu przeliczeniu.
+
+| Poziom | Łączny EXP | Nowy portret | Ramka | Nagroda w Karierze |
+|---:|---:|---|---|---|
+| 1 | 0 | 10 startowych | Żelazo | |
+| 5 | 3 000 | Goblin | Szron | 5 koron |
+| 10 | 13 500 | Szkielet | Korona | 1 rubin |
+| 15 | 31 500 | Nietoperz | Ametyst | 8 koron |
+| 20 | 57 000 | Saper | Mosiądz | 1 rubin |
+| 25 | 90 000 | Duch | Widmo | 11 koron |
+| 30 | 130 500 | Mimik | Kły | 1 rubin |
+| 35 | 178 500 | Łotrzyca | Ciernie | 14 koron |
+| 40 | 234 000 | Demon | Żar | 1 rubin |
+| 45 | 297 000 | Paladyn | Świt | 17 koron |
+| 50 | 367 500 | Serce lochu | Rubiny | 1 rubin |
+
+Portret i ramkę możesz założyć od razu po awansie. Po korony i rubiny zajrzyj do Zleceń w zakładce Kariera → Overlord. Poziom konta może dalej rosnąć po zdobyciu 50. poziomu.
+
+## Aktualizacje aplikacji
+
+Wersje testowe [na Androida](android/README.md) i [na Windows](desktop/README.md) sprawdzają podpisane wydanie gry przy uruchomieniu, po powrocie z tła i co minutę na ekranie Start. Na tym ekranie nowsza gra uruchamia się od razu. Jeśli aktualizacja pobrała się w trakcie gry, możesz ją uruchomić przyciskiem w głównym widoku biura. Gdy zabraknie internetu, nadal zagrasz w ostatnią poprawną wersję.
+
+W starszych aplikacjach sam program uruchamiający wymaga jednorazowej wymiany. Zainstaluj nowe APK na dotychczasowym bez odinstalowywania. Na Windows uruchom `Gloomheart-Setup.exe` na tym samym koncie użytkownika. Postępy zostają. Kolejne aktualizacje zawartości gry trafią do obu aplikacji wspólnym kanałem.
+
+## Zapis i wersje
+
+W Ustawieniach wybierz „Wyczyść zapis”, a następnie „Usuń postępy”, aby zacząć od zera. Operacja jest nieodwracalna. Obejmuje profil, poziom konta, biuro, zasoby, karierę, kolekcje, bieżącą grę i raporty danego wariantu oraz wspólne rekordy i medale. Po resecie ponownie wpiszesz nick na ekranie powitalnym. Zostają preferencje, język i wybór udostępniania raportów. Usunięcie lokalnych danych nie cofa wcześniejszych wysyłek.
+
+Pierwsze uruchomienie 1.30 zaczyna nową rozgrywkę. Dawne rekordy fal i zwycięstw są odczytywane z profilu 1.29. Zapis rozpoczętego runu 1.29 pozostaje w starym kluczu i nie jest wznawiany przez tę wersję. Historia kodu zachowuje poprzednie wersje. Bez włączonej chmury postęp jest lokalny dla danego urządzenia, przeglądarki i wariantu gry. Usunięcie danych aplikacji lub witryny usuwa lokalny postęp.
+
+Wersja Preview działa bez płatności, banerów, usług reklamowych, Steamworks i logowania do kont sieciowych. W Mennicy można wymienić rubiny z kariery i zleceń tygodniowych na korony. Zakupy i przepustka pozostają zablokowane. Kontrakt w `src/service.js` przewiduje pełnoekranową reklamę po ukończonej grze na Androidzie, przywracanie zakupu wyłączenia reklam, dobrowolną reklamę za wymianę zadania, katalog skórek i przepustkę. Integracja wymaga dostawcy, obsługi zgód, potwierdzania transakcji i postępu po stronie serwera. Testy korzystają z lokalnych atrap.
+
+## Modele i rozwój
+
+[Pipeline sytuacji i dialogów 0.38](docs/Gloomheart-038-Pipeline.md) prowadzi od zdarzenia i obsady do testu skutków, zapisu i powtórek w pięciu grach.
+
+[Standard dodawania treści w wersji 0.38](docs/content-guide-038.md) opisuje rejestrację kart, potworów, pułapek, obiektów, bohaterów i sal biura oraz testy tłumaczeń, zapisu i synchronizacji.
+
+Wszystkie 13 klas ma osobne kroje wyposażenia. Na wygląd wpływa aktualny ekwipunek, jego ranga i poziom bohatera. 34 typy pułapek i 27 gatunków potworów mają warianty I, II, III A i III B. Karta elementu pokazuje bieżący wygląd, a wybór III poziomu pozwala porównać obie specjalizacje. Runy rodziny zaznaczają się kamieniami na posadzce.
+
+Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzystają z poziomu miejsca, w którym stoją. Serce rośnie wraz z Nasyceniem. Dla poziomów bez limitu silnik wylicza kolejne ornamenty i sylwetki. Ilustracje pułapek w interfejsie po zmianach ich modeli można odświeżyć przez `TRAP_THUMBS=src/trap_thumbs.js python qa/trap_levels.py` i ponowne zbudowanie gry.
+
+## Raporty z testów
+
+Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
+
+Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Od 0.37.0 raporty z nowych rozgrywek wysyła tylko gracz, który ma co najmniej 16 lat i się na to zgodził. Gra pyta o to raz, na stronie, w APK i w aplikacji Windows tak samo. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Zakres danych jest wszędzie ten sam. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
+
+Aplikacje na Androida i Windows korzystają z istniejącego pliku `web_config.json` na GitHub Pages. Pole `d.platform` ma wartość `android` lub `windows`. Przy błędzie sieci aplikacja ponawia wysyłkę. Przechowuje do 48 dokumentów o łącznym rozmiarze do 2 MiB. Wyłączenie wysyłki lub wyczyszczenie zapisu usuwa oczekujące raporty. Jeśli urządzenie nie udostępnia IndexedDB, kolejka działa tylko do zamknięcia gry.
+
+Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wypełnić lub pominąć ankietę. Odpowiedzi trafiają dopiero po naciśnięciu „Wyślij” do pliku `surveys_<runId>.json` w tym samym folderze co `runs_<runId>.json`. Oceny od 1 do 5 obejmują zabawę (`fun`), zrozumienie mechanik (`understanding`), trudność (`difficulty`, gdzie 3 oznacza „w sam raz”), polecenie gry (`recommend`) i chęć powrotu (`returnIntent`). Opcjonalne komentarze `liked` i `disliked` mieszczą po 800 znaków. Wysyłka po utracie sieci jest ponawiana również w przeglądarce. Odpowiedzi nie są częścią profilu ani danych zapisu w chmurze.
+
+## Gloomheart 0.39.0 · The Art of Suffering
+
+- Buduj loch w nowej oprawie. Komnaty, meble i oświetlenie zmieniają się wraz z rozbudową. Odkryte znaleziska mają własne detale i efekty. Ściany opuszczają się, gdy bohaterowie wchodzą do środka.
+- Obserwuj reakcje drużyny i łącz działanie obrońców. Grzmot Ogra III A mocniej straszy ocalałych. Rzut nadal pomaga pilnować wejścia.
+- Przeciągaj karty między sklepem a talią, aby kupować i sprzedawać. W Wyzwaniu dnia sprawdź ilustracje talii startowej. W Księdze znajdziesz wyróżnione liczby i podpowiedzi.
+- Sprawdź drogę Serca na mapie wyniku. Na PC panele wyniku i warstw rozwijają się z boku. Zaznaczenie obiektu w budowie podświetla jego pole.
+- Wybierz ustawienia grafiki. Niskie dają pierwszeństwo płynności, Ultra zachowuje najwięcej szczegółów. Płynny celuje w 60 kl./s, a Oszczędny w 30 kl./s. Dwie kamery mogą korzystać ze wspólnego obrazu lochu.
+- Wróć do starszej gry w Archiwum. Postępy z archiwalnej sesji są tymczasowe. W ustawieniach danych możesz też usunąć konto w chmurze i zachować postęp lokalny.
+
+## Pliki wydania
+
+W repozytorium znajdziesz grę i demo 0.39.1, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Kod narzędzi do budowy w tym repozytorium pochodzi z poprzednich wydań. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).

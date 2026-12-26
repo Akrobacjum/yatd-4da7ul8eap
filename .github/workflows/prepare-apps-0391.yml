@@ -1,0 +1,65 @@
+name: Verify Gloomheart 0.39.1 signed update and packages
+on:
+  push:
+    branches: [codex/build-apps-0.39.1]
+permissions:
+  contents: write
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Validate the Android and Windows packages
+        run: |
+          set -euo pipefail
+          cat packages391/apk.??? > Gloomheart-0.39.1.apk
+          cat packages391/win.??? > Gloomheart-Windows-0.39.1.zip
+          echo '2c44b36044b1412a748e02c5c1deb752ea78ef95b17577d7b56e02dba2fe4e95  Gloomheart-0.39.1.apk' | sha256sum -c
+          echo '5810dc099ae7ebdf337d6a438216044b4cbf82030c629b0b8388feb2c51d37a0  Gloomheart-Windows-0.39.1.zip' | sha256sum -c
+          echo '91afd0402d3a32cee8112326787e837a38fe06c8118ee8b7632e260fed25a916  packages391/notes.md' | sha256sum -c
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          java -jar "$bt/lib/apksigner.jar" verify --verbose --print-certs Gloomheart-0.39.1.apk | tee "$RUNNER_TEMP/cert.txt"
+          grep -F 'certificate SHA-256 digest: ee1a1b2a3f9de80917341f3ff023d31f80b074f7883605a2b524cb73575d398b' "$RUNNER_TEMP/cert.txt"
+          "$bt/zipalign" -P 16 -c 4 Gloomheart-0.39.1.apk
+          "$bt/aapt" dump badging Gloomheart-0.39.1.apk > "$RUNNER_TEMP/info"
+          grep -F "package: name='pl.akrobacjum.yatd.preview.qa1354' versionCode='13901' versionName='0.39.1-preview'" "$RUNNER_TEMP/info"
+          unzip -tq Gloomheart-Windows-0.39.1.zip
+          unzip -p Gloomheart-Windows-0.39.1.zip Gloomheart/content/index.html | sha256sum | grep '^900de4aece092b1b6f6b598523d2328b61d2204b2af408d93b297bfc38757f44 '
+          unzip -p Gloomheart-Windows-0.39.1.zip Gloomheart/Gloomheart.exe | sha256sum | grep '^6f50501215ea65cfca5b3cec6e775d05a62626c07d3f42d9adabd68d2257ad01 '
+          unzip -p Gloomheart-0.39.1.apk assets/index.html > "$RUNNER_TEMP/game.dat"
+          echo "1b52bc2ac4830a544ba352050808c1c44bf0e16bb9ba01ad0602d692e9461b34  $RUNNER_TEMP/game.dat" | sha256sum -c
+          echo '4d70cca8a304d0c19a5d1aa317bf6b1225778f7bdffa9cad33654c10a3cc616d  packages391/update.txt' | sha256sum -c
+          unzip -p Gloomheart-0.39.1.apk META-INF/YATD-PRE.RSA | openssl pkcs7 -inform DER -print_certs -out "$RUNNER_TEMP/pubcert"
+          openssl x509 -in "$RUNNER_TEMP/pubcert" -pubkey -noout > "$RUNNER_TEMP/pubkey"
+          sed -n 's/^signature=//p' packages391/update.txt | base64 -d > "$RUNNER_TEMP/signature"
+          head -6 packages391/update.txt | openssl dgst -sha256 -verify "$RUNNER_TEMP/pubkey" -signature "$RUNNER_TEMP/signature"
+          grep -Fx "size=$(stat -c%s "$RUNNER_TEMP/game.dat")" packages391/update.txt
+          grep -Fx "sha256=$(sha256sum "$RUNNER_TEMP/game.dat" | cut -d' ' -f1)" packages391/update.txt
+      - name: Stage verified update files on the candidate branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=98e6e567d800eee5a05024fd6c1197bc5e652b3f
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = c3bdeeebf52da047913597c3254bb06125cf8a81
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$base"
+          sha256sum -c packages391/before.sha256
+          git read-tree "$base"
+          cp packages391/README.md README.md
+          cp packages391/update.txt mobile/update.txt
+          cp "$RUNNER_TEMP/game.dat" mobile/game.dat
+          sha256sum -c packages391/players.sha256
+          git add -f -- README.md mobile/update.txt mobile/game.dat
+          test "$(git diff --cached --name-only "$base")" = "$(printf '%s\n' README.md mobile/game.dat mobile/update.txt)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$base" -m 'Gloomheart Beta 0.39.1 | Android and Windows update')
+          echo "Candidate $commit $tree"
+          gh auth setup-git
+          git push origin "$commit:refs/heads/codex/candidate-apps-0.39.1"
