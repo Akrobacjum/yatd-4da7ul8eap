@@ -1,23 +1,30 @@
-# Gloomheart 0.39.0 · The Art of Suffering
+# Gloomheart · Beta 0.39.1
 
-- Buduj loch w nowej oprawie. Komnaty, meble i oświetlenie zmieniają się wraz z rozbudową. Odkryte znaleziska mają własne detale i efekty. Ściany opuszczają się, gdy bohaterowie wchodzą do środka.
-- Obserwuj reakcje drużyny i łącz działanie obrońców. Grzmot Ogra III A mocniej straszy ocalałych. Rzut nadal pomaga pilnować wejścia.
-- Przeciągaj karty między sklepem a talią, aby kupować i sprzedawać. W Wyzwaniu dnia sprawdź ilustracje talii startowej. W Księdze znajdziesz wyróżnione liczby i podpowiedzi.
-- Sprawdź drogę Serca na mapie wyniku. Na PC panele wyniku i warstw rozwijają się z boku. Zaznaczenie obiektu w budowie podświetla jego pole.
-- Wybierz ustawienia grafiki. Niskie dają pierwszeństwo płynności, Ultra zachowuje najwięcej szczegółów. Płynny celuje w 60 kl./s, a Oszczędny w 30 kl./s. Dwie kamery mogą korzystać ze wspólnego obrazu lochu.
-- Wróć do starszej gry w Archiwum. Postępy z archiwalnej sesji są tymczasowe. W ustawieniach danych możesz też usunąć konto w chmurze i zachować postęp lokalny.
+[Graj w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo z pięcioma falami](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
 
-## Aktualizacja
+## Biuro w 3D
 
-Z 0.38.2 przejdziesz bezpośrednio na 0.39.0. Uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli grasz, dokończ bieżącą czynność i wróć do biura. Nie odinstalowuj gry i nie czyść danych. W przeglądarce odśwież stronę.
+- W 27 komnatach zobaczysz nowe posadzki, mury, meble i ozdoby. Potwory spacerują między salami, otwierają drzwi i zamykają je za sobą. Rozmowy widać już na mapie.
+- U siebie i u znajomych możesz przesuwać i przybliżać widok. Kamera pozostaje pod kątem 30°. Na PC przyciski projektów zajmują mniej miejsca. W drzewku powiększysz widok kółkiem myszy lub gestem.
 
-Przy instalacji ręcznej na Androidzie zainstaluj APK na poprzedniej wersji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
+## W lochu
 
-[Graj w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Demo z pięcioma falami](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html) · [Dane i prywatność](https://akrobacjum.github.io/yatd-4da7ul8eap/prywatnosc.html)
+- Każde z 24 znalezisk ma własny model i ozdoby. Jaśniejsze krawędzie pomagają wypatrzyć uzbrojone pułapki. Postacie przechodzą przed Sercem i za nim.
+- W każdej grupie mówi jeden bohater naraz. Potwory nadal mogą się wtrącać. Na pauzie dymki pozostają przy postaciach, gdy przesuwasz mapę.
+- Podczas walki przeciwnicy patrzą na siebie. Złodziej pozostaje pochylony, dopóki nie skończy rozbrajać pułapki. Dźwięki zdobywania Esencji są cichsze.
+- Gra wykorzystuje gotowe fragmenty komnat podczas budowy i przygotowuje część obrazu przed startem fali. Poprawiliśmy wyświetlanie mapy, posadzek i ekranu ładowania. Planowanie bez klikania nie zatrzymuje animacji budowy.
 
-[Instrukcja zapisów i usuwania konta](docs/zapisy-039.md)
+## Powrót do gry
 
-Od Beta 0.36.0 gra, paczki i podpisane aktualizacje mają ten sam numer. Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
+W przeglądarce odśwież stronę w dotychczasowym profilu. Zachowaj dane gry. Pełną historię zmian otworzysz, klikając numer wersji na ekranie startowym. W Ustawieniach w zakładce Zapis znajdziesz Archiwum z wersją 0.39.0. Postęp z gry w Archiwum jest tymczasowy.
+
+[Zapisy i przenoszenie postępów](https://github.com/Akrobacjum/yatd-4da7ul8eap/blob/main/docs/zapisy-039.md) · [Dane i prywatność](https://akrobacjum.github.io/yatd-4da7ul8eap/prywatnosc.html)
+
+Android i automatyczne aktualizacje aplikacji pozostają na 0.39.0. Nie odinstalowuj gry i nie czyść jej danych.
+
+Paczki aplikacji znajdziesz w [wydaniach](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases). Sprawdź numer wersji przy nazwie pobieranego pliku. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
+
+Gracze widzą numery Pre-Alpha 0.0.x, Alpha 0.1-0.28 i Beta od 0.29. Pliki starszych wydań w `archiwum/` zachowują dawne nazwy, np. 1.35.12 to Beta 0.35.12. Pierwszy zestaw paczek Beta 0.36.0 miał jeszcze numer 1.36.0. Taka aplikacja, podobnie jak starsze, nie przyjmie aktualizacji o niższym numerze, więc trzeba raz zainstalować na niej nowy APK lub instalator. Zapisy zostają.
 
 [Uruchom grę w przeglądarce](https://akrobacjum.github.io/yatd-4da7ul8eap/). Dostępne są języki polski i angielski. Gra korzysta z HTML, Canvas i JavaScript. Android i Windows uruchamiają tę samą grę z lokalnych plików.
 
@@ -115,6 +122,15 @@ Aplikacje na Androida i Windows korzystają z istniejącego pliku `web_config.js
 
 Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wypełnić lub pominąć ankietę. Odpowiedzi trafiają dopiero po naciśnięciu „Wyślij” do pliku `surveys_<runId>.json` w tym samym folderze co `runs_<runId>.json`. Oceny od 1 do 5 obejmują zabawę (`fun`), zrozumienie mechanik (`understanding`), trudność (`difficulty`, gdzie 3 oznacza „w sam raz”), polecenie gry (`recommend`) i chęć powrotu (`returnIntent`). Opcjonalne komentarze `liked` i `disliked` mieszczą po 800 znaków. Wysyłka po utracie sieci jest ponawiana również w przeglądarce. Odpowiedzi nie są częścią profilu ani danych zapisu w chmurze.
 
+## Gloomheart 0.39.0 · The Art of Suffering
+
+- Buduj loch w nowej oprawie. Komnaty, meble i oświetlenie zmieniają się wraz z rozbudową. Odkryte znaleziska mają własne detale i efekty. Ściany opuszczają się, gdy bohaterowie wchodzą do środka.
+- Obserwuj reakcje drużyny i łącz działanie obrońców. Grzmot Ogra III A mocniej straszy ocalałych. Rzut nadal pomaga pilnować wejścia.
+- Przeciągaj karty między sklepem a talią, aby kupować i sprzedawać. W Wyzwaniu dnia sprawdź ilustracje talii startowej. W Księdze znajdziesz wyróżnione liczby i podpowiedzi.
+- Sprawdź drogę Serca na mapie wyniku. Na PC panele wyniku i warstw rozwijają się z boku. Zaznaczenie obiektu w budowie podświetla jego pole.
+- Wybierz ustawienia grafiki. Niskie dają pierwszeństwo płynności, Ultra zachowuje najwięcej szczegółów. Płynny celuje w 60 kl./s, a Oszczędny w 30 kl./s. Dwie kamery mogą korzystać ze wspólnego obrazu lochu.
+- Wróć do starszej gry w Archiwum. Postępy z archiwalnej sesji są tymczasowe. W ustawieniach danych możesz też usunąć konto w chmurze i zachować postęp lokalny.
+
 ## Pliki wydania
 
-Wersja 0.39.0 w tym repozytorium zawiera gotową grę, demo, kanał aktualizacji i instrukcje dla graczy. Kod narzędzi do budowy w tym repozytorium pochodzi z poprzednich wydań. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.39.1, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Kod narzędzi do budowy w tym repozytorium pochodzi z poprzednich wydań. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
