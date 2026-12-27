@@ -1,0 +1,39 @@
+name: Preserve verified iOS assets on both Pages publishing paths
+on:
+  push:
+    branches: [codex/stage-ios-0.39.4]
+permissions:
+  contents: write
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Materialize just the checked iPhone and iPad entry files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=89ac4413a5e1d8879b25f2cdd54220144d43bfc3
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$base"
+          git diff --exit-code --quiet "$base" HEAD -- . ':!.github/workflows/ios-files-0394.yml'
+          node .github/apple/build.cjs
+          sha256sum --strict -c <<'EXPECTED'
+          99e5f5e1f2e76b16c26fbbb0568a3dc8bd71d9d2c1cedb8c3a95a25c04443085  ios/play.html
+          2c6b41a4d6efd97f60c16689cf5441d8e7dffc05e62a536504a9382f478fea17  ios/sw.js
+          EXPECTED
+          git read-tree "$base"
+          git add -f -- ios/play.html ios/sw.js
+          diff -u <(printf '%s\n' ios/play.html ios/sw.js) <(git diff --cached --name-only "$base")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$base" -m 'Include the two verified 0.39.4 iOS files for the default Pages deployment [verify-ios]')
+          echo "Verified iOS candidate $commit $tree"
+          gh auth setup-git
+          git push origin "$commit:refs/heads/codex/ios-files-0.39.4"
