@@ -10,18 +10,36 @@ const names = new Map(release.files.map(([path])=>[url(path),path]));
 names.set(scope, 'index.html');
 const hex = bytes => Array.from(new Uint8Array(bytes), x=>x.toString(16).padStart(2,'0')).join('');
 
+async function matches(data,hash,size) {
+  return data.byteLength===size && hex(await crypto.subtle.digest('SHA-256',data))===hash;
+}
+// Reuse only from this installation scope. New hashes and MIME types
+// always come from the deployment manifest, never the old cache.
+async function previousData(name, resource, hash, size) {
+  if (!name || size>1024*1024) return null;
+  try {
+    const saved=await caches.match(resource,{cacheName:name});
+    if (saved?.status===200) {
+      const data=await saved.arrayBuffer();
+      if (await matches(data,hash,size)) return data;
+    }
+  } catch (_) {}
+  return null;
+}
 async function install() {
   const cache = await caches.open(current);
   try {
+    const previous=(await caches.keys().catch(()=>[])).reverse().find(n=>n.startsWith(key)&&n!==current);
     for (const [file, hash, size, mime] of release.files) {
       const resource = url(file);
-      const request = new URL(resource);
-      request.searchParams.set('gh',hash.slice(0,20));
-      const response = await fetch(request.href, {cache:'no-store', credentials:'omit', redirect:'error'});
-      if (response.status !== 200) throw Error('Download failed: '+file);
-      const data = await response.arrayBuffer();
-      if (data.byteLength !== size || hex(await crypto.subtle.digest('SHA-256',data)) !== hash) {
-        throw Error('Unexpected game data: '+file);
+      let data=await previousData(previous,resource,hash,size);
+      if (!data) {
+        const request = new URL(resource);
+        request.searchParams.set('gh',hash.slice(0,20));
+        const response = await fetch(request.href, {cache:'no-store', credentials:'omit', redirect:'error'});
+        if (response.status !== 200) throw Error('Download failed: '+file);
+        data = await response.arrayBuffer();
+        if (!await matches(data,hash,size)) throw Error('Unexpected game data: '+file);
       }
       await cache.put(resource,new Response(data,{headers:{
         'Content-Type':mime,'X-Content-Type-Options':'nosniff','Cache-Control':'no-cache'

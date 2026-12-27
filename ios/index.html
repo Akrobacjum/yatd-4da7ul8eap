@@ -117,7 +117,18 @@
       }
     }
   </style>
-</head>
+<style id="gh-touch395">html[data-gh-ios395],html[data-gh-ios395] *{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important}html[data-gh-ios395],html[data-gh-ios395] body{touch-action:pan-x pan-y!important}html[data-gh-ios395] :is(input,textarea,[contenteditable=""],[contenteditable=true],[contenteditable=plaintext-only]),html[data-gh-ios395] :is([contenteditable=""],[contenteditable=true],[contenteditable=plaintext-only]) *{-webkit-touch-callout:default!important;-webkit-user-drag:auto!important;-webkit-user-select:text!important;user-select:text!important}html[data-gh-ios395] :is(input,textarea,select){touch-action:manipulation}</style><script id="gh-ios395">(function iosInput395(){
+ const ua=navigator.userAgent||'';
+ if(!/iPhone|iPad|iPod/i.test(ua)&&!(navigator.maxTouchPoints>1&&/Mac/i.test((navigator.platform||'')+' '+ua)))return;
+ document.documentElement.setAttribute('data-gh-ios395','');
+ function guard(e){
+   const el=e.target?.nodeType===1?e.target:e.target?.parentElement;
+   if(el?.isContentEditable||el?.closest?.('input,textarea,select,option'))return;
+   if(e.cancelable)e.preventDefault()
+ }
+ for(const type of ['selectstart','contextmenu','dragstart','gesturestart','gesturechange'])
+    document.addEventListener(type,guard,{capture:true,passive:false})
+})()</script></head>
 <body>
   <main>
     <header>

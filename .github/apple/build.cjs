@@ -18,7 +18,7 @@ edit('<link rel="apple-touch-icon" href="apple-touch-icon.png">','<link rel="app
 edit('<link rel="icon" href="icon-512.png">','<link rel="icon" href="../icon-512.png">');
 edit("if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});", read('.github/apple/foreground.js').toString('utf8'));
 edit("fetch('archiwum/'+version+'.html'","fetch('../archiwum/'+version+'.html'");
-edit(":'./web_config.json'",":'../web_config.json'");
+edit(":'./web_settings.json'",":'../web_settings.json'");
 if(!page.includes('href="manifest.webmanifest"')||!page.includes('viewport-fit=cover'))throw Error('Missing standalone launch metadata');
 write('ios/play.html',page);
 const files=['index.html','launch.js','manifest.webmanifest','../apple-touch-icon.png','../icon-192.png','../icon-512.png','../icon-maskable-512.png','play.html'].map(f=>{

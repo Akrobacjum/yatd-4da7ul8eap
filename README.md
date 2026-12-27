@@ -1,8 +1,16 @@
-# Gloomheart · Beta 0.39.3
+# Gloomheart · Beta 0.39.4
 
 [Zagraj lub pobierz grę](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
 
-## Co nowego w 0.39.3?
+## Co nowego w 0.39.4?
+
+- **Ilustracje kart i run**. Każda z 511 kart ma własną ilustrację. Połącz dwie kopie, żeby odsłonić kolejną scenę. W albumie porównasz 442 takie pary. Każda z pięciu rang w dziewięciu rodzinach run ma swój obraz.
+- **Wielkość komnaty i koszt rozbudowy**. Nowe komnaty zaczynają na poziomie I, II lub III zależnie od wielkości. Liczba miejsc wyznacza wygląd i koszt ulepszenia. Ostatnie ulepszenie zwykłej komnaty daje ósme miejsce. Korytarze poznasz po mniejszych tabliczkach.
+- **Rozbudowa biura i badania**. Wraz z rozbudową biura przybywa mebli, sprzętu i ozdób. Każda oprawa albumu zmienia wygląd regału. W drzewie rozwoju kolory rozróżniają projekty zablokowane, dostępne i trzy poziomy badań.
+- **Loch w ruchu**. Usprawniliśmy rysowanie lochu przy zmianie kąta kamery, w walce i podczas budowy. Kule Esencji łagodnie znikają i wracają przy zmianie trybu. Na iPhonie i iPadzie przytrzymanie palca na planszy nie zaznacza tekstu ani grafik.
+- **Powrót do 0.39.3**. W ustawieniach zapisu otwórz Archiwum gry, żeby zagrać w wersję 0.39.3. Po powrocie zachowasz dotychczasowe postępy.
+
+## Wcześniej w 0.39.3
 
 - Przy zmianie kąta kamery odsłaniane fragmenty ścian, posadzek i dekoracji zachowują kształt i ostre krawędzie. Poprawka działa w obu kierunkach, również w demie.
 - Gra może teraz ponownie wykorzystać obraz nieruchomych rekwizytów i ich cieni, również na podzielonym ekranie. Rysowanie postaci, oświetlenia i biura wymaga mniej obliczeń przy tej samej rozdzielczości.
@@ -16,7 +24,7 @@ Kiedy bohaterowie są już w lochu, możesz dołożyć do zakupu brakującą Ese
 ## Komnaty rosną na Twoich oczach
 
 - Po ulepszeniu podnoszą się ściany, wskakują ozdoby, a po posadzce biegną iskry. Gra uwzględnia ograniczenie ruchu.
-- Pierwszy poziom zwykłej komnaty zachowuje drewniane podpory i surowy kamień. Na poziomie 3 pojawiają się błękitne mury i ostrołuki. Na poziomie 7 czekają posągi i czarny marmur ze złotymi intarsjami.
+- Pierwszy poziom zwykłej komnaty zachowuje drewniane podpory i surowy kamień. Od poziomu 2 stopniowo przybywa błękitnego kamienia. Na poziomie 4 zobaczysz błękitne mury i ostrołuki. Na poziomie 7 czekają posągi i czarny marmur ze złotymi intarsjami.
 - Każdy z 18 typów komnat ma teraz osobny wygląd na każdym z siedmiu poziomów. Po rozbudowie kuźni przy kowadle pojawi się kadź do hartowania. W laboratorium przybędzie aparatury i fiolek, a w pokoju dziecięcym znajdziesz konika na biegunach. Rekwizyty ustępują miejsca pułapkom.
 
 ## Płynniejszy widok lochu
@@ -56,7 +64,9 @@ Zainstalowana gra sprawdza aktualizacje przy dostępie do internetu. Pobranie no
 
 ## Aktualizacje poprzednich wydań
 
-Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Z wersji 0.39.0, 0.39.1 i 0.39.2 możesz przejść bezpośrednio do 0.39.3. Nie odinstalowuj gry i nie czyść jej danych.
+Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Nie odinstalowuj gry i nie czyść jej danych.
+
+Po aktualizacji na Androidzie i Windows gra pobierze przy pierwszym uruchomieniu pakiet ilustracji kart i run (około 40 MB). Aplikacja zapisze go automatycznie na urządzeniu, żeby nowe ilustracje były dostępne także offline. Jeśli pobieranie się nie uda, możesz grać bez internetu z dotychczasowymi ilustracjami.
 
 Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
 
@@ -154,7 +164,7 @@ Komnaty i korytarze zyskują detale po rozbudowie. Budowle, meble i łupy korzys
 
 Księga lochu → Kronika mieści ostatnie 12 raportów z fal na tym urządzeniu, niezależnie od zapisu gry. Każdy można wyeksportować do JSON lub usunąć. W Android WebView dostępne jest kopiowanie tekstu JSON. Wyczyszczenie danych strony usuwa również Kronikę.
 
-Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Od 0.37.0 raporty z nowych rozgrywek wysyła tylko gracz, który ma co najmniej 16 lat i się na to zgodził. Gra pyta o to raz, na stronie, w APK i w aplikacji Windows tak samo. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Zakres danych jest wszędzie ten sam. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. Konfiguracja w `web_config.json` wskazuje dotychczasowy odbiornik Apps Script. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
+Na stronie GitHub Pages i w pełnych wersjach aplikacji w ustawieniach jest przełącznik „Udostępnianie raportów testowych”. Od 0.37.0 raporty z nowych rozgrywek wysyła tylko gracz, który ma co najmniej 16 lat i się na to zgodził. Gra pyta o to raz, na stronie, w APK i w aplikacji Windows tak samo. Kto wyłączył raporty wcześniej, ma je nadal wyłączone. Zakres danych jest wszędzie ten sam. Wyłączenie pozostaje zapisane po odświeżeniu. Wyłączenie zatrzymuje dalsze wysyłki. W przeglądarce oraz na iPhonie i iPadzie gra odczytuje adres odbiornika Apps Script z pliku `web_settings.json`. Trafiają tam podsumowania runów, zdarzenia fal, układ lochu, ekwipunek, stan biura, drzewka, korony, zlecenia, decyzje w sklepie i pomiary wydajności bez nicku, stałego identyfikatora urządzenia i modelu telefonu. Usunięcie raportu lokalnego nie usuwa już przekazanej kopii. Przeglądarka nie otrzymuje potwierdzenia zapisu na Dysku Google. Ten publiczny mechanizm do testów nie zapewnia wiarygodnych danych do rozliczania zakupów ani rankingów. Samodzielny plik HTML i demo zachowują raporty na urządzeniu.
 
 Aplikacje na Androida i Windows korzystają z istniejącego pliku `web_config.json` na GitHub Pages. Pole `d.platform` ma wartość `android` lub `windows`. Przy błędzie sieci aplikacja ponawia wysyłkę. Przechowuje do 48 dokumentów o łącznym rozmiarze do 2 MiB. Wyłączenie wysyłki lub wyczyszczenie zapisu usuwa oczekujące raporty. Jeśli urządzenie nie udostępnia IndexedDB, kolejka działa tylko do zamknięcia gry.
 
@@ -171,4 +181,4 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.39.3, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.39.4, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
