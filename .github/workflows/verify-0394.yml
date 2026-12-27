@@ -1,0 +1,37 @@
+name: Check live 0.39.4 clients after both Pages deployments
+on:
+  push:
+    branches: [codex/verify-0.39.4]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Test the exact URLs requested by the installed apps
+        run: |
+          set -euo pipefail
+          root=https://akrobacjum.github.io/yatd-4da7ul8eap
+          check() {
+            local name="$1" digest="$2"
+            for pass in 1 2 3 4; do
+              if curl --silent --show-error --compressed -fS --max-time 90 --proto "=https" -o file "$root/$name" &&
+                echo "$digest  file" | sha256sum --status -c -; then
+                echo "OK $name $(stat -c%s file) bytes"
+                return 0
+              fi
+              echo "Waiting for $name"
+              sleep 10
+            done
+            echo "::error::Failed direct live check for $name"
+            return 1
+          }
+          check ios/sw.js 2c6b41a4d6efd97f60c16689cf5441d8e7dffc05e62a536504a9382f478fea17
+          check ios/play.html 99e5f5e1f2e76b16c26fbbb0568a3dc8bd71d9d2c1cedb8c3a95a25c04443085
+          check mobile/update.txt 638fed367b8ace6e212baa560af95456b3f267280bf77df0af9e15b6db0f0555
+          check mobile/game.dat 0f50f04d97c65596a1a269313fcce2cd30079bb94330f3bf3e88bda1cc3bee9c
+          check sw.js 3c9c59ac2dc4cb3449e02aef82ff03f0bd9f0f529c97a0d583a230ed865e8da1
+          curl --silent --show-error --fail --max-time 60 --proto "=https" --range 0-511 -H 'Origin: https://yatd.example' -D h -o data "$root/web_config.json"
+          grep -q '"art394":"' data
+          tr -d '\r' < h | grep -Ei '^Access-Control-Allow-Origin:[[:space:]]*\*[[:space:]]*$'
+          echo "Received settings and artwork prefix ($(stat -c%s data) bytes)"
