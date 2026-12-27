@@ -1,0 +1,93 @@
+name: Publish Gloomheart 0.39.4 and verify player downloads
+on:
+  push:
+    branches: [codex/distribution-0.39.4]
+permissions:
+  contents: write
+env:
+  BASE: aaeddaa151d78f0df62dea03a18984c15d4b6bb8
+  CANDIDATE: '89ac4413a5e1d8879b25f2cdd54220144d43bfc3'
+  TREE: '1ed71cf65fc949fc692eaab63d8aee7d4f841d2c'
+  APK: '4239203bf2eb70754868024384720dcde990bc42fc3aa63ca676a32f13ba4bd7'
+  ZIP: '33720f07548293e6c8ae772b234d4b074d563b98e1058b6fa6af645fb83b09f6'
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - name: Confirm the exact candidate and both draft assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$BASE"
+          test "$(gh api "$repo/git/ref/heads/codex/candidate-0.39.4" --jq .object.sha)" = "$CANDIDATE"
+          gh api "$repo/git/commits/$CANDIDATE" | jq -e --arg tree "$TREE" --arg base "$BASE" \
+            '.tree.sha==$tree and (.parents|length)==1 and .parents[0].sha==$base and (.message|contains("[verify-ios]"))'
+          gh release view v0.39.4 -R "$GITHUB_REPOSITORY" --json isDraft,assets,tagName,targetCommitish > "$RUNNER_TEMP/draft.json"
+          jq -e --arg sha "$CANDIDATE" --arg apk "sha256:$APK" --arg zip "sha256:$ZIP" '
+            .isDraft and .tagName=="v0.39.4" and .targetCommitish==$sha and
+            (.assets|length)==2 and
+            any(.assets[]; .name=="Gloomheart-0.39.4.apk" and .digest==$apk) and
+            any(.assets[]; .name=="Gloomheart-Windows-0.39.4.zip" and .digest==$zip)
+          ' "$RUNNER_TEMP/draft.json"
+      - name: Publish the verified draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release edit v0.39.4 -R "$GITHUB_REPOSITORY" --draft=false --latest --target "$CANDIDATE"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v0.39.4" --jq '.assets[].browser_download_url'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.39.4
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.39.4" --jq .sha)" = "$CANDIDATE"
+      - name: Verify the two public downloads
+        run: |
+          set -euo pipefail
+          for p in Gloomheart-0.39.4.apk Gloomheart-Windows-0.39.4.zip; do
+            curl -fsSL --retry 4 --retry-all-errors --max-time 150 --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.39.4/$p" -o "$p"
+          done
+          sha256sum --strict -c <<EXPECTED
+          $APK  Gloomheart-0.39.4.apk
+          $ZIP  Gloomheart-Windows-0.39.4.zip
+          EXPECTED
+      - name: Verify the public update channel, archive, browser and demo after main advances
+        run: |
+          set -euo pipefail
+          root=https://akrobacjum.github.io/yatd-4da7ul8eap
+          for path in mobile/update.txt mobile/game.dat web_settings.json archiwum/0.39.3.html index.html demo.html; do
+            case "$path" in
+              mobile/update.txt) expect=638fed367b8ace6e212baa560af95456b3f267280bf77df0af9e15b6db0f0555 ;;
+              mobile/game.dat) expect=0f50f04d97c65596a1a269313fcce2cd30079bb94330f3bf3e88bda1cc3bee9c ;;
+              web_settings.json) expect=bf352b89e29569951bc68bebeff6a7f60322afbcaabb476a32e164f4ad022b78 ;;
+              archiwum/*) expect=95f07156ecc78f5cd1bce093028d8f5ebae61ea3bedd0bdc0b98a3c45dc5454f ;;
+              index.html) expect=8bce1f7ff38abdea37eb3a97296ced53eccdd6414bf40df1968fd47107f9fe38 ;;
+              demo.html) expect=3401259ab7a8f373690e009f11f14cc1c4d95f867f4cb10e7e531bd1f44b549b ;;
+            esac
+            for n in {1..60}; do
+              if curl -fsS --compressed --max-time 100 --proto '=https' "$root/$path?check=$GITHUB_RUN_ID-$n" -o current && echo "$expect  current" | sha256sum -c --status; then
+                echo "Verified $path ($(stat -c%s current) bytes)"
+                break
+              fi
+              test "$n" -lt 60
+              sleep 12
+            done
+          done
+      - name: Confirm native clients can read the entire illustration pack at the exact allowed URL
+        run: |
+          set -euo pipefail
+          url=https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json
+          for n in {1..48}; do
+            if curl -fsS --compressed --max-time 120 --proto '=https' \
+               -H 'Origin: https://appassets.androidplatform.net' -H 'Cache-Control: no-cache' \
+               -D headers -o config "$url" && \
+               test "$(stat -c%s config)" = 39783885 && \
+               echo '6026cf9d31923bc8186b6396ccf49ceea7c7160568e914fb6265482362b9df44  config' | sha256sum --strict -c && \
+               tr -d '\r' < headers | grep -Ei '^access-control-allow-origin:[[:space:]]*\*[[:space:]]*$'; then
+              echo 'Verified web_config.json (39783885 bytes, no query parameters, CORS enabled)'
+              exit 0
+            fi
+            sleep 12
+          done
+          echo '::error::The native artwork response failed integrity or cross-origin validation'
+          exit 1
