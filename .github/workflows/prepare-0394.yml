@@ -1,0 +1,132 @@
+name: Check and stage Gloomheart 0.39.4
+on:
+  push:
+    branches: [codex/build-0.39.4]
+permissions:
+  contents: write
+env:
+  BASE: aaeddaa151d78f0df62dea03a18984c15d4b6bb8
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Confirm the clean base and reconstruct web, demo and iOS builds
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          git diff --exit-code --quiet "$BASE" HEAD -- . ':!packages394' ':!.github/workflows/prepare-0394.yml'
+          sha256sum --strict -c <<'EXPECTED'
+          95f07156ecc78f5cd1bce093028d8f5ebae61ea3bedd0bdc0b98a3c45dc5454f  index.html
+          6342504deb30d5dadf8f62e58046dfd4e997a2f682e13710b3b9f9198f91cf77  demo.html
+          04caca985e82e876cfa5a401ac53d717a551e8a9a8b15ef3695e01b427473f8e  mobile/update.txt
+          c6b01e0412322f3801125e78701fcc65084faf51e37fc93bd6ce2e922e70edf7  mobile/game.dat
+          bf352b89e29569951bc68bebeff6a7f60322afbcaabb476a32e164f4ad022b78  web_config.json
+          EXPECTED
+          expected=(Gloomheart-0.39.4.apk Gloomheart-Windows-0.39.4.zip index.html demo.html mobile/game.dat mobile/update.txt web_settings.json web_config.json)
+          diff -u <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort) <(sed -nE 's/^[0-9a-f]{64}  (.+)$/\1/p' packages394/artifacts.sha256 | LC_ALL=C sort)
+          cp index.html archiwum/0.39.3.html
+          cp web_config.json web_settings.json
+          cat packages394/web.[0-9][0-9][0-9] > "$RUNNER_TEMP/web.zst"
+          cat packages394/demo.[0-9][0-9][0-9] > "$RUNNER_TEMP/demo.zst"
+          zstd -dq --long=29 --patch-from=archiwum/0.39.3.html -c "$RUNNER_TEMP/web.zst" > index.html
+          zstd -dq --long=29 --patch-from=index.html -c "$RUNNER_TEMP/demo.zst" > demo.html
+          for p in README.md docs/zapisy-039.md ios/index.html .github/apple/worker.js .github/apple/build.cjs sw.js; do
+            cp "packages394/site/$p" "$p"
+          done
+          node .github/apple/build.cjs
+          sha256sum --strict -c packages394/pages.sha256
+      - name: Verify the Android build, native network policy and signed update
+        run: |
+          set -euo pipefail
+          apk=Gloomheart-0.39.4.apk
+          cat packages394/apk.[0-9][0-9][0-9] > "$apk"
+          grep -F "  $apk" packages394/artifacts.sha256 | sha256sum --strict -c
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          java -jar "$bt/lib/apksigner.jar" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/cert"
+          grep -F 'certificate SHA-256 digest: ee1a1b2a3f9de80917341f3ff023d31f80b074f7883605a2b524cb73575d398b' "$RUNNER_TEMP/cert"
+          "$bt/zipalign" -P 16 -c 4 "$apk"
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/info"
+          grep -F "package: name='pl.akrobacjum.yatd.preview.qa1354' versionCode='13904' versionName='0.39.4-preview'" "$RUNNER_TEMP/info"
+          unzip -p "$apk" assets/index.html > mobile/game.dat
+          cp packages394/update.txt mobile/
+          grep -F '  mobile/' packages394/artifacts.sha256 | sha256sum --strict -c
+          python3 -B android/check_page.py mobile/game.dat YATD
+          test "$(stat -c%s mobile/game.dat)" -le 33554432
+          grep -Fq "release:'0.39.4'" mobile/game.dat
+          grep -Fq 'window.ydArchiveHTML = async function(version)' mobile/game.dat
+          unzip -p "$apk" META-INF/YATD-PRE.RSA | openssl pkcs7 -inform DER -print_certs -out "$RUNNER_TEMP/pubcert"
+          openssl x509 -in "$RUNNER_TEMP/pubcert" -pubkey -noout > "$RUNNER_TEMP/pubkey"
+          sed -n 's/^signature=//p' mobile/update.txt | base64 -d > "$RUNNER_TEMP/signature"
+          head -6 mobile/update.txt | openssl dgst -sha256 -verify "$RUNNER_TEMP/pubkey" -signature "$RUNNER_TEMP/signature"
+          diff -u <(head -6 mobile/update.txt) - <<EXPECTED
+          YATD-MOBILE-1
+          package=pl.akrobacjum.yatd.preview.qa1354
+          channel=preview-1
+          version=0.39.4
+          size=$(stat -c%s mobile/game.dat)
+          sha256=$(sha256sum mobile/game.dat | cut -d' ' -f1)
+          EXPECTED
+          test "$(awk 'END {print NR}' mobile/update.txt)" = 7
+      - name: Validate the compact web settings and versioned native illustration data
+        run: |
+          set -euo pipefail
+          node packages394/config.cjs
+          grep -F '  web_' packages394/artifacts.sha256 | sha256sum --strict -c
+          node <<'JS'
+          const fs = require('node:fs');
+          const oldSettings = JSON.parse(fs.readFileSync('web_settings.json'));
+          const config = JSON.parse(fs.readFileSync('web_config.json'));
+          if (config.url !== oldSettings.url || config.token !== oldSettings.token || !config.art394)
+            throw Error('Native settings did not preserve the existing network configuration');
+          if (!fs.readFileSync('index.html').includes("'./web_settings.json'") ||
+              !fs.readFileSync('ios/play.html').includes("'../web_settings.json'") ||
+              !fs.readFileSync('mobile/game.dat').includes('https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json'))
+            throw Error('Unexpected game settings path');
+          JS
+      - name: Rebuild Windows from the previous verified public launcher
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --retry 4 --retry-all-errors --max-time 150 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.39.3/Gloomheart-Windows-0.39.3.zip" -o "$RUNNER_TEMP/previous.zip"
+          echo "b6267ceaf759b1d019e7132bf3819713f6f95bd66902e624ba45817f61ee55d9  $RUNNER_TEMP/previous.zip" | sha256sum --strict -c
+          zip=Gloomheart-Windows-0.39.4.zip
+          python3 -B packages394/windows394.py "$RUNNER_TEMP/previous.zip" mobile/game.dat "$zip"
+          unzip -tq "$zip"
+          sha256sum --strict -c packages394/artifacts.sha256
+          sha256sum --strict -c packages394/pages.sha256
+      - name: Save the verified candidate without packaging tools and stage a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE"
+          git read-tree "$BASE"
+          paths=(.github/apple/build.cjs .github/apple/worker.js README.md archiwum/0.39.3.html demo.html docs/zapisy-039.md index.html ios/index.html mobile/game.dat mobile/update.txt sw.js web_config.json web_settings.json)
+          git add -f -- "${paths[@]}"
+          diff -u <(printf '%s\n' "${paths[@]}" | LC_ALL=C sort) <(git diff --cached --name-only "$BASE" | LC_ALL=C sort)
+          python3 -B - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          entries = subprocess.check_output(['git', 'ls-files', '-z']).split(b'\0')
+          files = {Path(os.fsdecode(f)) for f in entries if f}
+          files.update(map(Path, ['ios/play.html', 'ios/sw.js']))
+          total = sum(f.stat().st_size for f in files if not any(n.startswith('.') for n in f.parts))
+          print('Pages payload in bytes:', total)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print('Pages payload %.2f MiB, including generated Apple assets.' % (total / 1048576), file=summary)
+          if total > 1073741824:
+              print('::warning::Pages payload exceeds 1 GiB. Check the deployment size before publication.')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$BASE" -m 'Gloomheart Beta 0.39.4 | Card and rune illustrations, chamber upgrades and performance [verify-ios]')
+          echo "Candidate $commit $tree"
+          gh auth setup-git
+          git push origin "$commit:refs/heads/codex/candidate-0.39.4"
+          gh release create v0.39.4 Gloomheart-0.39.4.apk Gloomheart-Windows-0.39.4.zip --repo "$GITHUB_REPOSITORY" --target "$commit" --title 'Gloomheart: Dungeon Roguelike | Beta 0.39.4 · Ilustracje kart i run, rozwój komnat i wydajność' --notes-file packages394/notes.md --draft
+          gh release view v0.39.4 --json tagName,isDraft,assets --jq '[.tagName,.isDraft,(.assets[]|.name)]'
