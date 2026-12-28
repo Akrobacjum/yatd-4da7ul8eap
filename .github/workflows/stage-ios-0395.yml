@@ -1,0 +1,55 @@
+name: Keep both Pages publishing paths on Gloomheart 0.39.5
+on:
+  push:
+    branches: [codex/stage-ios-0.39.5]
+permissions:
+  contents: write
+env:
+  BASE: 970595141f28788e26824c1c9230b771893a4f41
+  SOURCE: '76b0c1848a60549623a3c6fdb33b7b446ba93884'
+  FINAL: codex/players-0.39.5
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '76b0c1848a60549623a3c6fdb33b7b446ba93884'
+          fetch-depth: 2
+          sparse-checkout: |
+            .github/apple
+            ios
+      - name: Verify the two iOS files for the default Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(gh api "$api/commits/main" --jq .sha)" = "$BASE"
+          test "$(gh api "$api/git/ref/heads/codex/candidate-0.39.5" --jq .object.sha)" = "$SOURCE"
+          test -z "$(git ls-remote origin "refs/heads/$FINAL" refs/tags/v0.39.5)"
+          gh api "$api/releases?per_page=100" --jq '[.[] | select(.tag_name=="v0.39.5")]' > "$RUNNER_TEMP/drafts"
+          jq -e --arg sha "$SOURCE" 'length==1 and .[0].draft and .[0].target_commitish==$sha and
+            (.[0].assets | length)==2 and
+            any(.[0].assets[]; .name=="Gloomheart-0.39.5.apk" and .digest=="sha256:4930ce9a964e84088720c7936d6b1c3ded43c848171cef47856d3a2896d93ce8") and
+            any(.[0].assets[]; .name=="Gloomheart-Windows-0.39.5.zip" and .digest=="sha256:a0fed76fc1d89e2f5bf8bd3aba7bdcaddcc9046d47621ef67316274df5e303e5")' "$RUNNER_TEMP/drafts"
+          node .github/apple/build.cjs
+          sha256sum --strict -c <<'END'
+          06c7eb15f3b21abe7464e192dd46b2d6f0832dc5b30879ff33838faf2daff581  index.html
+          bdfcdfb95ada2fb5f0d99ef615e978a79f6e63c6feceaba1541ffe15110f5c5a  ios/play.html
+          d377b0745bceeace476d28432777d91c247403d8ed2d2ef17de08ace28da084f  ios/sw.js
+          END
+          git add -f ios/play.html ios/sw.js
+          test "$(git diff --cached --name-only)" = "$(printf 'ios/play.html\nios/sw.js')"
+          tree=$(git write-tree)
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE" -m 'Gloomheart 0.39.5 | animated runes, cards, office and verified iOS game [verify-ios]')
+          test "$(git diff --name-only "$SOURCE" "$commit")" = "$(printf 'ios/play.html\nios/sw.js')"
+          echo "Candidate $commit tree $tree"
+          git push origin "$commit:refs/heads/$FINAL"
+          test "$(gh api "$api/git/ref/heads/$FINAL" --jq .object.sha)" = "$commit"
+          draft=$(jq -er '.[0].id' "$RUNNER_TEMP/drafts")
+          gh api "$api/releases/$draft" | jq -e --arg rev "$SOURCE" '.draft and .target_commitish==$rev'
+          gh api --method PATCH "$api/releases/$draft" -f target_commitish="$commit" | jq -e --arg rev "$commit" '.draft and .target_commitish==$rev'
+
