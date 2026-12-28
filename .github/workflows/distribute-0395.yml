@@ -43,7 +43,8 @@ jobs:
               need(get('git/ref/heads/codex/players-0.39.5')['object']['sha'] == sha, 'Candidate has moved')
               need(not any(t['ref'] == 'refs/tags/'+tag for t in get('git/matching-refs/tags/'+tag)), 'Tag already exists')
           def check(item, draft):
-              need(item['tag_name'] == tag and item['target_commitish'] == sha and
+              need((item['tag_name'] == tag or (draft and item.get('name') == 'Gloomheart 0.39.5' and
+                   (not item.get('tag_name') or item['tag_name'].startswith('untagged-')))) and item['target_commitish'] == sha and
                    item['draft'] is draft and not item['prerelease'], 'Release metadata mismatch')
               need(len(item['assets']) == len(assets) == 2, 'Expected exactly two assets')
               result = {}
@@ -52,7 +53,7 @@ jobs:
                   need(name in assets and name not in result and a['state'] == 'uploaded', 'Unexpected asset')
                   size, digest = assets[name]
                   need(a['size'] == size and a['digest'] == 'sha256:'+digest, 'Asset integrity mismatch')
-                  need(type(a['id']) is int, 'Invalid asset ID')
+                  need(str(a['id']).isdecimal(), 'Invalid asset ID')
                   result[name] = a['id']
               return result
           refs()
@@ -64,8 +65,14 @@ jobs:
           records = {x['path']: x['sha'] for x in tree['tree'] if x['type'] == 'blob' and x['mode'] == '100644'}
           for path, digest in blobs.items():
               need(records.get(path) == digest, 'Unverified candidate file '+path)
-          drafts = [r for r in get('releases?per_page=100') if r['tag_name'] == tag]
-          need(len(drafts) == 1 and type(drafts[0]['id']) is int, 'Expected one draft')
+          records = get('releases?per_page=100')
+          drafts = [r for r in records if r.get('tag_name') == tag or
+                    (r.get('draft') and r.get('name') == 'Gloomheart 0.39.5' and r.get('target_commitish') == sha)]
+          print('Records', len(records), 'tag', tag, 'matches', len(drafts), 'drafts', sum(r['draft'] for r in records), flush=True)
+          for r in records:
+              if r.get('target_commitish') == sha or r.get('tag_name') == tag or r.get('name') == 'Gloomheart 0.39.5':
+                  print('Candidate', r['id'], r.get('tag_name'), r.get('draft'), r.get('target_commitish'), len(r['assets']), flush=True)
+          need(len(drafts) == 1 and str(drafts[0]['id']).isdecimal(), 'Expected one draft')
           path = 'releases/'+str(drafts[0]['id'])
           draft = get(path)
           ids = check(draft, True)
@@ -76,7 +83,7 @@ jobs:
           refs()
           latest = get(path)
           need(check(latest, True) == ids and all(latest[k] == draft[k] for k in ('name','body','updated_at')), 'Draft changed during checks')
-          payload = json.dumps(dict(draft=False, make_latest='true', target_commitish=sha)).encode()
+          payload = json.dumps(dict(tag_name=tag, draft=False, make_latest='true', target_commitish=sha)).encode()
           result = json.loads(sp.check_output(['gh','api',repo+path,'--method','PATCH','--input','-'], input=payload, timeout=90))
           need(result['id'] == draft['id'] and check(result, False) == ids, 'Unexpected published release')
           for _ in range(12):
