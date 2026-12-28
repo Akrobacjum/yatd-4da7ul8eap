@@ -1,0 +1,74 @@
+name: Prepare verified Gloomheart 0.39.5
+on:
+  push:
+    branches: [codex/build-0.39.5]
+permissions:
+  contents: write
+concurrency: prepare-0395
+env:
+  BASE: 970595141f28788e26824c1c9230b771893a4f41
+  TAG: v0.39.5
+  CANDIDATE: codex/candidate-0.39.5
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: delivery
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 970595141f28788e26824c1c9230b771893a4f41
+          path: site
+      - name: Check current public version and verify all reconstructed bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE"
+          test "$(git -C site rev-parse HEAD)" = "$BASE"
+          test -z "$(git -C site ls-remote origin "refs/tags/$TAG" "refs/heads/$CANDIDATE")"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.tag_name=="v0.39.5")] | length')" = 0
+          cd delivery/parts395
+          echo 'a2991fc0333224d9f53fdc29d581bb1ea9f08e916de1a2dd91ab63419ce46430  sha.json' | sha256sum --strict -c
+          python3 assemble.py ../../site ../../site ../../downloads
+      - name: Check the exact iOS output and restrict the candidate to player files
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node .github/apple/build.cjs
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          pins=json.loads(pathlib.Path('../delivery/parts395/sha.json').read_text())
+          for name in ['ios/play.html','ios/sw.js']:
+              assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()==pins[name],name
+          PY
+          git add -f -- README.md docs/zapisy-039.md index.html demo.html web_config.json mobile/update.txt mobile/game.dat archiwum/0.39.4.html
+          python3 - <<'PY'
+          import hashlib,subprocess,json,pathlib
+          expected=set('README.md docs/zapisy-039.md index.html demo.html web_config.json mobile/update.txt mobile/game.dat archiwum/0.39.4.html'.split())
+          pins=json.loads(pathlib.Path('../delivery/parts395/sha.json').read_text())
+          assert set(subprocess.check_output(['git','diff','--cached','--name-only','--no-renames'],text=True).splitlines())==expected
+          for name in expected:
+              assert hashlib.sha256(subprocess.check_output(['git','show',':'+name])).hexdigest()==pins[name],name
+          PY
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Gloomheart 0.39.5 | animated runes, cards and office improvements [verify-ios]'
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          echo "Candidate $(git rev-parse HEAD) tree $(git rev-parse HEAD^{tree})"
+          git push origin "HEAD:refs/heads/$CANDIDATE"
+      - name: Create the matching draft with exactly the two signed-channel packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate=$(git -C site rev-parse HEAD)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$CANDIDATE" --jq .object.sha)" = "$candidate"
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$candidate" --draft --title 'Gloomheart 0.39.5' --notes-file delivery/parts395/notes.md downloads/Gloomheart-0.39.5.apk downloads/Gloomheart-Windows-0.39.5.zip
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,assets,tagName,targetCommitish > "$RUNNER_TEMP/receipt.json"
+          jq -e --arg sha "$candidate" --slurpfile pins delivery/parts395/sha.json '
+            .isDraft and .tagName=="v0.39.5" and .targetCommitish==$sha and
+            (.assets | length)==2 and
+            all(.assets[]; .digest==("sha256:"+$pins[0][.name]) and .size>25000000)' "$RUNNER_TEMP/receipt.json"
+
