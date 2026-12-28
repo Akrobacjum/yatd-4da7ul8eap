@@ -1,8 +1,17 @@
-# Gloomheart · Beta 0.39.4
+# Gloomheart · Beta 0.39.5
 
 [Zagraj lub pobierz grę](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
 
-## Co nowego w 0.39.4?
+## Co nowego w 0.39.5?
+
+- **Runy w ruchu**. Wszystkie 45 ilustracji run ożywa. Każda z dziewięciu rodzin ma pięć animowanych rang. Ruch ilustracji możesz wyłączyć przez systemowe ograniczenie animacji.
+- **Połącz karty i zobacz, co się wydarzy**. Każda z 442 par ma osobną animację po połączeniu. Na ilustracjach postacie oddychają, kilof idzie w ruch, a iskry i pył reagują na to, co dzieje się w scenie.
+- **Komnaty z charakterem**. Poznasz kuźnię po wystającym piecu, a inne komnaty po ich własnych ozdobach, oświetleniu i kształtach ścian. Połącz komnatę Serca z jednym z 16 typów i obserwuj, jak zmienia się wraz z poziomem.
+- **Życie w biurze**. Zanim odkryjesz potwora, jego miejsce zajmuje kamienny posąg. Poprawiliśmy krok Kusicielki i Golema żużlowego oraz lot widm. Podpowiedzi po najechaniu myszą i przytrzymaniu palca pojawiają się płynniej.
+- **Więcej koron za wyzwanie dnia**. Obroń 10 fal w punktowanej próbie dnia. Za zwycięstwo dostaniesz dodatkowe 20 koron, czyli 80 łącznie. Trening nie daje koron.
+- **Powrót do 0.39.4**. W ustawieniach zapisu wybierz Archiwum gry, żeby odwiedzić wersję 0.39.4. Bieżące postępy zostaną zachowane.
+
+## Wcześniej w 0.39.4
 
 - **Ilustracje kart i run**. Każda z 511 kart ma własną ilustrację. Połącz dwie kopie, żeby odsłonić kolejną scenę. W albumie porównasz 442 takie pary. Każda z pięciu rang w dziewięciu rodzinach run ma swój obraz.
 - **Wielkość komnaty i koszt rozbudowy**. Nowe komnaty zaczynają na poziomie I, II lub III zależnie od wielkości. Liczba miejsc wyznacza wygląd i koszt ulepszenia. Ostatnie ulepszenie zwykłej komnaty daje ósme miejsce. Korytarze poznasz po mniejszych tabliczkach.
@@ -66,7 +75,7 @@ Zainstalowana gra sprawdza aktualizacje przy dostępie do internetu. Pobranie no
 
 Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Nie odinstalowuj gry i nie czyść jej danych.
 
-Po aktualizacji na Androidzie i Windows gra pobierze przy pierwszym uruchomieniu pakiet ilustracji kart i run (około 40 MB). Aplikacja zapisze go automatycznie na urządzeniu, żeby nowe ilustracje były dostępne także offline. Jeśli pobieranie się nie uda, możesz grać bez internetu z dotychczasowymi ilustracjami.
+Na Androidzie i Windows przy pierwszym uruchomieniu po aktualizacji gra pobiera nowe ilustracje kart i run, a następnie przechowuje je na urządzeniu do gry offline. Nowy zestaw ma około 32 MB. Jeśli serwer wysyła oba zestawy razem, pobieranie może objąć do 73 MB. Gdy nie ma połączenia, gra uruchomi się z wcześniejszymi ilustracjami. Wróć do gry z internetem, by wczytać animowane karty i runy.
 
 Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
 
@@ -181,4 +190,4 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.39.4, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.39.5, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).

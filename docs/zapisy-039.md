@@ -1,4 +1,4 @@
-# Gloomheart 0.39.4 · zapisy i usuwanie konta
+# Gloomheart 0.39.5 · zapisy i usuwanie konta
 
 ## Przed aktualizacją
 
