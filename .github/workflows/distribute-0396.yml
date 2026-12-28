@@ -1,0 +1,197 @@
+name: Publish Gloomheart 0.39.6 and verify player downloads
+on:
+  push:
+    branches: [codex/distribution-0.39.6]
+permissions: {}
+concurrency:
+  group: publish-gloomheart-0396
+  cancel-in-progress: false
+env:
+  BASE: 'f7bf57c85cd00cffe48be58a3a49204b54136bcc'
+  CANDIDATE: 'd6b198edb56b9c46c90e3085a33fb7376307f555'
+  TREE: 'b1b903681c845f4d5408da13671c2e5556cb4c61'
+  TAG: v0.39.6
+  ASSETS: '{"Gloomheart-0.39.6.apk":[25555817,"c6056cc664e3537f498aaeabcd35643f7e238dbc5a4be324eb23d3e4f6c2a7f3"],"Gloomheart-Windows-0.39.6.zip":[26303762,"580ad2a3b6ca86287143f960e38abd9d88222236e69ee01941a12e4b9ae40269"]}'
+  BLOBS: '{".github/apple/build.cjs":"b6ac6160f6aeaddea3500448831f20da93419b7f",".github/apple/foreground.js":"074410e375b3d0641c8d1df6ec1217254bdc4b21",".github/apple/worker.js":"ac9638fd1ce3776198255cf50f2bd50b3dbb5487",".github/workflows/pages.yml":"58482009e8520b9a8735388cc6f96fc9d87e10a5","README.md":"af577f952289df494f85631cc3813c026d623cfa","apple-touch-icon.png":"7038ff6839b34df56ed0da8838f2b34070520dda","archiwum/0.39.5.html":"3e7010babd7d1339009fad985f25af686ed2168e","demo.html":"d5dd020e05159f413fdacac6dae1709ccda763c8","docs/zapisy-039.md":"c92b7ac386f05d67fbd1ea6d7b1a5dac1a49388b","icon-192.png":"134e81fc7d8244f63c568a538651adf9fb219971","icon-512.png":"967850272aa771c7cb56e984ebe05a1639235bf1","icon-maskable-512.png":"ace59ead18d7d09621f6c4868c1ecb283e0a530d","index.html":"cace0524613cb119082313af1bee84893ee88973","ios/index.html":"07840b0f978a6b63c4efc17c4bc43c976bd5c948","ios/launch.js":"f44b22cd0ee81bfcff333dfef59de8f350d06607","ios/manifest.webmanifest":"def20e086df9952c3f22550e2341655e6ed6b727","ios/play.html":"e0582424801f35d3732bf8ad685a4d6fa2823b07","ios/sw.js":"cc013efed555ea671096fb89c48f18270d3bf9c5","manifest.webmanifest":"431759cd5ff6efe31d8a30d1ed76f0277baa7683","mobile/game.dat":"9394da91c91bf1dfd14b5657216e4e85eace2e33","mobile/update.txt":"cd4bd211c1a82375190b8cd8099831c26f2698c5","sw.js":"578c4fb986db0bcff02bd4dcd265539f4242d50f","web_config.json":"8d7b181d06bcea94ca5ab9ce4eb676d8ca9f4c91","web_settings.json":"05c07edbfee57ddbe72d40316388341fec6f71ee"}'
+  WEB: '{"archiwum/0.39.5.html":[71852704,"06c7eb15f3b21abe7464e192dd46b2d6f0832dc5b30879ff33838faf2daff581"],"demo.html":[72515688,"d5dfdb6e52661f6dafc21d29633a0fdfe7a68dc6a1ecbc117b3347235261470e"],"index.html":[72549795,"294105c37a6acd73672cf349e3d6483329da2111a41ea77931a39062f48fc931"],"ios/index.html":[17781,"63251c3db5232ca718b4b3db2331b1a2fa5ac7270ff9a67339d3eb7f97d2d664"],"ios/launch.js":[3396,"209cdf5b2ccf520c33f4a5eb7f287ac4a761e68c1ff81ce155eb9b117834116f"],"ios/manifest.webmanifest":[811,"cd8df2db4282faaf53ddb9394f5e6a10eb39130073b161692ce1ccddd2aa0bc7"],"ios/play.html":[72551286,"94f9b80430dff1b8604825455110897eb6e7bd12e34c939135139d11c783779f"],"ios/sw.js":[4063,"1b4848bb0940c1cc7db8fc1b5196abe8646b8b65285b4d9e6f2a7eae711a42af"],"mobile/game.dat":[33470281,"4b2acccadeab4d9c04917ade71db42235cb27e432e60d5c7ca162d1ffa52acf3"],"mobile/update.txt":[698,"9e1233bb802ea9a9bc6642f9c71717228deb022d713d52c0d010fc324aa79e79"],"sw.js":[1957,"3c9c59ac2dc4cb3449e02aef82ff03f0bd9f0f529c97a0d583a230ed865e8da1"],"web_config.json":[72086162,"65decc091e8fe0c146bdc55c78796925cb3e45833b599ef584c1ebe4d7337ab8"],"web_settings.json":[163,"bf352b89e29569951bc68bebeff6a7f60322afbcaabb476a32e164f4ad022b78"]}'
+  ART: '{"art394":[169,39783713,"feb372485696a7b2c11f0af1a47978773da38546ff5b6cb50e758337dbcc7a63"],"art395":[39783894,32302265,"76d14d1c41ebd42644e09e6ffe1ecbdd9df30046e0e651a35cb94dabb8bc2e75"]}'
+  NOTES: '31d427aa1710bf8012521ef7e56c698992ac46b191d26512fdc13817a0d3f886'
+jobs:
+  publish:
+    if: github.repository == 'Akrobacjum/yatd-4da7ul8eap' && github.ref == 'refs/heads/codex/distribution-0.39.6' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      contents: write
+    steps:
+      - name: Confirm the exact tree, verify the draft and publish that release ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import hashlib, json, os, subprocess as sp, time
+          e = os.environ
+          repo = 'repos/' + e['GITHUB_REPOSITORY'] + '/'
+          tag, sha, base = e['TAG'], e['CANDIDATE'], e['BASE']
+          assets, blobs = map(json.loads, (e['ASSETS'], e['BLOBS']))
+          def need(ok, message):
+              if not ok:
+                  raise SystemExit(message)
+          def get(path):
+              return json.loads(sp.check_output(['gh', 'api', repo + path], timeout=50))
+          def refs():
+              need(get('git/ref/heads/main')['object']['sha'] == base, 'main has moved')
+              need(get('git/ref/heads/codex/players-0.39.6')['object']['sha'] == sha, 'Candidate has moved')
+              need(not any(t['ref'] == 'refs/tags/'+tag for t in get('git/matching-refs/tags/'+tag)), 'Tag already exists')
+          def check(item, draft):
+              need(item['tag_name'] == tag and item['target_commitish'] == sha and
+                   item['draft'] is draft and not item['prerelease'], 'Release metadata mismatch')
+              need(len(item['assets']) == len(assets) == 2, 'Expected exactly two assets')
+              body=(item['body'] or '').replace('\r\n','\n').rstrip('\n').encode()
+              need(item['name']=='Gloomheart 0.39.6' and hashlib.sha256(body).hexdigest()==e['NOTES'], 'Release notes differ from pinned player notes')
+              result = {}
+              for a in item['assets']:
+                  name = a['name']
+                  need(name in assets and name not in result and a['state'] == 'uploaded', 'Unexpected asset')
+                  size, digest = assets[name]
+                  need(a['size'] == size and a['digest'] == 'sha256:'+digest, 'Asset integrity mismatch')
+                  need(type(a['id']) is int, 'Invalid asset ID')
+                  result[name] = a['id']
+              return result
+          refs()
+          commit = get('git/commits/'+sha)
+          need(commit['sha'] == sha and commit['tree']['sha'] == e['TREE'] and
+               [x['sha'] for x in commit['parents']] == [base] and '[verify-ios]' in commit['message'], 'Unexpected candidate')
+          changed=get('commits/'+sha)['files']
+          expected=set('README.md docs/zapisy-039.md index.html demo.html ios/play.html ios/sw.js mobile/update.txt mobile/game.dat archiwum/0.39.5.html'.split())
+          need(len(changed)==len(expected) and {f['filename'] for f in changed}==expected and
+               all(f['status'] in ('added','modified') for f in changed),'Expected nine player files')
+          tree = get('git/trees/'+e['TREE']+'?recursive=1')
+          need(tree['sha'] == e['TREE'] and not tree['truncated'], 'Incomplete candidate tree')
+          records = {x['path']: x['sha'] for x in tree['tree'] if x['type'] == 'blob' and x['mode'] == '100644'}
+          for path, digest in blobs.items():
+              need(records.get(path) == digest, 'Unverified candidate file '+path)
+          drafts = [r for r in get('releases?per_page=100') if r['tag_name'] == tag]
+          need(len(drafts) == 1 and type(drafts[0]['id']) is int, 'Expected one draft')
+          path = 'releases/'+str(drafts[0]['id'])
+          draft = get(path)
+          ids = check(draft, True)
+          for name, aid in ids.items():
+              data = sp.check_output(['gh','api',repo+'releases/assets/'+str(aid),'-H','Accept: application/octet-stream'], timeout=155)
+              need([len(data), hashlib.sha256(data).hexdigest()] == assets[name], 'Draft bytes mismatch for '+name)
+              print('Verified draft', name, len(data), flush=True)
+          refs()
+          latest = get(path)
+          need(check(latest, True) == ids and all(latest[k] == draft[k] for k in ('name','body','updated_at')), 'Draft changed during checks')
+          payload = json.dumps(dict(draft=False, make_latest='true', target_commitish=sha)).encode()
+          result = json.loads(sp.check_output(['gh','api',repo+path,'--method','PATCH','--input','-'], input=payload, timeout=90))
+          need(result['id'] == draft['id'] and check(result, False) == ids, 'Unexpected published release')
+          for _ in range(12):
+              try:
+                  if get('releases/latest')['id'] == draft['id'] and get('commits/'+tag)['sha'] == sha:
+                      print('Published', tag, 'at', sha)
+                      break
+              except sp.CalledProcessError:
+                  pass
+              time.sleep(5)
+          else:
+              raise SystemExit('Published tag or latest release did not match')
+      - name: Verify the two public downloads before advancing main
+        shell: python
+        run: |
+          import hashlib, json, os, subprocess as sp, time
+          e = os.environ
+          prefix = 'https://github.com/'+e['GITHUB_REPOSITORY']+'/releases/download/'+e['TAG']+'/'
+          for name, expected in json.loads(e['ASSETS']).items():
+              for attempt in range(6):
+                  result = sp.run(['curl','-fsSL','--max-time','140','--proto','=https','--proto-redir','=https',prefix+name], stdout=sp.PIPE)
+                  if not result.returncode and [len(result.stdout),hashlib.sha256(result.stdout).hexdigest()] == expected:
+                      print('Verified public download', name, expected[1], flush=True)
+                      break
+                  time.sleep(8)
+              else:
+                  raise SystemExit('Public download failed for '+name)
+          print('Public assets verified. Ready for main to advance.', flush=True)
+  verify-pages:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    permissions:
+      contents: read
+    steps:
+      - name: Wait for the operator to advance main to the verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for n in {1..72}; do
+            current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            if [[ "$current" == "$CANDIDATE" ]]; then exit 0; fi
+            if [[ "$current" != "$BASE" ]]; then echo "::error::main changed unexpectedly"; exit 1; fi
+            sleep 15
+          done
+          echo "::error::main was not advanced to the verified candidate"
+          exit 1
+      - name: Check public Pages, native artwork, the archive and signed update channel
+        shell: python
+        run: |
+          import hashlib, json, os, time, subprocess as sp
+          from pathlib import Path
+          from email.parser import BytesParser
+          pages, banks = map(json.loads,(os.environ['WEB'],os.environ['ART']))
+          root = 'https://akrobacjum.github.io/yatd-4da7ul8eap/'
+          headers = Path(os.environ['RUNNER_TEMP']) / 'response.headers'
+          deadline = time.monotonic() + 970
+          def signature(data):
+              return [len(data),hashlib.sha256(data).hexdigest()]
+          def verify(path, bank=None):
+              key = 'index.html' if not path else path+'index.html' if path.endswith('/') else path
+              expected = pages[key]
+              options = ['curl','-fsS','--proto','=https','--max-time','140','--connect-timeout','20',
+                         '--header','Cache-Control: no-cache','--dump-header',str(headers)]
+              if key == 'web_config.json':
+                  options += ['--header','Origin: https://appassets.androidplatform.net']
+              if bank:
+                  start, size, digest = banks[bank]
+                  end = start+size-1
+                  options += ['--header','Accept-Encoding: identity','--range',f'{start}-{end}']
+              else:
+                  options += ['--compressed']
+              while time.monotonic() < deadline:
+                  result = sp.run(options+[root+path], stdout=sp.PIPE)
+                  if result.returncode:
+                      time.sleep(12)
+                      continue
+                  blocks = headers.read_bytes().replace(b'\r\n',b'\n').strip().split(b'\n\n')
+                  status, raw = blocks[-1].split(b'\n',1)
+                  code = int(status.split()[1])
+                  hdr = BytesParser().parsebytes(raw)
+                  data = result.stdout
+                  ok = code == 200 and signature(data) == expected
+                  if key.endswith('.html'):
+                      ok &= hdr.get_content_type() == 'text/html'
+                  if key.endswith('.js'):
+                      ok &= 'javascript' in hdr.get_content_type()
+                  if key == 'web_config.json':
+                      if bank:
+                          if code == 206:
+                              ok = hdr.get('Content-Range') == f'bytes {start}-{end}/{expected[0]}'
+                              segment = data
+                          else:
+                              segment = data[start:end+1]
+                          ok &= signature(segment) == [size,digest]
+                      ok &= hdr.get('Access-Control-Allow-Origin','').strip() == '*'
+                  if ok:
+                      print('Verified', path or '/', bank or '', code, len(data), 'bytes', flush=True)
+                      return
+                  print('Waiting for current bytes', path or '/', code, flush=True)
+                  time.sleep(12)
+              raise SystemExit('Public file not verified: '+path)
+          for path in ('index.html','','demo.html','sw.js','ios/','ios/index.html','ios/launch.js',
+                       'ios/manifest.webmanifest','ios/sw.js','ios/play.html','archiwum/0.39.5.html',
+                       'web_settings.json','web_config.json'):
+              verify(path)
+          for bank in ('art395','art394'):
+              verify('web_config.json', bank)
+          verify('mobile/game.dat')
+          verify('mobile/update.txt')
