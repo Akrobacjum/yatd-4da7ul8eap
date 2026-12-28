@@ -1,8 +1,16 @@
-# Gloomheart · Beta 0.39.6
+# Gloomheart · Beta 0.39.7
 
 [Zagraj lub pobierz grę](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
 
-## Co nowego w 0.39.6?
+## Co nowego w 0.39.7?
+
+- **Nowe sylwetki w lochu**. Odświeżyliśmy wygląd potworów, bohaterów i bossów. Zwróć uwagę na kościstą twarz Licza, welon Płaczki i pancerz Burzyciela. Postacie poruszają się w znanym rytmie.
+- **Światło na postaciach**. Pochodnie, świece, okna i Serce rozświetlają przechodzące postacie. Kiedy bohater niesie Serce, blask wędruje razem z nim. Na ustawieniach z cieniami rzucanymi wyraźniej widać sylwetki na podłodze.
+- **Lepszy widok na drużynę**. Podczas fali ściany opuszczają się z uwzględnieniem wysokości komnaty i podpór szyldów. Łatwiej śledzić drużynę także przy zmianie kąta kamery.
+- **Blask relikwii**. Pięć relikwii ma jaśniejsze, bardziej nasycone barwy. Łatwiej wypatrzyć złoto w ciemnych zakamarkach komnaty.
+- **Powrót do 0.39.6**. W ustawieniach zapisu otwórz Archiwum gry, żeby odwiedzić wersję 0.39.6. Zachowasz bieżące postępy.
+
+## Wcześniej w 0.39.6
 
 - **Światło 13 klimatów**. Każdy klimat zmienia światło na ścianach, posadzce, rekwizytach i postaciach. W kuźni przełącz Skwar na Lodownię. Kamień nabierze chłodnego błękitu, a ogień w piecu zachowa ciepły blask.
 - **Komnaty z obu perspektyw**. Po zatrzymaniu kamery komnaty zachowują nowe ściany, wystające ozdoby i rekwizyty. Dotyczy to także sali Serca połączonej z inną komnatą.
@@ -83,7 +91,7 @@ Zainstalowana gra sprawdza aktualizacje przy dostępie do internetu. Pobranie no
 
 Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Nie odinstalowuj gry i nie czyść jej danych.
 
-Na Androidzie i Windows gra pobiera ilustracje kart i run, jeśli nie ma ich jeszcze na urządzeniu. Pobrany zestaw z wersji 0.39.5 działa również w 0.39.6 i zajmuje około 32 MB. Jeśli serwer wysyła oba zestawy razem, pobieranie może objąć do 73 MB. Gdy nie ma połączenia, gra uruchomi się z wcześniejszymi ilustracjami. Wróć do gry z internetem, by wczytać animowane karty i runy.
+Na Androidzie i Windows gra pobiera ilustracje kart i run, jeśli nie ma ich jeszcze na urządzeniu. Pobrany zestaw z wersji 0.39.5 działa również w 0.39.7 i zajmuje około 32 MB. Jeśli serwer wysyła oba zestawy razem, pobieranie może objąć do 73 MB. Gdy nie ma połączenia, gra uruchomi się z wcześniejszymi ilustracjami. Wróć do gry z internetem, by wczytać animowane karty i runy.
 
 Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
 
@@ -198,4 +206,4 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.39.6, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.39.7, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).

@@ -1,8 +1,8 @@
-# Gloomheart 0.39.6 · zapisy i usuwanie konta
+# Gloomheart 0.39.7 · zapisy i usuwanie konta
 
 ## Przed aktualizacją
 
-Wersja 0.39.6 zachowuje format zapisu z 0.39.5. Po wczytaniu lochu zobaczysz nowe oświetlenie w komnatach z wybranym klimatem.
+Wersja 0.39.7 zachowuje format zapisu z 0.39.6. Wczytany loch korzysta z nowych sylwetek i oświetlenia. Poziomy postaci, wyposażenie i postępy pozostają takie same.
 
 Zostaw dane aplikacji na miejscu. W przeglądarce wróć pod ten sam adres i użyj dotychczasowego profilu. W Windows użyj tego samego konta systemowego. Nie usuwaj aplikacji w celu aktualizacji. Jeśli masz chmurę, sprawdź stan synchronizacji na urządzeniu z najnowszym postępem.
 
