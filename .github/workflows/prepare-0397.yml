@@ -1,0 +1,93 @@
+name: Prepare verified Gloomheart 0.39.7
+on:
+  push:
+    branches: [codex/build-0.39.7]
+permissions:
+  contents: write
+concurrency: prepare-0397
+env:
+  BASE: d6b198edb56b9c46c90e3085a33fb7376307f555
+  TAG: v0.39.7
+  CANDIDATE: codex/players-0.39.7
+jobs:
+  prepare:
+    if: github.repository == 'Akrobacjum/yatd-4da7ul8eap' && github.ref == 'refs/heads/codex/build-0.39.7' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: delivery
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d6b198edb56b9c46c90e3085a33fb7376307f555
+          path: site
+      - name: Check current public version and verify all reconstructed bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE"
+          test "$(git -C site rev-parse HEAD)" = "$BASE"
+          test -z "$(git -C site ls-remote origin "refs/tags/$TAG" "refs/heads/$CANDIDATE")"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.tag_name=="v0.39.7")] | length')" = 0
+          cd delivery/parts397
+          pins='8c87ed5c4cdbe0d430ddf0ae077865338e6719d3b8dadfbf2b5aa00888376eef'
+          printf '%s  sha.json\n' "$pins" | sha256sum --strict -c
+          sha256sum --strict -c - <<'CHECKSUMS'
+          9b11d1f1e6a01116c6e40afe444a63905e094278c990e02d5f6d9bac663004f5  README.md
+          13c634bd34cb039fcaa888ad8253edd3ec89e3a284a48a0f6b2249c4a30aadb2  apk.z
+          77cb70167fd99d98f90195a87b1c88e40ab138039293330b4bad18b5fee23de7  archive.z.000
+          1aefd778f335bdf5d5d50cb797b245388a16760ede9c82ae8550f63663a0bd6c  archive.z.001
+          b3f3736ee83304f9767f5bf12219ecdc3357dae9df609acaa4696ebd357132d4  assemble.py
+          9efecd3174a35779c03426acccbc4d7297c40a941388bff284e4615bc76cc310  game.z
+          6d7153d8aba5a3c9613d8781cc1e34af0fe91cc1409adc10fec9f8b1f61d2c37  notes.md
+          20784fdcdf865cfdedbdf4568d14db83fbbac85894c1b52388d8a2ad91720d92  transport.py
+          5570bc15e057106b360a44ce6244535421165744def9c51d6c0e4ab016c464a5  update.txt
+          6df4083f57852e414f1d311a2bf276e7ceb871df7a3d2ad531d929d5901fed65  web.z
+          5b49bf9b331ba22c535ff369e1c5a4e01b7903f6de4963d3c2d0032391c0fdb2  win.z.000
+          f9ed92a578c3d16d544ab9b83fc7c9cff84bc0c53eff7fbcdfa46ef5ded4b4a2  win.z.001
+          c3a589bddaa6456042f27329356aca537c72e6b77aa362b809dbacf1b2b17240  zapisy-039.md
+          CHECKSUMS
+          python3 -B assemble.py ../../site ../../site ../../downloads "$pins"
+      - name: Check the exact iOS output and restrict the candidate to player files
+        working-directory: site
+        run: |
+          set -euo pipefail
+          node .github/apple/build.cjs
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          pins=json.loads(pathlib.Path('../delivery/parts397/sha.json').read_text())
+          for name in ['ios/play.html','ios/sw.js']:
+              assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()==pins[name],name
+          PY
+          git add -f -- README.md docs/zapisy-039.md index.html demo.html ios/play.html ios/sw.js mobile/update.txt mobile/game.dat archiwum/0.39.6.html
+          python3 - <<'PY'
+          import hashlib,subprocess,json,pathlib
+          expected=set('README.md docs/zapisy-039.md index.html demo.html ios/play.html ios/sw.js mobile/update.txt mobile/game.dat archiwum/0.39.6.html'.split())
+          pins=json.loads(pathlib.Path('../delivery/parts397/sha.json').read_text())
+          assert set(subprocess.check_output(['git','diff','--cached','--name-only','--no-renames'],text=True).splitlines())==expected
+          assert not subprocess.check_output(['git','diff','--name-only'])
+          for name in expected:
+              assert hashlib.sha256(subprocess.check_output(['git','show',':'+name])).hexdigest()==pins[name],name
+          PY
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Gloomheart 0.39.7 | dungeon shadows, light and characters [verify-ios]'
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          echo "Candidate $(git rev-parse HEAD) tree $(git rev-parse HEAD^{tree})"
+          git push origin "HEAD:refs/heads/$CANDIDATE"
+      - name: Create the matching draft with exactly the two signed-channel packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate=$(git -C site rev-parse HEAD)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$BASE"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$CANDIDATE" --jq .object.sha)" = "$candidate"
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$candidate" --draft --title 'Gloomheart 0.39.7' --notes-file delivery/parts397/notes.md downloads/Gloomheart-0.39.7.apk downloads/Gloomheart-Windows-0.39.7.zip
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,assets,tagName,targetCommitish > "$RUNNER_TEMP/receipt.json"
+          jq -e --arg sha "$candidate" --slurpfile pins delivery/parts397/sha.json '
+            .isDraft and .tagName=="v0.39.7" and .targetCommitish==$sha and
+            (.assets | length)==2 and
+            all(.assets[]; .digest==("sha256:"+$pins[0][.name]) and .size>25000000)' "$RUNNER_TEMP/receipt.json"
+
