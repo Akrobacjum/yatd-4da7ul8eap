@@ -1,8 +1,10 @@
-# Gloomheart 0.39.7 · zapisy i usuwanie konta
+# Gloomheart 0.39.8 · zapisy i usuwanie konta
 
 ## Przed aktualizacją
 
-Wersja 0.39.7 zachowuje format zapisu z 0.39.6. Wczytany loch korzysta z nowych sylwetek i oświetlenia. Poziomy postaci, wyposażenie i postępy pozostają takie same.
+Wersja 0.39.8 wczytuje zapisy z 0.39.7. Zachowujesz postępy kampanii i kariery. Jeżeli przy wyjściu z podsumowania wystąpi błąd zapisu, ponów próbę. Poprzedni zapis pozostanie dostępny.
+
+Wyzwanie dnia zmienia się o północy UTC. Po tej godzinie możesz dokończyć rozpoczętą próbę w otwartej grze. Kiedy ją opuścisz, nie będzie już można jej wznowić. Zwykła kampania i historia pozostają dostępne.
 
 Zostaw dane aplikacji na miejscu. W przeglądarce wróć pod ten sam adres i użyj dotychczasowego profilu. W Windows użyj tego samego konta systemowego. Nie usuwaj aplikacji w celu aktualizacji. Jeśli masz chmurę, sprawdź stan synchronizacji na urządzeniu z najnowszym postępem.
 

@@ -1,8 +1,19 @@
-# Gloomheart · Beta 0.39.7
+# Gloomheart · Beta 0.39.8
 
 [Zagraj lub pobierz grę](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
 
-## Co nowego w 0.39.7?
+## Co nowego w 0.39.8?
+
+- **Nowy renderer lochu V3.1** przechowuje geometrię na GPU i współdzieli przygotowanie postaci między widokami. Kamera nadal obraca się przy przejściu do budowy. Siatka pokazuje pola także przy przenoszeniu obiektów i ustawianiu pułapek ściennych.
+- **Jakość · 30 FPS** i **Wydajny · 60 FPS** dobierają szczegółowość na podstawie tempa rysowania w trakcie fali. Przy stabilnej płynności gra próbuje wyższego poziomu aż do Ultra. Przy utrzymujących się spadkach ogranicza efekty. Możesz też wybrać poziom ręcznie.
+- **Czytelniejszy obraz** na poziomach Niskim i Średnim. Zwiększyliśmy rozdzielczość i ograniczyliśmy cząsteczki, lokalne światła oraz efekty pogody. Poprawiliśmy także widoczność postaci za ścianami i detale komnat.
+- **Kariera** ma teraz 635 zleceń w 13 grupach. Uporządkowaliśmy widok z zachowaniem postępu i odbioru nagród.
+- **Wyzwanie dnia** można dokończyć w bieżącej sesji po północy UTC. Po zmianie dnia wygasłej próby nie można już wznowić. Gdy zapis podsumowania się nie powiedzie, gra pozwoli go ponowić i zachowa poprzedni zapis.
+- **Mniejsze aktualizacje** na iPhonie, iPadzie, Androidzie i Windows. Gdy jest dostępna zgodna paczka różnicowa, gra sprawdza poprawność odtworzonego pliku. W razie potrzeby pobiera pełną wersję.
+
+Aby korzystać z aktualizacji przyrostowych na Androidzie i Windows, pobierz raz nową aplikację. Na Androidzie zainstaluj APK na dotychczasowej wersji. Zachowaj dane gry. Na Windows x64 rozpakuj cały ZIP do nowego folderu i otwórz Gloomheart.exe. Gra wymaga WebView2. Program Windows nie ma podpisu Authenticode.
+
+## Wcześniej w 0.39.7
 
 - **Nowe sylwetki w lochu**. Odświeżyliśmy wygląd potworów, bohaterów i bossów. Zwróć uwagę na kościstą twarz Licza, welon Płaczki i pancerz Burzyciela. Postacie poruszają się w znanym rytmie.
 - **Światło na postaciach**. Pochodnie, świece, okna i Serce rozświetlają przechodzące postacie. Kiedy bohater niesie Serce, blask wędruje razem z nim. Na ustawieniach z cieniami rzucanymi wyraźniej widać sylwetki na podłodze.
@@ -91,9 +102,9 @@ Zainstalowana gra sprawdza aktualizacje przy dostępie do internetu. Pobranie no
 
 Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Nie odinstalowuj gry i nie czyść jej danych.
 
-Na Androidzie i Windows gra pobiera ilustracje kart i run, jeśli nie ma ich jeszcze na urządzeniu. Pobrany zestaw z wersji 0.39.5 działa również w 0.39.7 i zajmuje około 32 MB. Jeśli serwer wysyła oba zestawy razem, pobieranie może objąć do 73 MB. Gdy nie ma połączenia, gra uruchomi się z wcześniejszymi ilustracjami. Wróć do gry z internetem, by wczytać animowane karty i runy.
+Na Androidzie i Windows gra pobiera ilustracje kart i run, jeśli nie ma ich jeszcze na urządzeniu. Pobrany zestaw z wersji 0.39.5 działa również w 0.39.8 i zajmuje około 32 MB. Jeśli serwer wysyła oba zestawy razem, pobieranie może objąć do 73 MB. Gdy nie ma połączenia, gra uruchomi się z wcześniejszymi ilustracjami. Wróć do gry z internetem, by wczytać animowane karty i runy.
 
-Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
+Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
 
 Paczki aplikacji znajdziesz w [wydaniach](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases). Sprawdź numer wersji przy nazwie pobieranego pliku.
 
@@ -165,7 +176,7 @@ Portret i ramkę możesz założyć od razu po awansie. Po korony i rubiny zajrz
 
 Wersje testowe [na Androida](android/README.md) i [na Windows](desktop/README.md) sprawdzają podpisane wydanie gry przy uruchomieniu, po powrocie z tła i co minutę na ekranie Start. Na tym ekranie nowsza gra uruchamia się od razu. Jeśli aktualizacja pobrała się w trakcie gry, możesz ją uruchomić przyciskiem w głównym widoku biura. Gdy zabraknie internetu, nadal zagrasz w ostatnią poprawną wersję.
 
-W starszych aplikacjach sam program uruchamiający wymaga jednorazowej wymiany. Zainstaluj nowe APK na dotychczasowym bez odinstalowywania. Na Windows uruchom `Gloomheart-Setup.exe` na tym samym koncie użytkownika. Postępy zostają. Kolejne aktualizacje zawartości gry trafią do obu aplikacji wspólnym kanałem.
+W starszych aplikacjach sam program uruchamiający wymaga jednorazowej wymiany. Zainstaluj nowe APK na dotychczasowym bez odinstalowywania. Na Windows rozpakuj cały ZIP i otwórz `Gloomheart.exe` na tym samym koncie użytkownika. Postępy zostają. Kolejne aktualizacje zawartości gry trafią do obu aplikacji wspólnym kanałem.
 
 ## Zapis i wersje
 
@@ -201,9 +212,9 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 - Obserwuj reakcje drużyny i łącz działanie obrońców. Grzmot Ogra III A mocniej straszy ocalałych. Rzut nadal pomaga pilnować wejścia.
 - Przeciągaj karty między sklepem a talią, aby kupować i sprzedawać. W Wyzwaniu dnia sprawdź ilustracje talii startowej. W Księdze znajdziesz wyróżnione liczby i podpowiedzi.
 - Sprawdź drogę Serca na mapie wyniku. Na PC panele wyniku i warstw rozwijają się z boku. Zaznaczenie obiektu w budowie podświetla jego pole.
-- Wybierz ustawienia grafiki. Niskie dają pierwszeństwo płynności, Ultra zachowuje najwięcej szczegółów. Płynny celuje w 60 kl./s, a Oszczędny w 30 kl./s. Dwie kamery mogą korzystać ze wspólnego obrazu lochu.
+- Wybierz ustawienia grafiki. Niskie dają pierwszeństwo płynności, Ultra zachowuje najwięcej szczegółów. Wydajny celuje w 60 kl./s, a Jakość w 30 kl./s. Oba tryby mogą dojść do Ultra. Możesz też ustawić stały poziom ręcznie.
 - Wróć do starszej gry w Archiwum. Postępy z archiwalnej sesji są tymczasowe. W ustawieniach danych możesz też usunąć konto w chmurze i zachować postęp lokalny.
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.39.7, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.39.8, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).

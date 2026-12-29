@@ -4,3 +4,7 @@ mobile/update.txt -text
 archiwum/*.html -text
 index.html text eol=lf
 *.sh text eol=lf
+mobile/delta/*/*.bin -text
+ios/delta/*/*.bin -text
+ios/play.html text eol=lf
+ios/sw.js text eol=lf

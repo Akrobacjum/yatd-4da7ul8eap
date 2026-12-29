@@ -52,8 +52,13 @@ jobs:
             echo "::error::Failed to verify $path"
             return 1
           }
-          for file in ios/index.html ios/launch.js ios/manifest.webmanifest ios/sw.js apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png ios/play.html index.html demo.html mobile/update.txt; do
+          for file in ios/index.html ios/launch.js ios/manifest.webmanifest ios/sw.js apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png ios/play.html index.html demo.html mobile/update.txt mobile/game.dat; do
             digest=$(sha256sum "$file" | cut -c1-20)
             check "$file" "$file" "$digest"
             if [[ "$file" == ios/index.html ]]; then check "$file" ios/ "$digest"; fi
+          done
+          shopt -s nullglob
+          for file in ios/delta/*/*.bin mobile/delta/*/*.bin; do
+            digest=$(sha256sum "$file" | cut -c1-20)
+            check "$file" "$file" "$digest"
           done
