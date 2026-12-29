@@ -1,114 +1,52 @@
-name: Build and verify 0.39.8
+name: Check portable Windows and Android packages
 on:
   push:
     branches: ['release/0.39.8']
 permissions:
   contents: read
 jobs:
-  prepare:
+  portable:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           path: stage
           persist-credentials: false
           sparse-checkout: .github/out398
-      - uses: actions/checkout@v4
-        with:
-          ref: 0e5c4e4997f1f31c536a84f5c5bfbe86fabd6b80
-          path: game
-      - name: Rebuild the release from signed and verified inputs
+      - name: Verify the Android archive and the complete Windows x64 distribution
         shell: bash
         run: |
           set -euo pipefail
-          echo 'bb40e9c557b869e5cbe0c1bbdcb84f14440ff8e313c8410b5dd7972ca713f105  stage/.github/out398/patch.zip' | sha256sum -c
-          unzip -q stage/.github/out398/patch.zip -d kit
-          cat stage/.github/out398/android.?? > android.apk
-          echo 'da357679f0e518fddbd1e580bc6da89d6c80b4b09a93d43c14f3cb605fd04a66  android.apk' | sha256sum -c
-          unzip -tq android.apk
-          mkdir -p old/ios old/mobile
-          cd game
-          test "$(git rev-parse HEAD)" = "0e5c4e4997f1f31c536a84f5c5bfbe86fabd6b80"
-          cp ios/{play.html,sw.js} ../old/ios/
-          cp mobile/{game.dat,update.txt} ../old/mobile/
-          cp -r ../kit/overlay/. .
-          cp ../stage/.github/out398/archive.html archiwum/0.39.7.html
-          unzip -p ../android.apk assets/index.html > mobile/game.dat
+          cd stage/.github/out398
+          echo 'bb40e9c557b869e5cbe0c1bbdcb84f14440ff8e313c8410b5dd7972ca713f105  patch.zip' | sha256sum -c
+          echo 'ddb785c66ce439eda6860ba61461653611fe575f3f2463c2ea8126d01db934ab  win-kit.zip' | sha256sum -c
+          unzip -q patch.zip win.diff overlay/.github/delta/make.cjs
+          unzip -q win-kit.zip 'Gloomheart/*'
+          cat android.?? > Gloomheart-0.39.8.apk
+          echo 'da357679f0e518fddbd1e580bc6da89d6c80b4b09a93d43c14f3cb605fd04a66  Gloomheart-0.39.8.apk' | sha256sum -c
+          unzip -tq Gloomheart-0.39.8.apk
+          unzip -p Gloomheart-0.39.8.apk assets/index.html > game.dat
           node <<'JS'
-          const fs=require('node:fs'),{rebuild}=require('./.github/delta/make.cjs');
-          for(const [src,patch,dest] of [['index.html','www','index.html'],['index.html','demo','demo.html'],['mobile/game.dat','win','../desktop.html']])
-            fs.writeFileSync(dest,rebuild(fs.readFileSync(src),fs.readFileSync('../kit/'+patch+'.diff')));
+          const fs=require('node:fs'),{rebuild}=require('./overlay/.github/delta/make.cjs');
+          fs.writeFileSync('Gloomheart/content/index.html',rebuild(fs.readFileSync('game.dat'),fs.readFileSync('win.diff')));
           JS
-          echo '05d5110f1689f278ee597f54f60cca5fdac445f432b11ce22bd028328c500f96  ../desktop.html' | sha256sum -c
-          node .github/apple/build.cjs
-          node .github/delta/make.cjs ios ../old/ios/play.html ios/play.html ios/delta
-          node .github/delta/make.cjs mobile ../old/mobile/game.dat mobile/game.dat mobile/delta
-          node .github/apple/build.cjs
-          node .github/delta/check.cjs ../old .
-          node tests/adaptive-398.cjs
           python3 <<'PY'
-          import json,subprocess,hashlib,pathlib
-          files=json.load(open('../kit/files.json'))
-          for n,h in files.items():
-              assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h,n
-          subprocess.run(['git','add','-f','--',*files],check=True)
-          for n,h in files.items():
-              assert hashlib.sha256(subprocess.check_output(['git','show',':'+n])).hexdigest()==h,n
-          print('Staged',len(files),'verified files')
+          import json,hashlib,zipfile
+          from pathlib import Path
+          files=json.loads(Path('windows.json').read_text())
+          name='Gloomheart-Windows-0.39.8.zip'
+          assert len(files)==12 and sorted(files)==sorted(str(f) for f in Path('Gloomheart').rglob('*') if f.is_file())
+          with zipfile.ZipFile(name,'w') as archive:
+              for n in files:
+                  member=zipfile.ZipInfo(n,date_time=(2026,1,1,0,0,0))
+                  member.external_attr=0o644 << 16
+                  archive.writestr(member,Path(n).read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+          with zipfile.ZipFile(name) as archive:
+              assert archive.testzip() is None
+              assert files=={n:hashlib.sha256(archive.read(n)).hexdigest() for n in archive.namelist()}
+          print('WINDOWS_SHA256='+hashlib.sha256(Path(name).read_bytes()).hexdigest())
           PY
-          git diff --cached --stat
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Verify Gloomheart 0.39.8 assets and games'
-          git push origin HEAD:refs/heads/candidate-0398-$GITHUB_RUN_ID
-          echo "CANDIDATE_COMMIT=$(git rev-parse HEAD)"
-          echo "CANDIDATE_TREE=$(git log -1 --format=%T)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-content
-          path: desktop.html
-          retention-days: 3
-          if-no-files-found: error
-  windows:
-    needs: prepare
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: stage
-          persist-credentials: false
-          sparse-checkout: .github/out398
-      - uses: actions/download-artifact@v4
-        with:
-          name: desktop-content
-      - name: Package the Windows installer and check its contents
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $zip = 'stage/.github/out398/win-kit.zip'
-          if ((Get-FileHash $zip).Hash -ne 'ddb785c66ce439eda6860ba61461653611fe575f3f2463c2ea8126d01db934ab') { throw 'Windows input' }
-          if ((Get-FileHash desktop.html).Hash -ne '05d5110f1689f278ee597f54f60cca5fdac445f432b11ce22bd028328c500f96') { throw 'Desktop payload' }
-          Expand-Archive -LiteralPath $zip -DestinationPath kit
-          $kit = (Resolve-Path kit).Path
-          Copy-Item desktop.html "$kit/Gloomheart/content/index.html"
-          if ((Get-FileHash "$kit/nsis.zip").Hash -ne 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8') { throw 'NSIS checksum' }
-          Expand-Archive -LiteralPath "$kit/nsis.zip" -DestinationPath compiler
-          $env:NSISDIR = (Resolve-Path compiler/nsis-3.13).Path
-          $out = "$kit\Gloomheart-Setup.exe"
-          & "$env:NSISDIR\Bin\makensis.exe" -V3 -WX -INPUTCHARSET UTF8 "-DVERSION=0.39.8" "-DSTAGE=$kit\Gloomheart" "-DICON=$kit\icon.ico" "-DSIDE=$kit\side.bmp" "-DREMOVE=$kit\remove.nsh" "-DOUT=$out" "$kit\desktop\installer.nsi"
-          if ($LASTEXITCODE -ne 0 -or (Get-Item $out).Length -lt 10000000) { throw 'Build failed' }
-          7z x -y -ochecked $out
-          if ($LASTEXITCODE -ne 0) { throw 'Installer extraction' }
-          $built = @(Get-ChildItem checked -Recurse -File)
-          foreach ($src in (Get-ChildItem "$kit/Gloomheart" -Recurse -File)) {
-            $matchesInBundle = @($built | Where-Object { $_.Name -eq $src.Name -and (Get-FileHash $_.FullName).Hash -eq (Get-FileHash $src.FullName).Hash })
-            if (!$matchesInBundle.Count) { throw "Missing or changed payload $($src.Name)" }
-          }
-          $package = 'Gloomheart-Windows-0.39.8.zip'
-          Compress-Archive -LiteralPath $out -DestinationPath $package
-          7z t $package
-          if ($LASTEXITCODE -ne 0) { throw 'ZIP validation' }
-          Write-Host "WINDOWS_SHA256=$((Get-FileHash $package).Hash)"
+          mv Gloomheart-Windows-0.39.8.zip "$GITHUB_WORKSPACE/"
       - uses: actions/upload-artifact@v4
         with:
           name: windows-0398
