@@ -1,11 +1,12 @@
-name: Check portable Windows and Android packages
+name: Publish Gloomheart 0.39.8
 on:
   push:
     branches: ['release/0.39.8']
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
-  portable:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,43 +14,28 @@ jobs:
           path: stage
           persist-credentials: false
           sparse-checkout: .github/out398
-      - name: Verify the Android archive and the complete Windows x64 distribution
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd stage/.github/out398
-          echo 'bb40e9c557b869e5cbe0c1bbdcb84f14440ff8e313c8410b5dd7972ca713f105  patch.zip' | sha256sum -c
-          echo 'ddb785c66ce439eda6860ba61461653611fe575f3f2463c2ea8126d01db934ab  win-kit.zip' | sha256sum -c
-          unzip -q patch.zip win.diff overlay/.github/delta/make.cjs
-          unzip -q win-kit.zip 'Gloomheart/*'
-          cat android.?? > Gloomheart-0.39.8.apk
-          echo 'da357679f0e518fddbd1e580bc6da89d6c80b4b09a93d43c14f3cb605fd04a66  Gloomheart-0.39.8.apk' | sha256sum -c
-          unzip -tq Gloomheart-0.39.8.apk
-          unzip -p Gloomheart-0.39.8.apk assets/index.html > game.dat
-          node <<'JS'
-          const fs=require('node:fs'),{rebuild}=require('./overlay/.github/delta/make.cjs');
-          fs.writeFileSync('Gloomheart/content/index.html',rebuild(fs.readFileSync('game.dat'),fs.readFileSync('win.diff')));
-          JS
-          python3 <<'PY'
-          import json,hashlib,zipfile
-          from pathlib import Path
-          files=json.loads(Path('windows.json').read_text())
-          name='Gloomheart-Windows-0.39.8.zip'
-          assert len(files)==12 and sorted(files)==sorted(str(f) for f in Path('Gloomheart').rglob('*') if f.is_file())
-          with zipfile.ZipFile(name,'w') as archive:
-              for n in files:
-                  member=zipfile.ZipInfo(n,date_time=(2026,1,1,0,0,0))
-                  member.external_attr=0o644 << 16
-                  archive.writestr(member,Path(n).read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
-          with zipfile.ZipFile(name) as archive:
-              assert archive.testzip() is None
-              assert files=={n:hashlib.sha256(archive.read(n)).hexdigest() for n in archive.namelist()}
-          print('WINDOWS_SHA256='+hashlib.sha256(Path(name).read_bytes()).hexdigest())
-          PY
-          mv Gloomheart-Windows-0.39.8.zip "$GITHUB_WORKSPACE/"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: windows-0398
-          path: Gloomheart-Windows-0.39.8.zip
-          retention-days: 7
-          if-no-files-found: error
+          github-token: ${{ github.token }}
+          run-id: 52580141125
+      - name: Publish the verified Android and Windows packages for the approved commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: '5ffeac98b7f22b812b4313922b4f05450bed073f'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          test "$(gh api "repos/$GH_REPO/actions/runs/52580141125" --jq .conclusion)" = success
+          cat stage/.github/out398/android.?? > Gloomheart-0.39.8.apk
+          echo 'da357679f0e518fddbd1e580bc6da89d6c80b4b09a93d43c14f3cb605fd04a66  Gloomheart-0.39.8.apk' | sha256sum -c
+          echo 'f5f54bf48c8a73b8a6c3532a5e616f522668bbac4ae58c95619518de881c380d  Gloomheart-Windows-0.39.8.zip' | sha256sum -c
+          gh release create v0.39.8 --target "$TARGET" --title 'Gloomheart 0.39.8' --notes-file stage/.github/out398/notes.md --latest Gloomheart-0.39.8.apk Gloomheart-Windows-0.39.8.zip
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.39.8" --jq .object.sha)" = "$TARGET"
+          gh release view v0.39.8 --json url,tagName,isDraft,isPrerelease,assets --jq '{url,tagName,isDraft,isPrerelease,files:[.assets[].name]}'
+          gh release download v0.39.8 --dir verified
+          cd verified
+          echo 'da357679f0e518fddbd1e580bc6da89d6c80b4b09a93d43c14f3cb605fd04a66  Gloomheart-0.39.8.apk' | sha256sum -c
+          echo 'f5f54bf48c8a73b8a6c3532a5e616f522668bbac4ae58c95619518de881c380d  Gloomheart-Windows-0.39.8.zip' | sha256sum -c
