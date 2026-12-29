@@ -1,0 +1,16 @@
+name: Gloomheart 0.39.8 release
+on:
+  push:
+    branches: ['release/0.39.8']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eu
+          node .github/apple/build.cjs
+          sha256sum index.html ios/play.html mobile/game.dat
+          grep -x 'version=0.39.7' mobile/update.txt
