@@ -26,6 +26,96 @@ final class MobileUpdate {
     private static final String SITE = "https://akrobacjum.github.io/yatd-4da7ul8eap/mobile/";
     private static final int HEADER_LIMIT = 4096;
     private static final int PAGE_LIMIT = 32 * 1024 * 1024;
+    // The patch is only transport. Verify the complete output with the
+    // existing signed release before committing or exposing a single byte.
+    interface PatchSource { InputStream open(String url) throws IOException; }
+    private final PatchSource patches;
+    private final Packaged bundled;
+    private boolean fromCache;
+    private static final int PATCH_LIMIT = 20 * 1024 * 1024;
+
+    private static InputStream patchStream(String url) throws IOException {
+        if (!url.startsWith(SITE) || !url.substring(SITE.length()).matches("delta/[0-9a-f]{64}/[0-9a-f]{64}\\.bin"))
+            throw new IOException("Unexpected endpoint");
+        HttpsURLConnection c = (HttpsURLConnection) URI.create(url).toURL().openConnection();
+        try {
+            c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            c.setConnectTimeout(3500);
+            c.setReadTimeout(6000);
+            c.setRequestProperty("Accept-Encoding", "identity");
+            if (c.getResponseCode() != 200 || c.getContentLengthLong() > PATCH_LIMIT)
+                throw new IOException("No suitable delta");
+            return new java.io.FilterInputStream(c.getInputStream()) {
+                public void close() throws IOException {
+                    try { super.close(); } finally { c.disconnect(); }
+                }
+            };
+        } catch (IOException | RuntimeException e) { c.disconnect(); throw e; }
+    }
+
+    private InputStream baseStream() throws IOException {
+        if (!fromCache) return bundled.open();
+        DataInputStream in = new DataInputStream(new FileInputStream(cache));
+        try {
+            int n = in.readInt();
+            if (n < 1 || n > HEADER_LIMIT) throw new IOException("Bad cache");
+            in.readFully(new byte[n]);
+            return in;
+        } catch (IOException e) { in.close(); throw e; }
+    }
+
+    private byte[] delta(Release target) {
+        if (patches == null || digest == null || digest.equals(target.digest)) return null;
+        final long until = System.nanoTime() + 32_000_000_000L;
+        String url = SITE + "delta/" + target.digest + "/" + digest + ".bin";
+        try (DataInputStream d = new DataInputStream(new java.io.BufferedInputStream(patches.open(url),65536));
+             DataInputStream source = new DataInputStream(baseStream())) {
+            if (d.readInt() != 0x47485531) return null;
+            int old=d.readInt(), size=d.readInt(), count=d.readInt();
+            if (old<=0 || old>PAGE_LIMIT || size!=target.size || count<=0 || count>65536) return null;
+            byte[] id = new byte[32];
+            d.readFully(id);
+            if (!hex(id).equals(digest)) return null;
+            d.readFully(id);
+            if (!hex(id).equals(target.digest)) return null;
+            byte[] out=new byte[size], scratch=new byte[49152], encoded=new byte[65536];
+            int pos=0, cursor=0, spent=80;
+            for (int i=0;i<count;i++) {
+                if (System.nanoTime()-until >= 0) return null;
+                int op=d.readInt();
+                spent+=4;
+                if (op>0) {
+                    int at=d.readInt(); spent+=4;
+                    if (at<cursor || at>old-op || op>size-pos) return null;
+                    while (cursor<at) {
+                        int n=Math.min(scratch.length,at-cursor);
+                        source.readFully(scratch,0,n); cursor+=n;
+                    }
+                    source.readFully(out,pos,op); pos+=op; cursor+=op;
+                } else {
+                    int len=op==0?d.readInt():-op;
+                    if (len<=0 || len>size-pos || (op==0 && (len<256 || len%4!=0))) return null;
+                    spent+=op==0?4+len/4*3:len;
+                    if (spent>PATCH_LIMIT) return null;
+                    while (len>0) {
+                        if (System.nanoTime()-until >= 0) return null;
+                        int n=Math.min(len,65536);
+                        if (op<0) d.readFully(out,pos,n);
+                        else {
+                            byte[] buf=n==65536?scratch:new byte[n/4*3];
+                            d.readFully(buf);
+                            if (Base64.getEncoder().encode(buf,encoded)!=n) return null;
+                            System.arraycopy(encoded,0,out,pos,n);
+                        }
+                        pos+=n;len-=n;
+                    }
+                }
+            }
+            return spent<=PATCH_LIMIT && pos==size && d.read()==-1 && target.matches(out)?out:null;
+        } catch (IOException | GeneralSecurityException | RuntimeException e) { return null; }
+    }
+
     private final File cache;
     private final PublicKey signer;
     private final String packageId;
@@ -59,11 +149,18 @@ final class MobileUpdate {
 
     MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion,
                  Packaged page) throws IOException {
-        this(directory, key, packageId, installedVersion, MobileUpdate::fetch, page);
+        this(directory, key, packageId, installedVersion, MobileUpdate::fetch, page, MobileUpdate::patchStream);
     }
 
     MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion,
                  Download download, Packaged page) throws IOException {
+        this(directory, key, packageId, installedVersion, download, page, null);
+    }
+
+    MobileUpdate(File directory, PublicKey key, String packageId, String installedVersion,
+                 Download download, Packaged page, PatchSource patches) throws IOException {
+        this.patches = patches;
+        this.bundled = page;
         // Releases up to 1.36.0 used higher numbers than 0.36.0. A game they
         // downloaded would always win, so the new series keeps its own file.
         this.cache = new File(directory, "game-beta.bin");
@@ -164,7 +261,7 @@ final class MobileUpdate {
             if (!release.matches(page)) return null;
             active = release.number;
             current = release.name;
-            digest = release.digest;
+            digest = release.digest; fromCache = true;
             return page;
         } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
             return null;
@@ -184,8 +281,9 @@ final class MobileUpdate {
             if (release == null) return new Result("invalid", current, null);
             if (!replaces(release)) return new Result("current", current, null);
             onDownload.accept(release.name);
-            page = download.get(SITE + "game.dat", release.size);
-            if (!release.matches(page)) return new Result("invalid", current, null);
+            byte[] reconstructed = delta(release);
+            page = reconstructed != null ? reconstructed : download.get(SITE + "game.dat", release.size);
+            if (reconstructed == null && !release.matches(page)) return new Result("invalid", current, null);
         } catch (IOException e) {
             return new Result("offline", current, null);
         } catch (GeneralSecurityException | RuntimeException e) {
@@ -206,7 +304,7 @@ final class MobileUpdate {
                         StandardCopyOption.REPLACE_EXISTING);
                 active = release.number;
                 current = release.name;
-                digest = release.digest;
+                digest = release.digest; fromCache = true;
                 return new Result("updated", current, page);
             } finally {
                 next.delete();

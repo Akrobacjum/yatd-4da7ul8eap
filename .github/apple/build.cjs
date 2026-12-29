@@ -28,9 +28,22 @@ const files=['index.html','launch.js','manifest.webmanifest','../apple-touch-ico
   return [f,sha(data),data.length,type];
 });
 const template=read('.github/apple/worker.js').toString('utf8');
-const id=sha(template+JSON.stringify(files));
+const to=files.at(-1)[1];
+const dir=path.join(root,'ios/delta',to);
+const deltas=[];
+if(fs.existsSync(dir))for(const file of fs.readdirSync(dir).sort()){
+  if(!/^[a-f0-9]{64}\.json$/.test(file))continue;
+  const meta=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));
+  const {baseId,from,size,hash}=meta;
+  const d=fs.readFileSync(path.join(dir,file.slice(0,-5)+'.bin'));
+  if(!/^[a-f0-9]{64}$/.test(baseId)||from!==file.slice(0,-5)||meta.to!==to||
+     d.length!==size||size>16777216||sha(d)!==hash||d.toString('hex',16,48)!==from||
+     d.toString('hex',48,80)!==to||deltas.length>=3)throw Error('Invalid iOS delta '+file);
+  deltas.push({baseId,from,size,hash});
+}
+const id=sha(template+JSON.stringify({files,deltas}));
 if(template.split('__GH_BUILD__').length!==2)throw Error('worker template');
-const release={version,id,files};
+const release={version,id,files,deltas};
 const worker=template.replace('__GH_BUILD__',JSON.stringify(release));
 new Function(worker);
 write('ios/sw.js',worker);

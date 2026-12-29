@@ -45,15 +45,134 @@ internal sealed class GameUpdate
         internal int Size;
     }
 
+    const int PatchLimit = 20 * 1024 * 1024;
+    internal delegate byte[] PatchSource(string url, CancellationToken token, Func<Stream,byte[]> consume);
+    readonly PatchSource patches;
+    readonly string packagedFile;
+
+    static byte[] FetchPatch(string url, CancellationToken token, Func<Stream,byte[]> consume)
+    {
+        if (!url.StartsWith(Site,StringComparison.Ordinal) ||
+            !Regex.IsMatch(url.Substring(Site.Length), @"\Adelta/[0-9a-f]{64}/[0-9a-f]{64}\.bin\z"))
+            throw new InvalidDataException();
+        var req=(HttpWebRequest)WebRequest.Create(url);
+        req.AllowAutoRedirect=false;
+        req.AutomaticDecompression=DecompressionMethods.None;
+        req.Headers[HttpRequestHeader.AcceptEncoding]="identity";
+        req.Headers[HttpRequestHeader.CacheControl]="no-cache";
+        req.Timeout=req.ReadWriteTimeout=8000;
+        using (token.Register(req.Abort))
+        using (var response=(HttpWebResponse)req.GetResponse())
+        using (var input=response.GetResponseStream())
+        {
+            if (response.StatusCode!=HttpStatusCode.OK || response.ContentLength>PatchLimit)
+                throw new InvalidDataException();
+            return consume(input);
+        }
+    }
+
+    static int ReadInt(Stream s)
+    {
+        int a=s.ReadByte(), b=s.ReadByte(), c=s.ReadByte(), d=s.ReadByte();
+        if ((a|b|c|d)<0) throw new EndOfStreamException();
+        return unchecked(a<<24 | b<<16 | c<<8 | d);
+    }
+
+    static void Exact(Stream src, byte[] result, int p, int n, CancellationToken token)
+    {
+        while (n>0) {
+            token.ThrowIfCancellationRequested();
+            int got=src.Read(result,p,Math.Min(65536,n));
+            if (got==0) throw new EndOfStreamException();
+            n-=got; p+=got;
+        }
+    }
+
+    static string ReadId(Stream input, CancellationToken token)
+    {
+        var id=new byte[32]; Exact(input,id,0,32,token);
+        return BitConverter.ToString(id).Replace("-","").ToLowerInvariant();
+    }
+
+    // Only the in-memory copy of the bundled document is normalized. For
+    // updates use the unmodified signed Android bytes in beta.bin.
+    Stream BaseStream(Game local)
+    {
+        if (local.Page==null) return new MemoryStream(CanonicalPackage(packagedFile),false);
+        var file=File.OpenRead(cache);
+        try {
+            int n;
+            using (var reader=new BinaryReader(file,Encoding.ASCII,true)) n=reader.ReadInt32();
+            if (n<1 || n>HeaderLimit) throw new InvalidDataException();
+            file.Position+=n;
+            return file;
+        } catch {file.Dispose(); throw;}
+    }
+
+    byte[] TryPatch(Game local,Release release,CancellationToken token)
+    {
+        if (patches==null) return null;
+        string from=local.Page==null?bundledDigest.Value:local.Digest;
+        if (from==null || from==release.Digest) return null;
+        try {
+            return patches(Site+"delta/"+release.Digest+"/"+from+".bin",token,stream=>{
+                using (var input=new BufferedStream(stream,65536))
+                using (var source=BaseStream(local))
+                {
+                    if (ReadInt(input)!=0x47485531) return null;
+                    int old=ReadInt(input),size=ReadInt(input),count=ReadInt(input);
+                    if (old<1 || old>PageLimit || old!=source.Length-source.Position ||
+                        size!=release.Size || count<=0 || count>65536 ||
+                        ReadId(input,token)!=from || ReadId(input,token)!=release.Digest) return null;
+                    byte[] output=new byte[size], scratch=new byte[49152];
+                    var chars=new char[65536];
+                    int p=0, cursor=0, spent=80;
+                    for (int i=0;i<count;i++) {
+                        token.ThrowIfCancellationRequested();
+                        int op=ReadInt(input); spent+=4;
+                        if (op>0) {
+                            int at=ReadInt(input); spent+=4;
+                            if (at<cursor || at>old-op || op>size-p) return null;
+                            source.Position+=at-cursor;
+                            Exact(source,output,p,op,token); cursor=at+op;p+=op;
+                        } else {
+                            if (op==int.MinValue) return null;
+                            int len=op==0?ReadInt(input):-op;
+                            if (len<=0 || len>size-p || (op==0 && (len<256 || len%4!=0))) return null;
+                            spent+=op==0?4+len/4*3:len;
+                            if (spent>PatchLimit) return null;
+                            while (len>0) {
+                                int n=Math.Min(len,65536);
+                                if (op<0) Exact(input,output,p,n,token);
+                                else {
+                                    Exact(input,scratch,0,n/4*3,token);
+                                    if (Convert.ToBase64CharArray(scratch,0,n/4*3,chars,0)!=n) return null;
+                                    Encoding.ASCII.GetBytes(chars,0,n,output,p);
+                                }
+                                p+=n;len-=n;
+                            }
+                        }
+                    }
+                    return spent<=PatchLimit && p==size && input.ReadByte()==-1 &&
+                           Hash(output)==release.Digest ? output : null;
+                }
+            });
+        }
+        catch (Exception e) when (Expected(e) || e is WebException) {
+            token.ThrowIfCancellationRequested(); return null;
+        }
+    }
+
     readonly string folder, cache, bundled;
     internal delegate byte[] Transport(string url, int size, Action<int> progress, CancellationToken token);
     readonly Transport download;
     readonly Lazy<string> bundledDigest;
 
     internal GameUpdate(string directory, string bundledVersion, string packagedPage = null)
-        : this(directory, bundledVersion, Fetch, packagedPage) {}
-    internal GameUpdate(string directory, string bundledVersion, Transport transport, string packagedPage = null)
+        : this(directory, bundledVersion, Fetch, packagedPage, FetchPatch) {}
+    internal GameUpdate(string directory, string bundledVersion, Transport transport, string packagedPage = null, PatchSource patches = null)
     {
+        this.patches=patches; packagedFile=packagedPage;
         bundledDigest = new Lazy<string>(() => PackagedDigest(packagedPage));
         folder = directory;
         // Releases up to 1.36.0 used higher numbers than 0.36.0. A game they
@@ -94,17 +213,30 @@ internal sealed class GameUpdate
 
     // The packaged page differs from the signed one only by the platform
     // switch, so undo it to compare the two. Null means "cannot tell".
+    static byte[] CanonicalPackage(string file)
+    {
+        if (new FileInfo(file).Length>PageLimit) throw new InvalidDataException();
+        byte[] data=File.ReadAllBytes(file), flag=Encoding.ASCII.GetBytes(Windows);
+        // Keep strict UTF-8 validation without retaining a UTF-16 document.
+        new UTF8Encoding(false,true).GetCharCount(data);
+        int start=-1;
+        for (int i=0;i<=data.Length-flag.Length;i++)
+            if (data[i]==flag[0]) {
+                int j=1; while (j<flag.Length && data[i+j]==flag[j]) j++;
+                if (j==flag.Length) {
+                    if (start>=0) throw new InvalidDataException();
+                    start=i;
+                }
+            }
+        if (start<0 || Android.Length!=flag.Length) throw new InvalidDataException();
+        Encoding.ASCII.GetBytes(Android).CopyTo(data,start);
+        return data;
+    }
+
     static string PackagedDigest(string file)
     {
         if (file == null) return null;
-        try
-        {
-            var utf8 = new UTF8Encoding(false, true);
-            string html = utf8.GetString(File.ReadAllBytes(file));
-            int start = html.IndexOf(Windows, StringComparison.Ordinal);
-            if (start < 0 || html.LastIndexOf(Windows, StringComparison.Ordinal) != start) return null;
-            return Hash(utf8.GetBytes(html.Replace(Windows, Android)));
-        }
+        try { return Hash(CanonicalPackage(file)); }
         catch (Exception e) when (Expected(e)) { return null; }
     }
 
@@ -190,7 +322,9 @@ internal sealed class GameUpdate
             token.ThrowIfCancellationRequested();
             progress("downloading", release.Name, 0, release.Size);
             stage = "offline";
-            byte[] page = download(Site + "game.dat", release.Size,
+            byte[] page = TryPatch(local,release,token);
+            token.ThrowIfCancellationRequested();
+            if (page == null) page = download(Site + "game.dat", release.Size,
                 n => progress("downloading",release.Name,n,release.Size),token);
             token.ThrowIfCancellationRequested();
             progress("verifying",release.Name,release.Size,release.Size);
