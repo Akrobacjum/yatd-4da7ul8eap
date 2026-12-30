@@ -1,0 +1,22 @@
+
+'use strict'
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+const root=__dirname,steps=['build-edit','entrance','pace','core/index','research','play','icons','collections/index','models/index','models/office','graphics','intro','version']
+function build(src,dest,dev=false){
+ let html=fs.readFileSync(src,'utf8').replaceAll('\r\n','\n')
+ if(!html.includes(`ydNoticeVersion='0.39.8'`))throw Error('Use original 0.39.8 game')
+ for(const step of steps){
+   const f=path.join(root,step+'.cjs')
+   if(dev&&(!fs.existsSync(f)||process.env.SKIP?.split(',').includes(step))){console.log('skip',step);continue}
+   html=require(f)(html)
+   console.log(step,html.length)
+ }
+ const k=html.lastIndexOf('\n<script>\n'),end=html.indexOf('</script>',k)
+ if(k<0||end<0)throw Error('Invalid script boundary')
+ new vm.Script(html.slice(k+10,end),{filename:'game399.js'})
+ fs.mkdirSync(path.dirname(dest),{recursive:true})
+ fs.writeFileSync(dest,html)
+}
+if(require.main===module)build(process.argv[2]||path.join(root,'base.html'),process.argv[3]||path.join(root,'out/game.html'),process.argv.includes('--dev'))
+module.exports=build
+
