@@ -55,9 +55,10 @@ const ctx={
 }
 const game=vm.runInNewContext(code,ctx)
 const common=['spikes','spikes','cooldown','cooldown','walls','walls']
+const guild12=src.includes("guild12:true")
 function experiment(s,policy){
  const opening=s.cash??40
- const run=ctx.run={wave:4,yd:{mode:'auto'},crystals:1,oneHeart:true,heartXp12:true,
+ const run=ctx.run={guild12,wave:4,yd:{mode:'auto'},crystals:1,oneHeart:true,heartXp12:true,
     deck:[],fused:[],stash:[],deckSize:game.S.deckSize,stacks:{},upgrades:[],freePicks:0,
     essence:opening,unlocked:new Set(['arrows','spikes'])}
  const fl=ctx.fl={essence:opening,phase:'build',stats:{},heart:{x:1,y:1}}
@@ -199,7 +200,7 @@ for(const [name,s] of Object.entries(scenarios)){
 assert.equal(table.one.bought,14);assert.equal(table.one.sold,34)
 assert.equal(table.one.setup,10);assert.equal(table.one.net,10)
 assert.equal(table.one.vsAlternative,7.5);assert.equal(table.one.noTransaction,50)
-assert.equal(table.setupOnly.liquidationNet,12,'Lombard self-sale result changed')
+assert.equal(table.setupOnly.liquidationNet,guild12?-6:12,'Lombard self-sale result changed')
 assert.deepEqual(table.move,table.one)
 assert.equal(table.instant.net,-10)
 assert.equal(table.reroll.net,table.one.net-table.reroll.rerolls)

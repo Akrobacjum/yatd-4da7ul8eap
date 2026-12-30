@@ -6,6 +6,19 @@ const root=path.join(__dirname,'..'),game='v399/out/game.html',gameDir=path.join
 // The RC11 balance test independently compares frozen fields in both builds.
 const before11='v399/out/base10a.html'
 const tests={
+  balance12:['v399/checks/balance12.cjs',game,'v399/out/rc11.html'],
+  tempo12:['v399/checks/tempo12.cjs',game,'v399/out/rc11.html'],
+  visual12actors:['v399/checks/visual12actors.cjs',game],
+  visual12traps:['v399/checks/visual12traps.cjs',game],
+  start12:['v399/checks/start12.cjs',game],
+  profile12:['v399/checks/profile12.cjs',game],
+  profile12EN:['v399/checks/profile12.cjs',game,'--en'],
+  campaign12:['v399/checks/campaign12.cjs',game],
+  visual12labels:['v399/checks/visual12labels.cjs',game],
+  visual12frames:['v399/checks/visual12frames.cjs',game],
+  visual12ui:['v399/checks/visual12ui.cjs',game],
+  perf12:['v399/checks/perf12.cjs','v399/out/rc11.html',game],
+  shadow12:['v399/checks/perf12-shadow.cjs','v399/out/rc11.html',game],
   trade11:['v399/checks/trade11.cjs',game],
   rest11:['v399/checks/rest11.cjs',game],
   opening11:['v399/checks/opening11.cjs',game],
