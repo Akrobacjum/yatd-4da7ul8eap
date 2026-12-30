@@ -1,0 +1,36 @@
+name: Check 0.39.9 compatibility distribution
+on:
+  push:
+    branches: ['release/0.39.9-compat']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            mobile
+            .github
+            desktop
+            android
+      - name: Confirm the older channel and art ranges
+        run: |
+          sha256sum mobile/game.dat mobile/v2/game.dat web_config.json
+          du -sb mobile/* mobile/v2/* web_config.json
+          python -c "import json; d=json.load(open('web_config.json')); print({k:len(str(v)) for k,v in d.items()});print(open('web_config.json','rb').read()[-13:])"
+          node -p "process.version+' '+process.versions.zlib"
+          dotnet --version
+          curl -sSf --max-time 60 -D - -H 'Origin: https://yatd.example' -H 'Range: bytes=39783894-39783900' 'https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json' -o /tmp/probe | grep -iE '^(http|access-control-allow-origin|content-range|content-length)'
+          wc -c /tmp/probe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client398
+          retention-days: 1
+          path: |
+            mobile/game.dat
+            mobile/update.txt
+            native/title-update.js
