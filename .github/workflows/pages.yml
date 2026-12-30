@@ -22,10 +22,28 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the iPhone and iPad app from this game release
         run: node .github/apple/build.cjs
+      - name: Pack standalone historical pages and check the staged web directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/gh-web"
+          mkdir -p "$out"
+          # Keep the game, old and new update channels, legal pages and player resources.
+          # Sources, build tools and internal tests remain available in the repository.
+          for item in *.html *.json *.webmanifest *.png sw.js ios mobile assets docs legal dist; do
+            if [[ -e "$item" ]]; then cp -a "$item" "$out/"; fi
+          done
+          node .github/apple/archive.cjs "$out/archiwum"
+          size=$(du -sb "$out" | cut -f1)
+          echo "Public bytes $size"
+          test "$size" -lt 1000000000
+          for f in index.html demo.html ios/play.html ios/sw.js mobile/update.txt mobile/game.dat mobile/v2/update.txt mobile/v2/game.dat web_config.json web_settings.json; do
+            cmp "$f" "$out/$f"
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: ${{ runner.temp }}/gh-web
       - id: deployment
         uses: actions/deploy-pages@v4
       - name: Check published game files against the build
@@ -52,13 +70,18 @@ jobs:
             echo "::error::Failed to verify $path"
             return 1
           }
-          for file in ios/index.html ios/launch.js ios/manifest.webmanifest ios/sw.js apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png ios/play.html index.html demo.html mobile/update.txt mobile/game.dat; do
+          for file in ios/index.html ios/launch.js ios/manifest.webmanifest ios/sw.js apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png ios/play.html index.html demo.html mobile/update.txt mobile/game.dat mobile/v2/update.txt mobile/v2/game.dat; do
             digest=$(sha256sum "$file" | cut -c1-20)
             check "$file" "$file" "$digest"
             if [[ "$file" == ios/index.html ]]; then check "$file" ios/ "$digest"; fi
           done
+          for version in 0.39.0 0.39.5 0.39.8; do
+            file="archiwum/$version.html"
+            packed="$RUNNER_TEMP/gh-web/$file"
+            check "$packed" "$file" "$(sha256sum "$packed" | cut -c1-20)"
+          done
           shopt -s nullglob
-          for file in ios/delta/*/*.bin mobile/delta/*/*.bin; do
+          for file in ios/delta/*/*.bin mobile/delta/*/*.bin mobile/v2/delta/*/*.bin; do
             digest=$(sha256sum "$file" | cut -c1-20)
             check "$file" "$file" "$digest"
           done
