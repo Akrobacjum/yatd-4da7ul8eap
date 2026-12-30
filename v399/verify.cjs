@@ -3,6 +3,7 @@
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path')
 const root=path.join(__dirname,'..'),game='v399/out/game.html',gameDir=path.join(__dirname,'out')
 const tests={
+  offline:['v399/checks/offline.cjs'],
   cadence:['v399/cadence.cjs',game],
   daily:['tests/daily-rewards.cjs',game,'v399/out/index.html','v399/out/demo.html'],
   first:['v399/checks/tutorial.cjs',game],
