@@ -1,7 +1,7 @@
 
 'use strict'
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
-const root=__dirname,steps=['build-edit','entrance','pace','core/index','research','play','icons','collections/index','models/index','models/office','graphics','actors','intro','interface','version','smooth']
+const root=__dirname,steps=['build-edit','entrance','pace','core/index','research','play','icons','collections/index','models/index','models/office','graphics','actors','intro','interface','version','smooth','office3','districts','memory3','codex3','motion3','wave3','desk-cast']
 function build(src,dest,dev=false){
  let html=fs.readFileSync(src,'utf8').replaceAll('\r\n','\n')
  if(!html.includes(`ydNoticeVersion='0.39.8'`))throw Error('Use original 0.39.8 game')

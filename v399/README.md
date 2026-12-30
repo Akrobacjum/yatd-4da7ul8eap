@@ -1,8 +1,73 @@
-# Gloomheart Dungeon Roguelike 0.39.9 RC2
+# Gloomheart Dungeon Roguelike 0.39.9 RC3
 
 Kandydat do testów według V8 i planera z 30.12.2026. Gałąź `gloomheart-0.39.9` bazuje na wydaniu 0.39.8 z commitu `5ffeac98b7f22b812b4313922b4f05450bed073f`. Nie zmienia publikowanego wydania. Żadna z poniższych komend nie wysyła wersji do graczy.
 
-## Co sprawdzić w RC2
+## Co zmienia RC3
+
+W Sali pamięci każda gablota ma własny obraz, opis i wynik albo informację, że jest pusta. Przyciski otwarcia Kroniki i Wyzwania dnia są na odpowiednich kaflach. Szósty kafel zawiera wcześniejsze zestawienie najczęściej stawianych obiektów. Puste pole ilustracji w kodeksie przestało zwężać opis do szerokości ikony. Na panelu o szerokości 757 px oba wpisy kolejności ognia i wody wykorzystują 680 px tekstu.
+
+Sala pamięci ma bezpośrednie przejścia do Kroniki gildii i Kolekcji kart. Kolejne grupy obejmują obsługę i badania, wyposażenie, wypoczynek oraz ciemną magię. Podczas zmiany zakładki gra zatrzymuje animacje, zachowuje mapę, pozycję i powiększenie, a przy powrocie wznawia rysowanie. Zmiana poziomu sali aktualizuje jej model. Nowy układ sal, zmiana języka lub unieważnienie zasobów nadal mogą wymagać przebudowy. Zamknięcie biura zwalnia zasoby.
+
+Zew Syreny wybiera dostępnego bohatera o najniższej odwadze. Pomija osoby już uwiedzione, odporne i uciekające. Zostają ślubowanie paladyna, odporność bossa oraz sześć sekund ochrony po ustaniu efektu. Wcześniej ponowienie Zewu potrafiło wciąż przesuwać początek ochrony. Test obejmuje 33 kolejne próby. Wyprawy zachowane z 0.39.8 korzystają z wcześniejszych reguł. RC3 zachowuje ceny, globalny głód, stawki i reakcje rodzin z RC2. Rachunek konkretnej fali nadal zależy m.in. od demonów, kart oraz zadłużenia. Nie ma kary za sam wybór kilku rodzin, nowego progu specjalizacji ani wymuszonego startu.
+
+### Jak czytać wyniki
+
+Porównanie zawiera 432 wyprawy na wersję, po 216 na kierunek, z takimi samymi mapami i drużynami otwarcia w trzech wersjach. Każda zaczyna się od 22 E, Kolców i Strzał. Bot korzysta ze sklepu, ulepszeń, kart, run, klimatu, komnat, zapasów i łupów. W próbie rodzinnej ograniczamy kupowanie obrońców. Algorytm może korzystać z ogólnych kart i łupów. Po różnych zakupach przebiegi się rozchodzą.
+
+| Wersja i strategia | Średnia obronionych fal | Obrona 5. fali | Wejście do finału | Wygrane | Głód | Kradzież |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.39.8 rodzina | 2,54 | 41 | 3 | 0 | 70 | 146 |
+| 0.39.8 miks | 2,56 | 29 | 9 | 2 | 70 | 144 |
+| RC2 rodzina | 2,88 | 60 | 5 | 2 | 56 | 158 |
+| RC2 miks | 3,21 | 55 | 21 | 10 | 38 | 168 |
+| RC3 rodzina | 2,87 | 60 | 5 | 2 | 56 | 158 |
+| RC3 miks | 3,19 | 55 | 19 | 8 | 38 | 170 |
+
+Pierwsza część rozwija dotychczasową próbę o cztery mapy. Na 16 mapach każda z dziewięciu rodzin otrzymuje tę samą listę dodatków z Syreną, Chochlikiem i Oczami na początku. To 144 pary nastawione na konkretną strategię. Liczba wygranych takich miksów spadła z 9 w RC2 do 7 w RC3. Specjalizacje wygrały 1 raz w obu wersjach. Profil silnych mieszanek dotyczy głównie Ognia, Bestii i Nieumarłych z demonami.
+
+Druga część sprawdza zamiennie wszystkie 72 uporządkowane pary rodzin na ośmiu innych mapach. Każda para występuje raz. We wszystkich 72 mieszankach bot faktycznie dokupił obrońców różnych rodzin. Na tym zestawie w 0.39.8 nikt nie wygrał, a w RC2 i RC3 obie grupy wygrały po razie. Średnie obronionych fal dla rodziny i miksu wyniosły 2,21 i 2,32 w 0.39.8, 2,89 i 3,13 w RC2 oraz 2,89 i 3,15 w RC3. Nie ma dowodu równego prawdopodobieństwa zwycięstwa. Próby współdzielą mapy, korzystają z jednego algorytmu i zawierają mało wygranych.
+
+W łącznej próbie RC3 na pierwszej fali stosunek sumy zdobytej esencji do sumy kosztów budowy wynosił 2,28 dla rodzin i 2,35 dla miksów. Średnia chciwość wynosiła odpowiednio 1,042 i 1,098. Miksy częściej przegrywały przez kradzież, rzadziej przez głód. Do 6. fali dochodziło ich mniej, a do 10. znacząco więcej. Łączna średnia nadal przekracza cel z V8 względem 0.39.8. Wszystkie dziewięć wybranych wcześniej planów ścisłej specjalizacji ponownie przeszło dziesięć fal, bez dokupowania obcych obrońców i łupów. To osobny test wykonalności.
+
+W doświadczeniu na 48 otwarciach czterech wybranych miksów bohaterowie mogli po panice wrócić do walki. W RC3 średnia długość fali wynosiła 43,53 s przy 71,52 pkt brutto. Gdy w kopii testowej przywrócono samą dawną decyzję o odwrocie, wyniki spadły do 31,33 s i 53,61 pkt. Dla 0.39.8 było to 31,41 s i 54,45 pkt. Zostawiliśmy zachowanie grup z V8. Samo skrócenie odpoczynku nie rozwiązywało problemu.
+
+Warianty robocze testowano na przebiegach, w których ich warunek mógł wystąpić. Częściowe i całkowite blokowanie kolejnej reakcji innej rodziny w ciągu 5 s zwiększyło łączną liczbę obron odpowiednio o 11 i 20 na 91 prób. Zastąpienie niektórych wypłat wyższą z dwóch wartości lub ograniczenie ponownej wypłaty w ciągu 5 s także zwiększało liczbę obron. W 81 próbach zmniejszenie przyrostu strachu przy nakładaniu się aur różnych rodzin dało 26 obron więcej. Wypłata za najmocniejszą z nałożonych aur dała 11 obron więcej mimo jednej wygranej mniej. Szerokie cięcie zarobku po panice odbierało zwycięstwa samodzielnym rodzinom. Odrzuciliśmy te warianty. Z pojedynczych różnic w zakupach nie da się ustalić uniwersalnej przyczyny.
+
+### Płynność na PC
+
+Chrome 159 w trybie automatycznym bez okna, Windows, WebGL2 przez D3D11, RTX 4080 SUPER, 2560 × 1440. Obie wersje korzystały z profilu 28 pomieszczeń i mapy fali 6 z 26 komnatami i 71 obiektami. W biurze porównujemy te same czynności na dwóch różnych układach sal. Widok początkowy RC3 zawierał więcej postaci. Test liczy wywołania rysowania w przeglądarce. Nie mierzy odświeżenia fizycznego monitora ani wydania Windows. Każdy pomiar to krótka próba. Tryby pozostały bez limitu FPS.
+
+| Pomiar | Wydajność RC2 | Wydajność RC3 | Jakość RC2 | Jakość RC3 |
+| --- | ---: | ---: | ---: | ---: |
+| Przesuwanie biura, kl./s | 151 | 190 | 118,8 | 154 |
+| Widok całego biura, kl./s | 219,5 | 265,9 | 156,3 | 265,5 |
+| Dojazd do gabinetu, odstęp p95 w ms | 16,1 | 7,5 | 14,4 | 6,7 |
+| Pierwsze otwarcie biura w s | 5,68 | 5,84 | 5,85 | 5,95 |
+| Fala przez 10 s, kl./s | 159,8 | 169,5 | 174,7 | 178,6 |
+| Fala, odstęp p95 w ms | 10,7 | 10,7 | 10,7 | 10,7 |
+| Fala, odstęp p99 w ms | 14,4 | 14,3 | 14,3 | 14,3 |
+| Fala, odstępy ponad 33,34 ms | 6 | 8 | 9 | 9 |
+
+P95 oznacza, że 95% odstępów między klatkami mieściło się w podanej wartości. Pierwsze uruchomienie nadal trwa kilka sekund. Pięć powrotów z zakładek trwało po 9,8 do 14,3 ms dla samej obsługi przycisku. Wszystkie użyły tej samej mapy i pozycji bez ekranu ładowania. Przetestowano też dwa wyjścia z badań, w tym odświeżenie jednej sali. Renderowanie mieszkańców na większych PC działa w osobnym wątku. Sprawdzono także ścieżkę bez obsługi Worker. Zmiany położenia kursora korzystają ze wspólnego rysowania, a ruch drzwi odświeża tylko obszar odpowiednich masek.
+
+W fali powtarzalne szarpnięcie kamery przy wyłomie spadło z 799 do 43 px, a przy zmianie wysokości interfejsu z 29 do 1 px. W osobnym odtworzeniu 720 klatek przy wymuszonych odstępach 1/144 s odczyty wymiarów interfejsu spadły z 7211 do 751 w trybie Jakość. Bez zmian w próbkach stanu walki i ekonomii. W próbie na żywo zostały wolne klatki w pierwszych 0,33 s i w okolicy 2,1 s. Pomiar fali następuje po pokazaniu budowy. Pierwsze utworzenie mapy w teście kosztowało osobno około sekundy. Natywne wydanie Windows wymaga dalszego sprawdzenia.
+
+### Powtarzanie prób RC3
+
+Po zbudowaniu trzech plików uruchom `node v399/verify.cjs`. Osobne pomiary poniżej zapisują wyniki w `v399/out`. Dla pierwszego polecenia porównującego wersje ustaw SEEDS na `221593,223190,224787,226384,10115,15254,18703,22588,28934,30659,47910,56103,7973,35859,64771,131209`. Ustawienie nie dotyczy testu zmiennych par.
+
+```sh
+node v399/core/runs-rc.cjs ios/play.html v399/out/game.html
+node v399/checks/pairings.cjs ios/play.html rot398 398
+node v399/checks/pairings.cjs v399/out/game.html rot3 399
+node v399/checks/estate3.cjs v399/out/game.html after-auto60
+node v399/checks/live3.cjs v399/out/game.html wave-after-auto60 auto60
+node v399/checks/wave3.cjs v399/out/game.html v399/out/rc3/rc2.html
+```
+
+Ostatnie polecenie porównuje z lokalną kopią RC2 z rewizji `abd1028c`. Do testu biura ustaw SPAN na 2950, do testu fali na 10000. Tryb Jakość dla biura to MODE ustawione na auto30. Dla pomiaru fali zmień końcowy argument na auto30. W paczce testów katalog balans zawiera dane wejściowe i wyniki. Pliki paired2 i paired3 obejmują poprzednie 12 map, hold2 i hold3 dodatkowe cztery, a rot398, rot2 i rot3 pozostałe osiem. Plik totals łączy wszystkie grupy. Pliki rewards, concur i auras opisują odrzucone próby diagnostyczne. Wyprawy ścisłe zapisano jako solo3.
+
+## Historia zmian RC2
 
 - W badaniach oba przełączniki są zawsze widoczne na dole. Pod nimi jest przewijany rząd drzewek. Szary kafel oznacza wymóg wyższego poziomu sali. Po przytrzymaniu rozbudowy od razu odzyskuje kolory, jeśli został spełniony ten warunek.
 - Pierwsza wizyta w biurze prowadzi przez odbiór wypłaty i rozbudowę. Stare trzy slajdy usunięto. W lochu kliknięcie wzoru **Groza × Chciwość × Combo = Esencja** rozwija opis.

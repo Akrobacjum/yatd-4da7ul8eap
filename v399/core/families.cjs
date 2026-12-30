@@ -4,6 +4,15 @@ const fs=require('node:fs'),path=require('node:path');
 module.exports=({put,get,set,before,after,once})=>{
  before("  function step(dt) {",fs.readFileSync(path.join(__dirname,'reactions.js'),'utf8'));
  put('SURPLUS_STEP = 5, SURPLUS_SHARE = .9','SURPLUS_STEP = 3, SURPLUS_SHARE = .9');
+ // Reapplying the call while active kept pushing its end forward and
+ // prevented the hero's existing six seconds of immunity from starting.
+ // Choose the next eligible hero before casting. Keep the guard at the
+ // status entry point too, so another cast cannot extend the same call.
+ put("const tgt = list.filter(h => (h.type !== 'paladin' || !ydNcOath(h.room)) && !h.boss)",
+     "const tgt = list.filter(h => (h.type !== 'paladin' || !ydNcOath(h.room)) && !h.boss && (legacyRun399||(!(h.seduceUntil>fl.time)&&!(h.seduceImm>fl.time)&&!h.fleeing)))");
+ put("if (k === 'seduced' && h.type === 'paladin'",`if(!legacyRun399&&k==='seduced'&&h.fleeing)return false;
+    if (k === 'seduced' && h.type === 'paladin'`);
+ put("case 'seduced': if ((h.seduceImm || -1) > t)", "case 'seduced': if ((!legacyRun399&&had)||(h.seduceImm || -1) > t)");
  put('if (t3(it)) tgt.courage *= 0.8;',`if(t3(it)&&tgt.kissed399!==run.wave){tgt.kissed399=run.wave;tgt.courage*=.8;}`);
  set(require('./recipes/patch.cjs')(get(),once));
  after('h.hp -= rest;'," if(real>0&&(kind==='monster'||kind==='trap'))markFamily399(h,src?.type);");

@@ -34,6 +34,9 @@ async function run(html,callback,options={}){
   const output=await callback(p,cdp,browser.version());
   assert.deepEqual(errors,[]);
   return {output,errors,blocks,browser:browser.version()}
- } finally {if(browser)await browser.close();service.close()}
+ } finally {
+  if(browser)await Promise.race([browser.close(),new Promise(done=>setTimeout(done,3500).unref())])
+  service.closeAllConnections();service.close()
+ }
 }
 module.exports={sha,raw,once,run};

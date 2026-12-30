@@ -26,7 +26,8 @@ function patched(s){
 
   add('if(!hush&&cry)ydHearCry38(h,cry);','if(!hush&&fl.phase==="raid")window.v399.said.push({id:h.id,text:h.bubble.text,sim:fl.time,pitch:VIEW.p,prio:h.bubble.prio});');
   add('uiScaled(drawBubblesIn);','','if(fl.phase==="raid"){window.v399.frames.push({ms:performance.now(),sim:fl.time,read:speechClock,p:VIEW.p,t:VIEW.t,drawer:TRAY.t,k:TRAY.k,cw,ch,hero:fl.heroes[0]?.id,bubbles:[]})}');
-  add('ydSpeechFrame38(g,e.slot,e.line.prio>=4);','window.v399.frames.at(-1)?.bubbles.push({id:v.actor?.id,name:v.name,text:e.line.text,drawn:e.lines.join(" "),x:OX+x*UIZ,y:OY+y*UIZ,w:w*UIZ,h:h*UIZ,alpha:v.alpha,sx:v.sx*UIZ+OX,sy:v.sy*UIZ+OY,duration:e.duration392,start:e.start,end:e.end,order:e.order392});');
+  const cached=s.includes('const image=bubble399(v);');
+  add(cached?'const image=bubble399(v);':'ydSpeechFrame38(g,e.slot,e.line.prio>=4);',(cached?'const e=v.entry;':'')+'window.v399.frames.at(-1)?.bubbles.push({id:v.actor?.id,name:v.name,text:e.line.text,drawn:e.lines.join(" "),x:OX+x*UIZ,y:OY+y*UIZ,w:w*UIZ,h:h*UIZ,alpha:v.alpha,sx:v.sx*UIZ+OX,sy:v.sy*UIZ+OY,duration:e.duration392,start:e.start,end:e.end,order:e.order392});');
   return Buffer.from(s);
 }
 const bytes=patched(src);
