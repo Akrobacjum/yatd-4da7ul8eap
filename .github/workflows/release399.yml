@@ -32,9 +32,9 @@ jobs:
           test -z "$(git -C game ls-remote origin refs/tags/v0.39.9)"
           cd stage/.github/out399
           sha256sum --strict -c - <<'SUM'
-          cefefdc549779ceec74c3e9604b57e58823a0bb113fdb0516362a7e797907960  kit.zip
-          9bbd4383eca77113482fb22424c820fe2001b0ada3f807d889b1d556abf6450c  overlay.gz
-          149db685710dcce696c88b9799a7e4052bbcaa71089f83fcd33a2fb30f67510c  rc18.diff.gz
+          73155f418e42a250a62e3cb12d4df020b6850573e1fa3629d0b25221c13ba260  kit.zip
+          922f94879706a51a05619e988d65a11e37055814d6778d41972a9fc3ec2a7cd8  overlay.gz
+          4e0bdca07c180405ec76c4355e3ecb1cfcab133eeabda23d949a2a11d00ffb2b  rc18.diff.gz
           SUM
           unzip -oq kit.zip
           cd "$GITHUB_WORKSPACE"
@@ -58,9 +58,9 @@ jobs:
           node .github/delta/check.cjs ../old .
           node ../kit/verify.cjs ../old .
           mv desktop-0.39.9.html ../desktop.html
-          echo 'c9e00bb04f40bb3b83d24467033c3ebb8b41bd856b46c3b7fef407eefe4dec6b  ../desktop.html' | sha256sum -c
+          echo '92ce172f12d6b95767b9af798e745204a73edad03eaa6274429418027db94ffc  ../desktop.html' | sha256sum -c
           cat ../kit/head.apkpart mobile/v2/game.dat ../kit/tail.apkpart > ../Gloomheart-0.39.9.apk
-          echo '1892f7f612f8f981e0d78d6f56ae4950aa6de037af0f0efd993452ac67dac716  ../Gloomheart-0.39.9.apk' | sha256sum -c
+          echo '8f2d764a15aeb3f743e16a27a661dd835bcd9415c28601e014446956b5cc2e57  ../Gloomheart-0.39.9.apk' | sha256sum -c
           bt="$ANDROID_HOME/build-tools/36.0.0"
           test -x "$bt/apksigner" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
           apk=../Gloomheart-0.39.9.apk
@@ -85,9 +85,9 @@ jobs:
           print('Staged',len(files),'verified files')
           PY
           git diff --cached --stat
-          du --exclude=.git -sm . archiwum || true
+          du --exclude=.git -sm .; du -sm archiwum/ mobile/ ios/
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Gloomheart 0.39.9 | animations, research, materials and signed update v2'
-          git push origin HEAD:refs/heads/candidate-0399-$GITHUB_RUN_ID
+          git -c pack.threads=2 -c pack.window=2 push origin HEAD:refs/heads/candidate-0399-$GITHUB_RUN_ID
           echo "CANDIDATE_COMMIT=$(git rev-parse HEAD)"
           echo "CANDIDATE_TREE=$(git log -1 --format=%T)"
       - uses: actions/upload-artifact@v4
@@ -124,7 +124,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ((Get-FileHash desktop.html).Hash -ne 'c9e00bb04f40bb3b83d24467033c3ebb8b41bd856b46c3b7fef407eefe4dec6b') { throw 'Desktop payload' }
+          if ((Get-FileHash desktop.html).Hash -ne '92ce172f12d6b95767b9af798e745204a73edad03eaa6274429418027db94ffc') { throw 'Desktop payload' }
           python desktop/build.py --page desktop.html --out "$PWD/build399/Gloomheart"
           if ($LASTEXITCODE -ne 0) { throw 'Desktop build' }
           Move-Item build399/Gloomheart.zip Gloomheart-Windows-0.39.9.zip
