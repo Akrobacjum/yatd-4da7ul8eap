@@ -10,10 +10,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: db33f949602e35e791410cc15fd5a3dcb1f1d94e
+          ref: 96435f3fafbad673484ecf0271f915649a04d098
           persist-credentials: false
       - run: |
-          du -ab --max-depth=1 --exclude=.git . | sort -n
-          du -ab --max-depth=1 archiwum/ | sort -n | tail -28
-          ls -larth | tail -36
-          git ls-files | grep -vE '^(assets|android|archiwum|desktop|native|docs|src|tests|.github|ios|mobile)/' | head -80
+          node <<'JS'
+          const fs=require('fs'),{make,rebuild}=require('./.github/delta/make.cjs'),{gzipSync}=require('node:zlib')
+          const list=fs.readdirSync('archiwum').filter(x=>x.endsWith('.html')).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
+          let p=0,pg=0,d=0,d2=0,n=0,sets=[],base
+          const reserved=['0.39.5.html','0.39.6.html','0.39.7.html']
+          for(const name of list){
+            const b=fs.readFileSync('archiwum/'+name)
+            const c=reserved.includes(name)?b.length:Math.min(b.length,Math.ceil(gzipSync(b,{level:6}).length*4/3)+1680)
+            let m=b.length,l=b.length
+            if(b.length>1e6&&!reserved.includes(name)){
+              if(!base||n>=12||['0.39.0.html','0.39.4.html','0.39.8.html'].includes(name)){
+                base=['0.39.4.html','0.39.8.html'].includes(name)?fs.readFileSync('archiwum/0.39.5.html'):null;n=0;
+              }
+              if(base){
+                const patch=make(base,b);if(!rebuild(base,patch).equals(b))throw Error(name);
+                m=Math.min(b.length,patch.length+4500)
+                l=Math.min(b.length,Math.ceil(gzipSync(patch).length*4/3)+4100)
+              }
+              if(!base||m===b.length){base=b;n=0;sets.push(name)}
+              n++
+            }
+            if(b.length>4200000)console.log('SIZE',name,b.length,c,m,l)
+            p+=b.length;pg+=c;d+=m;d2+=l;
+          }
+          console.log('TOTAL',p,pg,d,d2,JSON.stringify(sets))
+          JS
