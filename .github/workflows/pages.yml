@@ -62,11 +62,21 @@ jobs:
           PUBLIC_URL: https://akrobacjum.github.io/yatd-4da7ul8eap/
         run: |
           set -euo pipefail
+          # A historical page can be served in its original form or as the
+          # verified self-contained gzip wrapper. Accept only exact copies.
+          same_page() {
+            if cmp -s "$1" "$2"; then return 0; fi
+            if [[ "$3" == archiwum/*.html ]] && cmp -s "$3" "$2"; then
+              echo "Verified original archive $3"
+              return 0
+            fi
+            return 1
+          }
           check() {
             local file="$1" path="$2" tmp="$RUNNER_TEMP/served" mime
             for n in {1..6}; do
               if mime=$(curl --fail --silent --show-error --compressed --max-time 100 --proto '=https' \
-                          -o "$tmp" -w '%{content_type}' "$PUBLIC_URL$path?gh=$3&check=$GITHUB_RUN_ID-$n") && cmp -s "$file" "$tmp"; then
+                          -o "$tmp" -w '%{content_type}' "$PUBLIC_URL$path?gh=$3&check=$GITHUB_RUN_ID-$n") && same_page "$file" "$tmp" "$path"; then
                 echo "Verified $path ($mime)"
                 case "$path" in
                   *.js) [[ "$mime" == *javascript* ]] || return 1 ;;
