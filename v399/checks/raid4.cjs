@@ -4,7 +4,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {run,once,sha}=require('./harness.cjs')
 const {lines,trial}=require('../core/runs-rc.cjs')
 const [file='v399/out/game.html',label='full4',version='399']=process.argv.slice(2)
-const folder=path.join(__dirname,'../out/rc4')
+const rc5=process.argv.includes('--rc5')
+const controlFile=rc5?'full5':'full4'
+const folder=path.join(__dirname,'../out',rc5?'rc5':'rc4')
 fs.mkdirSync(folder,{recursive:true})
 const html=fs.readFileSync(file,'utf8').replaceAll('\r\n','\n'),hash=sha(html)
 let main=once(html,'  function frame(now) {','  function frame(now) {return;')
@@ -38,7 +40,7 @@ if(focus){
   }
 }
 const dest=path.join(folder,label+'.json')
-if(focus&&label==='full4')throw Error('Use a separate output label for the additional pairs')
+if(focus&&label===controlFile)throw Error('Use a separate output label for the additional pairs')
 async function worker(){
  return run(main,async p=>{
    while(jobs.length){
@@ -55,7 +57,7 @@ async function worker(){
 Promise.all(Array.from({length:+process.env.WORKERS||3},worker)).then(()=>{
  if(focus){
     assert.equal(results.length,80)
-    const control=JSON.parse(fs.readFileSync(path.join(folder,'full4.json'),'utf8')).results
+    const control=JSON.parse(fs.readFileSync(path.join(folder,controlFile+'.json'),'utf8')).results
     const rows=[]
     for(const family of ['beast','undead','fire','mech']){
       const group=results.filter(r=>r.family===family)

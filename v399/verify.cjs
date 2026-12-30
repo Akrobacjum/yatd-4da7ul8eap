@@ -3,12 +3,15 @@
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path')
 const root=path.join(__dirname,'..'),game='v399/out/game.html',gameDir=path.join(__dirname,'out')
 const tests={
+  walls5:['v399/checks/walls5.cjs',game],
+  mix5:['v399/checks/mix5.cjs',game],
+  office5:['v399/checks/office5.cjs',game],
   settings4:['v399/checks/settings4.cjs',game],
   levels4:['v399/checks/levels4.cjs',game],
   siren4:['v399/checks/siren4.cjs',game],
   refresh4:['v399/checks/refresh4.cjs',game],
-  arches4:['v399/checks/arches4.cjs',game,'rc4'],
-  floors4:['v399/checks/floors4.cjs',game,'rc4'],
+  arches4:['v399/checks/arches4.cjs',game,'rc5'],
+  floors4:['v399/checks/floors4.cjs',game,'rc5'],
   edges4:['v399/checks/edges4.cjs',game],
   temptress:['v399/core/temptress.cjs',game],
   retain:['v399/checks/retain.cjs',game],

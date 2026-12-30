@@ -1,8 +1,85 @@
-# Gloomheart Dungeon Roguelike 0.39.9 RC4
+# Gloomheart Dungeon Roguelike 0.39.9 RC5
 
 Kandydat do testów według V8 i planera z 30.12.2026. Gałąź `gloomheart-0.39.9` bazuje na wydaniu 0.39.8 z commitu `5ffeac98b7f22b812b4313922b4f05450bed073f`. Nie zmienia publikowanego wydania. Żadna z poniższych komend nie wysyła wersji do graczy.
 
-## Co zmienia RC4
+## Co zmienia RC5
+
+### Zasady rozgrywki
+
+- Oczy liczą premię za samotność lub zagubienie od tej samej podstawy 10 co zwykły atak. Poprzednio podstawę 13 mnożono jeszcze przez 2 albo 3, co dawało efektywnie 2,6× i 3,9×. Teraz obowiązują zapowiedziane mnożniki 2× i 3×. Nadal działają odporności, karty i spowolnienie.
+- Po kradzieży Chochlika pojedynczy przedmiot zachowuje oznaczenie do końca fali. Kolejne odzyskanie go po powtórnej kradzieży nie przyznaje ponownie Grozy, chciwości za podniesienie ani punktu do licznika łupów. Dotyczy to też zmiany bohatera lub Chochlika. Widok przynęty wciąż zwiększa chciwość według zwykłej malejącej stawki. Pozostają konsekwencje kontaktu i klątwy. Osobna sztuka tego samego typu ma własną premię.
+- Zachowano globalny głód, ceny, reguły reakcji rodzinnych i zgodność rozpoczętych wypraw sprzed 0.39.9. Nie ma kary za samą obecność kilku rodzin ani wymogu wyspecjalizowanego startu.
+- W widoku opuszczonych ścian bazowa jasność pozostaje taka sama przed i po wybraniu obiektu. Zostają punkty montażu i oznaczenia zasięgu. Próbki WebGL sprawdzają 493 piksele ściany na PC i 209 w emulacji telefonu. Porównanie z RC4 obejmuje też siatkę podłogi i zasięgi.
+
+### Porównanie strategii
+
+W 252 parach na wersję każda para ma identyczną mapę, zespół otwarcia, 22 E i początkowy głód. Jedna próba kieruje zakupy obrońców na jedną rodzinę. Druga korzysta z szerszego zestawu (180 par) albo z dwóch konkretnych rodzin (72 pary). Zestaw startowy jest wspólny. Kolejne decyzje bota mogą się różnić. Wartość E/koszt dzieli sumę zdobytej esencji przez sumę wydatków na faktycznie rozegranych falach, łącznie z przegranymi. Nie jest to krańcowy zwrot z pojedynczego zakupu.
+
+| Wersja i strategia | Obrony fal | Finały | Wygrane | Głód | E/koszt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.39.8, jedna rodzina | 661 | 3 | 0 | 80 | 1,015 |
+| 0.39.8, miksy | 662 | 10 | 2 | 78 | 1,051 |
+| RC4, jedna rodzina | 738 | 8 | 2 | 66 | 1,018 |
+| RC4, miksy | 783 | 21 | 11 | 42 | 1,197 |
+| RC5, jedna rodzina | 740 | 8 | 3 | 66 | 1,024 |
+| RC5, miksy | 796 | 23 | 9 | 44 | 1,171 |
+
+W RC5 miks obronił więcej fal w 96 parach, jedna rodzina w 93, a w 63 padł remis. Miksy częściej docierały do finału i miały korzystniejszą ekonomię. Ich przewaga w wygranych zmalała z 9 do 6, lecz przewaga w sumie fal wzrosła z 45 do 56. Kontrola 80 wybranych duetów dała 340 obron i 2 zwycięstwa wobec 345 i 4 w RC4. Te 80 prób omawiamy osobno.
+
+Żadna specjalizacja nie straciła zwycięstwa w głównej próbie. W 248 z 252 przypadków liczba obron solo była ta sama, w trzech wzrosła, w jednym zmalała. Demony osiągnęły 75 obron i jedno zwycięstwo w 28 próbach, wcześniej 73 i zero. Pozostałe osiem rodzin uzyskało dotychczasowe wyniki. Każdy z dziewięciu celowo wybranych planów ścisłej specjalizacji ponownie wygrał. To kontrola wykonalności, a nie oszacowanie szans przeciętnego gracza.
+
+Źródła 0.39.8 i RC4 w głównej serii pochodzą z wcześniejszych pomiarów. Próby RC5 w tej serii wykonano na RC4 z modułem mix5. Późniejsze zmiany interfejsu i grafiki nie zmieniają mechaniki. Dodatkowo gotowy plik gry i oryginalną wersję 0.39.8 uruchomiono na ośmiu nowych mapach bez strojenia na ich wynikach. W 72 próbach na strategię wyszło 140 obron solo i 196 dla miksów (0 i 1 wygrana), a na 0.39.8 odpowiednio 143 i 153 (po 0 wygranych). Nie ma podstaw do potwierdzenia idealnej równowagi ani trudności identycznej z 0.39.8.
+
+### Odrzucone warianty
+
+W grupie 100 szerszych miksów wybrana wersja wygrała 7 razy. Ograniczanie chciwości za ponowne zobaczenie przedmiotu przez właściciela, zmniejszenie przyrostu o połowę albo wyzerowanie go dla całej grupy dało odpowiednio 9, 10 i 9 zwycięstw. Dwa ostatnie warianty utraciły wybrany ścisły scenariusz Demonów. W drugim teście ograniczenie wypłat strachu po przekroczeniu progu ucieczki, częściowa wypłata za straszenie uciekających lub mniejszy przyrost chciwości za własny sprzęt dały 67, 70 i 69 obron Demonów na 28 prób zamiast 75. Żaden wariant nie poprawił przewagi w wygranych 60 testowanych miksów. Zmiany odrzucono.
+
+### Płynność biura
+
+Na PC aktorzy nie czekają już na jednego wspólnego wykonawcę. Gra przypisuje każdą postać na stałe do jednego z maksymalnie czterech wątków pomocniczych, zależnie od liczby sal i możliwości procesora. Zmniejsza kolejkę przeterminowanych póz, rozkłada obciążenie i przekazuje gotowe obrazy w rytmie animacji. Zmiany kierunku lub pozy są obsługiwane od razu. Przy braku obsługi lub awarii wątków działa lokalne rysowanie. Kółko na wycentrowanym końcu zakresu nie odrysowuje niezmienionej mapy. Zachowano stałą rozdzielczość i brak antyaliasingu.
+
+Klawisz **F8** w biurze pokazuje lub ukrywa lokalną diagnostykę. Widać tempo rysowania, tempo dostarczania nowych póz na widoczną postać, 95. percentyl odstępów, wymiary obrazu i liczbę wątków pomocniczych. Panel domyślnie jest ukryty i niczego nie wysyła. Nie mierzy odświeżenia fizycznego monitora.
+
+Chrome 159 w trybie bez okna, D3D11 na RTX 4080 SUPER, 2560 × 1440, DPR 1, 28 pomieszczeń, 59 widocznych postaci. W obu wersjach użyto pełnego oddalenia. Każdy odcinek trwał 3 sekundy. Ruch testowy przechodzi przez obsługę przeciągania mapy. Przy próbie kółka wysyłano dwa zdarzenia na każde odświeżenie. To test przeciążeniowy.
+
+| Scena | Pełne klatki przeglądarki/s RC4 → RC5 | Nowe pozy/s RC4 → RC5 | Odstęp p95 między pozami w ms RC4 → RC5 |
+| --- | ---: | ---: | ---: |
+| Ultra, bez ruchu | 280,2 → 280,2 | 43,3 → 60,2 | 26,3 → 18,3 |
+| Ultra, przesuwanie | 276,1 → 268,8 | 47,0 → 60,3 | 26,0 → 19,7 |
+| Ultra, kółko na końcu zakresu | 277,2 → 278,6 | 47,3 → 60,3 | 22,3 → 18,3 |
+| Wydajność, bez ruchu | 280,1 → 280,3 | 45,3 → 60,2 | 25,7 → 18,3 |
+| Wydajność, przesuwanie | 272,9 → 268,5 | 45,9 → 60,2 | 25,6 → 19,5 |
+
+Pomiar pełnych klatek odczytuje zdarzenia PipelineReporter oznaczone STATE_PRESENTED_ALL, bez zduplikowanych raportów częściowych. Kolumny dotyczące póz podają mediany po postaciach. Zliczamy nowe obrazy faktycznie wybrane do rysowania. Dwie kolejne pozy mogą nadal wyglądać tak samo na niewielkim obszarze wyświetlacza. Przy kółku w Ultra RC4 wywoływało rysowanie 830,9 razy na sekundę mimo 277,2 pełnych klatek. W RC5 te wyniki to 279 i 278,6. Przy przeciąganiu tempo składania nieznacznie spadło. Zmiany dotyczą płynności animacji i uniknięcia zbędnej pracy. Nie zweryfikowano natywnego okna WebView2 ani czasu wyświetlania na fizycznym panelu.
+
+### Powtarzanie prób RC5
+
+Zbuduj wszystkie warianty przez `node v399/build.cjs --all`. Zestaw `node v399/verify.cjs` uruchamia 45 kontroli. Poniższe polecenia w PowerShell odtwarzają symulacje. Testy wariantów są opcjonalne. Wymagają wcześniejszego wykonania pełnej serii RC5.
+
+```powershell
+node v399/checks/raid4.cjs v399/out/game.html full5 399 --rc5
+node v399/checks/raid4.cjs v399/out/game.html focus5 399 --rc5 --focus
+$env:REPLAY='v399/core/solo-plans.json'
+node v399/core/solo-rc.cjs v399/out/game.html v399/out/rc5/solo5.json
+Remove-Item Env:REPLAY
+$env:SEEDS='403901,403902,403903,403904,403905,403906,403907,403908'
+$env:REPORT='v399/out/rc5/blind5.json'
+node v399/core/runs-rc.cjs ios/play.html v399/out/game.html
+Remove-Item Env:SEEDS, Env:REPORT
+node v399/checks/variants5.cjs testgain
+node v399/checks/variants5.cjs testfear
+$env:SPAN='3000'
+$env:PHASES='still,pan,wheel'
+$env:MODE='ultra'
+node v399/checks/display5.cjs v399/out/game.html displayRC5
+$env:MODE='auto60'
+node v399/checks/display5.cjs v399/out/game.html autoRC5
+Remove-Item Env:SPAN, Env:PHASES, Env:MODE
+```
+
+W paczce testów przejdź do katalogu `balans` i wykonaj `node compare5.cjs . comparison5.json`, aby ponownie przeliczyć porównanie bez uruchamiania gry. Kolejne sekcje dokumentują poprzednie wersje kandydackie.
+
+## Historia zmian RC4
 
 ### Obraz i sterowanie
 

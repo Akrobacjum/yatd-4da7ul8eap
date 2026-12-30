@@ -5,7 +5,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto'),{pathToFileURL}=require('node:url');
 const t0=Date.now();
-const file=path.resolve(__dirname,'../out/game.html');
+const file=process.env.GH_ROOM_GAME?path.resolve(process.env.GH_ROOM_GAME):path.resolve(__dirname,'../out/game.html');
 const read=f=>fs.readFileSync(f,'utf8').replaceAll('\r\n','\n');
 const html=read(file),base=read(process.env.GH398_PATH||path.resolve(__dirname,'../../ios/play.html'));
 function section(s,a,b){
@@ -13,13 +13,21 @@ function section(s,a,b){
  assert(i>=0&&j>i,'Missing code '+a);
  return s.slice(i,j);
 }
-for(const [a,b] of [['vec3 project(vec3 w){','\n }'],['if(editGrid==3){','   float grey=dot'],['vec3 N=cross(dFdy(world),dFdx(world));','   vec3 rgb=ink*']]){
+for(const [a,b] of [['vec3 project(vec3 w){','\n }'],['vec3 N=cross(dFdy(world),dFdx(world));','   vec3 rgb=ink*']]){
  assert(html.includes(section(base,a,b).trim()),'Divergence from 398: '+a);
 }
+// RC5 reuses the neutral 398 grid on low walls in both placement modes.
+// Verify the entire branch including held lots, colour, dashes and edges.
+const grid398=section(base,'if(editGrid==3){','   float grey=dot').trim();
+const grid5=grid398.replace('        vec4 mark=texelFetch(lot31,tile,0);\n','')
+ .replace('if(editGrid==3){',`vec4 mark=editGrid==1||editGrid==2?texelFetch(lot31,tile,0):vec4(0.);
+      if(editGrid==3||(mark.r==1.&&mark.a==0.)){`);
+assert(html.includes(grid5),'Unexpected change to the 398 placement grid');
+assert(html.includes('if(t===WALL){pixels[at]=255;continue}\n          if(t!==FLOOR&&t!==DOOR)continue;'));
 assert(html.includes('vec3 rgb=illuminate399(ink,blue,h);'));
 assert(html.includes('return base*(1.+cold*vec3(.16,.37,.61)+heat*vec3(.78,.29,.063))+vec3(.063,.0235,0.)*heat;'));
 assert(html.includes('if(active)model=GHArt399.sample(model,p.id,p.variant,t,kit);'));
-console.log('V3 projection, grid and lights match 398');
+console.log('V3 projection and lights match 398. Placement grid matches 398 with neutral low walls.');
 
 // Run the game's own lossless decoder, provider and assets. Only the DOM's
 // textContent accessor is stubbed for the embedded octet-stream scripts.
