@@ -1,36 +1,62 @@
-name: Check 0.39.9 compatibility distribution
+name: Build signed legacy channel for 0.39.9
 on:
   push:
     branches: ['release/0.39.9-compat']
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
           sparse-checkout: |
             mobile
             .github
             desktop
             android
-      - name: Confirm the older channel and art ranges
-        run: |
-          sha256sum mobile/game.dat mobile/v2/game.dat web_config.json
-          du -sb mobile/* mobile/v2/* web_config.json
-          python -c "import json; d=json.load(open('web_config.json')); print({k:len(str(v)) for k,v in d.items()});print(open('web_config.json','rb').read()[-13:])"
-          node -p "process.version+' '+process.versions.zlib"
-          dotnet --version
-          curl -sSf --max-time 60 -D - -H 'Origin: https://yatd.example' -H 'Range: bytes=39783894-39783900' 'https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json' -o /tmp/probe | grep -iE '^(http|access-control-allow-origin|content-range|content-length)'
-          wc -c /tmp/probe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: client398
-          retention-days: 1
-          path: |
-            mobile/game.dat
-            mobile/update.txt
-            native/title-update.js
+          node-version: '24.24.0'
+      - name: Package from the published 0.39.9 resources
+        run: |
+          set -euo pipefail
+          mkdir -p old/mobile
+          cp -a mobile/update.txt mobile/game.dat old/mobile/
+          node .github/ota399/pack.cjs mobile/v2/game.dat mobile/game.dat web_config.json
+          cp .github/ota399/update.txt mobile/update.txt
+          sha256sum mobile/game.dat web_config.json
+          test "$(sha256sum mobile/game.dat | cut -d' ' -f1)" = "$(sed -n 's/^sha256=//p' mobile/update.txt)"
+          test "$(wc -c <mobile/game.dat)" = "$(sed -n 's/^size=//p' mobile/update.txt)"
+      - name: Test pinned Android and Windows update code from both ends of the supported range
+        run: |
+          set -euo pipefail
+          for pair in old:5ffeac98b7f22b812b4313922b4f05450bed073f old36:e9e86becad514b0ebb3f67154c20d61cbd888e52; do
+            ref=${pair#*:}
+            dir=${pair%:*}
+            git fetch --depth=1 --no-tags --filter=blob:none origin "$ref"
+            for file in android/src/pl/akrobacjum/yatd/preview/MobileUpdate.java desktop/Update.cs; do
+              mkdir -p "$dir/$(dirname "$file")"
+              git show "$ref:$file" > "$dir/$file"
+            done
+          done
+          bash .github/ota399/harness/run.sh
+      - name: Create a candidate containing only the legacy payload, manifest and artwork catalogue
+        run: |
+          set -euo pipefail
+          base=2ab9a617d93733e8c93112511d1ce963ea738987
+          git fetch --no-tags --depth=1 origin "$base"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/ota-index"
+          git read-tree "$base"
+          for file in mobile/game.dat mobile/update.txt web_config.json; do
+            hash=$(git hash-object -w --no-filters "$file")
+            git update-index --add --cacheinfo 100644,"$hash","$file"
+          done
+          tree=$(git write-tree)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git commit-tree "$tree" -p "$base" -m 'Distribute Gloomheart 0.39.9 to signed 32 MiB clients')
+          echo "CANDIDATE=$commit"
+          git diff-tree --no-commit-id --name-status -r "$commit"
+          git push origin "$commit:refs/heads/codex/gloomheart-0399-compat-$GITHUB_RUN_ID"
