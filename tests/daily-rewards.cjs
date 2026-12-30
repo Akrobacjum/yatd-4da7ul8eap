@@ -25,7 +25,7 @@ function check(file) {
   const script = dailyCode(file);
   const day = '2026-12-28';
   function fixture(scored=true) {
-    const store = new Map(), wallet = {coins:17, receipts:[]};
+    const store = new Map(), wallet = {coins:17, receipts:[], pending:[], career:{}};
     const run = {id:'attempt', daily:{day,scored}, yd:{demo:false}, wave:0, waves:[],
       ydCoins:0, won:false, crystals:1};
     const context = {
@@ -36,6 +36,10 @@ function check(file) {
       ydWaveLost:w=>!!(w.crystalLost || w.hunger?.starved || w.hunger?.ate || w.defeatCause),
       ydDefeated:()=>run.starved || run.crystals<=0,
       ydAlbumOwner:()=>wallet, ydAddReceipt:(p,r)=>p.receipts.push(r),
+      // Mirror the isolated office transaction used by RC11. The browser
+      // suite also exercises the actual writer, quota rollback and retry.
+      ydProfileSource:new WeakMap(), ydOfficeKey:()=> 'office', YD_PERIODS:['daily','weekly'],
+      ydStoreSnapshot(writes){for(const [key,value] of writes)store.set(key,value)},
       ydSaveProfile(){}, ydDailyCredit(){}
     };
     const api = script.runInNewContext(context);

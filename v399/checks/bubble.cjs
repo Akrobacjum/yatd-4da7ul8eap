@@ -13,6 +13,7 @@ const output=path.resolve(__dirname,'../out',process.argv[3]||'voice.json');
 assert.equal(path.dirname(output),path.resolve(__dirname,'../out'));
 assert.ok(output.endsWith('.json'));
 const baseline=process.argv.includes('--baseline');
+const clocked=process.argv.includes('--turn-clock');
 const src=fs.readFileSync(file,'utf8');
 const report={schema:'GH398.voice.opening.1',name:path.basename(file),sha256:crypto.createHash('sha256').update(src).digest('hex'),baseline,offline:true,profiles:{},ok:false};
 const save=()=>fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');
@@ -30,7 +31,12 @@ function patched(s){
   add(cached?'const image=bubble399(v);':'ydSpeechFrame38(g,e.slot,e.line.prio>=4);',(cached?'const e=v.entry;':'')+'window.v399.frames.at(-1)?.bubbles.push({id:v.actor?.id,name:v.name,text:e.line.text,drawn:e.lines.join(" "),x:OX+x*UIZ,y:OY+y*UIZ,w:w*UIZ,h:h*UIZ,alpha:v.alpha,sx:v.sx*UIZ+OX,sy:v.sy*UIZ+OY,duration:e.duration392,start:e.start,end:e.end,order:e.order392});');
   return Buffer.from(s);
 }
-const bytes=patched(src);
+// Optional diagnostic on hosts rendering fewer than three frames during
+// the entire turn. Feed a 40 ms frame delta only while the camera turns.
+// The default path remains the unmodified wall-clock regression.
+if(clocked)report.turnClockMs=40;
+const bytes=patched(clocked?src.replace('  function* frameBody(now) {',anchor=>anchor+
+ '\n    if(fl?.phase==="raid"&&VIEW.t<1)lastT=now-40;'):src);
 const done=f=>f.p===30&&f.t===1&&f.k===0&&f.drawer===1;
 function analyse(r){
   const frames=r.frames,said=r.said[0];
@@ -78,7 +84,7 @@ async function run(browser,mobile){
     });
     page=await context.newPage();
     page.on('pageerror',e=>{entry.browserErrors++;entry.error??=e.message.slice(0,125)});
-    page.setDefaultTimeout(14000);
+    page.setDefaultTimeout(clocked?90000:14000);
     await page.addInitScript(()=>{
       localStorage.setItem('yatd-lang','pl');window.v399={frames:[],said:[]};
     });
