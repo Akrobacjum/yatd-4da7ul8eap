@@ -18,13 +18,104 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.39.9" --jq .object.sha)" = "2ab9a617d93733e8c93112511d1ce963ea738987"
           test "$(gh api "repos/$GH_REPO/actions/runs/52823757881" --jq .head_sha)" = "0177f10d435e3eab01e9d5c85144f4816bbc1a11"
-          for n in {1..48}; do
-            phase=$(gh api "repos/$GH_REPO/actions/runs/52823757881" --jq '.conclusion // .status')
-            if [[ "$phase" == success ]]; then break; fi
-            if [[ "$phase" == failure || "$phase" == cancelled ]]; then exit 1; fi
-            sleep 10
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "0177f10d435e3eab01e9d5c85144f4816bbc1a11"
+          url="https://akrobacjum.github.io/yatd-4da7ul8eap"
+          for file in game.dat update.txt; do
+            curl -fsS --max-time 100 -H 'Accept-Encoding: identity' -H 'Cache-Control: no-cache' "$url/mobile/$file" -o "$file"
           done
-          test "$phase" = success
+          echo "72e7db1696a7e9e5d71174d34c9858a1465aa8012785166c729ce343e6670493  game.dat" | sha256sum -c
+          echo "0060aa5e219f55f150a8f1ad24ede1f6c8e47bd907242981a6d016d0cde1515a  update.txt" | sha256sum -c
+          for range in 39783894-72086158 72086170-80120103; do
+            curl -fsS --max-time 100 --range "$range" -H 'Origin: https://yatd.example' -H 'Cache-Control: no-cache' -D h "$url/web_config.json" -o "$range"
+            grep -Ei '^(HTTP|access-control-allow-origin|content-range|content-length)' h
+            sha256sum "$range"
+          done
+          echo '76d14d1c41ebd42644e09e6ffe1ecbdd9df30046e0e651a35cb94dabb8bc2e75  39783894-72086158' | sha256sum -c
+          echo 'c8dc978cf079eddf79f113671b91dce53b34f062ddfa99a5f3f3e888562cdfb9  72086170-80120103' | sha256sum -c
+          echo "PASS existing app endpoints"
+          gh api "repos/$GH_REPO/contents/archiwum?ref=0177f10d435e3eab01e9d5c85144f4816bbc1a11" --jq '.[] | [.name,.sha] | @tsv' > archives
+          cat > archive.cjs <<'ARCH'
+          'use strict'
+          // Build-time only. Archives in Git stay byte-for-byte unchanged. These three
+          // already share a base and the 0.39.6/7 readers require its exact byte ranges.
+          const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),assert=require('node:assert/strict')
+          const shared=new Set(['0.39.5.html','0.39.6.html','0.39.7.html'])
+          async function openArchive399(){
+           const data=document.getElementById('gh-gzip')
+           let s=data.textContent.trim(),p=0
+           data.remove()
+           const input=new ReadableStream({pull(c){
+             if(p>=s.length){s=null;c.close();return}
+             const part=atob(s.slice(p,p+=65536)),b=new Uint8Array(part.length)
+             for(let i=0;i<part.length;i++)b[i]=part.charCodeAt(i)
+             c.enqueue(b)
+           }})
+           let html=await new Response(input.pipeThrough(new DecompressionStream('gzip'))).text()
+           // A sandboxed game receives its own temporary storage in ydIsolatedBoot.
+           // Apply the same exclusions as ydIsolateBuild would to uncompressed input.
+           const embedded=!!Object.getOwnPropertyDescriptor(window,'ydArchiveHTML')?.get
+           if(embedded)html=html.replace(/\x3clink\b[^>]*>/gi,'')
+             .replace(/<script\x3e\s*(?:window\.YATD_WEB\s*=|if\(['"]serviceWorker['"] in navigator\))[^<]*<\/script>/gi,'')
+           document.open()
+           if(embedded)window.addEventListener('keydown',e=>{
+             if(e.key==='Escape'&&!e.repeat){
+               e.stopImmediatePropagation();e.preventDefault()
+               parent.postMessage('yd-archive-return','*')
+             }
+           },true)
+           document.write(html)
+           document.close()
+          }
+          function pack(bytes){
+           const data=zlib.gzipSync(bytes,{level:6}).toString('base64')
+           const page=Buffer.from('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gloomheart</title></head><body style="background:#0a0c15;color:#efdbb6"><p id="gh-msg">Gloomheart…</p><script id="gh-gzip" type="application/octet-stream">'+data+'</script><script>('+openArchive399.toString()+')().catch(()=>{document.getElementById("gh-msg").textContent="Otwórz archiwum w aktualnej przeglądarce. / Open the archive in an up-to-date browser."})</script></body></html>')
+           if(page.length>=bytes.length)return bytes
+           const a=page.indexOf('application/octet-stream">')+26,b=page.indexOf('</script>',a)
+           assert(a>=26&&b>a&&zlib.gunzipSync(Buffer.from(page.toString('ascii',a,b),'base64')).equals(bytes))
+           return page
+          }
+          module.exports={pack}
+          if(require.main===module){
+           const target=process.argv[2];assert(target&&path.resolve(target)!==process.cwd())
+           fs.mkdirSync(target,{recursive:true})
+           let before=0,after=0,packed=0
+           for(const name of fs.readdirSync('archiwum')){
+             const file=path.join('archiwum',name),dest=path.join(target,name)
+             if(!fs.statSync(file).isFile()){fs.cpSync(file,dest,{recursive:true});continue}
+             const bytes=fs.readFileSync(file),data=name.endsWith('.html')&&!shared.has(name)?pack(bytes):bytes
+             before+=bytes.length;after+=data.length;if(data!==bytes)packed++
+             fs.writeFileSync(dest,data)
+           }
+           console.log('Verified archives', {packed,before,after})
+          }
+          
+          ARCH
+          for ver in 0.39.0 0.39.5 0.39.8; do
+            curl -fsS --max-time 95 --compressed -D h "$url/archiwum/$ver.html" -o site
+            echo "$ver"
+            grep -Ei '^(HTTP|content-type|content-length|etag|content-range)' h
+            sha256sum site
+            node - <<'NODE'
+          const fs=require('fs'),p=fs.readFileSync('site'),s=p.toString('utf8')
+          const i=s.indexOf('id="gh-gzip">')
+          if(i>=0){
+            let raw=require('zlib').gunzipSync(Buffer.from(s.slice(i+13,s.indexOf('</script>',i)),'base64'))
+            fs.writeFileSync('raw',raw)
+            const again=require('./archive.cjs').pack(raw)
+            console.log("served",p.length,"restored",raw.length,"packed",again.length,"match",p.equals(again))
+            if(!again.equals(p)){
+              const expr=/(id="gh-gzip">)[^<]*/
+              require('assert/strict').equal(s.replace(expr,'$1').length,again.toString().replace(expr,'$1').length)
+              require('assert/strict').ok(s.replace(expr,'$1')===again.toString().replace(expr,'$1'))
+            }
+          }else fs.copyFileSync('site','raw')
+          NODE
+            hash=$(git hash-object --no-filters raw)
+            expected=$(awk -v v="$ver.html" '$1==v {print $2}' archives)
+            echo "served game $hash, expected $expected"
+            test "$hash" = "$expected"
+          done
+          echo "PASS archive bytes preserved"
           gh release view v0.39.9 --json body,assets,tagName,isDraft,isPrerelease > orig.json
           python - <<'PY'
           import json
