@@ -83,12 +83,12 @@ function rebuild(base,d){
 function generate(kind,oldFile,newFile,dir){
   check(['ios','mobile'].includes(kind));
   const base=fs.readFileSync(oldFile),next=fs.readFileSync(newFile),native=kind==='mobile';
-  const limit=native?32*MB:128*MB;
+  const limit=native?80*MB:128*MB;
   check(base.length<=limit&&next.length<=limit,'Full file exceeds client limit: '+next.length);
   const d=make(base,next,native),from=sha(base),to=sha(next);
   const report={kind,from,to,old:base.length,full:next.length,patch:d.length,ops:d.readUInt32BE(12),savedPercent:+(100*(1-d.length/next.length)).toFixed(3)};
   check(rebuild(base,d).equals(next));
-  if(from===to||d.length>Math.min(native?20*MB:16*MB,next.length*0.75)){
+  if(from===to||d.length>Math.min(native?40*MB:16*MB,next.length*0.75)){
     console.log(JSON.stringify({...report,mode:from===to?'same':'full'}));return
   }
   const name=to+'/'+from+'.bin';

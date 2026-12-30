@@ -11,12 +11,13 @@ const pinned=text(path.join(__dirname,'../..'),'desktop/Update.cs');
 const field=k=>Buffer.from(pinned.match(new RegExp('const string '+k+' = "([^"]+)"'))[1],'base64').toString('base64url');
 const signer=crypto.createPublicKey({key:{kty:'RSA',n:field('Modulus'),e:field('Exponent')},format:'jwk'});
 function verifyMobile(dir){
-  const h=read(dir,'mobile/update.txt');
+  const channel=dir===prev&& !fs.existsSync(path.join(dir,'mobile/v2/update.txt'))?'mobile/':'mobile/v2/';
+  const h=read(dir,channel+'update.txt');
   assert(h.length<=4096);
   const m=h.toString('latin1').match(/^(YATD-MOBILE-1\npackage=pl\.akrobacjum\.yatd\.preview\.qa1354\nchannel=preview-1\nversion=(\d{1,3}\.\d{1,3}\.\d{1,3})\nsize=([1-9]\d{0,7})\nsha256=([a-f0-9]{64})\n)signature=([A-Za-z0-9+/]+={0,2})\n$/);
   assert(m&&m[0].length===h.length&&crypto.verify('RSA-SHA256',Buffer.from(m[1]),signer,Buffer.from(m[5],'base64')),'Invalid signature');
-  const bytes=read(dir,'mobile/game.dat');
-  assert(bytes.length===+m[3]&&bytes.length<=33554432&&sha(bytes)===m[4],'Signed file mismatch or too large');
+  const bytes=read(dir,channel+'game.dat');
+  assert(bytes.length===+m[3]&&bytes.length<=(channel==='mobile/'?33554432:83886080)&&sha(bytes)===m[4],'Signed file mismatch or too large');
   const html=bytes.toString('utf8');
   assert(html.includes("release:'"+m[2]+"'")&&html.includes("PREVIEW   /   "+m[2]+"'"));
   assert(html.split('window.YD.androidReports=true;').length===2&&!html.includes('window.YD.desktopReports=true;'));
@@ -32,9 +33,9 @@ function apple(dir){
   return {r,play};
 }
 function checkPatch(kind,old,bytes){
-  const name=kind+'/delta/'+sha(bytes)+'/'+sha(old)+'.bin';
+  const name=(kind==='mobile'?'mobile/v2':kind)+'/delta/'+sha(bytes)+'/'+sha(old)+'.bin';
   const d=read(next,name);
-  assert(d.length<=(kind==='ios'?16:20)*1048576);
+  assert(d.length<=(kind==='ios'?16:40)*1048576);
   assert(rebuild(old,d).equals(bytes));
   return {name,size:d.length,hash:sha(d)};
 }
@@ -52,4 +53,4 @@ for(const [file,hash,n] of dst.r.files){
 const ios=checkPatch('ios',src.play,dst.play);
 assert(dst.r.deltas.some(x=>x.baseId===src.r.id&&x.from===sha(src.play)&&x.hash===ios.hash&&x.size===ios.size));
 const mobile=checkPatch('mobile',a.bytes,b.bytes);
-console.log(JSON.stringify({version:b.version,remaining:33554432-b.bytes.length,ios,mobile,art:b.art},null,2));
+console.log(JSON.stringify({version:b.version,remaining:83886080-b.bytes.length,ios,mobile,art:b.art},null,2));
