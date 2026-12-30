@@ -3,6 +3,7 @@
 //   CHROMIUM=/tmp/chromium node v399/checks/marginal14.cjs work/e.html results/slots14 3
 // Filters: --slots=spikes,archer --ranks=I,II,IIIA,IIIB --rooms=both|plain|matched
 //          --start=1 --end=90 (1-based, inclusive), --batch=4 --limit=8 --seconds=180
+//          --preflight=1 checks the same purchases without launching a raid.
 // Same file, wave and directory resume automatically. Use one writer per wave.
 // Files are atomically replaced. Touch OUT/STOP to pause after the current fight.
 // No cards, rune upgrades, buybacks or input during raids. Funds are synthetic only
@@ -17,12 +18,13 @@ const wave=Number(waveArg),ranks=['I','II','IIIA','IIIB']
 assert([1,3,6].includes(wave),'one wave required: 1, 3 or 6')
 const opts={}
 for(const arg of args){
- const m=/^--(slots|ranks|rooms|start|end|batch|limit|seconds)=(.+)$/.exec(arg)
+ const m=/^--(slots|ranks|rooms|start|end|batch|limit|seconds|preflight)=(.+)$/.exec(arg)
  assert(m,'invalid flag '+arg);opts[m[1]]=m[2]
 }
 const integer=(k,d)=>{if(!opts[k])return d;const n=Number(opts[k]);assert(Number.isSafeInteger(n)&&n>0,k);return n}
 const batch=integer('batch',4),limit=integer('limit',Infinity),seconds=integer('seconds',Infinity)
 const first=integer('start',1),last=integer('end',90),rooms=opts.rooms||'both'
+const preflight=opts.preflight==='1'
 assert(first<=last&&last<=90&&['both','plain','matched'].includes(rooms))
 const pick=(arg,values)=>{
  if(!arg)return values
@@ -37,7 +39,7 @@ const head=clock.slice(clock.indexOf('function test399('),clock.indexOf('  funct
 const protocol=sha(fs.readFileSync(__filename)+'\n'+head)
 let html=fs.readFileSync(file,'utf8')
 const hash=sha(html)
-const old=fs.existsSync(dest)?JSON.parse(fs.readFileSync(dest)):null
+const old=!preflight&&fs.existsSync(dest)?JSON.parse(fs.readFileSync(dest)):null
 if(old){
  assert.equal(old.hash,hash,'wrong build');assert.equal(old.protocol,protocol,'protocol changed')
  assert.equal(old.wave,wave)
@@ -58,6 +60,16 @@ function fixture(){
  const goods=Object.entries(FAMILY_ITEMS399).filter(([f])=>f!=='treasure').flatMap(([,v])=>v)
  ok(goods.length===90&&new Set(goods).size===90,'expected 90 projects')
  const bank=fl.essence,P=shortestPath(),pathSet=new Set(P.map(t=>key(...t))),loads=roomLoads()
+ const data=JSON.stringify(ydPackGraph({run,fl,WW,WH})),office=localStorage.getItem(ydOfficeKey(demo))
+ const ledger=1000
+ function reset14(){
+   clearTimeout(saveTimer);ydProfiles.clear();localStorage.clear()
+   localStorage.setItem('yatd-cloud-choice-v1','off')
+   if(office)localStorage.setItem(ydOfficeKey(demo),office)
+   const state=ydUnpackGraph(JSON.parse(data));run=state.run;fl=state.fl;WW=state.WW;WH=state.WH;recomputeMods();clearUndo()
+   realNow=600;speechClock=0;seed=opts.seed*3;cosmeticState39=8188;dismiss()
+   run.essence=fl.essence=ledger
+ }
  const choices={}
  for(const t of goods){
    const kind=KIND_OF[t]||null,tool=kind?KIND_INFO[kind].item:null
@@ -76,19 +88,34 @@ function fixture(){
      list.push({x,y,cover,heart,on,value:(heart?500:0)+cover*100+(on?50:0)-d,
        family:FAMILY_OF[t],slot:ITEMS[t].slot,name:ITEMS[t].name,kind,tool,room:match?.key??null})
    }
-   if(!list.length)return {skip:t}
-   choices[t]=list.sort((a,b)=>b.value-a.value)[0]
+   // Buying a lair can reshape the room, changing the first wall direction,
+   // available floor cells, or the approach to the Heart. Evaluate the original
+   // order of locations, keeping only a legal common spot after the real purchase.
+   list.sort((a,b)=>b.value-a.value)
+   if(!tool)choices[t]=list[0]
+   else {
+     const tried=new Set()
+     let selected=Infinity
+     for(let i=0;i<list.length&&i<selected;i++){
+       const room=list[i].room
+       if(tried.has(room))continue
+       tried.add(room);reset14()
+       const marker=toolMarkers(tool).find(m=>!m.has&&!m.other&&m.room===room)
+       if(!marker||!applyTool(marker)){dismiss();continue}
+       dismiss()
+       const j=list.findIndex(c=>c.room===room&&canPlace(t,c.x,c.y)&&inKind({type:t,x:c.x,y:c.y}))
+       if(j>=0&&j<selected){
+         selected=j
+         choices[t]={...list[j],rejected:j,roomPath:shortestPath()}
+       }
+     }
+     reset14()
+   }
+   if(!choices[t])return {skip:t}
  }
- const data=JSON.stringify(ydPackGraph({run,fl})),office=localStorage.getItem(ydOfficeKey(demo))
- const ledger=1000
  let stamp
- window.slot14=({t,rank,withRoom,onlyRoom})=>{
-   clearTimeout(saveTimer);ydProfiles.clear();localStorage.clear()
-   localStorage.setItem('yatd-cloud-choice-v1','off')
-   if(office)localStorage.setItem(ydOfficeKey(demo),office)
-   const state=ydUnpackGraph(JSON.parse(data));run=state.run;fl=state.fl;recomputeMods();clearUndo()
-   realNow=600;speechClock=0;seed=opts.seed*3;cosmeticState39=8188;dismiss()
-   run.essence=fl.essence=ledger
+ window.slot14=({t,rank,withRoom,onlyRoom,dry})=>{
+   reset14()
    const c=choices[t],prices={room:0,place:0,II:0,III:0}
    const charge=(key14,expected,perform)=>{
      const before=fl.essence
@@ -107,9 +134,11 @@ function fixture(){
    if(t&&!onlyRoom){
      const {x,y}=c
      ok(canPlace(t,x,y),'spot '+t)
-     charge('place',costOf(t),()=>tryPlace(t,x,y))
+     charge('place',costOf(t),()=>ok(tryPlace(t,x,y),'tryPlace '+t))
      it=fl.items.get(key(x,y))
-     ok(it?.type===t&&it.lvl===1&&!!inKind(it)===!!withRoom,'placement '+t)
+     ok(it?.type===t&&it.lvl===1,'placement '+JSON.stringify([t,x,y,it?.type,it?.lvl]))
+     if(!!inKind(it)!==!!withRoom)throw Error('wrong room '+JSON.stringify({t,rank,withRoom,c,
+       actual:servedRooms(t,x,y).map(r=>[r,fl.rooms[r]?.key,rkOf(r)]),expected:KIND_OF[t]}))
      const upgrade=(level,branch)=>{
        ok(canUpgradeNow(it),'illegal upgrade '+t)
        charge(level,upgCost(it),()=>ok(upgradeItem(it,branch,true),'upgrade '+t))
@@ -122,11 +151,14 @@ function fixture(){
    const cost=round(ledger-fl.essence)
    ok(cost===Object.values(prices).reduce((a,b)=>a+b,0),'untracked expense')
    run.essence=fl.essence=bank;seed=opts.seed*7;cosmeticState39=8188
+   ok(JSON.stringify(shortestPath())===JSON.stringify(withRoom?c.roomPath:P),'path drift from corresponding empty control '+t)
+   if(dry)return {cost,prices}
    startWave();dismiss()
    ok(fl.phase==='raid'&&fl.essence===bank,'post-build purse')
    const party=fl.queue.map(h=>[h.type,h.trait,h.lvl,h.hp,h.courage,h.inv?.map(z=>z.type)])
    const battle=fl.battleSeed399
-   const signature=JSON.stringify([party,battle,fl.spawnAt,fl.breach?.x,fl.breach?.y,shortestPath()])
+   const signature=JSON.stringify([party,battle,fl.spawnAt,fl.breach?.x,fl.breach?.y,
+     fl.ent.x,fl.ent.y,fl.heart.x,fl.heart.y,[...fl.doors.keys()]])
    stamp??=signature;ok(stamp===signature,'layout or party drift '+t)
    const g0=round(fl.greed),need=fl.needNow
    let first=null
@@ -175,7 +207,7 @@ async function screen(p){
  const slots=pick(opts.slots,sample.goods).filter(t=>sample.goods.slice(first-1,last).includes(t))
  assert(slots.length,'no slots requested')
  const play=async q=>clean(await p.evaluate(o=>slot14(o),q))
- const control=await play({t:null})
+ const control=await play({t:null,dry:preflight})
  if(old)assert.deepEqual(old.control,control,'control drift')
  const rows=old?.rows||[],controls=old?.controls||{},seen=new Set(rows.map(r=>r.id))
  assert.equal(rows.length,seen.size)
@@ -188,6 +220,16 @@ async function screen(p){
    if(seen.has(id)||!slots.includes(t)||!levels.includes(rank))continue
    if(rooms!=='both'&&(rooms==='matched')!==withRoom)continue
    jobs.push({id,t,rank,withRoom,controlKey:withRoom?c.tool+'@'+c.room:'empty'})
+ }
+ if(preflight){
+   for(let i=0;i<jobs.length;i+=8){
+     const errors=await p.evaluate(qs=>qs.flatMap(q=>{
+       try { slot14({...q,dry:true});return [] } catch(e){ return [[q.id,e.message]] }
+     }),jobs.slice(i,i+8))
+     assert.deepEqual(errors,[])
+   }
+   console.log('PREFLIGHT',wave,jobs.length,expected,elapsed()+'s')
+   return
  }
  const save=verified=>{
    const state={hash,protocol,...sample,expected,control,controls,rows,verified,complete:verified&&rows.length===expected}
