@@ -3,6 +3,7 @@
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path')
 const root=path.join(__dirname,'..'),game='v399/out/game.html',gameDir=path.join(__dirname,'out')
 const tests={
+  searchTime:['v399/checks/search-time.cjs',game],
   prices10:['v399/checks/prices10.cjs',game],
   rules9:['v399/checks/rules9.cjs',game],
   hover8:['v399/checks/hover8.cjs',game],

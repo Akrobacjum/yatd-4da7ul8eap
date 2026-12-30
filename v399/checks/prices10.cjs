@@ -1,6 +1,6 @@
 'use strict'
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const text=fs.readFileSync(process.argv[2]||'v399/out/game.html','utf8')
+const text=require('../search-time.cjs').undo(fs.readFileSync(process.argv[2]||'v399/out/game.html','utf8'))
 const {sha}=require('./harness.cjs')
 const rc9=Object.fromEntries(Object.values(require('../data.json').p).filter(x=>['T','M'].includes(x.kind)).map(x=>[x.id,x.ES]))
 const [whole,body]=text.match(/const V8_PRICES=(\{[^\n]+?\});/)

@@ -9,7 +9,7 @@ if(fs.existsSync(rc8)){
  // No other changes to the playable RC8 game, including cost/hunger data.
  const prior=require('../rules9.cjs')(s)
  assert.equal(sha(prior),'b12fc5e8187f0ae29aae0462b22f6051ebf6eddc8ff301d6cb18a8dfb3510fc8')
- assert.equal(sha(require('../prices10.cjs')(prior)),sha(text))
+ assert.equal(sha(require('../search-time.cjs')(require('../prices10.cjs')(prior))),sha(text))
 }
 function fn(name){
  const i=text.indexOf('  function '+name+'('),j=text.indexOf('\n  }',i)
