@@ -1,33 +1,53 @@
-name: Check the entire Gloomheart 0.39.9 public site
+name: Publish Gloomheart 0.39.9 packages
 on:
   push:
     branches: ['release/0.39.9']
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
-  verify:
+  publish:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2ab9a617d93733e8c93112511d1ce963ea738987
+          path: staging
           persist-credentials: false
-      - run: |
-          node .github/apple/build.cjs
-          git diff --exit-code --stat ios
+          sparse-checkout: .github/out399
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-0399
+          github-token: ${{ github.token }}
+          run-id: 52798819712
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-0399
+          github-token: ${{ github.token }}
+          run-id: 52798819712
+      - name: Publish both packages only for the checked main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: '2ab9a617d93733e8c93112511d1ce963ea738987'
+        run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/gh-web"
-          mkdir -p "$out"
-          # Keep the game, old and new update channels, legal pages and player resources.
-          # Sources, build tools and internal tests remain available in the repository.
-          for item in *.html *.json *.webmanifest *.png sw.js ios mobile assets docs legal dist; do
-            if [[ -e "$item" ]]; then cp -a "$item" "$out/"; fi
-          done
-          node .github/apple/archive.cjs "$out/archiwum"
-          size=$(du -sb "$out" | cut -f1)
-          echo "Public bytes $size"
-          test "$size" -lt 1000000000
-          for f in index.html demo.html ios/play.html ios/sw.js mobile/update.txt mobile/game.dat mobile/v2/update.txt mobile/v2/game.dat web_config.json web_settings.json; do
-            cmp "$f" "$out/$f"
-          done
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          test "$(gh api "repos/$GH_REPO/actions/runs/52798819712" --jq .conclusion)" = success
+          echo '73155f418e42a250a62e3cb12d4df020b6850573e1fa3629d0b25221c13ba260  staging/.github/out399/kit.zip' | sha256sum -c
+          unzip -p staging/.github/out399/kit.zip notes.md > notes.md
+          cat > SHA256SUMS <<'SUM'
+          8f2d764a15aeb3f743e16a27a661dd835bcd9415c28601e014446956b5cc2e57  Gloomheart-0.39.9.apk
+          9ba1961bd3ff648b1bc9c26cc3032135570817fdcff570940e2002a274276a5c  Gloomheart-Windows-0.39.9.zip
+          SUM
+          sha256sum --strict -c SHA256SUMS
+          unzip -tq Gloomheart-Windows-0.39.9.zip
+          unzip -tq Gloomheart-0.39.9.apk
+          tag=v0.39.9
+          gh release create "$tag" --target "$TARGET" --title 'Gloomheart 0.39.9' --notes-file notes.md --latest Gloomheart-0.39.9.apk Gloomheart-Windows-0.39.9.zip SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$TARGET"
+          gh release view "$tag" --json url,tagName,isDraft,isPrerelease,assets --jq '{url,tagName,isDraft,isPrerelease,files:[.assets[].name]}'
+          gh release download "$tag" --dir verified
+          cd verified
+          cmp SHA256SUMS ../SHA256SUMS
+          sha256sum --strict -c ../SHA256SUMS
