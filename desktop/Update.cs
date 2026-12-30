@@ -11,8 +11,8 @@ using System.Threading;
 // the same signed preview release. A session pins one immutable game document.
 internal sealed class GameUpdate
 {
-    internal const string Site = "https://akrobacjum.github.io/yatd-4da7ul8eap/mobile/";
-    const int HeaderLimit = 4096, PageLimit = 32 * 1024 * 1024;
+    internal const string Site = "https://akrobacjum.github.io/yatd-4da7ul8eap/mobile/v2/";
+    const int HeaderLimit = 4096, PageLimit = 80 * 1024 * 1024;
     const string Prefix = "YATD-MOBILE-1\npackage=pl.akrobacjum.yatd.preview.qa1354\nchannel=preview-1\n";
     const string Modulus = "rPBfCfrC8DPjJuOLCeX1sEyA4B3Il/pT7IW5mUK5ZEVJj4UI/1DaG0g1Jr2yjY1RAjFFrK4wS8fQyy+Xg/GDnxEVqFSRrbp+c7nAlSOc8pGpCH9VKMhBjcaQQep1baZx6rS5f9TTwB4vcN3/gaGhk80S8FQeWKUUqSr7iW7x6l9TkGDMxBOrQ4A8Jb8Idc3mLTIiThiDFmWmIPwkZaHSeXDUq3MYB8l8rifGMZiPvMZmg32h0PPKnLzUDDf3NI299eUEEf5WGqNu+usDJZ/CKV5qpqo5Ri7Wvlg9o2Y4YY+uvFswinBtM9xpUAtG1jqGjfx22LVXBwjM5rL5z33yFoJoPtTU6BMuUMGjs2ljiA2sLh19HwjX9Keu6KZjdJVdHmhNDDk8HdI1+/dFVMgS3LLSjek6qw3SCpn9hZNX5TYA7obiS5Y/y0C4RuWVPkdy+0g8RUzTwGLJEnZjNcikzSz4w1o7UJDEJ4Jg+jDpoyxWCHFSmhhKaYzhlrJmSyjf";
     const string Exponent = "AQAB";
@@ -45,7 +45,7 @@ internal sealed class GameUpdate
         internal int Size;
     }
 
-    const int PatchLimit = 20 * 1024 * 1024;
+    const int PatchLimit = 40 * 1024 * 1024;
     internal delegate byte[] PatchSource(string url, CancellationToken token, Func<Stream,byte[]> consume);
     readonly PatchSource patches;
     readonly string packagedFile;

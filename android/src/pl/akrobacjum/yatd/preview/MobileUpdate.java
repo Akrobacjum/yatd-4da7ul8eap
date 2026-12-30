@@ -23,16 +23,16 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Signed, standalone game pages. No APK installation or WebView navigation. */
 final class MobileUpdate {
-    private static final String SITE = "https://akrobacjum.github.io/yatd-4da7ul8eap/mobile/";
+    private static final String SITE = "https://akrobacjum.github.io/yatd-4da7ul8eap/mobile/v2/";
     private static final int HEADER_LIMIT = 4096;
-    private static final int PAGE_LIMIT = 32 * 1024 * 1024;
+    private static final int PAGE_LIMIT = 80 * 1024 * 1024;
     // The patch is only transport. Verify the complete output with the
     // existing signed release before committing or exposing a single byte.
     interface PatchSource { InputStream open(String url) throws IOException; }
     private final PatchSource patches;
     private final Packaged bundled;
     private boolean fromCache;
-    private static final int PATCH_LIMIT = 20 * 1024 * 1024;
+    private static final int PATCH_LIMIT = 40 * 1024 * 1024;
 
     private static InputStream patchStream(String url) throws IOException {
         if (!url.startsWith(SITE) || !url.substring(SITE.length()).matches("delta/[0-9a-f]{64}/[0-9a-f]{64}\\.bin"))

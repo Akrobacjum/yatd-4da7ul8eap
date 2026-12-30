@@ -1,8 +1,20 @@
-# Gloomheart · Beta 0.39.8
+# Gloomheart · Beta 0.39.9
 
 [Zagraj lub pobierz grę](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
 
-## Co nowego w 0.39.8?
+## Co nowego w 0.39.9?
+
+- **Dziewięć rodzin po dziesięć projektów.** W lochu czeka dziesięć nowych potworów i dwadzieścia nowych pułapek 3D. Potwory mają własne reakcje i rozmowy, a nowym projektom towarzyszą karty i zlecenia.
+- **Esencja i Serce.** W nowej wyprawie cała wypłata trafia do gracza. Zdobyta Esencja rozwija Serce również wtedy, gdy wydasz ją na budowę. Koszt kopania rośnie z liczbą komnat. Wznowiona starsza wyprawa zachowuje swoje reguły.
+- **Animacje i komnaty.** Starsze potwory inaczej szykują atak i wyprowadzają ciosy. Sala Serca zachowuje pierwotny kształt i przejmuje detale komnaty. Metal odbija miejscowe światło, półki Sezamu są matowe.
+- **Badania.** Zakładki Rodziny i Loch znajdziesz u dołu ekranu. Wyszarzone kafle zapowiadają następny poziom sali. Dalsze projekty kryją się pod znakami zapytania.
+- **Walka.** Przy jednoczesnej aktywacji pułapek najpierw działa osłabienie. W budowie widać pole i zasięg obrony. Pierwsze kwestie bohaterów pojawiają się po wejściu do lochu.
+
+### Aktualizacja z 0.39.8
+
+Na Androidzie i Windows pobierz nową aplikację, aby korzystać z większych pakietów gry i ich aktualizacji. Na Androidzie zainstaluj APK na dotychczasowej wersji bez usuwania aplikacji ani jej danych. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na tym samym koncie Windows. Aplikacja korzysta z WebView2 i nie ma podpisu Authenticode. Na iPhonie i iPadzie otwórz grę z dostępem do sieci i pozwól dokończyć aktualizację.
+
+## Wcześniej w 0.39.8
 
 - **Nowy renderer lochu V3.1** przechowuje geometrię na GPU i współdzieli przygotowanie postaci między widokami. Kamera nadal obraca się przy przejściu do budowy. Siatka pokazuje pola także przy przenoszeniu obiektów i ustawianiu pułapek ściennych.
 - **Jakość · 30 FPS** i **Wydajny · 60 FPS** dobierają szczegółowość na podstawie tempa rysowania w trakcie fali. Przy stabilnej płynności gra próbuje wyższego poziomu aż do Ultra. Przy utrzymujących się spadkach ogranicza efekty. Możesz też wybrać poziom ręcznie.
@@ -102,7 +114,7 @@ Zainstalowana gra sprawdza aktualizacje przy dostępie do internetu. Pobranie no
 
 Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Nie odinstalowuj gry i nie czyść jej danych.
 
-Na Androidzie i Windows gra pobiera ilustracje kart i run, jeśli nie ma ich jeszcze na urządzeniu. Pobrany zestaw z wersji 0.39.5 działa również w 0.39.8 i zajmuje około 32 MB. Jeśli serwer wysyła oba zestawy razem, pobieranie może objąć do 73 MB. Gdy nie ma połączenia, gra uruchomi się z wcześniejszymi ilustracjami. Wróć do gry z internetem, by wczytać animowane karty i runy.
+Pakiety Android i Windows od 0.39.9 zawierają ilustracje kart i run do gry bez połączenia z internetem.
 
 Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
 
@@ -217,4 +229,5 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.39.8, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.39.9, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+
