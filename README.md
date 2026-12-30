@@ -12,7 +12,11 @@
 
 ### Aktualizacja z 0.39.8
 
-Na Androidzie i Windows pobierz nową aplikację, aby korzystać z większych pakietów gry i ich aktualizacji. Na Androidzie zainstaluj APK na dotychczasowej wersji bez usuwania aplikacji ani jej danych. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na tym samym koncie Windows. Aplikacja korzysta z WebView2 i nie ma podpisu Authenticode. Na iPhonie i iPadzie otwórz grę z dostępem do sieci i pozwól dokończyć aktualizację.
+W pełnej aplikacji na Androida i Windows z serii 0.36.0 do 0.39.8 uruchom grę z internetem i zaczekaj na ekranie Start na 0.39.9. Nie odinstalowuj gry i nie czyść danych. Jeśli aktualizacja pobrała się podczas rozgrywki, zatwierdź ją w biurze lub uruchom grę ponownie.
+
+Starsza aplikacja pobiera podpisaną paczkę gry o rozmiarze 33,5 MB. Animacje nowych kart zajmują dodatkowe 8 MB i po pobraniu pozostają na urządzeniu. Jeżeli nie ma starszych ilustracji w pamięci, gra pobierze także ich pakiet (32,3 MB). Bez połączenia gra używa dostępnych lokalnie obrazów.
+
+Numeracja 1.x i wydania bez automatycznych aktualizacji wymagają ręcznego pobrania. Na Androidzie zainstaluj APK na dotychczasowej wersji bez usuwania danych. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na tym samym koncie Windows. Aplikacja korzysta z WebView2 i nie ma podpisu Authenticode. Na iPhonie i iPadzie otwórz grę z dostępem do sieci i pozwól dokończyć aktualizację.
 
 ## Wcześniej w 0.39.8
 
@@ -23,7 +27,7 @@ Na Androidzie i Windows pobierz nową aplikację, aby korzystać z większych pa
 - **Wyzwanie dnia** można dokończyć w bieżącej sesji po północy UTC. Po zmianie dnia wygasłej próby nie można już wznowić. Gdy zapis podsumowania się nie powiedzie, gra pozwoli go ponowić i zachowa poprzedni zapis.
 - **Mniejsze aktualizacje** na iPhonie, iPadzie, Androidzie i Windows. Gdy jest dostępna zgodna paczka różnicowa, gra sprawdza poprawność odtworzonego pliku. W razie potrzeby pobiera pełną wersję.
 
-Aby korzystać z aktualizacji przyrostowych na Androidzie i Windows, pobierz raz nową aplikację. Na Androidzie zainstaluj APK na dotychczasowej wersji. Zachowaj dane gry. Na Windows x64 rozpakuj cały ZIP do nowego folderu i otwórz Gloomheart.exe. Gra wymaga WebView2. Program Windows nie ma podpisu Authenticode.
+Obsługę aktualizacji przyrostowych wprowadziliśmy w instalatorach 0.39.8. Przy przejściu na 0.39.9 starsze programy pobierają tym razem cały pakiet gry, bez wymiany aplikacji.
 
 ## Wcześniej w 0.39.7
 
@@ -114,7 +118,7 @@ Zainstalowana gra sprawdza aktualizacje przy dostępie do internetu. Pobranie no
 
 Na Androidzie i Windows uruchom grę z dostępem do internetu i poczekaj na sprawdzenie aktualizacji. Jeśli jesteś w trakcie rozgrywki, wróć do biura po zakończeniu bieżącej czynności. Nie odinstalowuj gry i nie czyść jej danych.
 
-Pakiety Android i Windows od 0.39.9 zawierają ilustracje kart i run do gry bez połączenia z internetem.
+Instalatory Android i Windows od 0.39.9 zawierają ilustracje kart i run do gry bez połączenia z internetem.
 
 Przy ręcznej aktualizacji Androida zainstaluj APK na dotychczasowej wersji. Na Windows x64 rozpakuj cały ZIP i uruchom Gloomheart.exe na swoim dotychczasowym koncie. Wymagany jest WebView2. Program Windows nie ma podpisu Authenticode.
 
@@ -188,7 +192,7 @@ Portret i ramkę możesz założyć od razu po awansie. Po korony i rubiny zajrz
 
 Wersje testowe [na Androida](android/README.md) i [na Windows](desktop/README.md) sprawdzają podpisane wydanie gry przy uruchomieniu, po powrocie z tła i co minutę na ekranie Start. Na tym ekranie nowsza gra uruchamia się od razu. Jeśli aktualizacja pobrała się w trakcie gry, możesz ją uruchomić przyciskiem w głównym widoku biura. Gdy zabraknie internetu, nadal zagrasz w ostatnią poprawną wersję.
 
-W starszych aplikacjach sam program uruchamiający wymaga jednorazowej wymiany. Zainstaluj nowe APK na dotychczasowym bez odinstalowywania. Na Windows rozpakuj cały ZIP i otwórz `Gloomheart.exe` na tym samym koncie użytkownika. Postępy zostają. Kolejne aktualizacje zawartości gry trafią do obu aplikacji wspólnym kanałem.
+Pełne aplikacje od 0.36.0 do 0.39.8 z numeracją 0.x korzystają z kanału `mobile/` do 32 MiB. Od instalatora 0.39.9 większe paczki obsługuje kanał `mobile/v2/`. Oba udostępniają grę 0.39.9. Demo offline nie pobiera aktualizacji.
 
 ## Zapis i wersje
 

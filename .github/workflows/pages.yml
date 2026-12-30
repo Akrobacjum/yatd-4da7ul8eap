@@ -33,6 +33,15 @@ jobs:
           for item in *.html *.json *.webmanifest *.png sw.js ios mobile assets docs legal dist; do
             if [[ -e "$item" ]]; then cp -a "$item" "$out/"; fi
           done
+          # Only serve patches applicable to the current signed /mobile target.
+          # The superseded 0.39.7 -> 0.39.8 delta remains in Git.
+          digest=$(sed -n 's/^sha256=//p' mobile/update.txt)
+          test "${#digest}" -eq 64
+          test "$(sha256sum mobile/game.dat | cut -d' ' -f1)" = "$digest"
+          test "$(wc -c <mobile/game.dat)" -le 33554432
+          for folder in "$out"/mobile/delta/*; do
+            if [[ -d "$folder" && "${folder##*/}" != "$digest" ]]; then rm -r -- "$folder"; fi
+          done
           node .github/apple/archive.cjs "$out/archiwum"
           size=$(du -sb "$out" | cut -f1)
           echo "Public bytes $size"
@@ -81,7 +90,34 @@ jobs:
             check "$packed" "$file" "$(sha256sum "$packed" | cut -c1-20)"
           done
           shopt -s nullglob
-          for file in ios/delta/*/*.bin mobile/delta/*/*.bin mobile/v2/delta/*/*.bin; do
+          for file in ios/delta/*/*.bin "$RUNNER_TEMP"/gh-web/mobile/delta/*/*.bin mobile/v2/delta/*/*.bin; do
+            file="${file#"$RUNNER_TEMP"/gh-web/}"
             digest=$(sha256sum "$file" | cut -c1-20)
             check "$file" "$file" "$digest"
+          done
+
+          # Check the endpoints exactly as used by already installed clients.
+          # A CDN may briefly serve an earlier update while the edge refreshes.
+          for file in mobile/game.dat mobile/update.txt; do
+            for n in {1..9}; do
+              if curl -fsS --max-time 100 -H 'Accept-Encoding: identity' -H 'Cache-Control: no-cache' "$PUBLIC_URL$file" -o "$RUNNER_TEMP/actual" && cmp -s "$file" "$RUNNER_TEMP/actual"; then
+                echo "Verified direct $file"
+                break
+              fi
+              if [[ "$n" == 9 ]]; then exit 1; fi
+              sleep 10
+            done
+          done
+          for range in 39783894-72086158 72086170-80120103; do
+            for n in {1..8}; do
+              if curl -fsS --max-time 100 --range "$range" -H 'Origin: https://yatd.example' -H 'Cache-Control: no-cache' -D "$RUNNER_TEMP/headers" "${PUBLIC_URL}web_config.json" -o "$RUNNER_TEMP/pictures" &&
+                 grep -qi '^access-control-allow-origin: \*' "$RUNNER_TEMP/headers" &&
+                 grep -qi "^content-range: bytes $range/" "$RUNNER_TEMP/headers" &&
+                 cmp -s -i "${range%-*}:0" -n "$((${range#*-}-${range%-*}+1))" web_config.json "$RUNNER_TEMP/pictures"; then
+                echo "Verified illustrations $range"
+                break
+              fi
+              if [[ "$n" == 8 ]]; then exit 1; fi
+              sleep 10
+            done
           done
