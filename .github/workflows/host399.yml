@@ -1,0 +1,46 @@
+name: Build the Android 0.39.9 host for offline signing
+on:
+  push:
+    branches: ['codex/android-0.39.9']
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            android
+            native
+            assets
+            desktop
+            .github/delta
+            .github/stage399
+      - name: Assemble the unsigned app without the game page or any keys
+        run: |
+          set -euo pipefail
+          python3 .github/stage399/hosts.py .
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar" && test -f "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("android/build.sh").read_text().split('if [[ -n "${YATD_QA_KEY:-}" &&')[0]
+          assert 'zipalign' in s and 'keytool' not in s
+          s=s.replace('! -f "$entry" || ', '').replace('python3 check_page.py "$entry" "$variant"','').replace('cp "$entry" "$tmp/assets/index.html"', '')
+          Path("android/host.sh").write_text(s+'cp "$tmp/aligned.apk" ../host.apk\n')
+          PY
+          bash android/host.sh
+          unzip -tq host.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging host.apk | head -1
+          cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" .
+          sha256sum host.apk apksigner.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-signing-399
+          path: |
+            host.apk
+            apksigner.jar
+          if-no-files-found: error
+          retention-days: 1
