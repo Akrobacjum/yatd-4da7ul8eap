@@ -100,7 +100,8 @@ async function bench(){
    for(const kind of (opt.PHASES||'hover,pan').split(',')){
      await p.evaluate(()=>office6.frame(true))
      await p.mouse.move(x,y)
-     const drag=kind==='pan'
+     const drag=kind==='pan',idle=kind==='idle'
+     assert(idle||drag||kind==='hover')
      if(drag){await p.mouse.down();await p.mouse.move(x+8,y)}
      await p.waitForTimeout(340)
      const traces=[],collect=({value})=>{for(const e of value)if(traceKeys.has(e.name))traces.push(e)}
@@ -109,7 +110,8 @@ async function bench(){
      const m0=await metrics()
      const before=await p.evaluate(()=>desk7.reset())
      const start=performance.now(),pending=[]
-     for(let d=0;d<span;d=performance.now()-start){
+     if(idle)await p.waitForTimeout(span)
+     for(let d=0;!idle&&d<span;d=performance.now()-start){
         pending.push(drag?input(c,x+8+240*Math.sin(.004*d),y+150*Math.sin(.005*d),true)
                            :input(c,x+box.width*.32*Math.sin(.007*d),y+box.height*.16*Math.sin(.009*d),false))
         await new Promise(resolve=>setTimeout(resolve,1))
@@ -136,9 +138,11 @@ async function bench(){
         selectionToLabelMs:quantiles(labels.map(([id,end])=>end-q.changes[id-1][1])),
         fullCopies:q.blits,redraws:q.redraws,layouts:m1.LayoutCount-m0.LayoutCount,
         styleMs:round(1000*(m1.RecalcStyleDuration-m0.RecalcStyleDuration)),scriptMs:round(1000*(m1.ScriptDuration-m0.ScriptDuration)),
-        views:delta('estateFrames'),triangles:delta('tris'),calls:delta('calls')})
+        views:delta('estateFrames'),triangles:delta('tris'),calls:delta('calls'),
+        leaves:delta('sillDraws8'),resolved:delta('resolves8'),pages:delta('sillBakes8')})
      assert(q.frames.length>20&&r.displayHz>0);assert.equal(after.err,0);assert.equal(before.k,after.k)
      if(drag)assert(motion.length>10)
+     else if(idle)assert.equal(motion.length,0)
      else assert(labels.length>3)
      console.log(kind,r)
      fs.writeFileSync(path.join(folder,name+'.json'),JSON.stringify(result,null,2))

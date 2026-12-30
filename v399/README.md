@@ -1,8 +1,116 @@
-# Gloomheart Dungeon Roguelike 0.39.9 RC7
+# Gloomheart Dungeon Roguelike 0.39.9 RC8
 
 Kandydat do testów według V8 i planera z 30.12.2026. Gałąź `gloomheart-0.39.9` bazuje na wydaniu 0.39.8 z commitu `5ffeac98b7f22b812b4313922b4f05450bed073f`. Nie zmienia publikowanego wydania. Żadna z poniższych komend nie wysyła wersji do graczy.
 
-## Co zmienia RC7
+## Co zmienia RC8
+
+### Fala 7 i końcówka
+
+Na nowych mapach zmniejszyła się przewaga miksów w liczbie zwycięstw nad specjalizacjami. Różnica spadła z sześciu do trzech wygranych. Samą siódmą falę w obu wersjach 0.39.9 przetrwało 19 specjalizacji i 35 miksów. Rozkład wyników zależy od wcześniejszych zakupów, dobranych rodzin i mapy. Równe szanse w całym runie pozostają niepotwierdzone.
+
+Od fali 7 przy reakcjach wymagających dwóch typów obrońców liczy się kolejność. Gdy na przykład Chochlik, Duch i Oczy kolejno trafią tego samego bohatera, Duch może przerwać przygotowanie reakcji Demonów. Chochlik i Oczy trafiające tego bohatera po sobie mogą ją ukończyć. Warto ustawiać krótkie sekwencje i rozdzielać cele.
+
+- Każdy bohater ma osobną sekwencję. Przerwanie usuwa tylko niedokończone przygotowanie. Pozostają trafienia, czasy oczekiwania, przygotowane pościgi, a także kontakty przed kradzieżą Serca. Kolce i Strzały nie przerywają serii. Do przerwania potrzeba źródła wystawionego w lochu. Kontra Zielonoskórych zachowuje własny warunek.
+- Przy wypłacie sprawdzamy, która rodzina do tej chwili wzbudziła u tego bohatera najwięcej strachu w bieżącym oknie 30 sekund. Jeżeli inna rodzina prowadzi, reakcja działa bez dodatkowej premii do Grozy. Niewypłacona premia pozostaje dostępna. Remis pozwala na jej wypłatę. Wspólna para Kolce i Strzały zachowuje oddzielne rozliczenie.
+- Wybór kilku rodzin sam w sobie nic nie kosztuje. Nie dodano progu specjalizacji, startu rodzinnego, nowych cen ani zmian globalnego głodu. Reguły nie działają w rozgrywkach kontynuowanych ze starej wersji.
+
+### Końcowa próba na nowych mapach
+
+Na każdej z 32 map rozegrano 9 par w każdym z trzech buildów, łącznie 1728 przebiegów od początku. Wszystkie układy są różne od poprzednich 40. Porównano geometrię, wyposażenie początkowe, drużynę, głód i startowe 22 E. Test używa pełnego profilu badawczego bez premii kolekcji. Zakupy, ruch, walka, komnaty, klimaty, runy, karty i rozliczenia przechodzą przez funkcje gry. Wyniki opisują decyzje bota. Dziewięć planów na tej samej mapie nie stanowi dziewięciu niezależnych map.
+
+Zasady RC8 zostały zamrożone przed odczytem wyników. Główna seria objęła 20 map, w tym 12 z szerokimi miksami i 8 z rotacją wszystkich 72 uporządkowanych par rodzin. Na osobnych 12 mapach bot częściej kupował karty, zostawiał mniejszą kwotę na budowę i wyżej cenił ulepszenia. Ta próba sprawdza odporność na zmianę sposobu gry. Ponieważ zmienia też mapy, nie pozwala wyznaczyć samego wpływu priorytetu kart.
+
+W każdej kolumnie pierwsza liczba dotyczy jednej rodziny, druga miksów. Obrony to suma przetrwanych fal, finały oznaczają dotarcie do fali 10, a zwrot to suma zarobionej esencji podzielona przez sumę wydatków na faktycznie rozegranych falach 6 do 10.
+
+| Wersja | Obrony | Start fali 7 | Obrona fali 7 | Finały | Wygrane na 288 | Zwrot |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.39.8 | 591 / 718 | 15 / 27 | 7 / 16 | 4 / 5 | 1 / 2 | 0,483 / 0,662 |
+| RC7 | 678 / 850 | 32 / 54 | 19 / 35 | 6 / 20 | 2 / 8 | 0,671 / 0,839 |
+| RC8 | 678 / 843 | 32 / 54 | 19 / 35 | 6 / 18 | 2 / 5 | 0,671 / 0,813 |
+
+| Grupa | Pary na wersję | Wygrane 0.39.8 | Wygrane RC7 | Wygrane RC8 | Obrona fali 7 w RC7 | Obrona fali 7 w RC8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Szerokie miksy | 108 | 0 / 1 | 1 / 5 | 1 / 4 | 11 / 20 | 11 / 22 |
+| Rotacja duetów | 72 | 1 / 1 | 0 / 2 | 0 / 1 | 5 / 9 | 5 / 9 |
+| Większy priorytet kart | 108 | 0 / 0 | 1 / 1 | 1 / 0 | 3 / 6 | 3 / 4 |
+
+W RC8 jedna rodzina obroniła więcej fal w 93 parach, miks w 123, a 72 wyniki były równe. Pod względem liczby zwycięstw na mapie były 4 przewagi miksów, 1 przewaga specjalizacji i 27 remisów. Po usunięciu dowolnej jednej mapy różnica wynosi od 2 do 4 wygranych na korzyść miksów. Zwycięstw jest niewiele. Nie potwierdzamy identycznych szans ani zachowania poprzedniej trudności względem 0.39.8.
+
+W RC7 i RC8 po dwóch falach pozostaje 161 specjalizacji i 182 miksy. Przed siódmą falą jest to 32 i 54. Na fali 7 specjalizacje przegrały 8 razy przez głód i 5 przez kradzież, miksy odpowiednio 5 i 14 razy. Łączna liczba obron się nie zmieniła, ponieważ wyniki dwóch serii przesunęły się w przeciwnych kierunkach. Z 13 par, w których obie strony doszły do siódmej fali, w RC7 obroniło ją 9 i 10, w RC8 po 9. W siedmiu parach przeszły obie strony, w dwóch żadna, a w czterech wygrała tylko jedna ze stron, po dwa razy każda. To mała próba. Z porównania wynika, że zmiana wyłącznie końcówki nie usunie całej przewagi. Nie dostrajano ponownie parametrów na tych mapach.
+
+### Wybór wariantu przed próbą końcową
+
+Na poprzednich mapach do fali 7 dotarło 86 miksów, w tym 70 szerokich i 16 duetów. W każdym eksperymencie wrócono do początku tych samych runów. Wyniki dotyczą oddzielnej próby do wyboru mechaniki.
+
+| Wariant | Obrona fali 7 | Finały | Wygrane |
+| --- | ---: | ---: | ---: |
+| RC7 | 71 | 28 | 8 |
+| Przerwa 5 s między reakcjami różnych rodzin | 72 | 32 | 12 |
+| Redukcja pokrywającego się strachu o połowę przez 5 s | 69 | 24 | 7 |
+| Dalsza Groza tylko dla rodziny wywołującej ucieczkę | 71 | 29 | 8 |
+| Przerwanie serii przez inną rodzinę | 70 | 25 | 9 |
+| Redukcja części strachu bez wypłaty o 50% | 71 | 36 | 12 |
+| Redukcja części strachu bez wypłaty o 75% | 71 | 25 | 6 |
+| Premia reakcji dla rodziny prowadzącej w strachu | 71 | 26 | 11 |
+| Przerwanie serii i utrata niewypłaconej premii | 70 | 22 | 6 |
+| Groza dla pierwszej rodziny w oknie 30 s | 70 | 28 | 12 |
+| RC8, przerwanie serii i zachowanie premii na później | 70 | 23 | 5 |
+
+Wybór padł na przerywanie niedokończonej sekwencji z zachowaniem niewypłaconej premii. Zostawia graczowi możliwość odzyskania premii przez odpowiedni dobór celu. W grupie duetów na znanych mapach do finału doszedł jeden z 16 zamiast pięciu. Na nowych mapach w głównej rotacji do finału dotarły cztery duety w każdej wersji 0.39.9. Na tej podstawie nie wprowadzono osobnych premii ani kar dla duetów.
+
+Odtworzono też wszystkie 183 znane przypadki docierające do fali 7. Sprawdzono zgodność fal 1 do 6, pełnych zapisów 73 specjalizacji i wyników wybranego wariantu. W odrębnej kontroli 24 wybranych duetów wygrane spadły z 5 do 4. Ponadto każdy z dziewięciu ścisłych planów jednej rodziny utrzymał zwycięstwo z identycznym zapisem wszystkich 90 fal. W końcowej próbie wszystkie 288 historii specjalizacji jest identycznych z RC7.
+
+### Biuro na PC
+
+Gdy cała rozbudowana mapa mieści się w kadrze, renderer zapamiętuje kolor i głębię widoku pod skrzydłami drzwi. Zmiana kąta odtwarza tylko odpowiedni fragment i odrysowuje poruszające się drzwi razem z ewentualnymi sąsiadami zasłaniającymi ten sam obszar. W widokach bez szkła tło i sale są składane w jednym przejściu. Przy braku odpowiedniego bufora działa pełne rysowanie. Zbliżenie zwalnia pamięć podręczną. Klatki postaci są przesyłane po maksymalnie cztery w jednym obrazie. Geometria, rozdzielczość postaci, zegar animacji, gęstość pikseli i brak antyaliasingu zostają zachowane.
+
+W teście kontrolnym ruch pojedynczego skrzydła w widoku 28 sal i 54 drzwi wymagał 2040 trójkątów i 2 wywołań rysowania zamiast 110 160 i 56. Dochodzi lokalne kopiowanie fragmentu bufora. Przesunięcie przy niezmienionych drzwiach wymagało jednego wywołania bez ponownego rysowania geometrii. Próba 59 póz postaci zmieściła się w 15 arkuszach. Przy skali 125% i 150% testy próbek pikseli, sylwetek i ustawień drzwi nie wykryły różnic.
+
+W samym Chrome 159 na RTX 4080 SUPER wykonano trzy powtórki na wersję przy maksymalnym oddaleniu w Ultra. Widok miał 2560 × 1440, dwie próby przy skali 100% i jedną przy 150%. Każda faza trwała 3 s. Najpierw zatrzymano mysz, potem przemieszczano ją nad pokojami i w końcu przeciągano kamerę. W tabeli p95 jest medianą z trzech wartości p95. Maksimum obejmuje wszystkie trzy próby.
+
+| Metryka | RC7 | RC8 przed zmianą przycisków | RC8 końcowe |
+| --- | ---: | ---: | ---: |
+| Rysowanie przy nieruchomej kamerze, p95 | 2,4 ms | 2,2 ms | 1,8 ms |
+| Przygotowane podpisy | 156/156 | 163/163 | 148/148 |
+| Ruch myszy do przygotowania podpisu, p95 | 2,5 ms | 2,8 ms | 3,6 ms |
+| Ruch myszy do przesunięcia kamery, p95 | 4,6 ms | 4,5 ms | 3,2 ms |
+| Odstępy zmian położenia kamery, p95 | 4,9 ms | 4,7 ms | 4,3 ms |
+| Trójkąty na odświeżenie przy przeciąganiu, zakres średnich | 110 160 | 453 do 476 | 408 do 427 |
+| Odstępy prezentacji podczas przeciągania, maksimum | 17,74 ms | 10,73 ms | 10,77 ms |
+| Odstępy prezentacji nad salami, p95 | 7,13 ms | 3,70 ms | 3,67 ms |
+| Odstępy prezentacji nad salami, maksimum | 42,81 ms | 53,52 ms | 7,25 ms |
+
+Po ograniczeniu pracy renderera nadal występowały długie przerwy podczas przesuwania kursora nad pokojami. Wyłączenie samych podpisów ich nie usunęło. W odrębnej próbie po wyłączeniu efektu filtra i przejść na sześciu przyciskach biura oraz przygotowaniu ich warstw do przesuwania najdłuższy odstęp wyniósł 7,19 ms. W końcowych trzech powtórkach wyniósł od 7,16 do 7,25 ms. Pozostały podświetlenia tekstu i obramowania, działają kliknięcia, nawigacja klawiaturą i przeciąganie od przycisku. Zmiana dotyczy PC.
+
+Wewnętrzny czas przygotowania samego podpisu wzrósł o 1,1 ms przy p95, mimo że przerwy w prezentacji klatek nad pokojami były krótsze. Przeglądarka pracowała w trybie bez widocznego okna z akceleracją D3D11. Te wyniki kończą się na zdarzeniach kompozytora. Nie obejmują wydania obrazu przez monitor ani natywnej aplikacji WebView2. Pod F8 dostępne są lokalne pomiary etapów rysowania.
+
+### Powtarzanie pomiarów
+
+Archiwum zawiera wyniki 55 zestawów kontroli, sumy SHA-256, wersję internetową oraz demo. Przed zmianą wyglądu przycisków przeszły 54 zestawy. Po niej doszedł test przycisków i ponowiono wybrane kontrole biura, reguł gry, zleceń oraz pracy offline. Plik `biuro/overlay8.json` wiąże wersję z symulacji z końcowym HTML. Po usunięciu 187 bajtów ustawień stylu przycisków na PC plik odpowiada bajt w bajt wersji użytej do symulacji.
+
+W folderze `nowe-mapy` polecenia `node report8.cjs . check.json` i `node wave8.cjs . pairs.json` liczą wyniki z sześciu plików wejściowych. W folderze `strojenie` służy do tego `node development8.cjs . check.json`. Te skrypty korzystają wyłącznie z Node.js.
+
+W repozytorium trzeba przygotować środowisko testowe opisane niżej, plik gry RC7 jako `v399/out/rc8/RC7.html`, poprzednie wyniki `confirmed6.json`, `focus6.json` i `held6.json` w `v399/out/rc6` oraz `late7.json` i `proof7.json` w `v399/out/rc7`. Weryfikacja układów wcześniejszych map korzysta z uprzednich wyników RC6. Pełne przebiegi RC8 startują od pierwszej fali. Test kompozytora uruchamia się osobno, po zakończeniu symulacji. Zachowane próby w `v399/out/rc8/perf` są wznawiane wyłącznie przy zgodnej sumie kontrolnej wersji gry.
+
+```powershell
+node v399/build.cjs --all
+node v399/verify.cjs
+node v399/checks/fresh8.cjs baseline
+node v399/checks/fresh8.cjs baseline --shop
+node v399/checks/fresh8.cjs RC8 v399/out/game.html
+node v399/checks/fresh8.cjs RC8 v399/out/game.html --shop
+node v399/checks/report8.cjs
+node v399/checks/wave8.cjs
+node v399/checks/late8.cjs
+$env:REPLAY='v399/core/solo-plans.json'
+node v399/core/solo-rc.cjs v399/out/game.html v399/out/rc8/proof8.json
+Remove-Item Env:REPLAY
+node v399/checks/monitor8.cjs
+```
+
+Skrypt `node v399/checks/variants8.cjs v399/out/rc8/RC7.html <plik> <warianty>` odtwarza serię eksperymentalną. Użyte pary argumentów to `overlap reaction5,scare5`, `sequence series,flee`, `grouped groupdamp50,groupdamp75`, `payout focus`, `combined seriesfocus`, `first8 priority` i `reserve8 seriesfree`. Po ich odtworzeniu można uruchomić `node v399/checks/development8.cjs`.
+
+## Historia zmian RC7
 
 ### Biuro na PC
 

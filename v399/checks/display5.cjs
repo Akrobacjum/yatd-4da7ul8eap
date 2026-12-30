@@ -27,12 +27,13 @@ if(s.includes('const lane={active:true,ready:false,worker,')){
 }else s=once(s,'painter399.onmessage=({data})=>{',`painter399.onmessage=({data})=>{
  if(window.jobs5&&data!=='ready')jobs5.push([performance.now(),sent399.length]);`)
 s=once(s,'          q.c.clearRect(0,0,224,160);', '          q.local5=(q.local5||0)+1;q.c.clearRect(0,0,224,160);')
-s=once(s,'    pen.drawImage(q.bitmap||q.sheet,',`    if(window.rigs5){
+const poseAnchor=s.includes('    const y8=-135+')?'    const y8=-135+':'    pen.drawImage(q.bitmap||q.sheet,'
+s=once(s,poseAnchor,`    if(window.rigs5){
     let u=rigs5.get(a);if(!u){u={pose:opt.pose,type:a.type,far,stamps:[]};rigs5.set(a,u)}
     const current5=q.bitmap||q.local5;
     if(last5.get(a)!==current5){u.stamps.push(performance.now());last5.set(a,current5)}
     }
-    pen.drawImage(q.bitmap||q.sheet,`)
+${poseAnchor}`)
 const stats=a=>{
  const s=a.slice().sort((x,y)=>x-y)
  return [.5,.95,.99,1].map(q=>+Number(s[Math.max(0,Math.ceil(q*s.length)-1)]||0).toFixed(2))
