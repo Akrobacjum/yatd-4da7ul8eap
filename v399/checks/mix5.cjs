@@ -40,6 +40,7 @@ function setup(legacyRun399=false){
  return {fl,run,probe,take,steal,stare};
 }
 const hero=(id,inv=[])=>({id,inv,loot:0,room:1});
+module.exports={setup,hero,html,body};
 for(const legacy of [false,true]){
  const {stare}=setup(legacy);
  assert.deepEqual(stare({},2),[10,0]);

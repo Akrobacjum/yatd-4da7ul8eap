@@ -27,6 +27,11 @@ for(const wave of [1,2,3,4,5,6,7,8,9,10])for(const old of [true,false]){
  const copy=JSON.parse(JSON.stringify(h))
  assert.equal(fear(copy,'imp',9),late?1:9)
  fl.time=16
+ const long=late&&wave>=7
+ assert.equal(fear(copy,'web',8),long?0:8)
+ fl.time=30.99
+ assert.equal(fear(copy,'web',8),long?0:8)
+ fl.time=31
  assert.equal(fear(copy,'web',8),8)
  run.wave++
  fl.time=0
@@ -40,4 +45,4 @@ for(let i=0;i<2000;i++){
 assert(text.includes('const dread399=dreadShare399(h,src?.type||attr,amt)'))
 assert(text.includes('power.basic399=family==='))
 assert(text.includes('const grant399=reactionShare399(op,line.awards)'))
-console.log('PASS family order, targets, all ten waves, 15-second reset, single family, legacy, starters and save')
+console.log('PASS family order, targets, all ten waves, 15/30-second reset, single family, legacy, starters and save')

@@ -1,8 +1,98 @@
-# Gloomheart Dungeon Roguelike 0.39.9 RC6
+# Gloomheart Dungeon Roguelike 0.39.9 RC7
 
 Kandydat do testów według V8 i planera z 30.12.2026. Gałąź `gloomheart-0.39.9` bazuje na wydaniu 0.39.8 z commitu `5ffeac98b7f22b812b4313922b4f05450bed073f`. Nie zmienia publikowanego wydania. Żadna z poniższych komend nie wysyła wersji do graczy.
 
-## Co zmienia RC6
+## Co zmienia RC7
+
+### Biuro na PC
+
+Najechanie myszą rysuje jeden podpis bezpośrednio w obsłudze zdarzenia. Wcześniej zmiana zaznaczenia zlecała odświeżenie sceny i podtrzymywała kopiowanie przezroczystej warstwy o rozmiarze całego widoku. Teraz etykieta ma osobne małe płótno, omija przyciski i przepuszcza kliknięcie do właściwego pokoju. Podczas przeciągania znika. Po puszczeniu myszy gra wybiera salę pod kursorem według nowej pozycji. Nie zmieniono gęstości pikseli, antyaliasingu ani obsługi dotyku.
+
+Aby rozdzielić kolejkę wejścia i rysowanie, włącz F8 w oknie gry. Przy pełnym oddaleniu przesuwaj kursor między salami przez kilka sekund, potem przeciągaj widok. Drugi raz naciśnij F8, aby wyłączyć licznik. Wyniki są lokalne. Każdy odczyt obejmuje około 1,5 s. Puste pole oznacza brak próbek. Wartość p95 to czas, którego nie przekracza około 95% próbek.
+
+| Pole | Co mierzy |
+| --- | --- |
+| Mysz | Od znacznika czasu ruchu do wejścia do obsługi myszy |
+| Podpis | Od ruchu do przygotowania nowej etykiety, razem z obsługą myszy |
+| Kamera | Od ostatniego ruchu do narysowania zmienionej pozycji |
+| Odstęp | Przerwy między kolejnymi zmianami pozycji podczas przeciągania, również gdy użytkownik zatrzyma mysz |
+
+Czas przygotowania klatki nie obejmuje dalszej kolejki prezentacji, monitora ani sterownika. Pomiar zdarzeń kompozytora w Chrome również nie mierzy czasu do wyświetlenia na fizycznym monitorze.
+
+Trzy pomiary każdej wersji w Chrome 159 bez widocznego okna, RTX 4080 SUPER, ANGLE D3D11, Ultra, 2560 × 1440, skala 100%, 28 sal przy maksymalnym oddaleniu. Każdy przebieg obejmował 3 s poruszania kursorem między salami i 3 s przeciągania. Kolumny pokazują medianę z trzech wartości p95 albo sumę zdarzeń. Statystyki podpisów pomijają sale mające własny przycisk. Czas rysowania dotyczy przygotowanych podpisów.
+
+| Pomiar | RC6 | RC7 |
+| --- | ---: | ---: |
+| Przygotowane podpisy / oczekiwane | 143 / 157 | 166 / 166 |
+| Ruch myszy do przygotowania podpisu | 6,0 ms | 2,8 ms |
+| Po rozpoznaniu sali do przygotowania podpisu | 4,4 ms | 0,4 ms |
+| Kopie pełnej warstwy podpisów przy najeżdżaniu | 1035 | 0 |
+| Kopie tej warstwy przy przeciąganiu | 2415 | 0 |
+| Ruch myszy do narysowania nowej pozycji | 4,3 ms | 4,3 ms |
+| Odstęp między zmianami pozycji | 4,4 ms | 4,5 ms |
+
+Potwierdzono poprawę reakcji podpisów. Nie potwierdzono przyspieszenia przeciągania. Najdłuższe odstępy w zdarzeniach prezentacji kompozytora podczas poruszania myszą nad salami nadal sięgały 46,42 ms w RC7. Nie badano natywnego okna WebView2 ani czasu wyświetlenia na monitorze. Surowe pomiary są w plikach z przedrostkami `checkBase` i `checkFinal`. Pliki `checkRC5`, `checkRC6` i `checkRC7` pochodzą z wcześniejszej kontroli izolowanej poprawki.
+
+Test funkcjonalny obejmuje 22 podpisy oraz 6 sal z własnym przyciskiem, kliknięcie przez podpis, przeciąganie, opuszczenie mapy, wejście do Księgi i powrót. Dodatkowo na izolowanej poprawce w Chrome przy skali 150% sprawdzono 84 ustawienia kamery po 6 pozycji przycisków dla pliku lokalnego i dla ścieżki desktopowej po HTTP. Nie wykryto rozjazdu między pozycją przycisku i trafieniem kursora.
+
+### Zlecenia
+
+Listy dzienne, tygodniowe i kariery mają wspólny układ wierszy. Pokazują ikonę, trudność, kategorię, tytuł, nagrodę, opis i pasek postępu w tych samych kolumnach. W miejsce grup i filtrów na dwóch pierwszych zakładkach trafiły postęp dzienny lub odbierana osobno premia tygodniowa, czas do odnowienia, wyszarzone odświeżanie i pomoc. Pojedynczych zleceń także nie można wymieniać. Bez nowych nagród dziennych. Sprawdzono polski i angielski interfejs na PC, małym ekranie i w poziomie, w tym odbiór nagrody tygodniowej. W widoku 411 × 692 lista na każdej zakładce zaczyna się na wysokości 223 px, a typowy wiersz zajmuje 123 px. Długi tekst może powiększyć wiersz.
+
+### Fale 7 do 10
+
+- Na fali 6 okno naliczania Grozy za strach wynosi nadal 15 s. Od fali 7 trwa 30 s dla każdego bohatera oddzielnie. Pełny strach działa natychmiast. Wypłatę daje najwyższa suma jednej rodziny w tym czasie, a inna rodzina może ją przebić. Przykładowo 20 strachu od Demonów i 30 od Nawiedzenia po 18 s daje 50 strachu i 30 podstawy wypłaty. Dwa takie trafienia z jednej rodziny dają 50 i 50. Warto rozdzielać cele lub rozstawiać źródła strachu w różnych częściach trasy.
+- Od końca fali 6 wielokrotnie odzyskany i ponownie skradziony przez Chochlika przedmiot nie mnoży opowieści o skarbach dla następnej drużyny. Nie zmienia się wabienie bohaterów, liczba faktycznie zdobytych łupów ani sława za odrębne przedmioty. Nie ma limitu dwóch skarbów.
+- Bez zmian globalnego głodu, cen, startu, progów specjalizacji ani reguł starszych rozgrywek. Nieumarli zachowują pościg od fali 8.
+
+### Wyniki i decyzje
+
+W każdej wersji porównujemy 252 pary w próbie głównej i oddzielnie 108 par na 12 dodatkowych mapach. Każda para ma identyczną mapę, początkową drużynę, głód i 22 E na starcie. Zasady budowy i dobierania kart pozostały takie jak w testach RC6. To wyniki konkretnych planów bota. Kilka planów na tej samej mapie nie stanowi niezależnych prób.
+
+| Próba | Wersja | Obrony | Wejścia do finału | Wygrane | E / koszt na falach 6 do 10 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 252 pary | 0.39.8 | 661 / 662 | 3 / 10 | 0 / 2 | 0,561 / 0,745 |
+| 252 pary | RC6 | 740 / 785 | 8 / 16 | 3 / 7 | 0,621 / 0,862 |
+| 252 pary | RC7 | 740 / 785 | 8 / 18 | 3 / 5 | 0,621 / 0,855 |
+| 108 par | 0.39.8 | 315 / 364 | 0 / 3 | 0 / 1 | 0,576 / 0,737 |
+| 108 par | RC6 | 362 / 423 | 5 / 12 | 1 / 4 | 0,656 / 0,813 |
+| 108 par | RC7 | 362 / 418 | 5 / 10 | 1 / 3 | 0,656 / 0,778 |
+
+W każdej komórce po lewej jest wynik jednej rodziny, po prawej miksów. Obrony to łączna liczba przetrwanych fal. Zwrot jest ilorazem sumy zarobionej esencji i sumy wydatków na faktycznie rozegranych falach, również przegranych. Więcej miksów w finale głównej próby to efekt dwóch duetów, które weszły o falę dalej. Dwa szerokie miksy straciły zwycięstwo w finale. W 80 celowo dobranych duetach poza tabelą suma obron pozostała równa 338, a liczba wygranych wzrosła z 4 do 5. W tej grupie wynik jest mniej korzystny dla wyrównania strategii. W próbie głównej wygrane miksów pochodzą z 180 szerokich kombinacji. Pozostałe 72 rotacyjne duety nie wygrały ani razu.
+
+Z 360 par w RC7 jedna rodzina obroniła więcej fal w 126, miks w 149, a w 85 przypadkach padł remis. Nie zmieniła się żadna historia specjalizacji względem RC6. Dziewięć osobnych, wcześniej wybranych planów ścisłej specjalizacji ponownie wygrało, z identycznym zapisem wszystkich 90 fal. Nie wliczamy ich do tabeli. Dane potwierdzają wykonalność i pokazują przewagę szerokich miksów. Nie pozwalają stwierdzić równych szans ani zachowania trudności 0.39.8.
+
+Na 7. fali próby głównej specjalizacje obroniły 23 z 48 prób, przegrały 14 przez kradzież i 11 przez głód. Miksy obroniły 46 z 53, przegrały 4 przez kradzież i 3 przez głód. Średnia chciwość wynosiła odpowiednio 1,795 i 2,189, a zwrot 0,613 i 0,917. Przewaga zaczyna się wcześniej. Na wejściu w falę 6 miksy mają średnio 115,11 E wobec 88,22 E. Kolejny sensowny test to porównanie wydatków i wyborów przy wejściu w fale 6 i 7 na nowych układach oraz z innym sposobem budowy. Dalsze dopasowanie liczb do tych samych map grozi przeuczeniem.
+
+#### Odrzucone rozwiązania
+
+- Wariant dwóch przedmiotów na bohatera i pościgu Nieumarłych od fali 7 w głównej próbie dał 3 i 6 zwycięstw. Na dodatkowych mapach dał 1 i 5. Jedna specjalizacja Demonów i jedna Nieumarłych skończyły o falę wcześniej. Odrzucono obie zmiany. Pozostała ochrona przed dublowaniem opowieści o tym samym skarbie.
+- Całkowite usuwanie odzyskanych skarbów z opowieści oraz ignorowanie ekwipunku startowego odebrało zwycięstwo kontrolnym Demonom. Limit jednego przedmiotu także zabrał zwycięstwo jednej specjalizacji w głównej próbie.
+- Dodatkowa wypłata za zabicie całej drużyny zmieniła zakupy i złamała dwa ścisłe plany. Nie wprowadzamy jej. Dwa dodatkowe warianty reakcji Nawiedzenia nie poprawiły wyniku względem samego pościgu.
+- W 220 porównaniach dwóch sposobów rozliczania strachu sprawdziliśmy 110 miksów, które dotarły do 7. fali. Jedno okno na całą falę zachowało 7 i 4 wygrane w obu próbach. Okno 30 s dało 5 i 3, przy zachowaniu możliwości rozdzielenia kolejnych ataków. Dodatkowe mapy wykorzystano przy decyzji i nie stanowią już niezależnej próby końcowej.
+
+#### Odtworzenie wyników
+
+Archiwum zawiera tabele, surowe przebiegi, logi testów i widoki interfejsu. W katalogu `balans` polecenie `node compare7.cjs . powtorka.json` oblicza raport z plików JSON. Wersja 0.39.8 oraz RC6 korzystają z wcześniejszych pomiarów. W gotowym pliku RC7 rozegrano od początku wszystkie 183 przypadki docierające do 7. fali, w tym 101 z głównej próby, 58 z dodatkowej i 24 z osobnej próby duetów. Skrypt porównuje każdy z pierwszych sześciu zapisów fal z RC6. Wcześniejsze porażki pozostają w tabelach z dotychczasowymi wynikami, ponieważ zmiany nie mogą wpłynąć na przeżycie tych fal.
+
+W repozytorium polecenia wykonujemy z katalogu głównego po przygotowaniu środowiska opisanego poniżej. Do pełnych powtórek potrzebne są oryginalny plik RC6 oraz pliki `confirmed6.json`, `focus6.json`, `held6.json`, `strict6.json` w `v399/out/rc6`. Zestaw 52 testów przeprowadzono w trakcie prac nad RC7. Po końcowym wyborze zasad powtórzono testy reakcji, kradzieży, rozgrywki, biura, zleceń i rodzin.
+
+```powershell
+node v399/build.cjs --all
+node v399/verify.cjs
+node v399/checks/late7.cjs v399/out/game.html late7
+$env:REPLAY='v399/core/solo-plans.json'
+node v399/core/solo-rc.cjs v399/out/game.html v399/out/rc7/proof7.json
+Remove-Item Env:REPLAY
+node v399/checks/display7.cjs v399/out/game.html checkFinal7
+node v399/checks/scares7.cjs v399/out/rc7/RC6.html scares7
+node v399/checks/rejected7.cjs v399/out/rc7/RC6.html v399/out/rc7/rejected7.html
+node v399/checks/late7.cjs v399/out/rc7/rejected7.html late7final
+```
+
+W plikach danych `late7.json` oznacza wybrany wariant, a `late7final.json` odrzucony prototyp dwóch przedmiotów i wcześniejszego pościgu. Eksperymenty początkowe odtwarzają skrypty `rumor7.cjs` z argumentami `tales`, `gear` lub `limit` po ścieżce do RC6 i `response7.cjs` z argumentami `response alarm,echo` lub `settle 1,1.5`.
+
+## Historia zmian RC6
 
 ### Fale 6 do 10
 
