@@ -52,4 +52,3 @@ module.exports=({put,before,after,range})=>{
 `);
  after("ydNcReset(it);", "if(it.type==='forgery'||it.type==='purse'){it.cursedKnown=false;delete it.opened399;delete it.attempt399;delete it.seek399}");
 };
-

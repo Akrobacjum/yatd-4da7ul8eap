@@ -141,4 +141,3 @@ module.exports=function research(html){
  </style>`
  return (html.slice(0,start)+t+html.slice(end)).replace('</head>',()=>css+'</head>')
 }
-

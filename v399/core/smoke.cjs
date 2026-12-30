@@ -36,4 +36,3 @@ function test(){
   const p=await probe(html,async p=>await p.evaluate(()=>testCore399()));
   console.log(p.output)
 })().catch(err=>{console.error(err.stack?.slice(0,2000));process.exitCode=1});
-

@@ -165,4 +165,3 @@ module.exports=html=>require('./patch.cjs')(html,({put,span,after,before,all})=>
       for(const gift of new Set([Math.min(left,10),left]))if(gift>0)
         card.appendChild(el('div','note',L('Po Ofierze ','After offering ')+gift+' E · '+forecast399(n,gift)+' · '+L('Nasycenie ','Satiety ')+sat+' → '+(sat+gift)+' / '+s1));`)
 })
-

@@ -2,4 +2,3 @@
 'use strict';
 const {patch}=require('./options.cjs');
 module.exports=(source,once)=>patch(source,once,['eyes','brand']);
-

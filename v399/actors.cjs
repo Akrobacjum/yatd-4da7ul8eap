@@ -79,4 +79,3 @@ module.exports=html=>require('./patch.cjs')(html,({put,before,after,span})=>{
          }
        }`)
 })
-

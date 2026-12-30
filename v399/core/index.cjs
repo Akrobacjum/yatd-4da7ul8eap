@@ -20,7 +20,6 @@ module.exports=function(input){
  return s
 };
 if(require.main===module){
- let input=fs.readFileSync(path.resolve(__dirname,'../base.html'),'utf8');
+ let input=fs.readFileSync(path.resolve(__dirname,'../../ios/play.html'),'utf8');
  fs.writeFileSync(path.resolve(__dirname,'core.html'),module.exports(input));
 }
-

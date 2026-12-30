@@ -113,4 +113,3 @@ module.exports=({put,before,after})=>{
  put('drawKit39(map,Object.assign({},...library),src.kit)','drawKit39({...map,items:('+seatsWithObjects399.toString()+')(map.items,Array.from(base.fl.objects?.values()||[]),WW)},Object.assign({},...library),src.kit)');
 };
 module.exports.test={reserveInlay399,seatsWithObjects399,snapshotObjects399};
-

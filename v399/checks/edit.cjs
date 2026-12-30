@@ -34,7 +34,8 @@ before('return walls?2:1;','meter399("grid",performance.now()-start399);');
 after('function objTargetOk(o, x, y) {','meter399("targetChecks");');
 before('const {light,adapted}=populate39(setup,add,[],[]);','meter399("populated");');
 
-if(true){before('api.level(room);room.donor399=null;', 'const z399=performance.now();');after('api.level(room);room.donor399=null;', 'meter399("level",performance.now()-z399);m399=performance.now();')}
+const optimized=src.includes('api.level(room);room.donor399=null;');
+if(optimized){before('api.level(room);room.donor399=null;', 'const z399=performance.now();');after('api.level(room);room.donor399=null;', 'meter399("level",performance.now()-z399);m399=performance.now();')}
 const payload=Buffer.from(src);
 (async()=>{
  const options={headless:true,args:['--disable-sync','--disable-background-networking','--disable-component-update','--mute-audio','--use-angle=d3d11','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']};
@@ -56,13 +57,13 @@ const payload=Buffer.from(src);
  await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
  await p.waitForFunction(()=>typeof window.bench399==='function'&&document.querySelector('#yd-start:enabled'));
  const data=await p.evaluate(()=>bench399());
- if(true){
+ if(optimized){
    assert.ok(data.rows.filter(r=>r.name==='move'||r.name==='held'||r.name==='pick'||r.name==='cancel').every(r=>!r.reset),'unexpected reset');
    assert.ok(data.rows.filter(r=>r.name==='holdBox').every(r=>!r.targetChecks),'preview recomputed');
  }
  assert.deepEqual(errors,[]);
  console.log(data.meta);console.log('PASS',data.rows.length);
  const out=process.argv[3]||'run.json';assert.match(out,/^[\w.-]+\.json$/);
- fs.writeFileSync(out,JSON.stringify({browser:browser.version(),patched:true,verify,stress:slow,sha256:require('node:crypto').createHash('sha256').update(input).digest('hex'),...data},null,1));
+ fs.writeFileSync(out,JSON.stringify({browser:browser.version(),patched:optimized,verify,stress:slow,sha256:require('node:crypto').createHash('sha256').update(input).digest('hex'),...data},null,1));
  }finally{await browser.close()}
 })().catch(err=>{console.error(err.stack?.slice(0,850));process.exitCode=1});

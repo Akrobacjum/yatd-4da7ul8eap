@@ -99,11 +99,11 @@ function support399(specs){
    R.cWet399=true;return power('v8_k_vivarium',8)
  }
  function opened(it){
-   if(!it||f(it)!=='cells')return;
+   if(!it||f(it)!=='cells'||!TRAPS[it.type])return;
    const r=room(it),R=fl.rooms[r];if(!R)return;
    if(mods.v8Watch&&!R.cWatch399){
      R.cWatch399=true;const m=permanent().filter(o=>o!==it&&room(o)===r&&f(o)==='mech'&&o.cd>0).sort((a,b)=>b.cd-a.cd)[0];
-     if(m){m.cd=0;mark('v8Watch')}
+     if(m){arm398(m).cd=0;mark('v8Watch')}
    }
    if(mods.v8Mercy&&fl.simResumed&&!fl.sMercy399){fl.sMercy399=true;satietyAdd(power('v8Mercy',2),'card')}
  }
@@ -114,7 +114,7 @@ function support399(specs){
    const coal=kind==='v8Coal';if(!mods[kind])return;
    const dist=o=>Math.hypot(o.x-m.x,o.y-m.y);
    const a=permanent().filter(o=>room(o)===room(m)&&(coal?MONSTERS[o.type]&&o!==m&&o.hp>0&&o.hp<o.max:['bolt','frostbreath'].includes(id(o))&&o.cd>0)).sort((a,b)=>dist(a)-dist(b))[0];
-   if(a){if(coal)a.hp=Math.min(a.max,a.hp+power(kind,8));else a.cd=Math.max(0,a.cd-power(kind,.4))}
+   if(a){if(coal)a.hp=Math.min(a.max,a.hp+power(kind,8));else arm398(a).cd=Math.max(0,a.cd-power(kind,.4))}
  }
  function active(h,k){
    if(k==='ash'&&mods.v8_r_ash&&!h.cAshRooms399?.[h.room])h.cAsh399={room:h.room,end:fl.time+3};
@@ -190,6 +190,3 @@ module.exports=(s,once)=>{
  fix("a.simStole=null;hurt(a,12);extra()","a.simStole=null;hurt(a,12+c399.power('v8_chalice',8));extra()");
  return s;
 };
-
-
-

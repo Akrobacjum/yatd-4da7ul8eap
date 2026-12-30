@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const raw=()=>fs.readFileSync(process.env.GH_SOURCE||path.join(__dirname,'../base/index.html'),'utf8');
+const raw=()=>fs.readFileSync(process.env.GH_SOURCE||path.join(__dirname,'../../ios/play.html'),'utf8');
 function once(src,key,edit) {
  const i=src.indexOf(key);assert(i>=0&&src.indexOf(key,i+1)<0,'expected 1 '+key.slice(0,86));
  return src.slice(0,i)+edit+src.slice(i+key.length)

@@ -119,6 +119,5 @@ module.exports=function addV8Models(html){
   patch("const veil={swamp:'#29462364'","const veil={ash:'#7e4f3627',vertigo:'#7335802c',swamp:'#29462364'");
   after("ctx.globalAlpha=front?e*.81:.8;",`if(key==='ash'){mark(x+3*sin(an+u*tau),y,2,1,front?'#deb485a5':'#9b795991');continue}
     if(key==='vertigo'){if(!front&&i<7)arc(x,y,7+7*u,4+4*u,'#cd85e884',an+t,an+t+4.23);else if(front&&!(i%2))mark(x,y,1,1,'#e7bbf0a3');continue}`);
-  return require('./events.cjs')(html);
+  return require('./gesture.cjs')(require('./events.cjs')(html));
 };
-

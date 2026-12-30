@@ -291,4 +291,3 @@ module.exports=html=>{
  if(html.includes('function simRoomActive399(h,key){'))after('function simRoomActive399(h,key){','climateSigns399.event(key,h);');
  return header+html
 };
-

@@ -13,4 +13,3 @@ for(const name of keys){
  if(r.status!==0)process.exit(r.status||1)
  console.log('Built',name,fs.statSync(out).size,crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex'))
 }
-

@@ -99,4 +99,3 @@ module.exports=({put,before,after,get})=>{
  after("function picker(message=note){","status.classList.remove('archive399');");
  put("status.textContent='';shell.append(frame);","status.classList.add('archive399');status.textContent=L('Zapis tej wersji zniknie po powrocie.','This version’s save disappears when you leave.');shell.append(frame);");
 };
-

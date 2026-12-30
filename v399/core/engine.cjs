@@ -68,4 +68,3 @@ module.exports=tools=>{
  put("if(id==='banshee'&&!alone(o))continue;","if(id==='banshee'&&!alone(o)&&!traitA(m))continue;");
  
 };
-

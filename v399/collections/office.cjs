@@ -65,4 +65,3 @@ module.exports=({fix,before,after})=>{
         badges.append(tag,entry);return
       }`);
 }
-

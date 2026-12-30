@@ -27,4 +27,3 @@ module.exports=({put,before,after})=>{
  before("    if(!h||!live397(h)||h.hp<=0||dmg<=0||m.temp||fl.processing399||fl.phase!=='raid'",'    if(legacyRun399)return;\n');
  put('ydRoomWing(theme)===wing?level:0',`(legacyRun399&&rooms===run?.benefits?.rooms?({iron:'gallery',armory:'vault',watch:'den',relics:'gallery'}[theme]||ydRoomWing(theme)):ydRoomWing(theme))===wing?level:0`);
 };
-

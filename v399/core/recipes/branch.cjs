@@ -94,4 +94,3 @@ add("const {h,door}=it.simIncoming;",`if(bb)later(4,()=>{if(h.simSeal?.it===it&&
 add("hurt(a,(up?16:12)+c399.power('v8_chalice',8));extra()",";if(bb){const v=alive().find(v=>v!==a&&v.room===a.room);if(v&&scare(v,9))bc399(it)}");
 return s;
 };
-

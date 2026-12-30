@@ -10,6 +10,10 @@ async function collect(){
  check(q.length===208&&total===528,'career mismatch '+q.length+'/'+total);
  check(goals.length===120,'weekly pool '+goals.length);
  check(cards.length===43,'cards '+cards.length);
+ if(!PL){
+   check(UPG.v8Crosswind.name==='Forge Draft','missing English '+UPG.v8Crosswind.name);
+   check(YD_JOBS.get('o399_d_hinge').name==='Creak and whistle','English job '+JSON.stringify(YD_JOBS.get('o399_d_hinge')));
+ }
  const tests=[];
  for(const n of [0,9,10,29,30,166]){
    const owner={...p,bestWave:10,owned:[...new Set([...YD_KIT,...YD_STOCK.map(v=>v.id).filter(id=>!YD_KIT.includes(id)).slice(0,n)])],daily:null,weekly:null};
@@ -39,13 +43,11 @@ async function collect(){
    const im=new Image();im.src=ART.runeTall('cells',i);await im.decode();
    check(im.width===172,'rune '+i);++count
  }
- return {career:q.length,total,periodic:goals.length,cards:cards.length,animations:count,duels:Object.values(ydCombatLines38).flat().filter(x=>x.key.startsWith('399.')).length,tests}
+ return {PL,career:q.length,total,periodic:goals.length,cards:cards.length,animations:count,duels:Object.values(ydCombatLines38).flat().filter(x=>x.key.startsWith('399.')).length,tests}
 }
 (async()=>{
  let html=fs.readFileSync(process.argv[2]||path.join(__dirname,'result.html'),'utf8');
  html=once(html,'  const yatd = { longDoc:','window.testColl399='+collect.toString()+';\n  const yatd = { longDoc:');
- const p=await probe(html,async p=>await p.evaluate(()=>testColl399()),{context:{reducedMotion:'no-preference'}});
+ const p=await probe(html,async p=>await p.evaluate(()=>testColl399()),{context:{reducedMotion:'no-preference'},init:process.argv.includes('--en')?()=>localStorage.setItem('yatd-lang','en'):undefined});
  console.log(p.output)
 })().catch(err=>{console.error(err.stack?.slice(0,2000));process.exitCode=1});
-
-

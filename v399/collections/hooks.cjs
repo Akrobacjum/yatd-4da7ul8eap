@@ -71,7 +71,3 @@ module.exports=({before,after,fix,maybe,get})=>{
  after("h.lootMemo.set(k, { go, t: fl.time });",`if(go&&it.type==='loot3')h.relicRoom399=roomOf(it.x,it.y);`);
  before("h.fled = true; h.bubble = null; fl.stats.escaped++;",`if(!h.crystal){const old=v8Book().heroes[h.id];if(old?.veil){v8Once(107,h.id);if(old.howl)v8Once(136,h.id)}}`);
 };
-
-
-
-

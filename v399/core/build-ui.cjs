@@ -8,6 +8,8 @@ module.exports=({put,before,after,range})=>{
  put(`!eligible ? L('Trening','Practice') : L('Rozpocznij','Begin')`,`!eligible ? L('Trenuj','Practise') : L('Rozpocznij','Begin')`);
  put(`L('Kontynuuj, fala ','Continue, wave ') + sv.run.wave`,`(sv.run.daily?.scored?L('Kontynuuj próbę · ','Resume attempt · '):L('Wznów trening · ','Resume practice · ')) + sv.run.wave+'/'+RUN_WAVES`);
  put(`L('Możesz trenować bez nagrody.','You can still practise without rewards.')`,`L('Trening powtarza dzisiejszy układ bez kolejnej nagrody.','Practise on the same layout without another reward.')`);
+ put("row.held + '/' + RUN_WAVES : L('nowe, zostało ','new, ') + ydDailyLeft()", "row.held + '/' + RUN_WAVES : (ydDailyScorable(b,ydDayKey())?L('Nowe, zostało ','New, '):L('Trening, zostało ','Practice, ')) + ydDailyLeft()");
+ put("L('Porzuć próbę i zacznij od nowa','Discard attempt and restart')","eligible?L('Porzuć trening i zacznij próbę','End practice and start attempt'):L('Porzuć i zacznij trening','Drop it and practise')");
  // Share the build action's existing second row with the selected tile.
  // Nothing is painted on the grid, a room or a placed object.
  before("  const reachOf = t =>",`
@@ -37,8 +39,6 @@ module.exports=({put,before,after,range})=>{
     }
     if(t==='demolish')return L('Zasyp pokój lub korytarz','Fill in a room or passage');
     if(t==='expand')return L('Koszt przy każdym pokoju','Cost shown on each room');
-    if(t==='move')return L('Przenieś bez opłaty','Move for free');
-    if(t==='upgrade')return L('Koszt zależy od poziomu','Cost varies by level');
     if(t==='crate')return p+L('Blokuje pole · podpora','Blocks tile · support');
     if(t==='loot')return p+L('Widoczne w pokoju','Seen in this room');
     if(LOOT_KIND[t])return p+(ITEMS[t].rarity>=3?L('Widać z daleka','Visible from afar'):ITEMS[t].rarity===2?L('Widać z sąsiedniej sali','Seen from next room'):L('Widać w pokoju','Seen in this room'));
@@ -54,6 +54,8 @@ module.exports=({put,before,after,range})=>{
   function trapStatus399(it){
     if(it.disabled||it.worn||it.broken)return L('Nieaktywna','Inactive');
     if(it.sleep)return L('Uśpiona','Asleep');
+    if(it.muted38===run.wave)return L('Wyciszona do końca fali','Silenced until the wave ends');
+    if(it.jamUntil>fl.time)return L('Zablokowana · ','Jammed · ')+dec(Math.ceil((it.jamUntil-fl.time)*10)/10)+' s';
     if(it.cd>0)return L('Odnowienie · ','Cooldown · ')+dec(Math.ceil(it.cd*10)/10)+' s';
     return L('Gotowa','Ready')
   }
@@ -66,12 +68,12 @@ module.exports=({put,before,after,range})=>{
       const choice=buildChoice399(selected);
       const recap=need>0?L('Głód ','Hunger ')+need+' · '+payment399(run.wave):nH+' · '+left+' E';
       actLabel(b,L('Wypuść falę ','Release wave ')+run.wave,choice||recap);
-      b.title=recap;
+      if(b.title!==recap)b.title=recap;
       const sm=b.querySelector('small');if(sm)sm.classList.toggle('low',!choice&&need>0&&reserveLow());
  `);
  put("if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), PC() ?", "if (paused && trayIsOpen()) { actLabel(b, L('Pauza', 'Paused'), buildChoice399(selected)|| (PC() ?");
  put(`'Tap: move · 2×: upgrade')); return; }`,`'Tap: move · 2×: upgrade'))); return; }`);
- after('    if(b.dataset.chase)delete b.dataset.chase;',`if(b.title)b.removeAttribute('title');`);
+ after('    if(b.dataset.chase)delete b.dataset.chase;',`if(!build&&b.title)b.removeAttribute('title');`);
  put("if(LOOT_KIND[t]&&t!=='bait')fine.push", "if(LOOT_KIND[t]&&!['bait','forgery','purse'].includes(t))fine.push");
  // Price and target are checked both on opening and on following advice.
  // Never suggest a tile the approaching party cannot reach.
@@ -101,6 +103,17 @@ module.exports=({put,before,after,range})=>{
  put("up ? (block || status) + ' · ' + Math.floor(buyingPower392())",`up ? (block || (TRAPS[it.type]?L('Dostępne','Available'):status)) + ' · ' + Math.floor(buyingPower392())`);
  put(`L('Wybierz cechę', 'Pick a trait')`,`L('Wybierz cechę III A lub III B', 'Choose trait III A or III B')`);
  put(`k + ': ' + t[0], t[1], () => { if (many ?`, `k+' · '+(it.type==='spikes'?(k==='A'?L('Krwawienie · 7 s','Bleeding · 7 s'):L('Blokada ruchu · 1 s','Root · 1 s')):t[0]), t[1], () => { if (many ?`);
+ // The old linear multipliers only describe 398 units. Most of the new
+ // ranks change a specific duration, hit or trigger instead.
+ put("L('Moc teraz: ', 'Power now: ') + (TRAPS[it.type] ? '×' + fmt2(LVL_POW[lvl]) : L('HP i siła ×', 'HP and strength ×') + fmt2(LVL_MON[lvl])) + '. '",
+    "(V8_DEFENDER(it.type)?'':L('Moc teraz: ', 'Power now: ') + (TRAPS[it.type] ? '×' + fmt2(LVL_POW[lvl]) : L('HP i siła ×', 'HP and strength ×') + fmt2(LVL_MON[lvl])) + '. ')");
+ put("L('moc ×', 'power ×') + fmt2(TRAPS[it.type] ? LVL_POW[next] : LVL_MON[next])",
+    "V8_DEFENDER(it.type)?L('poziom II','level II'):L('moc ×', 'power ×') + fmt2(TRAPS[it.type] ? LVL_POW[next] : LVL_MON[next])");
+ before("      const ub = btn('primary', L('Ulepsz → ', 'Upgrade → ') + next",`
+      if(next===2&&V8_DEFENDER(it.type))card.appendChild(el('p','note rank-preview399','II · '+V8_CATALOG[it.type].ii));
+ `);
+ put(`L('Ten sam wzrost mocy, inny wygląd i zdolność.', "Same power boost, different looks and abilities.")`,
+    `L('Oba warianty zachowują ulepszenie poziomu II.', 'Both choices keep the level II upgrade.')`);
  // Passage, breach and discovery.
  put(`el('h2', null, ITEMS.secret.name)`,`el('h2',null,!found?L('Gildia widzi ścianę','The guild sees a wall'):build?L('Gildia zna przejście','The guild knows the passage'):L('Drużyna zna przejście','The party found the passage'))`);
  put(`L('Usuń ścianę', 'Remove wall'), gain(back)`,`L('Otwórz korytarz', 'Open corridor'), gain(back)`);
@@ -122,4 +135,3 @@ module.exports=({put,before,after,range})=>{
  put(`el('h2','',L('Próg głębi','Threshold of the Deep'))`,`el('h2','',L('Pakt do końca wyprawy','Pact for the rest of this run'))`);
  put(`  card.append(el('p','note law-key',L('Zielona linia to zysk, czerwona pod nią to cena.','The green line is the gain, the red one below is the price.')));`,``);
 };
-

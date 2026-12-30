@@ -11,8 +11,7 @@ function order(i){
 }
 function voice(q){
  const lines=en.voices[q.key];
- if(lines&&(lines.length!==q.lines.length||lines.some(x=>!x)))throw Error('Incorrect line count '+q.key);
+ if(!lines||lines.length!==q.lines.length||lines.some(x=>!x))throw Error('Incorrect line count '+q.key);
  return lines
 }
 module.exports={card,order,voice};
-

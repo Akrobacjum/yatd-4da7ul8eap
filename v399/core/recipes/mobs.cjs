@@ -212,4 +212,3 @@ module.exports=function apply(src,once){
   return src;
 };
 module.exports.proxy=Object.fromEntries(ids.map(k=>[k,'archer']));
-

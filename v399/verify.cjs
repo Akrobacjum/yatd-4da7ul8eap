@@ -1,0 +1,40 @@
+
+'use strict'
+const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path')
+const root=path.join(__dirname,'..'),game='v399/out/game.html',gameDir=path.join(__dirname,'out')
+const tests={
+  cadence:['v399/cadence.cjs',game],
+  daily:['tests/daily-rewards.cjs',game,'v399/out/index.html','v399/out/demo.html'],
+  first:['v399/checks/tutorial.cjs',game],
+  draw:['v399/checks/draw.cjs',game],
+  ledger:['v399/core/smoke.cjs',game],
+  legacy:['v399/core/migration-test.cjs',game],
+  building:['v399/core/build-ui-test.cjs',game],
+  cards:['v399/collections/smoke.cjs',game],
+  english:['v399/collections/smoke.cjs',game,'--en'],
+  contracts:['v399/collections/audit.cjs',game],
+  specials:['v399/collections/special.cjs',game],
+  office:['v399/ui-test.cjs',game],
+  clock:['v399/core/clock.cjs','ios/play.html',game],
+  families:['v399/core/combat.cjs',game,'{"save":true}'],
+  reports:['v399/collections/combat.cjs',game,'{"branch":"B","save":true,"en":true}'],
+  exits:['v399/core/exits.cjs',game],
+  geometry:['v399/checks/rooms.cjs'],
+  estate:['v399/checks/estate.cjs'],
+  cpu:['v399/checks/estate.cjs'],
+  captions:['v399/checks/bubble.cjs',game,'captions.json'],
+  web:['v399/checks/bubble.cjs','v399/out/index.html','web.json'],
+  demo:['v399/checks/bubble.cjs','v399/out/demo.html','demo.json'],
+  edits:['../checks/edit.cjs','game.html','build.json','--verify']
+}
+let status=0
+for(const key of process.argv.length>2?process.argv.slice(2):Object.keys(tests)){
+ if(!tests[key])throw Error('Unknown suite '+key)
+ console.log('RUN',key)
+ const r=spawnSync(process.execPath,tests[key],{env:key==='cpu'?{...process.env,CPU:'1'}:process.env,cwd:key==='edits'?gameDir:root,encoding:'utf8',timeout:330000,maxBuffer:16000000})
+ const msg=[r.stdout,r.stderr,r.error].filter(Boolean).join('\n')
+ fs.writeFileSync(path.join(gameDir,key+'.log'),msg)
+ if(r.status!==0){console.error('FAIL',key,msg.slice(0,320),r.status);status=1}
+ else console.log('PASS',key,msg.trim().slice(-96))
+}
+process.exitCode=status

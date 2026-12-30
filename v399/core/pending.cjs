@@ -66,4 +66,3 @@ module.exports=({put,get,set,before,after,range})=>{
   }
 `+cases.join('')+get().slice(end));
 };
-

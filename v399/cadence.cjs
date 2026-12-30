@@ -51,4 +51,3 @@ for(let hz of [59.94,60,72,75,90,120,144,165]){
  console.log(hz,seq.length)
  assert(Math.abs(seq.length-60*Math.min(60,hz))<3)
 }
-

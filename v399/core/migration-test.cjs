@@ -91,4 +91,3 @@ async function inspect(file,fn,payload){
   const old=await inspect(path.join(__dirname,'../../ios/play.html'),oldProfile);
   console.log(await inspect(process.argv[2]||path.join(__dirname,'core.html'),test,old));
 })().catch(err=>{console.error(err.stack?.slice(0,2000));process.exitCode=1});
-

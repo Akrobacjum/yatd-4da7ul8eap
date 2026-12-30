@@ -102,4 +102,3 @@ module.exports=({put,before,after,range})=>{
  before("  const cdOf = type =>",`  for(const id of Object.keys(V8_CATALOG))if(ITEMS[id].slot==='wall')WALL_TRAP[id]=1;\n`);
  put("Math.ceil((ITEMS[it.type].cost * UPG_COST[(it.lvl || 1) + 1] - (it.lvl===2?({\"ghost\":0,\"coffin\":3}[it.type]||0):0)) * (1 - (mods.upgDisc || 0)))","Math.ceil((V8_PRICES[it.type]?.[it.lvl||1]??(ITEMS[it.type].cost * UPG_COST[(it.lvl||1)+1]))*(1-(mods.upgDisc||0)))");
 };
-

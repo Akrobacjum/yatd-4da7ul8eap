@@ -62,4 +62,3 @@ module.exports=html=>require('./patch.cjs')(html,({put,before,span,after})=>{
       ctx.restore()
     }`)
 })
-

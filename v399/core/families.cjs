@@ -30,4 +30,3 @@ module.exports=({put,get,set,before,after,once})=>{
  put("it.cd=cd[k]*cdBase/ITEMS[it.type].cd;it.anim=.4;","arm398(it).cd=cd[k]*cdBase/ITEMS[it.type].cd;it.anim=.4;");
  after("function strike(m,h,dmg,kind){","arm398(m).anim=.35;tacticalCue(m,'strike',.35);");
 };
-

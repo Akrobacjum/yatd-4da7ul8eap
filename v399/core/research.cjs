@@ -61,4 +61,3 @@ module.exports=tools=>{
   const ydHallPrices={...Object.fromEntries(YD_RESEARCH.map(h=>[h.theme,h.price])),album:0,kitchen:45,lounge:55,games:70,sports:90,tavern:110};
 `);
 };
-

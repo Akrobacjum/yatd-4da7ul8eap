@@ -41,4 +41,3 @@ module.exports=html=>require('./patch.cjs')(html,({put,before,after,span})=>{
       if(quiet(x-1,y))ctx.fillRect(left+r,top+r,line,len);
       if(quiet(x+1,y))ctx.fillRect(left+T-r-line,top+r,line,len);`)
 })
-

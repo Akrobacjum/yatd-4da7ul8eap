@@ -16,4 +16,3 @@ module.exports=html=>require('./patch.cjs')(html,({after})=>{
         entry.end+=dt;ydVoiceLive38.delete(actor);continue;
       }`)
 })
-

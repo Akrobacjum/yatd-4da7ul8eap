@@ -72,6 +72,3 @@ module.exports=({before,after,fix,maybe,get})=>{
 
  maybe("function addFear(h, amt, attr, src, dtp) {if(mods.v8Ink&&h.cInk399>fl.time", "function addFear(h, amt, attr, src, dtp) {if(mods.v8Ink&&fl&&h.cInk399>fl.time");
 };
-
-
-

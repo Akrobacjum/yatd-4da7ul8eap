@@ -1,1 +1,4 @@
 out/
+collections/marginal.jsonl
+collections/marginal-report.*sv
+collections/marginal-report.json

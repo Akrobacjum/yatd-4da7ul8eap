@@ -33,4 +33,3 @@ module.exports={
  inkwell:['Deals 7 damage on entry. Drinking a potion within 4 s adds 10 fear.','10 damage and 13 fear for drinking.','Blot · A witness within 2 tiles gains 6 fear.','Outstanding debt · Without a potion the target takes 6 damage after 4 s.'],
  chalice:['Adds 9 fear on crossing. A hero who stole loot in the same room also takes 12 damage.','12 fear and 16 damage for theft.','Penance · A greedy hero who did not steal gains 5 extra fear.','Witness · After theft, a witness in the room gains 9 fear.']
 };
-

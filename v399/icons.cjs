@@ -8,4 +8,3 @@ module.exports=html=>require('./patch.cjs')(html,({put,after})=>{
 globalThis.GHIcons39=Object.freeze({add,draw:(g,id,...args)=>extraStamps399.has(id)?drawProject(g,id,...args):draw(g,id,...args),drawProject,projectFrame,compile,ids:()=>[...GHItems39.ids,...groups.keys(),...extraStamps399],`)
  put('size:id=>GHItems39.ids.includes(id)?32:groups.get(id)?.size,has:id=>GHItems39.ids.includes(id)||groups.has(id)',`size:id=>extraStamps399.has(id)||GHItems39.ids.includes(id)?32:groups.get(id)?.size,has:id=>extraStamps399.has(id)||GHItems39.ids.includes(id)||groups.has(id)`)
 })
-

@@ -1,6 +1,8 @@
 
 'use strict';
 module.exports=({fix,before,after,maybe,get})=>{
+ fix("const title = fl.crystalLost ? L('Gloomheart traci 1 PŻ','Gloomheart loses 1 HP')", "const title = H?.starved?L('Gloomheart umarł z głodu','The Gloomheart starved'):fl.crystalLost&&run.oneHeart?L('Skradziono Gloomheart','Gloomheart stolen'):fl.crystalLost?L('Gloomheart traci 1 PŻ','Gloomheart loses 1 HP')");
+ fix("frames=moments.sort((a,b)=>b.score-a.score).filter(e=>!seen.has(e.title)", "frames=moments.sort((a,b)=>b.score-a.score).filter(e=>e.focus399||!seen.has(e.title)");
  // One chronological source powers in-raid notices, the chronicle and map jumps.
  after("P.carrierId = h.id; P.plan = 'escape'; P.steal = 0;",`ydRaidMark('c',h);`);
  after("const at = ydRaidAt(h); rrMark39(code,h,by);",`
@@ -14,7 +16,7 @@ module.exports=({fix,before,after,maybe,get})=>{
       if(facts.length>32)facts.shift();
       if(code==='c'&&!h.dead)floatHero(h,detail+' · '+title,'#ffb8ae',16,-1.7)
     }`);
- fix("if(carrier)add(carrier.nm[0]",`for(const fact of fl.heartFacts399||[])moments.push({...fact,score:9,art:'altar',time:Math.floor(fact.time),focus399:true});
+ fix("if(carrier)add(carrier.nm[0]",`for(const fact of fl.heartFacts399||[])moments.push({...fact,score:9+fact.time/10000,art:'altar',time:Math.floor(fact.time),focus399:true});
     if(carrier&&!fl.heartFacts399?.length)add(carrier.nm[0]`);
  fix("if(cur==='chronicle')return ydReadMoments38(list,wave.moments38);",`if(cur==='chronicle'){
       ydReadMoments38(list,wave.moments38);
@@ -133,4 +135,3 @@ module.exports=({fix,before,after,maybe,get})=>{
  fix("Ankieta jest dobrowolna. Gdy wybierzesz „Wyślij”, odpowiedzi i numer rozgrywki trafią na Dysk Google twórcy.","Dobrowolne. „Wyślij” przekaże odpowiedzi i numer gry na Dysk Google twórcy.");
  fix("This survey is voluntary. When you select “Send”, your answers and run number will go to the creator’s Google Drive.","Optional. Send shares your answers and run number with the creator via Google Drive.");
 }
-

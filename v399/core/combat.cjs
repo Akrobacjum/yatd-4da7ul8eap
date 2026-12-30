@@ -58,4 +58,3 @@ function test(opts){
   const p=await probe(html,async p=>await p.evaluate(opts=>testCore399(opts),opts));
   console.log(JSON.stringify(p.output))
 })().catch(err=>{console.error(err.stack?.slice(0,2000));process.exitCode=1});
-

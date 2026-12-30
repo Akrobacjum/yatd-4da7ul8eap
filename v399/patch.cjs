@@ -8,4 +8,3 @@ module.exports=function edit(html,apply){
  apply({put,span,after:(a,b)=>put(a,a+b),before:(a,b)=>put(a,b+a),all:(a,b)=>{find(a);s=s.replaceAll(a,()=>b)},get:()=>s})
  return s
 }
-

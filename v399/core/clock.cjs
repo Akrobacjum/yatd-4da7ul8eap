@@ -1,10 +1,7 @@
 
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
-const os=require('node:os');
-const modulePath=process.env.PW_MODULE||'playwright';
-
-const {chromium}=require(fs.existsSync(modulePath)?modulePath:'playwright');
+const {chromium}=require(process.env.PW_MODULE||'playwright');
 
 function test399(opts){
   const ok=(v,m)=>{if(!v)throw Error(opts.mode+' '+m)};
@@ -33,6 +30,7 @@ function test399(opts){
       o.workshop.levels=Object.fromEntries(o.owned.map(id=>[id,3]));ydSaveProfile(o,demo);
     }
     newRun(false,ONB_FULL);dismiss();run.tut=-1;
+    if(typeof advance399!=='undefined')run.id='probe399'+opts.mode+n;
     if(n!==1){run.wave=n;startBuild(true);dismiss()}
   };
   function place(t,up=0){
@@ -215,4 +213,3 @@ async function check(){
   }
 }
 check().catch(e=>{console.error(e.stack?.slice(0,1800));process.exitCode=1});
-

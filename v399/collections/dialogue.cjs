@@ -48,7 +48,7 @@ function voices399(rows){
     if((fl.v8Tried399??={})[id]>fl.time)return;
     fl.v8Tried399[id]=fl.time+2.5;
     const mate=alive().find(v=>v!==h&&v.room===h.room&&!v.fleeing&&!hushAt(v)&&!caged(v)&&v.hp>0&&!(v.bubble?.until>fl.time));
-    const q=(event!=='enter'&&mate&&select(calls.get(id)))||select(react.get(id));
+    const q=select(calls.get(id)?.filter(x=>x.lines.length<=1||mate))||select(react.get(id));
     if(!q)return;
     const b=q.lines.length>1?mate:undefined;
     const ok=ydScene38({a:h,b,key:q.key,kind:'party',title:denHeroName(h)+(b?' · '+denHeroName(b):''),lines:q.lines.slice(),icon:'!',calm:false});
@@ -67,5 +67,3 @@ module.exports=({before,after,fix})=>{
  fix("      m.bubble.combat38=true;", "      if((talk.reverse399?h:m).bubble)(talk.reverse399?h:m).bubble.combat38=true;");
  fix("      h.bubble.combat38=true;", "      if((s.reverse399?m:h).bubble)(s.reverse399?m:h).bubble.combat38=true;");
 };
-
-

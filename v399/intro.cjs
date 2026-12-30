@@ -13,7 +13,7 @@ module.exports=html=>require('./patch.cjs')(html,({put,before,after,span,all})=>
     }`)
  after('   root.showGuide39=guide;',`
    if(!state.hall&&!state.directory39)requestAnimationFrame(()=>{
-    if(!root.isConnected||root.querySelector('dialog')||!root.querySelector('#yd-contracts'))return;
+    if(ydInExpedition()||!root.isConnected||root.querySelector('dialog')||!root.querySelector('#yd-contracts'))return;
     const key=ydTourKey+'-pay399';let status;
     try{status=localStorage.getItem(key)}catch{return}
     if(!status||status==='done'||ydTourStage()==='skip')return;
@@ -79,4 +79,3 @@ module.exports=html=>require('./patch.cjs')(html,({put,before,after,span,all})=>
     if(run?.tutorial)block(L('Jak przetrwać falę','Surviving a wave'),L('Zatrzymaj Serce w lochu. Nakarm je Esencją z fali lub z sakiewki. Pełny pierścień oznacza próg strachu bohatera. Blokada ucieczki może go zatrzymać. W trybie ręcznym jasne pole daje trafienie krytyczne, obwódka zwykłe, a poza nią cios jest słabszy.','Keep the Heart in the dungeon. Feed it from this wave or your purse. A full ring marks a hero’s fear threshold. Flight can still be blocked. On manual checks, the bright zone gives a critical hit, the outline a normal hit and the outside a weaker one.'));
 `)
 })
-
