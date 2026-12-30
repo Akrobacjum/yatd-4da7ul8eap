@@ -9,7 +9,7 @@ module.exports=tools=>{
   if(k==="      if (it.anim > 0) it.anim = Math.max(0, it.anim - dt);"||k==='const k = it && KIND_OF[it.type]; return !!k')return s;
   return once(s,k,v)
  };
- for(const p of ['../../sim399/traps','../../sim399/mobs','../../run399/rooms','../collections/cardnew','../../run399/ranks','../../b399/units/branch']){
+ for(const p of ['./recipes/traps','./recipes/mobs','./recipes/rooms','../collections/cardnew','./recipes/ranks','./recipes/branch']){
   set(require(p+'.cjs')(get(),adapt));
  }
  set(get().replaceAll('.labRank','.lvl').replaceAll('.labBranch','.branch'));

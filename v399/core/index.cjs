@@ -16,7 +16,7 @@ module.exports=function(input){
    s=s.slice(0,left)+replacement+s.slice(right);
  };
  const tools={put,after,before,range,once,get:()=>s,set:t=>s=t};
- for(const file of ['research','migration','catalog','engine','loot','families','pending','floor','legacy'])require('./'+file+'.cjs')(tools);
+ for(const file of ['research','migration','catalog','engine','loot','families','pending','floor','legacy','account','build-ui'])require('./'+file+'.cjs')(tools);
  return s
 };
 if(require.main===module){

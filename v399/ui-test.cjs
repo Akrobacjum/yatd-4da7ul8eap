@@ -1,7 +1,7 @@
 
 'use strict'
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const {run:probe,once}=require('../sim399/harness.cjs')
+const {run:probe,once}=require('./checks/harness.cjs')
 async function test(){
  const p=ydReadProfile(!!YD.demo);p.coins=1000;ydSaveProfile(p,!!YD.demo)
  const el=document.querySelector('#overlay');el.classList.add('home');el.hidden=false;

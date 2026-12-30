@@ -5,7 +5,7 @@ module.exports=({put,get,set,before,after,once})=>{
  before("  function step(dt) {",fs.readFileSync(path.join(__dirname,'reactions.js'),'utf8'));
  put('SURPLUS_STEP = 5, SURPLUS_SHARE = .9','SURPLUS_STEP = 3, SURPLUS_SHARE = .9');
  put('if (t3(it)) tgt.courage *= 0.8;',`if(t3(it)&&tgt.kissed399!==run.wave){tgt.kissed399=run.wave;tgt.courage*=.8;}`);
- set(require('../../c399/edges/patch.cjs')(get(),once));
+ set(require('./recipes/patch.cjs')(get(),once));
  after('h.hp -= rest;'," if(real>0&&(kind==='monster'||kind==='trap'))markFamily399(h,src?.type);");
  after('ydRaidFear(h, amt, attr, src);','if(amt>0)markFamily399(h,src?.type||attr);');
  before('m.hp -= dmg; ydMonsterHit(m, dmg, by);','counter399(m,by,dmg);');

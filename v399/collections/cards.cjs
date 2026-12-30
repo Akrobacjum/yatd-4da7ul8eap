@@ -26,6 +26,7 @@ function graft399(plates){
   return get
 }
 module.exports=({before,after,fix,maybe,get})=>{
+ fix("rest.find(q => q.c <= e - a.c) || rest.find(q => q.kind !== a.kind);","rest.find(q => q.c <= e - a.c);");
  const artwork=fs.readFileSync(__dirname+'/plates.json','utf8');
  before(' function face(id,state={}){',` const paper399=(${graft399.toString()})(${artwork});\n`);
  after('   const r=cards.get(id);\n   if(!r)return null;',`\n   if(r.v399){if(state.hidden)return face(rows.find(x=>x.rarity===r.rarity).id,state);return paper399(id,+(!!state.fused&&r.fuse),!!state.wide,!!state.mini,state.dormant)}`);
@@ -71,5 +72,6 @@ module.exports=({before,after,fix,maybe,get})=>{
 
  maybe("function addFear(h, amt, attr, src, dtp) {if(mods.v8Ink&&h.cInk399>fl.time", "function addFear(h, amt, attr, src, dtp) {if(mods.v8Ink&&fl&&h.cInk399>fl.time");
 };
+
 
 

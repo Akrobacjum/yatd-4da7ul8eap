@@ -17,8 +17,9 @@ module.exports=html=>{
  const skyCss399='linear-gradient(to bottom,'+sky399.map(([p,c])=>c+' '+p*100+'%').join(',')+')';
  // The overlay owns interaction and labels. Move the one V3 target under it, never
  // the contents of that target. A visiting window may temporarily cover a study.
- let focusV3=null,fieldStyle399='';
+ let focusV3=null,fieldStyle399='',cpuEstate399=false;
  function attachV3Estate(overlay,role,valid,refresh){
+    if(cpuEstate399)return null;
     const engine=prepareV3();
     if(engine.gl.isContextLost())return null;
     const previous=focusV3;
@@ -75,6 +76,20 @@ module.exports=html=>{
     return owner
  }
  })+'function createV3(canvas){');
+ one(" if(!gl||!gl.getContextAttributes().stencil)throw Error('V3 requires WebGL 2 and stencil');",` cpuEstate399=!gl||!gl.getContextAttributes()?.stencil;
+ if(cpuEstate399){canvas.style.visibility='hidden';throw Error('V3 requires WebGL 2 and stencil')}`);
+ one("()=>enter(()=>ydEnterOffice(card))","()=>enter(()=>cpuEstate399?ydOffice(card):ydEnterOffice(card))");
+ one("      if(start.isConnected&&(!engineV3||engineV3.gl.isContextLost()||entry39.read().state!=='active')){",`      if(start.isConnected&&cpuEstate399&&entry39.read().state==='active'){
+         start.textContent=L('Biuro · CPU','Office · CPU');start.disabled=false;
+         start.title=L('WebGL 2 jest niedostępne. Możesz odwiedzić biuro.','WebGL 2 is unavailable. You can still visit the office.');
+         return
+      }
+      if(start.isConnected&&(!engineV3||engineV3.gl.isContextLost()||entry39.read().state!=='active')){`);
+ one('   officeChrome39(main,art,canvas,shelf,side,h,sv);',`   officeChrome39(main,art,canvas,shelf,side,h,sv);
+   if(cpuEstate399)for(const button of root.querySelectorAll('#yd-setup,#start-continue')){
+      button.disabled=true;button.title=T('Loch wymaga obsługi WebGL 2.','The dungeon requires WebGL 2.');
+      button.setAttribute('aria-description',button.title)
+   }`);
  one("canvasV3.addEventListener('webglcontextlost',e=>{e.preventDefault();FP.wake=true});","canvasV3.addEventListener('webglcontextlost',e=>{e.preventDefault();focusV3?.lost();FP.wake=true});");
  one("canvasV3.addEventListener('webglcontextrestored',()=>{engineV3=null;FP.wake=true;FP.due=0;kick()});","canvasV3.addEventListener('webglcontextrestored',()=>{engineV3=null;focusV3?.restore();FP.wake=true;FP.due=0;kick()});");
  one('function* draw20(){',`function* draw20(){
@@ -286,6 +301,15 @@ module.exports=html=>{
  }
  }).replace('GLASS_SNIPPET',()=>glass).replace('OFFICE_MATERIAL',()=>finish)+' return {frame3,gl,stats,stageLevel,releaseMap,resource31,frameEstate399,releaseEstate399}');
  one("const plate=document.createElement('canvas'),g=plate.getContext('2d');","art.style.background=skyCss399;");
+ one("const current=()=>source.isConnected&&root.contains(source)&&(!guest391||card.open);","const current=()=>source.isConnected&&root.contains(source)&&!$('#overlay').hidden&&(!guest391||card.open);");
+ one("curModal = null; $('#overlay').hidden = true;","curModal = null; $('#overlay').hidden = true;\n    focusV3?.close();");
+ one(range('    const small=scene.screen(440,330);','    const choose8=view.base.parts.some(q=>q.panes8)?'),"    const mask=new Uint8Array(440*330),baseMask399=view.base.mask;\n");
+ one(range('    for(let i=0;i<mask.length;i++)if(raw[i*4+3]>90){','       if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y'),`    for(let i=0;i<mask.length;i++){
+       const x=i%440,y=i/440|0,a=y*1760+x*2;
+       const shard=baseMask399[a]||baseMask399[a+1]||baseMask399[a+880]||baseMask399[a+881];
+       if(!shard)continue;
+       mask[i]=choose8?choose8[shard]:1;
+`);
  one("gpu394=officegl394(canvas,plate,g);",`gpu394=attachV3Estate(canvas,guest391?'visit':'office',current,()=>{
           frame392=null;refresh()
        });
@@ -301,6 +325,11 @@ module.exports=html=>{
     for(const m of estate399.values())officeTextures+=m.bytes-16*m.p.cap-4*m.p.ic;
     return {mappedBytes:geometryUsed+streams31+tex+officeTextures,estateBytes:stats.estateBytes,geometry:geometryUsed,streams:streams31,tex:tex+officeTextures,atlas,`);
  // Keep the CPU fallback for machines without WebGL2 and for an invalid setup.
+ one(range('    if (GFX.lvl >= 2) { ctx.fillStyle=INK.deep;', '  // Bevels, tile seams and inset masonry on the static wall passes.'),`    const wash=ctx.createLinearGradient(0,-OY,0,FH-OY);
+    for(const [p,c] of sky399)wash.addColorStop(p,c);
+    ctx.fillStyle=wash;ctx.fillRect(-OX,-OY,FW,FH)
+  }
+`);
  return html;
 };
 

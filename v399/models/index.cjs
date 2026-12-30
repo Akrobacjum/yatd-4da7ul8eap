@@ -52,6 +52,20 @@ module.exports=function addV8Models(html){
      if(['k_burrow','k_court','k_vivarium'].includes(id))return ({k_burrow:'ogre-1',k_court:'gallery-1',k_vivarium:'lab-1'})[id];`);
   after('const ids=exhibits(data.id),spec={};',`for(const id of ids){const sample=GHArt399.specimen(id);if(sample)spec[id]=sample}`);
   before('const polished6=new Map(),pewter6=new Map();',`plans[10]=[[-1.631,-1.647],[0,-2.059],[1.631,-1.647],[-2.405,.08],[-.794,.08],[.794,.08],[2.405,.08],[-1.612,1.64],[0,2.035],[1.612,1.64]];`);
+  // The added gallery uses the prison material stock. Its octagonal rear
+  // alcove, gates, anchors, display contents and colour scheme are independent.
+  patch('const code=officeMeshData39(id);', "const code=officeMeshData39(id==='cells'?'iron':id);");
+  before("if(mesh.id!==id||!Array.isArray(mesh.parts)", "if(id==='cells'&&mesh.id==='iron')mesh.id=id;");
+  before("iron:[.64,.86,.89,.16,'y',.18,2.38,.69,'bars'],", "cells:[.96,.97,.99,.14,'x',.06,2.37,1.02,'bars'],");
+  before('steel:[1.29,1.08],iron:[1.114,1.22]',"cells:[1.27,1.16],");
+  before("iron:['stockade','zębaty dziedziniec',10,",`cells:['stockade','galeria narzędzi kaźni',-9,
+     [[-4.29,-.31],[-4.29,-2.02],[-3.01,-3.04],[-1.39,-3.04],[-.96,-3.94],[.96,-3.94],[1.39,-3.04],[3.01,-3.04],[4.29,-2.02],[4.29,-.31]],
+     [[4.29,1.62],[3.27,2.24],[1.91,2.24],[1.34,3.54],[-1.34,3.54],[-1.91,2.24],[-3.27,2.24],[-4.29,1.62]]],`);
+  before('steel:0xb04c35,iron:0x526fa1,alchemy:0x208771,','cells:0xac5543,');
+  before("iron:[[-3.418,-1.48,'crate'],[3.323,-1.308,'barrel']],","cells:[[-3.42,-1.32,'bone'],[3.41,-1.24,'coals']],");
+  before("steel:[3.53,1.128,1.36,'tools'],iron:","cells:[3.32,1.128,1.12,'tools'],");
+  before("iron:{1:'keys',2:'flame',3:'traps',4:'coals',5:'cold',6:'chain'},", "cells:{0:'keys',1:'traps',2:'chain',3:'cold',4:'coals',5:'flame',6:'chain',7:'traps',8:'keys'},");
+  patch("armory:{0:'light',1:'arms',2:'shield',3:'cold',4:'armour',6:'light'},","armory:{0:'flame',1:'tools',2:'grind',3:'forge',4:'coals',6:'light'},");
   after('for(const [i,project] of ids.entries()){\n      const [u,v]=spots[i],mid=abs(v)<.6,own=ranks[project]>0;',`const den=GHCast39.monster(project);`);
   patch("scale=roomScale*(id==='green'?1:ids.length>=8?.952:1)","scale=roomScale*(ids.length===10?.857:id==='green'?1:ids.length>=8?.952:1)");
   // Retain original room geometry keys in save files and map labels. Only
@@ -105,6 +119,6 @@ module.exports=function addV8Models(html){
   patch("const veil={swamp:'#29462364'","const veil={ash:'#7e4f3627',vertigo:'#7335802c',swamp:'#29462364'");
   after("ctx.globalAlpha=front?e*.81:.8;",`if(key==='ash'){mark(x+3*sin(an+u*tau),y,2,1,front?'#deb485a5':'#9b795991');continue}
     if(key==='vertigo'){if(!front&&i<7)arc(x,y,7+7*u,4+4*u,'#cd85e884',an+t,an+t+4.23);else if(front&&!(i%2))mark(x,y,1,1,'#e7bbf0a3');continue}`);
-  return html;
+  return require('./events.cjs')(html);
 };
 

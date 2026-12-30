@@ -77,7 +77,7 @@
     if(attack){
       const fatal=h.hp<=0;
       f['hit/'+id]=1;
-      if(info.monster&&hero.hooked>t){hero.hooked=0;add(157)}
+      if(info.monster&&hero.hooked>t&&!['archer','scribe','salamander','banshee'].includes(id)){hero.hooked=0;add(157)}
       if(info.monster&&it&&FAMILY_OF[id]==='green'&&warlordK(it)>1)once(83,cast+'/'+who);
       if(TRAPS[id]&&inB('rune',r))pair(110,r,cast);
       if(info.loss>0&&inB('acid',r))once(111,who+'/'+r);
@@ -94,7 +94,7 @@
         case 'bellows':if(it&&Math.hypot(h.tx-it.x,h.ty-it.y)>=2)once(51,cast+who);add(161,info.loss);break;
         case 'salamander':once(52);if(fatal)add(145);break;
         case 'charcoal':pair(53,key+'/'+who,t);if(fatal)q.active[key]='charcoal';break;
-        case 'homunculus':once(4,cast+who);pair(57,'wave',who);add(146);break;
+        case 'homunculus':once(4,cast+who);pair(57,'wave',who);if(fatal&&info.before>=10)add(146);break;
         case 'grate':once(22,cast+'/'+who);pair(55,cast,who);add(163,info.loss);break;
         case 'ampoule':once(23,cast);break;
         case 'still':once(59,cast);if(v8Mark('still/'+who,cast,2))once(165);break;
@@ -133,10 +133,10 @@
         case 'banshee':add(151,n);pair(65,who,cast);break;
         case 'bell':pair(69,t,who);break;
         case 'brokenbanner':once(105);break;
-        case 'censer':if(hero.first)once(168,r);break;
+        case 'censer':if(q.actions['first/'+r]===who)once(168,r);break;
         case 'creak':if(it){hero.hinge=hero.visit;pair(201,who,key);if(h.inv?.some(i=>i.found399===who&&i.wave===run.wave))once(183)}break;
         case 'portrait':if(hero.hinge!=null&&hero.hinge===hero.visit)once(205,who+'/'+hero.visit);break;
-        case 'bones':pair(202,cast,who,3);break;
+        case 'bones':pair(202,cast,who);break;
         case 'scribe':if(info.debt){add(156,n);if(hero.writ===r&&R?.rk==='court')once(182)}break;
         case 'chalice':hero.charged=true;break;
       }
@@ -152,7 +152,7 @@
       if(kind==='state:root'&&id==='snare')hero.snare=t;
       if(first&&kind==='state:wet'){
         hero.wetBy=id;
-        if(id==='toad'){add(4);add(56);pair(144,key,'spit');if(R?.rk==='vivarium')pair(181,r,who)}
+        if(id==='toad'){add(4);add(56);pair(144,key,'spit');if(R?.rk==='vivarium')pair(181,r+'/'+key,who)}
         if(id==='flood')pair(200,cast,who);
       }
       if(first&&kind==='state:bleed'&&id==='leeches'){
@@ -170,25 +170,25 @@
     }
     if(kind==='effect')switch(id){
       case 'brand':if(info.returned){add(160);if(hero.charged)once(195)}break;
-      case 'harpoon':add(17);add(127);hero.hooked=t+3;break;
+      case 'harpoon':add(17);add(127);hero.hooked=t+2;break;
       case 'wick':add(54);pair(162,'wave',who);break;
       case 'still':add(24);break;
-      case 'ampoule':add(58);add(164);pair(191,who,id);break;
+      case 'ampoule':add(58);if(h.hp<=0)add(164);pair(191,who,id);break;
       case 'briar':add(78);if(h.hp<=0)add(171);pair(191,who,id);break;
-      case 'sling':if(info.multiple)add(84);else{hero.soloSling=true;if(hero.knocked)once(192)}pair(172,'wave',String(info.multiple));break;
+      case 'sling':if(info.multiple)add(84);else{hero.soloSling=true;if(hero.knocked)once(192)}pair(172,who,String(info.multiple));break;
       case 'drummer':once(32,cast);pair(155,key,info.ally);if(info.fatal)add(209);break;
       case 'maw':add(8);add(173,n);if(info.ally)pair(16,info.ally,'cover');break;
       case 'imp':pair(16,key,'theft');break;
       case 'scale':add(9);add(89);if(info.items>=2)once(174);break;
       case 'scribe':add(9);break;
-      case 'badger':hero.reducedBy=key;add(79);pair(210,who+'/'+key,t);break;
+      case 'badger':hero.reducedBy=key;add(79);pair(210,key,t);break;
       case 'inkwell':if(info.drank)add(175);break;
       case 'censer':add(71);break;
       case 'threshold':add(14);break;
       case 'toad':pair(144,key,'bite');break;
       case 'armadillo':add(149,n);break;
       case 'vulture':add(152);break;
-      case 'fire':if(hero.oilBy==='oilslick')once(203);break;
+      case 'fire':if(hero.oilBy==='oilslick')pair(203,'wave',who);break;
       case 'r_ash':f.ash=true;break;
       case 'r_vertigo':f.vertigo=true;once(42,who+'/'+r);break;
       case 'purse':case 'forgery':once(id==='purse'?35:36,key);pair(177,who,id);break;
@@ -245,7 +245,7 @@
       case 1:return +(!!f['hit/goblin']&&!!f['hit/archer']&&!ydDefeated());
       case 2:return +(!!f.cells&&!!f['hurt/mech']);
       case 3:return +(!!f['hit/fire']&&!!(f.bellows||f.salamander||f.charcoal));
-      case 7:case 10:case 44:case 80:case 100:case 102:case 104:case 111:case 116:case 119:case 124:case 135:case 138:return +(!!c[i]&&!ydDefeated());
+      case 7:case 10:case 44:case 80:case 100:case 102:case 104:case 111:case 116:case 119:case 124:case 135:case 138:case 168:return +(!!c[i]&&!ydDefeated());
       case 48:return +(!!c[48]&&!!fl.stats.crystalSaved);
       case 125:return +(!!f.stocks&&!!f.brand);
       case 126:return +(!!f.lpotion&&!!c[90]);
@@ -315,5 +315,6 @@
        if((k==='k_goblin'||k==='k_ogre')&&v8Mark('hold187',k,2))v8Once(187,'wave');
     }
   }
+
 
 

@@ -1,0 +1,2891 @@
+{
+ "cards": [
+  [
+   "Forge Draft",
+   "When Bellows spread a flame, the first hero caught in the gust gains 8 fear.",
+   "Bellows and a source of fire."
+  ],
+  [
+   "Cracked Scale",
+   "The Salamander’s first shot at a hero deals 16% more damage if it fails to ignite oil.",
+   "Salamander."
+  ],
+  [
+   "Night Shift",
+   "When the Charcoal Golem gathers embers, its nearest wounded ally in the room heals 8 HP.",
+   "Charcoal Golem and another monster."
+  ],
+  [
+   "Dew on Glass",
+   "When the Toad soaks a dry hero, the nearest lightning rune or frost trap in the room recharges 0.4 s sooner.",
+   "Toad and a lightning rune or frost trap."
+  ],
+  [
+   "Porcelain Chip",
+   "After a Homunculus shatters a hero, that hero takes 8% more trap damage for 3 s.",
+   "Homunculus and a source of frost or falling."
+  ],
+  [
+   "Coffin for Hire",
+   "After a Threshold spends its plague charge, the first Undead trap to hit that hero within 5 s adds 12 fear.",
+   "Threshold and a permanent monster."
+  ],
+  [
+   "Under the Skin",
+   "The first Beast to bite a hero bleeding from Leeches heals 4 HP.",
+   "Leeches and a biting Beast."
+  ],
+  [
+   "Wax Prison",
+   "The first sting to hit a webbed hero deals 8 extra piercing damage.",
+   "Hive and a Web or Spider."
+  ],
+  [
+   "Ricochet",
+   "The first shot weakened by a curled Armadillo gives the shooter 8 fear.",
+   "Armadillo."
+  ],
+  [
+   "On Your Tab",
+   "When the Maw absorbs part of a hit, the protected monster’s first counterattack within 3 s deals 16% more damage.",
+   "Maw and a permanent monster."
+  ],
+  [
+   "Sin Tax",
+   "The first Scale of Greed to charge a hero for at least one piece of loot adds 8 fear.",
+   "Scale of Greed and real loot."
+  ],
+  [
+   "Invisible Ink",
+   "A hero billed by the Scribe takes 20% more fear from the next trap triggered within 4 s.",
+   "Scribe."
+  ],
+  [
+   "Last Bolt",
+   "The Archer’s first arrow against a hero cut off or imprisoned by these Torture devices deals 20% more damage.",
+   "Archer and a gate, cage or locked door."
+  ],
+  [
+   "Parole",
+   "Freeing a hero from a Cage gives the rescuer 12 fear if another Torture device is active in the room.",
+   "Cage and a second Torture project."
+  ],
+  [
+   "Double Watch",
+   "The first Torture activation in a room each wave instantly recharges the Mechanism with the longest cooldown left there.",
+   "Torture and Mechanisms in the same room."
+  ],
+  [
+   "Right of Return",
+   "The first Torture trap triggered after the leader orders a rest grants the Gloomheart 2 Satiety.",
+   "Place any Torture trap."
+  ],
+  [
+   "Three Seals",
+   "The first hero hit by three different families in one room within 6 s grants the Gloomheart 5 Satiety.",
+   "Place three different Rune families."
+  ],
+  [
+   "Taut Rope",
+   "If the Harpoon pulls a hero, the recoil deals 4 damage.",
+   "Harpoon."
+  ],
+  [
+   "Last Impression",
+   "When the Crusher hits two or more heroes, the second gains 8 fear.",
+   "Crusher."
+  ],
+  [
+   "Ankle Marks",
+   "A hero who waits out the Stocks without breaking free gains 4 fear.",
+   "Stocks."
+  ],
+  [
+   "Coward’s Mark",
+   "Voluntarily crossing back through the marked door with a fresh Brand adds 8 fear.",
+   "Brand."
+  ],
+  [
+   "One More Spark",
+   "When a Fuse keeps a fire burning, it deals 4 fire damage.",
+   "Fuse and a source of fire."
+  ],
+  [
+   "Hot Heels",
+   "The second distinct hero to step on the same heated plate takes 4 extra damage.",
+   "Hot Grate."
+  ],
+  [
+   "Fragile Glass",
+   "A hero still dry when the Ampoule’s second pulse hits gains 4 fear.",
+   "Ampoule."
+  ],
+  [
+   "Second Pass",
+   "A target caught in the centre of the Still’s cloud takes 8 extra damage.",
+   "Still and a source of water."
+  ],
+  [
+   "Who’s There?",
+   "If the victim is still alone after the knock, the Knocker adds 4 fear.",
+   "Knocker."
+  ],
+  [
+   "Solo Performance",
+   "The first lone victim of a Banshee wail this wave gains 8 fear.",
+   "Banshee."
+  ],
+  [
+   "Heavy Smoke",
+   "When a Censer spends a charge, its first victim gains 4 extra fear.",
+   "Censer and a permanent monster in the room."
+  ],
+  [
+   "Crumb on the Beak",
+   "The Vulture’s first dive this wave against a target below half HP deals 8 extra damage.",
+   "Vulture."
+  ],
+  [
+   "Thorny Lining",
+   "A second Bramble wound after a voluntary step deals 4 extra damage.",
+   "Bramble."
+  ],
+  [
+   "Sand in Your Eyes",
+   "Every second successful Badger strike adds 4 fear.",
+   "Badger."
+  ],
+  [
+   "Parting Stone",
+   "A Sling hitting the last of at least two heroes deals 4 extra damage.",
+   "Sling."
+  ],
+  [
+   "On Two",
+   "The first direct hit backed by the Drummer’s beat deals 8 extra damage.",
+   "Drummer and another Greenskin that can deal damage."
+  ],
+  [
+   "Stained Label",
+   "Drinking a potion stained by the Inkwell adds 8 fear.",
+   "Inkwell."
+  ],
+  [
+   "Bitter Sip",
+   "The Chalice deals 8 extra damage when it punishes a theft committed in this room.",
+   "Chalice."
+  ],
+  [
+   "Last Penny",
+   "A hero who picks up the Purse and falls behind gains 4 fear.",
+   "Purse."
+  ],
+  [
+   "Fool’s Gold",
+   "When a Forgery is exposed, one witness within 2 tiles gains 8 fear.",
+   "Forgery."
+  ],
+  [
+   "Deep Bedding",
+   "The first hit from each of two different Den residents adds 4 fear.",
+   "Den and a matching resident."
+  ],
+  [
+   "Counterpoint",
+   "When two different Organ Hall residents affect the same hero within 4 s, the hero gains 8 fear.",
+   "Organ Hall and two different matching projects."
+  ],
+  [
+   "Live Specimen",
+   "The first direct hit on a wet hero by a Vivarium resident deals 8 extra damage.",
+   "Vivarium, a matching resident and water."
+  ],
+  [
+   "Judgment in Absentia",
+   "The second distinct Debtors’ Court resident to affect the same hero adds 8 fear.",
+   "Debtors’ Court and two different matching projects."
+  ],
+  [
+   "Empty Quivers",
+   "When Bone Dust reduces a hero’s range, the next step towards their target adds 4 fear.",
+   "Bone Dust available."
+  ],
+  [
+   "Corner of Your Eye",
+   "The first hero caught by Encirclement in this room gains 8 extra fear.",
+   "Encirclement available."
+  ]
+ ],
+ "orders": [
+  [
+   "Creak and whistle",
+   "Scare a hero with Hinges and wound someone with an Archer in the same wave."
+  ],
+  [
+   "Small company",
+   "Hold waves in which both Goblin and Archer deal damage."
+  ],
+  [
+   "One at a time",
+   "Trigger a Torture trap and wound a hero with a Mechanism in one wave."
+  ],
+  [
+   "Foundry shift",
+   "Wound heroes with wall fire and with Bellows, a Salamander or a Charcoal Golem in one wave."
+  ],
+  [
+   "Glass at work",
+   "Soak a hero with the Toad or land a Homunculus punch."
+  ],
+  [
+   "Knocking from below",
+   "Catch heroes with the hands of the Threshold."
+  ],
+  [
+   "Something crawls",
+   "Make heroes bleed with Leeches or hit them with a Hive volley."
+  ],
+  [
+   "Under the shell",
+   "Hold a wave in which the Armadillo bites a hero or shields an ally."
+  ],
+  [
+   "Safer in the jaws",
+   "Let the Maw absorb part of a hit against a monster."
+  ],
+  [
+   "Bill from hell",
+   "Collect a Scale of Greed surcharge or inflict fear with the Scribe after healing."
+  ],
+  [
+   "Common cause",
+   "Hold waves in which three different Rune families affect heroes."
+  ],
+  [
+   "Under lock and key",
+   "Trigger two distinct Torture traps in one wave."
+  ],
+  [
+   "Passing the torch",
+   "Spread a flame with Bellows, ignite oil with a Salamander or spend a Charcoal Golem’s embers."
+  ],
+  [
+   "Custom reaction",
+   "Shock or frost a hero soaked by the Toad, or Shatter with a Homunculus punch."
+  ],
+  [
+   "Cold grip",
+   "Spread plague with a charged Threshold."
+  ],
+  [
+   "Close quarters",
+   "Wound heroes with both a Beast trap and a Beast monster in one wave."
+  ],
+  [
+   "Paws under cover",
+   "Have the Maw protect an Imp and let that Imp steal an item in the same wave."
+  ],
+  [
+   "Come closer",
+   "Pull heroes with the Harpoon."
+  ],
+  [
+   "Stamp of approval",
+   "Hit heroes with the Crusher."
+  ],
+  [
+   "Brief detention",
+   "Catch moving heroes in the Stocks."
+  ],
+  [
+   "Dungeon souvenir",
+   "Brand different heroes."
+  ],
+  [
+   "Last wick",
+   "Hit heroes with the Fuse."
+  ],
+  [
+   "Trial by fire",
+   "Wound heroes with the Hot Grate."
+  ],
+  [
+   "Undiluted",
+   "Break Ampoules on dry heroes."
+  ],
+  [
+   "Last drop",
+   "Trigger a Still when a hero dries naturally."
+  ],
+  [
+   "Uninvited",
+   "Let the Knocker finish its countdown after a hero passes."
+  ],
+  [
+   "Don’t look back",
+   "Cause fear with the Banshee’s wail."
+  ],
+  [
+   "Service",
+   "Scare heroes with the Censer."
+  ],
+  [
+   "Circling the crypt",
+   "Wound heroes with the Vulture’s dive."
+  ],
+  [
+   "Trouser trouble",
+   "Snag heroes with Brambles."
+  ],
+  [
+   "Defensive burrow",
+   "Deal damage with Badger claws."
+  ],
+  [
+   "Back of the line",
+   "Hit heroes with the Sling."
+  ],
+  [
+   "In step",
+   "Have a Drummer boost another Greenskin and put that boost to use."
+  ],
+  [
+   "Sign with a boot",
+   "Mark heroes with Inkwell stains."
+  ],
+  [
+   "Bottoms up",
+   "Scare heroes with the Chalice."
+  ],
+  [
+   "Penny by penny",
+   "Get heroes to pick up the Purse."
+  ],
+  [
+   "Appraisal",
+   "Have a Forgery exposed."
+  ],
+  [
+   "Among the roots",
+   "Wound a hero with a matching Den resident."
+  ],
+  [
+   "Tuning the organ",
+   "Trigger a successful effect from one of the four Organ Hall projects."
+  ],
+  [
+   "Field trial",
+   "Wound a hero with a matching Vivarium project."
+  ],
+  [
+   "On the docket",
+   "Trigger an effect from a matching Debtors’ Court project."
+  ],
+  [
+   "Dust trail",
+   "Have heroes walk two tiles through Bone Dust."
+  ],
+  [
+   "Out of sight",
+   "Break line of sight in Encirclement for at least 1.5 s."
+  ],
+  [
+   "Arc of the blade",
+   "Cut two heroes in a single Pendulum swing."
+  ],
+  [
+   "Family pet",
+   "Hold a wave in which a Mimic bites a hero before they reach the Heart."
+  ],
+  [
+   "Upstream",
+   "Make a pushed-back hero cross the same floor again."
+  ],
+  [
+   "Five long seconds",
+   "Keep a fleeing hero at a handleless door until the lock releases."
+  ],
+  [
+   "Wrong door",
+   "After a hero takes the false passage, have them walk at least two tiles while lost."
+  ],
+  [
+   "Behind bars",
+   "Hit the Gloomheart carrier with the return gate and recover the Heart that wave."
+  ],
+  [
+   "Just in time",
+   "Wound at least two heroes with one barrel of Gunpowder."
+  ],
+  [
+   "Warm welcome",
+   "Cover the first hero into a room in tar."
+  ],
+  [
+   "Long reach",
+   "Hit heroes at least two tiles away with a Bellows gust."
+  ],
+  [
+   "Hot breath",
+   "Burn several different heroes with a Salamander."
+  ],
+  [
+   "Shovel ready",
+   "Hit one hero twice with the Charcoal Golem’s shovel in one wave."
+  ],
+  [
+   "Don’t blow it out",
+   "Prolong a hero’s burning with the Fuse."
+  ],
+  [
+   "Too close",
+   "Wound two different heroes during one heating of the Grate."
+  ],
+  [
+   "Water in the face",
+   "Turn a dry hero Wet with Toad spit."
+  ],
+  [
+   "Pressure test",
+   "Punch two different heroes with a Homunculus in a single wave."
+  ],
+  [
+   "Won’t wash off",
+   "Deal a second round of damage with Ampoule reagent."
+  ],
+  [
+   "Uncomfortable bath",
+   "Wound a hero with a Still’s steam jet."
+  ],
+  [
+   "Five full seconds",
+   "Have a Jelly swallow a hero and keep them inside for the full duration."
+  ],
+  [
+   "Storm in a crowd",
+   "Shock at least two people with one discharge of the lightning jar."
+  ],
+  [
+   "Haunted reflection",
+   "Scare one hero with both a Ghost and a Mirror in the same wave."
+  ],
+  [
+   "Quiet shift",
+   "Scare a hero with a Shade and interrupt a rest with a Nightmare in one wave."
+  ],
+  [
+   "No answer",
+   "Use a Knocker to scare a hero who has strayed from the group."
+  ],
+  [
+   "Encore",
+   "Have a Banshee scare the same hero twice in one wave."
+  ],
+  [
+   "One more bone",
+   "Spread plague with a Threshold after a Skeleton falls."
+  ],
+  [
+   "Funeral procession",
+   "Mark a hero with a Mourner and scare them with Bones in the same wave."
+  ],
+  [
+   "First carrier",
+   "Infect a hero through direct combat with a Zombie."
+  ],
+  [
+   "Final farewell",
+   "Scare at least two living heroes with a single toll of the funeral bell."
+  ],
+  [
+   "Second shift",
+   "Hold a wave with a monster raised by the Lich that survives to the end."
+  ],
+  [
+   "For the fallen",
+   "Spend smoke stored by a Censer after losing a monster."
+  ],
+  [
+   "Low flight",
+   "Send a Vulture diving at a hero already below half health."
+  ],
+  [
+   "In the rafters",
+   "Have a Spider bite a hero and Bats scare someone in the same wave."
+  ],
+  [
+   "Sticky thread",
+   "Catch a hero in a web spun by a Spider."
+  ],
+  [
+   "Skin deep",
+   "Use Leeches on a hero who has not yet bled this wave."
+  ],
+  [
+   "Three stings",
+   "Land all three stings from a single Hive volley on heroes."
+  ],
+  [
+   "Strong jaws",
+   "Wound heroes with Armadillo bites."
+  ],
+  [
+   "Thorn in the heel",
+   "Deal extra damage when a hero pulls free of Brambles."
+  ],
+  [
+   "Tunnelling",
+   "Have a Badger weaken a blow aimed at a monster."
+  ],
+  [
+   "Back on your feet",
+   "Hold a wave in which the Shaman heals two different allies."
+  ],
+  [
+   "Pointed path",
+   "Wound two different heroes with Sapper caltrops in one wave."
+  ],
+  [
+   "Someone at the door",
+   "Let the Bellkeeper spot an intruder and be first to raise the alarm."
+  ],
+  [
+   "Attack order",
+   "Hit a hero with a Greenskin under the Goblin Warlord’s command."
+  ],
+  [
+   "Back rank",
+   "Hit the last member of a marching party with a Sling stone."
+  ],
+  [
+   "Own tempo",
+   "Wound a hero with the Drummer’s stick when nobody can use the beat."
+  ],
+  [
+   "Don’t look",
+   "Have a Siren seduce a hero and Eyes scare someone in the same wave."
+  ],
+  [
+   "On the scent",
+   "Have a Hellhound bite a hero already fleeing the dungeon."
+  ],
+  [
+   "Snap",
+   "Wound a hero as the Maw shuts."
+  ],
+  [
+   "Baggage check",
+   "Charge a hero who picked up loot this wave with the Scale of Greed."
+  ],
+  [
+   "Handwritten",
+   "Wound heroes with the Scribe’s quill."
+  ],
+  [
+   "Wide swing",
+   "Wound at least two heroes with a single swing of the Abyss Demon."
+  ],
+  [
+   "Balance due",
+   "Mark a hero with an Inkwell and scare someone with a Chalice in one wave."
+  ],
+  [
+   "Cheers",
+   "Have a wounded hero pick up a Potion you placed."
+  ],
+  [
+   "Full pack",
+   "Get heroes to pick up Equipment in your dungeon."
+  ],
+  [
+   "Distant glint",
+   "Lure a hero into the room containing a Relic."
+  ],
+  [
+   "Cabinet of curiosities",
+   "Let the party take both Equipment and a Relic in one wave."
+  ],
+  [
+   "Loose change",
+   "Lure someone with a Purse and catch a hero with Bait in the same wave."
+  ],
+  [
+   "I’ve got this",
+   "Let one hero open a Heavy Chest without help."
+  ],
+  [
+   "Bad deal",
+   "Have a Forgery exposed and Cursed Loot taken in the same wave."
+  ],
+  [
+   "Moving stock",
+   "Hold a wave in which a Hoarder moves loot and survives to the end."
+  ],
+  [
+   "False bottom",
+   "Trigger a trap mounted on a Crate."
+  ],
+  [
+   "For show",
+   "Hold a wave in which a hero enters a room with a Decoy and a real trap goes off there."
+  ],
+  [
+   "Winding trail",
+   "Have heroes walk at least three tiles in a room with False Tracks."
+  ],
+  [
+   "Bottleneck",
+   "Hold a wave in which two or more heroes enter a Bastion through the same gate."
+  ],
+  [
+   "No colours",
+   "Scare heroes in a room with a Broken Banner."
+  ],
+  [
+   "Safe passage",
+   "Lead a party through a room with Shackles without breaking its Crate."
+  ],
+  [
+   "I was never here",
+   "Drive out a hero who visited a room with a Veil."
+  ],
+  [
+   "Amid the howling",
+   "Keep the party near a Howling Stone for at least five seconds."
+  ],
+  [
+   "False target",
+   "Have two different heroes cross a room with a False Idol before reaching the Gloomheart."
+  ],
+  [
+   "Under protection",
+   "Land two trap attacks in a room protected by a Rune."
+  ],
+  [
+   "Rusty armour",
+   "Wound a hero in a room with Acid and hold that wave."
+  ],
+  [
+   "Spoiled recipe",
+   "Poison a hero in a room with a Stale Alembic."
+  ],
+  [
+   "Beyond grace",
+   "Have a hero cross an Altar room and leave wounded."
+  ],
+  [
+   "Rustle overhead",
+   "Wound a hero with Bats or a Rat Swarm in a Nest."
+  ],
+  [
+   "Behind the door",
+   "Put a hero to sleep, lure or scare them with a Nursery resident."
+  ],
+  [
+   "At the anvil",
+   "Hold a wave in which two different Forge projects take effect in the Forge."
+  ],
+  [
+   "Do not mix",
+   "Apply a new status to a hero using a matching Laboratory project."
+  ],
+  [
+   "Anatomy lesson",
+   "In a Skull Chapel, scare a hero with Bones, a Coffin or a Censer."
+  ],
+  [
+   "Own headstone",
+   "Hold a wave with a living or rebuilt Graveyard resident after the party visits."
+  ],
+  [
+   "Restless nights",
+   "Scare heroes with a monster’s voice or presence in a Haunted Hall."
+  ],
+  [
+   "Wrong side",
+   "Abyss Gates have visitors. Reach two different heroes with matching residents in one wave."
+  ],
+  [
+   "Echoed scream",
+   "Trigger an echo in a Grotto that raises fear in a neighbouring room."
+  ],
+  [
+   "Moment of peace",
+   "Keep a hero conscious in a Sanctuary for at least six seconds."
+  ],
+  [
+   "Long way round",
+   "Hold a wave in which a hero enters a room with a Secret Passage through an ordinary entrance."
+  ],
+  [
+   "Marks on the skin",
+   "Slow someone with Stocks and Brand a hero in the same wave."
+  ],
+  [
+   "Patient pays",
+   "Let the party take a Potion and wound a hero with the Scribe’s quill in one wave."
+  ],
+  [
+   "Dead weight",
+   "Pull a hero with the Harpoon or hit a moving hero with the Crusher."
+  ],
+  [
+   "Cold water won’t help",
+   "Wound one hero with two different sources in one wave. Use Fire, Tar, Fuse or Hot Grate."
+  ],
+  [
+   "State of matter",
+   "Affect a hero with Fumes, an Ampoule or a Still after Wet wears off."
+  ],
+  [
+   "Can anyone hear me?",
+   "Scare a lone hero with the Knocker or Banshee and keep them isolated for another two seconds."
+  ],
+  [
+   "Bones remain",
+   "In one wave, wound a hero with a Zombie or Vulture, then scare that hero with Bones or a Censer."
+  ],
+  [
+   "March together",
+   "Back a Greenskin attack with a Warlord or Drummer and wound someone with Sapper caltrops or a Sling that wave."
+  ],
+  [
+   "Payment received",
+   "Use the Scale surcharge, Scribe’s healing bill, Inkwell potion penalty or Chalice theft penalty."
+  ],
+  [
+   "Everything for sale",
+   "Get the party to encounter two different kinds of loot in one wave."
+  ],
+  [
+   "Well furnished",
+   "Hold a wave in which heroes visit a room with a Bastion and either a Crate or a Decoy."
+  ],
+  [
+   "Quietly now",
+   "Let a hero leave after visiting both a Veil and a Howling Stone."
+  ],
+  [
+   "Spare vials",
+   "Wound a hero in an Acid room and poison someone in a Stale Alembic room in one wave."
+  ],
+  [
+   "At home",
+   "Hold waves in which heroes visit two different room types from the Lairs branch."
+  ],
+  [
+   "Full house",
+   "Activate two distinct matching projects in a single Workshops room."
+  ],
+  [
+   "Last resort",
+   "Use local residents to cause fear in two Catacomb room types during one run."
+  ],
+  [
+   "Wanderer",
+   "Guide one hero through two different climates in one wave. Use Fog, Swamp or Bone Dust."
+  ],
+  [
+   "Unease",
+   "Scare a hero with a companion’s death in a Crypt, a Sanctuary nightmare or Encirclement."
+  ],
+  [
+   "Loud return",
+   "After collecting loot in a Vault, have a hero enter a room with Gears during the same wave."
+  ],
+  [
+   "In one puddle",
+   "Have one Toad soak a hero and bite someone in melee in the same wave."
+  ],
+  [
+   "End of the fuse",
+   "Finish heroes with direct hits from a Salamander."
+  ],
+  [
+   "Before the cracks",
+   "Finish a hero who has at least 10 HP left with a single Homunculus punch."
+  ],
+  [
+   "Basket of embers",
+   "Spend the Charcoal Golem’s gathered embers in waves you hold."
+  ],
+  [
+   "Last shovelful",
+   "Have a Charcoal Golem finish a hero and survive to the end of the wave."
+  ],
+  [
+   "Hard shell",
+   "Block projectile damage with a curled Armadillo."
+  ],
+  [
+   "Back on its feet",
+   "After an Armadillo uncurls, land a bite with that same Armadillo."
+  ],
+  [
+   "Last breath",
+   "Inflict fear with the Banshee’s voice."
+  ],
+  [
+   "Mourning flight",
+   "Use a Vulture dive empowered by a monster’s death."
+  ],
+  [
+   "Falling shadow",
+   "Have a Vulture finish a hero who is fighting another monster at the time of the dive."
+  ],
+  [
+   "Dug in",
+   "Have a Badger survive a raid and land at least three claw strikes in that wave."
+  ],
+  [
+   "Shared beat",
+   "Have a Drummer’s boost benefit two different allies in one wave."
+  ],
+  [
+   "Sign the bill",
+   "Inflict fear with the Scribe’s healing bill."
+  ],
+  [
+   "Within reach",
+   "After a Harpoon pull, hit the victim in melee within two seconds."
+  ],
+  [
+   "Flat finish",
+   "Kill heroes with the Crusher’s main strike."
+  ],
+  [
+   "Short leash",
+   "Accumulate time when Stocks actively slow walking heroes."
+  ],
+  [
+   "Second crossing",
+   "Apply the Brand penalty for crossing back over the marked threshold."
+  ],
+  [
+   "Wind tunnel",
+   "Deal damage with direct Bellows gusts."
+  ],
+  [
+   "Borrowed time",
+   "Prolong burning on two different heroes with the Fuse in the same wave."
+  ],
+  [
+   "Live coals",
+   "Deal damage to heroes on a heated Grate."
+  ],
+  [
+   "Before the water",
+   "Finish a hero with the second pulse of an Ampoule’s reagent."
+  ],
+  [
+   "Double distillation",
+   "Hit the same hero with two Still steam blasts in one wave."
+  ],
+  [
+   "Guest at the door",
+   "Cause panic with the Knocker’s final knock."
+  ],
+  [
+   "Both ways",
+   "Wound the same hero with a Threshold when entering and leaving the room."
+  ],
+  [
+   "First cloud",
+   "Scare the room’s first visitor with a Censer and hold the wave."
+  ],
+  [
+   "Blood in the water",
+   "Make a Wet hero bleed with Leeches."
+  ],
+  [
+   "Empty nest",
+   "Deal damage with direct hornet stings from a Hive."
+  ],
+  [
+   "In the thorns",
+   "Finish a hero with the extra wound from moving after a Bramble snag."
+  ],
+  [
+   "No escort",
+   "Hit the same hero with a Sling once in a group and once alone in the line of fire."
+  ],
+  [
+   "Teeth for a shield",
+   "Absorb damage aimed at monsters with the Maw."
+  ],
+  [
+   "Full scales",
+   "Collect the maximum Scale of Greed surcharge for two different pieces of loot."
+  ],
+  [
+   "Black mark",
+   "Have a hero drink a potion while an Inkwell stain is active."
+  ],
+  [
+   "Last drop of guilt",
+   "Cause fear with the Chalice in three different waves of a single run."
+  ],
+  [
+   "All for show",
+   "Have the same hero take a Purse and expose a Forgery in one wave."
+  ],
+  [
+   "Feeling your way",
+   "Reduce a shooter’s range with Bone Dust and cause fear with Encirclement in one wave."
+  ],
+  [
+   "Buried entrance",
+   "Have a Badger in the Den defend against a blow and then wound the attacker."
+  ],
+  [
+   "Voice in the vault",
+   "Cause panic with the Banshee’s song in the Organ Hall."
+  ],
+  [
+   "Wet specimen",
+   "Have a single Toad soak two different heroes in the Vivarium in one wave."
+  ],
+  [
+   "Case closed",
+   "Wound a hero with the Scribe’s quill in Debtors’ Court, then bill that hero for healing there."
+  ],
+  [
+   "Creaking treasury",
+   "Scare a hero with Hinges while they carry Equipment collected in your dungeon this wave."
+  ],
+  [
+   "Wings and webs",
+   "Wound a hero in a Nest and web them in the Spider Lair in the same wave."
+  ],
+  [
+   "Tempering",
+   "Burn a hero in the Forge and soak that same hero in the Laboratory in one wave."
+  ],
+  [
+   "Memory lane",
+   "Scare one hero in both the Graveyard and the Skull Chapel."
+  ],
+  [
+   "Great and small",
+   "Hold a wave with matching monsters in the Goblin Den and Ogre Cave that hit heroes and survive."
+  ],
+  [
+   "Last portrait",
+   "Scare a hero in the Gallery, then cause that hero to panic in the Haunted Hall."
+  ],
+  [
+   "To the cells",
+   "Wound a hero in the Armoury and stop them in Prison in the same wave."
+  ],
+  [
+   "Inside the swarm",
+   "Slow a hero with Stocks before a Hive, then hit them with two stings from one volley."
+  ],
+  [
+   "Don’t scratch",
+   "Hit one hero with the second Bramble wound and the second Ampoule dose in one wave."
+  ],
+  [
+   "Bringing up the rear",
+   "Scare a lone hero with the Knocker and hit them with a Sling when alone in its line of fire."
+  ],
+  [
+   "Price of ink",
+   "Stain a hero with the Inkwell and charge them for loot with the Scale in the same wave."
+  ],
+  [
+   "Crowded passage",
+   "Wound two heroes on the same tile with one Crusher strike."
+  ],
+  [
+   "Second sip",
+   "Scare a hero with the Chalice and penalise their return with a Brand."
+  ],
+  [
+   "Steam over the grate",
+   "Wound one hero with Still steam and a Hot Grate in one wave."
+  ],
+  [
+   "Cloak on fire",
+   "Ignite a hero with wall fire and have them enter another room still burning."
+  ],
+  [
+   "Shining trail",
+   "Coat two different heroes with an Oil Slick in one wave and hold the dungeon."
+  ],
+  [
+   "First discharge",
+   "Finish a hero with a direct lightning rune hit."
+  ],
+  [
+   "Everyone in",
+   "Soak two or more heroes at once with a single Floodgate."
+  ],
+  [
+   "Cross draft",
+   "Scare one hero with Hinges in two different passages in the same wave."
+  ],
+  [
+   "Floor chorus",
+   "Scare at least two heroes with one rattle of Bones."
+  ],
+  [
+   "Two on the grill",
+   "Ignite Oil Slick residue with wall fire on two heroes in one wave."
+  ],
+  [
+   "After the flood",
+   "After a Floodgate soaks the party, hit a second Wet hero with jumping lightning."
+  ],
+  [
+   "Family greeting",
+   "Scare a hero with Hinges, then with a Portrait after entering the room."
+  ],
+  [
+   "Who rattles there?",
+   "Scare a hero with Eyes and Bones in a single visit to a room."
+  ],
+  [
+   "Bullseye",
+   "Hit a hero caught in a Snare with Arrows."
+  ],
+  [
+   "Call the guard",
+   "Trigger an Alarm Plate and split the party with a Gate in one wave."
+  ],
+  [
+   "Last beat",
+   "Help an ally land a killing blow with the Drummer’s beat."
+  ],
+  [
+   "Guard worn thin",
+   "Have one Badger weaken two melee attacks in one wave."
+  ],
+  [
+   "Another round",
+   "Have a Skeleton reassemble and hit a hero in the same wave."
+  ],
+  [
+   "Full pack of rats",
+   "Hold a wave in which the same Rat Swarm bites at least two heroes and survives."
+  ],
+  [
+   "In the sights",
+   "Hit the Gloomheart carrier with an Archer."
+  ]
+ ],
+ "voices": {
+  "399.bellows.first": [
+   "I’m on fire!",
+   "Then don’t stand downwind!"
+  ],
+  "399.bellows.again": [
+   "It’s blowing again.",
+   "Your turn to lead."
+  ],
+  "399.threshold.first": [
+   "Something grabbed my boot.",
+   "Let it go. Its hand’s turning blue."
+  ],
+  "399.threshold.again": [
+   "Are those his fingers?",
+   "He’s lying two rooms back!"
+  ],
+  "399.leeches.first": [
+   "There’s one on your calf.",
+   "You’ve got three."
+  ],
+  "399.leeches.again": [
+   "Don’t follow me into the water!",
+   "Now you tell me?"
+  ],
+  "399.hive.first": [
+   "Something’s buzzing.",
+   "Stop poking that hive."
+  ],
+  "399.hive.again": [
+   "Run!",
+   "They’re in my helmet!"
+  ],
+  "399.maw.first": [
+   "The floor ate my blade!",
+   "What about the hilt?"
+  ],
+  "399.maw.again": [
+   "Are those gums?",
+   "Keep your finger out."
+  ],
+  "399.scale.first": [
+   "Take off your pack.",
+   "It’ll weigh my purse instead."
+  ],
+  "399.scale.again": [
+   "One coin, I swear!",
+   "Where’d that crown come from?"
+  ],
+  "399.harpoon.first": [
+   "Grab my belt!",
+   "Got it. Where are you?"
+  ],
+  "399.harpoon.again": [
+   "Stop pulling!",
+   "It’s the wall!"
+  ],
+  "399.press.first": [
+   "Duck!",
+   "How about sideways?"
+  ],
+  "399.press.again": [
+   "It’s gone dark.",
+   "Look up. Now jump!"
+  ],
+  "399.stocks.first": [
+   "Pull the pin.",
+   "The one marked “tighter”?"
+  ],
+  "399.stocks.again": [
+   "I’ll leave my boots.",
+   "Fine. And your feet?"
+  ],
+  "399.brand.first": [
+   "I smell roast meat.",
+   "Look at your arm."
+  ],
+  "399.brand.again": [
+   "We’re not going back that way.",
+   "Then let go of the handle."
+  ],
+  "399.wick.first": [
+   "Put it out!",
+   "I’m blowing. It likes it."
+  ],
+  "399.wick.again": [
+   "That was the last flame.",
+   "Looks like it found a wick."
+  ],
+  "399.grate.first": [
+   "Don’t follow my footsteps!",
+   "I see them. They’re glowing."
+  ],
+  "399.grate.again": [
+   "My soles are sticky.",
+   "Lift your foot before it sets!"
+  ],
+  "399.ampoule.first": [
+   "Water! Quick!",
+   "In your mouth or on your feet?"
+  ],
+  "399.ampoule.again": [
+   "Smells like vinegar.",
+   "Vinegar doesn’t eat armour."
+  ],
+  "399.still.first": [
+   "Almost dry now.",
+   "Quiet. Hear that hiss?"
+  ],
+  "399.still.again": [
+   "Get away from the pipe!",
+   "Which one? It’s all pipes!"
+  ],
+  "399.knocker.first": [
+   "Who’s there?",
+   "We’re on the same side of the door."
+  ],
+  "399.knocker.again": [
+   "Was that you knocking?",
+   "Both hands on my sword."
+  ],
+  "399.censer.first": [
+   "Smells like a funeral.",
+   "Can we skip the service?"
+  ],
+  "399.censer.again": [
+   "Who’s burning incense?",
+   "Whoever cleans up after us."
+  ],
+  "399.briar.first": [
+   "Stop. Thorn behind your knee.",
+   "Just one? Good news."
+  ],
+  "399.briar.again": [
+   "It caught my cloak.",
+   "Don’t pull. It’s following you."
+  ],
+  "399.sling.first": [
+   "Who threw that stone?",
+   "Last time it was the wall."
+  ],
+  "399.sling.again": [
+   "Swap places?",
+   "After the next shot."
+  ],
+  "399.inkwell.first": [
+   "Something’s writing on my boot.",
+   "Read it before you drink."
+  ],
+  "399.inkwell.again": [
+   "Why’s the cork black?",
+   "Put the bottle down. Slowly."
+  ],
+  "399.chalice.first": [
+   "Give back what’s in your pocket.",
+   "Which pocket?"
+  ],
+  "399.chalice.again": [
+   "Someone’s drinking for me.",
+   "And knows what you stole."
+  ],
+  "399.purse.first": [
+   "Wait, one’s rolling away.",
+   "We’ve chased it for fifteen minutes."
+  ],
+  "399.purse.again": [
+   "Split it down the middle?",
+   "Sure. You take the string."
+  ],
+  "399.forgery.first": [
+   "The gold came off on my fingers.",
+   "Pricey hands you’ve got."
+  ],
+  "399.forgery.again": [
+   "That’s no royal seal.",
+   "The king has three noses."
+  ],
+  "399.k_burrow.first": [
+   "Something’s breathing in this den.",
+   "Get off its snout."
+  ],
+  "399.k_burrow.again": [
+   "The ground’s moving.",
+   "Let me guess. Keep digging?"
+  ],
+  "399.k_kiln.first": [
+   "Who’s playing?",
+   "Nobody. Look at the bench."
+  ],
+  "399.k_kiln.again": [
+   "Know that tune?",
+   "Yes. They throw dirt at the end."
+  ],
+  "399.k_vivarium.first": [
+   "Don’t tap the glass.",
+   "That’s coming from inside."
+  ],
+  "399.k_vivarium.again": [
+   "Close your eyes.",
+   "Which ones? There are hundreds."
+  ],
+  "399.k_court.first": [
+   "My name’s on the bench.",
+   "Sit. Might just be a fine."
+  ],
+  "399.k_court.again": [
+   "Who’s pressing charges?",
+   "According to this, our pockets."
+  ],
+  "399.r_ash.first": [
+   "Can you see where our archer’s aiming?",
+   "Hopefully past my neck."
+  ],
+  "399.r_ash.again": [
+   "There’s dust under my eyelids.",
+   "Stay behind me. They’re firing blind."
+  ],
+  "399.r_vertigo.first": [
+   "Hello? Say something…"
+  ],
+  "399.r_vertigo.again": [
+   "Whose eyes are those? I’m alone."
+  ],
+  "399.hound.taunt": [
+   "Grrr… WOOF!",
+   "Easy. I have jerky."
+  ],
+  "399.hound.jibe": [
+   "Hrruff!",
+   "Fine, take the whole bag!"
+  ],
+  "399.charcoal.taunt": [
+   "More coals under your plate?",
+   "It’s hot enough in here."
+  ],
+  "399.charcoal.jibe": [
+   "Sit nearer the fire.",
+   "I’ll stand, thanks."
+  ],
+  "399.homunculus.taunt": [
+   "Knock knock. You crack?",
+   "You first, jar."
+  ],
+  "399.homunculus.jibe": [
+   "Big fist. Little you.",
+   "Brain in the cork?"
+  ],
+  "399.armadillo.taunt": [
+   "Krrk. Clack!",
+   "Where’s its head gone?"
+  ],
+  "399.armadillo.jibe": [
+   "Frrr… CLACK!",
+   "My sword’s in there!"
+  ],
+  "399.salamander.taunt": [
+   "Sss… chaff!",
+   "Shields up!"
+  ],
+  "399.salamander.jibe": [
+   "Chrr… sss!",
+   "Don’t sneeze. Please."
+  ],
+  "399.toad.taunt": [
+   "Brrrek?",
+   "No flies for you."
+  ],
+  "399.toad.jibe": [
+   "Brr… gulp!",
+   "Don’t swallow that."
+  ],
+  "399.scribe.taunt": [
+   "Who inherits your gear?",
+   "I’ll collect it myself."
+  ],
+  "399.scribe.jibe": [
+   "Your mark here.",
+   "With my sword?"
+  ],
+  "399.banshee.taunt": [
+   "Call out. Nobody’s coming.",
+   "I’m enough for two."
+  ],
+  "399.banshee.jibe": [
+   "I know your mother’s voice.",
+   "Don’t you dare."
+  ],
+  "399.vulture.taunt": [
+   "Krrraw!",
+   "I’m still breathing!"
+  ],
+  "399.vulture.jibe": [
+   "Caw, caw…",
+   "I won’t try to outwait you."
+  ],
+  "399.badger.taunt": [
+   "Chrrr!",
+   "Fine. I’ll go round."
+  ],
+  "399.badger.jibe": [
+   "Fch! Chrr…",
+   "Sand? In my eyes?"
+  ],
+  "399.drummer.taunt": [
+   "Nice footwork. Join the band?",
+   "If I get a stick!"
+  ],
+  "399.drummer.jibe": [
+   "One, two…",
+   "Three. Goodbye, drum!"
+  ],
+  "399.d15.charcoal0": [
+   "Don’t blow. Mind your eyes.",
+   "Where are you aiming?"
+  ],
+  "399.d15.charcoal2": [
+   "Still smouldering!",
+   "Drop the shovel and run!"
+  ],
+  "399.d15.charcoal4": [
+   "Spit or grill?",
+   "Takeaway."
+  ],
+  "399.d15.charcoal6": [
+   "Ember down your collar.",
+   "Have it back!"
+  ],
+  "399.d15.salamander0": [
+   "Sss… puff!",
+   "Mind the oil!"
+  ],
+  "399.d15.salamander2": [
+   "Haaach!",
+   "It’s about to spit!"
+  ],
+  "399.d15.salamander4": [
+   "Tss… tss…",
+   "I can see you breathing in."
+  ],
+  "399.d15.salamander6": [
+   "Chrrr… foo!",
+   "Don’t burn my map!"
+  ],
+  "399.d15.toad0": [
+   "Ribbit. Glug glug…",
+   "That’s no display, is it?"
+  ],
+  "399.d15.toad2": [
+   "Splat!",
+   "So much for dry powder."
+  ],
+  "399.d15.toad4": [
+   "Krrrrech!",
+   "I’ve bathed already!"
+  ],
+  "399.d15.toad6": [
+   "Glub… snap!",
+   "Bigger throat than my wineskin!"
+  ],
+  "399.d15.homunculus0": [
+   "Master said shake well.",
+   "You, surely?"
+  ],
+  "399.d15.homunculus2": [
+   "Show me where you’re cold.",
+   "My sword hand."
+  ],
+  "399.d15.homunculus4": [
+   "Clink glasses?",
+   "Yours won’t last."
+  ],
+  "399.d15.homunculus6": [
+   "Does your heart float too?",
+   "Mine just stopped."
+  ],
+  "399.d15.armadillo0": [
+   "Clack clack clack.",
+   "I swing on three!"
+  ],
+  "399.d15.armadillo2": [
+   "Frrr… creak.",
+   "Show me that soft belly."
+  ],
+  "399.d15.armadillo4": [
+   "Thud!",
+   "But I aimed right at… Ow!"
+  ],
+  "399.d15.armadillo6": [
+   "Krrruk?",
+   "That was my last blade."
+  ],
+  "399.d15.scribe0": [
+   "Accept the dressing fee?",
+   "May I return the wound?"
+  ],
+  "399.d15.scribe2": [
+   "Two copies, please.",
+   "I’ve got two fists."
+  ],
+  "399.d15.scribe4": [
+   "Interest on every drop.",
+   "Cork’s going back in."
+  ],
+  "399.d15.scribe6": [
+   "Surname, please.",
+   "I’ll carve it on your grave."
+  ],
+  "399.d15.banshee0": [
+   "Remember that lullaby?",
+   "Mum sang it differently."
+  ],
+  "399.d15.banshee2": [
+   "They won’t come back for you.",
+   "I always bring up the rear."
+  ],
+  "399.d15.banshee4": [
+   "Hear them calling?",
+   "I hear you singing flat."
+  ],
+  "399.d15.banshee6": [
+   "Who’ll mourn you?",
+   "Start rehearsing."
+  ],
+  "399.d15.vulture0": [
+   "Caaaw!",
+   "Find another eye!"
+  ],
+  "399.d15.vulture2": [
+   "Click… clack…",
+   "It’s a scratch!"
+  ],
+  "399.d15.vulture4": [
+   "Krrra?",
+   "No. I won’t lie down."
+  ],
+  "399.d15.vulture6": [
+   "Caw! Caw!",
+   "Two circles. Now it dives!"
+  ],
+  "399.d15.badger0": [
+   "Grr… fch!",
+   "Ground’s giving way!"
+  ],
+  "399.d15.badger2": [
+   "Chrrrr!",
+   "Fine. Keep your hole."
+  ],
+  "399.d15.badger4": [
+   "Snuff… snuff…",
+   "Dirt on your nose."
+  ],
+  "399.d15.badger6": [
+   "Frrr!",
+   "Hey! Leave my shield alone!"
+  ],
+  "399.d15.drummer0": [
+   "I’ll play you a march!",
+   "I prefer a swift retreat."
+  ],
+  "399.d15.drummer2": [
+   "Too slow!",
+   "Watch my blade."
+  ],
+  "399.d15.drummer4": [
+   "Ear for music?",
+   "Just one after that racket."
+  ],
+  "399.d15.drummer6": [
+   "Mind the crossing!",
+   "I’ll cross over your drum."
+  ],
+  "399.s16.jailer.1": [
+   "Visiting hours until dusk.",
+   "Look out the window."
+  ],
+  "399.s16.jailer.2": [
+   "Which key fits?",
+   "The one with your finger on it."
+  ],
+  "399.s16.jailer.3": [
+   "Release my man.",
+   "Let him ask."
+  ],
+  "399.s16.jailer.4": [
+   "Escape? Another year.",
+   "Catch me and take two."
+  ],
+  "399.s16.salamander.1": [
+   "Just a drop of oil…",
+   "Ssss… PFA!"
+  ],
+  "399.s16.salamander.2": [
+   "Hss… foosh!",
+   "My visor’s welded shut!"
+  ],
+  "399.s16.salamander.3": [
+   "From here you can’t…",
+   "Haaa… PFU!"
+  ],
+  "399.s16.salamander.4": [
+   "Kch, kch… psss!",
+   "That explains the lack of curtains."
+  ],
+  "399.s16.slaggolem.1": [
+   "Sealed up.",
+   "All that work!"
+  ],
+  "399.s16.slaggolem.2": [
+   "Something rusty?",
+   "Waiting to dry."
+  ],
+  "399.s16.slaggolem.3": [
+   "Time for another swing.",
+   "I only need one."
+  ],
+  "399.s16.slaggolem.4": [
+   "What’s that rattling?",
+   "My knife. Keep the pieces."
+  ],
+  "399.s16.charcoal.1": [
+   "Basket full. Time to go.",
+   "I’ll wait for you to leave."
+  ],
+  "399.s16.charcoal.2": [
+   "Empty it while I’m asking.",
+   "Head down."
+  ],
+  "399.s16.charcoal.3": [
+   "Works cold too.",
+   "My ear’s still ringing."
+  ],
+  "399.s16.charcoal.4": [
+   "Out at last.",
+   "For you. I can use it."
+  ],
+  "399.s16.toad.1": [
+   "Glug glug… splash!",
+   "Down my collar. How?!"
+  ],
+  "399.s16.toad.2": [
+   "What else can you do?",
+   "Snap snap!"
+  ],
+  "399.s16.toad.3": [
+   "Brek-ek-ek!",
+   "Me too?!"
+  ],
+  "399.s16.toad.4": [
+   "Quick, put it out!",
+   "Grru… SPLAT!"
+  ],
+  "399.s16.jelly.1": [
+   "You won’t swallow armour.",
+   "Open your visor."
+  ],
+  "399.s16.jelly.2": [
+   "One bite will do.",
+   "All of me?"
+  ],
+  "399.s16.jelly.3": [
+   "Too many buckles.",
+   "I’ll take my belt off. Try again."
+  ],
+  "399.s16.jelly.4": [
+   "Which end’s the front?",
+   "The one sucking you in."
+  ],
+  "399.s16.homunculus.1": [
+   "What’s in there?",
+   "Your predecessor."
+  ],
+  "399.s16.homunculus.2": [
+   "Ice was here. Ice gone.",
+   "So’s the feeling in my fingers."
+  ],
+  "399.s16.homunculus.3": [
+   "Your hand shakes.",
+   "Your whole world sloshes."
+  ],
+  "399.s16.homunculus.4": [
+   "I see that punch coming.",
+   "Close your eyes. I’ll help."
+  ],
+  "399.s16.shade.1": [
+   "Who’s counting my steps?",
+   "I lost count."
+  ],
+  "399.s16.shade.2": [
+   "Move the torch.",
+   "To give you more room?"
+  ],
+  "399.s16.shade.3": [
+   "I know that voice.",
+   "You’ve used it since childhood."
+  ],
+  "399.s16.shade.4": [
+   "Why hug the wall?",
+   "To see where you end."
+  ],
+  "399.s16.mara.1": [
+   "Heavy armour, isn’t it?",
+   "Heavier since you arrived."
+  ],
+  "399.s16.mara.2": [
+   "How long has it been?",
+   "Upstairs or here?"
+  ],
+  "399.s16.mara.3": [
+   "I won’t open that door.",
+   "You’re already through it."
+  ],
+  "399.s16.mara.4": [
+   "One moment. I’ll fix your dream.",
+   "I die sooner every time!"
+  ],
+  "399.s16.skeleton.1": [
+   "Missing a few pieces.",
+   "Some were spares."
+  ],
+  "399.s16.skeleton.2": [
+   "My foot! You’re on my foot!",
+   "What’s it doing on the floor?!"
+  ],
+  "399.s16.skeleton.3": [
+   "Over my dead body.",
+   "That’s what I’m trying."
+  ],
+  "399.s16.skeleton.4": [
+   "Your head’s on backwards.",
+   "Why sneak, then?"
+  ],
+  "399.s16.mourner.1": [
+   "Hear that sobbing too?",
+   "Isn’t that you?"
+  ],
+  "399.s16.mourner.2": [
+   "Why me?",
+   "Only you looked back."
+  ],
+  "399.s16.mourner.3": [
+   "I’ll remember that armour.",
+   "Remember me coming back."
+  ],
+  "399.s16.mourner.4": [
+   "Could you cry more quietly?",
+   "Then I hear what they say."
+  ],
+  "399.s16.zombie.1": [
+   "How long has that wound been green?",
+   "Since… yesterday…"
+  ],
+  "399.s16.zombie.2": [
+   "Wait… up…",
+   "For you to catch me?"
+  ],
+  "399.s16.zombie.3": [
+   "There’s… nothing… left…",
+   "Why guard your chest?"
+  ],
+  "399.s16.zombie.4": [
+   "Enough. Drop the knife.",
+   "Stuck… since… winter…"
+  ],
+  "399.s16.lich.1": [
+   "Back up. Your watch isn’t over.",
+   "Let him catch his breath!"
+  ],
+  "399.s16.lich.2": [
+   "He was lifeless!",
+   "Still is."
+  ],
+  "399.s16.lich.3": [
+   "Who’ll raise you?",
+   "A friend owes me."
+  ],
+  "399.s16.lich.4": [
+   "Who’s your least favourite?",
+   "Wait. Why?"
+  ],
+  "399.s16.rats.1": [
+   "Two on the belt! Rest with me!",
+   "Who taught you siegecraft?!"
+  ],
+  "399.s16.rats.2": [
+   "Brought the family?",
+   "Just Mum’s side!"
+  ],
+  "399.s16.rats.3": [
+   "Bite quietly. He’ll hear!",
+   "Won’t I feel it?"
+  ],
+  "399.s16.rats.4": [
+   "Everyone, guard your legs!",
+   "Hear that? Hands are free!"
+  ],
+  "399.s16.bats.1": [
+   "Stop squeaking!",
+   "We’re measuring you."
+  ],
+  "399.s16.bats.2": [
+   "Through the gap!",
+   "Visors down!"
+  ],
+  "399.s16.bats.3": [
+   "Which way did they go?",
+   "Coming back!"
+  ],
+  "399.s16.bats.4": [
+   "Sweet blood here!",
+   "Should’ve skipped dessert…"
+  ],
+  "399.s16.tracker.1": [
+   "Limping on your left.",
+   "I can kick with my right."
+  ],
+  "399.s16.tracker.2": [
+   "Tracking puddles?",
+   "Each smells of your skin."
+  ],
+  "399.s16.tracker.3": [
+   "Why chase the Heart?",
+   "I hear two. I’m chasing yours."
+  ],
+  "399.s16.tracker.4": [
+   "Smells of you this way too.",
+   "Time to change soap."
+  ],
+  "399.s16.armadillo.1": [
+   "Back up. It’s opening!",
+   "Krr… THUD!"
+  ],
+  "399.s16.armadillo.2": [
+   "Tick tick… krrr.",
+   "All that for a scratch."
+  ],
+  "399.s16.armadillo.3": [
+   "Tuck those teeth away!",
+   "Krrrk… snap!"
+  ],
+  "399.s16.armadillo.4": [
+   "Trrrr… clunk!",
+   "Wish I had that helmet."
+  ],
+  "399.s16.archer.1": [
+   "Even marked my target.",
+   "Try hitting through a shield."
+  ],
+  "399.s16.archer.2": [
+   "Let me pull my leg out!",
+   "Which one?"
+  ],
+  "399.s16.archer.3": [
+   "How do you spot me in a crowd?",
+   "It shines through your bag."
+  ],
+  "399.s16.archer.4": [
+   "Hold this a moment.",
+   "Coming right back!"
+  ],
+  "399.s16.shaman.1": [
+   "Got anything for me?",
+   "Bring someone scary."
+  ],
+  "399.s16.shaman.2": [
+   "Just a scratch left.",
+   "Let me fix that."
+  ],
+  "399.s16.shaman.3": [
+   "Who heals you?",
+   "They seldom get this close."
+  ],
+  "399.s16.shaman.4": [
+   "I can’t keep up.",
+   "I could start with you."
+  ],
+  "399.s16.ogre.1": [
+   "Too small for a blow like that.",
+   "I’ve a bigger one for you."
+  ],
+  "399.s16.ogre.2": [
+   "What’s he paying you?",
+   "Playtime."
+  ],
+  "399.s16.ogre.3": [
+   "Spread out!",
+   "I’ll hug you all!"
+  ],
+  "399.s16.ogre.4": [
+   "Why keep jumping?",
+   "Trying to reach your throat."
+  ],
+  "399.s16.sapper.1": [
+   "Pick the prettiest.",
+   "This one picked me."
+  ],
+  "399.s16.sapper.2": [
+   "I see you behind him!",
+   "Can’t reach me!"
+  ],
+  "399.s16.sapper.3": [
+   "Four spikes on each one?",
+   "One always points up."
+  ],
+  "399.s16.sapper.4": [
+   "Went right in.",
+   "Through a double sole!"
+  ],
+  "399.s16.bellkeeper.1": [
+   "The plate calls. I answer.",
+   "Once was enough!"
+  ],
+  "399.s16.bellkeeper.2": [
+   "Couldn’t you knock?",
+   "Hands full."
+  ],
+  "399.s16.bellkeeper.3": [
+   "I’ll shut you up.",
+   "They already know."
+  ],
+  "399.s16.bellkeeper.4": [
+   "Go on. Your turn.",
+   "Thanks. Ears still ringing."
+  ],
+  "399.s16.warlord.1": [
+   "Two on the one with the knife!",
+   "Which knife? I’ve six."
+  ],
+  "399.s16.warlord.2": [
+   "What did you promise them?",
+   "Armour. You’re wearing it."
+  ],
+  "399.s16.warlord.3": [
+   "I’ll show them how it’s done.",
+   "Hope they watch you fall."
+  ],
+  "399.s16.warlord.4": [
+   "Where’s your squad?",
+   "I command myself today."
+  ],
+  "399.s16.imp.1": [
+   "There’s a paw inside my breastplate.",
+   "Just trying it on."
+  ],
+  "399.s16.imp.2": [
+   "Feel lighter?",
+   "Your turn."
+  ],
+  "399.s16.imp.3": [
+   "Try it. Pockets stitched shut.",
+   "Lovely work. Got scissors?"
+  ],
+  "399.s16.imp.4": [
+   "BOO! You jumped!",
+   "You got in my boot!"
+  ],
+  "399.s16.siren.1": [
+   "Not in front of them.",
+   "Sing that badly?"
+  ],
+  "399.s16.siren.2": [
+   "I was guarding the rear.",
+   "Why follow me?"
+  ],
+  "399.s16.siren.3": [
+   "I know what you fear.",
+   "Why use her voice?"
+  ],
+  "399.s16.siren.4": [
+   "You smell of home.",
+   "Which home?"
+  ],
+  "399.s16.scribe.1": [
+   "Cork it and file it.",
+   "The empty bottle too?"
+  ],
+  "399.s16.scribe.2": [
+   "Through my glove?!",
+   "I need a carbon copy."
+  ],
+  "399.s16.scribe.3": [
+   "Nobody asked for a quote.",
+   "Yet the wound has closed."
+  ],
+  "399.s16.scribe.4": [
+   "All that health on credit…",
+   "Shh. They’ll hear."
+  ],
+  "399.s16.demon.1": [
+   "Don’t stand so close!",
+   "Still within reach."
+  ],
+  "399.s16.demon.2": [
+   "Your blade trembled.",
+   "Looking for a gap."
+  ],
+  "399.s16.demon.3": [
+   "It gets hungry around me.",
+   "Let it start with you."
+  ],
+  "399.s16.demon.4": [
+   "What’s under that horn?",
+   "A scar from someone faster."
+  ],
+  "399.s16.hoarder.1": [
+   "Please admire from afar.",
+   "You keep moving it away!"
+  ],
+  "399.s16.hoarder.2": [
+   "Need a hand?",
+   "Last helper took half."
+  ],
+  "399.s16.hoarder.3": [
+   "Moving day’s over.",
+   "Hold this. Both hands."
+  ],
+  "399.s16.hoarder.4": [
+   "Good taste.",
+   "Quick hands."
+  ],
+  "399.s16.banshee.1": [
+   "That’s my company’s song.",
+   "One verse left for you."
+  ],
+  "399.s16.banshee.2": [
+   "This one’s for you.",
+   "How do I know the words?!"
+  ],
+  "399.s16.banshee.3": [
+   "Why stop singing?",
+   "We were meant to be alone."
+  ],
+  "399.s16.banshee.4": [
+   "They can’t hear you.",
+   "Maybe you drown them out."
+  ],
+  "399.s16.vulture.1": [
+   "Caaaw… kruk!",
+   "I’ll hide the bandage."
+  ],
+  "399.s16.vulture.2": [
+   "Breakfast’s ready over there!",
+   "Krech? Caw!"
+  ],
+  "399.s16.vulture.3": [
+   "That was my plume!",
+   "Cra-hak!"
+  ],
+  "399.s16.vulture.4": [
+   "Krrrr… CRAK!",
+   "Death perks it up!"
+  ],
+  "399.s16.badger.1": [
+   "Frrt frrt crunch!",
+   "Was that earth or my ankle?"
+  ],
+  "399.s16.badger.2": [
+   "Building a wall with that?",
+   "Oof… fch!"
+  ],
+  "399.s16.badger.3": [
+   "No footing. Barely scratched it!",
+   "Chru chru!"
+  ],
+  "399.s16.badger.4": [
+   "Hrr… scrape scrape!",
+   "Who sharpens those claws?!"
+  ],
+  "399.s16.drummer.1": [
+   "Let him miss for once!",
+   "He’s my best pupil."
+  ],
+  "399.s16.drummer.2": [
+   "Right, left, together!",
+   "Both sides at once?!"
+  ],
+  "399.s16.drummer.3": [
+   "And now a solo!",
+   "No encore, please."
+  ],
+  "399.s16.drummer.4": [
+   "A helmet’s not a drum!",
+   "But it fills the hall!"
+  ],
+  "399.s16.speak.salamander0a": [
+   "Hide the fuse! It’ll light us up!",
+   "Ssss… pra!"
+  ],
+  "399.s16.speak.salamander1a": [
+   "Quick, while it breathes in!",
+   "Hss… fssst!"
+  ],
+  "399.s16.speak.charcoal0a": [
+   "Leave us some light.",
+   "Nothing goes to waste."
+  ],
+  "399.s16.speak.charcoal1a": [
+   "What’s hot through my mail?",
+   "Yesterday’s leftovers."
+  ],
+  "399.s16.speak.toad0a": [
+   "Let me take my boots off!",
+   "Brr… pop!"
+  ],
+  "399.s16.speak.toad1a": [
+   "You helped me. Why?",
+   "Brek… hek!"
+  ],
+  "399.s16.speak.homunculus0a": [
+   "Can’t you see I’m frozen?",
+   "That gives me time."
+  ],
+  "399.s16.speak.homunculus1a": [
+   "Whose hand is that?",
+   "Mine now."
+  ],
+  "399.s16.speak.armadillo0a": [
+   "Any way to open it?",
+   "Clack! Crack!"
+  ],
+  "399.s16.speak.armadillo1a": [
+   "Now! Its belly’s showing!",
+   "Fff… clack!"
+  ],
+  "399.s16.speak.scribe0a": [
+   "I just changed a bandage.",
+   "I’ll deduct the stitches."
+  ],
+  "399.s16.speak.scribe1a": [
+   "What charge now?",
+   "Extended stay."
+  ],
+  "399.s16.speak.banshee0a": [
+   "Where is everyone?",
+   "Still too far away."
+  ],
+  "399.s16.speak.banshee1a": [
+   "Found them. Now what?",
+   "I’ll wait round the corner."
+  ],
+  "399.s16.speak.vulture0a": [
+   "Leave it. Old wound!",
+   "Kraa! Krra!"
+  ],
+  "399.s16.speak.vulture1a": [
+   "I’m still standing!",
+   "Caw… yes, yes!"
+  ],
+  "399.s16.speak.badger0a": [
+   "What do you want with my boot?!",
+   "Frrch… chr!"
+  ],
+  "399.s16.speak.badger1a": [
+   "Which side will you surface on?",
+   "Snuff… fch!"
+  ],
+  "399.s16.speak.drummer0a": [
+   "Where’s your other stick?",
+   "Stuck in your helmet."
+  ],
+  "399.s16.speak.drummer1a": [
+   "Play something slow for once.",
+   "When they carry you out."
+  ],
+  "399.charcoal.salamander": [
+   "Blow. Just a little.",
+   "Sss… pf!",
+   "Good. My brows were crooked anyway."
+  ],
+  "399.charcoal.scribe": [
+   "Got any kindling?",
+   "Three complaints about overtime.",
+   "All three. Signatures too."
+  ],
+  "399.scribe.homunculus": [
+   "Date of birth?",
+   "Yesterday. I think.",
+   "And before that?",
+   "A pickle."
+  ],
+  "399.homunculus.toad": [
+   "You live in glass too?",
+   "Ribbit.",
+   "Ah. You rent."
+  ],
+  "399.banshee.vulture": [
+   "Give him back his ring.",
+   "Caw?",
+   "The finger too."
+  ],
+  "399.drummer.badger": [
+   "No digging under my drum!",
+   "Chrrr…",
+   "Unless it improves the echo."
+  ],
+  "399.drummer.goblin": [
+   "Come in on four.",
+   "I count to three.",
+   "Fine. Come in on “now”.",
+   "Now?"
+  ],
+  "399.goblin.hound": [
+   "Find the one in armour.",
+   "Woof!",
+   "Not mine!"
+  ],
+  "399.scribe.armadillo": [
+   "Remove armour for appraisal.",
+   "Clack.",
+   "I see. Personal property."
+  ],
+  "399.banshee.drummer": [
+   "Give me a note.",
+   "I do loud and quiet.",
+   "Quiet.",
+   "I’ll put the sticks down."
+  ],
+  "399.goblin.charcoal": [
+   "What’s for lunch, boss?",
+   "Potatoes baked in ash.",
+   "Tomorrow?",
+   "Ash."
+  ],
+  "399.badger.homunculus": [
+   "Frr… chrr!",
+   "Don’t bury me. I’m still alive.",
+   "Chrr?",
+   "As much as I can be."
+  ],
+  "399.scribe.vulture": [
+   "There’s the seal. Where’s the letter?",
+   "Caaaw…",
+   "Digest and deliver again."
+  ],
+  "399.toad.salamander": [
+   "Brek?",
+   "Ssss…",
+   "Brrrek!"
+  ],
+  "399.hound.banshee": [
+   "Awoooo…",
+   "Lovely. Second verse.",
+   "Awoo?",
+   "The bit about the moon."
+  ],
+  "399.goblin.armadillo": [
+   "Play in goal?",
+   "Clack!",
+   "Fine. You cover the whole thing."
+  ],
+  "399.charcoal.drummer": [
+   "Hear the furnace drawing?",
+   "Bit slow.",
+   "Don’t rush it. It’s old."
+  ],
+  "399.homunculus.banshee": [
+   "Sing to me?",
+   "You’ll crack.",
+   "Could you hum?"
+  ],
+  "399.s16.den.jailer.skeleton.0": [
+   "Who opened my cell?",
+   "My finger itched.",
+   "Which one?",
+   "Still in the lock."
+  ],
+  "399.s16.den.jailer.skeleton.1": [
+   "Count the prisoners.",
+   "Two and a half.",
+   "Half?!",
+   "The rest’s squeezing through."
+  ],
+  "399.s16.den.jailer.skeleton.2": [
+   "Cuffed you for practice.",
+   "Nice cuffs.",
+   "How’d you get out?",
+   "Left my hands as keepsakes."
+  ],
+  "399.s16.den.siren.shade.0": [
+   "See the straggler?",
+   "I told him you sing flat.",
+   "What did he say?",
+   "He’d come closer and check."
+  ],
+  "399.s16.den.siren.shade.1": [
+   "Who’s singing harmony?",
+   "I’m just mouthing it.",
+   "Who’s the bass?",
+   "Knight. Knows every verse."
+  ],
+  "399.s16.den.siren.shade.2": [
+   "Snuff their torch.",
+   "Want to hear me squeal?",
+   "You? They’re scared.",
+   "I vanish in the dark, love."
+  ],
+  "399.s16.den.lich.zombie.0": [
+   "Rise and serve me!",
+   "One… moment…",
+   "You slept three centuries!",
+   "Five… minutes…"
+  ],
+  "399.s16.den.lich.zombie.1": [
+   "Speak with my voice.",
+   "I… mighty…",
+   "Yes! Louder!",
+   "I mighty… hungry."
+  ],
+  "399.s16.den.lich.zombie.2": [
+   "Whose head’s under the table?",
+   "Mine…",
+   "And on your neck?",
+   "Mine… spare…"
+  ],
+  "399.s16.den.shaman.tracker.0": [
+   "Stop. I’ll dress that paw.",
+   "Not my blood.",
+   "Whose?",
+   "Yours. Limping since the stairs."
+  ],
+  "399.s16.den.shaman.tracker.1": [
+   "Found him by scent?",
+   "Your salve on his wound.",
+   "How’d you know?",
+   "Even flies walk."
+  ],
+  "399.s16.den.shaman.tracker.2": [
+   "Trail stops at the wall.",
+   "He’s behind it.",
+   "Smell through stone?",
+   "I hear him peeling the plaster."
+  ],
+  "399.s16.den.sapper.spider.0": [
+   "Can I hide behind you?",
+   "Curl up.",
+   "Why thread?",
+   "So you stay curled."
+  ],
+  "399.s16.den.sapper.spider.1": [
+   "Throw me that thread.",
+   "It twitches when they come.",
+   "And the other?",
+   "To pull you off the spikes."
+  ],
+  "399.s16.den.sapper.spider.2": [
+   "Watch out! Caltrops!",
+   "How many?",
+   "Seven.",
+   "Phew. One foot to spare."
+  ],
+  "399.s16.den.bellkeeper.bridgetroll.0": [
+   "How many before I rang?",
+   "Six.",
+   "I saw three!",
+   "Ran back. Counts twice."
+  ],
+  "399.s16.den.bellkeeper.bridgetroll.1": [
+   "Why’s my bell rattling?",
+   "They drop coins in it.",
+   "Where’s your bowl?",
+   "I ring it for alarms."
+  ],
+  "399.s16.den.bellkeeper.bridgetroll.2": [
+   "One toll at the bridge.",
+   "Two when they pay.",
+   "If they don’t?",
+   "Listen for a splash."
+  ],
+  "399.s16.den.slaggolem.ogre.0": [
+   "Get this off my back.",
+   "Raw inside.",
+   "Turn it over.",
+   "You or the roast?"
+  ],
+  "399.s16.den.slaggolem.ogre.1": [
+   "Who spilled water?",
+   "I washed the floor.",
+   "I can’t cross.",
+   "Exactly. Wait till it dries."
+  ],
+  "399.s16.den.slaggolem.ogre.2": [
+   "Iron in your fist.",
+   "Stuck there last fight.",
+   "Heat it?",
+   "Till it’s pink. I like pink."
+  ],
+  "399.s16.den.warlord.imp.0": [
+   "On my signal, take their weapons.",
+   "Done!",
+   "No signal yet!",
+   "Give them back?"
+  ],
+  "399.s16.den.warlord.imp.1": [
+   "Who stole my banner?!",
+   "Red rag on a stick?",
+   "With my face!",
+   "Oops. I wash windows with it."
+  ],
+  "399.s16.den.warlord.imp.2": [
+   "What’s behind your back?",
+   "Written orders, please.",
+   "Pass the quill.",
+   "Now you know."
+  ],
+  "399.s16.den.bats.rats.0": [
+   "Sisters! Something on our tails!",
+   "Lift us to the shelf!",
+   "The whole swarm?!",
+   "In instalments!"
+  ],
+  "399.s16.den.bats.rats.1": [
+   "Who ate through the ceiling?",
+   "We ate through the floor.",
+   "It’s a ceiling!",
+   "Come down. We’ll talk."
+  ],
+  "399.s16.den.bats.rats.2": [
+   "Quiet! Something’s crunching.",
+   "Biscuit. Try some.",
+   "Teeth too small.",
+   "Ours too. Started yesterday."
+  ],
+  "399.s16.den.jelly.hoarder.0": [
+   "My belly jingles.",
+   "Two coins. Spit them out.",
+   "Knight too?",
+   "Empty his pockets first."
+  ],
+  "399.s16.den.jelly.hoarder.1": [
+   "Made room for your treasure.",
+   "Inside you? Where’s the key?",
+   "See it floating?",
+   "A fish just swallowed it."
+  ],
+  "399.s16.den.jelly.hoarder.2": [
+   "Dropped a spoon.",
+   "Silver! Give it back!",
+   "Reach in.",
+   "Wait. Where’s my ring?"
+  ],
+  "399.s16.den.mourner.demon.0": [
+   "Poor soul! So young…",
+   "Shield guy’s grey.",
+   "I’m weeping for you.",
+   "What’s on his shield?"
+  ],
+  "399.s16.den.mourner.demon.1": [
+   "Let me finish my lament.",
+   "He’s nearly at the door.",
+   "He’ll be back.",
+   "Did you name him in your will?"
+  ],
+  "399.s16.den.mourner.demon.2": [
+   "Crying takes my breath away.",
+   "Take mine.",
+   "Smoke’s coming out!",
+   "Now say “puff”."
+  ],
+  "399.s16.den.ghost.zombie.0": [
+   "Meet me on the other side.",
+   "Who’ll open up for me?",
+   "Forgot you still…",
+   "Have a body. In places."
+  ],
+  "399.s16.den.hound.salamander.0": [
+   "Smell them?",
+   "Leather, powder, lard.",
+   "Which way?",
+   "Lard went left."
+  ],
+  "399.s16.den.hound.salamander.1": [
+   "Light the trail.",
+   "Fssst!",
+   "That’s my tail!",
+   "Won’t lose you now."
+  ],
+  "399.s16.den.hound.salamander.2": [
+   "Red one’s mine.",
+   "Soon they’ll all be red.",
+   "The hat, then.",
+   "Gone."
+  ],
+  "399.s16.den.slaggolem.salamander.0": [
+   "Out under my left arm.",
+   "Here? Sss…",
+   "Lower.",
+   "That’s your knee."
+  ],
+  "399.s16.den.slaggolem.salamander.1": [
+   "I’m cold, little one.",
+   "In the water again?",
+   "Saving you.",
+   "My reflection."
+  ],
+  "399.s16.den.toad.salamander.0": [
+   "Give me my water.",
+   "On the ceiling.",
+   "How do I get it down?",
+   "Wait for rain."
+  ],
+  "399.s16.den.toad.salamander.1": [
+   "Brek! No closer.",
+   "So scared I’m hissing.",
+   "That’s my bath.",
+   "Now it’s warm."
+  ],
+  "399.s16.den.toad.armadillo.0": [
+   "Descaler?",
+   "I like being hard.",
+   "For the glass, silly.",
+   "Phew. Opening up."
+  ],
+  "399.s16.den.toad.armadillo.1": [
+   "Shade my jar.",
+   "Here?",
+   "Left a bit.",
+   "Archers there."
+  ],
+  "399.s16.den.badger.armadillo.0": [
+   "Won’t fit backwards.",
+   "Forwards?",
+   "Same.",
+   "I’ll curl. Push."
+  ],
+  "399.s16.den.badger.armadillo.1": [
+   "Fch! Burrow’s blocked.",
+   "Me. Arrows.",
+   "Let some air through.",
+   "I’ll uncover an ear."
+  ],
+  "399.s16.den.badger.armadillo.2": [
+   "Dug another exit.",
+   "Where?",
+   "Under you.",
+   "That explains the falling."
+  ],
+  "399.s16.den.armadillo.charcoal.0": [
+   "What’s tapping my back?",
+   "Checking if they’re done.",
+   "What?",
+   "Chestnuts. Hold still."
+  ],
+  "399.s16.den.armadillo.charcoal.1": [
+   "Mark on my shell.",
+   "Soot wipes off.",
+   "Looks like an arrow.",
+   "It is an arrow."
+  ],
+  "399.s16.den.badger.vulture.0": [
+   "Out of the pit!",
+   "Caw! There’s something here.",
+   "My lunch.",
+   "Ours now."
+  ],
+  "399.s16.den.badger.vulture.1": [
+   "Digging or watching?",
+   "Waiting till you finish.",
+   "Could take a while.",
+   "I’m in no hurry."
+  ],
+  "399.s16.den.badger.vulture.2": [
+   "See anything up there?",
+   "Two. One limping.",
+   "Which one?",
+   "Other one’s yours."
+  ],
+  "399.s16.den.vulture.scribe.0": [
+   "Another feather?",
+   "For a signature.",
+   "Return yesterday’s.",
+   "Left it in the will."
+  ],
+  "399.s16.den.vulture.scribe.1": [
+   "Caw! Hands off the wing.",
+   "No mark of ownership.",
+   "See my beak?",
+   "I’ll sign for you."
+  ],
+  "399.s16.den.vulture.banshee.0": [
+   "One left.",
+   "Sing to him?",
+   "Still walking.",
+   "Exactly."
+  ],
+  "399.s16.den.vulture.banshee.1": [
+   "You called?",
+   "But you’re not alone.",
+   "I am now.",
+   "Come closer, little bird."
+  ],
+  "399.s16.den.charcoal.toad.0": [
+   "Who spat in my coals?",
+   "It rained.",
+   "Indoors?",
+   "In patches."
+  ],
+  "399.s16.den.charcoal.toad.1": [
+   "Turn away when you sneeze.",
+   "Achoo! Brek…",
+   "Basket needs drying.",
+   "Cloak’s safe though."
+  ],
+  "399.s16.den.scribe.drummer.0": [
+   "How many beats past midnight?",
+   "Work or pleasure?",
+   "Paid.",
+   "All work."
+  ],
+  "399.s16.den.scribe.drummer.1": [
+   "Sign for the sticks.",
+   "Hands full.",
+   "Make a cross.",
+   "In the paper or the table?"
+  ],
+  "399.s16.den.scribe.drummer.2": [
+   "You wrote “yes” for tempo.",
+   "I can do it.",
+   "Need a number.",
+   "Count. One, two…"
+  ],
+  "399.s16.den.homunculus.banshee.0": [
+   "I see bubbles when you sing.",
+   "Many?",
+   "One big one.",
+   "That’s your head."
+  ],
+  "399.s16.den.homunculus.banshee.1": [
+   "Still hear yesterday’s note.",
+   "Where?",
+   "Here inside.",
+   "I lost that yesterday."
+  ],
+  "399.s16.den.homunculus.banshee.2": [
+   "A little lower?",
+   "One note?",
+   "One floor.",
+   "Glass shaking that much?"
+  ],
+  "399.s16.den.homunculus.drummer.0": [
+   "Something beats inside.",
+   "My drum.",
+   "Stop a moment.",
+   "Oh. Still beating."
+  ],
+  "399.s17.new.jailer.bridgetroll": [
+   "One key bought his freedom?",
+   "Gold. Treasury key, he said.",
+   "Fit anything?",
+   "All your cells."
+  ],
+  "399.s17.new.jailer.ghost": [
+   "Watch the last cell for me?",
+   "The windowless one?",
+   "Remember where it is?",
+   "Every brick."
+  ],
+  "399.s17.new.jailer.sapper": [
+   "What’s crunching underfoot?",
+   "Caltrops. For escapes.",
+   "Nobody’s escaped in years.",
+   "Six. Since I started."
+  ],
+  "399.s17.new.slaggolem.shaman": [
+   "Cracked to the elbow.",
+   "I’ll wash it first.",
+   "No water.",
+   "Oh, you. I’ll light the bandage."
+  ],
+  "399.s17.new.slaggolem.jelly": [
+   "You’re steaming. Move.",
+   "Just a moment.",
+   "You’re shrinking.",
+   "But he’s stopped shaking inside me."
+  ],
+  "399.s17.new.jelly.skeleton": [
+   "Something tickles.",
+   "See my hand in there?",
+   "Yes. What’s it after?",
+   "The other one. Afraid of the dark."
+  ],
+  "399.s17.new.jelly.imp": [
+   "Hey! Paws off!",
+   "Let me take his knife.",
+   "Robbing him even here?",
+   "Want him carving a door?"
+  ],
+  "399.s17.new.ghost.bellkeeper": [
+   "Ring again. Like that day.",
+   "Three short, one long?",
+   "Remember my funeral?",
+   "First time they let me ring."
+  ],
+  "399.s17.new.shade.tracker": [
+   "Ran left.",
+   "Blood on the right.",
+   "The Heart carrier, I mean.",
+   "Me too. They passed it."
+  ],
+  "399.s17.new.shade.bats": [
+   "Quit repeating me.",
+   "Echo!",
+   "Who added “and your mother”?",
+   "Little one at the back."
+  ],
+  "399.s17.new.mara.ogre": [
+   "Dreaming, big fellow?",
+   "I couldn’t shield them in time.",
+   "Only a dream.",
+   "I know. Counting them anyway."
+  ],
+  "399.s17.new.mara.siren": [
+   "Could you sing softer?",
+   "I’ve stopped.",
+   "Why’s he getting up?",
+   "I keep singing in dreams."
+  ],
+  "399.s17.new.skeleton.rats": [
+   "Who’s got my little finger?",
+   "We need it for a cradle.",
+   "More of you?",
+   "A handful since yesterday."
+  ],
+  "399.s17.new.mourner.lich": [
+   "Let me finish one song?",
+   "A short one. Still warm.",
+   "What if he likes it?",
+   "He’ll ask for another."
+  ],
+  "399.s17.new.mourner.warlord": [
+   "See that smile?",
+   "Bigger one beside him.",
+   "That one’s crying inside.",
+   "Fine. Show my lads."
+  ],
+  "399.s17.new.mourner.bats": [
+   "Who’s harmonising so beautifully?",
+   "Looking for the exit!",
+   "I thought it was grief.",
+   "Third lap. It is now."
+  ],
+  "399.s17.new.zombie.tracker": [
+   "Those tracks… mine?",
+   "Yours. Those smell of Heart.",
+   "Little ones beside them?",
+   "Your hand got ahead."
+  ],
+  "399.s17.new.lich.shaman": [
+   "You sewed him up backwards.",
+   "Easier to hold his axe.",
+   "I was about to raise him.",
+   "Save it for me."
+  ],
+  "399.s17.new.lich.demon": [
+   "Hear that? Skipped another beat.",
+   "I’ll share mine.",
+   "Still got a heart?",
+   "Three. Borrowed. In my bag."
+  ],
+  "399.s17.new.rats.hoarder": [
+   "Got a gold coin! Got it!",
+   "How many under there?",
+   "Seven. Can’t count higher.",
+   "Lift on three."
+  ],
+  "399.s17.new.spider.archer": [
+   "You cut two threads.",
+   "Third one covers my eye.",
+   "Wait till it moves.",
+   "Ah. Now I can aim."
+  ],
+  "399.s17.new.spider.bellkeeper": [
+   "Tie this end to the heart.",
+   "Which heart?!",
+   "The one in the bell.",
+   "Phew. That other one kicks."
+  ],
+  "399.s17.new.sapper.warlord": [
+   "Leave a gap for us?",
+   "We stand to the last!",
+   "Where do I put the sack?",
+   "Leave room to fetch another."
+  ],
+  "399.s17.new.archer.bridgetroll": [
+   "How much per arrow?",
+   "Single or return?",
+   "Single, I hope.",
+   "Aim below the shield."
+  ],
+  "399.s17.new.ogre.imp": [
+   "Little one, what’s going on back there?",
+   "Mending your sack.",
+   "There wasn’t a hole.",
+   "Almost gone now."
+  ],
+  "399.s17.new.siren.demon": [
+   "Hide those horns. Here he comes.",
+   "Better?",
+   "Stop smiling too.",
+   "Mouth’s shut. Those are fangs."
+  ],
+  "399.s17.new.hoarder.hound": [
+   "Just the purse?",
+   "You said let go if it squeals.",
+   "Coins don’t squeal.",
+   "Exactly."
+  ],
+  "399.s17.new.shaman.siren": [
+   "Drink. For your throat.",
+   "They follow in pairs when I’m hoarse.",
+   "Let me try. Mine hurts too.",
+   "Spit it out! They’ll follow you."
+  ],
+  "399.s17.new.bellkeeper.sapper": [
+   "Someone there. Hear that?",
+   "Just my sack.",
+   "And now?",
+   "Someone picked it up."
+  ],
+  "399.s17.new.warlord.rats": [
+   "Who leads you?",
+   "First to smell cheese.",
+   "No cheese?",
+   "You. Till we smell some."
+  ],
+  "399.s17.new.bats.bridgetroll": [
+   "Over the top!",
+   "Toll applies above the bridge.",
+   "Show us where it ends.",
+   "Fine. Don’t wake the fish."
+  ],
+  "399.s17.echo.goblin.hound": [
+   "Pass the wrench. The toothy one.",
+   "Grrr…",
+   "Let go. Needs tightening.",
+   "You said hold it."
+  ],
+  "399.s17.echo.hound.goblin": [
+   "Faster! They’re scared!",
+   "No rush. How long left?",
+   "Till what?",
+   "Till I run too."
+  ],
+  "399.s17.echo.vulture.banshee": [
+   "Caw… Why stop?",
+   "His friend came back.",
+   "I’ll wait.",
+   "Me too. Make room."
+  ],
+  "399.s17.echo.banshee.drummer": [
+   "Play footsteps leaving.",
+   "Quieter and quieter?",
+   "Two more. Now silence.",
+   "Makes me want to follow."
+  ],
+  "399.s17.echo.drummer.badger": [
+   "Hear me underground?",
+   "Footsteps on my roof.",
+   "Both sticks at once?",
+   "I’ll come take you off it."
+  ],
+  "399.s17.echo.badger.vulture": [
+   "Following me all morning.",
+   "Waiting for you to dig up a treat.",
+   "A root?",
+   "Depends whose tooth."
+  ],
+  "399.s17.echo.toad.salamander": [
+   "Brek… Saved you a dry spot.",
+   "Middle stone?",
+   "Other one. Warmer.",
+   "You’re sitting on it."
+  ],
+  "399.s17.echo.salamander.charcoal": [
+   "Ssst… Leave it a moment.",
+   "One spark left.",
+   "I see it dancing.",
+   "Let it finish."
+  ],
+  "399.s17.echo.charcoal.armadillo": [
+   "Turn round. More soot.",
+   "Leave that stripe.",
+   "Why?",
+   "Shows which end’s the front."
+  ],
+  "399.s17.echo.armadillo.scribe": [
+   "Note the arrows that hit me.",
+   "Six front. Eight back.",
+   "One in the ledger?",
+   "Never happened. Held it too high."
+  ],
+  "399.s17.echo.scribe.homunculus": [
+   "Distinctive marks?",
+   "A little key floating inside.",
+   "What’s it fit?",
+   "Padlock round my neck."
+  ],
+  "399.s17.echo.homunculus.toad": [
+   "Something swimming in my head?",
+   "Brek… Two little tails.",
+   "Take them out?",
+   "Wait. Let’s see whose."
+  ],
+  "399.s17.echo.vulture.scribe": [
+   "Black ribbon on the envelope.",
+   "Someone died.",
+   "What’s inside?",
+   "Invitation. Come before lunch."
+  ],
+  "399.s17.echo.armadillo.badger": [
+   "Can you dig under this rock?",
+   "Sure. What’s under it?",
+   "My tail.",
+   "Gently today, then."
+  ]
+ }
+}

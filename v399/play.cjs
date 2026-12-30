@@ -118,6 +118,7 @@ module.exports=html=>require('./patch.cjs')(html,({put,span,after,before,all})=>
       if (P.restSince < 0 && L.state==='rest' && roomOf(L.tx,L.ty)===P.retreatRoom && crew.filter(o=>!o.fleeing&&!o.lost&&!o.goHome&&o.state==='rest'&&roomOf(o.tx,o.ty)===P.retreatRoom).length>=Math.ceil(grp.filter(o=>!o.fleeing&&!o.goHome).length/2))`)
  put("if ((avgHp >= 0.7 && (restT >= 10 || (P.restSince < 0 && avgHp >= 0.85))) || restT > 26) {","if ((avgHp >= 0.7 && restT >= 10) || restT >= 26) {")
  put("P.plan = heartP() ? 'assault' : 'explore'; P.retreatLock = fl.time + 15; P.restSince = -1; P.restScouted = false;","resumeMarch399(P);")
+ before("partySay('restDone', 2, L);","fl.simResumed=true; ")
  put("spots = R.tiles.filter(t => standOk(h, t[0], t[1]) && !heroBlock(h, t[0], t[1]))","spots = R.tiles.filter(t => !isExitTile(...t)&&fl.danger[t[1]*WW+t[0]]<.4&&standOk(h, t[0], t[1]) && !heroBlock(h, t[0], t[1]))")
  put("roomOf(h.tx, h.ty) === P.retreatRoom && (standOk(h, h.x, h.y) || !spots.length)","roomOf(h.tx, h.ty) === P.retreatRoom && !isExitTile(h.x,h.y)&&standOk(h,h.x,h.y)&&fl.danger[h.y*WW+h.x]<.4")
  put("(spots.length ? spots : R.tiles.filter(t => walkable(t[0], t[1])))","(spots.length ? spots : R.tiles.filter(t => !isExitTile(...t)&&fl.danger[t[1]*WW+t[0]]<.4&&walkable(t[0], t[1])))")

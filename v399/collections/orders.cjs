@@ -3,7 +3,7 @@
 const data=require('../data.json');
 const rows=data.orders.items;
 const nums=t=>(t.match(/\d+/g)||[]).map(Number);
-const compact=x=>({idx:rows.filter(y=>y.period!=='W').indexOf(x),id:x.id,name:x.name,desc:x.goal,targets:x.targets,goals:nums(x.threshold.split('·').pop()),coins:nums(x.reward)});
+const compact=x=>({en:require('./english.cjs').order(rows.filter(y=>y.period!=='W').indexOf(x.period==='W'?rows.find(y=>y.period==='D'&&y.name===x.name):x)),idx:rows.filter(y=>y.period!=='W').indexOf(x),id:x.id,name:x.name,desc:x.goal,targets:x.targets,goals:nums(x.threshold.split('·').pop()),coins:nums(x.reward)});
 function periodic(){
   const q=rows.filter(x=>x.period==='D').map(compact),w=rows.filter(x=>x.period==='W').map(compact);
   if(q.length!==120||q.length!==w.length)throw Error('Incomplete period table');
@@ -30,6 +30,9 @@ function career(){
   return q
 }
 function register399(rotating,permanent){
+  for(const row of rotating.concat(permanent)){
+    row.name=L(row.name,row.en[0]);row.desc=L(row.desc,row.en[1]);
+  }
   function enabled(i,{owned,bestWave},demo){
     if(demo)return false;
     const knows=t=>owned.includes(t),one=k=>k.split(' ').some(knows);
@@ -112,6 +115,10 @@ function register399(rotating,permanent){
   return {board,career,priority}
 }
 module.exports=({before,after,fix})=>{
+  // A weekly bonus is one per calendar week, even after changing the set.
+  before("    ydRotateBoards(next);\n    let coins=0,rubies=0,count=0;",`    if(only?.id==='ruby'&&only.period===ydPeriod('weekly',p.weekly.day,p.weekly.round)&&Math.floor(Date.now()/YD_DAY)>=p.weekly.day+7)
+      only={...only,period:ydPeriod('weekly',p.weekly.day)};
+`);
   before('  const YD_CAREER = (()=>{',`  const additions399=(${register399.toString()})(${JSON.stringify(periodic())},${JSON.stringify(career())});\n`);
   before('    return jobs;\n  })();\n\n  function ydReadCareer','    additions399.career(jobs);\n');
   before('    ...ydExtraContracts()','    ...additions399.board(),\n');
@@ -119,5 +126,7 @@ module.exports=({before,after,fix})=>{
 };
 module.exports.periodic=periodic;
 module.exports.career=career;
+
+
 
 

@@ -47,8 +47,8 @@ function support399(specs){
  }
  for(const c of specs){
    const {id:key,name,text,rar,unique,fusion,heart}=c;
-   ydAddon(key,rar,fusion,'ash cave+web skull gaze',1,name,name,heart?'Dar':'Synergia',heart?'Gift':'Synergy',text,text,{stage:2,req:()=>canOffer(c),theme:heart?'craft':fusion==='fear'?'dread':'pain',heart,unique,fixed:unique});
-   const card=UPGRADES.at(-1);card.new399=c;
+   ydAddon(key,rar,fusion,'ash cave+web skull gaze',1,name,c.en.name,heart?'Dar':'Synergia',heart?'Gift':'Synergy',text,c.en.text,{stage:2,req:()=>canOffer(c),theme:heart?'craft':fusion==='fear'?'dread':'pain',heart,unique,fixed:unique});
+   const card=UPGRADES.at(-1);card.new399=c;if(!PL)c.gate=c.en.gate;
  }
  function mark(k){
    const cnt=fl.sCards399??={};cnt[k]=(cnt[k]||0)+1;
@@ -130,8 +130,8 @@ function support399(specs){
 module.exports=(s,once)=>{
  const loc=s.lastIndexOf('\n<script>\n');if(loc>0)return s.slice(0,loc+10)+module.exports(s.slice(loc+10),once);
  const data=require('../data.json');
- const cards=data.cards.items.filter(c=>c.type==='new'&&c.id!=='rune:cells').map(c=>({
-   id:c.id,name:c.name,text:c.effect,targets:c.targets,gate:c.gate,rar:({'Zwykła':'c','Rzadka':'r','Legendarna':'l'})[c.rarity],unique:c.scale.startsWith('Unikatowa'),fusion:c.scale.startsWith('Strach')?'fear':'power',heart:['v8Mercy','v8Concord'].includes(c.id)
+ const cards=data.cards.items.filter(c=>c.type==='new'&&c.id!=='rune:cells').map((c,i)=>({
+   en:require('./english.cjs').card(i),id:c.id,name:c.name,text:c.effect,targets:c.targets,gate:c.gate,rar:({'Zwykła':'c','Rzadka':'r','Legendarna':'l'})[c.rarity],unique:c.scale.startsWith('Unikatowa'),fusion:c.scale.startsWith('Strach')?'fear':'power',heart:['v8Mercy','v8Concord'].includes(c.id)
  }));
  const fix=(k,v)=>s=once(s,k,v),after=(k,v)=>fix(k,k+v),before=(k,v)=>fix(k,v+k);
  before('  const UPG = Object.fromEntries(UPGRADES.map(u => [u.id, u]));','  const c399=('+support399.toString()+')('+JSON.stringify(cards)+');\n');
@@ -190,5 +190,6 @@ module.exports=(s,once)=>{
  fix("a.simStole=null;hurt(a,12);extra()","a.simStole=null;hurt(a,12+c399.power('v8_chalice',8));extra()");
  return s;
 };
+
 
 
