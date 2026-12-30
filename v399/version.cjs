@@ -13,7 +13,7 @@ module.exports=html=>require('./patch.cjs')(html,({put,before})=>{
       ['0.39.9',"map",L("Dwadzieścia sal badań","Twenty research halls"),L("Przełączaj się między Rodzinami i Lochem. Wyszukaj projekt po nazwie albo wróć do ostatnio odwiedzonych sal. Wydane korony i odblokowane projekty zostają z Tobą.","Switch between Families and Dungeon. Search by project name or return to recent halls. You keep your unlocked projects and credit for Crowns spent.")],
       ['0.39.9',"gallery",L("Rodziny po dziesięć projektów","Ten projects in each family"),L("Rozwiń własną strategię. Wypróbuj nowe pułapki, potwory, komnaty i klimaty. Odkrywaj ich karty, rozmowy i zlecenia.","Build your strategy with new traps, monsters, rooms and climates. Discover their cards, conversations and contracts.")],
       ['0.39.9',"map",L("Rozkaz odwrotu","Fall back"),L("Dowódca może zebrać drużynę w bezpiecznym miejscu. Po odpoczynku bohaterowie znów ruszą w głąb lochu.","Leaders can regroup in a safe room. Once rested, heroes will venture deeper into the dungeon.")],
-      ['0.39.9',"gear",L("Budowa i obraz","Building and graphics"),L("Przenoszenie obiektów zachowuje gotowe fragmenty lochu. Jakość działa bez limitu klatek. Wydajność celuje w 60 FPS.","Moving objects reuses the rest of the dungeon. Quality runs uncapped. Performance targets 60 FPS.")]
+      ['0.39.9',"gear",L("Budowa i obraz","Building and graphics"),L("Przenoszenie obiektów zachowuje gotowe fragmenty lochu. Jakość celuje w 30 FPS, Wydajność w 60 FPS. Oba tryby pozwalają na więcej klatek.","Moving objects reuses the rest of the dungeon. Quality targets 30 FPS, Performance targets 60 FPS. Both can run faster.")]
       ]],
 `)
 })

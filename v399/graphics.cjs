@@ -1,6 +1,7 @@
 
 'use strict'
 module.exports=html=>require('./patch.cjs')(html,({put,before,span,after})=>{
+ require('./placement.cjs')({put,before})
  // Resolve captions after the two passes and the dialogue layout. World scale
  // only affects the projected anchor, never the glyph texture.
  before(' function speech(entries){placed=entries}',` const pending399=[],measures399=new Map();

@@ -26,14 +26,45 @@
       }
       if(c.relay&&(run.wave<c.relay.start||ids.size<c.relay.ranks))delete c.relay;
     }
+    // Opening ranks use the same triggers and cooldowns. Scale every
+    // secondary effect, including healing and control, before queuing it.
+    if(run.wave<6){
+      const k=[0,0,0,.06,.12,.32][run.wave];
+      const pay=[0,0,0,0,.10,.30][run.wave];
+      for(const field of ['power','echo','fear','after','guard'])if(c[field])c[field]*=k;
+      if(c.yield)c.yield*=pay;
+      if(c.relay)c.relay={...c.relay,hit:c.relay.hit*k,slow:c.relay.slow*k,fear:c.relay.fear*k};
+      c.duration=k;
+      if(run.wave<=4){
+        c.cap=1;
+        c.maxY=1;
+        c.echo=0;
+        c.after=0;
+      }
+    }
     return c;
   }
+  // The common starter pair can complete a reaction by itself. Keep
+  // both opening raids on native attacks for all families, regardless
+  // of roster. No condition on specialization or family composition.
+  const otherMechanism399=t=>t!=='spikes'&&t!=='arrows';
   function markFamily399(h,id){
+    if(run.wave<3)return;
     if(!id||fl.processing399||fl.phase!=='raid'||fl.ending!==null||!live397(h)||h.hp<=0)return;
     const family=FAMILY_OF[id];
     if(family==='green'||!REACTIONS399[family])return;
     if(h.familyWave399!==run.wave){h.familyWave399=run.wave;h.families399={}}
     const q=h.families399[family]??={seen:[],hits:0,next:0,before:[]};
+    // A single pursuit per carrier. Contacts before the theft determine
+    // strength, and each pulse requires that hero to still hold the Heart.
+    if(run.wave===10&&!h.pursued399&&family==='mech'){
+      if(!h.crystal){if(!q.before.includes(id))q.before.push(id)}
+      else if(q.before.some(t=>t!==id&&(otherMechanism399(t)||otherMechanism399(id)))){
+        h.pursued399=true;
+        const pursuit=Math.min(h.max*.25,Math.min(5,q.before.length)*46);
+        (fl.reactionQueue399??=[]).push({h,id,family,pursuit,ticks:Math.min(5,q.before.length),at:h.crystalAt,first:true});
+      }
+    }
     if(!q.chased&&REACTIONS399[family].relay){
       if(!h.crystal){if(!q.before.includes(id))q.before.push(id)}
       else if(q.before.some(t=>t!==id)){
@@ -51,6 +82,7 @@
     (fl.reactionQueue399??=[]).push({h,id,family,power,hits:q.hits});
   }
   function counter399(m,h,dmg){
+    if(run.wave<3)return;
     if(!h||!live397(h)||h.hp<=0||dmg<=0||m.temp||fl.processing399||fl.phase!=='raid'||fl.ending!==null||FAMILY_OF[m.type]!=='green'||m.hp-dmg>.5*m.max)return;
     if(m.counterWave399===run.wave)return;
     const f='green',power=reactionPower399(f);
@@ -59,15 +91,34 @@
     (fl.reactionQueue399??=[]).push({h,id:m.type,family:f,power});
   }
   function applyFamily399(){
+    if(fl.pulses399?.length){
+      let kept=0;
+      for(const p of fl.pulses399){
+        if(!p.h.crystal||!live397(p.h)||p.h.crystalAt!==p.at)continue;
+        if(fl.time<p.next){fl.pulses399[kept++]=p;continue}
+        (fl.reactionQueue399??=[]).push(p);
+      }
+      fl.pulses399.length=kept;
+    }
     const queue=fl.reactionQueue399;
     if(!queue?.length||fl.processing399)return;
     fl.processing399=true;
     try{
-      for(const {h,id,family:f,power:op,relay,hits} of queue){
+      for(const {h,id,family:f,power:op,relay,hits,pursuit,ticks,at,first} of queue){
         if(!h||!live397(h)||h.hp<=0||fl.ending!==null)continue;
         const ledger=fl.stats.reactions399??={};
         const line=ledger[f]??={hits:0,awards:0,returns:0,total:0};
         const harm=(n,dtp,t=h)=>damage(t,n*S.dmg,{kind:'react',type:id,dtp});
+        if(pursuit){
+          if(!h.crystal||h.crystalAt!==at)continue;
+          if(first){
+            line.returns++;
+            setStatus(h,'slow',ticks*.6,id);
+          }
+          harm(pursuit,'pierce');
+          if(ticks>1&&h.crystal&&!h.dead&&at===h.crystalAt)(fl.pulses399??=[]).push({h,id,family:f,pursuit,ticks:ticks-1,at,next:fl.time+.42});
+          continue;
+        }
         if(relay){
           if(!h.crystal)continue;
           line.returns++;harm(relay.hit,'blunt');
@@ -92,16 +143,16 @@
           }
         }
         if(h.dead)continue;
-        if(f==='demons'){addFear(h,n,id);if(!h.dead)setStatus(h,'marked',3,id)}
+        if(f==='demons'){addFear(h,n,id);if(!h.dead)setStatus(h,'marked',3*(op.duration??1),id)}
         else if(f==='haunt')addFear(h,n,id);
         else if(f==='cells'){
           if(op.ramp)harm(n*[0,.5,1,1.5][hits],'blunt');
-          if(!h.dead){addFear(h,n*(op.ramp?[0,.75,.50,.25][hits]:1),id);setStatus(h,'slow',2,id)}
+          if(!h.dead){addFear(h,n*(op.ramp?[0,.75,.50,.25][hits]:1),id);setStatus(h,'slow',2*(op.duration??1),id)}
         }else{
           harm(n,({alch:'poison',fire:'fire',green:'blunt'})[f]||'pierce');
           if(!h.dead){
-            if(f==='alch')setStatus(h,'slow',2,id);
-            if(f==='beast')setStatus(h,'bleed',2,id);
+            if(f==='alch')setStatus(h,'slow',2*(op.duration??1),id);
+            if(f==='beast')setStatus(h,'bleed',2*(op.duration??1),id);
             addFear(h,op.fear,id)
           }
         }

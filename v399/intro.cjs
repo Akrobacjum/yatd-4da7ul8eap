@@ -1,8 +1,6 @@
 
 'use strict'
 module.exports=html=>require('./patch.cjs')(html,({put,before,after,span,all})=>{
- span("     [T('Pierwszy projekt','First project')","   ];",`     [T('Maszynownia','Engine room'),T('Po pierwszej fali odbierz w Karierze Pierwszą wypłatę (+3 K). Za 4 K rozbudujesz Maszynownię. Obok Kolców i Strzał pojawią się Wnyki i Wahadło. Zbadasz je, kiedy zechcesz.','After wave one, collect First payday (+3 Crowns) in Career. Spend 4 Crowns to expand the Engine room. Snare and Pendulum join Spikes and Arrows. Research them whenever you like.')]
-`)
  span("    const web=YD_STOCK.find(i=>i.id==='web');","    return {",`    const office=!window.YD.demo?L('Po wyprawie sprawdź Zlecenia i Maszynownię w biurze.','After your run, check Contracts and the Engine room in your office.'):'';
 `)
  // This coach only navigates. The existing claim and upgrade actions remain
@@ -11,33 +9,55 @@ module.exports=html=>require('./patch.cjs')(html,({put,before,after,span,all})=>
     if(!receipt&&p.runs===1&&run.tutorial&&!run.daily&&run.guided&&run.wave===1&&!run.tutLog?.ended?.startsWith?.('quit')){
       try{localStorage.setItem(ydTourKey+'-pay399','pending')}catch{}
     }`)
- after('   root.showGuide39=guide;',`
-   if(!state.hall&&!state.directory39)requestAnimationFrame(()=>{
-    if(ydInExpedition()||!root.isConnected||root.querySelector('dialog')||!root.querySelector('#yd-contracts'))return;
+ // Use one state-driven, interactive route for arrival, resumption and replay.
+ // The old slide cursor is retired as soon as the office takes over.
+ span('   root.showGuide39=guide;', ' if(guest391){\n    const {info,art}=guest391;',`   root.showGuide39=guide;
+   if(!state.hall&&!state.directory39)requestAnimationFrame(()=>guide())
+ }
+ function guide(replay=false){
+    if(ydInExpedition()||!root.isConnected||root.querySelector('dialog')||!replay&&!root.querySelector('#yd-contracts'))return;
     const key=ydTourKey+'-pay399';let status;
-    try{status=localStorage.getItem(key)}catch{return}
-    if(!status||status==='done'||ydTourStage()==='skip')return;
-    const store=ydReadProfile(),ready=(store.workshop?.rooms?.steel||0)>=1;
+    try{status=localStorage.getItem(key)}catch{}
+    const stage=ydTourStage();
+    if(!replay&&['office','started','pending'].includes(stage)){
+       ydMarkTour('done');ydTourOffered=true;
+       try{localStorage.removeItem(ydTourKey+'-step39')}catch{}
+    }
+    if(!replay&&(!status||status==='done'||stage==='skip'||stage==='imported'))return;
+    const store=ydReadProfile(!!window.YD.demo),ready=(store.workshop?.rooms?.steel||0)>=1;
     const need=!store.claimed.includes('first'),gap=Math.max(0,4-store.coins);
-    if(!store.runs)return;
+    if(!store.runs){if(replay)ydSetup(card,true);return}
     const stamp=need?'claim':ready?'done':gap?'gap-'+store.coins:'upgrade';
-    if(status===stamp&&stamp.startsWith('gap'))return;
+    if(!replay&&status===stamp)return;
     const d=add(root,'dialog','ux39-dialog tour39');
     const exit=next=>{try{localStorage.setItem(key,next)}catch{}d.close();d.remove()};
-    d.oncancel=e=>{e.preventDefault();exit('pending')};
-    add(d,'h3','',need?T('Pierwsza wypłata','First payday'):T('Maszynownia','Engine room'));
-    add(d,'p','',need?T('Za pierwszą falę czekają na Ciebie 3 korony. Odbierz je w Karierze.','You earned 3 Crowns for your first wave. Collect them in Career.'):
+    d.oncancel=e=>{e.preventDefault();exit('done')};
+    d.setAttribute('aria-labelledby','ux39-guide-head');
+    add(d,'div','ux39-label',T('Biuro','Office')+' · '+(need?1:ready?3:2)+' / 3');
+    add(d,'h3','',need?T('Pierwsza wypłata','First payday'):T('Maszynownia','Engine room')).id='ux39-guide-head';
+    add(d,'p','',need?T('Za pierwszą falę czekają na Ciebie 3 korony. W Karierze wybierz „Odbierz” i wróć do biura. Korony zostaną z Tobą także po porażce.','You earned 3 Crowns for your first wave. Select “Claim” in Career, then return to the office. You keep your Crowns even in defeat.'):
       ready?T('Poziom 1 jest gotowy. Obok Kolców i Strzał masz teraz Wnyki i Wahadło. Badania są opcjonalne.','Level 1 is ready. Snare and Pendulum join Spikes and Arrows. Research is optional.'):
-      gap?T('Poziom 1 kosztuje 4 K. Brakuje Ci ','Level 1 costs 4 Crowns. You need another ')+gap+T(' K. Wróć po następnej wypłacie.',' Crowns. Return after your next payout.'):
-      T('Rozbuduj Maszynownię za 4 K. Do Kolców i Strzał dołączą Wnyki i Wahadło. Nie musisz kupować projektu.','Expand the Engine room for 4 Crowns. Snare and Pendulum join Spikes and Arrows. Buying a project is optional.'));
+      gap?T('Poziom 1 kosztuje 4 K. Brakuje Ci ','Level 1 costs 4 Crowns. You need ')+gap+T(' K. Wróć po następnej wypłacie.',gap===1?' more Crown. Return after your next payout.':' more Crowns. Return after your next payout.'):
+      T('Przytrzymaj „Rozbuduj” za 4 K i wróć do biura. W Maszynowni odblokujesz rząd z Wnykami i Wahadłem.','Hold “Upgrade” to spend 4 Crowns, then return to the office. This unlocks the row with Snare and Pendulum in the Engine room.'));
     const a=add(d,'div','ux39-actions');
     button(a,'later399',T('Pomiń','Skip'),()=>exit('done'));
-    button(a,'lesson399',need||!ready&&gap?T('Kariera','Career'):T('Zobacz rząd','View row'),()=>{
+    if(replay){
+      a.classList.add('with-dungeon39');
+      button(a,'yd-guide-dungeon',T('Tylko loch','Dungeon only'),()=>{exit('done');ydSetup(card,true)})
+    }
+    const forward=button(a,'lesson399',need||!ready&&gap?T('Kariera','Career'):T('Zobacz rząd','View row'),()=>{
       exit(stamp);
       if(need||!ready&&gap)ydContracts(card,'quests');else tree('snare')
     },'ux39-major');
-    d.onclose=()=>d.remove();d.showModal()
-   });`)
+    d.onclose=()=>d.remove();d.showModal();forward.focus()
+ }
+
+`)
+ span("    const ui39=card.querySelector('.ux39');if(ui39)return ui39.showGuide39(replay);","  // What the game tells the player",`    card.querySelector('.ux39')?.showGuide39?.(replay);
+  }
+
+`)
+ put("||$('#ux39-skip'))?.click()", "||$('#later399')||$('#close-rooms399'))?.click()")
  put('n = P.length, k0 = Math.floor(n * 0.25);','n = P.length, k0 = 0;')
  put("tutPathTile(0.25, 'spikes')","tutPathTile(0, 'spikes')")
  before("    const pulse = reduceMotion ? 1 : .81 + .19 * Math.sin(realNow * 6);",`    if(selected==='spikes'&&tutTarget()){
@@ -49,9 +69,22 @@ module.exports=html=>require('./patch.cjs')(html,({put,before,after,span,all})=>
  put('Postaw kolce w złotym kręgu. Tędy przejdą bohaterowie.', 'Postaw Kolce przy wejściu. Złoty ślad pokazuje drogę do Serca. Wybierz Kolce ponownie, by anulować.')
  put('Place the spikes in the gold ring. Heroes will walk right over them.','Place Spikes by the entrance. The gold trail leads to the Heart. Select Spikes again to cancel.')
  put("    if(st.id==='go')box.append(guidePayout());",`    if(st.id==='go'){
-      const d=el('details','guide-payout'),summary=el('summary','',L('Skąd Esencja?','How do I earn Essence?'));
+      const d=el('details','guide-payout'),summary=el('summary','equation399');
+      summary.append(el('b','',L('Groza','Dread')),' × ',el('b','',L('Chciwość','Greed')),' × ',el('b','','Combo'),' = ',el('b','',L('Esencja','Essence')));
       d.append(summary,guidePayout());d.ontoggle=coachSync;box.append(d)
     }`)
+ before("      [L('Esencja','Essence'), L(' z Combo",`      ['Combo', L(' rośnie przy kolejnych trafieniach w serii.', ' rises with consecutive hits in a chain.')],
+`)
+ before('    #coach .guide-payout{display:grid;',`    #app #coach details.guide-payout{display:block;cursor:pointer}
+    #app #coach details.guide-payout[open]{overflow:auto;max-height:100%}
+    #app #coach:has(details.guide-payout){height:auto;max-height:calc(100% - 8px);align-items:start}
+    #app #coach details.guide-payout[open] .guide-payout{margin-block:5px}
+    #app #coach .equation399{color:#ffebbe;font-size:clamp(14px,3.8vw,18px);line-height:1.13}
+    #app #coach .guide-payout>div:first-child b{color:#cdb3ff}
+    #app #coach .equation399 b:nth-child(2){color:#ffda82}
+    #app #coach .equation399 b:nth-child(3),#app #coach .guide-payout>div:nth-child(3) b{color:#89ddd4}
+    #app #coach .equation399 b:last-child,#app #coach div.guide-payout>div:last-child b{color:#ffa8a0}
+`)
  put(' z Combo jest od razu do wydania.',' z Combo najpierw zaspokaja głód Serca. Reszta trafia do sakiewki.')
  put(' from Combo is spendable right away.',' from combos feeds the Heart first. The rest goes into your purse.')
  put('Wypuść falę i stuknij wzór u góry.', 'Wypuść falę. Pierwsza rana pomoże Ci zdobyć Esencję.')

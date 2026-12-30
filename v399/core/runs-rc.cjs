@@ -10,6 +10,7 @@ const {chromium}=require(process.env.PW_MODULE||'playwright');
 function trial(opts){
   function shopController(ids=[],reserve=0,opt={}){
  if(!run||fl?.phase!=='build'||run.shop?.wave!==run.wave)throw Error('Missing build shop '+run?.wave);
+ const allowed=id=>bot.onlyCards&&!ydFitGroups(UPG[id]).every(g=>g.every?g.ids.every(t=>wanted.has(t)||!FAMILY_OF[t]):g.ids.some(t=>wanted.has(t)||!FAMILY_OF[t]))?false:true;
  const wanted=new Set(ids),avail=()=>Math.max(0,fl.essence-Math.max(0,reserve)),out={
   pre:fl.essence,spent:0,law:null,rune:null,offer:run.shop.ids.slice(),runeOffer:run.shop.rune,
   gifts:[],took:[],fused:[],sold:[],giftOffers:[],paid:0,free:0,refresh:[],freeBefore:run.freePicks||0
@@ -26,7 +27,7 @@ function trial(opts){
  };
  const ranked=(list,owned=false)=>{
    const view=ydFitView();
-   return list.map((id,i)=>({id,i,score:value(id,view,owned)})).filter(a=>a.id&&UPG[a.id]).sort((a,b)=>b.score-a.score||a.i-b.i)
+   return list.map((id,i)=>({id,i,score:value(id,view,owned)})).filter(a=>a.id&&UPG[a.id]&&(owned||allowed(a.id))).sort((a,b)=>b.score-a.score||a.i-b.i)
  };
  const close=()=>{for(let i=0;i<36&&modalKind;i++)closeModal();if(modalKind)throw Error('Unclosed shop modal '+modalKind)};
  if(ydLawDue()){const law=ydLawOffer(run.wave)[0];if(ydTakeLaw(law))out.law=law}
@@ -70,7 +71,7 @@ function trial(opts){
      if(!moveCard('s',high.i,'d',deckFull()?low.i:-1))break
    }
    const f=run.shop.rune;
-   if(f&&opt.runes!==false){
+   if(f&&opt.runes!==false&&(!bot.strict||f===opts.family)){
      const n=[...fl.items.values()].filter(it=>!it.temp&&!it.dropped&&FAMILY_OF[it.sim399||it.type]===f).length;
      const c=runePrice(run.famLv[f]||0);
      if((n>=2||n&&ids.some(t=>FAMILY_OF[t]===f))&&c<=avail()&&runeBuy()==='ok'){out.rune=f;out.spent+=c}
@@ -80,6 +81,7 @@ function trial(opts){
  return Object.assign(out,{deck:run.deck.slice(),stash:run.stash.slice(),post:fl.essence,net:out.pre-fl.essence,freeAfter:run.freePicks||0})
 }
 
+  let bot=opts.bot||{};
   const rng=off=>{let n=(opts.seed+Math.imul(off,48611))>>>0;return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)};
   // Share the party draw even if version-specific shop offers consume different RNG calls.
   window.drawPartyRC=(n,choose)=>{const prev=Math.random;Math.random=rng(500*n+2);try{return choose()}finally{Math.random=prev}};
@@ -99,18 +101,39 @@ function trial(opts){
   newRun(false,ONB_FULL);dismiss();
   const common='siren imp eyes ghost creak spider ogre portrait web coffin snare'.split(' ');
   const solo=opts.line.split(' ').filter(id=>ITEMS[id]&&run.unlocked.has(id)&&(!opts.common||!opts.newUnits.includes(id)));
-  const line=opts.mixed?[...new Set(solo.flatMap((id,k)=>[id,common[k]]).filter(Boolean))]:solo;
-  const result={common:opts.common,version:opts.version,seed:opts.seed,mode:opts.mixed?'mixed':'family',family:opts.family,layout:[...run.layout.cells.keys()].join(','),start:fl.essence,line,history:[]};
+  let line=opts.mixed?[...new Set(solo.flatMap((id,k)=>[id,common[k]]).filter(Boolean))]:solo;
+  const result={...(opts.bot?{bot:opts.bot}:{}),common:opts.common,version:opts.version,seed:opts.seed,mode:opts.mixed?'mixed':'family',family:opts.family,layout:[...run.layout.cells.keys()].join(','),start:fl.essence,line,history:[]};
+  const fixedLine=line;
+  if(opts.plan)result.plan=opts.plan;
   for(let n=1;n<=10;n++){
     if(fl.phase!=='build'||run.wave!==n)throw Error('not build '+n);
-    Math.random=rng(500*n+10);
-    const wallet=fl.essence,need=hungerNeed(n),reserve=n===1?0:Math.min(Math.floor(wallet*(n>=7?.38:.40)),Math.floor(need*.35)+1);
+    bot=opts.plan?.[n]||opts.bot||{};
+     line=fixedLine.slice();
+     if(bot.first)line.unshift(...line.splice(bot.first%line.length,1));
+     if(bot.strict&&opts.family!=='treasure'&&line.some(t=>FAMILY_OF[t]!==opts.family))throw Error('Foreign defender '+opts.family+' '+line.filter(t=>FAMILY_OF[t]!==opts.family));
+     Math.random=rng(500*n+10);
+    const wallet=fl.essence,need=hungerNeed(n),reserve=n===1?0:Math.min(Math.floor(wallet*(bot.saver??(n>=7?.38:.40))),Math.floor(need*(bot.guard??.35))+1);
     const log={n,wallet:round(wallet),reserve,buys:[],tech:[]};
-    const cards=shopController(line,n===1?wallet:reserve+10,{paid:n===1?0:1,runes:true});dismiss();
-    log.cards=[...cards.took,...cards.gifts];log.rune=cards.rune;log.cardCost=cards.spent;
+    const cards=shopController(line,n===1?wallet:reserve+(bot.cards??10),{paid:n===1?0:(bot.paid??1),runes:true});dismiss();
+    log.cards=[...cards.took,...cards.gifts];if(bot.strict){
+      log.executedCards=cards.deck;
+      log.foreignTargets=log.cards.filter(id=>!ydFitGroups(UPG[id]).every(g=>g.every?g.ids.every(t=>line.includes(t)||!FAMILY_OF[t]):g.ids.some(t=>line.includes(t)||!FAMILY_OF[t])));
+      if(cards.rune&&cards.rune!==opts.family)throw Error('Foreign rune');
+    }log.rune=cards.rune;log.cardCost=cards.spent;
     const available=()=>fl.essence-reserve;
-    if(n>1&&fl.breach&&breachPatchCost()<=(run.layout.breach?.fresh?fl.essence:available()-5)){if(patchBreach())log.tech.push('patch');dismiss()}
-    const path=shortestPath(),rooms=[...new Set(path.map(t=>roomOf(...t)).filter(r=>r>=0&&fl.rooms[r]?.key))],set=new Set(path.map(z=>key(...z)));
+    if(!bot.skipPatch&&n>1&&fl.breach&&breachPatchCost()<=(run.layout.breach?.fresh?fl.essence:available()-5)){if(patchBreach())log.tech.push('patch');dismiss()}
+    if(bot.dig&&n>=bot.dig&&n<=6&&fl.essence-reserve>18&&run.unlocked.has('dig')){
+      const marks=toolMarkers('dig').filter(t=>t.tx>=0&&t.from!==run.layout.heartKey&&toolCost('dig',t)<=fl.essence-reserve-7);
+      const mark=marks.find(t=>t.from===run.layout.entrance)||marks[0];
+      if(mark){const fee=fl.essence;if(applyTool(mark))log.tech.push(['dig',round(fee-fl.essence)]);dismiss()}
+    }
+    function route(){
+      if(!bot.route||!fl.breach)return shortestPath();
+      const b=bfs(fl.breach.x,fl.breach.y,{noDanger:true});
+      const goals=fl.heartAdj.map(([x,y])=>y*WW+x).filter(k=>b.dist[k]>=0).sort((a,c)=>b.dist[a]-b.dist[c]);
+      return goals.length?pathFrom(b,goals[0]):shortestPath();
+    }
+    const path=route(),rooms=[...new Set(path.map(t=>roomOf(...t)).filter(r=>r>=0&&fl.rooms[r]?.key))],set=new Set(path.map(z=>key(...z)));
     if(!path.length)throw Error('no path');
     const slots={};
     const pool=t=>{
@@ -122,6 +145,32 @@ function trial(opts){
       }
       return slots[slot]
     };
+    if(bot.relocate||(bot.route&&fl.breach)){
+      const isOnRoute=it=>rooms.includes(slotRoom(it.type,it.x,it.y));
+      const defenders=[...fl.items.values()].filter(it=>line.includes(it.type)&&!it.temp&&!it.dropped&&(bot.relocate||!isOnRoute(it))).sort((a,b)=>b.lvl-a.lvl);
+      if(bot.reverse)defenders.reverse();
+      log.moves=[];
+      for(const it of defenders){
+        const loads=roomLoads();
+        const choices=[];
+        for(const [x,y] of pool(it.type)){
+          if(!rooms.includes(slotRoom(it.type,x,y))||!canMoveTo(it,x,y,loads))continue;
+          const pathDist=Math.min(...path.map(([px,py])=>Math.max(Math.abs(px-x),Math.abs(py-y))));
+          const coverage=areaOf({type:it.type,x,y,lvl:it.lvl}).filter(([i,j])=>set.has(key(i,j))).length;
+          if(pathDist>1&&!coverage)continue;
+          const target=path[Math.floor((bot.focus??.7)*(path.length-1))];
+          const priority=bot.relocate?Math.hypot(x-target[0],y-target[1]):0;
+          choices.push([x,y,pathDist+priority-12*coverage]);
+        }
+        choices.sort((a,b)=>a[2]-b[2]);
+        if(choices.length){
+          const [x,y]=choices[0],prev=[it.type,it.x,it.y,x,y];
+          const target=moveTarget(it,x+.5,y+.5);
+          if(target&&target[0]===x&&target[1]===y&&moveItem(it,x,y)){log.moves.push(prev);dismiss()}
+          if(log.moves.length>=(bot.relocate||bot.route))break;
+        }
+      }
+    }
     function place(t,focus){
       const price=costOf(t);if(available()<price||!run.unlocked.has(t))return false;
       const loads=roomLoads();
@@ -157,18 +206,18 @@ function trial(opts){
     const current=()=>[...fl.items.values()].filter(i=>!i.temp&&!i.dropped);
     const num=t=>current().filter(v=>v.type===t).length;
     function rank(){
-      const arr=current().filter(it=>line.includes(it.type)&&it.lvl<3&&canUpgradeNow(it)&&upgCost(it)<=available());
+      const arr=current().filter(it=>(!bot.route||rooms.includes(slotRoom(it.type,it.x,it.y)))&&line.includes(it.type)&&it.lvl<3&&canUpgradeNow(it)&&upgCost(it)<=available());
       arr.sort((a,b)=>(a.lvl-b.lvl)*6+line.indexOf(a.type)-line.indexOf(b.type));
       for(const it of arr){
         const prev=fl.essence;
-        if(upgradeItem(it,inKind(it)?'B':'A',true)){
+        if(upgradeItem(it,bot.branch|| (inKind(it)?'B':'A'),true)){
           dismiss();log.tech.push([it.type+'-'+it.lvl,round(prev-fl.essence)]);return true
         }
       }return false
     }
     function add(){
       const order=line.slice().sort((a,b)=>num(a)*6+line.indexOf(a)-num(b)*6-line.indexOf(b));
-      for(const id of order)if(num(id)<3&&place(id,[.3,.73,.54][log.buys.length%3]))return true;
+      for(const id of order)if(num(id)<(bot.cap||3)&&place(id,bot.focus??[.3,.73,.54][log.buys.length%3]))return true;
       return false
     }
     function grow(){
@@ -178,26 +227,27 @@ function trial(opts){
         if((loads[r]>=roomCap(room)||loads[r]>=2&&room.kind==='room')&&tech('expand',room.key))return true
       }return false
     }
-    if(n>=2&&available()>6)rank();
-    if(n>=3&&!num('loot')&&available()>=8)place('loot',.48);
-    if(n>=3&&available()>18){
+    if(n>=(bot.rankAt||2)&&available()>6)rank();
+    if(!bot.strict&&n>=3&&!num('loot')&&available()>=8)place('loot',.48);
+    if(n>=(bot.hallAt||3)&&available()>(bot.climate?10:18)){
       const room=rooms.slice().reverse().map(r=>fl.rooms[r]).find(r=>r.kind==='room'&&!r.rk&&current().some(it=>line.includes(it.type)&&KIND_OF[it.type]&&slotRoom(it.type,it.x,it.y)===r.id));
       if(room){
         const it=current().find(it=>line.includes(it.type)&&KIND_OF[it.type]&&slotRoom(it.type,it.x,it.y)===room.id);
         tech('k_'+KIND_OF[it.type],room.key)
       }
     }
-    if(n>=3&&available()>20&&!fl.rooms.some(r=>r.rt)){
-      const room=rooms.map(r=>fl.rooms[r]).find(r=>r.kind==='room');
-      if(room)tech('r_hush',room.key)
+    if(n>=(bot.climateAt||3)&&available()>(bot.climate?9:20)&&(bot.climate||!fl.rooms.some(r=>r.rt))){
+      const room=rooms.map(r=>fl.rooms[r]).filter(r=>r.kind==='room'&&(!bot.climate||!r.rt)).sort((a,b)=>bot.climate?(roomLoads()[b.id]||0)-(roomLoads()[a.id]||0):0)[0];
+      if(room)tech(bot.climate||'r_hush',room.key)
     }
     for(let i=0;i<10&&available()>=2;i++){
-      if(n>1&&i%3===2&&rank())continue;
+      if(n>=(bot.rankAt||2)&&(i%3===2||bot.upgrade)&&rank())continue;
       if(add())continue;
       if(available()>14&&grow())continue;
-      if(n>1&&rank())continue;
+      if(n>=(bot.rankAt||2)&&rank())continue;
       break;
     }
+    if(bot.strict&&log.buys.some(([id])=>!line.includes(id)))throw Error('Foreign purchase');
     if(fl.essence<-.00001)throw Error('negative wallet');
     log.reserveLeft=round(fl.essence);log.count=fl.items.size;
     Math.random=rng(500*n+50);startWave();dismiss();
@@ -205,6 +255,7 @@ function trial(opts){
     for(let j=0;j<480*60&&fl.ending===null&&!ydDefeated();j++){
       realNow+=1/60;speechClock+=1/60;
       if(typeof advance399==='function')advance399(1/60);else step(1/60);
+      if(n===10&&bot.strict&&j%30===0&&fl.party){const h=carrierOf();if(h)log.lastCarrier=[h.type,round(h.hp),round(h.fear),round(h.max),JSON.parse(JSON.stringify(h.families399||{}))]}
       if(modalKind||paused)dismiss();
     }
     if(fl.ending===null&&!ydDefeated())throw Error('timeout '+n);
@@ -278,12 +329,12 @@ async function check(){
           if(results.length%10===0||results.length<4||r.reached===10)console.log('done',results.length,Math.round((Date.now()-started)/1000)+'s',r.version,r.family,r.mode,r.held,r.reason);
         }catch(e){console.error(opts);throw e}
       }
-    }finally{await page.close()}
+    }finally{await Promise.race([page.close(),new Promise(f=>setTimeout(f,3000))])}
   }
   try{
     await Promise.all([398,399].flatMap(id=>Array.from({length:Math.min(+process.env.WORKERS||3,jobs[id].length)},()=>run(id))));
     assert.deepEqual(errors,[]);
-  }finally{await browser.close();srv.close()}
+  }finally{await Promise.race([browser.close(),new Promise(f=>setTimeout(f,4000))]);srv.closeAllConnections();srv.close()}
   if(common)for(const r of results)for(const wave of r.history)for(const [id] of wave.buys)assert(!newUnits.includes(id),'new unit '+id);
   writeReport(results);
 }
@@ -301,4 +352,5 @@ function writeReport(results){
   assert.equal(pairs*2,results.length,'non-matching map or opening heroes');
   console.log({summary,pairs});fs.writeFileSync(process.env.REPORT||(process.argv.includes('--common')?'runs-rc-common.json':'runs-rc-final.json'),JSON.stringify({variant:process.argv.filter(arg=>arg.startsWith('--no-')),summary,pairs,results},null,2))
 }
-check().catch(e=>{console.error(e.stack?.slice(0,1800));process.exitCode=1});
+module.exports={trial,lines};
+if(require.main===module)check().then(()=>process.stdout.write('',()=>process.exit(0)),e=>process.stderr.write(String(e.stack||e).slice(0,1800)+'\n',()=>process.exit(1)));

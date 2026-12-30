@@ -161,7 +161,7 @@ async function check(){
       await page.goto(base+id,{waitUntil:'domcontentloaded'});
       await page.waitForSelector('#yd-start:enabled');
       return await page.evaluate(opts=>test399(opts),opts);
-    }finally{await page.close()}
+    }finally{await Promise.race([page.close(),new Promise(f=>setTimeout(f,3000))])}
   }
   const results={};
   try{
@@ -205,11 +205,11 @@ async function check(){
       }
     }
     assert.deepEqual(errors,[]);
-  }finally{await browser.close();srv.close()}
+  }finally{await Promise.race([browser.close(),new Promise(f=>setTimeout(f,4000))]);srv.closeAllConnections();srv.close()}
   if(process.env.REPORT)fs.writeFileSync(process.env.REPORT,JSON.stringify(results,null,2));
   for(const [key,r] of Object.entries(results)){
     if(key==='snapshot'||key==='build')assert(r.migrated&&r.persisted&&r.oldRules&&r.legacyStill&&r.next,key+' compatibility');
     if(['mix','seed','boss'].includes(key))assert(r.every(a=>a.matched&&a.restored),key+' determinism');
   }
 }
-check().catch(e=>{console.error(e.stack?.slice(0,1800));process.exitCode=1});
+check().then(()=>process.stdout.write('',()=>process.exit(0)),e=>process.stderr.write(String(e.stack||e).slice(0,1800)+'\n',()=>process.exit(1)));

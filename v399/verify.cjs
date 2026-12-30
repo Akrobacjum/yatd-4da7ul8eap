@@ -11,6 +11,8 @@ const tests={
   ledger:['v399/core/smoke.cjs',game],
   legacy:['v399/core/migration-test.cjs',game],
   building:['v399/core/build-ui-test.cjs',game],
+  placement:['v399/checks/placement.cjs',game],
+  pursuit:['v399/core/pursuit.cjs',game],
   cards:['v399/collections/smoke.cjs',game],
   english:['v399/collections/smoke.cjs',game,'--en'],
   contracts:['v399/collections/audit.cjs',game],

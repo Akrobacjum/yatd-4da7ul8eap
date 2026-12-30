@@ -22,7 +22,7 @@ async function run(html,callback,options={}){
   const errors=[],blocks=[];
   await ctx.route('**/*',r=>{if(r.request().url()===url&&r.request().isNavigationRequest())return r.continue();blocks.push(r.request().resourceType());return r.abort()});
   const p=await ctx.newPage(),cdp=await ctx.newCDPSession(p);
-  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+  if(options.context?.hasTouch!==false)await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
   if(options.throttle)await cdp.send('Emulation.setCPUThrottlingRate',{rate:options.throttle});
   p.on('pageerror',err=>{errors.push(err.message.slice(0,240));console.error('page',err.stack?.slice(0,280))});
   p.on('console',m=>{if(m.text().startsWith('[probe]'))console.error(m.text().slice(0,460))});

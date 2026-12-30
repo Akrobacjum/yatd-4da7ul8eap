@@ -1,0 +1,649 @@
+[
+  {
+    "family": "undead",
+    "seed": 234369,
+    "line": [
+      "mourner",
+      "zombie",
+      "skeleton",
+      "coffin",
+      "bones",
+      "threshold",
+      "vulture",
+      "bell",
+      "censer",
+      "lich"
+    ],
+    "bot": {
+      "strict": true,
+      "saver": 0.32,
+      "guard": 0.4,
+      "rankAt": 2,
+      "hallAt": 4,
+      "climateAt": 5,
+      "cap": 2,
+      "paid": 1,
+      "focus": 0.64,
+      "onlyCards": true
+    }
+  },
+  {
+    "family": "fire",
+    "seed": 286268,
+    "line": [
+      "slaggolem",
+      "fire",
+      "oilslick",
+      "charcoal",
+      "powder",
+      "bellows",
+      "wick",
+      "salamander",
+      "tar",
+      "grate"
+    ],
+    "bot": {
+      "strict": true,
+      "onlyCards": true
+    },
+    "plan": {
+      "1": {
+        "strict": true,
+        "saver": 0.32,
+        "guard": 0.4,
+        "rankAt": 2,
+        "hallAt": 4,
+        "climateAt": 5,
+        "cap": 2,
+        "paid": 1,
+        "focus": 0.52,
+        "first": 4,
+        "branch": "A",
+        "onlyCards": true
+      },
+      "9": {
+        "strict": true,
+        "first": 5,
+        "focus": 0.85,
+        "branch": "B",
+        "saver": 0.93,
+        "guard": 0.94,
+        "onlyCards": true
+      },
+      "10": {
+        "strict": true,
+        "saver": 0.51,
+        "guard": 0.55,
+        "rankAt": 3,
+        "hallAt": 3,
+        "climateAt": 5,
+        "cap": 3,
+        "paid": 1,
+        "focus": 0.16,
+        "first": 3,
+        "branch": "B",
+        "onlyCards": true
+      }
+    }
+  },
+  {
+    "family": "demons",
+    "seed": 15254,
+    "line": [
+      "hound",
+      "siren",
+      "eyes",
+      "imp",
+      "maw",
+      "inkwell",
+      "scale",
+      "scribe",
+      "chalice",
+      "demon"
+    ],
+    "bot": {
+      "strict": true,
+      "saver": 0.65,
+      "guard": 0.92,
+      "rankAt": 2,
+      "hallAt": 5,
+      "climateAt": 9,
+      "cap": 2,
+      "paid": 1,
+      "focus": 0.75,
+      "upgrade": true,
+      "branch": "A",
+      "onlyCards": true
+    },
+    "plan": {
+      "2": {
+        "strict": true,
+        "first": 2,
+        "focus": 0.16,
+        "branch": "B",
+        "onlyCards": true
+      },
+      "7": {
+        "strict": true,
+        "first": 2,
+        "focus": 0.16,
+        "branch": "B",
+        "onlyCards": true
+      },
+      "8": {
+        "strict": true,
+        "first": 2,
+        "focus": 0.16,
+        "branch": "B",
+        "onlyCards": true
+      },
+      "9": {
+        "strict": true,
+        "first": 2,
+        "focus": 0.16,
+        "branch": "B",
+        "onlyCards": true
+      },
+      "10": {
+        "strict": true,
+        "first": 2,
+        "focus": 0.16,
+        "branch": "B",
+        "onlyCards": true
+      }
+    }
+  },
+  {
+    "family": "beast",
+    "seed": 56103,
+    "line": [
+      "bats",
+      "spider",
+      "web",
+      "tracker",
+      "leeches",
+      "hive",
+      "armadillo",
+      "briar",
+      "rats",
+      "badger"
+    ],
+    "bot": {
+      "strict": true,
+      "saver": 0.51,
+      "guard": 0.55,
+      "rankAt": 3,
+      "hallAt": 3,
+      "climateAt": 5,
+      "cap": 3,
+      "paid": 1,
+      "focus": 0.4,
+      "onlyCards": true
+    }
+  },
+  {
+    "family": "alch",
+    "seed": 15254,
+    "line": [
+      "flood",
+      "bolt",
+      "homunculus",
+      "frostbreath",
+      "jelly",
+      "toad",
+      "miasma",
+      "still",
+      "ampoule",
+      "stormjar"
+    ],
+    "bot": {
+      "strict": true,
+      "onlyCards": true,
+      "saver": 0.65,
+      "guard": 0.6,
+      "rankAt": 4,
+      "hallAt": 5,
+      "climateAt": 4,
+      "climate": "r_swamp",
+      "cap": 4,
+      "paid": 0,
+      "focus": 0.61,
+      "branch": "B"
+    },
+    "plan": {
+      "4": {
+        "strict": true,
+        "onlyCards": true,
+        "saver": 0.01,
+        "guard": 0.01,
+        "rankAt": 2,
+        "cap": 4,
+        "paid": 1,
+        "focus": 0.1,
+        "first": 5,
+        "upgrade": false,
+        "branch": "A",
+        "climateAt": 3,
+        "hallAt": 3
+      },
+      "5": {
+        "strict": true,
+        "onlyCards": true,
+        "saver": 0.01,
+        "guard": 0.01,
+        "rankAt": 2,
+        "cap": 4,
+        "paid": 1,
+        "focus": 0.1,
+        "first": 5,
+        "upgrade": false,
+        "branch": "A",
+        "climateAt": 3,
+        "hallAt": 3
+      },
+      "6": {
+        "strict": true,
+        "onlyCards": true,
+        "saver": 0.01,
+        "guard": 0.01,
+        "rankAt": 2,
+        "cap": 4,
+        "paid": 1,
+        "focus": 0.1,
+        "first": 5,
+        "upgrade": false,
+        "branch": "A",
+        "climateAt": 3,
+        "hallAt": 3
+      },
+      "7": {
+        "strict": true,
+        "onlyCards": true,
+        "saver": 0.01,
+        "guard": 0.01,
+        "rankAt": 2,
+        "cap": 4,
+        "paid": 1,
+        "focus": 0.1,
+        "first": 5,
+        "upgrade": false,
+        "branch": "A",
+        "climateAt": 3,
+        "hallAt": 3
+      },
+      "8": {
+        "strict": true,
+        "onlyCards": true,
+        "saver": 0.01,
+        "guard": 0.01,
+        "rankAt": 2,
+        "cap": 4,
+        "paid": 1,
+        "focus": 0.1,
+        "first": 5,
+        "upgrade": false,
+        "branch": "A",
+        "climateAt": 3,
+        "hallAt": 3
+      },
+      "9": {
+        "strict": true,
+        "onlyCards": true,
+        "saver": 0.65,
+        "guard": 0.65,
+        "rankAt": 2,
+        "cap": 2,
+        "paid": 3,
+        "focus": 0.6,
+        "first": 3,
+        "upgrade": false,
+        "branch": "B",
+        "climateAt": 12,
+        "hallAt": 3,
+        "route": 6,
+        "skipPatch": true
+      },
+      "10": {
+        "strict": true,
+        "onlyCards": true,
+        "saver": 0.13,
+        "guard": 0.13,
+        "rankAt": 2,
+        "cap": 2,
+        "paid": 3,
+        "focus": 0.6,
+        "first": 3,
+        "upgrade": false,
+        "branch": "B",
+        "climateAt": 12,
+        "hallAt": 3,
+        "route": 6,
+        "skipPatch": true
+      }
+    }
+  },
+  {
+    "family": "haunt",
+    "seed": 47536,
+    "line": [
+      "ghost",
+      "shade",
+      "creak",
+      "mirror",
+      "banshee",
+      "portrait",
+      "weepdoll",
+      "musicbox",
+      "knocker",
+      "mara"
+    ],
+    "bot": {
+      "strict": true,
+      "saver": 0.65,
+      "guard": 0.92,
+      "rankAt": 2,
+      "hallAt": 5,
+      "climateAt": 9,
+      "cap": 2,
+      "paid": 1,
+      "focus": 0.75,
+      "upgrade": true,
+      "branch": "A",
+      "onlyCards": true
+    },
+    "plan": {
+      "8": {
+        "strict": true,
+        "saver": 0.35,
+        "guard": 0.5,
+        "rankAt": 2,
+        "hallAt": 5,
+        "climateAt": 2,
+        "cap": 3,
+        "paid": 1,
+        "focus": 0.39,
+        "upgrade": false,
+        "branch": "B",
+        "onlyCards": true,
+        "route": 1,
+        "skipPatch": true,
+        "reverse": true,
+        "relocate": 10,
+        "first": 4,
+        "climate": "r_grotto"
+      },
+      "9": {
+        "strict": true,
+        "saver": 0.85,
+        "guard": 0.87,
+        "rankAt": 2,
+        "hallAt": 5,
+        "climateAt": 2,
+        "cap": 2,
+        "paid": 0,
+        "focus": 0.67,
+        "upgrade": false,
+        "branch": "A",
+        "onlyCards": true,
+        "route": 1,
+        "skipPatch": true,
+        "reverse": true,
+        "relocate": 10,
+        "first": 0,
+        "climate": "r_grotto"
+      },
+      "10": {
+        "strict": true,
+        "saver": 0,
+        "guard": 0.87,
+        "rankAt": 2,
+        "hallAt": 5,
+        "climateAt": 2,
+        "cap": 2,
+        "paid": 0,
+        "focus": 0.67,
+        "upgrade": false,
+        "branch": "A",
+        "onlyCards": true,
+        "route": 1,
+        "skipPatch": true,
+        "reverse": true,
+        "relocate": 10,
+        "first": 0,
+        "climate": "r_grotto"
+      }
+    }
+  },
+  {
+    "family": "mech",
+    "seed": 21294,
+    "line": [
+      "press",
+      "snare",
+      "arrows",
+      "spikes",
+      "pushfloor",
+      "boulder",
+      "pendulum",
+      "harpoon",
+      "junkheap",
+      "mimic"
+    ],
+    "bot": {
+      "strict": true,
+      "saver": 0.51,
+      "guard": 0.55,
+      "rankAt": 3,
+      "hallAt": 3,
+      "climateAt": 5,
+      "cap": 3,
+      "paid": 1,
+      "focus": 0.4,
+      "onlyCards": true
+    },
+    "plan": {
+      "1": {
+        "strict": true,
+        "first": 2,
+        "focus": 0.16,
+        "branch": "B",
+        "onlyCards": true
+      },
+      "3": {
+        "strict": true,
+        "first": 2,
+        "focus": 0.16,
+        "branch": "B",
+        "onlyCards": true
+      },
+      "9": {
+        "strict": true,
+        "saver": 0.72,
+        "guard": 0.85,
+        "rankAt": 3,
+        "hallAt": 4,
+        "climateAt": 9,
+        "cap": 2,
+        "paid": 0,
+        "focus": 0.52,
+        "first": 3,
+        "branch": "A",
+        "onlyCards": true
+      }
+    }
+  },
+  {
+    "family": "green",
+    "seed": 53724,
+    "line": [
+      "ogre",
+      "archer",
+      "shaman",
+      "goblin",
+      "drummer",
+      "sling",
+      "sapper",
+      "bellkeeper",
+      "bridgetroll",
+      "warlord"
+    ],
+    "bot": {
+      "strict": true,
+      "onlyCards": true
+    },
+    "plan": {
+      "9": {
+        "saver": 0.91,
+        "guard": 0.87,
+        "first": 1,
+        "focus": 0.53,
+        "cap": 3,
+        "paid": 1,
+        "branch": "A",
+        "upgrade": true,
+        "climateAt": 2,
+        "climate": "r_swamp",
+        "strict": true,
+        "onlyCards": true
+      },
+      "10": {
+        "strict": true,
+        "onlyCards": true,
+        "route": 8,
+        "skipPatch": true,
+        "reverse": true,
+        "relocate": 3,
+        "first": 1,
+        "branch": "A",
+        "focus": 0.53,
+        "saver": 0,
+        "guard": 0.87,
+        "climateAt": 2,
+        "climate": "r_swamp",
+        "cap": 3,
+        "upgrade": true,
+        "paid": 1
+      }
+    }
+  },
+  {
+    "family": "cells",
+    "seed": 221593,
+    "line": [
+      "gate",
+      "cage",
+      "jailer",
+      "stocks",
+      "alarmplate",
+      "trapdoor",
+      "brand",
+      "returngate",
+      "falsedoor",
+      "knobless"
+    ],
+    "bot": {
+      "strict": true,
+      "saver": 0.65,
+      "guard": 0.92,
+      "rankAt": 2,
+      "hallAt": 5,
+      "climateAt": 9,
+      "cap": 2,
+      "paid": 1,
+      "focus": 0.75,
+      "upgrade": true,
+      "branch": "A",
+      "onlyCards": true
+    },
+    "plan": {
+      "2": {
+        "strict": true,
+        "saver": 0.32,
+        "guard": 0.4,
+        "rankAt": 2,
+        "hallAt": 4,
+        "climateAt": 5,
+        "cap": 2,
+        "paid": 1,
+        "focus": 0.16,
+        "first": 2,
+        "branch": "B",
+        "onlyCards": true
+      },
+      "3": {
+        "strict": true,
+        "first": 3,
+        "focus": 0.52,
+        "branch": "A",
+        "onlyCards": true
+      },
+      "6": {
+        "strict": true,
+        "first": 3,
+        "focus": 0.52,
+        "branch": "A",
+        "onlyCards": true
+      },
+      "8": {
+        "strict": true,
+        "saver": 0.35,
+        "guard": 0.87,
+        "rankAt": 2,
+        "hallAt": 5,
+        "climateAt": 2,
+        "cap": 4,
+        "paid": 1,
+        "focus": 0.77,
+        "upgrade": true,
+        "branch": "A",
+        "onlyCards": true,
+        "route": 0,
+        "skipPatch": false,
+        "reverse": false,
+        "relocate": 0,
+        "first": 7,
+        "climate": "r_fog"
+      },
+      "9": {
+        "strict": true,
+        "saver": 0.72,
+        "guard": 0.87,
+        "rankAt": 2,
+        "hallAt": 5,
+        "climateAt": 2,
+        "cap": 3,
+        "paid": 0,
+        "focus": 0.77,
+        "upgrade": true,
+        "branch": "A",
+        "onlyCards": true,
+        "route": 0,
+        "skipPatch": false,
+        "reverse": false,
+        "relocate": 0,
+        "first": 7,
+        "climate": "r_fog"
+      },
+      "10": {
+        "strict": true,
+        "saver": 0,
+        "guard": 0.87,
+        "rankAt": 2,
+        "hallAt": 5,
+        "climateAt": 2,
+        "cap": 3,
+        "paid": 0,
+        "focus": 0.77,
+        "upgrade": true,
+        "branch": "A",
+        "onlyCards": true,
+        "route": 0,
+        "skipPatch": false,
+        "reverse": false,
+        "relocate": 0,
+        "first": 7,
+        "climate": "r_fog"
+      }
+    }
+  }
+]
