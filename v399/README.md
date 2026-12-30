@@ -1,8 +1,82 @@
-# Gloomheart Dungeon Roguelike 0.39.9 RC5
+# Gloomheart Dungeon Roguelike 0.39.9 RC6
 
 Kandydat do testów według V8 i planera z 30.12.2026. Gałąź `gloomheart-0.39.9` bazuje na wydaniu 0.39.8 z commitu `5ffeac98b7f22b812b4313922b4f05450bed073f`. Nie zmienia publikowanego wydania. Żadna z poniższych komend nie wysyła wersji do graczy.
 
-## Co zmienia RC5
+## Co zmienia RC6
+
+### Fale 6 do 10
+
+- Głód, ceny i zasady fal 1 do 5 zostają bez zmian. Gra nie liczy udziału rodzin w celu przyznawania premii ani kar.
+- Każdy bohater ma własne okno 15 sekund liczone od pierwszego trafienia strachem przez wystawionego obrońcę. Strach oraz działanie ataków, ucieczki, porzucenie Serca i efekty kontroli pozostają pełne. Podstawę wypłaty Grozy za ten strach wyznacza największa suma strachu zadana przez jedną rodzinę w tym oknie. Gdy Demony wywołają 30, a Nawiedzenie 20 i następnie 15 strachu, bohater przyjmie 65. Wypłata odpowiada przyrostom podstawy o 30, 0 i 5. Na każdy przyrost działają normalne mnożniki z chwili trafienia. Po upływie okna kolejny cios zaczyna nowy rachunek.
+- Pierwsze płatne reakcje rodzin rozliczają jedną premię na falę, drugie dzielą drugą i tak dalej. Gdy wyższa stawka pojawi się później, gra dopłaca różnicę. Każda rodzina zachowuje dotychczasowe limity. Duet startowych Kolców i Strzał jest liczony oddzielnie. Źródła neutralne nie rywalizują z obrońcami o Grozę. Zasady można sprawdzić w rozpisce Grozy w obu językach.
+- Wcześniejszy prototyp przypisywał do rodzin również etykiety efektów środowiskowych, np. podpalenie. Dwa z dziewięciu kontrolnych planów nie przeszły finału. W RC6 listę wystawionych obrońców gra zapisuje przy starcie fali. Wszystkie dziewięć planów zwyciężyło i odtworzyło historie 90 fal z RC5.
+
+### Pomiary balansu
+
+W pierwszej serii na każdą wersję przypada 252 pary z taką samą mapą, początkową drużyną, głodem i 22 E na starcie. Z 28 map na 20 bot mieszający rodziny zaczyna od tej samej kolejności dodatkowych wyborów z Syreną, Chochlikiem i Oczami. Na 8 pozostałych mapach gra 72 uporządkowanymi parami rodzin. Bot specjalizujący się w jednej rodzinie ma dostęp do wspólnego startu, łupów i kart. Dziewięć ścisłych planów ma osobne restrykcje i stanowi kontrolę wykonalności. Wersje 0.39.8 i RC5 korzystają z wcześniejszych wyników na tych samych mapach. RC6 rozegrano od początku w gotowym pliku HTML. Dla każdej próby porównano wszystkie wspólne zapisy fal 1 do 5 w obu wersjach 0.39.9.
+
+| Wersja i strategia | Start fali 6 | Start fali 7 | Start fali 8 | Start fali 9 | Finały | Wygrane | E/koszt na falach 6 do 10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.39.8, jedna rodzina | 51 | 25 | 17 | 10 | 3 | 0 | 0,561 |
+| 0.39.8, miksy | 35 | 30 | 22 | 14 | 10 | 2 | 0,745 |
+| RC5, jedna rodzina | 74 | 48 | 23 | 15 | 8 | 3 | 0,621 |
+| RC5, miksy | 66 | 53 | 46 | 31 | 23 | 9 | 0,969 |
+| RC6, jedna rodzina | 74 | 48 | 23 | 15 | 8 | 3 | 0,621 |
+| RC6, miksy | 66 | 53 | 46 | 29 | 16 | 7 | 0,862 |
+
+Na wejściu w falę 6 miksy dysponowały średnio 115,11 E wobec 88,22 E specjalizacji. Największa różnica w przeżywalności powstała na fali 7. Spośród 48 specjalizacji przeżyły ją 23, a wśród 53 miksów aż 46. W RC6 główna zmiana nastąpiła na fali 9. Miksy obroniły ją 16 razy wobec 23 w RC5. W samym finale skuteczność wyniosła 3/8 dla specjalizacji i 7/16 dla miksów. Żadna z 252 historii jednej rodziny nie zmieniła się. W parach jedna rodzina obroniła więcej fal 93 razy, miks 98 razy, a 61 par zakończyło się remisem. Łączna liczba obron wyniosła 740 i 785, wobec 740 i 796 w RC5 oraz 661 i 662 w 0.39.8. Wskaźnik E/koszt to suma zarobionej esencji podzielona przez sumę wydatków na faktycznie rozegranych falach, również przegranych.
+
+Przewaga nie dotyczy wszystkich połączeń jednakowo. Wśród 72 uporządkowanych par w rotacji odnotowano spadek z 1 wygranej do 0, a w 180 szerokich miksach z 8 do 7. W osobnej kontroli 80 wybranych duetów odnotowano wzrost z 2 do 4 wygranych przy spadku ze 340 do 338 obron. Nie łączymy tych wyników z próbą główną.
+
+Na 12 dodatkowych mapach, po 108 przebiegów na strategię i wersję, RC6 uzyskało kolejno 362 i 423 obrony, 5 i 12 finałów oraz 1 i 4 wygrane. Oryginalna wersja 0.39.8 dała 315 i 364 obrony, 0 i 3 finały oraz 0 i 1 wygraną. Najpierw porównano wersję oryginalną z prototypem, następnie powtórzono wszystkie 216 wypraw kandydata po korekcie źródeł strachu. Ziarna obu serii są rozłączne. Wspólne mapy, jedna polityka zakupów i mało zwycięstw ograniczają wnioski. Na fali 7 w RC6 wśród specjalizacji wystąpiło 14 porażek przez kradzież i 11 przez głód. Wśród miksów odpowiednio 4 i 3. Wyniki nie potwierdzają równych szans ani identycznej trudności jak w 0.39.8.
+
+Odnotowana Groza przy trafieniu jest następnie przeliczana z chciwością i combo. W RC5 na rozegraną falę od szóstej wzwyż średnia wartość strachu w chwili naliczenia wyniosła 88,75 E dla jednej rodziny, 220,66 E dla szerokich miksów i 106,04 E dla duetów. Z tego przy straszeniu już uciekających bohaterów odpowiednio 10,90, 60,51 i 16,99 E. Wartości przed rozliczeniem combo i nakarmieniem Serca nie są wypłatą do portfela. W grupie szerokich miksów średnia chciwość już na starcie tych fal wynosiła ×2,04 wobec ×1,56 dla specjalizacji. To średnie dla ocalałych, więc różnice są częściowo skutkiem selekcji i wcześniejszych decyzji.
+
+Próby odtworzone od początku na 140 otwarciach dochodzących do fali 6 z RC5 pozwoliły sprawdzić konkretne reguły. Samo współdzielenie kolejnych premii przez reakcje zmniejszyło przychód, lecz podniosło liczbę wygranych miksów z 9 do 10. Podobnie wypadło blokowanie bezpośrednio po sobie reakcji różnych rodzin przez 6 sekund. Odrzucono także dodatkowe wypłaty za śmierć po kontaktach z kilkoma obrońcami tej samej rodziny oraz silniejsze uderzenia w nosiciela w finale. Zmieniały zwycięskie przebiegi kontrolne. Końcowy wariant zachowuje efekty bojowe i reguluje jedynie wypłatę. W paczce z danymi są również odrzucone próby, które wyodrębniono od wyniku końcowego.
+
+### Przeciąganie biura na PC
+
+Gdy cała rozbudowana mapa mieści się w kadrze, gra przechowuje obraz nieruchomych powierzchni i ich głębokość na GPU. Przesuwa je o całe piksele. Drzwi i szkło są nadal rysowane w 3D. Postacie korzystają z masek zasłaniania w stałym układzie współrzędnych. Zmiany położenia przycisków nie wymagają przeliczania układu całego biura po każdym ruchu myszy. Po przybliżeniu dodatkowy bufor jest zwalniany. Na testowanym ekranie zajmował ok. 24,8 MiB. Rozdzielczość i brak antyaliasingu pozostają bez zmian.
+
+Test przeciągania myszą w Chrome 159 bez okna, D3D11 na RTX 4080 SUPER, 2560 × 1440, Ultra, 28 pomieszczeń, maksymalne oddalenie. Każdy odcinek trwał 3,4 s. Główna seria porównuje gotowe pliki gry po zakończeniu symulacji balansu. Liczniki dotyczą pełnych klatek przekazanych przez przeglądarkę, po usunięciu zduplikowanych raportów częściowych. Odstęp p95 oznacza, że 95% odstępów było nie dłuższych od podanej wartości.
+
+| Pomiar ruchu myszy | RC5 | RC6 |
+| --- | ---: | ---: |
+| Wysłane zdarzenia/s | 792 | 805 |
+| Pełne klatki przeglądarki/s | 140,7 | 184,9 |
+| Odstęp między pełnymi klatkami p95 | 10,7 ms | 7,2 ms |
+| Zdarzenie do końca rysowania p95 | 7,2 ms | 5,5 ms |
+| Odstęp zmian położenia p95 | 9,0 ms | 7,5 ms |
+| Przeliczenia układu interfejsu | 493 | 16 |
+| Trójkąty na przesunięcie | 1 588 420 | 110 160 |
+| Pełne klatki/s przy jednym ruchu na odświeżenie | 140,5 | 200,2 |
+
+Wstępna próba samego modułu na RC5 z równoległą kompilacją w tle wypadła odpowiednio 116,3 i 149,8 klatki/s, przy p95 14,25 i 10,71 ms. W obu próbach zmniejszyły się odstępy. Wyniki nie mierzą opóźnienia do fizycznego wyświetlenia na monitorze. Natywnego WebView2 nie udało się potwierdzić. Utrata i odtworzenie kontekstu, wybór sal, wyjście z Księgi oraz układy 16:9 i 4:3 (125% DPI) zostały sprawdzone. Drobne różnice w zaokrągleniach krawędzi pomiędzy pełnym rysowaniem a przesunięciem dotyczyły poniżej 0,01% próbek obrazu.
+
+### Pozostałe zmiany
+
+- Złoty kwadrat z wyróżnionym środkiem pokazuje miejsce postawienia obiektu naziemnego z zasięgiem. Przy przenoszeniu jest fioletowy. Zasięg, punkty mocowania na ścianach i sprawdzanie zajętości są zachowane.
+- Czarodziej i czarodziejka mają wspólną oś trzonu, oprawy i kryształu na każdej z sześciu rang. Zaklęcie wychodzi z kryształu także przy przesunięciu kobiecej dłoni. Test sprawdził 3756 renderów, w tym gesty, upadki, przejścia i warianty bossów.
+- Zlecenia dzienne i tygodniowe mają ikony, kategorię i skalę trudności znaną z kariery. Dla 265 definicji zadania oznaczenie odpowiada złożoności warunku i pozostaje takie samo w obu okresach. Bez dodatkowych filtrów. Zasady odbioru, wartości nagród, cele i nieaktywne przyciski odświeżania są zachowane.
+
+### Odtworzenie pomiarów
+
+Po rozpakowaniu paczki w katalogu `balans` polecenie `node compare6.cjs . raport.json` przelicza wyniki z dołączonych danych. Pełne uruchomienie w repozytorium wymaga Chromium i Playwrighta. Z katalogu głównego przygotuj `node v399/build.cjs --all`, a następnie `node v399/verify.cjs`. Umieść w `v399/out/rc5` archiwalne full5.json i focus5.json z paczki, a w `v399/out/rc6` plik blind6.json z pierwszego porównania na 12 nowych mapach. W trybie --holdout skrypt bierze z niego wyniki rzeczywistej wersji 0.39.8 i odtwarza wszystkie 216 wypraw nowego wydania od początku. Do porównania ruchu kamery potrzebny jest jeszcze plik gry RC5.
+
+```powershell
+node v399/checks/late6.cjs v399/out/game.html confirmed6
+node v399/checks/late6.cjs v399/out/game.html focus6 --focus
+node v399/checks/late6.cjs v399/out/game.html held6 --holdout
+$env:REPLAY='v399/core/solo-plans.json'
+node v399/core/solo-rc.cjs v399/out/game.html v399/out/rc6/strict6.json
+Remove-Item Env:REPLAY
+$env:SPAN='3400'
+node v399/checks/display6.cjs v399/out/game.html panFinal
+node v399/checks/display6.cjs v399/out/rc6/RC5.html panBase2
+Remove-Item Env:SPAN
+```
+
+## Historia zmian RC5
 
 ### Zasady rozgrywki
 
