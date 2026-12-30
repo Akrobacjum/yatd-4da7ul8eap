@@ -13,7 +13,7 @@ assert(eye,'Eyes');
 function setup(legacyRun399=false){
  const fl={rooms:[{kind:'room',id:1,tiles:[[2,1]]}],heart:{room:2},items:new Map(),time:1,stats:{loot:0,lootSeen:0,itemsGot:0}},
  run={wave:1,greedKeep:0},probe={greed:0,points:0,paralysis:0,fear:0,curses:0};
- const noop=()=>{},ctx={fl,run,legacyRun399,DIRS8:[],pick:a=>a[0],rand:()=>0,walkable:()=>true,key:(x,y)=>x+','+y,
+ const noop=()=>{},ctx={fl,run,legacyRun399,patientGuild12:()=>!!run.guild12,DIRS8:[],pick:a=>a[0],rand:()=>0,walkable:()=>true,key:(x,y)=>x+','+y,
  roomOf:x=>x>0?1:0,L:a=>a,ITEMS:{lpotion:{rarity:1}},HITEMS:{potion:{use:'potion',name:'Potion'}},
  LOOT_GREED:{potion:[.10,.05]},LOOT_KIND:{lpotion:'potion'},mods:{greedMult:1,pickGreed:1},GZ:{loot:1},
  addGreed:q=>{probe.greed+=q;return q},addPts:q=>{probe.points+=q;return q},addFear:(h,q)=>probe.fear+=q,setStatus:(h,k,d)=>probe.paralysis=d,

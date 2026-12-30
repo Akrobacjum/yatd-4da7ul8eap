@@ -7,16 +7,16 @@ steps.push('rules7','ui7','office7')
 steps.push('rules8','office8','hover8')
 steps.push('rules9')
 steps.push('prices10')
-steps.push('search-time','rc11','rc12')
+steps.push('search-time','rc11','rc12','rc13','rc14')
 function build(src,dest,dev=false){
  let html=fs.readFileSync(src,'utf8').replaceAll('\r\n','\n')
  if(!html.includes(`ydNoticeVersion='0.39.8'`))throw Error('Use original 0.39.8 game')
  for(const step of steps){
    const f=path.join(root,step+'.cjs')
    if(dev&&(!fs.existsSync(f)||process.env.SKIP?.split(',').includes(step))){console.log('skip',step);continue}
-   if((step==='rc11'||step==='rc12')&&path.basename(dest)==='game.html'){
+   if((step==='rc11'||step==='rc12'||step==='rc13')&&path.basename(dest)==='game.html'){
      fs.mkdirSync(path.dirname(dest),{recursive:true})
-     fs.writeFileSync(path.join(path.dirname(dest),step==='rc11'?'base10a.html':'rc11.html'),html)
+     fs.writeFileSync(path.join(path.dirname(dest),step==='rc11'?'base10a.html':step==='rc12'?'rc11.html':'rc12.html'),html)
    }
    html=require(f)(html)
    console.log(step,html.length)
