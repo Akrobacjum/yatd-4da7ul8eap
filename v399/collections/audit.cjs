@@ -24,9 +24,9 @@ async function collect(){
  check(ydDailyJoin(active,null).save?.run.id==='one','lost valid challenge');
  const practice=structuredClone(active);practice.save.run.daily.scored=false;
  check(ydDailyJoin(practice,complete).save?.run.id==='one','lost training');
- ydContracts(card,'weekly');check(!!card.querySelector('#of-refresh'),'missing weekly');
+ ydContracts(card,'weekly');check(card.querySelector('#of-refresh')?.disabled,'weekly refresh should be disabled');
  card.querySelector('#of-refresh').click();
- check(!!card.querySelector('#of-accept-refresh'),'missing notice');
+ check(!card.querySelector('#of-accept-refresh'),'disabled refresh opened a notice');
  Date.now=()=>sunday+3000;
  check(!ydDailyJoin(active,null).save,'old day not expired');
  const paid=ydClaimQuest(weekly.period,'ruby');

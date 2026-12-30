@@ -1,8 +1,77 @@
-# Gloomheart Dungeon Roguelike 0.39.9 RC3
+# Gloomheart Dungeon Roguelike 0.39.9 RC4
 
 Kandydat do testów według V8 i planera z 30.12.2026. Gałąź `gloomheart-0.39.9` bazuje na wydaniu 0.39.8 z commitu `5ffeac98b7f22b812b4313922b4f05450bed073f`. Nie zmienia publikowanego wydania. Żadna z poniższych komend nie wysyła wersji do graczy.
 
-## Co zmienia RC3
+## Co zmienia RC4
+
+### Obraz i sterowanie
+
+- Tło i postacie mają wspólną siatkę obrazu. W lochu jej jednostkę wyznacza piksel klatki animacji. W biurze punktem odniesienia jest klatka gońca. Wielkości gatunków i rekwizytów pozostają różne. Siatka budowy i projekcja świata pochodzą z 0.39.8.
+- Rozmiar obrazu zależy od okna, gęstości ekranu do 2× i limitu 8 448 000 pikseli. Zmiana zoomu i automatycznego poziomu detalu nie przelicza rozdzielczości. Przy powiększeniu gra powiela całe piksele z użyciem jednej pomocniczej powierzchni. Przy oddaleniu poniżej jednego piksela fizycznego ograniczeniem jest ekran. Drobne krawędzie w ruchu mogą wtedy przeskakiwać. Antyaliasing jest wyłączony. Napisy interfejsu mają własną warstwę.
+- Przy przesuwaniu kamery gra zaokrągla wspólny początek rysowania. Każda połowa podzielonego ekranu korzysta z osobnego przelicznika. Test odczytuje kolory z WebGL i warstwy postaci biura, sprawdza powiększenia 2× i 3×, przejścia przez skale ułamkowe oraz rozmiar bufora przy ośmiu ustawieniach zoomu. Kontrola uwzględnia gęstości ekranu 1× i 2×.
+- W biurze poprawiono kolejność nakładania posadzki i wzorów dywanu, a także prześwit przy wejściach do sal ze skałami. Kamera, drzwi i ruch mieszkańców korzystają na PC z jednego zegara. Pozostawiono ograniczenie ruchu na życzenie gracza i osobną częstotliwość klatek animacji samych postaci.
+- Pomiar w Chromium 159 bez okna, 2560 × 1440, Ultra, pełne oddalenie, 28 pomieszczeń, przesuwanie przez około 2,3 s. W RC3 zegar animacji zmienił się 70 razy na 431 rysowań. W RC4 zanotowano 642 zmiany na 642 rysowania. Test mierzy pracę przeglądarki. Płynność na fizycznym monitorze i w docelowej aplikacji Windows wymaga osobnego sprawdzenia.
+
+### Badania, ustawienia i zlecenia
+
+- Przy rzędach drzewek widoczne są wymagane poziomy sali od 0 do 3. Oznaczenia korzystają z tych samych wymagań co blokada projektu. Wąski ekran dostaje krótszą etykietę. Rozmiar kafli i wyszarzenie zablokowanych badań pozostają bez zmian.
+- W ustawieniach karta Dane (Data) zawiera też dotychczasowe opcje zapisu. Stare odsyłacze prowadzą do wspólnego panelu.
+- Przyciski ręcznej wymiany zleceń dziennych i tygodniowych pozostają widoczne i nieaktywne. Nie pobierają opłat ani nie uruchamiają reklam. Nadal działają automatyczna zmiana zestawu i odbiór nagród.
+
+### Kusicielka i balans
+
+Pełny Zew nadal dodaje 30 strachu. Dodatkowe 4 sekundy samotności wymagają faktycznej zmiany pola w trakcie wabienia. W diagnozie 41 z 325 pełnych Zewów pozostawiło cel na miejscu. Samotność wynikająca z oddalenia od grupy działa po staremu. Zachowano ochronę przed łańcuchem Zewów, ceny, globalny głód i reguły wcześniejszych zapisów.
+
+| Wynik w 504 scenariuszach na wersję | 0.39.8 | RC3 | RC4 |
+| --- | ---: | ---: | ---: |
+| Obrony fal, rodziny | 661 | 740 | 738 |
+| Obrony fal, miksy | 662 | 799 | 783 |
+| Dojścia do finału, rodziny | 3 | 7 | 8 |
+| Dojścia do finału, miksy | 10 | 24 | 21 |
+| Wygrane, rodziny | 0 | 2 | 2 |
+| Wygrane, miksy | 2 | 10 | 11 |
+| Porażki przez głód | 158 | 108 | 108 |
+| Esencja brutto na 1 E wydatku w pierwszej fali | 2,128 | 2,306 | 2,305 |
+
+W każdej wersji porównano 252 próby rodzinne i 252 mieszane. Dopasowano mapy, pierwsze drużyny, początkowe 22 E i głód. Użyto 28 ziaren, w tym 4 nowych. Test rodzinny pozwala na wspólne wyposażenie startowe. Próby mieszane obejmują stałe zestawy oraz rotację 72 uporządkowanych par. Poprzednie wyniki 0.39.8 i RC3 uzupełniono o 72 nowe scenariusze na wersję. Dla RC4 pełną serię wykonano na kopii RC3 z modułem siren4. Późniejsze poprawki grafiki i menu zmieniają sumę kontrolną pliku. Zasady rozgrywki pozostały takie same.
+
+W 48 mieszankach użytych do strojenia liczba obron spadła z 232 do 215, finałów z 14 do 10, zwycięstw z 7 do 6. W nowych 72 rozgrywkach liczba zwycięstw wzrosła z 2 do 3. W całej próbie miksy nadal mają przewagę, a gracze rzadziej przegrywają przez głód niż w 0.39.8. Nie potwierdzono równości strategii. W oddzielnym teście odtworzono dziewięć wcześniej wybranych zwycięskich planów jednej rodziny. Wszystkie dziewięć ponownie wygrało, co potwierdza wykonalność strategii. Tak dobrana próbka nie pozwala obliczyć szans na wygraną.
+
+### Dodatkowe 80 prób na gotowym RC4
+
+Na tych samych 20 mapach dodano po 20 wypraw dla czterech wybranych duetów. Dane odniesienia pochodzą z głównej serii. Porównanie dotyczy list zakupów obrońców bota. Kolejność oraz wybór pięciu pierwszych elementów z każdej rodziny mają wpływ na wynik. Większy miks może wybierać także inne rodziny i ma więcej opcji.
+
+| Wariant Bestii, Nieumarłych i Ognia | Próby | Obrony fal | Finały | Wygrane | Głód |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Jedna rodzina | 60 | 208 | 4 | 1 | 17 |
+| Każda w duecie z Demonami | 60 | 264 | 13 | 4 | 7 |
+| Szerszy miks | 60 | 275 | 14 | 9 | 5 |
+
+Mechanizmy w duecie z Bestiami obroniły 81 fal, same 57. W obu przypadkach w tej próbce nie było wygranej. Ten wynik studzi wniosek z jednej udanej pary na mapie 512058. Nie osłabiamy wszystkich miksów na tej podstawie. Kolejny test powinien osobno zmierzyć ponowne naliczanie chciwości przy odzyskiwaniu łupu Chochlika i wpływ Oczu na odłączonych bohaterów. Obecne porównanie nie izoluje działania konkretnych jednostek.
+
+### Powtarzanie kontroli
+
+Po zbudowaniu gry komendą `node v399/build.cjs --all` uruchom `node v399/verify.cjs`. Lista niżej pozwala powtórzyć dłuższe próby w PowerShell. Dla testu kroków animacji włącz zmienne środowiskowe wyłącznie na czas pomiaru biura.
+
+```powershell
+$env:PIXEL_DPR = '2'
+node v399/checks/edges4.cjs v399/out/game.html pixels4d2
+Remove-Item Env:PIXEL_DPR
+$env:OVERVIEW = '1'
+$env:MODE = 'ultra'
+$env:SPAN = '2300'
+node v399/checks/estate3.cjs v399/out/game.html finalUltra
+Remove-Item Env:OVERVIEW, Env:MODE, Env:SPAN
+$env:REPLAY = 'v399/core/solo-plans.json'
+node v399/core/solo-rc.cjs v399/out/game.html v399/out/rc4/solo4.json
+Remove-Item Env:REPLAY
+node v399/checks/raid4.cjs v399/out/game.html full4
+node v399/checks/raid4.cjs v399/out/game.html focus4 399 --focus
+```
+
+W paczce testów folder `balans` zawiera dane z trzech wersji. W tym folderze można powtórzyć porównanie bez uruchamiania gry za pomocą `node compare4.cjs . comparison4.json`. Dalsza część dokumentu zawiera historię testów, opis budowy oraz informacje o zapisach.
+
+## Historia zmian RC3
 
 W Sali pamięci każda gablota ma własny obraz, opis i wynik albo informację, że jest pusta. Przyciski otwarcia Kroniki i Wyzwania dnia są na odpowiednich kaflach. Szósty kafel zawiera wcześniejsze zestawienie najczęściej stawianych obiektów. Puste pole ilustracji w kodeksie przestało zwężać opis do szerokości ikony. Na panelu o szerokości 757 px oba wpisy kolejności ognia i wody wykorzystują 680 px tekstu.
 
