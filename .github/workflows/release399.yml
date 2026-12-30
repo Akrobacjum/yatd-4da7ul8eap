@@ -1,0 +1,141 @@
+name: Build and verify Gloomheart 0.39.9
+on:
+  push:
+    branches: ['release/0.39.9']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: stage
+          persist-credentials: false
+          sparse-checkout: .github/out399
+      - uses: actions/checkout@v4
+        with:
+          ref: 5ffeac98b7f22b812b4313922b4f05450bed073f
+          path: game
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild all published content and verify against local tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "5ffeac98b7f22b812b4313922b4f05450bed073f"
+          test -z "$(git -C game ls-remote origin refs/tags/v0.39.9)"
+          cd stage/.github/out399
+          sha256sum --strict -c - <<'SUM'
+          cefefdc549779ceec74c3e9604b57e58823a0bb113fdb0516362a7e797907960  kit.zip
+          9bbd4383eca77113482fb22424c820fe2001b0ada3f807d889b1d556abf6450c  overlay.gz
+          149db685710dcce696c88b9799a7e4052bbcaa71089f83fcd33a2fb30f67510c  rc18.diff.gz
+          SUM
+          unzip -oq kit.zip
+          cd "$GITHUB_WORKSPACE"
+          mv stage/.github/out399 kit
+          mkdir -p old/ios old/mobile
+          cd game
+          test "$(git rev-parse HEAD)" = "5ffeac98b7f22b812b4313922b4f05450bed073f"
+          cp ios/{play.html,sw.js} ../old/ios/
+          cp mobile/{game.dat,update.txt} ../old/mobile/
+          python3 ../kit/hosts.py .
+          node <<'JS'
+          const fs=require('fs'),{rebuild}=require('./.github/delta/make.cjs')
+          const rc=rebuild(fs.readFileSync('ios/play.html'),require('zlib').gunzipSync(fs.readFileSync('../kit/rc18.diff.gz')))
+          fs.writeFileSync('../rc.html',rc)
+          JS
+          python3 ../kit/stage.py . ../old ../rc.html
+          python3 ../kit/native.py . ../old
+          cp ../kit/update.txt mobile/v2/update.txt
+          cp ../kit/README.md README.md
+          node .github/delta/make.cjs mobile ../old/mobile/game.dat mobile/v2/game.dat mobile/v2/delta
+          node .github/delta/check.cjs ../old .
+          node ../kit/verify.cjs ../old .
+          mv desktop-0.39.9.html ../desktop.html
+          echo 'c9e00bb04f40bb3b83d24467033c3ebb8b41bd856b46c3b7fef407eefe4dec6b  ../desktop.html' | sha256sum -c
+          cat ../kit/head.apkpart mobile/v2/game.dat ../kit/tail.apkpart > ../Gloomheart-0.39.9.apk
+          echo '1892f7f612f8f981e0d78d6f56ae4950aa6de037af0f0efd993452ac67dac716  ../Gloomheart-0.39.9.apk' | sha256sum -c
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          test -x "$bt/apksigner" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          apk=../Gloomheart-0.39.9.apk
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" > ../current.cert
+          gh release download v0.39.8 --repo "$GITHUB_REPOSITORY" -p Gloomheart-0.39.8.apk --dir ../old
+          "$bt/apksigner" verify --print-certs ../old/Gloomheart-0.39.8.apk > ../old.cert
+          grep 'certificate SHA-256 digest:' ../current.cert
+          diff <(grep 'certificate SHA-256 digest:' ../old.cert) <(grep 'certificate SHA-256 digest:' ../current.cert)
+          "$bt/aapt" dump badging "$apk" > ../badging
+          grep -F "package: name='pl.akrobacjum.yatd.preview.qa1354' versionCode='13909' versionName='0.39.9-preview'" ../badging
+          unzip -p "$apk" assets/index.html | cmp mobile/v2/game.dat -
+          unzip -p "$apk" assets/title-update.js | cmp native/title-update.js -
+          python3 <<'PY'
+          import json,subprocess,hashlib,pathlib
+          files=json.load(open('../kit/files.json'))
+          for n,h in files.items():
+              assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h,n
+          subprocess.run(['git','add','-f','--',*files],check=True)
+          for n,h in files.items():
+              assert hashlib.sha256(subprocess.check_output(['git','show',':'+n])).hexdigest()==h,n
+          print('Staged',len(files),'verified files')
+          PY
+          git diff --cached --stat
+          du --exclude=.git -sm . archiwum || true
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Gloomheart 0.39.9 | animations, research, materials and signed update v2'
+          git push origin HEAD:refs/heads/candidate-0399-$GITHUB_RUN_ID
+          echo "CANDIDATE_COMMIT=$(git rev-parse HEAD)"
+          echo "CANDIDATE_TREE=$(git log -1 --format=%T)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-content
+          path: desktop.html
+          retention-days: 2
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-0399
+          path: Gloomheart-0.39.9.apk
+          retention-days: 7
+          if-no-files-found: error
+  windows:
+    needs: prepare
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: candidate-0399-${{ github.run_id }}
+          persist-credentials: false
+          sparse-checkout: |
+            android
+            desktop
+            native
+            assets
+            src
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-content
+      - name: Compile the Windows x64 portable build with pinned dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((Get-FileHash desktop.html).Hash -ne 'c9e00bb04f40bb3b83d24467033c3ebb8b41bd856b46c3b7fef407eefe4dec6b') { throw 'Desktop payload' }
+          python desktop/build.py --page desktop.html --out "$PWD/build399/Gloomheart"
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop build' }
+          Move-Item build399/Gloomheart.zip Gloomheart-Windows-0.39.9.zip
+          Expand-Archive -LiteralPath Gloomheart-Windows-0.39.9.zip -DestinationPath checked
+          $exe = Get-Item checked/Gloomheart/Gloomheart.exe
+          if ($exe.VersionInfo.ProductVersion -notlike '0.39.9*') { throw 'Version' }
+          if ((Get-FileHash checked/Gloomheart/content/index.html).Hash -ne (Get-FileHash desktop.html).Hash) { throw 'HTML' }
+          Write-Host "WINDOWS_SHA256=$((Get-FileHash Gloomheart-Windows-0.39.9.zip).Hash)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-0399
+          path: Gloomheart-Windows-0.39.9.zip
+          retention-days: 7
+          if-no-files-found: error
