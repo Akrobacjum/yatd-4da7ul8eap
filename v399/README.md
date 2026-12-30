@@ -1,8 +1,181 @@
-# Gloomheart Dungeon Roguelike 0.39.9 RC8
+# Gloomheart Dungeon Roguelike 0.39.9 RC9
 
 Kandydat do testów według V8 i planera z 30.12.2026. Gałąź `gloomheart-0.39.9` bazuje na wydaniu 0.39.8 z commitu `5ffeac98b7f22b812b4313922b4f05450bed073f`. Nie zmienia publikowanego wydania. Żadna z poniższych komend nie wysyła wersji do graczy.
 
-## Co zmienia RC8
+## Co zmienia RC9
+
+Na falach 1–6 pierwsza rodzina, która zdobywa Grozę za bezpośrednią ranę lub strach bohatera, otwiera 15-sekundowe okno dla tego celu. W tym czasie tylko ta rodzina otrzymuje od tego bohatera Grozę za rany i strach. Każdy bohater ma własny zegar. Następne trafienia nie wydłużają okna. Kolce i Strzały są rozliczane oddzielnie. Pozostają pełne obrażenia, efekty, strach i możliwość ucieczki. Łup, mnożniki chciwości, combo i zgromadzone nagrody zachowują własne reguły. Obowiązujące wcześniej od 6. fali wspólne rozliczenie kolejnych premii reakcji rodzin działa teraz także przy pierwszych wypłatach na falach 4 i 5.
+
+Przykład z gry. Kusicielka i Chochlik mogą zarabiać na tym samym bohaterze, bo należą do Demonów. Duch z innej rodziny nadal podniesie jego strach. Jeśli zrobi to przed końcem 15 sekund, nie otrzyma dodatkowej Grozy za ten efekt. Na innym bohaterze Duch może od razu zarabiać. Po 15 sekundach nową serię może zacząć dowolna rodzina. Od fali 7 wracają zasady RC8 z oknem 30 sekund tylko dla strachu. Sama obecność kilku rodzin w lochu nie wpływa na dochód.
+
+Względem RC8 nie zmieniono cen, globalnego głodu, startowej esencji, kart, obrażeń ani zasad rozgrywek w trybie zgodności z 0.39.8. Gra nadal używa tego samego renderera co RC8. Zasady są opisane po polsku i angielsku w grze.
+
+### Wynik końcowy
+
+Po dwóch rundach kończymy strojenie miksów. Ich przewaga na falach 1–6 zmalała z 261 do 76 obron, o 71%. Szerokie strategie mieszane nadal mają przewagę w części układów. Duety odczuwają już wyraźny koszt. Dalsze jednakowe ograniczanie miksów nie jest uzasadnione. Trudność całej gry wymaga odrębnej decyzji, jeśli celem pozostaje powrót do wyników 0.39.8.
+
+#### Końcowy plik na 64 mapach
+
+Pierwsza liczba dotyczy jednej rodziny, druga miksów. Każda strona miała po 576 startów na wersję. W każdym zestawieniu liczba obron oznacza sumę przetrwanych fal.
+
+| Wersja | Obrony fal 1–6 | Wejścia do 7. | Wszystkie obrony | Wejścia do 10. | Wygrane | E za 1 E wydane na falach 1–6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.39.8 | 1142 / 1294 | 37 / 48 | 1173 / 1352 | 6 / 11 | 3 / 1 | 1,073 / 1,107 |
+| RC8 | 1259 / 1520 | 74 / 93 | 1335 / 1694 | 11 / 40 | 4 / 18 | 1,117 / 1,183 |
+| RC9 | 1259 / 1335 | 74 / 64 | 1335 / 1429 | 11 / 19 | 4 / 9 | 1,117 / 1,115 |
+
+| Obrony w RC9 | Fala 1 | Fala 2 | Fala 3 | Fala 4 | Fala 5 | Fala 6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Jedna rodzina | 416 | 321 | 201 | 141 | 106 | 74 |
+| Miksy | 464 | 344 | 215 | 154 | 94 | 64 |
+
+W 189 parach dalej zaszła jedna rodzina, w 226 miks, w 161 wynik był identyczny. Utrzymały się wszystkie 576 historii jednej rodziny, 72 historie z testu wspólnego katalogu i 90 fal z dziewięciu celowo wybranych zwycięskich planów. Te plany potwierdzają możliwość wygrania każdą rodziną przy ścisłym doborze kart i run. Nie służą do szacowania częstości wygranych.
+
+| Grupa | Pary na wersję | Obrony 1–6 RC8 | Obrony 1–6 RC9 | Wszystkie obrony RC9 | Wygrane RC9 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Szerokie miksy | 216 | 492 / 613 | 492 / 546 | 528 / 599 | 2 / 5 |
+| Rotacja duetów | 144 | 365 / 405 | 365 / 336 | 387 / 349 | 1 / 1 |
+| Większy priorytet kart | 216 | 402 / 502 | 402 / 453 | 420 / 481 | 1 / 3 |
+
+Zysk na jednostkę wydatku zbliżył się, ale ten sam średni zwrot nie oznacza takiego samego wyniku. Na fali 1 nie ma głodu i pozostaje przewaga miksów w obronie Serca. Na falach 5 i 6 w RC9 do następnej fali przechodzi więcej specjalizacji. Wobec 0.39.8 w całym zestawie spadła liczba porażek przez głód na falach 1–6, z 287 do 214. Aż 54 z tych 73 unikniętych przegranych przypadają na niezmienione względem RC8 specjalizacje.
+
+W całym runie średnia liczba obron na start wyniosła 2,19 w 0.39.8, 2,63 w RC8 i 2,40 w RC9. Wzrost względem 0.39.8 o 0,207 fali ma opisowy przedział 95% od 0,052 do 0,363. Na tych mapach zachowanie 1335 obron specjalizacji i wyrównanie miksów do 1335 dałoby 2670 obron wobec 2525 w 0.39.8. Przy tej samej proporcji startów osiągnięcie 2525 wymagałoby spadku miksów do 1190 obron. Nie wybrano takiego osłabienia. W pierwszej szóstce analogicznie 1259 obron każdej strony dałoby 2518 wobec 2436 w 0.39.8. To rachunek dla tego testu, nie uniwersalne prawo dotyczące ludzi.
+
+#### Niezależna druga próba
+
+Do zestawienia 64 map wchodzi ponowny przebieg na pierwszych 32 mapach, których wyniki wpłynęły na decyzję o kontynuacji. Wyłącznie kolejne 32 mapy były całkiem nowe podczas końcowej oceny. Na nich jedna rodzina zaszła dalej w 103 parach, miks w 102, pozostałe 83 były remisowe.
+
+| Wersja | Obrony fal 1–6 | Wejścia do 7. | Wszystkie obrony | Wejścia do 10. | Wygrane |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.39.8 | 605 / 675 | 22 / 28 | 624 / 703 | 4 / 5 | 2 / 0 |
+| RC8 | 661 / 734 | 44 / 46 | 701 / 822 | 5 / 20 | 1 / 11 |
+| RC9 | 661 / 646 | 44 / 28 | 701 / 693 | 5 / 10 | 1 / 4 |
+
+Na niezależnych mapach różnica miks minus jedna rodzina wynosi średnio −0,052 obrony na starcie w pierwszej szóstce, przy przedziale 95% od −0,292 do 0,194. Dla całego runu jest to −0,028, od −0,288 do 0,240. Różnica RC9 wobec 0.39.8 wynosi +0,116 obrony na run, od −0,151 do 0,398. Same nowe mapy nie rozstrzygają, czy gra stała się łatwiejsza. Nie potwierdzają równości szans na zwycięstwo. Wszystkie cztery wygrane miksów w tym zestawie należą do szerokich kombinacji z podstawową polityką zakupów.
+
+Pierwsze 32 mapy po ponownym rozliczeniu końcowym plikiem dały 598 / 689 obron w pierwszej szóstce, 634 / 736 w całej grze i 3 / 5 zwycięstw. Do zestawienia 64 map nie wliczono wyników pierwszego kandydata.
+
+### Jak wybrano zasady
+
+Wszystkie eksperymenty wykonano na tych samych 288 planach mieszanych z poprzednich 32 map RC8. Dla każdej wersji zaczynano grę od początku. Wszystkie podane liczby odnoszą się do symulacji automatycznych. W kolumnie obron liczymy każdą ukończoną falę. Zysk oznacza sumę E zarobionych w falach 1–6 podzieloną przez sumę kosztów przygotowania tych fal. Uwzględniamy ostatnią nieudaną falę. Miernik zależy też od tego, które plany przetrwały do późniejszych fal.
+
+| Reguła dla miksów | Obrony fal 1–6 | Wejścia do 7. | Wszystkie obrony | Wygrane | Zysk |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RC8 bez zmian | 760 | 54 | 843 | 5 | 1,188 |
+| Najwyższy strach w ciągu 5 s i wspólne premie reakcji | 728 | 47 | 802 | 4 | 1,164 |
+| Połowa nakładającego się strachu przez 5 s | 792 | 47 | 856 | 6 | 1,188 |
+| Pominięcie nakładającego się strachu przez 15 s | 734 | 44 | 805 | 5 | 1,207 |
+| Przerwanie Zewu | 738 | 46 | 788 | 2 | 1,178 |
+| Przerwanie Zewu i najwyższy strach przez 5 s | 714 | 40 | 767 | 3 | 1,153 |
+| Najwyższy strach przez 15 s, pierwszy kandydat | 695 | 33 | 750 | 3 | 1,167 |
+| Najwyższa łączna Groza z ran i strachu przez 3 s | 724 | 43 | 790 | 4 | 1,178 |
+| Najwyższa łączna Groza przez 8 s | 718 | 40 | 767 | 1 | 1,160 |
+| Najwyższa łączna Groza przez 15 s | 721 | 41 | 776 | 1 | 1,144 |
+| Przerwanie aktywnego Zewu i najwyższy strach przez 15 s | 709 | 40 | 763 | 3 | 1,156 |
+| Przerwanie aktywnego Zewu i najwyższa łączna Groza przez 8 s | 704 | 39 | 755 | 3 | 1,154 |
+| Brak premii za widok zguby przy strachu od innej rodziny | 699 | 37 | 763 | 7 | 1,160 |
+| Pierwsza rodzina przez 5 s | 696 | 34 | 746 | 3 | 1,112 |
+| **Pierwsza rodzina przez 15 s, RC9** | **660** | **28** | **691** | **2** | **1,101** |
+| Specjalizacje z RC8 dla porównania | 640 | 32 | 678 | 2 | 1,097 |
+
+W pierwszej rundzie najmniejszą różnicę w liczbie obron na falach 1–6 wśród 11 wariantów dała wycena samego strachu w stałym oknie 15 s. Liczyła się najwyższa suma jednej rodziny. Ta reguła dawała także najbliższy specjalizacjom wynik na wejściu do 7. fali. Na pierwszych 32 nowych mapach liczby wygranych były równe, ale różnica obron na początku nadal wynosiła 156. Dlatego porównano jeszcze trzy warianty na mapach treningowych. Zasady pozostawały zamrożone do końca każdej próby.
+
+Wariant końcowy wybrano ze względu na zgodność liczby obron, zwycięstw i zwrotu z wydatków na mapach treningowych. Ważny koszt tej decyzji widać w rotacji duetów. Na tych samych 72 planach dwie rodziny obroniły 162 fale w pierwszej szóstce wobec 172 w RC8 i 176 w specjalizacjach. Zmiana dotyczy głównie szerokich mieszanek, lecz ma znaczenie także dla duetów. Odrzucono zmniejszanie faktycznego strachu, zrywanie Zewu po ciosie innej rodziny i ukrywanie zguby Chochlika przed naliczeniem Chciwości.
+
+### Pierwsza próba na 32 nowych mapach
+
+Pierwsza liczba dotyczy jednej rodziny, druga miksów. Każda strona miała 288 prób w każdej wersji. Ta tabela dotyczy pierwszego kandydata z rozliczaniem tylko strachu.
+
+| Wersja | Obrony fal 1–6 | Wejścia do 7. | Wszystkie obrony | Wejścia do 10. | Wygrane |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.39.8 | 537 / 619 | 15 / 20 | 549 / 649 | 2 / 6 | 1 / 1 |
+| RC8 | 598 / 786 | 30 / 47 | 634 / 872 | 6 / 20 | 3 / 7 |
+| Pierwszy kandydat | 598 / 754 | 30 / 45 | 634 / 813 | 6 / 9 | 3 / 3 |
+
+Zachowanie takiej samej średniej liczby obron co w 0.39.8 i jednoczesne idealne zrównanie obu stylów jest niemożliwe na tym zestawie przy zamrożonym wyniku specjalizacji. Równość oznaczałaby 634 + 634 = 1268 obron, a 0.39.8 miało ich 1198. Żeby zejść do 1198, miksy musiałyby obronić 564 fale, o 70 mniej od specjalizacji. To ograniczenie dotyczy badanego zestawu i tej miary trudności.
+
+### Porównywalność prób
+
+Przy każdym sprawdzianie wydzielono 12 plansz dla szerokich miksów, 8 dla rotacji 72 uporządkowanych par rodzin i 12 dla osobnej polityki zakupów z wyższym priorytetem kart oraz ulepszeń. Na planszy testowano po dziewięć par. W pierwszej próbie wykluczono 72 wcześniejsze układy, w kolejnej 104. Weryfikacja obejmuje pełną geometrię, wyposażenie początkowe, 22 E, skład pierwszej drużyny i próg głodu na starcie. Zestawy zawierają po 1728 przebiegów, z własnymi zakupami oraz natywnymi funkcjami walki, kart, komnat, klimatów i ekonomii. Próby na tej samej planszy są zależne. Przedziały 95% policzono przez 20 000 losowań całych map z powtórzeniami w obrębie grup, parując wersje i style. Niewielka liczba zwycięstw ogranicza wnioski. Przedziały są opisowe.
+
+Bot szerokich miksów na zmianę wybiera obrońców wybranej rodziny i obrońców z ustalonej listy zaczynającej się od Kusicielki i Chochlika. Nie reprezentuje wszystkich pomysłów graczy. W 0.39.8 pomija niedostępne nowe jednostki. Porównanie całych wersji obejmuje także różnice katalogów i losowości walk. Przyczynę skutków samej poprawki oceniamy na tle RC8.
+
+### Kontrola kosztów i wspólnego katalogu
+
+W osobnej próbie na ośmiu dawnych planszach użyto 60 wspólnych jednostek oraz innych kolejności zakupów. W każdej wersji rozegrano 72 plany jednej rodziny oraz 72 duety. Grupy ustalono według klasyfikacji 0.39.9. Jedenaście planów jednej rodziny używało w 0.39.8 jednostek z różnych ówczesnych rodzin. Test kontroluje dostępność projektów, zachowuje faktyczne ceny oraz losowanie walki danej wersji.
+
+| Wersja | Obrony jednej rodziny | Obrony duetów | Razem | Przejścia 7. fali | Wygrane |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.39.8 | 171 | 118 | 289 | 1 z 6 | 0 |
+| RC8 | 185 | 193 | 378 | 17 z 26 | 0 |
+| Pierwszy kandydat | 185 | 181 | 366 | 14 z 24 | 0 |
+| RC9 | 185 | 174 | 359 | 11 z 19 | 0 |
+
+Różnica RC9 względem RC8 w duetach to 19 mniej obron, w tym 16 na jednej mapie. Wszystkie 72 historie specjalizacji pozostały identyczne. W 92 parach z takim samym otwarciem, łącznie z cenami, zarobek na pierwszej fali wynosił średnio 40,91 E w 0.39.8, 44,17 w RC8 i 42,92 w RC9. Nie izoluje to przyczyny wzrostu przychodów, ponieważ od 0.39.9 symulacja ma własny generator liczb losowych.
+
+Obowiązujące już w RC8 ceny sześciu starszych jednostek przy zakupie i 61 starszych obrońców przy rozwoju różnią się od cen 0.39.8. Te same 448 ulepszeń kupionych przez bota w 0.39.8 kosztowałyby przy stawkach RC8 i RC9 3103 E wobec 4024 E, czyli o 22,9% mniej. To przeliczenie kosztu stałego zestawu. Żaden test nie wymuszał wykonania tych samych zakupów po zmianie dostępnej esencji.
+
+### Odtwarzanie wyników
+
+Zawartość archiwum obejmuje dwie osobne próby po 32 nowe mapy, kontrolę wspólnego katalogu, warianty treningowe, kontrole regresji, sumy SHA-256 oraz wersje internetową i demonstracyjną. Raporty z surowych danych można odtworzyć samym Node.js. Każde poniższe polecenie uruchamia się z głównego katalogu wypakowanego archiwum.
+
+```powershell
+node strojenie/development9.cjs strojenie strojenie/check.json
+node pierwsza/report9.cjs pierwsza pierwsza/check.json
+node pierwsza/wave9.cjs pierwsza pierwsza/pairs-check.json
+node druga/report9.cjs druga druga/check.json
+node druga/wave9.cjs druga druga/pairs-check.json
+node powtorka/report9.cjs powtorka powtorka/check.json
+node powtorka/wave9.cjs powtorka powtorka/pairs-check.json
+node combined9.cjs powtorka druga check.json
+node wspolne/common9.cjs report RC8 wspolne
+node wspolne/common9.cjs report RC9 wspolne
+```
+
+Pełna symulacja w repozytorium wymaga poprzedniej wersji gry jako `v399/out/rc9/RC8.html`, wyników poprzedniej próby z RC8 w `v399/out/rc8/validation`, zestawu `proof8.json` w `v399/out/rc8` oraz środowiska opisanego niżej. Porównanie pierwszego kandydata z katalogiem wspólnym można odtworzyć oddzielnie przez podanie ścieżki do `first9.html` zamiast `game.html`. Pliki `first9.json` i `first9-report.json` we wspólnym katalogu zawierają archiwalny wynik tego kroku.
+
+```powershell
+node v399/build.cjs --all
+node v399/verify.cjs
+node v399/checks/first9.cjs
+node v399/checks/variants9.cjs first pay,half,wake,wakepay,paylong,fulllong
+node v399/checks/variants9.cjs joint joint3,joint8,joint15
+node v399/checks/variants9.cjs blend wakevalidpaylong,wakevalidjoint8
+node v399/checks/variants9.cjs follow front5pay,front15pay,warnpaylong
+$env:REPLAY='v399/core/solo-plans.json'
+node v399/core/solo-rc.cjs v399/out/rc9/first9.html v399/out/rc9/proof9.json
+node v399/core/solo-rc.cjs v399/out/game.html v399/out/rc9/strict.json
+Remove-Item Env:REPLAY
+node v399/checks/development9.cjs
+node v399/checks/common9.cjs baseline
+node v399/checks/common9.cjs RC9 v399/out/game.html
+node v399/checks/fresh9.cjs baseline
+node v399/checks/fresh9.cjs baseline --shop
+node v399/checks/fresh9.cjs RC9 v399/out/rc9/first9.html
+node v399/checks/fresh9.cjs RC9 v399/out/rc9/first9.html --shop
+node v399/checks/report9.cjs
+node v399/checks/wave9.cjs
+node v399/checks/fresh9.cjs baseline --second
+node v399/checks/fresh9.cjs baseline --second --shop
+node v399/checks/fresh9.cjs RC9 v399/out/game.html --second
+node v399/checks/fresh9.cjs RC9 v399/out/game.html --second --shop
+node v399/checks/report9.cjs v399/out/rc9/second
+node v399/checks/wave9.cjs v399/out/rc9/second
+$dst='v399/out/rc9/recheck'
+New-Item -ItemType Directory -Force -Path $dst
+foreach($version in '398','RC8'){
+    foreach($series in 'fresh','shop'){
+        Copy-Item -LiteralPath "v399/out/rc9/validation/$series-$version.json" -Destination $dst
+    }
+}
+node v399/checks/fresh9.cjs RC9 v399/out/game.html --recheck
+node v399/checks/fresh9.cjs RC9 v399/out/game.html --recheck --shop
+node v399/checks/report9.cjs $dst
+node v399/checks/wave9.cjs $dst
+node v399/checks/combined9.cjs
+```
+
+## Historia zmian RC8
 
 ### Fala 7 i końcówka
 

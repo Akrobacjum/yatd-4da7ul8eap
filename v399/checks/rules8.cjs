@@ -42,7 +42,10 @@ for(const wave of [6,7,9]){
    scare('ghost',20,state==='separate'?o:h)
    if(state==='tie'||state==='ahead')scare('imp',state==='tie'?20:21)
    if(state==='expired')fl.time+=wave===6?15:30
-   if(state==='newWave')h.fright399.wave--
+   if(state==='newWave'){
+     if(wave===6)assert.equal(h.fright399,undefined)
+     else h.fright399.wave--
+   }
    hit('imp');hit('siren')
    assert.deepEqual(points,state==='behind'&&wave>=7?[]:[3],wave+' '+state)
  }

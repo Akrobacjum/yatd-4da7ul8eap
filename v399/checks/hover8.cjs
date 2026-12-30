@@ -3,11 +3,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {run,once,sha}=require('./harness.cjs')
 const {file,fixture}=require('./display6.cjs')
 const source=fs.readFileSync(file,'utf8'),base=require('../hover8.cjs').before(source)
-const out=path.join(__dirname,'../out/rc8')
+const out=path.join(__dirname,'../out/rc9')
 fs.mkdirSync(out,{recursive:true})
-// Reference archive of the RC8 balance runs, just before the hover fix.
-const prior='b15c0f382f223fc4d9431a6c31a27bb178063519b0818d3c1c9c75a6085da5cc'
-assert.equal(sha(base),prior)
+// The RC8 balance archive predates this style fix. New builds already
+// include it during validation, and must still round-trip losslessly.
+const prior=sha(base)
+if(sha(source)==='c5edb35452b3b05ded74db83651318301b39d071a90092fcc781724e0cec87a3')
+ assert.equal(prior,'b15c0f382f223fc4d9431a6c31a27bb178063519b0818d3c1c9c75a6085da5cc')
+assert.equal(Buffer.byteLength(source)-Buffer.byteLength(base),187)
 assert.equal(require('../hover8.cjs')(base),source)
 const results={prior,final:sha(source),difference:source.length-base.length}
 let html=fixture(source)

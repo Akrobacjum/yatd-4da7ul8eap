@@ -11,9 +11,9 @@ function scenario(wave=6,legacy=false){
  return {fl,run,...methods}
 }
 for(const wave of [1,2,3,4,5,6,7,8,9,10])for(const old of [true,false]){
- const {fl,run,grant,fear}=scenario(wave,old),h={},other={},late=!old&&wave>=6
+ const {fl,run,grant,fear}=scenario(wave,old),h={},other={},late=!old&&wave>=7
  const effects=()=>[grant({yield:3},0),grant({yield:1},0),grant({yield:5},0),grant({yield:5},1),grant({yield:2.5,basic399:true},0)]
- assert.deepEqual(effects(),late?[3,0,2,5,2.5]:[3,1,5,5,2.5])
+ assert.deepEqual(effects(),!old?[3,0,2,5,2.5]:[3,1,5,5,2.5])
  assert.equal(fear(h,'imp',20),20)
  assert.equal(fear(h,'eyes',10),10)
  assert.equal(fear(h,'arrows',10),10)
