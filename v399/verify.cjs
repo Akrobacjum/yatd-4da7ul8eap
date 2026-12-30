@@ -6,6 +6,11 @@ const root=path.join(__dirname,'..'),game='v399/out/game.html',gameDir=path.join
 // The RC11 balance test independently compares frozen fields in both builds.
 const before11='v399/out/base10a.html'
 const tests={
+  shock14:['v399/checks/shock14.cjs',game],
+  arrival14:['v399/checks/arrival14.cjs',game,'--browser'],
+  expand14:['v399/checks/expand14.cjs',game,'v399/out/expand14','normal'],
+  expandLow14:['v399/checks/expand14.cjs',game,'v399/out/expandLow14','low'],
+  expandReduce14:['v399/checks/expand14.cjs',game,'v399/out/expandReduce14','reduce'],
   frozen14:['v399/checks/frozen14.cjs',game,'v399/out/rc12.html'],
   payout14:['v399/checks/payout14.cjs',game],
   perf14:['v399/checks/perf14.cjs',game,'v399/out/rc12.html'],

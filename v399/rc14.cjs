@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),vm=require('node:vm')
 const sha=html=>crypto.createHash('sha256').update(html).digest('hex')
 module.exports=function rc14(html){
- for(const step of ['save14','perf14','visual14'])html=require('./'+step+'.cjs')(html)
+ for(const step of ['save14','perf14','visual14','renovation14','arrival14','resolve14'])html=require('./'+step+'.cjs')(html)
  return html
 }
 if(require.main===module){

@@ -114,8 +114,14 @@ async function run(browser,mobile){
     entry.step='observe';
     await page.waitForFunction(()=>{
       const a=window.v399.frames,f=a.find(q=>q.p===30&&q.t===1&&q.k===0&&q.drawer===1);
-      return f&&a.at(-1).read-f.read>2.25
-    });
+      if(!f)return false
+      // The speaker may still be outside after the turn. Observe for a
+      // full second after the actual first paint. Keep a finite failure
+      // horizon as well as all of the original visibility assertions.
+      const line=window.v399.said[0]?.text
+      const first=a.find(q=>q.read>=f.read&&q.bubbles.some(b=>b.alpha>0&&b.text===line))
+      return a.at(-1).read-f.read>=9||!!first&&a.at(-1).read-first.read>=1.15
+    },null,{timeout:90000});
     entry.step='verify';
     const raw=await page.evaluate(()=>window.v399);
     Object.assign(entry,analyse(raw));
