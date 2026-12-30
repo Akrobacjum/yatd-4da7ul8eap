@@ -6,6 +6,7 @@ steps.push('late6','ui6','staff6','office6')
 steps.push('rules7','ui7','office7')
 steps.push('rules8','office8','hover8')
 steps.push('rules9')
+steps.push('prices10')
 function build(src,dest,dev=false){
  let html=fs.readFileSync(src,'utf8').replaceAll('\r\n','\n')
  if(!html.includes(`ydNoticeVersion='0.39.8'`))throw Error('Use original 0.39.8 game')

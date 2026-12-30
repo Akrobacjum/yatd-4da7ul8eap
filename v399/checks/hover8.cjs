@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {run,once,sha}=require('./harness.cjs')
 const {file,fixture}=require('./display6.cjs')
 const source=fs.readFileSync(file,'utf8'),base=require('../hover8.cjs').before(source)
-const out=path.join(__dirname,'../out/rc9')
+const out=path.join(__dirname,'../out/rc10')
 fs.mkdirSync(out,{recursive:true})
 // The RC8 balance archive predates this style fix. New builds already
 // include it during validation, and must still round-trip losslessly.

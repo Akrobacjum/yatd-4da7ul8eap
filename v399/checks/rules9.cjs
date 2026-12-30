@@ -7,7 +7,9 @@ if(fs.existsSync(rc8)){
  const s=fs.readFileSync(rc8,'utf8')
  assert.equal(sha(s),'c5edb35452b3b05ded74db83651318301b39d071a90092fcc781724e0cec87a3')
  // No other changes to the playable RC8 game, including cost/hunger data.
- assert.equal(sha(require('../rules9.cjs')(s)),sha(text))
+ const prior=require('../rules9.cjs')(s)
+ assert.equal(sha(prior),'b12fc5e8187f0ae29aae0462b22f6051ebf6eddc8ff301d6cb18a8dfb3510fc8')
+ assert.equal(sha(require('../prices10.cjs')(prior)),sha(text))
 }
 function fn(name){
  const i=text.indexOf('  function '+name+'('),j=text.indexOf('\n  }',i)
