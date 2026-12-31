@@ -1,8 +1,29 @@
-# Gloomheart · Beta 0.39.9
+# Gloomheart · Beta 0.40.0 · Ways to Feast
 
-[Zagraj lub pobierz grę](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [Wypróbuj demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html)
+[Zagraj](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [iPhone i iPad](https://akrobacjum.github.io/yatd-4da7ul8eap/ios/) · [Demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html) · [Pliki wydań](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases)
 
-## Co nowego w 0.39.9?
+## Ways to Feast
+
+W Gabinecie wybierz **Graj**. Dotknij ilustracji, żeby poznać zasady. Każdy tryb ma osobny zapis i własny przycisk wznowienia.
+
+- **Classic** pozwala spokojnie rozbudować loch. Po dziesiątej fali możesz bronić się dalej.
+- **Wyzwanie dnia** codziennie wybiera jeden z czterech trybów. Najczęściej trafisz na Classic. Próba wygasa o północy UTC.
+- **Rush** to krótka obrona małego lochu. Przeciwnicy są słabsi, ale każdy wydatek ma znaczenie.
+- **Fortress** zaczyna się od oblężenia. Hordy napływają przez kolejne bramy i z czasem rosną w siłę. Buduj tam, gdzie chcesz. Przyszłe bramy mogą zmienić położenie.
+- **Feast** daje Ci jedną drużynę. Utrzymaj ją w lochu tak długo, żeby nasycić Serce. Liczy się cała zdobyta esencja, także ta już wydana.
+- **Sandbox** pozwala dobierać ekwipunek, talie i dziwactwa bohaterów. Próby nie dają nagród.
+
+Pułapki działają automatycznie. W badaniach przytrzymaj przycisk po lewej, aby ulepszyć salę. Prawy przycisk służy do badań. Bohaterowie rzadziej rzucają bomby i potrzebują wolnej drogi do celu. Więźniowie mają więcej czasu na ratunek.
+
+## Aktualizacja i zapisy
+
+Przed pierwszą grą w 0.40 zsynchronizuj postęp na urządzeniu z najnowszym zapisem. Po wysłaniu profilu z 0.40 do chmury kontynuuj grę na 0.40. Starszy klient nie odczyta sześciu zapisów i może wyświetlić komunikat o braku połączenia. Postęp z dwóch równoległych rozgrywek nie połączy się automatycznie. Nie kasuj danych ani nie odinstalowuj gry.
+
+W przeglądarce otwórz grę przez ten sam adres. Na iPhonie i iPadzie zostaw połączenie z internetem do zakończenia aktualizacji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na tym samym koncie Windows. Aplikacja używa WebView2 i nie ma podpisu Authenticode.
+
+**Android i automatyczne aktualizacje w aplikacji Windows** nadal korzystają z podpisanej wersji 0.39.9. Zaczekaj na podpisaną aktualizację, jeśli grasz na kilku urządzeniach i potrzebujesz synchronizacji ze starszą aplikacją.
+
+## Wcześniej w 0.39.9
 
 - **Dziewięć rodzin po dziesięć projektów.** W lochu czeka dziesięć nowych potworów i dwadzieścia nowych pułapek 3D. Potwory mają własne reakcje i rozmowy, a nowym projektom towarzyszą karty i zlecenia.
 - **Esencja i Serce.** W nowej wyprawie cała wypłata trafia do gracza. Zdobyta Esencja rozwija Serce również wtedy, gdy wydasz ją na budowę. Koszt kopania rośnie z liczbą komnat. Wznowiona starsza wyprawa zachowuje swoje reguły.
