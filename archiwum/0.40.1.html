@@ -1,0 +1,113 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gloomheart 0.40.1</title><style>body{margin:0;background:#0a0c15;color:#efdbb6}iframe{display:block;width:100vw;height:100dvh;border:0}</style></head>
+<body><p id="status">Gloomheart 0.40.1...</p><script>
+(async()=>{
+ 'use strict';
+ const LANG=navigator.language.startsWith('pl')?'pl':'en';
+   function ydIsolatedBoot(lang){
+    const memory=()=>{
+      const values=new Map();
+      return {
+        get length(){return values.size},
+        getItem:k=>values.get(String(k))??null,
+        setItem:(k,v)=>{values.set(String(k),String(v))},
+        key:i=>Array.from(values.keys())[i]??null,
+        removeItem:k=>{values.delete(String(k))},
+        clear:()=>values.clear()
+      };
+    };
+    for(const key of ['localStorage','sessionStorage']){
+      Object.defineProperty(window,key,{value:memory(),configurable:false});
+    }
+    // A previous preview may have an embedded catalogue. It may play,
+    // but must never become another archive launcher inside this frame.
+    Object.defineProperty(window,'ydArchiveHTML',{get:()=>undefined,set:()=>{}});
+    window.YATD_LANG_DEFAULT=lang;
+    localStorage.setItem('yatd-lang',lang);
+    window.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!e.repeat){
+        e.stopImmediatePropagation();e.preventDefault();
+        parent.postMessage('yd-archive-return','*');
+      }
+    },true);
+  }
+  function ydIsolateBuild(source){
+    if(typeof source!=='string'||!/<head\b[^>]*>/i.test(source)||!/<script\b/i.test(source))throw Error('Missing build');
+    const policy="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'";
+    // Drop old preconnects, manifests and inline publisher bootstraps.
+    // The historical game itself, including its local art and styles, stays intact.
+    const html=source.replace(/<link\b[^>]*>/gi,'')
+      .replace(/<script\x3e\s*(?:window\.YATD_WEB\s*=|if\(['"]serviceWorker['"] in navigator\))[^<]*<\/script>/gi,'');
+    const boot='<meta http-equiv="Content-Security-Policy" content="'+policy+'">'+
+      '<scr'+'ipt>('+ydIsolatedBoot.toString()+')('+JSON.stringify(LANG)+')<\/script>';
+    return html.replace(/<head\b[^>]*>/i,head=>head+boot);
+  }
+
+  // Reconstruct the historical HTML as data. The SHA is pinned to the
+  // published root HTML of 0.40.1, never supplied by a response.
+
+   // Reconstruct the historical HTML as data. The SHA is pinned to the
+  // published root HTML of 0.40.1, never supplied by a response.
+  async function ydRestore399(url,signal){
+    const hex=bytes=>Array.from(new Uint8Array(bytes), x=>x.toString(16).padStart(2,'0')).join('');
+    async function matches(data,hash,size){
+      return data.byteLength===size && hex(await crypto.subtle.digest('SHA-256',data))===hash;
+    }
+    async function applyDelta(saved,d,from,hash,size) {
+  const view=new DataView(d.buffer,d.byteOffset,d.length);
+  const old=view.getUint32(4),count=view.getUint32(12);
+  if(view.getUint32(0)!==0x47485531||!old||old>134217728||view.getUint32(8)!==size||
+     !count||count>65536||hex(d.subarray(16,48))!==from||hex(d.subarray(48,80))!==hash)
+    throw Error('Bad patch header');
+  const reader=saved.body.getReader(),out=new Uint8Array(size);
+  let p=80,w=0,r=0,chunk=new Uint8Array(0);
+  async function advance(end,copy) {
+    if(end<r||end>old)throw Error('Bad source');
+    while(r<end) {
+      if(!chunk.length){
+        const {value,done}=await reader.read();
+        if(done||value.length>old-r)throw Error('Invalid source');
+        chunk=value;
+      }
+      const n=Math.min(end-r,chunk.length);
+      if(copy){out.set(chunk.subarray(0,n),w);w+=n}
+      chunk=chunk.subarray(n);r+=n;
+    }
+  }
+  try {
+    for(let i=0;i<count;i++){
+      const op=view.getInt32(p),n=Math.abs(op);p+=4;
+      if(!n||n>size-w)throw Error('Bad length');
+      if(op<0){
+        if(n>d.length-p)throw Error('Truncated patch');
+        out.set(d.subarray(p,p+n),w);p+=n;w+=n;
+      }else{
+        const at=view.getUint32(p);p+=4;
+        await advance(at,false);await advance(at+n,true);
+      }
+    }
+    if(w!==size||p!==d.length||!await matches(out,hash,size))throw Error('Bad result');
+    return out;
+  } finally {await reader.cancel().catch(()=>{})}
+}
+
+
+    const opts={credentials:'omit',mode:'same-origin',redirect:'error',signal,cache:'no-store'};
+    const patch=await fetch(new URL('./0.40.1.bin',url),opts);
+    if(patch.status!==200)throw Error('Missing 0.40.1 archive');
+    const data=new Uint8Array(await patch.arrayBuffer());
+    if(data.length<80||data.length>16777216)throw Error('Bad archive size');
+    const base=await fetch(new URL('../index.html',url),opts);
+    if(base.status!==200)throw Error('Missing source page');
+    const out=await applyDelta(base,data,hex(data.subarray(16,48)),
+      '8abc432775463cc6354adefba123fb720d8c405c6d1113c346e7ed0c15635994',85397074);
+    return new TextDecoder('utf-8',{fatal:true}).decode(out);
+  }
+
+ const source=await ydRestore399(location.href,AbortSignal.timeout(120000));
+ const frame=document.createElement('iframe');
+ frame.title='Gloomheart 0.40.1';frame.id='yd-archive-player';
+ frame.setAttribute('sandbox','allow-scripts');frame.referrerPolicy='no-referrer';
+ frame.srcdoc=ydIsolateBuild(source);document.body.replaceChildren(frame);
+})().catch(()=>{document.getElementById('status').textContent='Nie udało się otworzyć archiwum. / Archive unavailable.'});
+</script></body></html>

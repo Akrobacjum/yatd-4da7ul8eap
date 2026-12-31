@@ -38,7 +38,7 @@ if(fs.existsSync(dir))for(const file of fs.readdirSync(dir).sort()){
   const d=fs.readFileSync(path.join(dir,file.slice(0,-5)+'.bin'));
   if(!/^[a-f0-9]{64}$/.test(baseId)||from!==file.slice(0,-5)||meta.to!==to||
      d.length!==size||size>16777216||sha(d)!==hash||d.toString('hex',16,48)!==from||
-     d.toString('hex',48,80)!==to||deltas.length>=3)throw Error('Invalid iOS delta '+file);
+     d.toString('hex',48,80)!==to||deltas.length>=4)throw Error('Invalid iOS delta '+file);
   deltas.push({baseId,from,size,hash});
 }
 const id=sha(template+JSON.stringify({files,deltas}));

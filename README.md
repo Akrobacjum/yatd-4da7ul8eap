@@ -1,6 +1,14 @@
-# Gloomheart · Beta 0.40.1 · Ways to Feast
+# Gloomheart · Beta 0.40.2 · Ways to Feast
 
 [Zagraj](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [iPhone i iPad](https://akrobacjum.github.io/yatd-4da7ul8eap/ios/) · [Demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html) · [Pliki wydań](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases)
+
+## Co nowego w 0.40.2
+
+- **Fortress**. Wyburzaj korytarze i buduj objazdy. Wystarczy, że z każdego czynnego wejścia zostawisz drogę do Serca. Trasy najazdu dostosują się do zmian.
+- **Ukryte przejścia**. Odkryj katakumby, ametystowe szczeliny i tajne archiwa. Pęknięta pieczęć zdradza, że bohaterowie znają już przejście.
+- **Profil gracza**. W zakładce Statystyki sprawdzisz najwyższą ukończoną falę, liczbę rozgrywek i cztery najczęściej używane elementy obrony.
+- **Widok lochu**. Chorągwie trzymają się wejść. Paski zdrowia, many i grozy zmieniają rozmiar wraz z przybliżeniem kamery.
+- **Wydajność**. Zoptymalizowano duże najazdy w Fortress i odtwarzanie dźwięku.
 
 ## Ways to Feast
 
@@ -21,9 +29,9 @@ Przed pierwszą grą w 0.40 zsynchronizuj postęp na urządzeniu z najnowszym za
 
 W przeglądarce otwórz grę przez ten sam adres. Na iPhonie i iPadzie zostaw połączenie z internetem do zakończenia aktualizacji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na tym samym koncie Windows. Aplikacja używa WebView2 i nie ma podpisu Authenticode.
 
-W aplikacji na Androidzie i Windows z serii 0.36.0 do 0.39.9 uruchom grę z internetem. Poczekaj na aktualizację na ekranie startowym. Jeśli pobrała się w trakcie rozgrywki, zatwierdź ją w biurze lub uruchom grę ponownie. W razie potrzeby zainstaluj nowe APK na dotychczasowej aplikacji bez usuwania danych.
+W aplikacji na Androidzie i Windows z wersji od 0.36.0 do 0.40.1 uruchom grę z internetem. Poczekaj na aktualizację na ekranie startowym. Jeśli pobrała się w trakcie rozgrywki, zatwierdź ją w biurze lub uruchom grę ponownie. W razie potrzeby zainstaluj nowe APK na dotychczasowej aplikacji bez usuwania danych.
 
-Starsze aplikacje pobiorą pełną paczkę około 33,5 MB i skorzystają z dotychczasowych ilustracji. Jeżeli nie ma ich na urządzeniu, połącz się z siecią, by pobrać zestaw. Aplikacje z nowszym aktualizatorem pobiorą małą poprawkę z 0.39.9 lub pełen pakiet w razie potrzeby.
+Starsze aplikacje pobiorą pełną paczkę około 33,5 MB i skorzystają z dotychczasowych ilustracji. Jeżeli nie ma ich na urządzeniu, połącz się z siecią, by pobrać zestaw. Aplikacje z nowszym aktualizatorem pobiorą małą poprawkę z 0.39.9, 0.40.0 lub 0.40.1 albo pełen pakiet w razie potrzeby.
 
 ## Wcześniej w 0.39.9
 
@@ -256,5 +264,5 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.40.1, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.40.2, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
 
