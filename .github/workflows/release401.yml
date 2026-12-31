@@ -1,70 +1,25 @@
-name: Publish Gloomheart 0.40.1 packages
+name: Update release notes for 0.40.1
 on:
   push:
     branches: ['release/0.40.1']
 permissions:
   contents: write
-  actions: read
 jobs:
-  publish:
+  notes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-        with:
-          path: staging
-          persist-credentials: false
-          sparse-checkout: .github/out401
-      - uses: actions/download-artifact@v4
-        with:
-          name: android-0401
-          github-token: ${{ github.token }}
-          run-id: 53014165144
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-0401
-          github-token: ${{ github.token }}
-          run-id: 53013681661
-      - name: Publish only the verified build and download both packages for comparison
+      - name: Edit the description of v0.40.1
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TARGET: "7a6e033371a1f12afa7f7ea6139b446876e7e26c"
+          TEXT: 'Naprawiono wyświetlanie pasków zdrowia, many i grozy.'
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
-          for id in 53014165144 53013681661; do
-            test "$(gh api "repos/$GH_REPO/actions/runs/$id" --jq .conclusion)" = success
-          done
-          cat >SHA256SUMS <<'SUM'
-          310c11d365c5307d149e680042f31736958a99ec6c1fa0a4cbafb2dee4cbf93d  Gloomheart-0.40.1.apk
-          01348b815973345f6b36e5a0014c5081b7ff85586686b9bc3800f910a34aa5f1  Gloomheart-Windows-0.40.1.zip
-          SUM
-          sha256sum --strict -c SHA256SUMS
-          unzip -tq Gloomheart-0.40.1.apk
-          unzip -tq Gloomheart-Windows-0.40.1.zip
-          url='https://akrobacjum.github.io/yatd-4da7ul8eap'
-          for i in {1..70}; do
-            if curl -fsS --max-time 25 -H 'Cache-Control: no-cache' "$url/mobile/update.txt?check=$GITHUB_RUN_ID-$i" -o v1 && cmp -s staging/.github/out401/v1.txt v1 &&
-               curl -fsS --max-time 25 -H 'Cache-Control: no-cache' "$url/mobile/v2/update.txt?check=$GITHUB_RUN_ID-$i" -o v2 && cmp -s staging/.github/out401/v2.txt v2; then break; fi
-            sleep 7
-          done
-          cmp staging/.github/out401/v1.txt v1
-          cmp staging/.github/out401/v2.txt v2
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
-          tag=v0.40.1
-          if ! gh release view "$tag" > /dev/null 2>&1; then
-            gh release create "$tag" --target "$TARGET" --title 'Gloomheart 0.40.1 · Ways to Feast' --notes-file staging/.github/out401/notes.md --latest Gloomheart-0.40.1.apk Gloomheart-Windows-0.40.1.zip SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.40.1" --jq .object.sha)" = "7a6e033371a1f12afa7f7ea6139b446876e7e26c"
+          notes=$(gh release view v0.40.1 --json body --jq .body | tr -d '\r\n')
+          if [ "$notes" = Fixed ]; then
+            gh release edit v0.40.1 --notes "$TEXT"
           fi
-          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$TARGET"
-          gh release view "$tag" --json url,tagName,isDraft,isPrerelease,assets --jq '{url,tagName,isDraft,isPrerelease,files:[.assets[].name]}'
-          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$tag"
-          gh release download "$tag" --dir verified
-          cd verified
-          cmp SHA256SUMS ../SHA256SUMS
-          sha256sum --strict -c ../SHA256SUMS
-          echo "Verified release files on GitHub"
-          curl -fsS --max-time 60 "$url/archiwum/0.39.9.bin?check=$GITHUB_RUN_ID" | sha256sum | grep -F '294b39826f503e7ef28c31c021a6fcdecc4a19d049194d9b6a2baacc6b8e7668'
-          curl -fsS --max-time 60 "$url/archiwum/0.40.0.bin?check=$GITHUB_RUN_ID" | sha256sum | grep -F 'fd2bca3a8c7b34c8ff16ba8add1338acc3cbc88d5e138da4e3e3d5dfc5405592'
-          test "$(gh release view "$tag" --json body --jq .body | tr -d '\r\n')" = Fixed
-          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          test "$(gh release view v0.40.1 --json body --jq .body | tr -d '\r\n')" = "$TEXT"
+          gh release view v0.40.1 --json body,url,tagName
