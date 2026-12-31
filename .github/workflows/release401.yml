@@ -54,6 +54,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git show HEAD:mobile/v2/game.dat > mobile/v2/game.dat
           node <<'JS'
           const fs=require('fs'),{rebuild}=require('./.github/delta/make.cjs')
           const src=rebuild(fs.readFileSync('mobile/v2/game.dat'),require('zlib').gunzipSync(fs.readFileSync('.github/out401/v2.gz')))
@@ -68,7 +69,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ((Get-FileHash desktop.html).Hash -ne '3e8d424653867d7401fd4418dedccead02385314232e5f652212bf8be529aca0') { throw 'Desktop payload' }
+          if ((Get-FileHash desktop.html).Hash -ne '117e1c1a98477522ec39c49ddaf89d3325f563227e0f2d4ec8d49c44fed1c370') { throw 'Desktop payload' }
           python desktop/build.py --page desktop.html --out "$PWD/build400/Gloomheart"
           if ($LASTEXITCODE -ne 0) { throw 'Desktop build' }
           Move-Item build400/Gloomheart.zip Gloomheart-Windows-0.40.1.zip

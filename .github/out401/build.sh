@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run in the root of the clean 0.40.1 checkout, never with signing material.
+# Run in the root of the clean 0.40.0 checkout, never with signing material.
 # Usage: bash ../kit/unsigned/build.sh ../v2raw.dat ../android-parts
 set -euo pipefail
 export LC_ALL=C.UTF-8 TZ=UTC
@@ -11,7 +11,7 @@ platform="$sdk/platforms/android-36/android.jar"
 test -n "$sdk"
 test -f "$entry"
 test -x "$bt/d8" && test -s "$platform" && test -s "$bt/lib/apksigner.jar"
-echo "3e9e7fc1b22030e1cce6d75b4dfc56455a9b68fd786143b39e33c3bd164d548e  $entry" | sha256sum -c
+echo "9ff84341632318eed1bbf358f48965b7e7ff0efd82895a4a908f14712a9a8381  $entry" | sha256sum -c
 python3 -B android/check_page.py "$entry" YATD
 test ! -e "$out"
 tmp=$(mktemp -d)
