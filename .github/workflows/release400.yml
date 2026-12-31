@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: game
+          fetch-depth: 2
           ref: 413ae298f0e00188645ffeb2b4f1b9d2f5b6ca4f
       - name: Validate APK, both update channels, web and Windows source
         env:
