@@ -1,29 +1,127 @@
-name: Check Gloomheart 0.40 distribution prerequisites
+name: Prepare Gloomheart 0.40.0
 on:
   push:
     branches: ['release/0.40.0']
 permissions:
   contents: read
 jobs:
-  verify:
+  prepare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 16
+    permissions:
+      contents: write
     steps:
-      - name: Confirm public cloud version and supported origins without user data
-        run: |
-          set -euo pipefail
-          for origin in https://akrobacjum.github.io https://appassets.androidplatform.net https://yatd.example null; do
-            curl -fsS --max-time 25 -H "Origin: $origin" -D headers -o capabilities https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1
-            grep -iF "access-control-allow-origin: $origin" headers
-            jq -e '.ok and .version==1 and .slotSync40==2' capabilities
-          done
-      - name: Confirm current release and both upgrade channels
+      - uses: actions/checkout@v4
+        with:
+          path: staging
+          persist-credentials: false
+          sparse-checkout: .github/out400
+      - uses: actions/checkout@v4
+        with:
+          path: game
+          ref: a1a9189915c1aaf7444341f34ada02fcced852b6
+      - name: Check existing delivery, reconstruct and verify game and demo
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "a1a9189915c1aaf7444341f34ada02fcced852b6"
-          gh release view v0.39.9 --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '[.tagName,.assets[].name]'
-          for channel in mobile mobile/v2; do
-            curl -fsS --max-time 25 -H 'Cache-Control: no-cache' "https://akrobacjum.github.io/yatd-4da7ul8eap/$channel/update.txt" | grep -Fx 'version=0.39.9'
+          mv staging/.github/out400 kit
+          cd game
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$(git rev-parse HEAD)"
+          test -z "$(git ls-remote origin refs/tags/v0.40.0)"
+          curl -fsS --max-time 25 -H 'Origin: https://akrobacjum.github.io' https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1 | jq -e '.ok and .version==1 and .slotSync40==2'
+          mkdir -p ../old/ios
+          cp ios/{play.html,sw.js} ../old/ios/
+          node <<'JS'
+          const fs=require('fs'),{rebuild,sha}=require('./.github/delta/make.cjs')
+          const read=f=>fs.readFileSync(f)
+          const page=(file,patch)=>rebuild(read(file),require('zlib').gunzipSync(read('../kit/'+patch+'.bin.gz')))
+          fs.writeFileSync('../game40.html',page('ios/play.html','rc'))
+          const native=page('mobile/v2/game.dat','v2')
+          if(sha(native)!=='87ae1d3ab350f942f30269ba65986b7a47e2e981608ed1bc50bb2fe63c1c618f')throw Error('Native payload')
+          const desktop=Buffer.from(native.toString().replace('window.YD.androidReports=true;','window.YD.desktopReports=true;'))
+          if(sha(desktop)!=='8ca3c3eca7dac9e9bdc7e4e28923491b37ec006265935379cd77422dcfd1f035')throw Error('Host bridge')
+          fs.writeFileSync('../desktop.html',desktop)
+          JS
+          python3 -B ../kit/release40.py ../old/ios ../game40.html
+          cp ../kit/README.md README.md
+          python3 - <<'PY'
+          import json,subprocess,hashlib,pathlib
+          files=json.load(open('../kit/release.json'))['files']
+          assert len(files)==8
+          for n,row in files.items():
+              assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==row['sha256'],n
+          for name,count in [('desktop/app.manifest',1),('desktop/YATD.cs',2)]:
+              p=pathlib.Path(name)
+              s=p.read_bytes()
+              assert s.count(b'0.39.9')==count
+              p.write_bytes(s.replace(b'0.39.9',b'0.40.0'))
+          subprocess.run(['git','add','-f','--','README.md','desktop/app.manifest','desktop/YATD.cs',*files],check=True)
+          for n,row in files.items():
+              assert subprocess.check_output(['git','rev-parse',':'+n]).strip().decode()==row['git']
+          print('Verified all web outputs')
+          PY
+          git diff --cached --stat
+          test "$(git diff --cached --name-only|wc -l)" = 11
+          node .github/apple/build.cjs
+          git diff --exit-code --stat ios
+          out="$RUNNER_TEMP/preview"
+          mkdir -p "$out"
+          for item in *.html *.json *.webmanifest *.png sw.js ios mobile assets docs legal dist; do
+            if [[ -e "$item" ]]; then cp -a "$item" "$out/"; fi
           done
+          digest=$(sed -n 's/^sha256=//p' mobile/update.txt)
+          for folder in "$out"/mobile/delta/*; do
+            if [[ -d "$folder" && "${folder##*/}" != "$digest" ]]; then rm -r -- "$folder"; fi
+          done
+          node .github/apple/archive.cjs "$out/archiwum"
+          size=$(du -sb "$out" | cut -f1)
+          echo "Public bytes $size"
+          test "$size" -lt 1000000000
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Gloomheart 0.40.0 | Ways to Feast, six slots, web, iOS, Windows and verified archive [verify-ios]'
+          git -c pack.threads=2 -c pack.window=2 push origin HEAD:refs/heads/candidate-0400-$GITHUB_RUN_ID
+          echo "CANDIDATE_COMMIT=$(git rev-parse HEAD)"
+          echo "CANDIDATE_TREE=$(git log -1 --format=%T)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-content
+          path: desktop.html
+          retention-days: 2
+          if-no-files-found: error
+  windows:
+    needs: prepare
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: candidate-0400-${{ github.run_id }}
+          persist-credentials: false
+          sparse-checkout: |
+            android
+            desktop
+            native
+            assets
+            src
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-content
+      - name: Compile Windows x64, verify host and content
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((Get-FileHash desktop.html).Hash -ne '8ca3c3eca7dac9e9bdc7e4e28923491b37ec006265935379cd77422dcfd1f035') { throw 'Desktop payload' }
+          python desktop/build.py --page desktop.html --out "$PWD/build400/Gloomheart"
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop build' }
+          Move-Item build400/Gloomheart.zip Gloomheart-Windows-0.40.0.zip
+          Expand-Archive -LiteralPath Gloomheart-Windows-0.40.0.zip -DestinationPath checked
+          $exe = Get-Item checked/Gloomheart/Gloomheart.exe
+          if ($exe.VersionInfo.ProductVersion -notlike '0.40.0*') { throw 'Version' }
+          if ((Get-FileHash checked/Gloomheart/content/index.html).Hash -ne (Get-FileHash desktop.html).Hash) { throw 'HTML' }
+          Write-Host "WINDOWS_SHA256=$((Get-FileHash Gloomheart-Windows-0.40.0.zip).Hash)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-0400
+          path: Gloomheart-Windows-0.40.0.zip
+          retention-days: 14
+          if-no-files-found: error
