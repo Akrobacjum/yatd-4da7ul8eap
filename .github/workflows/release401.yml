@@ -1,0 +1,85 @@
+name: Gloomheart 0.40.1 packages
+on:
+  push:
+    branches: ['release/0.40.1']
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            android
+            native
+            assets
+            mobile/v2
+            .github/delta
+            .github/out401
+      - run: |
+          set -euo pipefail
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" && test -s "$ANDROID_HOME/platforms/android-36/android.jar" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36"
+          node <<'JS'
+          const fs=require('fs'),{rebuild}=require('./.github/delta/make.cjs')
+          fs.writeFileSync('v2raw.dat',rebuild(fs.readFileSync('mobile/v2/game.dat'),require('zlib').gunzipSync(fs.readFileSync('.github/out401/v2.gz'))))
+          JS
+          bash .github/out401/build.sh v2raw.dat android-parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: host-0401
+          path: android-parts
+          if-no-files-found: error
+          retention-days: 2
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            android
+            desktop
+            native
+            assets
+            src
+            .github/delta
+            .github/out401
+            mobile/v2
+      - name: Prepare desktop content
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),{rebuild}=require('./.github/delta/make.cjs')
+          const src=rebuild(fs.readFileSync('mobile/v2/game.dat'),require('zlib').gunzipSync(fs.readFileSync('.github/out401/v2.gz')))
+          fs.writeFileSync('desktop.html',src.toString().replace('window.YD.androidReports=true;','window.YD.desktopReports=true;'))
+          for(const [name,count] of [['desktop/app.manifest',1],['desktop/YATD.cs',2]]){
+             const s=fs.readFileSync(name,'utf8')
+             if(s.split('0.40.0').length!==count+1)throw Error('version')
+             fs.writeFileSync(name,s.replaceAll('0.40.0','0.40.1'))
+          }
+          JS
+      - name: Compile Windows x64, verify host and content
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((Get-FileHash desktop.html).Hash -ne '3e8d424653867d7401fd4418dedccead02385314232e5f652212bf8be529aca0') { throw 'Desktop payload' }
+          python desktop/build.py --page desktop.html --out "$PWD/build400/Gloomheart"
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop build' }
+          Move-Item build400/Gloomheart.zip Gloomheart-Windows-0.40.1.zip
+          Expand-Archive -LiteralPath Gloomheart-Windows-0.40.1.zip -DestinationPath checked
+          $exe = Get-Item checked/Gloomheart/Gloomheart.exe
+          if ($exe.VersionInfo.ProductVersion -notlike '0.40.1*') { throw 'Version' }
+          if ((Get-FileHash checked/Gloomheart/content/index.html).Hash -ne (Get-FileHash desktop.html).Hash) { throw 'HTML' }
+          Write-Host "WINDOWS_SHA256=$((Get-FileHash Gloomheart-Windows-0.40.1.zip).Hash)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-0401
+          path: Gloomheart-Windows-0.40.1.zip
+          retention-days: 14
+          if-no-files-found: error
