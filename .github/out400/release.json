@@ -2,7 +2,7 @@
   "source": "68d4569dc9c0940b0c0d41cb41d21675d9a589d8c53a9f826b0f7891f8c6bc9b",
   "apple": {
     "version": "0.40.0",
-    "id": "d9480622fd00f5f35dd1dff973876b8c5b0244ad996856b37a7d5416507a70ff",
+    "id": "cfd98eb9002c0265ff50f3c02e094aac17d1aaf2f242db695b85a539eda1b4d8",
     "files": [
       [
         "index.html",
@@ -48,8 +48,8 @@
       ],
       [
         "play.html",
-        "935665f9c1cc1af881302df62b325da8d4e61b533e2d6e7a8421e617ac750a01",
-        85396943,
+        "b6a350ee0be3ba20b085f9306545d3f60734a6a31297c4c7c9a9ba86053be024",
+        85397374,
         "text/html; charset=utf-8"
       ]
     ],
@@ -57,16 +57,16 @@
       {
         "baseId": "ea790181c178bc26b8245bb9f0d76a773a007b3a65846c5aaa958f9c4c0f05b4",
         "from": "ddc8a04d92f9c84c9621b69d89a777628f614ef4ca7639702b0acb696c732ee6",
-        "size": 381889,
-        "hash": "de1829fc4532eab221e6d1fef5fc2548a2a6267bc490f6e050a7e2f30d80807b"
+        "size": 383382,
+        "hash": "8b9e1310f76e9ad123f228055cfdc27b005130b70873b1d3a2c6f3f62ab6f0a0"
       }
     ]
   },
   "files": {
     "archiwum/0.39.9.bin": {
-      "bytes": 72589,
-      "sha256": "44900379660d4128e579a2f7bef114e5a89d39ea21a56d76970ba17ee25b2d76",
-      "git": "5cf88d7376141e11c9e977e52e054d1f948df084"
+      "bytes": 73120,
+      "sha256": "ad2372caf1da348cc4f93c1423d1dbd4c2dacbc25dec15ee3d19dec45c91a7a6",
+      "git": "3eddd6bfbbe8cdb60eed6096620bd9593238d485"
     },
     "archiwum/0.39.9.html": {
       "bytes": 5665,
@@ -79,29 +79,29 @@
       "git": "0652156430dfe26dcda49b951c9d788eaf88fa0c"
     },
     "index.html": {
-      "bytes": 85395452,
-      "sha256": "6ae46509d04c00c0688caf78b53b2e12ec441b0accf83ffb4dba2014d9f95519",
-      "git": "02d0ec24f934eaef510881897eb05a193b6b2fc9"
+      "bytes": 85395883,
+      "sha256": "d03b7682ea304bf40fad3e522efee8d80b55b325721e38049a0ca710cadf046a",
+      "git": "39ce03149e3ee1accfe6493df601f54c31eea005"
     },
-    "ios/delta/935665f9c1cc1af881302df62b325da8d4e61b533e2d6e7a8421e617ac750a01/ddc8a04d92f9c84c9621b69d89a777628f614ef4ca7639702b0acb696c732ee6.bin": {
-      "bytes": 381889,
-      "sha256": "de1829fc4532eab221e6d1fef5fc2548a2a6267bc490f6e050a7e2f30d80807b",
-      "git": "a07046788153ee1142b2908f4a905bd4530e2fc8"
+    "ios/delta/b6a350ee0be3ba20b085f9306545d3f60734a6a31297c4c7c9a9ba86053be024/ddc8a04d92f9c84c9621b69d89a777628f614ef4ca7639702b0acb696c732ee6.bin": {
+      "bytes": 383382,
+      "sha256": "8b9e1310f76e9ad123f228055cfdc27b005130b70873b1d3a2c6f3f62ab6f0a0",
+      "git": "889302513e934f742409faa2ea5e571605b82f03"
     },
-    "ios/delta/935665f9c1cc1af881302df62b325da8d4e61b533e2d6e7a8421e617ac750a01/ddc8a04d92f9c84c9621b69d89a777628f614ef4ca7639702b0acb696c732ee6.json": {
+    "ios/delta/b6a350ee0be3ba20b085f9306545d3f60734a6a31297c4c7c9a9ba86053be024/ddc8a04d92f9c84c9621b69d89a777628f614ef4ca7639702b0acb696c732ee6.json": {
       "bytes": 312,
-      "sha256": "ebfa45ab5bbaf303aa981e3da4eb442c0d21caf30730a9afad62466cf337170a",
-      "git": "3212f1082588643fa0d38499def2daefbf260be8"
+      "sha256": "09bddcf5c37b8ead6ced7210d4c69124e4e9a2bb669f0367b3f18d86b197408f",
+      "git": "0d42032c42abf55b04d3c7a114e5346e532cebd1"
     },
     "ios/play.html": {
-      "bytes": 85396943,
-      "sha256": "935665f9c1cc1af881302df62b325da8d4e61b533e2d6e7a8421e617ac750a01",
-      "git": "4306ad69c9ab28824bad938add4977691c57ed72"
+      "bytes": 85397374,
+      "sha256": "b6a350ee0be3ba20b085f9306545d3f60734a6a31297c4c7c9a9ba86053be024",
+      "git": "86570e1fa124889a7334fca74dda905b1b32bec6"
     },
     "ios/sw.js": {
       "bytes": 7735,
-      "sha256": "c1a4410fede67c98763e312c017341864c9397860b822c53ff205982e49c7a7c",
-      "git": "aeb10f876dfce30f294de6e8bc6133e85aa72d44"
+      "sha256": "076cb3d5b7b8f870e2a165e2d03faf624806d0a47528b5d1f76b0820adbd7f37",
+      "git": "d73eae8a10eba711816608f254d7843670de94ed"
     }
   }
 }

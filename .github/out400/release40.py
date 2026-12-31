@@ -97,6 +97,18 @@ def build():
     demoin=one(src,b"window.YD={mode:'auto',demo:false,slotSync40:2};",b"window.YD={mode:'auto',demo:false};")
     stage('demo.html',demo(demoin));del demoin
     run(sys.executable,'-B',UP/'android/check_page.py',OUT/'demo.html','YATD-Demo')
+    # Do not advertise a binary before it has the original publisher signature.
+    instructions=src.decode()
+    start=instructions.index("          download('Gloomheart-'+ydNotesVersion+'.apk'")
+    stop=instructions.index("        }else if(platform==='windows'){",start)
+    instructions=instructions[:start]+"""          body.append(text('Na Androidzie możesz już grać w 0.40 w przeglądarce. Aktualizacja aplikacji jest w przygotowaniu.','Play 0.40 in your browser on Android. The app update is in preparation.'));
+          body.append(text('Masz postępy w aplikacji? Przed pierwszą grą w przeglądarce zapisz je w chmurze. Po przejściu na 0.40 starsza aplikacja nie odczyta nowych zapisów. Zachowaj jej dane.','Already playing in the app? Sync there before you play in your browser. The older app cannot load 0.40 cloud saves. Keep its local data.'));
+          const play=ydButton(body,'gh-action392',L('Wróć do gry','Back to the game'),()=>d.close());
+          play.id='gh-play-web400';
+""" +instructions[stop:]
+    instructions=one(instructions,"android:L('Pobierz na Androida','Get for Android')","android:L('Graj na Androidzie','Play on Android')")
+    instructions=one(instructions,"d.append(text('Przenosisz postępy? Zapisz grę w chmurze i zachowaj swój tag.','Moving your progress? Save to the cloud and keep your save tag.'));","d.append(text('Przed zmianą urządzenia wyślij zapis i zachowaj swój tag. Kopia z 0.40 wymaga gry w wersji 0.40 lub nowszej.','Sync and keep your save tag before switching devices. Cloud saves from 0.40 require version 0.40 or later.'));")
+    src=instructions.encode()
     src=restore(src)
     stage('index.html',web(src))
     run('node','-e',REVERSE,OUT/'index.html',OUT/'archiwum/0.39.9.bin','-',data=original)
