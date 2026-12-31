@@ -1,4 +1,4 @@
-<!doctype html><html lang="pl" data-gh-boot><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#05070d"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1 https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json https://script.google.com/macros/s/ https://script.googleusercontent.com; worker-src blob:; frame-src 'self' blob: data:; form-action 'none'; base-uri 'none';"><meta name="version" content="0.40.0"><style id="gh-cover391">
+<!doctype html><html lang="pl" data-gh-boot><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#05070d"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1 https://akrobacjum.github.io/yatd-4da7ul8eap/web_config.json https://script.google.com/macros/s/ https://script.googleusercontent.com; worker-src blob:; frame-src 'self' blob: data:; form-action 'none'; base-uri 'none';"><meta name="version" content="0.40.1"><style id="gh-cover391">
  html[data-gh-boot]{background:#09080e;--gh-size:clamp(34px,min(11vw,12vh),90px)}
  html[data-gh-boot]::before,html[data-gh-boot]::after{position:fixed;inset:0;z-index:2147483644;content:""}
  html[data-gh-boot]::before{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20210%2066%22%3E%0A%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%2399623c%22%20stroke-width%3D%221%22%3E%0A%20%20%3Cpath%20d%3D%22M1%2031h52l8-5%208%205-8%205-8-5m156%200h-52l-8-5-8%205%208%205%208-5M60%2031h16m58%200h16%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M105%202l30%2029-30%2032-30-32z%22%20stroke%3D%22%235a382c%22%2F%3E%0A%20%3C%2Fg%3E%0A%20%3Cpath%20fill%3D%22%23f3bf73%22%20d%3D%22M61%2029l3%202-3%202-3-2zm88%200%203%202-3%202-3-2z%22%2F%3E%0A%20%3Cpath%20stroke%3D%22%23170e13%22%20stroke-width%3D%224%22%20fill%3D%22%236b1621%22%20d%3D%22M105%2056%2081%2030V19l7-7h10l7%206%207-6h10l7%207v11z%22%2F%3E%0A%20%3Cpath%20fill%3D%22%23e24d3c%22%20d%3D%22M81%2019l7-7h10l7%206-7%209-17%203zm24-1%207-6h10l7%207-14%208z%22%2F%3E%0A%20%3Cpath%20fill%3D%22%23ff9875%22%20d%3D%22M81%2019l7-7h10l-6%207zm24-1%207-6h10l-10%206z%22%2F%3E%0A%20%3Cpath%20fill%3D%22%23ad2330%22%20d%3D%22M81%2030l17-3%207%2029zm48-11v11l-24%2026%2010-29z%22%2F%3E%0A%20%3Cpath%20fill%3D%22%23f02e35%22%20d%3D%22M105%2018l10%209-10%2029-7-29z%22%2F%3E%0A%20%3Cpath%20fill%3D%22%23ff7652%22%20d%3D%22M105%2018l10%209H98z%22%2F%3E%0A%20%3Cpath%20fill%3D%22%23781226%22%20d%3D%22M105%2056l10-29%2014%203z%22%2F%3E%0A%20%3Cpath%20fill%3D%22%23ffefae%22%20d%3D%22M86%2017l3-3h5l-3%203zm29-2%202-2h4l-2%202z%22%2F%3E%0A%3C%2Fsvg%3E") center calc(50% - var(--gh-size) * .94)/calc(var(--gh-size) * 3.4) auto no-repeat,radial-gradient(ellipse at 50% 44%,#471820 0%,#201018 26%,#0e0b12 59%,#06070a 95%)}
@@ -20,7 +20,7 @@
  @media(prefers-reduced-motion:no-preference){#gh-boot391:not([data-failed]) span{animation:gh-glow391 1.4s ease-in-out infinite alternate}}
  @keyframes gh-glow391{from{opacity:.63}to{opacity:1}}
  @media(max-height:250px){#gh-boot391{top:62%}#gh-boot391 button:not([hidden]){margin-top:3px;min-height:32px}}
-</style><style data-gh39-css></style><title>Gloomheart: Dungeon Roguelike · 0.40.0</title>
+</style><style data-gh39-css></style><title>Gloomheart: Dungeon Roguelike · 0.40.1</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style data-gh39-css></style>
 <style data-gh39-css></style><style data-gh39-css></style><style data-gh39-css></style>
@@ -2311,7 +2311,7 @@
    for(let i=0;i<a.length;i+=12288)parts.push(btoa(String.fromCharCode(...a.subarray(i,i+12288))));
    return parts.join('')
  }
- values=values.map(v=>v.replace('0.40.0','0.39.8'));
+ values=values.map(v=>v.replace('0.40.1','0.39.8'));
  async function prepare(){
    const raw=new Blob([bytes('gh39-text')]),audio=bytes('gh39-audio'),delta=bytes('gh391-prev'),archiveAudio=new Blob([audio]),archiveDelta=new Blob([delta]);
    const stream=raw.stream().pipeThrough(new DecompressionStream('gzip'));
@@ -2324,7 +2324,7 @@
      else if(value)code.appendChild(document.createTextNode(value))
    });
    if(n!==styles.length+1)throw Error('Incomplete update');
-   // Apply the signed 0.40.0 overlays to the bundled 0.39.8 source.
+   // Apply the signed 0.40.1 overlays to the bundled 0.39.8 source.
    // Source ranges use UTF-16 offsets so Android and Windows have identical tables.
    const changes=JSON.parse(await new Response(new Blob([bytes('gh399')]).stream()
      .pipeThrough(new DecompressionStream('gzip'))).text());
@@ -2335,11 +2335,12 @@
    }
    const history=previous(raw,archiveAudio,archiveDelta);
    async function catalogue(version){
-     if(version!=='0.39.8'&&version!=='0.39.9')return history(version);
+     if(version!=='0.39.8'&&version!=='0.39.9'&&version!=='0.40.0')return history(version);
      const old=[],data=new Uint8Array(await new Response(raw.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
      restore(data,bank,values,(i,v)=>{old[i]=(old[i]||'')+v});
-     if(version==='0.39.9')for(const [i,ops] of changes.rows)old[i]=apply(old[i],ops);
-     const template=version==='0.39.9'?changes.page.replaceAll('0.39.8','0.39.9'):changes.page;
+     if(version!=='0.39.8')for(const [i,ops] of changes.rows)old[i]=apply(old[i],ops);
+     if(version==='0.40.0')for(const [i,ops] of ops40)old[i]=apply(old[i],ops);
+     const template=changes.page.replaceAll('0.39.8',version);
      return template.replace(/@GH398_(\d+)@/g,(_,n)=>old[n]);
    }
    const ops40=JSON.parse(await new Response(new Blob([bytes('gh400')]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
@@ -2347,6 +2348,9 @@
      if(i===styles.length)code.textContent=apply(code.textContent,ops);
      else css[i]=apply(css[i],ops)
    }
+   const patch401=Uint8Array.from(atob('H4sIAAAAAAACA6VX23LcNhL9FTjeiGRMMbzfZhmVHTuOan0ry5eqVVRbGAIzQ4tDTABQI0ryy1Zt5Rv2cb8hr/sW50f2S7YBcGY0srMvqypNE81uoC+nG83TU98NsyALw+TM/QrBX806IRFvuvnbrpGxH1deniXfvD3+6+Sn7iv3VEsnqdIq4rAYtXaaPWiJ6umPSltEhbfCTSftWl66U8yFe33R0HVpcdwQy63xknL8Liol76m7avFQznArqHvF2LIMXNEQGvulIu7PfUPBnJJT0tf0OZMN69w5Z31HYj8oT159dDnF7Qu2ds0eQmLZC2drdZFkqRuBzUGY7/l6ToeoCCt6KTmGhwfWjfXg2cMXT42m0gjDQGuGOfirOVGYaE4S5yMn8zPgpGGYhtuYNDNksxXtHHSNBJWvcC8osbWzSP06E9SvCJb0DceDDatZ6ymzhQemDFpcoArZX2Lf3CDfQQ9QMNHH2G+Pd29/hJCPAn9GETo4QLzvRuLJXgLXVzZ9pgNn/cE++iCBL+jbY2UoeKNe2s9s60T2513zAa363/+OV+ef/onafopWTK4Zx6jDaIlXDTj8+7/pdEB9S1fiavj0i4feD9OG8iv0/qr77dc1SH7AV8RFIDTn+NMviOCWfvAsF1lv8AphiBgQxtFSZY1yxDokF1RtjySDQIIWoaiRHjqhLa0lek1Fv6RIYU1JnFO6QgpkgG3PcsCLj+jjmOM0TDPfhQwHURiP+eNU9ryDMF1QLgBtJXr28unf3j15fXL88oWrYnlMSh3SBszmcCYWtLR8L/a9AMxeMkJL9XogR55auOgC8wZ3UnMVJ/Zvbqy6xUI0taX2WGNOXkOMhBYxa6GkfBfVnK07Me74PWs6odkrzj6At6I89TxPvey7ltXnlJy5CFDDJSUPZYk6ukaPAWq2EtnyHU+y45OXJ1IVvO24CN8WvftWB0sFKfUjN82zLC1UKZkyApwTEIuKChNiw/7uvKdCRkVwZJHmwirhF7dsbrkWFCqBmrNUcc76rla1jEgjlo0AZwPbuf6p0+Vjbzf1dB3tlnXLBBg40YI7NqdLdgH8nzqTWWVkFvvK2DzwVY+DTe9tDBvP+fZb9BeFjQ2alpDInuNpS6GbEco7iuXCQw9VRnGLoLswRC/rtidQh0qJwQ/fbAXRkJy1As04W0IdQJlQ7qouM2WQTYQ7+K9rCjmfNm0jBzRjdS/QetHAgWvcSIXPO34JObTUq4V4A22qslZMNCpo5ay5pGQCUKCy9CdLzOdNBw8rSAEolkG6upxM2eWhaK7Ueso4+HMInMm6IXJRBr7/9WRBm/lCmuclvjw0rzrWUb0cX+u12QBOmOL63HTf8j4o0iCHOlMJPlRl2FDoDbRtm5WgAClUUx2E+2EeFGHkbjTS+GtnAvnis5atS9xLplcCkN62h1O6wBcN46WKKNwi1t1kg9MPJWBz2gNWLVVahy2e0tZyofUQdflIiNb3oA3HfwYV1tW4q2lb0eo76q04vQCpx3SG+1Z+DiyxYOvnKv172FKY0tiKok3XuA3jyVYO3iu5Au7T/XuWSj6AbAU+SNbt8O5abDZranoIgDzUUlAv7htotyv+26/THvot66AfNBTq6Q0fEJ6rEDmu7VTfXW/OLeI81edmSTqe+wX8o/87qmO71K54Gs729RjRE51MfcN/vCX9P/2ll2ryCLS/76HX11fg5CNA3M4/tP1TDtU95wpyzs0NtLY5jYp7VWXNMFQUsRzTyCe3lfayBAsoKFAqYDGQZxha0oKSSs8RE9V4TOav5bCCBq+bp/XR2e63edzCQoXbTYu4iAMYBk71E7ioaBKku5EJAHiBxdi07gZ92ovBuhWxO8C65f0mnQcHgvW8pt6814NTAEFQDWzWdJQ4e0HboE9dh9UdrQmBq0xSdJd9W5/Tn9WhD7tmiVUj+oHDKGfr3IBF23SARSYdFaRDd33r4ICqWYa+Z7wlUXHkmSCAgDnP0efZxjTndpRNdFUMExXL3C+ybK+YBLQZZWn1xRNG+8G8jdzBAWdMeuAJH8zIwLg93lLeeEedqvSfwbSwC99GfRuZ6t69z3g3N8aDvfoAFO4hxfjg5qGfBImvfTGeDOQFDLg1fWcmj2ozVJiGouXzWOmlcZTc1aPiD9XSOM2VWu6nu8n9dDuynO4erTnFHMgP6oIBap2dnbmbbZS6m8dhmiT77WyclKqBPDL1XcON51oDORzfWO5ARuteKMQM5DGA/8h6/OT5S3V9wv9oQWm9ev3k3fGT9/ts0wBg/lngbk4hUfa4s7N3zNh6lY2ZD5GKYWAv4l0LVDOhs+iJuk6jIrH/ZFv31dg7tjrHVYtj8RKSbztHMOXuDakQj1uzpeWUIPCff/wLwdB8hVEDzY2wNQapkQmX4AEwm5aosXO0LIJvksgtktyP/Gi07NR6RKVS1N764DS028KQ3JDMkNSQxJDYkMiQ0JDAEL1Lbpi5YeaGmRmFzLzLzLvMvEvNKoVV4EWJF4QjDUY68gtDckMyQ1JDEkNiQyJDNvsYoneJzSo2q8iQ0JDAEF+TELyxRhiqwCVF4gZFmiV5sYPzZprDSA9H0DcBaOp7oengg8d8n3rolZma4SOiHRChK7mAR/hIUOMcTCOMe5vCHVvlZbVk06MwL6MUBvWhem3zy29s4W0/QY+OvGSTXWVU6oehC0mOsjALz87+C3yHWsRqDwAA'),c=>c.charCodeAt(0));
+   const ops401=JSON.parse(await new Response(new Blob([patch401]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+   code.textContent=apply(code.textContent,ops401);
    styles.forEach((element,i)=>{element.textContent=css[i];element.removeAttribute('data-gh39-css')});
    return {code,prev:catalogue}
  }
@@ -2516,13 +2520,13 @@
    code.remove();note.remove();
    const prior=window.ydArchiveHTML;
    if(typeof prior!=='function')throw Error('Missing game catalogue');
-   window.ydArchiveHTML=async version=>(version==='0.39.4'||version==='0.39.5'||version==='0.39.6'||version==='0.39.7'||version==='0.39.8'||version==='0.39.9')?archived395(await prev(version),version):['0.39.0','0.39.1','0.39.2','0.39.3'].includes(version)?prev(version):prior(version);
+   window.ydArchiveHTML=async version=>(version==='0.39.4'||version==='0.39.5'||version==='0.39.6'||version==='0.39.7'||version==='0.39.8'||version==='0.39.9'||version==='0.40.0')?archived395(await prev(version),version):['0.39.0','0.39.1','0.39.2','0.39.3'].includes(version)?prev(version):prior(version);
    document.dispatchEvent(new Event('gh391Ready'))
  }catch(e){
    note.textContent=pl?'Nie udało się wczytać gry. Zamknij i uruchom ją ponownie.':'Could not load the game. Close it and try again.';
    throw e
  }
-})(["window.YD.androidReports=true;","release:'0.40.0'","PREVIEW   /   0.40.0'","window.ydArchiveHTML = async function(version)","const ydSharingKey=","https://appassets.androidplatform.net"],function decode(data){
+})(["window.YD.androidReports=true;","release:'0.40.1'","PREVIEW   /   0.40.1'","window.ydArchiveHTML = async function(version)","const ydSharingKey=","https://appassets.androidplatform.net"],function decode(data){
  function fail(){throw Error('Invalid PC39 PCM stream')}
  if(!data||data.BYTES_PER_ELEMENT!==1||data.length<12)fail();
  const head=new DataView(data.buffer,data.byteOffset,12);

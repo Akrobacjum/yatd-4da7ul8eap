@@ -1,4 +1,4 @@
-# Gloomheart · Beta 0.40.0 · Ways to Feast
+# Gloomheart · Beta 0.40.1 · Ways to Feast
 
 [Zagraj](https://akrobacjum.github.io/yatd-4da7ul8eap/) · [iPhone i iPad](https://akrobacjum.github.io/yatd-4da7ul8eap/ios/) · [Demo](https://akrobacjum.github.io/yatd-4da7ul8eap/demo.html) · [Pliki wydań](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases)
 
@@ -256,5 +256,5 @@ Po pierwszym podsumowaniu na koncie z włączonym raportowaniem gracz może wype
 
 ## Pliki wydania
 
-W repozytorium znajdziesz grę i demo 0.39.9, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
+W repozytorium znajdziesz grę i demo 0.40.1, instrukcje dla graczy oraz ostatnią podpisaną aktualizację aplikacji. Przy publikacji w GitHub Pages z pełnej gry powstaje również wersja na iPhone’a i iPada. [Historia wersji i pakiety instalacyjne](https://github.com/Akrobacjum/yatd-4da7ul8eap/releases).
 
