@@ -21,7 +21,9 @@ Przed pierwszą grą w 0.40 zsynchronizuj postęp na urządzeniu z najnowszym za
 
 W przeglądarce otwórz grę przez ten sam adres. Na iPhonie i iPadzie zostaw połączenie z internetem do zakończenia aktualizacji. Na Windows x64 rozpakuj cały ZIP do nowego folderu i uruchom Gloomheart.exe na tym samym koncie Windows. Aplikacja używa WebView2 i nie ma podpisu Authenticode.
 
-**Android i automatyczne aktualizacje w aplikacji Windows** nadal korzystają z podpisanej wersji 0.39.9. Zaczekaj na podpisaną aktualizację, jeśli grasz na kilku urządzeniach i potrzebujesz synchronizacji ze starszą aplikacją.
+W aplikacji na Androidzie i Windows z serii 0.36.0 do 0.39.9 uruchom grę z internetem. Poczekaj na aktualizację na ekranie startowym. Jeśli pobrała się w trakcie rozgrywki, zatwierdź ją w biurze lub uruchom grę ponownie. W razie potrzeby zainstaluj nowe APK na dotychczasowej aplikacji bez usuwania danych.
+
+Starsze aplikacje pobiorą pełną paczkę około 33,5 MB i skorzystają z dotychczasowych ilustracji. Jeżeli nie ma ich na urządzeniu, połącz się z siecią, by pobrać zestaw. Aplikacje z nowszym aktualizatorem pobiorą małą poprawkę z 0.39.9 lub pełen pakiet w razie potrzeby.
 
 ## Wcześniej w 0.39.9
 
