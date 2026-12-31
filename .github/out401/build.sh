@@ -11,7 +11,7 @@ platform="$sdk/platforms/android-36/android.jar"
 test -n "$sdk"
 test -f "$entry"
 test -x "$bt/d8" && test -s "$platform" && test -s "$bt/lib/apksigner.jar"
-echo "9ff84341632318eed1bbf358f48965b7e7ff0efd82895a4a908f14712a9a8381  $entry" | sha256sum -c
+echo "177b216f4e912dc8a97be1f706487c3c57d7767c408f59b422421f6f6d49e1bc  $entry" | sha256sum -c
 python3 -B android/check_page.py "$entry" YATD
 test ! -e "$out"
 tmp=$(mktemp -d)

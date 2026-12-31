@@ -69,7 +69,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ((Get-FileHash desktop.html).Hash -ne '117e1c1a98477522ec39c49ddaf89d3325f563227e0f2d4ec8d49c44fed1c370') { throw 'Desktop payload' }
+          if ((Get-FileHash desktop.html).Hash -ne 'a66a1af7ad9d06d457bc3100cb4fa2f926e460a4ea986a7c58b56b1e8a518ba7') { throw 'Desktop payload' }
           python desktop/build.py --page desktop.html --out "$PWD/build400/Gloomheart"
           if ($LASTEXITCODE -ne 0) { throw 'Desktop build' }
           Move-Item build400/Gloomheart.zip Gloomheart-Windows-0.40.1.zip
