@@ -1,25 +1,105 @@
-name: Update release notes for 0.40.1
+name: Verify Gloomheart 0.40.1 release text
 on:
   push:
     branches: ['release/0.40.1']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  notes:
+  prepare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 16
+    permissions:
+      contents: write
     steps:
-      - name: Edit the description of v0.40.1
+      - uses: actions/checkout@v4
+        with:
+          path: staging
+          persist-credentials: false
+          sparse-checkout: .github/out401
+      - uses: actions/checkout@v4
+        with:
+          path: game
+          fetch-depth: 4
+          ref: 7a6e033371a1f12afa7f7ea6139b446876e7e26c
+      - name: Verify translated text, signatures and updates
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TEXT: 'Naprawiono wyświetlanie pasków zdrowia, many i grozy.'
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.40.1" --jq .object.sha)" = "7a6e033371a1f12afa7f7ea6139b446876e7e26c"
-          notes=$(gh release view v0.40.1 --json body --jq .body | tr -d '\r\n')
-          if [ "$notes" = Fixed ]; then
-            gh release edit v0.40.1 --notes "$TEXT"
-          fi
-          test "$(gh release view v0.40.1 --json body --jq .body | tr -d '\r\n')" = "$TEXT"
-          gh release view v0.40.1 --json body,url,tagName
+          mv staging/.github/out401 kit
+          cd game
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "7a6e033371a1f12afa7f7ea6139b446876e7e26c"
+          test "$(git ls-remote origin refs/tags/v0.40.1 | cut -f1)" = "7a6e033371a1f12afa7f7ea6139b446876e7e26c"
+          curl -fsS --max-time 25 -H 'Origin: https://akrobacjum.github.io' https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1 | jq -e '.ok and .version==1 and .slotSync40==2'
+          test "$(git rev-parse HEAD)" = "7a6e033371a1f12afa7f7ea6139b446876e7e26c"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/53013681661" --jq .conclusion)" = success
+          mkdir -p ../current/{ios,mobile/v2} ../old/{ios,mobile/v2} ../older/{ios,mobile/v2}
+          for item in ios/play.html ios/sw.js mobile/v2/game.dat mobile/v2/update.txt; do
+            cp "$item" ../current/$item
+            git show b5791ffe30a0c994ac51af2a6966b6280ae015a5:$item > ../old/$item
+            git show a1a9189915c1aaf7444341f34ada02fcced852b6:$item > ../older/$item
+          done
+          node <<'JS'
+          const fs=require('fs'),{rebuild,make,sha}=require('./.github/delta/make.cjs')
+          const read=f=>fs.readFileSync(f)
+          const root=read('index.html')
+          const past=['0.39.9','0.40.0'].map(v=>[v,rebuild(root,read('archiwum/'+v+'.bin'))])
+          for(const [file,k] of [['index.html','index'],['demo.html','demo'],['mobile/game.dat','v1'],['mobile/v2/game.dat','v2']]){
+            fs.writeFileSync(file,rebuild(read(file),require('zlib').gunzipSync(read('../kit/'+k+'.gz'))))
+          }
+          for(const [version,bytes] of past){
+            const d=make(read('index.html'),bytes)
+            if(!rebuild(read('index.html'),d).equals(bytes))throw Error('archive')
+            fs.writeFileSync('archiwum/'+version+'.bin',d)
+          }
+          JS
+          cp ../kit/v1.txt mobile/update.txt
+          cp ../kit/v2.txt mobile/v2/update.txt
+          node .github/apple/build.cjs
+          for dir in ../older ../old ../current; do
+            node .github/delta/make.cjs ios "$dir/ios/play.html" ios/play.html ios/delta
+            node .github/delta/make.cjs mobile "$dir/mobile/v2/game.dat" mobile/v2/game.dat mobile/v2/delta
+          done
+          node .github/apple/build.cjs
+          node .github/delta/check.cjs ../old .
+          node .github/delta/check.cjs ../older .
+          sha256sum -c ../kit/checks.txt
+          python3 -B android/check_page.py demo.html YATD-Demo
+          node <<'JS'
+          const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict')
+          const host=fs.readFileSync('desktop/Update.cs','utf8')
+          const field=k=>Buffer.from(host.match(new RegExp('const string '+k+' = "([^"]+)"'))[1],'base64').toString('base64url')
+          const key=crypto.createPublicKey({key:{kty:'RSA',n:field('Modulus'),e:field('Exponent')},format:'jwk'})
+          for(const [path,size] of [['mobile',33480022],['mobile/v2',77122171]]){
+            const game=fs.readFileSync(path+'/game.dat'),manifest=fs.readFileSync(path+'/update.txt','ascii')
+            const hash=crypto.createHash('sha256').update(game).digest('hex')
+            const head='YATD-MOBILE-1\npackage=pl.akrobacjum.yatd.preview.qa1354\nchannel=preview-1\nversion=0.40.1\nsize='+size+'\nsha256='+hash+'\n'
+            assert(game.length===size && manifest.startsWith(head+'signature='))
+            assert(crypto.verify('RSA-SHA256',Buffer.from(head),key,Buffer.from(manifest.slice(head.length+10).trim(),'base64')))
+            console.log('Verified signature',path,hash)
+          }
+          JS
+          python3 -B android/check_page.py mobile/game.dat YATD
+          python3 -B android/check_page.py mobile/v2/game.dat YATD
+          git add -f -- $(awk '{print $2}' ../kit/checks.txt)
+          git diff --cached --stat
+          test "$(git diff --cached --name-only|wc -l)" = 19
+          node .github/apple/build.cjs
+          git diff --exit-code --stat ios
+          out="$RUNNER_TEMP/preview"
+          mkdir -p "$out"
+          for item in *.html *.json *.webmanifest *.png sw.js ios mobile assets docs legal dist; do
+            if [[ -e "$item" ]]; then cp -a "$item" "$out/"; fi
+          done
+          digest=$(sed -n 's/^sha256=//p' mobile/update.txt)
+          for folder in "$out"/mobile/delta/*; do
+            if [[ -d "$folder" && "${folder##*/}" != "$digest" ]]; then rm -r -- "$folder"; fi
+          done
+          node .github/apple/archive.cjs "$out/archiwum"
+          size=$(du -sb "$out" | cut -f1)
+          echo "Public bytes $size"
+          test "$size" -lt 1000000000
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Gloomheart 0.40.1 | Release notes in Polish and English [verify-ios]'
+          git -c pack.threads=2 -c pack.window=2 push origin HEAD:refs/heads/notes-0401-$GITHUB_RUN_ID
+          echo "CANDIDATE_COMMIT=$(git rev-parse HEAD)"
+          echo "CANDIDATE_TREE=$(git log -1 --format=%T)"
