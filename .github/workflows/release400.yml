@@ -1,0 +1,29 @@
+name: Check Gloomheart 0.40 distribution prerequisites
+on:
+  push:
+    branches: ['release/0.40.0']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm public cloud version and supported origins without user data
+        run: |
+          set -euo pipefail
+          for origin in https://akrobacjum.github.io https://appassets.androidplatform.net https://yatd.example null; do
+            curl -fsS --max-time 25 -H "Origin: $origin" -D headers -o capabilities https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1
+            grep -iF "access-control-allow-origin: $origin" headers
+            jq -e '.ok and .version==1 and .slotSync40==2' capabilities
+          done
+      - name: Confirm current release and both upgrade channels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "a1a9189915c1aaf7444341f34ada02fcced852b6"
+          gh release view v0.39.9 --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '[.tagName,.assets[].name]'
+          for channel in mobile mobile/v2; do
+            curl -fsS --max-time 25 -H 'Cache-Control: no-cache' "https://akrobacjum.github.io/yatd-4da7ul8eap/$channel/update.txt" | grep -Fx 'version=0.39.9'
+          done
