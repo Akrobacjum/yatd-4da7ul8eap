@@ -1,140 +1,83 @@
-name: Validate Gloomheart 0.40.2 signed release
+name: Publish Gloomheart 0.40.2 packages
 on:
   push:
     branches: ['release/0.40.2']
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
-  prepare:
+  publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
-    permissions:
-      contents: write
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
           path: staging
           persist-credentials: false
           sparse-checkout: .github/out402
-      - uses: actions/checkout@v4
-        with:
-          path: game
-          fetch-depth: 5
-          ref: ffed70fd79b8362cf183f36dc45d3db799a358ac
-      - name: Validate APK, both update channels, web and Windows source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mv staging/.github/out402 kit
-          cd game
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "ffed70fd79b8362cf183f36dc45d3db799a358ac"
-          test -z "$(git ls-remote origin refs/tags/v0.40.2)"
-          curl -fsS --max-time 25 -H 'Origin: https://akrobacjum.github.io' https://dungeon-overlord-sync.contentpheasant16.chatgpt.site/sync/v1 | jq -e '.ok and .version==1 and .slotSync40==2'
-          test "$(git rev-parse HEAD)" = "ffed70fd79b8362cf183f36dc45d3db799a358ac"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/53023763051" --jq .conclusion)" = success
-          mkdir -p ../{old,older,first401,current}/{ios,mobile/v2}
-          for item in ios/play.html ios/sw.js mobile/v2/game.dat mobile/v2/update.txt; do
-            cp "$item" ../current/$item
-            git show 7a6e033371a1f12afa7f7ea6139b446876e7e26c:$item > ../first401/$item
-            git show b5791ffe30a0c994ac51af2a6966b6280ae015a5:$item > ../old/$item
-            git show a1a9189915c1aaf7444341f34ada02fcced852b6:$item > ../older/$item
-          done
-          node <<'JS'
-          const fs=require('fs'),{rebuild,make,sha}=require('./.github/delta/make.cjs')
-          const read=f=>fs.readFileSync(f)
-          const root=read('index.html')
-          if(sha(root)!=='8abc432775463cc6354adefba123fb720d8c405c6d1113c346e7ed0c15635994')throw Error('wrong production build')
-          const past=['0.39.9','0.40.0'].map(v=>[v,rebuild(root,read('archiwum/'+v+'.bin'))])
-          past.push(['0.40.1',root])
-          for(const [file,k] of [['index.html','index'],['demo.html','demo'],['mobile/game.dat','v1'],['mobile/v2/game.dat','v2']]){
-            fs.writeFileSync(file,rebuild(read(file),require('zlib').gunzipSync(read('../kit/'+k+'.gz'))))
-          }
-          for(const [version,bytes] of past){
-            const d=make(read('index.html'),bytes)
-            if(!rebuild(read('index.html'),d).equals(bytes))throw Error('archive')
-            fs.writeFileSync('archiwum/'+version+'.bin',d)
-          }
-          for(const [file,count] of [['desktop/app.manifest',1],['desktop/YATD.cs',2]]){
-             const s=read(file).toString()
-             if(s.split('0.40.1').length!==count+1)throw Error('version')
-             fs.writeFileSync(file,s.replaceAll('0.40.1','0.40.2'))
-          }
-          JS
-          cp ../kit/0.40.1.html archiwum/
-          cp ../kit/v1.txt mobile/update.txt
-          cp ../kit/v2.txt mobile/v2/update.txt
-          cp ../kit/README.md README.md
-          sed -i 's/versionCode="14001" android:versionName="0.40.1-preview"/versionCode="14002" android:versionName="0.40.2-preview"/' android/AndroidManifest.xml
-          sed -i 's/deltas.length>=3/deltas.length>=4/' .github/apple/build.cjs
-          node .github/apple/build.cjs
-          for dir in ../older ../old ../first401 ../current; do
-            node .github/delta/make.cjs ios "$dir/ios/play.html" ios/play.html ios/delta
-            node .github/delta/make.cjs mobile "$dir/mobile/v2/game.dat" mobile/v2/game.dat mobile/v2/delta
-          done
-          node .github/apple/build.cjs
-          node .github/delta/check.cjs ../old .
-          node .github/delta/check.cjs ../older .
-          node .github/delta/check.cjs ../first401 .
-          node .github/delta/check.cjs ../current .
-          sha256sum -c ../kit/checks.txt
-          python3 -B android/check_page.py demo.html YATD-Demo
-          node <<'JS'
-          const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict')
-          const host=fs.readFileSync('desktop/Update.cs','utf8')
-          const field=k=>Buffer.from(host.match(new RegExp('const string '+k+' = "([^"]+)"'))[1],'base64').toString('base64url')
-          const key=crypto.createPublicKey({key:{kty:'RSA',n:field('Modulus'),e:field('Exponent')},format:'jwk'})
-          for(const [path,size] of [['mobile',33504538],['mobile/v2',77146687]]){
-            const game=fs.readFileSync(path+'/game.dat'),manifest=fs.readFileSync(path+'/update.txt','ascii')
-            const hash=crypto.createHash('sha256').update(game).digest('hex')
-            const head='YATD-MOBILE-1\npackage=pl.akrobacjum.yatd.preview.qa1354\nchannel=preview-1\nversion=0.40.2\nsize='+size+'\nsha256='+hash+'\n'
-            assert(game.length===size && manifest.startsWith(head+'signature='))
-            assert(crypto.verify('RSA-SHA256',Buffer.from(head),key,Buffer.from(manifest.slice(head.length+10).trim(),'base64')))
-            console.log('Verified signature',path,hash)
-          }
-          JS
-          python3 -B android/check_page.py mobile/game.dat YATD
-          python3 -B android/check_page.py mobile/v2/game.dat YATD
-          apk=../Gloomheart-0.40.2.apk
-          cat ../kit/head.apkpart mobile/v2/game.dat ../kit/tail.apkpart > "$apk"
-          echo 'f157301b27d6481b51904ca99326f632d28edb17c3c5355a72ae64a38a0ff742  ../Gloomheart-0.40.2.apk' | sha256sum -c
-          bt="$ANDROID_HOME/build-tools/36.0.0"
-          test -x "$bt/apksigner" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
-          "$bt/zipalign" -c -P 16 4 "$apk"
-          "$bt/apksigner" verify --verbose --print-certs "$apk" > ../current.cert
-          gh release download v0.40.1 --repo "$GITHUB_REPOSITORY" -p Gloomheart-0.40.1.apk --dir ../old
-          "$bt/apksigner" verify --print-certs ../old/Gloomheart-0.40.1.apk > ../old.cert
-          grep -F 'certificate SHA-256 digest: ee1a1b2a3f9de80917341f3ff023d31f80b074f7883605a2b524cb73575d398b' ../current.cert
-          diff <(grep 'certificate SHA-256 digest:' ../old.cert) <(grep 'certificate SHA-256 digest:' ../current.cert)
-          "$bt/aapt" dump badging "$apk" > ../badging
-          grep -F "package: name='pl.akrobacjum.yatd.preview.qa1354' versionCode='14002' versionName='0.40.2-preview'" ../badging
-          unzip -p "$apk" assets/index.html | cmp mobile/v2/game.dat -
-          unzip -p "$apk" assets/title-update.js | cmp native/title-update.js -
-          git add -f -- $(awk '{print $2}' ../kit/checks.txt) android/AndroidManifest.xml desktop/app.manifest desktop/YATD.cs README.md
-          git diff --cached --stat
-          test "$(git diff --cached --name-only|wc -l)" = 29
-          node .github/apple/build.cjs
-          git diff --exit-code --stat ios
-          out="$RUNNER_TEMP/preview"
-          mkdir -p "$out"
-          for item in *.html *.json *.webmanifest *.png sw.js ios mobile assets docs legal dist; do
-            if [[ -e "$item" ]]; then cp -a "$item" "$out/"; fi
-          done
-          digest=$(sed -n 's/^sha256=//p' mobile/update.txt)
-          for folder in "$out"/mobile/delta/*; do
-            if [[ -d "$folder" && "${folder##*/}" != "$digest" ]]; then rm -r -- "$folder"; fi
-          done
-          node .github/apple/archive.cjs "$out/archiwum"
-          size=$(du -sb "$out" | cut -f1)
-          echo "Public bytes $size"
-          test "$size" -lt 1000000000
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Gloomheart 0.40.2 | Fortress routes, secret passages, profile statistics and raid performance [verify-ios]'
-          git -c pack.threads=2 -c pack.window=2 push origin HEAD:refs/heads/verified-0402-$GITHUB_RUN_ID
-          echo "CANDIDATE_COMMIT=$(git rev-parse HEAD)"
-          echo "CANDIDATE_TREE=$(git log -1 --format=%T)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: android-0402
-          path: Gloomheart-0.40.2.apk
-          retention-days: 7
-          if-no-files-found: error
+          github-token: ${{ github.token }}
+          run-id: 53024256948
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-0402
+          github-token: ${{ github.token }}
+          run-id: 53023763051
+      - name: Publish only the verified build and download both packages for comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: "d40e09528ee9422274c8a3073d7eab7c2cd70909"
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          for id in 53024256948 53023763051; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$id" --jq .conclusion)" = success
+          done
+          cat >SHA256SUMS <<'SUM'
+          f157301b27d6481b51904ca99326f632d28edb17c3c5355a72ae64a38a0ff742  Gloomheart-0.40.2.apk
+          73854e205dfd2adbb0be0974fb6874963a056900fe53136f6ba0138aeb632ce0  Gloomheart-Windows-0.40.2.zip
+          SUM
+          sha256sum --strict -c SHA256SUMS
+          unzip -tq Gloomheart-0.40.2.apk
+          unzip -tq Gloomheart-Windows-0.40.2.zip
+          url='https://akrobacjum.github.io/yatd-4da7ul8eap'
+          for i in {1..70}; do
+            if curl -fsS --max-time 25 -H 'Cache-Control: no-cache' "$url/mobile/update.txt?check=$GITHUB_RUN_ID-$i" -o v1 && cmp -s staging/.github/out402/v1.txt v1 &&
+               curl -fsS --max-time 25 -H 'Cache-Control: no-cache' "$url/mobile/v2/update.txt?check=$GITHUB_RUN_ID-$i" -o v2 && cmp -s staging/.github/out402/v2.txt v2; then break; fi
+            sleep 7
+          done
+          cmp staging/.github/out402/v1.txt v1
+          cmp staging/.github/out402/v2.txt v2
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          tag=v0.40.2
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --target "$TARGET" --title 'Gloomheart 0.40.2 · Ways to Feast' --notes-file staging/.github/out402/notes.md --latest Gloomheart-0.40.2.apk Gloomheart-Windows-0.40.2.zip SHA256SUMS
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$TARGET"
+          gh release view "$tag" --json url,tagName,isDraft,isPrerelease,assets --jq '{url,tagName,isDraft,isPrerelease,files:[.assets[].name]}'
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$tag"
+          gh release download "$tag" --dir verified
+          cd verified
+          cmp SHA256SUMS ../SHA256SUMS
+          sha256sum --strict -c ../SHA256SUMS
+          echo "Verified release files on GitHub"
+          while read -r hash file; do
+            if [[ "$file" == archiwum/*.bin ]]; then
+              for n in {1..5}; do
+                if curl -fsS --max-time 60 "$url/$file?check=$GITHUB_RUN_ID-$n" -o old.bin && echo "$hash  old.bin" | sha256sum -c; then break; fi
+                sleep 5
+              done
+              echo "$hash  old.bin" | sha256sum -c
+              echo "Archive patch verified: $file"
+            fi
+          done < ../staging/.github/out402/checks.txt
+          gh release view "$tag" --json body --jq .body > published-notes
+          python3 - <<'PY'
+          from pathlib import Path
+          assert Path("published-notes").read_text().strip()==Path("../staging/.github/out402/notes.md").read_text().strip()
+          PY
+          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          echo "Public release and notes verified."
