@@ -1,6 +1,6 @@
 """First visit, interactive tour, skip, replay, and existing progress."""
 from pathlib import Path
-import os, tempfile
+import json, os, tempfile
 from playwright.sync_api import sync_playwright
 import local_play
 from local_play import local_welcome
@@ -16,6 +16,58 @@ GEOMETRY="""id=>{
  const readable=copy.top>=head.bottom && copy.bottom<=buttons.top;
  return [!overlap,fits,visible,readable,r.width>0,r.height>0];
 }"""
+def returning_player(browser,path):
+    """An older save, with a run to continue, gets the tour once and stays whole."""
+    local_play.DUNGEON_FIRST=True
+    snapshot="()=>JSON.stringify(['yatd-preview-v3','yatd15-records','yatd-onb'].map(k=>localStorage.getItem(k)))"
+    office="()=>{const o=JSON.parse(localStorage.getItem('yatd-office-v1'));return [o.coins,o.owned]}"
+    for lang,w,h in [('pl-PL',390,844),('en-US',568,320),('pl-PL',1280,768)]:
+        for way in ('all','skip','dungeon'):
+            errors=[]
+            page=browser.new_page(locale=lang,viewport=dict(width=w,height=h),has_touch=True,is_mobile=w<960)
+            page.on('pageerror',lambda e: errors.append(str(e)))
+            page.set_default_timeout(6000)
+            page.goto(path.as_uri());page.wait_for_selector('#yd-start:enabled')
+            page.evaluate("""()=>{
+                const y=window.__yatd;
+                localStorage.setItem('yatd15-records',JSON.stringify({runs:7}));
+                localStorage.setItem('yatd-onb','5');
+                y.setUser(true);y.newRun(false);y.closeModal();y.saveRun('build');y.setUser(false);
+                localStorage.removeItem('yatd-office-tour-v1');
+            }""")
+            before=page.evaluate(snapshot)
+            assert None not in json.loads(before)
+            page.reload();page.tap('#yd-start')
+            local_welcome(page,tap=True)
+            page.tap('#yd-news-go')
+            page.wait_for_selector('#yd-intro[data-step="1"]')
+            money=page.evaluate(office)
+            if way=='all':
+                for i,id in enumerate(TARGETS,1):
+                    page.wait_for_selector(f'#yd-intro[data-step="{i}"]')
+                    checks=page.evaluate(GEOMETRY,id)
+                    assert all(checks),(lang,w,i,checks)
+                    page.tap('#yd-intro-next')
+            elif way=='skip':
+                page.tap('#yd-skip-intro');page.tap('#of-study')
+            else:
+                # The dungeon lesson asks before it replaces the saved run.
+                page.tap('#yd-guide-dungeon');page.tap('#yd-begin');page.tap('#yd-cancel')
+                page.tap('#of-study')
+            assert not page.locator('#yd-intro').count()
+            assert page.locator('#start-continue').is_enabled()
+            assert page.evaluate(snapshot)==before and page.evaluate(office)==money
+            # Neither a restart nor the next release brings it back.
+            for version in ('0.38.2','0.1.0'):
+                page.evaluate("v=>localStorage.setItem('yatd-news-v1',v)",version)
+                page.reload();page.tap('#yd-start')
+                if version=='0.1.0':page.tap('#yd-news-go')
+                page.wait_for_selector('#of-study')
+                page.wait_for_timeout(300)
+                assert not page.locator('#yd-intro').count(),(lang,w,way,version)
+            assert not errors,errors
+            print('Returning player',lang,w,h,way,'OK',flush=True)
+            page.close()
 def main():
  with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
     path=Path(work)/'index.html'
@@ -127,9 +179,10 @@ def main():
         assert not page.locator('#yd-intro').count()
         local_welcome(page)
         if key:page.click('#yd-news-go')
-        if key is None:
-            page.click('#yd-skip-intro')
-            page.reload();page.click('#yd-start')
+        # A player from before the office tour gets it once, after the notes.
+        page.wait_for_selector('#yd-intro[data-step="1"]')
+        page.click('#yd-skip-intro')
+        page.reload();page.click('#yd-start');page.wait_for_selector('#of-study')
         page.click('#of-study');assert page.locator('#yd-setup').is_visible() and not page.locator('#yd-intro').count()
         page.click('#start-tut')
         assert page.locator('#yd-guide-dungeon').is_visible()
@@ -137,6 +190,7 @@ def main():
         assert not page.locator('#yd-intro').count()
         page.close()
     print('Skip, replay, back and returning players OK')
+    returning_player(browser,path)
     # Creating a new cloud tag can reload the game before the first visit.
     # Loading a remote campaign, including a blank office, is a return visit.
     local_play.DUNGEON_FIRST=False
