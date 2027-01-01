@@ -20,7 +20,7 @@
       return order<0?id:'Pre-Alpha 0.0.'+(order+1);
     }
     const [major,minor]=id.split('.').map(Number);
-    const stage=major?'':minor<29?'Alpha ':'Beta ';
+    const stage=major?'':!minor?'Pre-Alpha ':minor<29?'Alpha ':'Beta ';
     return (/^demo/i.test(text)?'Demo   /   ':'')+stage+id;
   }
   const ydFirstVersions='v1 v2 v2.1 v2.2 v3 v4 v4.1 v4.2 v4.3 v4.4 v5 v5.1 v5.1a v5.2 v5.3 v5.4 v5.5 v6 v6.1 v7 v8 v9 v10 v11 v12 v12.1 v13 v14 v14.1 v15 v15.1 v15.2'.split(' ');
@@ -54,7 +54,8 @@
   })();
   // Every note starts with the version that brought it. A player sees what came
   // after their last version, or everything since 0.28 if it is unknown. The
-  // changelog lists everything too, one heading for each release.
+  // changelog lists everything back to the first prototype, one heading for
+  // each release; early_notes.js holds the ones before 0.28.
   function ydReleaseNotes(android,since=ydPlayedVersion,all=false){
     const reports=typeof ydPublicTests==='function'&&ydPublicTests();
     const groups=[
@@ -171,6 +172,9 @@
       ['0.35.8','archive',L('Okno „Co nowego?”','The “What’s new?” window'),L('Po aktualizacji zobaczysz najważniejsze zmiany.','See the main changes after an update.')],
       ['0.35.7','trophy',L('Nagrody do poziomu 50','Rewards up to level 50'),L('Co 5 poziomów konta odblokujesz awatar i ramkę.','Every 5 account levels unlock an avatar and a frame.')],
       ['0.35.7','defense',L('Szyk w głębi lochu','Formations deep down'),L('Osłona drużyny słabnie z każdą odwiedzoną głębiej komnatą.','A party’s cover fades with every deeper room it visits.')],
+      ...(ydCloudEnabled?[['0.35.6','archive',L('Zapis z tagiem','Saves with a tag'),L('Opcjonalny zapis przenosi biuro między stroną, Androidem i Windowsem.','An optional save carries your office between the website, Android and Windows.')]]:[]),
+      ['0.35.6','play',L('Samouczek dla nowych graczy','A tutorial for new players'),L('Zaczyna się po wpisaniu nicku. Wczytane biuro go pomija.','It starts once you enter a nickname. A loaded office skips it.')],
+      ['0.35.6','map',L('Jeden przycisk Wstecz','One Back button'),L('Z komnaty wracasz prosto do planu biura.','It takes you from a chamber straight to the office map.')],
       ['0.35.4','manual',L('Księga lochu','The dungeon codex'),L('Lore i mechaniki gry w jednym miejscu.','Lore and mechanics in one place.')],
       ['0.35.4','jobs',L('Większa kariera','A bigger career'),L('94 nowe serie zleceń po cztery stopnie, zakładki i filtry.','94 new contract series of four steps each, with tabs and filters.')],
       ['0.35.4','gallery',L('Nowe wyglądy postaci','New character designs'),L('Między innymi Złodziej, Chochlik, Kusicielka, Ogr i Demon otchłani.','The Thief, Imp, Siren, Ogre and Abyss Demon among others.')],
@@ -195,7 +199,7 @@
     ];
     if(all){
       const releases=new Map();
-      for(const [version,...note] of [...groups.flatMap(([,rows])=>rows),...smaller()]){
+      for(const [version,...note] of [...groups.flatMap(([,rows])=>rows),...smaller(),...ydEarlyNotes()]){
         if(!releases.has(version))releases.set(version,[]);
         releases.get(version).push(note);
       }
